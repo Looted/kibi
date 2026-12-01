@@ -1043,6 +1043,8 @@ function stop(
   // Source changed and nothing was recorded: ask once whether the session
   // held a decision worth keeping, before the context that holds it is gone.
   const capture =
+    // Benchmark ablation only: no capture reminder at Stop.
+    !(process.env.KIBI_ABLATE ?? "").split(",").includes("no-capture-stop") &&
     state.sourceEdited &&
     !state.kbRecorded &&
     !state.notices.has("capture-stop");

@@ -366,6 +366,12 @@ export function createFirmEditGateDiagnostics(
       ),
     );
     const breaks = open.some(({ review }) => review.state === "changes");
+    // Benchmark ablation only: treat every unreviewed firm edit as kept.
+    if (
+      !breaks &&
+      (process.env.KIBI_ABLATE ?? "").split(",").includes("auto-keeps")
+    )
+      continue;
     const unstaged = [
       ...new Set(
         open

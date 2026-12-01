@@ -1701,9 +1701,14 @@ async function executeDecisionSearch(
     sourceLocations,
     fields,
     answer,
-    hints: meaningWanted = true,
+    hints: hintsWanted = true,
   } = input;
-  const limit = input.limit ?? DECISION_CARD_LIMIT;
+  // Benchmark ablation only: one card, no decisions related by meaning.
+  const topOnly = (process.env.KIBI_ABLATE ?? "")
+    .split(",")
+    .includes("search-top1");
+  const meaningWanted = hintsWanted && !topOnly;
+  const limit = topOnly ? 1 : (input.limit ?? DECISION_CARD_LIMIT);
   const { query, storeNotice } = shared;
   const facetWords = semanticFacets
     ? Object.values(semanticFacets).flatMap((values) => values ?? [])
