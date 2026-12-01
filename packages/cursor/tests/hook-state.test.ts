@@ -308,6 +308,25 @@ describe("Cursor hook state", () => {
     });
   });
 
+  test("Given a firm-edit review that checked files When recording it Then it counts as a kb_check", () => {
+    const stateDir = createStateDir();
+    stateDirs.push(stateDir);
+
+    recordKbMcpTool(stateDir, "kb_review_firm_edit", { impactCheckRun: false });
+    expect(loadHookState(stateDir).kbCheckRun).toBe(false);
+    recordKbMcpTool(stateDir, "kb_review_firm_edit", {
+      impactCheckRun: true,
+      sourceFiles: ["src/a.ts"],
+    });
+    expect(loadHookState(stateDir)).toEqual({
+      ...EMPTY_HOOK_STATE,
+      mcpState: "observed",
+      kbCheckRun: true,
+      impactCheckRun: true,
+      impactCheckedPaths: ["src/a.ts"],
+    });
+  });
+
   test("Given CreatePlan When recording plan delivery Then the flag is sticky and idempotent", () => {
     const stateDir = createStateDir();
     stateDirs.push(stateDir);

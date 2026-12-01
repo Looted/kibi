@@ -433,3 +433,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-42873b563cd1
+  - type: assumes
+    from: SCEN-kb-upsert-reports-every-schema-error
+    to: FACT-kb-upsert-reports-every-schema-error
+    created_at: 2026-12-01T21:33:41.780Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-120b9095ec57
+  - type: verified_by
+    from: SCEN-kb-upsert-reports-every-schema-error
+    to: TEST-kb-upsert-reports-every-schema-error
+    created_at: 2026-12-01T21:33:41.823Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-91781db999e5

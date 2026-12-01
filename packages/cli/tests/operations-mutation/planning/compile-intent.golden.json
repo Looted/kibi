@@ -14171,7 +14171,7 @@
       "content": [
         {
           "type": "text",
-          "text": "Compiled 42 characters into needs_resolution plan 680692491903 with 4 step(s)."
+          "text": "Compiled 42 characters into needs_resolution plan 0882d6db01f3 with 4 step(s)."
         }
       ],
       "structuredContent": {
@@ -14316,9 +14316,9 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable.",
           "Contradiction analysis could not run against the attached KB snapshot with this plan staged.",
-          "A plan step cannot be applied as written: Entity validation failed: root: must have required property 'status'"
+          "A plan step cannot be applied as written: Entity validation failed: root: must have required property 'status'; /title: must be string"
         ],
-        "planHash": "68069249190311f27b9b17e9b8cd92616a85094cc63ca48f147eb51049259f16"
+        "planHash": "0882d6db01f3e3b5cac3044244d677844e9a30ade962762273f9e45b132baabd"
       }
     },
     "searches": [

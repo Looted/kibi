@@ -20,7 +20,10 @@
 // plugin builds KibiEventEnv once per instance; hooks.event dispatches to
 // these functions. All plugin-instance state is reached through the env.
 
-import { effectiveKbOperation } from "kibi-agent-core/kb-mcp-tools";
+import {
+  effectiveKbOperation,
+  reviewedSourceFiles,
+} from "kibi-agent-core/kb-mcp-tools";
 import type { CommentAnalysisResult } from "./comment-analysis.js";
 import { analyzeCodeFile } from "./comment-analysis.js";
 import { getFileLinkedTargetsByType } from "./file-entity-links.js";
@@ -168,7 +171,12 @@ export function handleKbToolEvent(
       | Record<string, unknown>
       | undefined;
     // kb_record is a kb_upsert write; a dry run of either only validates.
-    const evidenceTool = effectiveKbOperation(toolName, args ?? {});
+    const operation = effectiveKbOperation(toolName, args ?? {});
+    // A review of files ran the commit gate on them, as kb_check does.
+    const evidenceTool =
+      reviewedSourceFiles(operation, args ?? {}).length > 0
+        ? "kb_check"
+        : operation;
     try {
       env.freshnessStore.recordToolEvidence(scope, evidenceTool);
       env.log.info("kb-freshness.tool-evidence", {

@@ -94,6 +94,24 @@ describe("kb tool evidence", () => {
     expect(tools).toEqual(["kb_validate_upsert", "kb_status"]);
   });
 
+  it("records a firm-edit review of files as the commit-gate check it ran", () => {
+    const tools: string[] = [];
+    const env = envRecording(tools);
+    for (const args of [
+      { reviews: [{ sourceFile: "src/a.ts" }] },
+      { dryRun: true, reviews: [{ sourceFile: "src/a.ts" }] },
+    ])
+      handleKbToolEvent(
+        env,
+        {
+          type: "tool.execute.after",
+          properties: { tool: "kibi_kb_review_firm_edit", args },
+        } as never,
+        "s1",
+      );
+    expect(tools).toEqual(["kb_check", "kb_review_firm_edit"]);
+  });
+
   it("maps host tool names to Kibi tool names", () => {
     expect(kibiToolName("kb_search")).toBe("kb_search");
     expect(kibiToolName("kibi_kb_search")).toBe("kb_search");

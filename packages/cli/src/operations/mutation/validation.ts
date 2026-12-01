@@ -22,7 +22,7 @@ import type { UpsertInput, ValidatedUpsert } from "./types.js";
 // rationale: with Ajv's default options this schema compiles with logged
 // strict-mode warnings only; it accepts and rejects exactly the same entities.
 // Stryker disable next-line ObjectLiteral
-const ajv = new Ajv({ strict: false });
+const ajv = new Ajv({ strict: false, allErrors: true });
 const schema = entitySchema as Record<string, unknown>;
 const properties = schema.properties as Record<string, unknown>;
 // Compiled on first mutation: every CLI command imports this module, and
@@ -175,6 +175,35 @@ const STATUS_VALUES_BY_TYPE: ReadonlyMap<string, readonly string[]> = new Map([
   ["fact", ["active", "deprecated"]],
 ]);
 
+/**
+ * The schema errors worth reporting, out of every error the validator finds.
+ * An `if` error only repeats the failed branch reported beneath it; the first
+ * unknown-property error at the root already lists every unknown property; a
+ * value error on a field a type restriction says to remove is moot.
+ */
+function reportedEntityErrors(
+  entity: Readonly<Record<string, unknown>>,
+  errors: readonly ErrorObject[],
+): ErrorObject[] {
+  const removed = new Set(
+    errors
+      .filter((error) => error.keyword === "not")
+      .flatMap((error) => typeRestrictedFields(error.schemaPath).fields)
+      .filter((field) => Object.hasOwn(entity, field)),
+  );
+  let unknownReported = false;
+  return errors.filter((error) => {
+    if (error.keyword === "if") return false;
+    if (error.instancePath === "") {
+      if (error.keyword !== "additionalProperties") return true;
+      if (unknownReported) return false;
+      unknownReported = true;
+      return true;
+    }
+    return !removed.has(error.instancePath.split("/")[1] as string);
+  });
+}
+
 function formatEntityErrors(
   entity: Readonly<Record<string, unknown>>,
   errors: readonly ErrorObject[],
@@ -295,10 +324,14 @@ export function validateUpsertInput(
   entity.source ??= "mcp://kibi/upsert";
   const validateEntity = entitySchemaValidator();
   if (!validateEntity(entity)) {
+    const errors = reportedEntityErrors(
+      entity,
+      validateEntity.errors as ErrorObject[],
+    );
     throw new KbRejection(
       "ENTITY_VALIDATION_FAILED",
-      `Entity validation failed: ${formatEntityErrors(entity, validateEntity.errors as ErrorObject[])}`,
-      schemaIssues(validateEntity.errors),
+      `Entity validation failed: ${formatEntityErrors(entity, errors)}`,
+      schemaIssues(errors),
     );
   }
   deriveFactClaimKey(entity);

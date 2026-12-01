@@ -447,3 +447,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1dd5dddb8fa2
+  - type: executable_for
+    from: SYM-test-firm-edit-note-review-input
+    to: TEST-firm-edit-note-review-input
+    created_at: 2026-12-01T21:33:06.854Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5e5e6cca50d5
+  - type: constrains
+    from: REQ-firm-edit-note-review-input
+    to: FACT-SUBJ-kibi-firm-edit-review
+    created_at: 2026-12-01T21:35:14.159Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-18e17adeccba
+  - type: requires_property
+    from: REQ-firm-edit-note-review-input
+    to: FACT-firm-edit-note-gives-review-input
+    created_at: 2026-12-01T21:35:14.189Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-03fd2b421e99
+  - type: requires_property
+    from: REQ-firm-edit-note-review-input
+    to: FACT-firm-edit-note-leaves-judgment-to-agent
+    created_at: 2026-12-01T21:35:14.210Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5cab0222228b
+  - type: verified_by
+    from: REQ-firm-edit-note-review-input
+    to: TEST-firm-edit-note-review-input
+    created_at: 2026-12-01T21:35:14.228Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8977a4cbf6c2
+  - type: specified_by
+    from: REQ-firm-edit-note-review-input
+    to: SCEN-firm-edit-note-review-input
+    created_at: 2026-12-01T21:35:14.239Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1faa094c9f65
+  - type: specified_by
+    from: REQ-firm-edit-note-review-input
+    to: SCEN-NEG-firm-edit-note-review-input-PREFILLED-VERDICT
+    created_at: 2026-12-01T21:35:14.252Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-feb03b98633a

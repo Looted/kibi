@@ -113,6 +113,9 @@ test("firmEditAfterNotice names one or several rules and asks to undo a break", 
     /firm requirements, a rule the person set: REQ-a; REQ-b: B \(\+1 more\)\./,
   );
   assert.match(many, /does not keep those rules/);
+  assert.doesNotMatch(one, /kb_review_firm_edit input/);
+  const withInput = firmEditAfterNotice("src/x.ts", [{ id: "REQ-a" }], "INPUT");
+  assert.ok(withInput.endsWith("approve it.\nINPUT"));
 });
 
 test("afterEditInput reads each replacement as the text to locate", () => {

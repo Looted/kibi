@@ -4,6 +4,7 @@ import {
   effectiveKbOperation,
   isKibiMcpToolName,
   kibiCliOperation,
+  reviewedSourceFiles,
 } from "kibi-agent-core/kb-mcp-tools";
 
 /**
@@ -217,6 +218,10 @@ function usageFromPayload(
     }
   }
   const ids = [...strings(payload.id), ...strings(payload.ids)];
+  // A review's result carries the commit gate's verdict on its files.
+  const reviewed = reviewedSourceFiles(operation, payload);
+  if (reviewed.length > 0)
+    return { operation, paths: reviewed, ids, check: true, checkAll: false };
   const check = operation === "kb_check";
   return {
     operation,

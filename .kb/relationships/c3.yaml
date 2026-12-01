@@ -678,3 +678,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b2ea67ad7538
+  - type: assumes
+    from: SCEN-firm-edit-note-review-input
+    to: FACT-firm-edit-note-gives-review-input
+    created_at: 2026-12-01T21:33:38.658Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cdc57ba3e744
+  - type: verified_by
+    from: SCEN-firm-edit-note-review-input
+    to: TEST-firm-edit-note-review-input
+    created_at: 2026-12-01T21:33:38.726Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fc9a7ac16662

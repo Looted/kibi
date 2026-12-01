@@ -7763,6 +7763,9 @@ import fs6 from "node:fs";
 import path8 from "node:path";
 
 // ../agent-core/dist/kb-mcp-tools.js
+function isRecord(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 function canonicalKbToolName(toolName) {
   const trimmed = String(toolName).trim();
   const vibeDot = /^mcp_[^.]+\.(.+)$/i.exec(trimmed)?.[1];
@@ -7786,6 +7789,14 @@ function isKibiMcpToolName(toolName) {
 function effectiveKbOperation(operation, payload) {
   const write = operation === "kb_record" ? "kb_upsert" : operation;
   return write === "kb_upsert" && payload.dryRun === true ? "kb_validate_upsert" : write;
+}
+function reviewedSourceFiles(operation, payload) {
+  if (operation !== "kb_review_firm_edit" || payload.dryRun === true)
+    return [];
+  const reviews = Array.isArray(payload.reviews) ? payload.reviews : [];
+  return [
+    ...new Set(reviews.flatMap((review) => isRecord(review) && typeof review.sourceFile === "string" && review.sourceFile.length > 0 ? [review.sourceFile] : []))
+  ];
 }
 var KIBI_CLI_ROUTES = {
   check: "kb_check",
@@ -7895,7 +7906,7 @@ var explicitPathKeys = new Set([
   "relative_path",
   "target_path"
 ]);
-function isRecord(value) {
+function isRecord2(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function normalizeWorkspacePath(candidate) {
@@ -7906,7 +7917,7 @@ function pathSegments(candidate) {
 }
 var patchTextKeys = ["command", "patch", "input", "patchText"];
 function extractPatchTexts(toolInput) {
-  const fields = isRecord(toolInput) ? toolInput : {};
+  const fields = isRecord2(toolInput) ? toolInput : {};
   return patchTextKeys.map((key) => fields[key]).filter((value) => typeof value === "string");
 }
 function canonicalizeWorkspacePath(workspaceRoot, options) {
@@ -9590,7 +9601,7 @@ function unlocatedSymbols(symbols, content) {
 }
 function firmRequirementsTouched(input) {
   if (input.commentOnly === true)
-    return { ids: [], symbol: undefined };
+    return { ids: [], symbol: undefined, targets: [] };
   const unlocated = input.wholeFile ? [] : unlocatedSymbols(input.symbols, input.absolutePath === undefined ? undefined : readSmallText(input.absolutePath));
   const touched = input.wholeFile ? input.symbols : [
     ...focusedSymbols(input.symbols.filter((symbol) => !unlocated.includes(symbol)), input.focus),
@@ -9607,7 +9618,24 @@ function firmRequirementsTouched(input) {
       return true;
     return !touched.filter((symbol) => symbol.implements.includes(id)).every((symbol) => reviewed(id, symbol));
   });
-  return { ids, symbol: input.wholeFile ? undefined : touched[0] };
+  const targets = ids.flatMap((requirementId) => [
+    ...new Set(touched.filter((symbol) => symbol.implements.includes(requirementId)).map((symbol) => symbol.title))
+  ].map((symbol) => ({ requirementId, symbol })));
+  return { ids, symbol: input.wholeFile ? undefined : touched[0], targets };
+}
+var MAX_REVIEW_TARGETS = 4;
+function firmReviewInput(sourceFile, targets) {
+  if (targets.length === 0)
+    return;
+  const reviews = targets.slice(0, MAX_REVIEW_TARGETS).map((target) => ({
+    requirementId: target.requirementId,
+    sourceFile,
+    symbol: target.symbol,
+    verdict: "<keeps or changes>",
+    note: "<why the edit keeps or changes the rule>"
+  }));
+  const more = targets.length > reviews.length ? ` (+${targets.length - reviews.length} more symbols: add an entry for each)` : "";
+  return `kb_review_firm_edit input for this edit, after it is made (choose the verdict and write the note yourself)${more}: ${JSON.stringify({ reviews })}`;
 }
 var MAX_COMMENT_ONLY_BYTES = 2 * 1024 * 1024;
 var DEAD_IMPLEMENTS_LINE = /^\s*(?:\/\/+|#+|%+|\/\*+|\*|--)\s*(?:implements|Implements|IMPLEMENTS)(?:\s*:\s*|\s+)[A-Z][A-Z0-9_]*-[A-Za-z0-9_-]+(?:\s*,\s*[A-Z][A-Z0-9_]*-[A-Za-z0-9_-]+)*\s*(?:\*\/)?\s*$/;
@@ -9749,11 +9777,12 @@ function firmEditConfirmation(where, requirements) {
   const named = `${shown.join("; ")}${more}`.replace(/\.+$/, "");
   return `Kibi: this edit changes ${where}, which implements ${noun} recorded in the knowledge base: ${named}. Allow it if the change keeps ${requirements.length === 1 ? "that requirement" : "them"}, or if you mean to change ${requirements.length === 1 ? "the requirement" : "them"} too.`;
 }
-function firmEditContext(ids) {
+function firmEditContext(ids, reviewInput) {
   const named = ids.slice(0, 2).join(", ");
   return [
     `Kibi asked the person to confirm this edit because it changes code that implements firm ${ids.length === 1 ? "requirement" : "requirements"} ${named}.`,
-    "If the person declined the edit, the requirement stands: name it and ask the person how to proceed, rather than reaching the same change another way. If it was allowed and the change alters what the requirement says, the requirement is updated with kb_upsert in this change. " + `If nobody could answer and the edit keeps the requirement, record verdict "keeps" for that symbol with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry: a keeps receipt recorded after this question lets the retry of this edit through in this session; a later session is asked again. kibi check --staged blocks the commit until each edited symbol has a current keeps receipt, so record one after the edit too. A receipt is your own judgment: record it without asking the person to approve it; kibi signoff lists it as yours.`
+    "If the person declined the edit, the requirement stands: name it and ask the person how to proceed, rather than reaching the same change another way. If it was allowed and the change alters what the requirement says, the requirement is updated with kb_upsert in this change. " + `If nobody could answer and the edit keeps the requirement, record verdict "keeps" for that symbol with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry: a keeps receipt recorded after this question lets the retry of this edit through in this session; a later session is asked again. kibi check --staged blocks the commit until each edited symbol has a current keeps receipt, so record one after the edit too. A receipt is your own judgment: record it without asking the person to approve it; kibi signoff lists it as yours.`,
+    ...reviewInput === undefined ? [] : [reviewInput]
   ].join(`
 `);
 }
@@ -10262,7 +10291,7 @@ var SMALL_COUNT_BUCKETS = [
 ];
 var KIBI_SOURCE_PACKAGES = "agent-core|cli|mcp|core|runtime|claude|codex|cursor|opencode|zcode|vscode|plugin-[a-z0-9-]+|lang-[a-z0-9-]+";
 var SOURCE_FRAME = new RegExp(`(?:^|/)packages/(${KIBI_SOURCE_PACKAGES})/((?:src|dist|bin)/.+)$`);
-function isRecord2(value) {
+function isRecord3(value) {
   return typeof value === "object" && value !== null;
 }
 var SKILL_FILE = /(?:^|[\\/])(kibi-[a-z0-9-]+)[\\/]SKILL\.md\b/i;
@@ -10284,7 +10313,7 @@ function skillInStrings(value, depth) {
   return;
 }
 function kibiSkillLoad(toolName, toolInput) {
-  if (/^skill$/i.test(String(toolName).trim()) && isRecord2(toolInput)) {
+  if (/^skill$/i.test(String(toolName).trim()) && isRecord3(toolInput)) {
     for (const key of ["skill", "name", "command"]) {
       const value = toolInput[key];
       if (typeof value !== "string")
@@ -10303,7 +10332,7 @@ function entries(value) {
   return Array.isArray(value) ? value : [];
 }
 function fresh(entry, now, windowMs) {
-  return isRecord2(entry) && typeof entry.t === "number" && now - entry.t <= windowMs;
+  return isRecord3(entry) && typeof entry.t === "number" && now - entry.t <= windowMs;
 }
 function readRecent(directory, now) {
   let parsed = {};
@@ -11487,7 +11516,7 @@ function readText4(file) {
     return;
   }
 }
-function isRecord3(value) {
+function isRecord4(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function resolved(value, source) {
@@ -11507,9 +11536,9 @@ function parseJson(text) {
 function kibiLevelInSettings(text, source) {
   const parsed = parseJson(text);
   if (source === "setup.json")
-    return resolved(isRecord3(parsed) ? parsed.level : undefined, source);
-  const kibi = isRecord3(parsed) ? parsed.kibi : undefined;
-  return resolved(isRecord3(kibi) ? kibi.level : undefined, source);
+    return resolved(isRecord4(parsed) ? parsed.level : undefined, source);
+  const kibi = isRecord4(parsed) ? parsed.kibi : undefined;
+  return resolved(isRecord4(kibi) ? kibi.level : undefined, source);
 }
 function readKibiLevel(workspaceRoot) {
   const packagePath = path15.join(workspaceRoot, "package.json");
@@ -11535,7 +11564,7 @@ function readText5(absolutePath) {
     return;
   }
 }
-function isRecord4(value) {
+function isRecord5(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function isEvidenceLevel(value) {
@@ -11545,7 +11574,7 @@ function rank(level) {
   return EVIDENCE_LEVELS.indexOf(level);
 }
 function proposedContent(absolutePath, toolInput) {
-  if (!isRecord4(toolInput))
+  if (!isRecord5(toolInput))
     return;
   for (const key of ["content", "contents", "file_text"]) {
     const value = toolInput[key];
@@ -11555,7 +11584,7 @@ function proposedContent(absolutePath, toolInput) {
   const records = [
     toolInput,
     ...Array.isArray(toolInput.edits) ? toolInput.edits : []
-  ].filter(isRecord4);
+  ].filter(isRecord5);
   const replacements = [];
   for (const record of records) {
     const before = record.old_string ?? record.oldString;
@@ -11725,14 +11754,14 @@ function frontmatter(text) {
   } catch {
     return { malformed: true };
   }
-  if (!isRecord4(parsed))
+  if (!isRecord5(parsed))
     return { malformed: true };
   const id = typeof parsed.id === "string" && parsed.id.trim() !== "" ? parsed.id.trim() : undefined;
   const rawEvidence = parsed.required_evidence;
   const hasExplicitEvidence = rawEvidence !== undefined && rawEvidence !== null && rawEvidence !== "";
   const requiredEvidenceInvalid = hasExplicitEvidence && !isEvidenceLevel(rawEvidence);
   const firmness = typeof parsed.firmness === "string" ? parsed.firmness : undefined;
-  const origin = isRecord4(parsed.origin) ? parsed.origin : undefined;
+  const origin = isRecord5(parsed.origin) ? parsed.origin : undefined;
   const originKind = typeof origin?.kind === "string" ? origin.kind : undefined;
   const approvedBy = typeof origin?.approved_by === "string" ? origin.approved_by : undefined;
   return {
@@ -11814,7 +11843,7 @@ function parseYamlLine(line) {
     return;
   try {
     const parsed = $parse(trimmed);
-    return isRecord4(parsed) ? parsed : undefined;
+    return isRecord5(parsed) ? parsed : undefined;
   } catch {
     return;
   }
@@ -11890,7 +11919,7 @@ function evidenceLoweringOfEdit(workspaceRoot, relativePath, toolInput) {
       next.approvedBy = typeof parsed.approved_by === "string" ? parsed.approved_by : undefined;
       touched = true;
     }
-    if ("origin" in parsed && isRecord4(parsed.origin)) {
+    if ("origin" in parsed && isRecord5(parsed.origin)) {
       next.originKind = typeof parsed.origin.kind === "string" ? parsed.origin.kind : undefined;
       next.approvedBy = typeof parsed.origin.approved_by === "string" ? parsed.origin.approved_by : undefined;
       touched = true;
@@ -11919,7 +11948,7 @@ function loweringFromUpsertFields(workspaceRoot, id, properties) {
     next.originKind = undefined;
     next.approvedBy = undefined;
     const origin = properties.origin;
-    if (isRecord4(origin)) {
+    if (isRecord5(origin)) {
       if (typeof origin.kind === "string")
         next.originKind = origin.kind;
       if (typeof origin.approved_by === "string")
@@ -11929,14 +11958,14 @@ function loweringFromUpsertFields(workspaceRoot, id, properties) {
   return lowering(id, floorOfDocument(current), floorOfDocument(next));
 }
 function loweringFromPlan(workspaceRoot, plan) {
-  if (!isRecord4(plan))
+  if (!isRecord5(plan))
     return;
   const lists = [plan.actions, plan.steps, plan.entities].filter(Array.isArray);
   for (const list of lists) {
     for (const item of list) {
-      if (!isRecord4(item))
+      if (!isRecord5(item))
         continue;
-      const target = isRecord4(item.payload) ? item.payload : isRecord4(item.entity) ? item.entity : item;
+      const target = isRecord5(item.payload) ? item.payload : isRecord5(item.entity) ? item.entity : item;
       const id = typeof target.id === "string" ? target.id : typeof item.entityId === "string" ? item.entityId : typeof item.id === "string" ? item.id : undefined;
       if (!id)
         continue;
@@ -11950,7 +11979,7 @@ function loweringFromPlan(workspaceRoot, plan) {
         }
         continue;
       }
-      const props = isRecord4(target.properties) ? target.properties : target;
+      const props = isRecord5(target.properties) ? target.properties : target;
       const found = loweringFromUpsertFields(workspaceRoot, id, props);
       if (found)
         return found;
@@ -11959,7 +11988,7 @@ function loweringFromPlan(workspaceRoot, plan) {
   return;
 }
 function evidenceLoweringOfKbCall(workspaceRoot, operation, toolInput) {
-  if (!isRecord4(toolInput))
+  if (!isRecord5(toolInput))
     return;
   if (toolInput.dryRun === true)
     return;
@@ -11989,7 +12018,7 @@ function evidenceLoweringOfKbCall(workspaceRoot, operation, toolInput) {
   if (operation !== "kb_upsert")
     return;
   const { id, properties } = toolInput;
-  if (typeof id !== "string" || !isRecord4(properties))
+  if (typeof id !== "string" || !isRecord5(properties))
     return;
   const type = toolInput.type;
   if (type !== undefined && type !== "req")
@@ -12149,7 +12178,7 @@ function parseHookInput(raw) {
 }
 
 // src/kb-tools.ts
-function isRecord5(value) {
+function isRecord6(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function strings(value) {
@@ -12190,12 +12219,12 @@ function isDirectKibiToolName(toolName) {
   return canonicalKbOperation(trimmed) !== undefined;
 }
 function parseArgumentsField(raw) {
-  if (isRecord5(raw))
+  if (isRecord6(raw))
     return { parsed: raw, asString: false };
   if (typeof raw === "string") {
     try {
       const parsed = JSON.parse(raw);
-      if (isRecord5(parsed))
+      if (isRecord6(parsed))
         return { parsed, asString: true };
     } catch {}
     return { parsed: {}, asString: true };
@@ -12211,7 +12240,7 @@ function firstStringField(record, keys) {
   return;
 }
 function unwrapKibiMcpCall(toolName, toolArgs) {
-  if (toolName === "call_mcp_tool" && isRecord5(toolArgs)) {
+  if (toolName === "call_mcp_tool" && isRecord6(toolArgs)) {
     const innerName = firstStringField(toolArgs, ["ToolName", "toolName"]);
     const serverName = firstStringField(toolArgs, ["ServerName", "serverName"]);
     if (!serverName || !/kibi/i.test(serverName))
@@ -12260,15 +12289,15 @@ function workspaceOverwrite(toolName, toolArgs, workspaceRoot) {
   return { [KIBI_WORKSPACE_ARGUMENT]: workspaceRoot };
 }
 function payloadOf(toolArgs) {
-  if (!isRecord5(toolArgs))
+  if (!isRecord6(toolArgs))
     return {};
   const nested = toolArgs.arguments ?? toolArgs.args ?? toolArgs.Arguments;
-  if (isRecord5(nested))
+  if (isRecord6(nested))
     return nested;
   if (typeof nested === "string") {
     try {
       const parsed = JSON.parse(nested);
-      if (isRecord5(parsed))
+      if (isRecord6(parsed))
         return parsed;
     } catch {}
   }
@@ -12281,11 +12310,14 @@ function usageFromPayload(operation, payload) {
   ];
   if (Array.isArray(payload.sourceLocations)) {
     for (const location of payload.sourceLocations) {
-      if (isRecord5(location))
+      if (isRecord6(location))
         paths.push(...strings(location.path));
     }
   }
   const ids = [...strings(payload.id), ...strings(payload.ids)];
+  const reviewed = reviewedSourceFiles(operation, payload);
+  if (reviewed.length > 0)
+    return { operation, paths: reviewed, ids, check: true, checkAll: false };
   const check = operation === "kb_check";
   return {
     operation,
@@ -12661,7 +12693,7 @@ function firmEdit(relativePath, symbols, focus, wholeFile, state, workspace, edi
     summarize: workspace.summarize,
     confirmed: state.firmConfirmed
   };
-  const { ids, symbol } = firmRequirementsTouched({
+  const { ids, symbol, targets } = firmRequirementsTouched({
     ...touched,
     reviewed: firmEditReviewed(workspace.root, relativePath, (id) => state.firmAskedEdit.get(id) === edit ? state.firmAskedAt.get(id) : undefined)
   });
@@ -12677,7 +12709,8 @@ function firmEdit(relativePath, symbols, focus, wholeFile, state, workspace, edi
     path: relativePath,
     where: symbol ? `${symbol.title} in ${relativePath}` : relativePath,
     ids,
-    edit
+    edit,
+    reviewInput: firmReviewInput(relativePath, targets)
   };
 }
 function withFirmConfirmation(firm, workspace, trace) {
@@ -12689,7 +12722,7 @@ function withFirmConfirmation(firm, workspace, trace) {
       at: Date.now(),
       edit: firm.edit
     },
-    queueContextEvent(firmEditContext(firm.ids))
+    queueContextEvent(firmEditContext(firm.ids, firm.reviewInput))
   ]);
   trace.action = "edit_firm_ask";
   trace.requirementIds = firm.ids;

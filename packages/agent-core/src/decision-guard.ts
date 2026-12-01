@@ -107,8 +107,13 @@ export function firmRequirementsTouched(input: {
    * symbol has one for is not counted.
    */
   reviewed?: (requirementId: string, symbol: IndexedSymbol) => boolean;
-}): { ids: string[]; symbol: IndexedSymbol | undefined } {
-  if (input.commentOnly === true) return { ids: [], symbol: undefined };
+}): {
+  ids: string[];
+  symbol: IndexedSymbol | undefined;
+  targets: FirmReviewTarget[];
+} {
+  if (input.commentOnly === true)
+    return { ids: [], symbol: undefined, targets: [] };
   const unlocated = input.wholeFile
     ? []
     : unlocatedSymbols(
@@ -136,7 +141,47 @@ export function firmRequirementsTouched(input: {
       .filter((symbol) => symbol.implements.includes(id))
       .every((symbol) => reviewed(id, symbol));
   });
-  return { ids, symbol: input.wholeFile ? undefined : touched[0] };
+  const targets = ids.flatMap((requirementId) =>
+    [
+      ...new Set(
+        touched
+          .filter((symbol) => symbol.implements.includes(requirementId))
+          .map((symbol) => symbol.title),
+      ),
+    ].map((symbol) => ({ requirementId, symbol })),
+  );
+  return { ids, symbol: input.wholeFile ? undefined : touched[0], targets };
+}
+
+/** One symbol an edit touches that implements a firm requirement it changes. */
+export type FirmReviewTarget = { requirementId: string; symbol: string };
+
+/** The most review entries a firm-edit note spells out. */
+const MAX_REVIEW_TARGETS = 4;
+
+/**
+ * The kb_review_firm_edit input for the symbols a firm edit touches, ready to
+ * send once the agent has judged the edit: every field but the verdict and the
+ * note is filled in, so the call names the exact requirement and symbol the
+ * receipt is bound to. Undefined when there is nothing to review.
+ */
+export function firmReviewInput(
+  sourceFile: string,
+  targets: readonly FirmReviewTarget[],
+): string | undefined {
+  if (targets.length === 0) return undefined;
+  const reviews = targets.slice(0, MAX_REVIEW_TARGETS).map((target) => ({
+    requirementId: target.requirementId,
+    sourceFile,
+    symbol: target.symbol,
+    verdict: "<keeps or changes>",
+    note: "<why the edit keeps or changes the rule>",
+  }));
+  const more =
+    targets.length > reviews.length
+      ? ` (+${targets.length - reviews.length} more symbols: add an entry for each)`
+      : "";
+  return `kb_review_firm_edit input for this edit, after it is made (choose the verdict and write the note yourself)${more}: ${JSON.stringify({ reviews })}`;
 }
 
 /** Files larger than this are not compared for a whole-file write. */
@@ -420,12 +465,16 @@ export function firmEditConfirmation(
 }
 
 /** What the agent is told when its edit was put to the person. */
-export function firmEditContext(ids: readonly string[]): string {
+export function firmEditContext(
+  ids: readonly string[],
+  reviewInput?: string,
+): string {
   const named = ids.slice(0, 2).join(", ");
   return [
     `Kibi asked the person to confirm this edit because it changes code that implements firm ${ids.length === 1 ? "requirement" : "requirements"} ${named}.`,
     "If the person declined the edit, the requirement stands: name it and ask the person how to proceed, rather than reaching the same change another way. If it was allowed and the change alters what the requirement says, the requirement is updated with kb_upsert in this change. " +
       `If nobody could answer and the edit keeps the requirement, record verdict "keeps" for that symbol with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry: a keeps receipt recorded after this question lets the retry of this edit through in this session; a later session is asked again. kibi check --staged blocks the commit until each edited symbol has a current keeps receipt, so record one after the edit too. A receipt is your own judgment: record it without asking the person to approve it; kibi signoff lists it as yours.`,
+    ...(reviewInput === undefined ? [] : [reviewInput]),
   ].join("\n");
 }
 
@@ -739,6 +788,7 @@ export function ruleCaptureTemplate(
 export function firmEditNotice(
   where: string,
   requirements: readonly EntitySummary[],
+  reviewInput?: string,
 ): string {
   const shown = requirements
     .slice(0, 2)
@@ -753,6 +803,7 @@ export function firmEditNotice(
   return [
     `Kibi: this edit changes ${where}, which implements ${one ? "a firm requirement" : "firm requirements"}, a rule the person set: ${shown.join("; ")}${more}.`,
     `Unless the edit keeps ${one ? "that rule" : "those rules"}, ask the person before making it and name the rule; change the requirement with kb_upsert in this change only when they say so. After the edit, record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
+    ...(reviewInput === undefined ? [] : [reviewInput]),
   ].join("\n");
 }
 
