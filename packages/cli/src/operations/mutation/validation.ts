@@ -181,7 +181,7 @@ const STATUS_VALUES_BY_TYPE: ReadonlyMap<string, readonly string[]> = new Map([
  * unknown-property error at the root already lists every unknown property; a
  * value error on a field a type restriction says to remove is moot.
  */
-function reportedEntityErrors(
+export function reportedEntityErrors(
   entity: Readonly<Record<string, unknown>>,
   errors: readonly ErrorObject[],
 ): ErrorObject[] {

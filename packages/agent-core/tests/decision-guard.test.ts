@@ -778,6 +778,19 @@ describe("firmReviewInput", () => {
     );
   });
 
+  test("spells out exactly four entries without a count", () => {
+    const targets = ["a", "b", "c", "d"].map((name) => ({
+      requirementId: "REQ-a",
+      symbol: name,
+    }));
+    const text = firmReviewInput("src/a.ts", targets) as string;
+    expect(text).not.toContain("more symbols");
+    const input = JSON.parse(text.slice(text.indexOf("{")));
+    expect(
+      input.reviews.map((review: { symbol: string }) => review.symbol),
+    ).toEqual(["a", "b", "c", "d"]);
+  });
+
   test("spells out four entries and counts the rest", () => {
     const targets = ["a", "b", "c", "d", "e", "f"].map((name) => ({
       requirementId: "REQ-a",

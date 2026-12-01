@@ -433,13 +433,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-eb90b67b3982
-  - type: requires_property
-    from: REQ-kb-upsert-reports-every-schema-error
-    to: FACT-kb-upsert-reports-every-schema-error
-    created_at: 2026-12-01T21:35:18.042Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-5eb4d7a8a32d
   - type: verified_by
     from: REQ-kb-upsert-reports-every-schema-error
     to: TEST-kb-upsert-reports-every-schema-error
@@ -454,10 +447,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c200d1ea0832
-  - type: specified_by
+  - type: requires_property
     from: REQ-kb-upsert-reports-every-schema-error
-    to: SCEN-NEG-kb-upsert-reports-every-schema-error-REPEATS
-    created_at: 2026-12-01T21:35:18.086Z
+    to: FACT-kb-upsert-unreported-failing-schema-fields
+    created_at: 2026-12-01T21:57:02.202Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-e87f4aaf1b27
+    id: rel-546d82ec2f33
+  - type: specified_by
+    from: REQ-kb-upsert-reports-every-schema-error
+    to: SCEN-NEG-kb-upsert-reports-every-schema-error-FIRST-ONLY
+    created_at: 2026-12-01T21:57:02.223Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1d7dbcc58190

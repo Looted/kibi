@@ -7,7 +7,7 @@ tags:
   - firmness
 origin:
   kind: agent
-  recorded_at: '2026-12-01T21:33:38.638Z'
+  recorded_at: '2026-12-01T21:56:47.551Z'
 priority: should
 id: SCEN-firm-edit-note-review-input
 type: scenario

@@ -7,7 +7,7 @@ tags:
   - kb_upsert
 origin:
   kind: agent
-  recorded_at: '2026-12-01T21:33:41.764Z'
+  recorded_at: '2026-12-01T21:56:48.901Z'
 priority: should
 id: SCEN-kb-upsert-reports-every-schema-error
 type: scenario

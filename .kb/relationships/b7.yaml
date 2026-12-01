@@ -510,13 +510,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-57cfcbb5050b
-  - type: requires_property
-    from: REQ-firm-edit-review-carries-commit-gate-verdict
-    to: FACT-hooks-count-firm-edit-review-as-check
-    created_at: 2026-12-01T21:35:22.029Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-5fe4e106940f
   - type: verified_by
     from: REQ-firm-edit-review-carries-commit-gate-verdict
     to: TEST-firm-edit-review-carries-commit-gate-verdict
@@ -538,3 +531,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6a68d5ab357f
+  - type: requires_property
+    from: REQ-firm-edit-review-carries-commit-gate-verdict
+    to: FACT-harnesses-not-counting-firm-edit-review-as-check
+    created_at: 2026-12-01T21:56:58.563Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aa77b2b45fe8

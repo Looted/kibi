@@ -10690,8 +10690,6 @@ symbols:
       - type: covered_by
         target: TEST-upsert-unknown-field-guidance
       - type: implements
-        target: REQ-kb-upsert-reports-every-schema-error
-      - type: implements
         target: REQ-kibi-symbol-link-guidance
       - type: implements
         target: REQ-upsert-unknown-field-guidance
@@ -52292,6 +52290,17 @@ symbols:
       - type: covered_by
         target: TEST-firm-edit-review-carries-commit-gate-verdict
       - type: implements
-        target: REQ-agent-hosts-stop-capture
-      - type: implements
         target: REQ-firm-edit-review-carries-commit-gate-verdict
+  - id: SYM-cli-reported-entity-errors
+    title: reportedEntityErrors
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/validation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-01T21:59:08.392Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-upsert-reports-every-schema-error
+      - type: implements
+        target: REQ-kb-upsert-reports-every-schema-error
