@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { firmEditReceiptPath } from "kibi-agent-core/firm-edit-review";
+import {
+  firmEditReceiptPath,
+  firmEditStatementVersion,
+} from "kibi-agent-core/firm-edit-review";
 import {
   type ConsumerWorkspace,
   type Json,
@@ -59,6 +62,7 @@ function review(
   workspace: ConsumerWorkspace,
   verdict: "keeps" | "changes",
   staged = false,
+  statementVersion: string | null = firmEditStatementVersion(STATEMENT),
 ) {
   return workspace.json(["review-firm-edit"], {
     ...(staged ? { staged: true } : {}),
@@ -69,6 +73,7 @@ function review(
         symbol: "expireKey",
         verdict,
         note: "The constant is written another way; still ninety days.",
+        ...(statementVersion === null ? {} : { statementVersion }),
       },
     ],
   });
@@ -90,6 +95,29 @@ describe("firm-edit receipts through the real CLI", () => {
       entityId: "REQ-key-expiry",
     });
     expect(String(unreviewed?.message)).toContain("expireKey in src/keys.ts");
+    const version = firmEditStatementVersion(STATEMENT);
+    expect(String(unreviewed?.message)).toContain(
+      `Statement [version ${version}]: "${STATEMENT}"`,
+    );
+    expect(String(unreviewed?.suggestion)).toContain(
+      `the statement version ${version}`,
+    );
+
+    // A keeps review without the statement's version, or with an old one,
+    // is refused with the full statement to read; nothing is recorded.
+    for (const given of [null, "0000abcd"]) {
+      const refused = review(workspace, "keeps", false, given);
+      expect(refused.status).toBe("error");
+      const message = String(
+        (refused as { error?: { message?: string } }).error?.message,
+      );
+      expect(message).toContain(
+        `- REQ-key-expiry [statement version ${version}]`,
+      );
+      expect(message).toContain(STATEMENT);
+      expect(message).toContain('record verdict "changes" instead');
+    }
+    expect(firmFindings(workspace)).toHaveLength(1);
 
     const recorded = review(workspace, "keeps");
     expect(recorded.status, JSON.stringify(recorded)).toBe("success");

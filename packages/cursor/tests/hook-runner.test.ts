@@ -1092,6 +1092,10 @@ describe("Cursor decision guard", () => {
     expect(first.agent_message).toStartWith(
       `${FIRM_NOTICE}\nUnless the edit keeps that rule, ask the person before making it and name the rule;`,
     );
+    // The requirement's whole statement, with the version a keeps review carries.
+    expect(first.agent_message).toContain(
+      "- REQ-checkout-rounding [statement version ",
+    );
     expect(await event(edit)).toEqual({});
     expect((await event(edit, "guard-2")).agent_message).toStartWith(
       FIRM_NOTICE,

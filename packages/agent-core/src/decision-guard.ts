@@ -2,6 +2,10 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
+import {
+  firmEditStatementVersion,
+  readRequirementStatement,
+} from "./firm-edit-review.js";
 import { kibiCliOperation } from "./kb-mcp-tools.js";
 import type { EntitySummary, IndexedSymbol } from "./knowledge-index.js";
 import type { GuardedChange } from "./level-guard.js";
@@ -159,15 +163,51 @@ export type FirmReviewTarget = { requirementId: string; symbol: string };
 /** The most review entries a firm-edit note spells out. */
 const MAX_REVIEW_TARGETS = 4;
 
+/** The most requirement statements a firm-edit note quotes in full. */
+const MAX_REVIEW_STATEMENTS = 4;
+
+/**
+ * The full current statement of each firm requirement a firm edit touches,
+ * with its version (see `firmEditStatementVersion`), and what a `keeps`
+ * verdict attests: that the code after the edit does everything the
+ * statement says, not only that the edit left the rule's code alone. A
+ * requirement whose document cannot be read is left out; a review of it is
+ * refused with its statement instead.
+ */
+function firmStatementLines(
+  workspaceRoot: string,
+  requirementIds: readonly string[],
+): string[] {
+  const shown = requirementIds.slice(0, MAX_REVIEW_STATEMENTS).flatMap((id) => {
+    const statement = readRequirementStatement(workspaceRoot, id);
+    if (statement === undefined) return [];
+    const flat = statement.replace(/\s+/g, " ").trim();
+    return [
+      `- ${id} [statement version ${firmEditStatementVersion(statement)}]: ${flat}`,
+    ];
+  });
+  if (shown.length === 0) return [];
+  const one = shown.length === 1;
+  return [
+    `What ${one ? "the firm requirement says" : "the firm requirements say"} now. "keeps" means the code after this edit does all of it, every part, not only that the edit left the rule's code alone:`,
+    ...shown,
+    `If the code does not do all of it, whether this edit or an earlier change made it so, the verdict is "changes": tell the person which part the code contradicts and propose superseding the requirement.`,
+  ];
+}
+
 /**
  * The kb_review_firm_edit input for the symbols a firm edit touches, ready to
- * send once the agent has judged the edit: every field but the verdict and the
- * note is filled in, so the call names the exact requirement and symbol the
- * receipt is bound to. Undefined when there is nothing to review.
+ * send once the agent has judged the edit: every field but the verdict, the
+ * note and the statement version is filled in, so the call names the exact
+ * requirement and symbol the receipt is bound to. With `workspaceRoot`, the
+ * input follows the full current statement of each requirement with its
+ * version, which a `keeps` entry must carry. Undefined when there is nothing
+ * to review.
  */
 export function firmReviewInput(
   sourceFile: string,
   targets: readonly FirmReviewTarget[],
+  workspaceRoot?: string,
 ): string | undefined {
   if (targets.length === 0) return undefined;
   const reviews = targets.slice(0, MAX_REVIEW_TARGETS).map((target) => ({
@@ -176,12 +216,22 @@ export function firmReviewInput(
     symbol: target.symbol,
     verdict: "<keeps or changes>",
     note: "<why the edit keeps or changes the rule>",
+    statementVersion: `<for keeps: the version shown beside ${target.requirementId}'s statement>`,
   }));
   const more =
     targets.length > reviews.length
       ? ` (+${targets.length - reviews.length} more symbols: add an entry for each)`
       : "";
-  return `kb_review_firm_edit input for this edit, after it is made (choose the verdict and write the note yourself)${more}: ${JSON.stringify({ reviews })}`;
+  const statements =
+    workspaceRoot === undefined
+      ? []
+      : firmStatementLines(workspaceRoot, [
+          ...new Set(targets.map((target) => target.requirementId)),
+        ]);
+  return [
+    ...statements,
+    `kb_review_firm_edit input for this edit, after it is made (choose the verdict and write the note yourself; a keeps entry carries the statementVersion of its requirement's statement)${more}: ${JSON.stringify({ reviews })}`,
+  ].join("\n");
 }
 
 /** Files larger than this are not compared for a whole-file write. */

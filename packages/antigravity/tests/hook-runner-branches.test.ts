@@ -225,7 +225,10 @@ describe("kibi-antigravity shell and edit context", () => {
     });
     expect(out.decision).toBe("force_ask");
     expect(out.reason).toContain("REQ-checkout-rounding");
-    expect(injected(await hook.drain())).toContain("REQ-checkout-rounding");
+    const context = injected(await hook.drain());
+    expect(context).toContain("REQ-checkout-rounding");
+    // The requirement's whole statement, with the version a keeps review carries.
+    expect(context).toContain("- REQ-checkout-rounding [statement version ");
   });
 
   test("a keeps receipt recorded after the ask lets the same shell edit through", async () => {

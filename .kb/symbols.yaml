@@ -41384,9 +41384,13 @@ symbols:
       recorded_at: 2026-11-16T06:59:31.892Z
     relationships:
       - type: covered_by
+        target: TEST-firm-edit-keeps-attests-statement
+      - type: covered_by
         target: TEST-firm-edit-review-carries-commit-gate-verdict
       - type: covered_by
         target: TEST-kibi-firm-edit-receipts
+      - type: implements
+        target: REQ-firm-edit-keeps-attests-statement
       - type: implements
         target: REQ-firm-edit-review-carries-commit-gate-verdict
       - type: implements
@@ -41426,7 +41430,11 @@ symbols:
       recorded_at: 2026-11-16T06:59:56.792Z
     relationships:
       - type: covered_by
+        target: TEST-firm-edit-keeps-attests-statement
+      - type: covered_by
         target: TEST-kibi-staged-firm-edit-gate
+      - type: implements
+        target: REQ-firm-edit-keeps-attests-statement
       - type: implements
         target: REQ-kibi-firm-edit-finding-names-tool
       - type: implements
@@ -52276,7 +52284,11 @@ symbols:
       recorded_at: 2026-12-01T21:34:03.011Z
     relationships:
       - type: covered_by
+        target: TEST-firm-edit-keeps-attests-statement
+      - type: covered_by
         target: TEST-firm-edit-note-review-input
+      - type: implements
+        target: REQ-firm-edit-keeps-attests-statement
       - type: implements
         target: REQ-firm-edit-note-review-input
   - id: SYM-agent-core-decision-guard-firmreviewtarget
@@ -52341,3 +52353,41 @@ symbols:
         target: TEST-kb-upsert-reports-every-schema-error
       - type: implements
         target: REQ-kb-upsert-reports-every-schema-error
+  - id: SYM-test-firm-edit-keeps-attests-statement
+    title: Keeps receipt statement attestation suite
+    status: active
+    sourceFile: packages/cli/tests/public-mutation/operations/firm-edit-review.mutation.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T12:14:15.683Z
+    relationships:
+      - type: executable_for
+        target: TEST-firm-edit-keeps-attests-statement
+  - id: SYM-agent-core-firm-edit-statement-version
+    title: firmEditStatementVersion
+    status: active
+    sourceFile: packages/agent-core/src/firm-edit-review.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T12:19:32.103Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-keeps-attests-statement
+      - type: implements
+        target: REQ-firm-edit-keeps-attests-statement
+  - id: SYM-cli-firm-edit-review-entry
+    title: FirmEditReviewEntry
+    status: active
+    sourceFile: packages/cli/src/public/operations/firm-edit-review.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T12:19:34.472Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-keeps-attests-statement
+      - type: covered_by
+        target: TEST-kibi-firm-edit-receipts

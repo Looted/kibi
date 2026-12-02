@@ -757,12 +757,18 @@ describe("firm requirement confirmation", () => {
     }) as string;
     expect(output.hookSpecificOutput?.hookEventName).toBe("PreToolUse");
     expect(output.hookSpecificOutput?.permissionDecision).toBe("ask");
+    // The agent reads the requirement's whole statement and its version.
+    expect(output.hookSpecificOutput?.additionalContext).toContain(
+      "- REQ-checkout-rounding [statement version ",
+    );
     expect(output.hookSpecificOutput?.additionalContext).toBe(
       `${snippet}\n\n${firmEditContext(
         ["REQ-checkout-rounding"],
-        firmReviewInput("src/checkout.ts", [
-          { requirementId: "REQ-checkout-rounding", symbol: "computeTotal" },
-        ]),
+        firmReviewInput(
+          "src/checkout.ts",
+          [{ requirementId: "REQ-checkout-rounding", symbol: "computeTotal" }],
+          fixture.root,
+        ),
       )}`,
     );
     expect(h.lastRow()).toStrictEqual(
@@ -778,9 +784,11 @@ describe("firm requirement confirmation", () => {
     expect(again.hookSpecificOutput?.additionalContext).toBe(
       firmEditContext(
         ["REQ-checkout-rounding"],
-        firmReviewInput("src/checkout.ts", [
-          { requirementId: "REQ-checkout-rounding", symbol: "computeTotal" },
-        ]),
+        firmReviewInput(
+          "src/checkout.ts",
+          [{ requirementId: "REQ-checkout-rounding", symbol: "computeTotal" }],
+          fixture.root,
+        ),
       ),
     );
   });

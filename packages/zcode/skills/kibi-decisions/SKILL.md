@@ -88,10 +88,13 @@ name the missing capability. Never read or edit `.kb/` files directly.
   which rule blocked it and ask how to proceed; never reach the same change
   another way (another tool, a shell write, another file).
 - **Nobody could answer the confirmation, or the commit gate reports
-  `firm_edit_unreviewed`:** read the changed code against the rule. If it
-  still does what the rule says, send
-  `{"reviews": [{"requirementId", "sourceFile", "symbol", "verdict": "keeps", "note"}]}`
-  for each symbol the hook or finding names, with a one-line note on why, to
+  `firm_edit_unreviewed`:** read the changed code against the rule's whole
+  statement, which the hook or finding shows with its version. `keeps` means
+  the code after the edit does everything the statement says, not only that
+  your edit left the rule's code alone. If it does, send
+  `{"reviews": [{"requirementId", "sourceFile", "symbol", "verdict": "keeps", "note", "statementVersion"}]}`
+  for each symbol the hook or finding names, with a one-line note on why and
+  the version shown beside the statement, to
   `kb_review_firm_edit` (without MCP, pipe it to
   `kibi review-firm-edit --input -`); stage the receipt under
   `.kb/firm-edit-reviews/` when you commit. A `keeps` receipt recorded after
@@ -99,8 +102,11 @@ name the missing capability. Never read or edit `.kb/` files directly.
   session; a later session is asked again. Record it again after a later
   edit, because a receipt stops matching once the code changes. When the
   file also has unstaged edits, add `"staged": true` to review the staged
-  code. If the change breaks
-  the rule, record `changes` and ask the person: the commit stays blocked
+  code. A `keeps` review without the current version is refused with the
+  statement to read. If the code does not do everything the statement says,
+  whether your edit or an earlier change made it so (the record is out of
+  date), record `changes` and ask the person, naming the part the code
+  contradicts: the commit stays blocked
   (`firm_edit_breaks_rule`) until they agree and the rule is superseded with
   their words. A receipt is your own judgment: record it without asking
   the person to approve it; `kibi signoff` shows it as yours.

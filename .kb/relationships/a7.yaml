@@ -297,3 +297,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4fa051814b5f
+  - type: assumes
+    from: SCEN-NEG-firm-edit-keeps-attests-statement-UNSEEN
+    to: FACT-NEG-firm-edit-keeps-without-statement-version
+    created_at: 2026-12-02T12:16:37.199Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-77ce902940e9
+  - type: verified_by
+    from: SCEN-NEG-firm-edit-keeps-attests-statement-UNSEEN
+    to: TEST-firm-edit-keeps-attests-statement
+    created_at: 2026-12-02T12:16:37.222Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-15e316e89d58

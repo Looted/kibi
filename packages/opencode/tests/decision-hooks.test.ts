@@ -133,6 +133,10 @@ describe("OpenCode decision hooks", () => {
     expect(() => decisions.beforeTool("write", "s1", args)).toThrow(
       "Kibi: this edit changes src/checkout.ts, which implements a firm requirement, a rule the person set: REQ-checkout-rounding: Checkout totals round to cents.",
     );
+    // The requirement's whole statement, with the version a keeps review carries.
+    expect(() => decisions.beforeTool("write", "s2b", args)).toThrow(
+      "- REQ-checkout-rounding [statement version ",
+    );
     expect(() => decisions.beforeTool("write", "s1", args)).not.toThrow();
     expect(() => decisions.beforeTool("write", "s2", args)).toThrow();
     // Other files, other tools and an operator opt-out are left alone.

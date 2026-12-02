@@ -430,3 +430,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1a6cdb40cf23
+  - type: validates
+    from: TEST-firm-edit-keeps-attests-statement
+    to: SCEN-firm-edit-keeps-attests-statement
+    created_at: 2026-12-02T12:14:14.730Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d5a0ed565a9a
+  - type: validates
+    from: TEST-firm-edit-keeps-attests-statement
+    to: SCEN-NEG-firm-edit-keeps-attests-statement-UNSEEN
+    created_at: 2026-12-02T12:14:14.793Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a6c6957fffb9

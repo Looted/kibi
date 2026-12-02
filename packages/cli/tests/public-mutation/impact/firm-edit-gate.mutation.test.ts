@@ -449,8 +449,8 @@ describe("createFirmEditGateDiagnostics", () => {
       entityId: "REQ-key-expiry",
       files: ["src/keys.ts"],
       docs: ["docs/entity-schema.md"],
-      message: `The change edits code that implements REQ-key-expiry, a firm rule the person set, without a current review of that code: expireKey in src/keys.ts (no review recorded); renderKey in src/keys.ts (no review recorded). Statement: "${STATEMENT}"`,
-      suggestion: `Read the changed code against REQ-key-expiry. If it still does what REQ-key-expiry says, write a one-line note on why into this input and send it to kb_review_firm_edit (without MCP: pipe it to kibi review-firm-edit --input -), then stage the receipt it writes: ${JSON.stringify(
+      message: `The change edits code that implements REQ-key-expiry, a firm rule the person set, without a current review of that code: expireKey in src/keys.ts (no review recorded); renderKey in src/keys.ts (no review recorded). Statement [version 86c83c7b]: "${STATEMENT}"`,
+      suggestion: `Read the changed code against the whole statement of REQ-key-expiry. Only if it does everything the statement says, write a one-line note on why and the statement version 86c83c7b into this input and send it to kb_review_firm_edit (without MCP: pipe it to kibi review-firm-edit --input -), then stage the receipt it writes: ${JSON.stringify(
         {
           reviews: [
             {
@@ -459,6 +459,7 @@ describe("createFirmEditGateDiagnostics", () => {
               symbol: "expireKey",
               verdict: "keeps",
               note: "",
+              statementVersion: "",
             },
             {
               requirementId: "REQ-key-expiry",
@@ -466,13 +467,15 @@ describe("createFirmEditGateDiagnostics", () => {
               symbol: "renderKey",
               verdict: "keeps",
               note: "",
+              statementVersion: "",
             },
           ],
         },
-      )}. The receipt is your judgment, not the person's approval. If the change no longer does what REQ-key-expiry says, set verdict "changes" and ask the person before keeping the change.`,
+      )}. The receipt is your judgment, not the person's approval. If the code does not do all of it, whether this change or an earlier one made it so, set verdict "changes" and ask the person before keeping the change, naming the part the code contradicts.`,
       evidence: {
         requirement: "REQ-key-expiry",
         statement: STATEMENT,
+        statementVersion: "86c83c7b",
         reviews: [
           { sourceFile: "src/keys.ts", symbol: "expireKey", state: "missing" },
           { sourceFile: "src/keys.ts", symbol: "renderKey", state: "missing" },
@@ -485,6 +488,7 @@ describe("createFirmEditGateDiagnostics", () => {
               symbol: "expireKey",
               verdict: "keeps",
               note: "",
+              statementVersion: "",
             },
             {
               requirementId: "REQ-key-expiry",
@@ -492,6 +496,7 @@ describe("createFirmEditGateDiagnostics", () => {
               symbol: "renderKey",
               verdict: "keeps",
               note: "",
+              statementVersion: "",
             },
           ],
         },
@@ -508,7 +513,7 @@ describe("createFirmEditGateDiagnostics", () => {
       readReceipt: receipts(receipt(expire)),
     });
     expect(stillOpen.map((entry) => entry.message)).toEqual([
-      `The change edits code that implements REQ-key-expiry, a firm rule the person set, without a current review of that code: renderKey in src/keys.ts (no review recorded). Statement: "${STATEMENT}"`,
+      `The change edits code that implements REQ-key-expiry, a firm rule the person set, without a current review of that code: renderKey in src/keys.ts (no review recorded). Statement [version 86c83c7b]: "${STATEMENT}"`,
     ]);
   });
 
@@ -549,7 +554,7 @@ describe("createFirmEditGateDiagnostics", () => {
     expect(diagnostic?.files).toEqual(["src/keys.ts"]);
     expect(diagnostic?.blocking).toBe(true);
     expect(diagnostic?.message).toBe(
-      `The change edits code that implements REQ-key-expiry, a firm rule the person set, and the recorded review says the change breaks it: expireKey in src/keys.ts (reviewed as changing the rule); renderKey in src/keys.ts (no review recorded). Statement: "${STATEMENT}"`,
+      `The change edits code that implements REQ-key-expiry, a firm rule the person set, and the recorded review says the change breaks it: expireKey in src/keys.ts (reviewed as changing the rule); renderKey in src/keys.ts (no review recorded). Statement [version 86c83c7b]: "${STATEMENT}"`,
     );
     expect(diagnostic?.suggestion).toBe(
       "Ask the person whether REQ-key-expiry should change. With their words, supersede REQ-key-expiry with kb_upsert (a new requirement with a supersedes link and their words in origin.ref) in this change; otherwise undo the edit.",
@@ -622,7 +627,7 @@ describe("createFirmEditGateDiagnostics", () => {
     ]);
     expect(diagnostics[0]?.files).toEqual(["src/a.ts", "src/keys.ts"]);
     expect(diagnostics[0]?.message).toBe(
-      'The change edits code that implements REQ-a, a firm rule the person set, without a current review of that code: zeta in src/a.ts (no review recorded); expireKey in src/keys.ts (no review recorded). Statement: "Keys rotate."',
+      'The change edits code that implements REQ-a, a firm rule the person set, without a current review of that code: zeta in src/a.ts (no review recorded); expireKey in src/keys.ts (no review recorded). Statement [version e0dfe02d]: "Keys rotate."',
     );
     expect(diagnostics[0]?.evidence?.statement).toBe("Keys rotate.");
   });
@@ -659,6 +664,7 @@ describe("createFirmEditGateDiagnostics", () => {
           symbol: "expireKey",
           verdict: "keeps",
           note: "",
+          statementVersion: "",
         },
       ],
     });
@@ -715,7 +721,7 @@ describe("createFirmEditGateDiagnostics", () => {
         readReceipt: keeps(FIRM_EDIT_REMOVED_CODE_HASH),
       }).map((diagnostic) => diagnostic.message),
     ).toEqual([
-      `The change edits code that implements REQ-key-expiry, a firm rule the person set, without a current review of that code: limits.json in config/limits.json (the code changed after the review). Statement: "${STATEMENT}"`,
+      `The change edits code that implements REQ-key-expiry, a firm rule the person set, without a current review of that code: limits.json in config/limits.json (the code changed after the review). Statement [version 86c83c7b]: "${STATEMENT}"`,
     ]);
   });
 

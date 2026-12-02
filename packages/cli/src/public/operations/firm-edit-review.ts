@@ -17,6 +17,7 @@ import {
   firmEditLegacyReceiptPath,
   firmEditReceiptPath,
   firmEditStatementHash,
+  firmEditStatementVersion,
   parseFirmEditReceipt,
   serializeFirmEditReceipt,
 } from "kibi-agent-core/firm-edit-review";
@@ -77,6 +78,11 @@ export type FirmEditReviewEntry = {
   verdict: FirmEditVerdict;
   note: string;
   requestQuote?: string;
+  /**
+   * For `keeps`: the version of the requirement's current statement (see
+   * `firmEditStatementVersion`), which Kibi shows beside the full statement.
+   */
+  statementVersion?: string;
 };
 
 export type ReviewFirmEditInput = {
@@ -192,6 +198,11 @@ function refuse(message: string): never {
 
 type Planned = {
   path: string;
+  /**
+   * The statement a keeps review attests without its current version, so
+   * the review is refused with the statement to read.
+   */
+  unattested?: { statement: string; version: string; given?: string };
   /** A receipt file an earlier release wrote for the same pair, to remove. */
   legacyPath?: string;
   receipt: FirmEditReceipt;
@@ -362,6 +373,13 @@ async function planReceipt(
       `The review of ${name} for ${requirementId} needs a note saying why the change keeps or changes the rule.`,
     );
   const requestQuote = entry.requestQuote?.trim();
+  const statement = requirementStatement(requirement, requirementText);
+  const version = firmEditStatementVersion(statement);
+  const given = entry.statementVersion?.trim();
+  const unattested =
+    entry.verdict === "keeps" && given?.toLowerCase() !== version
+      ? { statement, version, ...(given ? { given } : {}) }
+      : undefined;
   // A requirement id always yields a receipt path.
   const receiptPath = firmEditReceiptPath(
     requirementId,
@@ -377,6 +395,7 @@ async function planReceipt(
         );
   return {
     path: receiptPath,
+    ...(unattested === undefined ? {} : { unattested }),
     ...(legacy?.sourceFile === sourceFile && legacy.symbol === name
       ? { legacyPath: legacyPath as string }
       : {}),
@@ -388,13 +407,47 @@ async function planReceipt(
       verdict: entry.verdict,
       note,
       ...(requestQuote ? { requestQuote } : {}),
-      statementHash: firmEditStatementHash(
-        requirementStatement(requirement, requirementText),
-      ),
+      statementHash: firmEditStatementHash(statement),
       ...code,
       recordedAt,
     },
   };
+}
+
+/**
+ * The refusal of keeps reviews that do not carry the version of their
+ * requirement's current statement: each statement in full with its version,
+ * what keeps attests, and what to do when the code contradicts it. Every
+ * such review in the call is named, so one retry can carry them all.
+ */
+function unattestedMessage(planned: readonly Planned[]): string {
+  const byRequirement = new Map<string, Planned[]>();
+  for (const entry of planned) {
+    const id = entry.receipt.requirementId;
+    byRequirement.set(id, [...(byRequirement.get(id) ?? []), entry]);
+  }
+  const lines = [...byRequirement].map(([id, entries]) => {
+    // Every entry here has an unattested statement.
+    const first = (entries[0] as Planned).unattested as NonNullable<
+      Planned["unattested"]
+    >;
+    const symbols = entries
+      .map((entry) => `${entry.receipt.symbol} in ${entry.receipt.sourceFile}`)
+      .join(", ");
+    const givens = [
+      ...new Set(entries.flatMap((entry) => entry.unattested?.given ?? [])),
+    ];
+    const stale =
+      givens.length === 0
+        ? "no statementVersion"
+        : `statementVersion ${givens.join(", ")}, which is not the current statement's`;
+    return `- ${id} [statement version ${first.version}] (review of ${symbols} has ${stale}): ${first.statement.replace(/\s+/g, " ").trim()}`;
+  });
+  return [
+    `A keeps review attests that the code after the edit does everything its requirement's statement says, every part, not only that the edit left the rule's code alone. Read each statement and compare it with the code:`,
+    ...lines,
+    `If the code does all of it, send the reviews again with statementVersion set to the version shown beside the statement. If any part is false of the code, whether this edit or an earlier change made it so, record verdict "changes" instead and tell the person which part the code contradicts, proposing to supersede the requirement. Nothing was recorded.`,
+  ].join("\n");
 }
 
 function writeReceipt(workspaceRoot: string, planned: Planned): void {
@@ -460,6 +513,8 @@ export async function executeReviewFirmEdit(
   );
   if (duplicate !== undefined)
     refuse(`Two reviews name the same requirement and symbol (${duplicate}).`);
+  const unattested = planned.filter((entry) => entry.unattested !== undefined);
+  if (unattested.length > 0) refuse(unattestedMessage(unattested));
   const dryRun = input.dryRun === true;
   if (!dryRun) for (const entry of planned) writeReceipt(workspaceRoot, entry);
   const changes = planned.filter(
