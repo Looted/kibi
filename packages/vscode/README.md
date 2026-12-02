@@ -1,6 +1,6 @@
 # Kibi VS Code Extension
 
-VS Code extension for Kibi knowledge base system, providing TreeView visualization of knowledge entities and MCP integration.
+VS Code extension for Kibi, the requirements framework for AI coding agents, providing TreeView visualization of knowledge entities and MCP integration.
 
 ## Features
 

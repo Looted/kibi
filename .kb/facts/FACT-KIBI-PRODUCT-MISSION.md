@@ -1,6 +1,6 @@
 ---
 id: FACT-KIBI-PRODUCT-MISSION
-title: Kibi is an agent-native requirements compiler and enforcement layer
+title: Kibi is a requirements framework for AI coding agents that enforces intent
 status: active
 created_at: 2026-08-11T00:00:00Z
 updated_at: 2026-08-11T00:00:00Z
@@ -25,8 +25,7 @@ origin:
   recorded_at: '2026-10-04T01:17:15.284Z'
 type: fact
 ---
-
-Kibi is an agent-native requirements compiler and enforcement layer, not a human-maintained requirements database or a passive retrieval-memory system.
+Kibi is an opinionated requirements framework for AI coding agents that enforces intent, not a human-maintained requirements database or a passive retrieval-memory system.
 
 Humans state product intent in natural language and resolve genuine ambiguity. AI agents own the ongoing translation into branch-local, semantically structured requirements, scenarios, tests, facts, safe rules, and code-symbol links. The prompt is the primary authoring interface; maintaining a parallel ticket-and-requirements bureaucracy is not the intended workflow.
 

@@ -1,11 +1,11 @@
 ---
 title: What is Kibi?
-description: Kibi is an agent-native requirements compiler. It turns product intent into an enforceable model your coding agent carries with it — and proves.
+description: Kibi is a requirements framework for AI coding agents. It records the reasoning behind your code as requirements in your repository, links them to code and tests, and makes every later agent respect them.
 ---
 
 You say what the software should do. Your coding agent writes the code. Kibi keeps those two attached: the behavior you asked for, the code that is supposed to do it, and evidence that it still does.
 
-Kibi compiles product intent into a structured, checkable model — requirements, scenarios, tests, facts, and code links — that lives beside your code and travels with every branch.
+Kibi turns that intent into a structured, checkable model — requirements, scenarios, tests, facts, and code links — that lives beside your code and travels with every branch.
 
 Your agent does the routine work: authoring and updating the model as the code changes. Kibi does the unforgiving part: checking that the model stays coherent, that the code still maps to it, and that claims of "done" are backed by fresh evidence.
 
@@ -13,14 +13,14 @@ Your agent does the routine work: authoring and updating the model as the code c
 
 AI agents forget. Context windows roll over, sessions end, and the reasoning behind yesterday's change quietly disappears. Intent gets scattered across prompts, tickets, and conversations, and nothing connects it to the code that was supposed to implement it.
 
-Kibi makes project memory part of the agent workflow instead of hoping the agent remembers. It brings the relevant product context back into the work automatically, and it treats undocumented or unproven behavior as a gap — not as success.
+Kibi puts that reasoning in the agent's workflow instead of hoping the agent remembers. It brings the relevant product context back into the work automatically, and it treats undocumented or unproven behavior as a gap — not as success.
 
 ## How it fits into your work
 
 You keep working the way you already do: prompt your agent, review its changes, merge. Underneath, a loop runs:
 
 1. **You state intent.** "Draft edits must auto-save when the user navigates away."
-2. **The agent compiles it.** Your coding agent turns the prompt into typed requirements, scenarios, tests, and links to the code symbols that implement them.
+2. **The agent records it.** Your coding agent turns the prompt into typed requirements, scenarios, tests, and links to the code symbols that implement them.
 3. **Kibi checks it.** A deterministic Prolog layer verifies schemas, coherence, traceability, and contradictions before anything becomes accepted project knowledge.
 4. **Evidence closes the loop.** Proof-bearing tests record fresh end-to-end results tied to the current code snapshot, and a health report shows exactly what is tested, what only rests on someone's word, and what is still waiting.
 
