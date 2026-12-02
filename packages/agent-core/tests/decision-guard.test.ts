@@ -19,6 +19,7 @@ import {
   firmEditContext,
   firmEditNotice,
   firmRequirementsTouched,
+  firmReviewInput,
   hasDecisionFlag,
   holdRuleNote,
   isDeadImplementsComment,
@@ -596,7 +597,7 @@ describe("dead implements comments", () => {
         summarize,
         commentOnly: true,
       }),
-    ).toEqual({ ids: [], symbol: undefined });
+    ).toEqual({ ids: [], symbol: undefined, targets: [] });
   });
 });
 
@@ -724,7 +725,7 @@ describe("firmRequirementsTouched", () => {
         wholeFile: false,
         summarize,
       });
-      expect(result).toEqual({ ids: [], symbol: undefined });
+      expect(result).toEqual({ ids: [], symbol: undefined, targets: [] });
     }
   });
 
@@ -736,7 +737,71 @@ describe("firmRequirementsTouched", () => {
       summarize,
       confirmed: new Set(["REQ-other-firm"]),
     });
-    expect(result).toEqual({ ids: ["REQ-firm"], symbol: undefined });
+    expect(result).toEqual({
+      ids: ["REQ-firm"],
+      symbol: undefined,
+      targets: [{ requirementId: "REQ-firm", symbol: "SYM-inner" }],
+    });
+  });
+
+  test("targets name each touched symbol of each requirement once", () => {
+    const result = firmRequirementsTouched({
+      symbols: [
+        ...symbols,
+        symbol("SYM-inner", 30, 32, ["REQ-firm"]),
+        symbol("SYM-twin", 33, 35, ["REQ-firm"]),
+      ],
+      focus: undefined,
+      wholeFile: true,
+      summarize,
+    });
+    expect(result.targets).toEqual([
+      { requirementId: "REQ-other-firm", symbol: "SYM-outer" },
+      { requirementId: "REQ-firm", symbol: "SYM-inner" },
+      { requirementId: "REQ-firm", symbol: "SYM-twin" },
+    ]);
+  });
+});
+
+describe("firmReviewInput", () => {
+  test("is undefined when no symbol needs a review", () => {
+    expect(firmReviewInput("src/a.ts", [])).toBeUndefined();
+  });
+
+  test("fills every field but the verdict and the note", () => {
+    expect(
+      firmReviewInput("src/a.ts", [
+        { requirementId: "REQ-a", symbol: "remove" },
+      ]),
+    ).toBe(
+      'kb_review_firm_edit input for this edit, after it is made (choose the verdict and write the note yourself): {"reviews":[{"requirementId":"REQ-a","sourceFile":"src/a.ts","symbol":"remove","verdict":"<keeps or changes>","note":"<why the edit keeps or changes the rule>"}]}',
+    );
+  });
+
+  test("spells out exactly four entries without a count", () => {
+    const targets = ["a", "b", "c", "d"].map((name) => ({
+      requirementId: "REQ-a",
+      symbol: name,
+    }));
+    const text = firmReviewInput("src/a.ts", targets) as string;
+    expect(text).not.toContain("more symbols");
+    const input = JSON.parse(text.slice(text.indexOf("{")));
+    expect(
+      input.reviews.map((review: { symbol: string }) => review.symbol),
+    ).toEqual(["a", "b", "c", "d"]);
+  });
+
+  test("spells out four entries and counts the rest", () => {
+    const targets = ["a", "b", "c", "d", "e", "f"].map((name) => ({
+      requirementId: "REQ-a",
+      symbol: name,
+    }));
+    const text = firmReviewInput("src/a.ts", targets) as string;
+    expect(text).toContain("(+2 more symbols: add an entry for each): ");
+    const input = JSON.parse(text.slice(text.indexOf("{")));
+    expect(
+      input.reviews.map((review: { symbol: string }) => review.symbol),
+    ).toEqual(["a", "b", "c", "d"]);
   });
 });
 
@@ -765,6 +830,7 @@ describe("firm edit texts", () => {
     expect(firmEditContext(["REQ-a", "REQ-b", "REQ-c"])).toStartWith(
       "Kibi asked the person to confirm this edit because it changes code that implements firm requirements REQ-a, REQ-b.",
     );
+    expect(firmEditContext(["REQ-a"], "INPUT")).toEndWith("yours.\nINPUT");
     expect(firmEditContext(["REQ-a"])).toEndWith(
       'If nobody could answer and the edit keeps the requirement, record verdict "keeps" for that symbol with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry: a keeps receipt recorded after this question lets the retry of this edit through in this session; a later session is asked again. kibi check --staged blocks the commit until each edited symbol has a current keeps receipt, so record one after the edit too. A receipt is your own judgment: record it without asking the person to approve it; kibi signoff lists it as yours.',
     );
@@ -776,6 +842,9 @@ describe("firm edit texts", () => {
         "Kibi: this edit changes src/a.ts, which implements a firm requirement, a rule the person set: REQ-a: Only admins delete.",
         'Unless the edit keeps that rule, ask the person before making it and name the rule; change the requirement with kb_upsert in this change only when they say so. After the edit, record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.',
       ].join("\n"),
+    );
+    expect(firmEditNotice("src/a.ts", [firm], "INPUT")).toEndWith(
+      "approve it.\nINPUT",
     );
     const many = firmEditNotice("src/a.ts", [firm, untitled, third]);
     expect(many).toContain(

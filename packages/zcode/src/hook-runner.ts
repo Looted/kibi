@@ -18,6 +18,7 @@ import {
   confirmFirmEdits,
   firmEditNotice,
   firmRequirementsTouched,
+  firmReviewInput,
   hasDecisionFlag,
   isRequirementUpsert,
   markDecisionFlag,
@@ -385,7 +386,11 @@ function firmNotice(
   const settled = settledFirmRequirements(session);
   for (const target of targets) {
     const focus = editFocus(target.absolute, input.toolInput);
-    const { ids, symbol } = firmRequirementsTouched({
+    const {
+      ids,
+      symbol,
+      targets: reviewTargets,
+    } = firmRequirementsTouched({
       symbols: files[target.relative] ?? [],
       focus,
       wholeFile: focus === undefined,
@@ -403,6 +408,7 @@ function firmNotice(
     return firmEditNotice(
       symbol ? `${symbol.title} in ${target.relative}` : target.relative,
       ids.map(summarize),
+      firmReviewInput(target.relative, reviewTargets),
     );
   }
   return undefined;

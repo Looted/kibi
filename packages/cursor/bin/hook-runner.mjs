@@ -7831,6 +7831,17 @@ function effectiveKbOperation(operation, payload) {
   const write = operation === "kb_record" ? "kb_upsert" : operation;
   return write === "kb_upsert" && payload.dryRun === true ? "kb_validate_upsert" : write;
 }
+function reviewedSourceFiles(operation, payload) {
+  if (operation !== "kb_review_firm_edit" || payload.dryRun === true)
+    return [];
+  const reviews = Array.isArray(payload.reviews) ? payload.reviews : [];
+  return [
+    ...new Set(reviews.flatMap((review) => isRecord(review) && typeof review.sourceFile === "string" && review.sourceFile.length > 0 ? [review.sourceFile] : []))
+  ];
+}
+function ranCommitGate(toolName, impactCheckRun) {
+  return toolName === "kb_check" || toolName === "kb_review_firm_edit" && impactCheckRun === true;
+}
 function resolveKibiInterface(mcpState, workspaceTrusted) {
   if (mcpState === "observed") {
     return "mcp";
@@ -7852,6 +7863,9 @@ function extractKbMcpToolCall(toolName, toolInput) {
   }
   const payload = readRecord(input, ["arguments", "args"]) ?? input;
   name = effectiveKbOperation(name, payload);
+  const reviewed = reviewedSourceFiles(name, payload);
+  if (reviewed.length > 0)
+    return { toolName: name, impactCheckRun: true, sourceFiles: reviewed };
   const sourceFiles = readStringArray(payload, ["sourceFiles", "source_files"]);
   return {
     toolName: name,
@@ -9646,7 +9660,7 @@ function unlocatedSymbols(symbols, content) {
 }
 function firmRequirementsTouched(input) {
   if (input.commentOnly === true)
-    return { ids: [], symbol: undefined };
+    return { ids: [], symbol: undefined, targets: [] };
   const unlocated = input.wholeFile ? [] : unlocatedSymbols(input.symbols, input.absolutePath === undefined ? undefined : readSmallText(input.absolutePath));
   const touched = input.wholeFile ? input.symbols : [
     ...focusedSymbols(input.symbols.filter((symbol) => !unlocated.includes(symbol)), input.focus),
@@ -9663,7 +9677,24 @@ function firmRequirementsTouched(input) {
       return true;
     return !touched.filter((symbol) => symbol.implements.includes(id)).every((symbol) => reviewed(id, symbol));
   });
-  return { ids, symbol: input.wholeFile ? undefined : touched[0] };
+  const targets = ids.flatMap((requirementId) => [
+    ...new Set(touched.filter((symbol) => symbol.implements.includes(requirementId)).map((symbol) => symbol.title))
+  ].map((symbol) => ({ requirementId, symbol })));
+  return { ids, symbol: input.wholeFile ? undefined : touched[0], targets };
+}
+var MAX_REVIEW_TARGETS = 4;
+function firmReviewInput(sourceFile, targets) {
+  if (targets.length === 0)
+    return;
+  const reviews = targets.slice(0, MAX_REVIEW_TARGETS).map((target) => ({
+    requirementId: target.requirementId,
+    sourceFile,
+    symbol: target.symbol,
+    verdict: "<keeps or changes>",
+    note: "<why the edit keeps or changes the rule>"
+  }));
+  const more = targets.length > reviews.length ? ` (+${targets.length - reviews.length} more symbols: add an entry for each)` : "";
+  return `kb_review_firm_edit input for this edit, after it is made (choose the verdict and write the note yourself)${more}: ${JSON.stringify({ reviews })}`;
 }
 var MAX_COMMENT_ONLY_BYTES = 2 * 1024 * 1024;
 var DEAD_IMPLEMENTS_LINE = /^\s*(?:\/\/+|#+|%+|\/\*+|\*|--)\s*(?:implements|Implements|IMPLEMENTS)(?:\s*:\s*|\s+)[A-Z][A-Z0-9_]*-[A-Za-z0-9_-]+(?:\s*,\s*[A-Z][A-Z0-9_]*-[A-Za-z0-9_-]+)*\s*(?:\*\/)?\s*$/;
@@ -9936,13 +9967,14 @@ function ruleCaptureTemplate(rulePhrase, reason) {
   ].join(`
 `);
 }
-function firmEditNotice(where, requirements) {
+function firmEditNotice(where, requirements, reviewInput) {
   const shown = requirements.slice(0, 2).map((summary) => summary.title ? `${summary.id}: ${summary.title}` : summary.id);
   const more = requirements.length > shown.length ? ` (+${requirements.length - shown.length} more)` : "";
   const one = requirements.length === 1;
   return [
     `Kibi: this edit changes ${where}, which implements ${one ? "a firm requirement" : "firm requirements"}, a rule the person set: ${shown.join("; ")}${more}.`,
-    `Unless the edit keeps ${one ? "that rule" : "those rules"}, ask the person before making it and name the rule; change the requirement with kb_upsert in this change only when they say so. After the edit, record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`
+    `Unless the edit keeps ${one ? "that rule" : "those rules"}, ask the person before making it and name the rule; change the requirement with kb_upsert in this change only when they say so. After the edit, record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
+    ...reviewInput === undefined ? [] : [reviewInput]
   ].join(`
 `);
 }
@@ -12557,7 +12589,7 @@ function recordKbMcpTool(stateDir, toolName, options = {}) {
   }
   return updateHookState(stateDir, (state) => {
     const observedState = { ...state, mcpState: "observed" };
-    if (normalized === "kb_check") {
+    if (ranCommitGate(normalized, options.impactCheckRun)) {
       return {
         ...observedState,
         kbCheckRun: true,
@@ -12667,7 +12699,7 @@ function firmNotice(workspaceRoot, linked, focus, session, env, commentOnly) {
   if (!confirmFirmEdits(env))
     return;
   const summarize = createEntitySummarizer(workspaceRoot);
-  const { ids, symbol } = firmRequirementsTouched({
+  const { ids, symbol, targets } = firmRequirementsTouched({
     symbols: linked.symbols,
     focus,
     wholeFile: focus === undefined,
@@ -12679,7 +12711,7 @@ function firmNotice(workspaceRoot, linked, focus, session, env, commentOnly) {
   if (ids.length === 0)
     return;
   settleFirmRequirements(session, ids);
-  return firmEditNotice(symbol ? `${symbol.title} in ${linked.relativePath}` : linked.relativePath, ids.map(summarize));
+  return firmEditNotice(symbol ? `${symbol.title} in ${linked.relativePath}` : linked.relativePath, ids.map(summarize), firmReviewInput(linked.relativePath, targets));
 }
 function packageVersion() {
   return readPackageVersion(path18.join(path18.dirname(fileURLToPath2(import.meta.url)), "..", "package.json"));

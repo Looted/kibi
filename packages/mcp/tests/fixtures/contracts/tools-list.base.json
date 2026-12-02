@@ -4344,6 +4344,16 @@
           "data": {
             "additionalProperties": false,
             "properties": {
+              "check": {
+                "additionalProperties": {},
+                "description": "The commit gate's verdict on the reviewed files with the new receipts, as kb_check {changed:true, sourceFiles} gives it. Absent on a dry run.",
+                "properties": {},
+                "type": "object"
+              },
+              "checkError": {
+                "description": "Why that verdict could not be computed.",
+                "type": "string"
+              },
               "dryRun": {
                 "type": "boolean"
               },
