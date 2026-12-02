@@ -44,6 +44,12 @@ import {
 import { renderLlmsTxt } from "./llms.js";
 import { isAuthoredPage, pageMeta } from "./page-meta.js";
 import {
+  ROBOTS_PATH,
+  SITEMAP_PATH,
+  renderRobotsTxt,
+  renderSitemapXml,
+} from "./sitemap.js";
+import {
   type PageShell,
   escapeHtml,
   landingContent,
@@ -628,7 +634,9 @@ function main(): void {
   }
 
   writeFileSync(path.join(outDir, "llms.txt"), renderLlmsTxt(REPO_ROOT));
-  written.push("llms.txt");
+  writeFileSync(path.join(outDir, SITEMAP_PATH), renderSitemapXml());
+  writeFileSync(path.join(outDir, ROBOTS_PATH), renderRobotsTxt());
+  written.push("llms.txt", SITEMAP_PATH, ROBOTS_PATH);
 
   const totalBytes = written.reduce(
     (sum, file) => sum + readFileSync(path.join(outDir, file)).length,

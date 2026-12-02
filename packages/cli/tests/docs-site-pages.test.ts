@@ -238,6 +238,48 @@ describe("documentation site pages", () => {
     }
   });
 
+  test("publishes a sitemap and robots.txt that list only published pages under the published origin", async () => {
+    // Loaded at runtime: docs-site/ sits outside this package's tsconfig rootDir.
+    const { DOCS, PUBLISHED_SITE_ORIGIN, sitePagePath } = (await import(
+      path.join(repoRoot, "docs-site/catalog.ts")
+    )) as {
+      DOCS: ReadonlyArray<{ section: string; slug: string }>;
+      PUBLISHED_SITE_ORIGIN: string;
+      sitePagePath: (page: { section: string; slug: string }) => string;
+    };
+    const out = mkdtempSync(path.join(tmpdir(), "kibi-docs-site-sitemap-"));
+    try {
+      expect(runDocsSite(out).status).toBe(0);
+      const sitemap = readFileSync(path.join(out, "sitemap.xml"), "utf8");
+      expect(
+        sitemap.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n'),
+      ).toBe(true);
+      expect(sitemap).toContain(
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      );
+      const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+        (match) => match[1],
+      );
+      expect(locs).toEqual([
+        `${PUBLISHED_SITE_ORIGIN}/`,
+        ...DOCS.map((page) => `${PUBLISHED_SITE_ORIGIN}/${sitePagePath(page)}`),
+        `${PUBLISHED_SITE_ORIGIN}/llms.txt`,
+      ]);
+      // Every listed page exists in the build.
+      for (const loc of locs) {
+        const rel = loc.slice(PUBLISHED_SITE_ORIGIN.length + 1) || "index.html";
+        expect(readFileSync(path.join(out, rel)).length, loc).toBeGreaterThan(
+          0,
+        );
+      }
+      expect(readFileSync(path.join(out, "robots.txt"), "utf8")).toBe(
+        `User-agent: *\nAllow: /\n\nSitemap: ${PUBLISHED_SITE_ORIGIN}/sitemap.xml\n`,
+      );
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  });
+
   test("builds without analytics by default and loads Umami scoped to the published host when given a website ID", () => {
     const id = "197fb489-cdd4-4d95-ae8a-119dc6422a45";
     const plain = mkdtempSync(path.join(tmpdir(), "kibi-docs-site-plain-"));

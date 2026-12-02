@@ -52431,3 +52431,58 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-02T17:06:00.671Z
+  - id: SYM-sitemap-sitemap-path
+    title: SITEMAP_PATH
+    status: active
+    sourceFile: docs-site/sitemap.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T17:20:57.162Z
+  - id: SYM-sitemap-robots-path
+    title: ROBOTS_PATH
+    status: active
+    sourceFile: docs-site/sitemap.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T17:21:00.442Z
+  - id: SYM-sitemap-sitemap-urls
+    title: sitemapUrls
+    sourceFile: docs-site/sitemap.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T17:21:11.566Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-site-build-publish-sitemap-xml
+  - id: SYM-sitemap-render-sitemap-xml
+    title: renderSitemapXml
+    sourceFile: docs-site/sitemap.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T17:21:13.354Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-site-build-publish-sitemap-xml
+  - id: SYM-sitemap-render-robots-txt
+    title: renderRobotsTxt
+    sourceFile: docs-site/sitemap.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T17:21:14.807Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-site-build-publish-sitemap-xml
