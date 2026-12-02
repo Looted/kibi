@@ -3,7 +3,7 @@
 [![Status: Beta](https://img.shields.io/badge/status-beta-4c8bf5.svg)](#beta-status)
 [![CI](https://github.com/Looted/kibi/actions/workflows/ci.yml/badge.svg)](https://github.com/Looted/kibi/actions/workflows/ci.yml)
 [![Coverage](https://codecov.io/gh/Looted/kibi/branch/develop/graph/badge.svg)](https://codecov.io/gh/Looted/kibi)
-[![Kibi requirement health](https://looted.github.io/kibi/kibi-report/badge.svg)](https://looted.github.io/kibi/kibi-report/)
+[![Kibi requirement health](https://getkibi.dev/kibi-report/badge.svg)](https://getkibi.dev/kibi-report/)
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-6f42c1.svg)](LICENSE.md)
 [![Glama MCP server](https://glama.ai/mcp/servers/Looted/kibi/badges/score.svg)](https://glama.ai/mcp/servers/Looted/kibi)
 [![X @kibi_dev](https://img.shields.io/badge/%40kibi__dev-000000.svg?logo=x&logoColor=white)](https://x.com/kibi_dev)
@@ -18,7 +18,7 @@ Kibi is an agent-native requirements compiler and enforcement layer. You describ
 
 Unlike passive memory or retrieval systems, Kibi is designed to place itself in the agent's workflow. The agent does not have to remember to consult a ticket, board, or requirements folder: Kibi's hooks, tools, and validation gates continuously bring the relevant product context back into the work.
 
-**[Documentation](https://looted.github.io/kibi/)** · **[Quick start](https://looted.github.io/kibi/guide/quick-start.html)** · **[Kibi's own health report](https://looted.github.io/kibi/kibi-report/)**
+**[Documentation](https://getkibi.dev/)** · **[Quick start](https://getkibi.dev/guide/quick-start.html)** · **[Kibi's own health report](https://getkibi.dev/kibi-report/)**
 
 ## Why Kibi
 
@@ -26,18 +26,18 @@ Most project knowledge is scattered across prompts, tickets, code, and conversat
 
 - **Humans maintain intent, not artifacts** — The prompt is the primary authoring interface. Agents own the routine work of creating and evolving requirements, scenarios, tests, facts, and symbol links; humans resolve genuine ambiguity and product decisions.
 - **Memory is enforceable** — Symbols need requirement ownership, requirements need complete semantics and scenarios, scenarios need tests, and proof-bearing tests need fresh execution evidence.
-- **Two levels: `remember` and `test`** — Choose how hard Kibi holds the agent during `kibi init` (`kibi.level` in `package.json`, or `level` in `.kb/setup.json`). **`test`** (the default) enforces requirements, scenarios, linked tests, and fresh proofs. **`remember`** keeps requirements, reasons, code links, hooks, the firm-edit guard, the commit gate, and contradiction checks while skipping scenarios, tests, and proofs and trimming the MCP tool list to knowledge tools. Changing the level or lowering a requirement's `required_evidence` is guarded as a person-only decision across every host ([Kibi level](https://looted.github.io/kibi/reference/cli.html#kibi-level)).
+- **Two levels: `remember` and `test`** — Choose how hard Kibi holds the agent during `kibi init` (`kibi.level` in `package.json`, or `level` in `.kb/setup.json`). **`test`** (the default) enforces requirements, scenarios, linked tests, and fresh proofs. **`remember`** keeps requirements, reasons, code links, hooks, the firm-edit guard, the commit gate, and contradiction checks while skipping scenarios, tests, and proofs and trimming the MCP tool list to knowledge tools. Changing the level or lowering a requirement's `required_evidence` is guarded as a person-only decision across every host ([Kibi level](https://getkibi.dev/reference/cli.html#kibi-level)).
 - **Prolog guards against drift** — Typed properties, predicates, and safe rules let deterministic checks expose contradictions, unsupported invention, and incomplete semantics before they become accepted project knowledge.
 - **E2E behavior is traceable** — Kibi records what an end-to-end test proves, not merely which lines it happened to execute. You can navigate from a symbol to its requirement or from a test to the scenario and intent it verifies.
-- **Intent survives branch changes — and works without Git** — In a Git repository each branch has its own KB snapshot, so feature context stays isolated and is there when you return. Outside Git, Kibi still works on a single local store (without Git hooks or the commit gate) and carries that knowledge onto your new branch automatically after `git init` and `kibi init` ([working without Git](https://looted.github.io/kibi/reference/errors.html#working-without-git-no_git_repository-git_required)).
-- **Works across languages** — TypeScript and JavaScript symbols are built in. The optional [`kibi-plugin-treesitter`](https://looted.github.io/kibi/reference/plugins.html) adds offline symbol extraction for Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, SWI-Prolog, and Terraform/HCL using pinned WASM grammars. Each language installs as a small `kibi-lang-*` grammar pack (`kibi-lang-python`, `kibi-lang-go`, `kibi-lang-prolog`, ...), and `kibi doctor` names the ones a repository needs: generated files count only when the KB uses them, and any pack can be declined in `kibi.declinedLanguagePacks`. Generated code (`linguist-generated`, a generator header, or `kibi.generatedPaths` globs) also needs no requirement links in the commit gate unless the KB tracks it. Code and source proofs read TypeScript, JavaScript, Python and SWI-Prolog, so a Prolog project can prove its claims against its own predicates, imports, calls and `pack.pl`. With the plugin active for proofs, source proofs also read what Go, Java, C#, Rust, PHP, C and Bash files import, call and read from the environment, and the property values of PHP, C and Terraform/HCL files, without compiling or running them.
-- **Optional UI design guard (experimental)** — [`kibi-plugin-ui`](https://looted.github.io/kibi/reference/plugins.html#optional-ui-design-plugin) keeps React and Angular components on their agreed design patterns. Pixels, colours and spacing stay with your linter.
-- **Questions in your own words** — `kb_search` answers with five one-line decision cards ranked by the question's words, the words of each decision's facts and implementing symbols, and its meaning: [`kibi-plugin-search-hints`](https://looted.github.io/kibi/reference/plugins.html#search-hints-plugin) ships with Kibi and, on by default, scores each decision and the scenarios, tests and facts it links with a small offline model, and lists up to seven more decisions related by meaning. A question the KB cannot answer gets the nearest cards and the words no decision holds, never a claim that nothing governs it. List the plugin in `kibi.declinedPlugins` to rank by words alone.
-- **Keep knowledge local** — KB state lives in your repository's `.kb/` directory and is never sent anywhere. The Kibi packages send anonymous usage statistics, which you can turn off (see [Usage telemetry](https://looted.github.io/kibi/guide/telemetry.html)); the documentation website counts visits with cookieless [Umami](https://umami.is) analytics.
+- **Intent survives branch changes — and works without Git** — In a Git repository each branch has its own KB snapshot, so feature context stays isolated and is there when you return. Outside Git, Kibi still works on a single local store (without Git hooks or the commit gate) and carries that knowledge onto your new branch automatically after `git init` and `kibi init` ([working without Git](https://getkibi.dev/reference/errors.html#working-without-git-no_git_repository-git_required)).
+- **Works across languages** — TypeScript and JavaScript symbols are built in. The optional [`kibi-plugin-treesitter`](https://getkibi.dev/reference/plugins.html) adds offline symbol extraction for Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, SWI-Prolog, and Terraform/HCL using pinned WASM grammars. Each language installs as a small `kibi-lang-*` grammar pack (`kibi-lang-python`, `kibi-lang-go`, `kibi-lang-prolog`, ...), and `kibi doctor` names the ones a repository needs: generated files count only when the KB uses them, and any pack can be declined in `kibi.declinedLanguagePacks`. Generated code (`linguist-generated`, a generator header, or `kibi.generatedPaths` globs) also needs no requirement links in the commit gate unless the KB tracks it. Code and source proofs read TypeScript, JavaScript, Python and SWI-Prolog, so a Prolog project can prove its claims against its own predicates, imports, calls and `pack.pl`. With the plugin active for proofs, source proofs also read what Go, Java, C#, Rust, PHP, C and Bash files import, call and read from the environment, and the property values of PHP, C and Terraform/HCL files, without compiling or running them.
+- **Optional UI design guard (experimental)** — [`kibi-plugin-ui`](https://getkibi.dev/reference/plugins.html#optional-ui-design-plugin) keeps React and Angular components on their agreed design patterns. Pixels, colours and spacing stay with your linter.
+- **Questions in your own words** — `kb_search` answers with five one-line decision cards ranked by the question's words, the words of each decision's facts and implementing symbols, and its meaning: [`kibi-plugin-search-hints`](https://getkibi.dev/reference/plugins.html#search-hints-plugin) ships with Kibi and, on by default, scores each decision and the scenarios, tests and facts it links with a small offline model, and lists up to seven more decisions related by meaning. A question the KB cannot answer gets the nearest cards and the words no decision holds, never a claim that nothing governs it. List the plugin in `kibi.declinedPlugins` to rank by words alone.
+- **Keep knowledge local** — KB state lives in your repository's `.kb/` directory and is never sent anywhere. The Kibi packages send anonymous usage statistics, which you can turn off (see [Usage telemetry](https://getkibi.dev/guide/telemetry.html)); the documentation website counts visits with cookieless [Umami](https://umami.is) analytics.
 
 ## Quick start
 
-Kibi is meant to be set up and driven by your coding agent, so the recommended install is a prompt rather than a list of commands. Kibi requires **Node.js 22+**. SWI-Prolog is bundled: on Linux (x64 or arm64, glibc 2.28+), macOS (Apple silicon or Intel) and native Windows (x64) there is nothing else to install. On other platforms, such as Alpine/musl or Windows arm64 (use WSL), install SWI-Prolog 9.0+ and put `swipl` on your `PATH` ([details](https://looted.github.io/kibi/guide/install.html)).
+Kibi is meant to be set up and driven by your coding agent, so the recommended install is a prompt rather than a list of commands. Kibi requires **Node.js 22+**. SWI-Prolog is bundled: on Linux (x64 or arm64, glibc 2.28+), macOS (Apple silicon or Intel) and native Windows (x64) there is nothing else to install. On other platforms, such as Alpine/musl or Windows arm64 (use WSL), install SWI-Prolog 9.0+ and put `swipl` on your `PATH` ([details](https://getkibi.dev/guide/install.html)).
 
 **Recommended: let your agent set it up.** Paste this into Antigravity, Claude Code, Cursor, Codex, OpenCode, Mistral Vibe, ZCode, or any coding agent that can run commands in your repository:
 
@@ -46,7 +46,7 @@ Set up Kibi (https://github.com/Looted/kibi) in this repository, then bootstrap 
 
 1. Install: confirm Node.js 22+ is available. With the package manager this repository already uses, add kibi-core, kibi-cli and kibi-mcp as dev dependencies. Do not skip optional dependencies; the bundled SWI-Prolog runtime is one.
 2. Initialize: run every `kibi` command through the package manager's local runner (npm: `npm exec -- kibi <command>`). Run `kibi init`; if it reports a problem, run `kibi doctor` and fix what it names. If this platform has no bundled SWI-Prolog, tell me what to install and stop.
-3. Connect: register the project-local `kibi-mcp` server for the agent host you are running in, following https://looted.github.io/kibi/guide/connect-an-agent.html. Prefer project-scoped configuration, and ask me before installing a plugin or changing global settings. Until the kb_* tools are visible to you, use Kibi's CLI JSON routes instead.
+3. Connect: register the project-local `kibi-mcp` server for the agent host you are running in, following https://getkibi.dev/guide/connect-an-agent.html. Prefer project-scoped configuration, and ask me before installing a plugin or changing global settings. Until the kb_* tools are visible to you, use Kibi's CLI JSON routes instead.
 4. Bootstrap: run `kibi skills load kibi-bootstrap --format markdown` and follow that skill exactly. It starts by asking me where product intent lives outside the code (issue trackers, wikis, specs) and which sources to trust; read them through the connectors you have and cite them. Show me the complete plan and its hash, and write nothing until I approve it.
 5. Verify: run `kibi check` and `kibi status`, fix anything they report, and summarize what was added. Do not commit; I will review the changes.
 ```
@@ -71,17 +71,17 @@ npm install --save-dev kibi-core kibi-cli kibi-mcp
 npm exec -- kibi init
 ```
 
-`kibi init` creates the `.kb/` layout, asks you to choose a [Kibi level](https://looted.github.io/kibi/reference/cli.html#kibi-level) (`test` recommended, or `remember`; pass `--level remember|test` non-interactively), and installs the Git hooks that keep it in sync (or sets up a single local store if you are outside Git). It never overwrites a hook it did not write; with lefthook, husky or the pre-commit framework it installs none and prints the configuration to add instead. It does not infer product knowledge. So that a fresh clone (a teammate's, a cloud agent's) uses Kibi too, it also writes a Kibi section into `AGENTS.md` (imported from `CLAUDE.md` for Claude Code and from `GEMINI.md` for Gemini CLI) that tells any agent the knowledge base exists and gives it the same change steps every Kibi session opens with (search before changing behaviour, record a stated rule, run the linked tests and the changed-files check before finishing), and adds a `prepare` step that installs the hooks when dependencies are installed; the first Kibi query in a clone compiles the branch's store from the committed knowledge. Each of these can be turned off ([setup choices](https://looted.github.io/kibi/reference/cli.html#setup-choices)). [Connect your coding agent](#connect-your-coding-agent), then ask it:
+`kibi init` creates the `.kb/` layout, asks you to choose a [Kibi level](https://getkibi.dev/reference/cli.html#kibi-level) (`test` recommended, or `remember`; pass `--level remember|test` non-interactively), and installs the Git hooks that keep it in sync (or sets up a single local store if you are outside Git). It never overwrites a hook it did not write; with lefthook, husky or the pre-commit framework it installs none and prints the configuration to add instead. It does not infer product knowledge. So that a fresh clone (a teammate's, a cloud agent's) uses Kibi too, it also writes a Kibi section into `AGENTS.md` (imported from `CLAUDE.md` for Claude Code and from `GEMINI.md` for Gemini CLI) that tells any agent the knowledge base exists and gives it the same change steps every Kibi session opens with (search before changing behaviour, record a stated rule, run the linked tests and the changed-files check before finishing), and adds a `prepare` step that installs the hooks when dependencies are installed; the first Kibi query in a clone compiles the branch's store from the committed knowledge. Each of these can be turned off ([setup choices](https://getkibi.dev/reference/cli.html#setup-choices)). [Connect your coding agent](#connect-your-coding-agent), then ask it:
 
 > **Bootstrap Kibi for this repository.**
 
-pnpm, Yarn, and Bun work the same way through their local runners. The [installation guide](https://looted.github.io/kibi/guide/install.html) has their equivalents, how Kibi finds SWI-Prolog, and package-manager caveats. `npm exec -- kibi doctor` tells you whether everything is in place.
+pnpm, Yarn, and Bun work the same way through their local runners. The [installation guide](https://getkibi.dev/guide/install.html) has their equivalents, how Kibi finds SWI-Prolog, and package-manager caveats. `npm exec -- kibi doctor` tells you whether everything is in place.
 
 </details>
 
-**Upgrading.** After updating the Kibi packages, run `kibi migrate` (or ask your agent to). It shows what would change and applies nothing until you approve; the [CLI reference](https://looted.github.io/kibi/reference/cli.html#kibi-migrate) covers each schema version.
+**Upgrading.** After updating the Kibi packages, run `kibi migrate` (or ask your agent to). It shows what would change and applies nothing until you approve; the [CLI reference](https://getkibi.dev/reference/cli.html#kibi-migrate) covers each schema version.
 
-**Versions.** Each release has one Kibi release version, such as `2026.11.0`, that names its exact package set and declares the KB schema it uses. `kibi --version` and `kibi doctor` show it, and doctor warns when installed packages come from different releases. When a newer `kibi-cli` is out, the CLI says so in one stderr line at a terminal (checked at most daily in the background, silent in CI, JSON output and agent runs, off with `KIBI_UPDATE_CHECK=0`), and `kibi doctor` reports it for every host. See [Kibi release versions](https://looted.github.io/kibi/guide/install.html#kibi-release-versions).
+**Versions.** Each release has one Kibi release version, such as `2026.11.0`, that names its exact package set and declares the KB schema it uses. `kibi --version` and `kibi doctor` show it, and doctor warns when installed packages come from different releases. When a newer `kibi-cli` is out, the CLI says so in one stderr line at a terminal (checked at most daily in the background, silent in CI, JSON output and agent runs, off with `KIBI_UPDATE_CHECK=0`), and `kibi doctor` reports it for every host. See [Kibi release versions](https://getkibi.dev/guide/install.html#kibi-release-versions).
 
 ## Connect your coding agent
 
@@ -96,14 +96,14 @@ Install the optional `kibi-antigravity` plugin (bundled skills, always-on workfl
 agy plugin install https://github.com/Looted/kibi/tree/master/packages/antigravity
 ```
 
-For workspace-scoped dogfooding or team sharing inside a repository, point `.agents/plugins.json` at the plugin directory (see the [Antigravity plugin guide](https://looted.github.io/kibi/guide/install.html#optional-antigravity-plugin)). Without the plugin, add `npx --no-install kibi-mcp` to `~/.gemini/config/mcp_config.json`.
+For workspace-scoped dogfooding or team sharing inside a repository, point `.agents/plugins.json` at the plugin directory (see the [Antigravity plugin guide](https://getkibi.dev/guide/install.html#optional-antigravity-plugin)). Without the plugin, add `npx --no-install kibi-mcp` to `~/.gemini/config/mcp_config.json`.
 
 </details>
 
 <details>
 <summary>Claude Code</summary>
 
-Install the optional `kibi-claude` plugin from this repository's marketplace. It brings the MCP server, the bundled skills, and hooks that show the agent the linked requirements, what they must keep true, and the decision behind them before it reads or edits code, including through shell commands. The [agent connection guide](https://looted.github.io/kibi/guide/connect-an-agent.html) has the details:
+Install the optional `kibi-claude` plugin from this repository's marketplace. It brings the MCP server, the bundled skills, and hooks that show the agent the linked requirements, what they must keep true, and the decision behind them before it reads or edits code, including through shell commands. The [agent connection guide](https://getkibi.dev/guide/connect-an-agent.html) has the details:
 
 ```bash
 claude plugin marketplace add Looted/kibi
@@ -137,7 +137,7 @@ Add Kibi to `.cursor/mcp.json`:
 }
 ```
 
-The optional `kibi-cursor` plugin adds rules, bundled skills, commands, and advisory hooks that show the same requirement context as the Claude Code plugin before reads and edits of linked code. See the [Cursor plugin guide](https://looted.github.io/kibi/guide/install.html#optional-cursor-plugin).
+The optional `kibi-cursor` plugin adds rules, bundled skills, commands, and advisory hooks that show the same requirement context as the Claude Code plugin before reads and edits of linked code. See the [Cursor plugin guide](https://getkibi.dev/guide/install.html#optional-cursor-plugin).
 
 </details>
 
@@ -206,7 +206,7 @@ Install the optional `kibi-vibe` plugin (Agent Plugins 1.0 format) from a local 
 mkdir -p ~/.vibe/plugins && cp -r packages/vibe ~/.vibe/plugins/kibi
 ```
 
-On Windows the launcher runs the project-local `kibi-mcp` natively with the bundled SWI-Prolog, and wraps the call in `wsl.exe --exec` (never a shell string) only for a `\\wsl.localhost\<distro>` workspace or with `KIBI_FORCE_WSL=1`; on Linux/macOS it spawns the project-local `kibi-mcp` directly. See the [Vibe plugin guide](https://looted.github.io/kibi/guide/install.html#optional-vibe-plugin).
+On Windows the launcher runs the project-local `kibi-mcp` natively with the bundled SWI-Prolog, and wraps the call in `wsl.exe --exec` (never a shell string) only for a `\\wsl.localhost\<distro>` workspace or with `KIBI_FORCE_WSL=1`; on Linux/macOS it spawns the project-local `kibi-mcp` directly. See the [Vibe plugin guide](https://getkibi.dev/guide/install.html#optional-vibe-plugin).
 
 Without the plugin, register the server in `~/.vibe/config.toml`:
 
@@ -225,7 +225,7 @@ tool_timeout_sec = 300
 <details>
 <summary>ZCode and other MCP clients</summary>
 
-Any stdio MCP client works with `command: npx`, `args: --no-install kibi-mcp`. ZCode also has an optional plugin, installed from the Kibi marketplace or a local checkout, whose edit hook shows the same requirement context as the Claude Code plugin; see the [ZCode plugin guide](https://looted.github.io/kibi/guide/install.html#optional-zcode-plugin). Agents without MCP can use the same operations through the CLI's JSON routes.
+Any stdio MCP client works with `command: npx`, `args: --no-install kibi-mcp`. ZCode also has an optional plugin, installed from the Kibi marketplace or a local checkout, whose edit hook shows the same requirement context as the Claude Code plugin; see the [ZCode plugin guide](https://getkibi.dev/guide/install.html#optional-zcode-plugin). Agents without MCP can use the same operations through the CLI's JSON routes.
 
 </details>
 
@@ -240,7 +240,7 @@ Kibi's skill subsystem gives the agent seven bundled skills that teach it how to
 - **Safe writes.** Every write can be previewed first, and a plan you approve lands in full or not at all.
 - **Other repositories' knowledge, read-only.** Declare a repository your code depends on in `.kb/dependencies.json`, pin it with `kibi deps lock`, and `kb_search` (or `kibi search --kb <name>`) answers from that repository's own KB at the pinned commit. Its KB stays separate from yours, is never written to, and can be on an older KB schema (6 or later).
 
-The [MCP reference](https://looted.github.io/kibi/reference/mcp.html) lists every tool. Generic agents can start from [agent onboarding](https://looted.github.io/kibi/reference/agent-onboarding.html).
+The [MCP reference](https://getkibi.dev/reference/mcp.html) lists every tool. Generic agents can start from [agent onboarding](https://getkibi.dev/reference/agent-onboarding.html).
 
 ## See how strong each guarantee is
 
@@ -250,15 +250,15 @@ npm exec -- kibi report --open
 
 `kibi report` writes a self-contained `kibi-report/index.html` and `kibi-report/badge.svg` from one coverage snapshot. `% tested` is the share of current requirements with fresh end-to-end evidence on the current code; the report lists what is tested, what is missing evidence, what contradicts, and what has gone stale.
 
-Every requirement also carries an evidence level, so no guarantee reads stronger than what backs it: **proved** (every claim of the requirement holds for every case, backed by fresh certificates from an `exhaustive`, `typecheck`, `arithmetic`, `smt`, `rule`, `state_machine`, `regex` or `source` proof contract that names the claim, which a separate checker re-checks; claims need not be numbers: permission rules, every-member properties, state transitions, states that can never be reached, required fields and string formats are decided exactly against the code, and a `source` proof checks routes, database schemas, configuration, validators and code references that Kibi reads from the project itself), **tested** (fresh end-to-end receipts cover every linked scenario), **asserted** (a person stands behind it, but nothing current checks it) and **unverified** (an agent wrote it and no person approved it). `kibi coverage` returns `evidenceLevel` per requirement and `summary.evidenceLevels` counts; the report and `kibi signoff` show it next to firmness. See [the proof ladder](https://looted.github.io/kibi/guide/proof-ladder.html), [proving requirements](https://looted.github.io/kibi/reference/proving.html#certificate-proof-kinds) for the certificate proof kinds, and [reading the report](https://looted.github.io/kibi/guide/reading-the-report.html).
+Every requirement also carries an evidence level, so no guarantee reads stronger than what backs it: **proved** (every claim of the requirement holds for every case, backed by fresh certificates from an `exhaustive`, `typecheck`, `arithmetic`, `smt`, `rule`, `state_machine`, `regex` or `source` proof contract that names the claim, which a separate checker re-checks; claims need not be numbers: permission rules, every-member properties, state transitions, states that can never be reached, required fields and string formats are decided exactly against the code, and a `source` proof checks routes, database schemas, configuration, validators and code references that Kibi reads from the project itself), **tested** (fresh end-to-end receipts cover every linked scenario), **asserted** (a person stands behind it, but nothing current checks it) and **unverified** (an agent wrote it and no person approved it). `kibi coverage` returns `evidenceLevel` per requirement and `summary.evidenceLevels` counts; the report and `kibi signoff` show it next to firmness. See [the proof ladder](https://getkibi.dev/guide/proof-ladder.html), [proving requirements](https://getkibi.dev/reference/proving.html#certificate-proof-kinds) for the certificate proof kinds, and [reading the report](https://getkibi.dev/guide/reading-the-report.html).
 
 The knowledge base itself is checked the same way. `kibi check` (and `kb_check` for agents) proves that the facts your requirements state are consistent (one value satisfies every fact on a property, every decision has one outcome) and that stored rules are stratified, and leaves a certificate for each answer that a small separate checker re-checks. It also catches facts that contradict only together, which pairwise checks miss. A contradiction comes back as the smallest set of facts that cannot hold at once; anything it cannot compare is reported as unresolved, never as consistent.
 
 Before you sign off on a change, `kibi signoff` shows the requirements it adds, rewrites or affects, each quoted with its firmness, proof state and evidence level, with a change of the Kibi level or a lowered evidence floor listed as a decision only you make, and `kibi signoff --questions` numbers the decisions waiting for you next to the rule each one would change. Agents put the view in their reply as plain Markdown, so it renders wherever the agent writes, including chat apps and cloud sessions where replies go through a messaging tool; the same view is a self-contained page in `.kb/briefs/signoff/latest.html`. Claude Code, Cursor, ZCode and OpenCode add a `/kibi-signoff` command, OpenCode draws the view as a card, VS Code opens it in a panel, and the agent hooks ask for it once a session has written requirements.
 
-To publish the report and a clickable badge on GitHub Pages, run `npm exec -- kibi init --github`, then enable **Settings → Pages → Source → GitHub Actions**. The [GitHub integration guide](https://looted.github.io/kibi/guide/github-integration.html) covers the [report workflow](docs/examples/github/kibi-report.yml), badge-only publishing, and a [CI action](docs/examples/github/kibi-kb-merge.yml) that keeps pull requests mergeable when only Kibi's own files conflict, which GitHub's own merge check cannot resolve. Symbol line positions are never committed: every `kibi sync` derives them into a gitignored cache, so two branches that edit the same source file do not conflict over them.
+To publish the report and a clickable badge on GitHub Pages, run `npm exec -- kibi init --github`, then enable **Settings → Pages → Source → GitHub Actions**. The [GitHub integration guide](https://getkibi.dev/guide/github-integration.html) covers the [report workflow](docs/examples/github/kibi-report.yml), badge-only publishing, and a [CI action](docs/examples/github/kibi-kb-merge.yml) that keeps pull requests mergeable when only Kibi's own files conflict, which GitHub's own merge check cannot resolve. Symbol line positions are never committed: every `kibi sync` derives them into a gitignored cache, so two branches that edit the same source file do not conflict over them.
 
-For day-to-day inspection, `kibi status`, `kibi search`, `kibi gaps`, `kibi coverage`, and `kibi check` are in the [CLI reference](https://looted.github.io/kibi/reference/cli.html).
+For day-to-day inspection, `kibi status`, `kibi search`, `kibi gaps`, `kibi coverage`, and `kibi check` are in the [CLI reference](https://getkibi.dev/reference/cli.html).
 
 ## How it works
 
@@ -366,11 +366,11 @@ The result uses LLM strengths to address LLM weaknesses: limited memory, halluci
 
 ### What Kibi models
 
-Eight entity types: `req`, `scenario`, `test`, `fact`, `adr`, `flag`, `event`, and `symbol`. The [entity schema](https://looted.github.io/kibi/reference/entity-schema.html) has the complete model.
+Eight entity types: `req`, `scenario`, `test`, `fact`, `adr`, `flag`, `event`, and `symbol`. The [entity schema](https://getkibi.dev/reference/entity-schema.html) has the complete model.
 
 Every entity records who authored it, a person or an agent, and advisory checks list agent-written requirements no person has approved.
 
-Requirements and ADRs also say how firmly they were decided. A `firm` rule is one a person stated: it points at their words, the agent asks before changing it, and Kibi refuses to rewrite it quietly. A `default` choice can be revisited on evidence, and `exploratory` marks a guess. Every supersede has to say why it changed. A requirement whose behavior is gone without a replacement is `retired` with a reason, so it stops governing; a `closed` one is done and still holds. [How Kibi works](https://looted.github.io/kibi/guide/how-it-works.html) has the details.
+Requirements and ADRs also say how firmly they were decided. A `firm` rule is one a person stated: it points at their words, the agent asks before changing it, and Kibi refuses to rewrite it quietly. A `default` choice can be revisited on evidence, and `exploratory` marks a guess. Every supersede has to say why it changed. A requirement whose behavior is gone without a replacement is `retired` with a reason, so it stops governing; a `closed` one is done and still holds. [How Kibi works](https://getkibi.dev/guide/how-it-works.html) has the details.
 
 When the agent records a rule you stated, one `kb_record` call (`kibi record --input -` without MCP) takes the rule, your reason, who said it, your words and the code that implements it. Kibi turns that into one `kb_upsert` write, checked exactly as a hand-written one, and returns the commit gate's verdict on the result: whether a commit would pass and which findings block it. The result lists what the checks still need (the subject the rule is about, a scenario, a test) as ready calls, and names the current requirements on the same terms, so an older version of the rule is superseded rather than left beside the new one. Facts, links, updates and other modeling stay on `kb_upsert`.
 
@@ -391,7 +391,7 @@ Install `kibi-core`, `kibi-cli`, and `kibi-mcp` in the project. Everything else 
 | `kibi-zcode` | ZCode skills, command, MCP, read/search/edit requirement context, level/floor guards, and advisory hooks (marketplace or local checkout) |
 | `kibi-vibe` | Mistral Vibe skills, MCP with automatic native/WSL runtime detection, read/search/edit requirement context, and decision/level-guard hooks (local checkout) |
 | `kibi-vscode` | VS Code knowledge explorer and traceability view |
-| `kibi-plugin-sdk` | Protocol types and validators for [capability plugins](https://looted.github.io/kibi/reference/plugins.html) |
+| `kibi-plugin-sdk` | Protocol types and validators for [capability plugins](https://getkibi.dev/reference/plugins.html) |
 | `kibi-plugin-builtin` | Default semantic, ontology, and TypeScript symbol capabilities |
 | `kibi-plugin-jev` | Optional TypeSafe Jev semantic classifier |
 | `kibi-plugin-treesitter` | Optional offline multi-language symbol extraction (tree-sitter queries; each grammar is a `kibi-lang-*` pack) |
@@ -402,21 +402,21 @@ Install `kibi-core`, `kibi-cli`, and `kibi-mcp` in the project. Everything else 
 
 ## Documentation
 
-The guide and reference are published at **<https://looted.github.io/kibi/>**. Language models can start from the [documentation index](https://looted.github.io/kibi/llms.txt).
+The guide and reference are published at **<https://getkibi.dev/>**. Language models can start from the [documentation index](https://getkibi.dev/llms.txt).
 
-- [Installation](https://looted.github.io/kibi/guide/install.html) — the bundled SWI-Prolog runtime, package managers, plugins, and verification
-- [How Kibi works](https://looted.github.io/kibi/guide/how-it-works.html) and [the proof ladder](https://looted.github.io/kibi/guide/proof-ladder.html)
-- [Proving requirements](https://looted.github.io/kibi/reference/proving.html) — proof contracts, `kibi prove`, and receipts
-- [CLI reference](https://looted.github.io/kibi/reference/cli.html) and [MCP reference](https://looted.github.io/kibi/reference/mcp.html)
-- [Entity schema](https://looted.github.io/kibi/reference/entity-schema.html) and [inference rules](https://looted.github.io/kibi/reference/inference-rules.html)
-- [Architecture](https://looted.github.io/kibi/reference/architecture.html) — storage, branch isolation, and data flow
-- [Troubleshooting](https://looted.github.io/kibi/guide/troubleshooting.html)
-- [Usage telemetry](https://looted.github.io/kibi/guide/telemetry.html) — what anonymous statistics Kibi sends and how to turn them off
+- [Installation](https://getkibi.dev/guide/install.html) — the bundled SWI-Prolog runtime, package managers, plugins, and verification
+- [How Kibi works](https://getkibi.dev/guide/how-it-works.html) and [the proof ladder](https://getkibi.dev/guide/proof-ladder.html)
+- [Proving requirements](https://getkibi.dev/reference/proving.html) — proof contracts, `kibi prove`, and receipts
+- [CLI reference](https://getkibi.dev/reference/cli.html) and [MCP reference](https://getkibi.dev/reference/mcp.html)
+- [Entity schema](https://getkibi.dev/reference/entity-schema.html) and [inference rules](https://getkibi.dev/reference/inference-rules.html)
+- [Architecture](https://getkibi.dev/reference/architecture.html) — storage, branch isolation, and data flow
+- [Troubleshooting](https://getkibi.dev/guide/troubleshooting.html)
+- [Usage telemetry](https://getkibi.dev/guide/telemetry.html) — what anonymous statistics Kibi sends and how to turn them off
 
 ## Beta status
 
 Kibi is in beta and ready for use in real projects. Public interfaces may still evolve before 1.0, so pin exact package versions when reproducibility matters.
 
-Kibi sends anonymous usage statistics (operation names, durations, error categories and versions, never code, paths, queries or KB content) to help prioritize fixes. Turn them off with `kibi telemetry disable`, `KIBI_TELEMETRY=0` or `DO_NOT_TRACK=1`; see [Usage telemetry](https://looted.github.io/kibi/guide/telemetry.html).
+Kibi sends anonymous usage statistics (operation names, durations, error categories and versions, never code, paths, queries or KB content) to help prioritize fixes. Turn them off with `kibi telemetry disable`, `KIBI_TELEMETRY=0` or `DO_NOT_TRACK=1`; see [Usage telemetry](https://getkibi.dev/guide/telemetry.html).
 
 Kibi is licensed under [AGPL-3.0-or-later](LICENSE.md). Contributions are welcome under the [Contributor License Agreement](CLA.md); see [CONTRIBUTING.md](CONTRIBUTING.md).

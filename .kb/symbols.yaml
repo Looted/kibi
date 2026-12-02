@@ -52415,3 +52415,19 @@ symbols:
         target: TEST-kibi-staged-firm-edit-gate
       - type: implements
         target: REQ-firm-edit-keeps-attests-statement
+  - id: SYM-catalog-published-site-origin
+    title: PUBLISHED_SITE_ORIGIN
+    status: active
+    sourceFile: docs-site/catalog.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T17:05:57.170Z
+  - id: SYM-github-init-kibi-metric-docs-url
+    title: KIBI_METRIC_DOCS_URL
+    status: active
+    sourceFile: packages/cli/src/commands/github-init.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T17:06:00.671Z

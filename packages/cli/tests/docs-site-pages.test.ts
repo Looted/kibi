@@ -249,7 +249,7 @@ describe("documentation site pages", () => {
       expect(plainIndex).not.toContain("Umami analytics");
 
       expect(runDocsSite(out, ["--umami-website-id", id]).status).toBe(0);
-      const tag = `<script defer src="https://cloud.umami.is/script.js" data-website-id="${id}" data-domains="looted.github.io" data-do-not-track="true" data-performance="true"></script>`;
+      const tag = `<script defer src="https://cloud.umami.is/script.js" data-website-id="${id}" data-domains="getkibi.dev" data-do-not-track="true" data-performance="true"></script>`;
       for (const page of [
         "index.html",
         "guide/quick-start.html",

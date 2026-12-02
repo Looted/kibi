@@ -26,7 +26,7 @@ Or use `/plugin` inside Claude Code. The hooks need Node.js 18+ on `PATH`.
 The KB tools need Node.js 22+ and project-local `kibi-cli`, `kibi-mcp`, and
 `kibi-core`. SWI-Prolog comes bundled with them on Linux (x64, arm64) and
 macOS; only other platforms need SWI-Prolog 9+ on `PATH` (see the
-[installation guide](https://looted.github.io/kibi/guide/install.html)).
+[installation guide](https://getkibi.dev/guide/install.html)).
 
 The hook runner is committed as a single self-contained file
 (`bin/hook-runner.mjs`), so installs from GitHub work without a build step.
@@ -115,7 +115,7 @@ for parallel tool calls never lose each other's events.
 This local log is separate from Kibi's anonymous usage statistics, which are on
 by default; `KIBI_TELEMETRY=0`, `DO_NOT_TRACK=1` or `kibi telemetry disable`
 turns those off (see the
-[usage telemetry guide](https://looted.github.io/kibi/guide/telemetry.html)).
+[usage telemetry guide](https://getkibi.dev/guide/telemetry.html)).
 
 The plugin writes no diagnostic log by default. To capture usage for diagnosis, set
 `KIBI_DIAGNOSTIC_MODE=1` in the environment Claude Code inherits — for example

@@ -138,7 +138,7 @@
     "js-yaml": "^4.1.0",
     "kibi-cli": "^2.46.0"
   },
-  "homepage": "https://looted.github.io/kibi/",
+  "homepage": "https://getkibi.dev/",
   "repository": {
     "type": "git",
     "url": "https://github.com/Looted/kibi.git",

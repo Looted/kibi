@@ -4,7 +4,7 @@
   "description": "Terraform and HCL grammar for kibi-plugin-treesitter (@tree-sitter-grammars/tree-sitter-hcl 1.2.0)",
   "license": "Apache-2.0",
   "author": "Piotr Franczyk",
-  "homepage": "https://looted.github.io/kibi/",
+  "homepage": "https://getkibi.dev/",
   "repository": {
     "type": "git",
     "url": "https://github.com/Looted/kibi.git",

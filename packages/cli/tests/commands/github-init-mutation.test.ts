@@ -359,7 +359,7 @@ describe("scaffoldGitHubIntegration", () => {
       `[![Kibi requirement health](https://acme.github.io/Site/kibi-report/badge.svg)](${KIBI_METRIC_DOCS_URL})\n\nText\n`,
     );
     expect(KIBI_METRIC_DOCS_URL).toBe(
-      "https://looted.github.io/kibi/guide/github-integration.html#what-the-badge-means",
+      "https://getkibi.dev/guide/github-integration.html#what-the-badge-means",
     );
   });
 

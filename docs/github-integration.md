@@ -203,7 +203,7 @@ do not deploy Pages. Default-branch and `workflow_dispatch` publishes only
 rather than pretending a report exists:
 
 ```markdown
-[![Kibi requirement health](https://OWNER.github.io/REPOSITORY/kibi-report/badge.svg)](https://looted.github.io/kibi/guide/github-integration.html#what-the-badge-means)
+[![Kibi requirement health](https://OWNER.github.io/REPOSITORY/kibi-report/badge.svg)](https://getkibi.dev/guide/github-integration.html#what-the-badge-means)
 ```
 
 `--badge-only` without `--github` is rejected. `--github` by itself always

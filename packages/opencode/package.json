@@ -42,7 +42,7 @@
     "node": ">=22"
   },
   "license": "AGPL-3.0-or-later",
-  "homepage": "https://looted.github.io/kibi/",
+  "homepage": "https://getkibi.dev/",
   "repository": {
     "type": "git",
     "url": "https://github.com/Looted/kibi.git",
