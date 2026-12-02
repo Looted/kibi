@@ -531,3 +531,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2c0d3d8ba941
+  - type: implements
+    from: SYM-code-contradictions-open-code-contradictions
+    to: REQ-firm-requirement-contradicted
+    created_at: 2026-12-02T20:27:03.195Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c5b3fcace790
+  - type: covered_by
+    from: SYM-code-contradictions-open-code-contradictions
+    to: TEST-firm-requirement-contradicted
+    created_at: 2026-12-02T20:27:03.226Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1d7711508e39

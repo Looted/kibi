@@ -5,9 +5,9 @@ import path from "node:path";
 
 import {
   codeContradictionPath,
-  firmEditStatementHash,
   serializeCodeContradiction,
-} from "kibi-agent-core/firm-edit-review";
+} from "kibi-agent-core/code-contradictions";
+import { firmEditStatementHash } from "kibi-agent-core/firm-edit-review";
 import { executeSearch } from "../../../src/public/operations/discovery-executors.js";
 import { nodeFilesystem } from "../../../src/public/operations/node-ports.js";
 import type {

@@ -8,14 +8,16 @@ import {
   CODE_CONTRADICTION_VERSION,
   type CodeContradiction,
   codeContradictionPath,
-  firmEditReceiptPath,
-  firmEditStatementHash,
   openCodeContradictions,
   openWorkspaceContradictions,
   parseCodeContradiction,
   readCodeContradictions,
   serializeCodeContradiction,
   workspaceCodeContradictions,
+} from "../src/code-contradictions";
+import {
+  firmEditReceiptPath,
+  firmEditStatementHash,
 } from "../src/firm-edit-review";
 import { readEntitySummary } from "../src/knowledge-index";
 import { describeEntity } from "../src/snippets";
@@ -171,6 +173,8 @@ describe("code contradiction records", () => {
       path.join(root, CODE_CONTRADICTIONS_DIR, "REQ-a", "x.txt"),
       "",
     );
+    // An entry that cannot be read as a file is skipped.
+    fs.mkdirSync(path.join(root, CODE_CONTRADICTIONS_DIR, "REQ-a", "y.json"));
     const read = readCodeContradictions(root, "REQ-a");
     expect(read.map((entry) => entry.symbol).sort()).toEqual([
       "config",

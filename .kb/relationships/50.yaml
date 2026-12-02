@@ -405,13 +405,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-19b061226c7e
-  - type: implements
-    from: SYM-agent-core-readEntitySummary
-    to: REQ-firm-requirement-contradicted
-    created_at: 2026-12-02T19:53:34.325Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-21747f4a170f
   - type: covered_by
     from: SYM-agent-core-readEntitySummary
     to: TEST-firm-requirement-contradicted

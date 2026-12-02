@@ -2,9 +2,9 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
+import { openWorkspaceContradictions } from "./code-contradictions.js";
 import {
   firmEditStatementVersion,
-  openWorkspaceContradictions,
   readRequirementStatement,
 } from "./firm-edit-review.js";
 import { kibiCliOperation } from "./kb-mcp-tools.js";

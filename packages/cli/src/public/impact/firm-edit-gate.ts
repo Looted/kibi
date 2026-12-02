@@ -1,13 +1,15 @@
 import {
   CODE_CONTRADICTIONS_DIR,
   type CodeContradiction,
+  openCodeContradictions,
+  parseCodeContradiction,
+} from "kibi-agent-core/code-contradictions";
+import {
   FIRM_EDIT_REMOVED_CODE_HASH,
   type FirmEditReceipt,
   firmEditCodeHash,
   firmEditReceiptMismatch,
   firmEditStatementVersion,
-  openCodeContradictions,
-  parseCodeContradiction,
   readFirmEditReceipt,
   requirementStatementFromDocument,
 } from "kibi-agent-core/firm-edit-review";

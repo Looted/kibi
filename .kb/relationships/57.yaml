@@ -461,13 +461,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-013e374cb7ca
-  - type: implements
-    from: SYM-agent-core-decision-guard-firmreviewinput
-    to: REQ-firm-requirement-contradicted
-    created_at: 2026-12-02T19:53:35.518Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-dc924c238f0a
   - type: covered_by
     from: SYM-agent-core-decision-guard-firmreviewinput
     to: TEST-firm-requirement-contradicted

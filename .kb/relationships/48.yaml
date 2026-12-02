@@ -398,3 +398,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-72eb80338687
+  - type: implements
+    from: SYM-code-contradictions-workspace-code-contradictions
+    to: REQ-code-contradiction-store
+    created_at: 2026-12-02T20:26:46.529Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bdcac557be9b
+  - type: covered_by
+    from: SYM-code-contradictions-workspace-code-contradictions
+    to: TEST-firm-requirement-contradicted
+    created_at: 2026-12-02T20:26:46.535Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0960a4ef4826

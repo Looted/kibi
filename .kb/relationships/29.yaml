@@ -335,17 +335,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-dad5520b9369
-  - type: implements
-    from: SYM-firm-edit-review-code-contradiction-path
-    to: REQ-firm-requirement-contradicted
-    created_at: 2026-12-02T19:59:51.167Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-13d8f513fb4b
-  - type: covered_by
-    from: SYM-firm-edit-review-code-contradiction-path
-    to: TEST-firm-requirement-contradicted
-    created_at: 2026-12-02T19:59:51.176Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-a299bb5fbb9c

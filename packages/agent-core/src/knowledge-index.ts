@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { openWorkspaceContradictions } from "./firm-edit-review.js";
+import { openWorkspaceContradictions } from "./code-contradictions.js";
 
 /**
  * File-keyed view of the Kibi symbol manifest, built for hook latency.

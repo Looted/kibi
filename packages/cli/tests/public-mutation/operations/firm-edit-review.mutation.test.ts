@@ -13,15 +13,17 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
-  FIRM_EDIT_REMOVED_CODE_HASH,
   codeContradictionPath,
+  parseCodeContradiction,
+} from "kibi-agent-core/code-contradictions";
+import {
+  FIRM_EDIT_REMOVED_CODE_HASH,
   firmEditCodeHash,
   firmEditFileHash,
   firmEditLegacyReceiptPath,
   firmEditReceiptPath,
   firmEditStatementHash,
   firmEditStatementVersion,
-  parseCodeContradiction,
   parseFirmEditReceipt,
   serializeFirmEditReceipt,
 } from "kibi-agent-core/firm-edit-review";

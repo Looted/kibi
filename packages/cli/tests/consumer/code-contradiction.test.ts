@@ -1,8 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import {
-  codeContradictionPath,
-  firmEditStatementVersion,
-} from "kibi-agent-core/firm-edit-review";
+import { codeContradictionPath } from "kibi-agent-core/code-contradictions";
+import { firmEditStatementVersion } from "kibi-agent-core/firm-edit-review";
 import {
   type ConsumerWorkspace,
   type Json,

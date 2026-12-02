@@ -1,4 +1,5 @@
 ---
+"kibi-core": minor
 "kibi-agent-core": minor
 "kibi-cli": minor
 "kibi-mcp": patch

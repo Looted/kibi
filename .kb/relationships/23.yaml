@@ -451,3 +451,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f070369aab40
+  - type: implements
+    from: SYM-code-contradictions-serialize-code-contradiction
+    to: REQ-code-contradiction-store
+    created_at: 2026-12-02T20:26:42.580Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-086dafe94865
+  - type: covered_by
+    from: SYM-code-contradictions-serialize-code-contradiction
+    to: TEST-firm-requirement-contradicted
+    created_at: 2026-12-02T20:26:42.595Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-61dcfce46a7b

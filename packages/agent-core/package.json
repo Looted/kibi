@@ -50,6 +50,10 @@
       "types": "./dist/checkout-hooks.d.ts",
       "default": "./dist/checkout-hooks.js"
     },
+    "./code-contradictions": {
+      "types": "./dist/code-contradictions.d.ts",
+      "default": "./dist/code-contradictions.js"
+    },
     "./firm-edit-review": {
       "types": "./dist/firm-edit-review.d.ts",
       "default": "./dist/firm-edit-review.js"

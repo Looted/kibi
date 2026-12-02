@@ -335,13 +335,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5d162137ed5f
-  - type: implements
-    from: SYM-firm-edit-gate-tree-code-contradictions
-    to: REQ-firm-requirement-contradicted
-    created_at: 2026-12-02T19:53:30.299Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-96793561c96c
   - type: covered_by
     from: SYM-firm-edit-gate-tree-code-contradictions
     to: TEST-firm-requirement-contradicted
@@ -349,3 +342,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-85b3e59b15af
+  - type: implements
+    from: SYM-firm-edit-gate-tree-code-contradictions
+    to: REQ-code-contradiction-store
+    created_at: 2026-12-02T20:26:48.005Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-047ff7c7ca56

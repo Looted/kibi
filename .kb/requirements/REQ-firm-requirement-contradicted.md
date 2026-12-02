@@ -15,7 +15,7 @@ origin:
   kind: agent
   approved_by: maintainer
   ref: 'Maintainer-approved statement (2026-12-02, decision card "Approve the new firm rule for contradicted records as worded?", option "Approve as worded", 19:48Z): "kb_review_firm_edit must accept a contradicted verdict, carrying the current statement version, that records that the code already contradicts a current firm requirement. Until that requirement is superseded or restated, or a holds verdict records the person''s words that it stands, kb_review_firm_edit must refuse keeps for it, kb_search and the hooks must mark it as in doubt, and kb_check and kibi check --staged must report firm-requirement-contradicted as blocking."'
-  recorded_at: '2026-12-02T19:59:37.490Z'
+  recorded_at: '2026-12-02T20:27:00.462Z'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
 semantic_source_hash: 21d555dc65d6e62228d9027003a7ce7b4685d6a360413eeefc6d2cdedf4907d6

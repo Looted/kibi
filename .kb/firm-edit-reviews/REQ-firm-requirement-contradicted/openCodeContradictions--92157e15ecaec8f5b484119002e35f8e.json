@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-requirement-contradicted",
+  "sourceFile": "packages/agent-core/src/code-contradictions.ts",
+  "symbol": "openCodeContradictions",
+  "verdict": "keeps",
+  "note": "Moved unchanged from firm-edit-review.ts: a contradiction is open while bound to the current statement and not confirmed by a holds verdict.",
+  "statementHash": "sha256:21d555dc65d6e62228d9027003a7ce7b4685d6a360413eeefc6d2cdedf4907d6",
+  "codeHash": "sha256:b6bcce928cc4967edc6469ae4814fcaee2646c1f04461559f4ef7928fe7f526f",
+  "startLine": 133,
+  "endLine": 145,
+  "recordedAt": "2026-12-02T20:33:58.710Z"
+}

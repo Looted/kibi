@@ -10,22 +10,24 @@ import path from "node:path";
 import {
   CODE_CONTRADICTION_VERSION,
   type CodeContradiction,
+  codeContradictionPath,
+  openCodeContradictions,
+  parseCodeContradiction,
+  readCodeContradictions,
+  serializeCodeContradiction,
+} from "kibi-agent-core/code-contradictions";
+import {
   FIRM_EDIT_RECEIPT_VERSION,
   FIRM_EDIT_REMOVED_CODE_HASH,
   type FirmEditReceipt,
   type FirmEditVerdict,
-  codeContradictionPath,
   firmEditCodeHash,
   firmEditFileHash,
   firmEditLegacyReceiptPath,
   firmEditReceiptPath,
   firmEditStatementHash,
   firmEditStatementVersion,
-  openCodeContradictions,
-  parseCodeContradiction,
   parseFirmEditReceipt,
-  readCodeContradictions,
-  serializeCodeContradiction,
   serializeFirmEditReceipt,
 } from "kibi-agent-core/firm-edit-review";
 import {

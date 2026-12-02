@@ -5,6 +5,10 @@ import os from "node:os";
 import path from "node:path";
 
 import {
+  codeContradictionPath,
+  serializeCodeContradiction,
+} from "../src/code-contradictions";
+import {
   type DecisionSession,
   RECORD_FOLLOW_UP_LINE,
   SIGNOFF_LATEST_JSON,
@@ -43,10 +47,8 @@ import {
   unlocatedSymbols,
 } from "../src/decision-guard";
 import {
-  codeContradictionPath,
   firmEditStatementHash,
   firmEditStatementVersion,
-  serializeCodeContradiction,
 } from "../src/firm-edit-review";
 import type { EntitySummary, IndexedSymbol } from "../src/knowledge-index";
 

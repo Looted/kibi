@@ -19378,8 +19378,6 @@ symbols:
         target: REQ-agent-core-edit-snippet-why
       - type: implements
         target: REQ-claude-adapter-isolation
-      - type: implements
-        target: REQ-firm-requirement-contradicted
   - id: SYM-agent-core-normalizeWorkspacePath
     title: normalizeWorkspacePath
     status: active
@@ -41398,8 +41396,6 @@ symbols:
       - type: implements
         target: REQ-firm-edit-review-carries-commit-gate-verdict
       - type: implements
-        target: REQ-firm-requirement-contradicted
-      - type: implements
         target: REQ-kibi-firm-edit-receipts
   - id: SYM-agent-core-firm-edit-receipt-mismatch
     title: firmEditReceiptMismatch
@@ -52297,8 +52293,6 @@ symbols:
         target: REQ-firm-edit-keeps-attests-statement
       - type: implements
         target: REQ-firm-edit-note-review-input
-      - type: implements
-        target: REQ-firm-requirement-contradicted
   - id: SYM-agent-core-decision-guard-firmreviewtarget
     title: FirmReviewTarget
     status: active
@@ -52452,32 +52446,6 @@ symbols:
         target: TEST-firm-requirement-contradicted
       - type: implements
         target: REQ-firm-requirement-contradicted
-  - id: SYM-firm-edit-review-open-code-contradictions
-    title: openCodeContradictions
-    sourceFile: packages/agent-core/src/firm-edit-review.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-02T19:53:27.091Z
-    relationships:
-      - type: covered_by
-        target: TEST-firm-requirement-contradicted
-      - type: implements
-        target: REQ-firm-requirement-contradicted
-  - id: SYM-firm-edit-review-workspace-code-contradictions
-    title: workspaceCodeContradictions
-    sourceFile: packages/agent-core/src/firm-edit-review.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-02T19:53:28.306Z
-    relationships:
-      - type: covered_by
-        target: TEST-firm-requirement-contradicted
-      - type: implements
-        target: REQ-firm-requirement-contradicted
   - id: SYM-firm-edit-gate-tree-code-contradictions
     title: treeCodeContradictions
     sourceFile: packages/cli/src/public/impact/firm-edit-gate.ts
@@ -52490,7 +52458,7 @@ symbols:
       - type: covered_by
         target: TEST-firm-requirement-contradicted
       - type: implements
-        target: REQ-firm-requirement-contradicted
+        target: REQ-code-contradiction-store
   - id: SYM-firm-edit-gate-create-code-contradiction-diagnostics
     title: createCodeContradictionDiagnostics
     sourceFile: packages/cli/src/public/impact/firm-edit-gate.ts
@@ -52520,7 +52488,7 @@ symbols:
   - id: SYM-firm-edit-review-code-contradictions-dir
     title: CODE_CONTRADICTIONS_DIR
     status: active
-    sourceFile: packages/agent-core/src/firm-edit-review.ts
+    sourceFile: packages/agent-core/src/code-contradictions.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -52531,7 +52499,7 @@ symbols:
   - id: SYM-firm-edit-review-code-contradiction-version
     title: CODE_CONTRADICTION_VERSION
     status: active
-    sourceFile: packages/agent-core/src/firm-edit-review.ts
+    sourceFile: packages/agent-core/src/code-contradictions.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -52542,7 +52510,7 @@ symbols:
   - id: SYM-firm-edit-review-code-contradiction
     title: CodeContradiction
     status: active
-    sourceFile: packages/agent-core/src/firm-edit-review.ts
+    sourceFile: packages/agent-core/src/code-contradictions.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -52583,71 +52551,6 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-firm-requirement-contradicted
-  - id: SYM-firm-edit-review-code-contradiction-path
-    title: codeContradictionPath
-    sourceFile: packages/agent-core/src/firm-edit-review.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-02T19:59:50.515Z
-    relationships:
-      - type: covered_by
-        target: TEST-firm-requirement-contradicted
-      - type: implements
-        target: REQ-firm-requirement-contradicted
-  - id: SYM-firm-edit-review-parse-code-contradiction
-    title: parseCodeContradiction
-    sourceFile: packages/agent-core/src/firm-edit-review.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-02T19:59:51.634Z
-    relationships:
-      - type: covered_by
-        target: TEST-firm-requirement-contradicted
-      - type: implements
-        target: REQ-firm-requirement-contradicted
-  - id: SYM-firm-edit-review-serialize-code-contradiction
-    title: serializeCodeContradiction
-    sourceFile: packages/agent-core/src/firm-edit-review.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-02T19:59:52.700Z
-    relationships:
-      - type: covered_by
-        target: TEST-firm-requirement-contradicted
-      - type: implements
-        target: REQ-firm-requirement-contradicted
-  - id: SYM-firm-edit-review-read-code-contradictions
-    title: readCodeContradictions
-    sourceFile: packages/agent-core/src/firm-edit-review.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-02T19:59:53.825Z
-    relationships:
-      - type: covered_by
-        target: TEST-firm-requirement-contradicted
-      - type: implements
-        target: REQ-firm-requirement-contradicted
-  - id: SYM-firm-edit-review-open-workspace-contradictions
-    title: openWorkspaceContradictions
-    sourceFile: packages/agent-core/src/firm-edit-review.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-02T19:59:54.895Z
-    relationships:
-      - type: covered_by
-        target: TEST-firm-requirement-contradicted
-      - type: implements
-        target: REQ-firm-requirement-contradicted
   - id: SYM-code-contradictions-read-document-text
     title: readDocumentText
     sourceFile: packages/cli/src/public/operations/code-contradictions.ts
@@ -52656,6 +52559,97 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-02T19:59:56.087Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+      - type: implements
+        target: REQ-firm-requirement-contradicted
+  - id: SYM-code-contradictions-code-contradiction-path
+    title: codeContradictionPath
+    sourceFile: packages/agent-core/src/code-contradictions.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T20:26:39.073Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+      - type: implements
+        target: REQ-code-contradiction-store
+  - id: SYM-code-contradictions-parse-code-contradiction
+    title: parseCodeContradiction
+    sourceFile: packages/agent-core/src/code-contradictions.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T20:26:40.458Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+      - type: implements
+        target: REQ-code-contradiction-store
+  - id: SYM-code-contradictions-serialize-code-contradiction
+    title: serializeCodeContradiction
+    sourceFile: packages/agent-core/src/code-contradictions.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T20:26:41.794Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+      - type: implements
+        target: REQ-code-contradiction-store
+  - id: SYM-code-contradictions-read-code-contradictions
+    title: readCodeContradictions
+    sourceFile: packages/agent-core/src/code-contradictions.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T20:26:43.137Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+      - type: implements
+        target: REQ-code-contradiction-store
+  - id: SYM-code-contradictions-open-workspace-contradictions
+    title: openWorkspaceContradictions
+    sourceFile: packages/agent-core/src/code-contradictions.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T20:26:44.418Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+      - type: implements
+        target: REQ-code-contradiction-store
+  - id: SYM-code-contradictions-workspace-code-contradictions
+    title: workspaceCodeContradictions
+    sourceFile: packages/agent-core/src/code-contradictions.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T20:26:45.712Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+      - type: implements
+        target: REQ-code-contradiction-store
+  - id: SYM-code-contradictions-open-code-contradictions
+    title: openCodeContradictions
+    sourceFile: packages/agent-core/src/code-contradictions.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T20:27:01.981Z
     relationships:
       - type: covered_by
         target: TEST-firm-requirement-contradicted

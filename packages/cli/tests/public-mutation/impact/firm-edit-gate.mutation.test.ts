@@ -2,6 +2,9 @@ import { describe, expect, test } from "bun:test";
 import {
   CODE_CONTRADICTION_VERSION,
   type CodeContradiction,
+  serializeCodeContradiction,
+} from "kibi-agent-core/code-contradictions";
+import {
   FIRM_EDIT_RECEIPT_VERSION,
   FIRM_EDIT_REMOVED_CODE_HASH,
   type FirmEditReceipt,
@@ -9,7 +12,6 @@ import {
   firmEditReceiptPath,
   firmEditStatementHash,
   firmEditStatementVersion,
-  serializeCodeContradiction,
   serializeFirmEditReceipt,
 } from "kibi-agent-core/firm-edit-review";
 import type {

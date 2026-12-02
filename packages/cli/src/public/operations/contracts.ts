@@ -950,11 +950,7 @@ const BASE_DATA_SCHEMAS: Readonly<
   kb_review_firm_edit: objectData({
     dryRun: booleanValue,
     receipts: recordArray,
-    contradictions: {
-      ...recordArray,
-      description:
-        "The code contradictions a contradicted or holds verdict wrote, each with its path under .kb/code-contradictions/. Absent when no entry had either verdict.",
-    },
+    contradictions: recordArray,
     check: {
       ...recordValue,
       description:
