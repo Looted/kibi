@@ -345,7 +345,7 @@ relationships:
   - type: constrains
     from: REQ-documentation-site-build-publish-sitemap-xml
     to: FACT-docs-site-subject
-    created_at: 2026-12-02T19:01:11.694Z
+    created_at: 2026-12-02T19:06:27.708Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-406f8cdebc0c

@@ -32,3 +32,7 @@ The documentation site build must publish sitemap.xml listing the landing page, 
 ## Context
 
 The site moves to its own domain, getkibi.dev, and search engines need a sitemap under the new origin to index it.
+
+## Source
+
+> Maintainer decision, 2026-12-02, on the documentation site discoverability requirements: "Approve both as written".
