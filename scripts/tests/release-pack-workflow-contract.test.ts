@@ -172,9 +172,15 @@ describe("publish.yml ships the platform packages", () => {
     const verify = steps.findIndex((s) =>
       s.name?.startsWith("Verify tarball digests"),
     );
-    const publishStep = steps.findIndex((s) => s.name === "Publish packages");
+    const publishStep = steps.findIndex((s) =>
+      s.name?.startsWith("Stage packages to npm"),
+    );
+    const promoteStep = steps.findIndex(
+      (s) => s.name === "Promote staged packages to latest",
+    );
     expect(verify).toBeGreaterThan(-1);
     expect(verify).toBeLessThan(publishStep);
+    expect(publishStep).toBeLessThan(promoteStep);
     const body = steps[verify]?.run ?? "";
     expect(body).toContain("sha256sum -c SHA256SUMS");
     expect(body).toContain("package/build-manifest.json");
