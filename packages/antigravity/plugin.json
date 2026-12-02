@@ -1,7 +1,7 @@
 {
   "name": "kibi",
   "displayName": "Kibi",
-  "description": "Agent-native requirements compiler and enforcement layer: progressive-disclosure requirement snippets, firm-edit confirmation, decision capture, signoff reminders, bundled skills, and the workspace-gated Kibi MCP server.",
+  "description": "Requirements framework for AI coding agents: progressive-disclosure requirement snippets, firm-edit confirmation, decision capture, signoff reminders, bundled skills, and the workspace-gated Kibi MCP server.",
   "version": "0.2.0",
   "logo": "assets/logo.svg",
   "author": {
