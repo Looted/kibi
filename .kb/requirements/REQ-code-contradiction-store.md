@@ -35,7 +35,9 @@ logic_claims:
   - CLAIM-5F6E95D3DDFFEFF6
 origin:
   kind: agent
-  recorded_at: '2026-12-02T20:26:27.300Z'
+  approved_by: maintainer
+  ref: 'Maintainer-approved statement (2026-12-02, decision card "Approve a second, non-firm requirement for where contradiction records are stored?", option "Approve as worded", 20:47Z): "Kibi must store each recorded code contradiction as a versioned JSON file at .kb/code-contradictions/<requirement id>/<symbol>--<digest>.json that carries the statement hash and the symbol''s code hash. Kibi must read recorded code contradictions from the working tree and from a Git tree."'
+  recorded_at: '2026-12-02T20:49:41.229Z'
 id: REQ-code-contradiction-store
 type: req
 ---
@@ -47,4 +49,4 @@ Storage behind REQ-firm-requirement-contradicted. One file per requirement and s
 
 ## Source
 
-> Design chosen with REQ-firm-requirement-contradicted (2026-12-02).
+> Maintainer-approved statement (2026-12-02, decision card "Approve a second, non-firm requirement for where contradiction records are stored?", option "Approve as worded", 20:47Z)
