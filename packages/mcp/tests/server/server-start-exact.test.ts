@@ -88,7 +88,7 @@ describe("startServer", () => {
       name: "kibi-mcp",
       title: `Kibi MCP (Kibi ${releaseManifest.release})`,
       description:
-        "Agent-native requirements compiler: branch-local knowledge base for requirements, scenarios, tests, facts, and code-symbol traceability.",
+        "Requirements framework for AI coding agents: branch-local knowledge base for requirements, scenarios, tests, facts, and code-symbol traceability.",
       websiteUrl: "https://github.com/Looted/kibi",
       version,
       icons: KIBI_ICONS,

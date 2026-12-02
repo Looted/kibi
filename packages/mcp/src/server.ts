@@ -119,7 +119,7 @@ export async function startServer(): Promise<void> {
       name: "kibi-mcp",
       title: mcpServerTitle(kibiReleaseForMcp(VERSION)),
       description:
-        "Agent-native requirements compiler: branch-local knowledge base for requirements, scenarios, tests, facts, and code-symbol traceability.",
+        "Requirements framework for AI coding agents: branch-local knowledge base for requirements, scenarios, tests, facts, and code-symbol traceability.",
       websiteUrl: "https://github.com/Looted/kibi",
       version: VERSION,
       icons: KIBI_ICONS,
