@@ -538,3 +538,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-aa77b2b45fe8
+  - type: verified_by
+    from: SCEN-docs-site-sitemap
+    to: TEST-docs-site-pages
+    created_at: 2026-12-02T19:12:15.947Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-569eb1db6b7e
