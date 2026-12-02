@@ -1,6 +1,6 @@
 # GitHub Copilot Instructions
 
-This repository is **Kibi**, an agent-native requirements compiler: a repo-local, per-branch knowledge base of requirements, scenarios, tests, ADRs, flags, events, symbols and facts, checked by Prolog.
+This repository is **Kibi**, a requirements framework for AI coding agents: a repo-local, per-branch knowledge base of requirements, scenarios, tests, ADRs, flags, events, symbols and facts, checked by Prolog.
 
 All agent policy lives in [AGENTS.md](../AGENTS.md); follow it. Development setup is in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
