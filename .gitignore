@@ -93,3 +93,7 @@ proof/lean/.lake/
 proof/lean/axioms.txt
 .kb/symbol-coordinates.yaml
 scripts/__pycache__/
+
+# Scratch witnesses the non-numeric proof tests write beside themselves while
+# they run; other tests check that the worktree has no untracked files.
+packages/cli/tests/proofs/.non-numeric-*/

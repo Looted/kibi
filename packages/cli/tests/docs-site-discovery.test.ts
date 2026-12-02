@@ -1,0 +1,204 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+// executable_for TEST-docs-site-pages
+// Search and answer engines learn what Kibi is from the published site: JSON-LD
+// on every page, the full documentation text for language models, and a 404
+// page that keeps unknown addresses out of the index.
+
+const repoRoot = path.resolve(import.meta.dir, "../../..");
+
+type Catalog = {
+  DOCS: ReadonlyArray<{
+    section: string;
+    slug: string;
+    source: string;
+    group: string;
+  }>;
+  PUBLISHED_SITE_ORIGIN: string;
+  SITE_DEFINITION: string;
+  sitePagePath: (page: { section: string; slug: string }) => string;
+};
+
+type Node = Record<string, unknown> & { "@type": string };
+
+let out = "";
+let catalog: Catalog;
+
+function read(rel: string): string {
+  return readFileSync(path.join(out, rel), "utf8");
+}
+
+function jsonLd(html: string): Node[] {
+  const scripts = [
+    ...html.matchAll(
+      /<script type="application\/ld\+json">([\s\S]*?)<\/script>/g,
+    ),
+  ];
+  return scripts.flatMap(
+    (match) => (JSON.parse(match[1] ?? "{}") as { "@graph": Node[] })["@graph"],
+  );
+}
+
+beforeAll(async () => {
+  // Loaded at runtime: docs-site/ sits outside this package's tsconfig rootDir.
+  catalog = (await import(
+    path.join(repoRoot, "docs-site/catalog.ts")
+  )) as Catalog;
+  out = mkdtempSync(path.join(tmpdir(), "kibi-docs-site-discovery-"));
+  // Builds under test never inherit the Pages website ID.
+  const { KIBI_UMAMI_WEBSITE_ID: _ignored, ...env } = process.env;
+  const built = spawnSync("bun", ["docs-site/build.ts", "--out", out], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    env,
+  });
+  expect(built.status).toBe(0);
+});
+
+afterAll(() => {
+  if (out) rmSync(out, { recursive: true, force: true });
+});
+
+describe("documentation site discovery", () => {
+  test("the landing page describes Kibi as software, with its MCP server and its FAQ as structured data", () => {
+    const { PUBLISHED_SITE_ORIGIN, SITE_DEFINITION } = catalog;
+    const index = read("index.html");
+    const description = /<meta name="description" content="([^"]*)">/.exec(
+      index,
+    )?.[1];
+    expect(description?.startsWith(SITE_DEFINITION)).toBe(true);
+    expect(description).toContain("MCP");
+
+    const graph = jsonLd(index);
+    const software = graph.find(
+      (node) => node["@type"] === "SoftwareApplication",
+    );
+    expect(software).toMatchObject({
+      "@id": `${PUBLISHED_SITE_ORIGIN}/#software`,
+      name: "Kibi",
+      description,
+      url: `${PUBLISHED_SITE_ORIGIN}/`,
+      applicationCategory: "DeveloperApplication",
+      isAccessibleForFree: true,
+    });
+    const release = JSON.parse(
+      readFileSync(path.join(repoRoot, "packages/core/release.json"), "utf8"),
+    ) as { release: string };
+    expect(software?.softwareVersion).toBe(release.release);
+    expect(graph.some((node) => node["@type"] === "WebSite")).toBe(true);
+
+    // The FAQ structured data repeats every question the page shows.
+    const faq = graph.find((node) => node["@type"] === "FAQPage") as
+      | {
+          mainEntity: Array<{ name: string; acceptedAnswer: { text: string } }>;
+        }
+      | undefined;
+    const shown = [...index.matchAll(/<summary>([\s\S]*?)<\/summary>/g)].map(
+      (match) => (match[1] ?? "").replace(/<[^>]*>/g, ""),
+    );
+    expect(shown.length).toBeGreaterThan(0);
+    expect(faq?.mainEntity.map((entry) => entry.name)).toEqual(shown);
+    for (const entry of faq?.mainEntity ?? []) {
+      expect(entry.acceptedAnswer.text.length, entry.name).toBeGreaterThan(0);
+      expect(entry.acceptedAnswer.text, entry.name).not.toMatch(/<[a-z]/);
+    }
+  });
+
+  test("every catalog page is a technical article about Kibi with a breadcrumb", () => {
+    const { DOCS, PUBLISHED_SITE_ORIGIN, sitePagePath } = catalog;
+    for (const page of DOCS) {
+      const rel = sitePagePath(page);
+      const url = `${PUBLISHED_SITE_ORIGIN}/${rel}`;
+      const html = read(rel);
+      const title = /<h1>([^<]*)<\/h1>/.exec(html)?.[1];
+      const graph = jsonLd(html);
+      const article = graph.find((node) => node["@type"] === "TechArticle");
+      expect(article, rel).toMatchObject({
+        url,
+        about: { "@id": `${PUBLISHED_SITE_ORIGIN}/#software` },
+        isPartOf: { "@id": `${PUBLISHED_SITE_ORIGIN}/#website` },
+      });
+      expect(article?.headline, rel).toBe(
+        (title as string)
+          .replace(/&#39;/g, "'")
+          .replace(/&quot;/g, '"')
+          .replace(/&lt;/g, "<")
+          .replace(/&gt;/g, ">")
+          .replace(/&amp;/g, "&"),
+      );
+      const crumbs = graph.find((node) => node["@type"] === "BreadcrumbList") as
+        | { itemListElement: Array<{ item: string }> }
+        | undefined;
+      expect(
+        crumbs?.itemListElement.map((item) => item.item),
+        rel,
+      ).toEqual([
+        `${PUBLISHED_SITE_ORIGIN}/`,
+        `${PUBLISHED_SITE_ORIGIN}/${page.section === "guide" ? "guide/welcome.html" : "reference/cli.html"}`,
+        url,
+      ]);
+    }
+  });
+
+  test("llms.txt points at llms-full.txt, which holds the text of every page", () => {
+    const { DOCS, PUBLISHED_SITE_ORIGIN, SITE_DEFINITION, sitePagePath } =
+      catalog;
+    expect(read("llms.txt")).toContain(
+      `${PUBLISHED_SITE_ORIGIN}/llms-full.txt`,
+    );
+    expect(read("llms.txt")).toContain(SITE_DEFINITION);
+    const full = read("llms-full.txt");
+    expect(full.startsWith("# Kibi documentation\n")).toBe(true);
+    let previous = -1;
+    for (const page of DOCS) {
+      const at = full.indexOf(
+        `URL: ${PUBLISHED_SITE_ORIGIN}/${sitePagePath(page)}\n`,
+      );
+      expect(at, page.slug).toBeGreaterThan(previous);
+      previous = at;
+      // The page's own text is in the file, without its front matter.
+      const source = readFileSync(path.join(repoRoot, page.source), "utf8")
+        .replace(/^---\n[\s\S]*?\n---\n/, "")
+        .trim();
+      const lastLine = source.split("\n").at(-1) ?? "";
+      expect(full, page.slug).toContain(lastLine);
+    }
+    // Authored pages lose their front matter; the title heads the page instead.
+    expect(full).not.toContain("title: What is Kibi?");
+    expect(full).toContain("\n# What is Kibi?\n");
+  });
+
+  test("unknown addresses get a 404 page that search engines do not index", () => {
+    const page = read("404.html");
+    expect(page).toContain("<h1>Page not found</h1>");
+    expect(page).toContain('<meta name="robots" content="noindex">');
+    expect(page).not.toContain('rel="canonical"');
+    expect(page).not.toContain("application/ld+json");
+    // Served at any depth, so its links start at the site root.
+    expect(page).toContain('<a href="/guide/quick-start.html">');
+    expect(page).toContain('<script src="/search-index.js">');
+  });
+
+  test("the guide publishes the use cases and the comparison, linked from the landing page and the README", () => {
+    const { DOCS } = catalog;
+    const useCases = DOCS.filter((page) => page.group === "Use cases").map(
+      (page) => page.slug,
+    );
+    expect(useCases).toEqual([
+      "consistent-agents",
+      "enforce-agents-md",
+      "prove-agent-changes",
+      "compare",
+    ]);
+    const index = read("index.html");
+    const readme = readFileSync(path.join(repoRoot, "README.md"), "utf8");
+    for (const slug of useCases) {
+      expect(index, slug).toContain(`href="guide/${slug}.html"`);
+      expect(readme, slug).toContain(`https://getkibi.dev/guide/${slug}.html`);
+    }
+  });
+});

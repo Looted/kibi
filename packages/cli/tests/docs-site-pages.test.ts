@@ -131,7 +131,7 @@ describe("documentation site pages", () => {
     }
   });
 
-  test("Pages deploys only from master, with develop's report of the same tree", () => {
+  test("Pages deploys only from master, with a proof report of the same tree", () => {
     type Step = {
       name?: string;
       uses?: string;
@@ -154,12 +154,22 @@ describe("documentation site pages", () => {
     const build = JSON.stringify(pages.jobs.build?.steps);
     expect(build).toContain("HEAD^{tree}");
     expect(build).toContain("event=push -f branch=develop -f status=success");
-    expect(build).toContain('"name":"kibi-pages-report"');
-    // No other workflow deploys Pages; develop only keeps the report.
+    expect(build).toContain('artifact=\\"kibi-pages-report\\"');
+    // A documentation-only pull request into master publishes the report its
+    // own proof run named after the tree it proved, and only that tree.
+    expect(build).toContain('artifact=\\"kibi-pages-report-$tree\\"');
+    expect(build).toContain('.event == \\"pull_request\\" and .conclusion == \\"success\\"');
+    expect(build).toContain('"name":"${{ steps.source.outputs.artifact }}"');
+    // No other workflow deploys Pages; proof runs only keep the report.
     const proof = read("proof.yml");
     expect(proof).not.toContain("actions/deploy-pages");
     expect(proof).not.toContain("upload-pages-artifact");
     expect(proof).toContain("name: kibi-pages-report\n");
+    expect(proof).toContain(
+      "name: kibi-pages-report-${{ steps.pages-tree.outputs.tree }}\n",
+    );
+    expect(proof).toContain("github.base_ref == 'master'");
+    expect(proof).toContain(`echo "tree=$(git rev-parse 'HEAD^{tree}')"`);
   });
 
   test("every page publishes a large link preview whose URLs share the published origin", async () => {
@@ -238,6 +248,48 @@ describe("documentation site pages", () => {
     }
   });
 
+  test("publishes a sitemap and robots.txt that list only published pages under the published origin", async () => {
+    // Loaded at runtime: docs-site/ sits outside this package's tsconfig rootDir.
+    const { DOCS, PUBLISHED_SITE_ORIGIN, sitePagePath } = (await import(
+      path.join(repoRoot, "docs-site/catalog.ts")
+    )) as {
+      DOCS: ReadonlyArray<{ section: string; slug: string }>;
+      PUBLISHED_SITE_ORIGIN: string;
+      sitePagePath: (page: { section: string; slug: string }) => string;
+    };
+    const out = mkdtempSync(path.join(tmpdir(), "kibi-docs-site-sitemap-"));
+    try {
+      expect(runDocsSite(out).status).toBe(0);
+      const sitemap = readFileSync(path.join(out, "sitemap.xml"), "utf8");
+      expect(
+        sitemap.startsWith('<?xml version="1.0" encoding="UTF-8"?>\n'),
+      ).toBe(true);
+      expect(sitemap).toContain(
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+      );
+      const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(
+        (match) => match[1],
+      );
+      expect(locs).toEqual([
+        `${PUBLISHED_SITE_ORIGIN}/`,
+        ...DOCS.map((page) => `${PUBLISHED_SITE_ORIGIN}/${sitePagePath(page)}`),
+        `${PUBLISHED_SITE_ORIGIN}/llms.txt`,
+      ]);
+      // Every listed page exists in the build.
+      for (const loc of locs) {
+        const rel = loc.slice(PUBLISHED_SITE_ORIGIN.length + 1) || "index.html";
+        expect(readFileSync(path.join(out, rel)).length, loc).toBeGreaterThan(
+          0,
+        );
+      }
+      expect(readFileSync(path.join(out, "robots.txt"), "utf8")).toBe(
+        `User-agent: *\nAllow: /\n\nSitemap: ${PUBLISHED_SITE_ORIGIN}/sitemap.xml\n`,
+      );
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  });
+
   test("builds without analytics by default and loads Umami scoped to the published host when given a website ID", () => {
     const id = "197fb489-cdd4-4d95-ae8a-119dc6422a45";
     const plain = mkdtempSync(path.join(tmpdir(), "kibi-docs-site-plain-"));
@@ -249,7 +301,7 @@ describe("documentation site pages", () => {
       expect(plainIndex).not.toContain("Umami analytics");
 
       expect(runDocsSite(out, ["--umami-website-id", id]).status).toBe(0);
-      const tag = `<script defer src="https://cloud.umami.is/script.js" data-website-id="${id}" data-domains="looted.github.io" data-do-not-track="true" data-performance="true"></script>`;
+      const tag = `<script defer src="https://cloud.umami.is/script.js" data-website-id="${id}" data-domains="getkibi.dev" data-do-not-track="true" data-performance="true"></script>`;
       for (const page of [
         "index.html",
         "guide/quick-start.html",
