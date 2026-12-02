@@ -328,3 +328,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e0d3e155632f
+  - type: verified_by
+    from: REQ-documentation-site-build-publish-json-ld
+    to: TEST-docs-site-pages
+    created_at: 2026-12-02T18:52:19.892Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4a7ea34ce98d
+  - type: constrains
+    from: REQ-documentation-site-build-publish-json-ld
+    to: FACT-docs-site-subject
+    created_at: 2026-12-02T19:01:00.642Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b674b4ba9f6f
+  - type: specified_by
+    from: REQ-documentation-site-build-publish-json-ld
+    to: SCEN-docs-site-discovery
+    created_at: 2026-12-02T19:16:15.256Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-85bd9ca652ea
+  - type: specified_by
+    from: REQ-documentation-site-build-publish-json-ld
+    to: SCEN-NEG-docs-site-discovery-MISSING
+    created_at: 2026-12-02T19:16:15.279Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e369badc28a4
+  - type: requires_property
+    from: REQ-documentation-site-build-publish-json-ld
+    to: FACT-docs-site-discovery-gaps
+    created_at: 2026-12-02T19:20:21.670Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5173b51428f5

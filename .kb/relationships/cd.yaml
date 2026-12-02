@@ -545,3 +545,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1d7711508e39
+  - type: implements
+    from: SYM-not-found-not-found-content
+    to: REQ-documentation-site-build-publish-json-ld
+    created_at: 2026-12-02T18:52:27.689Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dcbf965b3bd4
+  - type: covered_by
+    from: SYM-not-found-not-found-content
+    to: TEST-docs-site-pages
+    created_at: 2026-12-02T18:52:27.700Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-502e0e14ce1b

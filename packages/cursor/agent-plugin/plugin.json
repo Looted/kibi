@@ -4,7 +4,7 @@
   "version": "2.16.0",
   "description": "Requirements framework for AI coding agents. Portable Agent Plugin packaging Kibi's Agent Skills and MCP server.",
   "author": { "name": "Kibi" },
-  "homepage": "https://looted.github.io/kibi/",
+  "homepage": "https://getkibi.dev/",
   "repository": "https://github.com/Looted/kibi.git",
   "license": "AGPL-3.0-or-later",
   "keywords": ["kibi", "mcp", "knowledge-base", "traceability", "swi-prolog"]

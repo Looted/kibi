@@ -531,3 +531,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-25cd207161c5
+  - type: verified_by
+    from: SCEN-NEG-docs-site-sitemap-NO-SITEMAP
+    to: TEST-docs-site-pages
+    created_at: 2026-12-02T19:12:20.222Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9fa260a7ab9b
+  - type: assumes
+    from: SCEN-NEG-docs-site-sitemap-NO-SITEMAP
+    to: FACT-NEG-docs-site-sitemap-MISSING-PAGE
+    created_at: 2026-12-02T19:13:55.238Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d999a093d5e2

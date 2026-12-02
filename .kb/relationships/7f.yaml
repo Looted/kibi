@@ -622,3 +622,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5f67eb744c6e
+  - type: implements
+    from: SYM-structured-data-json-ld-script
+    to: REQ-documentation-site-build-publish-json-ld
+    created_at: 2026-12-02T18:52:25.289Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8c55ee1f5f14
+  - type: covered_by
+    from: SYM-structured-data-json-ld-script
+    to: TEST-docs-site-pages
+    created_at: 2026-12-02T18:52:25.305Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d6282c621585

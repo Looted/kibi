@@ -1,7 +1,18 @@
 {
   "name": "kibi-opencode",
   "version": "3.5.0",
-  "description": "Kibi OpenCode plugin - thin adapter to integrate Kibi with OpenCode sessions",
+  "description": "Kibi plugin for OpenCode: shows the requirements behind the code in OpenCode sessions and checks the agent's changes against them. Part of Kibi, the requirements framework for AI coding agents.",
+  "keywords": [
+    "kibi",
+    "requirements",
+    "requirements-traceability",
+    "ai-coding-agents",
+    "coding-agent",
+    "opencode",
+    "opencode-plugin",
+    "mcp",
+    "hooks"
+  ],
   "type": "module",
   "main": "dist/index.js",
   "types": "./dist/index.d.ts",
@@ -42,7 +53,7 @@
     "node": ">=22"
   },
   "license": "AGPL-3.0-or-later",
-  "homepage": "https://looted.github.io/kibi/",
+  "homepage": "https://getkibi.dev/",
   "repository": {
     "type": "git",
     "url": "https://github.com/Looted/kibi.git",

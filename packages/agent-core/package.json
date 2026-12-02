@@ -1,7 +1,19 @@
 {
   "name": "kibi-agent-core",
   "version": "0.16.0",
-  "description": "Shared low-latency hook helpers for Kibi agent adapters",
+  "description": "Shared hook helpers for Kibi's coding-agent plugins (Claude Code, Cursor, Codex, OpenCode and others), for Kibi, the requirements framework for AI coding agents.",
+  "keywords": [
+    "kibi",
+    "requirements",
+    "requirements-traceability",
+    "ai-coding-agents",
+    "coding-agent",
+    "hooks",
+    "claude-code",
+    "cursor",
+    "codex",
+    "opencode"
+  ],
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -106,7 +118,7 @@
   },
   "license": "AGPL-3.0-or-later",
   "author": "Piotr Franczyk",
-  "homepage": "https://looted.github.io/kibi/",
+  "homepage": "https://getkibi.dev/",
   "repository": {
     "type": "git",
     "url": "https://github.com/Looted/kibi.git",
