@@ -131,7 +131,7 @@ describe("documentation site pages", () => {
     }
   });
 
-  test("Pages deploys only from master, with develop's report of the same tree", () => {
+  test("Pages deploys only from master, with a proof report of the same tree", () => {
     type Step = {
       name?: string;
       uses?: string;
@@ -154,12 +154,22 @@ describe("documentation site pages", () => {
     const build = JSON.stringify(pages.jobs.build?.steps);
     expect(build).toContain("HEAD^{tree}");
     expect(build).toContain("event=push -f branch=develop -f status=success");
-    expect(build).toContain('"name":"kibi-pages-report"');
-    // No other workflow deploys Pages; develop only keeps the report.
+    expect(build).toContain('artifact=\\"kibi-pages-report\\"');
+    // A documentation-only pull request into master publishes the report its
+    // own proof run named after the tree it proved, and only that tree.
+    expect(build).toContain('artifact=\\"kibi-pages-report-$tree\\"');
+    expect(build).toContain('.event == \\"pull_request\\" and .conclusion == \\"success\\"');
+    expect(build).toContain('"name":"${{ steps.source.outputs.artifact }}"');
+    // No other workflow deploys Pages; proof runs only keep the report.
     const proof = read("proof.yml");
     expect(proof).not.toContain("actions/deploy-pages");
     expect(proof).not.toContain("upload-pages-artifact");
     expect(proof).toContain("name: kibi-pages-report\n");
+    expect(proof).toContain(
+      "name: kibi-pages-report-${{ steps.pages-tree.outputs.tree }}\n",
+    );
+    expect(proof).toContain("github.base_ref == 'master'");
+    expect(proof).toContain(`echo "tree=$(git rev-parse 'HEAD^{tree}')"`);
   });
 
   test("every page publishes a large link preview whose URLs share the published origin", async () => {
