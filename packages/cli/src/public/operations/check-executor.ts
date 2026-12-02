@@ -63,6 +63,7 @@ import {
   stagedEntityIdStyleDiagnostics,
 } from "./check-helpers.js";
 import { collectCheckPolicyViolations } from "./check-policy-rules.js";
+import { collectFirmRequirementContradictedViolations } from "./code-contradictions.js";
 import { collectDecisionFirmnessViolations } from "./decision-firmness.js";
 import { executeStatus } from "./discovery-executors.js";
 import { collectEntityContextViolations } from "./entity-context.js";
@@ -535,6 +536,10 @@ export async function executeCheck(
       rulesAllowlist,
       workspaceRoot,
     );
+    const contradictedFindings = collectFirmRequirementContradictedViolations(
+      rulesAllowlist,
+      workspaceRoot,
+    );
     const levelEvidenceFindings = collectRequiredEvidenceAboveLevelViolations(
       rulesAllowlist,
       workspaceRoot,
@@ -573,6 +578,7 @@ export async function executeCheck(
       ...subjectLayerFindings,
       ...quantityFindings,
       ...decisionFirmnessFindings,
+      ...contradictedFindings,
       ...levelEvidenceFindings,
       ...checkPolicyFindings,
       ...evidenceFloorFindings,

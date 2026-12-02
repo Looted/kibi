@@ -134,13 +134,23 @@ export function firmEditReceiptPath(
   sourceFile: string,
   symbol: string,
 ): string | undefined {
+  return pairPath(FIRM_EDIT_REVIEWS_DIR, requirementId, sourceFile, symbol);
+}
+
+/** `<dir>/<requirement>/<name prefix>--<digest of path and symbol>.json`. */
+function pairPath(
+  dir: string,
+  requirementId: string,
+  sourceFile: string,
+  symbol: string,
+): string | undefined {
   if (!REQUIREMENT_ID.test(requirementId)) return undefined;
   const digest = createHash("sha256")
     .update(`${sourceFile}\0${symbol}`)
     .digest("hex")
     .slice(0, 32);
   const prefix = fileSafe(symbol).slice(0, RECEIPT_NAME_PREFIX);
-  return `${FIRM_EDIT_REVIEWS_DIR}/${requirementId}/${prefix}--${digest}.json`;
+  return `${dir}/${requirementId}/${prefix}--${digest}.json`;
 }
 
 /**
@@ -441,4 +451,177 @@ function readText(file: string): string {
   // whether it reads as the empty string or as any other text.
   // Stryker disable next-line StringLiteral
   return "";
+}
+
+/**
+ * Code contradictions: the agent's record that the code, as it stood before
+ * its change, already says something other than a firm requirement's
+ * statement. Kibi cannot compare prose with code itself, so this is the
+ * agent's observation, kept apart from the firm-edit receipts so a later
+ * receipt never overwrites it. While a contradiction is open the requirement
+ * is in doubt: the record may be stale (a later change may have replaced it
+ * on purpose) or the code may have drifted, and only the person can say
+ * which. An open contradiction is bound to the statement it was recorded
+ * against; it closes when the statement changes, when the requirement is
+ * superseded or retired, or when the person confirms the requirement holds
+ * (`confirmed`, with their words).
+ */
+
+/** Workspace-relative directory holding one contradiction file per requirement and symbol. */
+export const CODE_CONTRADICTIONS_DIR = ".kb/code-contradictions";
+
+export const CODE_CONTRADICTION_VERSION = 1;
+
+export type CodeContradiction = {
+  version: typeof CODE_CONTRADICTION_VERSION;
+  requirementId: string;
+  sourceFile: string;
+  symbol: string;
+  /** What in the code contradicts which part of the statement. */
+  note: string;
+  statementHash: string;
+  /** The symbol's code when the contradiction was recorded. */
+  codeHash: string;
+  startLine: number;
+  endLine: number;
+  recordedAt: string;
+  /** The person's words that the requirement holds as stated, and when. */
+  confirmed?: { quote: string; recordedAt: string };
+};
+
+/** Where the contradiction for one requirement and symbol lives, relative to the workspace. */
+export function codeContradictionPath(
+  requirementId: string,
+  sourceFile: string,
+  symbol: string,
+): string | undefined {
+  return pairPath(CODE_CONTRADICTIONS_DIR, requirementId, sourceFile, symbol);
+}
+
+/** A contradiction read from its file's text; undefined when it is not one. */
+export function parseCodeContradiction(
+  text: string | undefined,
+): CodeContradiction | undefined {
+  let value: unknown;
+  try {
+    value = JSON.parse(text as string);
+  } catch {
+    // No text, or not JSON: nothing to read.
+  }
+  const record = (value ?? {}) as Record<string, unknown>;
+  const confirmed = record.confirmed as Record<string, unknown> | undefined;
+  if (
+    record.version !== CODE_CONTRADICTION_VERSION ||
+    !isText(record.requirementId) ||
+    !REQUIREMENT_ID.test(record.requirementId) ||
+    !isText(record.sourceFile) ||
+    !isText(record.symbol) ||
+    !isText(record.note) ||
+    !isText(record.statementHash) ||
+    !isText(record.codeHash) ||
+    !Number.isInteger(record.startLine) ||
+    !Number.isInteger(record.endLine) ||
+    typeof record.recordedAt !== "string" ||
+    (confirmed !== undefined &&
+      (typeof confirmed !== "object" ||
+        confirmed === null ||
+        !isText(confirmed.quote) ||
+        typeof confirmed.recordedAt !== "string"))
+  )
+    return undefined;
+  return record as CodeContradiction;
+}
+
+/** The contradiction as written to its file: stable key order and a final newline. */
+export function serializeCodeContradiction(record: CodeContradiction): string {
+  const ordered = {
+    version: record.version,
+    requirementId: record.requirementId,
+    sourceFile: record.sourceFile,
+    symbol: record.symbol,
+    note: record.note,
+    statementHash: record.statementHash,
+    codeHash: record.codeHash,
+    startLine: record.startLine,
+    endLine: record.endLine,
+    recordedAt: record.recordedAt,
+    // JSON.stringify leaves out a confirmation that is undefined.
+    confirmed: record.confirmed,
+  };
+  return `${JSON.stringify(ordered, null, 2)}\n`;
+}
+
+/**
+ * The contradictions of `requirementId` that are open against `statement`:
+ * recorded against this statement and not confirmed by the person.
+ */
+export function openCodeContradictions(
+  records: readonly CodeContradiction[],
+  requirementId: string,
+  statement: string,
+): CodeContradiction[] {
+  const hash = firmEditStatementHash(statement);
+  return records.filter(
+    (record) =>
+      record.requirementId === requirementId &&
+      record.statementHash === hash &&
+      record.confirmed === undefined,
+  );
+}
+
+/**
+ * Every contradiction recorded for `requirementId` in the workspace, sorted
+ * by file and symbol. Unreadable files are skipped.
+ */
+export function readCodeContradictions(
+  workspaceRoot: string,
+  requirementId: string,
+): CodeContradiction[] {
+  if (!REQUIREMENT_ID.test(requirementId)) return [];
+  const dir = path.join(workspaceRoot, CODE_CONTRADICTIONS_DIR, requirementId);
+  let names: string[];
+  try {
+    names = fs.readdirSync(dir);
+  } catch {
+    // No contradiction was recorded for this requirement.
+    return [];
+  }
+  return names
+    .filter((name) => name.endsWith(".json"))
+    .sort()
+    .flatMap((name) => {
+      const record = parseCodeContradiction(readText(path.join(dir, name)));
+      return record?.requirementId === requirementId ? [record] : [];
+    });
+}
+
+/**
+ * The open contradictions of a requirement in the workspace, judged against
+ * its current statement (see `readRequirementStatement`). Empty when its
+ * document cannot be read.
+ */
+export function openWorkspaceContradictions(
+  workspaceRoot: string,
+  requirementId: string,
+): CodeContradiction[] {
+  const records = readCodeContradictions(workspaceRoot, requirementId);
+  if (records.length === 0) return [];
+  const statement = readRequirementStatement(workspaceRoot, requirementId);
+  return statement === undefined
+    ? []
+    : openCodeContradictions(records, requirementId, statement);
+}
+
+/** Every contradiction recorded in the workspace, sorted by requirement, file and symbol. */
+export function workspaceCodeContradictions(
+  workspaceRoot: string,
+): CodeContradiction[] {
+  let ids: string[];
+  try {
+    ids = fs.readdirSync(path.join(workspaceRoot, CODE_CONTRADICTIONS_DIR));
+  } catch {
+    // No contradiction was ever recorded.
+    return [];
+  }
+  return ids.sort().flatMap((id) => readCodeContradictions(workspaceRoot, id));
 }

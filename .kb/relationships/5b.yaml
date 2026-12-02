@@ -496,3 +496,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cae84da7d267
+  - type: covered_by
+    from: SYM-firm-edit-review-firm-edit-review-verdict
+    to: TEST-firm-requirement-contradicted
+    created_at: 2026-12-02T19:59:30.900Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-554560dfd57d

@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "Preserves kibi check validation and exit codes while reading staged Kibi level from valid JSON in the staged snapshot with fallback to readKibiLevel.",
+  "note": "Only passes recorded code contradictions to the staged gate; check still runs the rules, honours --rules and --staged, and exits non-zero with violation logs.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:c373538399e104a21f3f6af48c043e24dc2f6c3a8ad9e762527756204481db28",
-  "startLine": 867,
-  "endLine": 1931,
-  "recordedAt": "2026-11-26T19:47:02.615Z"
+  "codeHash": "sha256:4310e6bbf33590c0d3aee187fbfa0842605707bb830c1f5e4915da35b9d7e84e",
+  "startLine": 870,
+  "endLine": 1936,
+  "recordedAt": "2026-12-02T20:02:03.126Z"
 }

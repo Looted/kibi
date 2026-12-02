@@ -3213,6 +3213,14 @@
           "additionalProperties": true
         }
       },
+      "contradictions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "description": "The code contradictions a contradicted or holds verdict wrote, each with its path under .kb/code-contradictions/. Absent when no entry had either verdict."
+      },
       "check": {
         "type": "object",
         "additionalProperties": true,

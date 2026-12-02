@@ -1,0 +1,18 @@
+{
+  "test_id": "TEST-firm-requirement-contradicted",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/cli/tests/public-mutation/operations/firm-edit-review.mutation.test.ts",
+      "./packages/cli/tests/public-mutation/impact/firm-edit-gate.mutation.test.ts",
+      "./packages/cli/tests/public/operations/code-contradictions.test.ts",
+      "./packages/cli/tests/public/operations/discovery-search-doubt.test.ts",
+      "./packages/cli/tests/consumer/code-contradiction.test.ts",
+      "./packages/agent-core/tests/code-contradiction.test.ts",
+      "./packages/agent-core/tests/decision-guard.test.ts"
+    ]
+  ]
+}

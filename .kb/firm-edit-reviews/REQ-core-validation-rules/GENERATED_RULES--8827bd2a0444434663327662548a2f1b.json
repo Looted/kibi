@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/utils/rule-registry.generated.ts",
   "symbol": "GENERATED_RULES",
   "verdict": "keeps",
-  "note": "The change adds a layer field to each generated rule entry; must-priority-coverage, no-dangling-refs and no-cycles are still defined and implemented in the Prolog core.",
+  "note": "Adds firm-requirement-contradicted; must-priority-coverage, no-dangling-refs and no-cycles are unchanged.",
   "statementHash": "sha256:3aa5519df701e1c4e14fa6a2cbe7b85dcaeab159813aaf4ecbd345badd15aaab",
-  "codeHash": "sha256:1b9174515428ae02b24c64bcd7f3a6a9a43ce45e0898dae435e3b102ded913d3",
+  "codeHash": "sha256:66b2096d3c50242f6331d046a37b55e5fd19f50ce2415eee9d3eb52b55407c5f",
   "startLine": 10,
-  "endLine": 576,
-  "recordedAt": "2026-11-25T10:42:18.328Z"
+  "endLine": 584,
+  "recordedAt": "2026-12-02T20:02:03.126Z"
 }

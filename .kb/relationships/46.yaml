@@ -573,3 +573,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a3cec16518b7
+  - type: verified_by
+    from: SCEN-NEG-firm-requirement-contradicted-KEEPS
+    to: TEST-firm-requirement-contradicted
+    created_at: 2026-12-02T19:53:44.532Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-64d18bcf2b02
+  - type: assumes
+    from: SCEN-NEG-firm-requirement-contradicted-KEEPS
+    to: FACT-NEG-firm-requirement-contradicted-keeps-recorded
+    created_at: 2026-12-02T19:55:41.264Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b6be5ab69d2c

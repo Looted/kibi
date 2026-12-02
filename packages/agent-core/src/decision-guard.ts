@@ -4,6 +4,7 @@ import path from "node:path";
 
 import {
   firmEditStatementVersion,
+  openWorkspaceContradictions,
   readRequirementStatement,
 } from "./firm-edit-review.js";
 import { kibiCliOperation } from "./kb-mcp-tools.js";
@@ -182,8 +183,13 @@ function firmStatementLines(
     const statement = readRequirementStatement(workspaceRoot, id);
     if (statement === undefined) return [];
     const flat = statement.replace(/\s+/g, " ").trim();
+    const open = openWorkspaceContradictions(workspaceRoot, id)[0];
+    const doubt =
+      open === undefined
+        ? ""
+        : ` (in doubt: recorded as contradicted by ${open.symbol} in ${open.sourceFile}: ${open.note.replace(/\s+/g, " ").trim()})`;
     return [
-      `- ${id} [statement version ${firmEditStatementVersion(statement)}]: ${flat}`,
+      `- ${id} [statement version ${firmEditStatementVersion(statement)}]${doubt}: ${flat}`,
     ];
   });
   if (shown.length === 0) return [];
@@ -191,7 +197,7 @@ function firmStatementLines(
   return [
     `What ${one ? "the firm requirement says" : "the firm requirements say"} now. "keeps" means the code after this edit does all of it, every part, not only that the edit left the rule's code alone:`,
     ...shown,
-    `If the code does not do all of it, whether this edit or an earlier change made it so, the verdict is "changes": tell the person which part the code contradicts and propose superseding the requirement.`,
+    `If the code before this edit already says otherwise, the record may be stale (a later change may have replaced it on purpose: look for a changeset, changelog entry or test that says why) or the code may have drifted, and only the person can say which. Do not change the code to match the record or cite the record as support: record verdict "contradicted" for that symbol, then tell the person which part the code contradicts and what says otherwise, and ask which holds. If this edit makes part of it false, the verdict is "changes": tell the person and propose superseding the requirement.`,
   ];
 }
 
@@ -214,9 +220,9 @@ export function firmReviewInput(
     requirementId: target.requirementId,
     sourceFile,
     symbol: target.symbol,
-    verdict: "<keeps or changes>",
-    note: "<why the edit keeps or changes the rule>",
-    statementVersion: `<for keeps: the version shown beside ${target.requirementId}'s statement>`,
+    verdict: "<keeps, changes or contradicted>",
+    note: "<why the edit keeps or changes the rule, or what in the code contradicts it>",
+    statementVersion: `<for keeps or contradicted: the version shown beside ${target.requirementId}'s statement>`,
   }));
   const more =
     targets.length > reviews.length
@@ -230,7 +236,7 @@ export function firmReviewInput(
         ]);
   return [
     ...statements,
-    `kb_review_firm_edit input for this edit, after it is made (choose the verdict and write the note yourself; a keeps entry carries the statementVersion of its requirement's statement)${more}: ${JSON.stringify({ reviews })}`,
+    `kb_review_firm_edit input for this edit, after it is made (choose the verdict and write the note yourself; a keeps or contradicted entry carries the statementVersion of its requirement's statement)${more}: ${JSON.stringify({ reviews })}`,
   ].join("\n");
 }
 

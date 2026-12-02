@@ -147,7 +147,9 @@ function formatList(items: readonly string[], limit: number): string {
 /**
  * `ID (status) [firmness]: title`, with the status shown only when it is
  * retired and the firmness only on a current decision: `[firm: ask before
- * changing]` says what a firm rule asks of the agent where it reads it, and
+ * changing]` says what a firm rule asks of the agent where it reads it (a
+ * firm rule the agent recorded the code as contradicting is in doubt, and
+ * says so), and
  * `[exploratory]` marks a guess. An unlabeled current decision is `default`,
  * an agent's choice. With `supersededBy`, the status names the successor
  * (`(closed, superseded by REQ-b)`) and no firmness is shown.
@@ -167,7 +169,9 @@ export function describeEntity(
     !retired &&
     (summary.firmness === "firm" || summary.firmness === "exploratory")
       ? summary.firmness === "firm"
-        ? " [firm: ask before changing]"
+        ? summary.contradicted
+          ? " [firm, but the code contradicts it: ask the person which holds]"
+          : " [firm: ask before changing]"
         : " [exploratory]"
       : "";
   const notable = `${retired}${firmness}`;

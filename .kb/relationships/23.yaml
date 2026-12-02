@@ -444,3 +444,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-22f9c77b4fdc
+  - type: covered_by
+    from: SYM-code-contradictions-firm-requirement-contradicted-rule
+    to: TEST-firm-requirement-contradicted
+    created_at: 2026-12-02T19:59:28.441Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f070369aab40

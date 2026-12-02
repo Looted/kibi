@@ -7792,11 +7792,14 @@ function fileSafe(text) {
 var RECEIPT_NAME_PREFIX = 48;
 var MAX_FILE_NAME = 255;
 function firmEditReceiptPath(requirementId, sourceFile, symbol) {
+  return pairPath(FIRM_EDIT_REVIEWS_DIR, requirementId, sourceFile, symbol);
+}
+function pairPath(dir, requirementId, sourceFile, symbol) {
   if (!REQUIREMENT_ID.test(requirementId))
     return;
   const digest = createHash("sha256").update(`${sourceFile}\x00${symbol}`).digest("hex").slice(0, 32);
   const prefix = fileSafe(symbol).slice(0, RECEIPT_NAME_PREFIX);
-  return `${FIRM_EDIT_REVIEWS_DIR}/${requirementId}/${prefix}--${digest}.json`;
+  return `${dir}/${requirementId}/${prefix}--${digest}.json`;
 }
 function firmEditLegacyReceiptPath(requirementId, sourceFile, symbol) {
   if (!REQUIREMENT_ID.test(requirementId))
@@ -7939,6 +7942,45 @@ function readText2(file) {
     return fs3.readFileSync(file, "utf8");
   } catch {}
   return "";
+}
+var CODE_CONTRADICTIONS_DIR = ".kb/code-contradictions";
+var CODE_CONTRADICTION_VERSION = 1;
+function parseCodeContradiction(text) {
+  let value;
+  try {
+    value = JSON.parse(text);
+  } catch {}
+  const record = value ?? {};
+  const confirmed = record.confirmed;
+  if (record.version !== CODE_CONTRADICTION_VERSION || !isText(record.requirementId) || !REQUIREMENT_ID.test(record.requirementId) || !isText(record.sourceFile) || !isText(record.symbol) || !isText(record.note) || !isText(record.statementHash) || !isText(record.codeHash) || !Number.isInteger(record.startLine) || !Number.isInteger(record.endLine) || typeof record.recordedAt !== "string" || confirmed !== undefined && (typeof confirmed !== "object" || confirmed === null || !isText(confirmed.quote) || typeof confirmed.recordedAt !== "string"))
+    return;
+  return record;
+}
+function openCodeContradictions(records, requirementId, statement) {
+  const hash = firmEditStatementHash(statement);
+  return records.filter((record) => record.requirementId === requirementId && record.statementHash === hash && record.confirmed === undefined);
+}
+function readCodeContradictions(workspaceRoot, requirementId) {
+  if (!REQUIREMENT_ID.test(requirementId))
+    return [];
+  const dir = path4.join(workspaceRoot, CODE_CONTRADICTIONS_DIR, requirementId);
+  let names;
+  try {
+    names = fs3.readdirSync(dir);
+  } catch {
+    return [];
+  }
+  return names.filter((name) => name.endsWith(".json")).sort().flatMap((name) => {
+    const record = parseCodeContradiction(readText2(path4.join(dir, name)));
+    return record?.requirementId === requirementId ? [record] : [];
+  });
+}
+function openWorkspaceContradictions(workspaceRoot, requirementId) {
+  const records = readCodeContradictions(workspaceRoot, requirementId);
+  if (records.length === 0)
+    return [];
+  const statement = readRequirementStatement(workspaceRoot, requirementId);
+  return statement === undefined ? [] : openCodeContradictions(records, requirementId, statement);
 }
 
 // ../agent-core/dist/kb-mcp-tools.js
@@ -8804,6 +8846,15 @@ function readEntitySummary(workspaceRoot, entityId) {
     if (successor !== undefined)
       summary.supersededBy = successor;
   }
+  if (entityId.startsWith("REQ-") && isCurrentFirmSummary(summary)) {
+    const open = openWorkspaceContradictions(workspaceRoot, entityId)[0];
+    if (open !== undefined)
+      summary.contradicted = {
+        symbol: open.symbol,
+        sourceFile: open.sourceFile,
+        note: open.note
+      };
+  }
   return summary;
 }
 function readSummaryHead(workspaceRoot, entityId, withShardLinks = true) {
@@ -9342,7 +9393,7 @@ function formatList(items, limit) {
 function describeEntity(summary, supersededBy) {
   const successor = supersededBy ?? summary.supersededBy;
   const retired = successor ? ` (${summary.status ?? "closed"}, superseded by ${successor})` : isRetiredStatus(summary.status) ? ` (${summary.status})` : "";
-  const firmness = !retired && (summary.firmness === "firm" || summary.firmness === "exploratory") ? summary.firmness === "firm" ? " [firm: ask before changing]" : " [exploratory]" : "";
+  const firmness = !retired && (summary.firmness === "firm" || summary.firmness === "exploratory") ? summary.firmness === "firm" ? summary.contradicted ? " [firm, but the code contradicts it: ask the person which holds]" : " [firm: ask before changing]" : " [exploratory]" : "";
   const notable = `${retired}${firmness}`;
   const title = displayTitle(summary);
   return title ? `${summary.id}${notable}: ${truncate(title, MAX_TITLE)}` : `${summary.id}${notable}`;
@@ -9810,8 +9861,10 @@ function firmStatementLines(workspaceRoot, requirementIds) {
     if (statement === undefined)
       return [];
     const flat = statement.replace(/\s+/g, " ").trim();
+    const open = openWorkspaceContradictions(workspaceRoot, id)[0];
+    const doubt = open === undefined ? "" : ` (in doubt: recorded as contradicted by ${open.symbol} in ${open.sourceFile}: ${open.note.replace(/\s+/g, " ").trim()})`;
     return [
-      `- ${id} [statement version ${firmEditStatementVersion(statement)}]: ${flat}`
+      `- ${id} [statement version ${firmEditStatementVersion(statement)}]${doubt}: ${flat}`
     ];
   });
   if (shown.length === 0)
@@ -9820,7 +9873,7 @@ function firmStatementLines(workspaceRoot, requirementIds) {
   return [
     `What ${one ? "the firm requirement says" : "the firm requirements say"} now. "keeps" means the code after this edit does all of it, every part, not only that the edit left the rule's code alone:`,
     ...shown,
-    `If the code does not do all of it, whether this edit or an earlier change made it so, the verdict is "changes": tell the person which part the code contradicts and propose superseding the requirement.`
+    `If the code before this edit already says otherwise, the record may be stale (a later change may have replaced it on purpose: look for a changeset, changelog entry or test that says why) or the code may have drifted, and only the person can say which. Do not change the code to match the record or cite the record as support: record verdict "contradicted" for that symbol, then tell the person which part the code contradicts and what says otherwise, and ask which holds. If this edit makes part of it false, the verdict is "changes": tell the person and propose superseding the requirement.`
   ];
 }
 function firmReviewInput(sourceFile, targets, workspaceRoot) {
@@ -9830,8 +9883,8 @@ function firmReviewInput(sourceFile, targets, workspaceRoot) {
     requirementId: target.requirementId,
     sourceFile,
     symbol: target.symbol,
-    verdict: "<keeps or changes>",
-    note: "<why the edit keeps or changes the rule>",
+    verdict: "<keeps, changes or contradicted>",
+    note: "<why the edit keeps or changes the rule, or what in the code contradicts it>",
     statementVersion: `<for keeps: the version shown beside ${target.requirementId}'s statement>`
   }));
   const more = targets.length > reviews.length ? ` (+${targets.length - reviews.length} more symbols: add an entry for each)` : "";

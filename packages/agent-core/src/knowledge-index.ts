@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { openWorkspaceContradictions } from "./firm-edit-review.js";
 
 /**
  * File-keyed view of the Kibi symbol manifest, built for hook latency.
@@ -738,6 +739,13 @@ export type EntitySummary = {
    * no longer guards its code.
    */
   supersededBy?: string;
+  /**
+   * A current firm requirement the agent recorded the code as contradicting
+   * (see `openWorkspaceContradictions`): the first open contradiction's
+   * symbol, file and note. The requirement is in doubt until the person
+   * says which holds.
+   */
+  contradicted?: { symbol: string; sourceFile: string; note: string };
 };
 
 /**
@@ -1147,6 +1155,15 @@ export function readEntitySummary(
   if (summary.status === "closed" && entityId.startsWith("REQ-")) {
     const successor = supersedingRequirement(workspaceRoot, entityId);
     if (successor !== undefined) summary.supersededBy = successor;
+  }
+  if (entityId.startsWith("REQ-") && isCurrentFirmSummary(summary)) {
+    const open = openWorkspaceContradictions(workspaceRoot, entityId)[0];
+    if (open !== undefined)
+      summary.contradicted = {
+        symbol: open.symbol,
+        sourceFile: open.sourceFile,
+        note: open.note,
+      };
   }
   return summary;
 }

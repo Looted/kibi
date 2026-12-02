@@ -493,6 +493,14 @@ export const GENERATED_RULES = [
     layer: "knowledge",
   },
   {
+    name: "firm-requirement-contradicted",
+    description:
+      "A current firm requirement must not have an open code contradiction: once the code is recorded as already saying otherwise than its statement, it stays in doubt until it is superseded or restated with the person's words, or the person's words confirm it holds; no keeps receipt or pair review settles it",
+    enforcementClass: "canonical",
+    category: "lifecycle",
+    layer: "knowledge",
+  },
+  {
     name: "supersedes-reason-missing",
     description:
       "A current requirement or ADR that supersedes another must explain why under a 'Why this changed' heading (at least 12 words of prose naming the evidence and answering the old decision's reasoning); supersede edges recorded before schema 9 are acknowledged in the manifest and exempt",

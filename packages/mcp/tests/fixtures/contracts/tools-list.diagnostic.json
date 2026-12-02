@@ -4721,7 +4721,7 @@
         "readOnlyHint": false,
         "title": "Record a firm-edit review"
       },
-      "description": "Record your verdict on a change to code that implements a current firm requirement: keeps (the code after the edit does all its statement says; send statementVersion) or changes. kibi check --staged blocks such a change until each edited symbol has a current keeps receipt. A receipt is your own judgment and needs no approval from the person. staged:true reviews the Git index, as the commit gate does. Side effects: writes .kb/firm-edit-reviews/ files; dryRun:true writes nothing.",
+      "description": "Record your verdict on a change to code that implements a current firm requirement: keeps (the code after the edit does all its statement says; send statementVersion) or changes; contradicted (the code before your edit already says otherwise; send statementVersion; the requirement is then in doubt and kb_check blocks until the person decides) or holds (their words, in requestQuote, that a contradicted requirement stands). kibi check --staged blocks a change of firm code until each edited symbol has a current keeps receipt. A receipt is your own judgment and needs no approval from the person. staged:true reviews the Git index, as the commit gate does. Side effects: writes .kb/firm-edit-reviews/ or .kb/code-contradictions/ files; dryRun:true writes nothing.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -4793,7 +4793,7 @@
                   "type": "string"
                 },
                 "verdict": {
-                  "enum": ["keeps", "changes"],
+                  "enum": ["keeps", "changes", "contradicted", "holds"],
                   "type": "string"
                 }
               },
@@ -4837,6 +4837,15 @@
               "checkError": {
                 "description": "Why that verdict could not be computed.",
                 "type": "string"
+              },
+              "contradictions": {
+                "description": "The code contradictions a contradicted or holds verdict wrote, each with its path under .kb/code-contradictions/. Absent when no entry had either verdict.",
+                "items": {
+                  "additionalProperties": {},
+                  "properties": {},
+                  "type": "object"
+                },
+                "type": "array"
               },
               "dryRun": {
                 "type": "boolean"

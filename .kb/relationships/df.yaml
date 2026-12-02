@@ -468,3 +468,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f79c34bbb66c
+  - type: implements
+    from: SYM-firm-edit-review-open-code-contradictions
+    to: REQ-firm-requirement-contradicted
+    created_at: 2026-12-02T19:53:27.853Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c736ac9e9daf
+  - type: covered_by
+    from: SYM-firm-edit-review-open-code-contradictions
+    to: TEST-firm-requirement-contradicted
+    created_at: 2026-12-02T19:53:27.863Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3f37ea92e89f
