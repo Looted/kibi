@@ -1,7 +1,19 @@
 {
   "name": "kibi-agent-core",
   "version": "0.16.0",
-  "description": "Shared low-latency hook helpers for Kibi agent adapters",
+  "description": "Shared hook helpers for Kibi's coding-agent plugins (Claude Code, Cursor, Codex, OpenCode and others), for Kibi, the requirements framework for AI coding agents.",
+  "keywords": [
+    "kibi",
+    "requirements",
+    "requirements-traceability",
+    "ai-coding-agents",
+    "coding-agent",
+    "hooks",
+    "claude-code",
+    "cursor",
+    "codex",
+    "opencode"
+  ],
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

@@ -2,7 +2,18 @@
   "name": "kibi-core",
   "version": "0.35.0",
   "private": false,
-  "description": "Core Prolog modules and RDF graph logic for Kibi",
+  "description": "Prolog rules and knowledge-graph engine behind Kibi, the requirements framework for AI coding agents. Install it with kibi-cli and kibi-mcp.",
+  "keywords": [
+    "kibi",
+    "requirements",
+    "requirements-traceability",
+    "ai-coding-agents",
+    "coding-agent",
+    "prolog",
+    "knowledge-graph",
+    "rdf",
+    "traceability"
+  ],
   "type": "module",
   "engines": {
     "node": ">=18"

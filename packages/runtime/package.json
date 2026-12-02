@@ -1,7 +1,14 @@
 {
   "name": "kibi-runtime",
   "version": "2.34.0",
-  "description": "Narrow first-party runtime contracts and adapters for Kibi operations.",
+  "description": "Runtime contracts and adapters shared by kibi-cli and kibi-mcp, for Kibi, the requirements framework for AI coding agents.",
+  "keywords": [
+    "kibi",
+    "requirements",
+    "requirements-traceability",
+    "ai-coding-agents",
+    "coding-agent"
+  ],
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

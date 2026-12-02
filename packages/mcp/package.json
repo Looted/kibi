@@ -16,7 +16,22 @@
     "kibi-agent-core": "^0.16.0"
   },
   "type": "module",
-  "description": "Model Context Protocol server for Kibi, the requirements framework for AI coding agents",
+  "description": "Model Context Protocol server for Kibi, the requirements framework for AI coding agents. Gives Claude Code, Cursor, Codex and other MCP clients tools to search, record and check the requirements behind your code.",
+  "keywords": [
+    "kibi",
+    "requirements",
+    "requirements-traceability",
+    "ai-coding-agents",
+    "coding-agent",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "claude-code",
+    "cursor",
+    "codex",
+    "opencode",
+    "traceability"
+  ],
   "main": "./dist/server.js",
   "bin": {
     "kibi-mcp": "bin/kibi-mcp"

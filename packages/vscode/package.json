@@ -8,7 +8,16 @@
     "vscode": "^1.74.0"
   },
   "categories": ["Other"],
-  "keywords": ["knowledge base", "requirements", "adr", "scenarios", "mcp"],
+  "keywords": [
+    "knowledge base",
+    "requirements",
+    "adr",
+    "scenarios",
+    "mcp",
+    "requirements-traceability",
+    "ai-coding-agents",
+    "coding-agent"
+  ],
   "activationEvents": [
     "onStartupFinished",
     "onView:kibi-knowledge-base",
