@@ -335,13 +335,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4a7ea34ce98d
-  - type: requires_property
-    from: REQ-documentation-site-build-publish-json-ld
-    to: FACT-docs-site-discovery-files
-    created_at: 2026-12-02T18:52:19.913Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-e9a18c76eedf
   - type: constrains
     from: REQ-documentation-site-build-publish-json-ld
     to: FACT-docs-site-subject
@@ -363,3 +356,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e369badc28a4
+  - type: requires_property
+    from: REQ-documentation-site-build-publish-json-ld
+    to: FACT-docs-site-discovery-gaps
+    created_at: 2026-12-02T19:20:21.670Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5173b51428f5
