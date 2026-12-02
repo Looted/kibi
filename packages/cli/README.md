@@ -1,6 +1,6 @@
 # kibi-cli
 
-The `kibi` command-line interface for [Kibi](https://looted.github.io/kibi/), a requirements framework for AI coding agents. Kibi keeps a branch-local knowledge base of requirements, scenarios, tests, facts and code-symbol links in your repository's `.kb/` directory and checks it with Prolog.
+The `kibi` command-line interface for [Kibi](https://getkibi.dev/), a requirements framework for AI coding agents. Kibi keeps a branch-local knowledge base of requirements, scenarios, tests, facts and code-symbol links in your repository's `.kb/` directory and checks it with Prolog.
 
 Most people install `kibi-cli` together with `kibi-core` and `kibi-mcp`, then let their coding agent drive it.
 
@@ -13,7 +13,7 @@ npm install --save-dev kibi-core kibi-cli kibi-mcp
 npm exec -- kibi init
 ```
 
-Do not install with `--omit=optional`: the bundled SWI-Prolog runtime is an optional dependency. The [installation guide](https://looted.github.io/kibi/guide/install.html) covers pnpm, Yarn and Bun.
+Do not install with `--omit=optional`: the bundled SWI-Prolog runtime is an optional dependency. The [installation guide](https://getkibi.dev/guide/install.html) covers pnpm, Yarn and Bun.
 
 ## Common commands
 
@@ -28,11 +28,11 @@ kibi report     # write the kibi-report/ health page and badge
 kibi migrate    # preview and apply KB schema upgrades
 ```
 
-Agents without MCP can call the same operations through JSON routes, for example `printf '%s\n' '{...}' | npx --no-install kibi <route> --input -`. See the [CLI reference](https://looted.github.io/kibi/reference/cli.html) for every command and route.
+Agents without MCP can call the same operations through JSON routes, for example `printf '%s\n' '{...}' | npx --no-install kibi <route> --input -`. See the [CLI reference](https://getkibi.dev/reference/cli.html) for every command and route.
 
 ## Links
 
-- [Documentation](https://looted.github.io/kibi/)
+- [Documentation](https://getkibi.dev/)
 - [Source](https://github.com/Looted/kibi)
 - [Issues](https://github.com/Looted/kibi/issues)
 

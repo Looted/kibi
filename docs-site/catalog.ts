@@ -23,7 +23,7 @@ export type DocPage = {
  * the project Pages root; the requirement-health report lives beside it under
  * REPORT_PATH.
  */
-export const PUBLISHED_SITE_ORIGIN = "https://looted.github.io/kibi";
+export const PUBLISHED_SITE_ORIGIN = "https://getkibi.dev";
 
 /**
  * Cookieless Umami page analytics for the published documentation site. The
@@ -51,7 +51,7 @@ export const AGENT_SETUP_PROMPT = `Set up Kibi (https://github.com/Looted/kibi) 
 
 1. Install: confirm Node.js 22+ is available. With the package manager this repository already uses, add kibi-core, kibi-cli and kibi-mcp as dev dependencies. Do not skip optional dependencies; the bundled SWI-Prolog runtime is one.
 2. Initialize: run every \`kibi\` command through the package manager's local runner (npm: \`npm exec -- kibi <command>\`). Run \`kibi init\`; if it reports a problem, run \`kibi doctor\` and fix what it names. If this platform has no bundled SWI-Prolog, tell me what to install and stop.
-3. Connect: register the project-local \`kibi-mcp\` server for the agent host you are running in, following https://looted.github.io/kibi/guide/connect-an-agent.html. Prefer project-scoped configuration, and ask me before installing a plugin or changing global settings. Until the kb_* tools are visible to you, use Kibi's CLI JSON routes instead.
+3. Connect: register the project-local \`kibi-mcp\` server for the agent host you are running in, following https://getkibi.dev/guide/connect-an-agent.html. Prefer project-scoped configuration, and ask me before installing a plugin or changing global settings. Until the kb_* tools are visible to you, use Kibi's CLI JSON routes instead.
 4. Bootstrap: run \`kibi skills load kibi-bootstrap --format markdown\` and follow that skill exactly. It starts by asking me where product intent lives outside the code (issue trackers, wikis, specs) and which sources to trust; read them through the connectors you have and cite them. Show me the complete plan and its hash, and write nothing until I approve it.
 5. Verify: run \`kibi check\` and \`kibi status\`, fix anything they report, and summarize what was added. Do not commit; I will review the changes.`;
 
@@ -59,6 +59,20 @@ export const AGENT_SETUP_PROMPT = `Set up Kibi (https://github.com/Looted/kibi) 
 export const REPORT_PATH = "kibi-report/";
 
 export const LLMS_INDEX_PATH = "llms.txt";
+
+/** Full text of every catalog page, for language models. */
+export const LLMS_FULL_PATH = "llms-full.txt";
+
+/** The page GitHub Pages serves for a URL the site does not publish. */
+export const NOT_FOUND_PATH = "404.html";
+
+/**
+ * The one-sentence definition of Kibi. The landing page metadata, the
+ * structured data and llms.txt all read it, so every place that says what
+ * Kibi is says it the same way.
+ */
+export const SITE_DEFINITION =
+  "Kibi is a requirements framework for AI coding agents. It records the reasoning behind your code as requirements in your repository, links them to code and tests, and makes every later agent respect them.";
 
 export const DOCS: readonly DocPage[] = [
   {
@@ -117,6 +131,30 @@ export const DOCS: readonly DocPage[] = [
     description:
       "A practical cheat sheet for turning product intent into requirements, scenarios, tests, facts, and code links.",
     source: "docs/modeling-cheatsheet.md",
+  },
+  {
+    slug: "consistent-agents",
+    section: "guide",
+    group: "Use cases",
+    source: "docs-site/content/use-case-consistent-agents.md",
+  },
+  {
+    slug: "enforce-agents-md",
+    section: "guide",
+    group: "Use cases",
+    source: "docs-site/content/use-case-agents-md.md",
+  },
+  {
+    slug: "prove-agent-changes",
+    section: "guide",
+    group: "Use cases",
+    source: "docs-site/content/use-case-prove-changes.md",
+  },
+  {
+    slug: "compare",
+    section: "guide",
+    group: "Use cases",
+    source: "docs-site/content/compare.md",
   },
   {
     slug: "github-integration",

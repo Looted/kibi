@@ -1,6 +1,6 @@
 # kibi-plugin-sdk
 
-Public protocol types and validators for writing [Kibi](https://looted.github.io/kibi/) capability plugins. A capability plugin can provide a semantic classifier, an ontology pack, a symbol extractor or vocabulary alignment; the host keeps validation, Prolog, mutation and proof.
+Public protocol types and validators for writing [Kibi](https://getkibi.dev/) capability plugins. A capability plugin can provide a semantic classifier, an ontology pack, a symbol extractor or vocabulary alignment; the host keeps validation, Prolog, mutation and proof.
 
 ```bash
 npm install kibi-plugin-sdk
@@ -25,11 +25,11 @@ export const kibiPlugin = defineKibiPlugin({
 });
 ```
 
-A plugin package must export a named `kibiPlugin` binding; a default export alone is not loaded. Projects enable it by listing the package under `kibi.plugins` in `package.json`. The [plugin development guide](https://looted.github.io/kibi/reference/plugins.html) covers every capability, versioning and activation.
+A plugin package must export a named `kibiPlugin` binding; a default export alone is not loaded. Projects enable it by listing the package under `kibi.plugins` in `package.json`. The [plugin development guide](https://getkibi.dev/reference/plugins.html) covers every capability, versioning and activation.
 
 ## Links
 
-- [Documentation](https://looted.github.io/kibi/)
+- [Documentation](https://getkibi.dev/)
 - [Source](https://github.com/Looted/kibi)
 - [Issues](https://github.com/Looted/kibi/issues)
 
