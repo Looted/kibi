@@ -16,7 +16,7 @@
     "kibi-agent-core": "^0.16.0"
   },
   "type": "module",
-  "description": "Model Context Protocol server for Kibi knowledge base",
+  "description": "Model Context Protocol server for Kibi, the requirements framework for AI coding agents",
   "main": "./dist/server.js",
   "bin": {
     "kibi-mcp": "bin/kibi-mcp"

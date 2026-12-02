@@ -14,8 +14,8 @@
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Kibi",
-    "shortDescription": "Requirements compiler for AI",
-    "longDescription": "Agent-native requirements compiler and enforcement layer: progressive-disclosure requirement snippets, firm-edit notices, decision capture, signoff reminders, bundled Kibi skills, and the workspace-gated Kibi MCP server.",
+    "shortDescription": "Requirements framework for AI",
+    "longDescription": "Requirements framework for AI coding agents: progressive-disclosure requirement snippets, firm-edit notices, decision capture, signoff reminders, bundled Kibi skills, and the workspace-gated Kibi MCP server.",
     "developerName": "Piotr Franczyk",
     "category": "Developer Tools",
     "websiteURL": "https://getkibi.dev/",

@@ -4,7 +4,7 @@ Repo-specific rules for agents working on Kibi. Tool schemas, workflows and mode
 
 ## Product Mission
 
-Kibi is an **agent-native requirements compiler and enforcement layer**, not a human-maintained requirements database or passive retrieval memory.
+Kibi is an **opinionated requirements framework for AI coding agents that enforces intent**, not a human-maintained requirements database or passive retrieval memory.
 
 - Humans state intent and resolve genuine ambiguity; agents translate it into branch-local requirements, scenarios, tests, semantic facts and code-symbol links.
 - Symbols need requirement ownership, requirements need clause-complete semantics and scenarios, scenarios need tests, and proof-bearing tests need fresh end-to-end evidence for the current code snapshot.

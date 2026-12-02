@@ -1,7 +1,7 @@
 {
   "name": "kibi-vscode",
   "displayName": "Kibi Knowledge Base",
-  "description": "VS Code extension for Kibi knowledge base with TreeView and MCP integration",
+  "description": "VS Code extension for Kibi, the requirements framework for AI coding agents, with TreeView and MCP integration",
   "version": "1.2.0",
   "publisher": "kibi",
   "engines": {
