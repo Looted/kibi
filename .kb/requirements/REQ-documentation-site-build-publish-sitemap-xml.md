@@ -26,6 +26,7 @@ logic_claims:
   - CLAIM-1DB2F42A6A0641EE
 id: REQ-documentation-site-build-publish-sitemap-xml
 type: req
+required_evidence: tested
 ---
 The documentation site build must publish sitemap.xml listing the landing page, every catalog page and llms.txt under the published site origin, and robots.txt that allows all crawlers and names that sitemap.
 
