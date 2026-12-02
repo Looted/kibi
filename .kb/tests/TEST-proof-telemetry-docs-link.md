@@ -1,5 +1,5 @@
 ---
-title: The Kibi telemetry documentation page shall be https://looted.github.io/kibi/guide/telemetry.html, by a regex proof
+title: The Kibi telemetry documentation page shall be https://getkibi.dev/guide/telemetry.html, by a regex proof
 status: passing
 tags:
   - proof
@@ -16,7 +16,7 @@ proof_contract:
   success_policy: all_required_first_attempt
   kind: regex
   proves:
-    - CLAIM-8547DA9ED05ED915
+    - CLAIM-0A65DD2D26EA4ACC
   pattern_source:
     symbol_id: SYM-const-telemetry-docs-url
 origin:
@@ -26,20 +26,20 @@ id: TEST-proof-telemetry-docs-link
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-0c12a675554fa2e3cc01bbe4
+    receipt_id: PR-6ae589b45caa457bfa0a25d3
     test_id: TEST-proof-telemetry-docs-link
     scope: unit
     outcome: passed
-    code_snapshot: c8eb1d23283f58b865363262f3431160f7e6f378d63fca3f89c3dca61a4cf659
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-11-20T07:56:37.912Z'
-    finished_at: '2026-11-20T08:21:18.271Z'
-    artifact_digest: a21c8e10c136bbb6ea0a33dab6b5b26a2fed4728ae082d25627e9361ceb2003c
-    contract_hash: 4e608a077561226847fc2894326d4ebf2c75a05014630334e7af2db7cbb6fdb9
-    binding_hash: 743987d3cf340e8e337766112eba59cb770427cf6a10161d9da427138a8ee894
-    fingerprint: 146d9f3f1ecea372bbd1020e9dd2ec6e8afafb9646e708d83d4ce4ec2cf5d548
+    code_snapshot: 68872b7ed56f368fd0d31bffa78ec90e7c35d69989498c79b1e0b48c6593f6bc
+    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
+    started_at: '2026-12-02T17:01:24.174Z'
+    finished_at: '2026-12-02T17:01:24.337Z'
+    artifact_digest: 5b343fcfb0d97afbed2c243ffb5a74351d5eb91d65e55e96ae81be033b9fef63
+    contract_hash: ae5b4265630303ccc8776aa56ddbbd7c53774d24dc2473112747a3eb16ddccd9
+    binding_hash: e70ad42c19d49a8700999f36bb0eadba43c5a77f7138207982cb0bbda6a5339f
+    fingerprint: 328a80d393578984f52cfe0013c6286b8bb6639bfd2681cf27997561b16a29a1
     fingerprint_components:
-      contract: 4e608a077561226847fc2894326d4ebf2c75a05014630334e7af2db7cbb6fdb9
+      contract: ae5b4265630303ccc8776aa56ddbbd7c53774d24dc2473112747a3eb16ddccd9
       integration: 41d3ed0ab7afab1838edccfd3c24450bd77214cd1a41cdc82378e69a99b2e84f
       command: 7c365191a875641a88c83d96feedbb95a8c54007a2602b1eaa2e7742d2ae0e24
       bindings: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
@@ -67,10 +67,10 @@ proof_receipts:
       pattern:
         symbol_id: SYM-const-telemetry-docs-url
         type: string
-        value: https://looted.github.io/kibi/guide/telemetry.html
-    certificate_digest: 91088e6efa971fbec3c331a72efe5e11a30e227e83a4265e8bc5e520579c0300
+        value: https://getkibi.dev/guide/telemetry.html
+    certificate_digest: b2a393aa01c53f4546a71d0d3e409c43cdae2ca7158ac5b760d41ae838677650
     claim_bindings:
-      - claim_key: CLAIM-8547DA9ED05ED915
+      - claim_key: CLAIM-0A65DD2D26EA4ACC
         requirement_id: REQ-telemetry-docs-link
         fact_id: FACT-telemetry-docs-link
         binding: derived
@@ -79,6 +79,6 @@ proof_receipts:
           kind: string_constraint
           operator: eq
           polarity: require
-          value: https://looted.github.io/kibi/guide/telemetry.html
+          value: https://getkibi.dev/guide/telemetry.html
 ---
-Proves that the Kibi telemetry documentation page shall be https://looted.github.io/kibi/guide/telemetry.html, against the code Kibi reads at ingest.
+Proves that the Kibi telemetry documentation page shall be https://getkibi.dev/guide/telemetry.html, against the code Kibi reads at ingest.

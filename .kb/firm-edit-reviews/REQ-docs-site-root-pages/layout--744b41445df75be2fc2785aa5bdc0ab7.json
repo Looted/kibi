@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-docs-site-root-pages",
+  "sourceFile": "docs-site/theme.ts",
+  "symbol": "layout",
+  "verdict": "keeps",
+  "note": "Adds JSON-LD and a noindex mode for the 404 page to the page head; publishing location, report path and source rendering are unchanged.",
+  "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
+  "codeHash": "sha256:003dc5ccb8229679d1a19e41a36b49c5645fcb37c48ddee5489ae3e88ff47ace",
+  "startLine": 1905,
+  "endLine": 2015,
+  "recordedAt": "2026-12-02T18:53:23.758Z"
+}

@@ -1,7 +1,18 @@
 {
   "name": "kibi-cursor",
   "version": "2.16.0",
-  "description": "Kibi Cursor plugin - thin adapter for Cursor MCP integration and editor hooks",
+  "description": "Kibi plugin for Cursor: MCP integration and editor hooks that show the requirement behind the code before the agent edits it. Part of Kibi, the requirements framework for AI coding agents.",
+  "keywords": [
+    "kibi",
+    "requirements",
+    "requirements-traceability",
+    "ai-coding-agents",
+    "coding-agent",
+    "cursor",
+    "cursor-plugin",
+    "mcp",
+    "hooks"
+  ],
   "type": "module",
   "main": "dist/index.js",
   "types": "./dist/index.d.ts",
@@ -30,7 +41,7 @@
     "node": ">=18"
   },
   "license": "AGPL-3.0-or-later",
-  "homepage": "https://looted.github.io/kibi/",
+  "homepage": "https://getkibi.dev/",
   "repository": {
     "type": "git",
     "url": "https://github.com/Looted/kibi.git",

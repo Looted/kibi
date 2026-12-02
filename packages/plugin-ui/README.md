@@ -75,7 +75,7 @@ Markers are literal class names or test ids. Both `timeline_dot` and
 divergent branch inside a single template is caught by proof rather than by
 the static marker check, which cannot see branches.
 
-See the [plugin guide](https://looted.github.io/kibi/reference/plugins.html)
+See the [plugin guide](https://getkibi.dev/reference/plugins.html)
 for how check policies work and the
 [UI requirements guide](https://github.com/Looted/kibi/blob/master/docs/ui-requirements.md)
 for the full modeling workflow.

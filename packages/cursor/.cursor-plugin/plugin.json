@@ -8,7 +8,7 @@
   "author": {
     "name": "Kibi"
   },
-  "homepage": "https://looted.github.io/kibi/",
+  "homepage": "https://getkibi.dev/",
   "repository": "https://github.com/Looted/kibi",
   "keywords": ["kibi", "mcp", "knowledge-base", "traceability", "swi-prolog"],
   "skills": "./skills/",
