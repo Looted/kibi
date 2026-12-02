@@ -37,7 +37,7 @@ export const GITHUB_CHECK_WORKFLOW_RELPATH = ".github/workflows/kibi-check.yml";
 export const GITHUB_PAGES_NAMESPACE = "kibi-report";
 export const KIBI_BADGE_ALT = "Kibi requirement health";
 export const KIBI_METRIC_DOCS_URL =
-  "https://looted.github.io/kibi/guide/github-integration.html#what-the-badge-means";
+  "https://getkibi.dev/guide/github-integration.html#what-the-badge-means";
 export const PLACEHOLDER_OWNER = "OWNER";
 export const PLACEHOLDER_REPO = "REPOSITORY";
 

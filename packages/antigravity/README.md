@@ -1,6 +1,6 @@
 # kibi-antigravity
 
-Antigravity plugin for [Kibi](https://looted.github.io/kibi/) — progressive-disclosure requirement snippets, firm-requirement edit confirmation, decision capture, signoff reminders, always-on workflow rules, bundled Kibi skills, and the workspace-gated Kibi MCP server.
+Antigravity plugin for [Kibi](https://getkibi.dev/) — progressive-disclosure requirement snippets, firm-requirement edit confirmation, decision capture, signoff reminders, always-on workflow rules, bundled Kibi skills, and the workspace-gated Kibi MCP server.
 
 The plugin is optional. It builds on project-local `kibi-core`, `kibi-cli`, and `kibi-mcp` and does not install, replace, or modify them. In workspaces without `.kb/manifest.json`, hooks pass tool calls through silently and the MCP server exposes zero tools.
 

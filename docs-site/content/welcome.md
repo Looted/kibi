@@ -55,3 +55,10 @@ Changing the project's level or lowering a requirement's `required_evidence` is 
 - [Read the health report](reading-the-report.md) — what tested, an evidence level, a proof gap, and a contradiction mean.
 - [How Kibi works](how-it-works.md) — the mental model behind the loop.
 - [Connect your coding agent](connect-an-agent.md) — wire Kibi into your client.
+- [Kibi compared with other approaches](compare.md) — rules files, memory tools, spec-driven workflows and traceability tools.
+
+## Use cases
+
+- [Keep every coding agent on the same requirements](use-case-consistent-agents.md) — Claude Code, Cursor, Codex and cloud agents read and check the same rules.
+- [Enforce the rules in AGENTS.md](use-case-agents-md.md) — turn instruction-file rules into requirements that are shown before edits and checked before commits.
+- [Prove that an agent's change meets a requirement](use-case-prove-changes.md) — fresh end-to-end evidence tied to the current code.
