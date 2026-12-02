@@ -17,8 +17,10 @@ permissions:
 on:
   push:
     branches: [develop]
+  # Pull requests into master run CI too: a documentation-only pull request
+  # into master has no develop push run to report ci-required for its head.
   pull_request:
-    branches: [develop]
+    branches: [develop, master]
   workflow_dispatch:
     inputs:
       skip_tests:
