@@ -6,6 +6,7 @@ import {
   firmEditCodeHash,
   firmEditReceiptPath,
   firmEditStatementHash,
+  firmEditStatementVersion,
   serializeFirmEditReceipt,
 } from "kibi-agent-core/firm-edit-review";
 import type {
@@ -15,6 +16,7 @@ import type {
 import {
   type FirmEditGateOptions,
   createFirmEditGateDiagnostics,
+  firmEditStatementLabel,
   firmRequirementRestated,
   firmSymbolEdited,
   implementedRequirementIds,
@@ -430,6 +432,14 @@ describe("reviewState", () => {
     );
     expect(state(receipts(receipt(expire)), FIRM_EDIT_REMOVED_CODE_HASH)).toBe(
       "code-changed",
+    );
+  });
+});
+
+describe("firmEditStatementLabel", () => {
+  test("shows the whole statement with its whitespace collapsed and its version", () => {
+    expect(firmEditStatementLabel(" Keys  rotate\n yearly. ")).toBe(
+      `Statement [version ${firmEditStatementVersion("Keys rotate yearly.")}]: "Keys rotate yearly."`,
     );
   });
 });

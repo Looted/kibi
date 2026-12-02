@@ -41390,8 +41390,6 @@ symbols:
       - type: covered_by
         target: TEST-kibi-firm-edit-receipts
       - type: implements
-        target: REQ-firm-edit-keeps-attests-statement
-      - type: implements
         target: REQ-firm-edit-review-carries-commit-gate-verdict
       - type: implements
         target: REQ-kibi-firm-edit-receipts
@@ -41433,8 +41431,6 @@ symbols:
         target: TEST-firm-edit-keeps-attests-statement
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-gate
-      - type: implements
-        target: REQ-firm-edit-keeps-attests-statement
       - type: implements
         target: REQ-kibi-firm-edit-finding-names-tool
       - type: implements
@@ -52391,3 +52387,31 @@ symbols:
         target: TEST-firm-edit-keeps-attests-statement
       - type: covered_by
         target: TEST-kibi-firm-edit-receipts
+  - id: SYM-cli-unattested-keeps-message
+    title: unattestedKeepsMessage
+    status: active
+    sourceFile: packages/cli/src/public/operations/firm-edit-review.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T12:30:54.346Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-keeps-attests-statement
+      - type: implements
+        target: REQ-firm-edit-keeps-attests-statement
+  - id: SYM-cli-firm-edit-statement-label
+    title: firmEditStatementLabel
+    status: active
+    sourceFile: packages/cli/src/public/impact/firm-edit-gate.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T12:30:58.008Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-keeps-attests-statement
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-gate
+      - type: implements
+        target: REQ-firm-edit-keeps-attests-statement

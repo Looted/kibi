@@ -127,7 +127,7 @@ export const QUOTED_GATE_OUTPUT = {
     "[WARNING symbol_semantic_review_needed] Changed behavioral symbol fixtureFamily needs semantic review against linked Kibi coverage: REQ-fixture-family-name-length, TEST-fixture-family-name-length",
     "  Files: src/fixture.ts",
     "",
-    '[ERROR firm_edit_unreviewed] The change edits code that implements REQ-fixture-family-name-length, a firm rule the person set, without a current review of that code: fixtureFamily in src/fixture.ts (no review recorded). Statement: "A fixture family name must be at most 32 characters after trimming. A longer name is rejected."',
+    '[ERROR firm_edit_unreviewed] The change edits code that implements REQ-fixture-family-name-length, a firm rule the person set, without a current review of that code: fixtureFamily in src/fixture.ts (no review recorded). Statement [version a6b8ea92]: "A fixture family name must be at most 32 characters after trimming. A longer name is rejected."',
     "  Files: src/fixture.ts",
   ].join("\n"),
   merge: [

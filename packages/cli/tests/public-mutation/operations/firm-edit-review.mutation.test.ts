@@ -33,6 +33,7 @@ import {
   REVIEW_FIRM_EDIT_DEPS,
   type ReviewFirmEditDeps,
   executeReviewFirmEdit,
+  unattestedKeepsMessage,
 } from "../../../src/public/operations/firm-edit-review.js";
 import type { OperationContext } from "../../../src/public/operations/types.js";
 import type { ExtractedSymbol } from "../../../src/traceability/symbol-extract.js";
@@ -686,6 +687,29 @@ describe("executeReviewFirmEdit", () => {
       `- REQ-key-expiry [statement version ${VERSION}] (review of expireKey in src/keys.ts, renderKey in src/keys.ts has statementVersion 1111aaaa, 2222bbbb, which is not the current statement's): ${STATEMENT}`,
     );
     expect(message.split("\n")).toHaveLength(3);
+  });
+
+  test("unattestedKeepsMessage names a requirement once with every review of it", () => {
+    const planned = (symbolName: string, given?: string) => ({
+      receipt: {
+        requirementId: "REQ-a",
+        symbol: symbolName,
+        sourceFile: "src/a.ts",
+      } as never,
+      unattested: {
+        statement: "Rule  A.",
+        version: "abcd1234",
+        ...(given ? { given } : {}),
+      },
+    });
+    const lines = unattestedKeepsMessage([
+      planned("x"),
+      planned("y", "1111aaaa"),
+    ]).split("\n");
+    expect(lines[1]).toBe(
+      "- REQ-a [statement version abcd1234] (review of x in src/a.ts, y in src/a.ts has statementVersion 1111aaaa, which is not the current statement's): Rule A.",
+    );
+    expect(lines).toHaveLength(3);
   });
 
   test("a changes verdict needs no statement version", async () => {

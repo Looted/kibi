@@ -420,17 +420,21 @@ async function planReceipt(
  * what keeps attests, and what to do when the code contradicts it. Every
  * such review in the call is named, so one retry can carry them all.
  */
-function unattestedMessage(planned: readonly Planned[]): string {
-  const byRequirement = new Map<string, Planned[]>();
+export function unattestedKeepsMessage(
+  planned: readonly Pick<Planned, "receipt" | "unattested">[],
+): string {
+  const byRequirement = new Map<
+    string,
+    Pick<Planned, "receipt" | "unattested">[]
+  >();
   for (const entry of planned) {
     const id = entry.receipt.requirementId;
     byRequirement.set(id, [...(byRequirement.get(id) ?? []), entry]);
   }
   const lines = [...byRequirement].map(([id, entries]) => {
     // Every entry here has an unattested statement.
-    const first = (entries[0] as Planned).unattested as NonNullable<
-      Planned["unattested"]
-    >;
+    const first = (entries[0] as Pick<Planned, "unattested">)
+      .unattested as NonNullable<Planned["unattested"]>;
     const symbols = entries
       .map((entry) => `${entry.receipt.symbol} in ${entry.receipt.sourceFile}`)
       .join(", ");
@@ -514,7 +518,7 @@ export async function executeReviewFirmEdit(
   if (duplicate !== undefined)
     refuse(`Two reviews name the same requirement and symbol (${duplicate}).`);
   const unattested = planned.filter((entry) => entry.unattested !== undefined);
-  if (unattested.length > 0) refuse(unattestedMessage(unattested));
+  if (unattested.length > 0) refuse(unattestedKeepsMessage(unattested));
   const dryRun = input.dryRun === true;
   if (!dryRun) for (const entry of planned) writeReceipt(workspaceRoot, entry);
   const changes = planned.filter(

@@ -444,3 +444,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a6c6957fffb9
+  - type: validates
+    from: TEST-firm-edit-keeps-attests-statement
+    to: SCEN-NEG-firm-edit-keeps-attests-statement-NOTE-WITHOUT-STATEMENT
+    created_at: 2026-12-02T12:27:27.686Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-330d8e40f2c0

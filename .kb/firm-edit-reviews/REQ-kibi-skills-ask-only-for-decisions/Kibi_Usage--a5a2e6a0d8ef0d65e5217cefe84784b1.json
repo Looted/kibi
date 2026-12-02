@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/public/skills/kibi-usage/SKILL.md",
   "symbol": "Kibi Usage",
   "verdict": "keeps",
-  "note": "Only the kb_review_firm_edit input shape gained statementVersion; the ask-only-for-decisions and own-words text is unchanged.",
+  "note": "Only the kb_review_firm_edit field list changed; the ask-only-for-decisions and stated-rule-is-approved guidance is unchanged.",
   "statementHash": "sha256:842f8f9cfa9724abb511dd37a0a97a5541b7e8f591977c3379e7d95b7e37abd7",
-  "codeHash": "sha256:d44aceaa0a5213734135661e1e94b1d3a3763c7c49ff52d6a564b4d72b1218f5",
+  "codeHash": "sha256:1604fb9338fb122b841af4bf80a968038108c1c02f7d38b393e5896ebeda3cac",
   "startLine": 1,
-  "endLine": 132,
-  "recordedAt": "2026-12-02T12:19:36.374Z"
+  "endLine": 131,
+  "recordedAt": "2026-12-02T12:43:25.836Z"
 }

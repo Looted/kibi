@@ -314,13 +314,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e734084a91e3
-  - type: assumes
-    from: SCEN-firm-edit-keeps-attests-statement
-    to: FACT-firm-edit-notes-show-full-statement
-    created_at: 2026-12-02T12:16:36.331Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-89bc874506fa
   - type: verified_by
     from: SCEN-firm-edit-keeps-attests-statement
     to: TEST-firm-edit-keeps-attests-statement
@@ -328,3 +321,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0f2ffeca7395
+  - type: assumes
+    from: SCEN-firm-edit-keeps-attests-statement
+    to: FACT-firm-edit-named-requirements-without-statement
+    created_at: 2026-12-02T12:26:08.305Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b6360f635e85

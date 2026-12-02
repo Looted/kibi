@@ -430,13 +430,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f0c2ccbd5631
-  - type: implements
-    from: SYM-cli-execute-review-firm-edit
-    to: REQ-firm-edit-keeps-attests-statement
-    created_at: 2026-12-02T12:14:31.693Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-9e9c7a204292
   - type: covered_by
     from: SYM-cli-execute-review-firm-edit
     to: TEST-firm-edit-keeps-attests-statement
