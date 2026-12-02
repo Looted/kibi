@@ -1,3 +1,4 @@
+import { ranCommitGate } from "kibi-agent-core/kb-mcp-tools";
 import {
   emptyHookState,
   loadHookState,
@@ -108,7 +109,8 @@ export function recordKbMcpTool(
 
   return updateHookState(stateDir, (state) => {
     const observedState: HookState = { ...state, mcpState: "observed" };
-    if (normalized === "kb_check") {
+    // A kb_review_firm_edit that reviewed files ran the commit gate on them.
+    if (ranCommitGate(normalized, options.impactCheckRun)) {
       return {
         ...observedState,
         kbCheckRun: true,

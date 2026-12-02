@@ -143,6 +143,45 @@ export function effectiveKbOperation(
     : write;
 }
 
+/**
+ * The files a kb_review_firm_edit call reviewed. Its result carries the commit
+ * gate's verdict on them with the new receipts, which is the kb_check
+ * {changed:true, sourceFiles} a hook would otherwise ask for; a dry run writes
+ * no receipt and runs no check, so it reviewed none.
+ */
+export function reviewedSourceFiles(
+  operation: string,
+  payload: Readonly<Record<string, unknown>>,
+): string[] {
+  if (operation !== "kb_review_firm_edit" || payload.dryRun === true) return [];
+  const reviews = Array.isArray(payload.reviews) ? payload.reviews : [];
+  return [
+    ...new Set(
+      reviews.flatMap((review) =>
+        isRecord(review) &&
+        typeof review.sourceFile === "string" &&
+        review.sourceFile.length > 0
+          ? [review.sourceFile]
+          : [],
+      ),
+    ),
+  ];
+}
+
+/**
+ * True for a call that ran the commit gate: kb_check, or a kb_review_firm_edit
+ * whose call reported its reviewed files as checked (see reviewedSourceFiles).
+ */
+export function ranCommitGate(
+  toolName: string,
+  impactCheckRun: boolean | undefined,
+): boolean {
+  return (
+    toolName === "kb_check" ||
+    (toolName === "kb_review_firm_edit" && impactCheckRun === true)
+  );
+}
+
 export type KbMcpToolCall = {
   toolName: string;
   impactCheckRun: boolean;
@@ -193,6 +232,9 @@ export function extractKbMcpToolCall(
   // kb_record is a kb_upsert write; a dry run of either only validates, so
   // hooks do not treat it as a KB write.
   name = effectiveKbOperation(name, payload);
+  const reviewed = reviewedSourceFiles(name, payload);
+  if (reviewed.length > 0)
+    return { toolName: name, impactCheckRun: true, sourceFiles: reviewed };
   const sourceFiles = readStringArray(payload, ["sourceFiles", "source_files"]);
   return {
     toolName: name,

@@ -9155,7 +9155,7 @@ function unlocatedSymbols(symbols, content) {
 }
 function firmRequirementsTouched(input) {
   if (input.commentOnly === true)
-    return { ids: [], symbol: undefined };
+    return { ids: [], symbol: undefined, targets: [] };
   const unlocated = input.wholeFile ? [] : unlocatedSymbols(input.symbols, input.absolutePath === undefined ? undefined : readSmallText(input.absolutePath));
   const touched = input.wholeFile ? input.symbols : [
     ...focusedSymbols(input.symbols.filter((symbol) => !unlocated.includes(symbol)), input.focus),
@@ -9172,7 +9172,24 @@ function firmRequirementsTouched(input) {
       return true;
     return !touched.filter((symbol) => symbol.implements.includes(id)).every((symbol) => reviewed(id, symbol));
   });
-  return { ids, symbol: input.wholeFile ? undefined : touched[0] };
+  const targets = ids.flatMap((requirementId) => [
+    ...new Set(touched.filter((symbol) => symbol.implements.includes(requirementId)).map((symbol) => symbol.title))
+  ].map((symbol) => ({ requirementId, symbol })));
+  return { ids, symbol: input.wholeFile ? undefined : touched[0], targets };
+}
+var MAX_REVIEW_TARGETS = 4;
+function firmReviewInput(sourceFile, targets) {
+  if (targets.length === 0)
+    return;
+  const reviews = targets.slice(0, MAX_REVIEW_TARGETS).map((target) => ({
+    requirementId: target.requirementId,
+    sourceFile,
+    symbol: target.symbol,
+    verdict: "<keeps or changes>",
+    note: "<why the edit keeps or changes the rule>"
+  }));
+  const more = targets.length > reviews.length ? ` (+${targets.length - reviews.length} more symbols: add an entry for each)` : "";
+  return `kb_review_firm_edit input for this edit, after it is made (choose the verdict and write the note yourself)${more}: ${JSON.stringify({ reviews })}`;
 }
 var MAX_COMMENT_ONLY_BYTES = 2 * 1024 * 1024;
 var RULE_PHRASES = /\b(?:from now on|going forward|must(?:n['’]t| not)?|should (?:always|never)(?!\s+have\b)|is not allowed|are not allowed|not be allowed|only (?:allow|admins?|owners?)|is required|are required|has to|have to)\b/gi;
@@ -10253,13 +10270,14 @@ function sessionStateDir(workspaceRoot, sessionId, env = process.env) {
   const sessionKey = trimmed ? createHash5("sha256").update(trimmed).digest("hex").slice(0, 32) : "unattributed";
   return path12.join(base, workspaceKey, "sessions", sessionKey);
 }
-function firmEditAfterNotice(where, requirements) {
+function firmEditAfterNotice(where, requirements, reviewInput) {
   const shown = requirements.slice(0, 2).map((summary) => summary.title ? `${summary.id}: ${summary.title}` : summary.id);
   const more = requirements.length > shown.length ? ` (+${requirements.length - shown.length} more)` : "";
   const one = requirements.length === 1;
   return [
     `Kibi: this edit changed ${where}, which implements ${one ? "a firm requirement" : "firm requirements"}, a rule the person set: ${shown.join("; ")}${more}.`,
-    `If the edit does not keep ${one ? "that rule" : "those rules"}, tell the person, name the rule and undo the edit unless they agree; change the requirement with kb_upsert in this change only when they say so. Record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`
+    `If the edit does not keep ${one ? "that rule" : "those rules"}, tell the person, name the rule and undo the edit unless they agree; change the requirement with kb_upsert in this change only when they say so. Record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
+    ...reviewInput === undefined ? [] : [reviewInput]
   ].join(`
 `);
 }
@@ -10491,7 +10509,11 @@ function postEditNote(workspaceRoot, payload, env = process.env) {
     const settled = settledFirmRequirements(decision);
     for (const target of targets) {
       const focus = isBash ? undefined : editFocus(target.absolute, afterEditInput(input.toolInput));
-      const { ids, symbol } = firmRequirementsTouched({
+      const {
+        ids,
+        symbol,
+        targets: reviewTargets
+      } = firmRequirementsTouched({
         symbols: files[target.relative] ?? [],
         focus,
         wholeFile: focus === undefined,
@@ -10502,7 +10524,7 @@ function postEditNote(workspaceRoot, payload, env = process.env) {
       if (ids.length === 0)
         continue;
       settleFirmRequirements(decision, ids);
-      notes.push(firmEditAfterNotice(symbol ? `${symbol.title} in ${target.relative}` : target.relative, ids.map(summarize)));
+      notes.push(firmEditAfterNotice(symbol ? `${symbol.title} in ${target.relative}` : target.relative, ids.map(summarize), firmReviewInput(target.relative, reviewTargets)));
       break;
     }
   }

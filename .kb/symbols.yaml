@@ -10678,6 +10678,8 @@ symbols:
       - type: covered_by
         target: TEST-cli-symbol-link-guidance
       - type: covered_by
+        target: TEST-kb-upsert-reports-every-schema-error
+      - type: covered_by
         target: TEST-kibi-change-to-proof-plan-compiler
       - type: covered_by
         target: TEST-kibi-logical-requirement-coverage
@@ -41382,7 +41384,11 @@ symbols:
       recorded_at: 2026-11-16T06:59:31.892Z
     relationships:
       - type: covered_by
+        target: TEST-firm-edit-review-carries-commit-gate-verdict
+      - type: covered_by
         target: TEST-kibi-firm-edit-receipts
+      - type: implements
+        target: REQ-firm-edit-review-carries-commit-gate-verdict
       - type: implements
         target: REQ-kibi-firm-edit-receipts
   - id: SYM-agent-core-firm-edit-receipt-mismatch
@@ -52187,3 +52193,114 @@ symbols:
         target: TEST-skill-cli-load-validate
       - type: implements
         target: REQ-reusable-skill-subsystem
+  - id: SYM-test-firm-edit-note-review-input
+    title: Firm-edit note review-input suite
+    status: active
+    sourceFile: packages/agent-core/tests/decision-guard.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-01T21:33:06.051Z
+    relationships:
+      - type: executable_for
+        target: TEST-firm-edit-note-review-input
+  - id: SYM-test-kb-upsert-reports-every-schema-error
+    title: kb_upsert every-schema-error suite
+    status: active
+    sourceFile: packages/cli/tests/operations-mutation/mutation/validation.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-01T21:33:10.183Z
+    relationships:
+      - type: executable_for
+        target: TEST-kb-upsert-reports-every-schema-error
+  - id: SYM-test-firm-edit-review-carries-commit-gate-verdict
+    title: Firm-edit review commit-gate verdict suite
+    status: active
+    sourceFile: packages/cli/tests/public-mutation/operations/firm-edit-review.mutation.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-01T21:33:13.977Z
+    relationships:
+      - type: executable_for
+        target: TEST-firm-edit-review-carries-commit-gate-verdict
+  - id: SYM-agent-core-decision-guard-firmreviewinput
+    title: firmReviewInput
+    status: active
+    sourceFile: packages/agent-core/src/decision-guard.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-01T21:34:03.011Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-note-review-input
+      - type: implements
+        target: REQ-firm-edit-note-review-input
+  - id: SYM-agent-core-decision-guard-firmreviewtarget
+    title: FirmReviewTarget
+    status: active
+    sourceFile: packages/agent-core/src/decision-guard.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-01T21:34:05.630Z
+  - id: SYM-agent-core-ranCommitGate
+    title: ranCommitGate
+    status: active
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-01T21:34:08.689Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-review-carries-commit-gate-verdict
+      - type: implements
+        target: REQ-firm-edit-review-carries-commit-gate-verdict
+  - id: SYM-agent-core-reviewedSourceFiles
+    title: reviewedSourceFiles
+    status: active
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-01T21:34:11.358Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-review-carries-commit-gate-verdict
+      - type: implements
+        target: REQ-firm-edit-review-carries-commit-gate-verdict
+  - id: SYM-codex-recordKbMcpTool
+    title: recordKbMcpTool
+    status: active
+    sourceFile: packages/codex/src/hook-state.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-01T21:39:10.160Z
+    relationships:
+      - type: covered_by
+        target: TEST-codex-kibi-plugin-v1
+      - type: covered_by
+        target: TEST-firm-edit-review-carries-commit-gate-verdict
+      - type: implements
+        target: REQ-firm-edit-review-carries-commit-gate-verdict
+  - id: SYM-cli-reported-entity-errors
+    title: reportedEntityErrors
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/validation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-01T21:59:08.392Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-upsert-reports-every-schema-error
+      - type: implements
+        target: REQ-kb-upsert-reports-every-schema-error

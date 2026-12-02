@@ -26,6 +26,7 @@ import type { IndexedSymbol } from "kibi-agent-core/knowledge-index";
 import { KbRejection } from "../../../src/cli-errors.js";
 import type { ExtractionResult } from "../../../src/extractors/markdown.js";
 import * as maintenance from "../../../src/plugins/maintenance-source-analysis.js";
+import { runChangedGate } from "../../../src/public/operations/changed-check.js";
 import {
   type FirmEditReviewEntry,
   REVIEW_FIRM_EDIT_DEPS,
@@ -109,6 +110,7 @@ const SYMBOLS = [
 ];
 
 const calls: string[] = [];
+const gateCalls: string[][] = [];
 const deps: ReviewFirmEditDeps = {
   symbolsOf: async (_root, sourceFile, content) => {
     calls.push(`${sourceFile}:${content.length}`);
@@ -118,6 +120,13 @@ const deps: ReviewFirmEditDeps = {
   indexedSymbols: () => [],
   headKnowledge: () => [],
   readHead: () => undefined,
+  changedGate: async (_root, sourceFiles) => {
+    gateCalls.push([...(sourceFiles ?? [])]);
+    return {
+      exitCode: 0,
+      stdout: JSON.stringify({ structuredContent: { messages: [] } }),
+    };
+  },
   now: () => new Date("2026-11-16T10:00:00.000Z"),
 };
 
@@ -220,6 +229,15 @@ describe("executeReviewFirmEdit", () => {
         { path: expirePath, ...expire },
         { path: renderPath, ...(render as object) },
       ],
+      check: {
+        changed: true,
+        commitAllowed: true,
+        violations: [],
+        count: 0,
+        diagnostics: [],
+        qualityDiagnostics: [],
+        messages: [],
+      },
     });
     expect(result.content).toEqual([
       {
@@ -228,9 +246,56 @@ describe("executeReviewFirmEdit", () => {
           "Recorded 2 firm-edit reviews: REQ-key-expiry keeps (expireKey in src/keys.ts); REQ-key-expiry changes (renderKey in src/keys.ts).",
           "A receipt is the agent's judgment, not the person's approval; it stops matching when the requirement or the code changes.",
           'A "changes" verdict keeps kibi check --staged blocked until the requirement is superseded with the person\'s words: ask them about REQ-key-expiry.',
+          "kb_check {changed:true} on the reviewed files, with these receipts: ✓ A commit of these changes passes the commit gate.",
         ].join("\n"),
       },
     ]);
+  });
+
+  test("gives the commit gate's verdict on the reviewed files once each", async () => {
+    const root = workspace();
+    gateCalls.length = 0;
+    await executeReviewFirmEdit(
+      { reviews: [entry(), entry({ symbol: "renderKey" })] },
+      context(root),
+      deps,
+    );
+    expect(gateCalls).toEqual([["src/keys.ts"]]);
+    gateCalls.length = 0;
+    await executeReviewFirmEdit(
+      { dryRun: true, reviews: [entry()] },
+      context(root),
+      deps,
+    );
+    expect(gateCalls).toEqual([]);
+    expect(REVIEW_FIRM_EDIT_DEPS.changedGate).toBe(runChangedGate);
+  });
+
+  test("a gate that cannot run is reported and the receipt stays written", async () => {
+    const root = workspace();
+    for (const thrown of [new Error("no git"), "plain"]) {
+      const result = await executeReviewFirmEdit(
+        { reviews: [entry()] },
+        context(root),
+        {
+          ...deps,
+          changedGate: async () => {
+            throw thrown;
+          },
+        },
+      );
+      const reason = thrown instanceof Error ? thrown.message : thrown;
+      expect(
+        (result.structuredContent as Record<string, unknown>).checkError,
+      ).toBe(reason);
+      expect(
+        (result.structuredContent as Record<string, unknown>).check,
+      ).toBeUndefined();
+      expect((result.content[0] as { text: string }).text).toEndWith(
+        `kb_check {changed:true} on the reviewed files could not run: ${reason}`,
+      );
+      expect(existsSync(path.join(root, receiptFile("expireKey")))).toBe(true);
+    }
   });
 
   test("names each requirement a changes verdict leaves blocked once", async () => {

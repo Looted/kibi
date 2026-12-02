@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-agent-core-shared-hook-inputs",
+  "sourceFile": "packages/agent-core/src/kb-mcp-tools.ts",
+  "symbol": "extractKbMcpToolCall",
+  "verdict": "keeps",
+  "note": "Still the shared kibi-agent-core reader every host calls; the review case is decided here once, so all hosts reach the same decision for the same call.",
+  "statementHash": "sha256:d5ceb4a4ff3c0df848a33ffba649c15eb1f41f2addad2b90871850daa12d414c",
+  "codeHash": "sha256:eb90085a25a034fca5d61ba5b58421bf4bca0c7806715717f768d0e3f63a1ac2",
+  "startLine": 206,
+  "endLine": 257,
+  "recordedAt": "2026-12-01T21:40:24.850Z"
+}

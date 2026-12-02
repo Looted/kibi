@@ -363,3 +363,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-094e9cb0a8d8
+  - type: verified_by
+    from: SCEN-NEG-firm-edit-review-carries-commit-gate-verdict-DRY-RUN
+    to: TEST-firm-edit-review-carries-commit-gate-verdict
+    created_at: 2026-12-01T21:33:36.228Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6c0875ba3ae4
+  - type: assumes
+    from: SCEN-NEG-firm-edit-review-carries-commit-gate-verdict-DRY-RUN
+    to: FACT-NEG-harnesses-skip-firm-edit-review-check
+    created_at: 2026-12-01T21:56:52.768Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-43ef409ec4f0

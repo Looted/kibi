@@ -950,6 +950,15 @@ const BASE_DATA_SCHEMAS: Readonly<
   kb_review_firm_edit: objectData({
     dryRun: booleanValue,
     receipts: recordArray,
+    check: {
+      ...recordValue,
+      description:
+        "The commit gate's verdict on the reviewed files with the new receipts, as kb_check {changed:true, sourceFiles} gives it. Absent on a dry run.",
+    },
+    checkError: {
+      ...stringValue,
+      description: "Why that verdict could not be computed.",
+    },
   }),
   kb_ingest_proof: objectData({
     artifactDigest: stringValue,

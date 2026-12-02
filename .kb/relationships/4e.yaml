@@ -321,3 +321,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ebc6f65359ac
+  - type: assumes
+    from: SCEN-firm-edit-note-review-input-NONE
+    to: FACT-firm-edit-note-review-entries-none
+    created_at: 2026-12-01T21:58:40.434Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b741041b9be4
+  - type: verified_by
+    from: SCEN-firm-edit-note-review-input-NONE
+    to: TEST-firm-edit-note-review-input
+    created_at: 2026-12-01T21:58:40.472Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-196505dc1264
