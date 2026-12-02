@@ -183,6 +183,36 @@ describe("documentation site discovery", () => {
     expect(page).toContain('<script src="/search-index.js">');
   });
 
+  test("the site root serves favicon.ico and an Apple touch icon, and every page links them", () => {
+    const ico = readFileSync(path.join(out, "favicon.ico"));
+    // ICONDIR: reserved 0, type 1 (icon), then the image count.
+    expect(ico.readUInt16LE(0)).toBe(0);
+    expect(ico.readUInt16LE(2)).toBe(1);
+    const sizes = Array.from({ length: ico.readUInt16LE(4) }, (_, i) =>
+      ico.readUInt8(6 + i * 16),
+    ).sort((a, b) => a - b);
+    expect(sizes).toEqual([16, 32, 48]);
+    const touch = readFileSync(path.join(out, "apple-touch-icon.png"));
+    expect(touch.subarray(1, 4).toString("latin1")).toBe("PNG");
+    expect([touch.readUInt32BE(16), touch.readUInt32BE(20)]).toEqual([
+      180, 180,
+    ]);
+    for (const [page, root] of [
+      ["index.html", ""],
+      ["guide/quick-start.html", "../"],
+      ["404.html", "/"],
+    ] as const) {
+      const html = read(page);
+      expect(html).toContain(
+        `<link rel="icon" href="${root}favicon.ico" sizes="48x48">`,
+      );
+      expect(html).toContain(
+        `<link rel="apple-touch-icon" href="${root}apple-touch-icon.png">`,
+      );
+      expect(html).toContain('type="image/svg+xml">');
+    }
+  });
+
   test("the guide publishes the use cases and the comparison, linked from the landing page and the README", () => {
     const { DOCS } = catalog;
     const useCases = DOCS.filter((page) => page.group === "Use cases").map(

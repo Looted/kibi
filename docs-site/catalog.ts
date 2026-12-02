@@ -297,6 +297,16 @@ export const OG_IMAGE = {
   alt: "Kibi: Say what the software should do. Your agent won't forget why.",
 } as const;
 
+/**
+ * Site icons, copied from assets/ to the site root. Browsers and crawlers
+ * request /favicon.ico without reading any page, and iOS asks for
+ * /apple-touch-icon.png; both are raster renders of assets/logo.svg.
+ */
+export const SITE_ICONS = [
+  { path: "favicon.ico", source: "assets/favicon.ico" },
+  { path: "apple-touch-icon.png", source: "assets/apple-touch-icon.png" },
+] as const;
+
 export function publishedOgImageHref(): string {
   return `${PUBLISHED_SITE_ORIGIN}/${OG_IMAGE.path}`;
 }
