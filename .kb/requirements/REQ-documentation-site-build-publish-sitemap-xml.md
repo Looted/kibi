@@ -5,6 +5,8 @@ firmness: default
 origin:
   kind: agent
   recorded_at: '2026-12-02T17:21:09.907Z'
+  approved_by: maintainer
+  ref: 'Maintainer decision, 2026-12-02, on the documentation site discoverability requirements: "Approve both as written".'
 rationale: The site moves to its own domain, getkibi.dev, and search engines need a sitemap under the new origin to index it.
 semantic_text: The documentation site build must publish sitemap.xml listing the landing page, every catalog page and llms.txt under the published site origin, and robots.txt that allows all crawlers and names that sitemap.
 semantic_inventory_version: kibi.semantic-inventory.v1
