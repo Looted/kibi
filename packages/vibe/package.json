@@ -4,7 +4,7 @@
   "description": "Kibi Mistral Vibe plugin - Agent Plugins 1.0 package with the kibi MCP server (automatic WSL/Windows runtime detection), bundled skills, and context hooks",
   "type": "module",
   "license": "AGPL-3.0-or-later",
-  "homepage": "https://looted.github.io/kibi/",
+  "homepage": "https://getkibi.dev/",
   "repository": {
     "type": "git",
     "url": "https://github.com/Looted/kibi.git",

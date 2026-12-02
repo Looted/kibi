@@ -13,7 +13,7 @@
       "displayName": "Kibi",
       "source": "./packages/claude",
       "description": "Kibi for Claude Code: requirement and test snippets before reads and edits, advisory KB freshness reminders, bundled Kibi skills, and the workspace-gated Kibi MCP server. Prerequisite: project-local kibi-cli, kibi-mcp, kibi-core; SWI-Prolog is bundled on Linux and macOS.",
-      "homepage": "https://looted.github.io/kibi/",
+      "homepage": "https://getkibi.dev/",
       "category": "Productivity"
     },
     {
@@ -21,7 +21,7 @@
       "displayName": "Kibi for ZCode",
       "source": "./packages/zcode",
       "description": "Kibi ZCode plugin: bundled Kibi skills, kibi-bootstrap and kibi-signoff commands, advisory lifecycle hooks, and the workspace-gated Kibi MCP server.",
-      "homepage": "https://looted.github.io/kibi/",
+      "homepage": "https://getkibi.dev/",
       "category": "Productivity",
       "icon": "https://raw.githubusercontent.com/Looted/kibi/master/packages/vscode/icon.png"
     }

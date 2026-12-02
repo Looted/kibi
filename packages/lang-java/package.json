@@ -4,7 +4,7 @@
   "description": "Java grammar for kibi-plugin-treesitter (tree-sitter-java 0.23.5)",
   "license": "MIT",
   "author": "Piotr Franczyk",
-  "homepage": "https://looted.github.io/kibi/",
+  "homepage": "https://getkibi.dev/",
   "repository": {
     "type": "git",
     "url": "https://github.com/Looted/kibi.git",

@@ -5,7 +5,7 @@
   "author": {
     "name": "Piotr Franczyk"
   },
-  "homepage": "https://looted.github.io/kibi/",
+  "homepage": "https://getkibi.dev/",
   "repository": "https://github.com/Looted/kibi",
   "license": "AGPL-3.0-or-later",
   "keywords": ["kibi", "mcp", "requirements", "traceability", "knowledge-base"],
@@ -18,7 +18,7 @@
     "longDescription": "Requirements framework for AI coding agents: progressive-disclosure requirement snippets, firm-edit notices, decision capture, signoff reminders, bundled Kibi skills, and the workspace-gated Kibi MCP server.",
     "developerName": "Piotr Franczyk",
     "category": "Developer Tools",
-    "websiteURL": "https://looted.github.io/kibi/",
+    "websiteURL": "https://getkibi.dev/",
     "defaultPrompt": [
       "Search Kibi for requirements governing this area before we edit code",
       "Check KB impact and symbol traceability for my current changes",

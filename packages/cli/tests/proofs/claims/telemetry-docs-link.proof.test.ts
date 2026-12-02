@@ -10,7 +10,7 @@ import { TELEMETRY_DOCS_URL } from "../../../../agent-core/src/usage-telemetry.j
  * The page the telemetry notice and kibi telemetry link to. Kibi reads every value itself at ingest, so the certificate is checked against the code.
  */
 
-/** The Kibi telemetry documentation page shall be https://looted.github.io/kibi/guide/telemetry.html. */
+/** The Kibi telemetry documentation page shall be https://getkibi.dev/guide/telemetry.html. */
 export function telemetryDocsLinkCertificate(): CodeCertificate {
   return regexCertificate({
     testId: "TEST-proof-telemetry-docs-link",
@@ -20,10 +20,10 @@ export function telemetryDocsLinkCertificate(): CodeCertificate {
 }
 
 describe("Telemetry documentation link", () => {
-  test("The Kibi telemetry documentation page shall be https://looted.github.io/kibi/guide/telemetry.html", () => {
+  test("The Kibi telemetry documentation page shall be https://getkibi.dev/guide/telemetry.html", () => {
     writeCodeCertificate(telemetryDocsLinkCertificate());
     expect(TELEMETRY_DOCS_URL).toBe(
-      "https://looted.github.io/kibi/guide/telemetry.html",
+      "https://getkibi.dev/guide/telemetry.html",
     );
   });
 });

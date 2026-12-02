@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Added the Two levels (remember vs test) comparison section, working-without-Git setup note, and updated FAQ entries on the landing page without changing the Pages root deployment path, report link, or link-preview/analytics behavior.",
+  "note": "Adds a use-case link list to the landing page; where the site is published and how it is rendered are unchanged.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:d0904e60e096eb6cf66f1782412ed557efca2b375537cb716a0f3fa1e874cde1",
-  "startLine": 1449,
-  "endLine": 1851,
-  "recordedAt": "2026-11-27T05:02:14.552Z"
+  "codeHash": "sha256:edd7cfe4584fc841ef770714552fb6697c6eda62b6363e551f63154ffc6324de",
+  "startLine": 1461,
+  "endLine": 1872,
+  "recordedAt": "2026-12-02T18:53:23.758Z"
 }
