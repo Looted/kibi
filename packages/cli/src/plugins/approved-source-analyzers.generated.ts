@@ -72,11 +72,11 @@ export const qualifiedSourceAnalyzers = [
       "dist/references.js":
         "5e892bde4b5adc08eaabae58b56059a9b3e8340a459408fceb7c39558d8ba05f",
       "integrity.json":
-        "a8fc74e2e57df3e1f8397cee0def82145b4d7bfd14c6b4e6a153eafb6fdfa112",
+        "acb9743e9991c0072ef8dacaa9723db531110a79f162dfc6bfca6305b0b52f37",
       "licenses/web-tree-sitter-MIT.txt":
         "c5cfb43042b6b72045f4ba997834d0a7786d2793d91680868b5815b39f14fc78",
       "package.json":
-        "3c24432d04895f17c9ccac6427cd43ebee794d907ff12ede9e749621214db54f",
+        "d86fe4cf8c08f42d1d31dd50157f842d09dc87aa594f35a00591d9731ad30e9f",
     },
     dependencies: [
       {
