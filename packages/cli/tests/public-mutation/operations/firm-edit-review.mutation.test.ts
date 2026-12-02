@@ -1046,8 +1046,8 @@ describe("executeReviewFirmEdit: contradicted and holds", () => {
     expect(existsSync(path.join(root, ".kb/code-contradictions"))).toBe(false);
     const text = (result.content[0] as { text: string }).text;
     expect(text).toStartWith("Would record 3 firm-edit reviews");
-    expect(result.structuredContent.receipts).toHaveLength(1);
-    expect(result.structuredContent.contradictions).toHaveLength(2);
+    expect(result.structuredContent?.receipts).toHaveLength(1);
+    expect(result.structuredContent?.contradictions).toHaveLength(2);
     expect(text).toContain(
       "REQ-key-expiry, REQ-other are now in doubt: kb_search and the hooks say the code contradicts them,",
     );
