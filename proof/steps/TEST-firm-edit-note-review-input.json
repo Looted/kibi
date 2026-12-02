@@ -1,0 +1,17 @@
+{
+  "test_id": "TEST-firm-edit-note-review-input",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "60000",
+      "./packages/agent-core/tests/decision-guard.test.ts",
+      "./packages/claude/tests/hook-runner-paths.test.ts",
+      "./packages/vibe/tests/guard.test.mjs",
+      "./packages/codex/tests/hook-runner.test.ts",
+      "./packages/cursor/tests/hook-runner.test.ts",
+      "./packages/zcode/tests/hook-runner.test.ts"
+    ]
+  ]
+}

@@ -357,6 +357,24 @@ describe("kb tool recording", () => {
     });
   });
 
+  test("a firm-edit review that checked files counts as a kb_check", () => {
+    const dir = pluginDir();
+    const before = loadHookState(dir);
+    expect(
+      recordKbMcpTool(dir, "kb_review_firm_edit", { impactCheckRun: false }),
+    ).toStrictEqual(before);
+    expect(
+      recordKbMcpTool(dir, " kb_review_firm_edit ", {
+        impactCheckRun: true,
+        sourceFiles: ["src/a.ts"],
+      }),
+    ).toMatchObject({
+      kbCheckRun: true,
+      impactCheckRun: true,
+      impactCheckedPaths: ["src/a.ts"],
+    });
+  });
+
   test("without plugin data a kb_check is applied to an empty state", () => {
     expect(recordKbMcpTool(undefined, "kb_search")).toStrictEqual(EMPTY);
     expect(recordKbMcpTool(undefined, "kb_check")).toStrictEqual({

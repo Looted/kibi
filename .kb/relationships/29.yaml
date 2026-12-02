@@ -321,3 +321,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-88aff66cfd26
+  - type: implements
+    from: SYM-agent-core-reviewedSourceFiles
+    to: REQ-firm-edit-review-carries-commit-gate-verdict
+    created_at: 2026-12-01T21:34:12.186Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-79e7a0f9b793
+  - type: covered_by
+    from: SYM-agent-core-reviewedSourceFiles
+    to: TEST-firm-edit-review-carries-commit-gate-verdict
+    created_at: 2026-12-01T21:34:12.206Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dad5520b9369

@@ -45,6 +45,26 @@ describe("Kibi MCP tool names", () => {
 });
 
 describe("Kibi MCP usage", () => {
+  test("a firm-edit review checks the files it reviewed", () => {
+    expect(
+      extractMcpKbUsage("mcp__kibi__kb_review_firm_edit", {
+        reviews: [{ sourceFile: "src/a.ts" }],
+      }),
+    ).toStrictEqual({
+      operation: "kb_review_firm_edit",
+      paths: ["src/a.ts"],
+      ids: [],
+      check: true,
+      checkAll: false,
+    });
+    expect(
+      extractMcpKbUsage("mcp__kibi__kb_review_firm_edit", {
+        dryRun: true,
+        reviews: [{ sourceFile: "src/a.ts" }],
+      })?.check,
+    ).toBe(false);
+  });
+
   test("a non-Kibi tool has no usage", () => {
     expect(extractMcpKbUsage("Read", { sourceFile: "a" })).toBeUndefined();
   });

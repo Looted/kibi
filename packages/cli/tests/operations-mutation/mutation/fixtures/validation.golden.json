@@ -1411,7 +1411,7 @@
           }
         ]
       },
-      "expected": "{\"code\":\"RELATIONSHIP_VALIDATION_FAILED\",\"message\":\"Relationship validation failed at index 0: root: must have required property 'type'\",\"issues\":[{\"rule\":\"required\",\"field\":\"relationships.*.type\"}]}"
+      "expected": "{\"code\":\"RELATIONSHIP_VALIDATION_FAILED\",\"message\":\"Relationship validation failed at index 0: root: must have required property 'type'\",\"issues\":[{\"rule\":\"required\",\"field\":\"relationships.*.type\"},{\"rule\":\"required\",\"field\":\"relationships.*.to\"}]}"
     },
     {
       "input": {
@@ -1524,7 +1524,7 @@
           }
         }
       },
-      "expected": "{\"code\":\"ENTITY_VALIDATION_FAILED\",\"message\":\"Entity validation failed: /proof_contract: must have required property 'version'\",\"issues\":[{\"rule\":\"required\",\"field\":\"proof_contract.version\"}]}"
+      "expected": "{\"code\":\"ENTITY_VALIDATION_FAILED\",\"message\":\"Entity validation failed: /proof_contract: must have required property 'version'; /proof_contract: must have required property 'integration'; /proof_contract: must have required property 'required_proofs'; /proof_contract: must have required property 'success_policy'; /proof_contract: unknown property 'nope' (must NOT have additional properties).\",\"issues\":[{\"rule\":\"required\",\"field\":\"proof_contract.version\"},{\"rule\":\"required\",\"field\":\"proof_contract.integration\"},{\"rule\":\"required\",\"field\":\"proof_contract.required_proofs\"},{\"rule\":\"required\",\"field\":\"proof_contract.success_policy\"},{\"rule\":\"additionalProperties\",\"field\":\"other\"}]}"
     },
     {
       "input": {

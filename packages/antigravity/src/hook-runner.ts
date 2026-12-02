@@ -20,6 +20,7 @@ import {
   CONFIRM_FIRM_EDITS_ENV,
   confirmFirmEdits,
   firmRequirementsTouched,
+  firmReviewInput,
   removesOnlyDeadImplementsComments,
 } from "kibi-agent-core/decision-guard";
 import { firmEditReviewed } from "kibi-agent-core/firm-edit-review";
@@ -287,7 +288,14 @@ type Workspace = {
   confirmFirm: boolean;
 };
 
-type FirmEdit = { path: string; where: string; ids: string[]; edit: string };
+type FirmEdit = {
+  path: string;
+  where: string;
+  ids: string[];
+  edit: string;
+  /** The kb_review_firm_edit input for the touched symbols. */
+  reviewInput: string | undefined;
+};
 
 function editFingerprint(
   toolName: string | undefined,
@@ -324,7 +332,7 @@ function firmEdit(
     summarize: workspace.summarize,
     confirmed: state.firmConfirmed,
   };
-  const { ids, symbol } = firmRequirementsTouched({
+  const { ids, symbol, targets } = firmRequirementsTouched({
     ...touched,
     reviewed: firmEditReviewed(workspace.root, relativePath, (id) =>
       state.firmAskedEdit.get(id) === edit
@@ -346,6 +354,7 @@ function firmEdit(
     where: symbol ? `${symbol.title} in ${relativePath}` : relativePath,
     ids,
     edit,
+    reviewInput: firmReviewInput(relativePath, targets),
   };
 }
 
@@ -367,7 +376,7 @@ function withFirmConfirmation(
       at: Date.now(),
       edit: firm.edit,
     },
-    queueContextEvent(firmEditContext(firm.ids)),
+    queueContextEvent(firmEditContext(firm.ids, firm.reviewInput)),
   ]);
   trace.action = "edit_firm_ask";
   trace.requirementIds = firm.ids;
