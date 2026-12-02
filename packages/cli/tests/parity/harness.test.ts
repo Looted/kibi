@@ -5,6 +5,7 @@ import Ajv from "ajv";
 import Ajv2020 from "ajv/dist/2020.js";
 
 import { listSpecs } from "../../src/public/operations/index.js";
+import { ensureCliBuilt } from "./build-cli.js";
 import { PARITY_CASES } from "./cases.js";
 import {
   createImpactReviewPreparationWorkspace,
@@ -14,16 +15,6 @@ import {
 import { compareResults, runCliJsonRoute, runMCPAdapter } from "./runner.js";
 
 const REPOSITORY_ROOT = path.resolve(import.meta.dir, "../../../..");
-
-async function buildCli(): Promise<void> {
-  const process = Bun.spawn(["bun", "run", "build:cli"], {
-    cwd: REPOSITORY_ROOT,
-    stdout: "pipe",
-    stderr: "pipe",
-  });
-  const exitCode = await process.exited;
-  expect(exitCode, await new Response(process.stderr).text()).toBe(0);
-}
 
 async function assertPackageCompatibility(): Promise<void> {
   const cliPackage = JSON.parse(
@@ -81,7 +72,7 @@ function assertNormalizerContract(): void {
 
 describe("semantic MCP/CLI operation parity", () => {
   beforeAll(async () => {
-    await buildCli();
+    await ensureCliBuilt();
     await assertPackageCompatibility();
     assertNormalizerContract();
   }, 30_000);
