@@ -2,7 +2,7 @@
   "name": "kibi-cli",
   "version": "2.46.0",
   "type": "module",
-  "description": "Kibi CLI for knowledge base management",
+  "description": "Command-line interface for Kibi, the requirements framework for AI coding agents",
   "engines": {
     "node": ">=22"
   },

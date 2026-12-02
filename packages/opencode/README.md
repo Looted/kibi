@@ -1,6 +1,6 @@
 # kibi-opencode
 
-OpenCode plugin for Kibi - repo-local, per-branch, queryable knowledge base.
+OpenCode plugin for Kibi, the requirements framework for AI coding agents.
 
 `kibi-opencode` is optional. It provides OpenCode-specific guidance, startup UX,
 background sync/check maintenance and, on OpenCode v1, the decision hooks the
