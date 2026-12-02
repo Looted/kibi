@@ -3,7 +3,9 @@ name: Publish documentation and proof report
 # The public site follows what is released: it deploys from master, never from
 # develop. Master holds the tree of the develop commit its release pull request
 # merged, so the site publishes the requirement-health report that develop's
-# proof run wrote for that same tree.
+# proof run wrote for that same tree. A documentation-only pull request into
+# master (merged with a merge commit) publishes the report its own proof run
+# wrote for the merged tree.
 
 concurrency:
   group: kibi-pages
@@ -46,14 +48,17 @@ jobs:
 
       # Only a commit whose tree is master's own describes what master holds,
       # so a merge that changed the tree publishes no report instead of a
-      # report of different code.
-      - name: Find develop's proof run of this tree
+      # report of different code. A release merge finds develop's proof run of
+      # that tree. A documentation-only pull request into master, which ships
+      # no packages, proves its own merge tree and names its report after it.
+      - name: Find the proof run of this tree
         id: source
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tree="$(git rev-parse 'HEAD^{tree}')"
           run_id=""
+          artifact="kibi-pages-report"
           for sha in $(git rev-list --parents -n 1 HEAD); do
             [ "$(git rev-parse "$sha^{tree}")" = "$tree" ] || continue
             run_id="$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/proof.yml/runs" \
@@ -65,15 +70,29 @@ jobs:
             fi
           done
           if [ -z "$run_id" ]; then
-            echo "::error::No successful develop proof run holds master's tree $tree; the site was not deployed."
+            artifact="kibi-pages-report-$tree"
+            for candidate in $(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/artifacts" \
+              -f name="$artifact" -f per_page=100 \
+              --jq '.artifacts[] | select(.expired | not) | .workflow_run.id'); do
+              run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$candidate" \
+                --jq 'select((.path | startswith(".github/workflows/proof.yml")) and .event == "pull_request" and .conclusion == "success") | .id')"
+              if [ -n "$run_id" ]; then
+                echo "Publishing the proof report of the pull request into master that proved tree $tree (run $run_id)."
+                break
+              fi
+            done
+          fi
+          if [ -z "$run_id" ]; then
+            echo "::error::No successful proof run holds master's tree $tree; the site was not deployed."
             exit 1
           fi
           echo "run-id=$run_id" >> "$GITHUB_OUTPUT"
+          echo "artifact=$artifact" >> "$GITHUB_OUTPUT"
 
       - name: Download that run's proof report
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: kibi-pages-report
+          name: ${{ steps.source.outputs.artifact }}
           run-id: ${{ steps.source.outputs.run-id }}
           github-token: ${{ github.token }}
           path: kibi-report
