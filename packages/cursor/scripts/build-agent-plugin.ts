@@ -222,7 +222,7 @@ function buildPluginManifest(packageJson: PackageJson): object {
     name: "kibi",
     version: packageJson.version ?? "0.0.0",
     description:
-      "Repo-local, per-branch, queryable knowledge base. Portable Agent Plugin packaging Kibi's Agent Skills and MCP server.",
+      "Requirements framework for AI coding agents. Portable Agent Plugin packaging Kibi's Agent Skills and MCP server.",
     author: { name: "Kibi" },
     homepage:
       packageJson.homepage ??
