@@ -60,6 +60,20 @@ export const REPORT_PATH = "kibi-report/";
 
 export const LLMS_INDEX_PATH = "llms.txt";
 
+/** Full text of every catalog page, for language models. */
+export const LLMS_FULL_PATH = "llms-full.txt";
+
+/** The page GitHub Pages serves for a URL the site does not publish. */
+export const NOT_FOUND_PATH = "404.html";
+
+/**
+ * The one-sentence definition of Kibi. The landing page metadata, the
+ * structured data and llms.txt all read it, so every place that says what
+ * Kibi is says it the same way.
+ */
+export const SITE_DEFINITION =
+  "Kibi is a requirements framework for AI coding agents. It records the reasoning behind your code as requirements in your repository, links them to code and tests, and makes every later agent respect them.";
+
 export const DOCS: readonly DocPage[] = [
   {
     slug: "welcome",
@@ -117,6 +131,30 @@ export const DOCS: readonly DocPage[] = [
     description:
       "A practical cheat sheet for turning product intent into requirements, scenarios, tests, facts, and code links.",
     source: "docs/modeling-cheatsheet.md",
+  },
+  {
+    slug: "consistent-agents",
+    section: "guide",
+    group: "Use cases",
+    source: "docs-site/content/use-case-consistent-agents.md",
+  },
+  {
+    slug: "enforce-agents-md",
+    section: "guide",
+    group: "Use cases",
+    source: "docs-site/content/use-case-agents-md.md",
+  },
+  {
+    slug: "prove-agent-changes",
+    section: "guide",
+    group: "Use cases",
+    source: "docs-site/content/use-case-prove-changes.md",
+  },
+  {
+    slug: "compare",
+    section: "guide",
+    group: "Use cases",
+    source: "docs-site/content/compare.md",
   },
   {
     slug: "github-integration",

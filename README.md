@@ -35,6 +35,15 @@ Most project knowledge is scattered across prompts, tickets, code, and conversat
 - **Questions in your own words** — `kb_search` answers with five one-line decision cards ranked by the question's words, the words of each decision's facts and implementing symbols, and its meaning: [`kibi-plugin-search-hints`](https://getkibi.dev/reference/plugins.html#search-hints-plugin) ships with Kibi and, on by default, scores each decision and the scenarios, tests and facts it links with a small offline model, and lists up to seven more decisions related by meaning. A question the KB cannot answer gets the nearest cards and the words no decision holds, never a claim that nothing governs it. List the plugin in `kibi.declinedPlugins` to rank by words alone.
 - **Keep knowledge local** — KB state lives in your repository's `.kb/` directory and is never sent anywhere. The Kibi packages send anonymous usage statistics, which you can turn off (see [Usage telemetry](https://getkibi.dev/guide/telemetry.html)); the documentation website counts visits with cookieless [Umami](https://umami.is) analytics.
 
+## Kibi compared with other approaches
+
+- **Rules files (`AGENTS.md`, `CLAUDE.md`, Cursor rules)** tell an agent how to work, but nothing checks the code against them and each host reads its own file. Kibi keeps product rules as requirements linked to the code, shows them before every edit, and adds a short section to `AGENTS.md` that points every agent at them.
+- **Memory tools** remember what was said; they do not check it. Kibi refuses a requirement that contradicts a current one and shows whether the code still meets each requirement.
+- **Spec-driven workflows** write the spec first. Kibi captures requirements from the work itself, and they stay attached to the code after the feature ships.
+- **Requirements-traceability tools** depend on people keeping links current. In Kibi the agent maintains them and the commit gate checks them.
+
+The [comparison page](https://getkibi.dev/guide/compare.html) has the details and says when Kibi is more than you need.
+
 ## Quick start
 
 Kibi is meant to be set up and driven by your coding agent, so the recommended install is a prompt rather than a list of commands. Kibi requires **Node.js 22+**. SWI-Prolog is bundled: on Linux (x64 or arm64, glibc 2.28+), macOS (Apple silicon or Intel) and native Windows (x64) there is nothing else to install. On other platforms, such as Alpine/musl or Windows arm64 (use WSL), install SWI-Prolog 9.0+ and put `swipl` on your `PATH` ([details](https://getkibi.dev/guide/install.html)).
@@ -402,8 +411,9 @@ Install `kibi-core`, `kibi-cli`, and `kibi-mcp` in the project. Everything else 
 
 ## Documentation
 
-The guide and reference are published at **<https://getkibi.dev/>**. Language models can start from the [documentation index](https://getkibi.dev/llms.txt).
+The guide and reference are published at **<https://getkibi.dev/>**. Language models can start from the [documentation index](https://getkibi.dev/llms.txt), or read every page at once in [llms-full.txt](https://getkibi.dev/llms-full.txt).
 
+- Use cases: [keep every coding agent on the same requirements](https://getkibi.dev/guide/consistent-agents.html), [enforce the rules in AGENTS.md](https://getkibi.dev/guide/enforce-agents-md.html), and [prove that an agent's change meets a requirement](https://getkibi.dev/guide/prove-agent-changes.html)
 - [Installation](https://getkibi.dev/guide/install.html) — the bundled SWI-Prolog runtime, package managers, plugins, and verification
 - [How Kibi works](https://getkibi.dev/guide/how-it-works.html) and [the proof ladder](https://getkibi.dev/guide/proof-ladder.html)
 - [Proving requirements](https://getkibi.dev/reference/proving.html) — proof contracts, `kibi prove`, and receipts

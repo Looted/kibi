@@ -52486,3 +52486,153 @@ symbols:
         target: TEST-docs-site-pages
       - type: implements
         target: REQ-documentation-site-build-publish-sitemap-xml
+  - id: SYM-structured-data-landing-structured-data
+    title: landingStructuredData
+    sourceFile: docs-site/structured-data.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:52:21.085Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-site-build-publish-json-ld
+  - id: SYM-structured-data-page-structured-data
+    title: pageStructuredData
+    sourceFile: docs-site/structured-data.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:52:22.265Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-site-build-publish-json-ld
+  - id: SYM-structured-data-extract-faq
+    title: extractFaq
+    sourceFile: docs-site/structured-data.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:52:23.339Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-site-build-publish-json-ld
+  - id: SYM-structured-data-json-ld-script
+    title: jsonLdScript
+    sourceFile: docs-site/structured-data.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:52:24.439Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-site-build-publish-json-ld
+  - id: SYM-llms-render-llms-full-txt
+    title: renderLlmsFullTxt
+    sourceFile: docs-site/llms.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:52:25.719Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-site-build-publish-json-ld
+  - id: SYM-not-found-not-found-content
+    title: notFoundContent
+    sourceFile: docs-site/not-found.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:52:26.793Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-site-build-publish-json-ld
+  - id: SYM-catalog-llms-full-path
+    title: LLMS_FULL_PATH
+    status: active
+    sourceFile: docs-site/catalog.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:54:55.239Z
+  - id: SYM-catalog-not-found-path
+    title: NOT_FOUND_PATH
+    status: active
+    sourceFile: docs-site/catalog.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:54:57.810Z
+  - id: SYM-catalog-site-definition
+    title: SITE_DEFINITION
+    status: active
+    sourceFile: docs-site/catalog.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:55:00.102Z
+  - id: SYM-structured-data-website-id
+    title: WEBSITE_ID
+    status: active
+    sourceFile: docs-site/structured-data.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:55:02.516Z
+  - id: SYM-structured-data-software-id
+    title: SOFTWARE_ID
+    status: active
+    sourceFile: docs-site/structured-data.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:55:05.469Z
+  - id: SYM-structured-data-software-same-as
+    title: SOFTWARE_SAME_AS
+    status: active
+    sourceFile: docs-site/structured-data.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:55:08.036Z
+  - id: SYM-structured-data-faq-entry
+    title: FaqEntry
+    status: active
+    sourceFile: docs-site/structured-data.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:55:10.482Z
+  - id: SYM-theme-page-shell
+    title: PageShell
+    status: active
+    sourceFile: docs-site/theme.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:55:13.080Z
+  - id: SYM-theme-styles
+    title: styles
+    status: active
+    sourceFile: docs-site/theme.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:55:15.647Z

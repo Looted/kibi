@@ -461,3 +461,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-10823a5ad329
+  - type: implements
+    from: SYM-llms-render-llms-full-txt
+    to: REQ-documentation-site-build-publish-json-ld
+    created_at: 2026-12-02T18:52:26.358Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7f68ba1d7089
+  - type: covered_by
+    from: SYM-llms-render-llms-full-txt
+    to: TEST-docs-site-pages
+    created_at: 2026-12-02T18:52:26.368Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f4cb961f872b

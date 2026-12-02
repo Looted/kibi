@@ -35,13 +35,18 @@ import {
   DOCS,
   type DocPage,
   type DocSection,
+  LLMS_FULL_PATH,
+  LLMS_INDEX_PATH,
+  NOT_FOUND_PATH,
   OG_IMAGE,
   REPORT_PATH,
+  SITE_DEFINITION,
   publishedLandingHref,
   publishedPageHref,
   sitePagePath,
 } from "./catalog.js";
-import { renderLlmsTxt } from "./llms.js";
+import { renderLlmsFullTxt, renderLlmsTxt } from "./llms.js";
+import { notFoundContent } from "./not-found.js";
 import { isAuthoredPage, pageMeta } from "./page-meta.js";
 import {
   ROBOTS_PATH,
@@ -49,6 +54,12 @@ import {
   renderRobotsTxt,
   renderSitemapXml,
 } from "./sitemap.js";
+import {
+  extractFaq,
+  jsonLdScript,
+  landingStructuredData,
+  pageStructuredData,
+} from "./structured-data.js";
 import {
   type PageShell,
   escapeHtml,
@@ -138,6 +149,18 @@ function detectGithubUrl(): string {
 }
 
 const githubUrl = detectGithubUrl();
+
+/** The calendar release this tree describes, from the release manifest. */
+function releaseVersion(): string | null {
+  try {
+    const manifest = JSON.parse(
+      readFileSync(path.join(REPO_ROOT, "packages/core/release.json"), "utf8"),
+    ) as { release?: unknown };
+    return typeof manifest.release === "string" ? manifest.release : null;
+  } catch {
+    return null;
+  }
+}
 
 function shortCommit(): string | null {
   const git = Bun.spawnSync(["git", "rev-parse", "--short", "HEAD"], {
@@ -501,6 +524,13 @@ function buildSearchIndex(pages: RenderedPage[]): string {
 // Build
 // ---------------------------------------------------------------------------
 
+/** The first page of a section, which its breadcrumb and top-bar link open. */
+function sectionLanding(section: DocSection): DocPage {
+  const first = DOCS.find((spec) => spec.section === section);
+  if (!first) throw new Error(`The catalog has no ${section} page`);
+  return first;
+}
+
 function readSource(spec: DocSpec): string {
   const file = path.join(REPO_ROOT, spec.source);
   if (!existsSync(file)) {
@@ -559,21 +589,29 @@ function main(): void {
   const commit = shortCommit();
 
   // Landing page
+  // Link previews (LinkedIn) want a description of at least 100 characters.
+  const landingDescription = `${SITE_DEFINITION} It works with Claude Code, Cursor, Codex and any MCP client through the kibi-mcp server, editor hooks and a commit gate.`;
+  const landingHtml = landingContent({
+    root: "",
+    reportUrl,
+    wordmarkSvg,
+  });
   const landing: PageShell = {
     root: "",
     title: "Kibi · Requirements framework for AI coding agents",
-    // Link previews (LinkedIn) want a description of at least 100 characters.
-    description:
-      "Kibi is a requirements framework for AI coding agents. It records the reasoning behind your code as requirements in your repository, links them to code and tests, and makes every later agent respect them.",
+    description: landingDescription,
     publishedUrl: publishedLandingHref(),
+    structuredData: jsonLdScript(
+      landingStructuredData({
+        description: landingDescription,
+        version: releaseVersion(),
+        faq: extractFaq(landingHtml),
+      }),
+    ),
     section: null,
     navHtml: buildNav(titles, null),
     tocHtml: "",
-    contentHtml: landingContent({
-      root: "",
-      reportUrl,
-      wordmarkSvg,
-    }),
+    contentHtml: landingHtml,
     pagerHtml: "",
     reportUrl,
     githubUrl,
@@ -598,6 +636,14 @@ function main(): void {
       title: `${page.title} · Kibi Docs`,
       description: page.description || page.title,
       publishedUrl: publishedPageHref(page.spec),
+      structuredData: jsonLdScript(
+        pageStructuredData({
+          page: page.spec,
+          title: page.title,
+          description: page.description,
+          sectionLanding: sectionLanding(page.spec.section),
+        }),
+      ),
       section: page.spec.section,
       navHtml: buildNav(titles, page),
       tocHtml: buildToc(page),
@@ -624,6 +670,21 @@ function main(): void {
     written.push(page.url);
   }
 
+  // GitHub Pages serves 404.html for any address the site does not publish,
+  // at that address, so its links are root-absolute instead of relative.
+  const notFound: PageShell = {
+    ...landing,
+    root: "/",
+    title: "Page not found · Kibi Docs",
+    description: "This page does not exist on the Kibi documentation site.",
+    publishedUrl: null,
+    structuredData: "",
+    navHtml: buildNav(titles, null),
+    contentHtml: notFoundContent(),
+  };
+  writeFileSync(path.join(outDir, NOT_FOUND_PATH), layout(notFound));
+  written.push(NOT_FOUND_PATH);
+
   if (linkIssues.length > 0) {
     console.error("Broken documentation links:");
     for (const issue of linkIssues) {
@@ -633,10 +694,14 @@ function main(): void {
     process.exit(1);
   }
 
-  writeFileSync(path.join(outDir, "llms.txt"), renderLlmsTxt(REPO_ROOT));
+  writeFileSync(path.join(outDir, LLMS_INDEX_PATH), renderLlmsTxt(REPO_ROOT));
+  writeFileSync(
+    path.join(outDir, LLMS_FULL_PATH),
+    renderLlmsFullTxt(REPO_ROOT),
+  );
   writeFileSync(path.join(outDir, SITEMAP_PATH), renderSitemapXml());
   writeFileSync(path.join(outDir, ROBOTS_PATH), renderRobotsTxt());
-  written.push("llms.txt", SITEMAP_PATH, ROBOTS_PATH);
+  written.push(LLMS_INDEX_PATH, LLMS_FULL_PATH, SITEMAP_PATH, ROBOTS_PATH);
 
   const totalBytes = written.reduce(
     (sum, file) => sum + readFileSync(path.join(outDir, file)).length,
