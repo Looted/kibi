@@ -426,3 +426,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-58b9c0eeb6e5
+  - type: constrains
+    from: REQ-kb-upsert-reports-every-schema-error
+    to: FACT-SUBJ-REQ-MCP-RELATIONSHIP-PREFLIGHT
+    created_at: 2026-12-01T21:35:18.021Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eb90b67b3982
+  - type: verified_by
+    from: REQ-kb-upsert-reports-every-schema-error
+    to: TEST-kb-upsert-reports-every-schema-error
+    created_at: 2026-12-01T21:35:18.062Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-35b8fc17bc8d
+  - type: specified_by
+    from: REQ-kb-upsert-reports-every-schema-error
+    to: SCEN-kb-upsert-reports-every-schema-error
+    created_at: 2026-12-01T21:35:18.071Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c200d1ea0832
+  - type: requires_property
+    from: REQ-kb-upsert-reports-every-schema-error
+    to: FACT-kb-upsert-unreported-failing-schema-fields
+    created_at: 2026-12-01T21:57:02.202Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-546d82ec2f33
+  - type: specified_by
+    from: REQ-kb-upsert-reports-every-schema-error
+    to: SCEN-NEG-kb-upsert-reports-every-schema-error-FIRST-ONLY
+    created_at: 2026-12-01T21:57:02.223Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1d7dbcc58190

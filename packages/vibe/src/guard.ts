@@ -24,6 +24,7 @@ import {
   claimRuleCaptureTemplate,
   confirmFirmEdits,
   firmRequirementsTouched,
+  firmReviewInput,
   markDecisionFlag,
   recordRequest,
   rulePromptNote,
@@ -113,6 +114,7 @@ export function sessionStateDir(
 export function firmEditAfterNotice(
   where: string,
   requirements: readonly EntitySummary[],
+  reviewInput?: string,
 ): string {
   const shown = requirements
     .slice(0, 2)
@@ -127,6 +129,7 @@ export function firmEditAfterNotice(
   return [
     `Kibi: this edit changed ${where}, which implements ${one ? "a firm requirement" : "firm requirements"}, a rule the person set: ${shown.join("; ")}${more}.`,
     `If the edit does not keep ${one ? "that rule" : "those rules"}, tell the person, name the rule and undo the edit unless they agree; change the requirement with kb_upsert in this change only when they say so. Record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
+    ...(reviewInput === undefined ? [] : [reviewInput]),
   ].join("\n");
 }
 
@@ -482,7 +485,11 @@ export function postEditNote(
       const focus = isBash
         ? undefined
         : editFocus(target.absolute, afterEditInput(input.toolInput));
-      const { ids, symbol } = firmRequirementsTouched({
+      const {
+        ids,
+        symbol,
+        targets: reviewTargets,
+      } = firmRequirementsTouched({
         symbols: files[target.relative] ?? [],
         focus,
         wholeFile: focus === undefined,
@@ -496,6 +503,7 @@ export function postEditNote(
         firmEditAfterNotice(
           symbol ? `${symbol.title} in ${target.relative}` : target.relative,
           ids.map(summarize),
+          firmReviewInput(target.relative, reviewTargets),
         ),
       );
       break;

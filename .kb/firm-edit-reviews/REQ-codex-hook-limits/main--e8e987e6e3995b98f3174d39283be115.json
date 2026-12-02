@@ -4,10 +4,10 @@
   "sourceFile": "packages/codex/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "Preserves Codex warning-only hook limits and fail-open behavior while warning on shell commands that mutate Kibi level or evidence floors.",
+  "note": "The hook still never denies a call and writes nothing under .kb: the firm-edit notice gains the review input text and a review call updates hook state only.",
   "statementHash": "sha256:65c8862d5e46a0935a1bf3470846f47e0fa2bbe9054cb0116a208766de2dbf10",
-  "codeHash": "sha256:d74846150257d7329e2a4a7d53b6cbaaea6fdd1579831ca466f2b653a2a2f30a",
+  "codeHash": "sha256:81061bc85ef1569960dbe20255e5c8ca50b3abca21f48f2fad9e750a78c71a14",
   "startLine": 1,
-  "endLine": 939,
-  "recordedAt": "2026-11-26T18:45:24.378Z"
+  "endLine": 945,
+  "recordedAt": "2026-12-01T21:40:24.850Z"
 }
