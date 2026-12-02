@@ -22,6 +22,7 @@ import {
   CONFIRM_FIRM_EDITS_ENV,
   confirmFirmEdits,
   firmRequirementsTouched,
+  firmReviewInput,
   removesOnlyDeadImplementsComments,
 } from "kibi-agent-core/decision-guard";
 import { firmEditReviewed } from "kibi-agent-core/firm-edit-review";
@@ -235,7 +236,14 @@ type Workspace = {
 };
 
 /** `edit` fingerprints the asked edit (see `editFingerprint`). */
-type FirmEdit = { path: string; where: string; ids: string[]; edit: string };
+type FirmEdit = {
+  path: string;
+  where: string;
+  ids: string[];
+  edit: string;
+  /** The kb_review_firm_edit input for the touched symbols. */
+  reviewInput: string | undefined;
+};
 
 /**
  * A fingerprint of one proposed edit: the tool and its whole input. A retry
@@ -272,7 +280,7 @@ function firmEdit(
     summarize: workspace.summarize,
     confirmed: state.firmConfirmed,
   };
-  const { ids, symbol } = firmRequirementsTouched({
+  const { ids, symbol, targets } = firmRequirementsTouched({
     ...touched,
     // A receipt counts only for the retry of the edit this session asked
     // about: the receipt judged the code before that edit, so another edit
@@ -298,6 +306,7 @@ function firmEdit(
     where: symbol ? `${symbol.title} in ${relativePath}` : relativePath,
     ids,
     edit,
+    reviewInput: firmReviewInput(relativePath, targets),
   };
 }
 
@@ -327,7 +336,7 @@ function withFirmConfirmation(
   const describe = (id: string) => workspace.summarize(id);
   const agentContext = [
     output.hookSpecificOutput?.additionalContext,
-    firmEditContext(firm.ids),
+    firmEditContext(firm.ids, firm.reviewInput),
   ]
     .filter((part): part is string => part !== undefined)
     .join("\n\n");

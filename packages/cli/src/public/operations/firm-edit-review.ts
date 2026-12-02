@@ -48,6 +48,11 @@ import {
   readImpactManifestResults,
 } from "../impact/manifest.js";
 import { readWorkspaceRequirement } from "../impact/requirement-statements.js";
+import {
+  type ChangedGateRunner,
+  executeChangedCheck,
+  runChangedGate,
+} from "./changed-check.js";
 import type { OperationContext, OperationResult } from "./types.js";
 
 /**
@@ -101,6 +106,8 @@ export type ReviewFirmEditDeps = {
   headKnowledge: (workspaceRoot: string) => readonly ExtractionResult[];
   /** A file's text at HEAD; undefined when it is not there. */
   readHead: (workspaceRoot: string, relativePath: string) => string | undefined;
+  /** The commit gate's verdict on files, as kb_check {changed:true} runs it. */
+  changedGate: ChangedGateRunner;
   now: () => Date;
 };
 
@@ -173,6 +180,7 @@ export const REVIEW_FIRM_EDIT_DEPS: ReviewFirmEditDeps = {
     loadKnowledgeIndex(workspaceRoot).files[sourceFile] ?? [],
   headKnowledge: readHeadKnowledge,
   readHead: readHeadFile,
+  changedGate: runChangedGate,
   now: () => new Date(),
 };
 
@@ -399,6 +407,35 @@ function writeReceipt(workspaceRoot: string, planned: Planned): void {
     rmSync(path.join(workspaceRoot, planned.legacyPath), { force: true });
 }
 
+/**
+ * The commit gate's verdict on the reviewed files with their new receipts:
+ * what kb_check {changed:true, sourceFiles} would give as the next call. A
+ * gate that cannot run is reported as such; the receipts stay written.
+ */
+async function reviewedFilesCheck(
+  planned: readonly Planned[],
+  workspaceRoot: string,
+  deps: ReviewFirmEditDeps,
+): Promise<{ text: string; fields: Record<string, unknown> }> {
+  try {
+    const check = await executeChangedCheck(
+      workspaceRoot,
+      [...new Set(planned.map((entry) => entry.receipt.sourceFile))],
+      deps.changedGate,
+    );
+    return {
+      text: `kb_check {changed:true} on the reviewed files, with these receipts: ${(check.content[0] as { text: string }).text}`,
+      fields: { check: check.structuredContent },
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      text: `kb_check {changed:true} on the reviewed files could not run: ${message}`,
+      fields: { checkError: message },
+    };
+  }
+}
+
 export async function executeReviewFirmEdit(
   input: ReviewFirmEditInput,
   context: OperationContext,
@@ -432,6 +469,9 @@ export async function executeReviewFirmEdit(
     (entry) =>
       `${entry.receipt.requirementId} ${entry.receipt.verdict} (${entry.receipt.symbol} in ${entry.receipt.sourceFile})`,
   );
+  const check = dryRun
+    ? undefined
+    : await reviewedFilesCheck(planned, workspaceRoot, deps);
   return {
     content: [
       {
@@ -444,6 +484,7 @@ export async function executeReviewFirmEdit(
                 `A "changes" verdict keeps kibi check --staged blocked until the requirement is superseded with the person's words: ask them about ${[...new Set(changes.map((entry) => entry.receipt.requirementId))].join(", ")}.`,
               ]
             : []),
+          ...(check === undefined ? [] : [check.text]),
         ].join("\n"),
       },
     ],
@@ -453,6 +494,7 @@ export async function executeReviewFirmEdit(
         path: entry.path,
         ...entry.receipt,
       })),
+      ...(check === undefined ? {} : check.fields),
     },
   };
 }

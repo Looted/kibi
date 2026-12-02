@@ -19,6 +19,20 @@ import {
 import { makeTempDir } from "./workspace-fixture.js";
 
 describe("kibi-antigravity kb-tools edge cases", () => {
+  test("a firm-edit review checks the files it reviewed", () => {
+    expect(
+      extractMcpKbUsage("kibi_kb_review_firm_edit", {
+        reviews: [{ sourceFile: "src/a.ts" }],
+      }),
+    ).toStrictEqual({
+      operation: "kb_review_firm_edit",
+      paths: ["src/a.ts"],
+      ids: [],
+      check: true,
+      checkAll: false,
+    });
+  });
+
   test("unwraps lowercase and malformed call_mcp_tool arguments", () => {
     expect(
       unwrapKibiMcpCall("call_mcp_tool", {

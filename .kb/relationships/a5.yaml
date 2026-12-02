@@ -265,3 +265,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-20d9b6339ccc
+  - type: executable_for
+    from: SYM-test-kb-upsert-reports-every-schema-error
+    to: TEST-kb-upsert-reports-every-schema-error
+    created_at: 2026-12-01T21:33:10.959Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cf426434474b

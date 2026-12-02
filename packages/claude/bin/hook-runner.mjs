@@ -7846,6 +7846,14 @@ function effectiveKbOperation(operation, payload) {
   const write = operation === "kb_record" ? "kb_upsert" : operation;
   return write === "kb_upsert" && payload.dryRun === true ? "kb_validate_upsert" : write;
 }
+function reviewedSourceFiles(operation, payload) {
+  if (operation !== "kb_review_firm_edit" || payload.dryRun === true)
+    return [];
+  const reviews = Array.isArray(payload.reviews) ? payload.reviews : [];
+  return [
+    ...new Set(reviews.flatMap((review) => isRecord(review) && typeof review.sourceFile === "string" && review.sourceFile.length > 0 ? [review.sourceFile] : []))
+  ];
+}
 var KIBI_CLI_ROUTES = {
   check: "kb_check",
   query: "kb_query",
@@ -9649,7 +9657,7 @@ function unlocatedSymbols(symbols, content) {
 }
 function firmRequirementsTouched(input) {
   if (input.commentOnly === true)
-    return { ids: [], symbol: undefined };
+    return { ids: [], symbol: undefined, targets: [] };
   const unlocated = input.wholeFile ? [] : unlocatedSymbols(input.symbols, input.absolutePath === undefined ? undefined : readSmallText(input.absolutePath));
   const touched = input.wholeFile ? input.symbols : [
     ...focusedSymbols(input.symbols.filter((symbol) => !unlocated.includes(symbol)), input.focus),
@@ -9666,7 +9674,24 @@ function firmRequirementsTouched(input) {
       return true;
     return !touched.filter((symbol) => symbol.implements.includes(id)).every((symbol) => reviewed(id, symbol));
   });
-  return { ids, symbol: input.wholeFile ? undefined : touched[0] };
+  const targets = ids.flatMap((requirementId) => [
+    ...new Set(touched.filter((symbol) => symbol.implements.includes(requirementId)).map((symbol) => symbol.title))
+  ].map((symbol) => ({ requirementId, symbol })));
+  return { ids, symbol: input.wholeFile ? undefined : touched[0], targets };
+}
+var MAX_REVIEW_TARGETS = 4;
+function firmReviewInput(sourceFile, targets) {
+  if (targets.length === 0)
+    return;
+  const reviews = targets.slice(0, MAX_REVIEW_TARGETS).map((target) => ({
+    requirementId: target.requirementId,
+    sourceFile,
+    symbol: target.symbol,
+    verdict: "<keeps or changes>",
+    note: "<why the edit keeps or changes the rule>"
+  }));
+  const more = targets.length > reviews.length ? ` (+${targets.length - reviews.length} more symbols: add an entry for each)` : "";
+  return `kb_review_firm_edit input for this edit, after it is made (choose the verdict and write the note yourself)${more}: ${JSON.stringify({ reviews })}`;
 }
 var MAX_COMMENT_ONLY_BYTES = 2 * 1024 * 1024;
 var DEAD_IMPLEMENTS_LINE = /^\s*(?:\/\/+|#+|%+|\/\*+|\*|--)\s*(?:implements|Implements|IMPLEMENTS)(?:\s*:\s*|\s+)[A-Z][A-Z0-9_]*-[A-Za-z0-9_-]+(?:\s*,\s*[A-Z][A-Z0-9_]*-[A-Za-z0-9_-]+)*\s*(?:\*\/)?\s*$/;
@@ -9808,11 +9833,12 @@ function firmEditConfirmation(where, requirements) {
   const named = `${shown.join("; ")}${more}`.replace(/\.+$/, "");
   return `Kibi: this edit changes ${where}, which implements ${noun} recorded in the knowledge base: ${named}. Allow it if the change keeps ${requirements.length === 1 ? "that requirement" : "them"}, or if you mean to change ${requirements.length === 1 ? "the requirement" : "them"} too.`;
 }
-function firmEditContext(ids) {
+function firmEditContext(ids, reviewInput) {
   const named = ids.slice(0, 2).join(", ");
   return [
     `Kibi asked the person to confirm this edit because it changes code that implements firm ${ids.length === 1 ? "requirement" : "requirements"} ${named}.`,
-    "If the person declined the edit, the requirement stands: name it and ask the person how to proceed, rather than reaching the same change another way. If it was allowed and the change alters what the requirement says, the requirement is updated with kb_upsert in this change. " + `If nobody could answer and the edit keeps the requirement, record verdict "keeps" for that symbol with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry: a keeps receipt recorded after this question lets the retry of this edit through in this session; a later session is asked again. kibi check --staged blocks the commit until each edited symbol has a current keeps receipt, so record one after the edit too. A receipt is your own judgment: record it without asking the person to approve it; kibi signoff lists it as yours.`
+    "If the person declined the edit, the requirement stands: name it and ask the person how to proceed, rather than reaching the same change another way. If it was allowed and the change alters what the requirement says, the requirement is updated with kb_upsert in this change. " + `If nobody could answer and the edit keeps the requirement, record verdict "keeps" for that symbol with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry: a keeps receipt recorded after this question lets the retry of this edit through in this session; a later session is asked again. kibi check --staged blocks the commit until each edited symbol has a current keeps receipt, so record one after the edit too. A receipt is your own judgment: record it without asking the person to approve it; kibi signoff lists it as yours.`,
+    ...reviewInput === undefined ? [] : [reviewInput]
   ].join(`
 `);
 }
@@ -12143,6 +12169,9 @@ function usageFromPayload(operation, payload) {
     }
   }
   const ids = [...strings(payload.id), ...strings(payload.ids)];
+  const reviewed = reviewedSourceFiles(operation, payload);
+  if (reviewed.length > 0)
+    return { operation, paths: reviewed, ids, check: true, checkAll: false };
   const check = operation === "kb_check";
   return {
     operation,
@@ -12464,7 +12493,7 @@ function firmEdit(relativePath, symbols, focus, wholeFile, state, workspace, edi
     summarize: workspace.summarize,
     confirmed: state.firmConfirmed
   };
-  const { ids, symbol } = firmRequirementsTouched({
+  const { ids, symbol, targets } = firmRequirementsTouched({
     ...touched,
     reviewed: firmEditReviewed(workspace.root, relativePath, (id) => state.firmAskedEdit.get(id) === edit ? state.firmAskedAt.get(id) : undefined)
   });
@@ -12479,7 +12508,8 @@ function firmEdit(relativePath, symbols, focus, wholeFile, state, workspace, edi
     path: relativePath,
     where: symbol ? `${symbol.title} in ${relativePath}` : relativePath,
     ids,
-    edit
+    edit,
+    reviewInput: firmReviewInput(relativePath, targets)
   };
 }
 function withFirmConfirmation(output, firm, workspace, trace) {
@@ -12497,7 +12527,7 @@ function withFirmConfirmation(output, firm, workspace, trace) {
   const describe = (id) => workspace.summarize(id);
   const agentContext = [
     output.hookSpecificOutput?.additionalContext,
-    firmEditContext(firm.ids)
+    firmEditContext(firm.ids, firm.reviewInput)
   ].filter((part) => part !== undefined).join(`
 
 `);

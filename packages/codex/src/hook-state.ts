@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { ranCommitGate } from "kibi-agent-core/kb-mcp-tools";
 
 const stateFileName = "hook-state.json";
 const journalFileName = "hook-state.events.jsonl";
@@ -311,7 +312,8 @@ export function recordKbMcpTool(
 
   const initialState = loadHookState(pluginData);
   const update = (state: HookState): HookState => {
-    if (normalized !== "kb_check") {
+    // A kb_review_firm_edit that reviewed files ran the commit gate on them.
+    if (!ranCommitGate(normalized, options.impactCheckRun)) {
       return state;
     }
 
@@ -336,7 +338,7 @@ export function recordKbMcpTool(
     return fallbackState;
   }
 
-  if (normalized !== "kb_check") {
+  if (!ranCommitGate(normalized, options.impactCheckRun)) {
     return initialState;
   }
 

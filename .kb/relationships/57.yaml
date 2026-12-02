@@ -433,3 +433,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-dbe32fd33fc7
+  - type: implements
+    from: SYM-agent-core-decision-guard-firmreviewinput
+    to: REQ-firm-edit-note-review-input
+    created_at: 2026-12-01T21:34:03.915Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2966d94e9f72
+  - type: covered_by
+    from: SYM-agent-core-decision-guard-firmreviewinput
+    to: TEST-firm-edit-note-review-input
+    created_at: 2026-12-01T21:34:03.932Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a683d84a0bdf

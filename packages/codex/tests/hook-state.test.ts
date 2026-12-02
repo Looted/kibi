@@ -204,6 +204,32 @@ describe("Codex hook state", () => {
     });
   });
 
+  test("a firm-edit review that checked files counts as a kb_check", () => {
+    const pluginData = createPluginData();
+    pluginDataRoots.push(pluginData);
+    expect(
+      recordKbMcpTool(pluginData, "kb_review_firm_edit", {
+        impactCheckRun: false,
+      }),
+    ).toEqual(EMPTY_HOOK_STATE);
+    expect(
+      recordKbMcpTool(undefined, "kb_review_firm_edit", {
+        impactCheckRun: true,
+        sourceFiles: ["src/a.ts"],
+      }).impactCheckedPaths,
+    ).toEqual(["src/a.ts"]);
+    recordKbMcpTool(pluginData, "kb_review_firm_edit", {
+      impactCheckRun: true,
+      sourceFiles: ["src/a.ts"],
+    });
+    expect(loadHookState(pluginData)).toEqual({
+      dirtyPaths: [],
+      kbCheckRun: true,
+      impactCheckRun: true,
+      impactCheckedPaths: ["src/a.ts"],
+    });
+  });
+
   test("preserves dirty paths from concurrent process writes", async () => {
     const pluginData = createPluginData();
     pluginDataRoots.push(pluginData);
