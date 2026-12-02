@@ -362,7 +362,7 @@ export function createDecisionHooks(
           firmEditNotice(
             symbol ? `${symbol.title} in ${relative}` : relative,
             ids.map(summarize),
-            firmReviewInput(relative, targets),
+            firmReviewInput(relative, targets, workspaceRoot),
           ),
         );
       }

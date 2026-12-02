@@ -460,7 +460,7 @@ function firmNotice(
     return firmEditNotice(
       symbol ? `${symbol.title} in ${target.relative}` : target.relative,
       ids.map(summarize),
-      firmReviewInput(target.relative, reviewTargets),
+      firmReviewInput(target.relative, reviewTargets, workspaceRoot),
     );
   }
   return undefined;

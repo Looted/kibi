@@ -447,3 +447,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d22b215353d5
+  - type: covered_by
+    from: SYM-cli-firm-edit-review-entry
+    to: TEST-firm-edit-keeps-attests-statement
+    created_at: 2026-12-02T12:19:35.439Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-217ce4b6c1d7
+  - type: covered_by
+    from: SYM-cli-firm-edit-review-entry
+    to: TEST-kibi-firm-edit-receipts
+    created_at: 2026-12-02T12:19:35.455Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-10823a5ad329

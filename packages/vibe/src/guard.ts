@@ -503,7 +503,7 @@ export function postEditNote(
         firmEditAfterNotice(
           symbol ? `${symbol.title} in ${target.relative}` : target.relative,
           ids.map(summarize),
-          firmReviewInput(target.relative, reviewTargets),
+          firmReviewInput(target.relative, reviewTargets, workspaceRoot),
         ),
       );
       break;

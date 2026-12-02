@@ -191,6 +191,11 @@ test("postEditNote warns once about a firm requirement, then gives the capture t
       /REQ-keep-invoices: Invoices are never deleted/,
     );
     assert.match(String(first), /kb_record/);
+    // The requirement's whole statement, with the version a keeps review carries.
+    assert.match(
+      String(first),
+      /- REQ-keep-invoices \[statement version [0-9a-f]{8}\]: Invoices are never deleted/,
+    );
     // The requirement is settled and the template claimed for this session.
     assert.equal(
       postEditNote(

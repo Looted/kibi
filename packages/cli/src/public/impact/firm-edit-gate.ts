@@ -3,6 +3,7 @@ import {
   type FirmEditReceipt,
   firmEditCodeHash,
   firmEditReceiptMismatch,
+  firmEditStatementVersion,
   readFirmEditReceipt,
   requirementStatementFromDocument,
 } from "kibi-agent-core/firm-edit-review";
@@ -293,6 +294,14 @@ const REASON: Record<Exclude<FirmEditReview["state"], "kept">, string> = {
 };
 
 /**
+ * How a firm-edit finding shows a requirement's statement: whole, with the
+ * version a keeps review must carry (see `firmEditStatementVersion`).
+ */
+export function firmEditStatementLabel(statement: string): string {
+  return `Statement [version ${firmEditStatementVersion(statement)}]: "${statement.replace(/\s+/g, " ").trim()}"`;
+}
+
+/**
  * One blocking diagnostic per current firm requirement whose implementing
  * code this change edits or removes without a matching `keeps` receipt for
  * every such symbol, whatever kind of declaration the symbol is. A
@@ -385,6 +394,7 @@ export function createFirmEditGateDiagnostics(
       symbol: symbol.name,
       verdict: "keeps",
       note: "",
+      statementVersion: "",
     }));
     const reviewInput =
       unstaged.length > 0 ? { reviews, staged: true } : { reviews };
@@ -393,6 +403,8 @@ export function createFirmEditGateDiagnostics(
         ? ` ${unstaged.join(", ")} also ${unstaged.length === 1 ? "has" : "have"} unstaged edits, so the input records the staged code ("staged": true).`
         : "";
     const flat = statement.replace(/\s+/g, " ").trim();
+    const version = firmEditStatementVersion(statement);
+    const shown = firmEditStatementLabel(statement);
     diagnostics.push({
       id: breaks ? "firm_edit_breaks_rule" : "firm_edit_unreviewed",
       severity: "error",
@@ -403,14 +415,15 @@ export function createFirmEditGateDiagnostics(
       files: [...new Set(open.map(({ symbol }) => symbol.sourceFile))],
       docs: ["docs/entity-schema.md"],
       message: breaks
-        ? `The change edits code that implements ${id}, a firm rule the person set, and the recorded review says the change breaks it: ${listed}. Statement: "${flat}"`
-        : `The change edits code that implements ${id}, a firm rule the person set, without a current review of that code: ${listed}. Statement: "${flat}"`,
+        ? `The change edits code that implements ${id}, a firm rule the person set, and the recorded review says the change breaks it: ${listed}. ${shown}`
+        : `The change edits code that implements ${id}, a firm rule the person set, without a current review of that code: ${listed}. ${shown}`,
       suggestion: breaks
         ? `Ask the person whether ${id} should change. With their words, supersede ${id} with kb_upsert (a new requirement with a supersedes link and their words in origin.ref) in this change; otherwise undo the edit.`
-        : `Read the changed code against ${id}. If it still does what ${id} says, write a one-line note on why into this input and send it to kb_review_firm_edit (without MCP: pipe it to kibi review-firm-edit --input -), then stage the receipt it writes: ${JSON.stringify(reviewInput)}.${unstagedNote} The receipt is your judgment, not the person's approval. If the change no longer does what ${id} says, set verdict "changes" and ask the person before keeping the change.`,
+        : `Read the changed code against the whole statement of ${id}. Only if it does everything the statement says, write a one-line note on why and the statement version ${version} into this input and send it to kb_review_firm_edit (without MCP: pipe it to kibi review-firm-edit --input -), then stage the receipt it writes: ${JSON.stringify(reviewInput)}.${unstagedNote} The receipt is your judgment, not the person's approval. If the code does not do all of it, whether this change or an earlier one made it so, set verdict "changes" and ask the person before keeping the change, naming the part the code contradicts.`,
       evidence: {
         requirement: id,
         statement: flat,
+        statementVersion: version,
         reviews: open.map(({ symbol, review }) => ({
           sourceFile: symbol.sourceFile,
           symbol: symbol.name,

@@ -19,6 +19,7 @@ import {
   firmEditLegacyReceiptPath,
   firmEditReceiptPath,
   firmEditStatementHash,
+  firmEditStatementVersion,
   parseFirmEditReceipt,
   serializeFirmEditReceipt,
 } from "kibi-agent-core/firm-edit-review";
@@ -32,6 +33,7 @@ import {
   REVIEW_FIRM_EDIT_DEPS,
   type ReviewFirmEditDeps,
   executeReviewFirmEdit,
+  unattestedKeepsMessage,
 } from "../../../src/public/operations/firm-edit-review.js";
 import type { OperationContext } from "../../../src/public/operations/types.js";
 import type { ExtractedSymbol } from "../../../src/traceability/symbol-extract.js";
@@ -54,6 +56,7 @@ const SOURCE = [
 ].join("\n");
 
 const STATEMENT = "API keys must expire ninety days after they are created.";
+const VERSION = firmEditStatementVersion(STATEMENT);
 
 function write(root: string, file: string, content: string): void {
   mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
@@ -146,6 +149,7 @@ function entry(extra: Partial<FirmEditReviewEntry> = {}): FirmEditReviewEntry {
     symbol: "expireKey",
     verdict: "keeps",
     note: "Still ninety days.",
+    statementVersion: VERSION,
     ...extra,
   };
 }
@@ -602,8 +606,28 @@ describe("executeReviewFirmEdit", () => {
             );
       },
     };
+    // The version attests the statement in the index, not the workspace's.
+    await expect(
+      executeReviewFirmEdit(
+        { staged: true, reviews: [entry()] },
+        context(root),
+        fromIndex,
+      ),
+    ).rejects.toThrow(
+      `- REQ-key-expiry [statement version ${firmEditStatementVersion("Keys expire in the index.")}] (review of expireKey in src/keys.ts has statementVersion ${VERSION}, which is not the current statement's): Keys expire in the index.`,
+    );
+    read.length = 0;
     const result = await executeReviewFirmEdit(
-      { staged: true, reviews: [entry()] },
+      {
+        staged: true,
+        reviews: [
+          entry({
+            statementVersion: firmEditStatementVersion(
+              "Keys expire in the index.",
+            ),
+          }),
+        ],
+      },
       context(root),
       fromIndex,
     );
@@ -615,6 +639,90 @@ describe("executeReviewFirmEdit", () => {
       codeHash: firmEditCodeHash(staged, 1, 3),
       statementHash: firmEditStatementHash("Keys expire in the index."),
     });
+  });
+
+  test("refuses keeps reviews without the current statement version, showing each statement once", async () => {
+    const root = workspace();
+    write(
+      root,
+      ".kb/requirements/REQ-other.md",
+      requirement("REQ-other").replaceAll(
+        STATEMENT,
+        "Rendered keys  show\n  only their last four characters.",
+      ),
+    );
+    const other = firmEditStatementVersion(
+      "Rendered keys show only their last four characters.",
+    );
+    const message = await refusal(root, [
+      entry({ statementVersion: undefined }),
+      entry({
+        symbol: "renderKey",
+        statementVersion: ` ${VERSION.toUpperCase()} `,
+      }),
+      entry({
+        requirementId: "REQ-other",
+        symbol: "renderKey",
+        statementVersion: "0000abcd",
+      }),
+    ]);
+    expect(message).toBe(
+      [
+        "A keeps review attests that the code after the edit does everything its requirement's statement says, every part, not only that the edit left the rule's code alone. Read each statement and compare it with the code:",
+        `- REQ-key-expiry [statement version ${VERSION}] (review of expireKey in src/keys.ts has no statementVersion): ${STATEMENT}`,
+        `- REQ-other [statement version ${other}] (review of renderKey in src/keys.ts has statementVersion 0000abcd, which is not the current statement's): Rendered keys show only their last four characters.`,
+        'If the code does all of it, send the reviews again with statementVersion set to the version shown beside the statement. If any part is false of the code, whether this edit or an earlier change made it so, record verdict "changes" instead and tell the person which part the code contradicts, proposing to supersede the requirement. Nothing was recorded.',
+      ].join("\n"),
+    );
+    expect(existsSync(path.join(root, ".kb/firm-edit-reviews"))).toBe(false);
+  });
+
+  test("groups every unattested review of one requirement on its line", async () => {
+    const root = workspace();
+    const message = await refusal(root, [
+      entry({ statementVersion: "1111aaaa" }),
+      entry({ symbol: "renderKey", statementVersion: "2222bbbb" }),
+    ]);
+    expect(message.split("\n")[1]).toBe(
+      `- REQ-key-expiry [statement version ${VERSION}] (review of expireKey in src/keys.ts, renderKey in src/keys.ts has statementVersion 1111aaaa, 2222bbbb, which is not the current statement's): ${STATEMENT}`,
+    );
+    expect(message.split("\n")).toHaveLength(3);
+  });
+
+  test("unattestedKeepsMessage names a requirement once with every review of it", () => {
+    const planned = (symbolName: string, given?: string) => ({
+      receipt: {
+        requirementId: "REQ-a",
+        symbol: symbolName,
+        sourceFile: "src/a.ts",
+      } as never,
+      unattested: {
+        statement: "Rule  A.",
+        version: "abcd1234",
+        ...(given ? { given } : {}),
+      },
+    });
+    const lines = unattestedKeepsMessage([
+      planned("x"),
+      planned("y", "1111aaaa"),
+    ]).split("\n");
+    expect(lines[1]).toBe(
+      "- REQ-a [statement version abcd1234] (review of x in src/a.ts, y in src/a.ts has statementVersion 1111aaaa, which is not the current statement's): Rule A.",
+    );
+    expect(lines).toHaveLength(3);
+  });
+
+  test("a changes verdict needs no statement version", async () => {
+    const root = workspace();
+    const result = await executeReviewFirmEdit(
+      { reviews: [entry({ verdict: "changes", statementVersion: undefined })] },
+      context(root),
+      deps,
+    );
+    expect(
+      (result.structuredContent as { receipts: { verdict: string }[] })
+        .receipts[0]?.verdict,
+    ).toBe("changes");
   });
 
   test("a dry run previews the receipts and writes nothing", async () => {

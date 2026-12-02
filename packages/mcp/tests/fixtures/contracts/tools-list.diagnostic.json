@@ -4721,7 +4721,7 @@
         "readOnlyHint": false,
         "title": "Record a firm-edit review"
       },
-      "description": "Record your verdict on a change to code that implements a current firm requirement: keeps (the code still does what it says) or changes. kibi check --staged blocks such a change until each edited symbol has a current keeps receipt. A receipt is your own judgment and needs no approval from the person. staged:true reviews the code and requirement in the Git index, as the commit gate reads them. Side effects: writes .kb/firm-edit-reviews/ files; dryRun:true writes nothing.",
+      "description": "Record your verdict on a change to code that implements a current firm requirement: keeps (the code after the edit does all its statement says; send statementVersion) or changes. kibi check --staged blocks such a change until each edited symbol has a current keeps receipt. A receipt is your own judgment and needs no approval from the person. staged:true reviews the Git index, as the commit gate does. Side effects: writes .kb/firm-edit-reviews/ files; dryRun:true writes nothing.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -4783,6 +4783,9 @@
                 },
                 "sourceFile": {
                   "minLength": 1,
+                  "type": "string"
+                },
+                "statementVersion": {
                   "type": "string"
                 },
                 "symbol": {

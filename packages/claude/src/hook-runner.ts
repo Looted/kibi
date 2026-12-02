@@ -306,7 +306,7 @@ function firmEdit(
     where: symbol ? `${symbol.title} in ${relativePath}` : relativePath,
     ids,
     edit,
-    reviewInput: firmReviewInput(relativePath, targets),
+    reviewInput: firmReviewInput(relativePath, targets, workspace.root),
   };
 }
 

@@ -51,6 +51,22 @@ export function firmEditStatementHash(statement: string): string {
   return sha256(statement.replace(/\s+/g, " ").trim());
 }
 
+/** Hex digits of the statement hash a statement version shows. */
+const STATEMENT_VERSION_LENGTH = 8;
+
+/**
+ * The short version tag of a requirement statement: the first hex digits of
+ * its `firmEditStatementHash`. Kibi shows it beside the full statement, and
+ * a `keeps` review must carry it, so a receipt is only accepted from an
+ * agent that was shown the statement it attests.
+ */
+export function firmEditStatementVersion(statement: string): string {
+  return firmEditStatementHash(statement).slice(
+    "sha256:".length,
+    "sha256:".length + STATEMENT_VERSION_LENGTH,
+  );
+}
+
 /**
  * The code hash of a whole file: the code a file-level symbol record (a
  * config artifact, or a file no extractor reads declarations from) stands

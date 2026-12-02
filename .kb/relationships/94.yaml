@@ -538,3 +538,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ed95502f14c4
+  - type: implements
+    from: SYM-cli-firm-edit-statement-label
+    to: REQ-firm-edit-keeps-attests-statement
+    created_at: 2026-12-02T12:30:58.924Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9684e7d3af08
+  - type: covered_by
+    from: SYM-cli-firm-edit-statement-label
+    to: TEST-firm-edit-keeps-attests-statement
+    created_at: 2026-12-02T12:30:58.947Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1f2d7aade962
+  - type: covered_by
+    from: SYM-cli-firm-edit-statement-label
+    to: TEST-kibi-staged-firm-edit-gate
+    created_at: 2026-12-02T12:30:58.966Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d5ee16cfdb36

@@ -253,7 +253,7 @@ function firmNotice(
   return firmEditNotice(
     symbol ? `${symbol.title} in ${linked.relativePath}` : linked.relativePath,
     ids.map(summarize),
-    firmReviewInput(linked.relativePath, targets),
+    firmReviewInput(linked.relativePath, targets, workspaceRoot),
   );
 }
 

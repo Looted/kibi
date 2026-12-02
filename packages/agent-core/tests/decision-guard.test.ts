@@ -42,6 +42,7 @@ import {
   takeRuleNote,
   unlocatedSymbols,
 } from "../src/decision-guard";
+import { firmEditStatementVersion } from "../src/firm-edit-review";
 import type { EntitySummary, IndexedSymbol } from "../src/knowledge-index";
 
 const dirs: string[] = [];
@@ -768,14 +769,93 @@ describe("firmReviewInput", () => {
     expect(firmReviewInput("src/a.ts", [])).toBeUndefined();
   });
 
-  test("fills every field but the verdict and the note", () => {
+  test("fills every field but the verdict, the note and the statement version", () => {
     expect(
       firmReviewInput("src/a.ts", [
         { requirementId: "REQ-a", symbol: "remove" },
       ]),
     ).toBe(
-      'kb_review_firm_edit input for this edit, after it is made (choose the verdict and write the note yourself): {"reviews":[{"requirementId":"REQ-a","sourceFile":"src/a.ts","symbol":"remove","verdict":"<keeps or changes>","note":"<why the edit keeps or changes the rule>"}]}',
+      'kb_review_firm_edit input for this edit, after it is made (choose the verdict and write the note yourself; a keeps entry carries the statementVersion of its requirement\'s statement): {"reviews":[{"requirementId":"REQ-a","sourceFile":"src/a.ts","symbol":"remove","verdict":"<keeps or changes>","note":"<why the edit keeps or changes the rule>","statementVersion":"<for keeps: the version shown beside REQ-a\'s statement>"}]}',
     );
+  });
+
+  function requirementsRoot(statements: Record<string, string>): string {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-guard-root-"));
+    dirs.push(root);
+    fs.mkdirSync(path.join(root, ".kb", "requirements"), { recursive: true });
+    for (const [id, statement] of Object.entries(statements))
+      fs.writeFileSync(
+        path.join(root, ".kb", "requirements", `${id}.md`),
+        `---\nid: ${id}\nsemantic_text: ${statement}\n---\n\n${statement}\n`,
+      );
+    return root;
+  }
+
+  test("quotes each requirement's full statement with its version before the input", () => {
+    const long = `A default value, please-change-me, stays in place and itself satisfies the rule; ${"and more words ".repeat(20).trim()}.`;
+    const root = requirementsRoot({
+      "REQ-a": "Only admins delete.",
+      "REQ-b": long,
+    });
+    const text = firmReviewInput(
+      "src/a.ts",
+      [
+        { requirementId: "REQ-a", symbol: "remove" },
+        { requirementId: "REQ-a", symbol: "purge" },
+        { requirementId: "REQ-b", symbol: "remove" },
+        { requirementId: "REQ-missing", symbol: "remove" },
+      ],
+      root,
+    ) as string;
+    const lines = text.split("\n");
+    expect(lines[0]).toBe(
+      'What the firm requirements say now. "keeps" means the code after this edit does all of it, every part, not only that the edit left the rule\'s code alone:',
+    );
+    expect(lines[1]).toBe(
+      `- REQ-a [statement version ${firmEditStatementVersion("Only admins delete.")}]: Only admins delete.`,
+    );
+    // The whole statement, never cut.
+    expect(lines[2]).toBe(
+      `- REQ-b [statement version ${firmEditStatementVersion(long)}]: ${long}`,
+    );
+    expect(lines[3]).toBe(
+      'If the code does not do all of it, whether this edit or an earlier change made it so, the verdict is "changes": tell the person which part the code contradicts and propose superseding the requirement.',
+    );
+    expect(lines[4]).toStartWith("kb_review_firm_edit input for this edit");
+    expect(lines).toHaveLength(5);
+  });
+
+  test("names one requirement in the singular and skips statements it cannot read", () => {
+    const root = requirementsRoot({ "REQ-a": "Only admins delete." });
+    expect(
+      (
+        firmReviewInput(
+          "src/a.ts",
+          [{ requirementId: "REQ-a", symbol: "remove" }],
+          root,
+        ) as string
+      ).split("\n")[0],
+    ).toStartWith('What the firm requirement says now. "keeps"');
+    const unread = firmReviewInput(
+      "src/a.ts",
+      [{ requirementId: "REQ-missing", symbol: "remove" }],
+      root,
+    ) as string;
+    expect(unread).toStartWith("kb_review_firm_edit input for this edit");
+  });
+
+  test("quotes at most four statements", () => {
+    const ids = ["REQ-a", "REQ-b", "REQ-c", "REQ-d", "REQ-e"];
+    const root = requirementsRoot(
+      Object.fromEntries(ids.map((id) => [id, `Rule ${id}.`])),
+    );
+    const text = firmReviewInput(
+      "src/a.ts",
+      ids.map((id) => ({ requirementId: id, symbol: "remove" })),
+      root,
+    ) as string;
+    expect(text).toContain("Rule REQ-d.");
+    expect(text).not.toContain("Rule REQ-e.");
   });
 
   test("spells out exactly four entries without a count", () => {

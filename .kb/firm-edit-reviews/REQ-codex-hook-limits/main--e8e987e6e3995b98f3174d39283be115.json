@@ -4,10 +4,10 @@
   "sourceFile": "packages/codex/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "The hook still never denies a call and writes nothing under .kb: the firm-edit notice gains the review input text and a review call updates hook state only.",
+  "note": "The firm-edit notice now also quotes requirement statements read from .kb; the hooks still never deny a call and write nothing under .kb.",
   "statementHash": "sha256:65c8862d5e46a0935a1bf3470846f47e0fa2bbe9054cb0116a208766de2dbf10",
-  "codeHash": "sha256:81061bc85ef1569960dbe20255e5c8ca50b3abca21f48f2fad9e750a78c71a14",
+  "codeHash": "sha256:20ea77b975fa5f8504270ad8a02c41090c06c09926cecfc79cb97d3d39c15587",
   "startLine": 1,
   "endLine": 945,
-  "recordedAt": "2026-12-01T21:40:24.850Z"
+  "recordedAt": "2026-12-02T12:19:36.374Z"
 }
