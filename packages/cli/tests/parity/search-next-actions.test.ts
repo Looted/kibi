@@ -1,24 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import path from "node:path";
 
+import { ensureCliBuilt } from "./build-cli.js";
 import {
   type ParityWorkspace,
   createParityWorkspace,
   normalizeParityValue,
 } from "./helpers.js";
 import { compareResults, runCliJsonRoute, runMCPAdapter } from "./runner.js";
-
-const REPOSITORY_ROOT = path.resolve(import.meta.dir, "../../../..");
-
-async function buildCli(): Promise<void> {
-  const child = Bun.spawn(["bun", "run", "build:cli"], {
-    cwd: REPOSITORY_ROOT,
-    stdout: "pipe",
-    stderr: "pipe",
-  });
-  const exitCode = await child.exited;
-  expect(exitCode, await new Response(child.stderr).text()).toBe(0);
-}
 
 type Envelope = {
   data?: { notes?: readonly string[]; count?: number };
@@ -33,7 +21,7 @@ describe("the next steps of a kb_search answer", () => {
   let workspace: ParityWorkspace;
 
   beforeAll(async () => {
-    await buildCli();
+    await ensureCliBuilt();
     workspace = await createParityWorkspace();
   }, 120_000);
 
