@@ -26,6 +26,7 @@ logic_claims:
   - CLAIM-23D6E8A6FC111495
 id: REQ-documentation-site-build-publish-json-ld
 type: req
+required_evidence: tested
 ---
 The documentation site build must publish JSON-LD structured data on every page, llms-full.txt holding the full text of every catalog page, and a 404 page that search engines do not index.
 
