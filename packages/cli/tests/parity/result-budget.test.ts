@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import path from "node:path";
 
 import { RESULT_BUDGET_CHARS } from "../../src/public/operations/result-budget.js";
+import { ensureCliBuilt } from "./build-cli.js";
 import {
   type ParityWorkspace,
   createParityWorkspace,
@@ -9,18 +9,7 @@ import {
 } from "./helpers.js";
 import { compareResults, runCliJsonRoute, runMCPAdapter } from "./runner.js";
 
-const REPOSITORY_ROOT = path.resolve(import.meta.dir, "../../../..");
 const REQUIREMENTS = 120;
-
-async function buildCli(): Promise<void> {
-  const child = Bun.spawn(["bun", "run", "build:cli"], {
-    cwd: REPOSITORY_ROOT,
-    stdout: "pipe",
-    stderr: "pipe",
-  });
-  const exitCode = await child.exited;
-  expect(exitCode, await new Response(child.stderr).text()).toBe(0);
-}
 
 /** Requirements whose full rows together pass the size budget several times. */
 function requirementDocuments() {
@@ -60,7 +49,7 @@ describe("a result cut to the size budget", () => {
   let workspace: ParityWorkspace;
 
   beforeAll(async () => {
-    await buildCli();
+    await ensureCliBuilt();
     workspace = await createParityWorkspace(requirementDocuments());
   }, 120_000);
 
