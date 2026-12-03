@@ -289,13 +289,17 @@ test("firmEditBeforeReason leads with the doubt, not with keeps, when the requir
     const { firmEditStatementHash, readRequirementStatement } = await import(
       "kibi-agent-core/firm-edit-review"
     );
-    const statement = readRequirementStatement(ws.root, "REQ-keep-invoices");
+    const statement = String(
+      readRequirementStatement(ws.root, "REQ-keep-invoices"),
+    );
     const file = join(
       ws.root,
-      codeContradictionPath(
-        "REQ-keep-invoices",
-        "src/invoices.ts",
-        "deleteInvoice",
+      String(
+        codeContradictionPath(
+          "REQ-keep-invoices",
+          "src/invoices.ts",
+          "deleteInvoice",
+        ),
       ),
     );
     mkdirSync(join(file, ".."), { recursive: true });
