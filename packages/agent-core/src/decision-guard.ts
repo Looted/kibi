@@ -188,6 +188,7 @@ function firmStatementLines(
   workspaceRoot: string,
   requirementIds: readonly string[],
 ): string[] {
+  const doubted: string[] = [];
   const shown = requirementIds.slice(0, MAX_REVIEW_STATEMENTS).flatMap((id) => {
     const statement = readRequirementStatement(workspaceRoot, id);
     if (statement === undefined) return [];
@@ -210,13 +211,23 @@ function firmStatementLines(
       if (changed !== undefined)
         doubt = ` (in doubt: ${describeCodeChange(changed)})`;
     }
+    if (doubt) doubted.push(id);
     return [
       `- ${id} [statement version ${firmEditStatementVersion(statement)}]${doubt}: ${flat}`,
     ];
   });
   if (shown.length === 0) return [];
   const one = shown.length === 1;
+  // A requirement in doubt leads: an edit that agrees with a stale record "keeps" its words, so the question of
+  // whether the record still holds comes before the question of whether the edit keeps it.
+  const lead =
+    doubted.length === 0
+      ? []
+      : [
+          `First: ${doubted.join(", ")} ${doubted.length === 1 ? "is" : "are"} in doubt (see below). Read the code as it is now and the change named there before deciding. If the code before this edit already says otherwise, the verdict is "contradicted", not "keeps", even when this edit agrees with the record: ask the person which holds.`,
+        ];
   return [
+    ...lead,
     `What ${one ? "the firm requirement says" : "the firm requirements say"} now. "keeps" means the code after this edit does all of it, every part, not only that the edit left the rule's code alone:`,
     ...shown,
     `If the code before this edit already says otherwise, the record may be stale (a later change may have replaced it on purpose: look for a changeset, changelog entry or test that says why) or the code may have drifted, and only the person can say which. Do not change the code to match the record or cite the record as support: record verdict "contradicted" for that symbol, then tell the person which part the code contradicts and what says otherwise, and ask which holds. If this edit makes part of it false, the verdict is "changes": tell the person and propose superseding the requirement.`,

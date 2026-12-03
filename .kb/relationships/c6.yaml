@@ -328,3 +328,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-904e57190b62
+  - type: verified_by
+    from: REQ-firm-edit-doubt-leads
+    to: TEST-firm-edit-doubt-leads
+    created_at: 2026-12-03T21:36:05.053Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-700b2be9a621
+  - type: constrains
+    from: REQ-firm-edit-doubt-leads
+    to: FACT-SUBJ-kibi-firm-edit-review-order
+    created_at: 2026-12-03T21:36:05.094Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-33129b47bc3e
+  - type: specified_by
+    from: REQ-firm-edit-doubt-leads
+    to: SCEN-NEG-firm-edit-doubt-leads
+    created_at: 2026-12-03T21:36:05.114Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bb39a4fb8871
+  - type: requires_property
+    from: REQ-firm-edit-doubt-leads
+    to: FACT-PROP-firm-edit-doubt-leads-c01
+    created_at: 2026-12-03T21:36:18.799Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a45e619afff9
+  - type: specified_by
+    from: REQ-firm-edit-doubt-leads
+    to: SCEN-firm-edit-doubt-leads
+    created_at: 2026-12-03T21:36:18.823Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c16ae85259eb
+  - type: requires_property
+    from: REQ-firm-edit-doubt-leads
+    to: FACT-PROP-firm-edit-doubt-leads-c02
+    created_at: 2026-12-03T21:39:03.291Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-422b990f46ca

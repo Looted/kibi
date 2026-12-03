@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-vibe-firm-edit-held-before",
+  "sourceFile": "packages/vibe/src/guard.ts",
+  "symbol": "firmEditBeforeReason",
+  "verdict": "keeps",
+  "note": "It still denies an edit of firm code with the requirement, its statement and the review input until a keeps receipt recorded after the denial covers the same edit, and denies nothing with KIBI_CONFIRM_FIRM_EDITS=0; only the order of its text changes when a requirement is in doubt.",
+  "statementHash": "sha256:97ceeaab96189f312e80389357c30d3baf93aec10eb953c1e18dfe58d5f1184b",
+  "codeHash": "sha256:88b444a9209f1e99417e1777cf3398a97e3746386d51e84bafc1a9067a8b6162",
+  "startLine": 583,
+  "endLine": 659,
+  "recordedAt": "2026-12-03T21:41:07.803Z"
+}

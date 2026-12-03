@@ -496,3 +496,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c9d26439e4fa
+  - type: verified_by
+    from: SCEN-NEG-pair-review-partner-doubt
+    to: TEST-pair-review-partner-doubt
+    created_at: 2026-12-03T21:36:33.350Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4515dd1c0436
+  - type: assumes
+    from: SCEN-NEG-pair-review-partner-doubt
+    to: FACT-NEG-pair-review-partner-doubt-silent
+    created_at: 2026-12-03T21:36:33.431Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4e29c649201b

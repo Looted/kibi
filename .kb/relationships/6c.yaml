@@ -426,3 +426,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fd87b8972915
+  - type: verified_by
+    from: REQ-pair-review-partner-doubt
+    to: TEST-pair-review-partner-doubt
+    created_at: 2026-12-03T21:36:36.501Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bf1c9eb4d43c
+  - type: constrains
+    from: REQ-pair-review-partner-doubt
+    to: FACT-SUBJ-kibi-pair-review-doubt
+    created_at: 2026-12-03T21:36:36.545Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7194c3903ef5
+  - type: specified_by
+    from: REQ-pair-review-partner-doubt
+    to: SCEN-NEG-pair-review-partner-doubt
+    created_at: 2026-12-03T21:36:36.581Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1654a070d58d
+  - type: requires_property
+    from: REQ-pair-review-partner-doubt
+    to: FACT-PROP-pair-review-partner-doubt-c01
+    created_at: 2026-12-03T21:36:47.718Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-923d3b9a185c
+  - type: specified_by
+    from: REQ-pair-review-partner-doubt
+    to: SCEN-pair-review-partner-doubt
+    created_at: 2026-12-03T21:36:47.744Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8ad8989ab26a

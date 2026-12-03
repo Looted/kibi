@@ -17,6 +17,11 @@
 */
 
 import path from "node:path";
+import { describeCodeChange } from "kibi-agent-core/code-drift";
+import {
+  type EntitySummary,
+  readEntitySummary,
+} from "kibi-agent-core/knowledge-index";
 import { rankSubjectCandidates } from "kibi-plugin-builtin";
 import { contextProse } from "../../entity-body-context.js";
 import { resolveKbPlPath } from "../../prolog.js";
@@ -99,6 +104,34 @@ export function anchoredSubjects(
   return [
     ...new Set(inventory(entity).flatMap((entry) => strings(entry.subjects))),
   ].sort();
+}
+
+/**
+ * A pair review against a requirement that is in doubt (recorded as contradicted by the code, or whose code changed
+ * after the change it records): a no_conflict or interacts verdict with it says nothing about whether it still holds,
+ * so the person who approves the verdict needs to see the doubt first.
+ */
+export function pairReviewDoubtWarnings(
+  id: string,
+  withIds: readonly string[],
+  workspaceRoot: string,
+  summarize: (entityId: string) => EntitySummary = (entityId) =>
+    readEntitySummary(workspaceRoot, entityId),
+): string[] {
+  return withIds.flatMap((partner) => {
+    const summary = summarize(partner);
+    const reason =
+      summary.contradicted !== undefined
+        ? `the code was recorded as contradicting it (${summary.contradicted.symbol} in ${summary.contradicted.sourceFile})`
+        : summary.codeChanged !== undefined
+          ? describeCodeChange(summary.codeChanged)
+          : undefined;
+    return reason === undefined
+      ? []
+      : [
+          `pair-review-partner-in-doubt: ${id} has a pair review with ${partner}, which is in doubt: ${reason}. A verdict that the two do not conflict does not show that ${partner} still holds. Before the person approves this verdict, show them the doubt and that change and ask whether ${partner} still holds; if it does not, it is superseded, not reviewed.`,
+        ];
+  });
 }
 
 /** The `with` partners a requirement payload's pair_reviews name. */
@@ -234,6 +267,7 @@ async function requirementWarnings(
   }
   const subjectKeys = anchoredSubjects(entity).slice(0, MAX_SUBJECTS_REPORTED);
   const withIds = pairReviewPartners(entity);
+  warnings.push(...pairReviewDoubtWarnings(id, withIds, workspaceRoot));
   if (subjectKeys.length === 0 && withIds.length === 0) return warnings;
   const neighbours = await readSubjectNeighbours(prolog, workspaceRoot, {
     requirementId: id,

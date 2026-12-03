@@ -157,7 +157,8 @@ root, so sessions started in a subdirectory still match):
 | Hook | Type | What it does |
 | --- | --- | --- |
 | `kibi-session-context` | `session_start` | summarizes the attached KB (branch, freshness) into the session |
-| `kibi-prompt-context` | `pre_agent` | searches the KB for the prompt and injects the top entities as context |
+| `kibi-prompt-context` | `pre_agent` | adds the rule note for a prompt that reads as a rule; like the other hosts, it does not search the KB for the prompt |
+| `kibi-firm-edit` | `pre_tool` (`edit`/`write_file`/`search_replace`) | holds the first edit of code that implements a current firm requirement until the agent records its review; a requirement in doubt leads, with the change that put it in doubt |
 | `kibi-file-context` | `post_tool` (`read_file`/`grep`/`bash`/`edit`/`write_file`/`search_replace`) | after a read, search or shell read, appends the requirements of the code in view (each once per session, a few rows at most); after an edit, the Kibi entities linked to the file |
 
 The hooks also run the decision guard the other Kibi adapters share

@@ -278,6 +278,76 @@ test("firmEditBeforeReason holds an edit of a firm requirement's code before it 
   }
 });
 
+test("firmEditBeforeReason leads with the doubt, not with keeps, when the requirement is in doubt", async () => {
+  const ws = workspace();
+  try {
+    const {
+      codeContradictionPath,
+      serializeCodeContradiction,
+      CODE_CONTRADICTION_VERSION,
+    } = await import("kibi-agent-core/code-contradictions");
+    const { firmEditStatementHash, readRequirementStatement } = await import(
+      "kibi-agent-core/firm-edit-review"
+    );
+    const statement = readRequirementStatement(ws.root, "REQ-keep-invoices");
+    const file = join(
+      ws.root,
+      codeContradictionPath(
+        "REQ-keep-invoices",
+        "src/invoices.ts",
+        "deleteInvoice",
+      ),
+    );
+    mkdirSync(join(file, ".."), { recursive: true });
+    writeFileSync(
+      file,
+      serializeCodeContradiction({
+        version: CODE_CONTRADICTION_VERSION,
+        requirementId: "REQ-keep-invoices",
+        sourceFile: "src/invoices.ts",
+        symbol: "deleteInvoice",
+        note: "deleteInvoice already deletes",
+        statementHash: firmEditStatementHash(statement),
+        codeHash: "sha256:abc",
+        startLine: 1,
+        endLine: 3,
+        recordedAt: "2026-12-03T10:00:00.000Z",
+      }),
+    );
+    const reason = String(
+      firmEditBeforeReason(
+        ws.root,
+        {
+          hook_event_name: "pre_tool",
+          session_id: "doubt",
+          cwd: ws.root,
+          tool_name: "edit",
+          tool_input: {
+            file_path: "src/invoices.ts",
+            old_string: "throw new Error('kept');",
+            new_string: "return;",
+          },
+        },
+        ws.env,
+      ),
+    );
+    assert.match(
+      reason,
+      /REQ-keep-invoices is in doubt: the code was recorded as contradicting it/,
+    );
+    assert.match(
+      reason,
+      /record verdict "contradicted" \(not "keeps", even when this edit agrees with the record\)/,
+    );
+    // "keeps" comes only after the doubt.
+    assert.ok(
+      reason.indexOf('"contradicted"') < reason.indexOf('record "keeps"'),
+    );
+  } finally {
+    ws.cleanup();
+  }
+});
+
 test("postEditNote stays quiet for reads, outside paths, .kb files and when turned off", () => {
   const ws = workspace();
   try {
