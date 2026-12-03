@@ -1961,7 +1961,9 @@ export function layout(page: PageShell): string {
 <link rel="alternate" type="text/plain" href="${root}llms.txt" title="Documentation index for language models">
 <meta name="llms-txt" content="${publishedLlmsIndexHref()}">
 ${publishedUrl ? linkPreviewMeta(title, description, publishedUrl) : '<meta name="robots" content="noindex">'}
-${structuredData ? `${structuredData}\n` : ""}<link rel="icon" href="${favicon}">
+${structuredData ? `${structuredData}\n` : ""}<link rel="icon" href="${root}favicon.ico" sizes="48x48">
+<link rel="icon" href="${favicon}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="${root}apple-touch-icon.png">
 ${analyticsId ? `<script defer src="${UMAMI_SCRIPT_SRC}" data-website-id="${analyticsId}" data-domains="${UMAMI_DOMAINS}" data-do-not-track="true" data-performance="true"></script>\n` : ""}<style>${styles}</style>
 </head>
 <body${section === null ? ' class="page-home"' : ""}>

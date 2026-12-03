@@ -39,6 +39,7 @@ import {
   LLMS_INDEX_PATH,
   NOT_FOUND_PATH,
   OG_IMAGE,
+  SITE_ICONS,
   REPORT_PATH,
   SITE_DEFINITION,
   publishedLandingHref,
@@ -628,7 +629,18 @@ function main(): void {
   writeFileSync(path.join(outDir, "index.html"), layout(landing));
   writeFileSync(path.join(outDir, "search-index.js"), searchIndexJson);
   copyLinkPreviewImage();
-  written.push("index.html", "search-index.js", OG_IMAGE.path);
+  for (const icon of SITE_ICONS) {
+    copyFileSync(
+      path.join(REPO_ROOT, icon.source),
+      path.join(outDir, icon.path),
+    );
+  }
+  written.push(
+    "index.html",
+    "search-index.js",
+    OG_IMAGE.path,
+    ...SITE_ICONS.map((icon) => icon.path),
+  );
 
   for (const page of pages.values()) {
     const shell: PageShell = {
