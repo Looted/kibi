@@ -23,6 +23,19 @@ mkdir -p ~/.vibe/plugins && cp -r packages/vibe ~/.vibe/plugins/kibi
 mkdir -p .vibe/plugins && cp -r packages/vibe .vibe/plugins/kibi
 ```
 
+Vibe starts a plugin's MCP server in the plugin's own folder. From project
+scope the launcher walks up from there to the project's `.kb/manifest.json`.
+From user scope it can find the project only through MCP roots, which Vibe
+3.2 does not offer, so the server stays a zero-tool server unless
+`KIBI_WORKSPACE` or a `kibi-workspace.txt` pointer names the project (see
+"Workspace resolution" below). Prefer project scope for a project that keeps a
+Kibi knowledge base.
+
+The launcher starts the project-local `kibi-mcp` (and the hooks the
+project-local `kibi` CLI). When the project has none, it uses the one on
+`PATH`, a global install or a `node_modules/.bin` directory on `PATH`, as the
+other hosts' launchers do.
+
 Then restart Vibe (or run `/reload`) — MCP servers connect at session start.
 The `kb_*` tools appear as `mcp_kibi.kb_search`, `mcp_kibi.kb_upsert`, and so
 on; the bundled skills load as `kibi:<skill-id>` (for example

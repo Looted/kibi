@@ -622,6 +622,35 @@ test("resolvePackageBin prefers the workspace node_modules over require.resolve"
   }
 });
 
+test("resolvePackageBin falls back to the package behind the bin on PATH", () => {
+  const tmp = makeTmp();
+  try {
+    const workspace = join(tmp, "ws");
+    mkdirSync(workspace, { recursive: true });
+    writeFileSync(join(workspace, "package.json"), JSON.stringify({ name: "ws" }));
+    // A node_modules/.bin directory outside the workspace, put on PATH.
+    const tools = join(tmp, "tools", "node_modules");
+    const pkgDir = join(tools, "kibi-mcp");
+    mkdirSync(join(pkgDir, "bin"), { recursive: true });
+    writeFileSync(
+      join(pkgDir, "package.json"),
+      JSON.stringify({ name: "kibi-mcp", bin: { "kibi-mcp": "bin/kibi-mcp.mjs" } }),
+    );
+    writeFileSync(join(pkgDir, "bin", "kibi-mcp.mjs"), "");
+    mkdirSync(join(tools, ".bin"), { recursive: true });
+    writeFileSync(join(tools, ".bin", process.platform === "win32" ? "kibi-mcp.cmd" : "kibi-mcp"), "");
+    const env = { PATH: join(tools, ".bin") };
+    assert.equal(
+      resolvePackageBin(workspace, "kibi-mcp", "kibi-mcp", env),
+      join(pkgDir, "bin", "kibi-mcp.mjs"),
+    );
+    // Nothing on PATH: the project-local resolution error stands.
+    assert.throws(() => resolvePackageBin(workspace, "kibi-mcp", "kibi-mcp", { PATH: "" }));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
 test("debugLaunch is opt-in and writes a per-user 0600 log line inside a 0700 directory (S5)", () => {
   const tmp = makeTmp();
   const prevTmp = process.env.TMPDIR;
