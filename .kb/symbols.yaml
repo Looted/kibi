@@ -19380,8 +19380,6 @@ symbols:
         target: REQ-agent-core-edit-snippet-why
       - type: implements
         target: REQ-claude-adapter-isolation
-      - type: implements
-        target: REQ-firm-requirement-code-changed-doubt
   - id: SYM-agent-core-normalizeWorkspacePath
     title: normalizeWorkspacePath
     status: active
