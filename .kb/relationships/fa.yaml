@@ -335,3 +335,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9e6bb247cefe
+  - type: implements
+    from: SYM-decision-guard-firm-statement-lines
+    to: REQ-firm-edit-doubt-leads
+    created_at: 2026-12-03T22:08:53.490Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7f0852e4e1d7
+  - type: covered_by
+    from: SYM-decision-guard-firm-statement-lines
+    to: TEST-firm-edit-doubt-leads
+    created_at: 2026-12-03T22:08:53.517Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3acc1ea36a19

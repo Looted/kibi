@@ -52290,6 +52290,8 @@ symbols:
       recorded_at: 2026-12-01T21:34:03.011Z
     relationships:
       - type: covered_by
+        target: TEST-firm-edit-doubt-leads
+      - type: covered_by
         target: TEST-firm-edit-keeps-attests-statement
       - type: covered_by
         target: TEST-firm-edit-note-review-input
@@ -52968,7 +52970,11 @@ symbols:
       recorded_at: 2026-12-03T16:27:55.292Z
     relationships:
       - type: covered_by
+        target: TEST-firm-edit-doubt-leads
+      - type: covered_by
         target: TEST-vibe-firm-edit-held-before
+      - type: implements
+        target: REQ-firm-edit-doubt-leads
       - type: implements
         target: REQ-vibe-firm-edit-held-before
   - id: SYM-code-drift-linked-code
@@ -53021,3 +53027,53 @@ symbols:
         target: TEST-firm-requirement-code-changed-doubt
       - type: implements
         target: REQ-firm-requirement-code-changed-doubt
+  - id: SYM-test-firm-edit-doubt-leads
+    title: Doubt-first firm-edit review suite
+    status: active
+    sourceFile: packages/agent-core/tests/decision-guard.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T21:35:51.371Z
+    relationships:
+      - type: executable_for
+        target: TEST-firm-edit-doubt-leads
+  - id: SYM-test-pair-review-partner-doubt
+    title: Pair review partner doubt suite
+    status: active
+    sourceFile: packages/cli/tests/public/operations/pair-review-doubt.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T21:36:23.754Z
+    relationships:
+      - type: executable_for
+        target: TEST-pair-review-partner-doubt
+  - id: SYM-subject-warnings-pair-review-doubt-warnings
+    title: pairReviewDoubtWarnings
+    sourceFile: packages/cli/src/operations/mutation/subject-warnings.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T21:36:38.283Z
+    relationships:
+      - type: covered_by
+        target: TEST-pair-review-partner-doubt
+      - type: implements
+        target: REQ-pair-review-partner-doubt
+  - id: SYM-decision-guard-firm-statement-lines
+    title: firmStatementLines
+    sourceFile: packages/agent-core/src/decision-guard.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T22:08:51.843Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-doubt-leads
+      - type: implements
+        target: REQ-firm-edit-doubt-leads

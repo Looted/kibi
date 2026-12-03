@@ -206,6 +206,73 @@ describe("code changed after the change a requirement records", () => {
     expect(changed(root)).toBeUndefined();
   });
 
+  test("shows the changed lines, and leaves a requirement about another field of the same symbol alone", () => {
+    const root = repository();
+    expect(
+      describeCodeChange(
+        changed(root) as NonNullable<ReturnType<typeof changed>>,
+      ),
+    ).toContain("(changed: secret: 'please-change-me', | secret: undefined,)");
+    // A second requirement on the same symbol, about a field #11 did not touch.
+    write(
+      root,
+      ".kb/requirements/REQ-b.md",
+      "---\nid: REQ-b\ntitle: Webhooks are signed\nstatus: active\nfirmness: firm\nsemantic_text: Inbound webhooks are signed with the relay key.\norigin:\n  kind: import\n  ref: 'merged pull requests: #10'\n---\n\nInbound webhooks are signed with the relay key.\n",
+    );
+    write(
+      root,
+      ".kb/symbols.yaml",
+      "symbols:\n  - id: SYM-config\n    title: config\n    sourceFile: src/config.ts\n    relationships:\n      - type: implements\n        target: REQ-a\n      - type: implements\n        target: REQ-b\n",
+    );
+    commit(root, "chore(kb): link REQ-b", "2026-04-02T00:00:00Z");
+    clearCodeChangeMemo();
+    const document = fs.readFileSync(
+      path.join(root, ".kb/requirements/REQ-b.md"),
+      "utf8",
+    );
+    expect(
+      codeChangedAfterRecord(
+        root,
+        "REQ-b",
+        document,
+        linkedCodeOf(root, "REQ-b"),
+      ),
+    ).toBeUndefined();
+    expect(changed(root)?.changes[0]?.subject).toContain("(#11)");
+  });
+
+  test("a comment-only change does not count, whatever its commit subject", () => {
+    const root = fs.mkdtempSync(
+      path.join(os.tmpdir(), "kibi-code-drift-comment-"),
+    );
+    dirs.push(root);
+    git(root, "init", "-q", "-b", "main");
+    write(
+      root,
+      "src/config.ts",
+      "export const config = {\n  // the default secret\n  secret: 'please-change-me',\n};\n",
+    );
+    commit(root, "Add a default secret (#10)", "2026-01-01T00:00:00Z");
+    write(
+      root,
+      "src/config.ts",
+      "export const config = {\n  // the default secret, please-change-me, stays\n  secret: 'please-change-me',\n};\n",
+    );
+    commit(root, "Update notes", "2026-02-01T00:00:00Z");
+    write(
+      root,
+      ".kb/requirements/REQ-a.md",
+      `---\nid: REQ-a\ntitle: Default stays\nstatus: active\nfirmness: firm\nsemantic_text: ${STATEMENT}\norigin:\n  kind: import\n  ref: 'merged pull requests: #10'\n---\n\n${STATEMENT}\n`,
+    );
+    write(
+      root,
+      ".kb/symbols.yaml",
+      "symbols:\n  - id: SYM-config\n    title: config\n    sourceFile: src/config.ts\n    relationships:\n      - type: implements\n        target: REQ-a\n",
+    );
+    commit(root, "Onboard the knowledge base", "2026-04-01T00:00:00Z");
+    expect(changed(root)).toBeUndefined();
+  });
+
   test("outside a Git repository nothing is known", () => {
     const root = fs.mkdtempSync(
       path.join(os.tmpdir(), "kibi-code-drift-nogit-"),

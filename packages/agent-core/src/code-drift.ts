@@ -57,6 +57,8 @@ export type CodeChange = {
   date: string;
   /** Changeset or changelog files the commit touched, which usually say why. */
   notes: string[];
+  /** The first code lines the commit added or removed in the linked code. */
+  lines: string[];
 };
 
 export type CodeChangedAfter = {
@@ -150,8 +152,10 @@ function changesSince(
   workspaceRoot: string,
   anchor: string,
   code: LinkedCode,
+  statementTerms: ReadonlySet<string>,
 ): CodeChange[] | undefined {
-  const format = "--format=%h%x1f%cI%x1f%s";
+  // Each commit's header line starts with a record separator, so its patch lines can be told apart.
+  const format = "--format=\x1e%h\x1f%cI\x1f%s";
   const ranged =
     code.line !== undefined &&
     code.endLine !== undefined &&
@@ -159,7 +163,6 @@ function changesSince(
       ? git(workspaceRoot, [
           "log",
           format,
-          "-s",
           `-L${code.line},${code.endLine}:${code.sourceFile}`,
           `${anchor}..HEAD`,
         ])
@@ -169,24 +172,60 @@ function changesSince(
     git(workspaceRoot, [
       "log",
       format,
+      "-p",
+      "--unified=0",
       `${anchor}..HEAD`,
       "--",
       code.sourceFile,
     ]);
   if (out === undefined) return undefined;
-  return out
-    .split("\n")
-    .map((line) => line.split("\x1f"))
-    .filter(
-      (parts) =>
-        parts.length === 3 && parts[0] && !NO_BEHAVIOUR.test(parts[2] ?? ""),
+  const changes: CodeChange[] = [];
+  for (const block of out.split("\x1e").slice(1)) {
+    const [header = "", ...body] = block.split("\n");
+    const [commit, date, subject = ""] = header.split("\x1f");
+    if (!commit || !date || NO_BEHAVIOUR.test(subject)) continue;
+    const lines = changedCodeLines(body);
+    // A change counts for this requirement only when its changed code shares a term with the statement: a
+    // commit that changed one field of a shared symbol leaves the requirements about its other fields alone.
+    if (
+      !lines.some((line) =>
+        termsOf(line).some((term) => statementTerms.has(term)),
+      )
     )
-    .map(([commit, date, subject]) => ({
-      commit: commit as string,
-      date: date as string,
-      subject: (subject as string).trim(),
+      continue;
+    changes.push({
+      commit,
+      date,
+      subject: subject.trim(),
       notes: [],
-    }));
+      lines: lines.slice(0, 4),
+    });
+  }
+  return changes;
+}
+
+/** The added and removed lines of a patch that hold code, not only a comment or whitespace. */
+function changedCodeLines(patch: readonly string[]): string[] {
+  return patch
+    .filter((line) => /^[+-]/.test(line) && !/^(\+\+\+|---)( |$)/.test(line))
+    .map((line) => line.slice(1).trim())
+    .filter((line) => line.length > 0 && !/^(\/\/|\/\*|\*|#|<!--)/.test(line));
+}
+
+/** Words that say nothing about which requirement a line is about: English glue and common code keywords. */
+const STOP_TERMS = new Set(
+  "a an and are as at be but by can for from has have if in into is it its may must not of on or so such than that the then this to when where which while will with without should shall also only each every all any none some more most less same other true false null undefined return const let var function export import default_export new class type interface async await from string number boolean object array value values".split(
+    " ",
+  ),
+);
+
+/** The terms of a line or statement: lowercased words of three or more characters, whole identifiers and quoted values kept whole. */
+function termsOf(text: string): string[] {
+  return (text.toLowerCase().match(/[a-z0-9_][a-z0-9_.-]*[a-z0-9_]/g) ?? [])
+    .flatMap((term) =>
+      term.includes(".") ? [term, ...term.split(".")] : [term],
+    )
+    .filter((term) => term.length >= 3 && !STOP_TERMS.has(term));
 }
 
 const memo = new Map<string, CodeChangedAfter | null>();
@@ -234,9 +273,18 @@ export function codeChangedAfterRecord(
   let result: CodeChangedAfter | undefined;
   if (anchor !== undefined) {
     const seen = new Map<string, CodeChange>();
+    const terms = new Set(
+      termsOf(
+        readRequirementStatement(workspaceRoot, requirementId) ?? documentText,
+      ),
+    );
     for (const code of linkedCode) {
-      for (const change of changesSince(workspaceRoot, anchor.commit, code) ??
-        [])
+      for (const change of changesSince(
+        workspaceRoot,
+        anchor.commit,
+        code,
+        terms,
+      ) ?? [])
         seen.set(change.commit, change);
     }
     const changes = [...seen.values()]
@@ -296,7 +344,12 @@ export function describeCodeChange(change: CodeChangedAfter): string {
     change.anchor === "added"
       ? "after it was added"
       : `after the change it records (${change.anchor})`;
-  return `its code changed ${since}: ${newest.commit} ${newest.subject}${more}${notes}`;
+  const shown = newest.lines
+    .slice(0, 2)
+    .map((line) => (line.length > 80 ? `${line.slice(0, 80)}…` : line))
+    .join(" | ");
+  const lines = shown ? ` (changed: ${shown})` : "";
+  return `its code changed ${since}: ${newest.commit} ${newest.subject}${lines}${more}${notes}`;
 }
 
 /** For tests: forget computed results. */

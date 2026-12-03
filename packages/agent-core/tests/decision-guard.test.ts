@@ -859,7 +859,12 @@ describe("firmReviewInput", () => {
         root,
       ) as string
     ).split("\n");
-    expect(lines[1]).toBe(
+    // The doubt leads, before what "keeps" means.
+    expect(lines[0]).toStartWith(
+      'First: REQ-a is in doubt (see below). Read the code as it is now and the change named there before deciding. If the code before this edit already says otherwise, the verdict is "contradicted", not "keeps", even when this edit agrees with the record',
+    );
+    expect(lines[1]).toStartWith('What the firm requirement says now. "keeps"');
+    expect(lines[2]).toBe(
       `- REQ-a [statement version ${firmEditStatementVersion(statement)}] (in doubt: recorded as contradicted by remove in src/a.ts: The config has no default.): ${statement}`,
     );
   });

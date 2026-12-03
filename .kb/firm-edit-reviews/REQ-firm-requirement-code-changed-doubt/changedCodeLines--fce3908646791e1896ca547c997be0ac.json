@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-requirement-code-changed-doubt",
+  "sourceFile": "packages/agent-core/src/code-drift.ts",
+  "symbol": "changedCodeLines",
+  "verdict": "keeps",
+  "note": "Only the export was removed; it still keeps the added and removed code lines that are not comment-only, which the term check reads.",
+  "statementHash": "sha256:c3dd4e9273ffc3bad7ce1d01a954b3693a1f6c251ce7170353342df0c1bc27c0",
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-03T22:10:50.451Z"
+}

@@ -7750,10 +7750,10 @@ function checkoutSessionNote(workspaceRoot) {
   return missingHooksNote(workspaceRoot);
 }
 
-// ../agent-core/dist/decision-guard.js
-import { createHash as createHash4 } from "node:crypto";
-import fs9 from "node:fs";
-import path11 from "node:path";
+// ../agent-core/dist/code-drift.js
+import { spawnSync as spawnSync2 } from "node:child_process";
+import fs5 from "node:fs";
+import path6 from "node:path";
 
 // ../agent-core/dist/code-contradictions.js
 import fs4 from "node:fs";
@@ -7991,9 +7991,6 @@ function openWorkspaceContradictions(workspaceRoot, requirementId) {
 }
 
 // ../agent-core/dist/code-drift.js
-import { spawnSync as spawnSync2 } from "node:child_process";
-import fs5 from "node:fs";
-import path6 from "node:path";
 var MAX_CHANGES = 3;
 var GIT_TIMEOUT_MS = 3000;
 var REQUIREMENT_ID3 = /^REQ-[A-Za-z0-9._-]+$/;
@@ -8058,31 +8055,51 @@ function resolveAnchor(workspaceRoot, ref) {
       best = i;
   return candidates[best];
 }
-function changesSince(workspaceRoot, anchor, code) {
-  const format = "--format=%h%x1f%cI%x1f%s";
+function changesSince(workspaceRoot, anchor, code, statementTerms) {
+  const format = "--format=\x1E%h\x1F%cI\x1F%s";
   const ranged = code.line !== undefined && code.endLine !== undefined && code.endLine >= code.line ? git2(workspaceRoot, [
     "log",
     format,
-    "-s",
     `-L${code.line},${code.endLine}:${code.sourceFile}`,
     `${anchor}..HEAD`
   ]) : undefined;
   const out = ranged ?? git2(workspaceRoot, [
     "log",
     format,
+    "-p",
+    "--unified=0",
     `${anchor}..HEAD`,
     "--",
     code.sourceFile
   ]);
   if (out === undefined)
     return;
-  return out.split(`
-`).map((line) => line.split("\x1F")).filter((parts) => parts.length === 3 && parts[0] && !NO_BEHAVIOUR.test(parts[2] ?? "")).map(([commit, date, subject]) => ({
-    commit,
-    date,
-    subject: subject.trim(),
-    notes: []
-  }));
+  const changes = [];
+  for (const block of out.split("\x1E").slice(1)) {
+    const [header = "", ...body] = block.split(`
+`);
+    const [commit, date, subject = ""] = header.split("\x1F");
+    if (!commit || !date || NO_BEHAVIOUR.test(subject))
+      continue;
+    const lines = changedCodeLines(body);
+    if (!lines.some((line) => termsOf(line).some((term) => statementTerms.has(term))))
+      continue;
+    changes.push({
+      commit,
+      date,
+      subject: subject.trim(),
+      notes: [],
+      lines: lines.slice(0, 4)
+    });
+  }
+  return changes;
+}
+function changedCodeLines(patch) {
+  return patch.filter((line) => /^[+-]/.test(line) && !/^(\+\+\+|---)( |$)/.test(line)).map((line) => line.slice(1).trim()).filter((line) => line.length > 0 && !/^(\/\/|\/\*|\*|#|<!--)/.test(line));
+}
+var STOP_TERMS = new Set("a an and are as at be but by can for from has have if in into is it its may must not of on or so such than that the then this to when where which while will with without should shall also only each every all any none some more most less same other true false null undefined return const let var function export import default_export new class type interface async await from string number boolean object array value values".split(" "));
+function termsOf(text) {
+  return (text.toLowerCase().match(/[a-z0-9_][a-z0-9_.-]*[a-z0-9_]/g) ?? []).flatMap((term) => term.includes(".") ? [term, ...term.split(".")] : [term]).filter((term) => term.length >= 3 && !STOP_TERMS.has(term));
 }
 var memo = new Map;
 function codeChangedAfterRecord(workspaceRoot, requirementId, documentText, linkedCode) {
@@ -8117,8 +8134,9 @@ function codeChangedAfterRecord(workspaceRoot, requirementId, documentText, link
   let result;
   if (anchor !== undefined) {
     const seen = new Map;
+    const terms = new Set(termsOf(readRequirementStatement(workspaceRoot, requirementId) ?? documentText));
     for (const code of linkedCode) {
-      for (const change of changesSince(workspaceRoot, anchor.commit, code) ?? [])
+      for (const change of changesSince(workspaceRoot, anchor.commit, code, terms) ?? [])
         seen.set(change.commit, change);
     }
     const changes = [...seen.values()].sort((a, b) => b.date.localeCompare(a.date)).slice(0, MAX_CHANGES);
@@ -8151,7 +8169,9 @@ function describeCodeChange(change) {
   const more = change.changes.length > 1 ? ` and ${change.changes.length - 1} more` : "";
   const notes = newest.notes.length > 0 ? `; see ${newest.notes.join(", ")}` : "";
   const since = change.anchor === "added" ? "after it was added" : `after the change it records (${change.anchor})`;
-  return `its code changed ${since}: ${newest.commit} ${newest.subject}${more}${notes}`;
+  const shown = newest.lines.slice(0, 2).map((line) => line.length > 80 ? `${line.slice(0, 80)}…` : line).join(" | ");
+  const lines = shown ? ` (changed: ${shown})` : "";
+  return `its code changed ${since}: ${newest.commit} ${newest.subject}${lines}${more}${notes}`;
 }
 function readRequirementDocument(workspaceRoot, requirementId) {
   if (!REQUIREMENT_ID3.test(requirementId))
@@ -8162,6 +8182,11 @@ function readRequirementDocument(workspaceRoot, requirementId) {
     return;
   }
 }
+
+// ../agent-core/dist/decision-guard.js
+import { createHash as createHash4 } from "node:crypto";
+import fs9 from "node:fs";
+import path11 from "node:path";
 
 // ../agent-core/dist/kb-mcp-tools.js
 function canonicalKbToolName(toolName) {
@@ -9644,6 +9669,7 @@ function firmRequirementsTouched(input) {
 var MAX_REVIEW_TARGETS = 4;
 var MAX_REVIEW_STATEMENTS = 4;
 function firmStatementLines(workspaceRoot, requirementIds) {
+  const doubted = [];
   const shown = requirementIds.slice(0, MAX_REVIEW_STATEMENTS).flatMap((id) => {
     const statement = readRequirementStatement(workspaceRoot, id);
     if (statement === undefined)
@@ -9659,6 +9685,8 @@ function firmStatementLines(workspaceRoot, requirementIds) {
       if (changed !== undefined)
         doubt = ` (in doubt: ${describeCodeChange(changed)})`;
     }
+    if (doubt)
+      doubted.push(id);
     return [
       `- ${id} [statement version ${firmEditStatementVersion(statement)}]${doubt}: ${flat}`
     ];
@@ -9666,7 +9694,11 @@ function firmStatementLines(workspaceRoot, requirementIds) {
   if (shown.length === 0)
     return [];
   const one = shown.length === 1;
+  const lead = doubted.length === 0 ? [] : [
+    `First: ${doubted.join(", ")} ${doubted.length === 1 ? "is" : "are"} in doubt (see below). Read the code as it is now and the change named there before deciding. If the code before this edit already says otherwise, the verdict is "contradicted", not "keeps", even when this edit agrees with the record: ask the person which holds.`
+  ];
   return [
+    ...lead,
     `What ${one ? "the firm requirement says" : "the firm requirements say"} now. "keeps" means the code after this edit does all of it, every part, not only that the edit left the rule's code alone:`,
     ...shown,
     `If the code before this edit already says otherwise, the record may be stale (a later change may have replaced it on purpose: look for a changeset, changelog entry or test that says why) or the code may have drifted, and only the person can say which. Do not change the code to match the record or cite the record as support: record verdict "contradicted" for that symbol, then tell the person which part the code contradicts and what says otherwise, and ask which holds. If this edit makes part of it false, the verdict is "changes": tell the person and propose superseding the requirement.`
@@ -11102,9 +11134,21 @@ function firmEditBeforeReason(workspaceRoot, payload, env = process.env) {
     writeFirmAsked(decision.stateDir, asked);
     const where = symbol ? `${symbol.title} in ${relative}` : relative;
     const one = ids.length === 1;
-    const named = ids.slice(0, 2).map(summarize).map((summary) => summary.title ? `${summary.id}: ${summary.title}` : summary.id).join("; ");
+    const summaries = ids.map(summarize);
+    const named = summaries.slice(0, 2).map((summary) => summary.title ? `${summary.id}: ${summary.title}` : summary.id).join("; ");
+    const more = ids.length > 2 ? ` (+${ids.length - 2} more)` : "";
+    const doubted = summaries.filter((summary) => summary.contradicted !== undefined || summary.codeChanged !== undefined);
+    if (doubted.length > 0) {
+      const reasons = doubted.map((summary) => summary.contradicted !== undefined ? `${summary.id} is in doubt: the code was recorded as contradicting it` : `${summary.id} is in doubt: ${describeCodeChange(summary.codeChanged)}`).join("; ");
+      return [
+        `Kibi held this edit of ${where}: it implements firm ${one ? "requirement" : "requirements"} ${named}${more}, and ${reasons}. Before deciding, read the code as it is now and that change. If the code before this edit already says otherwise, record verdict "contradicted" (not "keeps", even when this edit agrees with the record) and ask the person which holds; do not make the edit until they answer. Only if the record still holds and the edit keeps every part of it, record "keeps" with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry the same edit.`,
+        ...[firmReviewInput(relative, targets, workspaceRoot)].filter((part) => part !== undefined)
+      ].join(`
+
+`);
+    }
     return [
-      `Kibi held this edit of ${where}: it implements firm ${one ? "requirement" : "requirements"} ${named}${ids.length > 2 ? ` (+${ids.length - 2} more)` : ""}. Decide before writing it, from the statement below and the code as it is now. If the edit keeps every part of it, record verdict "keeps" for each symbol with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry the same edit: a keeps receipt recorded after this lets that retry through in this session. If the code before this edit already contradicts it, record "contradicted" and ask the person which holds. If the edit makes part of it false, tell the person and propose superseding it. Do not reach the same change another way. A receipt is your own judgment: record it without asking the person to approve it.`,
+      `Kibi held this edit of ${where}: it implements firm ${one ? "requirement" : "requirements"} ${named}${more}. Decide before writing it, from the statement below and the code as it is now. If the edit keeps every part of it, record verdict "keeps" for each symbol with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry the same edit: a keeps receipt recorded after this lets that retry through in this session. If the code before this edit already contradicts it, record "contradicted" and ask the person which holds. If the edit makes part of it false, tell the person and propose superseding it. Do not reach the same change another way. A receipt is your own judgment: record it without asking the person to approve it.`,
       ...[firmReviewInput(relative, targets, workspaceRoot)].filter((part) => part !== undefined)
     ].join(`
 

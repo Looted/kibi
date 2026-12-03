@@ -330,15 +330,6 @@ test("hooks print nothing to stderr when kibi fails, unless debugging is on", as
         },
       ],
       [
-        "kibi-prompt-context.mjs",
-        {
-          hook_event_name: "pre_agent",
-          session_id: "s",
-          cwd: ws.root,
-          prompt: "how does invoice deletion work",
-        },
-      ],
-      [
         "kibi-file-context.mjs",
         // An edit of a file no requirement governs: only the kibi lookup
         // has anything to say, and it fails.
@@ -366,7 +357,7 @@ test("hooks print nothing to stderr when kibi fails, unless debugging is on", as
   }
 });
 
-test("a prompt over 2000 characters keeps the rule note and skips the KB search", async () => {
+test("the prompt hook gives the rule note and runs no KB search, as on the other hosts", async () => {
   const ws = workspace();
   const log = join(ws.root, "kibi-calls.log");
   try {
@@ -384,7 +375,7 @@ test("a prompt over 2000 characters keeps the rule note and skips the KB search"
     assert.match(result.context, /reads as a rule or decision/);
     assert.doesNotMatch(result.context, /Kibi KB hits/);
     assert.throws(() => readFileSync(log), /ENOENT/, "no kibi search ran");
-    // A short prompt still searches.
+    // A short prompt does not search either: requirements reach the agent next to the code.
     const short = await runHook(
       "kibi-prompt-context.mjs",
       {
@@ -394,11 +385,9 @@ test("a prompt over 2000 characters keeps the rule note and skips the KB search"
       },
       env,
     );
-    assert.match(
-      short.context,
-      /REQ-hit \(req, open\): hit for how does invoice deletion work/,
-    );
-    assert.equal(readFileSync(log, "utf8"), "search\n");
+    assert.equal(short.code, 0);
+    assert.doesNotMatch(short.context ?? "", /Kibi KB hits/);
+    assert.throws(() => readFileSync(log), /ENOENT/, "no kibi search ran");
   } finally {
     ws.cleanup();
   }

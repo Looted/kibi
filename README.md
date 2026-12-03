@@ -210,7 +210,7 @@ Add Kibi to `.vscode/mcp.json`:
 <details>
 <summary>Mistral Vibe</summary>
 
-Install the optional `kibi-vibe` plugin (Agent Plugins 1.0 format) from a local checkout into the project's `.vibe/plugins/kibi` (the project must be a trusted folder), then restart Vibe or run `/reload`. It brings the MCP server, the bundled skills, and fail-open hooks that show KB status at session start, governing entities for each prompt, the entities linked to a file after it is read or edited, and that hold an edit of a firm requirement's code once, before it lands, until the agent records its review:
+Install the optional `kibi-vibe` plugin (Agent Plugins 1.0 format) from a local checkout into the project's `.vibe/plugins/kibi` (the project must be a trusted folder), then restart Vibe or run `/reload`. It brings the MCP server, the bundled skills, and fail-open hooks that show KB status at session start, the rule note for a prompt that states a rule, the entities linked to a file after it is read or edited, and that hold an edit of a firm requirement's code once, before it lands, until the agent records its review:
 
 ```bash
 mkdir -p .vibe/plugins && cp -r packages/vibe .vibe/plugins/kibi

@@ -239,7 +239,7 @@ test(
 );
 
 test(
-  "pre_agent hook emits additional_context from kb_search",
+  "pre_agent hook emits the rule note for a rule prompt",
   {
     timeout: 240_000,
     skip: !workspaceReady && "project-local kibi-mcp not built",
@@ -249,7 +249,8 @@ test(
       hook_event_name: "pre_agent",
       session_id: "contract-test",
       cwd: REPO_ROOT,
-      prompt: "configure kibi mcp launcher runtime detection",
+      prompt:
+        "From now on invoices must never be deleted, because auditors need them.",
       agent_name: "default",
     };
     const { code, stdout } = await runHook(

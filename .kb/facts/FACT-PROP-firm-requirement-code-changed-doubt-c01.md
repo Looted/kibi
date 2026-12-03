@@ -7,8 +7,8 @@ property_key: shown_in_doubt_after_behaviour_commit
 operator: eq
 value_type: bool
 value_bool: true
-claim_key: CLAIM-20B07E70B6852023
-claim_text: While the code that implements a current firm requirement has a behaviour commit (one whose Conventional Commits type is not chore, style, refactor, ci, build, docs or test) after the change the requirement records, kb_search, the hooks' requirement rows and the firm-edit review must show that requirement as in doubt, naming the newest such commit, until a holds verdict recorded after that commit confirms the requirement
+claim_key: CLAIM-07FE22C95BDF56D0
+claim_text: While a commit after the change a current firm requirement records changes code lines, not only comments, in the code that implements it, those lines share a term with the requirement's statement, and its Conventional Commits type, if it has one, is not chore, style, refactor, ci, build, docs or test, kb_search, the hooks' requirement rows
 text_ref: packages/agent-core/src/code-drift.ts
 tags:
   - firmness

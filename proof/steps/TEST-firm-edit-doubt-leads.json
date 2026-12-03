@@ -1,0 +1,19 @@
+{
+  "test_id": "TEST-firm-edit-doubt-leads",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/agent-core/tests/decision-guard.test.ts"
+    ],
+    [
+      "node",
+      "--test",
+      "--test-name-pattern",
+      "firmEditBeforeReason",
+      "packages/vibe/tests/guard.test.mjs"
+    ]
+  ]
+}
