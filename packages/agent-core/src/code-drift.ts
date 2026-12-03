@@ -205,7 +205,7 @@ function changesSince(
 }
 
 /** The added and removed lines of a patch that hold code, not only a comment or whitespace. */
-export function changedCodeLines(patch: readonly string[]): string[] {
+function changedCodeLines(patch: readonly string[]): string[] {
   return patch
     .filter((line) => /^[+-]/.test(line) && !/^(\+\+\+|---)( |$)/.test(line))
     .map((line) => line.slice(1).trim())
@@ -220,7 +220,7 @@ const STOP_TERMS = new Set(
 );
 
 /** The terms of a line or statement: lowercased words of three or more characters, whole identifiers and quoted values kept whole. */
-export function termsOf(text: string): string[] {
+function termsOf(text: string): string[] {
   return (text.toLowerCase().match(/[a-z0-9_][a-z0-9_.-]*[a-z0-9_]/g) ?? [])
     .flatMap((term) =>
       term.includes(".") ? [term, ...term.split(".")] : [term],

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-doubt-leads",
+  "sourceFile": "packages/agent-core/src/decision-guard.ts",
+  "symbol": "firmReviewInput",
+  "verdict": "keeps",
+  "note": "firmReviewInput still returns firmStatementLines first, and only the export of firmStatementLines changed; a requirement in doubt still leads before keeps.",
+  "statementHash": "sha256:2d2bce44ef44a6724e0076546cbb6abce9401ef65e5d62afc096c55bcab02e03",
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-03T22:10:50.451Z"
+}

@@ -184,7 +184,7 @@ const MAX_REVIEW_STATEMENTS = 4;
  * requirement whose document cannot be read is left out; a review of it is
  * refused with its statement instead.
  */
-function firmStatementLines(
+export function firmStatementLines(
   workspaceRoot: string,
   requirementIds: readonly string[],
 ): string[] {

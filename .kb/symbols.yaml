@@ -52298,8 +52298,6 @@ symbols:
       - type: covered_by
         target: TEST-firm-requirement-contradicted
       - type: implements
-        target: REQ-firm-edit-doubt-leads
-      - type: implements
         target: REQ-firm-edit-keeps-attests-statement
       - type: implements
         target: REQ-firm-edit-note-review-input
@@ -53029,32 +53027,6 @@ symbols:
         target: TEST-firm-requirement-code-changed-doubt
       - type: implements
         target: REQ-firm-requirement-code-changed-doubt
-  - id: SYM-code-drift-changed-code-lines
-    title: changedCodeLines
-    sourceFile: packages/agent-core/src/code-drift.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-03T21:35:36.355Z
-    relationships:
-      - type: covered_by
-        target: TEST-firm-requirement-code-changed-doubt
-      - type: implements
-        target: REQ-firm-requirement-code-changed-doubt
-  - id: SYM-code-drift-terms-of
-    title: termsOf
-    sourceFile: packages/agent-core/src/code-drift.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-03T21:35:38.189Z
-    relationships:
-      - type: covered_by
-        target: TEST-firm-requirement-code-changed-doubt
-      - type: implements
-        target: REQ-firm-requirement-code-changed-doubt
   - id: SYM-test-firm-edit-doubt-leads
     title: Doubt-first firm-edit review suite
     status: active
@@ -53092,3 +53064,16 @@ symbols:
         target: TEST-pair-review-partner-doubt
       - type: implements
         target: REQ-pair-review-partner-doubt
+  - id: SYM-decision-guard-firm-statement-lines
+    title: firmStatementLines
+    sourceFile: packages/agent-core/src/decision-guard.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T22:08:51.843Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-doubt-leads
+      - type: implements
+        target: REQ-firm-edit-doubt-leads

@@ -8084,7 +8084,13 @@ function changesSince(workspaceRoot, anchor, code, statementTerms) {
     const lines = changedCodeLines(body);
     if (!lines.some((line) => termsOf(line).some((term) => statementTerms.has(term))))
       continue;
-    changes.push({ commit, date, subject: subject.trim(), notes: [], lines: lines.slice(0, 4) });
+    changes.push({
+      commit,
+      date,
+      subject: subject.trim(),
+      notes: [],
+      lines: lines.slice(0, 4)
+    });
   }
   return changes;
 }

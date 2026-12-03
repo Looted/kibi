@@ -468,13 +468,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-855de0afe0cf
-  - type: implements
-    from: SYM-agent-core-decision-guard-firmreviewinput
-    to: REQ-firm-edit-doubt-leads
-    created_at: 2026-12-03T21:36:08.280Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-8e69e04dccd7
   - type: covered_by
     from: SYM-agent-core-decision-guard-firmreviewinput
     to: TEST-firm-edit-doubt-leads
