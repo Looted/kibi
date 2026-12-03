@@ -580,3 +580,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bb8c4d8533e5
+  - type: assumes
+    from: SCEN-NEG-code-contradiction-store-FOREIGN
+    to: FACT-NEG-code-contradiction-read-from-other-requirement
+    created_at: 2026-12-02T20:49:40.018Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4f96f890a383
+  - type: verified_by
+    from: SCEN-NEG-code-contradiction-store-FOREIGN
+    to: TEST-firm-requirement-contradicted
+    created_at: 2026-12-02T20:49:40.061Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-361e196f3375

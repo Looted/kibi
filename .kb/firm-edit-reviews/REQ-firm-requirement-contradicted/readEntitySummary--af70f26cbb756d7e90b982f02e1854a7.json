@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-requirement-contradicted",
+  "sourceFile": "packages/agent-core/src/knowledge-index.ts",
+  "symbol": "readEntitySummary",
+  "verdict": "keeps",
+  "note": "Link moved off this requirement; it still sets contradicted for a current firm requirement with an open contradiction, so search and hooks mark it in doubt.",
+  "statementHash": "sha256:21d555dc65d6e62228d9027003a7ce7b4685d6a360413eeefc6d2cdedf4907d6",
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-02T20:33:58.710Z"
+}

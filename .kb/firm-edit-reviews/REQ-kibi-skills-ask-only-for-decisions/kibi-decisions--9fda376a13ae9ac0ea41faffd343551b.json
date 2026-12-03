@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/public/skills/kibi-decisions/SKILL.md",
   "symbol": "kibi-decisions",
   "verdict": "keeps",
-  "note": "The new text asks the person only whether a contradicted firm rule should change, a decision; the rule-approval wording is untouched.",
+  "note": "The new bullet asks the person only which of two sides holds, a decision; the approved-by-their-words guidance is unchanged.",
   "statementHash": "sha256:842f8f9cfa9724abb511dd37a0a97a5541b7e8f591977c3379e7d95b7e37abd7",
-  "codeHash": "sha256:5771f2fb66c5247b7320dbad4e1253067fdd4c52d13d3278f87ae956844a8f34",
+  "codeHash": "sha256:eab7fe951a8b3efba92ec4940fed81fdec8143a78fb0fbf05407561bc62ef30d",
   "startLine": 1,
-  "endLine": 255,
-  "recordedAt": "2026-12-02T12:19:36.374Z"
+  "endLine": 265,
+  "recordedAt": "2026-12-02T20:02:03.126Z"
 }

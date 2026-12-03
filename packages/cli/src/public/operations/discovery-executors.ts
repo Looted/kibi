@@ -1,5 +1,9 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import {
+  type EntitySummary,
+  readEntitySummary,
+} from "kibi-agent-core/knowledge-index";
 import { type DecisionCard, formatCardLine } from "kibi-agent-core/retrieval";
 import { sessionBriefFor } from "kibi-agent-core/session-brief";
 import { BranchResolutionFailure, OperationError } from "../../cli-errors.js";
@@ -1605,6 +1609,30 @@ async function findUnindexedCorpusIds(
   }
 }
 
+/**
+ * The firm requirement cards the agent recorded the code as contradicting,
+ * each with its first open contradiction (see `EntitySummary.contradicted`).
+ */
+function contradictedCards(
+  workspaceRoot: string,
+  cards: readonly DecisionCard[],
+): Map<string, Contradicted> {
+  const doubts = new Map<string, Contradicted>();
+  for (const card of cards) {
+    if (card.type !== "req") continue;
+    const open = readEntitySummary(workspaceRoot, card.id).contradicted;
+    if (open !== undefined) doubts.set(card.id, open);
+  }
+  return doubts;
+}
+
+type Contradicted = NonNullable<EntitySummary["contradicted"]>;
+
+/** The reason a card in doubt leads with. */
+function doubtReason(record: Contradicted): string {
+  return `in doubt: the code was recorded as contradicting it (${record.symbol} in ${record.sourceFile}: ${record.note.replace(/\s+/g, " ").trim()}); not support for a change: ask the person which holds`;
+}
+
 /** A decision card as a result row; the line is what an agent reads. */
 function decisionCardRow(card: DecisionCard): DecisionCardRow {
   return {
@@ -1848,7 +1876,18 @@ async function executeDecisionSearch(
     unlocatedPaths,
     sourceLocations,
   });
-  const rows = found.cards.map(decisionCardRow);
+  const doubts = contradictedCards(context.workspaceRoot, found.cards);
+  const rows = found.cards.map((card) => {
+    const row = decisionCardRow(card);
+    const doubt = doubts.get(card.id);
+    return doubt === undefined
+      ? row
+      : { ...row, reasons: [doubtReason(doubt), ...row.reasons] };
+  });
+  const doubtNote =
+    doubts.size === 0
+      ? ""
+      : ` In doubt: ${[...doubts.keys()].join(", ")} (the code was recorded as contradicting ${doubts.size === 1 ? "it" : "them"}). A record in doubt is not support for a change: ask the person which holds.`;
   const staleOrStoreNote =
     shared.storeNote || (staleWarningNote ? ` ${staleWarningNote}` : "");
   const text = `${decisionSearchText({
@@ -1858,7 +1897,7 @@ async function executeDecisionSearch(
     hints,
     offset,
     ambiguous,
-  })}${questionPathHint(unlocatedPaths)}${CONTRADICTION_QUESTION.test(query) ? CONTRADICTION_HINT : ""}${staleOrStoreNote}`;
+  })}${questionPathHint(unlocatedPaths)}${CONTRADICTION_QUESTION.test(query) ? CONTRADICTION_HINT : ""}${doubtNote}${staleOrStoreNote}`;
   const analysis: DecisionSearchAnalysis = {
     rankingMode: "intent-v1",
     unit: "decision",

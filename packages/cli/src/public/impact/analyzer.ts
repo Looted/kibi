@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
+import { workspaceCodeContradictions } from "kibi-agent-core/code-contradictions";
 import { supersedingRequirement } from "kibi-agent-core/knowledge-index";
 import {
   createMaintenanceSourceAnalysisService,
@@ -19,7 +20,10 @@ import {
   createSemanticReviewDiagnostics,
   createSymbolGranularityDiagnostics,
 } from "./diagnostics.js";
-import { createFirmEditGateDiagnostics } from "./firm-edit-gate.js";
+import {
+  createFirmEditGateDiagnostics,
+  treeCodeContradictions,
+} from "./firm-edit-gate.js";
 import {
   currentSuccessor,
   stagedFirmEditGateOptions,
@@ -287,6 +291,8 @@ export async function analyzeChangedFileImpact(
                   readContent: (file) => contentByFile.get(file),
                   readReceipt: (receiptPath) =>
                     readTree(snapshot.headTree, receiptPath),
+                  readContradictions: () =>
+                    treeCodeContradictions(snapshot.readGit, snapshot.headTree),
                   hasUnstagedChanges: () => false,
                 })
               : {
@@ -307,6 +313,8 @@ export async function analyzeChangedFileImpact(
                     }
                     return undefined;
                   },
+                  readContradictions: () =>
+                    workspaceCodeContradictions(workspaceRoot),
                 },
           ),
           ...createSymbolGranularityDiagnostics({

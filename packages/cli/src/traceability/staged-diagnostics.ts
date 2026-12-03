@@ -17,6 +17,7 @@ export type KibiImpactDiagnosticId =
   | "requirement_statement_unverified"
   | "firm_edit_unreviewed"
   | "firm_edit_breaks_rule"
+  | "firm_requirement_contradicted"
   | "multi_requirement_symbol_review"
   | "duplicate_symbol_coordinate_review"
   | "component_mixed_purpose_review"

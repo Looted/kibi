@@ -4721,7 +4721,7 @@
         "readOnlyHint": false,
         "title": "Record a firm-edit review"
       },
-      "description": "Record your verdict on a change to code that implements a current firm requirement: keeps (the code after the edit does all its statement says; send statementVersion) or changes. kibi check --staged blocks such a change until each edited symbol has a current keeps receipt. A receipt is your own judgment and needs no approval from the person. staged:true reviews the Git index, as the commit gate does. Side effects: writes .kb/firm-edit-reviews/ files; dryRun:true writes nothing.",
+      "description": "Your verdict on an edit to code implementing a current firm requirement. keeps: the code after it does all it says; changes; contradicted: the code before it already said otherwise, blocking until the person decides; holds: their words in requestQuote. keeps and contradicted need statementVersion. A receipt is your judgment. staged:true reviews the Git index. Side effects: writes under .kb/; dryRun:true writes nothing.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false,
@@ -4793,7 +4793,7 @@
                   "type": "string"
                 },
                 "verdict": {
-                  "enum": ["keeps", "changes"],
+                  "enum": ["keeps", "changes", "contradicted", "holds"],
                   "type": "string"
                 }
               },
@@ -4837,6 +4837,14 @@
               "checkError": {
                 "description": "Why that verdict could not be computed.",
                 "type": "string"
+              },
+              "contradictions": {
+                "items": {
+                  "additionalProperties": {},
+                  "properties": {},
+                  "type": "object"
+                },
+                "type": "array"
               },
               "dryRun": {
                 "type": "boolean"

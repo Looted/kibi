@@ -5,6 +5,10 @@ import os from "node:os";
 import path from "node:path";
 
 import {
+  codeContradictionPath,
+  serializeCodeContradiction,
+} from "../src/code-contradictions";
+import {
   type DecisionSession,
   RECORD_FOLLOW_UP_LINE,
   SIGNOFF_LATEST_JSON,
@@ -42,7 +46,10 @@ import {
   takeRuleNote,
   unlocatedSymbols,
 } from "../src/decision-guard";
-import { firmEditStatementVersion } from "../src/firm-edit-review";
+import {
+  firmEditStatementHash,
+  firmEditStatementVersion,
+} from "../src/firm-edit-review";
 import type { EntitySummary, IndexedSymbol } from "../src/knowledge-index";
 
 const dirs: string[] = [];
@@ -775,7 +782,7 @@ describe("firmReviewInput", () => {
         { requirementId: "REQ-a", symbol: "remove" },
       ]),
     ).toBe(
-      'kb_review_firm_edit input for this edit, after it is made (choose the verdict and write the note yourself; a keeps entry carries the statementVersion of its requirement\'s statement): {"reviews":[{"requirementId":"REQ-a","sourceFile":"src/a.ts","symbol":"remove","verdict":"<keeps or changes>","note":"<why the edit keeps or changes the rule>","statementVersion":"<for keeps: the version shown beside REQ-a\'s statement>"}]}',
+      'kb_review_firm_edit input for this edit, after it is made (choose the verdict and write the note yourself; a keeps or contradicted entry carries the statementVersion of its requirement\'s statement): {"reviews":[{"requirementId":"REQ-a","sourceFile":"src/a.ts","symbol":"remove","verdict":"<keeps, changes or contradicted>","note":"<why the edit keeps or changes the rule, or what in the code contradicts it>","statementVersion":"<for keeps or contradicted: the version shown beside REQ-a\'s statement>"}]}',
     );
   });
 
@@ -819,10 +826,42 @@ describe("firmReviewInput", () => {
       `- REQ-b [statement version ${firmEditStatementVersion(long)}]: ${long}`,
     );
     expect(lines[3]).toBe(
-      'If the code does not do all of it, whether this edit or an earlier change made it so, the verdict is "changes": tell the person which part the code contradicts and propose superseding the requirement.',
+      'If the code before this edit already says otherwise, the record may be stale (a later change may have replaced it on purpose: look for a changeset, changelog entry or test that says why) or the code may have drifted, and only the person can say which. Do not change the code to match the record or cite the record as support: record verdict "contradicted" for that symbol, then tell the person which part the code contradicts and what says otherwise, and ask which holds. If this edit makes part of it false, the verdict is "changes": tell the person and propose superseding the requirement.',
     );
     expect(lines[4]).toStartWith("kb_review_firm_edit input for this edit");
     expect(lines).toHaveLength(5);
+  });
+
+  test("marks a requirement already recorded as contradicted by the code", () => {
+    const statement = "A default value stays in place.";
+    const root = requirementsRoot({ "REQ-a": statement });
+    const mark = codeContradictionPath("REQ-a", "src/a.ts", "remove") as string;
+    fs.mkdirSync(path.dirname(path.join(root, mark)), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, mark),
+      serializeCodeContradiction({
+        version: 1,
+        requirementId: "REQ-a",
+        sourceFile: "src/a.ts",
+        symbol: "remove",
+        note: "The config  has no\ndefault.",
+        statementHash: firmEditStatementHash(statement),
+        codeHash: "sha256:x",
+        startLine: 1,
+        endLine: 1,
+        recordedAt: "2026-12-02T00:00:00.000Z",
+      }),
+    );
+    const lines = (
+      firmReviewInput(
+        "src/a.ts",
+        [{ requirementId: "REQ-a", symbol: "remove" }],
+        root,
+      ) as string
+    ).split("\n");
+    expect(lines[1]).toBe(
+      `- REQ-a [statement version ${firmEditStatementVersion(statement)}] (in doubt: recorded as contradicted by remove in src/a.ts: The config has no default.): ${statement}`,
+    );
   });
 
   test("names one requirement in the singular and skips statements it cannot read", () => {

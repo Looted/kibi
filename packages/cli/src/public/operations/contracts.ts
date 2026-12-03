@@ -950,6 +950,7 @@ const BASE_DATA_SCHEMAS: Readonly<
   kb_review_firm_edit: objectData({
     dryRun: booleanValue,
     receipts: recordArray,
+    contradictions: recordArray,
     check: {
       ...recordValue,
       description:

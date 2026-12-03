@@ -3213,6 +3213,13 @@
           "additionalProperties": true
         }
       },
+      "contradictions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
       "check": {
         "type": "object",
         "additionalProperties": true,

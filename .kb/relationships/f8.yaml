@@ -462,6 +462,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-10823a5ad329
   - type: implements
+    from: SYM-code-contradictions-code-contradiction-path
+    to: REQ-code-contradiction-store
+    created_at: 2026-12-02T20:26:39.960Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-71ded89929d9
+  - type: covered_by
+    from: SYM-code-contradictions-code-contradiction-path
+    to: TEST-firm-requirement-contradicted
+    created_at: 2026-12-02T20:26:39.972Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-326fe04dfcb9
+  - type: implements
     from: SYM-llms-render-llms-full-txt
     to: REQ-documentation-site-build-publish-json-ld
     created_at: 2026-12-02T18:52:26.358Z

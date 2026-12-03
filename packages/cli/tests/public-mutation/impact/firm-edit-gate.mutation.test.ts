@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import {
+  CODE_CONTRADICTION_VERSION,
+  type CodeContradiction,
+  serializeCodeContradiction,
+} from "kibi-agent-core/code-contradictions";
+import {
   FIRM_EDIT_RECEIPT_VERSION,
   FIRM_EDIT_REMOVED_CODE_HASH,
   type FirmEditReceipt,
@@ -15,6 +20,7 @@ import type {
 } from "../../../src/extractors/markdown.js";
 import {
   type FirmEditGateOptions,
+  createCodeContradictionDiagnostics,
   createFirmEditGateDiagnostics,
   firmEditStatementLabel,
   firmRequirementRestated,
@@ -24,6 +30,7 @@ import {
   removedSymbolRecords,
   requirementStatement,
   reviewState,
+  treeCodeContradictions,
 } from "../../../src/public/impact/firm-edit-gate.js";
 import type { ExtractedSymbol } from "../../../src/traceability/symbol-extract.js";
 
@@ -481,7 +488,7 @@ describe("createFirmEditGateDiagnostics", () => {
             },
           ],
         },
-      )}. The receipt is your judgment, not the person's approval. If the code does not do all of it, whether this change or an earlier one made it so, set verdict "changes" and ask the person before keeping the change, naming the part the code contradicts.`,
+      )}. The receipt is your judgment, not the person's approval. If this change makes any part of it false, set verdict "changes" and ask the person before keeping the change, naming that part. If the code before this change already said otherwise, the record may be stale: set verdict "contradicted" with the version and a note on what the code does, and ask the person which holds.`,
       evidence: {
         requirement: "REQ-key-expiry",
         statement: STATEMENT,
@@ -765,5 +772,155 @@ describe("createFirmEditGateDiagnostics", () => {
       },
     });
     expect(diagnostic?.evidence?.statement).toBe("Keys expire. Always.");
+  });
+});
+
+describe("code contradictions", () => {
+  const contradiction = (
+    overrides: Partial<CodeContradiction> = {},
+  ): CodeContradiction => ({
+    version: CODE_CONTRADICTION_VERSION,
+    requirementId: "REQ-key-expiry",
+    sourceFile: "src/keys.ts",
+    symbol: "expireKey",
+    note: "The code expires keys after\n90 milliseconds.",
+    statementHash: firmEditStatementHash(STATEMENT),
+    codeHash: "sha256:x",
+    startLine: 1,
+    endLine: 3,
+    recordedAt: "2026-12-02T10:00:00.000Z",
+    ...overrides,
+  });
+
+  test("an open contradiction blocks whatever code the change edits", () => {
+    const open = contradiction();
+    const other = contradiction({
+      sourceFile: "src/a.ts",
+      symbol: "zeta",
+      note: "Another.",
+    });
+    const diagnostics = gate([], {
+      requirements: {
+        "REQ-key-expiry": req("REQ-key-expiry"),
+        "REQ-retired": req("REQ-retired", { status: "deprecated" }),
+      },
+      extra: {
+        readContradictions: () => [
+          other,
+          open,
+          contradiction({
+            symbol: "confirmed",
+            confirmed: { quote: "Keep it.", recordedAt: "x" },
+          }),
+          contradiction({ symbol: "older", statementHash: "sha256:old" }),
+          contradiction({ requirementId: "REQ-retired" }),
+          contradiction({ requirementId: "REQ-unknown" }),
+        ],
+      },
+    });
+    expect(diagnostics).toEqual([
+      {
+        id: "firm_requirement_contradicted",
+        severity: "error",
+        blocking: true,
+        category: "requirement",
+        entityId: "REQ-key-expiry",
+        files: ["src/a.ts", "src/keys.ts"],
+        docs: ["docs/entity-schema.md"],
+        message: `REQ-key-expiry is a firm requirement the code was recorded as contradicting, so it is in doubt until the person says which holds: zeta in src/a.ts (2026-12-02): Another.; expireKey in src/keys.ts (2026-12-02): The code expires keys after 90 milliseconds.. ${firmEditStatementLabel(STATEMENT)}`,
+        suggestion:
+          'Tell the person which part of REQ-key-expiry the code contradicts and what says otherwise (a changeset, changelog entry, test or commit), and ask which holds. Do not change the code to match the record or cite it as support meanwhile; no keeps receipt or pair review settles it. If the code holds, supersede REQ-key-expiry with kb_upsert citing their words; if the requirement holds, record verdict "holds" with kb_review_firm_edit and their words in requestQuote, then make the code do what it says.',
+        evidence: {
+          requirement: "REQ-key-expiry",
+          statement: STATEMENT,
+          statementVersion: firmEditStatementVersion(STATEMENT),
+          contradictions: [
+            {
+              sourceFile: "src/a.ts",
+              symbol: "zeta",
+              note: "Another.",
+              recordedAt: "2026-12-02T10:00:00.000Z",
+            },
+            {
+              sourceFile: "src/keys.ts",
+              symbol: "expireKey",
+              note: "The code expires keys after\n90 milliseconds.",
+              recordedAt: "2026-12-02T10:00:00.000Z",
+            },
+          ],
+        },
+      },
+    ]);
+  });
+
+  test("reads the statement from the document text and follows a successor", () => {
+    const restated = "Keys expire after ninety days; there is no grace period.";
+    expect(
+      createCodeContradictionDiagnostics({
+        readContradictions: () => [contradiction()],
+        readRequirement: () => req("REQ-key-expiry"),
+        readRequirementText: () =>
+          `---\nid: REQ-key-expiry\nsemantic_text: ${restated}\n---\n`,
+      }),
+    ).toEqual([]);
+    expect(
+      createCodeContradictionDiagnostics({
+        readContradictions: () => [contradiction()],
+        readRequirement: () => req("REQ-key-expiry"),
+        supersededBy: () => "REQ-new",
+      }),
+    ).toEqual([]);
+    expect(
+      createCodeContradictionDiagnostics({
+        readRequirement: () => req("REQ-key-expiry"),
+      }),
+    ).toEqual([]);
+  });
+
+  test("treeCodeContradictions reads the records a Git tree holds", () => {
+    const record = contradiction();
+    const calls: string[][] = [];
+    const readGit = (args: readonly string[]): Buffer => {
+      calls.push([...args]);
+      if (args[0] === "ls-tree")
+        return Buffer.from(
+          [
+            ".kb/code-contradictions/REQ-key-expiry/b.json",
+            ".kb/code-contradictions/REQ-key-expiry/a.json",
+            ".kb/code-contradictions/REQ-key-expiry/broken.json",
+            ".kb/code-contradictions/REQ-key-expiry/missing.json",
+            ".kb/code-contradictions/README.md",
+            "",
+          ].join("\n"),
+        );
+      const file = String(args[1]);
+      if (file.endsWith("missing.json")) throw new Error("gone");
+      if (file.endsWith("broken.json")) return Buffer.from("{}");
+      return Buffer.from(
+        serializeCodeContradiction(
+          file.endsWith("a.json") ? record : { ...record, symbol: "b" },
+        ),
+      );
+    };
+    expect(
+      treeCodeContradictions(readGit, "HEADTREE").map((entry) => entry.symbol),
+    ).toEqual(["expireKey", "b"]);
+    expect(calls[0]).toEqual([
+      "ls-tree",
+      "-r",
+      "--name-only",
+      "HEADTREE",
+      "--",
+      ".kb/code-contradictions",
+    ]);
+    expect(calls[1]).toEqual([
+      "show",
+      "HEADTREE:.kb/code-contradictions/REQ-key-expiry/a.json",
+    ]);
+    expect(
+      treeCodeContradictions(() => {
+        throw new Error("not a repository");
+      }, "HEADTREE"),
+    ).toEqual([]);
   });
 });

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-keeps-attests-statement",
+  "sourceFile": "packages/agent-core/src/decision-guard.ts",
+  "symbol": "firmReviewInput",
+  "verdict": "keeps",
+  "note": "Still quotes each named requirement's full statement with its version and says keeps means the code after the edit does everything it says; adds the in-doubt suffix and the contradicted guidance.",
+  "statementHash": "sha256:287d8379d31e62883d30ab0f80295d9c40a383639388c442b125b831fdedd566",
+  "codeHash": "sha256:9e5c2a4bf72d4f2dfaee4f68767568ce51ffa9adf01409cd1ff0850f1d28ef5b",
+  "startLine": 213,
+  "endLine": 241,
+  "recordedAt": "2026-12-02T20:02:03.126Z"
+}

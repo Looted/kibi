@@ -101,13 +101,23 @@ name the missing capability. Never read or edit `.kb/` files directly.
   edit, because a receipt stops matching once the code changes. When the
   file also has unstaged edits, add `"staged": true` to review the staged
   code. A `keeps` review without the current version is refused with the
-  statement to read. If the code does not do everything the statement says,
-  whether your edit or an earlier change made it so (the record is out of
-  date), record `changes` and ask the person, naming the part the code
-  contradicts: the commit stays blocked
+  statement to read. If your edit makes part of the statement false, record
+  `changes` and ask the person, naming the part: the commit stays blocked
   (`firm_edit_breaks_rule`) until they agree and the rule is superseded with
   their words. A receipt is your own judgment: record it without asking
   the person to approve it; `kibi signoff` shows it as yours.
+- **The code already contradicts a firm rule:** the record may be stale (a
+  later change replaced it on purpose; look for a changeset, changelog entry,
+  test or commit saying why) or the code drifted, and only the person can say
+  which. Never cite the rule as support for a request, and never change the
+  code to match it. Record `contradicted` with `kb_review_firm_edit` (note:
+  what in the code says otherwise; send `statementVersion`), then name both
+  sides to the person and ask which holds. The rule is then in doubt:
+  `kb_search` and the hooks say so, `keeps` is refused, no pair review
+  settles it, and `firm-requirement-contradicted` blocks the commit. If the
+  code holds, supersede the rule citing their words; if the rule holds,
+  record `holds` with their words in `requestQuote`, then make the code do
+  what it says.
 - **Edit confirmation allowed:** if the change still keeps the rule, carry on.
   If it changes what the rule says, update the rule in this same change, citing
   the person's words. Clicking allow is not a stated rule: when their request
