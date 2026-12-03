@@ -14,6 +14,7 @@ import {
 } from "./knowledge-index.js";
 
 export { isCurrentFirmSummary, isRetiredStatus };
+import { describeCodeChange } from "./code-drift.js";
 import type { RequirementHead } from "./requirement-candidates.js";
 
 /**
@@ -171,7 +172,9 @@ export function describeEntity(
       ? summary.firmness === "firm"
         ? summary.contradicted
           ? " [firm, but the code contradicts it: ask the person which holds]"
-          : " [firm: ask before changing]"
+          : summary.codeChanged
+            ? ` [firm, but in doubt: ${describeCodeChange(summary.codeChanged)}. Check the code and that change before relying on it, and do not cite it as support for a change: ask the person which holds]`
+            : " [firm: ask before changing]"
         : " [exploratory]"
       : "";
   const notable = `${retired}${firmness}`;

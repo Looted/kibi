@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-vibe-firm-edit-held-before",
+  "steps": [
+    [
+      "node",
+      "--test",
+      "--test-name-pattern",
+      "firmEditBeforeReason",
+      "packages/vibe/tests/guard.test.mjs"
+    ]
+  ]
+}

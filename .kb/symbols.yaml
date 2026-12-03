@@ -19373,11 +19373,15 @@ symbols:
       - type: covered_by
         target: TEST-claude-code-kibi-plugin-v1
       - type: covered_by
+        target: TEST-firm-requirement-code-changed-doubt
+      - type: covered_by
         target: TEST-firm-requirement-contradicted
       - type: implements
         target: REQ-agent-core-edit-snippet-why
       - type: implements
         target: REQ-claude-adapter-isolation
+      - type: implements
+        target: REQ-firm-requirement-code-changed-doubt
   - id: SYM-agent-core-normalizeWorkspacePath
     title: normalizeWorkspacePath
     status: active
@@ -26392,8 +26396,12 @@ symbols:
         target: TEST-agent-core-edit-snippets
       - type: covered_by
         target: TEST-claude-edit-snippet-hook
+      - type: covered_by
+        target: TEST-firm-requirement-code-changed-doubt
       - type: implements
         target: REQ-agent-core-edit-snippets
+      - type: implements
+        target: REQ-firm-requirement-code-changed-doubt
   - id: SYM-agent-core-snippets-editfocus
     title: editFocus
     status: active
@@ -52876,3 +52884,142 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-02T18:55:15.647Z
+  - id: SYM-test-firm-requirement-code-changed-doubt
+    title: Code changed after the recorded change suite
+    status: active
+    sourceFile: packages/agent-core/tests/code-drift.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T16:27:25.378Z
+    relationships:
+      - type: executable_for
+        target: TEST-firm-requirement-code-changed-doubt
+  - id: SYM-code-drift-code-changed-after-record
+    symbol_role: behavioral
+    sourceFile: packages/agent-core/src/code-drift.ts
+    title: codeChangedAfterRecord
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T16:27:44.920Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-code-changed-doubt
+      - type: implements
+        target: REQ-firm-requirement-code-changed-doubt
+  - id: SYM-code-drift-describe-code-change
+    symbol_role: behavioral
+    sourceFile: packages/agent-core/src/code-drift.ts
+    title: describeCodeChange
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T16:27:46.139Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-code-changed-doubt
+      - type: implements
+        target: REQ-firm-requirement-code-changed-doubt
+  - id: SYM-code-drift-origin-ref
+    symbol_role: behavioral
+    sourceFile: packages/agent-core/src/code-drift.ts
+    title: originRef
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T16:27:47.211Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-code-changed-doubt
+      - type: implements
+        target: REQ-firm-requirement-code-changed-doubt
+  - id: SYM-knowledge-index-linked-code-of
+    symbol_role: behavioral
+    sourceFile: packages/agent-core/src/knowledge-index.ts
+    title: linkedCodeOf
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T16:27:48.245Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-code-changed-doubt
+      - type: implements
+        target: REQ-firm-requirement-code-changed-doubt
+  - id: SYM-test-vibe-firm-edit-held-before
+    title: Vibe pre-edit firm hold suite
+    status: active
+    sourceFile: packages/vibe/tests/guard.test.mjs
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T16:27:28.804Z
+    relationships:
+      - type: executable_for
+        target: TEST-vibe-firm-edit-held-before
+  - id: SYM-guard-firm-edit-before-reason
+    symbol_role: behavioral
+    sourceFile: packages/vibe/src/guard.ts
+    title: firmEditBeforeReason
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T16:27:55.292Z
+    relationships:
+      - type: covered_by
+        target: TEST-vibe-firm-edit-held-before
+      - type: implements
+        target: REQ-vibe-firm-edit-held-before
+  - id: SYM-code-drift-linked-code
+    title: LinkedCode
+    status: active
+    sourceFile: packages/agent-core/src/code-drift.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T16:33:39.507Z
+  - id: SYM-code-drift-code-change
+    title: CodeChange
+    status: active
+    sourceFile: packages/agent-core/src/code-drift.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T16:33:41.900Z
+  - id: SYM-code-drift-code-changed-after
+    title: CodeChangedAfter
+    status: active
+    sourceFile: packages/agent-core/src/code-drift.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T16:33:44.125Z
+  - id: SYM-code-drift-clear-code-change-memo
+    title: clearCodeChangeMemo
+    sourceFile: packages/agent-core/src/code-drift.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T16:34:11.314Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-code-changed-doubt
+      - type: implements
+        target: REQ-firm-requirement-code-changed-doubt
+  - id: SYM-code-drift-read-requirement-document
+    title: readRequirementDocument
+    sourceFile: packages/agent-core/src/code-drift.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T16:34:12.461Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-code-changed-doubt
+      - type: implements
+        target: REQ-firm-requirement-code-changed-doubt

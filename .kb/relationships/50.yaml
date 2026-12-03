@@ -412,3 +412,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b8a70e4720ab
+  - type: implements
+    from: SYM-agent-core-readEntitySummary
+    to: REQ-firm-requirement-code-changed-doubt
+    created_at: 2026-12-03T16:31:21.652Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4545abc010d2
+  - type: covered_by
+    from: SYM-agent-core-readEntitySummary
+    to: TEST-firm-requirement-code-changed-doubt
+    created_at: 2026-12-03T16:31:21.657Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-69e934be4bdf

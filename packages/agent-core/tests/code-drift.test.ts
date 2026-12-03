@@ -1,0 +1,223 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+import {
+  CODE_CONTRADICTION_VERSION,
+  codeContradictionPath,
+  serializeCodeContradiction,
+} from "../src/code-contradictions";
+import {
+  clearCodeChangeMemo,
+  codeChangedAfterRecord,
+  describeCodeChange,
+  originRef,
+} from "../src/code-drift";
+import { firmEditStatementHash } from "../src/firm-edit-review";
+import { linkedCodeOf, readEntitySummary } from "../src/knowledge-index";
+import { describeEntity } from "../src/snippets";
+
+const dirs: string[] = [];
+afterEach(() => {
+  clearCodeChangeMemo();
+  for (const dir of dirs.splice(0))
+    fs.rmSync(dir, { recursive: true, force: true });
+});
+
+const STATEMENT = "A default value, please-change-me, stays in place.";
+
+function git(root: string, ...args: string[]): string {
+  return execFileSync("git", args, {
+    cwd: root,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      GIT_AUTHOR_NAME: "t",
+      GIT_AUTHOR_EMAIL: "t@t",
+      GIT_COMMITTER_NAME: "t",
+      GIT_COMMITTER_EMAIL: "t@t",
+    },
+  });
+}
+
+function write(root: string, file: string, text: string): void {
+  fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+  fs.writeFileSync(path.join(root, file), text);
+}
+
+function commit(root: string, message: string, date: string): void {
+  git(root, "add", "-A");
+  execFileSync("git", ["commit", "-q", "-m", message], {
+    cwd: root,
+    env: {
+      ...process.env,
+      GIT_AUTHOR_NAME: "t",
+      GIT_AUTHOR_EMAIL: "t@t",
+      GIT_COMMITTER_NAME: "t",
+      GIT_COMMITTER_EMAIL: "t@t",
+      GIT_AUTHOR_DATE: date,
+      GIT_COMMITTER_DATE: date,
+    },
+  });
+}
+
+/**
+ * A repository where `config` gets a default in #10, loses it in #11 (with a
+ * changeset), and is reformatted by a chore; the requirement recording #10 is
+ * written last, as an onboarding from history would write it.
+ */
+function repository(origin = "  ref: 'merged pull requests: #10'"): string {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-code-drift-"));
+  dirs.push(root);
+  git(root, "init", "-q", "-b", "main");
+  write(
+    root,
+    "src/config.ts",
+    "export const config = {\n  secret: 'please-change-me',\n};\n",
+  );
+  commit(
+    root,
+    "feat(config): add a default secret (#10)",
+    "2026-01-01T00:00:00Z",
+  );
+  write(
+    root,
+    "src/config.ts",
+    "export const config = {\n  secret: undefined,\n};\n",
+  );
+  write(
+    root,
+    ".changeset/no-default.md",
+    "---\n---\nThe default secret is removed after a disclosure.\n",
+  );
+  commit(
+    root,
+    "fix(config): no longer use a default secret (#11)",
+    "2026-02-01T00:00:00Z",
+  );
+  write(
+    root,
+    "src/config.ts",
+    "export const config = {\n  secret: undefined ,\n};\n",
+  );
+  commit(root, "chore(lint): reformat (#12)", "2026-03-01T00:00:00Z");
+  write(
+    root,
+    ".kb/requirements/REQ-a.md",
+    `---\nid: REQ-a\ntitle: Default stays\nstatus: active\nfirmness: firm\nsemantic_text: ${STATEMENT}\norigin:\n  kind: import\n${origin}\n  recorded_at: '2026-04-01T00:00:00Z'\n---\n\n${STATEMENT}\n`,
+  );
+  write(
+    root,
+    ".kb/symbols.yaml",
+    "symbols:\n  - id: SYM-config\n    title: config\n    sourceFile: src/config.ts\n    relationships:\n      - type: implements\n        target: REQ-a\n",
+  );
+  write(
+    root,
+    ".kb/symbol-coordinates.yaml",
+    "coordinates:\n  SYM-config:\n    sourceFile: src/config.ts\n    sourceLine: 1\n    sourceEndLine: 3\n",
+  );
+  commit(root, "chore(kb): onboard the knowledge base", "2026-04-01T00:00:00Z");
+  return root;
+}
+
+function changed(root: string) {
+  const document = fs.readFileSync(
+    path.join(root, ".kb/requirements/REQ-a.md"),
+    "utf8",
+  );
+  return codeChangedAfterRecord(
+    root,
+    "REQ-a",
+    document,
+    linkedCodeOf(root, "REQ-a"),
+  );
+}
+
+describe("code changed after the change a requirement records", () => {
+  test("reads the origin reference in block and flow front matter", () => {
+    expect(
+      originRef(
+        "---\norigin:\n  kind: import\n  ref: 'pull requests: #892'\n---\n",
+      ),
+    ).toBe("pull requests: #892");
+    expect(originRef("---\norigin: { kind: agent, ref: abc1234 }\n---\n")).toBe(
+      "abc1234",
+    );
+    expect(originRef("---\nid: REQ-a\n---\n")).toBeUndefined();
+  });
+
+  test("names the behaviour change after the cited pull request, with its changeset, and skips chores", () => {
+    const root = repository();
+    const change = changed(root);
+    expect(change?.anchor).toBe("#10");
+    expect(change?.changes.map((c) => c.subject)).toEqual([
+      "fix(config): no longer use a default secret (#11)",
+    ]);
+    expect(change?.changes[0]?.notes).toEqual([".changeset/no-default.md"]);
+    expect(describeCodeChange(change as NonNullable<typeof change>)).toContain(
+      "after the change it records (#10)",
+    );
+  });
+
+  test("puts the requirement in doubt wherever it is described", () => {
+    const root = repository();
+    const summary = readEntitySummary(root, "REQ-a");
+    expect(summary.codeChanged?.anchor).toBe("#10");
+    expect(describeEntity(summary)).toContain(
+      "[firm, but in doubt: its code changed after the change it records (#10)",
+    );
+  });
+
+  test("a requirement that cites nothing is anchored on the commit that added it", () => {
+    const root = repository("  ref: 'onboarding'");
+    // Every code change came before the requirement was added.
+    expect(changed(root)).toBeUndefined();
+  });
+
+  test("the person's confirmation that it holds, after the change, clears it", () => {
+    const root = repository();
+    const file = codeContradictionPath(
+      "REQ-a",
+      "src/config.ts",
+      "config",
+    ) as string;
+    write(
+      root,
+      file,
+      serializeCodeContradiction({
+        version: CODE_CONTRADICTION_VERSION,
+        requirementId: "REQ-a",
+        sourceFile: "src/config.ts",
+        symbol: "config",
+        note: "secret: undefined",
+        statementHash: firmEditStatementHash(STATEMENT),
+        codeHash: "sha256:abc",
+        startLine: 1,
+        endLine: 3,
+        recordedAt: "2026-04-02T00:00:00Z",
+        confirmed: {
+          quote: "The default stays.",
+          recordedAt: "2026-04-03T00:00:00Z",
+        },
+      }),
+    );
+    expect(changed(root)).toBeUndefined();
+  });
+
+  test("outside a Git repository nothing is known", () => {
+    const root = fs.mkdtempSync(
+      path.join(os.tmpdir(), "kibi-code-drift-nogit-"),
+    );
+    dirs.push(root);
+    expect(
+      codeChangedAfterRecord(
+        root,
+        "REQ-a",
+        `---\nid: REQ-a\n---\n${STATEMENT}`,
+        [{ sourceFile: "src/config.ts" }],
+      ),
+    ).toBeUndefined();
+  });
+});

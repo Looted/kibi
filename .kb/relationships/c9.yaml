@@ -496,3 +496,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-86185784f06a
+  - type: verified_by
+    from: SCEN-NEG-firm-requirement-code-changed-doubt-CHORE
+    to: TEST-firm-requirement-code-changed-doubt
+    created_at: 2026-12-03T16:33:50.517Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b0650ad2a8ab
+  - type: assumes
+    from: SCEN-NEG-firm-requirement-code-changed-doubt-CHORE
+    to: FACT-NEG-firm-requirement-code-changed-doubt-chore-counted
+    created_at: 2026-12-03T16:33:50.548Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-52145ef7dca0
