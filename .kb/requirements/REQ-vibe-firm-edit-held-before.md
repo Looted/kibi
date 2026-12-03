@@ -24,9 +24,12 @@ logic_claims:
   - CLAIM-D720CD63B9081DC5
 origin:
   kind: agent
+  approved_by: maintainer
   recorded_at: '2026-12-03T16:27:53.935Z'
+  ref: 'Maintainer-approved statement (2026-12-03, "Approve both", 17:38Z): "Before a Vibe edit of code that implements a current firm requirement, the kibi-vibe pre_tool hook must deny the edit, giving the requirement, its statement and the kb_review_firm_edit input, until a keeps receipt recorded after that denial covers the same edit, unless KIBI_CONFIRM_FIRM_EDITS is 0."'
 id: REQ-vibe-firm-edit-held-before
 type: req
+firmness: firm
 ---
 Before a Vibe edit of code that implements a current firm requirement, the kibi-vibe pre_tool hook must deny the edit, giving the requirement, its statement and the kb_review_firm_edit input, until a keeps receipt recorded after that denial covers the same edit, unless KIBI_CONFIRM_FIRM_EDITS is 0.
 

@@ -24,9 +24,12 @@ logic_claims:
   - CLAIM-20B07E70B6852023
 origin:
   kind: agent
+  approved_by: maintainer
   recorded_at: '2026-12-03T16:27:43.670Z'
+  ref: 'Maintainer-approved statement (2026-12-03, "Approve both", 17:38Z): "While the code that implements a current firm requirement has a behaviour commit (one whose Conventional Commits type is not chore, style, refactor, ci, build, docs or test) after the change the requirement records, kb_search, the hooks'' requirement rows and the firm-edit review must show that requirement as in doubt, naming the newest such commit, until a holds verdict recorded after that commit confirms the requirement."'
 id: REQ-firm-requirement-code-changed-doubt
 type: req
+firmness: firm
 ---
 While the code that implements a current firm requirement has a behaviour commit (one whose Conventional Commits type is not chore, style, refactor, ci, build, docs or test) after the change the requirement records, kb_search, the hooks' requirement rows and the firm-edit review must show that requirement as in doubt, naming the newest such commit, until a holds verdict recorded after that commit confirms the requirement.
 
