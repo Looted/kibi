@@ -12,6 +12,7 @@ import test from "node:test";
 import {
   afterEditInput,
   firmEditAfterNotice,
+  firmEditBeforeReason,
   isEditTool,
   isReadTool,
   postEditNote,
@@ -203,6 +204,73 @@ test("postEditNote warns once about a firm requirement, then gives the capture t
         edit(ws.root, join(ws.root, "src/invoices.ts")),
         ws.env,
       ),
+      undefined,
+    );
+  } finally {
+    ws.cleanup();
+  }
+});
+
+test("firmEditBeforeReason holds an edit of a firm requirement's code before it lands", () => {
+  const ws = workspace();
+  const pre = (input) => ({
+    hook_event_name: "pre_tool",
+    session_id: "s1",
+    cwd: ws.root,
+    tool_name: "edit",
+    tool_input: {
+      file_path: "src/invoices.ts",
+      old_string: "throw new Error('kept');",
+      new_string: "return;",
+      ...input,
+    },
+  });
+  try {
+    const reason = firmEditBeforeReason(ws.root, pre({}), ws.env);
+    assert.match(
+      String(reason),
+      /Kibi held this edit of deleteInvoice in src\/invoices\.ts/,
+    );
+    assert.match(
+      String(reason),
+      /REQ-keep-invoices: Invoices are never deleted/,
+    );
+    assert.match(
+      String(reason),
+      /record verdict "keeps"[\s\S]*retry the same edit/,
+    );
+    assert.match(String(reason), /"contradicted"/);
+    assert.match(
+      String(reason),
+      /- REQ-keep-invoices \[statement version [0-9a-f]{8}\]/,
+    );
+    // Without a keeps receipt the retry is held again.
+    assert.match(
+      String(firmEditBeforeReason(ws.root, pre({}), ws.env)),
+      /Kibi held this edit/,
+    );
+    // Reads, .kb files and a turned-off guard pass.
+    assert.equal(
+      firmEditBeforeReason(
+        ws.root,
+        { ...pre({}), tool_name: "read_file" },
+        ws.env,
+      ),
+      undefined,
+    );
+    assert.equal(
+      firmEditBeforeReason(
+        ws.root,
+        pre({ file_path: ".kb/symbols.yaml" }),
+        ws.env,
+      ),
+      undefined,
+    );
+    assert.equal(
+      firmEditBeforeReason(ws.root, pre({}), {
+        ...ws.env,
+        KIBI_CONFIRM_FIRM_EDITS: "0",
+      }),
       undefined,
     );
   } finally {

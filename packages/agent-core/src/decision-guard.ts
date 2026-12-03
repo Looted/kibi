@@ -4,11 +4,20 @@ import path from "node:path";
 
 import { openWorkspaceContradictions } from "./code-contradictions.js";
 import {
+  codeChangedAfterRecord,
+  describeCodeChange,
+  readRequirementDocument,
+} from "./code-drift.js";
+import {
   firmEditStatementVersion,
   readRequirementStatement,
 } from "./firm-edit-review.js";
 import { kibiCliOperation } from "./kb-mcp-tools.js";
-import type { EntitySummary, IndexedSymbol } from "./knowledge-index.js";
+import {
+  type EntitySummary,
+  type IndexedSymbol,
+  linkedCodeOf,
+} from "./knowledge-index.js";
 import type { GuardedChange } from "./level-guard.js";
 import { extractPatchTexts, normalizeWorkspacePath } from "./path-policy.js";
 import {
@@ -184,10 +193,23 @@ function firmStatementLines(
     if (statement === undefined) return [];
     const flat = statement.replace(/\s+/g, " ").trim();
     const open = openWorkspaceContradictions(workspaceRoot, id)[0];
-    const doubt =
-      open === undefined
-        ? ""
-        : ` (in doubt: recorded as contradicted by ${open.symbol} in ${open.sourceFile}: ${open.note.replace(/\s+/g, " ").trim()})`;
+    let doubt = "";
+    if (open !== undefined)
+      doubt = ` (in doubt: recorded as contradicted by ${open.symbol} in ${open.sourceFile}: ${open.note.replace(/\s+/g, " ").trim()})`;
+    else {
+      const document = readRequirementDocument(workspaceRoot, id);
+      const changed =
+        document === undefined
+          ? undefined
+          : codeChangedAfterRecord(
+              workspaceRoot,
+              id,
+              document,
+              linkedCodeOf(workspaceRoot, id),
+            );
+      if (changed !== undefined)
+        doubt = ` (in doubt: ${describeCodeChange(changed)})`;
+    }
     return [
       `- ${id} [statement version ${firmEditStatementVersion(statement)}]${doubt}: ${flat}`,
     ];

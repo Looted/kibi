@@ -30,3 +30,11 @@ match = "re:(file_system\\.)?(read_file|grep|bash|edit|write_file|search_replace
 command = "node bin/hooks/kibi-file-context.mjs"
 timeout = 30.0
 description = "After a read, search or shell read, append requirement rows for the code in view; after an edit, the Kibi entities linked to the file; after an edit or kb_upsert, flag a level change or lowered required_evidence"
+
+[[hooks]]
+name = "kibi-firm-edit"
+type = "pre_tool"
+match = "re:(file_system\\.)?(edit|write_file|search_replace)"
+command = "node bin/hooks/kibi-firm-edit.mjs"
+timeout = 30.0
+description = "Before an edit of code that implements a current firm requirement, hold it once with the requirement and the review to record (the Vibe form of the other hosts' pre-edit question)"

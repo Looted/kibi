@@ -66,6 +66,10 @@
       "types": "./dist/code-contradictions.d.ts",
       "default": "./dist/code-contradictions.js"
     },
+    "./code-drift": {
+      "types": "./dist/code-drift.d.ts",
+      "default": "./dist/code-drift.js"
+    },
     "./firm-edit-review": {
       "types": "./dist/firm-edit-review.d.ts",
       "default": "./dist/firm-edit-review.js"

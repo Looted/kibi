@@ -27,6 +27,7 @@ Most project knowledge is scattered across prompts, tickets, code, and conversat
 - **Humans maintain intent, not artifacts** — The prompt is the primary authoring interface. Agents own the routine work of creating and evolving requirements, scenarios, tests, facts, and symbol links; humans resolve genuine ambiguity and product decisions.
 - **Memory is enforceable** — Symbols need requirement ownership, requirements need complete semantics and scenarios, scenarios need tests, and proof-bearing tests need fresh execution evidence.
 - **Two levels: `remember` and `test`** — Choose how hard Kibi holds the agent during `kibi init` (`kibi.level` in `package.json`, or `level` in `.kb/setup.json`). **`test`** (the default) enforces requirements, scenarios, linked tests, and fresh proofs. **`remember`** keeps requirements, reasons, code links, hooks, the firm-edit guard, the commit gate, and contradiction checks while skipping scenarios, tests, and proofs and trimming the MCP tool list to knowledge tools. Changing the level or lowering a requirement's `required_evidence` is guarded as a person-only decision across every host ([Kibi level](https://getkibi.dev/reference/cli.html#kibi-level)).
+- **Outdated decisions are flagged** — When the code a firm requirement governs changed in Git after the change the requirement records (the pull request or commit it cites), Kibi shows the requirement in doubt wherever it shows it, naming that commit and its changeset, so an agent does not cite an outdated decision as support. A person's confirmation that it still holds clears it.
 - **Prolog guards against drift** — Typed properties, predicates, and safe rules let deterministic checks expose contradictions, unsupported invention, and incomplete semantics before they become accepted project knowledge.
 - **E2E behavior is traceable** — Kibi records what an end-to-end test proves, not merely which lines it happened to execute. You can navigate from a symbol to its requirement or from a test to the scenario and intent it verifies.
 - **Intent survives branch changes — and works without Git** — In a Git repository each branch has its own KB snapshot, so feature context stays isolated and is there when you return. Outside Git, Kibi still works on a single local store (without Git hooks or the commit gate) and carries that knowledge onto your new branch automatically after `git init` and `kibi init` ([working without Git](https://getkibi.dev/reference/errors.html#working-without-git-no_git_repository-git_required)).
@@ -209,11 +210,13 @@ Add Kibi to `.vscode/mcp.json`:
 <details>
 <summary>Mistral Vibe</summary>
 
-Install the optional `kibi-vibe` plugin (Agent Plugins 1.0 format) from a local checkout into `~/.vibe/plugins/kibi`, then restart Vibe or run `/reload`. It brings the MCP server, the bundled skills, and fail-open hooks that show KB status at session start, governing entities for each prompt, and the entities linked to a file after it is read or edited:
+Install the optional `kibi-vibe` plugin (Agent Plugins 1.0 format) from a local checkout into the project's `.vibe/plugins/kibi` (the project must be a trusted folder), then restart Vibe or run `/reload`. It brings the MCP server, the bundled skills, and fail-open hooks that show KB status at session start, governing entities for each prompt, the entities linked to a file after it is read or edited, and that hold an edit of a firm requirement's code once, before it lands, until the agent records its review:
 
 ```bash
-mkdir -p ~/.vibe/plugins && cp -r packages/vibe ~/.vibe/plugins/kibi
+mkdir -p .vibe/plugins && cp -r packages/vibe .vibe/plugins/kibi
 ```
+
+Vibe starts a plugin's MCP server in the plugin's own folder and offers it no MCP roots, so a user-scope copy (`~/.vibe/plugins/kibi`) finds the project only through `KIBI_WORKSPACE` or a `kibi-workspace.txt` pointer.
 
 On Windows the launcher runs the project-local `kibi-mcp` natively with the bundled SWI-Prolog, and wraps the call in `wsl.exe --exec` (never a shell string) only for a `\\wsl.localhost\<distro>` workspace or with `KIBI_FORCE_WSL=1`; on Linux/macOS it spawns the project-local `kibi-mcp` directly. See the [Vibe plugin guide](https://getkibi.dev/guide/install.html#optional-vibe-plugin).
 

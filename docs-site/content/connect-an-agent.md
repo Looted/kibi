@@ -69,16 +69,21 @@ Plugin pages in the installation guide:
 
 ## Mistral Vibe
 
-Install the optional `kibi-vibe` plugin from a local checkout, then restart Vibe
-or run `/reload`:
+Install the optional `kibi-vibe` plugin from a local checkout into the project
+(a trusted folder), then restart Vibe or run `/reload`:
 
 ```bash
-mkdir -p ~/.vibe/plugins && cp -r packages/vibe ~/.vibe/plugins/kibi
+mkdir -p .vibe/plugins && cp -r packages/vibe .vibe/plugins/kibi
 ```
+
+Vibe starts a plugin's MCP server in the plugin's own folder and offers it no
+MCP roots, so a user-scope copy (`~/.vibe/plugins/kibi`) finds the project only
+through `KIBI_WORKSPACE` or a `kibi-workspace.txt` pointer.
 
 The plugin brings the `kibi` MCP server, the bundled skills, and fail-open
 hooks (KB status at session start, KB hits for each prompt, entities linked to
-a file after reads/edits). On Windows the launcher runs Kibi natively with the bundled SWI-Prolog, and
+a file after reads/edits, and a hold on the first edit of a firm requirement's
+code until the agent records its review). On Windows the launcher runs Kibi natively with the bundled SWI-Prolog, and
 inside WSL only for a `\\wsl.localhost\<distro>` workspace — see [Vibe plugin](install.md#optional-vibe-plugin).
 
 Without the plugin, register the server in `~/.vibe/config.toml`:

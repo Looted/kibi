@@ -36,7 +36,11 @@ try {
   const results = Array.isArray(data?.results) ? data.results : [];
   const lines = results.slice(0, 5).map((hit) => {
     const e = hit?.entity ?? {};
-    return `- ${e.id} (${e.type}, ${e.status}): ${clip(e.title, 140)}`;
+    // A requirement kb_search puts in doubt says so here too: it is not support for a change.
+    const doubt = (Array.isArray(hit?.reasons) ? hit.reasons : []).find(
+      (reason) => typeof reason === "string" && reason.startsWith("in doubt"),
+    );
+    return `- ${e.id} (${e.type}, ${e.status})${doubt ? ` [${clip(doubt, 400)}]` : ""}: ${clip(e.title, 140)}`;
   });
   emitAdditionalContext(
     joinParts([
