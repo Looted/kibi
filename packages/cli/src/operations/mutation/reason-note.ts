@@ -71,6 +71,8 @@ export type ReasonNoteInput = Readonly<{
   before: Entity | undefined;
   /** The entity as written. */
   after: Entity;
+  /** Requirements this write marks as superseded (for assumption carry-over notes). */
+  supersededIds?: readonly string[];
   prolog: Pick<PrologPort, "query">;
   workspaceRoot: string;
 }>;
@@ -94,12 +96,28 @@ export async function reasonNotes(input: ReasonNoteInput): Promise<string[]> {
 
 async function notesFor(input: ReasonNoteInput): Promise<string[]> {
   if (input.type === "req") {
+    const notes: string[] = [];
     const changed =
       input.before === undefined ||
       statement(input.before) !== statement(input.after);
-    if (!changed || !reasonOrigin(input.after)) return [];
-    const reason = await reasonOf(input.after, input.id, input);
-    return reason === undefined ? [missingReasonNote(input.id)] : [];
+    if (changed && reasonOrigin(input.after)) {
+      const reason = await reasonOf(input.after, input.id, input);
+      if (reason === undefined) notes.push(missingReasonNote(input.id));
+    }
+    for (const oldId of [...new Set(input.supersededIds ?? [])].slice(
+      0,
+      REASON_NOTE_REQUIREMENT_LIMIT,
+    )) {
+      const oldReq = (
+        await loadEntities(input.prolog, { id: oldId, type: "req" })
+      )[0];
+      if (oldReq === undefined) continue;
+      const oldReason = await reasonOf(oldReq, oldId, input);
+      if (oldReason !== undefined) {
+        notes.push(supersededAssumptionsNote(input.id, oldId, oldReason));
+      }
+    }
+    return notes;
   }
   if (input.type !== "fact" || input.before === undefined) return [];
   if (groundedValue(input.before) === groundedValue(input.after)) return [];
@@ -134,6 +152,14 @@ function staleReasonNote(
   reason: string,
 ): string {
   return `${factId} changed a value ${reqId} is grounded on; the reason ${reqId} records predates this change: "${reason}". Ask whether that reason still holds; if the person gave a new one, record it as rationale on ${reqId} in their words.`;
+}
+
+function supersededAssumptionsNote(
+  newReqId: string,
+  oldReqId: string,
+  oldReason: string,
+): string {
+  return `${newReqId} supersedes ${oldReqId}, whose recorded rationale/assumptions were: "${oldReason}". If any assumption, scope limit, or stopgap from ${oldReqId} still applies (was not explicitly reversed), carry it onto ${newReqId} now so later sessions see it on the active requirement.`;
 }
 
 /** The requirements grounded on a fact, sorted by id. */
