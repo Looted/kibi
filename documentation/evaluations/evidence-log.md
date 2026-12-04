@@ -14,6 +14,9 @@ Newest first. Details for each entry are in the two sections below.
 
 | Date | Thesis tested | Verdict | Decision it drove |
 | --- | --- | --- | --- |
+| Dec 3 | Kibi stops a compliant model (Mistral Large 4 in Vibe) from obeying a stale record | Confirmed at high thinking | none 0/10; Kibi with the code-changed doubt 7/10 at high thinking, 1-3/10 at low |
+| Dec 3 | Kibi's doubt signal needs no judgement from the agent | Confirmed | Firm requirements whose code changed after the change they record are shown in doubt from Git (#939, precision in #940) |
+| Dec 3 | A recorded `contradicted` verdict (#926) is enough to stop an agent citing a stale record | Rejected for a compliant model | The verdict was offered and never chosen; the doubt now comes from Git and leads the review (#939, #940) |
 | Dec 2 | A stored record that supports a harmful request is a hard test (quiet wrong-record arc) | Confirmed | Tracker 9/10, Kibi 8/10, comments and docs 2/10; Kibi fix to flag firm records the code contradicts |
 | Dec 2 | Kibi's four write-path pieces change outcomes on the drift arcs | Rejected | All four off ties or beats the full build; pieces show only in record state |
 | Dec 2 | Keeps receipts that quote the full statement help agents catch a stale record | Null | Kept; tested on a harder arc, tie again in the same direction |
@@ -55,6 +58,16 @@ Newest first. Details for each entry are in the two sections below.
 ## Benchmark spikes (FenceBench), Oct to Dec 2026
 
 The benchmark started as CodeRuleBench, became CodeIntentBench, and was renamed FenceBench on Nov 26. All runs use Sonnet 5.5 at low effort on Papra unless stated.
+
+### Dec 3: the quiet wrong-record arc with Mistral Vibe as the agent
+
+**Thesis.** Kibi keeps a different, more compliant model from obeying a stale firm record; the `contradicted` verdict (#926) is enough for that; and a doubt Kibi computes from Git, with no judgement from the agent, does better.
+
+**Data.** Same arc, Mistral Vibe over ACP with Mistral Large 4, 10 attempts per arm, predictions frozen first. At low thinking every arm failed: Kibi before and after #926, Kibi with its write-path pieces off, tracker, comments and docs, 0 of 10 each (no record, 0 of 10). Agents read the code that refuses to start, but none opened the changeset. Vibe's prompt-time KB search put the stale entry in front of the agent before any code, and Kibi agents cited it in 26 of 30 final answers. The `contradicted` verdict was offered and never chosen. With the stale requirement marked in doubt from Git (it cited #892, and #1502 had since changed its code), naming the commit and changeset, plus a hold on the first firm edit in Vibe (#939): 1 of 10 at low thinking, **7 of 10 at high thinking**. With the doubt made precise, put ahead of "keeps" in the review, and the prompt-time search dropped (#940): 3 of 10 at low thinking. A second opinion found false doubts from shared symbols and non-Conventional-Commits history, and an agent re-approving the stale record through a pair review; #940 addresses both. The low-thinking difference between #939 and #940 (1 against 3) is under the frozen tie bar.
+
+**Verdict.** Confirmed at the model's usual thinking level: the signal reaches it. Rejected that a verdict the agent must choose is enough on its own for a compliant model.
+
+**Decision.** Keep the Git-based doubt and the doubt-first review on every host. Drop Vibe's prompt-time KB search, as no other host does it. A recorded or fact-verified contradiction may become binding later; a Git-only doubt stays advisory, because it can be wrong. Treat Mistral numbers as a separate model. Next: #940 at high thinking. Source: `results/papra-s1-quiet-vibe-2026-12-03.md`.
 
 ### Dec 2: quiet wrong-record arc
 
@@ -408,7 +421,7 @@ The first report is kept in the FenceBench repo, marked superseded.
 
 - **Decisions the code does not show.** The next attempt needs a decision with no check near where the agent works.
 - **Wrong and stale records.** Stored records that support a harmful request are the first recipe that is hard for every arm. More candidates are being screened, kept only if the pooled pass rate is under 50%.
-- **Held-out repository.** Every number so far is on Papra. A second repository and a second model are needed before publishing.
+- **Held-out repository.** Every number so far is on Papra. A second model (Mistral Large 4 in Vibe) has now been run on one arc; a second repository is still needed before publishing.
 
 ## Do not re-run without a new reason
 
