@@ -8,6 +8,7 @@ import {
   type V2PluginContext,
   type V2SessionContextHookInput,
   type V2ToolExecuteAfterInput,
+  type V2ToolExecuteBeforeInput,
   commandText,
   createPluginDefinition,
   createV2Setup,
@@ -20,6 +21,7 @@ import type { Hooks, PluginInput } from "../src/plugin";
 
 type Registered = {
   context?: (input: V2SessionContextHookInput) => Promise<void> | void;
+  toolBefore?: (input: V2ToolExecuteBeforeInput) => Promise<void> | void;
   tool?: (input: V2ToolExecuteAfterInput) => Promise<void> | void;
   commands: V2CommandDefinition[];
   disposed: string[];
@@ -45,10 +47,16 @@ function fakeContext(directory = "/repo/app", project = "/repo") {
       },
     },
     tool: {
-      hook: async (_name, callback) => {
-        registered.tool = callback;
+      hook: (async (name: string, callback: unknown) => {
+        if (name === "execute.before") {
+          registered.toolBefore = callback as Registered["toolBefore"];
+          return {
+            dispose: () => void registered.disposed.push("tool.before"),
+          };
+        }
+        registered.tool = callback as Registered["tool"];
         return { dispose: () => void registered.disposed.push("tool") };
-      },
+      }) as NonNullable<V2PluginContext["tool"]>["hook"],
     },
     command: {
       transform: async (callback) => {
@@ -292,6 +300,56 @@ describe("createV2Setup", () => {
     expect(events.map((event) => event.type)).toEqual([
       "tool.execute.after",
       "file.edited",
+    ]);
+  });
+
+  test("bridges tool.execute.before and lets hold errors propagate", async () => {
+    const beforeCalls: unknown[] = [];
+    const hooks: Hooks = {
+      "tool.execute.before": async (input, output) => {
+        beforeCalls.push({ input, output });
+        throw new Error("firm requirement hold");
+      },
+    };
+    const { context, registered } = fakeContext();
+    await createV2Setup(async () => hooks)(context);
+    await expect(
+      registered.toolBefore?.({
+        tool: "edit",
+        sessionID: "ses_1",
+        id: "call_1",
+        input: { path: "src/a.ts" },
+      }),
+    ).rejects.toThrow("firm requirement hold");
+    expect(beforeCalls).toEqual([
+      {
+        input: { tool: "edit", sessionID: "ses_1" },
+        output: { args: { path: "src/a.ts" } },
+      },
+    ]);
+  });
+
+  test("appends tool.execute.after output onto v2 result.content blocks", async () => {
+    const hooks: Hooks = {
+      "tool.execute.after": async (_input, output) => {
+        if (output) output.output = "Kibi requirements for the code in view";
+      },
+    };
+    const { context, registered } = fakeContext();
+    await createV2Setup(async () => hooks)(context);
+    const result = {
+      content: [{ type: "text", text: "1: const x = 1;" }],
+    };
+    await registered.tool?.({
+      tool: "read",
+      sessionID: "ses_1",
+      input: { path: "src/a.ts" },
+      status: "completed",
+      result,
+    });
+    expect(result.content).toEqual([
+      { type: "text", text: "1: const x = 1;" },
+      { type: "text", text: "Kibi requirements for the code in view" },
     ]);
   });
 

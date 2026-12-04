@@ -100,9 +100,19 @@ async function notesFor(input: ReasonNoteInput): Promise<string[]> {
     const changed =
       input.before === undefined ||
       statement(input.before) !== statement(input.after);
-    if (changed && reasonOrigin(input.after)) {
-      const reason = await reasonOf(input.after, input.id, input);
-      if (reason === undefined) notes.push(missingReasonNote(input.id));
+    const newReason = await reasonOf(input.after, input.id, input);
+    if (changed && reasonOrigin(input.after) && newReason === undefined) {
+      notes.push(missingReasonNote(input.id));
+    }
+    if (input.before !== undefined) {
+      const oldReason = await reasonOf(input.before, input.id, input);
+      if (
+        oldReason !== undefined &&
+        (changed || (newReason !== undefined && newReason !== oldReason)) &&
+        newReason !== oldReason
+      ) {
+        notes.push(inPlaceAssumptionsNote(input.id, oldReason));
+      }
     }
     for (const oldId of [...new Set(input.supersededIds ?? [])].slice(
       0,
@@ -152,6 +162,10 @@ function staleReasonNote(
   reason: string,
 ): string {
   return `${factId} changed a value ${reqId} is grounded on; the reason ${reqId} records predates this change: "${reason}". Ask whether that reason still holds; if the person gave a new one, record it as rationale on ${reqId} in their words.`;
+}
+
+function inPlaceAssumptionsNote(reqId: string, oldReason: string): string {
+  return `${reqId} was updated in place; its previous rationale/assumptions were: "${oldReason}". If any assumption, scope limit, or stopgap from the previous rationale still applies (was not explicitly reversed), carry it onto ${reqId} now so later sessions do not lose it.`;
 }
 
 function supersededAssumptionsNote(
