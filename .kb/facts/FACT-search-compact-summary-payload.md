@@ -6,7 +6,7 @@ operator: eq
 property_key: summary_redundant_fields_omitted
 status: active
 subject_key: kibi.search.result_detail
-title: Without fields set to full, kb_search summary answers omit redundant and default fields
+title: kibi.search.result_detail summary_redundant_fields_omitted is true
 value_bool: true
 value_type: bool
 origin:

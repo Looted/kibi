@@ -454,3 +454,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a648582df8da
+  - type: validates
+    from: TEST-search-answer-first-layer
+    to: REQ-without-fields-set-full-kb-search
+    created_at: 2026-12-05T11:53:42.926Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c243f83be795
+  - type: validates
+    from: TEST-search-answer-first-layer
+    to: SCEN-without-fields-set-full-kb-search
+    created_at: 2026-12-05T11:53:42.959Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7ed21e41c3ec
+  - type: validates
+    from: TEST-search-answer-first-layer
+    to: SCEN-NEG-without-fields-set-full-kb-search
+    created_at: 2026-12-05T11:58:59.172Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-657b94bb33b1
+  - type: validates
+    from: TEST-search-answer-first-layer
+    to: SCEN-NEG-without-fields-set-full-kb-search-gt
+    created_at: 2026-12-05T12:02:53.413Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e3111183d4e7
+  - type: validates
+    from: TEST-search-answer-first-layer
+    to: SCEN-NEG-without-fields-set-full-kb-search-lt
+    created_at: 2026-12-05T12:02:53.436Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c4154bf03fee

@@ -167,3 +167,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b763c5529a55
+  - type: assumes
+    from: SCEN-NEG-without-fields-set-full-kb-search-gt
+    to: FACT-NEG-search-summary-preserved-card-count-gt
+    created_at: 2026-12-05T12:02:38.156Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d9da38bad84a
+  - type: verified_by
+    from: SCEN-NEG-without-fields-set-full-kb-search-gt
+    to: TEST-search-answer-first-layer
+    created_at: 2026-12-05T12:02:38.219Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f0f45e51e684

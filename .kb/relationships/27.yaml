@@ -384,3 +384,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4d661634ce2f
+  - type: verified_by
+    from: SCEN-without-fields-set-full-kb-search
+    to: TEST-search-answer-first-layer
+    created_at: 2026-12-05T11:53:30.922Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a3536f7c7323
+  - type: assumes
+    from: SCEN-without-fields-set-full-kb-search
+    to: FACT-search-summary-preserved-card-count
+    created_at: 2026-12-05T12:01:00.198Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0b88fba61082
