@@ -472,7 +472,6 @@ describe("executeSearch over decisions", () => {
       "results",
       "count",
       "returned",
-      "truncated",
       "queryAnalysis",
       "answer",
       "branch",
@@ -508,25 +507,24 @@ describe("executeSearch over decisions", () => {
     expect(result.structuredContent).toMatchObject({
       count: 2,
       returned: 2,
-      truncated: false,
       queryAnalysis: {
         rankingMode: "intent-v1",
         unit: "decision",
         decisionCount: 12,
         fused: true,
-        weak: false,
-        abstained: false,
         coverage: 0.812,
         uncoveredTerms: ["zebra"],
         otherScopes: { count: 2, ids: ["REQ-x", "REQ-y"] },
         hints: {
-          provider: "p",
-          items: [{ id: "REQ-m", title: "M", score: 0.4 }],
+          items: [{ id: "REQ-m", score: 0.4 }],
         },
       },
       answer: { governing: [{ id: "REQ-g1", facts: [] }], ungoverned: [] },
       branch: "kb-main",
     });
+    expect(
+      result.structuredContent.queryAnalysis.hints.provider,
+    ).toBeUndefined();
   });
 
   test("a card whose statement the answer quotes is cut to its identity", async () => {
@@ -617,7 +615,7 @@ describe("executeSearch over decisions", () => {
       ],
     });
     const word = await search({ query: "zebra" });
-    expect(word.structuredContent.queryAnalysis.abstained).toBe(false);
+    expect(word.structuredContent.queryAnalysis.abstained).toBeUndefined();
   });
 
   test("no card at all names the words no decision holds", async () => {

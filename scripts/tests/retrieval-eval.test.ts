@@ -160,7 +160,9 @@ describe("retrieval replay harness", () => {
     }).prepare(store);
     const answer = await cards(c);
     expect(rankOf(answer.rows, c.expectedIds)).toBeLessThanOrEqual(5);
-    expect(answer.chars).toBeLessThanOrEqual(5 * 301);
+    // Measures the serialized summary payload, not just the 5 card lines.
+    expect(answer.chars).toBeGreaterThan(500);
+    expect(answer.chars).toBeLessThan(6000);
     const unscoped = await cardsRetriever("cards-words-noscope", {
       vectors: false,
       noScope: true,

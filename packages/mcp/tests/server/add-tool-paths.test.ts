@@ -428,13 +428,13 @@ describe("tool results", () => {
       { type: "text", text: "second" },
     ];
     const spec: Spec = {
-      name: "kb_search",
+      name: "kb_query",
       effects: ["kb-read"],
       requiresProlog: false,
       agentVisibleStructuredData: true,
       execute: async () => ({ content, structuredContent: { hits: 1 } }),
     };
-    const result = await register("kb_search", async () => undefined, tools, {
+    const result = await register("kb_query", async () => undefined, tools, {
       spec,
     }).call({});
     expect(result.content).toStrictEqual([
@@ -442,6 +442,22 @@ describe("tool results", () => {
         type: "text",
         text: `${JSON.stringify({ hits: 1 })}\nfirst line second`,
       },
+      { type: "image", data: "abc" },
+      { type: "resource", text: "kept" },
+    ]);
+
+    const searchSpecObj: Spec = {
+      ...spec,
+      name: "kb_search",
+    };
+    const searchRes = await register(
+      "kb_search",
+      async () => undefined,
+      tools,
+      { spec: searchSpecObj },
+    ).call({});
+    expect(searchRes.content).toStrictEqual([
+      { type: "text", text: JSON.stringify({ hits: 1 }) },
       { type: "image", data: "abc" },
       { type: "resource", text: "kept" },
     ]);

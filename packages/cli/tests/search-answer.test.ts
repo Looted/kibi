@@ -1845,10 +1845,14 @@ describe("a governing requirement's recorded reason", () => {
 
   test("a section that names who asked before saying no reason was stated records none", () => {
     for (const lines of [
-      ["Asked by the owner in the project chat on 2026-11-10. Reason not stated."],
+      [
+        "Asked by the owner in the project chat on 2026-11-10. Reason not stated.",
+      ],
       ["Requested by the owner (chat); reason not stated."],
       ["- Asked by the owner", "- Source: chat", "- Reason", "  not stated"],
-      [`Asked by the owner. ${"Background words. ".repeat(30)}Reason not stated.`],
+      [
+        `Asked by the owner. ${"Background words. ".repeat(30)}Reason not stated.`,
+      ],
     ])
       expect(
         requirementReason(
@@ -2234,15 +2238,13 @@ describe("fact calls in a summary answer", () => {
     match(entities["REQ-ROLES"] as Row, 0.9),
   ];
 
-  test("summary keeps each fact's claim and leaves out its kb_query call", async () => {
+  test("summary keeps each fact's claim and omits ask, default active status, title, empty lists and static note", async () => {
     const answer = await buildSearchAnswer(fakeKb(entities, edges), matches(), {
       detail: "summary",
     });
     expect(answer.governing[0]?.facts).toEqual([
       {
         id: "FACT-LIMIT",
-        title: "at most two roles per user",
-        status: "active",
         factKind: "property_value",
         claim: "user.role_assignment max_roles lte 2",
       },
@@ -2250,14 +2252,19 @@ describe("fact calls in a summary answer", () => {
     expect(answer.ungoverned).toEqual([
       {
         id: "FACT-LOOSE",
-        title: "bob has the admin role",
-        status: "active",
         factKind: "predicate",
         claim: "has_role(bob, admin)",
         type: "fact",
         rank: 1,
       },
     ]);
+    // Situational warning about ungoverned top match is preserved, static boilerplate omitted.
+    expect(answer.note).toContain("FACT-LOOSE");
+    expect(answer.note).not.toContain("Links are discovery, not proof.");
+    // Empty lists and verdict:none are omitted in summary mode.
+    expect(answer.rationale).toBeUndefined();
+    expect(answer.governing[0]?.verdict).toBeUndefined();
+    expect(answer.governing[0]?.adrs).toBeUndefined();
   });
 
   test("full, the default, keeps the calls", async () => {

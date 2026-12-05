@@ -32,9 +32,11 @@ const WARM_CALL_TIMEOUT_MS = 500;
 const warmedProviders = new WeakSet<object>();
 
 export type SearchHintsAnalysis = Readonly<{
-  provider: PluginProviderStamp | null;
+  provider?: PluginProviderStamp | null;
   /** Decisions related by meaning that are not already a card. */
-  items: readonly MeaningItem[];
+  items?: readonly (Pick<MeaningItem, "id" | "score"> & {
+    readonly title?: string;
+  })[];
   shadow?: readonly {
     readonly provider: PluginProviderStamp;
     readonly items: readonly { readonly id: string; readonly score: number }[];
@@ -133,6 +135,7 @@ export function searchHintsAnalysis(
 export function searchHintsNote(
   hints: SearchHintsAnalysis | undefined,
 ): string {
-  if (hints === undefined || hints.items.length === 0) return "";
+  if (hints === undefined || !hints.items || hints.items.length === 0)
+    return "";
   return ` Related by meaning: ${hints.items.map((item) => item.id).join(", ")}.`;
 }

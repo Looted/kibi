@@ -1473,6 +1473,33 @@ describe.serial("server tools coverage", () => {
       Reflect.deleteProperty(process.env, "KIBI_MCP_STRUCTURED_TEXT");
       expect(await textOf()).toBe("Found 1 entities: REQ-1");
       process.env.KIBI_MCP_STRUCTURED_TEXT = "embed";
+      expect(await textOf()).toContain("Found 1 entities: REQ-1");
+
+      // kb_search omits the redundant trailing summary when embedding JSON.
+      addTool(server, "kb_search", "search", {}, execute, runtime, {
+        name: "kb_search",
+        effects: ["kb-read"],
+        requiresProlog: false,
+        agentVisibleStructuredData: true,
+        execute: async () => ({
+          content: [{ type: "text", text: "Decisions for 'q':\nREQ-1: Title" }],
+          structuredContent: {
+            results: [{ entity: { id: "REQ-1" } }],
+            count: 1,
+          },
+        }),
+      });
+      const searchText =
+        (
+          (await invokeTool(
+            getRegisteredTool(registered, "kb_search"),
+            {},
+          )) as ToolResponse
+        ).content?.[0]?.text ?? "";
+      expect(searchText).toBe(
+        '{"results":[{"entity":{"id":"REQ-1"}}],"count":1}',
+      );
+      expect(searchText).not.toContain("Decisions for 'q'");
       expect(await textOf()).toContain('"count":1');
       // Codex gives the model structuredContent in place of the text.
       process.env.KIBI_MCP_HOST = "codex";

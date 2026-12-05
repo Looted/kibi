@@ -400,20 +400,30 @@ describe("kb_search with a search hints provider", () => {
         | Record<string, unknown>
         | undefined;
       expect(analysis?.fused).toBe(true);
-      expect(
-        result.structuredContent?.queryAnalysis?.hints?.items.map(
-          (item) => item.id,
-        ),
-      ).toEqual(["REQ-LOGIN"]);
+      // Strong fused summary search drops provider and item titles, keeping compact {id, score}.
+      expect(result.structuredContent?.queryAnalysis?.hints).toEqual({
+        items: [{ id: "REQ-LOGIN", score: 0.5 }],
+      });
       expect(result.content[0]?.text).toContain(
         "Related by meaning: REQ-LOGIN.",
       );
+      // fields: "full" keeps the provider stamp and item titles.
+      const full = await searchSpec.execute(
+        { query: "export report as CSV", limit: 1, fields: "full" },
+        searchContext(root, registry(replace)),
+      );
+      expect(
+        full.structuredContent?.queryAnalysis?.hints?.provider,
+      ).toBeTruthy();
+      expect(full.structuredContent?.queryAnalysis?.hints?.items).toEqual([
+        { id: "REQ-LOGIN", title: "Authenticate an account", score: 0.5 },
+      ]);
       const plain = await searchSpec.execute(
         { query: "export report as CSV", hints: false },
         searchContext(root, registry(replace)),
       );
       expect(plain.structuredContent?.queryAnalysis?.hints).toBeUndefined();
-      expect(replace.calls).toHaveLength(1);
+      expect(replace.calls).toHaveLength(2);
       // A later page carries no meaning list.
       const later = await searchSpec.execute(
         { query: "export report as CSV", offset: 1 },
