@@ -1118,20 +1118,22 @@ describe("merge train workflow and action", () => {
       "KIBI_RUNNER=node sh ${{ github.workspace }}/scripts/proof-gate.sh",
     );
     // use-bundled-swipl downloads the archive the same run built, so the
-    // train job needs the bundle job, under the same label condition.
+    // train job needs the bundle job, which waits for the preflight.
     expect(
       workflow.jobs.train.steps.some(
         (s: { uses?: string }) =>
           s.uses === "./.github/actions/use-bundled-swipl",
       ),
     ).toBe(true);
+    expect(workflow.jobs.preflight.needs).toBeUndefined();
+    expect(workflow.jobs["swipl-bundle"].needs).toEqual(["preflight"]);
     expect(workflow.jobs["swipl-bundle"].uses).toBe(
       "./.github/workflows/swipl-ci-bundle.yml",
     );
-    expect(workflow.jobs.train.needs).toEqual(["swipl-bundle"]);
     expect(workflow.jobs["swipl-bundle"].if).toBe(
-      "${{ github.event_name != 'pull_request_target' || github.event.label.name == 'train' }}",
+      "${{ needs.preflight.outputs.work == 'true' }}",
     );
+    expect(workflow.jobs.train.needs).toEqual(["swipl-bundle"]);
     expect(step.with["github-token"]).toBe(
       "${{ secrets.KIBI_MERGE_TOKEN || github.token }}",
     );
@@ -1141,6 +1143,53 @@ describe("merge train workflow and action", () => {
     expect(
       Object.keys(yaml(".github", "workflows", "proof.yml").jobs),
     ).toContain("proof-required");
+  });
+
+  test("a run with no open pull request into the base is skipped before the checkout", () => {
+    // The schedule is the one trigger that fires with nothing to do. Without
+    // the preflight an idle backstop tick pays for a full-history checkout, a
+    // Kibi build and the SWI-Prolog unpack before merge-train.mts can report
+    // that there is no open train and no admitted pull request.
+    const guards: Array<[string, string]> = [
+      [".github/workflows/merge-train.yml", "develop"],
+      [
+        "docs/examples/github/kibi-merge-train.yml",
+        "${{ github.event.repository.default_branch }}",
+      ],
+    ];
+    for (const [file, base] of guards) {
+      const workflow = yaml(file);
+      const preflight = workflow.jobs.preflight;
+      expect(preflight.needs).toBeUndefined();
+      expect(preflight.if).toBe(
+        "${{ github.event_name != 'pull_request_target' || github.event.label.name == 'train' }}",
+      );
+      expect(preflight.outputs).toEqual({
+        work: "${{ steps.scan.outputs.work }}",
+      });
+      expect(preflight.permissions).toEqual({
+        contents: "read",
+        "pull-requests": "read",
+      });
+      const scan = preflight.steps.find(
+        (s: { id?: string }) => s.id === "scan",
+      );
+      expect(scan.env.BASE).toBe(base);
+      // It counts the open pull requests and fails open when it cannot read
+      // them, so a broken lookup never silences the train.
+      expect(scan.run).toContain("state=open");
+      expect(scan.run).toContain("if counted=$(");
+      expect(scan.run).toContain("$GITHUB_OUTPUT");
+      // Every job that waits for the preflight is gated on its answer, and
+      // the train reaches the preflight through those jobs.
+      const gated = Object.keys(workflow.jobs).filter((name) =>
+        workflow.jobs[name].needs?.includes("preflight"),
+      );
+      expect(gated).toHaveLength(1);
+      expect(workflow.jobs[gated[0]].if).toBe(
+        "${{ needs.preflight.outputs.work == 'true' }}",
+      );
+    }
   });
 
   test("the action runs the TypeScript source on Node, and the example uses it", () => {

@@ -24,6 +24,12 @@
 # aggregate job per workflow is easiest). Replace "CI" in `workflow_run` with
 # the names of the workflows that report them.
 #
+# The schedule is a backstop, so the `preflight` job counts the open pull
+# requests into the default branch first and skips the train when there are
+# none: a tick would otherwise pay for a full checkout, an install and the
+# action's own run before it reports that there is nothing to do. Delete that
+# job, and the `needs` and `if` on `train`, to run on every tick instead.
+#
 # Version: pin the action to a full commit SHA of Looted/kibi (shown here as
 # master). It needs Node.js 22.6 or newer, git and gh.
 
@@ -36,7 +42,7 @@ on:
     workflows: ["CI"]
     types: [completed]
   schedule:
-    - cron: "*/20 * * * *"
+    - cron: "0 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -47,8 +53,42 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  train:
+  # The train can only act when a pull request into the default branch is open,
+  # so a tick with none ends here instead of paying for a checkout and an
+  # install first.
+  preflight:
+    name: Is there anything to land?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # A labeled event for any other label boards nothing; skip the run.
     if: ${{ github.event_name != 'pull_request_target' || github.event.label.name == 'train' }}
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      work: ${{ steps.scan.outputs.work }}
+    steps:
+      - name: Count the open pull requests into the default branch
+        id: scan
+        env:
+          GH_TOKEN: ${{ secrets.KIBI_MERGE_TOKEN || github.token }}
+          GH_REPO: ${{ github.repository }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          # Fail open: a count this job cannot read must not silence the train.
+          open=1
+          if counted=$(gh api "repos/$GH_REPO/pulls?state=open&base=$BASE&per_page=100" --jq 'length'); then
+            open=$counted
+          else
+            echo "::warning::could not count the open pull requests into $BASE; running the train anyway"
+          fi
+          echo "$open open pull request(s) into $BASE"
+          echo "work=$([ "$open" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  train:
+    needs: [preflight]
+    if: ${{ needs.preflight.outputs.work == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
