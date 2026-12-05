@@ -408,6 +408,16 @@ required check.
 
 Each run takes one step and exits. Run it when your check workflows finish,
 when the label is added, and on a schedule as a backstop, as the example does.
+The schedule is the one trigger that fires with nothing to do, so the example
+puts a `preflight` job in front of the train: it counts the open pull requests
+into the default branch and skips the rest of the run when the count is zero,
+which keeps an idle tick from paying for a checkout, an install and the
+action's own run before it reports that there is nothing to do. The preflight
+fails open, so a count it cannot read runs the train rather than silencing it.
+Hourly is a sufficient backstop: boarding is instant through the label event,
+and a push to the default branch re-runs the train through whichever check
+workflow runs there. Delete the `preflight` job, and the `needs` and `if` on
+`train`, to run on every tick instead.
 
 ### Don't prove a landed train twice
 
@@ -550,3 +560,10 @@ template, Kibi leaves it in place. Compare it with
 `kibi init --github` only parses `github.com` remotes (HTTPS or SSH). GitHub
 Enterprise hosts are not auto-filled. The workflow is still written; paste the
 printed badge Markdown after replacing `OWNER`/`REPOSITORY`.
+
+**The merge train run is skipped though a pull request is open.**
+The `preflight` job counts the open pull requests into the default branch and
+skips the train when the count is zero; it prints the count in its own log. It
+reads them with `gh` and the workflow's token, so a token without Pull requests
+read reports zero. Keep the preflight's base branch equal to the action's `base`
+input: one counting a branch the other does not land into skips forever.

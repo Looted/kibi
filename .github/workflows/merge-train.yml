@@ -15,6 +15,12 @@ name: Kibi merge train
 # when the label is added, and on a schedule as a backstop. The train branch
 # and pull request are created with KIBI_MERGE_TOKEN, because pushes and pull
 # requests made with the default GITHUB_TOKEN start no workflows.
+#
+# The schedule is the one trigger that fires with nothing to do, and a tick
+# would otherwise pay for a full-history checkout, a Kibi build and the
+# SWI-Prolog unpack before merge-train.mts reports that there is no open train
+# and no admitted pull request. The preflight job counts the open pull requests
+# into develop first and skips everything else when the count is zero.
 
 concurrency:
   group: kibi-merge-train
@@ -37,15 +43,52 @@ on:
     workflows: ["CI", "Kibi strict requirement proof"]
     types: [completed]
   schedule:
-    - cron: "*/20 * * * *"
+    # A backstop, not the driver: the label event boards at once and a moved
+    # develop re-runs the train through CI's own push trigger.
+    - cron: "0 * * * *"
   workflow_dispatch:
 
 jobs:
+  # The train can only act when a pull request into develop is open: a boarded
+  # head to merge, or a train whose checks just landed. Every other run -- a
+  # schedule tick, a check finishing on a branch with no open pull request --
+  # ends here, before the checkout, the build and the SWI-Prolog unpack.
+  preflight:
+    name: Is there anything to land?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # A labeled event for any other label boards nothing; skip the run.
+    if: ${{ github.event_name != 'pull_request_target' || github.event.label.name == 'train' }}
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      work: ${{ steps.scan.outputs.work }}
+    steps:
+      - name: Count the open pull requests into develop
+        id: scan
+        env:
+          GH_TOKEN: ${{ secrets.KIBI_MERGE_TOKEN || github.token }}
+          GH_REPO: ${{ github.repository }}
+          BASE: develop
+        run: |
+          set -euo pipefail
+          # Fail open: a count this job cannot read must not silence the train.
+          open=1
+          if counted=$(gh api "repos/$GH_REPO/pulls?state=open&base=$BASE&per_page=100" --jq 'length'); then
+            open=$counted
+          else
+            echo "::warning::could not count the open pull requests into $BASE; running the train anyway"
+          fi
+          echo "$open open pull request(s) into $BASE"
+          echo "work=$([ "$open" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
   # use-bundled-swipl installs the SWI-Prolog archive this job uploads in the
   # same run, as in the CI and KB merge workflows.
   swipl-bundle:
     name: Bundled SWI-Prolog
-    if: ${{ github.event_name != 'pull_request_target' || github.event.label.name == 'train' }}
+    needs: [preflight]
+    if: ${{ needs.preflight.outputs.work == 'true' }}
     uses: ./.github/workflows/swipl-ci-bundle.yml
 
   train:
