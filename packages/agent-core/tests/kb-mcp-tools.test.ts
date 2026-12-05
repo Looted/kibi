@@ -9,6 +9,8 @@ import {
   hostKbOperation,
   isKibiMcpToolName,
   kibiCliOperation,
+  ranCommitGate,
+  reviewedSourceFiles,
   stampKibiWorkspace,
 } from "../src/kb-mcp-tools";
 
@@ -113,6 +115,60 @@ describe("stampKibiWorkspace", () => {
         ),
       ).toStrictEqual({ a: 1, workspaceRoot: "/w" });
     }
+  });
+});
+
+describe("firm-edit reviews run the commit gate", () => {
+  test("reviewedSourceFiles names each reviewed file once", () => {
+    const reviews = [
+      { sourceFile: "src/a.ts" },
+      { sourceFile: "src/a.ts" },
+      { sourceFile: "src/b.ts" },
+      { sourceFile: "" },
+      { sourceFile: 3 },
+      "src/c.ts",
+      null,
+    ];
+    expect(reviewedSourceFiles("kb_review_firm_edit", { reviews })).toEqual([
+      "src/a.ts",
+      "src/b.ts",
+    ]);
+    expect(
+      reviewedSourceFiles("kb_review_firm_edit", { reviews, dryRun: true }),
+    ).toEqual([]);
+    expect(reviewedSourceFiles("kb_check", { reviews })).toEqual([]);
+    expect(
+      reviewedSourceFiles("kb_review_firm_edit", { reviews: "src/a.ts" }),
+    ).toEqual([]);
+  });
+
+  test("ranCommitGate is kb_check, or a review that reported checked files", () => {
+    expect(ranCommitGate("kb_check", undefined)).toBe(true);
+    expect(ranCommitGate("kb_review_firm_edit", true)).toBe(true);
+    expect(ranCommitGate("kb_review_firm_edit", false)).toBe(false);
+    expect(ranCommitGate("kb_search", true)).toBe(false);
+  });
+
+  test("a review call reports its files as checked", () => {
+    expect(
+      extractKbMcpToolCall("mcp__kibi__kb_review_firm_edit", {
+        reviews: [{ sourceFile: "src/a.ts" }],
+      }),
+    ).toStrictEqual({
+      toolName: "kb_review_firm_edit",
+      impactCheckRun: true,
+      sourceFiles: ["src/a.ts"],
+    });
+    expect(
+      extractKbMcpToolCall("mcp__kibi__kb_review_firm_edit", {
+        dryRun: true,
+        reviews: [{ sourceFile: "src/a.ts" }],
+      }),
+    ).toStrictEqual({
+      toolName: "kb_review_firm_edit",
+      impactCheckRun: false,
+      sourceFiles: [],
+    });
   });
 });
 

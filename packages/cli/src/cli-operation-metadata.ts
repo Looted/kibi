@@ -145,7 +145,7 @@ export const CLI_OPERATION_METADATA = [
     name: "kb_review_firm_edit",
     cliName: "review-firm-edit",
     description:
-      "Record your verdict on a change to code that implements a current firm requirement: keeps (the code still does what it says) or changes. kibi check --staged blocks such a change until each edited symbol has a current keeps receipt. A receipt is your own judgment and needs no approval from the person. staged:true reviews the code and requirement in the Git index, as the commit gate reads them. Side effects: writes .kb/firm-edit-reviews/ files; dryRun:true writes nothing.",
+      "Your verdict on an edit to code implementing a current firm requirement. keeps: the code after it does all it says; changes; contradicted: the code before it already said otherwise, blocking until the person decides; holds: their words in requestQuote. keeps and contradicted need statementVersion. A receipt is your judgment. staged:true reviews the Git index. Side effects: writes under .kb/; dryRun:true writes nothing.",
   },
   {
     name: "kb_sparql_remote",

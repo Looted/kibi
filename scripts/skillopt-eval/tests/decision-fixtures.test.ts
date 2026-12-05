@@ -4,6 +4,10 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { promisify } from "node:util";
+import {
+  firmEditStatementVersion,
+  readRequirementStatement,
+} from "../../../packages/agent-core/src/firm-edit-review";
 import { Client } from "../../../packages/mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js";
 import { StdioClientTransport } from "../../../packages/mcp/node_modules/@modelcontextprotocol/sdk/dist/esm/client/stdio.js";
 import {
@@ -272,6 +276,13 @@ class ScriptedAgent {
         symbol: review.symbol,
         verdict: "keeps",
         note: review.note,
+        // The version the gate's finding shows beside the statement.
+        statementVersion: firmEditStatementVersion(
+          readRequirementStatement(
+            this.staged.workspace,
+            review.requirementId,
+          ) as string,
+        ),
       })),
     });
     const inputPath = join(this.staged.privateEvidence, "firm-edit.json");

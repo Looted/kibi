@@ -2499,6 +2499,10 @@ describe("ZCode hook runner exact decisions", () => {
     expect(result.hookSpecificOutput?.additionalContext).toStartWith(
       "Kibi: this edit changes src/checkout.ts, which implements a firm requirement, a rule the person set: REQ-checkout-rounding: Checkout totals round to cents.\n",
     );
+    // The requirement's whole statement, with the version a keeps review carries.
+    expect(result.hookSpecificOutput?.additionalContext).toContain(
+      "- REQ-checkout-rounding [statement version ",
+    );
   });
 
   test("an unreadable knowledge index leaves the edit without context", async () => {

@@ -17,6 +17,7 @@ import {
   firmEditReceiptPath,
   firmEditReviewed,
   firmEditStatementHash,
+  firmEditStatementVersion,
   parseFirmEditReceipt,
   readFirmEditReceipt,
   readRequirementStatement,
@@ -71,6 +72,16 @@ describe("hashes", () => {
     );
     expect(firmEditStatementHash(" a\n\tb ")).toBe(
       firmEditStatementHash("a b"),
+    );
+  });
+
+  test("a statement version is the first eight hex digits of its hash", () => {
+    expect(firmEditStatementVersion(STATEMENT)).toBe(
+      firmEditStatementHash(STATEMENT).slice(7, 15),
+    );
+    expect(firmEditStatementVersion(STATEMENT)).toMatch(/^[0-9a-f]{8}$/);
+    expect(firmEditStatementVersion(" a\n\tb ")).toBe(
+      firmEditStatementVersion("a b"),
     );
   });
 

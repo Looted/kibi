@@ -1,6 +1,6 @@
 # kibi-opencode
 
-OpenCode plugin for Kibi - repo-local, per-branch, queryable knowledge base.
+OpenCode plugin for Kibi, the requirements framework for AI coding agents.
 
 `kibi-opencode` is optional. It provides OpenCode-specific guidance, startup UX,
 background sync/check maintenance and, on OpenCode v1, the decision hooks the
@@ -343,7 +343,7 @@ Disable specific features while keeping others:
 
 ## Troubleshooting
 
-If you see a false "workspace needs Kibi bootstrap" warning even though `.kb/manifest.json` and the canonical knowledge lanes exist, this usually means a stale plugin cache. Leftover `.kb/config.json` custom paths are ignored. See [the troubleshooting guide](https://looted.github.io/kibi/guide/troubleshooting.html#opencode-shows-workspace-needs-kibi-bootstrap-before-the-tui) for recovery steps.
+If you see a false "workspace needs Kibi bootstrap" warning even though `.kb/manifest.json` and the canonical knowledge lanes exist, this usually means a stale plugin cache. Leftover `.kb/config.json` custom paths are ignored. See [the troubleshooting guide](https://getkibi.dev/guide/troubleshooting.html#opencode-shows-workspace-needs-kibi-bootstrap-before-the-tui) for recovery steps.
 
 ## Architecture
 

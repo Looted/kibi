@@ -17,8 +17,10 @@ permissions:
 on:
   push:
     branches: [develop]
+  # Pull requests into master run CI too: a documentation-only pull request
+  # into master has no develop push run to report ci-required for its head.
   pull_request:
-    branches: [develop]
+    branches: [develop, master]
   workflow_dispatch:
     inputs:
       skip_tests:
@@ -222,7 +224,7 @@ jobs:
         run: bun run build
 
       - name: Restore measured shard costs
-        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/unit-coverage-costs.json
           # A miss falls through to the committed seed. The next green run
@@ -288,7 +290,7 @@ jobs:
           path: ${{ runner.temp }}/unit-coverage-partitions
 
       - name: Restore measured shard costs
-        uses: actions/cache/restore@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/unit-coverage-costs.json
           key: unit-coverage-costs-${{ github.run_id }}-${{ github.run_attempt }}
@@ -300,7 +302,7 @@ jobs:
         run: bun run test:coverage:unit --merge="$RUNNER_TEMP/unit-coverage-partitions"
 
       - name: Save measured shard costs
-        uses: actions/cache/save@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: coverage/unit/shard-costs.json
           key: unit-coverage-costs-${{ github.run_id }}-${{ github.run_attempt }}

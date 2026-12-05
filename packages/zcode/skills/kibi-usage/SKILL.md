@@ -60,7 +60,7 @@ guess wrong (more in `resources/interfaces.md`, `operation-access.md`):
 - `kb_search {"query"}`; `kb_query {"id"}` or `{"sourceFile"}`
 - `kb_record {"statement", "why", "saidBy", "quote", "code": [{"file", "symbol"}]}`:
   `symbol` is the exported or top-level declaration holding the behaviour
-- `kb_review_firm_edit {"reviews": [{"requirementId", "sourceFile", "symbol", "verdict", "note"}]}`
+- `kb_review_firm_edit {"reviews": [{"requirementId", "sourceFile", "symbol", "verdict", "note", "statementVersion"}]}`
   for the symbols the hook or finding names
 
 ## 1. Search for prior intent

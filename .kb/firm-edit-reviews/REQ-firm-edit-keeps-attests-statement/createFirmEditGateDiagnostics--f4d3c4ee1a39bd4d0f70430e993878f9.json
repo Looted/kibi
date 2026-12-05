@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-keeps-attests-statement",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
+  "symbol": "createFirmEditGateDiagnostics",
+  "verdict": "keeps",
+  "note": "Gate finding still shows each named firm requirement's full statement with its version and says keeps means the code does all of it.",
+  "statementHash": "sha256:287d8379d31e62883d30ab0f80295d9c40a383639388c442b125b831fdedd566",
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-02T12:43:25.836Z"
+}

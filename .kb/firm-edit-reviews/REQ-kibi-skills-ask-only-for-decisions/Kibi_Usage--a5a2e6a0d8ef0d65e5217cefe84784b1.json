@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/public/skills/kibi-usage/SKILL.md",
   "symbol": "Kibi Usage",
   "verdict": "keeps",
-  "note": "Preserves the rule that agents ask the person only for decisions; only updates hook-snippet documentation for read and search rows.",
+  "note": "Only the kb_review_firm_edit field list changed; the ask-only-for-decisions and stated-rule-is-approved guidance is unchanged.",
   "statementHash": "sha256:842f8f9cfa9724abb511dd37a0a97a5541b7e8f591977c3379e7d95b7e37abd7",
-  "codeHash": "sha256:51d174aa0427e2d22e5060b2cdb6fbb3db3d3d2747b7c0b2ad5a7633d29642a8",
+  "codeHash": "sha256:1604fb9338fb122b841af4bf80a968038108c1c02f7d38b393e5896ebeda3cac",
   "startLine": 1,
   "endLine": 131,
-  "recordedAt": "2026-11-26T18:45:24.378Z"
+  "recordedAt": "2026-12-02T12:43:25.836Z"
 }

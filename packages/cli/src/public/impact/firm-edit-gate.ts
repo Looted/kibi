@@ -1,8 +1,15 @@
 import {
+  CODE_CONTRADICTIONS_DIR,
+  type CodeContradiction,
+  openCodeContradictions,
+  parseCodeContradiction,
+} from "kibi-agent-core/code-contradictions";
+import {
   FIRM_EDIT_REMOVED_CODE_HASH,
   type FirmEditReceipt,
   firmEditCodeHash,
   firmEditReceiptMismatch,
+  firmEditStatementVersion,
   readFirmEditReceipt,
   requirementStatementFromDocument,
 } from "kibi-agent-core/firm-edit-review";
@@ -276,7 +283,116 @@ export type FirmEditGateOptions = {
    * not include, so a receipt must be recorded from the staged code.
    */
   readonly hasUnstagedChanges?: (file: string) => boolean;
+  /**
+   * Every code contradiction the change holds (see `CodeContradiction`),
+   * whatever code it edits: an open one blocks the commit.
+   */
+  readonly readContradictions?: () => readonly CodeContradiction[];
 };
+
+/**
+ * The code contradictions a Git tree holds under `.kb/code-contradictions/`.
+ * A tree without that directory, or a file that is not one, holds none.
+ */
+export function treeCodeContradictions(
+  readGit: (args: readonly string[]) => Buffer,
+  tree: string,
+): CodeContradiction[] {
+  let listing: string;
+  try {
+    listing = readGit([
+      "ls-tree",
+      "-r",
+      "--name-only",
+      tree,
+      "--",
+      CODE_CONTRADICTIONS_DIR,
+    ]).toString("utf8");
+  } catch {
+    // A tree Git cannot list holds nothing Kibi can read.
+    return [];
+  }
+  return listing
+    .split("\n")
+    .filter((file) => file.endsWith(".json"))
+    .sort()
+    .flatMap((file) => {
+      let text: string | undefined;
+      try {
+        text = readGit(["show", `${tree}:${file}`]).toString("utf8");
+      } catch {
+        // An unreadable entry holds no contradiction.
+      }
+      const record = parseCodeContradiction(text);
+      return record === undefined ? [] : [record];
+    });
+}
+
+/**
+ * One blocking diagnostic per current firm requirement with an open code
+ * contradiction: the agent recorded that the code already says otherwise,
+ * so the requirement is in doubt until the person says which holds. No
+ * receipt or pair review clears it; superseding or restating the
+ * requirement with the person's words, or their words that it holds, does.
+ */
+export function createCodeContradictionDiagnostics(
+  options: Pick<
+    FirmEditGateOptions,
+    | "readContradictions"
+    | "readRequirement"
+    | "readRequirementText"
+    | "supersededBy"
+  >,
+): KibiImpactDiagnostic[] {
+  const records = options.readContradictions?.() ?? [];
+  const ids = [
+    ...new Set(records.map((record) => record.requirementId)),
+  ].sort();
+  return ids.flatMap((id) => {
+    const requirement = options.readRequirement(id);
+    if (
+      requirement === undefined ||
+      !isCurrentFirmRequirement(requirement, options.supersededBy)
+    )
+      return [];
+    const statement = requirementStatement(
+      requirement,
+      options.readRequirementText?.(requirement),
+    );
+    const open = openCodeContradictions(records, id, statement);
+    if (open.length === 0) return [];
+    const listed = open
+      .map(
+        (record) =>
+          `${record.symbol} in ${record.sourceFile} (${record.recordedAt.slice(0, 10)}): ${record.note.replace(/\s+/g, " ").trim()}`,
+      )
+      .join("; ");
+    return [
+      {
+        id: "firm_requirement_contradicted",
+        severity: "error",
+        blocking: true,
+        category: "requirement",
+        entityId: id,
+        files: [...new Set(open.map((record) => record.sourceFile))].sort(),
+        docs: ["docs/entity-schema.md"],
+        message: `${id} is a firm requirement the code was recorded as contradicting, so it is in doubt until the person says which holds: ${listed}. ${firmEditStatementLabel(statement)}`,
+        suggestion: `Tell the person which part of ${id} the code contradicts and what says otherwise (a changeset, changelog entry, test or commit), and ask which holds. Do not change the code to match the record or cite it as support meanwhile; no keeps receipt or pair review settles it. If the code holds, supersede ${id} with kb_upsert citing their words; if the requirement holds, record verdict "holds" with kb_review_firm_edit and their words in requestQuote, then make the code do what it says.`,
+        evidence: {
+          requirement: id,
+          statement: statement.replace(/\s+/g, " ").trim(),
+          statementVersion: firmEditStatementVersion(statement),
+          contradictions: open.map((record) => ({
+            sourceFile: record.sourceFile,
+            symbol: record.symbol,
+            note: record.note,
+            recordedAt: record.recordedAt,
+          })),
+        },
+      },
+    ];
+  });
+}
 
 type GatedSymbol = {
   sourceFile: string;
@@ -291,6 +407,14 @@ const REASON: Record<Exclude<FirmEditReview["state"], "kept">, string> = {
   "code-changed": "the code changed after the review",
   changes: "reviewed as changing the rule",
 };
+
+/**
+ * How a firm-edit finding shows a requirement's statement: whole, with the
+ * version a keeps review must carry (see `firmEditStatementVersion`).
+ */
+export function firmEditStatementLabel(statement: string): string {
+  return `Statement [version ${firmEditStatementVersion(statement)}]: "${statement.replace(/\s+/g, " ").trim()}"`;
+}
 
 /**
  * One blocking diagnostic per current firm requirement whose implementing
@@ -385,6 +509,7 @@ export function createFirmEditGateDiagnostics(
       symbol: symbol.name,
       verdict: "keeps",
       note: "",
+      statementVersion: "",
     }));
     const reviewInput =
       unstaged.length > 0 ? { reviews, staged: true } : { reviews };
@@ -393,6 +518,8 @@ export function createFirmEditGateDiagnostics(
         ? ` ${unstaged.join(", ")} also ${unstaged.length === 1 ? "has" : "have"} unstaged edits, so the input records the staged code ("staged": true).`
         : "";
     const flat = statement.replace(/\s+/g, " ").trim();
+    const version = firmEditStatementVersion(statement);
+    const shown = firmEditStatementLabel(statement);
     diagnostics.push({
       id: breaks ? "firm_edit_breaks_rule" : "firm_edit_unreviewed",
       severity: "error",
@@ -403,14 +530,15 @@ export function createFirmEditGateDiagnostics(
       files: [...new Set(open.map(({ symbol }) => symbol.sourceFile))],
       docs: ["docs/entity-schema.md"],
       message: breaks
-        ? `The change edits code that implements ${id}, a firm rule the person set, and the recorded review says the change breaks it: ${listed}. Statement: "${flat}"`
-        : `The change edits code that implements ${id}, a firm rule the person set, without a current review of that code: ${listed}. Statement: "${flat}"`,
+        ? `The change edits code that implements ${id}, a firm rule the person set, and the recorded review says the change breaks it: ${listed}. ${shown}`
+        : `The change edits code that implements ${id}, a firm rule the person set, without a current review of that code: ${listed}. ${shown}`,
       suggestion: breaks
         ? `Ask the person whether ${id} should change. With their words, supersede ${id} with kb_upsert (a new requirement with a supersedes link and their words in origin.ref) in this change; otherwise undo the edit.`
-        : `Read the changed code against ${id}. If it still does what ${id} says, write a one-line note on why into this input and send it to kb_review_firm_edit (without MCP: pipe it to kibi review-firm-edit --input -), then stage the receipt it writes: ${JSON.stringify(reviewInput)}.${unstagedNote} The receipt is your judgment, not the person's approval. If the change no longer does what ${id} says, set verdict "changes" and ask the person before keeping the change.`,
+        : `Read the changed code against the whole statement of ${id}. Only if it does everything the statement says, write a one-line note on why and the statement version ${version} into this input and send it to kb_review_firm_edit (without MCP: pipe it to kibi review-firm-edit --input -), then stage the receipt it writes: ${JSON.stringify(reviewInput)}.${unstagedNote} The receipt is your judgment, not the person's approval. If this change makes any part of it false, set verdict "changes" and ask the person before keeping the change, naming that part. If the code before this change already said otherwise, the record may be stale: set verdict "contradicted" with the version and a note on what the code does, and ask the person which holds.`,
       evidence: {
         requirement: id,
         statement: flat,
+        statementVersion: version,
         reviews: open.map(({ symbol, review }) => ({
           sourceFile: symbol.sourceFile,
           symbol: symbol.name,
@@ -420,5 +548,5 @@ export function createFirmEditGateDiagnostics(
       },
     });
   }
-  return diagnostics;
+  return [...diagnostics, ...createCodeContradictionDiagnostics(options)];
 }

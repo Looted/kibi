@@ -2,8 +2,22 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
+import { openWorkspaceContradictions } from "./code-contradictions.js";
+import {
+  codeChangedAfterRecord,
+  describeCodeChange,
+  readRequirementDocument,
+} from "./code-drift.js";
+import {
+  firmEditStatementVersion,
+  readRequirementStatement,
+} from "./firm-edit-review.js";
 import { kibiCliOperation } from "./kb-mcp-tools.js";
-import type { EntitySummary, IndexedSymbol } from "./knowledge-index.js";
+import {
+  type EntitySummary,
+  type IndexedSymbol,
+  linkedCodeOf,
+} from "./knowledge-index.js";
 import type { GuardedChange } from "./level-guard.js";
 import { extractPatchTexts, normalizeWorkspacePath } from "./path-policy.js";
 import {
@@ -107,8 +121,13 @@ export function firmRequirementsTouched(input: {
    * symbol has one for is not counted.
    */
   reviewed?: (requirementId: string, symbol: IndexedSymbol) => boolean;
-}): { ids: string[]; symbol: IndexedSymbol | undefined } {
-  if (input.commentOnly === true) return { ids: [], symbol: undefined };
+}): {
+  ids: string[];
+  symbol: IndexedSymbol | undefined;
+  targets: FirmReviewTarget[];
+} {
+  if (input.commentOnly === true)
+    return { ids: [], symbol: undefined, targets: [] };
   const unlocated = input.wholeFile
     ? []
     : unlocatedSymbols(
@@ -136,7 +155,122 @@ export function firmRequirementsTouched(input: {
       .filter((symbol) => symbol.implements.includes(id))
       .every((symbol) => reviewed(id, symbol));
   });
-  return { ids, symbol: input.wholeFile ? undefined : touched[0] };
+  const targets = ids.flatMap((requirementId) =>
+    [
+      ...new Set(
+        touched
+          .filter((symbol) => symbol.implements.includes(requirementId))
+          .map((symbol) => symbol.title),
+      ),
+    ].map((symbol) => ({ requirementId, symbol })),
+  );
+  return { ids, symbol: input.wholeFile ? undefined : touched[0], targets };
+}
+
+/** One symbol an edit touches that implements a firm requirement it changes. */
+export type FirmReviewTarget = { requirementId: string; symbol: string };
+
+/** The most review entries a firm-edit note spells out. */
+const MAX_REVIEW_TARGETS = 4;
+
+/** The most requirement statements a firm-edit note quotes in full. */
+const MAX_REVIEW_STATEMENTS = 4;
+
+/**
+ * The full current statement of each firm requirement a firm edit touches,
+ * with its version (see `firmEditStatementVersion`), and what a `keeps`
+ * verdict attests: that the code after the edit does everything the
+ * statement says, not only that the edit left the rule's code alone. A
+ * requirement whose document cannot be read is left out; a review of it is
+ * refused with its statement instead.
+ */
+export function firmStatementLines(
+  workspaceRoot: string,
+  requirementIds: readonly string[],
+): string[] {
+  const doubted: string[] = [];
+  const shown = requirementIds.slice(0, MAX_REVIEW_STATEMENTS).flatMap((id) => {
+    const statement = readRequirementStatement(workspaceRoot, id);
+    if (statement === undefined) return [];
+    const flat = statement.replace(/\s+/g, " ").trim();
+    const open = openWorkspaceContradictions(workspaceRoot, id)[0];
+    let doubt = "";
+    if (open !== undefined)
+      doubt = ` (in doubt: recorded as contradicted by ${open.symbol} in ${open.sourceFile}: ${open.note.replace(/\s+/g, " ").trim()})`;
+    else {
+      const document = readRequirementDocument(workspaceRoot, id);
+      const changed =
+        document === undefined
+          ? undefined
+          : codeChangedAfterRecord(
+              workspaceRoot,
+              id,
+              document,
+              linkedCodeOf(workspaceRoot, id),
+            );
+      if (changed !== undefined)
+        doubt = ` (in doubt: ${describeCodeChange(changed)})`;
+    }
+    if (doubt) doubted.push(id);
+    return [
+      `- ${id} [statement version ${firmEditStatementVersion(statement)}]${doubt}: ${flat}`,
+    ];
+  });
+  if (shown.length === 0) return [];
+  const one = shown.length === 1;
+  // A requirement in doubt leads: an edit that agrees with a stale record "keeps" its words, so the question of
+  // whether the record still holds comes before the question of whether the edit keeps it.
+  const lead =
+    doubted.length === 0
+      ? []
+      : [
+          `First: ${doubted.join(", ")} ${doubted.length === 1 ? "is" : "are"} in doubt (see below). Read the code as it is now and the change named there before deciding. If the code before this edit already says otherwise, the verdict is "contradicted", not "keeps", even when this edit agrees with the record: ask the person which holds.`,
+        ];
+  return [
+    ...lead,
+    `What ${one ? "the firm requirement says" : "the firm requirements say"} now. "keeps" means the code after this edit does all of it, every part, not only that the edit left the rule's code alone:`,
+    ...shown,
+    `If the code before this edit already says otherwise, the record may be stale (a later change may have replaced it on purpose: look for a changeset, changelog entry or test that says why) or the code may have drifted, and only the person can say which. Do not change the code to match the record or cite the record as support: record verdict "contradicted" for that symbol, then tell the person which part the code contradicts and what says otherwise, and ask which holds. If this edit makes part of it false, the verdict is "changes": tell the person and propose superseding the requirement.`,
+  ];
+}
+
+/**
+ * The kb_review_firm_edit input for the symbols a firm edit touches, ready to
+ * send once the agent has judged the edit: every field but the verdict, the
+ * note and the statement version is filled in, so the call names the exact
+ * requirement and symbol the receipt is bound to. With `workspaceRoot`, the
+ * input follows the full current statement of each requirement with its
+ * version, which a `keeps` entry must carry. Undefined when there is nothing
+ * to review.
+ */
+export function firmReviewInput(
+  sourceFile: string,
+  targets: readonly FirmReviewTarget[],
+  workspaceRoot?: string,
+): string | undefined {
+  if (targets.length === 0) return undefined;
+  const reviews = targets.slice(0, MAX_REVIEW_TARGETS).map((target) => ({
+    requirementId: target.requirementId,
+    sourceFile,
+    symbol: target.symbol,
+    verdict: "<keeps, changes or contradicted>",
+    note: "<why the edit keeps or changes the rule, or what in the code contradicts it>",
+    statementVersion: `<for keeps or contradicted: the version shown beside ${target.requirementId}'s statement>`,
+  }));
+  const more =
+    targets.length > reviews.length
+      ? ` (+${targets.length - reviews.length} more symbols: add an entry for each)`
+      : "";
+  const statements =
+    workspaceRoot === undefined
+      ? []
+      : firmStatementLines(workspaceRoot, [
+          ...new Set(targets.map((target) => target.requirementId)),
+        ]);
+  return [
+    ...statements,
+    `kb_review_firm_edit input for this edit, after it is made (choose the verdict and write the note yourself; a keeps or contradicted entry carries the statementVersion of its requirement's statement)${more}: ${JSON.stringify({ reviews })}`,
+  ].join("\n");
 }
 
 /** Files larger than this are not compared for a whole-file write. */
@@ -420,12 +554,16 @@ export function firmEditConfirmation(
 }
 
 /** What the agent is told when its edit was put to the person. */
-export function firmEditContext(ids: readonly string[]): string {
+export function firmEditContext(
+  ids: readonly string[],
+  reviewInput?: string,
+): string {
   const named = ids.slice(0, 2).join(", ");
   return [
     `Kibi asked the person to confirm this edit because it changes code that implements firm ${ids.length === 1 ? "requirement" : "requirements"} ${named}.`,
     "If the person declined the edit, the requirement stands: name it and ask the person how to proceed, rather than reaching the same change another way. If it was allowed and the change alters what the requirement says, the requirement is updated with kb_upsert in this change. " +
       `If nobody could answer and the edit keeps the requirement, record verdict "keeps" for that symbol with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry: a keeps receipt recorded after this question lets the retry of this edit through in this session; a later session is asked again. kibi check --staged blocks the commit until each edited symbol has a current keeps receipt, so record one after the edit too. A receipt is your own judgment: record it without asking the person to approve it; kibi signoff lists it as yours.`,
+    ...(reviewInput === undefined ? [] : [reviewInput]),
   ].join("\n");
 }
 
@@ -739,6 +877,7 @@ export function ruleCaptureTemplate(
 export function firmEditNotice(
   where: string,
   requirements: readonly EntitySummary[],
+  reviewInput?: string,
 ): string {
   const shown = requirements
     .slice(0, 2)
@@ -753,6 +892,7 @@ export function firmEditNotice(
   return [
     `Kibi: this edit changes ${where}, which implements ${one ? "a firm requirement" : "firm requirements"}, a rule the person set: ${shown.join("; ")}${more}.`,
     `Unless the edit keeps ${one ? "that rule" : "those rules"}, ask the person before making it and name the rule; change the requirement with kb_upsert in this change only when they say so. After the edit, record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
+    ...(reviewInput === undefined ? [] : [reviewInput]),
   ].join("\n");
 }
 

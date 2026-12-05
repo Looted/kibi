@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-pair-review-partner-doubt",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/cli/tests/public/operations/pair-review-doubt.test.ts"
+    ]
+  ]
+}

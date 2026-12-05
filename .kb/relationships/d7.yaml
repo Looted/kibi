@@ -468,3 +468,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-495d8b07ea71
+  - type: executable_for
+    from: SYM-test-firm-edit-keeps-attests-statement
+    to: TEST-firm-edit-keeps-attests-statement
+    created_at: 2026-12-02T12:14:16.681Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aa785a889a56

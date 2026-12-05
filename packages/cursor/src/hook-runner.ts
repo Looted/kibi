@@ -19,6 +19,7 @@ import {
   confirmFirmEdits,
   firmEditNotice,
   firmRequirementsTouched,
+  firmReviewInput,
   hasDecisionFlag,
   holdRuleNote,
   isRequirementUpsert,
@@ -238,7 +239,7 @@ function firmNotice(
 ): string | undefined {
   if (!confirmFirmEdits(env)) return undefined;
   const summarize = createEntitySummarizer(workspaceRoot);
-  const { ids, symbol } = firmRequirementsTouched({
+  const { ids, symbol, targets } = firmRequirementsTouched({
     symbols: linked.symbols,
     focus,
     wholeFile: focus === undefined,
@@ -252,6 +253,7 @@ function firmNotice(
   return firmEditNotice(
     symbol ? `${symbol.title} in ${linked.relativePath}` : linked.relativePath,
     ids.map(summarize),
+    firmReviewInput(linked.relativePath, targets, workspaceRoot),
   );
 }
 

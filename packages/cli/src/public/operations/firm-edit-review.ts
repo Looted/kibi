@@ -8,6 +8,15 @@ import {
 } from "node:fs";
 import path from "node:path";
 import {
+  CODE_CONTRADICTION_VERSION,
+  type CodeContradiction,
+  codeContradictionPath,
+  openCodeContradictions,
+  parseCodeContradiction,
+  readCodeContradictions,
+  serializeCodeContradiction,
+} from "kibi-agent-core/code-contradictions";
+import {
   FIRM_EDIT_RECEIPT_VERSION,
   FIRM_EDIT_REMOVED_CODE_HASH,
   type FirmEditReceipt,
@@ -17,6 +26,7 @@ import {
   firmEditLegacyReceiptPath,
   firmEditReceiptPath,
   firmEditStatementHash,
+  firmEditStatementVersion,
   parseFirmEditReceipt,
   serializeFirmEditReceipt,
 } from "kibi-agent-core/firm-edit-review";
@@ -48,12 +58,19 @@ import {
   readImpactManifestResults,
 } from "../impact/manifest.js";
 import { readWorkspaceRequirement } from "../impact/requirement-statements.js";
+import {
+  type ChangedGateRunner,
+  executeChangedCheck,
+  runChangedGate,
+} from "./changed-check.js";
 import type { OperationContext, OperationResult } from "./types.js";
 
 /**
- * `kb_review_firm_edit` (CLI `kibi review-firm-edit`, not an MCP tool): record the agent's verdict that its change to a
+ * `kb_review_firm_edit` (CLI `kibi review-firm-edit`): record the agent's verdict that its change to a
  * symbol implementing a current firm requirement keeps that rule or changes
- * it. Each receipt is one file under `.kb/firm-edit-reviews/`, bound to the
+ * it, or that the code already contradicted the rule before the change
+ * (`contradicted`), or the person's words that a contradicted rule holds as
+ * stated (`holds`). Each receipt is one file under `.kb/firm-edit-reviews/`, bound to the
  * requirement's statement and the symbol's code as they are now, so it stops
  * matching when either changes. `kibi check --staged` reads the receipts.
  *
@@ -65,13 +82,27 @@ import type { OperationContext, OperationResult } from "./types.js";
  * reads them.
  */
 
+/**
+ * `keeps` and `changes` judge the agent's change; `contradicted` records that
+ * the code before the change already says otherwise than the statement (see
+ * `CodeContradiction`); `holds` records the person's words, in
+ * `requestQuote`, that a contradicted requirement holds as stated.
+ */
+export type FirmEditReviewVerdict = FirmEditVerdict | "contradicted" | "holds";
+
 export type FirmEditReviewEntry = {
   requirementId: string;
   sourceFile: string;
   symbol: string;
-  verdict: FirmEditVerdict;
+  verdict: FirmEditReviewVerdict;
   note: string;
   requestQuote?: string;
+  /**
+   * For `keeps` and `contradicted`: the version of the requirement's current
+   * statement (see `firmEditStatementVersion`), which Kibi shows beside the
+   * full statement.
+   */
+  statementVersion?: string;
 };
 
 export type ReviewFirmEditInput = {
@@ -101,6 +132,8 @@ export type ReviewFirmEditDeps = {
   headKnowledge: (workspaceRoot: string) => readonly ExtractionResult[];
   /** A file's text at HEAD; undefined when it is not there. */
   readHead: (workspaceRoot: string, relativePath: string) => string | undefined;
+  /** The commit gate's verdict on files, as kb_check {changed:true} runs it. */
+  changedGate: ChangedGateRunner;
   now: () => Date;
 };
 
@@ -173,6 +206,7 @@ export const REVIEW_FIRM_EDIT_DEPS: ReviewFirmEditDeps = {
     loadKnowledgeIndex(workspaceRoot).files[sourceFile] ?? [],
   headKnowledge: readHeadKnowledge,
   readHead: readHeadFile,
+  changedGate: runChangedGate,
   now: () => new Date(),
 };
 
@@ -184,9 +218,25 @@ function refuse(message: string): never {
 
 type Planned = {
   path: string;
+  /**
+   * For `contradicted` and `holds`: the contradiction written instead of a
+   * receipt (the receipt below then only carries the reviewed pair).
+   */
+  contradiction?: CodeContradiction;
+  /**
+   * The statement a keeps review attests without its current version, so
+   * the review is refused with the statement to read.
+   */
+  unattested?: { statement: string; version: string; given?: string };
   /** A receipt file an earlier release wrote for the same pair, to remove. */
   legacyPath?: string;
-  receipt: FirmEditReceipt;
+  /**
+   * The receipt to write; with a `contradiction`, only the reviewed pair and
+   * verdict it describes (nothing is written to the receipts).
+   */
+  receipt: Omit<FirmEditReceipt, "verdict"> & {
+    verdict: FirmEditReviewVerdict;
+  };
 };
 
 type ReviewedCode = { codeHash: string; startLine: number; endLine: number };
@@ -351,9 +401,26 @@ async function planReceipt(
   const note = entry.note.trim();
   if (note === "")
     refuse(
-      `The review of ${name} for ${requirementId} needs a note saying why the change keeps or changes the rule.`,
+      `The review of ${name} for ${requirementId} needs a note saying why the change keeps or changes the rule, or what in the code contradicts it.`,
     );
   const requestQuote = entry.requestQuote?.trim();
+  const statement = requirementStatement(requirement, requirementText);
+  const version = firmEditStatementVersion(statement);
+  const given = entry.statementVersion?.trim();
+  const verdict = entry.verdict;
+  const unattested =
+    (verdict === "keeps" || verdict === "contradicted") &&
+    given?.toLowerCase() !== version
+      ? { statement, version, ...(given ? { given } : {}) }
+      : undefined;
+  if (verdict === "keeps") {
+    const open = openCodeContradictions(
+      readCodeContradictions(workspaceRoot, requirementId),
+      requirementId,
+      statement,
+    );
+    if (open.length > 0) refuse(inDoubtMessage(requirementId, open));
+  }
   // A requirement id always yields a receipt path.
   const receiptPath = firmEditReceiptPath(
     requirementId,
@@ -367,36 +434,176 @@ async function planReceipt(
       : parseFirmEditReceipt(
           readWorkspaceText(path.join(workspaceRoot, legacyPath)),
         );
+  const statementHash = firmEditStatementHash(statement);
+  const carried = {
+    version: FIRM_EDIT_RECEIPT_VERSION,
+    requirementId,
+    sourceFile,
+    symbol: name,
+    verdict,
+    note,
+    ...(requestQuote ? { requestQuote } : {}),
+    statementHash,
+    ...code,
+    recordedAt,
+  } as const;
+  if (verdict === "contradicted" || verdict === "holds") {
+    // A requirement id always yields a contradiction path.
+    const contradictionPath = codeContradictionPath(
+      requirementId,
+      sourceFile,
+      name,
+    ) as string;
+    const existing = parseCodeContradiction(
+      readWorkspaceText(path.join(workspaceRoot, contradictionPath)),
+    );
+    const open =
+      existing !== undefined &&
+      existing.sourceFile === sourceFile &&
+      existing.symbol === name &&
+      openCodeContradictions([existing], requirementId, statement).length > 0
+        ? existing
+        : undefined;
+    if (verdict === "holds" && !requestQuote)
+      refuse(
+        `A holds review of ${name} for ${requirementId} needs requestQuote: the person's own words that ${requirementId} holds as stated.`,
+      );
+    if (verdict === "holds" && open === undefined)
+      refuse(
+        `No open contradiction of ${requirementId} is recorded for ${name} in ${sourceFile}; holds confirms one that is.`,
+      );
+    return {
+      path: contradictionPath,
+      ...(unattested === undefined ? {} : { unattested }),
+      contradiction:
+        verdict === "holds"
+          ? {
+              ...(open as CodeContradiction),
+              confirmed: { quote: requestQuote as string, recordedAt },
+            }
+          : {
+              version: CODE_CONTRADICTION_VERSION,
+              requirementId,
+              sourceFile,
+              symbol: name,
+              note,
+              statementHash,
+              ...code,
+              recordedAt,
+            },
+      receipt: carried,
+    };
+  }
   return {
     path: receiptPath,
+    ...(unattested === undefined ? {} : { unattested }),
     ...(legacy?.sourceFile === sourceFile && legacy.symbol === name
       ? { legacyPath: legacyPath as string }
       : {}),
-    receipt: {
-      version: FIRM_EDIT_RECEIPT_VERSION,
-      requirementId,
-      sourceFile,
-      symbol: name,
-      verdict: entry.verdict,
-      note,
-      ...(requestQuote ? { requestQuote } : {}),
-      statementHash: firmEditStatementHash(
-        requirementStatement(requirement, requirementText),
-      ),
-      ...code,
-      recordedAt,
-    },
+    receipt: carried,
   };
+}
+
+/**
+ * The refusal of a keeps review of a requirement the agent recorded the code
+ * as contradicting: the record is in doubt until the person says which
+ * holds, so making the code answer to it is their decision.
+ */
+export function inDoubtMessage(
+  requirementId: string,
+  open: readonly CodeContradiction[],
+): string {
+  const recorded = open
+    .map(
+      (record) =>
+        `${record.symbol} in ${record.sourceFile} (${record.recordedAt.slice(0, 10)}): ${record.note.replace(/\s+/g, " ").trim()}`,
+    )
+    .join("; ");
+  return `${requirementId} is in doubt: the code was recorded as contradicting it (${recorded}). A keeps receipt would make the code answer to a record the person has not confirmed, and the record may be the stale side. Ask the person which holds, naming the part and what in the code says otherwise. If the requirement holds, record verdict "holds" with their words in requestQuote, then keeps; if the code holds, supersede ${requirementId} with kb_upsert citing their words. Nothing was recorded.`;
+}
+
+/**
+ * The refusal of keeps reviews that do not carry the version of their
+ * requirement's current statement: each statement in full with its version,
+ * what keeps attests, and what to do when the code contradicts it. Every
+ * such review in the call is named, so one retry can carry them all.
+ */
+export function unattestedKeepsMessage(
+  planned: readonly Pick<Planned, "receipt" | "unattested">[],
+): string {
+  const byRequirement = new Map<
+    string,
+    Pick<Planned, "receipt" | "unattested">[]
+  >();
+  for (const entry of planned) {
+    const id = entry.receipt.requirementId;
+    byRequirement.set(id, [...(byRequirement.get(id) ?? []), entry]);
+  }
+  const lines = [...byRequirement].map(([id, entries]) => {
+    // Every entry here has an unattested statement.
+    const first = (entries[0] as Pick<Planned, "unattested">)
+      .unattested as NonNullable<Planned["unattested"]>;
+    const symbols = entries
+      .map((entry) => `${entry.receipt.symbol} in ${entry.receipt.sourceFile}`)
+      .join(", ");
+    const givens = [
+      ...new Set(entries.flatMap((entry) => entry.unattested?.given ?? [])),
+    ];
+    const stale =
+      givens.length === 0
+        ? "no statementVersion"
+        : `statementVersion ${givens.join(", ")}, which is not the current statement's`;
+    return `- ${id} [statement version ${first.version}] (review of ${symbols} has ${stale}): ${first.statement.replace(/\s+/g, " ").trim()}`;
+  });
+  return [
+    `A keeps review attests that the code after the edit does everything its requirement's statement says, every part, not only that the edit left the rule's code alone; a contradicted review says which part the code already contradicts. Either carries the version of the statement it judges. Read each statement and compare it with the code:`,
+    ...lines,
+    `If the code does all of it, send the reviews again with statementVersion set to the version shown beside the statement. If the code before this edit already contradicts part of it, record verdict "contradicted" with that version and ask the person which holds: the record may be stale. If this edit makes part of it false, record verdict "changes" instead and tell the person which part, proposing to supersede the requirement. Nothing was recorded.`,
+  ].join("\n");
 }
 
 function writeReceipt(workspaceRoot: string, planned: Planned): void {
   const absolute = path.join(workspaceRoot, planned.path);
   mkdirSync(path.dirname(absolute), { recursive: true });
   const temporary = `${absolute}.${process.pid}.tmp`;
-  writeFileSync(temporary, serializeFirmEditReceipt(planned.receipt));
+  writeFileSync(
+    temporary,
+    planned.contradiction === undefined
+      ? serializeFirmEditReceipt(planned.receipt as FirmEditReceipt)
+      : serializeCodeContradiction(planned.contradiction),
+  );
   renameSync(temporary, absolute);
   if (planned.legacyPath !== undefined)
     rmSync(path.join(workspaceRoot, planned.legacyPath), { force: true });
+}
+
+/**
+ * The commit gate's verdict on the reviewed files with their new receipts:
+ * what kb_check {changed:true, sourceFiles} would give as the next call. A
+ * gate that cannot run is reported as such; the receipts stay written.
+ */
+async function reviewedFilesCheck(
+  planned: readonly Planned[],
+  workspaceRoot: string,
+  deps: ReviewFirmEditDeps,
+): Promise<{ text: string; fields: Record<string, unknown> }> {
+  try {
+    const check = await executeChangedCheck(
+      workspaceRoot,
+      [...new Set(planned.map((entry) => entry.receipt.sourceFile))],
+      deps.changedGate,
+    );
+    return {
+      text: `kb_check {changed:true} on the reviewed files, with these receipts: ${(check.content[0] as { text: string }).text}`,
+      fields: { check: check.structuredContent },
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return {
+      text: `kb_check {changed:true} on the reviewed files could not run: ${message}`,
+      fields: { checkError: message },
+    };
+  }
 }
 
 export async function executeReviewFirmEdit(
@@ -423,15 +630,42 @@ export async function executeReviewFirmEdit(
   );
   if (duplicate !== undefined)
     refuse(`Two reviews name the same requirement and symbol (${duplicate}).`);
+  const unattested = planned.filter((entry) => entry.unattested !== undefined);
+  if (unattested.length > 0) refuse(unattestedKeepsMessage(unattested));
+  const contradicted = new Set(
+    planned
+      .filter((entry) => entry.receipt.verdict === "contradicted")
+      .map((entry) => entry.receipt.requirementId),
+  );
+  const keptInDoubt = planned.find(
+    (entry) =>
+      entry.receipt.verdict === "keeps" &&
+      contradicted.has(entry.receipt.requirementId),
+  );
+  if (keptInDoubt !== undefined)
+    refuse(
+      `One call records both "contradicted" and "keeps" for ${keptInDoubt.receipt.requirementId}. A requirement the code contradicts is in doubt until the person says which holds; record the contradiction alone and ask them.`,
+    );
   const dryRun = input.dryRun === true;
   if (!dryRun) for (const entry of planned) writeReceipt(workspaceRoot, entry);
   const changes = planned.filter(
     (entry) => entry.receipt.verdict === "changes",
   );
+  const inDoubt = [...contradicted];
+  const confirmed = [
+    ...new Set(
+      planned
+        .filter((entry) => entry.receipt.verdict === "holds")
+        .map((entry) => entry.receipt.requirementId),
+    ),
+  ];
   const lines = planned.map(
     (entry) =>
       `${entry.receipt.requirementId} ${entry.receipt.verdict} (${entry.receipt.symbol} in ${entry.receipt.sourceFile})`,
   );
+  const check = dryRun
+    ? undefined
+    : await reviewedFilesCheck(planned, workspaceRoot, deps);
   return {
     content: [
       {
@@ -439,20 +673,43 @@ export async function executeReviewFirmEdit(
         text: [
           `${dryRun ? "Would record" : "Recorded"} ${planned.length} firm-edit review${planned.length === 1 ? "" : "s"}: ${lines.join("; ")}.`,
           "A receipt is the agent's judgment, not the person's approval; it stops matching when the requirement or the code changes.",
+          ...(inDoubt.length > 0
+            ? [
+                `${inDoubt.join(", ")} ${inDoubt.length === 1 ? "is" : "are"} now in doubt: kb_search and the hooks say the code contradicts ${inDoubt.length === 1 ? "it" : "them"}, and kb_check blocks the commit (firm-requirement-contradicted) until the person decides. Do not change the code to match the record or cite it as support meanwhile; no pair review settles it. Tell the person which part the code contradicts and what says otherwise (a changeset, changelog entry, test or commit), and ask which holds. If the requirement holds, record verdict "holds" with their words in requestQuote; if the code holds, supersede the requirement with kb_upsert citing their words.`,
+              ]
+            : []),
+          ...(confirmed.length > 0
+            ? [
+                `The person's words confirm ${confirmed.join(", ")} as stated; ${confirmed.length === 1 ? "it is" : "they are"} no longer in doubt, and code that contradicts ${confirmed.length === 1 ? "it" : "them"} is now what changes.`,
+              ]
+            : []),
           ...(changes.length > 0
             ? [
                 `A "changes" verdict keeps kibi check --staged blocked until the requirement is superseded with the person's words: ask them about ${[...new Set(changes.map((entry) => entry.receipt.requirementId))].join(", ")}.`,
               ]
             : []),
+          ...(check === undefined ? [] : [check.text]),
         ].join("\n"),
       },
     ],
     structuredContent: {
       dryRun,
-      receipts: planned.map((entry) => ({
-        path: entry.path,
-        ...entry.receipt,
-      })),
+      receipts: planned
+        .filter((entry) => entry.contradiction === undefined)
+        .map((entry) => ({
+          path: entry.path,
+          ...entry.receipt,
+        })),
+      ...(planned.some((entry) => entry.contradiction !== undefined)
+        ? {
+            contradictions: planned.flatMap((entry) =>
+              entry.contradiction === undefined
+                ? []
+                : [{ path: entry.path, ...entry.contradiction }],
+            ),
+          }
+        : {}),
+      ...(check === undefined ? {} : check.fields),
     },
   };
 }

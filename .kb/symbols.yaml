@@ -10678,6 +10678,8 @@ symbols:
       - type: covered_by
         target: TEST-cli-symbol-link-guidance
       - type: covered_by
+        target: TEST-kb-upsert-reports-every-schema-error
+      - type: covered_by
         target: TEST-kibi-change-to-proof-plan-compiler
       - type: covered_by
         target: TEST-kibi-logical-requirement-coverage
@@ -19370,6 +19372,10 @@ symbols:
         target: TEST-agent-core-edit-snippet-why
       - type: covered_by
         target: TEST-claude-code-kibi-plugin-v1
+      - type: covered_by
+        target: TEST-firm-requirement-code-changed-doubt
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
       - type: implements
         target: REQ-agent-core-edit-snippet-why
       - type: implements
@@ -26388,8 +26394,12 @@ symbols:
         target: TEST-agent-core-edit-snippets
       - type: covered_by
         target: TEST-claude-edit-snippet-hook
+      - type: covered_by
+        target: TEST-firm-requirement-code-changed-doubt
       - type: implements
         target: REQ-agent-core-edit-snippets
+      - type: implements
+        target: REQ-firm-requirement-code-changed-doubt
   - id: SYM-agent-core-snippets-editfocus
     title: editFocus
     status: active
@@ -41382,7 +41392,15 @@ symbols:
       recorded_at: 2026-11-16T06:59:31.892Z
     relationships:
       - type: covered_by
+        target: TEST-firm-edit-keeps-attests-statement
+      - type: covered_by
+        target: TEST-firm-edit-review-carries-commit-gate-verdict
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+      - type: covered_by
         target: TEST-kibi-firm-edit-receipts
+      - type: implements
+        target: REQ-firm-edit-review-carries-commit-gate-verdict
       - type: implements
         target: REQ-kibi-firm-edit-receipts
   - id: SYM-agent-core-firm-edit-receipt-mismatch
@@ -41419,6 +41437,8 @@ symbols:
       kind: agent
       recorded_at: 2026-11-16T06:59:56.792Z
     relationships:
+      - type: covered_by
+        target: TEST-firm-edit-keeps-attests-statement
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-gate
       - type: implements
@@ -52253,3 +52273,873 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-04T16:23:45.733Z
+  - id: SYM-release-state-package-info
+    title: PackageInfo
+    status: active
+    sourceFile: scripts/release-state.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-11-27T08:22:34.728Z
+  - id: SYM-release-state-staged-publish-plan
+    title: StagedPublishPlan
+    status: active
+    sourceFile: scripts/release-state.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-11-27T08:22:38.937Z
+  - id: SYM-release-state-release-context
+    title: ReleaseContext
+    status: active
+    sourceFile: scripts/release-state.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-11-27T08:22:42.905Z
+  - id: SYM-release-state-plan-staged-publish
+    title: planStagedPublish
+    sourceFile: scripts/release-state.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-11-27T08:22:50.556Z
+    relationships:
+      - type: covered_by
+        target: TEST-014
+      - type: implements
+        target: REQ-kibi-release-master-publishes-only
+  - id: SYM-test-firm-edit-note-review-input
+    title: Firm-edit note review-input suite
+    status: active
+    sourceFile: packages/agent-core/tests/decision-guard.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-01T21:33:06.051Z
+    relationships:
+      - type: executable_for
+        target: TEST-firm-edit-note-review-input
+  - id: SYM-test-kb-upsert-reports-every-schema-error
+    title: kb_upsert every-schema-error suite
+    status: active
+    sourceFile: packages/cli/tests/operations-mutation/mutation/validation.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-01T21:33:10.183Z
+    relationships:
+      - type: executable_for
+        target: TEST-kb-upsert-reports-every-schema-error
+  - id: SYM-test-firm-edit-review-carries-commit-gate-verdict
+    title: Firm-edit review commit-gate verdict suite
+    status: active
+    sourceFile: packages/cli/tests/public-mutation/operations/firm-edit-review.mutation.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-01T21:33:13.977Z
+    relationships:
+      - type: executable_for
+        target: TEST-firm-edit-review-carries-commit-gate-verdict
+  - id: SYM-agent-core-decision-guard-firmreviewinput
+    title: firmReviewInput
+    status: active
+    sourceFile: packages/agent-core/src/decision-guard.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-01T21:34:03.011Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-doubt-leads
+      - type: covered_by
+        target: TEST-firm-edit-keeps-attests-statement
+      - type: covered_by
+        target: TEST-firm-edit-note-review-input
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+      - type: implements
+        target: REQ-firm-edit-keeps-attests-statement
+      - type: implements
+        target: REQ-firm-edit-note-review-input
+  - id: SYM-agent-core-decision-guard-firmreviewtarget
+    title: FirmReviewTarget
+    status: active
+    sourceFile: packages/agent-core/src/decision-guard.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-01T21:34:05.630Z
+  - id: SYM-agent-core-ranCommitGate
+    title: ranCommitGate
+    status: active
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-01T21:34:08.689Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-review-carries-commit-gate-verdict
+      - type: implements
+        target: REQ-firm-edit-review-carries-commit-gate-verdict
+  - id: SYM-agent-core-reviewedSourceFiles
+    title: reviewedSourceFiles
+    status: active
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-01T21:34:11.358Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-review-carries-commit-gate-verdict
+      - type: implements
+        target: REQ-firm-edit-review-carries-commit-gate-verdict
+  - id: SYM-codex-recordKbMcpTool
+    title: recordKbMcpTool
+    status: active
+    sourceFile: packages/codex/src/hook-state.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-01T21:39:10.160Z
+    relationships:
+      - type: covered_by
+        target: TEST-codex-kibi-plugin-v1
+      - type: covered_by
+        target: TEST-firm-edit-review-carries-commit-gate-verdict
+      - type: implements
+        target: REQ-firm-edit-review-carries-commit-gate-verdict
+  - id: SYM-cli-reported-entity-errors
+    title: reportedEntityErrors
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/validation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-01T21:59:08.392Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-upsert-reports-every-schema-error
+      - type: implements
+        target: REQ-kb-upsert-reports-every-schema-error
+  - id: SYM-test-firm-edit-keeps-attests-statement
+    title: Keeps receipt statement attestation suite
+    status: active
+    sourceFile: packages/cli/tests/public-mutation/operations/firm-edit-review.mutation.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T12:14:15.683Z
+    relationships:
+      - type: executable_for
+        target: TEST-firm-edit-keeps-attests-statement
+  - id: SYM-agent-core-firm-edit-statement-version
+    title: firmEditStatementVersion
+    status: active
+    sourceFile: packages/agent-core/src/firm-edit-review.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T12:19:32.103Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-keeps-attests-statement
+      - type: implements
+        target: REQ-firm-edit-keeps-attests-statement
+  - id: SYM-cli-firm-edit-review-entry
+    title: FirmEditReviewEntry
+    status: active
+    sourceFile: packages/cli/src/public/operations/firm-edit-review.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T12:19:34.472Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-keeps-attests-statement
+      - type: covered_by
+        target: TEST-kibi-firm-edit-receipts
+  - id: SYM-cli-unattested-keeps-message
+    title: unattestedKeepsMessage
+    status: active
+    sourceFile: packages/cli/src/public/operations/firm-edit-review.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T12:30:54.346Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-keeps-attests-statement
+      - type: implements
+        target: REQ-firm-edit-keeps-attests-statement
+  - id: SYM-cli-firm-edit-statement-label
+    title: firmEditStatementLabel
+    status: active
+    sourceFile: packages/cli/src/public/impact/firm-edit-gate.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T12:30:58.008Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-keeps-attests-statement
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-gate
+      - type: implements
+        target: REQ-firm-edit-keeps-attests-statement
+  - id: SYM-test-firm-requirement-contradicted
+    title: Contradicted firm requirement suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/code-contradiction.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T19:52:52.003Z
+    relationships:
+      - type: executable_for
+        target: TEST-firm-requirement-contradicted
+  - id: SYM-firm-edit-review-in-doubt-message
+    title: inDoubtMessage
+    sourceFile: packages/cli/src/public/operations/firm-edit-review.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T19:53:25.954Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+      - type: implements
+        target: REQ-firm-requirement-contradicted
+  - id: SYM-firm-edit-gate-tree-code-contradictions
+    title: treeCodeContradictions
+    sourceFile: packages/cli/src/public/impact/firm-edit-gate.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T19:53:29.524Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+      - type: implements
+        target: REQ-code-contradiction-store
+  - id: SYM-firm-edit-gate-create-code-contradiction-diagnostics
+    title: createCodeContradictionDiagnostics
+    sourceFile: packages/cli/src/public/impact/firm-edit-gate.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T19:53:30.749Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+      - type: implements
+        target: REQ-firm-requirement-contradicted
+  - id: SYM-code-contradictions-collect-firm-requirement-contradicted-violations
+    title: collectFirmRequirementContradictedViolations
+    sourceFile: packages/cli/src/public/operations/code-contradictions.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T19:53:32.068Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+      - type: implements
+        target: REQ-firm-requirement-contradicted
+  - id: SYM-firm-edit-review-code-contradictions-dir
+    title: CODE_CONTRADICTIONS_DIR
+    status: active
+    sourceFile: packages/agent-core/src/code-contradictions.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T19:59:20.103Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+  - id: SYM-firm-edit-review-code-contradiction-version
+    title: CODE_CONTRADICTION_VERSION
+    status: active
+    sourceFile: packages/agent-core/src/code-contradictions.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T19:59:22.678Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+  - id: SYM-firm-edit-review-code-contradiction
+    title: CodeContradiction
+    status: active
+    sourceFile: packages/agent-core/src/code-contradictions.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T19:59:25.213Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+  - id: SYM-code-contradictions-firm-requirement-contradicted-rule
+    title: FIRM_REQUIREMENT_CONTRADICTED_RULE
+    status: active
+    sourceFile: packages/cli/src/public/operations/code-contradictions.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T19:59:27.643Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+  - id: SYM-firm-edit-review-firm-edit-review-verdict
+    title: FirmEditReviewVerdict
+    status: active
+    sourceFile: packages/cli/src/public/operations/firm-edit-review.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T19:59:30.135Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+  - id: SYM-staged-diagnostics-kibi-impact-diagnostic-id
+    title: KibiImpactDiagnosticId
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-diagnostics.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T19:59:32.615Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+  - id: SYM-code-contradictions-read-document-text
+    title: readDocumentText
+    sourceFile: packages/cli/src/public/operations/code-contradictions.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T19:59:56.087Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+      - type: implements
+        target: REQ-firm-requirement-contradicted
+  - id: SYM-code-contradictions-code-contradiction-path
+    title: codeContradictionPath
+    sourceFile: packages/agent-core/src/code-contradictions.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T20:26:39.073Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+      - type: implements
+        target: REQ-code-contradiction-store
+  - id: SYM-code-contradictions-parse-code-contradiction
+    title: parseCodeContradiction
+    sourceFile: packages/agent-core/src/code-contradictions.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T20:26:40.458Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+      - type: implements
+        target: REQ-code-contradiction-store
+  - id: SYM-code-contradictions-serialize-code-contradiction
+    title: serializeCodeContradiction
+    sourceFile: packages/agent-core/src/code-contradictions.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T20:26:41.794Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+      - type: implements
+        target: REQ-code-contradiction-store
+  - id: SYM-code-contradictions-read-code-contradictions
+    title: readCodeContradictions
+    sourceFile: packages/agent-core/src/code-contradictions.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T20:26:43.137Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+      - type: implements
+        target: REQ-code-contradiction-store
+  - id: SYM-code-contradictions-open-workspace-contradictions
+    title: openWorkspaceContradictions
+    sourceFile: packages/agent-core/src/code-contradictions.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T20:26:44.418Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+      - type: implements
+        target: REQ-code-contradiction-store
+  - id: SYM-code-contradictions-workspace-code-contradictions
+    title: workspaceCodeContradictions
+    sourceFile: packages/agent-core/src/code-contradictions.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T20:26:45.712Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+      - type: implements
+        target: REQ-code-contradiction-store
+  - id: SYM-code-contradictions-open-code-contradictions
+    title: openCodeContradictions
+    sourceFile: packages/agent-core/src/code-contradictions.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T20:27:01.981Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-contradicted
+      - type: implements
+        target: REQ-firm-requirement-contradicted
+  - id: SYM-catalog-published-site-origin
+    title: PUBLISHED_SITE_ORIGIN
+    status: active
+    sourceFile: docs-site/catalog.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T17:05:57.170Z
+  - id: SYM-github-init-kibi-metric-docs-url
+    title: KIBI_METRIC_DOCS_URL
+    status: active
+    sourceFile: packages/cli/src/commands/github-init.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T17:06:00.671Z
+  - id: SYM-sitemap-sitemap-path
+    title: SITEMAP_PATH
+    status: active
+    sourceFile: docs-site/sitemap.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T17:20:57.162Z
+  - id: SYM-sitemap-robots-path
+    title: ROBOTS_PATH
+    status: active
+    sourceFile: docs-site/sitemap.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T17:21:00.442Z
+  - id: SYM-sitemap-sitemap-urls
+    title: sitemapUrls
+    sourceFile: docs-site/sitemap.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T17:21:11.566Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-site-build-publish-sitemap-xml
+  - id: SYM-sitemap-render-sitemap-xml
+    title: renderSitemapXml
+    sourceFile: docs-site/sitemap.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T17:21:13.354Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-site-build-publish-sitemap-xml
+  - id: SYM-sitemap-render-robots-txt
+    title: renderRobotsTxt
+    sourceFile: docs-site/sitemap.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T17:21:14.807Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-site-build-publish-sitemap-xml
+  - id: SYM-structured-data-landing-structured-data
+    title: landingStructuredData
+    sourceFile: docs-site/structured-data.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:52:21.085Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-site-build-publish-json-ld
+  - id: SYM-structured-data-page-structured-data
+    title: pageStructuredData
+    sourceFile: docs-site/structured-data.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:52:22.265Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-site-build-publish-json-ld
+  - id: SYM-structured-data-extract-faq
+    title: extractFaq
+    sourceFile: docs-site/structured-data.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:52:23.339Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-site-build-publish-json-ld
+  - id: SYM-structured-data-json-ld-script
+    title: jsonLdScript
+    sourceFile: docs-site/structured-data.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:52:24.439Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-site-build-publish-json-ld
+  - id: SYM-llms-render-llms-full-txt
+    title: renderLlmsFullTxt
+    sourceFile: docs-site/llms.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:52:25.719Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-site-build-publish-json-ld
+  - id: SYM-not-found-not-found-content
+    title: notFoundContent
+    sourceFile: docs-site/not-found.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:52:26.793Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-site-build-publish-json-ld
+  - id: SYM-catalog-llms-full-path
+    title: LLMS_FULL_PATH
+    status: active
+    sourceFile: docs-site/catalog.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:54:55.239Z
+  - id: SYM-catalog-not-found-path
+    title: NOT_FOUND_PATH
+    status: active
+    sourceFile: docs-site/catalog.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:54:57.810Z
+  - id: SYM-catalog-site-definition
+    title: SITE_DEFINITION
+    status: active
+    sourceFile: docs-site/catalog.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:55:00.102Z
+  - id: SYM-structured-data-website-id
+    title: WEBSITE_ID
+    status: active
+    sourceFile: docs-site/structured-data.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:55:02.516Z
+  - id: SYM-structured-data-software-id
+    title: SOFTWARE_ID
+    status: active
+    sourceFile: docs-site/structured-data.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:55:05.469Z
+  - id: SYM-structured-data-software-same-as
+    title: SOFTWARE_SAME_AS
+    status: active
+    sourceFile: docs-site/structured-data.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:55:08.036Z
+  - id: SYM-structured-data-faq-entry
+    title: FaqEntry
+    status: active
+    sourceFile: docs-site/structured-data.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:55:10.482Z
+  - id: SYM-theme-page-shell
+    title: PageShell
+    status: active
+    sourceFile: docs-site/theme.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:55:13.080Z
+  - id: SYM-theme-styles
+    title: styles
+    status: active
+    sourceFile: docs-site/theme.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-02T18:55:15.647Z
+  - id: SYM-test-firm-requirement-code-changed-doubt
+    title: Code changed after the recorded change suite
+    status: active
+    sourceFile: packages/agent-core/tests/code-drift.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T16:27:25.378Z
+    relationships:
+      - type: executable_for
+        target: TEST-firm-requirement-code-changed-doubt
+  - id: SYM-code-drift-code-changed-after-record
+    symbol_role: behavioral
+    sourceFile: packages/agent-core/src/code-drift.ts
+    title: codeChangedAfterRecord
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T16:27:44.920Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-code-changed-doubt
+      - type: implements
+        target: REQ-firm-requirement-code-changed-doubt
+  - id: SYM-code-drift-describe-code-change
+    symbol_role: behavioral
+    sourceFile: packages/agent-core/src/code-drift.ts
+    title: describeCodeChange
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T16:27:46.139Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-code-changed-doubt
+      - type: implements
+        target: REQ-firm-requirement-code-changed-doubt
+  - id: SYM-code-drift-origin-ref
+    symbol_role: behavioral
+    sourceFile: packages/agent-core/src/code-drift.ts
+    title: originRef
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T16:27:47.211Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-code-changed-doubt
+      - type: implements
+        target: REQ-firm-requirement-code-changed-doubt
+  - id: SYM-knowledge-index-linked-code-of
+    symbol_role: behavioral
+    sourceFile: packages/agent-core/src/knowledge-index.ts
+    title: linkedCodeOf
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T16:27:48.245Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-code-changed-doubt
+      - type: implements
+        target: REQ-firm-requirement-code-changed-doubt
+  - id: SYM-test-vibe-firm-edit-held-before
+    title: Vibe pre-edit firm hold suite
+    status: active
+    sourceFile: packages/vibe/tests/guard.test.mjs
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T16:27:28.804Z
+    relationships:
+      - type: executable_for
+        target: TEST-vibe-firm-edit-held-before
+  - id: SYM-guard-firm-edit-before-reason
+    symbol_role: behavioral
+    sourceFile: packages/vibe/src/guard.ts
+    title: firmEditBeforeReason
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T16:27:55.292Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-doubt-leads
+      - type: covered_by
+        target: TEST-vibe-firm-edit-held-before
+      - type: implements
+        target: REQ-firm-edit-doubt-leads
+      - type: implements
+        target: REQ-vibe-firm-edit-held-before
+  - id: SYM-code-drift-linked-code
+    title: LinkedCode
+    status: active
+    sourceFile: packages/agent-core/src/code-drift.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T16:33:39.507Z
+  - id: SYM-code-drift-code-change
+    title: CodeChange
+    status: active
+    sourceFile: packages/agent-core/src/code-drift.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T16:33:41.900Z
+  - id: SYM-code-drift-code-changed-after
+    title: CodeChangedAfter
+    status: active
+    sourceFile: packages/agent-core/src/code-drift.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T16:33:44.125Z
+  - id: SYM-code-drift-clear-code-change-memo
+    title: clearCodeChangeMemo
+    sourceFile: packages/agent-core/src/code-drift.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T16:34:11.314Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-code-changed-doubt
+      - type: implements
+        target: REQ-firm-requirement-code-changed-doubt
+  - id: SYM-code-drift-read-requirement-document
+    title: readRequirementDocument
+    sourceFile: packages/agent-core/src/code-drift.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T16:34:12.461Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-code-changed-doubt
+      - type: implements
+        target: REQ-firm-requirement-code-changed-doubt
+  - id: SYM-test-firm-edit-doubt-leads
+    title: Doubt-first firm-edit review suite
+    status: active
+    sourceFile: packages/agent-core/tests/decision-guard.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T21:35:51.371Z
+    relationships:
+      - type: executable_for
+        target: TEST-firm-edit-doubt-leads
+  - id: SYM-test-pair-review-partner-doubt
+    title: Pair review partner doubt suite
+    status: active
+    sourceFile: packages/cli/tests/public/operations/pair-review-doubt.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T21:36:23.754Z
+    relationships:
+      - type: executable_for
+        target: TEST-pair-review-partner-doubt
+  - id: SYM-subject-warnings-pair-review-doubt-warnings
+    title: pairReviewDoubtWarnings
+    sourceFile: packages/cli/src/operations/mutation/subject-warnings.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T21:36:38.283Z
+    relationships:
+      - type: covered_by
+        target: TEST-pair-review-partner-doubt
+      - type: implements
+        target: REQ-pair-review-partner-doubt
+  - id: SYM-decision-guard-firm-statement-lines
+    title: firmStatementLines
+    sourceFile: packages/agent-core/src/decision-guard.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-03T22:08:51.843Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-doubt-leads
+      - type: implements
+        target: REQ-firm-edit-doubt-leads

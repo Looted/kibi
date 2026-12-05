@@ -3212,6 +3212,22 @@
           "type": "object",
           "additionalProperties": true
         }
+      },
+      "contradictions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "check": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "The commit gate's verdict on the reviewed files with the new receipts, as kb_check {changed:true, sourceFiles} gives it. Absent on a dry run."
+      },
+      "checkError": {
+        "type": "string",
+        "description": "Why that verdict could not be computed."
       }
     }
   },

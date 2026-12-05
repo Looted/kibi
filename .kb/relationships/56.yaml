@@ -503,3 +503,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0b50b06017ea
+  - type: implements
+    from: SYM-code-contradictions-read-code-contradictions
+    to: REQ-code-contradiction-store
+    created_at: 2026-12-02T20:26:43.938Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e6cd971580c7
+  - type: covered_by
+    from: SYM-code-contradictions-read-code-contradictions
+    to: TEST-firm-requirement-contradicted
+    created_at: 2026-12-02T20:26:43.948Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a3adb1c99ae2

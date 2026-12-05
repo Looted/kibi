@@ -1,6 +1,6 @@
 # kibi-cursor
 
-Cursor plugin for Kibi — repo-local, per-branch, queryable knowledge base.
+Cursor plugin for Kibi, the requirements framework for AI coding agents.
 
 `kibi-cursor` is optional. It provides Cursor-specific rules, skills, commands, MCP wiring, and advisory editor hooks, but it does not ship a replacement `kibi` CLI or `kibi-mcp` server binary.
 
@@ -20,7 +20,7 @@ npm install --save-dev kibi-cli kibi-mcp kibi-core
 npm exec -- kibi doctor
 ```
 
-Full setup: [installation guide](https://looted.github.io/kibi/guide/install.html#optional-cursor-plugin).
+Full setup: [installation guide](https://getkibi.dev/guide/install.html#optional-cursor-plugin).
 
 Add this plugin only after the base packages work in your project.
 

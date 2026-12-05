@@ -1,0 +1,19 @@
+{
+  "test_id": "TEST-firm-edit-review-carries-commit-gate-verdict",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "60000",
+      "./packages/cli/tests/public-mutation/operations/firm-edit-review.mutation.test.ts",
+      "./packages/agent-core/tests/kb-mcp-tools.test.ts",
+      "./packages/claude/tests/kb-tools.test.ts",
+      "./packages/antigravity/tests/kb-tools-session.test.ts",
+      "./packages/codex/tests/hook-state.test.ts",
+      "./packages/zcode/tests/hook-state-journal.test.ts",
+      "./packages/cursor/tests/hook-state.test.ts",
+      "./packages/opencode/tests/kb-tool-event-dry-run.test.ts"
+    ]
+  ]
+}

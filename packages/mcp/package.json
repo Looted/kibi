@@ -16,7 +16,22 @@
     "kibi-agent-core": "^0.16.0"
   },
   "type": "module",
-  "description": "Model Context Protocol server for Kibi knowledge base",
+  "description": "Model Context Protocol server for Kibi, the requirements framework for AI coding agents. Gives Claude Code, Cursor, Codex and other MCP clients tools to search, record and check the requirements behind your code.",
+  "keywords": [
+    "kibi",
+    "requirements",
+    "requirements-traceability",
+    "ai-coding-agents",
+    "coding-agent",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "claude-code",
+    "cursor",
+    "codex",
+    "opencode",
+    "traceability"
+  ],
   "main": "./dist/server.js",
   "bin": {
     "kibi-mcp": "bin/kibi-mcp"
@@ -39,13 +54,13 @@
   "devDependencies": {
     "@types/bun": "latest",
     "@types/node": "latest",
-    "semver": "^7.7.4",
+    "semver": "^7.8.6",
     "typescript": "^5.7.0",
     "kibi-cli": "workspace:*"
   },
   "license": "AGPL-3.0-or-later",
   "author": "Piotr Franczyk",
-  "homepage": "https://looted.github.io/kibi/",
+  "homepage": "https://getkibi.dev/",
   "repository": {
     "type": "git",
     "url": "https://github.com/Looted/kibi.git",

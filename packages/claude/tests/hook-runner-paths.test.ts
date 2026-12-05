@@ -7,6 +7,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { MISSING_HOOKS_NOTE } from "kibi-agent-core/checkout-hooks";
+import { firmReviewInput } from "kibi-agent-core/decision-guard";
 import { readContext } from "kibi-agent-core/read-context";
 import { createEntitySummarizer } from "kibi-agent-core/snippets";
 import {
@@ -756,8 +757,19 @@ describe("firm requirement confirmation", () => {
     }) as string;
     expect(output.hookSpecificOutput?.hookEventName).toBe("PreToolUse");
     expect(output.hookSpecificOutput?.permissionDecision).toBe("ask");
+    // The agent reads the requirement's whole statement and its version.
+    expect(output.hookSpecificOutput?.additionalContext).toContain(
+      "- REQ-checkout-rounding [statement version ",
+    );
     expect(output.hookSpecificOutput?.additionalContext).toBe(
-      `${snippet}\n\n${firmEditContext(["REQ-checkout-rounding"])}`,
+      `${snippet}\n\n${firmEditContext(
+        ["REQ-checkout-rounding"],
+        firmReviewInput(
+          "src/checkout.ts",
+          [{ requirementId: "REQ-checkout-rounding", symbol: "computeTotal" }],
+          fixture.root,
+        ),
+      )}`,
     );
     expect(h.lastRow()).toStrictEqual(
       row({
@@ -770,7 +782,14 @@ describe("firm requirement confirmation", () => {
     // Without a snippet only the firm context is given.
     const again = await h.pre("Write", { file_path: h.at("src/checkout.ts") });
     expect(again.hookSpecificOutput?.additionalContext).toBe(
-      firmEditContext(["REQ-checkout-rounding"]),
+      firmEditContext(
+        ["REQ-checkout-rounding"],
+        firmReviewInput(
+          "src/checkout.ts",
+          [{ requirementId: "REQ-checkout-rounding", symbol: "computeTotal" }],
+          fixture.root,
+        ),
+      ),
     );
   });
 

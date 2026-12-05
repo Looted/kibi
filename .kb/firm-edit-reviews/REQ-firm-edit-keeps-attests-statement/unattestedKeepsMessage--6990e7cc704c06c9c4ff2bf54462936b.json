@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-keeps-attests-statement",
+  "sourceFile": "packages/cli/src/public/operations/firm-edit-review.ts",
+  "symbol": "unattestedKeepsMessage",
+  "verdict": "keeps",
+  "note": "Refusal still shows each requirement's full current statement with its version; only the advice for a false statement now separates changes from contradicted.",
+  "statementHash": "sha256:287d8379d31e62883d30ab0f80295d9c40a383639388c442b125b831fdedd566",
+  "codeHash": "sha256:91bf390ee26e7a9b5e3e2e46864387b8b28d7ead9a9547b72d229cbb7c212dbf",
+  "startLine": 529,
+  "endLine": 561,
+  "recordedAt": "2026-12-02T20:02:03.126Z"
+}

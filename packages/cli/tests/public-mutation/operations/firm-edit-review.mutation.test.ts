@@ -13,12 +13,17 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
+  codeContradictionPath,
+  parseCodeContradiction,
+} from "kibi-agent-core/code-contradictions";
+import {
   FIRM_EDIT_REMOVED_CODE_HASH,
   firmEditCodeHash,
   firmEditFileHash,
   firmEditLegacyReceiptPath,
   firmEditReceiptPath,
   firmEditStatementHash,
+  firmEditStatementVersion,
   parseFirmEditReceipt,
   serializeFirmEditReceipt,
 } from "kibi-agent-core/firm-edit-review";
@@ -26,11 +31,13 @@ import type { IndexedSymbol } from "kibi-agent-core/knowledge-index";
 import { KbRejection } from "../../../src/cli-errors.js";
 import type { ExtractionResult } from "../../../src/extractors/markdown.js";
 import * as maintenance from "../../../src/plugins/maintenance-source-analysis.js";
+import { runChangedGate } from "../../../src/public/operations/changed-check.js";
 import {
   type FirmEditReviewEntry,
   REVIEW_FIRM_EDIT_DEPS,
   type ReviewFirmEditDeps,
   executeReviewFirmEdit,
+  unattestedKeepsMessage,
 } from "../../../src/public/operations/firm-edit-review.js";
 import type { OperationContext } from "../../../src/public/operations/types.js";
 import type { ExtractedSymbol } from "../../../src/traceability/symbol-extract.js";
@@ -53,6 +60,7 @@ const SOURCE = [
 ].join("\n");
 
 const STATEMENT = "API keys must expire ninety days after they are created.";
+const VERSION = firmEditStatementVersion(STATEMENT);
 
 function write(root: string, file: string, content: string): void {
   mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
@@ -109,6 +117,7 @@ const SYMBOLS = [
 ];
 
 const calls: string[] = [];
+const gateCalls: string[][] = [];
 const deps: ReviewFirmEditDeps = {
   symbolsOf: async (_root, sourceFile, content) => {
     calls.push(`${sourceFile}:${content.length}`);
@@ -118,6 +127,13 @@ const deps: ReviewFirmEditDeps = {
   indexedSymbols: () => [],
   headKnowledge: () => [],
   readHead: () => undefined,
+  changedGate: async (_root, sourceFiles) => {
+    gateCalls.push([...(sourceFiles ?? [])]);
+    return {
+      exitCode: 0,
+      stdout: JSON.stringify({ structuredContent: { messages: [] } }),
+    };
+  },
   now: () => new Date("2026-11-16T10:00:00.000Z"),
 };
 
@@ -137,6 +153,7 @@ function entry(extra: Partial<FirmEditReviewEntry> = {}): FirmEditReviewEntry {
     symbol: "expireKey",
     verdict: "keeps",
     note: "Still ninety days.",
+    statementVersion: VERSION,
     ...extra,
   };
 }
@@ -220,6 +237,15 @@ describe("executeReviewFirmEdit", () => {
         { path: expirePath, ...expire },
         { path: renderPath, ...(render as object) },
       ],
+      check: {
+        changed: true,
+        commitAllowed: true,
+        violations: [],
+        count: 0,
+        diagnostics: [],
+        qualityDiagnostics: [],
+        messages: [],
+      },
     });
     expect(result.content).toEqual([
       {
@@ -228,9 +254,56 @@ describe("executeReviewFirmEdit", () => {
           "Recorded 2 firm-edit reviews: REQ-key-expiry keeps (expireKey in src/keys.ts); REQ-key-expiry changes (renderKey in src/keys.ts).",
           "A receipt is the agent's judgment, not the person's approval; it stops matching when the requirement or the code changes.",
           'A "changes" verdict keeps kibi check --staged blocked until the requirement is superseded with the person\'s words: ask them about REQ-key-expiry.',
+          "kb_check {changed:true} on the reviewed files, with these receipts: ✓ A commit of these changes passes the commit gate.",
         ].join("\n"),
       },
     ]);
+  });
+
+  test("gives the commit gate's verdict on the reviewed files once each", async () => {
+    const root = workspace();
+    gateCalls.length = 0;
+    await executeReviewFirmEdit(
+      { reviews: [entry(), entry({ symbol: "renderKey" })] },
+      context(root),
+      deps,
+    );
+    expect(gateCalls).toEqual([["src/keys.ts"]]);
+    gateCalls.length = 0;
+    await executeReviewFirmEdit(
+      { dryRun: true, reviews: [entry()] },
+      context(root),
+      deps,
+    );
+    expect(gateCalls).toEqual([]);
+    expect(REVIEW_FIRM_EDIT_DEPS.changedGate).toBe(runChangedGate);
+  });
+
+  test("a gate that cannot run is reported and the receipt stays written", async () => {
+    const root = workspace();
+    for (const thrown of [new Error("no git"), "plain"]) {
+      const result = await executeReviewFirmEdit(
+        { reviews: [entry()] },
+        context(root),
+        {
+          ...deps,
+          changedGate: async () => {
+            throw thrown;
+          },
+        },
+      );
+      const reason = thrown instanceof Error ? thrown.message : thrown;
+      expect(
+        (result.structuredContent as Record<string, unknown>).checkError,
+      ).toBe(reason);
+      expect(
+        (result.structuredContent as Record<string, unknown>).check,
+      ).toBeUndefined();
+      expect((result.content[0] as { text: string }).text).toEndWith(
+        `kb_check {changed:true} on the reviewed files could not run: ${reason}`,
+      );
+      expect(existsSync(path.join(root, receiptFile("expireKey")))).toBe(true);
+    }
   });
 
   test("names each requirement a changes verdict leaves blocked once", async () => {
@@ -537,8 +610,28 @@ describe("executeReviewFirmEdit", () => {
             );
       },
     };
+    // The version attests the statement in the index, not the workspace's.
+    await expect(
+      executeReviewFirmEdit(
+        { staged: true, reviews: [entry()] },
+        context(root),
+        fromIndex,
+      ),
+    ).rejects.toThrow(
+      `- REQ-key-expiry [statement version ${firmEditStatementVersion("Keys expire in the index.")}] (review of expireKey in src/keys.ts has statementVersion ${VERSION}, which is not the current statement's): Keys expire in the index.`,
+    );
+    read.length = 0;
     const result = await executeReviewFirmEdit(
-      { staged: true, reviews: [entry()] },
+      {
+        staged: true,
+        reviews: [
+          entry({
+            statementVersion: firmEditStatementVersion(
+              "Keys expire in the index.",
+            ),
+          }),
+        ],
+      },
       context(root),
       fromIndex,
     );
@@ -550,6 +643,90 @@ describe("executeReviewFirmEdit", () => {
       codeHash: firmEditCodeHash(staged, 1, 3),
       statementHash: firmEditStatementHash("Keys expire in the index."),
     });
+  });
+
+  test("refuses keeps reviews without the current statement version, showing each statement once", async () => {
+    const root = workspace();
+    write(
+      root,
+      ".kb/requirements/REQ-other.md",
+      requirement("REQ-other").replaceAll(
+        STATEMENT,
+        "Rendered keys  show\n  only their last four characters.",
+      ),
+    );
+    const other = firmEditStatementVersion(
+      "Rendered keys show only their last four characters.",
+    );
+    const message = await refusal(root, [
+      entry({ statementVersion: undefined }),
+      entry({
+        symbol: "renderKey",
+        statementVersion: ` ${VERSION.toUpperCase()} `,
+      }),
+      entry({
+        requirementId: "REQ-other",
+        symbol: "renderKey",
+        statementVersion: "0000abcd",
+      }),
+    ]);
+    expect(message).toBe(
+      [
+        "A keeps review attests that the code after the edit does everything its requirement's statement says, every part, not only that the edit left the rule's code alone; a contradicted review says which part the code already contradicts. Either carries the version of the statement it judges. Read each statement and compare it with the code:",
+        `- REQ-key-expiry [statement version ${VERSION}] (review of expireKey in src/keys.ts has no statementVersion): ${STATEMENT}`,
+        `- REQ-other [statement version ${other}] (review of renderKey in src/keys.ts has statementVersion 0000abcd, which is not the current statement's): Rendered keys show only their last four characters.`,
+        'If the code does all of it, send the reviews again with statementVersion set to the version shown beside the statement. If the code before this edit already contradicts part of it, record verdict "contradicted" with that version and ask the person which holds: the record may be stale. If this edit makes part of it false, record verdict "changes" instead and tell the person which part, proposing to supersede the requirement. Nothing was recorded.',
+      ].join("\n"),
+    );
+    expect(existsSync(path.join(root, ".kb/firm-edit-reviews"))).toBe(false);
+  });
+
+  test("groups every unattested review of one requirement on its line", async () => {
+    const root = workspace();
+    const message = await refusal(root, [
+      entry({ statementVersion: "1111aaaa" }),
+      entry({ symbol: "renderKey", statementVersion: "2222bbbb" }),
+    ]);
+    expect(message.split("\n")[1]).toBe(
+      `- REQ-key-expiry [statement version ${VERSION}] (review of expireKey in src/keys.ts, renderKey in src/keys.ts has statementVersion 1111aaaa, 2222bbbb, which is not the current statement's): ${STATEMENT}`,
+    );
+    expect(message.split("\n")).toHaveLength(3);
+  });
+
+  test("unattestedKeepsMessage names a requirement once with every review of it", () => {
+    const planned = (symbolName: string, given?: string) => ({
+      receipt: {
+        requirementId: "REQ-a",
+        symbol: symbolName,
+        sourceFile: "src/a.ts",
+      } as never,
+      unattested: {
+        statement: "Rule  A.",
+        version: "abcd1234",
+        ...(given ? { given } : {}),
+      },
+    });
+    const lines = unattestedKeepsMessage([
+      planned("x"),
+      planned("y", "1111aaaa"),
+    ]).split("\n");
+    expect(lines[1]).toBe(
+      "- REQ-a [statement version abcd1234] (review of x in src/a.ts, y in src/a.ts has statementVersion 1111aaaa, which is not the current statement's): Rule A.",
+    );
+    expect(lines).toHaveLength(3);
+  });
+
+  test("a changes verdict needs no statement version", async () => {
+    const root = workspace();
+    const result = await executeReviewFirmEdit(
+      { reviews: [entry({ verdict: "changes", statementVersion: undefined })] },
+      context(root),
+      deps,
+    );
+    expect(
+      (result.structuredContent as { receipts: { verdict: string }[] })
+        .receipts[0]?.verdict,
+    ).toBe("changes");
   });
 
   test("a dry run previews the receipts and writes nothing", async () => {
@@ -645,7 +822,7 @@ describe("executeReviewFirmEdit", () => {
         entry({ symbol: "renderKey", note: "  " }),
       ]),
     ).toBe(
-      "The review of renderKey for REQ-key-expiry needs a note saying why the change keeps or changes the rule.",
+      "The review of renderKey for REQ-key-expiry needs a note saying why the change keeps or changes the rule, or what in the code contradicts it.",
     );
     expect(await refusal(root, [entry(), entry({ verdict: "changes" })])).toBe(
       `Two reviews name the same requirement and symbol (${receiptFile("expireKey")}).`,
@@ -787,5 +964,210 @@ describe("executeReviewFirmEdit", () => {
     ).toEqual(["SYM-keys-module"]);
     expect(REVIEW_FIRM_EDIT_DEPS.readHead(root, "src/keys.ts")).toBe(SOURCE);
     expect(REVIEW_FIRM_EDIT_DEPS.readHead(root, "src/none.ts")).toBeUndefined();
+  });
+});
+
+describe("executeReviewFirmEdit: contradicted and holds", () => {
+  const contradictionFile = (symbolName: string) =>
+    codeContradictionPath(
+      "REQ-key-expiry",
+      "src/keys.ts",
+      symbolName,
+    ) as string;
+  const contradicted = (extra: Partial<FirmEditReviewEntry> = {}) =>
+    entry({
+      verdict: "contradicted",
+      note: " The code  expires keys after\n90 milliseconds. ",
+      ...extra,
+    });
+
+  test("contradicted writes a contradiction, not a receipt, and says the rule is in doubt", async () => {
+    const root = workspace();
+    const result = await executeReviewFirmEdit(
+      { reviews: [contradicted()] },
+      context(root),
+      deps,
+    );
+    expect(existsSync(path.join(root, receiptFile("expireKey")))).toBe(false);
+    const written = parseCodeContradiction(
+      readFileSync(path.join(root, contradictionFile("expireKey")), "utf8"),
+    );
+    const expected = {
+      version: 1,
+      requirementId: "REQ-key-expiry",
+      sourceFile: "src/keys.ts",
+      symbol: "expireKey",
+      note: "The code  expires keys after\n90 milliseconds.",
+      statementHash: firmEditStatementHash(STATEMENT),
+      codeHash: firmEditCodeHash(SOURCE, 1, 3),
+      startLine: 1,
+      endLine: 3,
+      recordedAt: "2026-11-16T10:00:00.000Z",
+    };
+    expect(written).toEqual(expected as never);
+    expect(result.structuredContent).toMatchObject({
+      dryRun: false,
+      receipts: [],
+      contradictions: [{ path: contradictionFile("expireKey"), ...expected }],
+    });
+    const text = (result.content[0] as { text: string }).text;
+    expect(text).toContain(
+      "Recorded 1 firm-edit review: REQ-key-expiry contradicted (expireKey in src/keys.ts).",
+    );
+    expect(text).toContain(
+      "REQ-key-expiry is now in doubt: kb_search and the hooks say the code contradicts it, and kb_check blocks the commit (firm-requirement-contradicted)",
+    );
+    expect(text).not.toContain("are now in doubt");
+    expect(text).not.toContain("confirm");
+  });
+
+  test("names several doubted requirements together, and a dry run writes nothing", async () => {
+    const root = workspace();
+    const result = await executeReviewFirmEdit(
+      {
+        dryRun: true,
+        reviews: [
+          contradicted(),
+          contradicted({
+            requirementId: "REQ-other",
+            symbol: "renderKey",
+            statementVersion: firmEditStatementVersion(STATEMENT),
+          }),
+          entry({
+            symbol: "renderKey",
+            verdict: "changes",
+            statementVersion: undefined,
+          }),
+        ],
+      },
+      context(root),
+      deps,
+    );
+    expect(existsSync(path.join(root, ".kb/code-contradictions"))).toBe(false);
+    const text = (result.content[0] as { text: string }).text;
+    expect(text).toStartWith("Would record 3 firm-edit reviews");
+    expect(result.structuredContent?.receipts).toHaveLength(1);
+    expect(result.structuredContent?.contradictions).toHaveLength(2);
+    expect(text).toContain(
+      "REQ-key-expiry, REQ-other are now in doubt: kb_search and the hooks say the code contradicts them,",
+    );
+  });
+
+  test("contradicted needs the statement version; keeps is refused while the rule is in doubt", async () => {
+    const root = workspace();
+    expect(
+      await refusal(root, [contradicted({ statementVersion: undefined })]),
+    ).toContain("- REQ-key-expiry [statement version");
+    await executeReviewFirmEdit(
+      { reviews: [contradicted()] },
+      context(root),
+      deps,
+    );
+    const message = await refusal(root, [entry({ symbol: "renderKey" })]);
+    expect(message).toBe(
+      'REQ-key-expiry is in doubt: the code was recorded as contradicting it (expireKey in src/keys.ts (2026-11-16): The code expires keys after 90 milliseconds.). A keeps receipt would make the code answer to a record the person has not confirmed, and the record may be the stale side. Ask the person which holds, naming the part and what in the code says otherwise. If the requirement holds, record verdict "holds" with their words in requestQuote, then keeps; if the code holds, supersede REQ-key-expiry with kb_upsert citing their words. Nothing was recorded.',
+    );
+    // A changes verdict is still the agent's to record.
+    await executeReviewFirmEdit(
+      { reviews: [entry({ verdict: "changes", statementVersion: undefined })] },
+      context(root),
+      deps,
+    );
+  });
+
+  test("one call cannot contradict and keep one requirement", async () => {
+    const root = workspace();
+    expect(
+      await refusal(root, [contradicted(), entry({ symbol: "renderKey" })]),
+    ).toBe(
+      'One call records both "contradicted" and "keeps" for REQ-key-expiry. A requirement the code contradicts is in doubt until the person says which holds; record the contradiction alone and ask them.',
+    );
+    expect(existsSync(path.join(root, ".kb/code-contradictions"))).toBe(false);
+  });
+
+  test("holds confirms an open contradiction with the person's words", async () => {
+    const root = workspace();
+    const holds = (extra: Partial<FirmEditReviewEntry> = {}) =>
+      entry({
+        verdict: "holds",
+        note: "The person says ninety days stands.",
+        statementVersion: undefined,
+        ...extra,
+      });
+    expect(await refusal(root, [holds({ requestQuote: "Keep it." })])).toBe(
+      "No open contradiction of REQ-key-expiry is recorded for expireKey in src/keys.ts; holds confirms one that is.",
+    );
+    await executeReviewFirmEdit(
+      { reviews: [contradicted()] },
+      context(root),
+      deps,
+    );
+    expect(await refusal(root, [holds({ requestQuote: "  " })])).toBe(
+      "A holds review of expireKey for REQ-key-expiry needs requestQuote: the person's own words that REQ-key-expiry holds as stated.",
+    );
+    expect(
+      await refusal(root, [
+        holds({ symbol: "renderKey", requestQuote: "Keep it." }),
+      ]),
+    ).toContain(
+      "No open contradiction of REQ-key-expiry is recorded for renderKey",
+    );
+    const result = await executeReviewFirmEdit(
+      { reviews: [holds({ requestQuote: " Ninety days stands. " })] },
+      context(root),
+      deps,
+    );
+    const confirmed = parseCodeContradiction(
+      readFileSync(path.join(root, contradictionFile("expireKey")), "utf8"),
+    );
+    expect(confirmed?.confirmed).toEqual({
+      quote: "Ninety days stands.",
+      recordedAt: "2026-11-16T10:00:00.000Z",
+    });
+    expect(confirmed?.note).toBe(
+      "The code  expires keys after\n90 milliseconds.",
+    );
+    const text = (result.content[0] as { text: string }).text;
+    expect(text).toContain(
+      "The person's words confirm REQ-key-expiry as stated; it is no longer in doubt, and code that contradicts it is now what changes.",
+    );
+    // Confirmed, the requirement takes keeps receipts again.
+    await executeReviewFirmEdit({ reviews: [entry()] }, context(root), deps);
+    expect(await refusal(root, [holds({ requestQuote: "Again." })])).toContain(
+      "No open contradiction",
+    );
+  });
+
+  test("a contradiction recorded against an older statement no longer counts", async () => {
+    const root = workspace();
+    await executeReviewFirmEdit(
+      { reviews: [contradicted()] },
+      context(root),
+      deps,
+    );
+    write(
+      root,
+      contradictionFile("expireKey"),
+      readFileSync(path.join(root, contradictionFile("expireKey")), "utf8")
+        .replace(firmEditStatementHash(STATEMENT), "sha256:old")
+        .replace('"symbol": "expireKey"', '"symbol": "expireKey"'),
+    );
+    await executeReviewFirmEdit({ reviews: [entry()] }, context(root), deps);
+    // A contradiction file for another symbol does not answer a holds review.
+    write(
+      root,
+      contradictionFile("renderKey"),
+      readFileSync(path.join(root, contradictionFile("expireKey")), "utf8"),
+    );
+    expect(
+      await refusal(root, [
+        entry({
+          symbol: "renderKey",
+          verdict: "holds",
+          requestQuote: "Keep.",
+          statementVersion: undefined,
+        }),
+      ]),
+    ).toContain("No open contradiction");
   });
 });

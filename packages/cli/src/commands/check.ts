@@ -57,7 +57,10 @@ import {
   hasBlockingImpactDiagnostics,
 } from "../public/impact-diagnostics.js";
 import type { QualityDiagnostic } from "../public/impact-diagnostics.js";
-import { createFirmEditGateDiagnostics } from "../public/impact/firm-edit-gate.js";
+import {
+  createFirmEditGateDiagnostics,
+  treeCodeContradictions,
+} from "../public/impact/firm-edit-gate.js";
 import { stagedFirmEditGateOptions } from "../public/impact/firm-edit-staged.js";
 import { readImpactManifestResults } from "../public/impact/manifest.js";
 import { executeCheck } from "../public/operations/check-executor.js";
@@ -1584,6 +1587,8 @@ export async function checkCommand(
               readContent: (file) => sourceContentByFile.get(file),
               readReceipt: (receiptPath) =>
                 readTreeFile(snapshot.headTree)(receiptPath) ?? undefined,
+              readContradictions: () =>
+                treeCodeContradictions(snapshot.readGit, snapshot.headTree),
               hasUnstagedChanges: (file) => {
                 try {
                   return (

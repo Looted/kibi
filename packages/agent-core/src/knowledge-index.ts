@@ -1,6 +1,13 @@
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { openWorkspaceContradictions } from "./code-contradictions.js";
+import {
+  type CodeChangedAfter,
+  type LinkedCode,
+  codeChangedAfterRecord,
+  readRequirementDocument,
+} from "./code-drift.js";
 
 /**
  * File-keyed view of the Kibi symbol manifest, built for hook latency.
@@ -738,7 +745,73 @@ export type EntitySummary = {
    * no longer guards its code.
    */
   supersededBy?: string;
+  /**
+   * A current firm requirement the agent recorded the code as contradicting
+   * (see `openWorkspaceContradictions`): the first open contradiction's
+   * symbol, file and note. The requirement is in doubt until the person
+   * says which holds.
+   */
+  contradicted?: { symbol: string; sourceFile: string; note: string };
+  /**
+   * A current firm requirement whose implementing code has a behaviour
+   * change in Git after the change it records (see `code-drift`): it may be
+   * stale. Absent when it is already recorded as contradicted.
+   */
+  codeChanged?: CodeChangedAfter;
 };
+
+/** The last index `linkedCodeOf` built, by manifest and coordinates file state. */
+const linkedIndexMemo = new Map<string, KnowledgeIndex>();
+
+/** The code of the symbols that implement a requirement, with line ranges when the coordinates know them. */
+export function linkedCodeOf(
+  workspaceRoot: string,
+  requirementId: string,
+): LinkedCode[] {
+  const manifestPath = path.join(workspaceRoot, SYMBOLS_MANIFEST);
+  const coordinatesPath = path.join(workspaceRoot, SYMBOL_COORDINATES);
+  const stamp = (file: string) => {
+    try {
+      const stat = fs.statSync(file);
+      return `${stat.mtimeMs}:${stat.size}`;
+    } catch {
+      return "none";
+    }
+  };
+  const key = `${manifestPath}\0${stamp(manifestPath)}\0${stamp(coordinatesPath)}`;
+  let index = linkedIndexMemo.get(key);
+  if (index === undefined) {
+    let manifest: string;
+    try {
+      manifest = fs.readFileSync(manifestPath, "utf8");
+    } catch {
+      return [];
+    }
+    let coordinates: Coordinates = {};
+    try {
+      coordinates = scanSymbolCoordinates(
+        fs.readFileSync(coordinatesPath, "utf8"),
+      );
+    } catch {
+      // Without coordinates the whole file stands for the symbol.
+    }
+    index = buildKnowledgeIndex(scanSymbolsManifest(manifest), coordinates);
+    linkedIndexMemo.clear();
+    linkedIndexMemo.set(key, index);
+  }
+  const linked: LinkedCode[] = [];
+  for (const [sourceFile, symbols] of Object.entries(index.files)) {
+    for (const symbol of symbols) {
+      if (!symbol.implements.includes(requirementId)) continue;
+      linked.push({
+        sourceFile,
+        ...(symbol.line === undefined ? {} : { line: symbol.line }),
+        ...(symbol.endLine === undefined ? {} : { endLine: symbol.endLine }),
+      });
+    }
+  }
+  return linked;
+}
 
 /**
  * Why a requirement is what it is, as its document records it: the
@@ -1147,6 +1220,28 @@ export function readEntitySummary(
   if (summary.status === "closed" && entityId.startsWith("REQ-")) {
     const successor = supersedingRequirement(workspaceRoot, entityId);
     if (successor !== undefined) summary.supersededBy = successor;
+  }
+  if (entityId.startsWith("REQ-") && isCurrentFirmSummary(summary)) {
+    const open = openWorkspaceContradictions(workspaceRoot, entityId)[0];
+    if (open !== undefined)
+      summary.contradicted = {
+        symbol: open.symbol,
+        sourceFile: open.sourceFile,
+        note: open.note,
+      };
+    else {
+      const document = readRequirementDocument(workspaceRoot, entityId);
+      const changed =
+        document === undefined
+          ? undefined
+          : codeChangedAfterRecord(
+              workspaceRoot,
+              entityId,
+              document,
+              linkedCodeOf(workspaceRoot, entityId),
+            );
+      if (changed !== undefined) summary.codeChanged = changed;
+    }
   }
   return summary;
 }

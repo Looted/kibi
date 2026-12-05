@@ -412,3 +412,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-14a11631fa82
+  - type: implements
+    from: SYM-code-contradictions-collect-firm-requirement-contradicted-violations
+    to: REQ-firm-requirement-contradicted
+    created_at: 2026-12-02T19:53:32.848Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-535d2314e21c
+  - type: covered_by
+    from: SYM-code-contradictions-collect-firm-requirement-contradicted-violations
+    to: TEST-firm-requirement-contradicted
+    created_at: 2026-12-02T19:53:32.854Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-02ca235214a2

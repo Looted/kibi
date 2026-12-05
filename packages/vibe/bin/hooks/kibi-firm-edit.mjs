@@ -1,0 +1,25 @@
+#!/usr/bin/env node
+// pre_tool hook for edit tools. An edit of code that implements a current
+// firm requirement is held once, before it lands, with the requirement's
+// statement (and anything that puts it in doubt) and the review input: the
+// Vibe form of the question the other hosts ask before such an edit. A keeps
+// receipt recorded after that lets the retry of the same edit through.
+// Payload: { hook_event_name: "pre_tool", tool_name, tool_input, cwd, session_id, ... }
+// Fails open: any error lets the edit run.
+import {
+  guardNote,
+  readStdinJson,
+  resolveHookWorkspace,
+} from "./kibi-common.mjs";
+import { firmEditBeforeReason } from "./kibi-guard.mjs";
+
+try {
+  const payload = await readStdinJson();
+  const workspace = resolveHookWorkspace(payload);
+  const reason = guardNote(firmEditBeforeReason, workspace, payload);
+  if (reason)
+    process.stdout.write(`${JSON.stringify({ decision: "deny", reason })}\n`);
+} catch {
+  // fail-open
+}
+process.exitCode = 0;

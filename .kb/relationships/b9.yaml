@@ -307,3 +307,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-406b6ad8603a
+  - type: executable_for
+    from: SYM-test-firm-requirement-contradicted
+    to: TEST-firm-requirement-contradicted
+    created_at: 2026-12-02T19:52:52.798Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0cb1108fb59e

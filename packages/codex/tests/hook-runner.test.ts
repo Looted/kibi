@@ -837,6 +837,8 @@ describe("Codex decision guard", () => {
       "Kibi: this edit changes src/checkout.ts, which implements a firm requirement, a rule the person set: REQ-checkout-rounding: Checkout totals round to cents.\nUnless the edit keeps that rule, ask the person before making it and name the rule;",
     );
     expect(first).toContain("Kibi knowledge for src/checkout.ts");
+    // The requirement's whole statement, with the version a keeps review carries.
+    expect(first).toContain("- REQ-checkout-rounding [statement version ");
     expect(contextOf(await event(patch))).not.toContain(FIRM_NOTICE);
     expect(contextOf(await event(patch, "guard-2"))).toContain(FIRM_NOTICE);
   });

@@ -118,3 +118,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-df81532001b6
+  - type: specified_by
+    from: REQ-firm-requirement-code-changed-doubt
+    to: SCEN-firm-requirement-code-changed-doubt
+    created_at: 2026-12-03T16:31:15.906Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6cbe73a1c55b
+  - type: verified_by
+    from: REQ-firm-requirement-code-changed-doubt
+    to: TEST-firm-requirement-code-changed-doubt
+    created_at: 2026-12-03T16:31:15.923Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-63a755adcdb0
+  - type: constrains
+    from: REQ-firm-requirement-code-changed-doubt
+    to: FACT-SUBJ-kibi-requirement-code-change
+    created_at: 2026-12-03T16:31:15.929Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-868ae768aa14
+  - type: specified_by
+    from: REQ-firm-requirement-code-changed-doubt
+    to: SCEN-NEG-firm-requirement-code-changed-doubt-CHORE
+    created_at: 2026-12-03T16:34:10.204Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-34df064e74ea
+  - type: requires_property
+    from: REQ-firm-requirement-code-changed-doubt
+    to: FACT-PROP-firm-requirement-code-changed-doubt-c01
+    created_at: 2026-12-03T21:35:46.027Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-091855e39c85
+  - type: requires_property
+    from: REQ-firm-requirement-code-changed-doubt
+    to: FACT-PROP-firm-requirement-code-changed-doubt-c02
+    created_at: 2026-12-03T21:38:55.974Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-567ec0266e2d

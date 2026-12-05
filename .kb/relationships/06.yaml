@@ -227,3 +227,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f9c564b76d39
+  - type: implements
+    from: SYM-guard-firm-edit-before-reason
+    to: REQ-vibe-firm-edit-held-before
+    created_at: 2026-12-03T16:31:48.397Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bcc8f1c9e0dd
+  - type: covered_by
+    from: SYM-guard-firm-edit-before-reason
+    to: TEST-vibe-firm-edit-held-before
+    created_at: 2026-12-03T16:31:48.404Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2ab6a80cb183
+  - type: implements
+    from: SYM-guard-firm-edit-before-reason
+    to: REQ-firm-edit-doubt-leads
+    created_at: 2026-12-03T21:36:10.034Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-081604f33a3e
+  - type: covered_by
+    from: SYM-guard-firm-edit-before-reason
+    to: TEST-firm-edit-doubt-leads
+    created_at: 2026-12-03T21:36:10.059Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-32d9febf8677

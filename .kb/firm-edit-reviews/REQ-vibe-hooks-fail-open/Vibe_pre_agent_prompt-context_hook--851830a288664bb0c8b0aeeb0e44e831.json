@@ -4,10 +4,10 @@
   "sourceFile": "packages/vibe/bin/hooks/kibi-prompt-context.mjs",
   "symbol": "Vibe pre_agent prompt-context hook",
   "verdict": "keeps",
-  "note": "Hooks still anchor at the workspace root resolved from the payload cwd, and relative tool paths now resolve against that cwd; every failure path still exits 0, and the failing kibi call's stderr is dropped, so a hook prints nothing on error or outside a Kibi workspace (hooks.test.mjs, launcher-contract.test.mjs).",
+  "note": "The hook now only emits the rule note; it still resolves the workspace from the payload cwd and exits 0 with no output on any error or outside a Kibi workspace.",
   "statementHash": "sha256:c339c739b735734199e6c6d88e7b8f066986a385ca514e53252568579c38b9ee",
-  "codeHash": "sha256:2fc2ab850fd05e19949dd05efc2ce21187c6dcff66c39864ea507c7869e06901",
+  "codeHash": "sha256:9c80895743569fcc0b3a39d8a199f042db86364ad07e974008840723fdbb0b9b",
   "startLine": 1,
-  "endLine": 57,
-  "recordedAt": "2026-11-24T10:06:23.889Z"
+  "endLine": 25,
+  "recordedAt": "2026-12-03T21:41:07.803Z"
 }

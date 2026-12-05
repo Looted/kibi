@@ -17,6 +17,7 @@ import {
   confirmFirmEdits,
   firmEditNotice,
   firmRequirementsTouched,
+  firmReviewInput,
   holdRuleNote,
   isRequirementUpsert,
   markDecisionFlag,
@@ -340,7 +341,7 @@ export function createDecisionHooks(
       for (const relative of relatives) {
         const absolute = path.join(workspaceRoot, relative);
         const focus = tool === "edit" ? editFocus(absolute, args) : undefined;
-        const { ids, symbol } = firmRequirementsTouched({
+        const { ids, symbol, targets } = firmRequirementsTouched({
           symbols: index.files[relative] ?? [],
           focus,
           wholeFile: focus === undefined,
@@ -361,6 +362,7 @@ export function createDecisionHooks(
           firmEditNotice(
             symbol ? `${symbol.title} in ${relative}` : relative,
             ids.map(summarize),
+            firmReviewInput(relative, targets, workspaceRoot),
           ),
         );
       }

@@ -1,0 +1,22 @@
+{
+  "test_id": "TEST-firm-edit-keeps-attests-statement",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "120000",
+      "./packages/cli/tests/public-mutation/operations/firm-edit-review.mutation.test.ts",
+      "./packages/cli/tests/public-mutation/impact/firm-edit-gate.mutation.test.ts",
+      "./packages/cli/tests/consumer/firm-edit-review.test.ts",
+      "./packages/agent-core/tests/decision-guard.test.ts",
+      "./packages/claude/tests/hook-runner-paths.test.ts",
+      "./packages/antigravity/tests/hook-runner-branches.test.ts",
+      "./packages/vibe/tests/guard.test.mjs",
+      "./packages/codex/tests/hook-runner.test.ts",
+      "./packages/cursor/tests/hook-runner.test.ts",
+      "./packages/zcode/tests/hook-runner.test.ts",
+      "./packages/opencode/tests/decision-hooks.test.ts"
+    ]
+  ]
+}

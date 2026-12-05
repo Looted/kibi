@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-doubt-leads",
+  "sourceFile": "packages/agent-core/src/decision-guard.ts",
+  "symbol": "firmStatementLines",
+  "verdict": "keeps",
+  "note": "It puts the doubt line, with the instruction to record contradicted when the code before the edit already says otherwise, before the line on what keeps means; only its export changed.",
+  "statementHash": "sha256:2d2bce44ef44a6724e0076546cbb6abce9401ef65e5d62afc096c55bcab02e03",
+  "codeHash": "sha256:52fd2ccdd7bce47800cd1312ae0ea6c1a4f2826bfbaaeefb12de0caa84af6516",
+  "startLine": 187,
+  "endLine": 235,
+  "recordedAt": "2026-12-03T22:14:17.984Z"
+}

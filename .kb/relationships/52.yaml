@@ -538,3 +538,73 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4199c17ebe65
+  - type: assumes
+    from: SCEN-firm-edit-review-carries-commit-gate-verdict
+    to: FACT-firm-edit-review-carries-commit-gate-verdict
+    created_at: 2026-12-01T21:33:39.954Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7f78fb80e891
+  - type: verified_by
+    from: SCEN-firm-edit-review-carries-commit-gate-verdict
+    to: TEST-firm-edit-review-carries-commit-gate-verdict
+    created_at: 2026-12-01T21:33:39.995Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7158c88d96fa
+  - type: constrains
+    from: REQ-firm-edit-keeps-attests-statement
+    to: FACT-SUBJ-kibi-firm-edit-review
+    created_at: 2026-12-02T12:14:28.500Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-18483526d20e
+  - type: requires_property
+    from: REQ-firm-edit-keeps-attests-statement
+    to: FACT-firm-edit-keeps-needs-statement-version
+    created_at: 2026-12-02T12:14:28.531Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-75cc66814676
+  - type: requires_property
+    from: REQ-firm-edit-keeps-attests-statement
+    to: FACT-firm-edit-keeps-refusal-shows-statement
+    created_at: 2026-12-02T12:14:28.547Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-79b97ab97414
+  - type: specified_by
+    from: REQ-firm-edit-keeps-attests-statement
+    to: SCEN-firm-edit-keeps-attests-statement
+    created_at: 2026-12-02T12:14:28.569Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6f029d0c1104
+  - type: specified_by
+    from: REQ-firm-edit-keeps-attests-statement
+    to: SCEN-NEG-firm-edit-keeps-attests-statement-UNSEEN
+    created_at: 2026-12-02T12:14:28.580Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-107423850e97
+  - type: verified_by
+    from: REQ-firm-edit-keeps-attests-statement
+    to: TEST-firm-edit-keeps-attests-statement
+    created_at: 2026-12-02T12:14:28.594Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-216fbbf2904c
+  - type: requires_property
+    from: REQ-firm-edit-keeps-attests-statement
+    to: FACT-firm-edit-named-requirements-without-statement
+    created_at: 2026-12-02T12:26:17.999Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1fabd887ed5c
+  - type: specified_by
+    from: REQ-firm-edit-keeps-attests-statement
+    to: SCEN-NEG-firm-edit-keeps-attests-statement-NOTE-WITHOUT-STATEMENT
+    created_at: 2026-12-02T12:27:29.705Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a99437348a32

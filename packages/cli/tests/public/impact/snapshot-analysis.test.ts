@@ -147,7 +147,7 @@ test("public staged impact judges firm code renamed to a path that is not source
       .filter((diagnostic) => diagnostic.id === "firm_edit_unreviewed")
       .map((diagnostic) => diagnostic.message),
   ).toEqual([
-    'The change edits code that implements REQ-source, a firm rule the person set, without a current review of that code: execute in service.ts (removed, no review recorded). Statement: "Retain source ownership."',
+    'The change edits code that implements REQ-source, a firm rule the person set, without a current review of that code: execute in service.ts (removed, no review recorded). Statement [version f955d44a]: "Retain source ownership."',
   ]);
 });
 

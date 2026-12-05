@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-keeps-attests-statement",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
+  "symbol": "firmEditStatementLabel",
+  "verdict": "keeps",
+  "note": "Label renders the full flattened statement with its 8-hex version, used by every gate finding.",
+  "statementHash": "sha256:287d8379d31e62883d30ab0f80295d9c40a383639388c442b125b831fdedd566",
+  "codeHash": "sha256:8c30791c24e37559ac015613c6293872cc2889b4bd37ab6c1c69727e29f814cf",
+  "startLine": 300,
+  "endLine": 302,
+  "recordedAt": "2026-12-02T12:43:25.836Z"
+}

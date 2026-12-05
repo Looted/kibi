@@ -1,7 +1,16 @@
 {
   "name": "kibi-plugin-builtin",
   "version": "0.7.1",
-  "description": "Default Kibi capability plugins: TS symbol extraction, ontology pack, and semantic classifier",
+  "description": "Default Kibi capability plugins: TypeScript symbol extraction, ontology pack and semantic classifier, for Kibi, the requirements framework for AI coding agents.",
+  "keywords": [
+    "kibi",
+    "requirements",
+    "requirements-traceability",
+    "ai-coding-agents",
+    "coding-agent",
+    "kibi-plugin",
+    "typescript"
+  ],
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -24,7 +33,7 @@
   },
   "license": "AGPL-3.0-or-later",
   "author": "Piotr Franczyk",
-  "homepage": "https://looted.github.io/kibi/",
+  "homepage": "https://getkibi.dev/",
   "repository": {
     "type": "git",
     "url": "https://github.com/Looted/kibi.git",
@@ -37,11 +46,14 @@
     "access": "public"
   },
   "dependencies": {
-    "kibi-plugin-sdk": "^0.9.0",
     "ts-morph": "^23.0.0"
   },
   "devDependencies": {
     "@types/node": "latest",
+    "kibi-plugin-sdk": "^0.9.0",
     "typescript": "^5.7.0"
+  },
+  "peerDependencies": {
+    "kibi-plugin-sdk": "^0.9.0"
   }
 }

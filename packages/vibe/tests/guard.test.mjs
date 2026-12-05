@@ -12,6 +12,7 @@ import test from "node:test";
 import {
   afterEditInput,
   firmEditAfterNotice,
+  firmEditBeforeReason,
   isEditTool,
   isReadTool,
   postEditNote,
@@ -113,6 +114,9 @@ test("firmEditAfterNotice names one or several rules and asks to undo a break", 
     /firm requirements, a rule the person set: REQ-a; REQ-b: B \(\+1 more\)\./,
   );
   assert.match(many, /does not keep those rules/);
+  assert.doesNotMatch(one, /kb_review_firm_edit input/);
+  const withInput = firmEditAfterNotice("src/x.ts", [{ id: "REQ-a" }], "INPUT");
+  assert.ok(withInput.endsWith("approve it.\nINPUT"));
 });
 
 test("afterEditInput reads each replacement as the text to locate", () => {
@@ -188,6 +192,11 @@ test("postEditNote warns once about a firm requirement, then gives the capture t
       /REQ-keep-invoices: Invoices are never deleted/,
     );
     assert.match(String(first), /kb_record/);
+    // The requirement's whole statement, with the version a keeps review carries.
+    assert.match(
+      String(first),
+      /- REQ-keep-invoices \[statement version [0-9a-f]{8}\]: Invoices are never deleted/,
+    );
     // The requirement is settled and the template claimed for this session.
     assert.equal(
       postEditNote(
@@ -196,6 +205,147 @@ test("postEditNote warns once about a firm requirement, then gives the capture t
         ws.env,
       ),
       undefined,
+    );
+  } finally {
+    ws.cleanup();
+  }
+});
+
+test("firmEditBeforeReason holds an edit of a firm requirement's code before it lands", () => {
+  const ws = workspace();
+  const pre = (input) => ({
+    hook_event_name: "pre_tool",
+    session_id: "s1",
+    cwd: ws.root,
+    tool_name: "edit",
+    tool_input: {
+      file_path: "src/invoices.ts",
+      old_string: "throw new Error('kept');",
+      new_string: "return;",
+      ...input,
+    },
+  });
+  try {
+    const reason = firmEditBeforeReason(ws.root, pre({}), ws.env);
+    assert.match(
+      String(reason),
+      /Kibi held this edit of deleteInvoice in src\/invoices\.ts/,
+    );
+    assert.match(
+      String(reason),
+      /REQ-keep-invoices: Invoices are never deleted/,
+    );
+    assert.match(
+      String(reason),
+      /record verdict "keeps"[\s\S]*retry the same edit/,
+    );
+    assert.match(String(reason), /"contradicted"/);
+    assert.match(
+      String(reason),
+      /- REQ-keep-invoices \[statement version [0-9a-f]{8}\]/,
+    );
+    // Without a keeps receipt the retry is held again.
+    assert.match(
+      String(firmEditBeforeReason(ws.root, pre({}), ws.env)),
+      /Kibi held this edit/,
+    );
+    // Reads, .kb files and a turned-off guard pass.
+    assert.equal(
+      firmEditBeforeReason(
+        ws.root,
+        { ...pre({}), tool_name: "read_file" },
+        ws.env,
+      ),
+      undefined,
+    );
+    assert.equal(
+      firmEditBeforeReason(
+        ws.root,
+        pre({ file_path: ".kb/symbols.yaml" }),
+        ws.env,
+      ),
+      undefined,
+    );
+    assert.equal(
+      firmEditBeforeReason(ws.root, pre({}), {
+        ...ws.env,
+        KIBI_CONFIRM_FIRM_EDITS: "0",
+      }),
+      undefined,
+    );
+  } finally {
+    ws.cleanup();
+  }
+});
+
+test("firmEditBeforeReason leads with the doubt, not with keeps, when the requirement is in doubt", async () => {
+  const ws = workspace();
+  try {
+    const {
+      codeContradictionPath,
+      serializeCodeContradiction,
+      CODE_CONTRADICTION_VERSION,
+    } = await import("kibi-agent-core/code-contradictions");
+    const { firmEditStatementHash, readRequirementStatement } = await import(
+      "kibi-agent-core/firm-edit-review"
+    );
+    const statement = String(
+      readRequirementStatement(ws.root, "REQ-keep-invoices"),
+    );
+    const file = join(
+      ws.root,
+      String(
+        codeContradictionPath(
+          "REQ-keep-invoices",
+          "src/invoices.ts",
+          "deleteInvoice",
+        ),
+      ),
+    );
+    mkdirSync(join(file, ".."), { recursive: true });
+    writeFileSync(
+      file,
+      serializeCodeContradiction({
+        version: CODE_CONTRADICTION_VERSION,
+        requirementId: "REQ-keep-invoices",
+        sourceFile: "src/invoices.ts",
+        symbol: "deleteInvoice",
+        note: "deleteInvoice already deletes",
+        statementHash: firmEditStatementHash(statement),
+        codeHash: "sha256:abc",
+        startLine: 1,
+        endLine: 3,
+        recordedAt: "2026-12-03T10:00:00.000Z",
+      }),
+    );
+    const reason = String(
+      firmEditBeforeReason(
+        ws.root,
+        {
+          hook_event_name: "pre_tool",
+          session_id: "doubt",
+          cwd: ws.root,
+          tool_name: "edit",
+          tool_input: {
+            file_path: "src/invoices.ts",
+            old_string: "throw new Error('kept');",
+            new_string: "return;",
+          },
+        },
+        ws.env,
+      ),
+    );
+    assert.match(
+      reason,
+      /REQ-keep-invoices is in doubt: the code was recorded as contradicting it/,
+    );
+    assert.match(
+      reason,
+      /record verdict "contradicted" \(not "keeps", even when this edit agrees with the record\)/,
+    );
+    // "keeps" comes only after the doubt.
+    assert.ok(
+      reason.indexOf('"contradicted"') < reason.indexOf('record "keeps"'),
     );
   } finally {
     ws.cleanup();

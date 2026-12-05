@@ -2,7 +2,7 @@ import { executeReviewFirmEdit } from "../firm-edit-review.js";
 import type { OperationSpec } from "../types.js";
 
 export const REVIEW_FIRM_EDIT_DESCRIPTION =
-  "Record your verdict on a change to code that implements a current firm requirement: keeps (the code still does what it says) or changes. kibi check --staged blocks such a change until each edited symbol has a current keeps receipt. A receipt is your own judgment and needs no approval from the person. staged:true reviews the code and requirement in the Git index, as the commit gate reads them. Side effects: writes .kb/firm-edit-reviews/ files; dryRun:true writes nothing.";
+  "Your verdict on an edit to code implementing a current firm requirement. keeps: the code after it does all it says; changes; contradicted: the code before it already said otherwise, blocking until the person decides; holds: their words in requestQuote. keeps and contradicted need statementVersion. A receipt is your judgment. staged:true reviews the Git index. Side effects: writes under .kb/; dryRun:true writes nothing.";
 
 export const reviewFirmEditSpec = {
   name: "kb_review_firm_edit",
@@ -36,12 +36,15 @@ export const reviewFirmEditSpec = {
               type: "string",
               minLength: 1,
             },
-            verdict: { enum: ["keeps", "changes"] },
+            verdict: { enum: ["keeps", "changes", "contradicted", "holds"] },
             note: {
               type: "string",
               minLength: 1,
             },
             requestQuote: {
+              type: "string",
+            },
+            statementVersion: {
               type: "string",
             },
           },

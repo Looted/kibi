@@ -1,14 +1,23 @@
 {
   "name": "kibi-vscode",
   "displayName": "Kibi Knowledge Base",
-  "description": "VS Code extension for Kibi knowledge base with TreeView and MCP integration",
+  "description": "VS Code extension for Kibi, the requirements framework for AI coding agents, with TreeView and MCP integration",
   "version": "1.2.0",
   "publisher": "kibi",
   "engines": {
     "vscode": "^1.74.0"
   },
   "categories": ["Other"],
-  "keywords": ["knowledge base", "requirements", "adr", "scenarios", "mcp"],
+  "keywords": [
+    "knowledge base",
+    "requirements",
+    "adr",
+    "scenarios",
+    "mcp",
+    "requirements-traceability",
+    "ai-coding-agents",
+    "coding-agent"
+  ],
   "activationEvents": [
     "onStartupFinished",
     "onView:kibi-knowledge-base",
@@ -138,7 +147,7 @@
     "js-yaml": "^4.1.0",
     "kibi-cli": "^2.46.0"
   },
-  "homepage": "https://looted.github.io/kibi/",
+  "homepage": "https://getkibi.dev/",
   "repository": {
     "type": "git",
     "url": "https://github.com/Looted/kibi.git",

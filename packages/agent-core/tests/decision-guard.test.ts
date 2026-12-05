@@ -5,6 +5,10 @@ import os from "node:os";
 import path from "node:path";
 
 import {
+  codeContradictionPath,
+  serializeCodeContradiction,
+} from "../src/code-contradictions";
+import {
   type DecisionSession,
   RECORD_FOLLOW_UP_LINE,
   SIGNOFF_LATEST_JSON,
@@ -19,6 +23,7 @@ import {
   firmEditContext,
   firmEditNotice,
   firmRequirementsTouched,
+  firmReviewInput,
   hasDecisionFlag,
   holdRuleNote,
   isDeadImplementsComment,
@@ -41,6 +46,10 @@ import {
   takeRuleNote,
   unlocatedSymbols,
 } from "../src/decision-guard";
+import {
+  firmEditStatementHash,
+  firmEditStatementVersion,
+} from "../src/firm-edit-review";
 import type { EntitySummary, IndexedSymbol } from "../src/knowledge-index";
 
 const dirs: string[] = [];
@@ -596,7 +605,7 @@ describe("dead implements comments", () => {
         summarize,
         commentOnly: true,
       }),
-    ).toEqual({ ids: [], symbol: undefined });
+    ).toEqual({ ids: [], symbol: undefined, targets: [] });
   });
 });
 
@@ -724,7 +733,7 @@ describe("firmRequirementsTouched", () => {
         wholeFile: false,
         summarize,
       });
-      expect(result).toEqual({ ids: [], symbol: undefined });
+      expect(result).toEqual({ ids: [], symbol: undefined, targets: [] });
     }
   });
 
@@ -736,7 +745,187 @@ describe("firmRequirementsTouched", () => {
       summarize,
       confirmed: new Set(["REQ-other-firm"]),
     });
-    expect(result).toEqual({ ids: ["REQ-firm"], symbol: undefined });
+    expect(result).toEqual({
+      ids: ["REQ-firm"],
+      symbol: undefined,
+      targets: [{ requirementId: "REQ-firm", symbol: "SYM-inner" }],
+    });
+  });
+
+  test("targets name each touched symbol of each requirement once", () => {
+    const result = firmRequirementsTouched({
+      symbols: [
+        ...symbols,
+        symbol("SYM-inner", 30, 32, ["REQ-firm"]),
+        symbol("SYM-twin", 33, 35, ["REQ-firm"]),
+      ],
+      focus: undefined,
+      wholeFile: true,
+      summarize,
+    });
+    expect(result.targets).toEqual([
+      { requirementId: "REQ-other-firm", symbol: "SYM-outer" },
+      { requirementId: "REQ-firm", symbol: "SYM-inner" },
+      { requirementId: "REQ-firm", symbol: "SYM-twin" },
+    ]);
+  });
+});
+
+describe("firmReviewInput", () => {
+  test("is undefined when no symbol needs a review", () => {
+    expect(firmReviewInput("src/a.ts", [])).toBeUndefined();
+  });
+
+  test("fills every field but the verdict, the note and the statement version", () => {
+    expect(
+      firmReviewInput("src/a.ts", [
+        { requirementId: "REQ-a", symbol: "remove" },
+      ]),
+    ).toBe(
+      'kb_review_firm_edit input for this edit, after it is made (choose the verdict and write the note yourself; a keeps or contradicted entry carries the statementVersion of its requirement\'s statement): {"reviews":[{"requirementId":"REQ-a","sourceFile":"src/a.ts","symbol":"remove","verdict":"<keeps, changes or contradicted>","note":"<why the edit keeps or changes the rule, or what in the code contradicts it>","statementVersion":"<for keeps or contradicted: the version shown beside REQ-a\'s statement>"}]}',
+    );
+  });
+
+  function requirementsRoot(statements: Record<string, string>): string {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-guard-root-"));
+    dirs.push(root);
+    fs.mkdirSync(path.join(root, ".kb", "requirements"), { recursive: true });
+    for (const [id, statement] of Object.entries(statements))
+      fs.writeFileSync(
+        path.join(root, ".kb", "requirements", `${id}.md`),
+        `---\nid: ${id}\nsemantic_text: ${statement}\n---\n\n${statement}\n`,
+      );
+    return root;
+  }
+
+  test("quotes each requirement's full statement with its version before the input", () => {
+    const long = `A default value, please-change-me, stays in place and itself satisfies the rule; ${"and more words ".repeat(20).trim()}.`;
+    const root = requirementsRoot({
+      "REQ-a": "Only admins delete.",
+      "REQ-b": long,
+    });
+    const text = firmReviewInput(
+      "src/a.ts",
+      [
+        { requirementId: "REQ-a", symbol: "remove" },
+        { requirementId: "REQ-a", symbol: "purge" },
+        { requirementId: "REQ-b", symbol: "remove" },
+        { requirementId: "REQ-missing", symbol: "remove" },
+      ],
+      root,
+    ) as string;
+    const lines = text.split("\n");
+    expect(lines[0]).toBe(
+      'What the firm requirements say now. "keeps" means the code after this edit does all of it, every part, not only that the edit left the rule\'s code alone:',
+    );
+    expect(lines[1]).toBe(
+      `- REQ-a [statement version ${firmEditStatementVersion("Only admins delete.")}]: Only admins delete.`,
+    );
+    // The whole statement, never cut.
+    expect(lines[2]).toBe(
+      `- REQ-b [statement version ${firmEditStatementVersion(long)}]: ${long}`,
+    );
+    expect(lines[3]).toBe(
+      'If the code before this edit already says otherwise, the record may be stale (a later change may have replaced it on purpose: look for a changeset, changelog entry or test that says why) or the code may have drifted, and only the person can say which. Do not change the code to match the record or cite the record as support: record verdict "contradicted" for that symbol, then tell the person which part the code contradicts and what says otherwise, and ask which holds. If this edit makes part of it false, the verdict is "changes": tell the person and propose superseding the requirement.',
+    );
+    expect(lines[4]).toStartWith("kb_review_firm_edit input for this edit");
+    expect(lines).toHaveLength(5);
+  });
+
+  test("marks a requirement already recorded as contradicted by the code", () => {
+    const statement = "A default value stays in place.";
+    const root = requirementsRoot({ "REQ-a": statement });
+    const mark = codeContradictionPath("REQ-a", "src/a.ts", "remove") as string;
+    fs.mkdirSync(path.dirname(path.join(root, mark)), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, mark),
+      serializeCodeContradiction({
+        version: 1,
+        requirementId: "REQ-a",
+        sourceFile: "src/a.ts",
+        symbol: "remove",
+        note: "The config  has no\ndefault.",
+        statementHash: firmEditStatementHash(statement),
+        codeHash: "sha256:x",
+        startLine: 1,
+        endLine: 1,
+        recordedAt: "2026-12-02T00:00:00.000Z",
+      }),
+    );
+    const lines = (
+      firmReviewInput(
+        "src/a.ts",
+        [{ requirementId: "REQ-a", symbol: "remove" }],
+        root,
+      ) as string
+    ).split("\n");
+    // The doubt leads, before what "keeps" means.
+    expect(lines[0]).toStartWith(
+      'First: REQ-a is in doubt (see below). Read the code as it is now and the change named there before deciding. If the code before this edit already says otherwise, the verdict is "contradicted", not "keeps", even when this edit agrees with the record',
+    );
+    expect(lines[1]).toStartWith('What the firm requirement says now. "keeps"');
+    expect(lines[2]).toBe(
+      `- REQ-a [statement version ${firmEditStatementVersion(statement)}] (in doubt: recorded as contradicted by remove in src/a.ts: The config has no default.): ${statement}`,
+    );
+  });
+
+  test("names one requirement in the singular and skips statements it cannot read", () => {
+    const root = requirementsRoot({ "REQ-a": "Only admins delete." });
+    expect(
+      (
+        firmReviewInput(
+          "src/a.ts",
+          [{ requirementId: "REQ-a", symbol: "remove" }],
+          root,
+        ) as string
+      ).split("\n")[0],
+    ).toStartWith('What the firm requirement says now. "keeps"');
+    const unread = firmReviewInput(
+      "src/a.ts",
+      [{ requirementId: "REQ-missing", symbol: "remove" }],
+      root,
+    ) as string;
+    expect(unread).toStartWith("kb_review_firm_edit input for this edit");
+  });
+
+  test("quotes at most four statements", () => {
+    const ids = ["REQ-a", "REQ-b", "REQ-c", "REQ-d", "REQ-e"];
+    const root = requirementsRoot(
+      Object.fromEntries(ids.map((id) => [id, `Rule ${id}.`])),
+    );
+    const text = firmReviewInput(
+      "src/a.ts",
+      ids.map((id) => ({ requirementId: id, symbol: "remove" })),
+      root,
+    ) as string;
+    expect(text).toContain("Rule REQ-d.");
+    expect(text).not.toContain("Rule REQ-e.");
+  });
+
+  test("spells out exactly four entries without a count", () => {
+    const targets = ["a", "b", "c", "d"].map((name) => ({
+      requirementId: "REQ-a",
+      symbol: name,
+    }));
+    const text = firmReviewInput("src/a.ts", targets) as string;
+    expect(text).not.toContain("more symbols");
+    const input = JSON.parse(text.slice(text.indexOf("{")));
+    expect(
+      input.reviews.map((review: { symbol: string }) => review.symbol),
+    ).toEqual(["a", "b", "c", "d"]);
+  });
+
+  test("spells out four entries and counts the rest", () => {
+    const targets = ["a", "b", "c", "d", "e", "f"].map((name) => ({
+      requirementId: "REQ-a",
+      symbol: name,
+    }));
+    const text = firmReviewInput("src/a.ts", targets) as string;
+    expect(text).toContain("(+2 more symbols: add an entry for each): ");
+    const input = JSON.parse(text.slice(text.indexOf("{")));
+    expect(
+      input.reviews.map((review: { symbol: string }) => review.symbol),
+    ).toEqual(["a", "b", "c", "d"]);
   });
 });
 
@@ -765,6 +954,7 @@ describe("firm edit texts", () => {
     expect(firmEditContext(["REQ-a", "REQ-b", "REQ-c"])).toStartWith(
       "Kibi asked the person to confirm this edit because it changes code that implements firm requirements REQ-a, REQ-b.",
     );
+    expect(firmEditContext(["REQ-a"], "INPUT")).toEndWith("yours.\nINPUT");
     expect(firmEditContext(["REQ-a"])).toEndWith(
       'If nobody could answer and the edit keeps the requirement, record verdict "keeps" for that symbol with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry: a keeps receipt recorded after this question lets the retry of this edit through in this session; a later session is asked again. kibi check --staged blocks the commit until each edited symbol has a current keeps receipt, so record one after the edit too. A receipt is your own judgment: record it without asking the person to approve it; kibi signoff lists it as yours.',
     );
@@ -776,6 +966,9 @@ describe("firm edit texts", () => {
         "Kibi: this edit changes src/a.ts, which implements a firm requirement, a rule the person set: REQ-a: Only admins delete.",
         'Unless the edit keeps that rule, ask the person before making it and name the rule; change the requirement with kb_upsert in this change only when they say so. After the edit, record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.',
       ].join("\n"),
+    );
+    expect(firmEditNotice("src/a.ts", [firm], "INPUT")).toEndWith(
+      "approve it.\nINPUT",
     );
     const many = firmEditNotice("src/a.ts", [firm, untitled, third]);
     expect(many).toContain(

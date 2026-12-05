@@ -2,7 +2,23 @@
   "name": "kibi-cli",
   "version": "2.46.0",
   "type": "module",
-  "description": "Kibi CLI for knowledge base management",
+  "description": "Command-line interface for Kibi, the requirements framework for AI coding agents. Stores requirements in your repository, links them to code and tests, and checks that coding agents keep to them.",
+  "keywords": [
+    "kibi",
+    "requirements",
+    "requirements-traceability",
+    "ai-coding-agents",
+    "coding-agent",
+    "cli",
+    "mcp",
+    "agents-md",
+    "claude-code",
+    "cursor",
+    "codex",
+    "opencode",
+    "traceability",
+    "prolog"
+  ],
   "engines": {
     "node": ">=22"
   },
@@ -264,7 +280,7 @@
   },
   "devDependencies": {
     "@types/node": "latest",
-    "semver": "^7.7.4",
+    "semver": "^7.8.6",
     "ts-morph": "^23.0.0",
     "typescript": "^5.7.0"
   },
@@ -273,7 +289,7 @@
   "kibi": {
     "kbSchema": 20
   },
-  "homepage": "https://looted.github.io/kibi/",
+  "homepage": "https://getkibi.dev/",
   "repository": {
     "type": "git",
     "url": "https://github.com/Looted/kibi.git",

@@ -1,5 +1,10 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { describeCodeChange } from "kibi-agent-core/code-drift";
+import {
+  type EntitySummary,
+  readEntitySummary,
+} from "kibi-agent-core/knowledge-index";
 import { type DecisionCard, formatCardLine } from "kibi-agent-core/retrieval";
 import { sessionBriefFor } from "kibi-agent-core/session-brief";
 import { BranchResolutionFailure, OperationError } from "../../cli-errors.js";
@@ -1606,6 +1611,45 @@ async function findUnindexedCorpusIds(
   }
 }
 
+/**
+ * The firm requirement cards in doubt, with the reason each leads with: the
+ * agent recorded the code as contradicting it (`EntitySummary.contradicted`),
+ * or its code changed in Git after the change it records
+ * (`EntitySummary.codeChanged`).
+ */
+function contradictedCards(
+  workspaceRoot: string,
+  cards: readonly DecisionCard[],
+): Map<string, Doubt> {
+  const doubts = new Map<string, Doubt>();
+  for (const card of cards) {
+    if (card.type !== "req") continue;
+    const doubt = doubtOf(readEntitySummary(workspaceRoot, card.id));
+    if (doubt !== undefined) doubts.set(card.id, doubt);
+  }
+  return doubts;
+}
+
+/** Why a card is in doubt: the reason its row leads with, and the short form the search text names. */
+type Doubt = { reason: string; brief: string };
+
+function doubtOf(summary: EntitySummary): Doubt | undefined {
+  const record = summary.contradicted;
+  if (record !== undefined)
+    return {
+      reason: `in doubt: the code was recorded as contradicting it (${record.symbol} in ${record.sourceFile}: ${record.note.replace(/\s+/g, " ").trim()}); not support for a change: ask the person which holds`,
+      brief: "the code was recorded as contradicting it",
+    };
+  if (summary.codeChanged !== undefined) {
+    const change = describeCodeChange(summary.codeChanged);
+    return {
+      reason: `in doubt: ${change}; check the code and that change before relying on it; not support for a change: ask the person which holds`,
+      brief: change,
+    };
+  }
+  return undefined;
+}
+
 /** A decision card as a result row; the line is what an agent reads. */
 function decisionCardRow(card: DecisionCard): DecisionCardRow {
   return {
@@ -1854,7 +1898,18 @@ async function executeDecisionSearch(
     unlocatedPaths,
     sourceLocations,
   });
-  const rows = found.cards.map(decisionCardRow);
+  const doubts = contradictedCards(context.workspaceRoot, found.cards);
+  const rows = found.cards.map((card) => {
+    const row = decisionCardRow(card);
+    const doubt = doubts.get(card.id);
+    return doubt === undefined
+      ? row
+      : { ...row, reasons: [doubt.reason, ...row.reasons] };
+  });
+  const doubtNote =
+    doubts.size === 0
+      ? ""
+      : ` In doubt: ${[...doubts.entries()].map(([id, doubt]) => `${id} (${doubt.brief})`).join(", ")}. A record in doubt is not support for a change: ask the person which holds.`;
   const staleOrStoreNote =
     shared.storeNote || (staleWarningNote ? ` ${staleWarningNote}` : "");
   const summaryMode = fields !== "full";
@@ -1889,7 +1944,7 @@ async function executeDecisionSearch(
     hints: compactHints,
     offset,
     ambiguous,
-  })}${questionPathHint(unlocatedPaths)}${CONTRADICTION_QUESTION.test(query) ? CONTRADICTION_HINT : ""}${staleOrStoreNote}`;
+  })}${questionPathHint(unlocatedPaths)}${CONTRADICTION_QUESTION.test(query) ? CONTRADICTION_HINT : ""}${doubtNote}${staleOrStoreNote}`;
   const analysis: DecisionSearchAnalysis = summaryMode
     ? {
         rankingMode: "intent-v1",

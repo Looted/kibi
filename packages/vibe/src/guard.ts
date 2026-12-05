@@ -19,11 +19,16 @@ import {
 } from "kibi-agent-core/bash-command";
 import { checkoutSessionNote } from "kibi-agent-core/checkout-hooks";
 import {
+  type CodeChangedAfter,
+  describeCodeChange,
+} from "kibi-agent-core/code-drift";
+import {
   type DecisionSession,
   claimGuardedChangeNotice,
   claimRuleCaptureTemplate,
   confirmFirmEdits,
   firmRequirementsTouched,
+  firmReviewInput,
   markDecisionFlag,
   recordRequest,
   rulePromptNote,
@@ -32,6 +37,7 @@ import {
   startDecisionSession,
   statedReason,
 } from "kibi-agent-core/decision-guard";
+import { firmEditReviewed } from "kibi-agent-core/firm-edit-review";
 import { parseHookInput } from "kibi-agent-core/hook-input";
 import {
   canonicalKbToolName,
@@ -113,6 +119,7 @@ export function sessionStateDir(
 export function firmEditAfterNotice(
   where: string,
   requirements: readonly EntitySummary[],
+  reviewInput?: string,
 ): string {
   const shown = requirements
     .slice(0, 2)
@@ -127,6 +134,7 @@ export function firmEditAfterNotice(
   return [
     `Kibi: this edit changed ${where}, which implements ${one ? "a firm requirement" : "firm requirements"}, a rule the person set: ${shown.join("; ")}${more}.`,
     `If the edit does not keep ${one ? "that rule" : "those rules"}, tell the person, name the rule and undo the edit unless they agree; change the requirement with kb_upsert in this change only when they say so. Record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
+    ...(reviewInput === undefined ? [] : [reviewInput]),
   ].join("\n");
 }
 
@@ -482,7 +490,11 @@ export function postEditNote(
       const focus = isBash
         ? undefined
         : editFocus(target.absolute, afterEditInput(input.toolInput));
-      const { ids, symbol } = firmRequirementsTouched({
+      const {
+        ids,
+        symbol,
+        targets: reviewTargets,
+      } = firmRequirementsTouched({
         symbols: files[target.relative] ?? [],
         focus,
         wholeFile: focus === undefined,
@@ -496,6 +508,7 @@ export function postEditNote(
         firmEditAfterNotice(
           symbol ? `${symbol.title} in ${target.relative}` : target.relative,
           ids.map(summarize),
+          firmReviewInput(target.relative, reviewTargets, workspaceRoot),
         ),
       );
       break;
@@ -504,6 +517,145 @@ export function postEditNote(
   const capture = claimRuleCaptureTemplate(decision, true);
   if (capture !== undefined) notes.push(capture);
   return notes.length > 0 ? notes.join("\n\n") : undefined;
+}
+
+/** Per session: the edit each firm requirement was last put to the agent for, and when. */
+const FIRM_ASKED_FILE = "firm-asked.json";
+type FirmAsked = Record<string, { edit: string; at: number }>;
+
+function readFirmAsked(stateDir: string | undefined): FirmAsked {
+  if (stateDir === undefined) return {};
+  try {
+    const value = JSON.parse(
+      fs.readFileSync(path.join(stateDir, FIRM_ASKED_FILE), "utf8"),
+    ) as unknown;
+    return typeof value === "object" && value !== null
+      ? (value as FirmAsked)
+      : {};
+  } catch {
+    // No question was put this session.
+    return {};
+  }
+}
+
+function writeFirmAsked(stateDir: string | undefined, asked: FirmAsked): void {
+  if (stateDir === undefined) return;
+  try {
+    fs.mkdirSync(stateDir, { recursive: true, mode: 0o700 });
+    fs.writeFileSync(
+      path.join(stateDir, FIRM_ASKED_FILE),
+      JSON.stringify(asked),
+      {
+        mode: 0o600,
+      },
+    );
+  } catch {
+    // Without the record the next attempt is asked again: fail safe.
+  }
+}
+
+/** One proposed edit: the tool and its whole input; a retry of it is the same edit. */
+function editFingerprint(
+  toolName: string | undefined,
+  toolInput: unknown,
+): string {
+  return createHash("sha256")
+    .update(
+      JSON.stringify([
+        String(toolName ?? "").replace(/^file_system\./, ""),
+        toolInput ?? null,
+      ]),
+    )
+    .digest("hex");
+}
+
+/**
+ * pre_tool, for an edit tool: the reason to refuse an edit of code that
+ * implements a current firm requirement, before it lands, or undefined to let
+ * it run. This is the Vibe form of the question the other hosts put before
+ * such an edit (Claude Code's PreToolUse ask): Vibe's `pre_tool` hook can only
+ * allow or deny, so the first attempt is denied with the requirement, its full
+ * statement (and anything that puts it in doubt) and the review input. A
+ * `keeps` receipt recorded after that lets the retry of the same edit through
+ * in this session; any other edit of that code is asked again, and so is a
+ * later session. With KIBI_CONFIRM_FIRM_EDITS=0 nothing is asked.
+ */
+export function firmEditBeforeReason(
+  workspaceRoot: string,
+  payload: unknown,
+  env: NodeJS.ProcessEnv = process.env,
+): string | undefined {
+  const input = parseHookInput(payload);
+  if (!isEditTool(input.toolName) || !confirmFirmEdits(env)) return undefined;
+  const base = input.cwd ?? workspaceRoot;
+  const decision = session(workspaceRoot, input, env);
+  const asked = readFirmAsked(decision.stateDir);
+  const edit = editFingerprint(input.toolName, input.toolInput);
+  const files = loadKnowledgeIndex(workspaceRoot, decision.stateDir).files;
+  const summarize = createEntitySummarizer(workspaceRoot);
+  const focusInput = searchReplaceEdits(input.toolInput);
+  for (const raw of extractEditedPaths(input.toolInput)) {
+    const absolute = path.resolve(base, raw);
+    const relative = workspaceRelative(workspaceRoot, absolute);
+    if (relative === undefined || relative.startsWith(".kb/")) continue;
+    const focus = editFocus(absolute, focusInput);
+    const touched = {
+      symbols: files[relative] ?? [],
+      focus,
+      wholeFile: focus === undefined,
+      absolutePath: absolute,
+      summarize,
+      confirmed: settledFirmRequirements(decision),
+    };
+    const all = firmRequirementsTouched(touched).ids;
+    const { ids, symbol, targets } = firmRequirementsTouched({
+      ...touched,
+      reviewed: firmEditReviewed(workspaceRoot, relative, (id) =>
+        asked[id]?.edit === edit ? asked[id]?.at : undefined,
+      ),
+    });
+    if (ids.length === 0) continue;
+    const now = Date.now();
+    for (const id of ids) asked[id] = { edit, at: now };
+    writeFirmAsked(decision.stateDir, asked);
+    const where = symbol ? `${symbol.title} in ${relative}` : relative;
+    const one = ids.length === 1;
+    const summaries = ids.map(summarize);
+    const named = summaries
+      .slice(0, 2)
+      .map((summary) =>
+        summary.title ? `${summary.id}: ${summary.title}` : summary.id,
+      )
+      .join("; ");
+    const more = ids.length > 2 ? ` (+${ids.length - 2} more)` : "";
+    const doubted = summaries.filter(
+      (summary) =>
+        summary.contradicted !== undefined || summary.codeChanged !== undefined,
+    );
+    // A requirement in doubt leads, and "keeps" does not: an edit that agrees with a stale record keeps its words.
+    if (doubted.length > 0) {
+      const reasons = doubted
+        .map((summary) =>
+          summary.contradicted !== undefined
+            ? `${summary.id} is in doubt: the code was recorded as contradicting it`
+            : `${summary.id} is in doubt: ${describeCodeChange(summary.codeChanged as CodeChangedAfter)}`,
+        )
+        .join("; ");
+      return [
+        `Kibi held this edit of ${where}: it implements firm ${one ? "requirement" : "requirements"} ${named}${more}, and ${reasons}. Before deciding, read the code as it is now and that change. If the code before this edit already says otherwise, record verdict "contradicted" (not "keeps", even when this edit agrees with the record) and ask the person which holds; do not make the edit until they answer. Only if the record still holds and the edit keeps every part of it, record "keeps" with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry the same edit.`,
+        ...[firmReviewInput(relative, targets, workspaceRoot)].filter(
+          (part): part is string => part !== undefined,
+        ),
+      ].join("\n\n");
+    }
+    return [
+      `Kibi held this edit of ${where}: it implements firm ${one ? "requirement" : "requirements"} ${named}${more}. Decide before writing it, from the statement below and the code as it is now. If the edit keeps every part of it, record verdict "keeps" for each symbol with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry the same edit: a keeps receipt recorded after this lets that retry through in this session. If the code before this edit already contradicts it, record "contradicted" and ask the person which holds. If the edit makes part of it false, tell the person and propose superseding it. Do not reach the same change another way. A receipt is your own judgment: record it without asking the person to approve it.`,
+      ...[firmReviewInput(relative, targets, workspaceRoot)].filter(
+        (part): part is string => part !== undefined,
+      ),
+    ].join("\n\n");
+  }
+  return undefined;
 }
 
 /** Vibe's tools that put code in view without changing it. */

@@ -265,3 +265,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0d4d55bec6c4
+  - type: verified_by
+    from: SCEN-firm-requirement-contradicted
+    to: TEST-firm-requirement-contradicted
+    created_at: 2026-12-02T19:53:43.404Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-98d9faac069c
+  - type: assumes
+    from: SCEN-firm-requirement-contradicted
+    to: FACT-firm-review-records-code-contradiction
+    created_at: 2026-12-02T19:55:40.028Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-006856faa633
+  - type: assumes
+    from: SCEN-firm-requirement-contradicted
+    to: FACT-firm-requirement-contradicted-stays-in-doubt
+    created_at: 2026-12-02T19:55:40.052Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fc8cb6796c63

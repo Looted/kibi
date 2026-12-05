@@ -31,8 +31,14 @@ export type PageShell = {
   root: string;
   title: string;
   description: string;
-  /** Absolute published URL of this page, for canonical and og:url. */
-  publishedUrl: string;
+  /**
+   * Absolute published URL of this page, for canonical and og:url. Null for
+   * a page with no address of its own (the 404 page), which is kept out of
+   * search indexes instead.
+   */
+  publishedUrl: string | null;
+  /** JSON-LD script elements for this page; empty for none. */
+  structuredData: string;
   /** Active sidebar section; null on the landing page. */
   section: Section | null;
   navHtml: string;
@@ -720,6 +726,12 @@ figure.code.hero-copy {
 
 /* Paths */
 .path-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.use-cases { margin-top: 28px; border-top: 1px solid var(--rail); padding-top: 20px; }
+.landing .use-cases-label { margin: 0 0 10px; color: var(--mist); font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+.use-cases ul { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 32px; }
+.use-cases li { margin: 0; font-size: 14.5px; }
+.use-cases a { color: var(--ice); }
+.use-cases a:hover { color: var(--snow); }
 .path-card {
   position: relative; display: block; text-decoration: none; overflow: hidden;
   background: var(--panel); border: 1px solid var(--rail); border-radius: 14px;
@@ -777,7 +789,7 @@ figure.code.hero-copy {
 
 @media (max-width: 979px) {
   .landing > section { margin-top: 88px; }
-  .landing .install-grid, .faq-wrap, .report-strip { grid-template-columns: minmax(0, 1fr); }
+  .landing .install-grid, .faq-wrap, .report-strip, .use-cases ul { grid-template-columns: minmax(0, 1fr); }
   .faq-side { position: static; }
   .prose .payoffs { grid-template-columns: minmax(0, 1fr); }
   .ix-row { grid-template-columns: minmax(0, 1fr); }
@@ -1645,6 +1657,7 @@ export function landingContent(args: {
     <div class="vs-row" role="row"><div class="vs-k" role="rowheader">When the agent sees it</div><div class="vs-mem" role="cell">When it remembers to look, if the note fits in context.</div><div class="vs-kibi" role="cell">Automatically, before it edits code a requirement owns. Hooks put the rule in front of the agent.</div></div>
     <div class="vs-row" role="row"><div class="vs-k" role="rowheader">Two rules that conflict</div><div class="vs-mem" role="cell">Both are kept. Whichever the agent reads last wins.</div><div class="vs-kibi" role="cell">The new rule is refused, checked against typed facts, not text similarity, with both rules named.</div></div>
     <div class="vs-row" role="row"><div class="vs-k" role="rowheader">Changing a decision</div><div class="vs-mem" role="cell">Anyone can overwrite a note, silently.</div><div class="vs-kibi" role="cell">A firm decision changes only with your words, and every replacement records why.</div></div>
+    <div class="vs-row" role="row"><div class="vs-k" role="rowheader">An outdated decision</div><div class="vs-mem" role="cell">Reads as current until someone edits it.</div><div class="vs-kibi" role="cell">A firm decision whose code changed after the change it records is shown in doubt, naming that commit.</div></div>
     <div class="vs-row" role="row"><div class="vs-k" role="rowheader">Code with no rule</div><div class="vs-mem" role="cell">Invisible.</div><div class="vs-kibi" role="cell">A changed function that no requirement owns is flagged, so the agent records what it does.</div></div>
     <div class="vs-row" role="row"><div class="vs-k" role="rowheader">Is it still true?</div><div class="vs-mem" role="cell">Unknown.</div><div class="vs-kibi" role="cell">Each requirement is labeled proved, tested, asserted or unverified from fresh evidence on this commit.</div></div>
   </div>
@@ -1771,6 +1784,15 @@ export function landingContent(args: {
       <span class="path-more">Open the reference &rarr;</span>
     </a>
   </div>
+  <nav class="use-cases reveal" aria-label="Use cases">
+    <p class="use-cases-label">Use cases</p>
+    <ul>
+      <li><a href="${root}guide/consistent-agents.html">Keep Claude Code, Cursor and every other agent on the same requirements</a></li>
+      <li><a href="${root}guide/enforce-agents-md.html">Enforce the rules in AGENTS.md</a></li>
+      <li><a href="${root}guide/prove-agent-changes.html">Prove that an agent&rsquo;s change meets a requirement</a></li>
+      <li><a href="${root}guide/compare.html">Kibi compared with rules files, memory tools and spec-driven workflows</a></li>
+    </ul>
+  </nav>
 </section>
 <section>
   <div class="faq-wrap">
@@ -1887,6 +1909,7 @@ export function layout(page: PageShell): string {
     title,
     description,
     publishedUrl,
+    structuredData,
     section,
     navHtml,
     tocHtml,
@@ -1938,8 +1961,10 @@ export function layout(page: PageShell): string {
 <meta name="theme-color" content="#111318">
 <link rel="alternate" type="text/plain" href="${root}llms.txt" title="Documentation index for language models">
 <meta name="llms-txt" content="${publishedLlmsIndexHref()}">
-${linkPreviewMeta(title, description, publishedUrl)}
-<link rel="icon" href="${favicon}">
+${publishedUrl ? linkPreviewMeta(title, description, publishedUrl) : '<meta name="robots" content="noindex">'}
+${structuredData ? `${structuredData}\n` : ""}<link rel="icon" href="${root}favicon.ico" sizes="48x48">
+<link rel="icon" href="${favicon}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="${root}apple-touch-icon.png">
 ${analyticsId ? `<script defer src="${UMAMI_SCRIPT_SRC}" data-website-id="${analyticsId}" data-domains="${UMAMI_DOMAINS}" data-do-not-track="true" data-performance="true"></script>\n` : ""}<style>${styles}</style>
 </head>
 <body${section === null ? ' class="page-home"' : ""}>

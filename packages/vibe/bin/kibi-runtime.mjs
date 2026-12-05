@@ -25,6 +25,7 @@ import {
   mkdirSync,
   openSync,
   readFileSync,
+  realpathSync,
   writeFileSync,
 } from "node:fs";
 import { createRequire } from "node:module";
@@ -436,24 +437,98 @@ export function planRuntime(workspace, env = process.env, deps = {}) {
   return { mode: "direct", workspace: root };
 }
 
-/** Resolve a project-local package bin from a workspace, like npx --no-install. */
-export function resolvePackageBin(workspace, packageName, binName) {
+/**
+ * Resolve a package bin for a workspace: the project-local install first, like
+ * npx --no-install, then the one on PATH (a global install, or a
+ * node_modules/.bin directory put on PATH), as the other hosts' launchers do.
+ * A project-local package that is present but declares no such bin is an
+ * error, never masked by the PATH copy.
+ */
+export function resolvePackageBin(
+  workspace,
+  packageName,
+  binName,
+  env = process.env,
+) {
   const root = resolve(workspace);
   // Prefer the workspace's own node_modules: that is exactly what
   // `npx --no-install` resolves, and a package's "exports" map may not expose
   // ./package.json to require.resolve (kibi-cli does not).
   const localPkgJson = join(root, "node_modules", packageName, "package.json");
-  const pkgJsonPath = existsSync(localPkgJson)
-    ? localPkgJson
-    : createRequire(join(root, "package.json")).resolve(
+  let pkgJsonPath = existsSync(localPkgJson) ? localPkgJson : null;
+  if (!pkgJsonPath) {
+    try {
+      pkgJsonPath = createRequire(join(root, "package.json")).resolve(
         `${packageName}/package.json`,
       );
+    } catch (error) {
+      const onPath = findPackageJsonOnPath(packageName, binName, env);
+      if (!onPath) throw error;
+      pkgJsonPath = onPath;
+    }
+  }
+  return declaredBin(pkgJsonPath, packageName, binName);
+}
+
+function declaredBin(pkgJsonPath, packageName, binName) {
   const pkg = JSON.parse(readFileSync(pkgJsonPath, "utf8"));
   const bin = typeof pkg.bin === "string" ? pkg.bin : pkg.bin?.[binName];
   if (typeof bin !== "string" || !bin) {
     throw new Error(`${packageName} declares no "${binName}" bin`);
   }
   return join(dirname(pkgJsonPath), bin);
+}
+
+/**
+ * The package.json of the package behind `binName` on PATH, or null. A PATH
+ * entry is a bin directory of one of npm's layouts: `node_modules/.bin`
+ * (package at `../<name>`), a POSIX global prefix `bin` (package at
+ * `../lib/node_modules/<name>`) or a Windows global prefix (package at
+ * `node_modules/<name>` beside the shim). A symlinked bin also resolves
+ * through its target. The bin is run with the current Node, never through a
+ * shell, so only a package that declares `binName` is accepted.
+ */
+export function findPackageJsonOnPath(packageName, binName, env = process.env) {
+  const delimiter = process.platform === "win32" ? ";" : ":";
+  const dirs = String(env.PATH ?? env.Path ?? "")
+    .split(delimiter)
+    .filter((dir) => dir.length > 0 && isAbsolute(dir));
+  const names =
+    process.platform === "win32"
+      ? [`${binName}.cmd`, `${binName}.ps1`, `${binName}.exe`, binName]
+      : [binName];
+  for (const dir of dirs) {
+    if (!names.some((name) => existsSync(join(dir, name)))) continue;
+    const candidates = [
+      join(dir, "..", packageName, "package.json"),
+      join(dir, "..", "lib", "node_modules", packageName, "package.json"),
+      join(dir, "node_modules", packageName, "package.json"),
+    ];
+    try {
+      const target = realpathSync(join(dir, binName));
+      // <pkg>/<bin path>: walk up to the package that owns the target.
+      for (let d = dirname(target); dirname(d) !== d; d = dirname(d)) {
+        const pj = join(d, "package.json");
+        if (existsSync(pj)) {
+          candidates.unshift(pj);
+          break;
+        }
+      }
+    } catch {
+      // not a symlink to a file we can read: rely on the layouts above
+    }
+    for (const pj of candidates) {
+      try {
+        const pkg = JSON.parse(readFileSync(pj, "utf8"));
+        if (pkg.name !== packageName) continue;
+        const bin = typeof pkg.bin === "string" ? pkg.bin : pkg.bin?.[binName];
+        if (typeof bin === "string" && bin) return resolve(pj);
+      } catch {
+        // missing or unreadable: try the next layout
+      }
+    }
+  }
+  return null;
 }
 
 /** Merge extra variable names into a WSLENV colon-separated list. */
@@ -520,7 +595,7 @@ export function spawnKibiMcp(
   const host = resolveMcpHost(env);
   if (plan.mode === "wsl") {
     const binWsl = toWslPath(
-      resolvePackageBin(plan.workspace, "kibi-mcp", "kibi-mcp"),
+      resolvePackageBin(plan.workspace, "kibi-mcp", "kibi-mcp", env),
       { distro: plan.distro },
     );
     if (!binWsl)
@@ -532,7 +607,7 @@ export function spawnKibiMcp(
       env: wslEnv(env, plan, host),
     });
   }
-  const binPath = resolvePackageBin(plan.workspace, "kibi-mcp", "kibi-mcp");
+  const binPath = resolvePackageBin(plan.workspace, "kibi-mcp", "kibi-mcp", env);
   return spawnImpl(process.execPath, [binPath], {
     cwd: plan.workspace,
     stdio,
@@ -553,7 +628,7 @@ export function spawnKibiCli(
   const args = routeArgs.map(String);
   if (plan.mode === "wsl") {
     const binWsl = toWslPath(
-      resolvePackageBin(plan.workspace, "kibi-cli", "kibi"),
+      resolvePackageBin(plan.workspace, "kibi-cli", "kibi", env),
       { distro: plan.distro },
     );
     if (!binWsl)
@@ -565,7 +640,7 @@ export function spawnKibiCli(
       env: wslEnv(env, plan, resolveMcpHost(env)),
     });
   }
-  const binPath = resolvePackageBin(plan.workspace, "kibi-cli", "kibi");
+  const binPath = resolvePackageBin(plan.workspace, "kibi-cli", "kibi", env);
   return spawnImpl(process.execPath, [binPath, ...args], {
     cwd: plan.workspace,
     stdio: ["pipe", "inherit", "inherit"],

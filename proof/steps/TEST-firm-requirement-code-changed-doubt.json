@@ -1,0 +1,15 @@
+{
+  "test_id": "TEST-firm-requirement-code-changed-doubt",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/agent-core/tests/code-drift.test.ts",
+      "./packages/agent-core/tests/code-contradiction.test.ts",
+      "./packages/agent-core/tests/decision-guard.test.ts",
+      "./packages/cli/tests/public/operations/discovery-search-doubt.test.ts"
+    ]
+  ]
+}
