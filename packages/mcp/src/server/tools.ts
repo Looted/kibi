@@ -128,17 +128,19 @@ function isMutationEffect(effects: readonly string[]): boolean {
 function withAgentVisibleText(
   content: readonly { type: string; text?: string; [key: string]: unknown }[],
   data: unknown,
+  omitSummary = false,
 ): { type: string; text?: string; [key: string]: unknown }[] {
+  const nonTextParts = content.filter((part) => part.type !== "text");
+  const payload = JSON.stringify(data);
+  if (omitSummary) return [{ type: "text", text: payload }, ...nonTextParts];
   const textParts = content.filter(
     (part) => part.type === "text" && typeof part.text === "string",
   );
-  const nonTextParts = content.filter((part) => part.type !== "text");
   const summary = textParts
     .map((part) => part.text as string)
     .join(" ")
     .replace(/\s+/g, " ")
     .trim();
-  const payload = JSON.stringify(data);
   // Prefer JSON-first so first-line-only host summaries still include machine data.
   const text = summary.length > 0 ? `${payload}\n${summary}` : payload;
   return [{ type: "text", text }, ...nonTextParts];
@@ -691,7 +693,11 @@ export function addTool<TProlog>(
           const content =
             operationSpec.agentVisibleStructuredData === true &&
             embedsStructuredText(server)
-              ? withAgentVisibleText(withContent.content, data)
+              ? withAgentVisibleText(
+                  withContent.content,
+                  data,
+                  operationSpec.name === "kb_search",
+                )
               : withContent.content;
           return {
             ...(result as Record<string, unknown>),

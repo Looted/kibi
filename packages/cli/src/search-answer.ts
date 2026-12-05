@@ -129,8 +129,8 @@ export type SearchAnswerException = SearchAnswerEntity &
  * else the first), otherwise its full positional `args`. Pasted, it returns
  * the fact and only facts sharing those key arguments.
  */
-export type SearchAnswerFact = SearchAnswerEntity &
-  Readonly<{ factKind?: string; claim?: string; ask?: string }>;
+export type SearchAnswerFact = Omit<SearchAnswerEntity, "title"> &
+  Readonly<{ title?: string; factKind?: string; claim?: string; ask?: string }>;
 
 /**
  * Who a requirement's recorded reason came from and when, read from its
@@ -183,6 +183,22 @@ export type SearchAnswerRequirement = SearchAnswerEntity &
     unknowns: readonly SearchAnswerUnknown[];
   }>;
 
+export type CompactSearchAnswerRequirement = SearchAnswerEntity &
+  Readonly<{
+    score: number;
+    via: string;
+    statement?: string;
+    why: SearchAnswerReason;
+    facts?: readonly SearchAnswerFact[];
+    moreFacts?: Readonly<{ count: number; ask: string }>;
+    scenarios?: readonly SearchAnswerEntity[];
+    tests?: readonly SearchAnswerTest[];
+    adrs?: readonly SearchAnswerEntity[];
+    verdict?: SearchAnswerVerdict;
+    exceptions?: readonly SearchAnswerException[];
+    unknowns?: readonly SearchAnswerUnknown[];
+  }>;
+
 /** The KB the answer was computed from. */
 export type SearchAnswerScope = Readonly<{
   branch: string | null;
@@ -232,23 +248,36 @@ export type SearchAnswer = Readonly<{
   note: string;
 }>;
 
+export type CompactSearchAnswer = Readonly<{
+  version: "kibi.search-answer.v1";
+  governing: readonly CompactSearchAnswerRequirement[];
+  rationale?: readonly SearchAnswerRationale[];
+  notGoverning?: readonly (SearchAnswerEntity & { supersededBy?: string })[];
+  observations?: readonly SearchAnswerEntity[];
+  ungoverned?: readonly SearchAnswerUngoverned[];
+  scope: SearchAnswerScope;
+  truncated?: boolean;
+  note?: string;
+}>;
+
 /**
- * The ids of the entities the answer quotes in full: governing requirements
- * whose statement was not clipped, and facts (governing or not) with their
- * claim. kb_search returns these entities' results without their text.
+ * The ids of the entities the answer quotes: governing requirements with a
+ * statement (even when clipped at `statementChars`, since a card line clips
+ * tighter) and facts (governing or not) with their claim. kb_search returns
+ * these entities' results without their text.
  */
-export function answerQuotedIds(answer: SearchAnswer): Set<string> {
+export function answerQuotedIds(
+  answer: SearchAnswer | CompactSearchAnswer,
+): Set<string> {
   const ids = new Set<string>();
   const addFact = (fact: SearchAnswerFact) => {
     if (fact.claim !== undefined) ids.add(fact.id);
   };
   for (const requirement of answer.governing) {
-    const statement = requirement.statement;
-    if (statement !== undefined && !statement.endsWith("…"))
-      ids.add(requirement.id);
-    requirement.facts.forEach(addFact);
+    if (requirement.statement !== undefined) ids.add(requirement.id);
+    requirement.facts?.forEach(addFact);
   }
-  answer.ungoverned.forEach(addFact);
+  answer.ungoverned?.forEach(addFact);
   return ids;
 }
 
@@ -1111,23 +1140,42 @@ export async function fetchFactSchemas(
 
 /**
  * A fact as the requested detail shows it. Without `fields: "full"` a fact
- * keeps its typed claim; the kb_query that reproduces it is one call away
- * through the requirement's id.
+ * keeps its typed claim and drops `ask`, default `"active"` status, and the
+ * `title` when `claim` already states the proposition.
  */
 export function factAtDetail<T extends SearchAnswerFact>(
   fact: T,
   detail: SearchAnswerOptions["detail"],
 ): T {
   if (detail !== "summary") return fact;
-  const { ask: _ask, ...rest } = fact;
-  return rest as T;
+  const { ask: _ask, status, title, ...rest } = fact;
+  return {
+    ...rest,
+    ...(status && status !== "active" ? { status } : {}),
+    ...(rest.claim === undefined && title !== undefined ? { title } : {}),
+  } as T;
 }
 
 export async function buildSearchAnswer(
   prolog: Pick<PrologPort, "query">,
   matches: readonly IntentSearchMatch[],
+  options: SearchAnswerOptions & { readonly detail: "summary" },
+): Promise<CompactSearchAnswer>;
+export async function buildSearchAnswer(
+  prolog: Pick<PrologPort, "query">,
+  matches: readonly IntentSearchMatch[],
+  options?: SearchAnswerOptions & { readonly detail?: "full" },
+): Promise<SearchAnswer>;
+export async function buildSearchAnswer(
+  prolog: Pick<PrologPort, "query">,
+  matches: readonly IntentSearchMatch[],
+  options?: SearchAnswerOptions,
+): Promise<SearchAnswer | CompactSearchAnswer>;
+export async function buildSearchAnswer(
+  prolog: Pick<PrologPort, "query">,
+  matches: readonly IntentSearchMatch[],
   options: SearchAnswerOptions = {},
-): Promise<SearchAnswer> {
+): Promise<SearchAnswer | CompactSearchAnswer> {
   const limits = SEARCH_ANSWER_LIMITS;
   const graph = new AnswerGraph(prolog, limits.entityLoads);
   const seeds = matches.slice(0, limits.seeds);
@@ -1528,7 +1576,7 @@ export async function buildSearchAnswer(
       ? entry
       : {
           ...entry,
-          title: negativePathTitle(entry.title),
+          title: negativePathTitle(entry.title ?? entry.claim ?? entry.id),
           negativePath: marker,
         };
   };
@@ -1574,9 +1622,11 @@ export async function buildSearchAnswer(
       ungovernedAnswer,
       options.staleWarningNote,
       options.ambiguous === true,
+      options.detail,
     ),
   };
-  return fitSearchAnswer(answer, limits.maxBytes);
+  const fitted = fitSearchAnswer(answer, limits.maxBytes);
+  return options.detail === "summary" ? compactSearchAnswer(fitted) : fitted;
 }
 
 /**
@@ -1602,6 +1652,7 @@ export function answerNote(
   ungoverned: readonly SearchAnswerUngoverned[],
   staleWarningNote?: string,
   ambiguous = false,
+  detail: SearchAnswerOptions["detail"] = "full",
 ): string {
   const staleLead = staleWarningNote ? `${staleWarningNote} ` : "";
   // A close ranking reaches look-alikes and neighbours as easily as the rule
@@ -1630,24 +1681,85 @@ export function answerNote(
           ],
     )
     .join("");
-  return (
-    staleLead +
-    candidates +
-    lead +
-    ungovernedFact +
-    overridden +
-    (governingCount === 0
-      ? "No current requirement matched or owns a matched entity. Absence here is not evidence that nothing governs the change; refine the query or pass sourceLocations."
-      : "Governing requirements are current requirements matched by the query or linked to a matched entity. Answer a question about why a requirement is what it is from its why: quote the recorded reason; where why.recorded is false, say that no reason is recorded and do not supply one. Links are discovery, not proof. A verdict lists the contradiction and scenario-feasibility witnesses that name the requirement; none means no check named it, not that it is proven. Use kb_check and kb_coverage for consistency and proof status.")
-  );
+  const situational =
+    staleLead + candidates + lead + ungovernedFact + overridden;
+  if (governingCount === 0) {
+    return `${situational}No current requirement matched or owns a matched entity. Absence here is not evidence that nothing governs the change; refine the query or pass sourceLocations.`;
+  }
+  if (detail === "summary") return situational.trimEnd();
+  return `${situational}Governing requirements are current requirements matched by the query or linked to a matched entity. Answer a question about why a requirement is what it is from its why: quote the recorded reason; where why.recorded is false, say that no reason is recorded and do not supply one. Links are discovery, not proof. A verdict lists the contradiction and scenario-feasibility witnesses that name the requirement; none means no check named it, not that it is proven. Use kb_check and kb_coverage for consistency and proof status.`;
 }
 
 export function byteSize(value: unknown): number {
   return Buffer.byteLength(JSON.stringify(value));
 }
 
-function clipTitle<T extends SearchAnswerEntity>(entity: T, chars: number): T {
-  return { ...entity, title: clip(entity.title, chars) };
+function clipTitle<T extends { readonly title?: string }>(
+  entity: T,
+  chars: number,
+): T {
+  return entity.title === undefined
+    ? entity
+    : { ...entity, title: clip(entity.title, chars) };
+}
+
+function dropActiveStatus<T extends SearchAnswerEntity>(entity: T): T {
+  if (entity.status !== "active") return entity;
+  const { status: _status, ...rest } = entity;
+  return rest as T;
+}
+
+/**
+ * Omit empty lists and default-valued fields from a summary search answer so
+ * the wire payload carries only signal. `fields: "full"` keeps every field.
+ */
+export function compactSearchAnswer(answer: SearchAnswer): CompactSearchAnswer {
+  const governing: CompactSearchAnswerRequirement[] = answer.governing.map(
+    (req) => {
+      const {
+        status,
+        firmness,
+        facts,
+        scenarios,
+        tests,
+        adrs,
+        verdict,
+        exceptions,
+        unknowns,
+        ...base
+      } = req;
+      const compactScenarios = scenarios.map(dropActiveStatus);
+      const keepVerdict =
+        verdict.status !== "none" || verdict.witnesses.length > 0;
+      return {
+        ...base,
+        ...(status && status !== "open" ? { status } : {}),
+        ...(firmness && firmness !== "default" ? { firmness } : {}),
+        ...(facts.length > 0 ? { facts } : {}),
+        ...(compactScenarios.length > 0 ? { scenarios: compactScenarios } : {}),
+        ...(tests.length > 0 ? { tests } : {}),
+        ...(adrs.length > 0 ? { adrs } : {}),
+        ...(keepVerdict ? { verdict } : {}),
+        ...(exceptions.length > 0 ? { exceptions } : {}),
+        ...(unknowns.length > 0 ? { unknowns } : {}),
+      };
+    },
+  );
+  return {
+    version: answer.version,
+    governing,
+    ...(answer.rationale.length > 0 ? { rationale: answer.rationale } : {}),
+    ...(answer.notGoverning.length > 0
+      ? { notGoverning: answer.notGoverning }
+      : {}),
+    ...(answer.observations.length > 0
+      ? { observations: answer.observations }
+      : {}),
+    ...(answer.ungoverned.length > 0 ? { ungoverned: answer.ungoverned } : {}),
+    scope: answer.scope,
+    ...(answer.truncated ? { truncated: true } : {}),
+    ...(answer.note.length > 0 ? { note: answer.note } : {}),
+  };
 }
 
 function clipRationale<T extends SearchAnswerRationale>(
@@ -1721,7 +1833,7 @@ export function fitSearchAnswer(
   if (!over()) return current;
   const titleChars = SEARCH_ANSWER_LIMITS.titleChars;
   const detailChars = SEARCH_ANSWER_LIMITS.detailChars;
-  const clipAll = <T extends SearchAnswerEntity>(rows: readonly T[]) =>
+  const clipAll = <T extends { readonly title?: string }>(rows: readonly T[]) =>
     rows.map((row) => clipTitle(row, titleChars));
   current = {
     ...current,

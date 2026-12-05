@@ -52207,6 +52207,72 @@ symbols:
         target: TEST-skill-cli-load-validate
       - type: implements
         target: REQ-reusable-skill-subsystem
+  - id: SYM-search-answer-search-answer-fact
+    sourceFile: packages/cli/src/search-answer.ts
+    status: active
+    symbol_role: type-shape
+    title: SearchAnswerFact
+    origin:
+      kind: agent
+      recorded_at: 2026-12-04T15:55:34.315Z
+  - id: SYM-search-answer-search-answer
+    sourceFile: packages/cli/src/search-answer.ts
+    status: active
+    symbol_role: type-shape
+    title: SearchAnswer
+    origin:
+      kind: agent
+      recorded_at: 2026-12-04T15:55:41.131Z
+  - id: SYM-search-hints-search-hints-analysis
+    sourceFile: packages/cli/src/search-hints.ts
+    status: active
+    symbol_role: type-shape
+    title: SearchHintsAnalysis
+    origin:
+      kind: agent
+      recorded_at: 2026-12-04T15:55:47.062Z
+  - id: SYM-search-hints-search-hints-note
+    title: searchHintsNote
+    sourceFile: packages/cli/src/search-hints.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-04T15:55:57.284Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-search-hints-host
+      - type: implements
+        target: REQ-search-meaning-fusion
+  - id: SYM-search-answer-compact-search-answer
+    title: compactSearchAnswer
+    sourceFile: packages/cli/src/search-answer.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-04T15:56:12.070Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-answer-first-layer
+      - type: implements
+        target: REQ-without-fields-set-full-kb-search
+  - id: SYM-search-answer-compact-search-answer-requirement
+    sourceFile: packages/cli/src/search-answer.ts
+    status: active
+    symbol_role: type-shape
+    title: CompactSearchAnswerRequirement
+    origin:
+      kind: agent
+      recorded_at: 2026-12-04T16:23:16.543Z
+  - id: SYM-search-answer-compact-search-answer-type
+    sourceFile: packages/cli/src/search-answer.ts
+    status: active
+    symbol_role: type-shape
+    title: CompactSearchAnswer
+    origin:
+      kind: agent
+      recorded_at: 2026-12-04T16:23:45.733Z
   - id: SYM-release-state-package-info
     title: PackageInfo
     status: active

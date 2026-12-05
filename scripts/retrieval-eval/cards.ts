@@ -14,6 +14,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import {
+  type DecisionCard,
   type RetrievalIndex,
   buildRetrievalIndex,
   formatCardLine,
@@ -22,6 +23,96 @@ import {
 import type { Retriever } from "./baseline.js";
 import type { ReplayCase } from "./cases.js";
 import type { Store } from "./store.js";
+
+/**
+ * Approximate serialized kb_search summary payload for the returned cards so
+ * replay `chars` tracks real payload size rather than card lines alone.
+ */
+function serializedPayloadChars(
+  result: ReturnType<typeof retrieve>,
+  decisionCount: number,
+  fused: boolean,
+): number {
+  const governing = result.weak
+    ? []
+    : result.cards
+        .filter((card) => card.type === "req")
+        .map((card: DecisionCard) => ({
+          id: card.id,
+          title: card.title,
+          ...(card.status && card.status !== "open"
+            ? { status: card.status }
+            : {}),
+          ...(card.firm ? { firmness: "firm" } : {}),
+          score: Math.round(card.score * 10_000) / 10_000,
+          via: "matched",
+          ...(card.statement
+            ? { statement: card.statement.slice(0, 300) }
+            : {}),
+          why: { recorded: false },
+        }));
+  const quoted = new Set(
+    governing.filter((req) => req.statement !== undefined).map((req) => req.id),
+  );
+  const results = result.cards.map((card: DecisionCard) =>
+    quoted.has(card.id)
+      ? {
+          entity: { id: card.id, type: card.type, title: card.title },
+          score: Math.round(card.score * 10_000) / 10_000,
+          reasons: card.evidence,
+        }
+      : {
+          entity: {
+            id: card.id,
+            type: card.type,
+            title: card.title,
+            status: card.status,
+            ...(card.firm ? { firmness: "firm" } : {}),
+          },
+          score: Math.round(card.score * 10_000) / 10_000,
+          reasons: card.evidence,
+          line: formatCardLine(card),
+          scope: card.scope,
+          ...(card.folded.length > 0 ? { folded: card.folded } : {}),
+        },
+  );
+  const truncated = result.cards.length < result.ranking.length;
+  const payload = {
+    results,
+    count: result.ranking.length,
+    returned: results.length,
+    ...(truncated ? { truncated: true } : {}),
+    queryAnalysis: {
+      rankingMode: "intent-v1",
+      unit: "decision",
+      decisionCount,
+      fused,
+      ...(result.weak ? { weak: true } : {}),
+      coverage: Math.round(result.coverage * 1000) / 1000,
+      ...(result.uncoveredTerms.length > 0
+        ? { uncoveredTerms: result.uncoveredTerms }
+        : {}),
+      ...(result.otherScopes.count > 0
+        ? { otherScopes: result.otherScopes }
+        : {}),
+    },
+    ...(governing.length > 0
+      ? {
+          answer: {
+            version: "kibi.search-answer.v1",
+            governing,
+            scope: {
+              branch: "main",
+              snapshotId: "generation-1:1",
+              syncedAt: "2026-01-01T00:00:00.000Z",
+              syncState: "fresh",
+            },
+          },
+        }
+      : {}),
+  };
+  return JSON.stringify(payload).length;
+}
 
 type Encoder = { encode(text: string): Float32Array };
 
@@ -101,7 +192,11 @@ export function cardsRetriever(name: string, options: CardsOptions): Retriever {
         });
         return {
           rows: result.ranking,
-          chars: result.cards.map(formatCardLine).join("\n").length,
+          chars: serializedPayloadChars(
+            result,
+            index.cards.length,
+            Boolean(rankByVector && vectorText.trim()),
+          ),
         };
       };
     },

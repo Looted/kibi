@@ -35,6 +35,7 @@ import { classifyActivation } from "../../operations/bootstrap/activation.js";
 import { normalizeEntityId, parseAtomList } from "../../prolog/codec.js";
 import { SwiplResolutionError } from "../../prolog/swipl-resolver.js";
 import {
+  type CompactSearchAnswer,
   type SearchAnswer,
   answerQuotedIds,
   buildSearchAnswer,
@@ -251,7 +252,7 @@ export type SearchPayload = {
   readonly queryAnalysis?: (IntentSearchAnalysis | DecisionSearchAnalysis) & {
     readonly hints?: SearchHintsAnalysis;
   };
-  readonly answer?: SearchAnswer;
+  readonly answer?: SearchAnswer | CompactSearchAnswer;
   /**
    * What to do next, for harnesses that show only the structured result:
    * list the requirement titles after an abstained or weak search with no
@@ -291,17 +292,17 @@ export type DecisionSearchAnalysis = {
   /** Whether an embedding provider's ranking was fused in. */
   readonly fused: boolean;
   /** No card covers enough of the question to govern it. */
-  readonly weak: boolean;
+  readonly weak?: boolean;
   /** Top governing requirements are close and should be confirmed as candidates. */
-  readonly ambiguous: boolean;
+  readonly ambiguous?: boolean;
   /** No decision shares a word of the question. */
-  readonly abstained: boolean;
+  readonly abstained?: boolean;
   /** Share of the question's weight the best card covers, 0 to 1. */
   readonly coverage: number;
   /** Words of the question no returned decision contains. */
-  readonly uncoveredTerms: readonly string[];
+  readonly uncoveredTerms?: readonly string[];
   /** Matching decisions linked only to files this workspace lacks. */
-  readonly otherScopes: {
+  readonly otherScopes?: {
     readonly count: number;
     readonly ids: readonly string[];
   };
@@ -1696,7 +1697,7 @@ function answerSeeds(seeds: readonly AnswerSeed[]): IntentSearchMatch[] {
 function decisionSearchText(options: {
   readonly query: string;
   readonly found: DecisionSearchResult;
-  readonly answer: SearchAnswer | undefined;
+  readonly answer: SearchAnswer | CompactSearchAnswer | undefined;
   readonly hints: SearchHintsAnalysis | undefined;
   readonly offset: number;
   readonly ambiguous: boolean;
@@ -1871,7 +1872,12 @@ async function executeDecisionSearch(
           ...(ambiguous ? { ambiguous: true } : {}),
           ...(Object.keys(supersededBy).length > 0 ? { supersededBy } : {}),
           ...(storeNotice !== null
-            ? { staleReasonCount: 1 }
+            ? {
+                staleReasonCount: 1,
+                ...(shared.storeNote.trim()
+                  ? { staleWarningNote: shared.storeNote.trim() }
+                  : {}),
+              }
             : staleCount !== undefined
               ? {
                   staleReasonCount: staleCount,
@@ -1906,26 +1912,69 @@ async function executeDecisionSearch(
       : ` In doubt: ${[...doubts.entries()].map(([id, doubt]) => `${id} (${doubt.brief})`).join(", ")}. A record in doubt is not support for a change: ask the person which holds.`;
   const staleOrStoreNote =
     shared.storeNote || (staleWarningNote ? ` ${staleWarningNote}` : "");
+  const summaryMode = fields !== "full";
+  const compactHints: SearchHintsAnalysis | undefined =
+    hints === undefined
+      ? undefined
+      : summaryMode && found.fused && !found.weak && !abstained
+        ? (() => {
+            const compactItems = hints.items?.map(({ id, score }) => ({
+              id,
+              score,
+            }));
+            if (
+              (!compactItems || compactItems.length === 0) &&
+              !hints.diagnostics &&
+              !hints.shadow
+            )
+              return undefined;
+            return {
+              ...(compactItems && compactItems.length > 0
+                ? { items: compactItems }
+                : {}),
+              ...(hints.shadow ? { shadow: hints.shadow } : {}),
+              ...(hints.diagnostics ? { diagnostics: hints.diagnostics } : {}),
+            };
+          })()
+        : hints;
   const text = `${decisionSearchText({
     query,
     found,
     answer: answerLayer,
-    hints,
+    hints: compactHints,
     offset,
     ambiguous,
   })}${questionPathHint(unlocatedPaths)}${CONTRADICTION_QUESTION.test(query) ? CONTRADICTION_HINT : ""}${doubtNote}${staleOrStoreNote}`;
-  const analysis: DecisionSearchAnalysis = {
-    rankingMode: "intent-v1",
-    unit: "decision",
-    decisionCount: found.decisionCount,
-    fused: found.fused,
-    weak: found.weak,
-    ambiguous,
-    abstained,
-    coverage: Math.round(found.retrieval.coverage * 1000) / 1000,
-    uncoveredTerms: found.retrieval.uncoveredTerms,
-    otherScopes: found.retrieval.otherScopes,
-  };
+  const analysis: DecisionSearchAnalysis = summaryMode
+    ? {
+        rankingMode: "intent-v1",
+        unit: "decision",
+        decisionCount: found.decisionCount,
+        fused: found.fused,
+        ...(found.weak ? { weak: true } : {}),
+        ...(ambiguous ? { ambiguous: true } : {}),
+        ...(abstained ? { abstained: true } : {}),
+        coverage: Math.round(found.retrieval.coverage * 1000) / 1000,
+        ...(found.retrieval.uncoveredTerms.length > 0
+          ? { uncoveredTerms: found.retrieval.uncoveredTerms }
+          : {}),
+        ...(found.retrieval.otherScopes.count > 0
+          ? { otherScopes: found.retrieval.otherScopes }
+          : {}),
+      }
+    : {
+        rankingMode: "intent-v1",
+        unit: "decision",
+        decisionCount: found.decisionCount,
+        fused: found.fused,
+        weak: found.weak,
+        ambiguous,
+        abstained,
+        coverage: Math.round(found.retrieval.coverage * 1000) / 1000,
+        uncoveredTerms: found.retrieval.uncoveredTerms,
+        otherScopes: found.retrieval.otherScopes,
+      };
+  const truncated = offset + rows.length < found.retrieval.ranking.length;
   const weakNotes =
     found.decisionCount === 0
       ? [EMPTY_KB_DECISION_NOTE]
@@ -1948,8 +1997,11 @@ async function executeDecisionSearch(
             ),
       count: found.retrieval.ranking.length,
       returned: rows.length,
-      truncated: offset + rows.length < found.retrieval.ranking.length,
-      queryAnalysis: hints !== undefined ? { ...analysis, hints } : analysis,
+      ...(!summaryMode || truncated ? { truncated } : {}),
+      queryAnalysis:
+        compactHints !== undefined
+          ? { ...analysis, hints: compactHints }
+          : analysis,
       ...(answerLayer ? { answer: answerLayer } : {}),
       ...(weakNotes ? { notes: weakNotes } : {}),
       ...(nextActions.length > 0 ? { nextActions } : {}),
@@ -2053,7 +2105,7 @@ export async function executeSearch(
       // human-readable digest instead of a second copy of the results.
       // A top match no requirement owns is said in the digest too, so the
       // governing list is never read as the top match's requirement.
-      const topUngoverned = answerLayer?.ungoverned.find(
+      const topUngoverned = answerLayer?.ungoverned?.find(
         (entry) => entry.rank === 1,
       );
       const unlocatedPaths = questionPathsNotLocated(

@@ -180,7 +180,7 @@ export const searchSpec = {
   name: "kb_search",
   cliName: "search",
   description:
-    "Ask the KB a question or search it. Default intent-v1 ranking returns five one-line decision cards (requirements and ADRs, ranked by words and, with a search-hints plugin, by meaning), up to seven more decisions related by meaning, and an answer layer: the current requirements that govern the topic with their statement and recorded reason (why), what must stay true (linked facts), the deciding ADRs and what verifies it (scenarios, tests). A weak answer names no governing requirement and lists the words no card holds. Pass type to search scenarios, tests, facts or symbols. Use before changing behavior, then kb_query for exact follow-up. No mutation side effects.",
+    "Ask the KB a question or search it. Default intent-v1 ranking returns five one-line decision cards (requirements and ADRs, ranked by words and, with a search-hints plugin, by meaning), and an answer layer: the current requirements that govern the topic with their statement and recorded reason (why), what must stay true (linked facts), the deciding ADRs and what verifies it (scenarios, tests). Answer why from each requirement's why (say no reason is recorded when why.recorded is false; do not invent one). Links are discovery, not proof — omitted verdict means no check named the requirement, not that it is proven; use kb_check and kb_coverage for consistency and proof status. A weak answer names no governing requirement and lists the words no card holds. Pass type to search scenarios, tests, facts or symbols. Use before changing behavior, then kb_query for exact follow-up. No mutation side effects.",
   businessInputSchema: {
     type: "object",
     required: ["query"],
