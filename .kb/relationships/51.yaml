@@ -405,6 +405,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ec581f3d100a
+  - type: verified_by
+    from: REQ-without-fields-set-full-kb-search
+    to: TEST-search-answer-first-layer
+    created_at: 2026-12-04T15:56:10.780Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-897d06f5b81d
+  - type: constrains
+    from: REQ-without-fields-set-full-kb-search
+    to: FACT-search-result-detail-subject
+    created_at: 2026-12-04T15:56:48.062Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8185181bfef0
   - type: implements
     from: SYM-structured-data-page-structured-data
     to: REQ-documentation-site-build-publish-json-ld
@@ -419,3 +433,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e1ba070613e1
+  - type: specified_by
+    from: REQ-without-fields-set-full-kb-search
+    to: SCEN-without-fields-set-full-kb-search
+    created_at: 2026-12-05T11:53:35.791Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-34da952c6ae8
+  - type: specified_by
+    from: REQ-without-fields-set-full-kb-search
+    to: SCEN-NEG-without-fields-set-full-kb-search
+    created_at: 2026-12-05T11:59:47.206Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8adcdeedd064
+  - type: requires_property
+    from: REQ-without-fields-set-full-kb-search
+    to: FACT-search-summary-preserved-card-count
+    created_at: 2026-12-05T12:01:08.401Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fd48f2b07896
+  - type: specified_by
+    from: REQ-without-fields-set-full-kb-search
+    to: SCEN-NEG-without-fields-set-full-kb-search-gt
+    created_at: 2026-12-05T12:02:46.408Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-295a522c0e95
+  - type: specified_by
+    from: REQ-without-fields-set-full-kb-search
+    to: SCEN-NEG-without-fields-set-full-kb-search-lt
+    created_at: 2026-12-05T12:02:46.431Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b39db45f6a30

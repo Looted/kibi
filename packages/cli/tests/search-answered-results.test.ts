@@ -23,7 +23,7 @@ const requirement = (
 });
 
 describe("answerQuotedIds", () => {
-  test("names requirements with a whole statement and facts with a claim", () => {
+  test("names requirements with a statement (even clipped) and facts with a claim", () => {
     const answer = {
       governing: [
         requirement("REQ-whole", "Exports must be CSV.", [
@@ -41,6 +41,7 @@ describe("answerQuotedIds", () => {
     expect([...answerQuotedIds(answer)].sort()).toEqual([
       "FACT-claimed",
       "FACT-loose",
+      "REQ-clipped",
       "REQ-whole",
     ]);
   });

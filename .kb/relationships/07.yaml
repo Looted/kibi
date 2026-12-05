@@ -713,3 +713,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3a4eaf02079a
+  - type: assumes
+    from: SCEN-NEG-without-fields-set-full-kb-search-lt
+    to: FACT-NEG-search-summary-preserved-card-count-lt
+    created_at: 2026-12-05T12:02:42.320Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1e21e952584f
+  - type: verified_by
+    from: SCEN-NEG-without-fields-set-full-kb-search-lt
+    to: TEST-search-answer-first-layer
+    created_at: 2026-12-05T12:02:42.367Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a8bc740da77a

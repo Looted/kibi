@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-meaning-fusion",
+  "sourceFile": "packages/cli/src/search-hints.ts",
+  "symbol": "searchHintsNote",
+  "verdict": "keeps",
+  "note": "searchHintsNote only guards optional hints.items; embedding fusion, word-only fallback, failure diagnostics and shadow comparison reporting in REQ-search-meaning-fusion are unchanged.",
+  "statementHash": "sha256:d0801a734cf9daa497a88fc9aab89f4987e2be927a5f2e56df6e473c42d5ceed",
+  "codeHash": "sha256:82c9b76a1358d24fdabb52659106ac94c6a3629d8b4967c88f227502836458fe",
+  "startLine": 135,
+  "endLine": 141,
+  "recordedAt": "2026-12-05T10:14:23.476Z"
+}

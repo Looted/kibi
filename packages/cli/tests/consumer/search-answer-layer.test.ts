@@ -166,8 +166,8 @@ fact_kind: observation
         firmness: "firm",
       },
     ]);
-    expect(answer.truncated).toBe(false);
-    expect(String(answer.note)).toContain("Links are discovery, not proof");
+    expect(answer.truncated).toBeUndefined();
+    expect(answer.note).toBeUndefined();
 
     // A question that matches only an unowned note matches no decision
     // strongly, and says that is not evidence nothing governs it.
@@ -267,7 +267,7 @@ links:
         scenario: "SCEN-ZERO-QUOTA-CALL",
       }),
     ]);
-    expect(blocked.call?.exceptions).toEqual([]);
+    expect(blocked.call?.exceptions).toBeUndefined();
     const scope = blocked.answer.scope as Json;
     expect(scope.branch).toBe("main");
     expect(String(scope.snapshotId)).not.toBe("unknown");
@@ -553,7 +553,7 @@ links:
         with: "REQ-QUOTA-CALL",
       }),
     );
-    expect(freeTier?.exceptions).toEqual([]);
+    expect(freeTier?.exceptions).toBeUndefined();
 
     // The rationale quotes the ADR's Decision section, not its Context, and
     // says where the ADR lives.
@@ -650,7 +650,8 @@ priority: should
       },
       "REQ-EXPORT-RETRY-BARE": { recorded: false },
     });
-    expect(String(answer.note)).toContain(
+    // Summary mode omits static boilerplate while keeping situational warnings.
+    expect(String(answer.note)).not.toContain(
       "where why.recorded is false, say that no reason is recorded and do not supply one",
     );
   }, 300_000);
@@ -775,7 +776,7 @@ links:
     ).toBe(
       'kb_query({"subjectKey":"client.call_quota","propertyKey":"remaining"})',
     );
-    // The weak-answer signal stays in the summary.
-    expect((data.queryAnalysis as Json).weak).toBe(false);
+    // The weak-answer signal is omitted when false in summary mode.
+    expect((data.queryAnalysis as Json).weak).toBeUndefined();
   }, 300_000);
 });
