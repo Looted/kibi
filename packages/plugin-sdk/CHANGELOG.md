@@ -1,5 +1,20 @@
 # kibi-plugin-sdk
 
+## 0.10.0
+
+### Minor Changes
+
+- All Kibi npm packages now publish under the `@getkibi/*` scope (`@getkibi/cli`, `@getkibi/mcp`, `@getkibi/core`, `@getkibi/swipl`, plugins, language packs, and host packages). Existing installs using the legacy unscoped `kibi-*` names automatically receive transitional forwarding shims pointing to the matching `@getkibi/*` versions, along with npm deprecation notices and a stderr migration prompt on CLI/MCP invocations.
+
+  - Renamed all 32 publishable npm packages from `kibi-<name>` to `@getkibi/<name>` while keeping CLI binary names (`kibi`, `kibi-mcp`) and MCP Registry server identity (`io.github.Looted/kibi-mcp`) unchanged.
+  - Added `scripts/build-legacy-shims.ts` and publish workflow automation to pack, publish, and deprecate transitional forwarding shims for all 31 previously published unscoped packages after `@getkibi/*` promotion.
+  - Updated `@getkibi/cli`, `@getkibi/swipl`, `@getkibi/runtime`, `@getkibi/cursor`, plugin catalogs/SBOMs, README, and docs-site to use `@getkibi/*`.
+
+### Patch Changes
+
+- 9b05bd9: The Kibi documentation site moved to https://getkibi.dev. Package READMEs, every package's npm homepage field, plugin manifests, the bundled skills, the telemetry notice and `kibi telemetry status`, and the badge link `kibi github init` writes now point there. Old https://looted.github.io/kibi/ links redirect to the new address.
+- 3754059: npm package pages now say what each package does and who it is for. `kibi-cli`, `kibi-mcp`, `kibi-core`, `kibi-runtime`, `kibi-agent-core`, the Codex, Cursor and OpenCode plugins, `kibi-plugin-sdk` and `kibi-plugin-builtin` have descriptions that name Kibi as the requirements framework for AI coding agents and gain npm `keywords` (requirements, requirements traceability, AI coding agents, MCP and the agent hosts they serve); the VS Code extension gains the same search keywords. The MCP registry entry for `kibi-mcp` now opens with the same definition.
+
 ## 0.9.0
 
 ### Minor Changes

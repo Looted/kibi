@@ -23,24 +23,24 @@ the capabilities it provides, and plugins written before a capability existed
 keep validating and loading unchanged. The builtin plugin provides all six
 (its check policy is empty).
 
-This is distinct from **host plugins** such as `kibi-cursor`, `kibi-opencode`,
-`kibi-codex`, `kibi-zcode`, and `kibi-claude`, which adapt an IDE or agent host to Kibi's
+This is distinct from **host plugins** such as `@getkibi/cursor`, `@getkibi/opencode`,
+`@getkibi/codex`, `kibi-zcode`, and `kibi-claude`, which adapt an IDE or agent host to Kibi's
 operation surface. Capability plugins never register MCP tools or Git hooks.
 
 ## Automatic builtin
 
-`kibi-plugin-builtin` ships with the standard CLI distribution and is always
+`@getkibi/plugin-builtin` ships with the standard CLI distribution and is always
 registered. It is **not** listed in `package.json` `kibi.plugins`. With no
 `kibi.plugins` config, only the builtin pack runs.
 
 ## Named export
 
 Activated packages must export a single named `kibiPlugin` binding that
-passes `validateKibiPlugin` / `defineKibiPlugin` from `kibi-plugin-sdk`.
+passes `validateKibiPlugin` / `defineKibiPlugin` from `@getkibi/plugin-sdk`.
 A `default` export alone is not accepted by the host loader.
 
 ```ts
-import { KIBI_PLUGIN_API_VERSION, defineKibiPlugin } from "kibi-plugin-sdk";
+import { KIBI_PLUGIN_API_VERSION, defineKibiPlugin } from "@getkibi/plugin-sdk";
 
 export const kibiPlugin = defineKibiPlugin({
   apiVersion: KIBI_PLUGIN_API_VERSION,
@@ -57,8 +57,8 @@ export const kibiPlugin = defineKibiPlugin({
 });
 ```
 
-Third-party plugins need only `kibi-plugin-sdk` (declared in `peerDependencies`, with a matching `devDependencies` entry for local builds, so the host's installed SDK is shared rather than nested). They must not depend on
-`kibi-cli` or `kibi-mcp` internals.
+Third-party plugins need only `@getkibi/plugin-sdk` (declared in `peerDependencies`, with a matching `devDependencies` entry for local builds, so the host's installed SDK is shared rather than nested). They must not depend on
+`@getkibi/cli` or `@getkibi/mcp` internals.
 
 ## Activation
 
@@ -70,7 +70,7 @@ Declare the package as a project dependency and activate capabilities under
   "kibi": {
     "plugins": [
       {
-        "package": "kibi-plugin-jev",
+        "package": "@getkibi/plugin-jev",
         "capabilities": {
           "kibi.semantic-classifier.v1": { "mode": "augment" }
         }
@@ -109,7 +109,7 @@ comparison metadata only.
 | Ontology pack | Catalog starts with builtin for `augment` | `replace` excludes the builtin provider catalog. Valid empty `match()` is abstention (no builtin consult). Allowed wherever Kibi already matches ontology |
 | Symbol extractor v1 | Builtin first for supported files under `augment` | Legacy replacement and fallback behavior |
 | Symbol extractor v2 | Builtin first for supported files under `augment` | First claiming provider owns the result; partial, failed, or unsupported output never becomes a successful fallback |
-| Search hints | None from the builtin; the bundled `kibi-plugin-search-hints` is the default `replace` provider unless the project configures a provider or declines it | `replace` or `shadow` only; `augment` is rejected. Runs only from `kb_search`, and only when the intent answer abstained or its top score is below 0.44. A provider may name only the entities it was given, at most 20, scored in [0, 1] in score then id order; a failing, late (3 s first call, 0.5 s after) or invalid answer gives no hints and a diagnostic. Hints never change results, the answer layer or abstention |
+| Search hints | None from the builtin; the bundled `@getkibi/plugin-search-hints` is the default `replace` provider unless the project configures a provider or declines it | `replace` or `shadow` only; `augment` is rejected. Runs only from `kb_search`, and only when the intent answer abstained or its top score is below 0.44. A provider may name only the entities it was given, at most 20, scored in [0, 1] in score then id order; a failing, late (3 s first call, 0.5 s after) or invalid answer gives no hints and a diagnostic. Hints never change results, the answer layer or abstention |
 | Vocabulary alignment | Builtin always runs first; fallback for `replace` failure | External providers run only from requirement modeling (`kb_model` mode `requirement`, CLI `model-requirement`). `augment` refines only clauses the builtin left as `new_subject` and pairs it did not judge duplicates (it can add candidates, never remove them). A provider may only choose among the builtin-ranked candidates or `new_subject`; any other answer is rejected and falls back to builtin with `fallbackUsed`. Results are advice in the modeling plan, never check outcomes |
 
 Sync maintenance paths (`sync`, `check`, `kb_upsert`, `status`, proof, and
@@ -166,11 +166,11 @@ characters. Qualified names and signatures are declaration locators; authored KB
 IDs remain the authority for identity, ownership and proof. An ambiguous locator
 cannot transfer an existing ID.
 
-`kibi-plugin-treesitter` is optional. Every language's grammar is a data-only
-`kibi-lang-*` pack (`kibi-lang-python`, `kibi-lang-go`, `kibi-lang-rust`,
-`kibi-lang-java`, `kibi-lang-csharp`, `kibi-lang-php`, `kibi-lang-c`,
-`kibi-lang-cpp`, `kibi-lang-bash`, `kibi-lang-ruby`, `kibi-lang-hcl`,
-`kibi-lang-prolog`) installed next to it. The plugin pins each
+`@getkibi/plugin-treesitter` is optional. Every language's grammar is a data-only
+`kibi-lang-*` pack (`@getkibi/lang-python`, `@getkibi/lang-go`, `@getkibi/lang-rust`,
+`@getkibi/lang-java`, `@getkibi/lang-csharp`, `@getkibi/lang-php`, `@getkibi/lang-c`,
+`@getkibi/lang-cpp`, `@getkibi/lang-bash`, `@getkibi/lang-ruby`, `@getkibi/lang-hcl`,
+`@getkibi/lang-prolog`) installed next to it. The plugin pins each
 pack's version and grammar SHA-256 in its catalog and checks the bytes before
 loading them; a file whose pack is missing, another version or modified is
 refused with the install line, never skipped. Declare the exact qualified
@@ -180,7 +180,7 @@ release and the packs you need as project dependencies and add:
 {
   "kibi": {
     "plugins": [{
-      "package": "kibi-plugin-treesitter",
+      "package": "@getkibi/plugin-treesitter",
       "capabilities": { "kibi.symbol-extractor.v2": { "mode": "augment" } }
     }]
   }
@@ -222,7 +222,7 @@ providers must declare `metered: true` and list required secret names.
 
 ## Testing
 
-- Unit-test classifiers/packs/extractors against `kibi-plugin-sdk` validators
+- Unit-test classifiers/packs/extractors against `@getkibi/plugin-sdk` validators
 - Keep import side effects free of network I/O until an allowed capability call
 - For optional providers such as Jev, cover missing key, timeout, and malformed
   responses with injectable clients and offline fixtures
@@ -280,11 +280,11 @@ A document has a `contractVersion` (`kibi.check-policy.v1`), a kebab-case
   contain each marker (`_` and `-` spellings both match).
 
 Rule ids must be unique across both lists, predicate names are snake_case and
-argument indexes are zero-based. `kibi-plugin-ui` is the first-party policy.
+argument indexes are zero-based. `@getkibi/plugin-ui` is the first-party policy.
 
 ## Optional UI design plugin
 
-`kibi-plugin-ui` (experimental) ships a check policy that keeps React and
+`@getkibi/plugin-ui` (experimental) ships a check policy that keeps React and
 Angular components on their agreed design patterns. `/kibi-bootstrap` offers it
 when `kb_plan_bootstrap` finds production `*.tsx`, `*.jsx` or `*.component.ts`
 files (`pluginOffers`), unless the project already activated it or listed it
@@ -305,27 +305,27 @@ returns `{status: "ok", language, members, unresolved}` or a refusal
 reads exactly and reports every construct it cannot read statically as an
 `unresolved` row with its 1-based line and text; Kibi then refuses the read and
 names those places, so a proof never rests on a guess. Results are checked
-with `validateReferenceExtractionResult` from `kibi-plugin-sdk`. The capability
+with `validateReferenceExtractionResult` from `@getkibi/plugin-sdk`. The capability
 activates only in `augment` mode.
 
 A proof is evidence, so the host uses a provider only when its installed files
 match a release-qualified closure Kibi ships (the same list impact review
 uses); an activated but unqualified provider is reported and never imported.
-`kibi-plugin-treesitter` is the qualified provider today and reads Go, Java,
+`@getkibi/plugin-treesitter` is the qualified provider today and reads Go, Java,
 C# and Rust; see [proving-requirements.md](./proving-requirements.md) for what
 each extract lists and refuses.
 
 ```json
 {
   "devDependencies": {
-    "kibi-plugin-treesitter": "3.0.0",
-    "kibi-lang-go": "1.0.0",
-    "kibi-lang-rust": "1.0.0"
+    "@getkibi/plugin-treesitter": "3.0.0",
+    "@getkibi/lang-go": "1.0.0",
+    "@getkibi/lang-rust": "1.0.0"
   },
   "kibi": {
     "plugins": [
       {
-        "package": "kibi-plugin-treesitter",
+        "package": "@getkibi/plugin-treesitter",
         "capabilities": {
           "kibi.symbol-extractor.v2": { "mode": "augment" },
           "kibi.reference-extractor.v1": { "mode": "augment" }
@@ -337,8 +337,8 @@ each extract lists and refuses.
 ```
 
 A Go, Java, C# or Rust project without a `package.json` creates one that only
-holds this list (`npm init -y`, then `npm install -D kibi-plugin-treesitter
-kibi-lang-go`). `kibi init`, `kibi doctor` and `kb_plan_bootstrap` suggest the
+holds this list (`npm init -y`, then `npm install -D @getkibi/plugin-treesitter
+@getkibi/lang-go`). `kibi init`, `kibi doctor` and `kb_plan_bootstrap` suggest the
 plugin and the packs when such sources are tracked and it is not active for
 proofs, and `kibi doctor` names a pack that is missing or not the version the
 installed plugin pins.
@@ -354,7 +354,7 @@ declined on its own:
 ```json
 {
   "kibi": {
-    "declinedLanguagePacks": ["kibi-lang-cpp", "kibi-lang-bash"]
+    "declinedLanguagePacks": ["@getkibi/lang-cpp", "@getkibi/lang-bash"]
   }
 }
 ```
@@ -374,7 +374,7 @@ takes effect from the next commit, like other analyzer settings.
 
 ## Search hints plugin
 
-`kibi-plugin-search-hints` implements `kibi.search-hints.v1` with the bundled,
+`@getkibi/plugin-search-hints` implements `kibi.search-hints.v1` with the bundled,
 MIT-licensed potion-retrieval-32M static embedding (int8, about 33 MB) and a pure
 JavaScript tokenizer checked against the upstream one. It needs no network,
 native code or model download. It ships with Kibi and is on by default: a
@@ -392,7 +392,7 @@ when another provider is configured instead, by listing the package in
 ```json
 {
   "kibi": {
-    "declinedPlugins": ["kibi-plugin-search-hints"]
+    "declinedPlugins": ["@getkibi/plugin-search-hints"]
   }
 }
 ```
@@ -402,7 +402,7 @@ Bootstrap does not offer it: it is already active. See [packages/plugin-search-h
 
 ## Optional Jev provider
 
-`kibi-plugin-jev` implements `kibi.semantic-classifier.v1` and
+`@getkibi/plugin-jev` implements `kibi.semantic-classifier.v1` and
 `kibi.vocabulary-alignment.v1` via TypeSafe Jev (`@typesafe-ai/sdk`). Each is
 activated separately. It is **not** a default CLI or MCP dependency.
 

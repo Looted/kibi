@@ -62,7 +62,7 @@ Absolute path to the kibi-mcp executable. Examples:
 - `/path/to/kibi/packages/mcp/bin/kibi-mcp` (local clone)
 - `/usr/local/bin/kibi-mcp` (global installation)
 
-If left empty, the extension will attempt to auto-detect `kibi-mcp` in your system PATH.
+If left empty, the extension will attempt to auto-detect `@getkibi/mcp` in your system PATH.
 
 #### Finding the correct path
 

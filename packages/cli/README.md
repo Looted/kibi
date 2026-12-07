@@ -1,15 +1,15 @@
-# kibi-cli
+# @getkibi/cli
 
 The `kibi` command-line interface for [Kibi](https://getkibi.dev/), a requirements framework for AI coding agents. Kibi keeps a branch-local knowledge base of requirements, scenarios, tests, facts and code-symbol links in your repository's `.kb/` directory and checks it with Prolog.
 
-Most people install `kibi-cli` together with `kibi-core` and `kibi-mcp`, then let their coding agent drive it.
+Most people install `@getkibi/cli` together with `@getkibi/core` and `@getkibi/mcp`, then let their coding agent drive it.
 
 ## Install
 
 Requires Node.js 22+. SWI-Prolog is bundled for Linux (x64/arm64, glibc 2.28+) and macOS (Apple silicon/Intel); elsewhere, install SWI-Prolog 9.0+ and put `swipl` on your `PATH`.
 
 ```bash
-npm install --save-dev kibi-core kibi-cli kibi-mcp
+npm install --save-dev @getkibi/core @getkibi/cli @getkibi/mcp
 npm exec -- kibi init
 ```
 

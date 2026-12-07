@@ -1,13 +1,13 @@
-# kibi-swipl-win32-x64
+# @getkibi/swipl-win32-x64
 
 Relocatable SWI-Prolog 10.0.2 runtime for [Kibi](https://github.com/Looted/kibi) on Windows x64.
 
-Do not depend on this package directly. `kibi-swipl` lists it as an optional
-dependency, and `kibi-cli` and `kibi-runtime` resolve it through `kibi-swipl`.
+Do not depend on this package directly. `@getkibi/swipl` lists it as an optional
+dependency, and `@getkibi/cli` and `@getkibi/runtime` resolve it through `@getkibi/swipl`.
 The package manager installs it only on matching `os`, `cpu` values.
 
 If `kibi doctor` reports that the bundled runtime is missing on this platform,
-install it explicitly with `npm install --save-dev kibi-swipl-win32-x64`. Common
+install it explicitly with `npm install --save-dev @getkibi/swipl-win32-x64`. Common
 causes are `--no-optional` / `--omit=optional` installs and pnpm
 `supportedArchitectures` settings that exclude this platform.
 

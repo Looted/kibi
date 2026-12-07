@@ -5,8 +5,8 @@ Claude Code plugin for Kibi. It shows the agent the project's recorded intent
 it reads or edits code. It also reminds the agent, once, to keep the knowledge
 base current before it finishes.
 
-The plugin is optional. It builds on the project-local `kibi-core`,
-`kibi-cli`, and `kibi-mcp` packages and does not install, replace, or modify
+The plugin is optional. It builds on the project-local `@getkibi/core`,
+`@getkibi/cli`, and `@getkibi/mcp` packages and does not install, replace, or modify
 them. In workspaces that have no Kibi (no `.kb/manifest.json` at the project
 root), every hook stays silent and the MCP server exposes no tools.
 
@@ -23,8 +23,8 @@ claude plugin install kibi-claude@kibi
 ```
 
 Or use `/plugin` inside Claude Code. The hooks need Node.js 18+ on `PATH`.
-The KB tools need Node.js 22+ and project-local `kibi-cli`, `kibi-mcp`, and
-`kibi-core`. SWI-Prolog comes bundled with them on Linux (x64, arm64) and
+The KB tools need Node.js 22+ and project-local `@getkibi/cli`, `@getkibi/mcp`, and
+`@getkibi/core`. SWI-Prolog comes bundled with them on Linux (x64, arm64) and
 macOS; only other platforms need SWI-Prolog 9+ on `PATH` (see the
 [installation guide](https://getkibi.dev/guide/install.html)).
 
@@ -129,7 +129,7 @@ the file's symbols implement), which Kibi operation a call ran through MCP or
 the CLI, whether a requirement snippet was shown or suppressed, and whether the
 session had used Kibi yet, keyed by the Claude Code session id. The row format
 is shared with the Cursor, Codex, ZCode, and OpenCode plugins
-(`kibi-agent-core/hook-usage-log`). `kibi usage-metrics` turns these rows into
+(`@getkibi/agent-core/hook-usage-log`). `kibi usage-metrics` turns these rows into
 the `lookup_before_first_edit` metric: the share of sessions that ran
 `kb_search` or `kb_query` before their first edit of a requirement-linked
 file. Remove the variable to stop recording.
@@ -139,7 +139,7 @@ file. Remove the variable to stop recording.
 - `.claude-plugin/plugin.json`: plugin manifest.
 - `.mcp.json`: the `kibi` MCP server, started through `bin/mcp-launcher.cjs`.
   The launcher resolves the workspace from `CLAUDE_PROJECT_DIR`, is silent
-  outside Kibi workspaces, and proxies the project-local `kibi-mcp`. The
+  outside Kibi workspaces, and proxies the project-local `@getkibi/mcp`. The
   `PreToolUse` hook adds `workspaceRoot` (the session's current workspace) to
   a Kibi MCP call that carries none, so a session that moves into a git
   worktree, as Claude Code desktop sessions do, is answered from that
@@ -181,7 +181,7 @@ This repository dogfoods the working-tree plugin automatically: see
 ## Manual MCP fallback
 
 Use this only when the plugin is not installed. It invokes the
-project-local `kibi-mcp` directly and adds no hooks:
+project-local `@getkibi/mcp` directly and adds no hooks:
 
 ```json
 {

@@ -72,7 +72,7 @@ needed.
 ## Tree-sitter source-proof readers
 
 `bun run test:mutation:treesitter` runs a second Stryker gate,
-`stryker.treesitter.conf.mjs`, over kibi-plugin-treesitter's PHP, C, Bash and
+`stryker.treesitter.conf.mjs`, over @getkibi/plugin-treesitter's PHP, C, Bash and
 HCL reference readers and the helpers they share (`preprocessor-idioms.ts`,
 `reference-nodes.ts`). Like the main gate it fails on any surviving mutant.
 `.github/workflows/mutation-treesitter.yml` runs it when dispatched by hand. It takes
@@ -98,7 +98,7 @@ listed in `TREESITTER_MUTATION_TESTS`; the contract test checks both.
 ## Editor hosts
 
 `bun run test:mutation:editors` runs a third Stryker gate,
-`stryker.editors.conf.mjs`, over every `src/**/*.ts` file of kibi-opencode and
+`stryker.editors.conf.mjs`, over every `src/**/*.ts` file of @getkibi/opencode and
 kibi-vscode, tested by every `*.test.ts` under their `tests/` directories.
 `.github/workflows/mutation-editors.yml` runs it when dispatched by hand. Like
 the other gates it fails on any surviving mutant.
@@ -135,7 +135,7 @@ run.
 tested by every `*.test.ts` under its own `tests/` directory: `runtime`,
 `codex`, `cursor`, `plugin-sdk`, `plugin-jev`, `agent-core`, `zcode`,
 `claude`, `plugin-ui`, `plugin-search-hints` and `plugin-builtin`. `CLI_MUTATION_MODULES` adds
-single kibi-cli modules and `PLUGIN_MUTATION_MODULES` single files outside a
+single @getkibi/cli modules and `PLUGIN_MUTATION_MODULES` single files outside a
 `src/` tree (`packages/swipl/index.js`), each with the tests named for it.
 
 The gate holds about 120,000 mutants, far more than one runner can test

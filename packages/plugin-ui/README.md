@@ -1,4 +1,4 @@
-# kibi-plugin-ui
+# @getkibi/plugin-ui
 
 Experimental Kibi plugin that keeps UI components on their agreed design
 patterns. It contributes one capability, `kibi.check-policy.v1`: a JSON policy
@@ -35,7 +35,7 @@ concerns and stay out of this plugin.
 hand:
 
 ```bash
-npm install --save-dev kibi-plugin-ui
+npm install --save-dev @getkibi/plugin-ui
 ```
 
 ```json
@@ -43,7 +43,7 @@ npm install --save-dev kibi-plugin-ui
   "kibi": {
     "plugins": [
       {
-        "package": "kibi-plugin-ui",
+        "package": "@getkibi/plugin-ui",
         "capabilities": {
           "kibi.check-policy.v1": { "mode": "augment" }
         }
@@ -57,7 +57,7 @@ Check policies only support `augment`. To decline the bootstrap offer
 permanently, list the package under `kibi.declinedPlugins`:
 
 ```json
-{ "kibi": { "declinedPlugins": ["kibi-plugin-ui"] } }
+{ "kibi": { "declinedPlugins": ["@getkibi/plugin-ui"] } }
 ```
 
 ## Modeling a pattern

@@ -1,38 +1,38 @@
-# kibi-opencode
+# @getkibi/opencode
 
 OpenCode plugin for Kibi, the requirements framework for AI coding agents.
 
-`kibi-opencode` is optional. It provides OpenCode-specific guidance, startup UX,
+`@getkibi/opencode` is optional. It provides OpenCode-specific guidance, startup UX,
 background sync/check maintenance and, on OpenCode v1, the decision hooks the
 other Kibi host plugins run (stated-rule capture with a `kb_record` template, a
 one-time stop before an edit of code that implements a firm requirement, and a
 capture or signoff request when a session goes idle), but it does not ship a replacement `kibi`
-CLI or `kibi-mcp` server binary. Install and configure the base `kibi-cli`,
-`kibi-mcp`, and `kibi-core` packages in the project first; add this plugin only
+CLI or `@getkibi/mcp` server binary. Install and configure the base `@getkibi/cli`,
+`@getkibi/mcp`, and `@getkibi/core` packages in the project first; add this plugin only
 when you want OpenCode-specific behavior.
 
 ## Installation
 
 ```bash
-npm install kibi-opencode
+npm install @getkibi/opencode
 ```
 
 Or via OpenCode's plugin system in `opencode.json`:
 
 ```json
 {
-  "plugin": ["kibi-opencode"]
+  "plugin": ["@getkibi/opencode"]
 }
 ```
 
 By default, the plugin checks npm on OpenCode startup and refreshes only the
-cached `kibi-opencode` plugin package when a newer version is available. The
-base `kibi-cli`, `kibi-mcp`, and `kibi-core` project dependencies are never
+cached `@getkibi/opencode` plugin package when a newer version is available. The
+base `@getkibi/cli`, `@getkibi/mcp`, and `@getkibi/core` project dependencies are never
 updated by this plugin updater.
 
 A `plugin` entry is always installed from the npm registry into OpenCode's own
 cache (`~/.cache/opencode/`), never from the project's `node_modules`, so
-`"kibi-opencode"` loads the latest published version even when the project
+`"@getkibi/opencode"` loads the latest published version even when the project
 installed another one.
 
 Use an exact semver entry when you want a fixed published version, for example
@@ -40,31 +40,31 @@ the one in your `package.json`:
 
 ```json
 {
-  "plugin": ["kibi-opencode@<version>"]
+  "plugin": ["@getkibi/opencode@<version>"]
 }
 ```
 
 Exact semver pins are respected: the updater will notify that a newer plugin is
 available, but it will not replace the pinned version until you change the
-plugin array. Dist-tags such as `kibi-opencode@latest` remain auto-updatable.
+plugin array. Dist-tags such as `@getkibi/opencode@latest` remain auto-updatable.
 
 ### Load the project's installed version
 
-To run the `kibi-opencode` your project installed (a release candidate, a
+To run the `@getkibi/opencode` your project installed (a release candidate, a
 local build, or a version npm does not have), load it as a local plugin.
 OpenCode loads every `.js` or `.ts` file in the project's `.opencode/plugins/`
 directory at startup. Add `.opencode/plugins/kibi.js`:
 
 ```js
-// Loads the kibi-opencode installed in this project's node_modules.
+// Loads the @getkibi/opencode installed in this project's node_modules.
 export { default } from "../../node_modules/kibi-opencode/dist/index.js";
 ```
 
-Then remove `kibi-opencode` from the `plugin` array, or OpenCode loads both
+Then remove `@getkibi/opencode` from the `plugin` array, or OpenCode loads both
 copies. A `file://` path in the `plugin` array does not load the package. The
 local file is not auto-updated: it follows the project's `npm install`.
 
-Configure the MCP server separately with the project-local `kibi-mcp` binary.
+Configure the MCP server separately with the project-local `@getkibi/mcp` binary.
 The plugin may run internal maintenance commands such as `kibi sync` and
 `kibi check`, so the project-local `kibi` CLI should resolve from the OpenCode
 process environment.
@@ -77,7 +77,7 @@ The plugin now uses a posture-aware, low-token smart-enforcement model before em
 
 - **Repo posture detection**: distinguishes `root_active`, `root_partial`, `root_uninitialized`, `vendored_only`, and `hybrid_root_plus_vendored`
 - **Risk classification**: separates `safe_docs_only`, `safe_test_only`, `kb_doc_structural`, `req_policy_candidate`, `behavior_candidate`, `traceability_candidate`, and `manual_kb_edit`
-- **Source-linked Kibi links**: risky code edits (`behavior_candidate`, `traceability_candidate`) prepend a concise list of existing Kibi links (e.g., `- Existing Kibi links: REQ-cli-gc, REQ-cli-check`) when 1-3 concrete source-linked KB hits are found in `.kb/symbols.yaml`. Skip on cache hit. When the lead requirement is current, one more bullet says what it must keep true (one linked fact) and the decision behind it (its ADR), built with the same `kibi-agent-core/snippets` grounding as the Claude Code, Cursor, Codex, and ZCode hooks; a superseded or retired requirement gets no such bullet.
+- **Source-linked Kibi links**: risky code edits (`behavior_candidate`, `traceability_candidate`) prepend a concise list of existing Kibi links (e.g., `- Existing Kibi links: REQ-cli-gc, REQ-cli-check`) when 1-3 concrete source-linked KB hits are found in `.kb/symbols.yaml`. Skip on cache hit. When the lead requirement is current, one more bullet says what it must keep true (one linked fact) and the decision behind it (its ADR), built with the same `@getkibi/agent-core/snippets` grounding as the Claude Code, Cursor, Codex, and ZCode hooks; a superseded or retired requirement gets no such bullet.
 - **Opt-in tool telemetry**: with `KIBI_DIAGNOSTIC_MODE=1`, the `tool.execute.after` hook appends `interface: "hook"` rows with `host: "opencode"` to `.kb/usage.log` for `kb_search`/`kb_query` and other Kibi calls (MCP tools such as `kibi_kb_search`, or `kibi <route>` in bash) and for edited files with the requirements they implement, keyed by the OpenCode session id. `kibi usage-metrics` reads them for the `lookup_before_first_edit` metric. Nothing is written without the variable.
 - **Start-task risky cue**: authoritative risky edits also add a compact Kibi context cue so agents can start with explicit source-linked guidance before acting, while staying inside the same single prompt block and token budget.
 - **Effective mode gating**: `advisory` (default) never blocks; `strict` escalates checks and reminders for `root_active` and `hybrid_root_plus_vendored` postures when `requireRootKbForStrict` is enabled; `hard` fails closed for authoritative roots and linked git worktrees, injecting capability-based recovery steps until the Kibi checkpoint passes. `maintenanceDegraded` overrides everything back to `advisory`.
@@ -178,7 +178,7 @@ Sessions expire after 30 minutes of inactivity.
 
 ### Prompt Guidance Injection
 
-The plugin injects guidance into OpenCode sessions to improve agent grounding. Uses `<!-- kibi-opencode -->` sentinel to prevent duplicate injections and respects `prompt.enabled` and overall `enabled` config flags.
+The plugin injects guidance into OpenCode sessions to improve agent grounding. Uses `<!-- @getkibi/opencode -->` sentinel to prevent duplicate injections and respects `prompt.enabled` and overall `enabled` config flags.
 
 ### Bootstrap Command
 
@@ -238,7 +238,7 @@ Config files (project overrides global):
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | `enabled` | boolean | `true` | Enable/disable all plugin features |
-| `autoUpdate` | boolean | `true` | Automatically refresh the cached `kibi-opencode` plugin package on OpenCode startup unless the plugin array uses an exact semver pin |
+| `autoUpdate` | boolean | `true` | Automatically refresh the cached `@getkibi/opencode` plugin package on OpenCode startup unless the plugin array uses an exact semver pin |
 | `prompt.enabled` | boolean | `true` | Enable prompt guidance injection |
 | `prompt.hookMode` | string | `"auto"` | Hook mode: `auto`, `chat-params`, `system-transform`, `compat` |
 | `sync.enabled` | boolean | `true` | Enable automatic sync |
@@ -279,14 +279,14 @@ The plugin follows a **silent-except-operational-errors** policy for terminal ou
 | Classification | Examples | Surface | Terminal | Structured |
 |---------------|----------|---------|----------|------------|
 | **Advisory (background)** | routine `info()`, `warn()`, scheduler check failures, degraded-mode latches, `errorStructuredOnly()` | `client.app.log()` | No | Yes, via `client.app.log()` |
-| **Operational (plugin)** | bootstrap-needed, sync failure, hook/init failure | `error()` | Yes, exactly one prefixed `console.error` (`[kibi-opencode]`) | Yes, via `client.app.log()` |
+| **Operational (plugin)** | bootstrap-needed, sync failure, hook/init failure | `error()` | Yes, exactly one prefixed `console.error` (`[@getkibi/opencode]`) | Yes, via `client.app.log()` |
 | **Authoritative external** | git hooks, CLI checks | Outside plugin surface | N/A | N/A |
 
 ### Failure Routing Contract
 
 The logger exposes two error-level surfaces with distinct routing semantics:
 
-- **`error(msg, metadata?)`** — Operational plugin failures. Emits exactly one prefixed `console.error` (`[kibi-opencode]`) for terminal visibility, plus `client.app.log()` when a client is bound. Structured log rejection does not emit secondary console noise. Use for bootstrap-needed, hook/init failures, and sync failures that require developer attention. Operational sync failure payloads include diagnostic metadata: `syncCommand`, `syncStdout`, `syncStderr`, and `syncErrorMessage`.
+- **`error(msg, metadata?)`** — Operational plugin failures. Emits exactly one prefixed `console.error` (`[@getkibi/opencode]`) for terminal visibility, plus `client.app.log()` when a client is bound. Structured log rejection does not emit secondary console noise. Use for bootstrap-needed, hook/init failures, and sync failures that require developer attention. Operational sync failure payloads include diagnostic metadata: `syncCommand`, `syncStdout`, `syncStderr`, and `syncErrorMessage`.
 - **`errorStructuredOnly(msg, metadata?)`** — Advisory background maintenance failures. Routes through `client.app.log()` only when a client is bound and remains terminal-silent even when the structured transport rejects. Use for scheduler check failures and degraded-mode latches.
 
 

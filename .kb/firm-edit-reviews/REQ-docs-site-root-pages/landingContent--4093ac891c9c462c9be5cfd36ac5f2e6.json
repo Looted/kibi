@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Adds a use-case link list to the landing page; where the site is published and how it is rendered are unchanged.",
+  "note": "Only updated npm package install names from kibi-* to @getkibi/* in landing page content; Pages publishing from master, /kibi-report/, build-time docs/ rendering, and broken-link checks are unchanged.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:edd7cfe4584fc841ef770714552fb6697c6eda62b6363e551f63154ffc6324de",
+  "codeHash": "sha256:3f3418171f011afd568286151a18318d21a02b3f24a3453d289a99f4c505e183",
   "startLine": 1461,
-  "endLine": 1872,
-  "recordedAt": "2026-12-02T18:53:23.758Z"
+  "endLine": 1875,
+  "recordedAt": "2026-12-07T21:39:52.218Z"
 }

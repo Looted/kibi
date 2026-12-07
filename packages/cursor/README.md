@@ -1,8 +1,8 @@
-# kibi-cursor
+# @getkibi/cursor
 
 Cursor plugin for Kibi, the requirements framework for AI coding agents.
 
-`kibi-cursor` is optional. It provides Cursor-specific rules, skills, commands, MCP wiring, and advisory editor hooks, but it does not ship a replacement `kibi` CLI or `kibi-mcp` server binary.
+`@getkibi/cursor` is optional. It provides Cursor-specific rules, skills, commands, MCP wiring, and advisory editor hooks, but it does not ship a replacement `kibi` CLI or `@getkibi/mcp` server binary.
 
 ## Prerequisites
 
@@ -10,13 +10,13 @@ Install these **before** enabling the plugin MCP server:
 
 | Requirement | Why |
 | --- | --- |
-| **SWI-Prolog 9+** | Powers Kibi inference and validation. Bundled with `kibi-cli` on Linux (x64, arm64) and macOS; install it with `swipl` on `PATH` only on other platforms |
-| **`kibi-cli`** | Project CLI (`kibi` command) |
+| **SWI-Prolog 9+** | Powers Kibi inference and validation. Bundled with `@getkibi/cli` on Linux (x64, arm64) and macOS; install it with `swipl` on `PATH` only on other platforms |
+| **`@getkibi/cli`** | Project CLI (`kibi` command) |
 | **`kibi-mcp`** | MCP server installed in the opened project; the plugin launcher resolves this package without downloading it |
-| **`kibi-core`** | Shared graph/runtime dependency |
+| **`@getkibi/core`** | Shared graph/runtime dependency |
 
 ```bash
-npm install --save-dev kibi-cli kibi-mcp kibi-core
+npm install --save-dev @getkibi/cli @getkibi/mcp @getkibi/core
 npm exec -- kibi doctor
 ```
 
@@ -24,7 +24,7 @@ Full setup: [installation guide](https://getkibi.dev/guide/install.html#optional
 
 Add this plugin only after the base packages work in your project.
 
-**Git worktrees:** the published plugin MCP entry resolves `kibi-mcp` from the opened worktree's `node_modules` (run install there). The plugin does not download or bundle a Kibi runtime. For this monorepo's dogfood path, prefer project `.cursor/mcp.json`, which can fall back to the primary checkout's built MCP — see [DEV.md](./DEV.md#linked-worktrees).
+**Git worktrees:** the published plugin MCP entry resolves `@getkibi/mcp` from the opened worktree's `node_modules` (run install there). The plugin does not download or bundle a Kibi runtime. For this monorepo's dogfood path, prefer project `.cursor/mcp.json`, which can fall back to the primary checkout's built MCP — see [DEV.md](./DEV.md#linked-worktrees).
 
 ## Installation
 
@@ -43,7 +43,7 @@ On WSL workspaces, Cursor reads `~/.cursor/plugins/local` in your Linux home, no
 ### npm package
 
 ```bash
-npm install --save-dev kibi-cursor
+npm install --save-dev @getkibi/cursor
 ```
 
 Copy the installed package into Cursor's local plugin directory (do not
@@ -57,13 +57,13 @@ cp -R "$(npm root)/kibi-cursor" ~/.cursor/plugins/local/kibi-cursor
 
 The copy needs no `node_modules`: the hooks run `bin/hook-runner.mjs`, a
 self-contained bundle, and the MCP launcher `bin/launch-kibi-mcp.mjs` uses
-only Node built-ins and starts the opened project's own `kibi-mcp`. Copy again
-after upgrading `kibi-cursor`.
+only Node built-ins and starts the opened project's own `@getkibi/mcp`. Copy again
+after upgrading `@getkibi/cursor`.
 
 ## MCP configuration
 
 The plugin bundles `mcp.json` with a thin launcher that locates and starts the
-`kibi-mcp` package installed in the opened project. The launcher starts the
+`@getkibi/mcp` package installed in the opened project. The launcher starts the
 resolved child from the consumer workspace and sets `KIBI_WORKSPACE` to that
 root; it never downloads, bundles, or falls back to a global Kibi runtime.
 The `preToolUse` hook adds `workspaceRoot` (the agent's current workspace) to
@@ -91,12 +91,12 @@ Cursor expands `${CURSOR_PLUGIN_ROOT}` to the installed plugin directory and
 `${workspaceFolder}` to the opened workspace before starting the command.
 
 Unlike the Claude Code, Codex and ZCode launchers, which fall back to a
-global `kibi-mcp` (with a notice on stderr), the Cursor plugin launcher only
-runs the opened project's own `kibi-mcp`: Cursor starts plugin MCP servers
+global `@getkibi/mcp` (with a notice on stderr), the Cursor plugin launcher only
+runs the opened project's own `@getkibi/mcp`: Cursor starts plugin MCP servers
 from a host-chosen directory, and a project-local package keeps the server
-version tied to the project's `kibi-cli` and `.kb/` schema. Without one it
+version tied to the project's `@getkibi/cli` and `.kb/` schema. Without one it
 refuses with an error that says how to install it. To use a global
-`kibi-mcp` anyway, turn off the plugin's MCP server and add the manual entry
+`@getkibi/mcp` anyway, turn off the plugin's MCP server and add the manual entry
 below (`npx --no-install` finds a project-local install first, then a global
 one).
 
@@ -115,7 +115,7 @@ Manual MCP fallback (no plugin install required):
 
 ## Portable Agent Plugin (Agent Plugins standard)
 
-`kibi-cursor` also ships a portable [Agent Plugins](https://agent-plugins.org) build at `agent-plugin/`. The Agent Plugins open standard (v1.0.0) packages Agent Skills and MCP servers for any compatible client — Cursor, Copilot, OpenCode, and others — so the same Kibi capabilities load without client-specific adaptation.
+`@getkibi/cursor` also ships a portable [Agent Plugins](https://agent-plugins.org) build at `agent-plugin/`. The Agent Plugins open standard (v1.0.0) packages Agent Skills and MCP servers for any compatible client — Cursor, Copilot, OpenCode, and others — so the same Kibi capabilities load without client-specific adaptation.
 
 ```
 agent-plugin/
@@ -126,7 +126,7 @@ agent-plugin/
 
 - Cursor loads the portable build directly; Cursor-only components (rules, commands, hooks) remain in the `.cursor-plugin` Cursor Plugin build.
 - Both formats are listed in the same marketplace; pick the format your client needs.
-- The portable build still requires the project-local `kibi-cli`, `kibi-mcp`, and `kibi-core` packages plus SWI-Prolog 9+ (bundled on supported platforms; see Prerequisites above).
+- The portable build still requires the project-local `@getkibi/cli`, `@getkibi/mcp`, and `@getkibi/core` packages plus SWI-Prolog 9+ (bundled on supported platforms; see Prerequisites above).
 
 ## Features
 
@@ -138,10 +138,10 @@ agent-plugin/
 
 ### Advisory editor hooks
 
-Hooks are warning-only and never replace MCP/CLI behavior. `hooks/hooks.json` runs `bin/hook-runner.mjs`, a committed self-contained bundle (with `kibi-agent-core` inlined), so a copied plugin directory or a GitHub marketplace install runs the hooks without `node_modules` or a build step:
+Hooks are warning-only and never replace MCP/CLI behavior. `hooks/hooks.json` runs `bin/hook-runner.mjs`, a committed self-contained bundle (with `@getkibi/agent-core` inlined), so a copied plugin directory or a GitHub marketplace install runs the hooks without `node_modules` or a build step:
 
 - **sessionStart**: the shared Kibi session brief (search for recorded intent before changing behaviour, record decisions with their reason, run `kibi check --staged` before finishing, ask before making a recorded rule false), with a note when the MCP server or the git hooks are missing. Without `.kb/manifest.json`, a bootstrap reminder instead.
-- **preToolUse**: warns on explicit direct `.kb/**` edits without blocking. Before the first edit of a file whose symbols implement a requirement, it adds the shared Kibi snippet (from `kibi-agent-core/snippets`, the same builder the Claude Code plugin uses): the requirements and their implementing symbols, what the lead requirement must keep true and the decision behind it, the covering tests, and the symbol the edit lands in. A superseded or retired lead requirement gets no "must keep true" or "Decision" line. Once per path per session. When the edited code implements a firm requirement (a rule the person set), the message first tells the agent to ask the person before an edit that breaks it, once per requirement per conversation (Cursor does not enforce a hook's "ask"; `KIBI_CONFIRM_FIRM_EDITS=0` turns this off).
+- **preToolUse**: warns on explicit direct `.kb/**` edits without blocking. Before the first edit of a file whose symbols implement a requirement, it adds the shared Kibi snippet (from `@getkibi/agent-core/snippets`, the same builder the Claude Code plugin uses): the requirements and their implementing symbols, what the lead requirement must keep true and the decision behind it, the covering tests, and the symbol the edit lands in. A superseded or retired lead requirement gets no "must keep true" or "Decision" line. Once per path per session. When the edited code implements a firm requirement (a rule the person set), the message first tells the agent to ask the person before an edit that breaks it, once per requirement per conversation (Cursor does not enforce a hook's "ask"; `KIBI_CONFIRM_FIRM_EDITS=0` turns this off).
 - **beforeSubmitPrompt**: never blocks a prompt. A prompt that states a rule ("must not", "from now on") leaves a note, delivered with the next pre-edit message, to record that rule with `kb_upsert` as part of the change.
 - **beforeReadFile** and **postToolUse (Read)**: inject source-linked lookup guidance once per path per session, with the same snippet minus the "must keep true" and "Decision" lines.
 - **postToolUse** (opt-in telemetry): with `KIBI_DIAGNOSTIC_MODE=1`, appends `interface: "hook"` rows with `host: "cursor"` to `.kb/usage.log` for `kb_*` lookups (MCP or `kibi <route>` in Shell) and for edited files with the requirements they implement, keyed by `conversation_id`. `kibi usage-metrics` reads them for the `lookup_before_first_edit` metric. Nothing is written without the variable.
@@ -150,7 +150,7 @@ Hooks are warning-only and never replace MCP/CLI behavior. `hooks/hooks.json` ru
 
 ### What the plugin does not do
 
-Per the thin-adapter architecture, `kibi-cursor` does not:
+Per the thin-adapter architecture, `@getkibi/cursor` does not:
 
 - Own KB storage, parsing, or validation
 - Run background `kibi sync` or CLI `kibi check` from hooks (agents select visible MCP tools or trusted project-local CLI JSON routes; for source edits, use impact-enabled `kb_check` first)
@@ -158,11 +158,11 @@ Per the thin-adapter architecture, `kibi-cursor` does not:
 
 ## Architecture
 
-`kibi-cursor` is a thin bridge layer:
+`@getkibi/cursor` is a thin bridge layer:
 
 - **Agent-visible guidance**: visible public MCP tools or trusted project-local CLI JSON routes (`--input`), plus a blocked/operator state when neither is available
 - **Editor-specific value**: Cursor hooks for read/write reminders and session freshness follow-ups
-- **Foundation**: `kibi-core`, `kibi-cli`, and `kibi-mcp` remain required for project-local operations
+- **Foundation**: `@getkibi/core`, `@getkibi/cli`, and `@getkibi/mcp` remain required for project-local operations
 
 ## Project-local CLI routes
 
@@ -172,7 +172,7 @@ For the agent to actually run the CLI routes, the Cursor session needs:
 
 - Agent mode with Shell enabled (Ask mode cannot run the CLI)
 - A trusted workspace, or explicit operator approval of the project-local CLI
-- Project-local `kibi-cli` (use `npx --no-install kibi` or `bunx --no-install kibi`; never a global or installing runner)
+- Project-local `@getkibi/cli` (use `npx --no-install kibi` or `bunx --no-install kibi`; never a global or installing runner)
 - Plugin rules loaded in the Cursor harness
 
 If Shell is unavailable or the workspace is untrusted, stop and ask the operator; do not probe the CLI.

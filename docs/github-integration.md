@@ -48,7 +48,7 @@ Copy the canonical workflow to:
 
 The file to copy is
 [docs/examples/github/kibi-report.yml](examples/github/kibi-report.yml). It is
-byte-identical to the template shipped in `kibi-cli`.
+byte-identical to the template shipped in `@getkibi/cli`.
 
 One `build-report` job generates the report. Pull requests validate that
 generation and upload the candidate site as an ordinary workflow artifact.
@@ -67,7 +67,7 @@ The generate job:
    requests, otherwise the pushed or dispatched commit)
 2. sets up Node.js
 3. installs project dependencies with npm (SWI-Prolog arrives with them as the
-   bundled `kibi-swipl-linux-x64-gnu` package, so there is no separate install
+   bundled `@getkibi/swipl-linux-x64-gnu` package, so there is no separate install
    step)
 4. runs `kibi sync`
 5. runs `kibi report --output kibi-report` (the job fails if this fails)
@@ -141,7 +141,7 @@ is printed instead of inventing a URL.
 ## Package-manager adaptations
 
 The canonical workflow uses npm because that matches the documented Kibi
-install (`npm install --save-dev kibi-cli ...` and `npm exec -- kibi`).
+install (`npm install --save-dev @getkibi/cli ...` and `npm exec -- kibi`).
 
 Change **only** the Node setup cache and the install/exec commands:
 
@@ -181,7 +181,7 @@ does not already have pnpm.
 - run: bunx kibi report --output kibi-report
 ```
 
-Keep `kibi-cli` as a project dependency so CI uses the version the repository
+Keep `@getkibi/cli` as a project dependency so CI uses the version the repository
 pinned. Do not add application `build` or `test` steps just to generate the
 report.
 
@@ -260,7 +260,7 @@ the merge GitHub cannot do and pushes the result to the pull request branch.
 #### Set it up
 
 1. Declare the driver in `.gitattributes` as shown above, and commit a
-   `kibi-cli` dependency (any version with `kibi merge-driver`) on the default
+   `@getkibi/cli` dependency (any version with `kibi merge-driver`) on the default
    branch.
 2. Copy [docs/examples/github/kibi-kb-merge.yml](examples/github/kibi-kb-merge.yml)
    to `.github/workflows/kibi-kb-merge.yml`. Replace `@master` with a full
@@ -531,7 +531,7 @@ the GitHub default branch, or use **Run workflow** for a one-off publish.
 GitHub Pages still deploys only from the default branch or `workflow_dispatch`.
 
 **`kibi: command not found` or `npm exec -- kibi` fails.**
-Install `kibi-cli` as a project dependency and commit the lockfile. The
+Install `@getkibi/cli` as a project dependency and commit the lockfile. The
 workflow does not install Kibi globally.
 
 **`Kibi could not find a usable SWI-Prolog`.**
@@ -540,7 +540,7 @@ The workflow relies on the bundled runtime that `npm ci` installs on
 optional dependencies (`--omit=optional`, `--no-optional`, pnpm
 `supportedArchitectures` that excludes the runner's platform) or the lockfile
 lacks the platform package. Install with the package manager's defaults, or add
-`kibi-swipl-linux-x64-gnu` explicitly. On a runner without a bundled build
+`@getkibi/swipl-linux-x64-gnu` explicitly. On a runner without a bundled build
 (Alpine/musl containers, self-hosted Windows arm64 runners), install SWI-Prolog 9.0+ from the
 [SWI-Prolog PPA](install.md#ubuntu-recommended) or your platform package
 manager and put `swipl` on `PATH`; see

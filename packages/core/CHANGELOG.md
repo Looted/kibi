@@ -1,5 +1,27 @@
 # kibi-core
 
+## 0.36.0
+
+### Minor Changes
+
+- 1abb284: A firm requirement that the code already contradicts can now be recorded as in doubt, so it is no longer cited as support for a change:
+
+  - `kb_review_firm_edit` takes a `contradicted` verdict (with `statementVersion` and a note on what the code does) when the code before the edit already says something other than a current firm requirement. It is stored under `.kb/code-contradictions/`, apart from the firm-edit receipts.
+  - While it is open, `kb_search` leads the requirement's card with the doubt, hooks in every harness label the requirement as contradicted, the firm-edit note shows the recorded note beside the statement, and `keeps` is refused for it.
+  - `kibi check --staged` reports `firm_requirement_contradicted` and `kb_check` reports the new `firm-requirement-contradicted` rule, both blocking, until the person decides: supersede or restate the requirement with their words, or record a `holds` verdict with their words in `requestQuote`.
+  - The firm-edit note, the commit gate's `firm_edit_unreviewed` suggestion and the `kibi-decisions` skill now separate the two cases: `changes` when the edit makes the statement false, `contradicted` when the code already did.
+
+- All Kibi npm packages now publish under the `@getkibi/*` scope (`@getkibi/cli`, `@getkibi/mcp`, `@getkibi/core`, `@getkibi/swipl`, plugins, language packs, and host packages). Existing installs using the legacy unscoped `kibi-*` names automatically receive transitional forwarding shims pointing to the matching `@getkibi/*` versions, along with npm deprecation notices and a stderr migration prompt on CLI/MCP invocations.
+
+  - Renamed all 32 publishable npm packages from `kibi-<name>` to `@getkibi/<name>` while keeping CLI binary names (`kibi`, `kibi-mcp`) and MCP Registry server identity (`io.github.Looted/kibi-mcp`) unchanged.
+  - Added `scripts/build-legacy-shims.ts` and publish workflow automation to pack, publish, and deprecate transitional forwarding shims for all 31 previously published unscoped packages after `@getkibi/*` promotion.
+  - Updated `@getkibi/cli`, `@getkibi/swipl`, `@getkibi/runtime`, `@getkibi/cursor`, plugin catalogs/SBOMs, README, and docs-site to use `@getkibi/*`.
+
+### Patch Changes
+
+- 9b05bd9: The Kibi documentation site moved to https://getkibi.dev. Package READMEs, every package's npm homepage field, plugin manifests, the bundled skills, the telemetry notice and `kibi telemetry status`, and the badge link `kibi github init` writes now point there. Old https://looted.github.io/kibi/ links redirect to the new address.
+- 3754059: npm package pages now say what each package does and who it is for. `kibi-cli`, `kibi-mcp`, `kibi-core`, `kibi-runtime`, `kibi-agent-core`, the Codex, Cursor and OpenCode plugins, `kibi-plugin-sdk` and `kibi-plugin-builtin` have descriptions that name Kibi as the requirements framework for AI coding agents and gain npm `keywords` (requirements, requirements traceability, AI coding agents, MCP and the agent hosts they serve); the VS Code extension gains the same search keywords. The MCP registry entry for `kibi-mcp` now opens with the same definition.
+
 ## 0.35.0
 
 ### Minor Changes

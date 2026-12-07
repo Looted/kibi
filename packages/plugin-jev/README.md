@@ -1,4 +1,4 @@
-# kibi-plugin-jev
+# @getkibi/plugin-jev
 
 Optional Kibi capability plugin that uses TypeSafe Jev (`@typesafe-ai/sdk`) for
 two capabilities:
@@ -15,14 +15,14 @@ other.
 ## Install and activate
 
 ```bash
-npm install --save-dev kibi-plugin-jev
+npm install --save-dev @getkibi/plugin-jev
 mkdir -p ~/.config/kibi
 printf '%s\n' 'TYPESAFE_API_KEY=...' >> ~/.config/kibi/env
 ```
 
 Optional project override: put `TYPESAFE_API_KEY=...` in `<workspace>/.env.kibi`.
 Process environment variables always win. No Cursor/OpenCode/Codex/ZCode-specific
-secret config is required — any harness that starts `kibi` / `kibi-mcp` uses the
+secret config is required — any harness that starts `kibi` / `@getkibi/mcp` uses the
 same resolution. Restart long-running MCP after changing env files.
 
 Activation is explicit in the project `package.json`. Installing the package
@@ -33,7 +33,7 @@ does not activate it, and the API key must not be stored in that file.
   "kibi": {
     "plugins": [
       {
-        "package": "kibi-plugin-jev",
+        "package": "@getkibi/plugin-jev",
         "capabilities": {
           "kibi.semantic-classifier.v1": { "mode": "augment" },
           "kibi.vocabulary-alignment.v1": { "mode": "augment" }

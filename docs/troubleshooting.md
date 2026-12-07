@@ -266,7 +266,7 @@ When launching OpenCode in a workspace that already has a canonical `.kb/` layou
 
 ### Root Cause
 
-Health is determined by `.kb/manifest.json` plus the canonical knowledge lanes under `.kb/`. Relocated `kibi-docs/*` paths in leftover `.kb/config.json` are ignored. The false positive usually means the cached `kibi-opencode` plugin is older than the canonical-layout build, or the repo still needs `kibi migrate --yes`.
+Health is determined by `.kb/manifest.json` plus the canonical knowledge lanes under `.kb/`. Relocated `kibi-docs/*` paths in leftover `.kb/config.json` are ignored. The false positive usually means the cached `@getkibi/opencode` plugin is older than the canonical-layout build, or the repo still needs `kibi migrate --yes`.
 
 ### Inspection Commands
 
@@ -277,7 +277,7 @@ cat ~/.cache/opencode/node_modules/kibi-opencode/package.json
 
 ### Recovery
 
-Run `kibi migrate --yes` if knowledge still lives under `documentation/` or leftover `.kb/config.json` is present. Then clear only the `kibi-opencode` plugin cache:
+Run `kibi migrate --yes` if knowledge still lives under `documentation/` or leftover `.kb/config.json` is present. Then clear only the `@getkibi/opencode` plugin cache:
 
 ```bash
 rm -rf "$HOME/.cache/opencode/node_modules/kibi-opencode" "$HOME/.cache/opencode/bun.lock"
@@ -298,7 +298,7 @@ If the grep returns nothing, the issue is resolved.
 
 If the false warning returns after clearing the cache, the published npm package may still contain the bug. Check for a newer version:
 ```bash
-npm view kibi-opencode versions
+npm view @getkibi/opencode versions
 ```
 
 If you're on an old version, upgrade when a patch is available. Do not repeatedly clear the cache on the same broken version.
@@ -307,7 +307,7 @@ If you're on an old version, upgrade when a patch is available. Do not repeatedl
 
 ### Symptom
 
-MCP startup fails with a path resolution error pointing to an old `kibi-mcp` version, such as an older `node_modules/.pnpm/kibi-mcp@<version>` directory. This happens after upgrading `kibi-mcp` in a project that previously used pnpm or `npx -y`.
+MCP startup fails with a path resolution error pointing to an old `@getkibi/mcp` version, such as an older `node_modules/.pnpm/kibi-mcp@<version>` directory. This happens after upgrading `@getkibi/mcp` in a project that previously used pnpm or `npx -y`.
 
 ### Root Cause
 
@@ -365,7 +365,7 @@ To verify behavior or capture detailed logs, start OpenCode with stderr redirect
 opencode 2> opencode-debug.log
 ```
 
-Look for entries prefixed with `[kibi-opencode]` and check for the `scheduler_sync_failed` cause in the runtime overlay metadata.
+Look for entries prefixed with `[@getkibi/opencode]` and check for the `scheduler_sync_failed` cause in the runtime overlay metadata.
 
 ## Recovery Steps Summary
 

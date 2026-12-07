@@ -17,7 +17,7 @@ Kibi keeps one set of requirements in the repository and gives every agent the s
 
 **One source, in the repository.** Requirements, the reasons behind them, scenarios, tests and links to the code live in `.kb/` beside the code. Every agent, on every machine, reads the same files, and each Git branch has its own snapshot, so a feature branch's decisions stay with that branch. See [how Kibi works](how-it-works.md).
 
-**One interface for every host.** The project-local `kibi-mcp` server gives Antigravity, Claude Code, Cursor, Codex, OpenCode, Mistral Vibe, ZCode, VS Code and any other MCP client the same tools, and agents without MCP call the same operations through the `kibi` CLI. [Connect your coding agent](connect-an-agent.md) lists the setup for each host.
+**One interface for every host.** The project-local `@getkibi/mcp` server gives Antigravity, Claude Code, Cursor, Codex, OpenCode, Mistral Vibe, ZCode, VS Code and any other MCP client the same tools, and agents without MCP call the same operations through the `kibi` CLI. [Connect your coding agent](connect-an-agent.md) lists the setup for each host.
 
 **The rule appears where the work happens.** With a Kibi plugin, reading or searching code shows the requirements that own it, and before an edit the hook names the requirement the file implements, what it must keep true and why it exists. The agent does not have to remember to look.
 

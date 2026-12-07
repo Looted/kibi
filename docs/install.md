@@ -3,26 +3,26 @@
 ## Prerequisites
 
 Kibi needs **Node.js 22+** for the CLI, MCP server, and engine. npm only warns
-when an older Node is active, so `kibi` and `kibi-mcp` check at startup and
+when an older Node is active, so `kibi` and `@getkibi/mcp` check at startup and
 exit with an error naming the Node they found. Both start through the first
 `node` on `PATH`, so Node.js 22+ must come first there for your shell, your Git
-hooks, and the agent host that launches `kibi-mcp`. It also needs **SWI-Prolog 9.0+**, and on supported platforms that comes with Kibi: you install nothing extra.
+hooks, and the agent host that launches `@getkibi/mcp`. It also needs **SWI-Prolog 9.0+**, and on supported platforms that comes with Kibi: you install nothing extra.
 
 Git is recommended, not required. In a Git repository Kibi keeps knowledge per branch and installs the commit gate; in a directory without one it works on a single knowledge store, with no commit gate or Git hooks, and says so. Running `git init` and then `kibi init` later turns those on and keeps what was recorded ([Working without Git](error-reference.md#working-without-git-no_git_repository-git_required)).
 
 ### Bundled SWI-Prolog
 
-`kibi-cli` (and `kibi-runtime`, which `kibi-mcp` uses) depend on `kibi-swipl`, which lists one platform package per target as an optional dependency. Your package manager installs only the one that matches your machine:
+`@getkibi/cli` (and `@getkibi/runtime`, which `@getkibi/mcp` uses) depend on `@getkibi/swipl`, which lists one platform package per target as an optional dependency. Your package manager installs only the one that matches your machine:
 
 | Platform | Package | Requirement |
 | --- | --- | --- |
-| Linux x64 | `kibi-swipl-linux-x64-gnu` | glibc 2.28 or newer (for example Debian 10+, Ubuntu 20.04+, RHEL 8+) |
-| Linux arm64 | `kibi-swipl-linux-arm64-gnu` | glibc 2.28 or newer |
-| macOS arm64 (Apple silicon) | `kibi-swipl-darwin-arm64` | macOS 12 or newer |
-| macOS x64 (Intel) | `kibi-swipl-darwin-x64` | macOS 12 or newer |
-| Windows x64 (native) | `kibi-swipl-win32-x64` | Windows 10 or newer |
+| Linux x64 | `@getkibi/swipl-linux-x64-gnu` | glibc 2.28 or newer (for example Debian 10+, Ubuntu 20.04+, RHEL 8+) |
+| Linux arm64 | `@getkibi/swipl-linux-arm64-gnu` | glibc 2.28 or newer |
+| macOS arm64 (Apple silicon) | `@getkibi/swipl-darwin-arm64` | macOS 12 or newer |
+| macOS x64 (Intel) | `@getkibi/swipl-darwin-x64` | macOS 12 or newer |
+| Windows x64 (native) | `@getkibi/swipl-win32-x64` | Windows 10 or newer |
 
-On these platforms `npm install --save-dev kibi-cli kibi-mcp kibi-core` followed by `kibi init` works on a machine with no SWI-Prolog at all. The build is relocatable, ships its own libraries and licenses, and is tested with the same Prolog suites Kibi's own CI runs.
+On these platforms `npm install --save-dev @getkibi/cli @getkibi/mcp @getkibi/core` followed by `kibi init` works on a machine with no SWI-Prolog at all. The build is relocatable, ships its own libraries and licenses, and is tested with the same Prolog suites Kibi's own CI runs.
 
 Not covered: Alpine and other musl-based Linux, and native Windows arm64. On those, run Kibi inside WSL (a glibc distribution uses the bundled build), or install SWI-Prolog yourself as described below.
 
@@ -49,7 +49,7 @@ KIBI_SWIPL=/opt/swipl/bin/swipl npm exec -- kibi doctor
 The platform packages are optional dependencies, so an install can leave them out without failing. `kibi doctor` and the first command that needs Prolog then name the package to add:
 
 ```bash
-npm install --save-dev kibi-swipl-linux-x64-gnu   # the package for your platform
+npm install --save-dev @getkibi/swipl-linux-x64-gnu   # the package for your platform
 ```
 
 The usual causes:
@@ -90,7 +90,7 @@ brew install swi-prolog
 
 #### Windows
 
-Windows x64 needs nothing extra: the `kibi-swipl-win32-x64` optional dependency ships the runtime. Windows arm64 has no bundled build: use the installer from the [stable downloads page](https://www.swi-prolog.org/download/stable) and let it add `swipl` to your `PATH`, or set `KIBI_SWIPL` to the full path of `swipl.exe`. Alternatively run Kibi inside WSL, which uses the bundled build and needs no SWI-Prolog install.
+Windows x64 needs nothing extra: the `@getkibi/swipl-win32-x64` optional dependency ships the runtime. Windows arm64 has no bundled build: use the installer from the [stable downloads page](https://www.swi-prolog.org/download/stable) and let it add `swipl` to your `PATH`, or set `KIBI_SWIPL` to the full path of `swipl.exe`. Alternatively run Kibi inside WSL, which uses the bundled build and needs no SWI-Prolog install.
 
 #### Verify a system install
 
@@ -109,14 +109,14 @@ Kibi is operated by your coding agent, so the recommended install is a prompt. P
 ```prompt
 Set up Kibi (https://github.com/Looted/kibi) in this repository, then bootstrap its knowledge base.
 
-1. Install: confirm Node.js 22+ is available. With the package manager this repository already uses, add kibi-core, kibi-cli and kibi-mcp as dev dependencies. Do not skip optional dependencies; the bundled SWI-Prolog runtime is one.
+1. Install: confirm Node.js 22+ is available. With the package manager this repository already uses, add @getkibi/core, @getkibi/cli and kibi-mcp as dev dependencies. Do not skip optional dependencies; the bundled SWI-Prolog runtime is one.
 2. Initialize: run every `kibi` command through the package manager's local runner (npm: `npm exec -- kibi <command>`). Run `kibi init`; if it reports a problem, run `kibi doctor` and fix what it names. If this platform has no bundled SWI-Prolog, tell me what to install and stop.
-3. Connect: register the project-local `kibi-mcp` server for the agent host you are running in, following https://getkibi.dev/guide/connect-an-agent.html. Prefer project-scoped configuration, and ask me before installing a plugin or changing global settings. Until the kb_* tools are visible to you, use Kibi's CLI JSON routes instead.
+3. Connect: register the project-local `@getkibi/mcp` server for the agent host you are running in, following https://getkibi.dev/guide/connect-an-agent.html. Prefer project-scoped configuration, and ask me before installing a plugin or changing global settings. Until the kb_* tools are visible to you, use Kibi's CLI JSON routes instead.
 4. Bootstrap: run `kibi skills load kibi-bootstrap --format markdown` and follow that skill exactly. It starts by asking me where product intent lives outside the code (issue trackers, wikis, specs) and which sources to trust; read them through the connectors you have and cite them. Show me the complete plan and its hash, and write nothing until I approve it.
 5. Verify: run `kibi check` and `kibi status`, fix anything they report, and summarize what was added. Do not commit; I will review the changes.
 ```
 
-The agent picks your package manager, installs the three packages project-locally, runs `kibi init`, registers the `kibi-mcp` server for its own host, and runs the [bootstrap workflow](#first-run-lifecycle). It writes no product knowledge until you approve the plan, and it leaves the changes uncommitted for your review. The rest of this section is the manual route, and the reference for what the agent does.
+The agent picks your package manager, installs the three packages project-locally, runs `kibi init`, registers the `@getkibi/mcp` server for its own host, and runs the [bootstrap workflow](#first-run-lifecycle). It writes no product knowledge until you approve the plan, and it leaves the changes uncommitted for your review. The rest of this section is the manual route, and the reference for what the agent does.
 
 <details>
 <summary>Manual installation</summary>
@@ -128,22 +128,22 @@ dependencies. Use your project's package manager; npm is shown as the Node
 baseline:
 
 ```bash
-npm install --save-dev kibi-cli kibi-mcp kibi-core
+npm install --save-dev @getkibi/cli @getkibi/mcp @getkibi/core
 ```
 
 Equivalent project-local installs:
 
 ```bash
-pnpm add -D kibi-cli kibi-mcp kibi-core
-yarn add -D kibi-cli kibi-mcp kibi-core
-bun add -d kibi-cli kibi-mcp kibi-core
+pnpm add -D @getkibi/cli @getkibi/mcp @getkibi/core
+yarn add -D @getkibi/cli @getkibi/mcp @getkibi/core
+bun add -d @getkibi/cli @getkibi/mcp @getkibi/core
 ```
 
 **pnpm 11 and release age.** pnpm 11 sets `minimumReleaseAge` to 1440 minutes
 (one day) by default, and refuses to resolve a version that does not meet it when
 you set `minimumReleaseAge` yourself. Kibi packages are released together and
-depend on each other's new versions (`kibi-cli` needs a matching `kibi-core`
-range, and `kibi-swipl` pins its platform packages exactly), so on the day of a
+depend on each other's new versions (`@getkibi/cli` needs a matching `@getkibi/core`
+range, and `@getkibi/swipl` pins its platform packages exactly), so on the day of a
 release the install can fail or resolve an older, mismatched Kibi set. Either
 wait out the window or exempt Kibi in `pnpm-workspace.yaml` (all Kibi packages
 are unscoped `kibi-*` names; patterns need pnpm 10.17 or later):
@@ -153,7 +153,7 @@ minimumReleaseAgeExclude:
   - "kibi-*"
 ```
 
-`kibi-mcp` depends on compatible `kibi-cli` and `kibi-core` versions, but
+`@getkibi/mcp` depends on compatible `@getkibi/cli` and `@getkibi/core` versions, but
 installing all three explicitly makes version pinning and lockfile review clear.
 
 After installation, verify the tools from the local project using your package
@@ -182,14 +182,14 @@ The CLI and MCP server are peer agent-operation surfaces. MCP-capable hosts can 
 
 ### Kibi release versions
 
-Each Kibi package keeps its own semantic version, so `kibi-cli` 2.41.0, `kibi-mcp` 3.25.0 and `kibi-core` 0.30.0 can belong to the same release. Every release therefore also gets one Kibi release version in calendar form, `YYYY.M.N`: `2026.11.0` is the first release in November 2026, and `2026.11.1` is the next one. A release version names an exact package set and says nothing about compatibility on its own.
+Each Kibi package keeps its own semantic version, so `@getkibi/cli` 2.41.0, `@getkibi/mcp` 3.25.0 and `@getkibi/core` 0.30.0 can belong to the same release. Every release therefore also gets one Kibi release version in calendar form, `YYYY.M.N`: `2026.11.0` is the first release in November 2026, and `2026.11.1` is the next one. A release version names an exact package set and says nothing about compatibility on its own.
 
-- `kibi --version` prints both versions, for example `Kibi 2026.11.0 (kibi-cli 2.41.0)`.
+- `kibi --version` prints both versions, for example `Kibi 2026.11.0 (@getkibi/cli 2.41.0)`.
 - `kibi doctor` reports the release under "Kibi release". If an installed Kibi package has a version other than the one that release lists, it warns with a "Mixed install" message that names each package. The JSON output (`kibi doctor --format json`) carries the full manifest under `runtime.release`.
 - The MCP server's title names the release, for example `Kibi MCP (Kibi 2026.11.0)`.
 - Each release is published as a `kibi@<release>` GitHub release that lists every package version, with the manifest attached as `release.json`. To install a specific release, install the versions it lists.
 
-The manifest ships in `kibi-core` as `release.json`. It also declares the compatibility versions of that release:
+The manifest ships in `@getkibi/core` as `release.json`. It also declares the compatibility versions of that release:
 
 | Field | Meaning |
 | --- | --- |
@@ -202,15 +202,15 @@ Compatibility questions key off these numbers, not off package versions. A KB at
 
 ### Update notices
 
-When a newer `kibi-cli` is published on npm, the CLI prints one line on stderr after a command, for example:
+When a newer `@getkibi/cli` is published on npm, the CLI prints one line on stderr after a command, for example:
 
 ```text
-Kibi update available: kibi-cli 2.41.0 -> 2.42.0. Update with 'npm install -D kibi-cli@latest'. (KIBI_UPDATE_CHECK=0 turns this off)
+Kibi update available: @getkibi/cli 2.41.0 -> 2.42.0. Update with 'npm install -D @getkibi/cli@latest'. (KIBI_UPDATE_CHECK=0 turns this off)
 ```
 
-The update command matches the install: the project's package manager (from its lockfile) for a project dependency, `npx kibi-cli@latest` for an npx cache, and a global install otherwise. When the newer release writes a newer KB schema (`kibi.kbSchema` in its `package.json`), the line also names the schema move and asks you to run `kibi migrate` after updating. Update `kibi-mcp` and the other Kibi packages to the same release; `kibi doctor` warns about a mixed install.
+The update command matches the install: the project's package manager (from its lockfile) for a project dependency, `npx @getkibi/cli@latest` for an npx cache, and a global install otherwise. When the newer release writes a newer KB schema (`kibi.kbSchema` in its `package.json`), the line also names the schema move and asks you to run `kibi migrate` after updating. Update `@getkibi/mcp` and the other Kibi packages to the same release; `kibi doctor` warns about a mixed install.
 
-- The CLI asks the npm registry for the latest `kibi-cli` at most once a day, from a detached background process, so no command waits on the network. The request sends nothing about you or the project, and the answer is cached in Kibi's per-user state directory (`update-check.json` next to the telemetry settings). It uses `KIBI_UPDATE_REGISTRY`, then `npm_config_registry`, then `https://registry.npmjs.org`.
+- The CLI asks the npm registry for the latest `@getkibi/cli` at most once a day, from a detached background process, so no command waits on the network. The request sends nothing about you or the project, and the answer is cached in Kibi's per-user state directory (`update-check.json` next to the telemetry settings). It uses `KIBI_UPDATE_REGISTRY`, then `npm_config_registry`, then `https://registry.npmjs.org`.
 - The line appears at most once a day per version, and only when stderr is a terminal. Agent and hook runs, pipes, commands that print JSON (`--json`, `--format json`, `--input`), CI and test runs, local dev builds and a Kibi source checkout never show it and never check.
 - `KIBI_UPDATE_CHECK=0` or `NO_UPDATE_NOTIFIER=1` turns the check off entirely.
 - `kibi doctor` reports the same answer under "Kibi updates" for every agent host and for the plain CLI: a newer version is a warning with the update command, an unreachable registry is neither a warning nor a failure.
@@ -395,7 +395,7 @@ If you use pnpm, replace `"command": "npx"` and `"args"` with:
 
 ### Optional: OpenCode plugin
 
-`kibi-opencode` is an optional OpenCode plugin. It injects Kibi guidance,
+`@getkibi/opencode` is an optional OpenCode plugin. It injects Kibi guidance,
 provides the `/kibi-bootstrap` convenience command when the host supports it, and runs
 background sync/check maintenance. When the file being edited implements a
 requirement, the guidance names it, what it must keep true, and the decision
@@ -418,28 +418,28 @@ Canonical bootstrap behavior lives in the
 bundled `kibi-bootstrap` skill (`kb_plan_bootstrap`, preview, apply via the approved plan).
 Generic MCP agents should start from
 [generic-agent onboarding](generic-agent-onboarding.md). The plugin does **not**
-ship a replacement `kibi` or `kibi-mcp` binary, so keep the base `kibi-cli`,
-`kibi-mcp`, and `kibi-core` packages installed and keep the `mcp.kibi` server
+ship a replacement `kibi` or `@getkibi/mcp` binary, so keep the base `@getkibi/cli`,
+`@getkibi/mcp`, and `@getkibi/core` packages installed and keep the `mcp.kibi` server
 configured separately.
 
 ```bash
-npm install --save-dev kibi-opencode
+npm install --save-dev @getkibi/opencode
 ```
 
 ```json
 {
-  "plugin": ["kibi-opencode"]
+  "plugin": ["@getkibi/opencode"]
 }
 ```
 
 The OpenCode plugin auto-updates itself by default on OpenCode startup. This
-only refreshes OpenCode's cached `kibi-opencode` package; it does not update
-your project-local `kibi-cli`, `kibi-mcp`, or `kibi-core` dependencies. To lock
+only refreshes OpenCode's cached `@getkibi/opencode` package; it does not update
+your project-local `@getkibi/cli`, `@getkibi/mcp`, or `@getkibi/core` dependencies. To lock
 the plugin, use an exact semver entry in the plugin array:
 
 ```json
 {
-  "plugin": ["kibi-opencode@<version>"]
+  "plugin": ["@getkibi/opencode@<version>"]
 }
 ```
 
@@ -460,11 +460,11 @@ version. See `packages/opencode/README.md`.
 
 The plugin's internal maintenance expects a `kibi` CLI command to be available
 from the project context or `PATH`; the canonical setup above satisfies that by
-installing `kibi-cli` project-locally.
+installing `@getkibi/cli` project-locally.
 
 #### OpenCode v1 and v2
 
-The same `kibi-opencode` package loads on OpenCode v1 (1.4 and later) and on
+The same `@getkibi/opencode` package loads on OpenCode v1 (1.4 and later) and on
 OpenCode v2. The default export carries both plugin shapes: v1 reads
 `{ id, server }` (and `{ id, tui }` for the TUI entry), and v2 reads
 `{ id, setup }`. Install and configure it the same way on either version.
@@ -496,8 +496,8 @@ On OpenCode v2:
   `kibi sync` reads only documents Git tracks (staged is enough), so a new
   document written outside the agent needs `git add` before `kibi sync`
   imports it. Documents written through `kb_upsert` are covered until then.
-- v2 has no toast or structured plugin log, so kibi-opencode shows no toasts and
-  reports plugin errors on stderr with a `[kibi-opencode]` prefix.
+- v2 has no toast or structured plugin log, so @getkibi/opencode shows no toasts and
+  reports plugin errors on stderr with a `[@getkibi/opencode]` prefix.
 - **Code Mode:** v2 exposes MCP tools through Code Mode by default. On
   OpenCode v2.0.32 the catalog lists
   `kibi (19 tools, 1 shown)` at level `test` (fewer at level `remember`, or eight with the `core` profile), `search({ query:
@@ -530,8 +530,8 @@ On OpenCode v2:
 
 ### Optional: Codex plugin
 
-`kibi-codex` is an optional adapter that gives Codex users prepackaged Kibi skills,
-hooks, and MCP configuration. It builds on `kibi-core`, `kibi-cli`, and `kibi-mcp` and does not replace them.
+`@getkibi/codex` is an optional adapter that gives Codex users prepackaged Kibi skills,
+hooks, and MCP configuration. It builds on `@getkibi/core`, `@getkibi/cli`, and `@getkibi/mcp` and does not replace them.
 
 Install through the repo-scoped Kibi marketplace:
 
@@ -540,7 +540,7 @@ codex plugin marketplace add Looted/kibi
 codex
 ```
 
-Then run `/plugins`, choose **Kibi Plugins**, and install `kibi-codex`.
+Then run `/plugins`, choose **Kibi Plugins**, and install `@getkibi/codex`.
 
 The marketplace lives at `.agents/plugins/marketplace.json` and points Codex at
 `./packages/codex`, where the plugin manifest, skills, hooks, and MCP config are
@@ -557,7 +557,7 @@ The plugin may be installed and enabled globally, but it only activates in
 workspaces that opted into Kibi:
 
 - A workspace is opted in when its Kibi project root owns `.kb/manifest.json`
-  (the manifest `kibi init` creates). Installing the plugin, having `kibi-mcp`
+  (the manifest `kibi init` creates). Installing the plugin, having `@getkibi/mcp`
   on `PATH`, or enabling the plugin in `~/.codex/config.toml` never counts.
 - Project-root resolution honors the standard `KIBI_WORKSPACE`,
   `KIBI_PROJECT_ROOT`, and `KIBI_ROOT` environment overrides, then walks up
@@ -593,11 +593,11 @@ launcher (`node -e`, built from `packages/codex/bin/mcp-launcher.cjs`) that:
 
 - resolves the workspace from the active session cwd and the opt-in rule above;
 - serves a silent MCP server with zero tools in unconfigured workspaces;
-- probes and proxies the project-local `kibi-mcp` (`npx --no-install
+- probes and proxies the project-local `@getkibi/mcp` (`npx --no-install
   kibi-mcp`, exactly the previous config) in opted-in workspaces, with
   `KIBI_WORKSPACE` set to the resolved root;
 - starts cleanly with a guidance message when an opted-in workspace has no
-  resolvable `kibi-mcp` executable — the MCP handshake still succeeds, so no
+  resolvable `@getkibi/mcp` executable — the MCP handshake still succeeds, so no
   startup error is reported.
 
 The launcher is a supported stdio server from Codex's point of view; it simply
@@ -607,7 +607,7 @@ For local development or npm package smoke testing, you can also install the
 adapter package with your project-local dependencies:
 
 ```bash
-npm install --save-dev kibi-codex
+npm install --save-dev @getkibi/codex
 ```
 
 The official OpenAI Plugin Directory does not currently provide self-serve public
@@ -641,9 +641,9 @@ This fallback is supported for teams that do not use the adapter package.
 
 ### Optional: Cursor plugin
 
-`kibi-cursor` is an optional adapter that gives Cursor users prepackaged Kibi rules,
+`@getkibi/cursor` is an optional adapter that gives Cursor users prepackaged Kibi rules,
 skills, commands, MCP configuration, and advisory editor hooks. It builds on
-`kibi-core`, `kibi-cli`, and `kibi-mcp` and does not replace them.
+`@getkibi/core`, `@getkibi/cli`, and `@getkibi/mcp` and does not replace them.
 
 Install from the repo marketplace at `.cursor-plugin/marketplace.json`, which points
 at `./plugins/kibi-cursor`. For local development, copy the built plugin into
@@ -659,13 +659,13 @@ Restart Cursor or run **Developer: Reload Window**, then check **Plugins → Use
 You can also install the npm package for smoke testing:
 
 ```bash
-npm install --save-dev kibi-cursor
+npm install --save-dev @getkibi/cursor
 ```
 
 The installed plugin package contributes:
 
 - `.cursor-plugin/plugin.json` manifest
-- `mcp.json` MCP config with a launcher that resolves and starts the `kibi-mcp` installed in the opened project
+- `mcp.json` MCP config with a launcher that resolves and starts the `@getkibi/mcp` installed in the opened project
 - `hooks/hooks.json` advisory lifecycle hooks; before Cursor reads or edits a
   file whose symbols implement a requirement, they show that requirement and
   its tests, and before an edit, what it must keep true and the decision
@@ -674,7 +674,7 @@ The installed plugin package contributes:
 - `skills/*/SKILL.md` Kibi workflow skills
 - `commands/kibi-bootstrap.md` bootstrap command guidance
 
-The plugin launcher runs the consumer project's `kibi-mcp` with the opened
+The plugin launcher runs the consumer project's `@getkibi/mcp` with the opened
 workspace as its current directory and with `KIBI_WORKSPACE` set to that root.
 It does not download, bundle, or use a global Kibi runtime. Install the base
 packages in each project before enabling the plugin MCP server.
@@ -699,7 +699,7 @@ for hook behavior and local testing details.
 
 `kibi-zcode` is an optional adapter that gives ZCode users prepackaged Kibi skills,
 a `/kibi-bootstrap` command, advisory lifecycle hooks, and MCP configuration. It
-builds on `kibi-core`, `kibi-cli`, and `kibi-mcp` and does not replace them.
+builds on `@getkibi/core`, `@getkibi/cli`, and `@getkibi/mcp` and does not replace them.
 
 Local ZCode development, package builds, and tests currently use Linux/WSL.
 The launcher retains shell-free runtime handling for Windows npm shims.
@@ -740,7 +740,7 @@ The installed plugin package contributes:
 The plugin follows the same workspace opt-in rule as the Codex adapter: hooks
 and the MCP launcher stay completely silent in workspaces whose Kibi project
 root does not own `.kb/manifest.json`. In opted-in workspaces, the MCP launcher
-proxies the resolved `kibi-mcp` with `KIBI_WORKSPACE` set, and hooks are
+proxies the resolved `@getkibi/mcp` with `KIBI_WORKSPACE` set, and hooks are
 advisory only — they warn about direct `.kb` edits, track file mutations per
 host session (read-only tool calls never count as changes, and a later edit
 invalidates an earlier impact check for that path), and surface
@@ -770,8 +770,8 @@ targets (hook events, output schema, skill frontmatter rules).
 
 `kibi-vibe` is an optional Mistral Vibe plugin in Agent Plugins 1.0 format. It
 bundles the `kibi` MCP server, the canonical Kibi skills (mirrored under
-`skills/`), and fail-open Vibe hooks. It builds on `kibi-core`, `kibi-cli`,
-and `kibi-mcp` installed project-locally and does not replace them.
+`skills/`), and fail-open Vibe hooks. It builds on `@getkibi/core`, `@getkibi/cli`,
+and `@getkibi/mcp` installed project-locally and does not replace them.
 
 Install from a **local checkout** into the user plugins root, then restart Vibe
 or run `/reload`:
@@ -802,7 +802,7 @@ for `.kb/manifest.json`, or a `kibi-workspace.txt` pointer next to the
 launcher (ignored when the cwd is inside another Git repository). The pointer
 names one workspace, so treat it as a single-project fallback: use
 `KIBI_WORKSPACE` to serve several projects. In a direct (non-WSL) launch,
-`kibi-mcp` still answers each call from the Kibi workspace under the MCP
+`@getkibi/mcp` still answers each call from the Kibi workspace under the MCP
 roots the client declares. When registering the server manually instead of via
 the plugin:
 
@@ -828,8 +828,8 @@ See `packages/vibe/README.md` for the full contract and the executable tests
 
 ### Optional: Claude Code plugin
 
-`kibi-claude` is an optional Claude Code adapter. It builds on `kibi-core`,
-`kibi-cli`, and `kibi-mcp` and does not replace them. It contributes:
+`kibi-claude` is an optional Claude Code adapter. It builds on `@getkibi/core`,
+`@getkibi/cli`, and `@getkibi/mcp` and does not replace them. It contributes:
 
 - the workspace-gated Kibi MCP server;
 - the seven bundled Kibi skills, invoked as `/kibi-claude:kibi-usage`,
@@ -869,9 +869,9 @@ repository's `.claude/settings.json` (the exact snippet is in
 
 ### Optional: Antigravity plugin
 
-`kibi-antigravity` is an optional Google Antigravity plugin (`packages/antigravity`). It builds on `kibi-core`, `kibi-cli`, and `kibi-mcp` and does not replace them. It contributes:
+`kibi-antigravity` is an optional Google Antigravity plugin (`packages/antigravity`). It builds on `@getkibi/core`, `@getkibi/cli`, and `@getkibi/mcp` and does not replace them. It contributes:
 
-- the workspace-gated Kibi MCP server (which resolves project-local `kibi-mcp` immediately in workspace-scoped installs and via MCP `roots/list` in globally installed Marketplace setups, staying silent with zero tools in non-Kibi repositories);
+- the workspace-gated Kibi MCP server (which resolves project-local `@getkibi/mcp` immediately in workspace-scoped installs and via MCP `roots/list` in globally installed Marketplace setups, staying silent with zero tools in non-Kibi repositories);
 - the seven bundled Kibi skills (`kibi-usage`, `kibi-bootstrap`, `kibi-decisions`, `kibi-traceability`, `kibi-commit-review`, `kibi-freshness`, `kibi-provable-code`);
 - always-on workflow rules (`rules/AGENTS.md`);
 - lifecycle hooks (`SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`, `Stop`) that inject progressive-disclosure requirement snippets, stamp `workspaceRoot` onto Kibi MCP calls, ask before edits that change code implementing a `firm` requirement (`KIBI_CONFIRM_FIRM_EDITS=0` disables), and remind once at stop about unchecked edits, unrecorded decisions, or pending signoff.
@@ -909,10 +909,10 @@ To share the plugin across a repository via VCS, register it in `.agents/plugins
 
 ### Optional: languages beyond TypeScript and JavaScript
 
-TypeScript and JavaScript symbols are built in. For Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, SWI-Prolog and Terraform/HCL, add the optional `kibi-plugin-treesitter` package and the grammar pack of each language the repository uses. Each pack is a small data-only `kibi-lang-*` package: `kibi-lang-python`, `kibi-lang-go`, `kibi-lang-rust`, `kibi-lang-java`, `kibi-lang-csharp`, `kibi-lang-php`, `kibi-lang-c`, `kibi-lang-cpp`, `kibi-lang-bash`, `kibi-lang-ruby`, `kibi-lang-hcl` and `kibi-lang-prolog`. `kibi init` and `kibi doctor` name the packs the tracked sources need, at the version the plugin pins. Generated files (`linguist-generated` in `.gitattributes`, or a generator header) count only when the KB references them, and a pack the project does not want can go in `package.json` `kibi.declinedLanguagePacks`; see the [plugin guide](plugin-development.md).
+TypeScript and JavaScript symbols are built in. For Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, SWI-Prolog and Terraform/HCL, add the optional `@getkibi/plugin-treesitter` package and the grammar pack of each language the repository uses. Each pack is a small data-only `kibi-lang-*` package: `@getkibi/lang-python`, `@getkibi/lang-go`, `@getkibi/lang-rust`, `@getkibi/lang-java`, `@getkibi/lang-csharp`, `@getkibi/lang-php`, `@getkibi/lang-c`, `@getkibi/lang-cpp`, `@getkibi/lang-bash`, `@getkibi/lang-ruby`, `@getkibi/lang-hcl` and `@getkibi/lang-prolog`. `kibi init` and `kibi doctor` name the packs the tracked sources need, at the version the plugin pins. Generated files (`linguist-generated` in `.gitattributes`, or a generator header) count only when the KB references them, and a pack the project does not want can go in `package.json` `kibi.declinedLanguagePacks`; see the [plugin guide](plugin-development.md).
 
 ```bash
-npm install --save-dev kibi-plugin-treesitter kibi-lang-python kibi-lang-go
+npm install --save-dev @getkibi/plugin-treesitter @getkibi/lang-python @getkibi/lang-go
 ```
 
 Then activate it in `package.json`. `kibi.symbol-extractor.v2` gives symbols, their coordinates and the commit gate for those languages; `kibi.reference-extractor.v1` also lets source proofs read what Go, Java, C#, Rust, PHP, C and Bash files import, call and read from the environment, and the values Terraform/HCL files set:
@@ -922,7 +922,7 @@ Then activate it in `package.json`. `kibi.symbol-extractor.v2` gives symbols, th
   "kibi": {
     "plugins": [
       {
-        "package": "kibi-plugin-treesitter",
+        "package": "@getkibi/plugin-treesitter",
         "capabilities": {
           "kibi.symbol-extractor.v2": { "mode": "augment" },
           "kibi.reference-extractor.v1": { "mode": "augment" }
@@ -933,7 +933,7 @@ Then activate it in `package.json`. `kibi.symbol-extractor.v2` gives symbols, th
 }
 ```
 
-A project without a `package.json` (a Go, Rust or Java project, say) creates a minimal one first with `npm init -y`; Kibi reads only its `devDependencies` and `kibi.plugins`. Add `node_modules/` to `.gitignore`. Code and source proofs read TypeScript, JavaScript, Python and SWI-Prolog without the plugin. The [plugin reference](./plugin-development.md) and the [`kibi-plugin-treesitter` README](https://www.npmjs.com/package/kibi-plugin-treesitter) cover symbol titles, partial analysis and what each language reads; [proving requirements](./proving-requirements.md) covers what source proofs list and refuse in each language.
+A project without a `package.json` (a Go, Rust or Java project, say) creates a minimal one first with `npm init -y`; Kibi reads only its `devDependencies` and `kibi.plugins`. Add `node_modules/` to `.gitignore`. Code and source proofs read TypeScript, JavaScript, Python and SWI-Prolog without the plugin. The [plugin reference](./plugin-development.md) and the [`@getkibi/plugin-treesitter` README](https://www.npmjs.com/package/kibi-plugin-treesitter) cover symbol titles, partial analysis and what each language reads; [proving requirements](./proving-requirements.md) covers what source proofs list and refuse in each language.
 
 ### Optional capability plugins
 
@@ -943,10 +943,10 @@ Builtin classification, ontology matching, and symbol extraction need no plugin 
 install package → explicitly activate in package.json → provide required secret/environment → restart long-lived Kibi MCP/client runtime
 ```
 
-`kibi-plugin-jev` is the optional TypeSafe semantic classifier. It is not part of the default Kibi install.
+`@getkibi/plugin-jev` is the optional TypeSafe semantic classifier. It is not part of the default Kibi install.
 
 ```bash
-npm install --save-dev kibi-plugin-jev
+npm install --save-dev @getkibi/plugin-jev
 ```
 
 ```json
@@ -954,7 +954,7 @@ npm install --save-dev kibi-plugin-jev
   "kibi": {
     "plugins": [
       {
-        "package": "kibi-plugin-jev",
+        "package": "@getkibi/plugin-jev",
         "capabilities": {
           "kibi.semantic-classifier.v1": {
             "mode": "augment"
@@ -967,7 +967,7 @@ npm install --save-dev kibi-plugin-jev
 ```
 
 Set provider secrets through Kibi-owned env files (same resolution for every
-harness that starts `kibi` / `kibi-mcp` — no Cursor/OpenCode/Codex/ZCode-specific
+harness that starts `kibi` / `@getkibi/mcp` — no Cursor/OpenCode/Codex/ZCode-specific
 secret config is required):
 
 ```bash
@@ -1028,13 +1028,13 @@ Removing the `kibi.plugins` entry disables the plugin. Restart long-running MCP 
 Global install is convenient for interactive use across projects, but local install is preferred for reproducibility.
 
 ```bash
-npm install -g kibi-cli kibi-mcp kibi-core
+npm install -g @getkibi/cli @getkibi/mcp @getkibi/core
 ```
 
 Optional Bun alternative:
 
 ```bash
-bun add -g kibi-cli kibi-mcp kibi-core
+bun add -g @getkibi/cli @getkibi/mcp @getkibi/core
 ```
 
 If `kibi` is not found afterwards, add the directory printed by `npm config get prefix` (plus `/bin` on macOS and Linux) to your `PATH`.

@@ -13,7 +13,7 @@ graph TD
     MCP[MCP Server] --> OPS
     OPS -->|Framed local RPC| ENG[Node kibi-engine\n(single writer per workspace/branch)]
     ENG -->|One interactive process| KB[SWI-Prolog KB (per branch)]
-    AD[Optional host plugins:\nkibi-claude, kibi-cursor, kibi-codex,\nkibi-opencode, kibi-zcode] -->|calls| MCP
+    AD[Optional host plugins:\nkibi-claude, @getkibi/cursor, @getkibi/codex,\nkibi-opencode, kibi-zcode] -->|calls| MCP
     MCP -->|Tooling| VSCode[VS Code Extension]
     CLI -->|Git Hooks| GH[Git Hooks]
     GH -->|post-checkout/post-merge| KB
@@ -63,22 +63,22 @@ graph TD
 ### Codex Adapter Plugin
 - Located at `packages/codex/`
 - Optional package that provides a Codex plugin manifest, skill bundle, and lifecycle hooks
-- Points Codex MCP wiring to the local `kibi-mcp` server through `mcpServers`; the
+- Points Codex MCP wiring to the local `@getkibi/mcp` server through `mcpServers`; the
   plugin leaves `cwd` unset so Codex supplies the active task workspace to the
   project-local `npx --no-install` command. Setting `cwd` to `.` would instead
   re-root the process in the installed plugin cache.
-- Provides optional reminders and advisories only; it does not replace `kibi-core`, `kibi-cli`, or `kibi-mcp`
+- Provides optional reminders and advisories only; it does not replace `@getkibi/core`, `@getkibi/cli`, or `@getkibi/mcp`
 
 ### Cursor Adapter Plugin
 - Located at `packages/cursor/`
 - Optional package that provides a Cursor plugin manifest, rules, skills, commands, MCP config, and editor hooks
-- Points Cursor MCP wiring to the local `kibi-mcp` server
+- Points Cursor MCP wiring to the local `@getkibi/mcp` server
 - Uses Cursor-specific hooks (`sessionStart`, `preToolUse`, `postToolUse`, `beforeReadFile`, `stop`) for read/write guidance and freshness follow-ups
-- Provides optional reminders and advisories only; it does not replace `kibi-core`, `kibi-cli`, or `kibi-mcp`
+- Provides optional reminders and advisories only; it does not replace `@getkibi/core`, `@getkibi/cli`, or `@getkibi/mcp`
 
 ### Other host adapters
-- `packages/claude/` (Claude Code) and `packages/zcode/` (ZCode) follow the Codex pattern: bundled skills, local `kibi-mcp` wiring, and advisory hooks that stay silent in workspaces whose project root has no `.kb/manifest.json`
-- `packages/opencode/` (OpenCode) adds prompt guidance and background sync alongside the configured `kibi-mcp` server
+- `packages/claude/` (Claude Code) and `packages/zcode/` (ZCode) follow the Codex pattern: bundled skills, local `@getkibi/mcp` wiring, and advisory hooks that stay silent in workspaces whose project root has no `.kb/manifest.json`
+- `packages/opencode/` (OpenCode) adds prompt guidance and background sync alongside the configured `@getkibi/mcp` server
 - Each package README lists exactly what its hooks emit
 
 > **Entity Modeling:** `flag` entities represent runtime/config gates. Bug and workaround notes belong in `fact` entities with `fact_kind: observation` or `meta`. **Strict facts** drive contradiction checks; observation/meta are non-blocking notes. See [Entity Schema](entity-schema.md). `domain-contradictions` applies to strict lane; `strict-fact-shape` is a canonical blocking check as of schema 7.

@@ -9,7 +9,7 @@ Kibi plugin for **Mistral Vibe** (Agent Plugins 1.0 format). It bundles:
   with a CI drift check via `bun run --filter kibi-vibe check:skills`);
 - Vibe-native context hooks in `ai.mistral.vibe/hooks.toml`.
 
-The base packages (`kibi-core`, `kibi-cli`, `kibi-mcp`) stay installed
+The base packages (`@getkibi/core`, `@getkibi/cli`, `@getkibi/mcp`) stay installed
 project-locally in the consumer repository; this plugin does not replace them.
 
 ## Install
@@ -31,7 +31,7 @@ From user scope it can find the project only through MCP roots, which Vibe
 "Workspace resolution" below). Prefer project scope for a project that keeps a
 Kibi knowledge base.
 
-The launcher starts the project-local `kibi-mcp` (and the hooks the
+The launcher starts the project-local `@getkibi/mcp` (and the hooks the
 project-local `kibi` CLI). When the project has none, it uses the one on
 `PATH`, a global install or a `node_modules/.bin` directory on `PATH`, as the
 other hosts' launchers do.
@@ -66,8 +66,8 @@ Kibi needs Node.js 22+ and SWI-Prolog 9+. On Windows the launchers in `bin/`
 detect the workspace kind automatically — nothing is hardcoded:
 
 - A drive-letter workspace (`C:\...`) runs **natively on Windows**: the
-  project-local `kibi-mcp` / `kibi-cli` bin is spawned directly with the
-  current Node, and SWI-Prolog comes from the bundled `kibi-swipl-win32-x64`
+  project-local `@getkibi/mcp` / `@getkibi/cli` bin is spawned directly with the
+  current Node, and SWI-Prolog comes from the bundled `@getkibi/swipl-win32-x64`
   runtime (or `KIBI_SWIPL` / a system `swipl`). No WSL probe runs at all.
 - A `\\wsl.localhost\<distro>\...` (or `\\wsl$\...`) UNC workspace runs inside
   that distro: `bin/kibi-runtime.mjs` probes once per distro whether WSL has
@@ -87,7 +87,7 @@ detect the workspace kind automatically — nothing is hardcoded:
   `wsl.exe --exec wslpath -a <path>` against the default distro), and `KIBI_FORCE_DIRECT=1` forces a native spawn even for
   UNC workspaces (Windows reads `\\wsl.localhost` paths natively).
 
-`--no-install`-style resolution matters: the launcher starts the `kibi-mcp`
+`--no-install`-style resolution matters: the launcher starts the `@getkibi/mcp`
 already installed in the project's `node_modules` and never downloads a
 package at launch. The host name reported to the server comes from
 `KIBI_MCP_HOST` (default `vibe`, set in `mcp.json`); on WSL the variable
@@ -126,12 +126,12 @@ cwd. `resolveWorkspace()` resolves the workspace in this order:
 4. the cwd unchanged.
 
 The launcher does not read the client's MCP `roots/list`. It starts the real
-`kibi-mcp` as a child that owns stdio, and a roots request cannot be answered
+`@getkibi/mcp` as a child that owns stdio, and a roots request cannot be answered
 before that child exists, nor before the client has finished the handshake
 (MCP servers must not send requests until then); the workspace is therefore
 fixed at spawn time by the order above. In a direct (non-WSL) launch the
 server it starts is still attached to that workspace only as a default:
-`kibi-mcp` answers each call from the Kibi workspace under the client's
+`@getkibi/mcp` answers each call from the Kibi workspace under the client's
 declared roots when they name one, and says so (`workspace_mismatch`) when it
 falls back. A WSL launch pins the server to the resolved workspace.
 
@@ -140,7 +140,7 @@ launcher then serves a **silent zero-tool MCP server** and exits 0 (the host
 never shows "MCP failed to connect"), and `bin/kibi.mjs` exits with code 3
 before spawning anything, so hooks stay silent outside Kibi repos. The same
 silent server, with an `instructions` hint, is served when a configured
-workspace's `kibi-mcp` cannot be started.
+workspace's `@getkibi/mcp` cannot be started.
 
 Diagnosis is opt-in: set `KIBI_VIBE_LAUNCHER_DEBUG=1` to append one JSON line
 per launch to a per-user, `0600` log file (`kibi-vibe-launcher.log-<user>` in
@@ -162,7 +162,7 @@ root, so sessions started in a subdirectory still match):
 | `kibi-file-context` | `post_tool` (`read_file`/`grep`/`bash`/`edit`/`write_file`/`search_replace`) | after a read, search or shell read, appends the requirements of the code in view (each once per session, a few rows at most); after an edit, the Kibi entities linked to the file |
 
 The hooks also run the decision guard the other Kibi adapters share
-(`src/guard.ts`, bundled with kibi-agent-core into `bin/hooks/kibi-guard.mjs`):
+(`src/guard.ts`, bundled with @getkibi/agent-core into `bin/hooks/kibi-guard.mjs`):
 the session start names missing Kibi git hooks; a prompt that states a rule
 gets the rule note, with the person's reason when the prompt gives one; and
 after an edit of code that implements a firm requirement, the context names
@@ -194,7 +194,7 @@ bun run --filter kibi-vibe check:skills            # CI drift check for the skil
 bun run --filter kibi-vibe check:hook-bundle       # CI drift check for the bundled guard
 ```
 
-The tests import the built output of `kibi-agent-core`, so build it first
+The tests import the built output of `@getkibi/agent-core`, so build it first
 (`bun run build:agent-core`, or `bun run build`) before running
 `node --test packages/vibe/tests/`.
 

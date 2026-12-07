@@ -1484,21 +1484,23 @@ export function landingContent(args: {
       lang: "bash",
       copyLabel: "Copy npm install commands",
       command:
-        "npm install --save-dev kibi-core kibi-cli kibi-mcp\nnpm exec -- kibi init",
+        "npm install --save-dev @getkibi/core @getkibi/cli @getkibi/mcp\nnpm exec -- kibi init",
     },
     {
       id: "pnpm",
       label: "pnpm",
       lang: "bash",
       copyLabel: "Copy pnpm install commands",
-      command: "pnpm add -D kibi-core kibi-cli kibi-mcp\npnpm exec kibi init",
+      command:
+        "pnpm add -D @getkibi/core @getkibi/cli @getkibi/mcp\npnpm exec kibi init",
     },
     {
       id: "yarn",
       label: "Yarn",
       lang: "bash",
       copyLabel: "Copy Yarn install commands",
-      command: "yarn add -D kibi-core kibi-cli kibi-mcp\nyarn exec kibi init",
+      command:
+        "yarn add -D @getkibi/core @getkibi/cli @getkibi/mcp\nyarn exec kibi init",
     },
   ];
   const installTabs = methods
@@ -1816,15 +1818,15 @@ export function landingContent(args: {
     </details>
     <details>
       <summary>Which languages does Kibi understand?</summary>
-      <p>TypeScript and JavaScript work out of the box. Add the optional <code>kibi-plugin-treesitter</code> package for Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, SWI-Prolog, and Terraform/HCL. It runs offline with pinned grammars, and each language is a small <code>kibi-lang-*</code> pack you install only if you use it. Generated files don't count toward a pack or need requirement links unless the KB uses them, and you can decline any pack. Code and source proofs read TypeScript, JavaScript, Python and SWI-Prolog directly, and through the plugin, source proofs read the imports, calls and environment reads of Go, Java, C#, Rust, PHP, C and Bash files, and the property values of PHP, C and Terraform/HCL files, without compiling them. Setup is in the <a href="${root}reference/plugins.html">plugin reference</a>.</p>
+      <p>TypeScript and JavaScript work out of the box. Add the optional <code>@getkibi/plugin-treesitter</code> package for Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, SWI-Prolog, and Terraform/HCL. It runs offline with pinned grammars, and each language is a small <code>kibi-lang-*</code> pack you install only if you use it. Generated files don't count toward a pack or need requirement links unless the KB uses them, and you can decline any pack. Code and source proofs read TypeScript, JavaScript, Python and SWI-Prolog directly, and through the plugin, source proofs read the imports, calls and environment reads of Go, Java, C#, Rust, PHP, C and Bash files, and the property values of PHP, C and Terraform/HCL files, without compiling them. Setup is in the <a href="${root}reference/plugins.html">plugin reference</a>.</p>
     </details>
     <details>
       <summary>Can Kibi stop agents drifting from our UI design?</summary>
-      <p>Partly, and only if you opt in. The experimental <code>kibi-plugin-ui</code> package, which <code>/kibi-bootstrap</code> offers when it finds React or Angular components, makes <code>kb_check</code> require every component to implement a design requirement, and flags a component that loses the class names or test ids that mark its agreed pattern. That catches an agent rewriting a timeline as cards. It cannot see pixels, colours or spacing; those stay with your linter. Details are in the <a href="${root}reference/plugins.html#optional-ui-design-plugin">plugin reference</a>.</p>
+      <p>Partly, and only if you opt in. The experimental <code>@getkibi/plugin-ui</code> package, which <code>/kibi-bootstrap</code> offers when it finds React or Angular components, makes <code>kb_check</code> require every component to implement a design requirement, and flags a component that loses the class names or test ids that mark its agreed pattern. That catches an agent rewriting a timeline as cards. It cannot see pixels, colours or spacing; those stay with your linter. Details are in the <a href="${root}reference/plugins.html#optional-ui-design-plugin">plugin reference</a>.</p>
     </details>
     <details>
       <summary>Can my agent ask Kibi what governs a change?</summary>
-      <p>Yes. <code>kb_search</code> accepts a plain question and, alongside ranked matches, returns the current requirements that govern the topic with what each says, its recorded reason (and who gave it and when), and its linked facts, scenarios, tests, and ADRs (with an excerpt of each decision). For each requirement it also reports any contradiction or infeasible-scenario finding that names it, the approved exceptions that exempt it, and what the checks could not decide, and it names the branch and KB snapshot the answer came from. On a new branch whose store was never compiled, the answer says so and points at <code>kibi sync</code> instead of returning a silent empty result. Superseded and retired requirements are listed separately so they are not read as current policy, and a top match that no requirement owns is named as such rather than dressed in lower-ranked requirements. No finding is not proof: full consistency and proof status still come from <code>kb_check</code>, which also says how many rules it evaluated and how many fact pairs it compared, and <code>kb_coverage</code>. The answer is five one-line decision cards, ranked by the question's words and, on by default via the bundled <code>kibi-plugin-search-hints</code> offline model, by meaning too (opt out via <code>kibi.declinedPlugins</code>), with up to seven more decisions related by meaning; when no card covers enough of the question, the answer lists the words no decision holds and names no governing requirement. Every MCP and CLI JSON result stays within a 24,000-character budget and pages cleanly with <code>offset</code>. On Claude Code the answer is sent once, as structured content with a short text summary rather than a second JSON copy in the text.</p>
+      <p>Yes. <code>kb_search</code> accepts a plain question and, alongside ranked matches, returns the current requirements that govern the topic with what each says, its recorded reason (and who gave it and when), and its linked facts, scenarios, tests, and ADRs (with an excerpt of each decision). For each requirement it also reports any contradiction or infeasible-scenario finding that names it, the approved exceptions that exempt it, and what the checks could not decide, and it names the branch and KB snapshot the answer came from. On a new branch whose store was never compiled, the answer says so and points at <code>kibi sync</code> instead of returning a silent empty result. Superseded and retired requirements are listed separately so they are not read as current policy, and a top match that no requirement owns is named as such rather than dressed in lower-ranked requirements. No finding is not proof: full consistency and proof status still come from <code>kb_check</code>, which also says how many rules it evaluated and how many fact pairs it compared, and <code>kb_coverage</code>. The answer is five one-line decision cards, ranked by the question's words and, on by default via the bundled <code>@getkibi/plugin-search-hints</code> offline model, by meaning too (opt out via <code>kibi.declinedPlugins</code>), with up to seven more decisions related by meaning; when no card covers enough of the question, the answer lists the words no decision holds and names no governing requirement. Every MCP and CLI JSON result stays within a 24,000-character budget and pages cleanly with <code>offset</code>. On Claude Code the answer is sent once, as structured content with a short text summary rather than a second JSON copy in the text.</p>
     </details>
     <details>
       <summary>Can my agent ask a precise question instead of searching?</summary>

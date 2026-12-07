@@ -2,7 +2,7 @@
 
 Antigravity plugin for [Kibi](https://getkibi.dev/) — progressive-disclosure requirement snippets, firm-requirement edit confirmation, decision capture, signoff reminders, always-on workflow rules, bundled Kibi skills, and the workspace-gated Kibi MCP server.
 
-The plugin is optional. It builds on project-local `kibi-core`, `kibi-cli`, and `kibi-mcp` and does not install, replace, or modify them. In workspaces without `.kb/manifest.json`, hooks pass tool calls through silently and the MCP server exposes zero tools.
+The plugin is optional. It builds on project-local `@getkibi/core`, `@getkibi/cli`, and `@getkibi/mcp` and does not install, replace, or modify them. In workspaces without `.kb/manifest.json`, hooks pass tool calls through silently and the MCP server exposes zero tools.
 
 ## Install
 
@@ -36,7 +36,7 @@ mkdir -p ~/.gemini/config/plugins
 rsync -a --delete --exclude node_modules ./packages/antigravity/ ~/.gemini/config/plugins/kibi/
 ```
 
-No `node_modules` are needed in the copied plugin directory: `bin/hook-runner.mjs` is a self-contained bundle with `kibi-agent-core` inlined, `bin/mcp-launcher.cjs` uses only Node built-ins (and automatically discovers the opened Kibi workspace via MCP `roots/list` when installed globally), `bin/run-node.cmd` is a cross-platform POSIX/Windows hook launcher, and `bin/run-node.sh` lets hooks find Node even when Antigravity's Language Server launches with a minimal non-login `PATH` (for example under `nvm`, `volta`, `fnm`, `mise`, or `asdf`).
+No `node_modules` are needed in the copied plugin directory: `bin/hook-runner.mjs` is a self-contained bundle with `@getkibi/agent-core` inlined, `bin/mcp-launcher.cjs` uses only Node built-ins (and automatically discovers the opened Kibi workspace via MCP `roots/list` when installed globally), `bin/run-node.cmd` is a cross-platform POSIX/Windows hook launcher, and `bin/run-node.sh` lets hooks find Node even when Antigravity's Language Server launches with a minimal non-login `PATH` (for example under `nvm`, `volta`, `fnm`, `mise`, or `asdf`).
 
 When validating or installing from a local Kibi monorepo checkout, exclude `node_modules` first (`agy plugin install` rejects workspace symlinks pointing outside the plugin directory):
 
@@ -65,7 +65,7 @@ Remove-Item -Recurse -Force $tmp
 
 | Lifecycle Event | Behavior |
 | --- | --- |
-| `SessionStart` | Injects the shared Kibi session brief (`kibi-agent-core/session-brief`), linked source file count, MCP/CLI surface summary, and a note when Kibi git hooks are missing. |
+| `SessionStart` | Injects the shared Kibi session brief (`@getkibi/agent-core/session-brief`), linked source file count, MCP/CLI surface summary, and a note when Kibi git hooks are missing. |
 | `PreInvocation` | Evaluates each new `lastUserInput` once per prompt hash for stated rules (`"must"`, `"never"`, `"from now on"` -> `kb_upsert` note) and drains any Kibi knowledge snippets queued by tool hooks into `injectSteps`. |
 | `PreToolUse` | Stamps `workspaceRoot` via `overwrite` on Kibi MCP (`*kb_*`) calls. Queues progressive-disclosure read/edit snippets (requirements, what the lead requirement must keep true, ADR decision, covering tests, `kb_check` call) for linked source/test files and unowned-source notes for unlinked source files. Returns `decision: "force_ask"` with the requirement title and symbol before edits that change code implementing a current `firm` requirement (`KIBI_CONFIRM_FIRM_EDITS=0` disables this) or guarded changes to the Kibi level / `required_evidence`. All other tool calls (including outside Kibi workspaces) pass through with `decision: "allow"`, delegating to Antigravity's default policy without ever returning `"auto_approve"`. |
 | `PostToolUse` | Records successful edits (confirming firm edits only when `error` is absent), shell file modifications, CLI/MCP `kb_*` usage, verified `git commit` checks, opt-in `.kb/usage.log` diagnostic rows (`KIBI_DIAGNOSTIC_MODE=1`, `host: "antigravity"`), and rule-capture templates. |

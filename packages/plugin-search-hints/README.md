@@ -7,7 +7,7 @@ It ships with Kibi and is on by default: a project whose `package.json` `kibi.pl
 ```json
 {
   "kibi": {
-    "declinedPlugins": ["kibi-plugin-search-hints"]
+    "declinedPlugins": ["@getkibi/plugin-search-hints"]
   }
 }
 ```
@@ -19,7 +19,7 @@ A `kibi.plugins` entry for the capability, from any package and in any mode, tak
   "kibi": {
     "plugins": [
       {
-        "package": "kibi-plugin-search-hints",
+        "package": "@getkibi/plugin-search-hints",
         "capabilities": { "kibi.search-hints.v1": { "mode": "replace" } }
       }
     ]

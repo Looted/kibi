@@ -7,7 +7,7 @@ The [Model Context Protocol](https://modelcontextprotocol.io) server for [Kibi](
 Install it in your repository alongside the CLI and core (Node.js 22+):
 
 ```bash
-npm install --save-dev kibi-core kibi-cli kibi-mcp
+npm install --save-dev @getkibi/core @getkibi/cli @getkibi/mcp
 npm exec -- kibi init
 ```
 

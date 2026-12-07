@@ -5,7 +5,7 @@ command, advisory lifecycle hooks, and the workspace-gated Kibi MCP server.
 
 The ZCode adapter is optional: installing `kibi-zcode` does not install or modify Kibi core/runtime packages.
 
-This package mirrors the architecture of `kibi-codex` (plugin manifest +
+This package mirrors the architecture of `@getkibi/codex` (plugin manifest +
 skills + hooks + MCP), declared in ZCode's native plugin format.
 
 ## Layout
@@ -59,7 +59,7 @@ installed client:
 All hooks are advisory; the hard enforcement gate remains the
 `kibi check --staged` git hook installed by `kibi init`.
 
-- **Workspace opt-in**: identical to `kibi-codex` — a workspace is opted in
+- **Workspace opt-in**: identical to `@getkibi/codex` — a workspace is opted in
   only when its Kibi project root owns `.kb/manifest.json`. Non-Kibi
   workspaces get no hooks output, no tracking, and an empty MCP tool catalog.
 - **SessionStart** (opted in): injects the shared Kibi session brief (search
@@ -74,7 +74,7 @@ All hooks are advisory; the hard enforcement gate remains the
 - **PreToolUse** (`Edit|MultiEdit|Write|apply_patch`): direct `.kb/` edits get
   an advisory `additionalContext` warning to use Kibi MCP tools instead. An
   edit of a file whose symbols are linked to a requirement gets the shared
-  Kibi snippet (from `kibi-agent-core/snippets`, the same builder the Claude
+  Kibi snippet (from `@getkibi/agent-core/snippets`, the same builder the Claude
   Code plugin uses) as `additionalContext`: the requirements, what the lead
   requirement must keep true and the decision behind it, the covering tests,
   and the symbol the edit lands in when `old_string` is found. Up to three
@@ -140,7 +140,7 @@ bundle. `prepack` builds only run for npm packaging flows (`npm pack`,
 which is why the bundle is committed and drift-checked in CI.
 
 Manual MCP fallback (no plugin install required). Use this only when the
-marketplace plugin install path is unused; it invokes the `kibi-mcp` executable
+marketplace plugin install path is unused; it invokes the `@getkibi/mcp` executable
 directly:
 
 ```json
