@@ -41,7 +41,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "schema:generate": "tsc -p tsconfig.json && node ../../scripts/generate-entity-schema.mjs",
     "schema:check": "tsc -p tsconfig.json && node ../../scripts/generate-entity-schema.mjs --check",
-    "prepack": "npm run build && node ../../scripts/verify-package-contract.mjs kibi-cli"
+    "prepack": "npm run build && node ../../scripts/verify-package-contract.mjs @getkibi/cli"
   },
   "exports": {
     ".": {

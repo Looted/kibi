@@ -587,7 +587,7 @@ describe("validateProjectKibiConfig", () => {
             declinedLanguagePacks: ["kibi-lang-c", name],
           }),
         "INVALID_PACKAGE_REFERENCE",
-        "kibi.declinedLanguagePacks[1] must be a kibi-lang-* package name such as kibi-lang-cpp",
+        "kibi.declinedLanguagePacks[1] must be a @getkibi/lang-* or kibi-lang-* package name such as @getkibi/lang-cpp",
       );
     }
   });

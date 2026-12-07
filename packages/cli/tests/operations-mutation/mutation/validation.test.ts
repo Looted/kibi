@@ -130,4 +130,31 @@ describe("upsert schema helpers", () => {
     } as UpsertInput;
     expect(outcome(input)).toStrictEqual(outcome(input));
   });
+
+  test("rejects placeholder subject keys in semantic_inventory.subjects", () => {
+    const result = outcome({
+      type: "req",
+      id: "REQ-placeholder-subject",
+      properties: {
+        title: "Limit retries",
+        status: "open",
+        semantic_inventory: [
+          {
+            claim_key: "CLAIM-0123456789ABCDEF",
+            claim_text: "Retries must stop after 3 attempts",
+            role: "normative",
+            span: { start: 0, end: 34 },
+            status: "missing",
+            subjects: ["<subject_key>"],
+          },
+        ],
+      },
+    } as UpsertInput);
+    expect(result).toStrictEqual({
+      code: "ENTITY_VALIDATION_FAILED",
+      message:
+        "Entity validation failed: semantic_inventory[0].subjects contains placeholder '<subject_key>'. Replace it with a defined subject key (e.g. 'component.aspect'), or define the subject fact first.",
+      issues: [{ rule: "subject_placeholder", field: "semantic_inventory" }],
+    });
+  });
 });

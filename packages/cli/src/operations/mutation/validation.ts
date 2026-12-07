@@ -338,6 +338,7 @@ export function validateUpsertInput(
   validateSymbolSourceFile(entity);
   validateProofExemptionPairing(entity);
   validateRetiredReason(entity);
+  validateSemanticInventorySubjects(entity);
   // The schema admits proof_receipts only on a test, as an array of objects.
   if (entity.proof_receipts !== undefined) {
     const receiptErrors = proofReceiptHistoryErrors(
@@ -441,6 +442,31 @@ function validateRetiredReason(
       "Entity validation failed: status retired requires retired_reason saying why the behavior no longer exists (with the date or change that retired it)",
       [{ rule: "required", field: "retired_reason" }],
     );
+  }
+}
+
+/**
+ * Reject template placeholders such as `<subject_key>` copied literally from
+ * `nextActions` into `semantic_inventory[*].subjects`.
+ */
+function validateSemanticInventorySubjects(
+  entity: Readonly<Record<string, unknown>>,
+): void {
+  const inventory = entity.semantic_inventory;
+  if (!Array.isArray(inventory)) return;
+  for (const [index, entry] of inventory.entries()) {
+    if (typeof entry !== "object" || entry === null) continue;
+    const subjects = (entry as Record<string, unknown>).subjects;
+    if (!Array.isArray(subjects)) continue;
+    for (const subject of subjects) {
+      if (typeof subject === "string" && /[<>]/.test(subject)) {
+        throw new KbRejection(
+          "ENTITY_VALIDATION_FAILED",
+          `Entity validation failed: semantic_inventory[${index}].subjects contains placeholder '${subject}'. Replace it with a defined subject key (e.g. 'component.aspect'), or define the subject fact first.`,
+          [{ rule: "subject_placeholder", field: "semantic_inventory" }],
+        );
+      }
+    }
   }
 }
 

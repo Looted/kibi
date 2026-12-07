@@ -16,7 +16,7 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "bun test --timeout 15000 .",
-    "prepack": "npm run build && node ../../scripts/verify-package-contract.mjs kibi-plugin-jev"
+    "prepack": "npm run build && node ../../scripts/verify-package-contract.mjs @getkibi/plugin-jev"
   },
   "engines": {
     "node": ">=22"

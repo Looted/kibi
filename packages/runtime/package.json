@@ -22,7 +22,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json && bun build src/index.ts --outfile dist/index.js --target node --format esm --packages bundle --define \"$(node scripts/cli-version-define.mjs)\" --external @getkibi/core --external @getkibi/plugin-builtin --external @getkibi/plugin-search-hints --external @getkibi/swipl --external 'kibi-swipl-*' --external '@getkibi/swipl-*' && bun build ../cli/src/engine-daemon.ts --outfile dist/engine-daemon.js --target node --format esm --packages bundle --define \"$(node scripts/cli-version-define.mjs)\" --external @getkibi/core --external @getkibi/swipl --external 'kibi-swipl-*' --external '@getkibi/swipl-*' && node -e \"import('node:fs').then(f=>{f.rmSync('dist/skills',{recursive:true,force:true});f.mkdirSync('dist/skills',{recursive:true});f.cpSync('src/skills','dist/skills',{recursive:true});})\"",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "prepack": "npm run build && node ../../scripts/verify-package-contract.mjs kibi-runtime"
+    "prepack": "npm run build && node ../../scripts/verify-package-contract.mjs @getkibi/runtime"
   },
   "dependencies": {
     "gray-matter": "^4.0.3",

@@ -70,7 +70,7 @@ describe("project kibi config: declined and generated lists", () => {
         {
           code: "INVALID_PACKAGE_REFERENCE",
           message:
-            "kibi.declinedLanguagePacks[1] must be a kibi-lang-* package name such as kibi-lang-cpp",
+            "kibi.declinedLanguagePacks[1] must be a @getkibi/lang-* or kibi-lang-* package name such as @getkibi/lang-cpp",
         },
       ]);
   });
