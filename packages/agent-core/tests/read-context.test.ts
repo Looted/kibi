@@ -86,7 +86,7 @@ const ORGS: IndexedSymbol[] = [
 
 const HEADER = "Kibi requirements for the code in view:";
 const HINT =
-  'kb_query({id:"<id>", includeBody:true}) gives a requirement\'s full text and why it exists.';
+  'kb_query({id:"<id>", includeBody:true}) gives full text and why; kb_search({query:"<topic>"}) finds other governing rules.';
 
 function rows(
   views: ReadView[],
@@ -159,7 +159,7 @@ describe("rows for the code in view", () => {
     expect(context?.paths).toEqual(["src/busy.ts"]);
   });
 
-  test("a busy file's id line is cut to its budget", () => {
+  test("a busy file's id line stays within its budget without cutting IDs or the narrowing suffix", () => {
     const busy = Array.from({ length: 60 }, (_, index) =>
       symbol(`fn${index}`, index * 10 + 1, index * 10 + 5, [
         `REQ-long-requirement-identifier-${index}`,
@@ -168,8 +168,10 @@ describe("rows for the code in view", () => {
     const line = rows([
       { relativePath: "src/busy.ts", symbols: busy },
     ])?.text.split("\n")[1];
-    expect(line?.length).toBe(600);
-    expect(line?.endsWith("…")).toBe(true);
+    expect(line).toBeDefined();
+    expect(line!.length).toBeLessThanOrEqual(600);
+    expect(line).toContain("(+");
+    expect(line).toMatch(/; reading a line range narrows them to the code in view\.$/);
   });
 
   test("rows from several files name each file", () => {

@@ -3,6 +3,10 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { type ShellGrep, type ShellRead, readText } from "./bash-command.js";
+import {
+  type DownstreamCandidate,
+  downstreamFirmRequirements,
+} from "./downstream-consumers.js";
 import type { IndexedSymbol } from "./knowledge-index.js";
 import {
   type LineRange,
@@ -47,7 +51,7 @@ const MAX_TITLE_SYMBOL = 60;
 const MAX_BUSY_LINE = 600;
 
 const HEADER = "Kibi requirements for the code in view:";
-const HINT = `kb_query({id:"<id>", includeBody:true}) gives a requirement's full text and why it exists.`;
+const HINT = `kb_query({id:"<id>", includeBody:true}) gives full text and why; kb_search({query:"<topic>"}) finds other governing rules.`;
 
 /** One file as an agent sees it in a read or search. */
 export type ReadView = {
@@ -71,6 +75,8 @@ export type ReadContextInput = {
   sessionKey: string | undefined;
   /** Requirement ids a Kibi tool result already showed this session. */
   alreadyShown?: ReadonlySet<string> | undefined;
+  /** Firm requirements in downstream consumer modules that import the file(s) in view. */
+  downstream?: readonly DownstreamCandidate[] | undefined;
 };
 
 export type ReadContext = {
@@ -267,8 +273,26 @@ function rowText(
 
 /** The one-line id list a busy whole file gets in place of its rows. */
 export function busyLine(view: ReadView, ids: readonly string[]): string {
-  const line = `- ${view.relativePath} implements ${ids.length} requirements: ${ids.join(", ")}; reading a line range narrows them to the code in view.`;
-  return truncate(line, MAX_BUSY_LINE);
+  const prefix = `- ${view.relativePath} implements ${ids.length} requirements: `;
+  const suffix = "; reading a line range narrows them to the code in view.";
+  const full = `${prefix}${ids.join(", ")}${suffix}`;
+  if (full.length <= MAX_BUSY_LINE) return full;
+
+  const kept: string[] = [];
+  for (let i = 0; i < ids.length; i++) {
+    const id = ids[i] as string;
+    const remaining = ids.length - (kept.length + 1);
+    const tail = remaining > 0 ? ` (+${remaining} more)${suffix}` : suffix;
+    const candidate = `${prefix}${[...kept, id].join(", ")}${tail}`;
+    if (candidate.length > MAX_BUSY_LINE) break;
+    kept.push(id);
+  }
+  if (kept.length > 0) {
+    const remaining = ids.length - kept.length;
+    const tail = remaining > 0 ? ` (+${remaining} more)${suffix}` : suffix;
+    return `${prefix}${kept.join(", ")}${tail}`;
+  }
+  return truncate(`${prefix}+${ids.length} more${suffix}`, MAX_BUSY_LINE);
 }
 
 /**
@@ -381,6 +405,20 @@ export function readContext(input: ReadContextInput): ReadContext | undefined {
       continue;
     lines.push(line);
     paths.add(view.relativePath);
+    rows++;
+  }
+  for (const item of input.downstream ?? []) {
+    if (rows >= perEvent + 2 || ledger.rows + rows >= MAX_SESSION_ROWS) break;
+    if (seen.has(item.id) || alreadyShown.has(item.id)) continue;
+    seen.add(item.id);
+    const row = `- [downstream] ${describeEntity(summarize(item.id))} — ${truncate(item.symbol, MAX_TITLE_SYMBOL)} (${item.relativePath})`;
+    const length = fixed(row.length + 1);
+    if (length > MAX_WHOLE_FILE_EVENT_CHARS || ledger.chars + length > MAX_SESSION_CHARS)
+      continue;
+    if (!claimSnippetSlot(stateDir, slotKey(sessionKey, item.id))) continue;
+    lines.push(row);
+    ids.push(item.id);
+    paths.add(item.relativePath);
     rows++;
   }
   if (rows === 0) return undefined;
@@ -643,7 +681,37 @@ export function hookReadRows(
   input: HookRowsInput,
 ): ReadContext | undefined {
   const views = resolveReadViews(reads, input);
-  if (views.length === 0) return undefined;
+  const directReadPaths: string[] = [];
+  const seenDirect = new Set<string>();
+  for (const read of reads) {
+    if (read.directory || read.grep) continue;
+    const rel = path
+      .relative(input.workspaceRoot, read.absolute)
+      .replaceAll("\\", "/");
+    if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) continue;
+    if (input.isSource && !input.isSource(rel)) continue;
+    if (seenDirect.has(rel)) continue;
+    seenDirect.add(rel);
+    directReadPaths.push(rel);
+  }
+  const downstream: DownstreamCandidate[] = [];
+  const seenDownstreamIds = new Set<string>();
+  for (const rel of directReadPaths) {
+    for (const hit of downstreamFirmRequirements({
+      workspaceRoot: input.workspaceRoot,
+      relativePath: rel,
+      files: input.files,
+      summarize: input.summarize,
+      maxResults: 2,
+    })) {
+      if (seenDownstreamIds.has(hit.id)) continue;
+      seenDownstreamIds.add(hit.id);
+      downstream.push(hit);
+      if (downstream.length >= 2) break;
+    }
+    if (downstream.length >= 2) break;
+  }
+  if (views.length === 0 && downstream.length === 0) return undefined;
   const alreadyShown = new Set(input.shownIds ?? []);
   for (const view of views)
     if (
@@ -662,6 +730,7 @@ export function hookReadRows(
     stateDir: input.stateDir,
     sessionKey: input.sessionKey,
     alreadyShown,
+    downstream,
   });
 }
 
