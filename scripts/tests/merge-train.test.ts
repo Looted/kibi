@@ -1145,24 +1145,32 @@ describe("merge train workflow and action", () => {
     ).toContain("proof-required");
   });
 
-  test("a run with no open pull request into the base is skipped before the checkout", () => {
-    // The schedule is the one trigger that fires with nothing to do. Without
-    // the preflight an idle backstop tick pays for a full-history checkout, a
-    // Kibi build and the SWI-Prolog unpack before merge-train.mts can report
-    // that there is no open train and no admitted pull request.
-    const guards: Array<[string, string]> = [
-      [".github/workflows/merge-train.yml", "develop"],
+  test("a run with no open pull request into the base is skipped before the checkout, with no cron polling", () => {
+    // No schedule trigger: the train is driven by pull_request_target,
+    // workflow_run, push to the base branch, and workflow_dispatch. The
+    // preflight skips runs when no pull request into the base is open so a
+    // push or check run with nothing waiting to land avoids a checkout, build
+    // and SWI-Prolog unpack.
+    const guards: Array<[string, string, string]> = [
+      [".github/workflows/merge-train.yml", "develop", "develop"],
       [
         "docs/examples/github/kibi-merge-train.yml",
         "${{ github.event.repository.default_branch }}",
+        "main",
       ],
     ];
-    for (const [file, base] of guards) {
+    for (const [file, base, pushBranch] of guards) {
       const workflow = yaml(file);
+      expect(workflow.on.schedule).toBeUndefined();
+      expect(workflow.on.pull_request_target.types).toEqual([
+        "labeled",
+        "ready_for_review",
+      ]);
+      expect(workflow.on.push.branches).toEqual([pushBranch]);
       const preflight = workflow.jobs.preflight;
       expect(preflight.needs).toBeUndefined();
       expect(preflight.if).toBe(
-        "${{ github.event_name != 'pull_request_target' || github.event.label.name == 'train' }}",
+        "${{ github.event_name != 'pull_request_target' || (github.event.action == 'labeled' && github.event.label.name == 'train') || (github.event.action == 'ready_for_review' && contains(github.event.pull_request.labels.*.name, 'train')) }}",
       );
       expect(preflight.outputs).toEqual({
         work: "${{ steps.scan.outputs.work }}",

@@ -12,11 +12,12 @@ name: Kibi merge train
 # twice ejects its pull request.
 #
 # Each run takes one step and exits; it runs when a check workflow finishes,
-# when the label is added, and on a schedule as a backstop. The train branch
-# and pull request are created with KIBI_MERGE_TOKEN, because pushes and pull
-# requests made with the default GITHUB_TOKEN start no workflows.
+# when the label is added or a labelled draft becomes ready for review, when
+# develop moves, and on manual dispatch. The train branch and pull request are
+# created with KIBI_MERGE_TOKEN, because pushes and pull requests made with the
+# default GITHUB_TOKEN start no workflows.
 #
-# The schedule is the one trigger that fires with nothing to do, and a tick
+# A push to develop or a check finishing on a branch with no open pull request
 # would otherwise pay for a full-history checkout, a Kibi build and the
 # SWI-Prolog unpack before merge-train.mts reports that there is no open train
 # and no admitted pull request. The preflight job counts the open pull requests
@@ -38,27 +39,26 @@ on:
   # Runs develop's own workflow and code; it never checks out the pull
   # request's head except to merge it into the train.
   pull_request_target:
-    types: [labeled]
+    types: [labeled, ready_for_review]
   workflow_run:
     workflows: ["CI", "Kibi strict requirement proof"]
     types: [completed]
-  schedule:
-    # A backstop, not the driver: the label event boards at once and a moved
-    # develop re-runs the train through CI's own push trigger.
-    - cron: "0 * * * *"
+  push:
+    branches: [develop]
   workflow_dispatch:
 
 jobs:
   # The train can only act when a pull request into develop is open: a boarded
   # head to merge, or a train whose checks just landed. Every other run -- a
-  # schedule tick, a check finishing on a branch with no open pull request --
-  # ends here, before the checkout, the build and the SWI-Prolog unpack.
+  # push to develop or a check finishing with no open pull request -- ends here,
+  # before the checkout, the build and the SWI-Prolog unpack.
   preflight:
     name: Is there anything to land?
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # A labeled event for any other label boards nothing; skip the run.
-    if: ${{ github.event_name != 'pull_request_target' || github.event.label.name == 'train' }}
+    # A labeled event for another label, or a ready_for_review event without
+    # the train label, boards nothing; skip the run.
+    if: ${{ github.event_name != 'pull_request_target' || (github.event.action == 'labeled' && github.event.label.name == 'train') || (github.event.action == 'ready_for_review' && contains(github.event.pull_request.labels.*.name, 'train')) }}
     permissions:
       contents: read
       pull-requests: read
