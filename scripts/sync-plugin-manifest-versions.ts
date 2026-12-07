@@ -517,8 +517,8 @@ async function discoverPluginManifestPaths(
     .filter(
       (entry) =>
         entry.isDirectory() &&
-        entry.name.startsWith(".") &&
-        entry.name.endsWith("-plugin"),
+        ((entry.name.startsWith(".") && entry.name.endsWith("-plugin")) ||
+          entry.name === "agent-plugin"),
     )
     .map((entry) => join(packageDir, entry.name, "plugin.json"));
   // A native Agent Plugins 1.0 package (e.g. kibi-vibe, kibi-antigravity) keeps
