@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import * as path from "node:path";
-import { isRetiredStatus } from "kibi-agent-core/snippets";
+import { isRetiredStatus } from "@getkibi/agent-core/snippets";
 import { type Firmness, effectiveFirmness } from "../../decision-firmness.js";
 import {
   type ExtractedEntity,

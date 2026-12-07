@@ -22,7 +22,7 @@ import {
   PluginValidationError,
   type ProjectKibiConfig,
   validateProjectKibiConfig,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 
 export type ProjectPackageManifest = Readonly<{
   name?: string;

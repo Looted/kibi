@@ -1,7 +1,7 @@
 import {
   createBuiltinOntologyPack,
   detectSignals as detectBuiltinSignals,
-} from "kibi-plugin-builtin";
+} from "@getkibi/plugin-builtin";
 import { InputError } from "../../cli-errors.js";
 import {
   logicSemanticKey,

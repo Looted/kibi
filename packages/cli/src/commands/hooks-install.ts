@@ -38,7 +38,7 @@ import { serializeJson } from "./setup-choices.js";
  * option either, because Windows runs npm scripts through cmd.exe.
  */
 export const KIBI_PREPARE_COMMAND =
-  "node -e \"let b;try{b=require.resolve('kibi-cli/bin/kibi')}catch{process.exit(0)}require('child_process').spawnSync(process.execPath,[b,'hooks','install','--quiet'],{stdio:'inherit'})\"";
+  "node -e \"let b;try{b=require.resolve('@getkibi/cli/bin/kibi')}catch{process.exit(0)}require('child_process').spawnSync(process.execPath,[b,'hooks','install','--quiet'],{stdio:'inherit'})\"";
 
 /** Recognizes Kibi's prepare step in any form a user may have written. */
 const KIBI_PREPARE_PATTERN = /\bkibi\s+hooks\s+install\b|'hooks',\s*'install'/;

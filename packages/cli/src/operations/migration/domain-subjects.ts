@@ -18,12 +18,12 @@
 
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import { load as loadYaml } from "js-yaml";
 import {
   type SubjectVocabularyEntry,
   rankSubjectCandidates,
   vocabularyTokens,
-} from "kibi-plugin-builtin";
+} from "@getkibi/plugin-builtin";
+import { load as loadYaml } from "js-yaml";
 import {
   type AuthoredEntity,
   authoredSupersededIds,

@@ -24,13 +24,13 @@
  */
 
 import { existsSync } from "node:fs";
-import type { NoGitReason } from "kibi-agent-core/version-control";
+import type { NoGitReason } from "@getkibi/agent-core/version-control";
 import {
   type GitRepositoryContext,
   resolveGitRepository,
 } from "../utils/git-repository-context.js";
 
-export type { NoGitReason } from "kibi-agent-core/version-control";
+export type { NoGitReason } from "@getkibi/agent-core/version-control";
 
 /** Why a workspace that has, or may have, a repository cannot be attached. */
 export type VcsUnresolvedCode =

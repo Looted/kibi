@@ -18,7 +18,7 @@
 
 import { execFileSync } from "node:child_process";
 import * as path from "node:path";
-import { findRepositoryMarker } from "kibi-agent-core/version-control";
+import { findRepositoryMarker } from "@getkibi/agent-core/version-control";
 
 export interface GitRepositoryContext {
   /** Root of the current working tree (the worktree, when linked). */

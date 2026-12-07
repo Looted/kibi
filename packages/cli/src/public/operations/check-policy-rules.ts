@@ -26,11 +26,11 @@ import {
   posix,
   relative,
 } from "node:path";
-import ignore from "ignore";
 import type {
   CheckPolicyMarkerRule,
   CheckPolicyOwnershipRule,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
+import ignore from "ignore";
 
 import {
   type ActiveCheckPolicy,

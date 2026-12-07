@@ -5,9 +5,9 @@ import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import {
   type ProjectPluginEntry,
   validateProjectKibiConfig,
-} from "kibi-plugin-sdk";
-import type { ProjectKibiConfig } from "kibi-plugin-sdk";
-import { SYMBOL_EXTRACTOR_V2_CAPABILITY_ID } from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
+import type { ProjectKibiConfig } from "@getkibi/plugin-sdk";
+import { SYMBOL_EXTRACTOR_V2_CAPABILITY_ID } from "@getkibi/plugin-sdk";
 import type { GitChangeSnapshot } from "../traceability/git-change-snapshot.js";
 import type { Fingerprint } from "../traceability/impact-review.js";
 import { fingerprint } from "../traceability/impact-review.js";
@@ -81,10 +81,10 @@ function dependencyRoot(importer: string, packageName: string): string {
 export function builtinRuntimeIdentity(
   manifest: { name?: unknown; version?: unknown } = createRequire(
     import.meta.url,
-  )("kibi-plugin-builtin/package.json"),
+  )("@getkibi/plugin-builtin/package.json"),
 ): { name: string; version: string } {
   if (
-    manifest.name !== "kibi-plugin-builtin" ||
+    manifest.name !== "@getkibi/plugin-builtin" ||
     typeof manifest.version !== "string"
   )
     throw new Error("Builtin source analyzer identity is invalid");

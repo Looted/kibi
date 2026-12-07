@@ -89,10 +89,10 @@ export function resolveKbPlPath(): string {
   try {
     try {
       // First try: resolve as a file within the package
-      return require.resolve("kibi-core/src/kb.pl");
+      return require.resolve("@getkibi/core/src/kb.pl");
     } catch {
       // Fall back: resolve package entry point and derive path
-      const coreMain = require.resolve("kibi-core");
+      const coreMain = require.resolve("@getkibi/core");
       const coreDir = path.dirname(coreMain);
       return path.join(coreDir, "src", "kb.pl");
     }

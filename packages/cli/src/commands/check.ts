@@ -21,8 +21,8 @@ import {
   type KibiLevel,
   kibiLevelInSettings,
   readKibiLevel,
-} from "kibi-agent-core/kibi-level";
-import type { SourceAnalysisResult } from "kibi-plugin-sdk";
+} from "@getkibi/agent-core/kibi-level";
+import type { SourceAnalysisResult } from "@getkibi/plugin-sdk";
 import { EngineClient } from "../engine.js";
 import { isCliTraceOrDebugEnabled } from "../env.js";
 import { extractFromManifestString } from "../extractors/manifest.js";

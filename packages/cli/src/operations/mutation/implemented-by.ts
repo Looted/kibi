@@ -1,4 +1,4 @@
-import { collectGranularityCandidates } from "kibi-plugin-builtin";
+import { collectGranularityCandidates } from "@getkibi/plugin-builtin";
 import {
   InputError,
   KbRejection,

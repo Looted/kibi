@@ -1,5 +1,5 @@
-import { firmEditFileHash } from "kibi-agent-core/firm-edit-review";
-import { isRetiredStatus } from "kibi-agent-core/snippets";
+import { firmEditFileHash } from "@getkibi/agent-core/firm-edit-review";
+import { isRetiredStatus } from "@getkibi/agent-core/snippets";
 import type { ExtractionResult } from "../../extractors/markdown.js";
 import {
   type StagedFile,

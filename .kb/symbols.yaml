@@ -53196,3 +53196,121 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-operation-interface-parity
+  - id: SYM-hooks-install-kibi-prepare-command
+    title: KIBI_PREPARE_COMMAND
+    status: active
+    sourceFile: packages/cli/src/commands/hooks-install.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T21:53:00.835Z
+  - id: SYM-code-languages-plugin-language-packs
+    title: PLUGIN_LANGUAGE_PACKS
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-languages.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T21:53:02.958Z
+  - id: SYM-registry-bundled-search-hints-package
+    title: BUNDLED_SEARCH_HINTS_PACKAGE
+    status: active
+    sourceFile: packages/cli/src/plugins/registry.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T21:53:07.651Z
+  - id: SYM-package-versions-core-version
+    title: coreVersion
+    sourceFile: packages/cli/src/package-versions.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T21:53:11.878Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-daemon-package-versions
+      - type: covered_by
+        target: TEST-kibi-release-version
+      - type: covered_by
+        target: TEST-prolog-daemon-runtime-identity
+      - type: implements
+        target: REQ-engine-daemon-package-versions
+      - type: implements
+        target: REQ-prolog-daemon-runtime-identity
+  - id: SYM-maintenance-source-analysis-builtin-runtime-identity
+    title: builtinRuntimeIdentity
+    sourceFile: packages/cli/src/plugins/maintenance-source-analysis.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T21:54:08.713Z
+    relationships:
+      - type: covered_by
+        target: TEST-impact-policy-stage-e-installed-e2e
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-kibi-change-snapshots
+  - id: SYM-prolog-resolve-kb-pl-path
+    title: resolveKbPlPath
+    sourceFile: packages/cli/src/prolog.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T21:54:33.629Z
+    relationships:
+      - type: covered_by
+        target: TEST-001
+      - type: covered_by
+        target: TEST-kibi-change-to-proof-plan-compiler
+      - type: covered_by
+        target: TEST-mcp-search-discovery
+      - type: covered_by
+        target: TEST-staged-gate-scratch-store
+      - type: implements
+        target: REQ-core-prolog-process-management
+  - id: SYM-update-check-update-install-command
+    title: updateInstallCommand
+    sourceFile: packages/cli/src/update-check.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T21:54:37.637Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-update-notice
+      - type: implements
+        target: REQ-kibi-update-notice
+  - id: SYM-registry-capability-registry
+    title: CapabilityRegistry
+    status: active
+    sourceFile: packages/cli/src/plugins/registry.ts
+    symbol_role: structural
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T21:58:27.238Z
+    granularity_reason: legacy-link
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-capability-plugins
+      - type: implements
+        target: REQ-capability-plugin-three-capabilities-v1
+  - id: SYM-source-analysis-service-source-analysis-service
+    title: SourceAnalysisService
+    status: active
+    sourceFile: packages/cli/src/plugins/source-analysis-service.ts
+    symbol_role: structural
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T21:58:29.557Z
+    granularity_reason: legacy-link
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-capability-plugins
+      - type: implements
+        target: REQ-capability-plugin-three-capabilities-v1

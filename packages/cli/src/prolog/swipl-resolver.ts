@@ -37,7 +37,7 @@ import {
   platformKey,
   sha256File,
   validateBuildManifest,
-} from "kibi-swipl";
+} from "@getkibi/swipl";
 
 export type SwiplSource = "env" | "bundled" | "path";
 

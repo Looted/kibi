@@ -21,7 +21,7 @@ import path from "node:path";
 import {
   type KibiLevel,
   kibiLevelSettingName,
-} from "kibi-agent-core/kibi-level";
+} from "@getkibi/agent-core/kibi-level";
 import { KbRejection } from "../../cli-errors.js";
 import { readAuthoredEntity } from "../../public/operations/entity-context.js";
 import type { StoredEntityLookup } from "./stored-entity.js";

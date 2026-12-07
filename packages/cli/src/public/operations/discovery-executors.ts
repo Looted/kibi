@@ -1,12 +1,15 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { describeCodeChange } from "kibi-agent-core/code-drift";
+import { describeCodeChange } from "@getkibi/agent-core/code-drift";
 import {
   type EntitySummary,
   readEntitySummary,
-} from "kibi-agent-core/knowledge-index";
-import { type DecisionCard, formatCardLine } from "kibi-agent-core/retrieval";
-import { sessionBriefFor } from "kibi-agent-core/session-brief";
+} from "@getkibi/agent-core/knowledge-index";
+import {
+  type DecisionCard,
+  formatCardLine,
+} from "@getkibi/agent-core/retrieval";
+import { sessionBriefFor } from "@getkibi/agent-core/session-brief";
 import { BranchResolutionFailure, OperationError } from "../../cli-errors.js";
 import {
   compilerFingerprintReason,

@@ -22,7 +22,7 @@ import {
   type ProjectKibiConfig,
   REFERENCE_EXTRACTOR_CAPABILITY_ID,
   type ReferenceExtractorV1,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import {
   APPROVED_SOURCE_ANALYZERS,
   type ApprovedSourceAnalyzer,

@@ -1,6 +1,9 @@
 import path from "node:path";
 
-import type { ProjectKibiConfig, ProjectPluginEntry } from "kibi-plugin-sdk";
+import type {
+  ProjectKibiConfig,
+  ProjectPluginEntry,
+} from "@getkibi/plugin-sdk";
 import { REFERENCE_PLUGIN_PACKAGE } from "../../plugins/proof-reference-extractors.js";
 import {
   describeReferenceLanguageSuggestion,
@@ -31,7 +34,7 @@ export type PluginOffer = {
   readonly alsoInstall?: readonly string[];
 };
 
-const UI_PLUGIN = "kibi-plugin-ui";
+const UI_PLUGIN = "@getkibi/plugin-ui";
 const UI_CAPABILITY = "kibi.check-policy.v1";
 const UI_SOURCE = /(?:\.(?:tsx|jsx)|\.component\.ts)$/i;
 const NOT_PRODUCTION =

@@ -3,7 +3,7 @@ import * as path from "node:path";
 import type {
   SourceAnalysisResult,
   SourceSymbolAnalysisV2,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import { CONTEXT_MISSING_TAG } from "../entity-body-context.js";
 import {
   type ManifestSymbolRecord,

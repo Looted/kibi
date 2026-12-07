@@ -24,7 +24,7 @@ import {
   isKibiLevel,
   kibiLevelSettingName,
   readKibiLevel,
-} from "kibi-agent-core/kibi-level";
+} from "@getkibi/agent-core/kibi-level";
 import { BranchResolutionFailure } from "../cli-errors.js";
 import { classifyActivation } from "../operations/bootstrap/activation.js";
 import { workspaceReferenceLanguageNote } from "../plugins/reference-language-suggestion.js";

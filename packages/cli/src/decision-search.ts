@@ -26,8 +26,8 @@ import {
   buildRetrievalIndex,
   decisionCoverage,
   retrieve,
-} from "kibi-agent-core/retrieval";
-import type { SearchHintsEntity } from "kibi-plugin-sdk";
+} from "@getkibi/agent-core/retrieval";
+import type { SearchHintsEntity } from "@getkibi/plugin-sdk";
 
 import {
   type CorpusEdge,

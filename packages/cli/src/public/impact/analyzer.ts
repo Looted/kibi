@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import * as path from "node:path";
-import { workspaceCodeContradictions } from "kibi-agent-core/code-contradictions";
-import { supersedingRequirement } from "kibi-agent-core/knowledge-index";
+import { workspaceCodeContradictions } from "@getkibi/agent-core/code-contradictions";
+import { supersedingRequirement } from "@getkibi/agent-core/knowledge-index";
 import {
   createMaintenanceSourceAnalysisService,
   readSnapshotSourceConfig,

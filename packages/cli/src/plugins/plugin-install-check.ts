@@ -1,4 +1,4 @@
-import { SYMBOL_EXTRACTOR_V2_CAPABILITY_ID } from "kibi-plugin-sdk";
+import { SYMBOL_EXTRACTOR_V2_CAPABILITY_ID } from "@getkibi/plugin-sdk";
 import { APPROVED_SOURCE_ANALYZERS } from "./approved-source-analyzers.js";
 import { verifyApprovedSourceAnalyzer } from "./maintenance-source-analysis.js";
 import { readProjectKibiConfig } from "./project-config.js";

@@ -3,7 +3,7 @@ import {
   type CodeContradiction,
   openCodeContradictions,
   parseCodeContradiction,
-} from "kibi-agent-core/code-contradictions";
+} from "@getkibi/agent-core/code-contradictions";
 import {
   FIRM_EDIT_REMOVED_CODE_HASH,
   type FirmEditReceipt,
@@ -12,8 +12,8 @@ import {
   firmEditStatementVersion,
   readFirmEditReceipt,
   requirementStatementFromDocument,
-} from "kibi-agent-core/firm-edit-review";
-import { isRetiredStatus } from "kibi-agent-core/snippets";
+} from "@getkibi/agent-core/firm-edit-review";
+import { isRetiredStatus } from "@getkibi/agent-core/snippets";
 import { effectiveFirmness } from "../../decision-firmness.js";
 import type {
   ExtractedEntity,

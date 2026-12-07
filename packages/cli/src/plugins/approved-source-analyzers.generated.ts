@@ -2,11 +2,11 @@
 // Do not approve changed bytes without reviewing the executable and asset closure.
 export const qualifiedSourceAnalyzers = [
   {
-    packageName: "kibi-plugin-treesitter",
-    version: "5.0.0",
+    packageName: "@getkibi/plugin-treesitter",
+    version: "6.0.0",
     files: {
       "SBOM.spdx.json":
-        "e3a487a3921eef6e49d3f2843d1c4739dedd03f7d4611ebf6dddfb0a3e77f56d",
+        "29f350d06253cbd3b62eed410862a98bd022747f25b075c3d19e154544feb1ba",
       "THIRD_PARTY_NOTICES.md":
         "a234e5ce74f59a117c0c3a16373cc391abc80355054c46a860137f427a5a9673",
       "assets/queries/bash.scm":
@@ -44,7 +44,7 @@ export const qualifiedSourceAnalyzers = [
       "assets/queries/terraform.scm":
         "8a6974a8eb48e13b5b8cd64e7c81262a825b4251df01ab383aee5cdda8151e7e",
       "catalog.json":
-        "9f69f69986af1a40dae52ed081e0b7b253c13a68d585dc2975b6b6949851dafc",
+        "82bb48183b5dfbb10d0d2002b57934879557dcdba2bc14c9b28f20b2ff46362f",
       "dist/analysis-worker.js":
         "bbc1d6eecc5a041848b51f4f18585c659c2f1489509b758eb9d476d4543a06df",
       "dist/catalog.js":
@@ -72,11 +72,11 @@ export const qualifiedSourceAnalyzers = [
       "dist/references.js":
         "5e892bde4b5adc08eaabae58b56059a9b3e8340a459408fceb7c39558d8ba05f",
       "integrity.json":
-        "acb9743e9991c0072ef8dacaa9723db531110a79f162dfc6bfca6305b0b52f37",
+        "9f6373f777f7182a313b9a1a284b45b418234d4498728b29cb0da3929bdf4805",
       "licenses/web-tree-sitter-MIT.txt":
         "c5cfb43042b6b72045f4ba997834d0a7786d2793d91680868b5815b39f14fc78",
       "package.json":
-        "d86fe4cf8c08f42d1d31dd50157f842d09dc87aa594f35a00591d9731ad30e9f",
+        "37461e1d37834acd13e69853ecc34cf1c26d693da9ad3a7b811d3b456e447e8f",
     },
     dependencies: [
       {

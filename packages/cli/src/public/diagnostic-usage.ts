@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { detectTelemetryHost } from "kibi-agent-core/usage-telemetry";
+import { detectTelemetryHost } from "@getkibi/agent-core/usage-telemetry";
 
 import {
   appendPayloadCountField,

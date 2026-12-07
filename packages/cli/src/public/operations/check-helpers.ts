@@ -19,7 +19,7 @@ import path from "node:path";
  You should have received a copy of the GNU Affero General Public License
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-import type { KibiLevel } from "kibi-agent-core/kibi-level";
+import type { KibiLevel } from "@getkibi/agent-core/kibi-level";
 import { resolveKbPlPath } from "../../prolog.js";
 import { getStagedFiles } from "../../traceability/git-staged.js";
 import { createStagedEntityIdStyleDiagnostics } from "../../traceability/staged-entity-id-style.js";

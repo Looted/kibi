@@ -21,8 +21,8 @@ import path from "node:path";
 import {
   type CodeContradiction,
   workspaceCodeContradictions,
-} from "kibi-agent-core/code-contradictions";
-import { supersedingRequirement } from "kibi-agent-core/knowledge-index";
+} from "@getkibi/agent-core/code-contradictions";
+import { supersedingRequirement } from "@getkibi/agent-core/knowledge-index";
 import type { Violation } from "../../utils/rule-registry.js";
 import { createCodeContradictionDiagnostics } from "../impact/firm-edit-gate.js";
 import { readWorkspaceRequirement } from "../impact/requirement-statements.js";

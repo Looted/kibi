@@ -18,7 +18,7 @@
 
 import { readFileSync, statSync } from "node:fs";
 import * as path from "node:path";
-import type { SourceAnalysisResult } from "kibi-plugin-sdk";
+import type { SourceAnalysisResult } from "@getkibi/plugin-sdk";
 import type { ExtractionResult } from "../../extractors/markdown.js";
 import { createMaintenanceSourceAnalysisService } from "../../plugins/maintenance-source-analysis.js";
 import {

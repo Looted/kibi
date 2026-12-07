@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/plugins/approved-source-analyzers.generated.ts",
   "symbol": "qualifiedSourceAnalyzers",
   "verdict": "keeps",
-  "note": "Regenerated approval for the same tree-sitter release; only the package.json homepage and integrity.json hashes changed, so only qualified analyzers with matching files still run.",
+  "note": "Regenerated release qualification approval for @getkibi/plugin-treesitter@6.0.0 via qualify-source-analyzers.mjs --write; file-hash and deadline enforcement are unchanged.",
   "statementHash": "sha256:0e292e9e37e185c701bafe608c6aacea467e0f894951a88b429bd879e18b2c33",
-  "codeHash": "sha256:a42bb2b704b1f8edf87594f184a6a82cff464eddbc01131c57ff9f768bc46b93",
+  "codeHash": "sha256:46ba055571fa4640ac889d56ec40630318f317b9779e18cca02d2b9025a49204",
   "startLine": 3,
   "endLine": 106,
-  "recordedAt": "2026-12-02T19:02:11.883Z"
+  "recordedAt": "2026-12-07T21:55:34.697Z"
 }

@@ -1,4 +1,4 @@
-import type { RejectionIssue } from "kibi-agent-core/usage-telemetry";
+import type { RejectionIssue } from "@getkibi/agent-core/usage-telemetry";
 
 import { KbRejection } from "../../cli-errors.js";
 import { escapeAtom } from "../../prolog/codec.js";

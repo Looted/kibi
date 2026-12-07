@@ -58,8 +58,10 @@ export function cliVersion(directory: string = moduleDirectory): string {
   if (typeof __KIBI_CLI_VERSION__ === "string") return __KIBI_CLI_VERSION__;
   // src/ and dist/ both sit directly under the package root.
   return (
-    manifestVersion(path.join(directory, "..", "package.json"), "kibi-cli") ??
-    "unknown"
+    manifestVersion(
+      path.join(directory, "..", "package.json"),
+      "@getkibi/cli",
+    ) ?? "unknown"
   );
 }
 
@@ -70,8 +72,8 @@ export function coreVersion(
 ): string {
   try {
     const resolved = manifestVersion(
-      resolveManifest("kibi-core/package.json"),
-      "kibi-core",
+      resolveManifest("@getkibi/core/package.json"),
+      "@getkibi/core",
     );
     if (resolved) return resolved;
   } catch {
@@ -80,7 +82,7 @@ export function coreVersion(
   return (
     manifestVersion(
       path.join(directory, "..", "..", "core", "package.json"),
-      "kibi-core",
+      "@getkibi/core",
     ) ?? "unknown"
   );
 }
@@ -130,7 +132,7 @@ export function coreSourcesDirectory(
   if (override) return path.dirname(override);
   try {
     return path.join(
-      path.dirname(resolveManifest("kibi-core/package.json")),
+      path.dirname(resolveManifest("@getkibi/core/package.json")),
       "src",
     );
   } catch {
@@ -151,7 +153,7 @@ export function builtPackageVersions(
   sourcesDigest: string | null = prologSourcesDigest(coreSourcesDirectory()) ??
     null,
 ): string {
-  const versions = `kibi-cli@${cli},kibi-core@${core}`;
+  const versions = `@getkibi/cli@${cli},@getkibi/core@${core}`;
   return sourcesDigest === null
     ? versions
     : `${versions},core-sources@${sourcesDigest}`;

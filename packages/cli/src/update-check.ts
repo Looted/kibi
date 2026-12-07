@@ -20,13 +20,13 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Command } from "commander";
 import {
   CI_ENV_KEYS,
   TEST_ENV_KEYS,
   telemetryChannel,
   telemetryDirectory,
-} from "kibi-agent-core/usage-telemetry";
+} from "@getkibi/agent-core/usage-telemetry";
+import type { Command } from "commander";
 
 /**
  * The update-available notice: the CLI asks the npm registry for the latest
@@ -44,7 +44,7 @@ export const UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 export const UPDATE_NOTICE_INTERVAL_MS = 24 * 60 * 60 * 1000;
 export const UPDATE_FETCH_TIMEOUT_MS = 5000;
 export const DEFAULT_NPM_REGISTRY = "https://registry.npmjs.org";
-const PACKAGE_NAME = "kibi-cli";
+const PACKAGE_NAME = "@getkibi/cli";
 
 /** Commands other programs run for their own purposes, never a person. */
 const UNNOTIFIED_COMMANDS = new Set(["engine", "merge-driver", "telemetry"]);
@@ -193,7 +193,7 @@ export function updateInstallCommand(
   const file = moduleFile.replaceAll("\\", "/");
   if (file.includes("/_npx/")) return `npx ${target}`;
   if (file.includes("/.bun/install/global/")) return `bun add -g ${target}`;
-  const project = /(.*)\/node_modules\/kibi-cli\//.exec(file);
+  const project = /(.*)\/node_modules\/(?:@getkibi\/cli|kibi-cli)\//.exec(file);
   if (project) {
     const projectRoot = project[1] as string;
     const here = cwd.replaceAll("\\", "/");
@@ -244,7 +244,7 @@ export function formatUpdateNotice(input: {
     schema !== undefined
       ? ` It moves the KB from schema ${input.currentKbSchema} to ${schema}; run 'kibi migrate' after updating.`
       : "";
-  return `Kibi update available: kibi-cli ${input.currentVersion} -> ${latest}. Update with '${input.installCommand}'.${schemaNote} (KIBI_UPDATE_CHECK=0 turns this off)`;
+  return `Kibi update available: @getkibi/cli ${input.currentVersion} -> ${latest}. Update with '${input.installCommand}'.${schemaNote} (KIBI_UPDATE_CHECK=0 turns this off)`;
 }
 
 export function registryUrl(env: Env = process.env): string {
@@ -480,7 +480,7 @@ export interface UpdateDoctorResult {
 }
 
 /**
- * The `kibi doctor` row: whether a newer kibi-cli is published. Uses the
+ * The `kibi doctor` row: whether a newer @getkibi/cli is published. Uses the
  * cached answer when it is under a day old and asks the registry otherwise.
  * A newer version is a warning, never a failure; offline is neither.
  */
@@ -522,14 +522,15 @@ export async function checkKibiUpdates(input: {
   if (cache.latest === undefined) {
     return {
       passed: true,
-      message: "Could not reach the npm registry to check for a newer kibi-cli",
+      message:
+        "Could not reach the npm registry to check for a newer @getkibi/cli",
       details,
     };
   }
   if (!isNewerRelease(cache.latest, input.currentVersion)) {
     return {
       passed: true,
-      message: `kibi-cli ${input.currentVersion} is up to date (latest ${cache.latest})`,
+      message: `@getkibi/cli ${input.currentVersion} is up to date (latest ${cache.latest})`,
       details,
     };
   }
@@ -544,7 +545,7 @@ export async function checkKibiUpdates(input: {
   return {
     passed: true,
     warning: true,
-    message: `kibi-cli ${cache.latest} is available; ${input.currentVersion} is installed${schemaNote}`,
+    message: `@getkibi/cli ${cache.latest} is available; ${input.currentVersion} is installed${schemaNote}`,
     remediation:
       schemaNote === ""
         ? `Run '${install}', and update kibi-mcp and the other Kibi packages to the same release.`

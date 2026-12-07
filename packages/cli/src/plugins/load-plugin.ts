@@ -20,7 +20,7 @@ import {
   type KibiPluginV1,
   PluginValidationError,
   validateKibiPlugin,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 
 import {
   PluginResolutionError,

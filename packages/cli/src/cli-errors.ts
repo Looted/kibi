@@ -1,4 +1,4 @@
-import type { RejectionIssue } from "kibi-agent-core/usage-telemetry";
+import type { RejectionIssue } from "@getkibi/agent-core/usage-telemetry";
 import type { BranchResolutionError } from "./utils/branch-resolver.js";
 export class InputError extends Error {
   readonly exitCode = 2;

@@ -87,7 +87,8 @@ function readManifestFile(file: string): KibiReleaseManifest | undefined {
  * manifest, or a damaged install).
  */
 export function readKibiRelease(
-  resolveCore: () => string = () => require.resolve("kibi-core/release.json"),
+  resolveCore: () => string = () =>
+    require.resolve("@getkibi/core/release.json"),
 ): KibiReleaseManifest | undefined {
   let resolved: string | undefined;
   try {

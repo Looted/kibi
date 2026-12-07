@@ -20,7 +20,7 @@ import {
   NO_GIT_UNAVAILABLE_FEATURES,
   type NoGitReason,
   noGitAdvisory,
-} from "kibi-agent-core/version-control";
+} from "@getkibi/agent-core/version-control";
 import {
   type BranchAttachment,
   NO_GIT_KB_BRANCH,

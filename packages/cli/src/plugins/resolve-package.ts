@@ -20,7 +20,7 @@ import * as fs from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { PluginValidationError } from "kibi-plugin-sdk";
+import { PluginValidationError } from "@getkibi/plugin-sdk";
 
 import {
   type ProjectPackageManifest,

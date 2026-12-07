@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-engine-daemon-package-versions",
+  "sourceFile": "packages/cli/src/package-versions.ts",
+  "symbol": "builtPackageVersions",
+  "verdict": "keeps",
+  "note": "Only updated package names from kibi-cli/kibi-core to @getkibi/cli/@getkibi/core; daemon handshake version reporting, rejection, replacement, and doctor reporting are unchanged.",
+  "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
+  "codeHash": "sha256:d7f49dd4aa6a422867b9e2777bc4f504650be64da8e19e946b219e09f96836d0",
+  "startLine": 150,
+  "endLine": 160,
+  "recordedAt": "2026-12-07T21:55:34.697Z"
+}

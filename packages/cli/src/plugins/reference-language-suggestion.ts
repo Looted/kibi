@@ -25,7 +25,7 @@ import {
   type ProjectKibiConfig,
   REFERENCE_EXTRACTOR_CAPABILITY_ID,
   SYMBOL_EXTRACTOR_V2_CAPABILITY_ID,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import {
   PLUGIN_LANGUAGE_PACKS,
   PLUGIN_REFERENCE_LANGUAGES,
@@ -277,7 +277,7 @@ export function referenceLanguageSuggestion(
   // `.plt` file or a `pack.pl`.
   const confirmed = packLanguages.filter(
     (language) =>
-      language.pack !== "kibi-lang-prolog" ||
+      language.pack !== "@getkibi/lang-prolog" ||
       language.found.some((file) => /(?:\.plt|(?:^|\/)pack\.pl)$/i.test(file)),
   );
   const suggestSymbols = entry === undefined && confirmed.length > 0;

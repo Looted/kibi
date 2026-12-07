@@ -132,7 +132,7 @@ function resolveKibiCli(
   if (probe.exists(sibling)) return viaNode(sibling);
   try {
     // kibi-cli exports its bin, not its package.json.
-    const bin = probe.resolve("kibi-cli/bin/kibi");
+    const bin = probe.resolve("@getkibi/cli/bin/kibi");
     if (probe.exists(bin)) return viaNode(bin);
   } catch {
     // kibi-cli is not installed beside this package; look further.

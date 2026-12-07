@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import Table from "cli-table3";
 import {
   type SkillManifest,
   type SkillValidationError,
@@ -7,7 +6,8 @@ import {
   loadBundledSkill,
   readBundledSkillResource,
   validateSkillBundle,
-} from "kibi-cli/skills";
+} from "@getkibi/cli/skills";
+import Table from "cli-table3";
 import type { CommandResult } from "../cli.js";
 import { offeredSkills } from "../public/operations/specs/skills.js";
 

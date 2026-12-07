@@ -33,7 +33,7 @@ import {
   type NoGitReason,
   findRepositoryMarker,
   noGitAdvisory,
-} from "kibi-agent-core/version-control";
+} from "@getkibi/agent-core/version-control";
 import { getBranchOverride } from "../env.js";
 import { type WorkspaceVcs, probeWorkspaceVcs } from "../vcs/workspace-vcs.js";
 import {

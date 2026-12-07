@@ -100,18 +100,18 @@ export const PLUGIN_REFERENCE_LANGUAGE_NAMES = (() => {
  * grammar ships in a pack; `.pl` counts as SWI-Prolog here.
  */
 export const PLUGIN_LANGUAGE_PACKS = [
-  { pack: "kibi-lang-go", name: "Go", pattern: /\.go$/i },
-  { pack: "kibi-lang-rust", name: "Rust", pattern: /\.rs$/i },
-  { pack: "kibi-lang-java", name: "Java", pattern: /\.java$/i },
-  { pack: "kibi-lang-csharp", name: "C#", pattern: /\.cs$/i },
-  { pack: "kibi-lang-php", name: "PHP", pattern: /\.php$/i },
-  { pack: "kibi-lang-c", name: "C", pattern: /\.c$/i },
-  { pack: "kibi-lang-cpp", name: "C++", pattern: /\.(?:cc|cpp|cxx|hh|hpp|hxx)$/i },
-  { pack: "kibi-lang-bash", name: "Bash", pattern: /\.(?:bash|sh)$/i },
-  { pack: "kibi-lang-ruby", name: "Ruby", pattern: /\.rb$/i },
-  { pack: "kibi-lang-hcl", name: "Terraform/HCL", pattern: /\.(?:tf|hcl)$/i },
-  { pack: "kibi-lang-python", name: "Python", pattern: /\.pyi?$/i },
-  { pack: "kibi-lang-prolog", name: "SWI-Prolog", pattern: /\.(?:pl|plt)$/i },
+  { pack: "@getkibi/lang-go", name: "Go", pattern: /\.go$/i },
+  { pack: "@getkibi/lang-rust", name: "Rust", pattern: /\.rs$/i },
+  { pack: "@getkibi/lang-java", name: "Java", pattern: /\.java$/i },
+  { pack: "@getkibi/lang-csharp", name: "C#", pattern: /\.cs$/i },
+  { pack: "@getkibi/lang-php", name: "PHP", pattern: /\.php$/i },
+  { pack: "@getkibi/lang-c", name: "C", pattern: /\.c$/i },
+  { pack: "@getkibi/lang-cpp", name: "C++", pattern: /\.(?:cc|cpp|cxx|hh|hpp|hxx)$/i },
+  { pack: "@getkibi/lang-bash", name: "Bash", pattern: /\.(?:bash|sh)$/i },
+  { pack: "@getkibi/lang-ruby", name: "Ruby", pattern: /\.rb$/i },
+  { pack: "@getkibi/lang-hcl", name: "Terraform/HCL", pattern: /\.(?:tf|hcl)$/i },
+  { pack: "@getkibi/lang-python", name: "Python", pattern: /\.pyi?$/i },
+  { pack: "@getkibi/lang-prolog", name: "SWI-Prolog", pattern: /\.(?:pl|plt)$/i },
 ] as const;
 
 export function pluginReferenceLanguage(file: string): string | null {
