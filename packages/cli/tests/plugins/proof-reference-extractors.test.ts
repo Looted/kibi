@@ -19,7 +19,7 @@ import {
 } from "../../src/plugins/proof-reference-extractors.js";
 import { type SourceSpec, readSource } from "../../src/public/proof-sources.js";
 
-const TREESITTER = "kibi-plugin-treesitter";
+const TREESITTER = "@getkibi/plugin-treesitter";
 const REFS = "kibi.reference-extractor.v1";
 
 const roots: string[] = [];
@@ -53,7 +53,7 @@ const activated = (name: string, version: string) =>
     },
   });
 
-/** Install the release-qualified kibi-plugin-treesitter closure into `root`. */
+/** Install the release-qualified @getkibi/plugin-treesitter closure into `root`. */
 function installQualifiedTreesitter(root: string): string {
   const approval = APPROVED_SOURCE_ANALYZERS.find(
     (entry) => entry.packageName === TREESITTER,
@@ -130,7 +130,7 @@ describe("loading proof reference extractors", () => {
     });
   });
 
-  test("loads the reference extractor of the qualified kibi-plugin-treesitter", async () => {
+  test("loads the reference extractor of the qualified @getkibi/plugin-treesitter", async () => {
     const root = workspace({});
     installQualifiedTreesitter(root);
     const loaded = await loadProofReferenceExtractors(root);

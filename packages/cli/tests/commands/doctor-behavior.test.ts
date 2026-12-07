@@ -1061,7 +1061,7 @@ describe("doctorCommand capability plugins", () => {
     const check = namedCheck(payload, "Capability plugins");
     expect(check.passed).toBe(true);
     expect(check.message).toContain(
-      "kibi-plugin-jev kibi.semantic-classifier.v1 augment declared=yes",
+      "@getkibi/plugin-jev kibi.semantic-classifier.v1 augment declared=yes",
     );
     expect(check.message).toContain("TYPESAFE_API_KEY=process");
     expect(check.message).toMatch(/jev\.model=/);
@@ -1271,7 +1271,7 @@ describe("doctorCommand capability plugins", () => {
     expect(namedCheck(payload, "Capability plugins")).toMatchObject({
       passed: false,
       message:
-        "kibi-plugin-jev kibi.semantic-classifier.v1 augment declared=no",
+        "@getkibi/plugin-jev kibi.semantic-classifier.v1 augment declared=no",
       remediation:
         "Add the configured plugin package to dependencies, devDependencies, or optionalDependencies, or remove the kibi.plugins activation entry.",
     });

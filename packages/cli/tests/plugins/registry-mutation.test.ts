@@ -182,7 +182,7 @@ describe("default builtin plugin", () => {
       kibiPlugin: KibiPluginV1;
     };
     const manifest = createRequire(import.meta.url)(
-      "kibi-plugin-builtin/package.json",
+      "@getkibi/plugin-builtin/package.json",
     ) as { version: unknown };
     const version = builtin.kibiPlugin.version;
     const load = async (packageVersion: unknown) => {
@@ -442,7 +442,7 @@ describe("CapabilityRegistry", () => {
       [
         config(["pkg-a", classifier]),
         { "pkg-a": classifierPlugin("kibi-plugin-builtin-stub") },
-        "DUPLICATE_PLUGIN_ID: Plugin id 'kibi-plugin-builtin-stub' is claimed by both 'kibi-plugin-builtin' and 'pkg-a'",
+        "DUPLICATE_PLUGIN_ID: Plugin id 'kibi-plugin-builtin-stub' is claimed by both '@getkibi/plugin-builtin' and 'pkg-a'",
       ],
       [
         config(["pkg-a", classifier], ["pkg-b", classifier]),

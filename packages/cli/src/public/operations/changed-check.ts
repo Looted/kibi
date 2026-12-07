@@ -137,14 +137,12 @@ function resolveKibiCli(
   } catch {
     // kibi-cli is not installed beside this package; look further.
   }
-  const local = path.join(
-    workspaceRoot,
-    "node_modules",
-    "kibi-cli",
-    "bin",
-    "kibi",
-  );
-  if (probe.exists(local)) return viaNode(local);
+  for (const local of [
+    path.join(workspaceRoot, "node_modules", "@getkibi", "cli", "bin", "kibi"),
+    path.join(workspaceRoot, "node_modules", "kibi-cli", "bin", "kibi"),
+  ]) {
+    if (probe.exists(local)) return viaNode(local);
+  }
   return { command: "kibi", prefix: [] };
 }
 

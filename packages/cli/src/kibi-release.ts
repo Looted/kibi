@@ -144,7 +144,8 @@ export function formatVersionLine(
   release: KibiReleaseManifest | undefined,
 ): string {
   if (release === undefined) return `kibi-cli ${cliVersion}`;
-  const listed = release.packages["kibi-cli"];
+  const listed =
+    release.packages["@getkibi/cli"] ?? release.packages["kibi-cli"];
   if (listed !== undefined && matchesListedVersion(cliVersion, listed)) {
     return `Kibi ${release.release} (kibi-cli ${cliVersion})`;
   }

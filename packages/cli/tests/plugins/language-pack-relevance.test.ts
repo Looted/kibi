@@ -63,7 +63,7 @@ function gitTrack(root: string): void {
 const symbolsOnly = {
   plugins: [
     {
-      package: "kibi-plugin-treesitter",
+      package: "@getkibi/plugin-treesitter",
       capabilities: { "kibi.symbol-extractor.v2": { mode: "augment" } },
     },
   ],
@@ -204,13 +204,16 @@ describe("which packs doctor asks for", () => {
         referenced: new Set(["bindings/go/binding.go"]),
       },
     );
-    expect(suggestion?.packs).toEqual(["kibi-lang-go", "kibi-lang-cpp"]);
+    expect(suggestion?.packs).toEqual([
+      "@getkibi/lang-go",
+      "@getkibi/lang-cpp",
+    ]);
     expect(
       describeReferenceLanguageSuggestion(
         suggestion as NonNullable<typeof suggestion>,
       ),
     ).toStartWith(
-      "1 Go (generated, used by the KB) source file(s) for source proofs and symbols, and 1 C++ for symbols only; kibi-plugin-treesitter is active for symbols but not for source proofs",
+      "1 Go (generated, used by the KB) source file(s) for source proofs and symbols, and 1 C++ for symbols only; @getkibi/plugin-treesitter is active for symbols but not for source proofs",
     );
   });
 
@@ -219,15 +222,15 @@ describe("which packs doctor asks for", () => {
       ["src/scanner.c", "scripts/release.sh", "cmd/main.go"],
       {
         ...symbolsOnly,
-        declinedLanguagePacks: ["kibi-lang-bash", "kibi-lang-go"],
+        declinedLanguagePacks: ["@getkibi/lang-bash", "@getkibi/lang-go"],
       } as never,
       () => null,
     );
-    expect(suggestion?.packs).toEqual(["kibi-lang-c"]);
+    expect(suggestion?.packs).toEqual(["@getkibi/lang-c"]);
     expect(
       referenceLanguageSuggestion(
         ["scripts/release.sh"],
-        { declinedLanguagePacks: ["kibi-lang-bash"] },
+        { declinedLanguagePacks: ["@getkibi/lang-bash"] },
         () => null,
       ),
     ).toBeNull();
@@ -241,13 +244,13 @@ describe("which packs doctor asks for", () => {
     gitTrack(root);
     const note = workspaceReferenceLanguageNote(root) as string;
     expect(note).toStartWith(
-      "1 Go (generated, used by the KB), 1 C, 2 Bash source file(s); source proofs and symbols for them need kibi-plugin-treesitter and the grammar pack(s) kibi-lang-go, kibi-lang-c, kibi-lang-bash:",
+      "1 Go (generated, used by the KB), 1 C, 2 Bash source file(s); source proofs and symbols for them need @getkibi/plugin-treesitter and the grammar pack(s) @getkibi/lang-go, @getkibi/lang-c, @getkibi/lang-bash:",
     );
     expect(note).toContain(
       "6 generated file(s) are not counted (kibi.generatedPaths, linguist-generated or a generator header) unless the KB references them.",
     );
     expect(note).toEndWith(
-      'list it in package.json kibi.declinedLanguagePacks (for example "declinedLanguagePacks": ["kibi-lang-go"]); staged changes to files in that language then get a whole-file review instead of blocking.',
+      'list it in package.json kibi.declinedLanguagePacks (for example "declinedLanguagePacks": ["@getkibi/lang-go"]); staged changes to files in that language then get a whole-file review instead of blocking.',
     );
     expect(workspacePackRelevance(root, ["src/scanner.c"]).generated.size).toBe(
       0,
@@ -258,7 +261,9 @@ describe("which packs doctor asks for", () => {
       JSON.stringify({
         name: "g",
         version: "1.0.0",
-        kibi: { declinedLanguagePacks: ["kibi-lang-c", "kibi-lang-bash"] },
+        kibi: {
+          declinedLanguagePacks: ["@getkibi/lang-c", "@getkibi/lang-bash"],
+        },
       }),
     );
     expect(workspaceReferenceLanguageNote(root)).toStartWith(
@@ -300,7 +305,7 @@ function packlessService(
               {
                 code: "TREESITTER_LANGUAGE_PACK_MISSING",
                 message:
-                  "Rust files need kibi-lang-rust 1.0.0, which is not installed. Run: npm install --save-dev kibi-lang-rust@1.0.0",
+                  "Rust files need @getkibi/lang-rust 1.0.0, which is not installed. Run: npm install --save-dev @getkibi/lang-rust@1.0.0",
               },
             ],
             uncoveredRanges: [],
@@ -352,14 +357,16 @@ describe("staged changes to files whose pack is not needed", () => {
     const root = workspace(GRAMMAR_REPO);
     gitTrack(root);
     const declined = packlessService(
-      languagePackWaiver(root, { declinedLanguagePacks: ["kibi-lang-rust"] }),
+      languagePackWaiver(root, {
+        declinedLanguagePacks: ["@getkibi/lang-rust"],
+      }),
     );
     const own = await declined.analyzeTextV2("src/main.rs", "fn main() {}\n");
     expect(own.diagnostics.map((item) => item.code)).toEqual([
       "language_pack_not_required",
     ]);
     expect(own.diagnostics[0]?.message).toContain(
-      "kibi-lang-rust is listed in package.json kibi.declinedLanguagePacks",
+      "@getkibi/lang-rust is listed in package.json kibi.declinedLanguagePacks",
     );
     expect(obligation(own)).toBe("unsupported_review");
 
@@ -384,7 +391,7 @@ describe("staged changes to files whose pack is not needed", () => {
       "package.json": JSON.stringify({
         name: "g",
         version: "1.0.0",
-        kibi: { declinedLanguagePacks: ["kibi-lang-c"] },
+        kibi: { declinedLanguagePacks: ["@getkibi/lang-c"] },
       }),
       "src/scanner.c": "int a;\n",
     });
@@ -395,7 +402,9 @@ describe("staged changes to files whose pack is not needed", () => {
       JSON.stringify({
         name: "g",
         version: "1.0.0",
-        kibi: { declinedLanguagePacks: ["kibi-lang-c", "kibi-lang-rust"] },
+        kibi: {
+          declinedLanguagePacks: ["@getkibi/lang-c", "@getkibi/lang-rust"],
+        },
       }),
     );
     fs.writeFileSync(path.join(root, "src/lib.rs"), "fn a() {}\n");
@@ -403,6 +412,6 @@ describe("staged changes to files whose pack is not needed", () => {
     expect(
       readSnapshotSourceConfig(captureStagedSnapshot(root))
         .declinedLanguagePacks,
-    ).toEqual(["kibi-lang-c"]);
+    ).toEqual(["@getkibi/lang-c"]);
   });
 });

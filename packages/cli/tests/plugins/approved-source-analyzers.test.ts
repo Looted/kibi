@@ -30,7 +30,7 @@ describe("approved source analyzers", () => {
 
   test("pins the tree-sitter analyzer and its runtime closure", () => {
     expect(APPROVED_SOURCE_ANALYZERS.map((a) => a.packageName)).toStrictEqual([
-      "kibi-plugin-treesitter",
+      "@getkibi/plugin-treesitter",
     ]);
     const [analyzer] = APPROVED_SOURCE_ANALYZERS;
     expect(analyzer.version).toBe(TREESITTER_PACKAGE_VERSION);

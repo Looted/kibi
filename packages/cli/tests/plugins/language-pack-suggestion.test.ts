@@ -10,7 +10,7 @@ import {
 const active = {
   plugins: [
     {
-      package: "kibi-plugin-treesitter",
+      package: "@getkibi/plugin-treesitter",
       capabilities: {
         "kibi.symbol-extractor.v2": { mode: "augment" as const },
         "kibi.reference-extractor.v1": { mode: "augment" as const },
@@ -19,8 +19,8 @@ const active = {
   ],
 };
 const pinned = new Map([
-  ["kibi-lang-go", "1.0.0"],
-  ["kibi-lang-php", "1.0.0"],
+  ["@getkibi/lang-go", "1.0.0"],
+  ["@getkibi/lang-php", "1.0.0"],
 ]);
 
 // executable_for TEST-kibi-tree-sitter-language-packs
@@ -36,20 +36,20 @@ describe("language pack suggestions", () => {
     if (missing === null) throw new Error("expected a suggestion");
     expect(missing.capabilities).toEqual([]);
     expect(missing.packs).toEqual([
-      "kibi-lang-go@1.0.0",
-      "kibi-lang-php@1.0.0",
+      "@getkibi/lang-go@1.0.0",
+      "@getkibi/lang-php@1.0.0",
     ]);
     expect(describeReferenceLanguageSuggestion(missing)).toBe(
-      "1 Go, 1 PHP source file(s); kibi-plugin-treesitter reads them only with the grammar pack(s) kibi-lang-go@1.0.0, kibi-lang-php@1.0.0 installed: npm install --save-dev kibi-lang-go@1.0.0 kibi-lang-php@1.0.0",
+      "1 Go, 1 PHP source file(s); @getkibi/plugin-treesitter reads them only with the grammar pack(s) @getkibi/lang-go@1.0.0, @getkibi/lang-php@1.0.0 installed: npm install --save-dev @getkibi/lang-go@1.0.0 @getkibi/lang-php@1.0.0",
     );
 
     const stale = referenceLanguageSuggestion(
       files,
       active,
-      (name) => (name === "kibi-lang-go" ? "0.9.0" : "1.0.0"),
+      (name) => (name === "@getkibi/lang-go" ? "0.9.0" : "1.0.0"),
       pinned,
     );
-    expect(stale?.packs).toEqual(["kibi-lang-go@1.0.0"]);
+    expect(stale?.packs).toEqual(["@getkibi/lang-go@1.0.0"]);
 
     expect(
       referenceLanguageSuggestion(files, active, () => "1.0.0", pinned),
@@ -63,7 +63,7 @@ describe("language pack suggestions", () => {
       () => null,
       pinned,
     );
-    expect(suggestion?.packs).toEqual(["kibi-lang-go@1.0.0"]);
+    expect(suggestion?.packs).toEqual(["@getkibi/lang-go@1.0.0"]);
     expect(
       referenceLanguageSuggestion(
         [".kb/schema/entities.pl", "tools/build.pl", "cmd/main.go"],
@@ -80,20 +80,23 @@ describe("language pack suggestions", () => {
       {},
     );
     expect(suggestion?.capabilities).toEqual(["kibi.symbol-extractor.v2"]);
-    expect(suggestion?.packs).toEqual(["kibi-lang-cpp", "kibi-lang-ruby"]);
+    expect(suggestion?.packs).toEqual([
+      "@getkibi/lang-cpp",
+      "@getkibi/lang-ruby",
+    ]);
     expect(
       describeReferenceLanguageSuggestion(
         suggestion as NonNullable<typeof suggestion>,
       ),
-    ).toContain("symbols for them need kibi-plugin-treesitter");
+    ).toContain("symbols for them need @getkibi/plugin-treesitter");
     // `.pl` alone may be Perl; Prolog needs a .plt file or pack.pl.
     expect(referenceLanguageSuggestion(["lib/tool.pl"], {})).toBeNull();
     expect(
       referenceLanguageSuggestion(["pack.pl", "prolog/a.pl"], {})?.packs,
-    ).toEqual(["kibi-lang-prolog"]);
+    ).toEqual(["@getkibi/lang-prolog"]);
     expect(
       referenceLanguageSuggestion(["cmd/main.go"], {
-        declinedPlugins: ["kibi-plugin-treesitter"],
+        declinedPlugins: ["@getkibi/plugin-treesitter"],
       }),
     ).toBeNull();
   });

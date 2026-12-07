@@ -191,7 +191,7 @@ describe("proofReferenceExtractorLoader", () => {
   });
 
   test("names the suggested reference plugin", () => {
-    expect(REFERENCE_PLUGIN_PACKAGE).toBe("kibi-plugin-treesitter");
+    expect(REFERENCE_PLUGIN_PACKAGE).toBe("@getkibi/plugin-treesitter");
   });
 
   test("keeps a complete load until package.json changes", async () => {

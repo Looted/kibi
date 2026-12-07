@@ -9,7 +9,7 @@ import {
   workspacePackRelevance,
 } from "../../src/plugins/reference-language-suggestion.js";
 
-const TREESITTER = "kibi-plugin-treesitter";
+const TREESITTER = "@getkibi/plugin-treesitter";
 const REFS = "kibi.reference-extractor.v1";
 const SYMBOLS = "kibi.symbol-extractor.v2";
 
@@ -33,15 +33,15 @@ describe("reference language suggestion", () => {
   it("leaves out the files of a declined pack and keeps the others", () => {
     const suggestion = referenceLanguageSuggestion(
       ["cmd/a.go", "lib/b.rb", "README.md"],
-      { declinedLanguagePacks: ["kibi-lang-ruby"] },
+      { declinedLanguagePacks: ["@getkibi/lang-ruby"] },
     );
     expect(suggestion?.languages).toEqual([
       { name: "Go", files: 1, proofs: true },
     ]);
-    expect(suggestion?.packs).toEqual(["kibi-lang-go"]);
+    expect(suggestion?.packs).toEqual(["@getkibi/lang-go"]);
     expect(
       referenceLanguageSuggestion(["lib/b.rb"], {
-        declinedLanguagePacks: ["kibi-lang-ruby"],
+        declinedLanguagePacks: ["@getkibi/lang-ruby"],
       }),
     ).toBeNull();
     expect(referenceLanguageSuggestion(["lib/b.rb"], {})?.languages).toEqual([
@@ -84,7 +84,7 @@ describe("reference language suggestion", () => {
       },
     });
     expect(describeReferenceLanguageSuggestion(suggestion)).toBe(
-      `1 Go, 1 Java source file(s) for source proofs and symbols, and 1 Ruby, 1 Python for symbols only; they need ${TREESITTER} and the grammar pack(s) kibi-lang-go, kibi-lang-java, kibi-lang-ruby, kibi-lang-python: npm install --save-dev ${TREESITTER} kibi-lang-go kibi-lang-java kibi-lang-ruby kibi-lang-python, then add this entry to package.json "kibi": { "plugins": [ ${entry} ] }`,
+      `1 Go, 1 Java source file(s) for source proofs and symbols, and 1 Ruby, 1 Python for symbols only; they need ${TREESITTER} and the grammar pack(s) @getkibi/lang-go, @getkibi/lang-java, @getkibi/lang-ruby, @getkibi/lang-python: npm install --save-dev ${TREESITTER} @getkibi/lang-go @getkibi/lang-java @getkibi/lang-ruby @getkibi/lang-python, then add this entry to package.json "kibi": { "plugins": [ ${entry} ] }`,
     );
   });
 });

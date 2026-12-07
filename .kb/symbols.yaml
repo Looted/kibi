@@ -53314,3 +53314,24 @@ symbols:
         target: TEST-e2e-capability-plugins
       - type: implements
         target: REQ-capability-plugin-three-capabilities-v1
+  - id: SYM-proof-reference-extractors-reference-plugin-package
+    title: REFERENCE_PLUGIN_PACKAGE
+    status: active
+    sourceFile: packages/cli/src/plugins/proof-reference-extractors.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T22:14:06.523Z
+  - id: SYM-reference-language-suggestion-workspace-reference-language-note
+    title: workspaceReferenceLanguageNote
+    sourceFile: packages/cli/src/plugins/reference-language-suggestion.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T22:14:10.352Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-tree-sitter-language-packs
+      - type: implements
+        target: REQ-kibi-tree-sitter-language-packs

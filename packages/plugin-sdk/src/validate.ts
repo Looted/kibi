@@ -621,10 +621,10 @@ function validateDeclinedLanguagePacks(value: unknown): string[] | undefined {
       `kibi.declinedLanguagePacks[${index}]`,
       "INVALID_PROJECT_CONFIG",
     );
-    if (!/^kibi-lang-[a-z0-9][a-z0-9-]*$/.test(name)) {
+    if (!/^(?:@getkibi\/lang-|kibi-lang-)[a-z0-9][a-z0-9-]*$/.test(name)) {
       throw new PluginValidationError(
         "INVALID_PACKAGE_REFERENCE",
-        `kibi.declinedLanguagePacks[${index}] must be a kibi-lang-* package name such as kibi-lang-cpp`,
+        `kibi.declinedLanguagePacks[${index}] must be a @getkibi/lang-* or kibi-lang-* package name such as @getkibi/lang-cpp`,
       );
     }
     return name;

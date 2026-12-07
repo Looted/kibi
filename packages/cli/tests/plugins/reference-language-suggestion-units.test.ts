@@ -15,7 +15,7 @@ import {
   workspaceReferenceLanguageNote,
 } from "../../src/plugins/reference-language-suggestion.js";
 
-const TREESITTER = "kibi-plugin-treesitter";
+const TREESITTER = "@getkibi/plugin-treesitter";
 const REFS = "kibi.reference-extractor.v1";
 const SYMBOLS = "kibi.symbol-extractor.v2";
 
@@ -157,21 +157,25 @@ describe("modifiedPacks", () => {
       ...treesitter({
         languages: [
           { packVersion: "1.0.0", asset: "g.wasm", assetSha256: sha("x") },
-          { pack: "kibi-lang-go", packVersion: "1.0.0", assetSha256: sha("x") },
-          { pack: "kibi-lang-rust", packVersion: "1.0.0", asset: "g.wasm" },
+          {
+            pack: "@getkibi/lang-go",
+            packVersion: "1.0.0",
+            assetSha256: sha("x"),
+          },
+          { pack: "@getkibi/lang-rust", packVersion: "1.0.0", asset: "g.wasm" },
         ],
       }),
       "node_modules/undefined/package.json": JSON.stringify({
         version: "1.0.0",
       }),
       "node_modules/undefined/g.wasm": "changed",
-      "node_modules/kibi-lang-go/package.json": JSON.stringify({
+      "node_modules/@getkibi/lang-go/package.json": JSON.stringify({
         version: "1.0.0",
       }),
-      "node_modules/kibi-lang-rust/package.json": JSON.stringify({
+      "node_modules/@getkibi/lang-rust/package.json": JSON.stringify({
         version: "1.0.0",
       }),
-      "node_modules/kibi-lang-rust/g.wasm": "changed",
+      "node_modules/@getkibi/lang-rust/g.wasm": "changed",
     });
     expect(modifiedPacks(root)).toStrictEqual(new Set());
   });
@@ -220,7 +224,7 @@ describe("referenceLanguageSuggestion", () => {
         ["lib/a.rb"],
         {},
         () => "1.0.0",
-        new Map([["kibi-lang-ruby", "1.0.0"]]),
+        new Map([["@getkibi/lang-ruby", "1.0.0"]]),
       ),
     ).toStrictEqual({
       package: TREESITTER,
@@ -273,27 +277,27 @@ describe("workspaceReferenceLanguageNote", () => {
       ...treesitter({
         languages: [
           {
-            pack: "kibi-lang-go",
+            pack: "@getkibi/lang-go",
             packVersion: "1.0.0",
             asset: "g.wasm",
             assetSha256: sha("go"),
           },
           {
-            pack: "kibi-lang-rust",
+            pack: "@getkibi/lang-rust",
             packVersion: "1.0.0",
             asset: "r.wasm",
             assetSha256: sha("rust"),
           },
         ],
       }),
-      "node_modules/kibi-lang-go/package.json": JSON.stringify({
+      "node_modules/@getkibi/lang-go/package.json": JSON.stringify({
         version: "1.0.0",
       }),
-      "node_modules/kibi-lang-go/g.wasm": "go, changed",
-      "node_modules/kibi-lang-rust/package.json": JSON.stringify({
+      "node_modules/@getkibi/lang-go/g.wasm": "go, changed",
+      "node_modules/@getkibi/lang-rust/package.json": JSON.stringify({
         version: "1.0.0",
       }),
-      "node_modules/kibi-lang-rust/r.wasm": "rust, changed",
+      "node_modules/@getkibi/lang-rust/r.wasm": "rust, changed",
       "cmd/main.go": "package main\n",
       "src/lib.rs": "pub fn run() {}\n",
     });
@@ -320,7 +324,7 @@ describe("workspaceReferenceLanguageNote", () => {
       stdio: "ignore",
     });
     expect(workspaceReferenceLanguageNote(root)).toBe(
-      `1 Go, 1 Rust source file(s); ${TREESITTER} reads them only with the grammar pack(s) kibi-lang-go@1.0.0, kibi-lang-rust@1.0.0 installed: npm install --save-dev kibi-lang-go@1.0.0 kibi-lang-rust@1.0.0. The installed grammar of kibi-lang-go, kibi-lang-rust does not match the SHA-256 ${TREESITTER} pins; reinstall it. Until then, symbols in those files are placed by text match and are approximate. To skip a pack the project does not need, list it in package.json kibi.declinedLanguagePacks (for example "declinedLanguagePacks": ["kibi-lang-go"]); staged changes to files in that language then get a whole-file review instead of blocking.`,
+      `1 Go, 1 Rust source file(s); ${TREESITTER} reads them only with the grammar pack(s) @getkibi/lang-go@1.0.0, @getkibi/lang-rust@1.0.0 installed: npm install --save-dev @getkibi/lang-go@1.0.0 @getkibi/lang-rust@1.0.0. The installed grammar of @getkibi/lang-go, @getkibi/lang-rust does not match the SHA-256 ${TREESITTER} pins; reinstall it. Until then, symbols in those files are placed by text match and are approximate. To skip a pack the project does not need, list it in package.json kibi.declinedLanguagePacks (for example "declinedLanguagePacks": ["@getkibi/lang-go"]); staged changes to files in that language then get a whole-file review instead of blocking.`,
     );
   });
 
@@ -332,7 +336,7 @@ describe("workspaceReferenceLanguageNote", () => {
       [`node_modules/${TREESITTER}/catalog.json`]: JSON.stringify({
         languages: [],
       }),
-      "node_modules/kibi-lang-go/package.json": JSON.stringify({
+      "node_modules/@getkibi/lang-go/package.json": JSON.stringify({
         version: "1.0.0",
       }),
       "cmd/main.go": "package main\n",
@@ -355,7 +359,7 @@ describe("workspaceReferenceLanguageNote", () => {
       [`node_modules/${TREESITTER}/catalog.json`]: JSON.stringify({
         languages: [],
       }),
-      "node_modules/kibi-lang-go/package.json": JSON.stringify({
+      "node_modules/@getkibi/lang-go/package.json": JSON.stringify({
         version: "1.0.0",
       }),
       "cmd/main.go": "package main\n",

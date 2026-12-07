@@ -31,10 +31,10 @@ function consumer(
   roots.push(root);
   const packageRoot = resolve(import.meta.dir, "../../../plugin-treesitter");
   const approval = APPROVED_SOURCE_ANALYZERS.find(
-    (entry) => entry.packageName === "kibi-plugin-treesitter",
+    (entry) => entry.packageName === "@getkibi/plugin-treesitter",
   );
   if (!approval) throw new Error("Missing qualified Tree-sitter approval");
-  const installed = join(root, "node_modules/kibi-plugin-treesitter");
+  const installed = join(root, "node_modules/@getkibi/plugin-treesitter");
   for (const file of Object.keys(approval.files)) {
     mkdirSync(dirname(join(installed, file)), { recursive: true });
     copyFileSync(join(packageRoot, file), join(installed, file));
@@ -43,10 +43,11 @@ function consumer(
     createRequire(join(packageRoot, "package.json")).resolve("web-tree-sitter"),
   );
   symlinkSync(runtime, join(root, "node_modules/web-tree-sitter"), "dir");
+  mkdirSync(join(root, "node_modules/@getkibi"), { recursive: true });
   for (const pack of packs)
     symlinkSync(
       resolve(import.meta.dir, `../../../lang-${pack}`),
-      join(root, `node_modules/kibi-lang-${pack}`),
+      join(root, `node_modules/@getkibi/lang-${pack}`),
       "dir",
     );
   writeFileSync(
@@ -54,11 +55,11 @@ function consumer(
     JSON.stringify({
       name: "source-consumer",
       private: true,
-      dependencies: { "kibi-plugin-treesitter": approval.version },
+      dependencies: { "@getkibi/plugin-treesitter": approval.version },
       kibi: {
         plugins: [
           {
-            package: "kibi-plugin-treesitter",
+            package: "@getkibi/plugin-treesitter",
             capabilities: { "kibi.symbol-extractor.v2": { mode: "augment" } },
           },
         ],
@@ -95,8 +96,8 @@ test("a language whose grammar pack is missing or modified is refused, never ski
     "package sample\nfunc Execute() {}\n",
   );
   expect(missing.status).toBe("unsupported");
-  expect(JSON.stringify(missing.diagnostics)).toContain(
-    "npm install --save-dev kibi-lang-go@1.0.0",
+  expect(JSON.stringify(missing.diagnostics)).toMatch(
+    /npm install --save-dev @getkibi\/lang-go@\d+\.\d+\.\d+/,
   );
   // Python has no special place: without its pack it is refused the same way.
   const python = await service.analyzeTextV2(
@@ -104,12 +105,12 @@ test("a language whose grammar pack is missing or modified is refused, never ski
     "def run():\n    return 1\n",
   );
   expect(python.status).toBe("unsupported");
-  expect(JSON.stringify(python.diagnostics)).toContain(
-    "npm install --save-dev kibi-lang-python@1.0.0",
+  expect(JSON.stringify(python.diagnostics)).toMatch(
+    /npm install --save-dev @getkibi\/lang-python@\d+\.\d+\.\d+/,
   );
 
-  const pack = join(root, "node_modules/kibi-lang-rust");
-  mkdirSync(pack);
+  const pack = join(root, "node_modules/@getkibi/lang-rust");
+  mkdirSync(pack, { recursive: true });
   const source = resolve(import.meta.dir, "../../../lang-rust");
   for (const file of ["package.json", "tree-sitter-rust.wasm"])
     copyFileSync(join(source, file), join(pack, file));

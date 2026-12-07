@@ -479,7 +479,7 @@ export function workspaceReferenceLanguageNote(
   const declineNote =
     suggestion.packs.length === 0
       ? ""
-      : ` To skip a pack the project does not need, list it in package.json kibi.declinedLanguagePacks (for example "declinedLanguagePacks": ["${(suggestion.packs[0] as string).split("@")[0]}"]); staged changes to files in that language then get a whole-file review instead of blocking.`;
+      : ` To skip a pack the project does not need, list it in package.json kibi.declinedLanguagePacks (for example "declinedLanguagePacks": ["${(suggestion.packs[0] as string).replace(/(?!^)@[^/]+$/, "")}"]); staged changes to files in that language then get a whole-file review instead of blocking.`;
   return `${describeReferenceLanguageSuggestion(suggestion)}.${changed}${generatedNote}${
     noManifest
       ? " This project has no package.json: run npm init -y first to create a minimal one (Kibi reads only its devDependencies and kibi.plugins), then run the install and add the kibi.plugins entry above, and add node_modules/ to .gitignore."

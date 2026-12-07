@@ -53,14 +53,15 @@ describe("default CLI/MCP dependency trees exclude optional Jev", () => {
     );
 
     for (const names of [cli, mcp, runtime]) {
+      expect(names.has("@getkibi/plugin-jev")).toBe(false);
       expect(names.has("kibi-plugin-jev")).toBe(false);
       expect(names.has("@typesafe-ai/sdk")).toBe(false);
     }
 
     // The search hints plugin ships with the runtime that answers searches.
     for (const names of [cli, runtime])
-      expect(names.has("kibi-plugin-search-hints")).toBe(true);
-    expect(cli.has("kibi-plugin-builtin")).toBe(true);
-    expect(cli.has("kibi-plugin-sdk")).toBe(true);
+      expect(names.has("@getkibi/plugin-search-hints")).toBe(true);
+    expect(cli.has("@getkibi/plugin-builtin")).toBe(true);
+    expect(cli.has("@getkibi/plugin-sdk")).toBe(true);
   });
 });
