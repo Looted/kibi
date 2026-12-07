@@ -407,17 +407,16 @@ assembled head. A failed slow check is re-run once and bisected like any other
 required check.
 
 Each run takes one step and exits. Run it when your check workflows finish,
-when the label is added, and on a schedule as a backstop, as the example does.
-The schedule is the one trigger that fires with nothing to do, so the example
-puts a `preflight` job in front of the train: it counts the open pull requests
-into the default branch and skips the rest of the run when the count is zero,
-which keeps an idle tick from paying for a checkout, an install and the
+when the label is added or a labelled draft becomes ready for review, when the
+default branch moves, and on `workflow_dispatch` as a manual nudge if a run is
+ever missed, as the example does. No `schedule` trigger is needed: the
+`preflight` job counts the open pull requests into the default branch first and
+skips the rest of the run when the count is zero, which keeps a push or check
+run with nothing waiting to land from paying for a checkout, an install and the
 action's own run before it reports that there is nothing to do. The preflight
 fails open, so a count it cannot read runs the train rather than silencing it.
-Hourly is a sufficient backstop: boarding is instant through the label event,
-and a push to the default branch re-runs the train through whichever check
-workflow runs there. Delete the `preflight` job, and the `needs` and `if` on
-`train`, to run on every tick instead.
+Delete the `preflight` job, and the `needs` and `if` on `train`, to run the
+train directly instead.
 
 ### Don't prove a landed train twice
 
