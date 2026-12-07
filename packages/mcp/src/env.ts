@@ -21,7 +21,7 @@ import {
   resolveEnvFilePath,
   resolveKibiProjectEnvPath,
   resolveKibiWorkspaceRoot,
-} from "kibi-runtime";
+} from "@getkibi/runtime";
 
 function getEnvValue(key: string): string | undefined {
   return process.env[key];

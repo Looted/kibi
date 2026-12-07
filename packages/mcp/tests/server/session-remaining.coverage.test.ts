@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { EngineClient } from "kibi-runtime";
+import { EngineClient } from "@getkibi/runtime";
 
 import * as session from "../../src/server/session.js";
 

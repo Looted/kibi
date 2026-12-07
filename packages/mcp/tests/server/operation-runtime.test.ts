@@ -3,8 +3,8 @@ import { describe, expect, mock, test } from "bun:test";
 import type {
   PrologPort,
   RuntimeOperationSpec,
-} from "kibi-cli/operations/runtime-types";
-import { executeOperation } from "kibi-cli/operations/runtime-types";
+} from "@getkibi/cli/operations/runtime-types";
+import { executeOperation } from "@getkibi/cli/operations/runtime-types";
 import {
   type McpSession,
   createMcpRuntime,

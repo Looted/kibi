@@ -21,6 +21,13 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
+import {
+  KB_DEPENDENCY_ARGUMENT,
+  KB_DEPENDENCY_ENV,
+  type ResolvedKbDependency,
+  kbDependencyLabel,
+  resolveKbDependency,
+} from "@getkibi/runtime";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -29,13 +36,6 @@ import {
   CallToolResultSchema,
   RootsListChangedNotificationSchema,
 } from "@modelcontextprotocol/sdk/types.js";
-import {
-  KB_DEPENDENCY_ARGUMENT,
-  KB_DEPENDENCY_ENV,
-  type ResolvedKbDependency,
-  kbDependencyLabel,
-  resolveKbDependency,
-} from "kibi-runtime";
 
 /**
  * Workspace routing: answer every tool call from the workspace the caller is

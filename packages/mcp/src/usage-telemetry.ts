@@ -1,4 +1,4 @@
-import { workspaceTelemetryVcs } from "kibi-agent-core/checkout-hooks";
+import { workspaceTelemetryVcs } from "@getkibi/agent-core/checkout-hooks";
 import {
   type TelemetrySource,
   detectTelemetryHost,
@@ -8,8 +8,8 @@ import {
   telemetryEnabled,
   telemetryErrorClass,
   telemetryRootError,
-} from "kibi-agent-core/usage-telemetry";
-import { operationTelemetrySignals } from "kibi-runtime";
+} from "@getkibi/agent-core/usage-telemetry";
+import { operationTelemetrySignals } from "@getkibi/runtime";
 
 import { classifyDiagnosticError } from "./diagnostics-helpers.js";
 import { readMcpPackageVersion } from "./diagnostics.js";

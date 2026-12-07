@@ -8,7 +8,7 @@ import type {
   OperationRuntime,
   PrologPort,
   RuntimeOptions,
-} from "kibi-runtime";
+} from "@getkibi/runtime";
 import {
   type BranchAttachment,
   type BranchResolutionError,
@@ -20,7 +20,7 @@ import {
   ensureCapabilityRegistry,
   resolveBranchAttachment,
   resolveOperationAttachment,
-} from "kibi-runtime";
+} from "@getkibi/runtime";
 
 /**
  * Branch attachment for one MCP operation. A detached HEAD keeps the exact

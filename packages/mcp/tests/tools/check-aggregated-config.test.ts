@@ -2,7 +2,7 @@ import { describe, expect, mock, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import type { PrologProcess } from "kibi-cli/prolog";
+import type { PrologProcess } from "@getkibi/cli/prolog";
 import { handleKbCheck } from "../../src/tools/check.js";
 
 describe("MCP check aggregated config overrides", () => {

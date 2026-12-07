@@ -2,8 +2,8 @@ import { describe, expect, mock, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import type { PrologProcess } from "kibi-cli/prolog";
-import { RULE_NAMES } from "kibi-cli/public/check-types";
+import type { PrologProcess } from "@getkibi/cli/prolog";
+import { RULE_NAMES } from "@getkibi/cli/public/check-types";
 import { handleKbCheck } from "../../src/tools/check.js";
 
 function emptyFullQualityResult(goal: string) {

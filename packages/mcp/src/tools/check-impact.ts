@@ -18,7 +18,7 @@
 import {
   type ChangedFileImpactResult,
   analyzeChangedFileImpact,
-} from "kibi-runtime";
+} from "@getkibi/runtime";
 import type { CheckArgs } from "./check-types.js";
 
 export function hasImpactOptions(args: CheckArgs): boolean {

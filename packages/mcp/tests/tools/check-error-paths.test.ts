@@ -2,7 +2,7 @@ import { afterEach, describe, expect, mock, test } from "bun:test";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import type { PrologProcess } from "kibi-cli/prolog";
+import type { PrologProcess } from "@getkibi/cli/prolog";
 import { handleKbCheck } from "../../src/tools/check.js";
 
 const tempDirs: string[] = [];

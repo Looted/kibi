@@ -3,9 +3,9 @@ import {
   formatInvalidRelationshipTuple,
   formatRelationshipSourceMismatch,
   validateLiveRelationshipTargets as validateSharedTargets,
-} from "kibi-runtime";
-import type { PrologPort } from "kibi-runtime";
-import type { PrologProcess } from "kibi-runtime";
+} from "@getkibi/runtime";
+import type { PrologPort } from "@getkibi/runtime";
+import type { PrologProcess } from "@getkibi/runtime";
 
 export {
   formatInvalidRelationshipError,

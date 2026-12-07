@@ -519,7 +519,7 @@ describe("refreshCoordinatesForSymbolId leftover not-found and delete branches",
 describe("handleKbSymbolsRefresh fillMissingCoordinates DA:0 leftovers", () => {
   test("strips stale generated coords, fills coarse title spans, and uses before.title", async () => {
     const root = tempWorkspace();
-    const runtime = await import("kibi-runtime");
+    const runtime = await import("@getkibi/runtime");
     writeFileSync(
       path.join(root, "src", "stale.ts"),
       "export function liveName() {}\n",
@@ -590,7 +590,7 @@ describe("handleKbSymbolsRefresh fillMissingCoordinates DA:0 leftovers", () => {
 
   test("treats empty titles and unreadable sources as non-matching generated coords", async () => {
     const root = tempWorkspace();
-    const runtime = await import("kibi-runtime");
+    const runtime = await import("@getkibi/runtime");
     mkdirSync(path.join(root, "src", "dir-src"));
     writeFileSync(
       path.join(root, "src", "empty-title.ts"),

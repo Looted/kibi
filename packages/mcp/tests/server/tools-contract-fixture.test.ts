@@ -4,7 +4,7 @@ import path from "node:path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 
-import { type OperationName, getSpec } from "kibi-runtime";
+import { type OperationName, getSpec } from "@getkibi/runtime";
 import { DIAGNOSTIC_TELEMETRY_SCHEMA } from "../../src/diagnostics.js";
 import { registerAllTools } from "../../src/server/tools.js";
 import { withWorkspaceRootSchema } from "../../src/server/workspace-router.js";

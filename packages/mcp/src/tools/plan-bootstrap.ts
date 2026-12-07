@@ -2,9 +2,9 @@ import {
   type PlanBootstrapArgs,
   type PlanBootstrapResult,
   executePlanBootstrap,
-} from "kibi-runtime";
-import { nodeFilesystem, nodeGit } from "kibi-runtime";
-import type { OperationContext } from "kibi-runtime";
+} from "@getkibi/runtime";
+import { nodeFilesystem, nodeGit } from "@getkibi/runtime";
+import type { OperationContext } from "@getkibi/runtime";
 
 import { resolveWorkspaceRoot } from "../workspace.js";
 
@@ -12,7 +12,7 @@ export type {
   BootstrapContext,
   PlanBootstrapArgs,
   PlanBootstrapResult,
-} from "kibi-runtime";
+} from "@getkibi/runtime";
 
 function isOperationContext(value: unknown): value is OperationContext {
   return (

@@ -1,6 +1,6 @@
-import { deleteSpec } from "kibi-runtime";
-import type { DeleteInput } from "kibi-runtime";
-import type { PrologProcess } from "kibi-runtime";
+import { deleteSpec } from "@getkibi/runtime";
+import type { DeleteInput } from "@getkibi/runtime";
+import type { PrologProcess } from "@getkibi/runtime";
 
 import { createMutationContext } from "./mutation-context.js";
 

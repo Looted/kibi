@@ -18,10 +18,10 @@
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
+import type { KibiLevel } from "@getkibi/agent-core/kibi-level";
+import { advertisedInputSchema, getSpec } from "@getkibi/runtime";
+import type { OperationName } from "@getkibi/runtime";
 import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
-import type { KibiLevel } from "kibi-agent-core/kibi-level";
-import { advertisedInputSchema, getSpec } from "kibi-runtime";
-import type { OperationName } from "kibi-runtime";
 
 import {
   DIAGNOSTIC_MODE_ENABLED,

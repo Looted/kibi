@@ -3,8 +3,8 @@ import type {
   FilesystemPort,
   OperationContext,
   PrologPort,
-} from "kibi-runtime";
-import type { PrologProcess } from "kibi-runtime";
+} from "@getkibi/runtime";
+import type { PrologProcess } from "@getkibi/runtime";
 import { resolveWorkspaceRoot } from "../workspace.js";
 
 export function createMutationContext(

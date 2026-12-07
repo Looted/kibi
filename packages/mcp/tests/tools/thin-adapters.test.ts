@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
-import * as runtime from "kibi-runtime";
-import type { OperationContext, PrologProcess } from "kibi-runtime";
+import * as runtime from "@getkibi/runtime";
+import type { OperationContext, PrologProcess } from "@getkibi/runtime";
 
 import { handleKbCheck } from "../../src/tools/check.js";
 import { handleKbFindGaps } from "../../src/tools/find-gaps.js";

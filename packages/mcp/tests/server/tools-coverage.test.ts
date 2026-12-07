@@ -1,11 +1,11 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import process from "node:process";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type {
   OperationContext,
   PrologPort,
-} from "kibi-cli/operations/runtime-types";
-import { KbRejection, getSpec } from "kibi-runtime";
+} from "@getkibi/cli/operations/runtime-types";
+import { KbRejection, getSpec } from "@getkibi/runtime";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import type { DiagnosticErrorFields } from "../../src/diagnostics.js";
 import { createMcpRuntime } from "../../src/runtime/mcp-runtime.js";

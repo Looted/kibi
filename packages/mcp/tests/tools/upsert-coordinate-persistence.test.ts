@@ -13,18 +13,18 @@ import path from "node:path";
 import {
   coordinateIdentityHash,
   coordinateSourceHash,
-} from "kibi-cli/extractors/symbol-coordinates";
-import { setSymbolRefreshForTests } from "kibi-cli/operations/mutation/symbol-refresh";
+} from "@getkibi/cli/extractors/symbol-coordinates";
+import { setSymbolRefreshForTests } from "@getkibi/cli/operations/mutation/symbol-refresh";
 // The MCP server registers kibi-cli's production executeUpsert for kb_upsert.
 // This suite exercises that exact function with filesystem ports enabled so
 // generated coordinate persistence holds on the MCP transport too.
-import { executeUpsert } from "kibi-cli/operations/mutation/upsert";
-import { nodeFilesystem } from "kibi-cli/operations/node-ports";
+import { executeUpsert } from "@getkibi/cli/operations/mutation/upsert";
+import { nodeFilesystem } from "@getkibi/cli/operations/node-ports";
 import type {
   OperationContext,
   PrologPort,
   PrologQueryResult,
-} from "kibi-cli/operations/runtime-types";
+} from "@getkibi/cli/operations/runtime-types";
 
 const workspaces: string[] = [];
 const previousKibiBranch = process.env.KIBI_BRANCH;

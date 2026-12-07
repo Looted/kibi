@@ -1,16 +1,16 @@
-import { type OperationContext, modelRequirementSpec } from "kibi-runtime";
+import { type OperationContext, modelRequirementSpec } from "@getkibi/runtime";
 import {
   estimateNormativeSignalConfidence,
   extractRequirementClaim,
   getWorkspaceMigrationWarning,
   strictWriteSetToApplyPlan,
   writeSetPrimaryEntityId,
-} from "kibi-runtime";
+} from "@getkibi/runtime";
 import type {
   ModelRequirementArgs,
   ModelRequirementResult,
-} from "kibi-runtime";
-import type { PrologProcess } from "kibi-runtime";
+} from "@getkibi/runtime";
+import type { PrologProcess } from "@getkibi/runtime";
 import { resolveWorkspaceRoot } from "../workspace.js";
 
 export type { ModelRequirementArgs, ModelRequirementResult };

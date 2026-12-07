@@ -15,7 +15,7 @@ import {
   type RuntimeOperationSpec,
   ensureBranchStoreCompiled,
   resolveBranchAttachment,
-} from "kibi-runtime";
+} from "@getkibi/runtime";
 import {
   type McpSession,
   createMcpRuntime,

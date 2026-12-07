@@ -29,7 +29,7 @@ const require = createRequire(import.meta.url);
 export function kibiReleaseForMcp(
   mcpVersion: string,
   readManifest: () => string = () =>
-    String(readFileSync(require.resolve("kibi-core/release.json"))),
+    String(readFileSync(require.resolve("@getkibi/core/release.json"))),
 ): string | undefined {
   let manifest: unknown;
   // rationale: an emptied catch block leaves manifest undefined, which the

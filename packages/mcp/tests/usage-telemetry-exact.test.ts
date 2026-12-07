@@ -2,7 +2,7 @@ import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import * as core from "kibi-agent-core/usage-telemetry";
+import * as core from "@getkibi/agent-core/usage-telemetry";
 
 import * as diagnostics from "../src/diagnostics.js";
 import {

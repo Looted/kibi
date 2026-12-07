@@ -1,16 +1,16 @@
 import path from "node:path";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { EngineClient } from "kibi-cli/engine";
+import { EngineClient } from "@getkibi/cli/engine";
 import {
   type OperationName,
   executeOperation,
   getSpec,
   nodeFilesystem,
   nodeGit,
-} from "kibi-cli/operations";
-import type { PrologProcess } from "kibi-cli/prolog";
+} from "@getkibi/cli/operations";
+import type { PrologProcess } from "@getkibi/cli/prolog";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import {
   appendUsageLogLine,

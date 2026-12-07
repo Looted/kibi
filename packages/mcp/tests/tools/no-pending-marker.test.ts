@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import type { PrologProcess } from "kibi-cli/prolog";
-import { ensureBranchStoreManifest } from "kibi-cli/public/branch-resolver";
+import type { PrologProcess } from "@getkibi/cli/prolog";
+import { ensureBranchStoreManifest } from "@getkibi/cli/public/branch-resolver";
 import { handleKbDelete } from "../../src/tools/delete.js";
 import { handleKbUpsert } from "../../src/tools/upsert.js";
 

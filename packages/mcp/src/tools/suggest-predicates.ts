@@ -1,9 +1,9 @@
-import { type OperationContext, suggestPredicatesSpec } from "kibi-runtime";
+import { type OperationContext, suggestPredicatesSpec } from "@getkibi/runtime";
 import type {
   SuggestPredicatesArgs,
   SuggestPredicatesResult,
-} from "kibi-runtime";
-import type { PrologProcess } from "kibi-runtime";
+} from "@getkibi/runtime";
+import type { PrologProcess } from "@getkibi/runtime";
 import { resolveWorkspaceRoot } from "../workspace.js";
 import { createDiscoveryContext } from "./discovery-adapter.js";
 

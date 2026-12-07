@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import * as runtimeModule from "kibi-runtime";
-import { getSpec, statusSpec } from "kibi-runtime";
+import * as runtimeModule from "@getkibi/runtime";
+import { getSpec, statusSpec } from "@getkibi/runtime";
 
 import { getJob, resetJobsForTests } from "../../src/server/jobs.js";
 import {

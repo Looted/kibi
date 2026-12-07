@@ -1,7 +1,7 @@
-import { VALID_ENTITY_TYPES, querySpec } from "kibi-runtime";
-import type { QueryInput, QueryPayload } from "kibi-runtime";
-import type { OperationContext, OperationResult } from "kibi-runtime";
-import type { PrologProcess } from "kibi-runtime";
+import { VALID_ENTITY_TYPES, querySpec } from "@getkibi/runtime";
+import type { QueryInput, QueryPayload } from "@getkibi/runtime";
+import type { OperationContext, OperationResult } from "@getkibi/runtime";
+import type { PrologProcess } from "@getkibi/runtime";
 import { createDiscoveryContext } from "./discovery-adapter.js";
 
 export { VALID_ENTITY_TYPES };

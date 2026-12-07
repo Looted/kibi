@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { SESSION_BRIEF } from "kibi-agent-core/session-brief";
-import { type OperationName, getSpec } from "kibi-runtime";
+import { SESSION_BRIEF } from "@getkibi/agent-core/session-brief";
+import { type OperationName, getSpec } from "@getkibi/runtime";
 import { serverInstructions } from "../../src/server.js";
 import {
   BOOTSTRAP_TOOLS,

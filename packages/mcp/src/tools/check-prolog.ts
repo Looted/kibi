@@ -18,8 +18,8 @@
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { PrologProcess } from "kibi-runtime";
-import type { Violation } from "kibi-runtime";
+import type { PrologProcess } from "@getkibi/runtime";
+import type { Violation } from "@getkibi/runtime";
 import { resolveCorePlPath } from "./core-module.js";
 import { collectQueryPlanSafetyViolations } from "./query-plan-safety.js";
 

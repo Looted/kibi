@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import * as runtime from "kibi-runtime";
+import * as runtime from "@getkibi/runtime";
 
 import { loadDefaultEnvFile } from "../src/env.js";
 import { KIBI_ICONS } from "../src/server/icons.js";

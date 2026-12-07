@@ -1,6 +1,6 @@
 import "../helpers/ensure-test-branch.js";
 import { describe, expect, mock, test } from "bun:test";
-import type { PrologProcess } from "kibi-cli/prolog";
+import type { PrologProcess } from "@getkibi/cli/prolog";
 import { handleKbDelete } from "../../src/tools/delete.js";
 
 type QueryResult = {

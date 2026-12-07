@@ -13,7 +13,7 @@ import fs from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
-import * as runtime from "kibi-runtime";
+import * as runtime from "@getkibi/runtime";
 
 import * as session from "../../src/server/session.js";
 import * as telemetry from "../../src/usage-telemetry.js";

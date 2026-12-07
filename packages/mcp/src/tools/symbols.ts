@@ -19,12 +19,12 @@ import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readFile, rename, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { dump as dumpYAML, load as parseYAML } from "js-yaml";
 import {
   type ManifestSymbolEntry as CliManifestSymbolEntry,
   enrichSymbolCoordinates,
   withSymbolCompilerLock,
-} from "kibi-runtime";
+} from "@getkibi/runtime";
+import { dump as dumpYAML, load as parseYAML } from "js-yaml";
 import { resolveWorkspaceSourceAbsolute } from "../workspace-path.js";
 import { resolveWorkspaceRoot } from "../workspace.js";
 

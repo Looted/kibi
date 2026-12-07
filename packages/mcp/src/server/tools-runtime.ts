@@ -1,6 +1,6 @@
-import { getSpec, nodeFilesystem, nodeGit } from "kibi-runtime";
-import type { PrologPort, PrologQueryResult } from "kibi-runtime";
-import type { PrologProcess } from "kibi-runtime";
+import { getSpec, nodeFilesystem, nodeGit } from "@getkibi/runtime";
+import type { PrologPort, PrologQueryResult } from "@getkibi/runtime";
+import type { PrologProcess } from "@getkibi/runtime";
 import {
   DIAGNOSTIC_MODE_ENABLED,
   appendUsageLogLine,

@@ -1,6 +1,4 @@
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
-import { type OperationName, getSpec, statusSpec } from "kibi-runtime";
+import { type OperationName, getSpec, statusSpec } from "@getkibi/runtime";
 import {
   MODEL_ROUTES,
   SKILL_ROUTES,
@@ -11,8 +9,10 @@ import {
   executeIngestProof,
   executeUpsertRequest,
   preflightApplyPlan,
-} from "kibi-runtime";
-import type { OperationContext, RuntimeOperationSpec } from "kibi-runtime";
+} from "@getkibi/runtime";
+import type { OperationContext, RuntimeOperationSpec } from "@getkibi/runtime";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 
 import { OPTIONAL_TOOL_NAMES, enabledOptionalTools } from "../tools-config.js";
 import type { CheckArgs } from "../tools/check.js";

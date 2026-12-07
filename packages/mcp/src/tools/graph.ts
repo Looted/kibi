@@ -1,5 +1,5 @@
-import { executeGraph } from "kibi-runtime";
-import type { PrologProcess } from "kibi-runtime";
+import { executeGraph } from "@getkibi/runtime";
+import type { PrologProcess } from "@getkibi/runtime";
 import { engineOneShotMode } from "./discovery-adapter.js";
 
 type ReportingProlog = Pick<PrologProcess, "query">;

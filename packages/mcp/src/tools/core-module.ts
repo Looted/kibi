@@ -1,6 +1,6 @@
 import path from "node:path";
-import { type PrologProcess, resolveKbPlPath } from "kibi-runtime";
-import { escapeAtomContent, useCoreModuleGoal } from "kibi-runtime";
+import { type PrologProcess, resolveKbPlPath } from "@getkibi/runtime";
+import { escapeAtomContent, useCoreModuleGoal } from "@getkibi/runtime";
 import { getCoreModulePathOverride } from "../env.js";
 
 type PrologQueryResult = Awaited<ReturnType<PrologProcess["query"]>>;

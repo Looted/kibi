@@ -8,7 +8,7 @@ import "./ensure-test-branch.js";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { PrologProcess } from "kibi-cli/prolog";
+import { PrologProcess } from "@getkibi/cli/prolog";
 
 type PrologOptions = ConstructorParameters<typeof PrologProcess>[0];
 type QueryResult = Awaited<ReturnType<PrologProcess["query"]>>;
