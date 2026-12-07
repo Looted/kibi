@@ -47,7 +47,7 @@ function gitTrack(root: string): void {
 const manifest = (kibi?: unknown) =>
   JSON.stringify({ name: "sample", version: "1.0.0", private: true, kibi });
 
-const TREESITTER = "kibi-plugin-treesitter";
+const TREESITTER = "@getkibi/plugin-treesitter";
 const declineHint = (pack: string) =>
   ` To skip a pack the project does not need, list it in package.json kibi.declinedLanguagePacks (for example "declinedLanguagePacks": ["${pack}"]); staged changes to files in that language then get a whole-file review instead of blocking.`;
 const REFS = "kibi.reference-extractor.v1";
@@ -137,12 +137,12 @@ describe("plugin reference languages", () => {
       PLUGIN_LANGUAGE_PACKS.filter((entry) => entry.pattern.test(file)).map(
         (entry) => entry.pack,
       );
-    expect(packFor("x.hpp")).toEqual(["kibi-lang-cpp"]);
-    expect(packFor("x.c")).toEqual(["kibi-lang-c"]);
-    expect(packFor("main.tf")).toEqual(["kibi-lang-hcl"]);
-    expect(packFor("stubs.pyi")).toEqual(["kibi-lang-python"]);
-    expect(packFor("rules.pl")).toEqual(["kibi-lang-prolog"]);
-    expect(packFor("run.sh")).toEqual(["kibi-lang-bash"]);
+    expect(packFor("x.hpp")).toEqual(["@getkibi/lang-cpp"]);
+    expect(packFor("x.c")).toEqual(["@getkibi/lang-c"]);
+    expect(packFor("main.tf")).toEqual(["@getkibi/lang-hcl"]);
+    expect(packFor("stubs.pyi")).toEqual(["@getkibi/lang-python"]);
+    expect(packFor("rules.pl")).toEqual(["@getkibi/lang-prolog"]);
+    expect(packFor("run.sh")).toEqual(["@getkibi/lang-bash"]);
     expect(packFor("notes.md")).toEqual([]);
   });
 });
@@ -152,16 +152,22 @@ describe("installed and pinned pack versions", () => {
   it("reads the installed version of a package from the workspace", () => {
     const root = workspace({
       "package.json": manifest(),
-      ...fakePack("kibi-lang-go", { name: "kibi-lang-go", version: "1.2.3" }),
-      ...fakePack("kibi-lang-rust", { name: "kibi-lang-rust", version: 7 }),
+      ...fakePack("@getkibi/lang-go", {
+        name: "@getkibi/lang-go",
+        version: "1.2.3",
+      }),
+      ...fakePack("@getkibi/lang-rust", {
+        name: "@getkibi/lang-rust",
+        version: 7,
+      }),
       "node_modules/kibi-lang-java/package.json": "{ not json",
     });
     const installed = workspaceInstalledVersion(root);
-    expect(installed("kibi-lang-go")).toBe("1.2.3");
+    expect(installed("@getkibi/lang-go")).toBe("1.2.3");
     // A version that is not a string, an unreadable manifest, or no package at all.
-    expect(installed("kibi-lang-rust")).toBeNull();
-    expect(installed("kibi-lang-java")).toBeNull();
-    expect(installed("kibi-lang-php")).toBeNull();
+    expect(installed("@getkibi/lang-rust")).toBeNull();
+    expect(installed("@getkibi/lang-java")).toBeNull();
+    expect(installed("@getkibi/lang-php")).toBeNull();
   });
 
   it("reads the version of a package whose exports hide package.json", () => {
@@ -199,18 +205,18 @@ describe("installed and pinned pack versions", () => {
       "package.json": manifest(),
       ...fakeTreesitter({
         languages: [
-          { id: "go", pack: "kibi-lang-go", packVersion: "1.0.0" },
-          { id: "rust", pack: "kibi-lang-rust", packVersion: "1.1.0" },
+          { id: "go", pack: "@getkibi/lang-go", packVersion: "1.0.0" },
+          { id: "rust", pack: "@getkibi/lang-rust", packVersion: "1.1.0" },
           { id: "typescript" },
-          { id: "java", pack: "kibi-lang-java" },
+          { id: "java", pack: "@getkibi/lang-java" },
           { id: "php", pack: 3, packVersion: "1.0.0" },
         ],
       }),
     });
     expect(pinnedPackVersions(root)).toEqual(
       new Map([
-        ["kibi-lang-go", "1.0.0"],
-        ["kibi-lang-rust", "1.1.0"],
+        ["@getkibi/lang-go", "1.0.0"],
+        ["@getkibi/lang-rust", "1.1.0"],
       ]),
     );
     expect(
@@ -246,7 +252,7 @@ describe("reference language suggestion text", () => {
       evidence: ["svc/Main.java", "svc/App.cs"],
       activeForSymbolsOnly: false,
       pluginInstalled: false,
-      packs: ["kibi-lang-java", "kibi-lang-csharp"],
+      packs: ["@getkibi/lang-java", "@getkibi/lang-csharp"],
       modified: [],
     });
   });
@@ -260,7 +266,7 @@ describe("reference language suggestion text", () => {
     if (suggestion === null) throw new Error("expected a suggestion");
     expect(suggestion.packs).toEqual([]);
     expect(describeReferenceLanguageSuggestion(suggestion)).toBe(
-      `1 Go source file(s); source proofs and symbols for them need ${TREESITTER}: npm install --save-dev ${TREESITTER}, then add this entry to package.json "kibi": { "plugins": [ {"package":"kibi-plugin-treesitter","capabilities":{"kibi.reference-extractor.v1":{"mode":"augment"},"kibi.symbol-extractor.v2":{"mode":"augment"}}} ] }`,
+      `1 Go source file(s); source proofs and symbols for them need ${TREESITTER}: npm install --save-dev ${TREESITTER}, then add this entry to package.json "kibi": { "plugins": [ {"package":"@getkibi/plugin-treesitter","capabilities":{"kibi.reference-extractor.v1":{"mode":"augment"},"kibi.symbol-extractor.v2":{"mode":"augment"}}} ] }`,
     );
   });
 
@@ -283,17 +289,17 @@ describe("reference language suggestion text", () => {
     );
     expect(undeclared?.pluginInstalled).toBe(false);
     expect(describeReferenceLanguageSuggestion(installed)).toBe(
-      `1 Go source file(s); source proofs and symbols for them need ${TREESITTER}, which is installed but not activated: add this entry to package.json "kibi": { "plugins": [ {"package":"kibi-plugin-treesitter","capabilities":{"kibi.reference-extractor.v1":{"mode":"augment"},"kibi.symbol-extractor.v2":{"mode":"augment"}}} ] }`,
+      `1 Go source file(s); source proofs and symbols for them need ${TREESITTER}, which is installed but not activated: add this entry to package.json "kibi": { "plugins": [ {"package":"@getkibi/plugin-treesitter","capabilities":{"kibi.reference-extractor.v1":{"mode":"augment"},"kibi.symbol-extractor.v2":{"mode":"augment"}}} ] }`,
     );
     const withPack = referenceLanguageSuggestion(
       ["cmd/main.go"],
       {},
       (name) => (name === TREESITTER ? "3.0.0" : null),
-      new Map([["kibi-lang-go", "1.0.0"]]),
+      new Map([["@getkibi/lang-go", "1.0.0"]]),
     );
     if (withPack === null) throw new Error("expected a suggestion");
     expect(describeReferenceLanguageSuggestion(withPack)).toBe(
-      `1 Go source file(s); source proofs and symbols for them need ${TREESITTER}, which is installed but not activated, and the grammar pack(s) kibi-lang-go@1.0.0: npm install --save-dev kibi-lang-go@1.0.0, then add this entry to package.json "kibi": { "plugins": [ {"package":"kibi-plugin-treesitter","capabilities":{"kibi.reference-extractor.v1":{"mode":"augment"},"kibi.symbol-extractor.v2":{"mode":"augment"}}} ] }`,
+      `1 Go source file(s); source proofs and symbols for them need ${TREESITTER}, which is installed but not activated, and the grammar pack(s) kibi-lang-go@1.0.0: npm install --save-dev kibi-lang-go@1.0.0, then add this entry to package.json "kibi": { "plugins": [ {"package":"@getkibi/plugin-treesitter","capabilities":{"kibi.reference-extractor.v1":{"mode":"augment"},"kibi.symbol-extractor.v2":{"mode":"augment"}}} ] }`,
     );
   });
 
@@ -302,7 +308,7 @@ describe("reference language suggestion text", () => {
       ["src/lib.rs", "src/main.rs"],
       symbolsOnly,
       () => null,
-      new Map([["kibi-lang-rust", "1.1.0"]]),
+      new Map([["@getkibi/lang-rust", "1.1.0"]]),
     );
     if (withPacks === null) throw new Error("expected a suggestion");
     expect(withPacks.capabilities).toEqual([REFS]);
@@ -361,7 +367,7 @@ describe("the workspace note for kibi init and kibi doctor", () => {
     });
     gitTrack(root);
     expect(workspaceReferenceLanguageNote(root)).toBe(
-      `1 Go source file(s); source proofs and symbols for them need ${TREESITTER} and the grammar pack(s) kibi-lang-go: npm install --save-dev ${TREESITTER} kibi-lang-go, then add this entry to package.json "kibi": { "plugins": [ {"package":"kibi-plugin-treesitter","capabilities":{"kibi.reference-extractor.v1":{"mode":"augment"},"kibi.symbol-extractor.v2":{"mode":"augment"}}} ] }. This project has no package.json: run npm init -y first to create a minimal one (Kibi reads only its devDependencies and kibi.plugins), then run the install and add the kibi.plugins entry above, and add node_modules/ to .gitignore. Without it, references proofs on those files are refused.${declineHint("kibi-lang-go")}`,
+      `1 Go source file(s); source proofs and symbols for them need ${TREESITTER} and the grammar pack(s) kibi-lang-go: npm install --save-dev ${TREESITTER} kibi-lang-go, then add this entry to package.json "kibi": { "plugins": [ {"package":"@getkibi/plugin-treesitter","capabilities":{"kibi.reference-extractor.v1":{"mode":"augment"},"kibi.symbol-extractor.v2":{"mode":"augment"}}} ] }. This project has no package.json: run npm init -y first to create a minimal one (Kibi reads only its devDependencies and kibi.plugins), then run the install and add the kibi.plugins entry above, and add node_modules/ to .gitignore. Without it, references proofs on those files are refused.${declineHint("@getkibi/lang-go")}`,
     );
   });
 
@@ -371,7 +377,7 @@ describe("the workspace note for kibi init and kibi doctor", () => {
         name: "sample",
         version: "1.0.0",
         private: true,
-        devDependencies: { [TREESITTER]: "3.0.0", "kibi-lang-go": "1.0.0" },
+        devDependencies: { [TREESITTER]: "3.0.0", "@getkibi/lang-go": "1.0.0" },
       }),
       [`node_modules/${TREESITTER}/package.json`]: JSON.stringify({
         name: TREESITTER,
@@ -379,14 +385,19 @@ describe("the workspace note for kibi init and kibi doctor", () => {
         exports: { ".": "./index.js", "./catalog.json": "./catalog.json" },
       }),
       [`node_modules/${TREESITTER}/catalog.json`]: JSON.stringify({
-        languages: [{ id: "go", pack: "kibi-lang-go", packVersion: "1.0.0" }],
+        languages: [
+          { id: "go", pack: "@getkibi/lang-go", packVersion: "1.0.0" },
+        ],
       }),
-      ...fakePack("kibi-lang-go", { name: "kibi-lang-go", version: "1.0.0" }),
+      ...fakePack("@getkibi/lang-go", {
+        name: "@getkibi/lang-go",
+        version: "1.0.0",
+      }),
       "cmd/main.go": "package main\n",
     });
     gitTrack(root);
     expect(workspaceReferenceLanguageNote(root)).toBe(
-      `1 Go source file(s); source proofs and symbols for them need ${TREESITTER}, which is installed but not activated: add this entry to package.json "kibi": { "plugins": [ {"package":"kibi-plugin-treesitter","capabilities":{"kibi.reference-extractor.v1":{"mode":"augment"},"kibi.symbol-extractor.v2":{"mode":"augment"}}} ] }. Without it, references proofs on those files are refused.`,
+      `1 Go source file(s); source proofs and symbols for them need ${TREESITTER}, which is installed but not activated: add this entry to package.json "kibi": { "plugins": [ {"package":"@getkibi/plugin-treesitter","capabilities":{"kibi.reference-extractor.v1":{"mode":"augment"},"kibi.symbol-extractor.v2":{"mode":"augment"}}} ] }. Without it, references proofs on those files are refused.`,
     );
   });
 
@@ -395,18 +406,24 @@ describe("the workspace note for kibi init and kibi doctor", () => {
       "package.json": manifest(fullyActive),
       ...fakeTreesitter({
         languages: [
-          { id: "go", pack: "kibi-lang-go", packVersion: "1.0.0" },
-          { id: "php", pack: "kibi-lang-php", packVersion: "1.0.0" },
+          { id: "go", pack: "@getkibi/lang-go", packVersion: "1.0.0" },
+          { id: "php", pack: "@getkibi/lang-php", packVersion: "1.0.0" },
         ],
       }),
-      ...fakePack("kibi-lang-go", { name: "kibi-lang-go", version: "1.0.0" }),
-      ...fakePack("kibi-lang-php", { name: "kibi-lang-php", version: "0.9.0" }),
+      ...fakePack("@getkibi/lang-go", {
+        name: "@getkibi/lang-go",
+        version: "1.0.0",
+      }),
+      ...fakePack("@getkibi/lang-php", {
+        name: "@getkibi/lang-php",
+        version: "0.9.0",
+      }),
       "cmd/main.go": "package main\n",
       "web/index.php": "<?php\n",
     });
     gitTrack(root);
     expect(workspaceReferenceLanguageNote(root)).toBe(
-      `1 PHP source file(s); ${TREESITTER} reads them only with the grammar pack(s) kibi-lang-php@1.0.0 installed: npm install --save-dev kibi-lang-php@1.0.0. Until then, symbols in those files are placed by text match and are approximate.${declineHint("kibi-lang-php")}`,
+      `1 PHP source file(s); ${TREESITTER} reads them only with the grammar pack(s) kibi-lang-php@1.0.0 installed: npm install --save-dev kibi-lang-php@1.0.0. Until then, symbols in those files are placed by text match and are approximate.${declineHint("@getkibi/lang-php")}`,
     );
   });
 
@@ -419,61 +436,67 @@ describe("the workspace note for kibi init and kibi doctor", () => {
         languages: [
           {
             id: "go",
-            pack: "kibi-lang-go",
+            pack: "@getkibi/lang-go",
             packVersion: "1.0.0",
             asset: "go.wasm",
             assetSha256: sha("go grammar"),
           },
           {
             id: "rust",
-            pack: "kibi-lang-rust",
+            pack: "@getkibi/lang-rust",
             packVersion: "1.0.0",
             asset: "rust.wasm",
             assetSha256: sha("rust grammar"),
           },
           {
             id: "php",
-            pack: "kibi-lang-php",
+            pack: "@getkibi/lang-php",
             packVersion: "1.0.0",
             asset: "php.wasm",
             assetSha256: sha("php grammar"),
           },
-          { id: "c", pack: "kibi-lang-c", packVersion: "1.0.0" },
+          { id: "c", pack: "@getkibi/lang-c", packVersion: "1.0.0" },
           {
             id: "java",
-            pack: "kibi-lang-java",
+            pack: "@getkibi/lang-java",
             packVersion: "1.0.0",
             asset: "java.wasm",
             assetSha256: sha("java grammar"),
           },
           {
             id: "ruby",
-            pack: "kibi-lang-ruby",
+            pack: "@getkibi/lang-ruby",
             packVersion: "1.0.0",
             asset: "ruby.wasm",
             assetSha256: sha("ruby grammar"),
           },
           {
             id: "bash",
-            pack: "kibi-lang-bash",
+            pack: "@getkibi/lang-bash",
             packVersion: "1.0.0",
             asset: "bash.wasm",
             assetSha256: sha("bash grammar"),
           },
         ],
       }),
-      ...fakePack("kibi-lang-go", { name: "kibi-lang-go", version: "1.0.0" }),
+      ...fakePack("@getkibi/lang-go", {
+        name: "@getkibi/lang-go",
+        version: "1.0.0",
+      }),
       "node_modules/kibi-lang-go/go.wasm": "go grammar",
-      ...fakePack("kibi-lang-rust", {
-        name: "kibi-lang-rust",
+      ...fakePack("@getkibi/lang-rust", {
+        name: "@getkibi/lang-rust",
         version: "1.0.0",
       }),
       "node_modules/kibi-lang-rust/rust.wasm": "rust grammar, changed",
       // Another version is reported as such, not as modified.
-      ...fakePack("kibi-lang-php", { name: "kibi-lang-php", version: "0.9.0" }),
+      ...fakePack("@getkibi/lang-php", {
+        name: "@getkibi/lang-php",
+        version: "0.9.0",
+      }),
       // An unreadable grammar counts as modified.
-      ...fakePack("kibi-lang-ruby", {
-        name: "kibi-lang-ruby",
+      ...fakePack("@getkibi/lang-ruby", {
+        name: "@getkibi/lang-ruby",
         version: "1.0.0",
       }),
       "node_modules/kibi-lang-bash/package.json": "{ not json",
@@ -483,10 +506,14 @@ describe("the workspace note for kibi init and kibi doctor", () => {
     gitTrack(root);
     expect(modifiedPacks(undefined)).toEqual(new Set());
     expect(modifiedPacks(root)).toEqual(
-      new Set(["kibi-lang-rust", "kibi-lang-ruby", "kibi-lang-bash"]),
+      new Set([
+        "@getkibi/lang-rust",
+        "@getkibi/lang-ruby",
+        "@getkibi/lang-bash",
+      ]),
     );
     expect(workspaceReferenceLanguageNote(root)).toBe(
-      `1 Rust source file(s); ${TREESITTER} reads them only with the grammar pack(s) kibi-lang-rust@1.0.0 installed: npm install --save-dev kibi-lang-rust@1.0.0. The installed grammar of kibi-lang-rust does not match the SHA-256 ${TREESITTER} pins; reinstall it. Until then, symbols in those files are placed by text match and are approximate.${declineHint("kibi-lang-rust")}`,
+      `1 Rust source file(s); ${TREESITTER} reads them only with the grammar pack(s) kibi-lang-rust@1.0.0 installed: npm install --save-dev kibi-lang-rust@1.0.0. The installed grammar of kibi-lang-rust does not match the SHA-256 ${TREESITTER} pins; reinstall it. Until then, symbols in those files are placed by text match and are approximate.${declineHint("@getkibi/lang-rust")}`,
     );
     // No plugin catalog: nothing to compare against.
     const bare = workspace({ "package.json": manifest() });
@@ -499,7 +526,7 @@ describe("the workspace note for kibi init and kibi doctor", () => {
     // A package.json the git index does not track, so the note still sees one.
     fs.writeFileSync(path.join(root, "package.json"), manifest(symbolsOnly));
     expect(workspaceReferenceLanguageNote(root)).toBe(
-      `1 Rust source file(s); ${TREESITTER} is active for symbols but not for source proofs: add "${REFS}": { "mode": "augment" } to its package.json kibi.plugins entry, and install the grammar pack(s) kibi-lang-rust. Without it, references proofs on those files are refused.${declineHint("kibi-lang-rust")}`,
+      `1 Rust source file(s); ${TREESITTER} is active for symbols but not for source proofs: add "${REFS}": { "mode": "augment" } to its package.json kibi.plugins entry, and install the grammar pack(s) kibi-lang-rust. Without it, references proofs on those files are refused.${declineHint("@getkibi/lang-rust")}`,
     );
   });
 });
@@ -528,8 +555,8 @@ describe("the bootstrap offer for reference languages", () => {
         capability: REFS,
         mode: "augment",
         alsoActivate: { [SYMBOLS]: "augment" },
-        alsoInstall: ["kibi-lang-java", "kibi-lang-csharp"],
-        reason: `1 Java, 1 C# source file(s); source proofs and symbols for them need ${TREESITTER} and the grammar pack(s) kibi-lang-java, kibi-lang-csharp: npm install --save-dev ${TREESITTER} kibi-lang-java kibi-lang-csharp, then add this entry to package.json "kibi": { "plugins": [ {"package":"kibi-plugin-treesitter","capabilities":{"kibi.reference-extractor.v1":{"mode":"augment"},"kibi.symbol-extractor.v2":{"mode":"augment"}}} ] }`,
+        alsoInstall: ["@getkibi/lang-java", "@getkibi/lang-csharp"],
+        reason: `1 Java, 1 C# source file(s); source proofs and symbols for them need ${TREESITTER} and the grammar pack(s) kibi-lang-java, kibi-lang-csharp: npm install --save-dev ${TREESITTER} kibi-lang-java kibi-lang-csharp, then add this entry to package.json "kibi": { "plugins": [ {"package":"@getkibi/plugin-treesitter","capabilities":{"kibi.reference-extractor.v1":{"mode":"augment"},"kibi.symbol-extractor.v2":{"mode":"augment"}}} ] }`,
         fileCount: 2,
         evidence: ["svc/Main.java", "svc/Main.cs"],
       },
@@ -540,9 +567,14 @@ describe("the bootstrap offer for reference languages", () => {
     const root = workspace({
       "package.json": manifest(symbolsOnly),
       ...fakeTreesitter({
-        languages: [{ id: "go", pack: "kibi-lang-go", packVersion: "1.0.0" }],
+        languages: [
+          { id: "go", pack: "@getkibi/lang-go", packVersion: "1.0.0" },
+        ],
       }),
-      ...fakePack("kibi-lang-go", { name: "kibi-lang-go", version: "0.9.0" }),
+      ...fakePack("@getkibi/lang-go", {
+        name: "@getkibi/lang-go",
+        version: "0.9.0",
+      }),
     });
     const offers = await pluginOffers(context(root), ["cmd/a.go", "cmd/b.go"]);
     expect(offers).toHaveLength(1);
@@ -556,7 +588,10 @@ describe("the bootstrap offer for reference languages", () => {
   it("offers the proof capability without packs once they are installed, and nothing once active or declined", async () => {
     const root = workspace({
       "package.json": manifest(symbolsOnly),
-      ...fakePack("kibi-lang-go", { name: "kibi-lang-go", version: "1.0.0" }),
+      ...fakePack("@getkibi/lang-go", {
+        name: "@getkibi/lang-go",
+        version: "1.0.0",
+      }),
     });
     const offers = await pluginOffers(context(root), ["cmd/a.go"]);
     expect(

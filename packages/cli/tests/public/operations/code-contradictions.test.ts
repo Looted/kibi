@@ -6,8 +6,8 @@ import path from "node:path";
 import {
   CODE_CONTRADICTION_VERSION,
   type CodeContradiction,
-} from "kibi-agent-core/code-contradictions";
-import { firmEditStatementHash } from "kibi-agent-core/firm-edit-review";
+} from "@getkibi/agent-core/code-contradictions";
+import { firmEditStatementHash } from "@getkibi/agent-core/firm-edit-review";
 import {
   FIRM_REQUIREMENT_CONTRADICTED_RULE,
   collectFirmRequirementContradictedViolations,

@@ -1,6 +1,9 @@
 // executable_for TEST-source-analysis-v2-contract
 import { expect, test } from "bun:test";
-import type { SourceAnalysisResultV2, SourceSymbolKind } from "kibi-plugin-sdk";
+import type {
+  SourceAnalysisResultV2,
+  SourceSymbolKind,
+} from "@getkibi/plugin-sdk";
 import {
   type ManifestLookupEntry,
   createManifestLookupSentinelKey,

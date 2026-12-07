@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { ReferenceExtractorV1 } from "kibi-plugin-sdk";
+import type { ReferenceExtractorV1 } from "@getkibi/plugin-sdk";
 import ts from "typescript";
 import * as runner from "../../../src/operations/proof/code-runner.js";
 import { PROLOG_SOURCE_READER } from "../../../src/operations/proof/prolog-source-reader.js";

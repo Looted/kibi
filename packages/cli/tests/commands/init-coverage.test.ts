@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { noGitAdvisory } from "kibi-agent-core/version-control";
+import { noGitAdvisory } from "@getkibi/agent-core/version-control";
 import { initCommand } from "../../src/commands/init.js";
 import { finishCliTelemetry } from "../../src/usage-telemetry.js";
 import {

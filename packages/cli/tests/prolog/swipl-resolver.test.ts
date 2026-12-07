@@ -261,7 +261,7 @@ describe("resolveSwipl lookup order", () => {
       inspectSwiplBundle(makeDeps({ locatePackage: () => pkgDir })),
     ).toEqual({
       state: "installed",
-      packageName: "kibi-swipl-linux-x64-gnu",
+      packageName: "@getkibi/swipl-linux-x64-gnu",
     });
   });
 
@@ -355,8 +355,8 @@ describe("resolveSwipl lookup order", () => {
     expect(failure).toBeInstanceOf(SwiplResolutionError);
     const error = failure as SwiplResolutionError;
     expect(error.code).toBe("swipl_bundle_corrupt");
-    expect(error.packageName).toBe("kibi-swipl-linux-x64-gnu");
-    expect(error.message).toContain("kibi-swipl-linux-x64-gnu is damaged");
+    expect(error.packageName).toBe("@getkibi/swipl-linux-x64-gnu");
+    expect(error.message).toContain("@getkibi/swipl-linux-x64-gnu is damaged");
     expect(error.message).toContain(reason);
     expect(error.message).toContain("KIBI_SWIPL=system");
     // The operator escape hatch still works on the same install.
@@ -371,7 +371,7 @@ describe("resolveSwipl lookup order", () => {
 
   test("an unpopulated workspace package is not a bundle and falls through to PATH", () => {
     const root = tempDir();
-    const pkgDir = path.join(root, "kibi-swipl-linux-x64-gnu");
+    const pkgDir = path.join(root, "@getkibi/swipl-linux-x64-gnu");
     mkdirSync(pkgDir, { recursive: true });
     writeFileSync(path.join(pkgDir, "package.json"), "{}");
     const onPath = writeSwipl(path.join(root, "pathbin", "swipl"), "10.0.2");
@@ -386,7 +386,7 @@ describe("resolveSwipl lookup order", () => {
     });
     expect(inspectSwiplBundle(deps)).toEqual({
       state: "empty",
-      packageName: "kibi-swipl-linux-x64-gnu",
+      packageName: "@getkibi/swipl-linux-x64-gnu",
     });
   });
 
@@ -462,13 +462,13 @@ describe("resolveSwipl failure text", () => {
     expect(error).toBeInstanceOf(SwiplResolutionError);
     expect(error.code).toBe("swipl_not_found");
     expect(error.platform).toBe("linux-x64 (glibc)");
-    expect(error.packageName).toBe("kibi-swipl-linux-x64-gnu");
+    expect(error.packageName).toBe("@getkibi/swipl-linux-x64-gnu");
     expect(error.message).toBe(
       [
         "Kibi could not find a usable SWI-Prolog (9.0 or newer is required).",
         "Detected platform: linux-x64 (glibc).",
-        "Bundled SWI-Prolog: package kibi-swipl-linux-x64-gnu would cover this platform but is not installed. It is skipped by installs that omit optional dependencies (npm --omit=optional, --no-optional) and by pnpm supportedArchitectures settings that exclude this platform.",
-        "  Add it with: npm install --save-dev kibi-swipl-linux-x64-gnu",
+        "Bundled SWI-Prolog: package @getkibi/swipl-linux-x64-gnu would cover this platform but is not installed. It is skipped by installs that omit optional dependencies (npm --omit=optional, --no-optional) and by pnpm supportedArchitectures settings that exclude this platform.",
+        "  Add it with: npm install --save-dev @getkibi/swipl-linux-x64-gnu",
         "System SWI-Prolog: swipl was not found on PATH.",
         `  Install it with: ${LINUX_INSTALL}`,
         "Or set KIBI_SWIPL to the absolute path of a SWI-Prolog 9.0+ executable.",
@@ -485,9 +485,9 @@ describe("resolveSwipl failure text", () => {
         },
       );
       expect(error.platform).toBe(`darwin-${arch}`);
-      expect(error.packageName).toBe(`kibi-swipl-darwin-${arch}`);
+      expect(error.packageName).toBe(`@getkibi/swipl-darwin-${arch}`);
       expect(error.message).toContain(
-        `npm install --save-dev kibi-swipl-darwin-${arch}`,
+        `npm install --save-dev @getkibi/swipl-darwin-${arch}`,
       );
       expect(error.message).toContain(
         "  Install it with: brew install swi-prolog",
@@ -497,7 +497,7 @@ describe("resolveSwipl failure text", () => {
 
   test("uses the arm64 Linux package", () => {
     const error = failureFor(makeDeps({ arch: "arm64" }), { PATH: "" });
-    expect(error.packageName).toBe("kibi-swipl-linux-arm64-gnu");
+    expect(error.packageName).toBe("@getkibi/swipl-linux-arm64-gnu");
   });
 
   test("uses the Windows x64 package", () => {
@@ -505,7 +505,7 @@ describe("resolveSwipl failure text", () => {
       makeDeps({ platform: "win32", arch: "x64", glibc: undefined }),
       { PATH: "" },
     );
-    expect(error.packageName).toBe("kibi-swipl-win32-x64");
+    expect(error.packageName).toBe("@getkibi/swipl-win32-x64");
   });
 
   test.each<[string, Partial<SwiplResolverDeps>, string, string]>([

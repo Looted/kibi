@@ -15,13 +15,13 @@ import {
   syncPrepareScript,
 } from "../../src/commands/hooks-install.js";
 import * as initHelpers from "../../src/commands/init-helpers.js";
+import { finishCliTelemetry } from "../../src/usage-telemetry.js";
 import * as gitContext from "../../src/utils/git-repository-context.js";
 import type { GitRepositoryContext } from "../../src/utils/git-repository-context.js";
 import {
   createTempDir,
   removeTempDir,
 } from "../helpers/in-process-workspace.js";
-import { finishCliTelemetry } from "../../src/usage-telemetry.js";
 
 // A refusal notes its category for the exit event; drain it as the CLI's
 // exit does, so it never reaches the next test file in this process.

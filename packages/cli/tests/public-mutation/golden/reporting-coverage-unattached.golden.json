@@ -15,9 +15,7 @@
       {
         "id": "REQ-a",
         "proofStatus": "missing",
-        "proofGaps": [
-          "missing_logic_claims"
-        ],
+        "proofGaps": ["missing_logic_claims"],
         "proofRepairs": [
           {
             "gap": "missing_logic_claims",

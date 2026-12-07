@@ -10,7 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { PluginValidationError as SdkPluginValidationError } from "kibi-plugin-sdk";
+import { PluginValidationError as SdkPluginValidationError } from "@getkibi/plugin-sdk";
 import {
   PluginResolutionError,
   PluginValidationError,

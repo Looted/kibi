@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { EntitySummary } from "kibi-agent-core/knowledge-index";
+import type { EntitySummary } from "@getkibi/agent-core/knowledge-index";
 import { pairReviewDoubtWarnings } from "../../../src/operations/mutation/subject-warnings.js";
 
 const summaries: Record<string, EntitySummary> = {

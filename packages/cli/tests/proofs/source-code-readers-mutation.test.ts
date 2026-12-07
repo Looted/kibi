@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { ReferenceExtractorV1 } from "kibi-plugin-sdk";
+import type { ReferenceExtractorV1 } from "@getkibi/plugin-sdk";
 import ts from "typescript";
 import {
   evaluateSourceCode,

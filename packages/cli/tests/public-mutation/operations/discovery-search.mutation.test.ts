@@ -3,7 +3,7 @@ import {
   KIBI_PLUGIN_API_VERSION,
   type KibiPluginV1,
   defineKibiPlugin,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import * as decisionSearch from "../../../src/decision-search.js";
 import * as intent from "../../../src/intent-search.js";
 import { CapabilityRegistry } from "../../../src/plugins/registry.js";

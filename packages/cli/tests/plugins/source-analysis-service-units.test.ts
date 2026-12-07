@@ -5,7 +5,7 @@ import type {
   SourceAnalysisResult,
   SymbolExtractorV1,
   SymbolExtractorV2,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import type {
   CapabilityModeResolution,
   CapabilityProviderBinding,

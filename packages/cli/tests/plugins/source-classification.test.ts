@@ -5,13 +5,13 @@ import { resolve } from "node:path";
 import {
   createBuiltinTsMorphSymbolExtractor,
   createBuiltinTsMorphSymbolExtractorV2,
-} from "kibi-plugin-builtin";
+} from "@getkibi/plugin-builtin";
 import type {
   SourceAnalysisResultV2,
   SymbolExtractorV2,
   SymbolExtractorV2AnalyzeInput,
   SymbolExtractorV2SupportsInput,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import type {
   CapabilityModeResolution,
   CapabilityProviderBinding,

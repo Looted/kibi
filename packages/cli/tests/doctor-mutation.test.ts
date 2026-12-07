@@ -19,7 +19,7 @@ import {
 import * as nodeModule from "node:module";
 import os from "node:os";
 import path from "node:path";
-import { noGitAdvisory } from "kibi-agent-core/version-control";
+import { noGitAdvisory } from "@getkibi/agent-core/version-control";
 import * as agentInstructions from "../src/commands/agent-instructions.js";
 import {
   checkKibiRelease,
@@ -802,13 +802,13 @@ describe("doctor report", () => {
     expect(locations.cliEntrypoint).toBe(process.argv[1] as string);
     const resolve = nodeModule.createRequire(import.meta.url).resolve;
     expect(fs.realpathSync(locations.core as string)).toBe(
-      fs.realpathSync(resolve("kibi-core/package.json")),
+      fs.realpathSync(resolve("@getkibi/core/package.json")),
     );
     expect(locations.coreEntrypoint).toBe(
       path.resolve(path.dirname(locations.core as string), core.main),
     );
     expect(fs.realpathSync(locations.mcp as string)).toBe(
-      fs.realpathSync(resolve("kibi-mcp/package.json")),
+      fs.realpathSync(resolve("@getkibi/mcp/package.json")),
     );
     expect(result.migrationPlan.actions).toStrictEqual([]);
     const plan = result.migrationPlan as unknown as {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { NO_GIT_UNAVAILABLE_FEATURES } from "kibi-agent-core/version-control";
+import { NO_GIT_UNAVAILABLE_FEATURES } from "@getkibi/agent-core/version-control";
 import type { BranchAttachment } from "../../src/utils/branch-resolver.js";
 import {
   alwaysAdvisesNoGit,

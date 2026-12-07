@@ -184,17 +184,17 @@ status: open
         file.endsWith(`${path.sep}cli${path.sep}package.json`)
       ) {
         return JSON.stringify({
-          name: "kibi-cli",
+          name: "@getkibi/cli",
           version: "1.2.3",
-          dependencies: { "kibi-core": "^1.0.0" },
+          dependencies: { "@getkibi/core": "^1.0.0" },
         });
       }
       if (file.includes(`${path.sep}mcp${path.sep}package.json`)) {
         return JSON.stringify({
-          name: "kibi-mcp",
+          name: "@getkibi/mcp",
           version: "1.2.3",
           main: "dist/server.js",
-          dependencies: { "kibi-cli": "^1.2.4" },
+          dependencies: { "@getkibi/cli": "^1.2.4" },
         });
       }
       return originalRead(target, options as never);
@@ -220,17 +220,17 @@ status: open
       const file = String(target);
       if (file.endsWith(`${path.sep}cli${path.sep}package.json`)) {
         return JSON.stringify({
-          name: "kibi-cli",
+          name: "@getkibi/cli",
           version: "dev-local",
-          dependencies: { "kibi-core": "^1.0.0" },
+          dependencies: { "@getkibi/core": "^1.0.0" },
         });
       }
       if (file.includes(`${path.sep}mcp${path.sep}package.json`)) {
         return JSON.stringify({
-          name: "kibi-mcp",
+          name: "@getkibi/mcp",
           version: "1.0.0",
           main: "dist/server.js",
-          dependencies: { "kibi-cli": "workspace:*" },
+          dependencies: { "@getkibi/cli": "workspace:*" },
         });
       }
       return originalRead(target, options as never);
@@ -249,17 +249,17 @@ status: open
       const file = String(target);
       if (file.endsWith(`${path.sep}cli${path.sep}package.json`)) {
         return JSON.stringify({
-          name: "kibi-cli",
+          name: "@getkibi/cli",
           version: "dev-local",
-          dependencies: { "kibi-core": "^1.0.0" },
+          dependencies: { "@getkibi/core": "^1.0.0" },
         });
       }
       if (file.includes(`${path.sep}mcp${path.sep}package.json`)) {
         return JSON.stringify({
-          name: "kibi-mcp",
+          name: "@getkibi/mcp",
           version: "1.0.0",
           main: "dist/server.js",
-          dependencies: { "kibi-cli": "^1.0.0" },
+          dependencies: { "@getkibi/cli": "^1.0.0" },
         });
       }
       return originalRead(target, options as never);
@@ -279,17 +279,17 @@ status: open
       const file = String(target);
       if (file.endsWith(`${path.sep}cli${path.sep}package.json`)) {
         return JSON.stringify({
-          name: "kibi-cli",
+          name: "@getkibi/cli",
           version: "1.3.9",
-          dependencies: { "kibi-core": "^1.0.0" },
+          dependencies: { "@getkibi/core": "^1.0.0" },
         });
       }
       if (file.includes(`${path.sep}mcp${path.sep}package.json`)) {
         return JSON.stringify({
-          name: "kibi-mcp",
+          name: "@getkibi/mcp",
           version: "1.0.0",
           main: "dist/server.js",
-          dependencies: { "kibi-cli": "^1.2.3" },
+          dependencies: { "@getkibi/cli": "^1.2.3" },
         });
       }
       return originalRead(target, options as never);
@@ -340,7 +340,7 @@ status: open
     writeFileSync(
       path.join(coreRoot, "package.json"),
       JSON.stringify({
-        name: "kibi-core",
+        name: "@getkibi/core",
         version: "9.9.9",
         main: "dist/index.js",
         dependencies: {},
@@ -350,15 +350,15 @@ status: open
     writeFileSync(path.join(coreRoot, "dist", "package.json"), "{not json");
     const fakeRequire = Object.assign(
       (id: string) => {
-        if (id === "kibi-core") return {};
+        if (id === "@getkibi/core") return {};
         throw new Error(`cannot load ${id}`);
       },
       {
         resolve: (id: string) => {
-          if (id === "kibi-core/package.json") {
+          if (id === "@getkibi/core/package.json") {
             throw new Error("hidden exports");
           }
-          if (id === "kibi-core") {
+          if (id === "@getkibi/core") {
             return path.join(coreRoot, "dist", "index.js");
           }
           throw new Error(`missing ${id}`);
@@ -439,7 +439,7 @@ status: open
       const file = String(target);
       if (file.endsWith(`${path.sep}cli${path.sep}package.json`)) {
         return JSON.stringify({
-          name: "kibi-cli",
+          name: "@getkibi/cli",
           version: 12,
           dependencies: "not-an-object",
         });
@@ -450,8 +450,8 @@ status: open
       ) {
         return JSON.stringify({
           name: file.includes(`${path.sep}mcp${path.sep}`)
-            ? "kibi-mcp"
-            : "kibi-core",
+            ? "@getkibi/mcp"
+            : "@getkibi/core",
           main: 0,
           dependencies: ["bad"],
         });
@@ -509,7 +509,7 @@ status: open
       options?: unknown,
     ) => {
       const text = String(filePath);
-      if (text.endsWith("package.json") && text.includes("kibi-mcp")) {
+      if (text.endsWith("package.json") && text.includes("@getkibi/mcp")) {
         throw new Error("EACCES manifest");
       }
       return originalRead(filePath, options as never);
@@ -533,7 +533,7 @@ status: open
       },
       {
         resolve: (id: string) => {
-          if (id === "kibi-core/package.json") return badManifest;
+          if (id === "@getkibi/core/package.json") return badManifest;
           throw new Error(`missing ${id}`);
         },
       },
@@ -566,7 +566,7 @@ status: open
       {
         resolve: (id: string) => {
           if (id.endsWith("/package.json")) throw new Error("hidden exports");
-          if (id === "kibi-core") return path.join(nested, "index.js");
+          if (id === "@getkibi/core") return path.join(nested, "index.js");
           throw new Error(`missing ${id}`);
         },
       },
@@ -610,13 +610,13 @@ status: open
     mkdirSync(nested, { recursive: true });
     writeFileSync(
       path.join(cwd, "pkg", "package.json"),
-      JSON.stringify({ name: "kibi-core" }),
+      JSON.stringify({ name: "@getkibi/core" }),
     );
     writeFileSync(
       path.join(cwd, "package.json"),
       JSON.stringify({ name: "workspace-root" }),
     );
-    expect(nearestNamedPackageManifest(nested, "kibi-core")).toBe(
+    expect(nearestNamedPackageManifest(nested, "@getkibi/core")).toBe(
       path.join(cwd, "pkg", "package.json"),
     );
     expect(

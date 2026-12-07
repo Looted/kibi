@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { ReferenceExtractorV1 } from "kibi-plugin-sdk";
+import type { ReferenceExtractorV1 } from "@getkibi/plugin-sdk";
 import { evaluateSourceCode } from "../../src/operations/proof/source-code-readers.js";
 import {
   loadProofReferenceExtractors,

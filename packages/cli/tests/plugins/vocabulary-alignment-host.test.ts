@@ -17,16 +17,16 @@
 */
 
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
-import { kibiPlugin as builtinPlugin } from "kibi-plugin-builtin";
-import { createJevPlugin } from "kibi-plugin-jev";
-import type { JevClient } from "kibi-plugin-jev";
+import { kibiPlugin as builtinPlugin } from "@getkibi/plugin-builtin";
+import { createJevPlugin } from "@getkibi/plugin-jev";
+import type { JevClient } from "@getkibi/plugin-jev";
 import {
   type KibiPluginV1,
   NEW_SUBJECT_CHOICE,
   type PluginMode,
   type RankSubjectsInput,
   VOCABULARY_ALIGNMENT_CAPABILITY_ID,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 
 type JevSystemOneRequest = Parameters<JevClient["systemOne"]>[0];
 import { executeModelRequirement } from "../../src/operations/modeling/model-requirement.js";

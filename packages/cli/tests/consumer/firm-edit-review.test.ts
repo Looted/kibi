@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import {
   firmEditReceiptPath,
   firmEditStatementVersion,
-} from "kibi-agent-core/firm-edit-review";
+} from "@getkibi/agent-core/firm-edit-review";
 import {
   type ConsumerWorkspace,
   type Json,

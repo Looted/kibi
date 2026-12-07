@@ -4,7 +4,7 @@ import {
   type KibiPluginV1,
   type ProjectKibiConfig,
   defineKibiPlugin,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import type { LoadedPlugin } from "../../src/plugins/load-plugin.js";
 import {
   BUNDLED_SEARCH_HINTS_PACKAGE,

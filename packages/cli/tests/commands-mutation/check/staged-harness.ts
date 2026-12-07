@@ -2,7 +2,7 @@ import { spyOn } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import * as kibiLevel from "kibi-agent-core/kibi-level";
+import * as kibiLevel from "@getkibi/agent-core/kibi-level";
 import { checkCommand } from "../../../src/commands/check.js";
 import * as markdown from "../../../src/extractors/markdown.js";
 import * as generated from "../../../src/plugins/generated-sources.js";

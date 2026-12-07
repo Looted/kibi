@@ -3,11 +3,11 @@ import { describe, expect, test } from "bun:test";
 import type {
   SourceAnalysisResultV2,
   SymbolExtractorV2,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import {
   SOURCE_ANALYSIS_V2_MAX_INPUT_CODE_UNITS,
   validateSourceAnalysisResultV2,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import type {
   CapabilityModeResolution,
   CapabilityProviderBinding,

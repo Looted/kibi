@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import fs from "node:fs";
 import path from "node:path";
-import type { PrologProcess } from "kibi-cli/prolog";
+import type { PrologProcess } from "@getkibi/cli/prolog";
 import { classifyActivation } from "../../src/operations/bootstrap/activation.js";
 import { scanEvidence } from "../../src/operations/bootstrap/discovery-evidence.js";
 import { discoverBootstrap } from "../../src/operations/bootstrap/discovery.js";

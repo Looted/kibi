@@ -40,7 +40,7 @@ import {
   type SemanticClassifierV1,
   type SymbolExtractorV1,
   defineKibiPlugin,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 
 import {
   CapabilityRegistry,

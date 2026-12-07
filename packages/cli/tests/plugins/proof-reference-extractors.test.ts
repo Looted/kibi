@@ -10,7 +10,7 @@ import {
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { ReferenceExtractorV1 } from "kibi-plugin-sdk";
+import type { ReferenceExtractorV1 } from "@getkibi/plugin-sdk";
 import { evaluateSourceCode } from "../../src/operations/proof/source-code-readers.js";
 import { APPROVED_SOURCE_ANALYZERS } from "../../src/plugins/approved-source-analyzers.js";
 import {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { SourceAnalysisResult } from "kibi-plugin-sdk";
+import type { SourceAnalysisResult } from "@getkibi/plugin-sdk";
 import {
   baseAnalysisUsable,
   declarationLocator,

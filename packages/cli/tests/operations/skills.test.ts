@@ -29,7 +29,7 @@ describe("shared skill operation executors", () => {
 
     // Then: the executor resolves the local public implementation directly.
     expect(source).toContain('from "../../skills.js"');
-    expect(source).not.toContain('from "kibi-cli/skills"');
+    expect(source).not.toContain('from "@getkibi/cli/skills"');
   });
 
   test("skillsListSpec.execute returns bundled skill manifests", async () => {

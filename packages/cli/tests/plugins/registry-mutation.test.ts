@@ -16,7 +16,7 @@ import {
   VOCABULARY_ALIGNMENT_CAPABILITY_ID,
   defineKibiPlugin,
   validateKibiPlugin,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import type { LoadedPlugin } from "../../src/plugins/load-plugin.js";
 import {
   CapabilityRegistry,
@@ -178,7 +178,7 @@ describe("createStubBuiltinPlugin", () => {
 
 describe("default builtin plugin", () => {
   test("loads kibi-plugin-builtin and checks its package version", async () => {
-    const builtin = (await import("kibi-plugin-builtin")) as {
+    const builtin = (await import("@getkibi/plugin-builtin")) as {
       kibiPlugin: KibiPluginV1;
     };
     const manifest = createRequire(import.meta.url)(

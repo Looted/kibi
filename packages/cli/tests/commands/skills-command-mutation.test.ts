@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { stripVTControlCharacters as stripAnsi } from "node:util";
-import * as skills from "kibi-cli/skills";
+import * as skills from "@getkibi/cli/skills";
 import {
   skillsListCommand,
   skillsLoadCommand,

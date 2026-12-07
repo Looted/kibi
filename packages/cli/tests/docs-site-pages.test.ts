@@ -158,7 +158,9 @@ describe("documentation site pages", () => {
     // A documentation-only pull request into master publishes the report its
     // own proof run named after the tree it proved, and only that tree.
     expect(build).toContain('artifact=\\"kibi-pages-report-$tree\\"');
-    expect(build).toContain('.event == \\"pull_request\\" and .conclusion == \\"success\\"');
+    expect(build).toContain(
+      '.event == \\"pull_request\\" and .conclusion == \\"success\\"',
+    );
     expect(build).toContain('"name":"${{ steps.source.outputs.artifact }}"');
     // No other workflow deploys Pages; proof runs only keep the report.
     const proof = read("proof.yml");

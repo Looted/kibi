@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { SEARCH_HINTS_MAX_LIMIT } from "kibi-plugin-sdk";
+import { SEARCH_HINTS_MAX_LIMIT } from "@getkibi/plugin-sdk";
 import {
   DECISION_CARD_LIMIT,
   MEANING_LIST_LIMIT,

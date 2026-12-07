@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import * as builtin from "kibi-plugin-builtin";
+import * as builtin from "@getkibi/plugin-builtin";
 import * as ir from "../../../src/logic/ir.js";
 import {
   SEMANTIC_ADVISOR_VERSION,

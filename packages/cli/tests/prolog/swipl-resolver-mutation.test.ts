@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { locatePlatformPackage } from "kibi-swipl";
+import { locatePlatformPackage } from "@getkibi/swipl";
 import {
   type BundleStatus,
   MINIMUM_SWIPL_MAJOR,

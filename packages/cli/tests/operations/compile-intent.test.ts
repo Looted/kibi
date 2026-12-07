@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import {
   SEMANTIC_CLASSIFIER_CAPABILITY_ID,
   defineKibiPlugin,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import {
   createCapabilityRegistry,
   createStubBuiltinPlugin,

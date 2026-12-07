@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { CHECK_POLICY_CONTRACT_VERSION } from "kibi-plugin-sdk";
+import { CHECK_POLICY_CONTRACT_VERSION } from "@getkibi/plugin-sdk";
 import { readActiveCheckPolicies } from "../../src/plugins/check-policies.js";
 
 const roots: string[] = [];

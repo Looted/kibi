@@ -12,7 +12,7 @@ import {
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import type { ProjectKibiConfig } from "kibi-plugin-sdk";
+import type { ProjectKibiConfig } from "@getkibi/plugin-sdk";
 import type { ApprovedSourceAnalyzer } from "../../src/plugins/approved-source-analyzers.js";
 import {
   builtinRuntimeIdentity,

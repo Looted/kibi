@@ -17,7 +17,7 @@ import {
   firmEditReceiptPath,
   firmEditStatementHash,
   serializeFirmEditReceipt,
-} from "kibi-agent-core/firm-edit-review";
+} from "@getkibi/agent-core/firm-edit-review";
 import { analyzeChangedFileImpact } from "../../../src/public/impact/analyzer.js";
 import type { ChangedFileImpactOptions } from "../../../src/public/impact/types.js";
 import { expectGolden } from "../helpers/golden.js";

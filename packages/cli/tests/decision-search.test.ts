@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import type { SearchHintsEntity } from "kibi-plugin-sdk";
+import type { SearchHintsEntity } from "@getkibi/plugin-sdk";
 
 import {
   DECISION_CARD_LIMIT,
