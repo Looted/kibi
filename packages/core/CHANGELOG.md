@@ -1,5 +1,11 @@
 # kibi-core
 
+## 0.35.1
+
+### Patch Changes
+
+- Ships the release manifest for Kibi 2026.12.0.
+
 ## 0.35.0
 
 ### Minor Changes
