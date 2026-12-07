@@ -1,6 +1,6 @@
 {
   "name": "kibi-cli",
-  "version": "2.46.0",
+  "version": "2.46.1",
   "type": "module",
   "description": "Command-line interface for Kibi, the requirements framework for AI coding agents. Stores requirements in your repository, links them to code and tests, and checks that coding agents keep to them.",
   "keywords": [
@@ -272,7 +272,7 @@
     "kibi-plugin-builtin": "^0.7.1",
     "kibi-plugin-sdk": "^0.9.0",
     "kibi-plugin-search-hints": "^2.0.0",
-    "kibi-swipl": "^1.1.0",
+    "kibi-swipl": "^1.1.1",
     "saxes": "^6.0.0",
     "ignore": "^5.3.0",
     "yaml": "^2.9.1",
