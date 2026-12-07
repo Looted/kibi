@@ -15,6 +15,7 @@ import {
 
 export { isCurrentFirmSummary, isRetiredStatus };
 import { describeCodeChange } from "./code-drift.js";
+import { downstreamFirmRequirements } from "./downstream-consumers.js";
 import type { RequirementHead } from "./requirement-candidates.js";
 
 /**
@@ -807,6 +808,9 @@ export type EditKnowledgeInput = {
    * file), shown under the same once-per-file-per-session rule.
    */
   noteFor?: ((relativePath: string) => string | undefined) | undefined;
+  /** Optional workspace root and KB-linked file map for downstream consumer surfacing. */
+  workspaceRoot?: string | undefined;
+  files?: Readonly<Record<string, readonly IndexedSymbol[]>> | undefined;
 };
 
 /**
@@ -831,11 +835,42 @@ export function editKnowledgeContext(
       summarize: input.summarize,
       maxChars: input.maxChars,
     });
-    const text = snippet ?? input.noteFor?.(relativePath);
-    if (!text) continue;
+    const downstreamLines: string[] = [];
+    if (input.workspaceRoot && input.files) {
+      for (const hit of downstreamFirmRequirements({
+        workspaceRoot: input.workspaceRoot,
+        relativePath,
+        files: input.files,
+        summarize: input.summarize,
+        maxResults: 2,
+      })) {
+        const slot = [String(input.sessionId), "read-row", hit.id].join(
+          "\u0000",
+        );
+        if (!claimSnippetSlot(input.stateDir, slot)) continue;
+        downstreamLines.push(
+          `- [downstream] ${describeEntity(input.summarize(hit.id))} — ${truncate(hit.symbol, 60)} (${hit.relativePath})`,
+        );
+      }
+    }
+    const baseText = snippet ?? input.noteFor?.(relativePath);
+    const downstreamBlock =
+      downstreamLines.length > 0
+        ? `Downstream consumers with firm requirements:\n${downstreamLines.join("\n")}`
+        : undefined;
+    if (!baseText && !downstreamBlock) continue;
     const key = `${String(input.sessionId)}\u0000edit\u0000${relativePath}`;
-    if (!claimSnippetSlot(input.stateDir, key)) continue;
-    snippets.push(text);
+    if (baseText) {
+      if (!claimSnippetSlot(input.stateDir, key)) {
+        if (downstreamBlock) snippets.push(downstreamBlock);
+        continue;
+      }
+      snippets.push(
+        downstreamBlock ? `${baseText}\n${downstreamBlock}` : baseText,
+      );
+    } else if (downstreamBlock) {
+      snippets.push(downstreamBlock);
+    }
   }
   return snippets.length > 0 ? snippets.join("\n\n") : undefined;
 }

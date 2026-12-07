@@ -53,6 +53,8 @@ export type DecisionCardData = Readonly<{
   statement: string;
   status: string;
   firm: boolean;
+  /** True when origin.kind is "human" (person-stated rule). */
+  humanOrigin?: boolean;
   /** Files of the symbols that implement the decision. */
   files: readonly string[];
   /** Titles of the symbols that implement the decision. */
@@ -230,6 +232,12 @@ export function buildRetrievalIndex(
           .join(" "),
       )
       .join(" ");
+    const originKind =
+      decision.origin && typeof decision.origin === "object"
+        ? text((decision.origin as { kind?: unknown }).kind)
+            .trim()
+            .toLowerCase()
+        : "";
     cards.push({
       id: decision.id,
       type: decision.type as "req" | "adr",
@@ -237,6 +245,7 @@ export function buildRetrievalIndex(
       statement: statementOf(decision),
       status: text(decision.status).trim().toLowerCase(),
       firm: text(decision.firmness).trim().toLowerCase() === "firm",
+      ...(originKind === "human" ? { humanOrigin: true } : {}),
       files,
       symbols: [...new Set(symbols.map((symbol) => text(symbol.title)))],
       ...(successor !== undefined ? { supersededBy: successor } : {}),
@@ -656,6 +665,16 @@ export function retrieve(
     if (symbol && nearFile) {
       boost += EDITED_SYMBOL_BOOST;
       evidence.push(`owns ${symbol}`);
+    }
+    // Small tie-breaker for current person-stated firm rules so newly recorded
+    // decisions win tight RRF ties over bulk-imported baseline entries.
+    if (
+      card.humanOrigin &&
+      card.firm &&
+      !NON_GOVERNING.has(card.status) &&
+      !card.supersededBy
+    ) {
+      boost += 0.03;
     }
     scored.push({ card: position, score: score * (1 + boost), evidence });
   }

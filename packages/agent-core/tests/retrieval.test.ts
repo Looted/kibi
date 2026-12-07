@@ -403,6 +403,26 @@ test("ties on score order by id", () => {
   ]);
 });
 
+test("human-authored current firm rules break tight ties ahead of imported entries", () => {
+  const index = buildRetrievalIndex(
+    [
+      req("REQ-a-imported", "Daily invitation quota", {
+        firmness: "firm",
+        origin: { kind: "import" },
+      }),
+      req("REQ-z-human", "Daily invitation quota", {
+        firmness: "firm",
+        origin: { kind: "human" },
+      }),
+    ],
+    [],
+  );
+  expect(retrieve(index, { text: "daily invitation quota" }).ranking).toEqual([
+    "REQ-z-human",
+    "REQ-a-imported",
+  ]);
+});
+
 describe("formatCardLine", () => {
   const base = {
     id: "REQ-x",

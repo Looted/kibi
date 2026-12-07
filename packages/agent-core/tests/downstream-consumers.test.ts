@@ -9,6 +9,7 @@ import {
 } from "../src/downstream-consumers.js";
 import type { EntitySummary, IndexedSymbol } from "../src/knowledge-index.js";
 import { hookReadRows } from "../src/read-context.js";
+import { editKnowledgeContext } from "../src/snippets.js";
 
 const tempDirs: string[] = [];
 
@@ -228,5 +229,51 @@ describe("downstreamFirmRequirements", () => {
     expect(ctx?.text).toContain(
       "src/modules/share-links/share-links.usecases.ts",
     );
+  });
+
+  test("editKnowledgeContext surfaces downstream firm requirements and deduplicates with prior reads", () => {
+    const root = makeTempDir();
+    const stateDir = makeTempDir();
+    writeFile(
+      root,
+      "src/modules/documents/documents.usecases.ts",
+      "export function trashDocument() {}\n",
+    );
+    writeFile(
+      root,
+      "src/modules/share-links/share-links.usecases.ts",
+      `import { documentsTable } from "../documents/documents.table.js";\nexport function getSharedDoc() { return documentsTable; }\n`,
+    );
+
+    const files: Record<string, IndexedSymbol[]> = {
+      "src/modules/share-links/share-links.usecases.ts": [
+        sym("getSharedDoc", ["REQ-share-link-survives-trash"]),
+      ],
+    };
+
+    const first = editKnowledgeContext({
+      relativePaths: ["src/modules/documents/documents.usecases.ts"],
+      symbolsFor: () => [],
+      summarize: makeSummarizer(),
+      stateDir,
+      sessionId: "edit-sess-1",
+      workspaceRoot: root,
+      files,
+    });
+    expect(first).toContain("Downstream consumers with firm requirements:");
+    expect(first).toContain("[downstream]");
+    expect(first).toContain("REQ-share-link-survives-trash");
+
+    // Repeated edit in the same session does not re-emit the same downstream requirement.
+    const second = editKnowledgeContext({
+      relativePaths: ["src/modules/documents/documents.usecases.ts"],
+      symbolsFor: () => [],
+      summarize: makeSummarizer(),
+      stateDir,
+      sessionId: "edit-sess-1",
+      workspaceRoot: root,
+      files,
+    });
+    expect(second).toBeUndefined();
   });
 });
