@@ -22,15 +22,15 @@ id: TEST-kibi-no-git-advisory-mcp-session
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-d63fd317946b455825b3b8d6
+    receipt_id: PR-73a5198179c25f11ad78bade
     test_id: TEST-kibi-no-git-advisory-mcp-session
     scope: end_to_end
     outcome: passed
-    code_snapshot: 3c361c41fe03cd40fedcd2319e2929aa6962611973c96ed4ff0e14d5a3ac43bd
-    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-11-26T11:17:24.397Z'
-    finished_at: '2026-11-26T11:17:32.090Z'
-    artifact_digest: fa018d2731a0297b3375be2c018a24eb7055f9cad4b035d6c830e364a606f7dc
+    code_snapshot: 47868e01514cc38aef8eb55b5617ea597697b83e6c418f437384def73951c53b
+    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
+    started_at: '2026-12-07T18:43:13.045Z'
+    finished_at: '2026-12-07T18:43:20.329Z'
+    artifact_digest: 2cd2531b8cafe2c2b2f3668901064725acebfd0930c63a655121b423f2a6fa5b
     contract_hash: 28575753be3d1dc9d8bf62d97adf14ee864afacce34f6120f8587ff1c87f530b
     binding_hash: e487ee33ee7e453ca7673dd8b72d9773873d5bc1492c4364357e67ad51e150fe
     fingerprint: 3713baf79409e1f9923f7c51e21391beccd5b02efeb5d66e1967614db38c11d1
