@@ -584,8 +584,8 @@ jobs:
               --target "$GITHUB_SHA" \
               || echo "Release $tag already exists, skipping"
 
-            # Attach VS Code extension VSIX to every release
-            if [ -n "$vsix_file" ]; then
+            # Attach VS Code extension VSIX only to the VS Code package release
+            if [ "$pkg_dir" = "vscode" ] && [ -n "$vsix_file" ]; then
               echo "Attaching VSIX: $(basename "$vsix_file") to $tag"
               gh release upload "$tag" "$vsix_file" --clobber \
                 || echo "Failed to attach VSIX to $tag, skipping"
@@ -602,6 +602,7 @@ jobs:
             --target "$GITHUB_SHA" \
             --latest \
             packages/core/release.json \
+            ${vsix_file:+"$vsix_file"} \
             || echo "Release kibi@${kibi_release} already exists, skipping"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
