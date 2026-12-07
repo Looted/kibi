@@ -14,7 +14,7 @@ machine:
 | Linux arm64 (glibc) | `kibi-swipl-linux-arm64-gnu` |
 | macOS arm64 | `kibi-swipl-darwin-arm64` |
 | macOS x64 | `kibi-swipl-darwin-x64` |
-| Windows x64 | `kibi-swipl-win32-x64` |
+| Windows x64 | `@getkibi/swipl-win32-x64` |
 
 Alpine (musl) and Windows arm64 have no bundle; install SWI-Prolog 9.0+ and put
 `swipl` on `PATH`, or point `KIBI_SWIPL` at it. The win32 package repackages the

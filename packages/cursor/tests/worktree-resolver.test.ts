@@ -203,7 +203,7 @@ describe("Cursor worktree MCP resolver SWI-Prolog availability", () => {
     const bin = path.join(
       fixture.worktreeRoot,
       "node_modules",
-      "kibi-swipl-win32-x64",
+      "@getkibi/swipl-win32-x64",
       "lib",
       "swipl",
       "bin",

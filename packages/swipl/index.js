@@ -50,7 +50,7 @@ export const PLATFORM_PACKAGES = Object.freeze({
     binary: BUNDLED_BINARY_PATH,
   }),
   "win32-x64": Object.freeze({
-    package: "kibi-swipl-win32-x64",
+    package: "@getkibi/swipl-win32-x64",
     os: "win32",
     cpu: "x64",
     binary: "lib/swipl/bin/swipl.exe",

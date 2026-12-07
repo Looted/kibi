@@ -52187,3 +52187,24 @@ symbols:
         target: TEST-skill-cli-load-validate
       - type: implements
         target: REQ-reusable-skill-subsystem
+  - id: SYM-index-platform-packages
+    sourceFile: packages/swipl/index.js
+    status: active
+    symbol_role: type-shape
+    title: PLATFORM_PACKAGES
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T18:28:27.828Z
+  - id: SYM-verify-publish-metadata-verify-publish-metadata
+    title: verifyPublishMetadata
+    sourceFile: scripts/verify-publish-metadata.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T18:28:39.471Z
+    relationships:
+      - type: covered_by
+        target: TEST-014
+      - type: implements
+        target: REQ-kibi-release-versioning-on-develop
