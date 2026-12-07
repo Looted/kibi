@@ -151,7 +151,7 @@ describe("ci.yml CI workflow contract", () => {
     const block = extractJobBlock(workflowContent, "ci-typecheck-build");
     const dependencyInstall = block.indexOf("bun install --frozen-lockfile");
     const driftCheck = block.indexOf(
-      "bun run --filter kibi-codex check:hook-bundle",
+      "bun run --filter @getkibi/codex check:hook-bundle",
     );
     const packagesBuild = block.search(/\bbun run build\b/);
 
@@ -164,7 +164,7 @@ describe("ci.yml CI workflow contract", () => {
     const block = extractJobBlock(workflowContent, "ci-typecheck-build");
     const dependencyInstall = block.indexOf("bun install --frozen-lockfile");
     const driftCheck = block.indexOf(
-      "bun run --filter kibi-cursor check:hook-bundle",
+      "bun run --filter @getkibi/cursor check:hook-bundle",
     );
     const packagesBuild = block.search(/\bbun run build\b/);
 

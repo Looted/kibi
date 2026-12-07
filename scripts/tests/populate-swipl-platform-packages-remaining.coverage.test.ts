@@ -137,7 +137,7 @@ describe("populate-swipl-platform-packages remaining checks", () => {
     const report = populate(f);
     expect(report).toMatchObject({
       target: TARGET,
-      package: `kibi-swipl-${TARGET}`,
+      package: `@getkibi/swipl-${TARGET}`,
       archive: archiveName(VERSION, TARGET),
       archiveBytes: "archive bytes".length,
       sourceCommit: "a".repeat(40),

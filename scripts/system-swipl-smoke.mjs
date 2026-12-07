@@ -25,7 +25,7 @@ import { createInterface } from "node:readline";
 import { packedTarballs } from "./simulate-readme-quickstart.mjs";
 
 /** The packages a user installs; npm resolves the rest from overrides. */
-const DIRECT = ["kibi-core", "kibi-cli", "kibi-mcp"];
+const DIRECT = ["@getkibi/core", "@getkibi/cli", "@getkibi/mcp"];
 
 const SMOKE_REQUIREMENT = `---
 id: REQ-SYSTEM-SMOKE
@@ -239,7 +239,7 @@ async function smoke({ packagesDir, requireBundled = false }) {
     );
     completed.push("install");
 
-    const kibiBin = packageBin(project, "kibi-cli", "kibi");
+    const kibiBin = packageBin(project, "@getkibi/cli", "kibi");
     const kibi = (args, extra = {}) =>
       run(`kibi ${args}`, `node ${JSON.stringify(kibiBin)} ${args}`, {
         ...at,
@@ -288,7 +288,7 @@ async function smoke({ packagesDir, requireBundled = false }) {
     console.log("\n$ kibi-mcp: initialize, kb_status, kb_query, kb_check");
     const mcp = startMcp(
       process.execPath,
-      [packageBin(project, "kibi-mcp", "kibi-mcp")],
+      [packageBin(project, "@getkibi/mcp", "kibi-mcp")],
       { cwd: project, env, timeoutMs: 120000 },
     );
     try {
@@ -322,11 +322,11 @@ async function smoke({ packagesDir, requireBundled = false }) {
   } finally {
     // The engine daemon holds the store open; Windows refuses to delete it
     // while it runs. Cleanup must not replace the smoke's own error.
-    if (existsSync(path.join(project, "node_modules", "kibi-cli"))) {
+    if (existsSync(path.join(project, "node_modules", "@getkibi", "cli"))) {
       try {
         run(
           "kibi engine stop",
-          `node ${JSON.stringify(packageBin(project, "kibi-cli", "kibi"))} engine stop`,
+          `node ${JSON.stringify(packageBin(project, "@getkibi/cli", "kibi"))} engine stop`,
           { cwd: project, env, allowFailure: true },
         );
       } catch (error) {
@@ -359,7 +359,10 @@ function parseArgs(argv) {
 async function main(argv) {
   try {
     const { packagesDir, requireBundled } = parseArgs(argv);
-    const completed = await smoke({ packagesDir: path.resolve(packagesDir), requireBundled });
+    const completed = await smoke({
+      packagesDir: path.resolve(packagesDir),
+      requireBundled,
+    });
     const summary = [
       `Kibi ran on the ${requireBundled ? "bundled" : "system"} SWI-Prolog on ${process.platform}-${process.arch} (packed tarballs):`,
       ...completed.map((step) => `- ${step}`),

@@ -18,7 +18,6 @@ import test from "node:test";
 import { gzipSync } from "node:zlib";
 import {
   assertAcceptedCheckTimingCoverage,
-  syntheticReviewIdentity,
   authorPreparedDecisions,
   buildRequirementInput,
   capturePerformanceTraceOffsets,
@@ -38,6 +37,7 @@ import {
   stageContent,
   stopEngineAndRemoveWorkspace,
   summarizePrologTiming,
+  syntheticReviewIdentity,
   verifyCatalogRuntimeArchiveBytes,
   verifyPinnedRuntimeArchive,
   verifyQualifiedKibiDependencies,

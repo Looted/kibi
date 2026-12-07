@@ -30,6 +30,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PLATFORM_PACKAGES } from "../packages/swipl/index.js";
+import { PACKAGE_CATALOG } from "./package-catalog";
 import { PUBLISHABLE_DIRS } from "./release-state";
 import swiplPins from "./swipl-version.json";
 import { verifySwiplPayload } from "./verify-swipl-payload.mjs";
@@ -153,12 +154,12 @@ export function verifySwiplFamilyMetadata(
     }
     if (manifest.version !== resolver.version) {
       problem(
-        `version '${String(manifest.version)}' must match kibi-swipl ${String(resolver.version)} (fixed group)`,
+        `version '${String(manifest.version)}' must match @getkibi/swipl ${String(resolver.version)} (fixed group)`,
       );
     }
     if (resolver.optionalDependencies?.[entry.package] !== manifest.version) {
       problem(
-        `kibi-swipl must depend on ${entry.package} at exactly ${String(manifest.version)}`,
+        `@getkibi/swipl must depend on ${entry.package} at exactly ${String(manifest.version)}`,
       );
     }
     if (manifest.kibi?.target !== target) {
@@ -227,11 +228,14 @@ export function verifyPublishMetadata(
       continue;
     }
 
+    const expectedPkgName =
+      PACKAGE_CATALOG.find((entry) => entry.dir === dir)?.npmName ??
+      `@getkibi/${dir}`;
     const name = typeof manifest.name === "string" ? manifest.name : "";
-    if (name !== `kibi-${dir}`) {
+    if (name !== expectedPkgName) {
       issues.push({
         pkg: dir,
-        problem: `package name '${name || "<missing>"}' does not match expected 'kibi-${dir}'`,
+        problem: `package name '${name || "<missing>"}' does not match expected '${expectedPkgName}'`,
       });
     }
 

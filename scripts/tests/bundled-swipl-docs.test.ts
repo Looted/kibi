@@ -80,7 +80,9 @@ describe("installation guidance says what a user must install", () => {
     expect(text).toContain("--omit=optional");
     expect(text).toContain("--no-optional");
     expect(text).toContain("`supportedArchitectures`");
-    expect(text).toContain("npm install --save-dev kibi-swipl-linux-x64-gnu");
+    expect(text).toContain(
+      "npm install --save-dev @getkibi/swipl-linux-x64-gnu",
+    );
   });
 
   test("manual installation instructions remain for unsupported platforms", () => {

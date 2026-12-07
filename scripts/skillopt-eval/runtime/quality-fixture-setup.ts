@@ -1,7 +1,7 @@
 import type { FixtureSetupMode } from "../fixtures/case-contracts";
 import {
-  commitAndSync,
   FixtureSetupError,
+  commitAndSync,
   initSeededRepository,
   runCliWithRetry,
   runSeededFixtureTest,
@@ -12,12 +12,12 @@ import {
 import {
   BROAD_DOCUMENTS,
   FIXTURE_TEST_PATH,
-  isSeededContextViolation,
   OWNER_DOCUMENTS,
   QUALITY_IDS,
-  reasonDocuments,
   SPLIT_INSTRUCTION,
   THRESHOLD_DOCUMENTS,
+  isSeededContextViolation,
+  reasonDocuments,
 } from "./quality-seeds";
 
 /** Setup modes owned by the ownership-precision and requirement-quality cases. */

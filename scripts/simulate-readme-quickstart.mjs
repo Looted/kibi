@@ -30,6 +30,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { PLATFORM_PACKAGES, platformKey } from "../packages/swipl/index.js";
 
 const REPO_ROOT = path.resolve(import.meta.dirname, "..");
 
@@ -123,8 +124,14 @@ function swiplOnPath(env) {
 }
 
 function hostPlatformPackage() {
+  const key = platformKey({
+    platform: process.platform,
+    arch: process.arch,
+    glibc: process.platform === "linux",
+  });
+  if (key !== undefined) return PLATFORM_PACKAGES[key].package;
   const libc = process.platform === "linux" ? "-gnu" : "";
-  return `kibi-swipl-${process.platform}-${process.arch}${libc}`;
+  return `@getkibi/swipl-${process.platform}-${process.arch}${libc}`;
 }
 
 function parseJson(text, label) {

@@ -53143,3 +53143,37 @@ symbols:
         target: TEST-firm-edit-doubt-leads
       - type: implements
         target: REQ-firm-edit-doubt-leads
+  - id: SYM-package-catalog-package-catalog-entry
+    title: PackageCatalogEntry
+    status: active
+    sourceFile: scripts/package-catalog.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T21:42:40.856Z
+  - id: SYM-package-catalog-lookup-catalog-entry
+    title: lookupCatalogEntry
+    sourceFile: scripts/package-catalog.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T21:42:44.923Z
+    relationships:
+      - type: covered_by
+        target: TEST-014
+      - type: implements
+        target: REQ-kibi-release-master-publishes-only
+  - id: SYM-verify-publish-metadata-verify-publish-metadata
+    title: verifyPublishMetadata
+    sourceFile: scripts/verify-publish-metadata.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T21:42:48.834Z
+    relationships:
+      - type: covered_by
+        target: TEST-014
+      - type: implements
+        target: REQ-kibi-release-versioning-on-develop

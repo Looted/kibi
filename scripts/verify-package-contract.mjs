@@ -32,7 +32,7 @@ function resolvePackagePath(relativePath) {
   return path.join(packageRoot, normalized);
 }
 
-if (packageName === "kibi-cli") {
+if (packageName === "@getkibi/cli") {
   const operationsExport = packageJson.exports?.["./operations"];
   if (typeof operationsExport !== "string") {
     throw new Error("kibi-cli must declare the ./operations export");
@@ -52,7 +52,7 @@ if (packageName === "kibi-cli") {
   }
 }
 
-if (packageName === "kibi-runtime") {
+if (packageName === "@getkibi/runtime") {
   // The runtime bundles CLI sources at build time, so a pack without a fresh
   // build would ship whatever stale dist happened to be on disk.
   for (const relativePath of [
@@ -67,7 +67,7 @@ if (packageName === "kibi-runtime") {
   }
 }
 
-if (packageName === "kibi-mcp") {
+if (packageName === "@getkibi/mcp") {
   const serverPath = resolvePackagePath(packageJson.main ?? "./dist/server.js");
   if (!existsSync(serverPath)) {
     throw new Error(`Missing packed kibi-mcp server entrypoint: ${serverPath}`);
@@ -88,7 +88,7 @@ if (packageName === "kibi-mcp") {
       "kibi-mcp launcher must resolve only compiled dist entrypoints",
     );
   }
-  const runtimeRange = packageJson.dependencies?.["kibi-runtime"];
+  const runtimeRange = packageJson.dependencies?.["@getkibi/runtime"];
   if (typeof runtimeRange !== "string") {
     throw new Error("kibi-mcp must declare a kibi-runtime dependency range");
   }

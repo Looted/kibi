@@ -510,14 +510,14 @@ describe("release invariants: develop-to-master model", () => {
       const ctx = makeContext({
         changesetFiles: NO_CHANGESETS,
         isPublishedOnNpm: nothingPublished,
-        isPackageOnNpm: (name) => name !== "kibi-swipl-win32-x64",
+        isPackageOnNpm: (name) => name !== "@getkibi/swipl-win32-x64",
       });
 
       const decision = determineReleaseAction(ctx);
       expect(decision.action).toBe("PREPARE_RELEASE");
 
       const plan = planStagedPublish(decision.packages);
-      expect(plan.toUpload[0]?.name).toBe("kibi-swipl-win32-x64");
+      expect(plan.toUpload[0]?.name).toBe("@getkibi/swipl-win32-x64");
       expect(plan.toUpload[0]?.isNewPackage).toBe(true);
       expect(plan.toUpload.slice(1).map((p) => p.dir)).toEqual(
         PUBLISHABLE_DIRS.filter((d) => d !== "swipl-win32-x64"),
@@ -529,7 +529,8 @@ describe("release invariants: develop-to-master model", () => {
       const ctx = makeContext({
         changesetFiles: NO_CHANGESETS,
         isPublishedOnNpm: everythingPublished,
-        isLatestOnNpm: (name) => name !== "kibi-cli" && name !== "kibi-mcp",
+        isLatestOnNpm: (name) =>
+          name !== "@getkibi/cli" && name !== "@getkibi/mcp",
       });
 
       const decision = determineReleaseAction(ctx);
@@ -550,14 +551,14 @@ describe("release invariants: develop-to-master model", () => {
         changesetFiles: NO_CHANGESETS,
         isPublishedOnNpm: (name, ver) => staged.has(`${name}@${ver}`),
         isLatestOnNpm: () => false,
-        isPackageOnNpm: (name) => name !== "kibi-cursor",
+        isPackageOnNpm: (name) => name !== "@getkibi/cursor",
       });
 
       const decision = determineReleaseAction(ctx);
       expect(decision.action).toBe("PUBLISH_ONLY_RERUN");
 
       const plan = planStagedPublish(decision.packages);
-      expect(plan.toUpload[0]?.name).toBe("kibi-cursor");
+      expect(plan.toUpload[0]?.name).toBe("@getkibi/cursor");
       expect(plan.toUpload.some((p) => p.dir === "core")).toBe(false);
       expect(plan.toUpload.some((p) => p.dir === "swipl-win32-x64")).toBe(
         false,

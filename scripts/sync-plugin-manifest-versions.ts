@@ -355,7 +355,7 @@ function prepareAnalyzerMetadataSync(
     "documentNamespace",
     sbomPath,
   );
-  const packageSlug = packageManifest.name.replace(/^kibi-/, "");
+  const packageSlug = packageManifest.name.replace(/^(?:@getkibi\/|kibi-)/, "");
   const namespaceSuffix = `/${packageSlug}/${previousVersion}`;
   try {
     const parsedNamespace = new URL(documentNamespace);
@@ -554,7 +554,11 @@ async function preparePackageSync(
   }
 
   const registryPath = join(packageDir, "server.json");
-  if (packageManifest.name === "kibi-mcp" && existsSync(registryPath)) {
+  if (
+    (packageManifest.name === "@getkibi/mcp" ||
+      packageManifest.name === "kibi-mcp") &&
+    existsSync(registryPath)
+  ) {
     const registry = await readJsonObject(registryPath);
     const npmEntries = Array.isArray(registry.packages)
       ? registry.packages.filter(
