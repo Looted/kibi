@@ -370,11 +370,11 @@
       "name": "kibi-swipl",
       "version": "1.1.0",
       "optionalDependencies": {
+        "@getkibi/swipl-win32-x64": "1.1.0",
         "kibi-swipl-darwin-arm64": "1.1.0",
         "kibi-swipl-darwin-x64": "1.1.0",
         "kibi-swipl-linux-arm64-gnu": "1.1.0",
         "kibi-swipl-linux-x64-gnu": "1.1.0",
-        "kibi-swipl-win32-x64": "1.1.0",
       },
     },
     "packages/swipl-darwin-arm64": {
@@ -394,7 +394,7 @@
       "version": "1.1.0",
     },
     "packages/swipl-win32-x64": {
-      "name": "kibi-swipl-win32-x64",
+      "name": "@getkibi/swipl-win32-x64",
       "version": "1.1.0",
     },
     "packages/vibe": {
@@ -671,6 +671,8 @@
     "@esbuild/win32-ia32": ["@esbuild/win32-ia32@0.28.2", "", { "os": "win32", "cpu": "ia32" }, "sha512-YmJbfTlvU7Sdn9BB+4PRES4oB6pxgS37MAONj+hBr/cpXS1aBPKXxNnDbu+QCWPj0o9dgyxeq79g6c5P8KeuYA=="],
 
     "@esbuild/win32-x64": ["@esbuild/win32-x64@0.28.2", "", { "os": "win32", "cpu": "x64" }, "sha512-5ebpxr3nWMzrL/rnUI755Jkuee0bHL/Gq0WTF9lvcpv73wAp5eu8MfBUgWK9bhWvZjj7yX8etf/8tI8Ney695g=="],
+
+    "@getkibi/swipl-win32-x64": ["@getkibi/swipl-win32-x64@workspace:packages/swipl-win32-x64"],
 
     "@hono/node-server": ["@hono/node-server@1.19.15", "", { "peerDependencies": { "hono": "^4" } }, "sha512-Za2ai6TLdKjUvnur+eenO6nuYYipVAEhyCAdaV8IRvmU9kK8crOZUSYvIXn72E4f8fJqyAbpcJuTsYYmZp9Deg=="],
 
@@ -1343,8 +1345,6 @@
     "kibi-swipl-linux-arm64-gnu": ["kibi-swipl-linux-arm64-gnu@workspace:packages/swipl-linux-arm64-gnu"],
 
     "kibi-swipl-linux-x64-gnu": ["kibi-swipl-linux-x64-gnu@workspace:packages/swipl-linux-x64-gnu"],
-
-    "kibi-swipl-win32-x64": ["kibi-swipl-win32-x64@workspace:packages/swipl-win32-x64"],
 
     "kibi-vibe": ["kibi-vibe@workspace:packages/vibe"],
 

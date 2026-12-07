@@ -391,3 +391,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0281ab253e4b
+  - type: implements
+    from: SYM-verify-publish-metadata-verify-publish-metadata
+    to: REQ-kibi-release-versioning-on-develop
+    created_at: 2026-12-07T18:28:40.734Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a88276d0caea
+  - type: covered_by
+    from: SYM-verify-publish-metadata-verify-publish-metadata
+    to: TEST-014
+    created_at: 2026-12-07T18:28:40.754Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-03171596fac1

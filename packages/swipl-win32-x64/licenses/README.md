@@ -1,6 +1,6 @@
 # Third-party licences
 
-The released `kibi-swipl-win32-x64` tarball replaces this placeholder with the
+The released `@getkibi/swipl-win32-x64` tarball replaces this placeholder with the
 licence texts of everything linked into the bundled SWI-Prolog build:
 
 - SWI-Prolog (BSD-2-Clause)

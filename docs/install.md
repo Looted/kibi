@@ -20,7 +20,7 @@ Git is recommended, not required. In a Git repository Kibi keeps knowledge per b
 | Linux arm64 | `kibi-swipl-linux-arm64-gnu` | glibc 2.28 or newer |
 | macOS arm64 (Apple silicon) | `kibi-swipl-darwin-arm64` | macOS 12 or newer |
 | macOS x64 (Intel) | `kibi-swipl-darwin-x64` | macOS 12 or newer |
-| Windows x64 (native) | `kibi-swipl-win32-x64` | Windows 10 or newer |
+| Windows x64 (native) | `@getkibi/swipl-win32-x64` | Windows 10 or newer |
 
 On these platforms `npm install --save-dev kibi-cli kibi-mcp kibi-core` followed by `kibi init` works on a machine with no SWI-Prolog at all. The build is relocatable, ships its own libraries and licenses, and is tested with the same Prolog suites Kibi's own CI runs.
 
@@ -90,7 +90,7 @@ brew install swi-prolog
 
 #### Windows
 
-Windows x64 needs nothing extra: the `kibi-swipl-win32-x64` optional dependency ships the runtime. Windows arm64 has no bundled build: use the installer from the [stable downloads page](https://www.swi-prolog.org/download/stable) and let it add `swipl` to your `PATH`, or set `KIBI_SWIPL` to the full path of `swipl.exe`. Alternatively run Kibi inside WSL, which uses the bundled build and needs no SWI-Prolog install.
+Windows x64 needs nothing extra: the `@getkibi/swipl-win32-x64` optional dependency ships the runtime. Windows arm64 has no bundled build: use the installer from the [stable downloads page](https://www.swi-prolog.org/download/stable) and let it add `swipl` to your `PATH`, or set `KIBI_SWIPL` to the full path of `swipl.exe`. Alternatively run Kibi inside WSL, which uses the bundled build and needs no SWI-Prolog install.
 
 #### Verify a system install
 

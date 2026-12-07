@@ -41,6 +41,6 @@
     "kibi-swipl-linux-arm64-gnu": "1.1.0",
     "kibi-swipl-darwin-arm64": "1.1.0",
     "kibi-swipl-darwin-x64": "1.1.0",
-    "kibi-swipl-win32-x64": "1.1.0"
+    "@getkibi/swipl-win32-x64": "1.1.0"
   }
 }
