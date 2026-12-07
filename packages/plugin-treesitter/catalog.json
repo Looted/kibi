@@ -1,7 +1,7 @@
 {
   "schemaVersion": "kibi.treesitter-language-catalog.v1",
-  "plugin": "kibi-plugin-treesitter",
-  "pluginVersion": "5.0.0",
+  "plugin": "@getkibi/plugin-treesitter",
+  "pluginVersion": "6.0.0",
   "runtime": {
     "package": "web-tree-sitter",
     "version": "0.27.0",
@@ -40,8 +40,8 @@
       "queryBytes": 350,
       "querySha256": "d0f3e577878167bfabc30e526e497bce58d1699b9bcabf8ab3a50698efb5ca3e",
       "aliases": ["python", "py"],
-      "pack": "kibi-lang-python",
-      "packVersion": "1.0.0"
+      "pack": "@getkibi/lang-python",
+      "packVersion": "1.1.0"
     },
     {
       "id": "go",
@@ -66,8 +66,8 @@
       "queryBytes": 1097,
       "querySha256": "d1a9b1f678fe0278b85054e2dc56a28ef26aa478b8c88fb2b0dd83cdcdb9db35",
       "aliases": ["go", "golang"],
-      "pack": "kibi-lang-go",
-      "packVersion": "1.0.0"
+      "pack": "@getkibi/lang-go",
+      "packVersion": "1.1.0"
     },
     {
       "id": "rust",
@@ -101,8 +101,8 @@
         }
       ],
       "aliases": ["rust", "rs"],
-      "pack": "kibi-lang-rust",
-      "packVersion": "1.0.0"
+      "pack": "@getkibi/lang-rust",
+      "packVersion": "1.1.0"
     },
     {
       "id": "java",
@@ -135,8 +135,8 @@
           "querySha256": "5ce7857f2b52c10b3672bc09f39f287cff2eaa7caa0b75dafccbaa5fec58431d"
         }
       ],
-      "pack": "kibi-lang-java",
-      "packVersion": "1.0.0"
+      "pack": "@getkibi/lang-java",
+      "packVersion": "1.1.0"
     },
     {
       "id": "csharp",
@@ -170,8 +170,8 @@
           "querySha256": "d3a55c3c67cb236921da5785d08d146ba53f70d9e2af83a365f59954f8878a57"
         }
       ],
-      "pack": "kibi-lang-csharp",
-      "packVersion": "1.0.0"
+      "pack": "@getkibi/lang-csharp",
+      "packVersion": "1.1.0"
     },
     {
       "id": "php",
@@ -202,8 +202,8 @@
       "queryBytes": 947,
       "querySha256": "4ac5e30f99f3abe5417dcb42219e0790c66f9b4bb3be071bc60160dd012f3cd8",
       "mode": "mixed-html",
-      "pack": "kibi-lang-php",
-      "packVersion": "1.0.0"
+      "pack": "@getkibi/lang-php",
+      "packVersion": "1.1.0"
     },
     {
       "id": "c",
@@ -229,8 +229,8 @@
       "queryBytes": 375,
       "querySha256": "774ca67cfe23b0e0d1d3a4f01788049a822beb1311feee72b20a595a37be1e28",
       "explicitOnlyExtensions": [".h"],
-      "pack": "kibi-lang-c",
-      "packVersion": "1.0.0"
+      "pack": "@getkibi/lang-c",
+      "packVersion": "1.1.0"
     },
     {
       "id": "cpp",
@@ -265,8 +265,8 @@
           "querySha256": "7cf486901eaf7e9196bc2c5dfe83785eed70d367136f8008af37eb4f1c12a68a"
         }
       ],
-      "pack": "kibi-lang-cpp",
-      "packVersion": "1.0.0"
+      "pack": "@getkibi/lang-cpp",
+      "packVersion": "1.1.0"
     },
     {
       "id": "bash",
@@ -292,8 +292,8 @@
       "querySource": "Kibi-authored declaration query; upstream package ships no tags.scm",
       "queryBytes": 143,
       "querySha256": "6ca535e8fe652b51203ac272831881dab001f7ac508e50551bc2cdc4a15d7b6c",
-      "pack": "kibi-lang-bash",
-      "packVersion": "1.0.0"
+      "pack": "@getkibi/lang-bash",
+      "packVersion": "1.1.0"
     },
     {
       "id": "ruby",
@@ -319,8 +319,8 @@
       "querySource": "https://github.com/tree-sitter/tree-sitter-ruby/blob/71bd32fb7607035768799732addba884a37a6210/queries/tags.scm",
       "queryBytes": 1087,
       "querySha256": "ed1e7dc07a95b87aef267e7f9715c6717a70f09efbd7b6f48bbd51c7b7510cf3",
-      "pack": "kibi-lang-ruby",
-      "packVersion": "1.0.0"
+      "pack": "@getkibi/lang-ruby",
+      "packVersion": "1.1.0"
     },
     {
       "id": "terraform",
@@ -347,8 +347,8 @@
       "queryBytes": 2535,
       "querySha256": "8a6974a8eb48e13b5b8cd64e7c81262a825b4251df01ab383aee5cdda8151e7e",
       "assetSource": "https://github.com/tree-sitter-grammars/tree-sitter-hcl/releases/download/v1.2.0/tree-sitter-terraform.wasm",
-      "pack": "kibi-lang-hcl",
-      "packVersion": "1.0.0"
+      "pack": "@getkibi/lang-hcl",
+      "packVersion": "1.1.0"
     },
     {
       "id": "hcl",
@@ -375,8 +375,8 @@
       "queryBytes": 210,
       "querySha256": "cad52e3fd81bc5584ea181c920bdb8fa4be007f05f8c5e08f95e9ccb40aee93a",
       "assetSource": "https://github.com/tree-sitter-grammars/tree-sitter-hcl/releases/download/v1.2.0/tree-sitter-hcl.wasm",
-      "pack": "kibi-lang-hcl",
-      "packVersion": "1.0.0"
+      "pack": "@getkibi/lang-hcl",
+      "packVersion": "1.1.0"
     },
     {
       "id": "prolog",
@@ -404,8 +404,8 @@
       "queryBytes": 198,
       "querySha256": "df6af374b121bc85ff5b471763b542894ba9602b37f3ec7c17ab70944a7486b1",
       "assetSource": "tree-sitter-swi_prolog.wasm inside the pinned npm tarball",
-      "pack": "kibi-lang-prolog",
-      "packVersion": "1.1.0"
+      "pack": "@getkibi/lang-prolog",
+      "packVersion": "1.2.0"
     }
   ],
   "runtimeNetworkRequired": false,

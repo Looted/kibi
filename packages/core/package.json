@@ -1,6 +1,6 @@
 {
-  "name": "kibi-core",
-  "version": "0.35.0",
+  "name": "@getkibi/core",
+  "version": "0.36.0",
   "private": false,
   "description": "Prolog rules and knowledge-graph engine behind Kibi, the requirements framework for AI coding agents. Install it with kibi-cli and kibi-mcp.",
   "keywords": [

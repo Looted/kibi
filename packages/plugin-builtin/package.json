@@ -1,6 +1,6 @@
 {
-  "name": "kibi-plugin-builtin",
-  "version": "0.7.1",
+  "name": "@getkibi/plugin-builtin",
+  "version": "1.0.0",
   "description": "Default Kibi capability plugins: TypeScript symbol extraction, ontology pack and semantic classifier, for Kibi, the requirements framework for AI coding agents.",
   "keywords": [
     "kibi",
@@ -50,10 +50,10 @@
   },
   "devDependencies": {
     "@types/node": "latest",
-    "kibi-plugin-sdk": "^0.9.0",
+    "@getkibi/plugin-sdk": "^0.10.0",
     "typescript": "^5.7.0"
   },
   "peerDependencies": {
-    "kibi-plugin-sdk": "^0.9.0"
+    "@getkibi/plugin-sdk": "^0.10.0"
   }
 }

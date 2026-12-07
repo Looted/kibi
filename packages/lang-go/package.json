@@ -1,6 +1,6 @@
 {
-  "name": "kibi-lang-go",
-  "version": "1.0.0",
+  "name": "@getkibi/lang-go",
+  "version": "1.1.0",
   "description": "Go grammar for kibi-plugin-treesitter (tree-sitter-go 0.25.0)",
   "license": "MIT",
   "author": "Piotr Franczyk",

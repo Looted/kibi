@@ -1,6 +1,6 @@
 {
-  "name": "kibi-plugin-jev",
-  "version": "0.3.9",
+  "name": "@getkibi/plugin-jev",
+  "version": "1.0.0",
   "description": "Optional TypeSafe Jev semantic classifier for Kibi",
   "type": "module",
   "main": "./dist/index.js",
@@ -40,10 +40,10 @@
   },
   "devDependencies": {
     "@types/node": "latest",
-    "kibi-plugin-sdk": "^0.9.0",
+    "@getkibi/plugin-sdk": "^0.10.0",
     "typescript": "^5.7.0"
   },
   "peerDependencies": {
-    "kibi-plugin-sdk": "^0.9.0"
+    "@getkibi/plugin-sdk": "^0.10.0"
   }
 }

@@ -1,6 +1,6 @@
 {
-  "name": "kibi-plugin-sdk",
-  "version": "0.9.0",
+  "name": "@getkibi/plugin-sdk",
+  "version": "0.10.0",
   "description": "Types and validators for writing Kibi capability plugins (symbol extractors, check policies, classifiers) for Kibi, the requirements framework for AI coding agents.",
   "keywords": [
     "kibi",

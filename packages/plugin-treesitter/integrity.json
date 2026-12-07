@@ -1,7 +1,7 @@
 {
   "schemaVersion": "kibi.package-integrity.v1",
-  "package": "kibi-plugin-treesitter",
-  "version": "5.0.0",
+  "package": "@getkibi/plugin-treesitter",
+  "version": "6.0.0",
   "algorithm": "sha256",
   "selfHash": {
     "path": "integrity.json",
@@ -11,8 +11,8 @@
   "files": [
     {
       "path": "CHANGELOG.md",
-      "bytes": 44943,
-      "sha256": "d48d1f4f147adb8ffea1e7dc6f025de54183b0f621bd90b8c11789ba34c44993"
+      "bytes": 46459,
+      "sha256": "ca099632e35dd03c296f58f20b6381cbd0345c4d507f86c60d1918626127c1b0"
     },
     {
       "path": "LICENSE.md",
@@ -21,13 +21,13 @@
     },
     {
       "path": "README.md",
-      "bytes": 27056,
-      "sha256": "537aef111cc1701e3ac1a94b0b8ea19ee818d3cf08da6ad7fa4b8a69e55dcba5"
+      "bytes": 27116,
+      "sha256": "19c80e87ac77ff546b8d29190a71dbf85ae628feb57cc97f0cf56f97ad538a6f"
     },
     {
       "path": "SBOM.spdx.json",
-      "bytes": 3981,
-      "sha256": "e3a487a3921eef6e49d3f2843d1c4739dedd03f7d4611ebf6dddfb0a3e77f56d"
+      "bytes": 3993,
+      "sha256": "29f350d06253cbd3b62eed410862a98bd022747f25b075c3d19e154544feb1ba"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -121,8 +121,8 @@
     },
     {
       "path": "catalog.json",
-      "bytes": 18499,
-      "sha256": "9f69f69986af1a40dae52ed081e0b7b253c13a68d585dc2975b6b6949851dafc"
+      "bytes": 18555,
+      "sha256": "82bb48183b5dfbb10d0d2002b57934879557dcdba2bc14c9b28f20b2ff46362f"
     },
     {
       "path": "dist/analysis-worker.d.ts",
@@ -156,13 +156,13 @@
     },
     {
       "path": "dist/extractor.d.ts",
-      "bytes": 2780,
-      "sha256": "9b5aec66de4ef22246c30950438bf917c26c9b05fff98297fa9a6cfe65bbe5ad"
+      "bytes": 2784,
+      "sha256": "abc2a14623b7d730714ed84f8949b5e8317df444f8f2d33e0438badcde0d7dc2"
     },
     {
       "path": "dist/extractor.d.ts.map",
       "bytes": 1689,
-      "sha256": "c26d46ca3d8024a9cb6fce859899e467911f9014dc08ccff4cbfc0f4925cb64b"
+      "sha256": "76d3b8b07e2795b7c55790d1a5a5c3db3ebc54a8d6224fc2513646765f8c6763"
     },
     {
       "path": "dist/extractor.js",
@@ -171,8 +171,8 @@
     },
     {
       "path": "dist/index.d.ts",
-      "bytes": 626,
-      "sha256": "ae8ec6082ac50dd9b989f4c30c162f32f10009a0f2c942a4b5f5b60494acdc4b"
+      "bytes": 634,
+      "sha256": "bd2bebae9df992ca09c6fe3b36e843c25475093965d3c7f361f1291f48a6171e"
     },
     {
       "path": "dist/index.d.ts.map",
@@ -326,8 +326,8 @@
     },
     {
       "path": "package.json",
-      "bytes": 2937,
-      "sha256": "d86fe4cf8c08f42d1d31dd50157f842d09dc87aa594f35a00591d9731ad30e9f"
+      "bytes": 3095,
+      "sha256": "37461e1d37834acd13e69853ecc34cf1c26d693da9ad3a7b811d3b456e447e8f"
     }
   ]
 }

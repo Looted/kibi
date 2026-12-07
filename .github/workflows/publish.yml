@@ -107,13 +107,13 @@ jobs:
           cd .opencode && bun install --frozen-lockfile
 
       - name: Check Codex hook bundle drift
-        run: bun run --filter kibi-codex check:hook-bundle
+        run: bun run --filter @getkibi/codex check:hook-bundle
 
       - name: Check Claude hook bundle drift
         run: bun run --filter kibi-claude check:hook-bundle
 
       - name: Check Cursor hook bundle drift
-        run: bun run --filter kibi-cursor check:hook-bundle
+        run: bun run --filter @getkibi/cursor check:hook-bundle
 
       - name: Check ZCode hook bundle drift
         run: bun run --filter kibi-zcode check:hook-bundle
@@ -151,6 +151,8 @@ jobs:
         run: bun run clean:tarballs
       - name: Pack packages
         run: bun run scripts/pack-packages.ts --slice publishable
+      - name: Build and pack transitional legacy shims
+        run: bun run scripts/build-legacy-shims.ts --out-dir "$RUNNER_TEMP/legacy-shims"
       - name: Record tarball digests
         run: |
           cd packages
@@ -205,6 +207,15 @@ jobs:
             packages/opencode/*.tgz
             packages/codex/*.tgz
             packages/cursor/*.tgz
+          retention-days: 1
+      - name: Upload legacy shim tarballs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: legacy-shim-tarballs
+          path: |
+            ${{ runner.temp }}/legacy-shims/shims.json
+            ${{ runner.temp }}/legacy-shims/*.tgz
+          if-no-files-found: error
           retention-days: 1
       - name: Upload VS Code extension VSIX
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -282,22 +293,22 @@ jobs:
           mkdir -p /tmp/kibi-smoke-test
           cd /tmp/kibi-smoke-test
           npm init -y
-          npm install ${{ github.workspace }}/packages/core/kibi-core-*.tgz
-          npm install ${{ github.workspace }}/packages/plugin-sdk/kibi-plugin-sdk-*.tgz
-          npm install ${{ github.workspace }}/packages/agent-core/kibi-agent-core-*.tgz
-          npm install ${{ github.workspace }}/packages/plugin-builtin/kibi-plugin-builtin-*.tgz
-          npm install ${{ github.workspace }}/packages/plugin-search-hints/kibi-plugin-search-hints-*.tgz
-          npm install ${{ github.workspace }}/packages/swipl/kibi-swipl-*.tgz
-          npm install ${{ github.workspace }}/packages/runtime/kibi-runtime-*.tgz
-          npm install ${{ github.workspace }}/packages/cli/kibi-cli-*.tgz
-          npm install ${{ github.workspace }}/packages/mcp/kibi-mcp-*.tgz
-          npm install ${{ github.workspace }}/packages/opencode/kibi-opencode-*.tgz
-          npm install ${{ github.workspace }}/packages/codex/kibi-codex-*.tgz
+          npm install ${{ github.workspace }}/packages/core/getkibi-core-*.tgz
+          npm install ${{ github.workspace }}/packages/plugin-sdk/getkibi-plugin-sdk-*.tgz
+          npm install ${{ github.workspace }}/packages/agent-core/getkibi-agent-core-*.tgz
+          npm install ${{ github.workspace }}/packages/plugin-builtin/getkibi-plugin-builtin-*.tgz
+          npm install ${{ github.workspace }}/packages/plugin-search-hints/getkibi-plugin-search-hints-*.tgz
+          npm install ${{ github.workspace }}/packages/swipl/getkibi-swipl-*.tgz
+          npm install ${{ github.workspace }}/packages/runtime/getkibi-runtime-*.tgz
+          npm install ${{ github.workspace }}/packages/cli/getkibi-cli-*.tgz
+          npm install ${{ github.workspace }}/packages/mcp/getkibi-mcp-*.tgz
+          npm install ${{ github.workspace }}/packages/opencode/getkibi-opencode-*.tgz
+          npm install ${{ github.workspace }}/packages/codex/getkibi-codex-*.tgz
           # Assert optional Jev/TypeSafe stay out of the default tree and the
           # bundled search hints plugin is in it.
-          test ! -d ./node_modules/kibi-plugin-jev
-          test ! -d ./node_modules/kibi-plugin-ui
-          test -d ./node_modules/kibi-plugin-search-hints
+          test ! -d ./node_modules/@getkibi/plugin-jev
+          test ! -d ./node_modules/@getkibi/plugin-ui
+          test -d ./node_modules/@getkibi/plugin-search-hints
           test ! -d ./node_modules/@typesafe-ai
           # /tmp/kibi-smoke-test is intentionally not a git repository;
           # standalone workspaces must declare their branch identity.
@@ -348,6 +359,11 @@ jobs:
         with:
           name: package-tarballs
           path: packages
+      - name: Download legacy shim tarballs
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: legacy-shim-tarballs
+          path: legacy-shims
       - name: Verify tarball digests and bundled binaries
         run: |
           set -euo pipefail
@@ -409,12 +425,41 @@ jobs:
           done <<< "$to_promote"
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Publish transitional legacy shims and deprecate unscoped names
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'NODE'
+          import { execFileSync } from "node:child_process";
+          import { readFileSync } from "node:fs";
+          import path from "node:path";
+
+          const shims = JSON.parse(readFileSync("legacy-shims/shims.json", "utf8"));
+          for (const shim of shims) {
+            const spec = `${shim.legacyNpmName}@${shim.version}`;
+            let exists = false;
+            try {
+              execFileSync("npm", ["view", spec, "version", "--registry=https://registry.npmjs.org"], { stdio: "ignore" });
+              exists = true;
+            } catch {}
+            if (!exists) {
+              const tarballPath = path.join("legacy-shims", shim.tarball);
+              console.log(`Publishing transitional shim ${spec} -> ${shim.scopedNpmName}@${shim.version}...`);
+              execFileSync("npm", ["publish", tarballPath, "--provenance", "--access", "public"], { stdio: "inherit" });
+            } else {
+              console.log(`Transitional shim ${spec} already published, skipping.`);
+            }
+            console.log(`Deprecating ${shim.legacyNpmName}...`);
+            execFileSync("npm", ["deprecate", shim.legacyNpmName, shim.deprecationMessage], { stdio: "inherit" });
+          }
+          NODE
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   publish-mcp-registry:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     needs: [build-and-check, publish]
-    if: ${{ needs.publish.result == 'success' && contains(needs.build-and-check.outputs.toPublish, 'mcp=kibi-mcp') }}
+    if: ${{ needs.publish.result == 'success' && contains(needs.build-and-check.outputs.toPublish, 'mcp=@getkibi/mcp') }}
     permissions:
       contents: read
       id-token: write
@@ -428,7 +473,7 @@ jobs:
         env:
           TO_PUBLISH: ${{ needs.build-and-check.outputs.toPublish }}
         run: |
-          if ! grep -Fxq 'mcp=kibi-mcp' <<< "$TO_PUBLISH"; then
+          if ! grep -Fxq 'mcp=@getkibi/mcp' <<< "$TO_PUBLISH"; then
             echo "kibi-mcp was not included in this npm release"
             exit 1
           fi
@@ -444,7 +489,7 @@ jobs:
 
           const packageJson = JSON.parse(await readFile('packages/mcp/package.json', 'utf8'));
           const manifest = JSON.parse(await readFile('packages/mcp/server.json', 'utf8'));
-          if (packageJson.name !== 'kibi-mcp') {
+          if (packageJson.name !== '@getkibi/mcp') {
             throw new Error(`Unexpected MCP npm package name: ${packageJson.name}`);
           }
           if (packageJson.mcpName !== manifest.name) {
@@ -474,20 +519,20 @@ jobs:
           # The 2026-10-03 release took over two minutes to become readable,
           # so allow up to ten minutes.
           for attempt in $(seq 1 60); do
-            if published_name=$(npm view "kibi-mcp@${version}" mcpName \
+            if published_name=$(npm view "@getkibi/mcp@${version}" mcpName \
               --registry=https://registry.npmjs.org \
               --fetch-retries=0 --fetch-timeout=10000); then
               break
             fi
             if [ "$attempt" -eq 60 ]; then
-              echo "Published kibi-mcp@${version} is not available after 60 attempts"
+              echo "Published @getkibi/mcp@${version} is not available after 60 attempts"
               exit 1
             fi
-            echo "Waiting for kibi-mcp@${version} to become available (attempt ${attempt}/60)..."
+            echo "Waiting for @getkibi/mcp@${version} to become available (attempt ${attempt}/60)..."
             sleep 10
           done
           if [ "$published_name" != "$expected_name" ]; then
-            echo "Published kibi-mcp@${version} has mcpName '${published_name}', expected '${expected_name}'"
+            echo "Published @getkibi/mcp@${version} has mcpName '${published_name}', expected '${expected_name}'"
             exit 1
           fi
       - name: Authenticate to MCP Registry with GitHub OIDC

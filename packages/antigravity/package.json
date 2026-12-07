@@ -1,6 +1,6 @@
 {
   "name": "kibi-antigravity",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Kibi Antigravity plugin - progressive-disclosure knowledge snippets, firm-edit confirmation, advisory freshness hooks, bundled skills, rules, and the workspace-gated Kibi MCP server",
   "type": "module",
   "main": "dist/index.js",
@@ -51,20 +51,20 @@
     "prepack": "npm run build"
   },
   "peerDependencies": {
-    "kibi-cli": ">=1.0.0",
-    "kibi-mcp": ">=1.0.0"
+    "@getkibi/cli": ">=1.0.0",
+    "@getkibi/mcp": ">=1.0.0"
   },
   "peerDependenciesMeta": {
-    "kibi-cli": {
+    "@getkibi/cli": {
       "optional": true
     },
-    "kibi-mcp": {
+    "@getkibi/mcp": {
       "optional": true
     }
   },
   "devDependencies": {
     "@types/node": "^25.9.8",
-    "kibi-agent-core": "^0.16.0",
+    "@getkibi/agent-core": "^0.17.0",
     "typescript": "^5.7.0",
     "yaml": "^2.9.1"
   }
