@@ -670,6 +670,54 @@ describe("syncPluginManifestVersions", () => {
       },
     );
   });
+
+  test("syncs agent-plugin/plugin.json alongside dot-prefixed plugin manifests", async () => {
+    await withTempWorkspace(
+      "kibi-agent-plugin-manifest-sync-",
+      async (workspaceRoot) => {
+        await writeJson(join(workspaceRoot, "packages/cursor/package.json"), {
+          name: "kibi-cursor",
+          version: "2.16.1",
+        });
+        await writeJson(
+          join(workspaceRoot, "packages/cursor/.cursor-plugin/plugin.json"),
+          { name: "kibi-cursor", version: "2.16.0" },
+        );
+        await writeJson(
+          join(workspaceRoot, "packages/cursor/agent-plugin/plugin.json"),
+          { name: "kibi-cursor", version: "2.16.0" },
+        );
+
+        const synced = await syncPluginManifestVersions(workspaceRoot);
+        expect(synced.map((entry) => entry.manifestPath)).toEqual([
+          join(workspaceRoot, "packages/cursor/.cursor-plugin/plugin.json"),
+          join(workspaceRoot, "packages/cursor/agent-plugin/plugin.json"),
+        ]);
+        expect(
+          readJson(
+            join(workspaceRoot, "packages/cursor/agent-plugin/plugin.json"),
+          ).version,
+        ).toBe("2.16.1");
+      },
+    );
+  });
+
+  test("release:refresh wires the full post-version derived-asset refresh", () => {
+    const packageJson = readJson(join(testDir, "../../package.json"));
+    const script = String(packageJson.scripts["release:refresh"] ?? "");
+    for (const step of [
+      "bun install --frozen-lockfile",
+      "biome format --write packages/*/package.json",
+      "packages/plugin-treesitter/scripts/verify-assets.mjs --write",
+      "packages/plugin-search-hints/scripts/verify-assets.mjs --write",
+      "scripts/qualify-source-analyzers.mjs --write",
+      "bun run build",
+      "kibi sync --refresh-symbol-coordinates",
+      "bun run release:check",
+    ]) {
+      expect(script).toContain(step);
+    }
+  });
 });
 
 describe("catalog language pack pins", () => {
