@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-telemetry-docs-link",
+  "sourceFile": "packages/agent-core/src/usage-telemetry.ts",
+  "symbol": "TELEMETRY_DOCS_URL",
+  "verdict": "keeps",
+  "note": "Only Biome import sorting; TELEMETRY_DOCS_URL remains https://getkibi.dev/guide/telemetry.html.",
+  "statementHash": "sha256:35e3ea41787f7f73c5f3fec1bd7077816f0c5931a7cc14f9b76d9b10e62a328c",
+  "codeHash": "sha256:c7a8291e8a9766503aea01393b938581a513de0edddb528472dbaa751dd29776",
+  "startLine": 51,
+  "endLine": 51,
+  "recordedAt": "2026-12-07T21:45:27.165Z"
+}

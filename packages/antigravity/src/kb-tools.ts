@@ -5,7 +5,7 @@ import {
   isKibiMcpToolName,
   kibiCliOperation,
   reviewedSourceFiles,
-} from "kibi-agent-core/kb-mcp-tools";
+} from "@getkibi/agent-core/kb-mcp-tools";
 
 /**
  * Recognize Kibi usage in Antigravity tool calls so hooks stay quiet once the

@@ -11,7 +11,7 @@ import {
   firmEditReceiptPath,
   firmEditStatementHash,
   serializeFirmEditReceipt,
-} from "kibi-agent-core/firm-edit-review";
+} from "@getkibi/agent-core/firm-edit-review";
 import {
   type AntigravityHookOutput,
   isInvokedAsCli,

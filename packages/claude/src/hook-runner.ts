@@ -10,50 +10,50 @@ import {
   commandReadViews,
   filesChangedSince,
   isSearchCommand,
-} from "kibi-agent-core/bash-command";
-import { parseStdinJson, readStdin } from "kibi-agent-core/hook-input";
+} from "@getkibi/agent-core/bash-command";
+import { parseStdinJson, readStdin } from "@getkibi/agent-core/hook-input";
 import { type HookInput, parseHookInput } from "./hook-input.js";
 
 import {
   checkoutSessionNote,
   hasKibiPreCommitGate,
-} from "kibi-agent-core/checkout-hooks";
+} from "@getkibi/agent-core/checkout-hooks";
 import {
   CONFIRM_FIRM_EDITS_ENV,
   confirmFirmEdits,
   firmRequirementsTouched,
   firmReviewInput,
   removesOnlyDeadImplementsComments,
-} from "kibi-agent-core/decision-guard";
-import { firmEditReviewed } from "kibi-agent-core/firm-edit-review";
+} from "@getkibi/agent-core/decision-guard";
+import { firmEditReviewed } from "@getkibi/agent-core/firm-edit-review";
 import {
   isKibiMcpToolName,
   stampKibiWorkspace,
-} from "kibi-agent-core/kb-mcp-tools";
+} from "@getkibi/agent-core/kb-mcp-tools";
 import {
   type GuardedChange,
   guardedChangeConfirmation,
   guardedChangeContext,
   guardedChangeOf,
   guardedChangeOfShellCommand,
-} from "kibi-agent-core/level-guard";
+} from "@getkibi/agent-core/level-guard";
 import {
   globFilter,
   hookReadRows,
   searchToolRead,
-} from "kibi-agent-core/read-context";
+} from "@getkibi/agent-core/read-context";
 import {
   requestTopicWords,
   requirementCandidatesForPath,
-} from "kibi-agent-core/requirement-candidates";
+} from "@getkibi/agent-core/requirement-candidates";
 import {
   createEntitySummarizer,
   implementedRequirementIds,
-} from "kibi-agent-core/snippets";
+} from "@getkibi/agent-core/snippets";
 
 export { CONFIRM_FIRM_EDITS_ENV };
-import { skillLoadTrace } from "kibi-agent-core/hook-usage-log";
-import { resolveKibiWorkspace } from "kibi-agent-core/workspace-optin";
+import { skillLoadTrace } from "@getkibi/agent-core/hook-usage-log";
+import { resolveKibiWorkspace } from "@getkibi/agent-core/workspace-optin";
 import {
   type KbUsage,
   extractCliKbUsage,

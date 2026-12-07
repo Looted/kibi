@@ -26,7 +26,7 @@ import {
   type SubjectCandidate,
   type SubjectRankingDecision,
   type VocabularyAlignmentV1,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import { singularize } from "../ontology/normalize.js";
 
 /** Minimum builtin score for reusing an existing subject instead of a new one. */

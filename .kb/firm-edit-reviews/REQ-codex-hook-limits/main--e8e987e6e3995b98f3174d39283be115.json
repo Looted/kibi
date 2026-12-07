@@ -4,10 +4,10 @@
   "sourceFile": "packages/codex/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "The firm-edit notice now also quotes requirement statements read from .kb; the hooks still never deny a call and write nothing under .kb.",
+  "note": "Only updated workspace import specifier from kibi-agent-core to @getkibi/agent-core and sorted imports; hook behavior is unchanged.",
   "statementHash": "sha256:65c8862d5e46a0935a1bf3470846f47e0fa2bbe9054cb0116a208766de2dbf10",
-  "codeHash": "sha256:20ea77b975fa5f8504270ad8a02c41090c06c09926cecfc79cb97d3d39c15587",
+  "codeHash": "sha256:513bc27e3c36b2d190f241e35a94e4636a211e7e656500e9aec440980d977044",
   "startLine": 1,
   "endLine": 945,
-  "recordedAt": "2026-12-02T12:19:36.374Z"
+  "recordedAt": "2026-12-07T21:45:27.165Z"
 }

@@ -11,7 +11,7 @@ import {
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { SESSION_BRIEF } from "kibi-agent-core/session-brief";
+import { SESSION_BRIEF } from "@getkibi/agent-core/session-brief";
 
 import { execSync } from "node:child_process";
 import type { AutoUpdateInput, AutoUpdateResult } from "../src/auto-update.js";

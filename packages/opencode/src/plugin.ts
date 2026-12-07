@@ -1,6 +1,6 @@
 import * as path from "node:path";
-import { checkoutSessionNote } from "kibi-agent-core/checkout-hooks";
-import { SESSION_BRIEF } from "kibi-agent-core/session-brief";
+import { checkoutSessionNote } from "@getkibi/agent-core/checkout-hooks";
+import { SESSION_BRIEF } from "@getkibi/agent-core/session-brief";
 import {
   type AutoUpdateInput,
   type AutoUpdateResult,

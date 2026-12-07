@@ -42,5 +42,5 @@ export type PackedPackageName = (typeof packagesForPack)[number];
 export function hostSwiplPlatformPackage(): string {
   if (process.platform === "linux")
     return `kibi-swipl-linux-${process.arch}-gnu`;
-  return `kibi-swipl-${process.platform}-${process.arch}`;
+  return `@getkibi/swipl-${process.platform}-${process.arch}`;
 }

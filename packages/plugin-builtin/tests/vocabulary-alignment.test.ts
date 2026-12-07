@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { NEW_SUBJECT_CHOICE, validateKibiPlugin } from "kibi-plugin-sdk";
+import { NEW_SUBJECT_CHOICE, validateKibiPlugin } from "@getkibi/plugin-sdk";
 import {
   BUILTIN_SUBJECT_REUSE_THRESHOLD,
   claimSimilarity,

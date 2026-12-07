@@ -12,10 +12,10 @@ import {
   parseHookInput,
   parseStdinJson,
   readStdin,
-} from "kibi-agent-core/hook-input";
-import { extractKbMcpToolCall } from "kibi-agent-core/kb-mcp-tools";
-import { sessionBriefWith } from "kibi-agent-core/session-brief";
-import { KIBI_WORKSPACE_ENV_KEYS } from "kibi-agent-core/workspace-optin";
+} from "@getkibi/agent-core/hook-input";
+import { extractKbMcpToolCall } from "@getkibi/agent-core/kb-mcp-tools";
+import { sessionBriefWith } from "@getkibi/agent-core/session-brief";
+import { KIBI_WORKSPACE_ENV_KEYS } from "@getkibi/agent-core/workspace-optin";
 import { isInvokedAsCli, main, runHook, runHookCli } from "../src/hook-runner";
 import {
   addDirtyPaths,

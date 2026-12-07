@@ -302,7 +302,7 @@ export async function resolveInstalledKibiMcp(
     [
       "--input-type=module",
       "-e",
-      "import { createRequire } from 'node:module'; import { existsSync, readFileSync } from 'node:fs'; import path from 'node:path'; const require = createRequire(process.cwd() + '/package.json'); const resolved = require.resolve('kibi-mcp'); let dir = path.dirname(resolved); while (!existsSync(path.join(dir, 'package.json'))) dir = path.dirname(dir); const pkg = JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8')); console.log(`${resolved} kibi-mcp@${pkg.version}`);",
+      "import { createRequire } from 'node:module'; import { existsSync, readFileSync } from 'node:fs'; import path from 'node:path'; const require = createRequire(process.cwd() + '/package.json'); const resolved = require.resolve('@getkibi/mcp'); let dir = path.dirname(resolved); while (!existsSync(path.join(dir, 'package.json'))) dir = path.dirname(dir); const pkg = JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8')); console.log(`${resolved} kibi-mcp@${pkg.version}`);",
     ],
     { cwd: sandbox.projectDir, env: sandbox.env, timeoutMs: 10000 },
   );

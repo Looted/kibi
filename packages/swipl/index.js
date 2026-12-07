@@ -24,33 +24,33 @@ export const BUNDLED_BINARY_PATH = "bin/swipl";
 /** Platform key -> platform package, in a stable documented order. */
 export const PLATFORM_PACKAGES = Object.freeze({
   "linux-x64-gnu": Object.freeze({
-    package: "kibi-swipl-linux-x64-gnu",
+    package: "@getkibi/swipl-linux-x64-gnu",
     os: "linux",
     cpu: "x64",
     libc: "glibc",
     binary: BUNDLED_BINARY_PATH,
   }),
   "linux-arm64-gnu": Object.freeze({
-    package: "kibi-swipl-linux-arm64-gnu",
+    package: "@getkibi/swipl-linux-arm64-gnu",
     os: "linux",
     cpu: "arm64",
     libc: "glibc",
     binary: BUNDLED_BINARY_PATH,
   }),
   "darwin-arm64": Object.freeze({
-    package: "kibi-swipl-darwin-arm64",
+    package: "@getkibi/swipl-darwin-arm64",
     os: "darwin",
     cpu: "arm64",
     binary: BUNDLED_BINARY_PATH,
   }),
   "darwin-x64": Object.freeze({
-    package: "kibi-swipl-darwin-x64",
+    package: "@getkibi/swipl-darwin-x64",
     os: "darwin",
     cpu: "x64",
     binary: BUNDLED_BINARY_PATH,
   }),
   "win32-x64": Object.freeze({
-    package: "kibi-swipl-win32-x64",
+    package: "@getkibi/swipl-win32-x64",
     os: "win32",
     cpu: "x64",
     binary: "lib/swipl/bin/swipl.exe",

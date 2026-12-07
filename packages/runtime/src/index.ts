@@ -20,9 +20,9 @@ export type {
   NetworkPort,
   EngineCommandV1 as CliEngineCommandV1,
   EnginePort as CliEnginePort,
-} from "kibi-cli/operations/runtime-types";
+} from "@getkibi/cli/operations/runtime-types";
 export type { EngineCommandV1, EnginePort } from "./engine.js";
-export { executeOperation } from "kibi-cli/operations/runtime-types";
+export { executeOperation } from "@getkibi/cli/operations/runtime-types";
 export type {
   KibiResult,
   KibiResultStatus,
@@ -31,7 +31,7 @@ export type {
   OperationName,
   OperationResult,
   OperationSpec,
-} from "kibi-cli/operations";
+} from "@getkibi/cli/operations";
 export {
   VALID_ENTITY_TYPES,
   OPERATION_CATALOG,
@@ -87,12 +87,12 @@ export {
   validateEntityType,
   validateUpsertSpec,
   withContractDefaults,
-} from "kibi-cli/operations";
+} from "@getkibi/cli/operations";
 export type {
   ImpactReviewPreparationScope,
   PrepareImpactReviewInput,
-} from "kibi-cli/operations";
-export type { BootstrapAction, BootstrapPlanV1 } from "kibi-cli/operations";
+} from "@getkibi/cli/operations";
+export type { BootstrapAction, BootstrapPlanV1 } from "@getkibi/cli/operations";
 export {
   skillsListSpec,
   skillsLoadSpec,
@@ -111,7 +111,7 @@ export type {
   MigrationPlan,
   RepairPlan,
   EntityQueryInput,
-} from "kibi-cli/operations";
+} from "@getkibi/cli/operations";
 export type {
   QueryInput,
   QueryPayload,
@@ -119,22 +119,22 @@ export type {
   SearchPayload,
   StatusInput,
   StatusPayload,
-} from "kibi-cli/operations";
+} from "@getkibi/cli/operations";
 export type {
   ModelRequirementArgs,
   ModelRequirementResult,
-} from "kibi-cli/operations/modeling/model-requirement";
+} from "@getkibi/cli/operations/modeling/model-requirement";
 export {
   estimateNormativeSignalConfidence,
   extractRequirementClaim,
   getWorkspaceMigrationWarning,
   strictWriteSetToApplyPlan,
   writeSetPrimaryEntityId,
-} from "kibi-cli/operations/modeling/model-requirement";
+} from "@getkibi/cli/operations/modeling/model-requirement";
 export type {
   SemanticAdvisorArgs,
   SemanticAdvisorOperationResult,
-} from "kibi-cli/operations/semantic-advisor/types";
+} from "@getkibi/cli/operations/semantic-advisor/types";
 export type {
   BindingProvenance,
   PredicateScoreComponents,
@@ -142,7 +142,7 @@ export type {
   RecommendedPredicateSchema,
   SuggestPredicatesArgs,
   SuggestPredicatesResult,
-} from "kibi-cli/operations/modeling/suggest-predicates";
+} from "@getkibi/cli/operations/modeling/suggest-predicates";
 export type {
   DeleteInput,
   DeletePayload,
@@ -150,28 +150,28 @@ export type {
   UpsertPayload,
   ValidateUpsertPayload,
   ValidatedUpsert,
-} from "kibi-cli/operations/mutation/types";
-export { executeDelete } from "kibi-cli/operations/mutation/delete";
-export { executeUpsertRequest } from "kibi-cli/operations/mutation/implemented-by";
-export { executeUpsert } from "kibi-cli/operations/mutation/upsert";
-export { validateUpsertInput } from "kibi-cli/operations/mutation/validation";
+} from "@getkibi/cli/operations/mutation/types";
+export { executeDelete } from "@getkibi/cli/operations/mutation/delete";
+export { executeUpsertRequest } from "@getkibi/cli/operations/mutation/implemented-by";
+export { executeUpsert } from "@getkibi/cli/operations/mutation/upsert";
+export { validateUpsertInput } from "@getkibi/cli/operations/mutation/validation";
 export {
   formatInvalidRelationshipError,
   formatInvalidRelationshipTuple,
   formatRelationshipSourceMismatch,
   validateLiveRelationshipTargets,
-} from "kibi-cli/operations/mutation/relationships";
-export { setSymbolRefreshForTests } from "kibi-cli/operations/mutation/symbol-refresh";
+} from "@getkibi/cli/operations/mutation/relationships";
+export { setSymbolRefreshForTests } from "@getkibi/cli/operations/mutation/symbol-refresh";
 export {
   acquireSymbolCompilerLock,
   releaseSymbolCompilerLock,
   withSymbolCompilerLock,
-} from "kibi-cli/operations/mutation/symbol-compiler-lock";
+} from "@getkibi/cli/operations/mutation/symbol-compiler-lock";
 export {
   modelRequirementClaims,
   buildStrictWriteSet,
-} from "kibi-cli/public/check-types";
-export { analyzeChangedFileImpact } from "kibi-cli/public/impact-diagnostics";
+} from "@getkibi/cli/public/check-types";
+export { analyzeChangedFileImpact } from "@getkibi/cli/public/impact-diagnostics";
 export {
   RULE_NAMES,
   RULES,
@@ -182,17 +182,17 @@ export {
   getRuleEnforcementClass,
   isCanonicalRule,
   ruleRunsByDefault,
-} from "kibi-cli/public/check-types";
+} from "@getkibi/cli/public/check-types";
 export type {
   RuleDefinition,
   RuleEnforcementClass,
   StrictWriteSet,
   Violation,
-} from "kibi-cli/public/check-types";
+} from "@getkibi/cli/public/check-types";
 export type {
   ChangedFileImpactResult,
   QualityDiagnostic,
-} from "kibi-cli/public/impact-diagnostics";
+} from "@getkibi/cli/public/impact-diagnostics";
 export {
   branchStorePath,
   branchStoreManifestPath,
@@ -204,7 +204,7 @@ export {
   copyCleanSnapshot,
   ensureBranchStoreManifest,
   getBranchDiagnostic,
-} from "kibi-cli/public/branch-resolver";
+} from "@getkibi/cli/public/branch-resolver";
 export {
   BranchResolutionFailure,
   GitRequired,
@@ -224,29 +224,32 @@ export {
   resultVersion,
   toKibiResult,
   withInputAliases,
-} from "kibi-cli/operations/result-envelope";
+} from "@getkibi/cli/operations/result-envelope";
 export type {
   CodedErrorFields,
   NormalizedResultPayload,
-} from "kibi-cli/operations/result-envelope";
-export * from "kibi-cli/public/branch-resolver";
+} from "@getkibi/cli/operations/result-envelope";
+export * from "@getkibi/cli/public/branch-resolver";
 export {
   EngineClient,
   EngineQueryLimitError,
   QUERY_LIMIT_EXCEEDED_CODE,
   engineSocketPath,
   queryLimitExceededOf,
-} from "kibi-cli/engine";
-export type { EngineLimitExceeded, EngineQueryLimits } from "kibi-cli/engine";
-export { PrologProcess, resolveKbPlPath } from "kibi-cli/prolog";
+} from "@getkibi/cli/engine";
+export type {
+  EngineLimitExceeded,
+  EngineQueryLimits,
+} from "@getkibi/cli/engine";
+export { PrologProcess, resolveKbPlPath } from "@getkibi/cli/prolog";
 export {
   escapeAtomContent,
   splitTopLevel,
   useCoreModuleGoal,
-} from "kibi-cli/prolog/codec";
+} from "@getkibi/cli/prolog/codec";
 // The socket request envelope is intentionally not part of the runtime public
 // surface; adapters use EnginePort and EngineCommandV1 instead.
-export { createCliRuntime } from "kibi-cli/runtime/cli-runtime";
+export { createCliRuntime } from "@getkibi/cli/runtime/cli-runtime";
 
 export {
   CapabilityRegistry,
@@ -264,7 +267,7 @@ export {
   loadPluginPackage,
   readProjectKibiConfig,
   resolveProjectLocalPackage,
-} from "kibi-cli/plugins";
+} from "@getkibi/cli/plugins";
 export type {
   BuiltinPluginFactory,
   CapabilityModeResolution,
@@ -276,32 +279,32 @@ export type {
   HostSourceAnalysisResult,
   LoadedPlugin,
   StampedOntologyCandidate,
-} from "kibi-cli/plugins";
+} from "@getkibi/cli/plugins";
 
-export { createRepoIgnorePolicy } from "kibi-cli/ignore-policy";
-export type { IgnorePolicy } from "kibi-cli/ignore-policy";
+export { createRepoIgnorePolicy } from "@getkibi/cli/ignore-policy";
+export type { IgnorePolicy } from "@getkibi/cli/ignore-policy";
 export {
   extractFromManifest,
   extractFromManifestString,
   readManifestWithCoordinateOverlay,
-} from "kibi-cli/extractors/manifest";
-export type { ExtractionResult as ManifestExtractionResult } from "kibi-cli/extractors/manifest";
+} from "@getkibi/cli/extractors/manifest";
+export type { ExtractionResult as ManifestExtractionResult } from "@getkibi/cli/extractors/manifest";
 export {
   extractFromMarkdown,
   extractFromMarkdownString,
   inferTypeFromPath,
-} from "kibi-cli/extractors/markdown";
-export type { ExtractionResult as MarkdownExtractionResult } from "kibi-cli/extractors/markdown";
+} from "@getkibi/cli/extractors/markdown";
+export type { ExtractionResult as MarkdownExtractionResult } from "@getkibi/cli/extractors/markdown";
 export {
   analyzeSourceText,
   enrichSymbolCoordinates,
-} from "kibi-cli/extractors/symbols-coordinator";
+} from "@getkibi/cli/extractors/symbols-coordinator";
 export type {
   ManifestSymbolEntry,
   SourceAnalysisResult,
   SourceModuleAnalysis,
   SourceSymbolAnalysis,
-} from "kibi-cli/extractors/symbols-coordinator";
+} from "@getkibi/cli/extractors/symbols-coordinator";
 
 export {
   bootstrapKibiEnvironment,
@@ -318,13 +321,13 @@ export {
   secretSourceFromBootstrap,
   KIBI_LEGACY_ENV_FILE,
   KIBI_PROJECT_ENV_FILE,
-} from "kibi-cli/env-bootstrap";
+} from "@getkibi/cli/env-bootstrap";
 export type {
   BootstrapKibiEnvironmentOptions,
   BootstrapKibiEnvironmentResult,
   EnvValueSource,
   InspectSecretSourceOptions,
-} from "kibi-cli/env-bootstrap";
+} from "@getkibi/cli/env-bootstrap";
 
 /** Canonical bundled-skill registry used by first-party adapters. */
 export {
@@ -347,10 +350,10 @@ export {
   kbDependencyLabel,
   resolveKbDependency,
   withoutKbDependencyArgument,
-} from "kibi-cli/dependencies";
+} from "@getkibi/cli/dependencies";
 /**
  * The fixed telemetry signals of an operation. kibi-mcp reads them here, from
  * the same bundle that threw the error, so a rejection is recognized by class
  * and no kibi-cli install is needed beside the server.
  */
-export { operationTelemetrySignals } from "kibi-cli/telemetry-details";
+export { operationTelemetrySignals } from "@getkibi/cli/telemetry-details";

@@ -4,8 +4,8 @@ import {
   isRootKbPath,
   isMeaningfulTrackedPath as isSharedMeaningfulTrackedPath,
   isSourceImpactRelevantPath as isSharedSourceImpactRelevantPath,
-} from "kibi-agent-core/path-policy";
-import type { CanonicalWorkspacePath as SharedCanonicalWorkspacePath } from "kibi-agent-core/path-policy";
+} from "@getkibi/agent-core/path-policy";
+import type { CanonicalWorkspacePath as SharedCanonicalWorkspacePath } from "@getkibi/agent-core/path-policy";
 
 export type CanonicalWorkspacePath = SharedCanonicalWorkspacePath;
 

@@ -46,7 +46,7 @@ if (RUN_NODE_TEST_SUITE) {
 
     function loadRuntime() {
       const require = createRequire(join(sandbox.npmPrefix, "package.json"));
-      return require("kibi-runtime") as {
+      return require("@getkibi/runtime") as {
         bootstrapKibiEnvironment: (options?: {
           env?: NodeJS.ProcessEnv;
           startDir?: string;

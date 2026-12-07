@@ -8,7 +8,7 @@ import {
   type SearchHintsResult,
   type SearchHintsV1,
   defineKibiPlugin,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 
 import { VectorCache } from "./cache.js";
 import { MODEL_LABEL, type StaticModel, loadStaticModel } from "./model.js";

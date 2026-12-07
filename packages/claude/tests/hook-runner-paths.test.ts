@@ -6,10 +6,10 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { MISSING_HOOKS_NOTE } from "kibi-agent-core/checkout-hooks";
-import { firmReviewInput } from "kibi-agent-core/decision-guard";
-import { readContext } from "kibi-agent-core/read-context";
-import { createEntitySummarizer } from "kibi-agent-core/snippets";
+import { MISSING_HOOKS_NOTE } from "@getkibi/agent-core/checkout-hooks";
+import { firmReviewInput } from "@getkibi/agent-core/decision-guard";
+import { readContext } from "@getkibi/agent-core/read-context";
+import { createEntitySummarizer } from "@getkibi/agent-core/snippets";
 import {
   CONFIRM_FIRM_EDITS_ENV,
   type HookOutput,
@@ -697,7 +697,7 @@ describe("edits", () => {
       preContext(
         unownedSourceNote("src/helper.ts", [
           ...((
-            await import("kibi-agent-core/requirement-candidates")
+            await import("@getkibi/agent-core/requirement-candidates")
           ).requirementCandidatesForPath(
             fixture.root,
             "src/helper.ts",
@@ -1071,7 +1071,7 @@ describe("shell changes after they run", () => {
       unownedSourceNote(
         "src/helper.ts",
         (
-          await import("kibi-agent-core/requirement-candidates")
+          await import("@getkibi/agent-core/requirement-candidates")
         ).requirementCandidatesForPath(
           fixture.root,
           "src/helper.ts",

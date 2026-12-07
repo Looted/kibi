@@ -1,4 +1,4 @@
-import { ranCommitGate } from "kibi-agent-core/kb-mcp-tools";
+import { ranCommitGate } from "@getkibi/agent-core/kb-mcp-tools";
 import {
   emptyHookState,
   loadHookState,

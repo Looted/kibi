@@ -127,7 +127,7 @@ function verifyConsumer(dir: string, packageManager: "npm" | "pnpm"): void {
     [
       "--input-type=module",
       "-e",
-      "import { executeApplyPlan } from 'kibi-cli/operations'; if (typeof executeApplyPlan !== 'function') throw new Error('missing executeApplyPlan'); import 'kibi-mcp';",
+      "import { executeApplyPlan } from '@getkibi/cli/operations'; if (typeof executeApplyPlan !== 'function') throw new Error('missing executeApplyPlan'); import 'kibi-mcp';",
     ],
     { cwd: dir, encoding: "utf8", stdio: "pipe" },
   );

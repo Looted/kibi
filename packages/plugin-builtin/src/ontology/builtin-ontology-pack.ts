@@ -21,7 +21,7 @@ import type {
   OntologyMatchContext,
   OntologyPackV1,
   PredicateSchemaDefinition,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import {
   type PredicateRule,
   detectPredicateRules,

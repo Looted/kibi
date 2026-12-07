@@ -1203,7 +1203,7 @@ export function createSandbox(options: SandboxOptions = {}): TestSandbox {
     },
 
     /**
-     * Verify that Node's require.resolve('kibi-cli/prolog') resolves into the
+     * Verify that Node's require.resolve('@getkibi/cli/prolog') resolves into the
      * expected prefix. This fails fast if resolution points to an unexpected
      * location (prevents running tests against wrong build).
      */
@@ -1572,7 +1572,7 @@ async function verifyKibiCliResolutionImpl(
   // Node script that resolves the module and prints resolved path
   const script = `
     try {
-      const p = require.resolve('kibi-cli/prolog');
+      const p = require.resolve('@getkibi/cli/prolog');
       console.log(p);
       process.exit(0);
     } catch (e) {
@@ -1588,7 +1588,9 @@ async function verifyKibiCliResolutionImpl(
   });
 
   if (exitCode === 2) {
-    throw new Error(`Failed to require.resolve('kibi-cli/prolog'):\n${stderr}`);
+    throw new Error(
+      `Failed to require.resolve('@getkibi/cli/prolog'):\n${stderr}`,
+    );
   }
 
   const resolved = (stdout || "").trim();
@@ -1610,7 +1612,9 @@ async function verifyKibiCliResolutionImpl(
   }
 
   if (isDebug)
-    console.log(`E2E debug: require.resolve('kibi-cli/prolog') -> ${resolved}`);
+    console.log(
+      `E2E debug: require.resolve('@getkibi/cli/prolog') -> ${resolved}`,
+    );
 }
 
 await bootstrapSharedInstall(resolvePackSource());

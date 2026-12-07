@@ -47,27 +47,27 @@ export function writePackedInstallManifest(
   options: { includeCompleteInventory?: boolean } = {},
 ): void {
   const packageFiles = {
-    "kibi-core": `file:${tarballs.core}`,
-    "kibi-agent-core": `file:${tarballs["agent-core"]}`,
-    "kibi-cli": `file:${tarballs.cli}`,
-    "kibi-runtime": `file:${tarballs.runtime}`,
-    "kibi-mcp": `file:${tarballs.mcp}`,
-    "kibi-opencode": `file:${tarballs.opencode}`,
-    "kibi-codex": `file:${tarballs.codex}`,
-    "kibi-cursor": `file:${tarballs.cursor}`,
+    "@getkibi/core": `file:${tarballs.core}`,
+    "@getkibi/agent-core": `file:${tarballs["agent-core"]}`,
+    "@getkibi/cli": `file:${tarballs.cli}`,
+    "@getkibi/runtime": `file:${tarballs.runtime}`,
+    "@getkibi/mcp": `file:${tarballs.mcp}`,
+    "@getkibi/opencode": `file:${tarballs.opencode}`,
+    "@getkibi/codex": `file:${tarballs.codex}`,
+    "@getkibi/cursor": `file:${tarballs.cursor}`,
     // Capability-plugin defaults required by kibi-cli; optional plugins stay
     // out unless a consumer explicitly needs the complete packed inventory.
-    "kibi-plugin-sdk": `file:${tarballs["plugin-sdk"]}`,
-    "kibi-plugin-builtin": `file:${tarballs["plugin-builtin"]}`,
-    "kibi-plugin-search-hints": `file:${tarballs["plugin-search-hints"]}`,
+    "@getkibi/plugin-sdk": `file:${tarballs["plugin-sdk"]}`,
+    "@getkibi/plugin-builtin": `file:${tarballs["plugin-builtin"]}`,
+    "@getkibi/plugin-search-hints": `file:${tarballs["plugin-search-hints"]}`,
     ...(options.includeCompleteInventory
       ? {
-          "kibi-plugin-jev": `file:${tarballs["plugin-jev"]}`,
-          "kibi-plugin-ui": `file:${tarballs["plugin-ui"]}`,
-          "kibi-plugin-treesitter": `file:${tarballs["plugin-treesitter"]}`,
+          "@getkibi/plugin-jev": `file:${tarballs["plugin-jev"]}`,
+          "@getkibi/plugin-ui": `file:${tarballs["plugin-ui"]}`,
+          "@getkibi/plugin-treesitter": `file:${tarballs["plugin-treesitter"]}`,
           ...Object.fromEntries(
             languagePackDirs.map((pack) => [
-              `kibi-${pack}`,
+              `@getkibi/${pack}`,
               `file:${tarballs[pack]}`,
             ]),
           ),
@@ -75,7 +75,7 @@ export function writePackedInstallManifest(
       : {}),
     // kibi-cli and kibi-runtime depend on the resolver; its platform packages
     // are optional and absent from these local installs.
-    "kibi-swipl": `file:${tarballs.swipl}`,
+    "@getkibi/swipl": `file:${tarballs.swipl}`,
     // The host's bundled SWI-Prolog, when the tarball set carries one. Absent
     // for ci-pack sets, which use the system swipl.
     ...(tarballs.swiplPlatform
@@ -86,7 +86,7 @@ export function writePackedInstallManifest(
     "overrides:",
     ...Object.entries(packageFiles).map(
       ([packageName, tarballPath]) =>
-        `  ${packageName}: ${JSON.stringify(tarballPath)}`,
+        `  ${JSON.stringify(packageName)}: ${JSON.stringify(tarballPath)}`,
     ),
     "allowBuilds:",
     "  msgpackr-extract: true",

@@ -3,7 +3,7 @@
  * Network access must never happen during module import.
  */
 
-import type { SEMANTIC_LANES } from "kibi-plugin-sdk";
+import type { SEMANTIC_LANES } from "@getkibi/plugin-sdk";
 
 export type JevLane = (typeof SEMANTIC_LANES)[number];
 

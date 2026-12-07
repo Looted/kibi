@@ -9,7 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { SEARCH_HINTS_MAX_LIMIT } from "kibi-plugin-sdk";
+import { SEARCH_HINTS_MAX_LIMIT } from "@getkibi/plugin-sdk";
 
 import {
   MODEL_LABEL,

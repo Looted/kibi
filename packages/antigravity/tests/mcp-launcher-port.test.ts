@@ -294,7 +294,7 @@ describe("antigravity MCP launcher (shared behavior) workspace gate", () => {
         [
           "const { createRequire } = require('node:module');",
           "const requireFromWorkspace = createRequire(process.argv[1]);",
-          "try { requireFromWorkspace.resolve('kibi-mcp/package.json'); }",
+          "try { requireFromWorkspace.resolve('@getkibi/mcp/package.json'); }",
           "catch (error) { process.stdout.write(error.code ?? String(error)); }",
         ].join(" "),
         path.join(fixture.workspaceRoot, "package.json"),

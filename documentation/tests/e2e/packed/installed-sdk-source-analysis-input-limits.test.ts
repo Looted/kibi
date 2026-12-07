@@ -37,11 +37,11 @@ import {
   PluginValidationError,
   SOURCE_ANALYSIS_V2_MAX_INPUT_CODE_UNITS,
   validateSourceAnalysisResultV2,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 
 const maxInputCodeUnits = SOURCE_ANALYSIS_V2_MAX_INPUT_CODE_UNITS;
 assert.equal(maxInputCodeUnits, 5 * 1024 * 1024);
-const installedSdkEntry = fileURLToPath(import.meta.resolve("kibi-plugin-sdk"));
+const installedSdkEntry = fileURLToPath(import.meta.resolve("@getkibi/plugin-sdk"));
 const installedSdkRoot =
   path.join(process.cwd(), "node_modules", "kibi-plugin-sdk") + path.sep;
 assert.ok(

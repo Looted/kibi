@@ -4,21 +4,21 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { MISSING_HOOKS_NOTE } from "kibi-agent-core/checkout-hooks";
+import { MISSING_HOOKS_NOTE } from "@getkibi/agent-core/checkout-hooks";
 import {
   FIRM_EDIT_RECEIPT_VERSION,
   firmEditCodeHash,
   firmEditReceiptPath,
   firmEditStatementHash,
   serializeFirmEditReceipt,
-} from "kibi-agent-core/firm-edit-review";
+} from "@getkibi/agent-core/firm-edit-review";
 
 import {
   captureReminder,
   ruleCaptureTemplate,
   rulePromptNote,
   signoffReminder,
-} from "kibi-agent-core/decision-guard";
+} from "@getkibi/agent-core/decision-guard";
 
 import {
   type HookResult,

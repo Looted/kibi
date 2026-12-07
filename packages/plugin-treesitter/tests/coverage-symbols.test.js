@@ -1,7 +1,7 @@
 // executable_for TEST-source-analysis-v2-contract
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { validateSourceAnalysisResultV2 } from "kibi-plugin-sdk";
+import { validateSourceAnalysisResultV2 } from "@getkibi/plugin-sdk";
 
 globalThis.fetch = async () => {
   throw new Error("network access is disabled in this test");

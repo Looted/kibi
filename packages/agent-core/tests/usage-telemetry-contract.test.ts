@@ -116,9 +116,7 @@ const event = (timestamp: string, name = "kibi_operation") =>
 describe("constants", () => {
   test("public host, docs and key", () => {
     expect(DEFAULT_TELEMETRY_HOST).toBe("https://eu.i.posthog.com");
-    expect(TELEMETRY_DOCS_URL).toBe(
-      "https://getkibi.dev/guide/telemetry.html",
-    );
+    expect(TELEMETRY_DOCS_URL).toBe("https://getkibi.dev/guide/telemetry.html");
     expect(DEFAULT_TELEMETRY_KEY).toStartWith("phc_");
   });
 

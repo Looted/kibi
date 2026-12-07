@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
-import { validateSourceAnalysisResultV2 } from "kibi-plugin-sdk";
+import { validateSourceAnalysisResultV2 } from "@getkibi/plugin-sdk";
 
 // Keep the test offline even if a future runtime path accidentally fetches.
 globalThis.fetch = async () => {

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { Readable } from "node:stream";
-import { parseStdinJson, readStdin } from "kibi-agent-core/hook-input";
+import { parseStdinJson, readStdin } from "@getkibi/agent-core/hook-input";
 import { parseHookInput } from "../src/hook-input";
 
 describe("Cursor hook input", () => {

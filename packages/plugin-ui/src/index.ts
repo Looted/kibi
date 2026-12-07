@@ -4,7 +4,7 @@ import {
   KIBI_PLUGIN_API_VERSION,
   defineKibiPlugin,
   validateCheckPolicyDocument,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 
 const require = createRequire(import.meta.url);
 const packageJson = require("../package.json") as { version: string };

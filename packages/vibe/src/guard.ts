@@ -16,12 +16,12 @@ import {
   kibiInitLevelTarget,
   shellToolCommand,
   shellToolReadViews,
-} from "kibi-agent-core/bash-command";
-import { checkoutSessionNote } from "kibi-agent-core/checkout-hooks";
+} from "@getkibi/agent-core/bash-command";
+import { checkoutSessionNote } from "@getkibi/agent-core/checkout-hooks";
 import {
   type CodeChangedAfter,
   describeCodeChange,
-} from "kibi-agent-core/code-drift";
+} from "@getkibi/agent-core/code-drift";
 import {
   type DecisionSession,
   claimGuardedChangeNotice,
@@ -36,27 +36,33 @@ import {
   settledFirmRequirements,
   startDecisionSession,
   statedReason,
-} from "kibi-agent-core/decision-guard";
-import { firmEditReviewed } from "kibi-agent-core/firm-edit-review";
-import { parseHookInput } from "kibi-agent-core/hook-input";
+} from "@getkibi/agent-core/decision-guard";
+import { firmEditReviewed } from "@getkibi/agent-core/firm-edit-review";
+import { parseHookInput } from "@getkibi/agent-core/hook-input";
 import {
   canonicalKbToolName,
   effectiveKbOperation,
-} from "kibi-agent-core/kb-mcp-tools";
+} from "@getkibi/agent-core/kb-mcp-tools";
 import {
   type EntitySummary,
   loadKnowledgeIndex,
-} from "kibi-agent-core/knowledge-index";
+} from "@getkibi/agent-core/knowledge-index";
 import {
   type GuardedChange,
   committedContent,
   contentBeforeEdit,
   guardedChangeAfterNotice,
   guardedChangeSince,
-} from "kibi-agent-core/level-guard";
-import { classifyPath, extractEditedPaths } from "kibi-agent-core/path-policy";
-import { hookReadRows, searchToolRead } from "kibi-agent-core/read-context";
-import { createEntitySummarizer, editFocus } from "kibi-agent-core/snippets";
+} from "@getkibi/agent-core/level-guard";
+import {
+  classifyPath,
+  extractEditedPaths,
+} from "@getkibi/agent-core/path-policy";
+import { hookReadRows, searchToolRead } from "@getkibi/agent-core/read-context";
+import {
+  createEntitySummarizer,
+  editFocus,
+} from "@getkibi/agent-core/snippets";
 
 /** Vibe's file-writing tools, with or without the `file_system.` prefix. */
 const EDIT_TOOLS = new Set(["edit", "write_file", "search_replace"]);

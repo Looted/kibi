@@ -2,7 +2,7 @@ import * as path from "node:path";
 import {
   createEntitySummarizer,
   requirementGroundingLines,
-} from "kibi-agent-core/snippets";
+} from "@getkibi/agent-core/snippets";
 import type { CommentAnalysisResult } from "./comment-analysis.js";
 import type { KibiConfig } from "./config.js";
 import { isPluginEnabled } from "./config.js";

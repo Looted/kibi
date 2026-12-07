@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { OperationContext } from "kibi-cli/operations/runtime-types";
+import type { OperationContext } from "@getkibi/cli/operations/runtime-types";
 
 import {
   skillsListSpec,

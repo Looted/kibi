@@ -69,7 +69,7 @@ describe("hosts decide hook inputs through kibi-agent-core", () => {
 
   test("a host that reimplements a decision is caught", () => {
     const forked = [
-      'import { classifyPath as classifySharedPath } from "kibi-agent-core/path-policy";',
+      'import { classifyPath as classifySharedPath } from "@getkibi/agent-core/path-policy";',
       "export function classifyPath(p: string) { return p.endsWith('.md') ? 'kb' : 'source'; }",
     ].join("\n");
     expect(sharedImports(forked, "path-policy")).toEqual(["classifyPath"]);

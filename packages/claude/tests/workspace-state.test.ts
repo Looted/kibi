@@ -7,7 +7,7 @@ import path from "node:path";
 import {
   KIBI_WORKSPACE_ENV_KEYS,
   resolveKibiWorkspace,
-} from "kibi-agent-core/workspace-optin";
+} from "@getkibi/agent-core/workspace-optin";
 import {
   type SessionEvent,
   appendSessionEvents,

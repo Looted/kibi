@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { ranCommitGate } from "kibi-agent-core/kb-mcp-tools";
+import { ranCommitGate } from "@getkibi/agent-core/kb-mcp-tools";
 
 const stateFileName = "hook-state.json";
 const journalFileName = "hook-state.events.jsonl";

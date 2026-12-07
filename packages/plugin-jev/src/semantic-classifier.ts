@@ -5,7 +5,7 @@ import {
   type SemanticClassifierResult,
   type SemanticClassifierV1,
   type SemanticLane,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import {
   type JevClient,
   type JevClientFactory,

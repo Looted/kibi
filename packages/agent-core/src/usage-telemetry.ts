@@ -48,8 +48,7 @@ export { telemetryRootError } from "./telemetry-signals.js";
 export const DEFAULT_TELEMETRY_KEY =
   "phc_A5z8jRhD528abGJiTtPfgu4d4hpbEbfiJr9iUGn9TMsY";
 export const DEFAULT_TELEMETRY_HOST = "https://eu.i.posthog.com";
-export const TELEMETRY_DOCS_URL =
-  "https://getkibi.dev/guide/telemetry.html";
+export const TELEMETRY_DOCS_URL = "https://getkibi.dev/guide/telemetry.html";
 
 const QUEUE_FILE = "telemetry-queue.jsonl";
 const SESSIONS_FILE = "telemetry-sessions.json";

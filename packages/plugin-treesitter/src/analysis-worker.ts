@@ -7,7 +7,7 @@ import type {
   SourceAnalysisUncoveredRangeV2,
   SourceSymbolAnalysisV2,
   SourceSymbolKind,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import { Language, Parser, Query } from "web-tree-sitter";
 import type { Node } from "web-tree-sitter";
 import type { TreeSitterLanguage } from "./catalog.js";

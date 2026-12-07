@@ -61,7 +61,10 @@ if (vocab.length !== rows || vocab.some(([, id], index) => id !== index))
   throw new Error("tokenizer vocabulary does not match the embedding table");
 
 await mkdir(join(packageRoot, "assets"), { recursive: true });
-await writeFile(join(packageRoot, "assets", "potion-retrieval-32M.int8.bin"), out);
+await writeFile(
+  join(packageRoot, "assets", "potion-retrieval-32M.int8.bin"),
+  out,
+);
 await writeFile(
   join(packageRoot, "assets", "vocab.txt"),
   `${vocab.map(([token]) => token).join("\n")}\n`,

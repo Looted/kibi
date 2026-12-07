@@ -1,7 +1,7 @@
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import type { SearchHintsEntity } from "kibi-plugin-sdk";
+import type { SearchHintsEntity } from "@getkibi/plugin-sdk";
 
 const MAGIC = "KSHC";
 const FORMAT_VERSION = 1;

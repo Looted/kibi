@@ -53177,3 +53177,22 @@ symbols:
         target: TEST-014
       - type: implements
         target: REQ-kibi-release-versioning-on-develop
+  - id: SYM-index-platform-packages
+    title: PLATFORM_PACKAGES
+    status: active
+    sourceFile: packages/swipl/index.js
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T21:45:11.065Z
+  - id: SYM-pnpm-upgrade-utils-resolve-installed-kibi-mcp
+    title: resolveInstalledKibiMcp
+    status: active
+    sourceFile: documentation/tests/e2e/packed/pnpm-upgrade-utils.ts
+    symbol_role: structural
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T21:45:25.469Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-operation-interface-parity

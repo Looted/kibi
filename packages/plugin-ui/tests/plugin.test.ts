@@ -5,7 +5,7 @@ import {
   CHECK_POLICY_CONTRACT_VERSION,
   validateCheckPolicyDocument,
   validateKibiPlugin,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 
 import { UI_CHECK_POLICY, kibiPlugin } from "../src/index";
 

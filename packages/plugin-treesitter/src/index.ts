@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import type { KibiPluginV1 } from "kibi-plugin-sdk";
+import type { KibiPluginV1 } from "@getkibi/plugin-sdk";
 import {
   createTreeSitterReferenceExtractor,
   createTreeSitterSymbolExtractor,

@@ -6,8 +6,8 @@ import {
   shellToolCommand,
   shellToolEditPaths,
   shellToolReadViews,
-} from "kibi-agent-core/bash-command";
-import { checkoutSessionNote } from "kibi-agent-core/checkout-hooks";
+} from "@getkibi/agent-core/bash-command";
+import { checkoutSessionNote } from "@getkibi/agent-core/checkout-hooks";
 import {
   type DecisionSession,
   captureReminder,
@@ -31,12 +31,12 @@ import {
   signoffReminder,
   startDecisionSession,
   statedReason,
-} from "kibi-agent-core/decision-guard";
+} from "@getkibi/agent-core/decision-guard";
 import {
   parseHookInput,
   parseStdinJson,
   readStdin,
-} from "kibi-agent-core/hook-input";
+} from "@getkibi/agent-core/hook-input";
 import {
   type HookTrace,
   appendHookUsage,
@@ -46,29 +46,29 @@ import {
   hookTracesWanted,
   kbUsageTrace,
   readPackageVersion,
-} from "kibi-agent-core/hook-usage-log";
+} from "@getkibi/agent-core/hook-usage-log";
 import {
   extractKbMcpToolCall,
   isKibiMcpToolName,
   stampKibiWorkspace,
-} from "kibi-agent-core/kb-mcp-tools";
+} from "@getkibi/agent-core/kb-mcp-tools";
 import {
   type IndexedSymbol,
   loadKnowledgeIndex,
-} from "kibi-agent-core/knowledge-index";
+} from "@getkibi/agent-core/knowledge-index";
 import {
   guardedChangeNotice,
   guardedChangeOf,
   guardedChangeOfShellCommand,
-} from "kibi-agent-core/level-guard";
+} from "@getkibi/agent-core/level-guard";
 import {
   canonicalizeWorkspacePath,
   classifyPath,
   extractEditedPaths,
-} from "kibi-agent-core/path-policy";
-import { hookReadRows } from "kibi-agent-core/read-context";
-import { requirementCandidatesForPath } from "kibi-agent-core/requirement-candidates";
-import { sessionBriefWith } from "kibi-agent-core/session-brief";
+} from "@getkibi/agent-core/path-policy";
+import { hookReadRows } from "@getkibi/agent-core/read-context";
+import { requirementCandidatesForPath } from "@getkibi/agent-core/requirement-candidates";
+import { sessionBriefWith } from "@getkibi/agent-core/session-brief";
 import {
   type Summarize,
   claimSnippetSlot,
@@ -78,8 +78,8 @@ import {
   implementedRequirementIds,
   unownedSourceNote,
   unreadableManifestNote,
-} from "kibi-agent-core/snippets";
-import { resolveKibiWorkspace } from "kibi-agent-core/workspace-optin";
+} from "@getkibi/agent-core/snippets";
+import { resolveKibiWorkspace } from "@getkibi/agent-core/workspace-optin";
 import {
   addDirtyPaths,
   clearDirtyPaths,

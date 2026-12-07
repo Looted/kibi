@@ -21,7 +21,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import type { OperationContext } from "kibi-cli/operations/runtime-types";
+import type { OperationContext } from "@getkibi/cli/operations/runtime-types";
 
 import {
   skillsListSpec,

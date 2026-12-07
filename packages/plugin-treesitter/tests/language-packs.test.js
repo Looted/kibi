@@ -21,7 +21,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const pluginRoot = fileURLToPath(new URL("..", import.meta.url));
 const workspaceGo = dirname(
   createRequire(join(pluginRoot, "package.json")).resolve(
-    "kibi-lang-go/package.json",
+    "@getkibi/lang-go/package.json",
   ),
 );
 const webTreeSitter = join(pluginRoot, "node_modules", "web-tree-sitter");

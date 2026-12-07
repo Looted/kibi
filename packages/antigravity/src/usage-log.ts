@@ -7,7 +7,7 @@ import {
   finishHookTelemetry,
   hookTelemetryEnabled,
   readPackageVersion,
-} from "kibi-agent-core/hook-usage-log";
+} from "@getkibi/agent-core/hook-usage-log";
 
 /**
  * Opt-in hook telemetry for Antigravity.

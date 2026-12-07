@@ -607,7 +607,12 @@ export function spawnKibiMcp(
       env: wslEnv(env, plan, host),
     });
   }
-  const binPath = resolvePackageBin(plan.workspace, "kibi-mcp", "kibi-mcp", env);
+  const binPath = resolvePackageBin(
+    plan.workspace,
+    "kibi-mcp",
+    "kibi-mcp",
+    env,
+  );
   return spawnImpl(process.execPath, [binPath], {
     cwd: plan.workspace,
     stdio,
