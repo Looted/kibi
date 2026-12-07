@@ -489,7 +489,7 @@ async function runLanguageWorkflow(
       readFileSync(
         join(
           sandbox.repoDir,
-          "node_modules/kibi-plugin-treesitter/package.json",
+          "node_modules/@getkibi/plugin-treesitter/package.json",
         ),
         "utf8",
       ),

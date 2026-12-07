@@ -53335,3 +53335,25 @@ symbols:
         target: TEST-kibi-tree-sitter-language-packs
       - type: implements
         target: REQ-kibi-tree-sitter-language-packs
+  - id: SYM-packed-helpers-add-semantic-inventory
+    title: addSemanticInventory
+    status: active
+    sourceFile: documentation/tests/e2e/packed/helpers.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T22:46:47.224Z
+    relationships:
+      - type: executable_for
+        target: TEST-test-journaled-engine-harness
+  - id: SYM-opencode-packed-utils-resolve-opencode-tarball
+    title: resolveOpencodeTarball
+    status: active
+    sourceFile: documentation/tests/e2e/packed/opencode-packed-utils.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T22:46:49.504Z
+    relationships:
+      - type: executable_for
+        target: TEST-e2e-opencode-v2-plugin-load

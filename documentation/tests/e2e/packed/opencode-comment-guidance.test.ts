@@ -92,7 +92,7 @@ if (RUN_NODE_TEST_SUITE) {
         async () => {
           const distIndex = join(
             installDir,
-            "node_modules/kibi-opencode/dist/index.js",
+            "node_modules/@getkibi/opencode/dist/index.js",
           );
 
           // Dynamically import the installed plugin
@@ -253,7 +253,7 @@ class User:
         async () => {
           const distIndex = join(
             installDir,
-            "node_modules/kibi-opencode/dist/index.js",
+            "node_modules/@getkibi/opencode/dist/index.js",
           );
 
           const plugin = await loadPackedV1Plugin(distIndex);
@@ -384,7 +384,7 @@ class Database:
         async () => {
           const distIndex = join(
             installDir,
-            "node_modules/kibi-opencode/dist/index.js",
+            "node_modules/@getkibi/opencode/dist/index.js",
           );
           const plugin = await loadPackedV1Plugin(distIndex);
 
@@ -515,7 +515,7 @@ class Account:
         async () => {
           const distIndex = join(
             installDir,
-            "node_modules/kibi-opencode/dist/index.js",
+            "node_modules/@getkibi/opencode/dist/index.js",
           );
           const plugin = await loadPackedV1Plugin(distIndex);
           const projectDir = join(tmpDir, "test-project-repeat");

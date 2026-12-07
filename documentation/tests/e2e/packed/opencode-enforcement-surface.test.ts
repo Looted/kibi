@@ -74,7 +74,7 @@ if (RUN_NODE_TEST_SUITE) {
         installDir = isolated.installDir;
         installOpencodeTarball(installDir, tarballPath);
 
-        const dist = join(installDir, "node_modules/kibi-opencode/dist");
+        const dist = join(installDir, "node_modules/@getkibi/opencode/dist");
         posture = (await import(
           join(dist, "repo-posture.js")
         )) as PostureModule;

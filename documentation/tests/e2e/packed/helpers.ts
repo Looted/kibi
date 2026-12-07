@@ -508,14 +508,17 @@ function hasInstalledKibi(prefix: string | undefined): prefix is string {
 
 function findHostSwiplPlatformTarball(root: string): string | null {
   const name = hostSwiplPlatformPackage();
-  const dirName = name.slice("kibi-".length);
+  const dirName = name.replace(/^(?:@getkibi\/|kibi-)/, "");
+  const prefixes = [`getkibi-${dirName}-`, `kibi-${dirName}-`];
   for (const dir of [root, join(root, dirName)]) {
     if (!existsSync(dir)) continue;
-    const match = readdirSync(dir).find(
-      (file) =>
-        file.startsWith(`${name}-`) &&
-        /^\d/.test(file.slice(name.length + 1)) &&
-        file.endsWith(".tgz"),
+    const match = readdirSync(dir).find((file) =>
+      prefixes.some(
+        (prefix) =>
+          file.startsWith(prefix) &&
+          /^\d/.test(file.slice(prefix.length)) &&
+          file.endsWith(".tgz"),
+      ),
     );
     if (match) return join(dir, match);
   }
@@ -538,26 +541,30 @@ function findPrePackedTarball(
     if (!(error instanceof Error)) throw error;
   }
 
+  const prefixes = [`getkibi-${pkg}-`, `kibi-${pkg}-`];
+
   for (const dir of candidateDirs) {
     if (!existsSync(dir)) {
       continue;
     }
 
-    // `kibi-swipl-` is also the prefix of every kibi-swipl-<platform> tarball,
+    // `getkibi-swipl-` / `kibi-swipl-` is also the prefix of every swipl-<platform> tarball,
     // so require a version right after the package name.
-    const files = readdirSync(dir).filter(
-      (f: string) =>
-        f.startsWith(`kibi-${pkg}-`) &&
-        /^\d/.test(f.slice(`kibi-${pkg}-`.length)) &&
-        f.endsWith(".tgz"),
+    const files = readdirSync(dir).filter((f: string) =>
+      prefixes.some(
+        (prefix) =>
+          f.startsWith(prefix) &&
+          /^\d/.test(f.slice(prefix.length)) &&
+          f.endsWith(".tgz"),
+      ),
     );
 
     if (files.length === 0) continue;
 
     // Prefer version-matched tarball
     if (preferredVersion) {
-      const versionMatched = files.find(
-        (f) => f === `kibi-${pkg}-${preferredVersion}.tgz`,
+      const versionMatched = files.find((f) =>
+        prefixes.some((prefix) => f === `${prefix}${preferredVersion}.tgz`),
       );
       if (versionMatched) {
         return join(dir, versionMatched);
@@ -1069,11 +1076,11 @@ export function createSandbox(options: SandboxOptions = {}): TestSandbox {
   const usesPnpm = basename(npmBinary).toLowerCase().includes("pnpm");
   const resolveKibiBin = (prefix: string): string =>
     usesPnpm
-      ? join(prefix, "node_modules", "kibi-cli", "bin", "kibi")
+      ? join(prefix, "node_modules", "@getkibi", "cli", "bin", "kibi")
       : join(prefix, "node_modules", ".bin", "kibi");
   const resolveKibiMcpBin = (prefix: string): string =>
     usesPnpm
-      ? join(prefix, "node_modules", "kibi-mcp", "bin", "kibi-mcp")
+      ? join(prefix, "node_modules", "@getkibi", "mcp", "bin", "kibi-mcp")
       : join(prefix, "node_modules", ".bin", "kibi-mcp");
   let kibiBin = resolveKibiBin(npmPrefix);
   let kibiMcpBin = resolveKibiMcpBin(npmPrefix);
@@ -1451,7 +1458,7 @@ export async function addSemanticInventory(
   sandbox: TestSandbox,
   relativePath: string,
 ): Promise<void> {
-  const dist = join(sandbox.npmPrefix, "node_modules", "kibi-cli", "dist");
+  const dist = join(sandbox.npmPrefix, "node_modules", "@getkibi", "cli", "dist");
   const load = async (path: string) =>
     (await import(pathToFileURL(join(dist, path)).href)) as Record<
       string,

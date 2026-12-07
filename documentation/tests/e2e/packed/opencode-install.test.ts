@@ -69,7 +69,7 @@ if (RUN_NODE_TEST_SUITE) {
         () => {
           const pkgJsonPath = join(
             installDir,
-            "node_modules/kibi-opencode/package.json",
+            "node_modules/@getkibi/opencode/package.json",
           );
           assert.ok(
             existsSync(pkgJsonPath),
@@ -106,7 +106,7 @@ if (RUN_NODE_TEST_SUITE) {
         () => {
           const distIndex = join(
             installDir,
-            "node_modules/kibi-opencode/dist/index.js",
+            "node_modules/@getkibi/opencode/dist/index.js",
           );
           assert.ok(
             existsSync(distIndex),
@@ -124,7 +124,7 @@ if (RUN_NODE_TEST_SUITE) {
         async () => {
           const distIndex = join(
             installDir,
-            "node_modules/kibi-opencode/dist/index.js",
+            "node_modules/@getkibi/opencode/dist/index.js",
           );
 
           // OpenCode v1 calls default.server. The default export is the definition object.
@@ -157,7 +157,7 @@ if (RUN_NODE_TEST_SUITE) {
           timeout: 30000,
         },
         async () => {
-          const base = join(installDir, "node_modules/kibi-opencode");
+          const base = join(installDir, "node_modules/@getkibi/opencode");
 
           const configModule = await import(join(base, "dist/config.js"));
           const promptModule = await import(join(base, "dist/prompt.js"));

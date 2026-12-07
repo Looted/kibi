@@ -126,7 +126,7 @@ describe("MCP startup resolution diagnostics", () => {
       expect(() =>
         readRunningPackageInfo(pathToFileURL(entrypoint).href),
       ).toThrow(
-        `Resolved package not-kibi-mcp for ${entrypoint}; expected kibi-mcp`,
+        `Resolved package not-kibi-mcp for ${entrypoint}; expected @getkibi/mcp`,
       );
     } finally {
       rmSync(cwd, { recursive: true, force: true });

@@ -340,7 +340,7 @@ This requirement is intentionally not must-priority.
           "kibi-core",
         );
         fs.mkdirSync(
-          join(sandbox.npmPrefix, "node_modules", "kibi-mcp", "node_modules"),
+          join(sandbox.npmPrefix, "node_modules", "@getkibi", "mcp", "node_modules"),
           {
             recursive: true,
           },
