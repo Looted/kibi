@@ -93,7 +93,7 @@ jobs:
       - name: Require the platform tarball for this runner
         shell: bash
         run: |
-          ls -l packages/swipl-${{ matrix.target }}/kibi-swipl-${{ matrix.target }}-*.tgz
+          ls -l packages/swipl-${{ matrix.target }}/*.tgz
       - name: Run the bundled runtime e2e
         if: runner.os != 'Windows'
         shell: bash

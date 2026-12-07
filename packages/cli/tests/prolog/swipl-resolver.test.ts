@@ -505,7 +505,7 @@ describe("resolveSwipl failure text", () => {
       makeDeps({ platform: "win32", arch: "x64", glibc: undefined }),
       { PATH: "" },
     );
-    expect(error.packageName).toBe("kibi-swipl-win32-x64");
+    expect(error.packageName).toBe("@getkibi/swipl-win32-x64");
   });
 
   test.each<[string, Partial<SwiplResolverDeps>, string, string]>([

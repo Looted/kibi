@@ -36,9 +36,13 @@ has_bundled_swipl() {
   for bundled in \
     "$1"/node_modules/kibi-swipl-*/bin/swipl \
     "$1"/node_modules/.pnpm/kibi-swipl-*/node_modules/kibi-swipl-*/bin/swipl \
+    "$1"/node_modules/@getkibi/swipl-*/bin/swipl \
+    "$1"/node_modules/.pnpm/@getkibi+swipl-*/node_modules/@getkibi/swipl-*/bin/swipl \
     "$1"/packages/swipl-*/bin/swipl \
     "$1"/node_modules/kibi-swipl-*/lib/swipl/bin/swipl.exe \
     "$1"/node_modules/.pnpm/kibi-swipl-*/node_modules/kibi-swipl-*/lib/swipl/bin/swipl.exe \
+    "$1"/node_modules/@getkibi/swipl-*/lib/swipl/bin/swipl.exe \
+    "$1"/node_modules/.pnpm/@getkibi+swipl-*/node_modules/@getkibi/swipl-*/lib/swipl/bin/swipl.exe \
     "$1"/packages/swipl-*/lib/swipl/bin/swipl.exe; do
     if [ -x "$bundled" ] && [ ! -d "$bundled" ]; then
       return 0

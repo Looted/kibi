@@ -1,5 +1,19 @@
 # kibi-runtime
 
+## 2.34.1
+
+### Patch Changes
+
+- Windows x64 bundled SWI-Prolog now publishes under `@getkibi/swipl-win32-x64` so npm's unscoped name filter no longer blocks the release. Existing installs pick up the scoped optional dependency automatically when updating `kibi-swipl`.
+
+  - Renamed `kibi-swipl-win32-x64` to `@getkibi/swipl-win32-x64` in the `kibi-swipl` resolver, `optionalDependencies`, package catalog, and release manifest.
+  - Updated `kibi-runtime` build externals and `kibi-cursor`'s worktree resolver to recognize `@getkibi/swipl-*`.
+
+- Updated dependencies
+- Updated dependencies
+  - kibi-core@0.35.1
+  - kibi-swipl@1.1.1
+
 ## 2.34.0
 
 ### Minor Changes
