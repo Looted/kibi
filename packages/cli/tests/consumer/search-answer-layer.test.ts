@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { SUMMARY_WHY_NOTE } from "../../src/search-answer.js";
 import {
   type ConsumerWorkspace,
   type Json,
@@ -167,7 +168,8 @@ fact_kind: observation
       },
     ]);
     expect(answer.truncated).toBeUndefined();
-    expect(answer.note).toBeUndefined();
+    // A clear answer keeps only the one-line why guidance.
+    expect(answer.note).toBe(SUMMARY_WHY_NOTE);
 
     // A question that matches only an unowned note matches no decision
     // strongly, and says that is not evidence nothing governs it.
