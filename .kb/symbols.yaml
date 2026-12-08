@@ -53847,3 +53847,55 @@ symbols:
         target: TEST-kibi-tree-sitter-references
       - type: implements
         target: REQ-kibi-tree-sitter-language-packs
+  - id: SYM-hooks-install-uses-yarn-berry
+    title: usesYarnBerry
+    sourceFile: packages/cli/src/commands/hooks-install.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:38:09.094Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-fresh-clone-setup
+      - type: implements
+        target: REQ-kibi-init-setup-choices
+  - id: SYM-hooks-install-install-script-name
+    title: installScriptName
+    sourceFile: packages/cli/src/commands/hooks-install.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:38:10.340Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-fresh-clone-setup
+      - type: implements
+        target: REQ-kibi-init-setup-choices
+  - id: SYM-hooks-install-has-earlier-kibi-prepare-step
+    title: hasEarlierKibiPrepareStep
+    sourceFile: packages/cli/src/commands/hooks-install.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:38:11.326Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-fresh-clone-setup
+      - type: implements
+        target: REQ-kibi-init-setup-choices
+  - id: SYM-init-helpers-hook-kibi-cli-route
+    title: hookKibiCliRoute
+    sourceFile: packages/cli/src/commands/init-helpers.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:38:15.294Z
+    relationships:
+      - type: covered_by
+        target: TEST-git-hook-effective-install
+      - type: implements
+        target: REQ-git-hook-effective-install

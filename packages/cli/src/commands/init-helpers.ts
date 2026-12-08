@@ -16,6 +16,7 @@
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
   constants,
@@ -27,6 +28,7 @@ import {
   mkdirSync,
   readFileSync,
   realpathSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import * as path from "node:path";
@@ -178,9 +180,14 @@ fi`;
 // Each hook resolves Node.js and the kibi binary up front: PATH first
 // (including any probed version-manager bin dir), then a walk up from the
 // repository root (git runs hooks from the top of the working tree) for
-// local npm/bun dependencies.
+// local npm/bun dependencies, then the folders of tracked package.json files
+// that declare the CLI (Kibi installed in a subfolder or a pnpm workspace
+// member), and last a Yarn Plug'n'Play project, which has no
+// node_modules/.bin and runs the CLI through "yarn kibi". Commands run
+// through kibi_run, which picks the route that was found.
 const KIBI_BIN_RESOLVER = `${KIBI_NODE_RESOLVER}
 KIBI_BIN="$(command -v kibi 2>/dev/null || true)"
+KIBI_YARN_DIR=""
 if [ -z "$KIBI_BIN" ]; then
   kibi_dir="$PWD"
   while [ -n "$kibi_dir" ] && [ "$kibi_dir" != "/" ]; do
@@ -196,10 +203,106 @@ if [ -z "$KIBI_BIN" ]; then
   done
 fi
 if [ -z "$KIBI_BIN" ]; then
-  echo "kibi: cannot locate the kibi CLI (checked PATH and node_modules/.bin)." >&2
-  echo "Install kibi globally or as a project dependency, then re-run 'kibi init'." >&2
+  kibi_found="$(git ls-files -- package.json '*/package.json' 2>/dev/null | while IFS= read -r kibi_manifest; do
+    kibi_member="$PWD/\${kibi_manifest%package.json}"
+    grep -qE '"(@getkibi/cli|kibi-cli)"' "$kibi_manifest" 2>/dev/null || continue
+    if [ -x "\${kibi_member}node_modules/.bin/kibi" ]; then
+      printf 'bin:%s\\n' "\${kibi_member}node_modules/.bin/kibi"
+      break
+    fi
+    if [ -f "\${kibi_member}.pnp.cjs" ]; then
+      printf 'yarn:%s\\n' "\${kibi_member%/}"
+      break
+    fi
+  done)"
+  case "$kibi_found" in
+    bin:*) KIBI_BIN="\${kibi_found#bin:}" ;;
+    yarn:*) KIBI_YARN_DIR="\${kibi_found#yarn:}" ;;
+  esac
+fi
+if [ -n "$KIBI_YARN_DIR" ] && ! command -v yarn >/dev/null 2>&1; then
+  KIBI_YARN_DIR=""
+fi
+if [ -z "$KIBI_BIN" ] && [ -z "$KIBI_YARN_DIR" ]; then
+  echo "kibi: cannot locate the kibi CLI (checked PATH, node_modules/.bin up from the repository root, the folders of package.json files that declare @getkibi/cli, and Yarn Plug'n'Play)." >&2
+  echo "Install @getkibi/cli as a dependency of a package.json in this repository (or globally), then run 'kibi hooks install'." >&2
   exit 1
-fi`;
+fi
+kibi_run() {
+  if [ -n "$KIBI_BIN" ]; then
+    "$KIBI_BIN" "$@"
+  else
+    (cd "$KIBI_YARN_DIR" && yarn kibi "$@")
+  fi
+}`;
+
+/** Whether `file` is an executable regular file. */
+function isExecutableFile(file: string): boolean {
+  try {
+    const stats = statSync(file);
+    return (
+      stats.isFile() &&
+      (process.platform === "win32" || (stats.mode & 0o111) !== 0)
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Where the managed hooks find the kibi CLI when Git runs them at the top of
+ * the working tree, by the same steps the hook's resolver takes: PATH, a walk
+ * up from the repository root, the folders of tracked package.json files that
+ * declare the CLI, then a Yarn Plug'n'Play project there. Undefined when the
+ * hooks would stop with "cannot locate the kibi CLI".
+ */
+export function hookKibiCliRoute(
+  repositoryRoot: string,
+  env: NodeJS.ProcessEnv = process.env,
+): string | undefined {
+  for (const dir of (env.PATH ?? "").split(path.delimiter)) {
+    if (dir && isExecutableFile(path.join(dir, "kibi")))
+      return path.join(dir, "kibi");
+  }
+  let dir = path.resolve(repositoryRoot);
+  for (;;) {
+    const bin = path.join(dir, "node_modules", ".bin", "kibi");
+    if (isExecutableFile(bin)) return bin;
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  const listed = spawnSync(
+    "git",
+    ["ls-files", "--", "package.json", "*/package.json"],
+    {
+      cwd: repositoryRoot,
+      encoding: "utf8",
+    },
+  );
+  const manifests =
+    listed.status === 0 ? listed.stdout.split("\n").filter(Boolean) : [];
+  for (const manifest of manifests) {
+    let declares = false;
+    try {
+      declares = /"(@getkibi\/cli|kibi-cli)"/.test(
+        readFileSync(path.join(repositoryRoot, manifest), "utf8"),
+      );
+    } catch {
+      continue;
+    }
+    if (!declares) continue;
+    const member = path.join(repositoryRoot, path.dirname(manifest));
+    const bin = path.join(member, "node_modules", ".bin", "kibi");
+    if (isExecutableFile(bin)) return bin;
+    const yarnOnPath = (env.PATH ?? "")
+      .split(path.delimiter)
+      .some((entry) => entry && isExecutableFile(path.join(entry, "yarn")));
+    if (yarnOnPath && existsSync(path.join(member, ".pnp.cjs")))
+      return `yarn kibi (in ${member})`;
+  }
+  return undefined;
+}
 
 const POST_CHECKOUT_HOOK = `#!/bin/sh
 # post-checkout hook for kibi
@@ -224,7 +327,7 @@ ${KIBI_BIN_RESOLVER}
 
 # Branch stores are derived from the checked-out tracked sources. Never copy
 # the old branch's compiled store during checkout.
-"$KIBI_BIN" sync
+kibi_run sync
 `;
 
 const POST_MERGE_HOOK = `#!/bin/sh
@@ -236,7 +339,7 @@ const POST_MERGE_HOOK = `#!/bin/sh
 
 ${KIBI_BIN_RESOLVER}
 
-"$KIBI_BIN" sync
+kibi_run sync
 `;
 
 const POST_REWRITE_HOOK = `#!/bin/sh
@@ -251,7 +354,7 @@ rewrite_type=$1
 ${KIBI_BIN_RESOLVER}
 
 if [ "$rewrite_type" = "rebase" ]; then
-  "$KIBI_BIN" sync
+  kibi_run sync
 fi
 `;
 
@@ -270,8 +373,8 @@ set -e
 
 ${KIBI_BIN_RESOLVER}
 
-"$KIBI_BIN" check-generated --staged --changed-only
-"$KIBI_BIN" check --staged
+kibi_run check-generated --staged --changed-only
+kibi_run check --staged
 `;
 
 export async function getCurrentBranch(
@@ -500,14 +603,14 @@ export function hookDelegationSnippet(hook: ManagedHookName): string {
   };
   switch (hook) {
     case "pre-commit":
-      return `${header}\n${KIBI_BIN_RESOLVER}\n"$KIBI_BIN" check-generated --staged --changed-only || exit $?\n"$KIBI_BIN" check --staged || exit $?\n`;
+      return `${header}\n${KIBI_BIN_RESOLVER}\nkibi_run check-generated --staged --changed-only || exit $?\nkibi_run check --staged || exit $?\n`;
     case "post-checkout":
       // Only branch checkouts refresh the KB; file checkouts are skipped.
-      return guarded('[ "$3" = "1" ]', '"$KIBI_BIN" sync');
+      return guarded('[ "$3" = "1" ]', "kibi_run sync");
     case "post-merge":
-      return `${header}\n${KIBI_BIN_RESOLVER}\n"$KIBI_BIN" sync\n`;
+      return `${header}\n${KIBI_BIN_RESOLVER}\nkibi_run sync\n`;
     case "post-rewrite":
-      return guarded('[ "$1" = "rebase" ]', '"$KIBI_BIN" sync');
+      return guarded('[ "$1" = "rebase" ]', "kibi_run sync");
   }
 }
 

@@ -139,6 +139,8 @@ yarn add -D @getkibi/cli @getkibi/mcp @getkibi/core
 bun add -d @getkibi/cli @getkibi/mcp @getkibi/core
 ```
 
+Under Yarn Plug'n'Play the Kibi packages ask to be unplugged (`preferUnplugged`), because the Prolog engine reads its rules from files on disk. Kibi prints install commands for the package manager whose lockfile it finds.
+
 **pnpm 11 and release age.** pnpm 11 sets `minimumReleaseAge` to 1440 minutes
 (one day) by default, and refuses to resolve a version that does not meet it when
 you set `minimumReleaseAge` yourself. Kibi packages are released together and
@@ -256,7 +258,7 @@ After installing the packages, use this short path:
 `kibi init` runs once per repository, but `.git/hooks`, the compiled branch store and agent plugins never travel with a clone. So that a teammate's or an agent's fresh clone still uses Kibi, `kibi init` also:
 
 - writes a Kibi section into `AGENTS.md`, an `@AGENTS.md` import into `CLAUDE.md` and an `@./AGENTS.md` import into `GEMINI.md` (Gemini CLI reads `GEMINI.md`, not `AGENTS.md`, by default), so every coding agent, with or without a Kibi plugin, is told the knowledge base exists and how to query it;
-- adds `kibi hooks install --quiet` to the root `package.json` `prepare` script, so installing dependencies installs the hooks (without a root `package.json`, run `kibi hooks install` after cloning);
+- adds `kibi hooks install --quiet` to the root `package.json` `prepare` script, so installing dependencies installs the hooks (without a root `package.json`, run `kibi hooks install` after cloning). Yarn 2 and newer never run `prepare`, so there the step goes in `postinstall`. The step and the hooks find the CLI wherever a `package.json` in the repository declares `@getkibi/cli`, also in a subfolder or workspace member, and run it through `yarn kibi` under Plug'n'Play;
 - records these choices in `package.json` `kibi.setup` (or `.kb/setup.json`).
 
 The first Kibi query, check or write in a clone compiles the branch store from the committed sources, and agent plugins tell the agent at session start when the hooks are missing. Each piece can be turned off; see [setup choices](cli-reference.md#setup-choices). An optional pull-request gate (`kibi init --ci-gate`) runs `kibi check` in CI, where no local hook can.

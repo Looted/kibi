@@ -36,9 +36,12 @@ import { serializeJson } from "./setup-choices.js";
  * Docker install (`npm ci --omit=dev`) still runs `prepare` but has no kibi
  * binary, and a bare command would fail that install. `|| true` is not an
  * option either, because Windows runs npm scripts through cmd.exe.
+ * It holds no `&&`, because steps of the script are split on it, and it
+ * looks for the CLI from the install folder first, then from the folder of
+ * every tracked package.json, so a workspace member's dependency counts.
  */
 export const KIBI_PREPARE_COMMAND =
-  "node -e \"let b;for(const n of['@getkibi/cli','kibi-cli'])try{b=require.resolve(n+'/bin/kibi');break}catch{}if(!b)process.exit(0);require('child_process').spawnSync(process.execPath,[b,'hooks','install','--quiet'],{stdio:'inherit'})\"";
+  "node -e \"const p=require('path'),c=require('child_process'),t=d=>{for(const n of['@getkibi/cli','kibi-cli'])try{return require.resolve(n+'/bin/kibi',{paths:[d]})}catch{}};let b=t(process.cwd());if(!b){let f=[];try{f=c.execFileSync('git',['ls-files','--','*/package.json'],{encoding:'utf8'}).split(String.fromCharCode(10))}catch{}for(const m of f)if(m)if(b=t(p.resolve(p.dirname(m))))break}if(!b)process.exit(0);c.spawnSync(process.execPath,[b,'hooks','install','--quiet'],{stdio:'inherit'})\"";
 
 /**
  * Prepare commands earlier releases wrote. Each resolves only one package
@@ -47,6 +50,7 @@ export const KIBI_PREPARE_COMMAND =
  * current command. A step the person wrote themselves is left as it is.
  */
 const EARLIER_PREPARE_COMMANDS: readonly string[] = [
+  "node -e \"let b;for(const n of['@getkibi/cli','kibi-cli'])try{b=require.resolve(n+'/bin/kibi');break}catch{}if(!b)process.exit(0);require('child_process').spawnSync(process.execPath,[b,'hooks','install','--quiet'],{stdio:'inherit'})\"",
   "node -e \"let b;try{b=require.resolve('kibi-cli/bin/kibi')}catch{process.exit(0)}require('child_process').spawnSync(process.execPath,[b,'hooks','install','--quiet'],{stdio:'inherit'})\"",
   "node -e \"let b;try{b=require.resolve('@getkibi/cli/bin/kibi')}catch{process.exit(0)}require('child_process').spawnSync(process.execPath,[b,'hooks','install','--quiet'],{stdio:'inherit'})\"",
 ];
@@ -72,8 +76,44 @@ function splitSteps(script: string): string[] {
 }
 
 /**
+ * Whether the repository uses Yarn 2 or newer (Berry), which runs a root
+ * `postinstall` script on install but never `prepare`.
+ */
+export function usesYarnBerry(
+  worktreeRoot: string,
+  manifest?: Record<string, unknown>,
+): boolean {
+  if (existsSync(path.join(worktreeRoot, ".yarnrc.yml"))) return true;
+  let packageManager = manifest?.packageManager;
+  if (manifest === undefined) {
+    try {
+      packageManager = (
+        JSON.parse(
+          readFileSync(path.join(worktreeRoot, "package.json"), "utf8"),
+        ) as Record<string, unknown>
+      ).packageManager;
+    } catch {
+      return false;
+    }
+  }
+  return (
+    typeof packageManager === "string" &&
+    /^yarn@(?:[2-9]|\d{2,})\./.test(packageManager)
+  );
+}
+
+/** The root package.json script that runs on every dependency install. */
+export function installScriptName(
+  worktreeRoot: string,
+  manifest?: Record<string, unknown>,
+): "prepare" | "postinstall" {
+  return usesYarnBerry(worktreeRoot, manifest) ? "postinstall" : "prepare";
+}
+
+/**
  * Adds (enabled) or removes (disabled) Kibi's step of the root package.json
- * `prepare` script. A repository without a root package.json is left alone:
+ * `prepare` script (`postinstall` under Yarn 2 or newer, which never runs
+ * `prepare`). A repository without a root package.json is left alone:
  * Kibi never creates one, and its hooks then come from `kibi init`.
  */
 export function syncPrepareScript(
@@ -99,7 +139,11 @@ export function syncPrepareScript(
     !Array.isArray(manifest.scripts)
       ? (manifest.scripts as Record<string, unknown>)
       : {};
-  const current = typeof scripts.prepare === "string" ? scripts.prepare : "";
+  const scriptName = installScriptName(worktreeRoot, manifest);
+  const current =
+    typeof scripts[scriptName] === "string"
+      ? (scripts[scriptName] as string)
+      : "";
   const hasKibi = KIBI_PREPARE_PATTERN.test(current);
 
   let next: string | undefined;
@@ -114,7 +158,7 @@ export function syncPrepareScript(
           EARLIER_PREPARE_COMMANDS.includes(step) ? KIBI_PREPARE_COMMAND : step,
         )
         .join(" && ");
-      scripts.prepare = next;
+      scripts[scriptName] = next;
       writeFileSync(packagePath, serializeJson(manifest, raw));
       return "updated";
     }
@@ -133,8 +177,8 @@ export function syncPrepareScript(
   }
 
   // The script moves to the end; an undefined one is left out of the JSON.
-  const { prepare: _previous, ...otherScripts } = scripts;
-  manifest.scripts = { ...otherScripts, prepare: next };
+  const { [scriptName]: _previous, ...otherScripts } = scripts;
+  manifest.scripts = { ...otherScripts, [scriptName]: next };
   writeFileSync(packagePath, serializeJson(manifest, raw));
   return result;
 }
@@ -144,9 +188,12 @@ export function hasKibiPrepareScript(worktreeRoot: string): boolean {
   try {
     const manifest = JSON.parse(
       readFileSync(path.join(worktreeRoot, "package.json"), "utf8"),
-    ) as { scripts: { prepare?: unknown } };
+    ) as { scripts: Record<string, unknown> };
     // A manifest without scripts throws here and counts as no script.
-    const prepare = manifest.scripts.prepare;
+    const prepare =
+      manifest.scripts[
+        installScriptName(worktreeRoot, manifest as Record<string, unknown>)
+      ];
     return typeof prepare === "string" && KIBI_PREPARE_PATTERN.test(prepare);
   } catch {
     return false;
@@ -162,11 +209,16 @@ export function hasEarlierKibiPrepareStep(worktreeRoot: string): boolean {
   try {
     const manifest = JSON.parse(
       readFileSync(path.join(worktreeRoot, "package.json"), "utf8"),
-    ) as { scripts: { prepare?: unknown } };
-    const prepare = manifest.scripts.prepare;
+    ) as { scripts: Record<string, unknown> };
+    const prepare =
+      manifest.scripts[
+        installScriptName(worktreeRoot, manifest as Record<string, unknown>)
+      ];
     return (
       typeof prepare === "string" &&
-      splitSteps(prepare).some((step) => EARLIER_PREPARE_COMMANDS.includes(step))
+      splitSteps(prepare).some((step) =>
+        EARLIER_PREPARE_COMMANDS.includes(step),
+      )
     );
   } catch {
     return false;

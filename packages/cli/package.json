@@ -1,6 +1,7 @@
 {
   "name": "@getkibi/cli",
   "version": "2.47.0",
+  "preferUnplugged": true,
   "type": "module",
   "description": "Command-line interface for Kibi, the requirements framework for AI coding agents. Stores requirements in your repository, links them to code and tests, and checks that coding agents keep to them.",
   "keywords": [

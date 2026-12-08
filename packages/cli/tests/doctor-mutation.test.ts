@@ -76,6 +76,7 @@ const ENV_KEYS = [
   "KIBI_ROOT",
   "KIBI_JEV_MODEL",
   "KIBI_JEV_TIMEOUT_MS",
+  "PATH",
 ] as const;
 const savedEnv = new Map<string, string | undefined>();
 const roots: string[] = [];
@@ -265,6 +266,10 @@ beforeEach(() => {
   cwd = tempDir();
   hooksDir = path.join(cwd, "hooks");
   mkdirSync(hooksDir);
+  // The managed hooks find this project-local CLI from the repository root.
+  mkdirSync(path.join(cwd, "node_modules", ".bin"), { recursive: true });
+  writeFileSync(path.join(cwd, "node_modules", ".bin", "kibi"), "#!/bin/sh\n");
+  chmodSync(path.join(cwd, "node_modules", ".bin", "kibi"), 0o755);
   spyOn(process, "cwd").mockImplementation(() => cwd);
   s = stubs();
   logs = [];
@@ -2157,6 +2162,22 @@ describe("pre-commit hook check", () => {
       if (!("remediation" in expected))
         expect(result?.remediation).toBeUndefined();
     }
+  });
+
+  test("fails a managed hook that cannot find the kibi CLI from the repository root", async () => {
+    rmSync(path.join(cwd, "node_modules"), { recursive: true, force: true });
+    process.env.PATH = "";
+    hook(
+      "pre-commit",
+      "# BEGIN kibi-managed\nKIBI_BIN=x\nkibi_run check --staged\n# END kibi-managed\n",
+    );
+    expect(await check("pre-commit hook")).toMatchObject({
+      passed: false,
+      message:
+        "Installed, but it cannot find the kibi CLI from the repository root, so every commit stops",
+      remediation:
+        "Install @getkibi/cli as a dependency of a package.json in this repository (or globally), then run: kibi hooks install",
+    });
   });
 
   test("report an unreadable hook", async () => {

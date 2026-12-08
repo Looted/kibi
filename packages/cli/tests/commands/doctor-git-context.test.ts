@@ -226,7 +226,7 @@ describe("doctor effective hooks context", () => {
     writeFileSync(
       preCommit,
       readFileSync(preCommit, "utf8").replace(
-        '"$KIBI_BIN" check-generated --staged --changed-only\n',
+        "kibi_run check-generated --staged --changed-only\n",
         "",
       ),
     );

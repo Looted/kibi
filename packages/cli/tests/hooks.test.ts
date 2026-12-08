@@ -26,7 +26,7 @@ describe("Git hooks", () => {
     const stats = fs.statSync(hookPath);
     expect((stats.mode & 0o111) !== 0).toBe(true);
     const content = fs.readFileSync(hookPath, "utf-8");
-    expect(content).toContain('"$KIBI_BIN" sync');
+    expect(content).toContain("kibi_run sync");
     expect(content).toContain("KIBI_BIN=");
     // Branch checkout hooks compile the current checkout; they never clone a
     // previous branch's compiled store.
@@ -40,11 +40,11 @@ describe("Git hooks", () => {
     const stats = fs.statSync(hookPath);
     expect((stats.mode & 0o111) !== 0).toBe(true);
     const content = fs.readFileSync(hookPath, "utf-8");
-    expect(content).toContain('"$KIBI_BIN" check --staged');
+    expect(content).toContain("kibi_run check --staged");
     expect(content).toContain("KIBI_BIN=");
     expect(content).toContain("Hard enforcement boundary");
     expect(content).toContain(
-      '"$KIBI_BIN" check-generated --staged --changed-only',
+      "kibi_run check-generated --staged --changed-only",
     );
   });
 
@@ -130,7 +130,7 @@ describe("Git hooks", () => {
     const stats = fs.statSync(hookPath);
     expect((stats.mode & 0o111) !== 0).toBe(true);
     const content = fs.readFileSync(hookPath, "utf-8");
-    expect(content).toContain('"$KIBI_BIN" sync');
+    expect(content).toContain("kibi_run sync");
     expect(content).toContain("Refresh KB state after merge");
   });
 
@@ -140,7 +140,7 @@ describe("Git hooks", () => {
     const stats = fs.statSync(hookPath);
     expect((stats.mode & 0o111) !== 0).toBe(true);
     const content = fs.readFileSync(hookPath, "utf-8");
-    expect(content).toContain('"$KIBI_BIN" sync');
+    expect(content).toContain("kibi_run sync");
   });
 
   it("should preserve an existing hook with legacy unmanaged content", () => {
@@ -195,7 +195,7 @@ describe("Git hooks", () => {
     const hookPath = path.join(tmpDir, ".git/hooks/post-rewrite");
     expect(fs.existsSync(hookPath)).toBe(true);
     const content = fs.readFileSync(hookPath, "utf-8");
-    expect(content).toContain('"$KIBI_BIN" sync');
+    expect(content).toContain("kibi_run sync");
     expect(content).toContain("post-rewrite hook for kibi");
     // Must NOT refresh symbol coordinates in automatic hook contexts
     expect(content).not.toContain("--refresh-symbol-coordinates");
