@@ -240,8 +240,8 @@ describe("prepare script", () => {
       false,
     );
 
-    mkdirSync(path.join(root, "node_modules"));
-    symlinkSync(cliPackage, path.join(root, "node_modules", "kibi-cli"));
+    mkdirSync(path.join(root, "node_modules", "@getkibi"), { recursive: true });
+    symlinkSync(cliPackage, path.join(root, "node_modules", "@getkibi", "cli"));
     const ci = run("sh", ["-c", prepare], { CI: "true" });
     expect(ci.status).toBe(0);
     expect(existsSync(path.join(root, ".git", "hooks", "pre-commit"))).toBe(

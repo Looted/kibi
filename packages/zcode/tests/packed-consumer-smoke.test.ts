@@ -120,7 +120,7 @@ function makeTarball(packageDirectory: string, packagePrefix: string): string {
 }
 
 function makeMcpTarball(): string {
-  return makeTarball(mcpRoot, "kibi-mcp");
+  return makeTarball(mcpRoot, "getkibi-mcp");
 }
 
 function makeZcodeTarball(): string {
@@ -178,21 +178,21 @@ describe("packed kibi-mcp consumer resolution", () => {
     "installs the local MCP tarball and launches it through the shipped Node launcher",
     async () => {
       await buildProofArtifacts();
-      const coreTarball = makeTarball(coreRoot, "kibi-core");
-      const pluginSdkTarball = makeTarball(pluginSdkRoot, "kibi-plugin-sdk");
-      const agentCoreTarball = makeTarball(agentCoreRoot, "kibi-agent-core");
+      const coreTarball = makeTarball(coreRoot, "getkibi-core");
+      const pluginSdkTarball = makeTarball(pluginSdkRoot, "getkibi-plugin-sdk");
+      const agentCoreTarball = makeTarball(agentCoreRoot, "getkibi-agent-core");
       const pluginBuiltinTarball = makeTarball(
         pluginBuiltinRoot,
-        "kibi-plugin-builtin",
+        "getkibi-plugin-builtin",
       );
       const pluginSearchHintsTarball = makeTarball(
         pluginSearchHintsRoot,
-        "kibi-plugin-search-hints",
+        "getkibi-plugin-search-hints",
       );
-      const cliTarball = makeTarball(cliRoot, "kibi-cli");
-      // kibi-runtime depends on the unpublished-until-release resolver package.
-      const swiplTarball = makeTarball(swiplRoot, "kibi-swipl");
-      const runtimeTarball = makeTarball(runtimeRoot, "kibi-runtime");
+      const cliTarball = makeTarball(cliRoot, "getkibi-cli");
+      // @getkibi/runtime depends on the unpublished-until-release resolver package.
+      const swiplTarball = makeTarball(swiplRoot, "getkibi-swipl");
+      const runtimeTarball = makeTarball(runtimeRoot, "getkibi-runtime");
       const mcpTarball = makeMcpTarball();
       const zcodeTarball = makeZcodeTarball();
       const consumerRoot = fs.mkdtempSync(
@@ -233,7 +233,8 @@ describe("packed kibi-mcp consumer resolution", () => {
       const installedMcpRoot = path.join(
         consumerRoot,
         "node_modules",
-        "kibi-mcp",
+        "@getkibi",
+        "mcp",
       );
       const installedZcodeRoot = path.join(
         consumerRoot,
@@ -243,7 +244,8 @@ describe("packed kibi-mcp consumer resolution", () => {
       const installedBuiltinPluginRoot = path.join(
         consumerRoot,
         "node_modules",
-        "kibi-plugin-builtin",
+        "@getkibi",
+        "plugin-builtin",
       );
       const installedEntry = path.join(installedMcpRoot, "bin", "kibi-mcp");
       const installedLauncher = path.join(
@@ -287,7 +289,7 @@ describe("packed kibi-mcp consumer resolution", () => {
         path.resolve(installedEntry),
       );
       expect(path.resolve(target?.args[0] ?? "")).toContain(
-        `${path.sep}node_modules${path.sep}kibi-mcp${path.sep}`,
+        `${path.sep}node_modules${path.sep}@getkibi${path.sep}mcp${path.sep}`,
       );
 
       // `--print-resolution` is the real package's dependency/API probe. Any
