@@ -409,10 +409,12 @@ required check.
 Each run takes one step and exits. Run it when your check workflows finish,
 when the label is added or a labelled draft becomes ready for review, when the
 default branch moves, and on `workflow_dispatch` as a manual nudge if a run is
-ever missed, as the example does. No `schedule` trigger is needed: the
+ever missed, as the example does. A `schedule` every six hours is a backstop:
+a dropped `workflow_run` event or a step that failed on a transient error would
+otherwise leave a waiting train stalled until something else moved. The
 `preflight` job counts the open pull requests into the default branch first and
-skips the rest of the run when the count is zero, which keeps a push or check
-run with nothing waiting to land from paying for a checkout, an install and the
+skips the rest of the run when the count is zero, which keeps a push, a
+backstop tick or a check run with nothing waiting to land from paying for a checkout, an install and the
 action's own run before it reports that there is nothing to do. The preflight
 fails open, so a count it cannot read runs the train rather than silencing it.
 Delete the `preflight` job, and the `needs` and `if` on `train`, to run the

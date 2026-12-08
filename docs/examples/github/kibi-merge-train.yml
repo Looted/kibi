@@ -25,8 +25,9 @@
 # the names of the workflows that report them.
 #
 # The `preflight` job counts the open pull requests into the default branch
-# first and skips the train when there are none: a push to the default branch
-# or a check finishing with nothing waiting to land would otherwise pay for a
+# first and skips the train when there are none: a push to the default branch,
+# a backstop tick or a check finishing with nothing waiting to land would
+# otherwise pay for a
 # full checkout, an install and the action's own run before it reports that
 # there is nothing to do. Delete that job, and the `needs` and `if` on `train`,
 # to run the train directly instead.
@@ -44,6 +45,10 @@ on:
     types: [completed]
   push:
     branches: [main] # Replace with your default branch.
+  # A backstop for a dropped event or a transient failure; the preflight ends
+  # a tick at once when no pull request is open.
+  schedule:
+    - cron: "23 */6 * * *"
   workflow_dispatch:
 
 permissions:
