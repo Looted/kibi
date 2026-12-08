@@ -138,6 +138,33 @@ export function refusal(pull: Pull | undefined, config: Config): string | null {
   return null;
 }
 
+/**
+ * The direct merge of the lone admitted pull request, or null when a train is
+ * needed: several are admitted, its head lacks the base tip, train checks are
+ * configured (they never ran on a pull request head), or it is switched off.
+ */
+export function directMerge(
+  admitted: readonly Pull[],
+  base: string,
+  config: Config,
+): Action | null {
+  const only = admitted.length === 1 ? admitted[0] : undefined;
+  if (
+    only === undefined ||
+    !config.direct ||
+    config.trainChecks ||
+    !only.containsBase
+  )
+    return null;
+  return {
+    kind: "merge",
+    pull: only.number,
+    branch: only.branch,
+    sha: only.headSha,
+    base,
+  };
+}
+
 /** The step each open train takes, and a new train when none is open. */
 export function plan(
   state: Readonly<{
@@ -230,20 +257,8 @@ export function plan(
         (pull) => !boarded.has(pull.number) && refusal(pull, config) === null,
       )
       .sort((a, b) => a.number - b.number);
-    const only = admitted.length === 1 ? admitted[0] : undefined;
-    if (
-      only !== undefined &&
-      config.direct &&
-      !config.trainChecks &&
-      only.containsBase
-    )
-      actions.push({
-        kind: "merge",
-        pull: only.number,
-        branch: only.branch,
-        sha: only.headSha,
-        base,
-      });
+    const direct = directMerge(admitted, base, config);
+    if (direct !== null) actions.push(direct);
     else if (admitted.length > 0)
       actions.push({
         kind: "assemble",

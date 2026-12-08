@@ -524,10 +524,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d250c7035540
-  - type: implements
-    from: SYM-merge-train-plan
-    to: REQ-ci-merge-train-direct-merge
-    created_at: 2026-12-08T23:47:55.825Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-02144b543b81

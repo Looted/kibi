@@ -45659,8 +45659,6 @@ symbols:
       - type: covered_by
         target: TEST-ci-merge-train
       - type: implements
-        target: REQ-ci-merge-train-direct-merge
-      - type: implements
         target: REQ-ci-merge-train-failure-bisect
       - type: implements
         target: REQ-ci-merge-train-lands-assembled-head
@@ -53944,6 +53942,22 @@ symbols:
         target: TEST-ci-proof-reuse-direct-merge
   - id: SYM-merge-train-merge-train-execute
     title: MergeTrain.execute
+    status: active
+    sourceFile: actions/merge-train/merge-train.mts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:59:00.000Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-direct-merge
+  - id: SYM-merge-train-direct-merge
+    title: directMerge
     status: active
     sourceFile: actions/merge-train/merge-train.mts
     symbol_role: behavioral
