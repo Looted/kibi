@@ -30,8 +30,7 @@ export const recordSpec = {
       restsOn: {
         type: "array",
         items: { type: "string" },
-        description:
-          "What it rests on, in their words; [] if none holds any more.",
+        description: "What it rests on, in their words; [] if none holds.",
       },
       saidBy: {
         type: "string",
