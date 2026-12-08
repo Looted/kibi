@@ -290,6 +290,43 @@ export function writeRelease(
   return { action: "released", manifest };
 }
 
+/** Names of every workspace package under packages/. */
+function workspacePackageNames(repo: RepoIo): Set<string> {
+  const names = new Set<string>(PACKAGE_CATALOG.map((entry) => entry.npmName));
+  for (const dir of repo.list("packages")) {
+    const raw = repo.read(`packages/${dir}/package.json`);
+    if (raw === undefined) continue;
+    const name = (JSON.parse(raw) as { name?: unknown }).name;
+    if (typeof name === "string") names.add(name);
+  }
+  return names;
+}
+
+/**
+ * Pending changesets that name a package outside the workspace: `changeset
+ * version` refuses them, so the next version bump would fail.
+ */
+export function changesetNameProblems(repo: RepoIo): string[] {
+  const pending = repo
+    .list(".changeset")
+    .filter((file) => file.endsWith(".md") && file !== "README.md");
+  if (pending.length === 0) return [];
+  const names = workspacePackageNames(repo);
+  const problems: string[] = [];
+  for (const file of pending) {
+    for (const name of parseChangesetPackages(
+      repo.read(`.changeset/${file}`) ?? "",
+    )) {
+      if (!names.has(name)) {
+        problems.push(
+          `.changeset/${file} names ${name}, which is not a workspace package`,
+        );
+      }
+    }
+  }
+  return problems;
+}
+
 /** Problems that make the committed manifest disagree with the tree. */
 export function checkRelease(repo: RepoIo): string[] {
   const problems: string[] = [];
@@ -320,6 +357,7 @@ export function checkRelease(repo: RepoIo): string[] {
       );
     }
   }
+  problems.push(...changesetNameProblems(repo));
   let history: ReleaseManifest[] = [];
   try {
     history = readHistory(repo);

@@ -328,10 +328,10 @@ function splitShellCommands(content: string): string[] {
 }
 
 // Matches `kibi <sub>`, `npx kibi <sub>`, `node_modules/.bin/kibi <sub>` and
-// the template's `"$KIBI_BIN" <sub>`.
+// the template's `kibi_run <sub>` (and `"$KIBI_BIN" <sub>` of earlier ones).
 function invokesKibi(command: string, subcommand: string): boolean {
   return new RegExp(
-    `(?:\\bkibi|\\bKIBI_BIN)["'}]*\\s+${subcommand}(?=[\\s"']|$)`,
+    `(?:\\bkibi_run|\\bkibi|\\bKIBI_BIN)["'}]*\\s+${subcommand}(?=[\\s"']|$)`,
   ).test(command);
 }
 

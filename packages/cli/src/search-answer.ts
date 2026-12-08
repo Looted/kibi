@@ -186,6 +186,11 @@ export type SearchAnswerRequirement = SearchAnswerEntity &
     verdict: SearchAnswerVerdict;
     exceptions: readonly SearchAnswerException[];
     unknowns: readonly SearchAnswerUnknown[];
+    /**
+     * Why a firm requirement is in doubt (the code was recorded as
+     * contradicting it, or changed after it was recorded); absent otherwise.
+     */
+    doubt?: string;
   }>;
 
 export type CompactSearchAnswerRequirement = SearchAnswerEntity &
@@ -203,6 +208,7 @@ export type CompactSearchAnswerRequirement = SearchAnswerEntity &
     verdict?: SearchAnswerVerdict;
     exceptions?: readonly SearchAnswerException[];
     unknowns?: readonly SearchAnswerUnknown[];
+    doubt?: string;
   }>;
 
 /** The KB the answer was computed from. */

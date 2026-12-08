@@ -15,6 +15,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { enrichSymbolCoordinates } from "../../src/extractors/symbols-coordinator.js";
+import { pluginDeclarations } from "../../src/operations/mutation/implemented-by.js";
 import { APPROVED_SOURCE_ANALYZERS } from "../../src/plugins/approved-source-analyzers.js";
 import { createMaintenanceSourceAnalysisService } from "../../src/plugins/maintenance-source-analysis.js";
 import { analyzeChangedFileImpact } from "../../src/public/impact/analyzer.js";
@@ -97,7 +98,7 @@ test("a language whose grammar pack is missing or modified is refused, never ski
   );
   expect(missing.status).toBe("unsupported");
   expect(JSON.stringify(missing.diagnostics)).toMatch(
-    /npm install --save-dev @getkibi\/lang-go@\d+\.\d+\.\d+/,
+    /Run: (?:npm install --save-dev|bun add -d) @getkibi\/lang-go@\d+\.\d+\.\d+/,
   );
   // Python has no special place: without its pack it is refused the same way.
   const python = await service.analyzeTextV2(
@@ -106,7 +107,7 @@ test("a language whose grammar pack is missing or modified is refused, never ski
   );
   expect(python.status).toBe("unsupported");
   expect(JSON.stringify(python.diagnostics)).toMatch(
-    /npm install --save-dev @getkibi\/lang-python@\d+\.\d+\.\d+/,
+    /Run: (?:npm install --save-dev|bun add -d) @getkibi\/lang-python@\d+\.\d+\.\d+/,
   );
 
   const pack = join(root, "node_modules/@getkibi/lang-rust");
@@ -258,3 +259,47 @@ test("coordinate refresh uses the approved parser and retains authored symbol ID
     }),
   ]);
 }, 15000);
+
+test("a requirement's code link reads Go declarations through the project's plugin", async () => {
+  const { root } = consumer(["go"]);
+  const found = await pluginDeclarations(
+    root,
+    "src/a.go",
+    "package a\n\ntype Server struct{}\n\nfunc (s *Server) Run() {}\n\nfunc Add(a, b int) int { return a + b }\n",
+  );
+  expect(found.note).toBeUndefined();
+  expect(found.candidates.map((candidate) => candidate.name)).toContain("Add");
+  const run = found.candidates.find((candidate) =>
+    candidate.name.endsWith("Run"),
+  );
+  expect(run).toBeDefined();
+  if (run !== undefined && run.name !== "Run")
+    expect(found.aliases.get("Run")).toBe(run.name);
+});
+
+test("a requirement's code link explains a plugin that cannot read the file", async () => {
+  const { root } = consumer([]);
+  const missing = await pluginDeclarations(root, "src/a.go", "package a\n");
+  expect(missing.candidates).toEqual([]);
+  expect(missing.note).toStartWith(
+    "Its symbol-extractor plugin cannot read it: Go files need @getkibi/lang-go",
+  );
+  const broken = mkdtempSync(join(tmpdir(), "kibi-broken-plugin-"));
+  roots.push(broken);
+  writeFileSync(
+    join(broken, "package.json"),
+    JSON.stringify({
+      kibi: {
+        plugins: [
+          {
+            package: "kibi-plugin-unapproved",
+            capabilities: { "kibi.symbol-extractor.v2": { mode: "augment" } },
+          },
+        ],
+      },
+    }),
+  );
+  const refused = await pluginDeclarations(broken, "src/a.go", "package a\n");
+  expect(refused.candidates).toEqual([]);
+  expect(refused.note).toContain("is not approved for maintenance");
+});

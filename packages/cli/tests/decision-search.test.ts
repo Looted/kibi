@@ -240,6 +240,20 @@ describe("decision search", () => {
     );
   });
 
+  test("an empty page is judged on the ranking, not on its own cards", async () => {
+    const full = await searchDecisions(workspace, {
+      query: "rule filler unrelated",
+    });
+    const empty = await searchDecisions(workspace, {
+      query: "rule filler unrelated",
+      limit: 0,
+    });
+    expect(empty.cards).toEqual([]);
+    expect(empty.weak).toBe(full.weak);
+    expect(empty.retrieval.coverage).toBe(full.retrieval.coverage);
+    expect(empty.retrieval.ranking.length).toBeGreaterThan(0);
+  });
+
   test("a question most of whose words no decision holds is weak", async () => {
     const found = await searchDecisions(workspace, {
       query: "zyxwvut quokka marmalade card",

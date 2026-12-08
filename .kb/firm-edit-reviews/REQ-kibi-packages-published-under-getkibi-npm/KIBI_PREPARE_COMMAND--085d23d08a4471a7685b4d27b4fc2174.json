@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-packages-published-under-getkibi-npm",
+  "sourceFile": "packages/cli/src/commands/hooks-install.ts",
+  "symbol": "KIBI_PREPARE_COMMAND",
+  "verdict": "keeps",
+  "note": "The prepare command still resolves the CLI under @getkibi/cli or kibi-cli, now from the install folder and from every tracked package.json folder, so the prepare script finds the CLI under either name, also in a workspace member.",
+  "statementHash": "sha256:afc8b9deaf80683e6ed4778e13da8b2cb6d6e5815ea239e3cbf0627a21386768",
+  "codeHash": "sha256:ea50c5e941b462fb14e1bd3ad1b0ab5fd4c261f422259cdc95aa059108d30c1c",
+  "startLine": 43,
+  "endLine": 44,
+  "recordedAt": "2026-12-08T18:39:10.304Z"
+}

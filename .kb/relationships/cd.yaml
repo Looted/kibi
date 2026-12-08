@@ -559,3 +559,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-502e0e14ce1b
+  - type: implements
+    from: SYM-hooks-install-has-earlier-kibi-prepare-step
+    to: REQ-kibi-init-setup-choices
+    created_at: 2026-12-08T18:38:12.034Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4d60cfa4eed1
+  - type: covered_by
+    from: SYM-hooks-install-has-earlier-kibi-prepare-step
+    to: TEST-kibi-fresh-clone-setup
+    created_at: 2026-12-08T18:38:12.047Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-48cc11730d2a

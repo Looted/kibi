@@ -263,6 +263,7 @@ describe("host facts", () => {
       glibc: detectGlibc(),
       locatePackage: locatePlatformPackage,
       runVersion: runSwiplVersion,
+      projectRoot: process.cwd(),
     });
   });
 });
@@ -550,6 +551,25 @@ describe("not found guidance", () => {
       ].join("\n"),
       "@getkibi/swipl-darwin-x64",
     ]);
+    // A project with another package manager is told to use it.
+    const pnpmRoot = mkdtempSync(path.join(tmpdir(), "kibi-swipl-pnpm-"));
+    writeFileSync(path.join(pnpmRoot, "pnpm-lock.yaml"), "");
+    try {
+      const pnpm = caught(() =>
+        resolveSwiplWith(
+          {},
+          {
+            ...deps({ platform: "darwin", arch: "x64" }),
+            projectRoot: pnpmRoot,
+          },
+        ),
+      );
+      expect(pnpm.message).toContain(
+        "  Add it with: pnpm add -D @getkibi/swipl-darwin-x64",
+      );
+    } finally {
+      rmSync(pnpmRoot, { recursive: true, force: true });
+    }
     const empty = bundle({ manifest: null, binary: null });
     const emptyError = caught(() => resolveSwiplWith({}, located(empty)));
     expect(emptyError.message.split("\n").slice(2, 4)).toStrictEqual([

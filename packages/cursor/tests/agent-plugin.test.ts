@@ -242,13 +242,13 @@ describe("kibi-cursor portable Agent Plugin artifact", () => {
       try {
         for (const id of EXPECTED_SKILL_IDS) {
           fs.mkdirSync(
-            path.join(fakeRoot, "packages/cli/src/public/skills", id),
+            path.join(fakeRoot, "packages/runtime/src/skills", id),
             { recursive: true },
           );
           fs.writeFileSync(
             path.join(
               fakeRoot,
-              "packages/cli/src/public/skills",
+              "packages/runtime/src/skills",
               id,
               "SKILL.md",
             ),

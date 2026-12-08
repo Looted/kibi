@@ -53,6 +53,32 @@ describe("language pack resolution in the host", { skip: nodeOnly }, () => {
     );
   });
 
+  it("names the install command of the project's package manager", () => {
+    const os = Module.createRequire(import.meta.url)("node:os");
+    const path = Module.createRequire(import.meta.url)("node:path");
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-pm-"));
+    try {
+      const member = path.join(root, "packages", "app");
+      fs.mkdirSync(member, { recursive: true });
+      assert.equal(
+        packs.devInstallLine(member, "x@1"),
+        "npm install --save-dev x@1",
+      );
+      for (const [lockfile, command] of [
+        ["package-lock.json", "npm install --save-dev x@1"],
+        ["bun.lockb", "bun add -d x@1"],
+        ["bun.lock", "bun add -d x@1"],
+        ["yarn.lock", "yarn add -D x@1"],
+        ["pnpm-lock.yaml", "pnpm add -D x@1"],
+      ]) {
+        fs.writeFileSync(path.join(root, lockfile), "");
+        assert.equal(packs.devInstallLine(member, "x@1"), command);
+      }
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("refuses a language the catalog does not know", () => {
     assert.throws(() => packs.languagePackOf("cobol"), {
       message: "catalog.json has no entry for cobol",
@@ -70,7 +96,7 @@ describe("language pack resolution in the host", { skip: nodeOnly }, () => {
     );
     assert.deepEqual(problem, {
       code: packs.LANGUAGE_PACK_MISSING,
-      message: `Go files need @getkibi/lang-go ${entry("go").packVersion}, which is not installed. Run: npm install --save-dev @getkibi/lang-go@${entry("go").packVersion}`,
+      message: `Go files need @getkibi/lang-go ${entry("go").packVersion}, which is not installed. Run: ${packs.devInstallLine(process.cwd(), `@getkibi/lang-go@${entry("go").packVersion}`)}`,
     });
     // Once the manifest is back, the pack is usable again.
     assert.equal(packs.languagePackProblem("go"), undefined);
@@ -115,6 +141,80 @@ describe("language pack resolution in the host", { skip: nodeOnly }, () => {
     await withFs(manifest("{ not json"), () =>
       assert.throws(() => packs.languagePackProblem("java"), SyntaxError),
     );
+  });
+
+  it("names the unscoped pack a scoped one was published as before", () => {
+    assert.equal(packs.legacyPackName("@getkibi/lang-go"), "kibi-lang-go");
+    assert.equal(packs.legacyPackName("kibi-lang-go"), undefined);
+  });
+
+  /**
+   * Run `body` while only the unscoped name of `id`'s pack resolves, to the
+   * real pack directory, with its manifest renamed to the unscoped name.
+   */
+  async function withLegacyPack(id, flipGrammar, body) {
+    const scoped = entry(id).pack;
+    const legacy = packs.legacyPackName(scoped);
+    const realManifest = Module.createRequire(import.meta.url).resolve(
+      `${scoped}/package.json`,
+    );
+    const original = Module._resolveFilename;
+    Module._resolveFilename = function (request, ...rest) {
+      if (request === `${scoped}/package.json`) {
+        const error = new Error(`Cannot find module '${request}'`);
+        error.code = "MODULE_NOT_FOUND";
+        throw error;
+      }
+      if (request === `${legacy}/package.json`) return realManifest;
+      return original.call(this, request, ...rest);
+    };
+    try {
+      return await withFs(
+        {
+          existsSync: (path, real) =>
+            flipGrammar === "missing" && path.endsWith(entry(id).asset)
+              ? false
+              : real(),
+          readFileSync: (path, real) => {
+            if (path === realManifest)
+              return JSON.stringify({ name: legacy, version: "1.0.0" });
+            const value = real();
+            if (flipGrammar !== true || !path.endsWith(entry(id).asset))
+              return value;
+            const copy = Buffer.from(value);
+            copy[0] ^= 1;
+            return copy;
+          },
+        },
+        body,
+      );
+    } finally {
+      Module._resolveFilename = original;
+    }
+  }
+
+  it("uses an unscoped pack of any version when it carries the pinned grammar", async () => {
+    await withLegacyPack("php", false, () => {
+      assert.equal(packs.languagePackProblem("php"), undefined);
+      assert.ok(packs.grammarSource("php") instanceof Uint8Array);
+    });
+  });
+
+  it("refuses an unscoped pack whose grammar is not the pinned one", async () => {
+    const problem = await withLegacyPack("csharp", true, () =>
+      packs.languagePackProblem("csharp"),
+    );
+    assert.equal(problem?.code, packs.LANGUAGE_PACK_VERSION);
+    assert.ok(
+      problem.message.includes(
+        `the installed kibi-lang-csharp 1.0.0 does not carry that grammar. Run: ${packs.devInstallLine(process.cwd(), `@getkibi/lang-csharp@${entry("csharp").packVersion}`)}`,
+      ),
+      problem.message,
+    );
+    const missing = await withLegacyPack("c", "missing", () =>
+      packs.languagePackProblem("c"),
+    );
+    assert.equal(missing?.code, packs.LANGUAGE_PACK_VERSION);
   });
 
   it("serves a pack's grammar bytes only while they match the pinned digest", async () => {
@@ -176,7 +276,10 @@ describe(
       assert.equal(symbols.diagnostics[0].code, packs.LANGUAGE_PACK_MISSING);
       assert.ok(
         symbols.module.fallbackReason.includes(
-          `npm install --save-dev @getkibi/lang-python@${entry("python").packVersion}`,
+          packs.devInstallLine(
+            process.cwd(),
+            `@getkibi/lang-python@${entry("python").packVersion}`,
+          ),
         ),
       );
       assert.equal(references.status, "unsupported");

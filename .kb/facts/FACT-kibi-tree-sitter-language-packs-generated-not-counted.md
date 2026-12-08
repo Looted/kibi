@@ -5,8 +5,8 @@ fact_kind: property_value
 subject_key: kibi.tree_sitter_language_packs
 property_key: generated_file_counts_only_when_kb_references
 operator: eq
-claim_key: CLAIM-B36E5D3D69DC6CAB
-claim_text: Kibi doctor, kibi init and kb_plan_bootstrap must not count a generated file toward a kibi-lang pack unless the KB references that file
+claim_key: CLAIM-DA96821031222FE3
+claim_text: Kibi doctor, kibi init and kb_plan_bootstrap must not count a generated file toward a language pack unless the KB references that file
 value_type: bool
 value_bool: true
 tags:

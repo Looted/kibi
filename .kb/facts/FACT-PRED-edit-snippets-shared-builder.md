@@ -5,8 +5,8 @@ tags:
   - lane:ontology
   - hooks
   - snippets
-claim_key: CLAIM-D31A297558A2DB4D
-claim_text: Every Kibi host plugin must build its file knowledge snippet with the shared kibi-agent-core snippet builder
+claim_key: CLAIM-5FFBE1398072DB69
+claim_text: Every Kibi host plugin must build its file knowledge snippet with the shared @getkibi/agent-core snippet builder
 text_ref: .kb/requirements/REQ-agent-core-edit-snippets.md
 fact_kind: property_value
 subject_key: kibi.host.edit_snippets

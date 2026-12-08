@@ -1,17 +1,17 @@
 ---
 title: kibi-zcode is an optional package backed by the project-local Kibi core, CLI and MCP
 status: open
-semantic_text: The kibi-zcode package must remain optional. Installing or enabling kibi-zcode must not modify core Kibi runtime components. Project-local Kibi logic used through kibi-zcode must remain provided by kibi-core. Project-local Kibi command workflows used through kibi-zcode must remain provided by kibi-cli. Project-local Kibi MCP operations used through kibi-zcode must remain provided by kibi-mcp. The kibi-zcode MCP configuration must resolve the project-local kibi-mcp binary.
+semantic_text: The kibi-zcode package must remain optional. Installing or enabling kibi-zcode must not modify core Kibi runtime components. Project-local Kibi logic used through kibi-zcode must remain provided by @getkibi/core. Project-local Kibi command workflows used through kibi-zcode must remain provided by @getkibi/cli. Project-local Kibi MCP operations used through kibi-zcode must remain provided by @getkibi/mcp. The kibi-zcode MCP configuration must resolve the project-local kibi-mcp binary.
 semantic_clauses:
   - The kibi-zcode package must remain optional.
   - Installing or enabling kibi-zcode must not modify core Kibi runtime components.
-  - Project-local Kibi logic used through kibi-zcode must remain provided by kibi-core.
-  - Project-local Kibi command workflows used through kibi-zcode must remain provided by kibi-cli.
-  - Project-local Kibi MCP operations used through kibi-zcode must remain provided by kibi-mcp.
+  - Project-local Kibi logic used through kibi-zcode must remain provided by @getkibi/core.
+  - Project-local Kibi command workflows used through kibi-zcode must remain provided by @getkibi/cli.
+  - Project-local Kibi MCP operations used through kibi-zcode must remain provided by @getkibi/mcp.
   - The kibi-zcode MCP configuration must resolve the project-local kibi-mcp binary.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
-semantic_source_hash: 2dfce4b361d2f97b9c32492836d5a564000719202732c5fcc3ce5b0f64a26422
+semantic_source_hash: 7b6c4b30a92e9312179bc16806786cd160a943ed48d3057d4a4843dcc779e82f
 semantic_inventory:
   - claim_key: CLAIM-BE46AFC52D56D8C6
     claim_text: The kibi-zcode package must remain optional
@@ -20,7 +20,6 @@ semantic_inventory:
     span:
       start: 0
       end: 43
-    reason: Grounded by the linked fact with this claim key.
   - claim_key: CLAIM-3EA60FAD58B289BD
     claim_text: Installing or enabling kibi-zcode must not modify core Kibi runtime components
     role: normative
@@ -28,45 +27,40 @@ semantic_inventory:
     span:
       start: 45
       end: 123
-    reason: Grounded by the linked fact with this claim key.
-  - claim_key: CLAIM-2F4AE37AAF7B6983
-    claim_text: Project-local Kibi logic used through kibi-zcode must remain provided by kibi-core
+  - claim_key: CLAIM-FDBE13D6A04C2708
+    claim_text: Project-local Kibi logic used through kibi-zcode must remain provided by @getkibi/core
     role: normative
     status: modeled
     span:
       start: 125
-      end: 207
-    reason: Grounded by the linked fact with this claim key.
-  - claim_key: CLAIM-AB3C17FC03076577
-    claim_text: Project-local Kibi command workflows used through kibi-zcode must remain provided by kibi-cli
+      end: 211
+  - claim_key: CLAIM-3F106BF159A99F75
+    claim_text: Project-local Kibi command workflows used through kibi-zcode must remain provided by @getkibi/cli
     role: normative
     status: modeled
     span:
-      start: 209
-      end: 302
-    reason: Grounded by the linked fact with this claim key.
-  - claim_key: CLAIM-90DE3F8567CC6DC9
-    claim_text: Project-local Kibi MCP operations used through kibi-zcode must remain provided by kibi-mcp
+      start: 213
+      end: 310
+  - claim_key: CLAIM-1182DD7040B54B44
+    claim_text: Project-local Kibi MCP operations used through kibi-zcode must remain provided by @getkibi/mcp
     role: normative
     status: modeled
     span:
-      start: 304
-      end: 394
-    reason: Grounded by the linked fact with this claim key.
+      start: 312
+      end: 406
   - claim_key: CLAIM-EBB199E9155E693A
     claim_text: The kibi-zcode MCP configuration must resolve the project-local kibi-mcp binary
     role: normative
     status: modeled
     span:
-      start: 396
-      end: 475
-    reason: Grounded by the linked fact with this claim key.
+      start: 408
+      end: 487
 logic_claims:
   - CLAIM-BE46AFC52D56D8C6
   - CLAIM-3EA60FAD58B289BD
-  - CLAIM-2F4AE37AAF7B6983
-  - CLAIM-AB3C17FC03076577
-  - CLAIM-90DE3F8567CC6DC9
+  - CLAIM-FDBE13D6A04C2708
+  - CLAIM-3F106BF159A99F75
+  - CLAIM-1182DD7040B54B44
   - CLAIM-EBB199E9155E693A
 origin:
   kind: agent
@@ -84,7 +78,7 @@ tags:
 id: REQ-zcode-adapter-package
 type: req
 ---
-The kibi-zcode package must remain optional. Installing or enabling kibi-zcode must not modify core Kibi runtime components. Project-local Kibi logic used through kibi-zcode must remain provided by kibi-core. Project-local Kibi command workflows used through kibi-zcode must remain provided by kibi-cli. Project-local Kibi MCP operations used through kibi-zcode must remain provided by kibi-mcp. The kibi-zcode MCP configuration must resolve the project-local kibi-mcp binary.
+The kibi-zcode package must remain optional. Installing or enabling kibi-zcode must not modify core Kibi runtime components. Project-local Kibi logic used through kibi-zcode must remain provided by @getkibi/core. Project-local Kibi command workflows used through kibi-zcode must remain provided by @getkibi/cli. Project-local Kibi MCP operations used through kibi-zcode must remain provided by @getkibi/mcp. The kibi-zcode MCP configuration must resolve the project-local kibi-mcp binary.
 
 ## Context
 

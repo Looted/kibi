@@ -186,18 +186,18 @@
     },
     {
       "path": "dist/language-packs.d.ts",
-      "bytes": 2231,
-      "sha256": "8cb43d42165f76e782ee94591316eff6ee8d69361ad29004352b89cdec79a065"
+      "bytes": 2904,
+      "sha256": "72dc4cc27cbbc5ce9f12ea94710ae639d94a0c1ffa9f99ceab74f8f6ac14e445"
     },
     {
       "path": "dist/language-packs.d.ts.map",
-      "bytes": 1018,
-      "sha256": "6401d869d6684af564c2263d0d11f9b6163cc4325ea0abc24487e99796d001c3"
+      "bytes": 1181,
+      "sha256": "89ae5be7aa76ad65adba3548debcef9c554f17523b6c140c6d24dd1a6e7ef516"
     },
     {
       "path": "dist/language-packs.js",
-      "bytes": 6097,
-      "sha256": "61c3b1d1f096ea91c4b25addead9204175d7c7e2b3a74e2fcd51fab5c085cec7"
+      "bytes": 9239,
+      "sha256": "422b213d5dfc06e572a9763a4427b0bc9f16f7cf75cf3cef4ff1cad38833164c"
     },
     {
       "path": "dist/performance-timing.d.ts",

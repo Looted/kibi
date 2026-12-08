@@ -1098,7 +1098,7 @@ export async function migrateCommand(
 
   if (configStatus.status === "newer") {
     console.error(
-      `Unsupported schemaVersion ${configStatus.currentVersion}. Upgrade kibi-cli before migrating this KB.`,
+      `Unsupported schemaVersion ${configStatus.currentVersion}. Upgrade @getkibi/cli before migrating this KB.`,
     );
     return { exitCode: 1 };
   }

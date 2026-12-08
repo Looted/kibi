@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-init-setup-choices",
+  "sourceFile": "packages/cli/src/commands/hooks-install.ts",
+  "symbol": "installScriptName",
+  "verdict": "keeps",
+  "note": "Code unchanged; only the symbol record was dropped to keep the requirement under the fanout threshold, and syncPrepareScript and hasKibiPrepareScript still put the step in postinstall under Yarn 2+ and prepare otherwise.",
+  "statementHash": "sha256:d4cc580e65efe9b95934468257e4c7b4d6764983c656a162346840954ac8a103",
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-08T19:56:26.648Z"
+}
