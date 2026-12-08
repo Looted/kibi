@@ -1275,6 +1275,18 @@ export async function executeQuery(
         entity.firmness === firmness ? entity : { ...entity, firmness };
       return summaryRows ? summaryEntity(row) : row;
     });
+    // A firm requirement looked up by id says when it is in doubt, as search
+    // and the hooks do. A list page skips it: each check reads Git history.
+    const doubt =
+      id !== undefined &&
+      id !== "" &&
+      paginated.length === 1 &&
+      paginated[0]?.type === "req" &&
+      paginated[0]?.firmness === "firm"
+        ? doubtOf(readEntitySummary(context.workspaceRoot, id))
+        : undefined;
+    if (doubt !== undefined && paginated[0] !== undefined)
+      paginated[0] = { ...paginated[0], doubt: doubt.reason };
     // An empty page from a never-compiled store says nothing about the
     // authored entities, so the answer names the store state.
     const storeNotice =
@@ -1297,8 +1309,12 @@ export async function executeQuery(
               return `${entityId} (${String(entity.title ?? "")}, status=${String(entity.status ?? "")})`;
             })
             .join(", ")}`;
+    const doubtText =
+      doubt === undefined ? baseText : `${baseText} ${id} is ${doubt.reason}.`;
     const staleText =
-      freshness?.state === "stale" ? `${baseText} ${freshness.note}` : baseText;
+      freshness?.state === "stale"
+        ? `${doubtText} ${freshness.note}`
+        : doubtText;
     // An id lookup returns metadata only; say that the authored body is one
     // flag away so the reader does not have to know the parameter exists.
     const text =
@@ -1577,6 +1593,11 @@ function topMatchLabel(match: {
   return match.negativePath === undefined ? id : `${id} (forbidden situation)`;
 }
 
+/** The note for a page with no rows from a ranking that has some. */
+function emptyPageNote(ranked: number, offset: number): string {
+  return `No rows on this page: the question matched ${ranked} ${ranked === 1 ? "decision" : "decisions"}, and this page starts at offset ${offset} with the limit given. Lower the offset or raise the limit to see them.`;
+}
+
 /**
  * The sentence a weak decision search carries in its structured result. A
  * missing match is not evidence that nothing governs the question.
@@ -1707,6 +1728,8 @@ function decisionSearchText(options: {
 }): string {
   const { found, answer, query } = options;
   const lines = found.cards.map((card) => formatCardLine(card));
+  if (lines.length === 0 && found.retrieval.ranking.length > 0)
+    return emptyPageNote(found.retrieval.ranking.length, options.offset);
   if (lines.length === 0)
     return `No decision in this workspace's scope shares the words of '${query}'${found.retrieval.uncoveredTerms.length > 0 ? ` (no decision contains: ${found.retrieval.uncoveredTerms.join(", ")})` : ""}. That is not evidence that nothing governs it: ask again in the KB's words.`;
   const head = found.weak
@@ -1866,7 +1889,10 @@ async function executeDecisionSearch(
   // branch store seed the answer: the rest are the nearest decisions, not ones
   // known to govern it.
   const answerLayer =
-    (answer ?? true) && offset === 0 && storedSeeds.length > 0
+    (answer ?? true) &&
+    offset === 0 &&
+    found.cards.length > 0 &&
+    storedSeeds.length > 0
       ? await buildSearchAnswer(prolog, answerSeeds(storedSeeds), {
           workspaceRoot: context.workspaceRoot,
           branch: context.branchAttachment?.kbBranch ?? null,
@@ -1902,6 +1928,20 @@ async function executeDecisionSearch(
     sourceLocations,
   });
   const doubts = contradictedCards(context.workspaceRoot, found.cards);
+  // A governing requirement in doubt says so in the answer too, not only in
+  // its card's reasons.
+  const answerWithDoubts =
+    answerLayer === undefined || doubts.size === 0
+      ? answerLayer
+      : {
+          ...answerLayer,
+          governing: answerLayer.governing.map((requirement) => {
+            const doubt = doubts.get(requirement.id);
+            return doubt === undefined
+              ? requirement
+              : { ...requirement, doubt: doubt.reason };
+          }),
+        };
   const rows = found.cards.map((card) => {
     const row = decisionCardRow(card);
     const doubt = doubts.get(card.id);
@@ -1981,11 +2021,13 @@ async function executeDecisionSearch(
   const weakNotes =
     found.decisionCount === 0
       ? [EMPTY_KB_DECISION_NOTE]
-      : found.cards.length === 0
-        ? [ABSTENTION_NOTE]
-        : found.weak
-          ? [WEAK_DECISION_NOTE]
-          : undefined;
+      : found.cards.length === 0 && found.retrieval.ranking.length > 0
+        ? [emptyPageNote(found.retrieval.ranking.length, offset)]
+        : found.cards.length === 0
+          ? [ABSTENTION_NOTE]
+          : found.weak
+            ? [WEAK_DECISION_NOTE]
+            : undefined;
   return {
     content: [{ type: "text", text }],
     structuredContent: {
@@ -2005,7 +2047,7 @@ async function executeDecisionSearch(
         compactHints !== undefined
           ? { ...analysis, hints: compactHints }
           : analysis,
-      ...(answerLayer ? { answer: answerLayer } : {}),
+      ...(answerWithDoubts ? { answer: answerWithDoubts } : {}),
       ...(weakNotes ? { notes: weakNotes } : {}),
       ...(nextActions.length > 0 ? { nextActions } : {}),
       ...shared.branchFields,

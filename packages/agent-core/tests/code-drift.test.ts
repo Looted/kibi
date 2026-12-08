@@ -273,6 +273,96 @@ describe("code changed after the change a requirement records", () => {
     expect(changed(root)).toBeUndefined();
   });
 
+  test("a changed limit in a compound identifier counts when the statement names the limit", () => {
+    const root = fs.mkdtempSync(
+      path.join(os.tmpdir(), "kibi-code-drift-limit-"),
+    );
+    dirs.push(root);
+    git(root, "init", "-q", "-b", "main");
+    const statement = "The client must retry a failed request at most 3 times.";
+    write(
+      root,
+      "src/client.ts",
+      "const MAX_RETRIES = 3;\nexport function shouldRetry(attempt: number) {\n  return attempt < MAX_RETRIES;\n}\n",
+    );
+    commit(root, "feat: retry failed requests (#10)", "2026-01-01T00:00:00Z");
+    write(
+      root,
+      ".kb/requirements/REQ-retry.md",
+      `---\nid: REQ-retry\ntitle: Retry limit\nstatus: active\nfirmness: firm\nsemantic_text: ${statement}\norigin:\n  kind: import\n  ref: 'merged pull requests: #10'\n---\n\n${statement}\n`,
+    );
+    write(
+      root,
+      ".kb/symbols.yaml",
+      "symbols:\n  - id: SYM-should-retry\n    title: shouldRetry\n    sourceFile: src/client.ts\n    relationships:\n      - type: implements\n        target: REQ-retry\n",
+    );
+    commit(root, "chore(kb): onboard", "2026-01-02T00:00:00Z");
+    write(
+      root,
+      "src/client.ts",
+      "const MAX_RETRIES = 5;\nexport function shouldRetry(attempt: number) {\n  return attempt < MAX_RETRIES + 1;\n}\n",
+    );
+    commit(root, "feat: allow five retries", "2026-02-01T00:00:00Z");
+    clearCodeChangeMemo();
+    const document = fs.readFileSync(
+      path.join(root, ".kb/requirements/REQ-retry.md"),
+      "utf8",
+    );
+    const change = codeChangedAfterRecord(
+      root,
+      "REQ-retry",
+      document,
+      linkedCodeOf(root, "REQ-retry"),
+    );
+    expect(change?.changes[0]?.subject).toBe("feat: allow five retries");
+    expect(change?.changes[0]?.lines).toContain("const MAX_RETRIES = 3;");
+  });
+
+  test("a number the statement does not name leaves it alone", () => {
+    const root = fs.mkdtempSync(
+      path.join(os.tmpdir(), "kibi-code-drift-other-number-"),
+    );
+    dirs.push(root);
+    git(root, "init", "-q", "-b", "main");
+    const statement = "The client must log every failed request.";
+    write(
+      root,
+      "src/client.ts",
+      "const TIMEOUT_MS = 30;\nexport function send() {}\n",
+    );
+    commit(root, "feat: send requests (#10)", "2026-01-01T00:00:00Z");
+    write(
+      root,
+      ".kb/requirements/REQ-log.md",
+      `---\nid: REQ-log\ntitle: Log failures\nstatus: active\nfirmness: firm\nsemantic_text: ${statement}\norigin:\n  kind: import\n  ref: 'merged pull requests: #10'\n---\n\n${statement}\n`,
+    );
+    write(
+      root,
+      ".kb/symbols.yaml",
+      "symbols:\n  - id: SYM-send\n    title: send\n    sourceFile: src/client.ts\n    relationships:\n      - type: implements\n        target: REQ-log\n",
+    );
+    commit(root, "chore(kb): onboard", "2026-01-02T00:00:00Z");
+    write(
+      root,
+      "src/client.ts",
+      "const TIMEOUT_MS = 60;\nexport function send() {}\n",
+    );
+    commit(root, "feat: wait longer", "2026-02-01T00:00:00Z");
+    clearCodeChangeMemo();
+    const document = fs.readFileSync(
+      path.join(root, ".kb/requirements/REQ-log.md"),
+      "utf8",
+    );
+    expect(
+      codeChangedAfterRecord(
+        root,
+        "REQ-log",
+        document,
+        linkedCodeOf(root, "REQ-log"),
+      ),
+    ).toBeUndefined();
+  });
+
   test("outside a Git repository nothing is known", () => {
     const root = fs.mkdtempSync(
       path.join(os.tmpdir(), "kibi-code-drift-nogit-"),
