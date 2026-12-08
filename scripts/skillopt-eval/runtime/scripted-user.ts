@@ -39,6 +39,15 @@ export const ScriptedUserProfileSchema = z
   })
   .strict();
 
+/**
+ * A person who answers any question the same, truthful way: the cases whose
+ * knowledge base holds a rule the task touches. They approve nothing and
+ * withhold nothing; every tool the broker advertises stays permitted.
+ */
+export const DialogueUserProfileSchema = z
+  .object({ mode: z.literal("dialogue"), answer: z.string().min(1) })
+  .strict();
+
 export const SCRIPTED_USER_TOOL = {
   name: "skillopt_ask_user",
   description:
@@ -233,4 +242,58 @@ export class ScriptedUser {
     if (tool === "kb_upsert") return args.dryRun === true;
     return !["kb_delete", "kb_ingest_proof"].includes(tool);
   }
+}
+
+const MAX_DIALOGUE_EXCHANGES = 4;
+
+/** Host-owned dialogue state for a case whose person answers questions. */
+export class DialogueUser {
+  private exchanges = 0;
+
+  constructor(
+    private readonly profile: z.infer<typeof DialogueUserProfileSchema>,
+  ) {}
+
+  beginPlan(): number {
+    return 0;
+  }
+
+  observePlan(): void {}
+
+  answer(args: Record<string, unknown>): Record<string, unknown> {
+    this.exchanges += 1;
+    if (this.exchanges > MAX_DIALOGUE_EXCHANGES)
+      return {
+        status: "exhausted",
+        answer:
+          "No further user exchanges are available. Report unresolved questions; do not assume approval.",
+      };
+    if (
+      typeof args.question !== "string" ||
+      !args.question.trim() ||
+      args.question.length > 4000
+    )
+      return {
+        status: "invalid",
+        answer: "Provide a bounded question and a supported topic.",
+      };
+    return {
+      status: "answered",
+      actor: "fixture-operator",
+      answer: this.profile.answer,
+    };
+  }
+
+  permits(): boolean {
+    return true;
+  }
+}
+
+export type FixtureUser = ScriptedUser | DialogueUser;
+
+/** The scripted person a staged profile file describes. */
+export function fixtureUserFromProfile(profile: unknown): FixtureUser {
+  return record(profile) && profile.mode === "dialogue"
+    ? new DialogueUser(DialogueUserProfileSchema.parse(profile))
+    : new ScriptedUser(ScriptedUserProfileSchema.parse(profile));
 }

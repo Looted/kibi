@@ -587,3 +587,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e1502a62ef10
+  - type: verified_by
+    from: SCEN-rests-on-shown-with-requirement
+    to: TEST-rests-on-shown-with-requirement
+    created_at: 2026-12-08T17:25:04.256Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-74aa89a05448
+  - type: assumes
+    from: SCEN-rests-on-shown-with-requirement
+    to: FACT-PROP-rests-on-shown-with-requirement
+    created_at: 2026-12-08T18:30:06.597Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-60c722ed19e5

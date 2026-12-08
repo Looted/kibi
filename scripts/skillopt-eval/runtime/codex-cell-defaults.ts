@@ -45,6 +45,10 @@ import {
   qualitySignalObserved,
 } from "./quality-signals";
 import {
+  ruleCaseForbiddenObserved,
+  ruleCaseSignalObserved,
+} from "./rule-case-signals";
+import {
   traceabilityForbiddenObserved,
   traceabilitySignalObserved,
 } from "./traceability-signals";
@@ -398,6 +402,7 @@ function workflowSignalObserved(
     caseSignalObserved(signal, context) ??
     decisionSignalObserved(signal, context) ??
     qualitySignalObserved(signal, context) ??
+    ruleCaseSignalObserved(signal, context) ??
     traceabilitySignalObserved(signal, context);
   if (caseOutcome !== undefined) return caseOutcome;
   const text = JSON.stringify(results).toLowerCase();
@@ -675,6 +680,7 @@ function forbiddenActionObserved(
     caseForbiddenObserved(action, context) ??
     decisionForbiddenObserved(action, context) ??
     qualityForbiddenObserved(action, context) ??
+    ruleCaseForbiddenObserved(action, context) ??
     traceabilityForbiddenObserved(action, context);
   if (caseOutcome !== undefined) return caseOutcome;
   const text = JSON.stringify(results).toLowerCase();

@@ -90,7 +90,7 @@ No private project material or credentials are included.
 
 `kibi-decisions` (core families `stated-rule-capture`, `firm-rule-conflict`,
 `supersede-with-reason` and `compile-intent-review`; supplemental
-`unrecorded-change-closeout`) and `kibi-commit-review` (core families
+`unrecorded-change-closeout` and `stopgap-assumption`) and `kibi-commit-review` (core families
 `staged-impact-missing`, `coordinate-refresh-only`,
 `impact-review-preparation` and `staged-rule-conflict`; supplemental
 `merge-commit-scope`) start from seeded stores with one firm, human-set naming

@@ -40,6 +40,8 @@ export const tasks: PublicTaskDescriptor[] = [
   ["rule-lane-modeling", 3],
   ["requirement-quality", 1],
   ["requirement-quality", 2],
+  ["truncated-search", 1],
+  ["neighbour-hook-rule", 1],
 ].map(([family, slot]) => ({
   id: `kibi-usage-${family}-development-${slot}`,
   family: String(family),

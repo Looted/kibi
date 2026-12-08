@@ -39,6 +39,7 @@ import {
   type SemanticAdvisorReceiptSummary,
   semanticAdvisorReceiptSummary,
 } from "../semantic-advisor/types.js";
+import { carrySupersededAssumptions, stopgapNote } from "./assumptions.js";
 import {
   entityContextWarnings,
   upsertDocumentBody,
@@ -802,10 +803,14 @@ async function dryRunUpsert(
 }
 
 export async function executeUpsert(
-  input: UpsertInput,
+  requested: UpsertInput,
   context: OperationContext,
   options: UpsertExecutionOptions = {},
 ): Promise<OperationResult<UpsertPayload>> {
+  // What a superseded requirement rests on stays with the one that replaces
+  // it, so the write is completed before it is validated or previewed.
+  const carried = await carrySupersededAssumptions(requested, context.prolog);
+  const input = carried.input;
   if (input.dryRun === true) return dryRunUpsert(input, context);
   if (input.plannedFacts !== undefined)
     throw new KbRejection(
@@ -1246,6 +1251,16 @@ export async function executeUpsert(
               workspaceRoot: context.workspaceRoot,
             })),
         ...requirementReasonNotes,
+        ...carried.notes,
+        ...(input.type === "req"
+          ? [
+              stopgapNote(
+                input.id,
+                created === 1 ? undefined : (priorEntity ?? writtenEntity),
+                writtenEntity,
+              ),
+            ].filter((note): note is string => note !== undefined)
+          : []),
         ...shardWarnings,
         ...coordinateWarnings,
       ],

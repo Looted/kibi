@@ -18,6 +18,7 @@ import * as planRecord from "../src/commands/migrate-plan-record.js";
 import {
   type MigrationAuditRecord,
   applyPlanCommand,
+  assumptionsNote,
   describeMigrationRun,
   formatSchemaVersion,
   isBacklogAction,
@@ -1022,6 +1023,7 @@ describe("schema upgrade dry run", () => {
       "dry run: would acknowledge 2 supersede(s) recorded without a 'Why this changed' section (manifest only; no reason is written).",
       "dry run: would acknowledge 1 supersede(s) of decisions that read as firm from schema 10 (manifest only; no firmness is written).",
       levelNote(true),
+      assumptionsNote(true),
       "dry run: would record required_evidence: asserted on 1 current firm or approved requirement(s) whose evidence is below tested (front matter only).",
       "dry run: 2 firm or approved requirement(s) keep the tested floor (R1, R2); the evidence ladder on the synced store accepts each, or needs only kibi prove re-run.",
       "Warning: Cannot edit f.md: locked.",
@@ -1066,6 +1068,7 @@ describe("schema upgrade dry run", () => {
     expect(await dry()).toStrictEqual({ exitCode: 0 });
     expect(logs).toStrictEqual([
       levelNote(true),
+      assumptionsNote(true),
       "dry run: 1 firm or approved requirement(s) keep the tested floor (R1) because their latest end-to-end receipt passed; no synced store could be read, so other proof gaps were not judged. Run kibi sync and rerun the dry run for the ladder's verdict.",
       "dry run: no synced store could be read, so no proof_contract.proves was pinned; run kibi sync and rerun kibi migrate, or add proves by hand where kibi check --rules proof-contract-claims reports a contract.",
       `dry run: would set schemaVersion from 0 to ${LATEST} in .kb/manifest.json.`,
@@ -1098,6 +1101,7 @@ describe("schema upgrade dry run", () => {
     expect(s.agentMusts).toHaveBeenCalledWith(cwd, expect.any(String));
     expect(logs).toStrictEqual([
       levelNote(true),
+      assumptionsNote(true),
       "dry run: would record required_evidence: asserted on 1 current firm or approved requirement(s) whose evidence is below tested (front matter only).",
       "dry run: 1 must requirement(s) an agent wrote have no person's approval (origin.approved_by) and waited longer than 14 days or record no date: REQ-a (no origin.recorded_at or created_at). From schema 15 kibi check fails on each one production code implements (agent-requirement-unapproved-implemented): have a person review them and record origin.approved_by, or lower their priority.",
       `dry run: would set schemaVersion from ${APPROVAL_FLOOR_FROM} to ${LATEST} in .kb/manifest.json.`,
@@ -1180,8 +1184,9 @@ describe("schema upgrade dry run", () => {
         expect([name, at, logs.length]).toStrictEqual([
           name,
           at,
-          // The step's own preview, then the schema 20 level note.
-          at === version ? 5 : 4,
+          // The step's own preview, then the schema 20 level note and the
+          // schema 21 assumptions note.
+          at === version ? 6 : 5,
         ]);
       }
     }
@@ -1337,6 +1342,7 @@ describe("schema 16-18 review work", () => {
       "Warning: Cannot record 'Definition not stated' on f3.md: changed.",
       reviewNote(false),
       levelNote(false),
+      assumptionsNote(false),
       `Migrated the KB to schemaVersion ${LATEST} on the canonical .kb/ layout (was 15).`,
       `Wrote migration audit metadata to ${path.join(".kb", "migrations", "main.json")}.`,
       "Recompiled the branch store from the migrated sources (kibi sync).",
@@ -1478,6 +1484,7 @@ describe("schema upgrade", () => {
       "Acknowledged 1 supersede(s) recorded without a 'Why this changed' section; new supersedes must explain themselves.",
       "Acknowledged 2 supersede(s) of decisions without firmness that read as firm from schema 10; a new replacement of such a decision must be firm.",
       levelNote(false),
+      assumptionsNote(false),
       "Recorded required_evidence: asserted on 2 current firm or approved requirement(s) whose evidence is below tested; raise it to tested once the requirement has an end-to-end proof.",
       "1 firm or approved requirement(s) keep the tested floor; the evidence ladder accepts each, or needs only kibi prove re-run (kibi check --fresh-evidence lists those).",
       "Warning: Cannot record required_evidence on e.md: nope.",
@@ -1531,6 +1538,7 @@ describe("schema upgrade", () => {
         "pair-reviews-v18",
         "quantity-duplicates-v19",
         "kibi-level-v20",
+        "assumptions-v21",
       ],
     };
     expect(result).toStrictEqual({
@@ -1711,6 +1719,7 @@ describe("schema upgrade", () => {
     const result = await yes();
     expect(logs).toStrictEqual([
       levelNote(false),
+      assumptionsNote(false),
       `Migrated the KB to schemaVersion ${LATEST} on the canonical .kb/ layout (was ${APPROVAL_FLOOR_FROM}).`,
       `Wrote migration audit metadata to ${path.join(".kb", "migrations", "main.json")}.`,
       "Warning: Could not remove .kb/symbol-coordinates.yaml from the Git index (locked); run git rm --cached .kb/symbol-coordinates.yaml before the next commit.",
@@ -1724,6 +1733,7 @@ describe("schema upgrade", () => {
       "pair-reviews-v18",
       "quantity-duplicates-v19",
       "kibi-level-v20",
+      "assumptions-v21",
     ]);
     expect(result.summary?.audit.semanticAdvisorBackfill).toBe(
       "not_applicable",
@@ -1833,6 +1843,7 @@ describe("schema upgrade", () => {
     await yes();
     expect(logs).toStrictEqual([
       levelNote(false),
+      assumptionsNote(false),
       "no synced store could be read, so no proof_contract.proves was pinned; run kibi sync and rerun kibi migrate, or add proves by hand where kibi check --rules proof-contract-claims reports a contract.",
       `Migrated the KB to schemaVersion ${LATEST} on the canonical .kb/ layout (was 0).`,
       "Marked semantic advisor backfill as pending in .kb/manifest.json.",
@@ -1883,6 +1894,7 @@ describe("schema upgrade", () => {
     await yes();
     expect(logs).toStrictEqual([
       levelNote(false),
+      assumptionsNote(false),
       "1 firm or approved requirement(s) keep the tested floor because their latest end-to-end receipt passed; no synced store could be read, so run kibi sync and kibi check --rules evidence-floor to list any whose proof has other gaps (kibi proof explain <id> names them).",
       "no synced store could be read, so no proof_contract.proves was pinned; run kibi sync and rerun kibi migrate, or add proves by hand where kibi check --rules proof-contract-claims reports a contract.",
       `Migrated the KB to schemaVersion ${LATEST} on the canonical .kb/ layout (was 0).`,

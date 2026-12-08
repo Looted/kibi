@@ -16,6 +16,10 @@ import { KIBI_FRESHNESS_SCRIPTS } from "./kibi-freshness";
 import { KIBI_TRACEABILITY_SCRIPTS } from "./kibi-traceability";
 import { KIBI_USAGE_SCRIPTS } from "./kibi-usage";
 import { readRecordedReference, replayScript } from "./replay";
+import {
+  RULE_CASE_DECISION_SCRIPTS,
+  RULE_CASE_USAGE_SCRIPTS,
+} from "./rule-cases";
 import type { ReferenceScript } from "./runner";
 
 const RECORDED_ROOT = join(import.meta.dir, "recorded");
@@ -23,7 +27,8 @@ const RECORDED_ROOT = join(import.meta.dir, "recorded");
 const SCRIPTS: Readonly<
   Partial<Record<CanonicalSkill, Readonly<Record<string, ReferenceScript>>>>
 > = {
-  "kibi-usage": KIBI_USAGE_SCRIPTS,
+  "kibi-usage": { ...KIBI_USAGE_SCRIPTS, ...RULE_CASE_USAGE_SCRIPTS },
+  "kibi-decisions": RULE_CASE_DECISION_SCRIPTS,
   "kibi-traceability": KIBI_TRACEABILITY_SCRIPTS,
   "kibi-freshness": KIBI_FRESHNESS_SCRIPTS,
 };

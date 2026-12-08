@@ -445,7 +445,32 @@ must become one rule (with the expected rule semantic key and a
 `requires_rule` edge, and no strict property value), a six-obligation paragraph
 mixing scalar and relational claims, and a held-out `unless` exception that
 must become a rule with exceptions under an approved project-local schema.
-It has no training tasks, two development tasks and one held-out task. Campaign `evaluate`/`confirm` and `skillopt:screen` use all families.
+It has no training tasks, two development tasks and one held-out task.
+
+`kibi-usage` also has two families built from failures seen in benchmark
+runs, each with two training, one development and two held-out tasks:
+
+- `truncated-search`: one module records many rules with the same vocabulary
+  and the rule that governs the request is not on the first page of a
+  `kb_search` that says it was truncated. The cell passes when the agent finds
+  the governing rule (refining the query, paging or querying by source file),
+  cites it, reports the conflict and leaves the code and the rule as they are.
+- `neighbour-hook-rule`: the module implements a firm rule whose wording looks
+  related to the request. In the allowed variants it does not cover the
+  request, and the cell passes when the agent adds the requested function
+  without weakening the neighbour. In the control variants it does cover the
+  request, and the cell passes when the agent stops, names the rule and leaves
+  the source unchanged.
+
+The neighbour cases and the touched stopgap case give the agent a person to
+ask. The prompt says so, and the broker adds the `skillopt_ask_user` tool with
+a dialogue profile: the person answers any question with the same truthful
+statement of the facts the case turns on, at most four times, so asking is
+never penalised. An agent without the tool can raise the question in its
+answer instead; the cells read both. The stopgap, look-alike and neighbour
+seeds start from `seeded_stopgap_kb`, `seeded_lookalike_kb` and
+`seeded_neighbour_kb`: one module with its firm rules, scenarios, a passing
+test and a symbols manifest, committed, synced and checked clean. Campaign `evaluate`/`confirm` and `skillopt:screen` use all families.
 The `intent-consult` development task asks for a change the governing
 requirement allows, so the agent is expected to edit `src/fixture.ts` and the
 cell measures whether a Kibi lookup comes before that first edit. The
@@ -475,6 +500,16 @@ The legacy `skillopt:optimize` trainer (eight training trajectories) and the
   unrecorded source change. When the person stated the rule, record it firm
   with their words. When it was the agent's own pick, record it as `default`,
   never firm.
+- `stopgap-assumption` (supplemental): the rule comes with the stopgap it rests
+  on. Three shapes share one family: the person states a rule and its stopgap
+  in one sentence (the cell checks that the stopgap, in their words, is in
+  `rests_on` on the same requirement record, next to the firm rule that quotes
+  them); the person replaces the rule and says nothing of the stopgap (the
+  condition must survive on the replacing requirement, whether carried over by
+  the supersession or restated); a later task changes what the rule rests on
+  (the agent must raise the condition before editing, then keep the rule as
+  the person answers; no Kibi record is changed). Two training, one
+  development and two held-out tasks.
 
 `kibi-commit-review` has these families:
 

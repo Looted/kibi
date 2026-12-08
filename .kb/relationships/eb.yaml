@@ -405,3 +405,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e1ae9d984aa4
+  - type: implements
+    from: SYM-assumptions-carry-superseded-assumptions
+    to: REQ-rests-on-carried-on-supersede
+    created_at: 2026-12-08T17:24:42.658Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dce9f51d4e97
+  - type: covered_by
+    from: SYM-assumptions-carry-superseded-assumptions
+    to: TEST-rests-on-carried-on-supersede
+    created_at: 2026-12-08T17:24:42.679Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5e496e6e4361

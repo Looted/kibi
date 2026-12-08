@@ -46,8 +46,9 @@ const MAX_TITLE_SYMBOL = 60;
 /** Characters of the one-line id list for a busy whole file. */
 const MAX_BUSY_LINE = 600;
 
-const HEADER = "Kibi requirements for the code in view:";
-const HINT = `kb_query({id:"<id>", includeBody:true}) gives a requirement's full text and why it exists.`;
+const HEADER = "Kibi requirements linked to the code in view:";
+// A weak reader takes the rows for the task's rules, so the hint says they are the code's.
+const HINT = `These are the rules of the code in view, not every rule of the task: kb_search the task for the others. kb_query({id:"<id>", includeBody:true}) gives a requirement's full text and why it exists.`;
 
 /** One file as an agent sees it in a read or search. */
 export type ReadView = {

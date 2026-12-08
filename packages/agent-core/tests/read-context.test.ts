@@ -84,9 +84,9 @@ const ORGS: IndexedSymbol[] = [
   symbol("renameOrganization", 30, 40, ["REQ-name", "REQ-old"]),
 ];
 
-const HEADER = "Kibi requirements for the code in view:";
+const HEADER = "Kibi requirements linked to the code in view:";
 const HINT =
-  'kb_query({id:"<id>", includeBody:true}) gives a requirement\'s full text and why it exists.';
+  'These are the rules of the code in view, not every rule of the task: kb_search the task for the others. kb_query({id:"<id>", includeBody:true}) gives a requirement\'s full text and why it exists.';
 
 function rows(
   views: ReadView[],

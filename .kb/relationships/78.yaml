@@ -377,3 +377,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1df5f62aed1f
+  - type: executable_for
+    from: SYM-test-kibi-schema-21-rests-on
+    to: TEST-kibi-schema-21-rests-on
+    created_at: 2026-12-08T18:32:30.977Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0091b163ded9

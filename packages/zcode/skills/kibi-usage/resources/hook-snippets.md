@@ -11,15 +11,16 @@ Before a file read, search (`Grep`/`grep_search`), or shell read (`cat`,
 `sed -n`, `head`, `tail`, `grep`, `rg`), Kibi injects a compact block scoped
 to the lines in view:
 
-- `Kibi requirements for the code in view:` followed by `- REQ-… [firm: ask
+- `Kibi requirements linked to the code in view:` followed by `- REQ-… [firm: ask
   before changing]: <title> — <symbol>` rows (at most 3 rows per event, firm
   requirements first, each requirement shown once per session unless it is
   firm and directly in view).
 - When a whole file implements more than five requirements, Kibi summarizes it
   in one line: `- <path> implements N requirements: REQ-…; reading a line
   range narrows them to the code in view.`
-- `kb_query({id:"<id>", includeBody:true}) gives a requirement's full text and
-  why it exists.`
+- `These are the rules of the code in view, not every rule of the task:
+  kb_search the task for the others. kb_query({id:"<id>", includeBody:true})
+  gives a requirement's full text and why it exists.`
 
 ## Edit snippets
 

@@ -201,6 +201,14 @@ export const ENTITY_PROPERTIES_SCHEMA = {
       [ADVERTISED_DESCRIPTION]:
         "Requirement-only: why it exists, in the stater's words; send it in the same write when they gave one, never invent one.",
     },
+    rests_on: {
+      type: "array",
+      minItems: 1,
+      uniqueItems: true,
+      items: { type: "string", minLength: 1 },
+      description:
+        "Requirement-only. What the decision rests on, one entry per assumption in the words of whoever stated it (for example a stopgap: 'nobody is in more than one organization for now'). Search and the hooks show it beside the requirement. A requirement that supersedes this one keeps its assumptions unless that write sets rests_on; leave one out only when the person says it no longer holds. Not part of the checked meaning.",
+    },
     exempts_claims: {
       type: "array",
       minItems: 1,

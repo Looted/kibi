@@ -3780,8 +3780,12 @@ symbols:
         target: TEST-kibi-proof-ingest-batch-atomicity
       - type: covered_by
         target: TEST-kibi-proposition-complete-ingestion
+      - type: covered_by
+        target: TEST-rests-on-carried-on-supersede
       - type: implements
         target: REQ-kibi-operation-interface-parity
+      - type: implements
+        target: REQ-rests-on-carried-on-supersede
   - id: SYM-executeValidateUpsert
     title: executeValidateUpsert
     status: active
@@ -41806,7 +41810,11 @@ symbols:
       recorded_at: 2026-11-16T10:22:31.344Z
     relationships:
       - type: covered_by
+        target: TEST-cut-reason-keeps-closing-sentence
+      - type: covered_by
         target: TEST-search-answer-requirement-reasons
+      - type: implements
+        target: REQ-cut-reason-keeps-closing-sentence
       - type: implements
         target: REQ-search-answer-reason-length
   - id: SYM-cli-search-answer-markdown-sections
@@ -43928,8 +43936,12 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-core-edit-snippet-why
+      - type: covered_by
+        target: TEST-cut-reason-keeps-closing-sentence
       - type: implements
         target: REQ-agent-core-edit-snippet-why
+      - type: implements
+        target: REQ-cut-reason-keeps-closing-sentence
   - id: SYM-knowledge-index-max-reason-chars
     title: MAX_REASON_CHARS
     sourceFile: packages/agent-core/src/knowledge-index.ts
@@ -49914,7 +49926,11 @@ symbols:
       recorded_at: 2026-11-25T14:29:21.714Z
     relationships:
       - type: covered_by
+        target: TEST-rests-on-shown-with-requirement
+      - type: covered_by
         target: TEST-search-decision-retrieval
+      - type: implements
+        target: REQ-rests-on-shown-with-requirement
       - type: implements
         target: REQ-search-decision-card-line
   - id: SYM-retrieval-retrieval-entity
@@ -52982,6 +52998,8 @@ symbols:
       - type: covered_by
         target: TEST-firm-requirement-code-changed-doubt
       - type: implements
+        target: REQ-doubt-anchor-restated-statement
+      - type: implements
         target: REQ-firm-requirement-code-changed-doubt
   - id: SYM-code-drift-describe-code-change
     symbol_role: behavioral
@@ -53821,3 +53839,187 @@ symbols:
         target: TEST-skillopt-opencode-host
       - type: implements
         target: REQ-skillopt-opencode-host
+  - id: SYM-test-rests-on-carried-on-supersede
+    title: A replacing requirement keeps what the old one rested on; a stopgap reason is pointed at rests_on suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/upsert-assumptions.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T17:21:25.469Z
+    relationships:
+      - type: executable_for
+        target: TEST-rests-on-carried-on-supersede
+  - id: SYM-test-rests-on-shown-with-requirement
+    title: Cards, answers and hook rows show what a requirement rests on suite
+    status: active
+    sourceFile: packages/agent-core/tests/retrieval.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T17:21:31.016Z
+    relationships:
+      - type: executable_for
+        target: TEST-rests-on-shown-with-requirement
+  - id: SYM-test-cut-reason-keeps-closing-sentence
+    title: A cut reason keeps its closing sentence suite
+    status: active
+    sourceFile: packages/agent-core/tests/snippets.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T17:21:35.550Z
+    relationships:
+      - type: executable_for
+        target: TEST-cut-reason-keeps-closing-sentence
+  - id: SYM-assumptions-carry-superseded-assumptions
+    status: active
+    title: carrySupersededAssumptions
+    sourceFile: packages/cli/src/operations/mutation/assumptions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T17:18:30.968Z
+    relationships:
+      - type: covered_by
+        target: TEST-rests-on-carried-on-supersede
+      - type: implements
+        target: REQ-rests-on-carried-on-supersede
+  - id: SYM-assumptions-stopgap-note
+    status: active
+    title: stopgapNote
+    sourceFile: packages/cli/src/operations/mutation/assumptions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T17:24:56.001Z
+    relationships:
+      - type: covered_by
+        target: TEST-rests-on-carried-on-supersede
+      - type: implements
+        target: REQ-stopgap-reason-rests-on-note
+  - id: SYM-agent-core-snippets-describe-assumptions
+    status: active
+    title: describeAssumptions
+    sourceFile: packages/agent-core/src/snippets.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T17:25:10.621Z
+    relationships:
+      - type: covered_by
+        target: TEST-rests-on-shown-with-requirement
+      - type: implements
+        target: REQ-rests-on-shown-with-requirement
+  - id: SYM-cli-search-answer-assumption-list
+    status: active
+    title: assumptionList
+    sourceFile: packages/cli/src/search-answer.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T17:25:14.842Z
+    relationships:
+      - type: covered_by
+        target: TEST-rests-on-shown-with-requirement
+      - type: implements
+        target: REQ-rests-on-shown-with-requirement
+  - id: SYM-cli-search-answer-with-closing-sentence
+    status: active
+    title: withClosingSentence
+    sourceFile: packages/cli/src/search-answer.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T17:25:29.414Z
+    relationships:
+      - type: covered_by
+        target: TEST-cut-reason-keeps-closing-sentence
+      - type: implements
+        target: REQ-cut-reason-keeps-closing-sentence
+  - id: SYM-migrate-assumptions-note
+    title: assumptionsNote
+    sourceFile: packages/cli/src/commands/migrate.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:23:45.803Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-21-rests-on
+      - type: implements
+        target: REQ-kibi-schema-21-rests-on
+  - id: SYM-assumptions-assumptions-of
+    title: assumptionsOf
+    sourceFile: packages/cli/src/operations/mutation/assumptions.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:23:52.928Z
+    relationships:
+      - type: covered_by
+        target: TEST-rests-on-carried-on-supersede
+      - type: implements
+        target: REQ-rests-on-carried-on-supersede
+  - id: SYM-assumptions-superseded-targets
+    title: supersededTargets
+    sourceFile: packages/cli/src/operations/mutation/assumptions.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:23:54.748Z
+    relationships:
+      - type: covered_by
+        target: TEST-rests-on-carried-on-supersede
+      - type: implements
+        target: REQ-rests-on-carried-on-supersede
+  - id: SYM-markdown-extracted-entity
+    title: ExtractedEntity
+    status: active
+    sourceFile: packages/cli/src/extractors/markdown.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:23:57.825Z
+  - id: SYM-assumptions-carried-assumptions
+    title: CarriedAssumptions
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/assumptions.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:24:01.158Z
+  - id: SYM-record-record-input
+    title: RecordInput
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/record.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:24:04.604Z
+  - id: SYM-entities-requirement
+    title: Requirement
+    status: active
+    sourceFile: packages/cli/src/types/entities.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:24:08.067Z
+  - id: SYM-test-kibi-schema-21-rests-on
+    title: Schema 21 upgrade note suite
+    status: active
+    sourceFile: packages/cli/tests/utils/schema-version.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:32:25.914Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-21-rests-on

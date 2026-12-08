@@ -188,9 +188,9 @@ describe("pre-read snippets", () => {
     });
     expect(text).toBe(
       [
-        "Kibi requirements for the code in view:",
+        "Kibi requirements linked to the code in view:",
         "- REQ-checkout-rounding [firm: ask before changing]: Checkout totals round to cents — computeTotal",
-        'kb_query({id:"<id>", includeBody:true}) gives a requirement\'s full text and why it exists.',
+        'These are the rules of the code in view, not every rule of the task: kb_search the task for the others. kb_query({id:"<id>", includeBody:true}) gives a requirement\'s full text and why it exists.',
       ].join("\n"),
     );
     // A superseded requirement no longer governs the code.

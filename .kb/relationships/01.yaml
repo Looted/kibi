@@ -475,3 +475,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7d761ca1a3ba
+  - type: implements
+    from: SYM-cli-search-answer-prose-excerpt
+    to: REQ-cut-reason-keeps-closing-sentence
+    created_at: 2026-12-08T17:25:40.054Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1e8862d143e3
+  - type: covered_by
+    from: SYM-cli-search-answer-prose-excerpt
+    to: TEST-cut-reason-keeps-closing-sentence
+    created_at: 2026-12-08T17:25:40.079Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-071e182e4bc5

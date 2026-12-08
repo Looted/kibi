@@ -391,6 +391,47 @@ describe("agent-core knowledge index", () => {
     expect(readEntitySummary(root, "UNKNOWN-id")).toEqual({ id: "UNKNOWN-id" });
   });
 
+  test("a requirement's summary carries what it rests on, and its row names it unless it is closed", () => {
+    const root = tempDir("kibi-agent-core-rests-on-");
+    write(
+      root,
+      ".kb/requirements/REQ-invite-cap.md",
+      "---\nid: REQ-invite-cap\ntitle: A user sends at most 25 invitations a day\nstatus: open\nfirmness: firm\nrests_on:\n  - Nobody is in more than one organization for now\n  - 'Invitations are sent by people, not scripts'\n---\n",
+    );
+    write(
+      root,
+      ".kb/requirements/REQ-flow-rests-on.md",
+      '---\nid: REQ-flow-rests-on\ntitle: Flow\nstatus: open\nrests_on: ["One region, for now", plain]\n---\n',
+    );
+    write(
+      root,
+      ".kb/requirements/REQ-old-cap.md",
+      "---\nid: REQ-old-cap\ntitle: Old cap\nstatus: retired\nretired_reason: gone\nrests_on:\n  - Nobody is in more than one organization for now\n---\n",
+    );
+    const summary = readEntitySummary(root, "REQ-invite-cap");
+    expect(summary.restsOn).toEqual([
+      "Nobody is in more than one organization for now",
+      "Invitations are sent by people, not scripts",
+    ]);
+    expect(describeEntity(summary)).toBe(
+      'REQ-invite-cap [firm: ask before changing]: A user sends at most 25 invitations a day (rests on: "Nobody is in more than one organization for now"; "Invitations are sent by people, not scripts")',
+    );
+    expect(readEntitySummary(root, "REQ-flow-rests-on").restsOn).toEqual([
+      "One region, for now",
+      "plain",
+    ]);
+    expect(describeEntity(readEntitySummary(root, "REQ-old-cap"))).toBe(
+      "REQ-old-cap (retired): Old cap",
+    );
+    // A row names two assumptions, each kept to a line's worth, and counts the rest.
+    expect(
+      describeEntity({
+        id: "REQ-many",
+        restsOn: ["a".repeat(200), "b", "c", "d"],
+      }),
+    ).toBe(`REQ-many (rests on: "${"a".repeat(159)}…"; "b" +2 more)`);
+  });
+
   test("entity summaries carry firmness, from the origin when unauthored, and snippets label firm and exploratory decisions", () => {
     const root = tempDir("kibi-agent-core-firmness-");
     write(
