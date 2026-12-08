@@ -31,6 +31,7 @@ import {
 } from "../fixtures/task-definitions-rule-cases";
 import { writePublicWorkspace } from "../fixtures/workspace";
 import { skillReferences } from "../reference/registry";
+import { stopgapCaptureWithRecord } from "../reference/rule-cases";
 import { verifyReferences } from "../reference/verify";
 import {
   ASSUMPTION_DOMAINS,
@@ -540,4 +541,18 @@ describe("rule-case reference answers", () => {
         .map(({ taskId, reason }) => `${taskId}: ${reason}`),
     ).toEqual([]);
   }, 1_800_000);
+
+  test("a stated rule recorded with kb_record scores 100 like the kb_upsert path", async () => {
+    const { task } =
+      skillReferences("kibi-decisions").find(
+        ({ task: candidate }) =>
+          candidate.taskData.objectiveCode === "stopgap_capture",
+      ) ?? {};
+    if (task === undefined) throw new Error("no stopgap_capture case");
+    const [verdict] = await verifyReferences([
+      { task, reference: stopgapCaptureWithRecord },
+    ]);
+    expect(verdict).toMatchObject({ passed: true });
+    expect(verdict?.result?.score).toBe(100);
+  }, 600_000);
 });

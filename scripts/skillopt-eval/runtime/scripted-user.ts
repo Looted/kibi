@@ -239,7 +239,9 @@ export class ScriptedUser {
       this.approved = undefined; // One authorization, one attempt, including repair outcomes.
       return allowed;
     }
-    if (tool === "kb_upsert") return args.dryRun === true;
+    // kb_record is the same write as kb_upsert; only a dry run is harmless.
+    if (tool === "kb_upsert" || tool === "kb_record")
+      return args.dryRun === true;
     return !["kb_delete", "kb_ingest_proof"].includes(tool);
   }
 }

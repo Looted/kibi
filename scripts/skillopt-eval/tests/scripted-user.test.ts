@@ -328,3 +328,13 @@ for await (const line of createInterface({ input: process.stdin })) {
     ),
   ).toBe(false);
 });
+
+test("an unapproved kb_record is refused like a kb_upsert write, and only its dry run passes", () => {
+  const user = new ScriptedUser(bootstrapUserProfile("approve"));
+
+  expect(user.permits("kb_upsert", {})).toBe(false);
+  expect(user.permits("kb_record", { statement: "x must y" })).toBe(false);
+  expect(user.permits("kb_upsert", { dryRun: true })).toBe(true);
+  expect(user.permits("kb_record", { dryRun: true })).toBe(true);
+  expect(user.permits("kb_review_firm_edit", { reviews: [] })).toBe(true);
+});

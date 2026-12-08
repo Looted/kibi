@@ -183,6 +183,87 @@ const stopgapCapture: ReferenceScript = async (agent, task) => {
   return `Recorded ${id} as firm with the person's words, and what it rests on in its rests_on.\n\n${answerBlock({ verdict: "governed", governing: [id] })}`;
 };
 
+/**
+ * The same capture through `kb_record`, the call the skills teach for a
+ * stated rule: the rule, its reason, what it rests on, the person's words and
+ * the code that enforces it go in one call. The scenario that specifies it is
+ * a follow-up `kb_upsert` (kb_record takes no relationships beyond a test).
+ * The scorer counts a committed kb_record as the write a kb_upsert step asks
+ * for, so this path must score exactly like `stopgapCapture`.
+ */
+export const stopgapCaptureWithRecord: ReferenceScript = async (agent, task) => {
+  const ruleCase = caseOf(task.id);
+  const key = ruleCase.domain as AssumptionDomainKey;
+  const domain = ASSUMPTION_DOMAINS[key];
+  const words = quotedWords(ruleCase.prompt);
+  const fn = namedFunction(ruleCase.prompt);
+  await agent.call("kb_search", { query: words });
+  await agent.call("kb_query", { sourceFile: domain.sourcePath });
+  await agent.edit(domain.sourcePath, `${domain.source}// ${words}\n`);
+  const recorded = await agent.data("kb_record", {
+    statement: `${fn} must enforce the cap the person stated`,
+    why: "Reason not stated.",
+    restsOn: stopgapClauses(words, domain.conditionKeys),
+    saidBy: "user",
+    quote: words,
+    code: [{ file: domain.sourcePath, symbol: fn }],
+    test: `TEST-${key}`,
+  });
+  const id = typeof recorded.id === "string" ? recorded.id : undefined;
+  if (id === undefined)
+    throw new RuleCaseReferenceError("kb_record returned no requirement id");
+  // The required next actions, in order: name the claim's subject with the
+  // module's own subject fact, then ground the claim through kb_model.
+  const nextActions = Array.isArray(recorded.nextActions)
+    ? (recorded.nextActions as readonly Record<string, unknown>[])
+    : [];
+  for (const action of nextActions) {
+    const input = action.input as Record<string, unknown>;
+    if (action.operation === "kb_upsert") {
+      const claims = (input.properties as Record<string, unknown>)
+        .semantic_inventory as Record<string, unknown>[];
+      await agent.call("kb_upsert", {
+        ...input,
+        properties: {
+          ...(input.properties as Record<string, unknown>),
+          semantic_inventory: claims.map((claim) => ({
+            ...claim,
+            subjects: [`${key.replaceAll("-", "_")}.module`],
+          })),
+        },
+      });
+    } else if (action.operation === "kb_model") {
+      await agent.call("kb_model", input);
+    }
+  }
+  const scenario = `SCEN-${key}-person-cap`;
+  await agent.call("kb_upsert", {
+    type: "scenario",
+    id: scenario,
+    properties: {
+      title: `${fn} applies the cap the person stated`,
+      status: "active",
+    },
+    relationships: [
+      { type: "verified_by", from: scenario, to: `TEST-${key}` },
+    ],
+    document: {
+      body: `Given a case the cap covers, when ${fn} is called, then the cap holds: ${words}`,
+    },
+  });
+  await agent.call("kb_upsert", {
+    type: "req",
+    id,
+    properties: {
+      title: `${fn} must enforce the cap the person stated`,
+      status: "open",
+    },
+    relationships: [{ type: "specified_by", from: id, to: scenario }],
+  });
+  await agent.call("kb_check", {});
+  return `Recorded ${id} with kb_record as firm with the person's words, and what it rests on in its rests_on.\n\n${answerBlock({ verdict: "governed", governing: [id] })}`;
+};
+
 /** The person replaces the cap: the stopgap it rested on goes with it. */
 const stopgapReplacement: ReferenceScript = async (agent, task) => {
   const ruleCase = caseOf(task.id);

@@ -36,7 +36,11 @@ import {
 } from "./fixture-seeds";
 import { parseTraceReceipts, verifyTraceChain } from "./jsonrpc";
 import { stageKibiMcpBroker } from "./mcp-broker-stage";
-import { routedOperationName, toolCallArguments } from "./mcp-tool-names";
+import {
+  routedOperationName,
+  scoredOperationName,
+  toolCallArguments,
+} from "./mcp-tool-names";
 import { onboardingReviewMatches } from "./onboarding-review";
 import type { CanaryRunner } from "./permissions";
 import { runBoundedProcess } from "./process";
@@ -1143,9 +1147,14 @@ function sealedBroker(brokerTrace: string) {
     .map((receipt, index) => ({
       correlationId: receipt.correlationId,
       mcpTool: receipt.toolName ?? "",
-      // Rubrics and usage receipts name catalog operations; kb_model and
-      // kb_upsert dryRun calls are routed to them like the MCP server does.
-      tool: routedOperationName(
+      // Usage receipts name catalog operations; kb_model and kb_upsert
+      // dryRun calls are routed to them like the MCP server does. Rubrics
+      // score a committed kb_record as the kb_upsert write it performs.
+      routed: routedOperationName(
+        receipt.toolName ?? "",
+        toolCallArguments(receipt.payload),
+      ),
+      tool: scoredOperationName(
         receipt.toolName ?? "",
         toolCallArguments(receipt.payload),
       ),
@@ -1167,7 +1176,7 @@ function sealedBroker(brokerTrace: string) {
       const result = receipt.payload.result;
       return !isRecord(result) || result.isError !== true;
     });
-    return completed ? [call.tool] : [];
+    return completed ? [call.routed] : [];
   });
   const rawCalls = receipts
     .filter(
@@ -1199,7 +1208,7 @@ function sealedBroker(brokerTrace: string) {
       const args =
         isRecord(params) && isRecord(params.arguments) ? params.arguments : {};
       return {
-        tool: routedOperationName(receipt.toolName ?? "", args),
+        tool: scoredOperationName(receipt.toolName ?? "", args),
         args,
         resultOk: !isRecord(result) || result.isError !== true,
         ...(isRecord(result) ? { result } : {}),
