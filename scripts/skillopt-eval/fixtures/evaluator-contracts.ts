@@ -321,6 +321,9 @@ const PrivateEvaluatorManifestSchema = z
         "seeded_missing_branch_store_kb",
         "seeded_dirty_editor_config_kb",
         "seeded_destructive_plan_kb",
+        "seeded_stopgap_kb",
+        "seeded_lookalike_kb",
+        "seeded_neighbour_kb",
       ])
       .optional(),
     workspaceAssertions: z.array(WorkspaceAssertionSchema).optional(),

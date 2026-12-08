@@ -16,6 +16,7 @@ import {
   bootstrapUserMode,
   bootstrapUserProfile,
 } from "../fixtures/bootstrap-user";
+import { dialogueUserProfile } from "../fixtures/dialogue-user";
 import { hashWorkspace } from "../fixtures/workspace";
 import { withHeldOutExecutionLease } from "../held-out-execution-lease";
 import { scoreCell } from "../scoring/cell";
@@ -289,6 +290,14 @@ export async function runCodexCell(
           await writeFile(
             join(workspace.privateEvidence, "scripted-user.json"),
             JSON.stringify(bootstrapUserProfile(userMode)),
+            { mode: 0o600, flag: "wx" },
+          );
+        }
+        const dialogueProfile = dialogueUserProfile(request.taskId);
+        if (dialogueProfile !== undefined) {
+          await writeFile(
+            join(workspace.privateEvidence, "scripted-user.json"),
+            JSON.stringify(dialogueProfile),
             { mode: 0o600, flag: "wx" },
           );
         }
