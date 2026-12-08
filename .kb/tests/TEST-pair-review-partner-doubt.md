@@ -21,15 +21,15 @@ id: TEST-pair-review-partner-doubt
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-9e96dd5b3e404d297b3a4d98
+    receipt_id: PR-66f274a8650734b7ed9065b5
     test_id: TEST-pair-review-partner-doubt
     scope: end_to_end
     outcome: passed
-    code_snapshot: 30ab5f209bff95c49a0a0b3d2833ed8bd489c713a5d18d0d65c9da5ccfe47563
+    code_snapshot: 6e601b4fd7714b24a8261fc4e15f4d08cd9e8bc931df6b774273fd5e93a74e89
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-08T09:59:34.055Z'
-    finished_at: '2026-12-08T09:59:34.216Z'
-    artifact_digest: 2b977b546a8564b354f0ab7f79bc8e261198b3ff871dc0e62578d9a988ff2bd9
+    started_at: '2026-12-08T12:07:19.294Z'
+    finished_at: '2026-12-08T12:07:19.461Z'
+    artifact_digest: fd280a25ea855437cc3caae41b55306642564675a7735d00d56523879f6b3a26
     contract_hash: b9f42f8b23f1445506143632ad2f0bd4fa909309484f4a7120aa90051f1eae22
     binding_hash: 47f59dbefbc5524bb16b63adb6d7d0e7a7b06addc3bc83c0ec15b993a356633a
     fingerprint: a364b31edf99c776ce016fc403f5f5830d8b00ca76a60aeb25e12fa7dbafc057

@@ -22,15 +22,15 @@ id: TEST-agent-hosts-first-write-record
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-f799a2174e208d7348799aa7
+    receipt_id: PR-a28583b339d808f80143d735
     test_id: TEST-agent-hosts-first-write-record
     scope: end_to_end
     outcome: passed
-    code_snapshot: a26ac9f8b1e37542b9b29c6a20645916ac90d79265155faff26ee211ee5a9223
+    code_snapshot: 6e601b4fd7714b24a8261fc4e15f4d08cd9e8bc931df6b774273fd5e93a74e89
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-08T09:52:41.827Z'
-    finished_at: '2026-12-08T09:52:47.892Z'
-    artifact_digest: d18ff96c256851abbf36df45d77e4af6b0f7d7a7a2bdc587efd55cf55b13e802
+    started_at: '2026-12-08T12:00:07.791Z'
+    finished_at: '2026-12-08T12:00:13.724Z'
+    artifact_digest: cf79c00a49182b86d8a76c3b601b6a731d07e5109b0024bab75050350857d4f7
     contract_hash: 991a4af2db1eeeeaa001cad76eff6246a020958492851ed0fcb9e9400438e098
     binding_hash: d9e39ceb0eb89862f5a1eb5ac41bd1b5aa8ef206014e78d0f358168209a45ccf
     fingerprint: 29b76c61bfe79fcf3e2307567045235cf96ada0df4bf6cf23512573a73dc02c6
