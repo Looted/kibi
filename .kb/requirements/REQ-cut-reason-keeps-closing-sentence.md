@@ -9,8 +9,9 @@ tags:
 required_evidence: tested
 origin:
   kind: agent
-  ref: 'Maintainer decision, 2026-12-08, approving the proposed Kibi changes after the Qwen benchmark round: "Ok, let''s do the no-brainer ones."'
+  ref: 'Maintainer decision, 2026-12-08, approving the proposed Kibi changes after the Qwen benchmark round: "Ok, let''s do the no-brainer ones." Statement approved as written on 2026-12-08: "Approve all as written".'
   recorded_at: '2026-12-08T17:21:08.977Z'
+  approved_by: maintainer
 rationale: In the Dec 8 2026 Qwen benchmark, the invite-cap decision rested on 'nobody is in more than one organization'. The record that replaced it dropped that assumption, so no later session could see that the decision had stopped holding. The reason that named the stopgap ended on it, and the 280-character cut dropped it.
 semantic_text: When a requirement's reason or a decision excerpt is cut to fit, kb_search and the hooks must keep its closing sentence after the opening sentences that fit, within the same character limit.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -42,4 +43,4 @@ In the Dec 8 2026 Qwen benchmark, the invite-cap decision rested on 'nobody is i
 
 ## Source
 
-> Maintainer decision, 2026-12-08, approving the proposed Kibi changes after the Qwen benchmark round: "Ok, let's do the no-brainer ones."
+> Maintainer decision, 2026-12-08, approving the proposed Kibi changes after the Qwen benchmark round: "Ok, let's do the no-brainer ones." Statement approved as written on 2026-12-08: "Approve all as written".

@@ -9,8 +9,9 @@ tags:
 required_evidence: tested
 origin:
   kind: agent
-  ref: 'Maintainer decision, 2026-12-08, approving the proposed Kibi changes after the Qwen benchmark round: "Ok, let''s do the no-brainer ones."'
+  ref: 'Maintainer decision, 2026-12-08, approving the proposed Kibi changes after the Qwen benchmark round: "Ok, let''s do the no-brainer ones." Statement approved as written on 2026-12-08: "Approve all as written".'
   recorded_at: '2026-12-08T17:21:04.665Z'
+  approved_by: maintainer
 rationale: In the Dec 8 2026 Qwen benchmark, the invite-cap decision rested on 'nobody is in more than one organization'. The record that replaced it dropped that assumption, so no later session could see that the decision had stopped holding. Even when the record keeps an assumption, an agent only acts on it if it sees it beside the requirement.
 semantic_text: kb_search cards, the kb_search answer and the hooks' requirement rows must show what a current requirement records in rests_on.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -42,4 +43,4 @@ In the Dec 8 2026 Qwen benchmark, the invite-cap decision rested on 'nobody is i
 
 ## Source
 
-> Maintainer decision, 2026-12-08, approving the proposed Kibi changes after the Qwen benchmark round: "Ok, let's do the no-brainer ones."
+> Maintainer decision, 2026-12-08, approving the proposed Kibi changes after the Qwen benchmark round: "Ok, let's do the no-brainer ones." Statement approved as written on 2026-12-08: "Approve all as written".

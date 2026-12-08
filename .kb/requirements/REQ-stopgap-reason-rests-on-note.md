@@ -8,8 +8,9 @@ tags:
 required_evidence: tested
 origin:
   kind: agent
-  ref: 'Maintainer decision, 2026-12-08, approving the proposed Kibi changes after the Qwen benchmark round: "Ok, let''s do the no-brainer ones."'
+  ref: 'Maintainer decision, 2026-12-08, approving the proposed Kibi changes after the Qwen benchmark round: "Ok, let''s do the no-brainer ones." Statement approved as written on 2026-12-08: "Approve all as written".'
   recorded_at: '2026-12-08T17:21:00.956Z'
+  approved_by: maintainer
 rationale: In the Dec 8 2026 Qwen benchmark, the invite-cap decision rested on 'nobody is in more than one organization'. The record that replaced it dropped that assumption, so no later session could see that the decision had stopped holding. The assumption was only ever in prose, where nothing carried it forward.
 semantic_text: When a requirement write leaves its rests_on empty and its reason has a sentence that reads like a stopgap (for now, until, temporary, for the time being), kb_upsert must warn, quoting that sentence, that what it rests on belongs in rests_on.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -42,4 +43,4 @@ In the Dec 8 2026 Qwen benchmark, the invite-cap decision rested on 'nobody is i
 
 ## Source
 
-> Maintainer decision, 2026-12-08, approving the proposed Kibi changes after the Qwen benchmark round: "Ok, let's do the no-brainer ones."
+> Maintainer decision, 2026-12-08, approving the proposed Kibi changes after the Qwen benchmark round: "Ok, let's do the no-brainer ones." Statement approved as written on 2026-12-08: "Approve all as written".

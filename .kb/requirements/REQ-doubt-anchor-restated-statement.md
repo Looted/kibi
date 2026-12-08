@@ -10,8 +10,9 @@ tags:
 required_evidence: tested
 origin:
   kind: agent
-  ref: 'Maintainer decision, 2026-12-08, approving the proposed Kibi changes after the Qwen benchmark round: "Ok, let''s do the no-brainer ones."'
+  ref: 'Maintainer decision, 2026-12-08, approving the proposed Kibi changes after the Qwen benchmark round: "Ok, let''s do the no-brainer ones." Statement approved as written on 2026-12-08: "Approve all as written".'
   recorded_at: '2026-12-08T17:21:12.537Z'
+  approved_by: maintainer
 rationale: In the Dec 8 2026 Qwen benchmark, Kibi showed a requirement in doubt because of the very commit that changed its code and restated it; the agent was told to distrust an accurate record.
 semantic_text: When a commit restates a requirement's statement, Kibi must count that commit as the change the requirement records when it decides whether the requirement's code changed after that change.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -42,4 +43,4 @@ In the Dec 8 2026 Qwen benchmark, Kibi showed a requirement in doubt because of 
 
 ## Source
 
-> Maintainer decision, 2026-12-08, approving the proposed Kibi changes after the Qwen benchmark round: "Ok, let's do the no-brainer ones."
+> Maintainer decision, 2026-12-08, approving the proposed Kibi changes after the Qwen benchmark round: "Ok, let's do the no-brainer ones." Statement approved as written on 2026-12-08: "Approve all as written".
