@@ -198,7 +198,7 @@ describe("the references reader on Go, Java, C# and Rust", () => {
     expect(refused.ok).toBe(false);
     if (!refused.ok) {
       expect(refused.reason).toContain(
-        "reads Go files through kibi-plugin-treesitter",
+        "reads Go files through @getkibi/plugin-treesitter",
       );
       expect(refused.reason).toContain("kibi.reference-extractor.v1");
       expect(refused.reason).toContain("main.go");
@@ -244,7 +244,7 @@ describe("the references reader on Go, Java, C# and Rust", () => {
     expect(refused.ok).toBe(false);
     if (!refused.ok)
       expect(refused.reason).toContain(
-        "Go, Java, C#, Rust, PHP, C, Bash and Terraform/HCL through kibi-plugin-treesitter",
+        "Go, Java, C#, Rust, PHP, C, Bash and Terraform/HCL through @getkibi/plugin-treesitter",
       );
   });
 

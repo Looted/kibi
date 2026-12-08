@@ -36,7 +36,7 @@ function tempDir(): string {
 describe("README quick start extraction", () => {
   test("reads the install and init commands out of the real README", () => {
     expect(quickStartCommands(readme)).toEqual([
-      "npm install --save-dev kibi-core kibi-cli kibi-mcp",
+      "npm install --save-dev @getkibi/core @getkibi/cli @getkibi/mcp",
       "npm exec -- kibi init",
     ]);
   });
@@ -118,6 +118,6 @@ describe("command line", () => {
       { encoding: "utf8" },
     );
     expect(result.status).toBe(1);
-    expect(result.stderr).toMatch(/no kibi-swipl-.* tarball under/);
+    expect(result.stderr).toMatch(/no @getkibi\/swipl-.* tarball under/);
   });
 });

@@ -124,7 +124,7 @@ describe("What the published kibi-codex package contains", () => {
         select: "keys",
       },
       "eq",
-      ["kibi-cli", "kibi-mcp"],
+      ["@getkibi/cli", "@getkibi/mcp"],
     );
   });
 });

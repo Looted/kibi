@@ -120,9 +120,9 @@ if (RUN_NODE_TEST_SUITE) {
           ...(pkg.dependencies || {}),
           ...(pkg.peerDependencies || {}),
         };
-        if (!deps["kibi-core"]) {
+        if (!deps["@getkibi/core"]) {
           throw new Error(
-            `kibi-cli package.json does not declare dependency on 'kibi-core' (found: ${Object.keys(deps).join(", ")})`,
+            `@getkibi/cli package.json does not declare dependency on '@getkibi/core' (found: ${Object.keys(deps).join(", ")})`,
           );
         }
       });

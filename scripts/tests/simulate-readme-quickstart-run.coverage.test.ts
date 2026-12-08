@@ -17,8 +17,8 @@ import { main, simulate } from "../simulate-readme-quickstart.mjs";
 
 const PLATFORM =
   process.platform === "linux"
-    ? `kibi-swipl-linux-${process.arch}-gnu`
-    : `kibi-swipl-${process.platform}-${process.arch}`;
+    ? `@getkibi/swipl-linux-${process.arch}-gnu`
+    : `@getkibi/swipl-${process.platform}-${process.arch}`;
 
 const README = [
   "# Kibi",
@@ -69,7 +69,8 @@ function packageDir(packagesDir: string, dir: string, name: string): void {
     path.join(packagesDir, dir, "package.json"),
     JSON.stringify({ name }),
   );
-  writeFileSync(path.join(packagesDir, dir, `${name}-1.0.0.tgz`), "tgz");
+  const tarballPrefix = name.replace(/^@/, "").replaceAll("/", "-");
+  writeFileSync(path.join(packagesDir, dir, `${tarballPrefix}-1.0.0.tgz`), "tgz");
 }
 
 function harness(): Harness {

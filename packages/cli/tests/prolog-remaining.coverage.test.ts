@@ -34,7 +34,7 @@ function patchResolveFilename(
     isMain: boolean,
     options?: unknown,
   ) => {
-    if (String(request).includes("kibi-core")) {
+    if (String(request).includes("@getkibi/core")) {
       return impl(request);
     }
     return original.call(Module, request, parent, isMain, options);

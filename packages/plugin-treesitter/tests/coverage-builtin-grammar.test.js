@@ -45,8 +45,8 @@ describe("a catalog entry without a pack", { skip: nodeOnly }, () => {
       false,
     );
     assert.deepEqual(packs.languagePackOf("go"), {
-      package: "kibi-lang-go",
-      version: "1.0.0",
+      package: "@getkibi/lang-go",
+      version: "1.1.0",
     });
     assert.equal(
       packs.grammarSource("python"),

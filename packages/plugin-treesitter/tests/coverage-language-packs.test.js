@@ -41,10 +41,10 @@ async function withFs(overrides, body) {
 describe("language pack resolution in the host", { skip: nodeOnly }, () => {
   it("lists every pack once with the languages it carries", () => {
     const listed = packs.languagePacks();
-    const hcl = listed.find((pack) => pack.package === "kibi-lang-hcl");
+    const hcl = listed.find((pack) => pack.package === "@getkibi/lang-hcl");
     assert.deepEqual(hcl, {
-      package: "kibi-lang-hcl",
-      version: "1.0.0",
+      package: "@getkibi/lang-hcl",
+      version: "1.1.0",
       languages: ["terraform", "hcl"],
     });
     assert.equal(
@@ -71,7 +71,7 @@ describe("language pack resolution in the host", { skip: nodeOnly }, () => {
     assert.deepEqual(problem, {
       code: packs.LANGUAGE_PACK_MISSING,
       message:
-        "Go files need kibi-lang-go 1.0.0, which is not installed. Run: npm install --save-dev kibi-lang-go@1.0.0",
+        "Go files need @getkibi/lang-go 1.1.0, which is not installed. Run: npm install --save-dev @getkibi/lang-go@1.1.0",
     });
     // Once the manifest is back, the pack is usable again.
     assert.equal(packs.languagePackProblem("go"), undefined);
@@ -80,7 +80,7 @@ describe("language pack resolution in the host", { skip: nodeOnly }, () => {
   it("reports a pack Node cannot resolve", async () => {
     const original = Module._resolveFilename;
     Module._resolveFilename = function (request, ...rest) {
-      if (request === "kibi-lang-ruby/package.json") {
+      if (request === "@getkibi/lang-ruby/package.json") {
         const error = new Error(`Cannot find module '${request}'`);
         error.code = "MODULE_NOT_FOUND";
         throw error;
@@ -90,7 +90,7 @@ describe("language pack resolution in the host", { skip: nodeOnly }, () => {
     try {
       const problem = packs.languagePackProblem("ruby");
       assert.equal(problem?.code, packs.LANGUAGE_PACK_MISSING);
-      assert.match(problem.message, /^Ruby files need kibi-lang-ruby 1\.0\.0/);
+      assert.match(problem.message, /^Ruby files need @getkibi\/lang-ruby \d+\.\d+\.\d+/);
     } finally {
       Module._resolveFilename = original;
     }
@@ -102,7 +102,7 @@ describe("language pack resolution in the host", { skip: nodeOnly }, () => {
         path.endsWith("lang-java/package.json") ? text : real(),
     });
     const other = await withFs(
-      manifest(JSON.stringify({ name: "kibi-lang-java", version: "2.0.0" })),
+      manifest(JSON.stringify({ name: "@getkibi/lang-java", version: "2.0.0" })),
       () => packs.languagePackProblem("java"),
     );
     assert.equal(other?.code, packs.LANGUAGE_PACK_VERSION);
@@ -132,7 +132,7 @@ describe("language pack resolution in the host", { skip: nodeOnly }, () => {
           assert.equal(error.code, packs.LANGUAGE_PACK_MISMATCH);
           assert.match(
             error.message,
-            /kibi-lang-rust\/tree-sitter-rust\.wasm is not the Rust grammar/,
+            /@getkibi\/lang-rust\/tree-sitter-rust\.wasm is not the Rust grammar/,
           );
           return true;
         },
@@ -171,12 +171,12 @@ describe(
       assert.equal(symbols.diagnostics[0].code, packs.LANGUAGE_PACK_MISSING);
       assert.match(
         symbols.module.fallbackReason,
-        /npm install --save-dev kibi-lang-python@1\.0\.0/,
+        /npm install --save-dev @getkibi\/lang-python@\d+\.\d+\.\d+/,
       );
       assert.equal(references.status, "unsupported");
       assert.equal(references.code, packs.LANGUAGE_PACK_MISSING);
       assert.equal(references.language, "go");
-      assert.match(references.message, /kibi-lang-go@1\.0\.0/);
+      assert.match(references.message, /@getkibi\/lang-go@\d+\.\d+\.\d+/);
     });
   },
 );

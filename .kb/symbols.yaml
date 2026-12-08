@@ -53357,3 +53357,14 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-e2e-opencode-v2-plugin-load
+  - id: SYM-staged-mcp-stage-kibi-mcp-runtime
+    title: stageKibiMcpRuntime
+    status: active
+    sourceFile: scripts/skillopt-eval/runtime/staged-mcp.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:22:02.838Z
+    relationships:
+      - type: executable_for
+        target: TEST-e2e-skillopt-claude-code-host

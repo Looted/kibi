@@ -187,7 +187,7 @@ describe("What the published kibi-cursor package contains", () => {
         select: "keys",
       },
       "eq",
-      ["kibi-cli", "kibi-mcp"],
+      ["@getkibi/cli", "@getkibi/mcp"],
     );
   });
 });

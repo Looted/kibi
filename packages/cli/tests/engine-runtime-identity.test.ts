@@ -217,7 +217,7 @@ describe("engine daemon package versions", () => {
 
   test("the built versions name the kibi-cli and kibi-core releases", () => {
     expect(KIBI_BUILT_PACKAGE_VERSIONS).toMatch(
-      /^kibi-cli@\d+\.\d+\.\d+[^,]*,kibi-core@\d+\.\d+\.\d+/,
+      /^@getkibi\/cli@\d+\.\d+\.\d+[^,]*,@getkibi\/core@\d+\.\d+\.\d+/,
     );
   });
 
@@ -230,7 +230,7 @@ describe("engine daemon package versions", () => {
         const socket = engineSocketPath(root, "main");
         const foreign = {
           protocolVersion: ENGINE_PROTOCOL_VERSION,
-          packageVersions: "kibi-cli@0.0.1,kibi-core@0.0.1",
+          packageVersions: "kibi-cli@0.0.1,@getkibi\/core@0.0.1",
           prologIdentity: engineSwiplIdentity(),
           workspaceRoot: root,
           branch: "main",
@@ -257,7 +257,7 @@ describe("engine daemon package versions", () => {
           });
           expect(refused.ok).toBe(false);
           expect(String(refused.error)).toContain(
-            `package-version mismatch: client=kibi-cli@0.0.1,kibi-core@0.0.1, server=${KIBI_BUILT_PACKAGE_VERSIONS}`,
+            `package-version mismatch: client=kibi-cli@0.0.1,@getkibi\/core@0.0.1, server=${KIBI_BUILT_PACKAGE_VERSIONS}`,
           );
         }
         const status = await client.queryStatusJson();
@@ -277,7 +277,7 @@ describe("engine daemon package versions", () => {
     try {
       // Given a daemon started by an install with older package versions.
       const pidBefore = await withPackageVersions(
-        "kibi-cli@0.0.1,kibi-core@0.0.1",
+        "kibi-cli@0.0.1,@getkibi\/core@0.0.1",
         async () => {
           older = new EngineClient({ workspaceRoot: root, branch: "main" });
           await older.start();
@@ -291,7 +291,7 @@ describe("engine daemon package versions", () => {
         const probe = new EngineClient({ workspaceRoot: root, branch: "main" });
         expect(await probe.inspectLiveDaemon()).toEqual({
           prologIdentity: engineSwiplIdentity(),
-          packageVersions: "kibi-cli@0.0.1,kibi-core@0.0.1",
+          packageVersions: "kibi-cli@0.0.1,@getkibi\/core@0.0.1",
         });
 
         // kibi doctor reports the running daemon's versions without
@@ -299,7 +299,7 @@ describe("engine daemon package versions", () => {
         const before = await doctorEngineDaemon(root);
         expect(before.details).toMatchObject({
           running: true,
-          packageVersions: "kibi-cli@0.0.1,kibi-core@0.0.1",
+          packageVersions: "kibi-cli@0.0.1,@getkibi\/core@0.0.1",
           expectedPackageVersions: KIBI_BUILT_PACKAGE_VERSIONS,
         });
         expect(before.message).toContain("the next Kibi command replaces it");

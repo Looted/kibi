@@ -18,7 +18,7 @@ function hostSource(host: string): string {
 /** The names a source imports from one kibi-agent-core module. */
 function sharedImports(source: string, module: string): string[] {
   const pattern = new RegExp(
-    `import\\s*\\{([^}]*)\\}\\s*from\\s*"kibi-agent-core/${module}"`,
+    `import\\s*\\{([^}]*)\\}\\s*from\\s*"@getkibi/agent-core/${module}"`,
     "g",
   );
   return [...source.matchAll(pattern)].flatMap((match) =>

@@ -46,8 +46,8 @@ export function kibiReleaseForMcp(
     release?: unknown;
     packages?: unknown;
   };
-  return typeof release === "string" &&
-    Object(packages)["kibi-mcp"] === mcpVersion
+  const listed = Object(packages)["@getkibi/mcp"] ?? Object(packages)["kibi-mcp"];
+  return typeof release === "string" && listed === mcpVersion
     ? release
     : undefined;
 }
