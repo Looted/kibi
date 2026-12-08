@@ -117,7 +117,8 @@ if (RUN_NODE_TEST_SUITE) {
         const runtimeEntry = join(
           sandbox.npmPrefix,
           "node_modules",
-          "@getkibi/runtime",
+          "@getkibi",
+          "runtime",
           "dist",
           "index.js",
         );

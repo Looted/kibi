@@ -4,6 +4,7 @@ import {
   type KibiPluginV1,
   type ProjectKibiConfig,
   defineKibiPlugin,
+  validateProjectKibiConfig,
 } from "@getkibi/plugin-sdk";
 import type { LoadedPlugin } from "../../src/plugins/load-plugin.js";
 import {
@@ -103,6 +104,15 @@ describe("the bundled search hints provider", () => {
     const resolution = await registry({
       declinedPlugins: [BUNDLED_SEARCH_HINTS_PACKAGE],
     }).resolveSearchHints();
+    expect(resolution.replace).toBeNull();
+  });
+
+  test("stays off for a project that declined it under the unscoped name", async () => {
+    const resolution = await registry(
+      validateProjectKibiConfig({
+        declinedPlugins: ["kibi-plugin-search-hints"],
+      }),
+    ).resolveSearchHints();
     expect(resolution.replace).toBeNull();
   });
 

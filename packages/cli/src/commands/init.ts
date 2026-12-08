@@ -146,6 +146,11 @@ function reconcilePrepareScript(
         "✓ Added Kibi's hook install to the package.json prepare script, so every install of this repository's dependencies installs the hooks",
       );
       return;
+    case "updated":
+      console.log(
+        "✓ Updated Kibi's hook install in the package.json prepare script so it finds @getkibi/cli or kibi-cli",
+      );
+      return;
     case "removed":
       console.log(
         "✓ Removed Kibi's hook install from the package.json prepare script (prepareHooks: false)",

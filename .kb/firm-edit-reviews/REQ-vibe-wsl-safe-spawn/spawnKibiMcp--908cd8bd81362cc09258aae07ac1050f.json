@@ -4,10 +4,10 @@
   "sourceFile": "packages/vibe/bin/kibi-runtime.mjs",
   "symbol": "spawnKibiMcp",
   "verdict": "keeps",
-  "note": "Only Biome formatting; wsl.exe --exec literal argv, -d distro passing, and wslpath failure behavior are unchanged.",
+  "note": "WSL calls still use --exec with literal argv and -d; the change only adds package names to resolve the bins from.",
   "statementHash": "sha256:0d03d2dbf38e0376a711e82ecbae23f065c08f89dc077207b1f3a184d639b119",
-  "codeHash": "sha256:23bd562a9d7d7e266741f48d4af68e3475379593d8585e02fa7ba0707c847a0b",
-  "startLine": 587,
-  "endLine": 621,
-  "recordedAt": "2026-12-07T21:45:27.165Z"
+  "codeHash": "sha256:bc8aa40063211159fb65db7d44028cdbf3b955ee405b32eac0b4b84529dfa88d",
+  "startLine": 599,
+  "endLine": 633,
+  "recordedAt": "2026-12-08T09:08:10.431Z"
 }

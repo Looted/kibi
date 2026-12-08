@@ -330,14 +330,17 @@ This requirement is intentionally not must-priority.
         const nestedCoreDir = join(
           sandbox.npmPrefix,
           "node_modules",
-          "kibi-mcp",
+          "@getkibi",
+          "mcp",
           "node_modules",
-          "kibi-core",
+          "@getkibi",
+          "core",
         );
         const topLevelCoreDir = join(
           sandbox.npmPrefix,
           "node_modules",
-          "kibi-core",
+          "@getkibi",
+          "core",
         );
         fs.mkdirSync(
           join(sandbox.npmPrefix, "node_modules", "@getkibi", "mcp", "node_modules"),
@@ -626,14 +629,16 @@ This requirement is intentionally not must-priority.
         const topCoreSrc = join(
           sandbox.npmPrefix,
           "node_modules",
-          "kibi-core",
+          "@getkibi",
+          "core",
           "src",
         );
         fs.copyFileSync(join(topCoreSrc, "kb.pl"), join(isolatedSrc, "kb.pl"));
         const topCoreSchema = join(
           sandbox.npmPrefix,
           "node_modules",
-          "kibi-core",
+          "@getkibi",
+          "core",
           "schema",
         );
         fs.cpSync(topCoreSchema, join(isolatedDir, "schema"), {

@@ -253,11 +253,11 @@ describe("the references reader on Go, Java, C# and Rust", () => {
       "package.json": JSON.stringify({
         name: "sample",
         version: "1.0.0",
-        devDependencies: { "kibi-plugin-unqualified": "1.0.0" },
+        devDependencies: { "@getkibi/plugin-unqualified": "1.0.0" },
         kibi: {
           plugins: [
             {
-              package: "kibi-plugin-unqualified",
+              package: "@getkibi/plugin-unqualified",
               capabilities: {
                 "kibi.reference-extractor.v1": { mode: "augment" },
               },
@@ -265,19 +265,19 @@ describe("the references reader on Go, Java, C# and Rust", () => {
           ],
         },
       }),
-      "node_modules/kibi-plugin-unqualified/package.json": JSON.stringify({
-        name: "kibi-plugin-unqualified",
+      "node_modules/@getkibi/plugin-unqualified/package.json": JSON.stringify({
+        name: "@getkibi/plugin-unqualified",
         version: "1.0.0",
         type: "module",
         main: "index.js",
       }),
-      "node_modules/kibi-plugin-unqualified/index.js":
+      "node_modules/@getkibi/plugin-unqualified/index.js":
         'throw new Error("imported");\n',
     });
     const loaded = await loadProofReferenceExtractors(root);
     expect(loaded.extractors).toEqual([]);
     expect(loaded.problems).toEqual([
-      "kibi-plugin-unqualified is not a release-qualified reference reader",
+      "@getkibi/plugin-unqualified is not a release-qualified reference reader",
     ]);
   });
 });

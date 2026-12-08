@@ -28,7 +28,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { PACKAGE_CATALOG } from "./package-catalog";
 
 export interface LegacyShimEntry {
@@ -36,7 +36,14 @@ export interface LegacyShimEntry {
   readonly legacyNpmName: string;
   readonly scopedNpmName: string;
   readonly version: string;
+  /**
+   * The packed shim, or null when no shim is published: a data-only package
+   * (grammar packs, SWI-Prolog platform builds, the Prolog core) is only
+   * deprecated, because a forwarding package without its files would break
+   * an older Kibi that still reads them by the unscoped name.
+   */
   readonly tarball: string | null;
+  readonly publish: boolean;
   readonly deprecationMessage: string;
 }
 
@@ -59,11 +66,109 @@ interface SourcePackageManifest {
   readonly bugs?: unknown;
 }
 
+/** Where the migration steps are documented. */
+export const MIGRATION_GUIDE_URL =
+  "https://getkibi.dev/guide/install.html#moving-to-getkibi-packages";
+
 export function deprecationMessageFor(
   legacyNpmName: string,
   scopedNpmName: string,
 ): string {
-  return `Package '${legacyNpmName}' has moved to '${scopedNpmName}'. Replace '${legacyNpmName}' with '${scopedNpmName}'.`;
+  return `Package '${legacyNpmName}' has moved to '${scopedNpmName}'. Replace '${legacyNpmName}' with '${scopedNpmName}': ${MIGRATION_GUIDE_URL}`;
+}
+
+const JS_FILE = /\.(?:c|m)?js$/;
+
+/** The JavaScript file an export target points at, or null. */
+function jsTarget(target: unknown): string | null {
+  if (typeof target === "string") return JS_FILE.test(target) ? target : null;
+  if (target && typeof target === "object") {
+    const conditions = target as Record<string, unknown>;
+    for (const key of ["import", "default", "node", "require"]) {
+      const resolved = jsTarget(conditions[key]);
+      if (resolved) return resolved;
+    }
+  }
+  return null;
+}
+
+/**
+ * The package's importable JavaScript subpaths: "." for its main entry, then
+ * every `exports` subpath that resolves to a JavaScript file. Data subpaths
+ * (`./package.json`, `./catalog.json`) and bin files are left out.
+ */
+export function javascriptSubpaths(
+  source: SourcePackageManifest,
+): readonly string[] {
+  const subpaths: string[] = [];
+  const exportsField = source.exports;
+  if (typeof exportsField === "string" || exportsField === undefined) {
+    const main = typeof exportsField === "string" ? exportsField : source.main;
+    if (main && JS_FILE.test(main)) subpaths.push(".");
+    return subpaths;
+  }
+  if (exportsField && typeof exportsField === "object") {
+    const entries = Object.entries(exportsField as Record<string, unknown>);
+    const isConditionMap = entries.every(([key]) => !key.startsWith("."));
+    if (isConditionMap) {
+      if (jsTarget(exportsField)) subpaths.push(".");
+      return subpaths;
+    }
+    for (const [key, target] of entries) {
+      if (key.includes("*")) continue;
+      if (jsTarget(target)) subpaths.push(key);
+    }
+  }
+  return subpaths;
+}
+
+/** Normalizes a package-relative path: "./bin/kibi" and "bin/kibi" match. */
+function packagePath(file: string): string {
+  return file.replace(/^\.\//, "");
+}
+
+/**
+ * The `exports` subpaths that point straight at one of the package's bin
+ * files, each with that bin's name (a single string bin is named after the
+ * legacy package, as its shim bin is).
+ */
+export function exportedBins(
+  source: SourcePackageManifest,
+  legacyNpmName: string,
+): ReadonlyArray<readonly [string, string]> {
+  const exportsField = source.exports;
+  if (!exportsField || typeof exportsField !== "object") return [];
+  const binFiles = new Map<string, string>();
+  if (typeof source.bin === "string") {
+    binFiles.set(packagePath(source.bin), legacyNpmName);
+  } else if (source.bin && typeof source.bin === "object") {
+    for (const [name, file] of Object.entries(source.bin))
+      binFiles.set(packagePath(file), name);
+  }
+  const found: Array<readonly [string, string]> = [];
+  for (const [subpath, target] of Object.entries(
+    exportsField as Record<string, unknown>,
+  )) {
+    if (!subpath.startsWith(".") || typeof target !== "string") continue;
+    const binName = binFiles.get(packagePath(target));
+    if (binName !== undefined) found.push([subpath, binName]);
+  }
+  return found;
+}
+
+/** File name of the shim module that forwards one subpath. */
+function forwarderFile(subpath: string): string {
+  if (subpath === ".") return "index.js";
+  return `subpaths/${subpath.slice(2).replaceAll("/", "__")}.js`;
+}
+
+/**
+ * ES module source that forwards a specifier: every named export and the
+ * default export (`export *` alone never re-exports `default`).
+ */
+export function forwarderModuleSource(specifier: string): string {
+  const quoted = JSON.stringify(specifier);
+  return `export * from ${quoted};\nimport * as forwarded from ${quoted};\nexport default forwarded.default;\n`;
 }
 
 function buildBinForwarderSource(
@@ -72,22 +177,41 @@ function buildBinForwarderSource(
   binName: string,
 ): string {
   return `#!/usr/bin/env node
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 if (!process.env.KIBI_SILENCE_MIGRATION_NOTICE) {
   process.stderr.write(
-    "[kibi] Package '${legacyNpmName}' has moved to '${scopedNpmName}'. Please update your dependency to '${scopedNpmName}'.\\n",
+    "[kibi] Package '${legacyNpmName}' has moved to '${scopedNpmName}'. Replace '${legacyNpmName}' with '${scopedNpmName}': ${MIGRATION_GUIDE_URL}\\n",
   );
 }
 
+// ${scopedNpmName} does not export ./package.json, so find its manifest by
+// walking up from its public entry.
 const require = createRequire(import.meta.url);
-const pkgJsonPath = require.resolve("${scopedNpmName}/package.json");
-const pkg = JSON.parse(readFileSync(pkgJsonPath, "utf8"));
-const binRel = typeof pkg.bin === "string" ? pkg.bin : pkg.bin?.[${JSON.stringify(binName)}];
-if (!binRel) {
+let dir = path.dirname(require.resolve(${JSON.stringify(scopedNpmName)}));
+let pkgJsonPath = null;
+for (;;) {
+  const candidate = path.join(dir, "package.json");
+  if (existsSync(candidate)) {
+    try {
+      if (JSON.parse(readFileSync(candidate, "utf8")).name === ${JSON.stringify(scopedNpmName)}) {
+        pkgJsonPath = candidate;
+        break;
+      }
+    } catch {
+      // An unreadable manifest is not the package's; keep walking.
+    }
+  }
+  const parent = path.dirname(dir);
+  if (parent === dir) break;
+  dir = parent;
+}
+const pkg = pkgJsonPath ? JSON.parse(readFileSync(pkgJsonPath, "utf8")) : null;
+const binRel = typeof pkg?.bin === "string" ? pkg.bin : pkg?.bin?.[${JSON.stringify(binName)}];
+if (!pkgJsonPath || !binRel) {
   process.stderr.write("[kibi] Unable to locate bin '${binName}' in ${scopedNpmName}.\\n");
   process.exit(1);
 }
@@ -103,6 +227,7 @@ export function buildLegacyShimPackageJson(
   readonly manifest: Record<string, unknown>;
   readonly bins: readonly string[];
   readonly hasJsEntry: boolean;
+  readonly subpaths: readonly string[];
 } {
   const bins: string[] = [];
   if (typeof source.bin === "string") {
@@ -111,9 +236,11 @@ export function buildLegacyShimPackageJson(
     bins.push(...Object.keys(source.bin));
   }
 
-  const hasJsEntry = Boolean(source.main || source.exports);
+  const subpaths = javascriptSubpaths(source);
+  const hasJsEntry = subpaths.length > 0;
   const files: string[] = ["README.md"];
-  if (hasJsEntry) files.push("index.js");
+  if (subpaths.includes(".")) files.push("index.js");
+  if (subpaths.some((subpath) => subpath !== ".")) files.push("subpaths");
 
   const binMap: Record<string, string> = {};
   for (const binName of bins) {
@@ -122,12 +249,25 @@ export function buildLegacyShimPackageJson(
     files.push(fileName);
   }
 
+  const exportsMap: Record<string, string> = {};
+  for (const subpath of subpaths) {
+    exportsMap[subpath] = `./${forwarderFile(subpath)}`;
+  }
+  // A bin the source package also exports (kibi-cli's "./bin/kibi") stays
+  // resolvable under the legacy name: earlier releases wrote
+  // require.resolve('kibi-cli/bin/kibi') into projects' prepare scripts.
+  for (const [subpath, binName] of exportedBins(source, legacyNpmName)) {
+    exportsMap[subpath] = `./bin-${binName}.mjs`;
+  }
+  exportsMap["./package.json"] = "./package.json";
+
   const manifest: Record<string, unknown> = {
     name: legacyNpmName,
     version: source.version,
     description: `Transitional package forwarding ${legacyNpmName} to ${source.name}`,
     type: "module",
-    ...(hasJsEntry ? { main: "./index.js" } : {}),
+    ...(subpaths.includes(".") ? { main: "./index.js" } : {}),
+    ...(hasJsEntry ? { exports: exportsMap } : {}),
     ...(bins.length > 0 ? { bin: binMap } : {}),
     files,
     dependencies: {
@@ -147,7 +287,7 @@ export function buildLegacyShimPackageJson(
     },
   };
 
-  return { manifest, bins, hasJsEntry };
+  return { manifest, bins, hasJsEntry, subpaths };
 }
 
 export function buildAllLegacyShims(options: {
@@ -177,10 +317,26 @@ export function buildAllLegacyShims(options: {
     const shimDir = join(outDir, legacyNpmName);
     mkdirSync(shimDir, { recursive: true });
 
-    const { manifest, bins, hasJsEntry } = buildLegacyShimPackageJson(
+    const { manifest, bins, subpaths } = buildLegacyShimPackageJson(
       source,
       legacyNpmName,
     );
+    // A data-only package (no JavaScript entry, no bin) is deprecated, never
+    // replaced: an older Kibi reads its files by the unscoped name.
+    const publish = subpaths.length > 0 || bins.length > 0;
+    if (!publish) {
+      rmSync(shimDir, { recursive: true, force: true });
+      results.push({
+        dir: entry.dir,
+        legacyNpmName,
+        scopedNpmName: source.name,
+        version: source.version,
+        tarball: null,
+        publish: false,
+        deprecationMessage: deprecationMessageFor(legacyNpmName, source.name),
+      });
+      continue;
+    }
     writeFileSync(
       join(shimDir, "package.json"),
       `${JSON.stringify(manifest, null, 2)}\n`,
@@ -188,16 +344,16 @@ export function buildAllLegacyShims(options: {
     );
     writeFileSync(
       join(shimDir, "README.md"),
-      `# ${legacyNpmName}\n\nThis package has moved to \`${source.name}\`.\n\nInstall \`${source.name}\` instead:\n\n\`\`\`bash\nnpm install --save-dev ${source.name}\n\`\`\`\n`,
+      `# ${legacyNpmName}\n\nThis package has moved to \`${source.name}\`.\n\nInstall \`${source.name}\` instead:\n\n\`\`\`bash\nnpm install --save-dev ${source.name}\n\`\`\`\n\nSee ${MIGRATION_GUIDE_URL} for the other steps.\n`,
       "utf8",
     );
 
-    if (hasJsEntry) {
-      writeFileSync(
-        join(shimDir, "index.js"),
-        `export * from ${JSON.stringify(source.name)};\n`,
-        "utf8",
-      );
+    for (const subpath of subpaths) {
+      const file = join(shimDir, forwarderFile(subpath));
+      mkdirSync(dirname(file), { recursive: true });
+      const specifier =
+        subpath === "." ? source.name : `${source.name}/${subpath.slice(2)}`;
+      writeFileSync(file, forwarderModuleSource(specifier), "utf8");
     }
 
     for (const binName of bins) {
@@ -233,6 +389,7 @@ export function buildAllLegacyShims(options: {
       scopedNpmName: source.name,
       version: source.version,
       tarball: tarballName,
+      publish: true,
       deprecationMessage: deprecationMessageFor(legacyNpmName, source.name),
     });
   }

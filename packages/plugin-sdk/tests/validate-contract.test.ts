@@ -10,9 +10,11 @@ import {
   SYMBOL_EXTRACTOR_CAPABILITY_ID,
   SYMBOL_EXTRACTOR_V2_CAPABILITY_ID,
   VOCABULARY_ALIGNMENT_CAPABILITY_ID,
+  canonicalKibiPackageName,
   createSymbolExtractorV2Adapter,
   isCapabilityId,
   isPluginMode,
+  legacyKibiPackageName,
   toSourceAnalysisProvider,
   validateCheckPolicyDocument,
   validateCompareClaimsResult,
@@ -492,8 +494,8 @@ describe("validateProjectKibiConfig", () => {
         generatedPaths: [" src/gen/** ", "!src/gen/keep.ts"],
       }),
     ).toStrictEqual({
-      declinedPlugins: ["kibi-plugin-a", "@scope/b"],
-      declinedLanguagePacks: ["kibi-lang-cpp", "kibi-lang-c-sharp"],
+      declinedPlugins: ["@getkibi/plugin-a", "@scope/b"],
+      declinedLanguagePacks: ["@getkibi/lang-cpp", "@getkibi/lang-c-sharp"],
       generatedPaths: ["src/gen/**", "!src/gen/keep.ts"],
     });
     expect(
@@ -612,7 +614,7 @@ describe("validateProjectKibiConfig", () => {
     ).toStrictEqual({
       plugins: [
         {
-          package: "kibi-plugin-a",
+          package: "@getkibi/plugin-a",
           capabilities: {
             [SEMANTIC_CLASSIFIER_CAPABILITY_ID]: { mode: "replace" },
             [CHECK_POLICY_CAPABILITY_ID]: { mode: "augment" },
@@ -621,13 +623,13 @@ describe("validateProjectKibiConfig", () => {
           },
         },
         {
-          package: "kibi-plugin-b",
+          package: "@getkibi/plugin-b",
           capabilities: {
             [SEMANTIC_CLASSIFIER_CAPABILITY_ID]: { mode: "shadow" },
             [SEARCH_HINTS_CAPABILITY_ID]: { mode: "replace" },
           },
         },
-        { package: "kibi-plugin-c", capabilities: {} },
+        { package: "@getkibi/plugin-c", capabilities: {} },
       ],
     });
   });
@@ -2024,5 +2026,43 @@ describe("symbol extractor adapters", () => {
       { path: "a.ts" },
       { path: "a.ts", content: "code" },
     ]);
+  });
+});
+
+describe("legacy unscoped Kibi package names", () => {
+  test("plugins and grammar packs map to their @getkibi names", () => {
+    expect(canonicalKibiPackageName("kibi-plugin-ui")).toBe(
+      "@getkibi/plugin-ui",
+    );
+    expect(canonicalKibiPackageName("kibi-lang-c-sharp")).toBe(
+      "@getkibi/lang-c-sharp",
+    );
+    for (const name of [
+      "@getkibi/plugin-ui",
+      "kibi-cli",
+      "kibi-plugin-",
+      "kibi-plugin-UI",
+      "xkibi-plugin-ui",
+      "kibi-plugin-ui/sub",
+      "@scope/kibi-plugin-ui",
+    ])
+      expect(canonicalKibiPackageName(name)).toBe(name);
+  });
+
+  test("the unscoped name of a @getkibi plugin or grammar pack", () => {
+    expect(legacyKibiPackageName("@getkibi/plugin-treesitter")).toBe(
+      "kibi-plugin-treesitter",
+    );
+    expect(legacyKibiPackageName("@getkibi/lang-go")).toBe("kibi-lang-go");
+    for (const name of [
+      "@getkibi/cli",
+      "@getkibi/plugin-",
+      "@getkibi/plugin-UI",
+      "kibi-plugin-ui",
+      "@other/plugin-ui",
+      "@getkibi/plugin-ui/sub",
+      "x@getkibi/plugin-ui",
+    ])
+      expect(legacyKibiPackageName(name)).toBeUndefined();
   });
 });

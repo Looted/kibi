@@ -454,3 +454,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bcf56d78bccf
+  - type: executable_for
+    from: SYM-test-kibi-legacy-plugin-names
+    to: TEST-kibi-legacy-plugin-names
+    created_at: 2026-12-08T10:02:24.014Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d975fce7fd9f

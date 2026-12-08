@@ -23,7 +23,7 @@ function findPackageRoot(startDir: string): string {
       const packageJson = JSON.parse(raw) as {
         name?: string;
       };
-      if (packageJson.name === "kibi-cursor") {
+      if (packageJson.name === "@getkibi/cursor") {
         return current;
       }
     }
@@ -44,7 +44,7 @@ function findPackageRoot(startDir: string): string {
       name?: string;
     };
 
-    if (packageJson.name === "kibi-cursor") {
+    if (packageJson.name === "@getkibi/cursor") {
       return fallback;
     }
   }

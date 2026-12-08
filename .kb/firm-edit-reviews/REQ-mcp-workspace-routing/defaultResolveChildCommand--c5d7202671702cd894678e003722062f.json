@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-mcp-workspace-routing",
+  "sourceFile": "packages/mcp/src/server/workspace-router.ts",
+  "symbol": "defaultResolveChildCommand",
+  "verdict": "keeps",
+  "note": "Routing by workspaceRoot and client roots is unchanged; defaultResolveChildCommand only resolves the child server from @getkibi/mcp before kibi-mcp.",
+  "statementHash": "sha256:de057c7cb4236dced57dee853fcf8ea2c40f515cc44bf6556eca9ae189a30f92",
+  "codeHash": "sha256:3eb21ead15b32f452431c9134479500e62a95995b92ea0eefe0d71d8a80a3bcd",
+  "startLine": 289,
+  "endLine": 316,
+  "recordedAt": "2026-12-08T09:18:42.860Z"
+}

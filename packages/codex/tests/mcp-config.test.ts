@@ -28,7 +28,7 @@ function findPackageRoot(startDir: string): string {
       const packageJson = JSON.parse(raw) as {
         name?: string;
       };
-      if (packageJson.name === "kibi-codex") {
+      if (packageJson.name === "@getkibi/codex") {
         return current;
       }
     }
@@ -49,12 +49,12 @@ function findPackageRoot(startDir: string): string {
       name?: string;
     };
 
-    if (packageJson.name === "kibi-codex") {
+    if (packageJson.name === "@getkibi/codex") {
       return fallback;
     }
   }
 
-  throw new Error(`Unable to locate kibi-codex package from ${startDir}`);
+  throw new Error(`Unable to locate @getkibi/codex package from ${startDir}`);
 }
 
 function readMcpConfig(startDir: string) {

@@ -44,9 +44,10 @@ describe("a catalog entry without a pack", { skip: nodeOnly }, () => {
       packs.languagePacks().some((pack) => pack.languages.includes("python")),
       false,
     );
+    const go = catalog.languages.find((item) => item.id === "go");
     assert.deepEqual(packs.languagePackOf("go"), {
-      package: "@getkibi/lang-go",
-      version: "1.1.0",
+      package: go.pack,
+      version: go.packVersion,
     });
     assert.equal(
       packs.grammarSource("python"),

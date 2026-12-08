@@ -285,6 +285,7 @@ describe("coverage completion for auto-update", () => {
       expect(findKibiOpencodePluginEntry(malformedDir)).toBeNull();
       expect(findKibiOpencodePluginEntry(fileDir)).toEqual({
         entry: "file:///tmp/kibi-opencode",
+        packageName: "kibi-opencode",
         isPinned: true,
         requestedVersion: null,
         configPath: path.join(fileDir, "opencode.jsonc"),

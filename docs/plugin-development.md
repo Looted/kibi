@@ -167,7 +167,7 @@ IDs remain the authority for identity, ownership and proof. An ambiguous locator
 cannot transfer an existing ID.
 
 `@getkibi/plugin-treesitter` is optional. Every language's grammar is a data-only
-`kibi-lang-*` pack (`@getkibi/lang-python`, `@getkibi/lang-go`, `@getkibi/lang-rust`,
+`@getkibi/lang-*` pack (`@getkibi/lang-python`, `@getkibi/lang-go`, `@getkibi/lang-rust`,
 `@getkibi/lang-java`, `@getkibi/lang-csharp`, `@getkibi/lang-php`, `@getkibi/lang-c`,
 `@getkibi/lang-cpp`, `@getkibi/lang-bash`, `@getkibi/lang-ruby`, `@getkibi/lang-hcl`,
 `@getkibi/lang-prolog`) installed next to it. The plugin pins each

@@ -78,11 +78,11 @@ Any meaningful change must update `README.md` and the docs-site landing page (`l
 
 ## Releases (npm packages)
 
-Applies to publishable packages (`kibi-core`, `kibi-cli`, `kibi-mcp`, `kibi-opencode`, `kibi-codex`, `kibi-cursor`, and the other `packages/*` published to npm).
+Applies to publishable packages (`@getkibi/core`, `@getkibi/cli`, `@getkibi/mcp`, `@getkibi/opencode`, `@getkibi/codex`, `@getkibi/cursor`, and the other `packages/*` published to npm).
 
 - Add a changeset in the same work. It opens with 2-4 sentences of user impact, then the technical summary.
 - Use Conventional Commits. Never `npm publish` manually.
-- `bun run version-packages` runs on `develop`; never merge `master` back into `develop`. It also assigns the Kibi release version (`YYYY.M.N`), patch-bumps `kibi-core` when nothing else does, and rewrites `packages/core/release.json` and `releases/history.json`. Never edit package versions or those files by hand; `bun run release:check` fails on drift.
+- `bun run version-packages` runs on `develop`; never merge `master` back into `develop`. It also assigns the Kibi release version (`YYYY.M.N`), patch-bumps `@getkibi/core` when nothing else does, and rewrites `packages/core/release.json` and `releases/history.json`. Never edit package versions or those files by hand; `bun run release:check` fails on drift.
 - After `bun run version-packages`, run `bun run release:refresh` before committing (refreshes `bun.lock` and verifies `--frozen-lockfile`, formats `packages/*/package.json`, rebuilds `plugin-treesitter` and `plugin-search-hints` and runs `verify-assets.mjs --write`, runs `qualify-source-analyzers.mjs --write`, `bun run build`, `kibi sync --refresh-symbol-coordinates`, and `bun run release:check`).
 - Compatibility work keys off the compatibility versions in the release manifest (KB schema, operation protocol, plugin API), not package versions.
 - **Release notes advertise the release.** The develop→master release PR and the `kibi@YYYY.M.N` GitHub release describe what a user gets in plain language, not a package table or a copy of the changesets. Group by "New", "Behaviour changes" (anything that can refuse something that used to pass, or needs `kibi migrate` / `kibi init` again), and "Fixes". Write one or two sentences per item about what the user notices and what to do. Fold internal refactors and test-only changes into one line at the end. Mention every new or renamed command, option, check rule and default. Keep it accurate: no claim the code doesn't back.

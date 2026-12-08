@@ -170,14 +170,14 @@ describe("bootstrap plugin offers", () => {
     ).toEqual([]);
   });
 
-  it("stops offering once the project declined or activated the plugin", async () => {
+  it("stops offering once the project declined or activated the plugin, under either name", async () => {
     write(
       fixture.root,
       "src/feed/ActivityFeed.tsx",
       "export function ActivityFeed() {}\n",
     );
 
-    setKibiConfig(fixture.root, { declinedPlugins: ["@getkibi/plugin-ui"] });
+    setKibiConfig(fixture.root, { declinedPlugins: ["kibi-plugin-ui"] });
     expect(
       (await discoverBootstrap(runtime(fixture.root))).pluginOffers,
     ).toEqual([]);
@@ -185,11 +185,16 @@ describe("bootstrap plugin offers", () => {
     setKibiConfig(fixture.root, {
       plugins: [
         {
-          package: "@getkibi/plugin-ui",
+          package: "kibi-plugin-ui",
           capabilities: { "kibi.check-policy.v1": { mode: "augment" } },
         },
       ],
     });
+    expect(
+      (await discoverBootstrap(runtime(fixture.root))).pluginOffers,
+    ).toEqual([]);
+
+    setKibiConfig(fixture.root, { declinedPlugins: ["@getkibi/plugin-ui"] });
     expect(
       (await discoverBootstrap(runtime(fixture.root))).pluginOffers,
     ).toEqual([]);
@@ -263,7 +268,7 @@ describe("bootstrap plugin offers", () => {
     );
   });
 
-  // executable_for TEST-@getkibi/plugin-search-hints
+  // executable_for TEST-kibi-plugin-search-hints
   it("never offers @getkibi/plugin-search-hints, which is bundled and active", async () => {
     for (let index = 0; index < 60; index++)
       write(

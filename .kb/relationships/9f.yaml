@@ -423,3 +423,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-102dc7bdfeca
+  - type: verified_by
+    from: SCEN-kibi-legacy-plugin-names
+    to: TEST-kibi-legacy-plugin-names
+    created_at: 2026-12-08T10:02:40.524Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2f9028b33947

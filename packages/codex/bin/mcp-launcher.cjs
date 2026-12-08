@@ -34,8 +34,8 @@ const PROBE_TIMEOUT_MS = 8000;
 
 const MISSING_KIBI_MCP_INSTRUCTIONS =
   "This workspace is configured for Kibi (.kb/manifest.json found), but no " +
-  "kibi-mcp executable is resolvable from the workspace. Install kibi-mcp " +
-  "in the project (for example: npm install --save-dev kibi-mcp) or globally, " +
+  "kibi-mcp executable is resolvable from the workspace. Install @getkibi/mcp " +
+  "in the project (for example: npm install --save-dev @getkibi/mcp) or globally, " +
   "then restart the Codex session. No KB tools are exposed in this session.";
 
 const UNCONFIGURED_WORKSPACE_TOOL_MESSAGE =
@@ -283,7 +283,7 @@ function proxyKibiMcp(options = {}) {
   } = options;
   if (!hasProjectLocalBin(workspaceRoot)) {
     stderr.write(
-      `[kibi-codex] No project-local kibi-mcp in ${workspaceRoot}; npx runs the global install. Install kibi-mcp in the project to pin its version.\n`,
+      `[kibi-codex] No project-local kibi-mcp in ${workspaceRoot}; npx runs the global install. Install @getkibi/mcp in the project to pin its version.\n`,
     );
   }
   // KIBI_MCP_HOST only identifies the host on usage rows. It never enables

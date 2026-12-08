@@ -1,7 +1,7 @@
 {
   "name": "@getkibi/plugin-treesitter",
   "version": "6.0.0",
-  "description": "Offline multi-language Tree-sitter symbol extraction; each language's grammar installs as a kibi-lang-* pack",
+  "description": "Offline multi-language Tree-sitter symbol extraction; each language's grammar installs as a @getkibi/lang-* pack",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

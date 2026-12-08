@@ -57,7 +57,7 @@ directory at startup. Add `.opencode/plugins/kibi.js`:
 
 ```js
 // Loads the @getkibi/opencode installed in this project's node_modules.
-export { default } from "../../node_modules/kibi-opencode/dist/index.js";
+export { default } from "../../node_modules/@getkibi/opencode/dist/index.js";
 ```
 
 Then remove `@getkibi/opencode` from the `plugin` array, or OpenCode loads both

@@ -111,7 +111,7 @@ if (RUN_NODE_TEST_SUITE) {
           try {
             const distIndex = join(
               installDir,
-              "node_modules/kibi-opencode/dist/index.js",
+              "node_modules/@getkibi/opencode/dist/index.js",
             );
             const plugin = await loadPackedV1Plugin(distIndex);
 
@@ -163,7 +163,7 @@ if (RUN_NODE_TEST_SUITE) {
           try {
             const distIndex = join(
               installDir,
-              "node_modules/kibi-opencode/dist/index.js",
+              "node_modules/@getkibi/opencode/dist/index.js",
             );
             const plugin = await loadPackedV1Plugin(distIndex);
 

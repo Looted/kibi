@@ -381,7 +381,7 @@ describe("buildActions", () => {
       alsoActivate: { "kibi.extra.v1": "augment", "kibi.more.v1": "replace" },
       alsoInstall: ["kibi-lang-python", "kibi-lang-rust"],
       description:
-        'Code found (workspace evidence). Ask the operator whether to enable the experimental kibi-plugin-treesitter; on yes, install it and kibi-lang-python, kibi-lang-rust as dev dependencies and add it to package.json kibi.plugins with "kibi.symbols.v1": { "mode": "replace" }, "kibi.extra.v1": { "mode": "augment" }, "kibi.more.v1": { "mode": "replace" }; on no, add "kibi-plugin-treesitter" to kibi.declinedPlugins so bootstrap stops offering it. The operator may also decline single grammar packs: list each unwanted kibi-lang-* pack in package.json kibi.declinedLanguagePacks instead of installing it.',
+        'Code found (workspace evidence). Ask the operator whether to enable the experimental kibi-plugin-treesitter; on yes, install it and kibi-lang-python, kibi-lang-rust as dev dependencies and add it to package.json kibi.plugins with "kibi.symbols.v1": { "mode": "replace" }, "kibi.extra.v1": { "mode": "augment" }, "kibi.more.v1": { "mode": "replace" }; on no, add "kibi-plugin-treesitter" to kibi.declinedPlugins so bootstrap stops offering it. The operator may also decline single grammar packs: list each unwanted @getkibi/lang-* pack in package.json kibi.declinedLanguagePacks instead of installing it.',
     });
     expect(actions[3]).toStrictEqual(CHECK_DEFAULT(4));
   });

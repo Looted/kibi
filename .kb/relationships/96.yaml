@@ -699,3 +699,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8d2abb135e9e
+  - type: implements
+    from: SYM-validate-legacy-kibi-package-name
+    to: REQ-kibi-legacy-plugin-names-in-config
+    created_at: 2026-12-08T09:29:05.880Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3062cee12c48
+  - type: covered_by
+    from: SYM-validate-legacy-kibi-package-name
+    to: TEST-e2e-capability-plugins
+    created_at: 2026-12-08T09:29:05.900Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1d81c91cdf3a

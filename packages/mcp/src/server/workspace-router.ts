@@ -80,7 +80,9 @@ const WORKSPACE_PIN_KEYS = [
 const ROUTED_CHILD_ENV = "KIBI_MCP_ROUTED";
 const ROUTING_SWITCH_ENV = "KIBI_MCP_ROUTING";
 const ROUTABLE_ROOTS_ENV = "KIBI_MCP_ROUTABLE_ROOTS";
-const KIBI_MCP_PACKAGE = "kibi-mcp";
+const KIBI_MCP_BIN = "kibi-mcp";
+/** The server's package names: the scoped one, then its earlier name. */
+const KIBI_MCP_PACKAGES: readonly string[] = ["@getkibi/mcp", "kibi-mcp"];
 const DEFAULT_MAX_CHILDREN = 4;
 const DEFAULT_IDLE_RETIRE_MS = 10 * 60 * 1000;
 const DEFAULT_ROOTS_TIMEOUT_MS = 2000;
@@ -253,12 +255,16 @@ function readDeclaredBin(packageJsonPath: string): string | null {
       name?: unknown;
       bin?: unknown;
     };
-    if (manifest.name !== KIBI_MCP_PACKAGE) return null;
+    if (
+      typeof manifest.name !== "string" ||
+      !KIBI_MCP_PACKAGES.includes(manifest.name)
+    )
+      return null;
     // A missing or non-text bin fails to resolve below and reads as none.
     const bin =
       typeof manifest.bin === "string"
         ? manifest.bin
-        : (manifest.bin as Record<string, unknown>)[KIBI_MCP_PACKAGE];
+        : (manifest.bin as Record<string, unknown>)[KIBI_MCP_BIN];
     if (!bin) return null;
     const entry = path.resolve(path.dirname(packageJsonPath), bin as string);
     return fs.existsSync(entry) ? entry : null;
@@ -287,18 +293,22 @@ export function defaultResolveChildCommand(
 ): ChildCommand | null {
   const marker = path.join(workspaceRoot, "package.json");
   if (options.ownEntryOnly !== true && fs.existsSync(marker)) {
-    try {
-      const entry = createRequire(marker).resolve(KIBI_MCP_PACKAGE);
-      let current = path.dirname(entry);
-      for (;;) {
-        const bin = readDeclaredBin(path.join(current, "package.json"));
-        if (bin) return { command: process.execPath, args: [bin] };
-        const parent = path.dirname(current);
-        if (parent === current) break;
-        current = parent;
+    const requireFromWorkspace = createRequire(marker);
+    for (const packageName of KIBI_MCP_PACKAGES) {
+      try {
+        const entry = requireFromWorkspace.resolve(packageName);
+        let current = path.dirname(entry);
+        for (;;) {
+          const bin = readDeclaredBin(path.join(current, "package.json"));
+          if (bin) return { command: process.execPath, args: [bin] };
+          const parent = path.dirname(current);
+          if (parent === current) break;
+          current = parent;
+        }
+      } catch {
+        // Not installed under this name; try the next, then fall through to
+        // this server's own entry.
       }
-    } catch {
-      // No project-local install; fall through to this server's own entry.
     }
   }
   const own = ownEntries.find((entry) => entry && fs.existsSync(entry));

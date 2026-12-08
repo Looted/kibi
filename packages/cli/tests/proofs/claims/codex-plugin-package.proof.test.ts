@@ -33,7 +33,7 @@ export function codexLifecycleHooksCertificate(): CodeCertificate {
   return sourceCertificate({ testId: "TEST-proof-codex-lifecycle-hooks" });
 }
 
-/** The kibi-codex package must declare exactly kibi-cli and kibi-mcp as peer dependencies. */
+/** The kibi-codex package must declare exactly @getkibi/cli and @getkibi/mcp as peer dependencies. */
 export function codexPeerDependenciesCertificate(): CodeCertificate {
   return sourceCertificate({ testId: "TEST-proof-codex-peer-dependencies" });
 }
@@ -114,7 +114,7 @@ describe("What the published kibi-codex package contains", () => {
       ["PostToolUse", "PreToolUse", "SessionStart", "Stop", "UserPromptSubmit"],
     );
   });
-  test("The kibi-codex package must declare exactly kibi-cli and kibi-mcp as peer dependencies", async () => {
+  test("The kibi-codex package must declare exactly @getkibi/cli and @getkibi/mcp as peer dependencies", async () => {
     writeCodeCertificate(codexPeerDependenciesCertificate());
     await expectSource(
       {

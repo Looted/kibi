@@ -4,10 +4,10 @@
   "sourceFile": "packages/vibe/bin/kibi-runtime.mjs",
   "symbol": "spawnKibiMcp",
   "verdict": "keeps",
-  "note": "Only Biome formatting; MCP launcher workspace gating and CLI exit code 3 behavior are unchanged.",
+  "note": "Workspace gating and the zero-tool server are unchanged; spawnKibiMcp only resolves the bin from @getkibi/mcp before kibi-mcp.",
   "statementHash": "sha256:01862ae15164c38e94e9ae3d66e7c364df9d831c991c1e7683669a3b0bcd2bcf",
-  "codeHash": "sha256:23bd562a9d7d7e266741f48d4af68e3475379593d8585e02fa7ba0707c847a0b",
-  "startLine": 587,
-  "endLine": 621,
-  "recordedAt": "2026-12-07T21:45:27.165Z"
+  "codeHash": "sha256:bc8aa40063211159fb65db7d44028cdbf3b955ee405b32eac0b4b84529dfa88d",
+  "startLine": 599,
+  "endLine": 633,
+  "recordedAt": "2026-12-08T09:08:10.431Z"
 }

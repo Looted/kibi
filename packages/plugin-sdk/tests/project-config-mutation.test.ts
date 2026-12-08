@@ -22,8 +22,8 @@ describe("project kibi config: declined and generated lists", () => {
         generatedPaths: ["src/gen/**", "!src/gen/keep.ts"],
       }),
     ).toStrictEqual({
-      declinedPlugins: ["kibi-plugin-x"],
-      declinedLanguagePacks: ["kibi-lang-go"],
+      declinedPlugins: ["@getkibi/plugin-x"],
+      declinedLanguagePacks: ["@getkibi/lang-go"],
       generatedPaths: ["src/gen/**", "!src/gen/keep.ts"],
     });
   });

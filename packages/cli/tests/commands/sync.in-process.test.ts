@@ -138,11 +138,11 @@ describe("syncCommand error and option paths", () => {
       path.join(cwd, "package.json"),
       JSON.stringify({
         name: "consumer",
-        devDependencies: { "kibi-plugin-treesitter": "2.1.0" },
+        devDependencies: { "@getkibi/plugin-treesitter": "2.1.0" },
         kibi: {
           plugins: [
             {
-              package: "kibi-plugin-treesitter",
+              package: "@getkibi/plugin-treesitter",
               capabilities: { "kibi.symbol-extractor.v2": { mode: "augment" } },
             },
           ],
@@ -157,7 +157,7 @@ describe("syncCommand error and option paths", () => {
     }
     const message = `${failure instanceof Error ? failure.message : ""}\n${io.errorText()}`;
     expect(message).toContain(
-      "Symbol coordinate refresh refused: kibi-plugin-treesitter is declared but not installed.",
+      "Symbol coordinate refresh refused: @getkibi/plugin-treesitter is declared but not installed.",
     );
     expect(message).toContain("The stored coordinates were kept.");
   });

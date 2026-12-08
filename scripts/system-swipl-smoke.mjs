@@ -233,7 +233,7 @@ async function smoke({ packagesDir, requireBundled = false }) {
       at,
     );
     run(
-      "npm install --save-dev kibi-core kibi-cli kibi-mcp    # tarballs",
+      "npm install --save-dev @getkibi/core @getkibi/cli @getkibi/mcp    # tarballs",
       `npm install --save-dev ${DIRECT.map((name) => JSON.stringify(tarballs[name])).join(" ")}`,
       at,
     );

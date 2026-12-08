@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-codex-adapter-package",
+  "sourceFile": "packages/codex/bin/mcp-launcher.cjs",
+  "symbol": "Codex MCP launcher (workspace-gated kibi-mcp proxy)",
+  "verdict": "keeps",
+  "note": "The launcher still starts the project-local kibi-mcp bin through npx and changes no core package; only its install hints name @getkibi/mcp.",
+  "statementHash": "sha256:efb999551b4e4b833b86be8862764b62e3ea3fe23dcd69bb5cb88f0615890fa8",
+  "codeHash": "sha256:f4f7c23920e84c206c7e20b05264985ca5c62cf6361317a1799a57da42f6f5f9",
+  "startLine": 1,
+  "endLine": 440,
+  "recordedAt": "2026-12-08T09:08:10.431Z"
+}

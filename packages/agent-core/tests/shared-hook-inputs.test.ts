@@ -15,7 +15,7 @@ function hostSource(host: string): string {
     .join("\n");
 }
 
-/** The names a source imports from one kibi-agent-core module. */
+/** The names a source imports from one @getkibi/agent-core module. */
 function sharedImports(source: string, module: string): string[] {
   const pattern = new RegExp(
     `import\\s*\\{([^}]*)\\}\\s*from\\s*"@getkibi/agent-core/${module}"`,
@@ -40,7 +40,7 @@ function ownDeclarations(source: string, name: string): string[] {
     .filter((body) => !/^return \w*Shared\w*\(/.test(body));
 }
 
-describe("hosts decide hook inputs through kibi-agent-core", () => {
+describe("hosts decide hook inputs through @getkibi/agent-core", () => {
   for (const host of HOSTS) {
     const source = hostSource(host);
 

@@ -489,6 +489,41 @@ describe("child command", () => {
     ]);
   });
 
+  test("the scoped @getkibi/mcp install is preferred over the unscoped one", () => {
+    const install = (root: string, name: string) => {
+      const pkg = path.join(root, "node_modules", ...name.split("/"));
+      fs.mkdirSync(path.join(pkg, "bin"), { recursive: true });
+      fs.writeFileSync(path.join(pkg, "bin", "kibi-mcp"), "");
+      fs.writeFileSync(path.join(pkg, "index.js"), "");
+      fs.writeFileSync(
+        path.join(pkg, "package.json"),
+        JSON.stringify({
+          name,
+          main: "index.js",
+          bin: { "kibi-mcp": "bin/kibi-mcp" },
+        }),
+      );
+      return pkg;
+    };
+    const own = path.join(tempDir(), "entry.js");
+    fs.writeFileSync(own, "");
+
+    const legacyOnly = tempDir();
+    fs.writeFileSync(path.join(legacyOnly, "package.json"), "{}");
+    const legacy = install(legacyOnly, "kibi-mcp");
+    expect(defaultResolveChildCommand(legacyOnly, [own])?.args).toStrictEqual([
+      path.join(legacy, "bin", "kibi-mcp"),
+    ]);
+
+    const both = tempDir();
+    fs.writeFileSync(path.join(both, "package.json"), "{}");
+    install(both, "kibi-mcp");
+    const scoped = install(both, "@getkibi/mcp");
+    expect(defaultResolveChildCommand(both, [own])?.args).toStrictEqual([
+      path.join(scoped, "bin", "kibi-mcp"),
+    ]);
+  });
+
   test("own entries are tried in order and must exist", () => {
     const own = tempDir();
     const entry = path.join(own, "entry.js");

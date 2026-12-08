@@ -221,9 +221,9 @@ async function writePackageJson(
       {
         name: "service-references",
         private: true,
-        dependencies: { "kibi-plugin-treesitter": version },
+        dependencies: { "@getkibi/plugin-treesitter": version },
         kibi: {
-          plugins: [{ package: "kibi-plugin-treesitter", capabilities }],
+          plugins: [{ package: "@getkibi/plugin-treesitter", capabilities }],
         },
       },
       null,
@@ -261,7 +261,8 @@ async function installTreeSitter(
       join(
         sandbox.repoDir,
         "node_modules",
-        "kibi-plugin-treesitter",
+        "@getkibi",
+        "plugin-treesitter",
         "package.json",
       ),
       "utf8",
@@ -413,11 +414,11 @@ export async function checkTreeSitterSourceReferences(
   assert.strictEqual(noPack.exitCode, 0, noPack.stdout + noPack.stderr);
   const packless = latestReceipt(sandbox, "TEST-GO-ENV");
   assert.doesNotMatch(packless, /evidence_level: proved/, packless);
-  assert.match(packless, /kibi-lang-go/, packless);
+  assert.match(packless, /@getkibi\/lang-go/, packless);
   const doctor = await kibi(sandbox, ["doctor"], { timeoutMs: 240000 });
   assert.match(
     doctor.stdout + doctor.stderr,
-    /kibi-lang-go@\d+\.\d+\.\d+/,
+    /@getkibi\/lang-go@\d+\.\d+\.\d+/,
     doctor.stdout + doctor.stderr,
   );
 
@@ -447,7 +448,8 @@ export async function checkTreeSitterSourceReferences(
   const rustGrammar = join(
     sandbox.repoDir,
     "node_modules",
-    "kibi-lang-rust",
+    "@getkibi",
+    "lang-rust",
     "tree-sitter-rust.wasm",
   );
   const grammarBytes = readFileSync(rustGrammar);
@@ -459,7 +461,7 @@ export async function checkTreeSitterSourceReferences(
   });
   assert.match(
     modifiedDoctor.stdout + modifiedDoctor.stderr,
-    /installed grammar of kibi-lang-rust does not match the SHA-256/,
+    /installed grammar of @getkibi\/lang-rust does not match the SHA-256/,
     modifiedDoctor.stdout + modifiedDoctor.stderr,
   );
   writeFileSync(rustGrammar, grammarBytes);

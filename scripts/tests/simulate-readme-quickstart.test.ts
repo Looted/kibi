@@ -60,19 +60,19 @@ describe("README quick start extraction", () => {
 
 describe("tarball substitution", () => {
   const tarballs = {
-    "kibi-core": "/t/kibi-core-1.tgz",
-    "kibi-cli": "/t/kibi-cli-1.tgz",
+    "@getkibi/core": "/t/getkibi-core-1.tgz",
+    "@getkibi/cli": "/t/getkibi-cli-1.tgz",
   };
 
   test("swaps packed package names in an npm install and leaves flags alone", () => {
     const { command, direct } = substituteTarballs(
-      "npm install --save-dev kibi-core kibi-cli kibi-mcp",
+      "npm install --save-dev @getkibi/core @getkibi/cli @getkibi/mcp",
       tarballs,
     );
     expect(command).toBe(
-      'npm install --save-dev "/t/kibi-core-1.tgz" "/t/kibi-cli-1.tgz" kibi-mcp',
+      'npm install --save-dev "/t/getkibi-core-1.tgz" "/t/getkibi-cli-1.tgz" @getkibi/mcp',
     );
-    expect(direct).toEqual(["kibi-core", "kibi-cli"]);
+    expect(direct).toEqual(["@getkibi/core", "@getkibi/cli"]);
   });
 
   test("does not touch commands that are not an npm install", () => {

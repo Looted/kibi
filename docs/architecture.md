@@ -13,7 +13,7 @@ graph TD
     MCP[MCP Server] --> OPS
     OPS -->|Framed local RPC| ENG[Node kibi-engine\n(single writer per workspace/branch)]
     ENG -->|One interactive process| KB[SWI-Prolog KB (per branch)]
-    AD[Optional host plugins:\nkibi-claude, @getkibi/cursor, @getkibi/codex,\nkibi-opencode, kibi-zcode] -->|calls| MCP
+    AD[Optional host plugins:\nkibi-claude, @getkibi/cursor, @getkibi/codex,\n@getkibi/opencode, kibi-zcode] -->|calls| MCP
     MCP -->|Tooling| VSCode[VS Code Extension]
     CLI -->|Git Hooks| GH[Git Hooks]
     GH -->|post-checkout/post-merge| KB

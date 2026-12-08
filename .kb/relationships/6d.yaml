@@ -419,13 +419,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0920987c8704
-  - type: implements
-    from: SYM-package-versions-core-version
-    to: REQ-engine-daemon-package-versions
-    created_at: 2026-12-07T21:53:12.604Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-1f2e8ed2df17
   - type: covered_by
     from: SYM-package-versions-core-version
     to: TEST-engine-daemon-package-versions

@@ -311,7 +311,7 @@ describe("resolveKbPlPath", () => {
     const fs = await import("node:fs");
     spyOn(fs, "existsSync").mockReturnValue(false);
     expect(() => resolveKbPlPath()).toThrow(
-      "Unable to resolve kb.pl. Expected kibi-core to be installed (node_modules) or to be running inside the monorepo checkout.",
+      "Unable to resolve kb.pl. Expected @getkibi/core to be installed (node_modules) or to be running inside the monorepo checkout.",
     );
   });
 });

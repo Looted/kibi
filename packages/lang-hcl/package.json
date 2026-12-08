@@ -1,7 +1,7 @@
 {
   "name": "@getkibi/lang-hcl",
   "version": "1.1.0",
-  "description": "Terraform and HCL grammar for kibi-plugin-treesitter (@tree-sitter-grammars/tree-sitter-hcl 1.2.0)",
+  "description": "Terraform and HCL grammar for @getkibi/plugin-treesitter (@tree-sitter-grammars/tree-sitter-hcl 1.2.0)",
   "license": "Apache-2.0",
   "author": "Piotr Franczyk",
   "homepage": "https://getkibi.dev/",
