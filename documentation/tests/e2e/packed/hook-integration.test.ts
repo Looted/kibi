@@ -117,7 +117,7 @@ if (RUN_NODE_TEST_SUITE) {
 
       const content = readFileSync(hookPath, "utf8");
       assert.ok(
-        content.includes('"$KIBI_BIN" sync'),
+        content.includes("kibi_run sync"),
         "Hook should invoke the resolved kibi binary",
       );
     });
@@ -139,7 +139,7 @@ if (RUN_NODE_TEST_SUITE) {
 
       const content = readFileSync(hookPath, "utf8");
       assert.ok(
-        content.includes('"$KIBI_BIN" sync'),
+        content.includes("kibi_run sync"),
         "Hook should invoke the resolved kibi binary",
       );
     });
