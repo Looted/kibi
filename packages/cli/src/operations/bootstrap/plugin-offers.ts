@@ -157,7 +157,10 @@ export async function pluginOffers(
       package: references.package,
       capability: capability as string,
       mode: "augment",
-      reason: describeReferenceLanguageSuggestion(references),
+      reason: describeReferenceLanguageSuggestion(
+        references,
+        context.workspaceRoot,
+      ),
       fileCount: references.languages.reduce(
         (total, language) => total + language.files,
         0,

@@ -538,3 +538,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9fd7dd094504
+  - type: covered_by
+    from: SYM-build-legacy-shims-shim-version-for
+    to: TEST-kibi-packages-published-under-getkibi-npm
+    created_at: 2026-12-08T18:28:50.885Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7a2a90730a47

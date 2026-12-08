@@ -565,11 +565,14 @@ describe("resolveProjectLocalPackage through an unscoped Kibi name", () => {
 
   test("an unscoped package from before the move is named with the commands that replace it", () => {
     const root = workspace({ "kibi-plugin-treesitter": "^5.0.0" });
-    write(join(root, "node_modules", "kibi-plugin-treesitter", "package.json"), {
-      name: "kibi-plugin-treesitter",
-      version: "5.0.0",
-      exports: { ".": "./index.js", "./package.json": "./package.json" },
-    });
+    write(
+      join(root, "node_modules", "kibi-plugin-treesitter", "package.json"),
+      {
+        name: "kibi-plugin-treesitter",
+        version: "5.0.0",
+        exports: { ".": "./index.js", "./package.json": "./package.json" },
+      },
+    );
     const error = failure(() =>
       resolveProjectLocalPackage(root, "@getkibi/plugin-treesitter"),
     );
@@ -577,7 +580,6 @@ describe("resolveProjectLocalPackage through an unscoped Kibi name", () => {
     expect(error.message).toContain(
       "npm uninstall kibi-plugin-treesitter && npm install --save-dev @getkibi/plugin-treesitter",
     );
-    expect(error.message).toContain("npm update kibi-plugin-treesitter");
   });
 
   test("an unscoped dependency that is not installed is reported as not found", () => {

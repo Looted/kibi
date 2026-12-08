@@ -113,8 +113,32 @@ export class LanguagePackError extends Error {
   }
 }
 
+const LOCKFILE_INSTALLS: ReadonlyArray<readonly [string, string]> = [
+  ["pnpm-lock.yaml", "pnpm add -D"],
+  ["yarn.lock", "yarn add -D"],
+  ["bun.lock", "bun add -d"],
+  ["bun.lockb", "bun add -d"],
+  ["package-lock.json", "npm install --save-dev"],
+];
+
+/**
+ * The dev-dependency install command of the project at `root` (or above it,
+ * where a workspace keeps its lockfile), so a pnpm, Yarn or Bun project is
+ * not told to run npm and end up with a second lockfile.
+ */
+export function devInstallLine(root: string, spec: string): string {
+  let dir = root;
+  for (;;) {
+    for (const [lockfile, command] of LOCKFILE_INSTALLS)
+      if (existsSync(join(dir, lockfile))) return `${command} ${spec}`;
+    const parent = dirname(dir);
+    if (parent === dir) return `npm install --save-dev ${spec}`;
+    dir = parent;
+  }
+}
+
 function installLine(pack: LanguagePack): string {
-  return `npm install --save-dev ${pack.package}@${pack.version}`;
+  return devInstallLine(process.cwd(), `${pack.package}@${pack.version}`);
 }
 
 /**

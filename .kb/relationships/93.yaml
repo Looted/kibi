@@ -412,3 +412,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-12ef35affd07
+  - type: constrains
+    from: REQ-kibi-install-commands-use-project-package-manager
+    to: FACT-SUBJECT-kibi-install-commands-package-manager
+    created_at: 2026-12-08T18:29:53.112Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9777f6435483
+  - type: requires_property
+    from: REQ-kibi-install-commands-use-project-package-manager
+    to: FACT-kibi-install-commands-install-commands-use-project-package-manager
+    created_at: 2026-12-08T18:29:53.144Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0217574a16fa
+  - type: requires_property
+    from: REQ-kibi-install-commands-use-project-package-manager
+    to: FACT-kibi-install-commands-package-manager-read-from-nearest-lockfile
+    created_at: 2026-12-08T18:29:53.156Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6b1ecc581d20
+  - type: specified_by
+    from: REQ-kibi-install-commands-use-project-package-manager
+    to: SCEN-kibi-install-commands-use-project-package-manager
+    created_at: 2026-12-08T18:29:53.166Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-668b0afe2fae
+  - type: specified_by
+    from: REQ-kibi-install-commands-use-project-package-manager
+    to: SCEN-NEG-kibi-install-commands-NPM-FOR-EVERY-PROJECT
+    created_at: 2026-12-08T18:29:53.175Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1678735a954c
+  - type: specified_by
+    from: REQ-kibi-install-commands-use-project-package-manager
+    to: SCEN-NEG-kibi-install-commands-LOCKFILE-OF-WORKSPACE-ROOT-MISSED
+    created_at: 2026-12-08T18:29:53.184Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c08a3f12b443

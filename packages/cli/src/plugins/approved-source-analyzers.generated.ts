@@ -54,7 +54,7 @@ export const qualifiedSourceAnalyzers = [
       "dist/index.js":
         "9dafd4a775602550be5022edbad10451a23ceb209568891f52bec9c9d9a5855e",
       "dist/language-packs.js":
-        "61c3b1d1f096ea91c4b25addead9204175d7c7e2b3a74e2fcd51fab5c085cec7",
+        "422b213d5dfc06e572a9763a4427b0bc9f16f7cf75cf3cef4ff1cad38833164c",
       "dist/performance-timing.js":
         "28f589c29e8759b566ee3fb741a91e30347efe1dfbad0f5b1c5b7d4f785369ff",
       "dist/preprocessor-idioms.js":

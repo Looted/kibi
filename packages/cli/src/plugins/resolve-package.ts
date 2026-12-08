@@ -26,6 +26,10 @@ import {
 } from "@getkibi/plugin-sdk";
 
 import {
+  devInstallCommand,
+  uninstallCommand,
+} from "../utils/package-manager.js";
+import {
   type ProjectPackageManifest,
   readProjectPackageJson,
 } from "./project-config.js";
@@ -350,7 +354,7 @@ export function resolveProjectLocalPackage(
       // when the project's range does not reach the forwarding release.
       throw new PluginResolutionError(
         "LEGACY_PACKAGE_PREDATES_SCOPE",
-        `'${legacyName as string}' in ${root} is the build from before the move to '${packageName}', so it does not provide it. Update it (npm update ${legacyName as string}) or replace it: npm uninstall ${legacyName as string} && npm install --save-dev ${packageName}`,
+        `'${legacyName as string}' in ${root} is the build from before the move to '${packageName}', so it does not provide it. Replace it: ${uninstallCommand(root, [legacyName as string])} && ${devInstallCommand(root, [packageName])}`,
       );
     }
     throw new PluginResolutionError(

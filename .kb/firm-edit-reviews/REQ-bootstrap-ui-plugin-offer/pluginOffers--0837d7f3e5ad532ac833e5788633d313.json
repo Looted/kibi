@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-bootstrap-ui-plugin-offer",
+  "sourceFile": "packages/cli/src/operations/bootstrap/plugin-offers.ts",
+  "symbol": "pluginOffers",
+  "verdict": "keeps",
+  "note": "Only the reason text of the reference-language offer now receives the workspace root for the install command; which plugins are offered, the declined and activated filters and the bare-name validation are unchanged.",
+  "statementHash": "sha256:470dbad486451ed412cb66dfba89f0109b1650810edcd823a9fda8cb965848f1",
+  "codeHash": "sha256:11fe6fc0b53948024ad545c221831e2f2f1724b06ec40fe8471c54ea61db4d0f",
+  "startLine": 112,
+  "endLine": 189,
+  "recordedAt": "2026-12-08T18:34:59.946Z"
+}

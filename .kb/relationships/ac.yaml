@@ -370,3 +370,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-89affab5d857
+  - type: implements
+    from: SYM-swipl-resolver-swipl-resolver-deps
+    to: REQ-prolog-swipl-resolution-order
+    created_at: 2026-12-08T18:30:40.853Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6f6fb80a9390
+  - type: covered_by
+    from: SYM-swipl-resolver-swipl-resolver-deps
+    to: TEST-prolog-bundled-runtime
+    created_at: 2026-12-08T18:30:40.871Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3208a4909f15

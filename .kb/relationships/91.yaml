@@ -489,3 +489,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a46b47f0e3ef
+  - type: verified_by
+    from: SCEN-NEG-kibi-install-commands-NPM-FOR-EVERY-PROJECT
+    to: TEST-kibi-install-commands-use-project-package-manager
+    created_at: 2026-12-08T18:29:56.368Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cf0851eae275
+  - type: assumes
+    from: SCEN-NEG-kibi-install-commands-NPM-FOR-EVERY-PROJECT
+    to: FACT-NEG-kibi-install-commands-NPM-FOR-EVERY-PROJECT
+    created_at: 2026-12-08T18:29:56.400Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ad19c3c3a6e7

@@ -15,21 +15,21 @@ semantic_inventory:
   - claim_key: CLAIM-D88B1FDB7AFCE958
     claim_text: Kibi packages are published under the @getkibi npm scope
     role: descriptive
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 56
   - claim_key: CLAIM-99C706E68BE50B67
     claim_text: Every package published earlier under an unscoped kibi-* name gets a deprecated forwarding release, inside the version range of its last unscoped release, that depends on the matching @getkibi package and re-exports its modules, types and commands
     role: descriptive
-    status: missing
+    status: modeled
     span:
       start: 58
       end: 305
   - claim_key: CLAIM-DC2A8DB41248752B
     claim_text: Host launchers and the prepare script find the CLI and MCP server under either name
     role: descriptive
-    status: missing
+    status: modeled
     span:
       start: 307
       end: 390

@@ -79,7 +79,7 @@ describe("Tree-sitter language packs", () => {
     );
     assert.ok(
       result.message.includes(
-        `npm install --save-dev @getkibi/lang-go@${goVersion}`,
+        `bun add -d @getkibi/lang-go@${goVersion}`,
       ),
       result.message,
     );

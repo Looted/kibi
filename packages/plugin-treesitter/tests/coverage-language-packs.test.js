@@ -53,6 +53,32 @@ describe("language pack resolution in the host", { skip: nodeOnly }, () => {
     );
   });
 
+  it("names the install command of the project's package manager", () => {
+    const os = Module.createRequire(import.meta.url)("node:os");
+    const path = Module.createRequire(import.meta.url)("node:path");
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-pm-"));
+    try {
+      const member = path.join(root, "packages", "app");
+      fs.mkdirSync(member, { recursive: true });
+      assert.equal(
+        packs.devInstallLine(member, "x@1"),
+        "npm install --save-dev x@1",
+      );
+      for (const [lockfile, command] of [
+        ["package-lock.json", "npm install --save-dev x@1"],
+        ["bun.lockb", "bun add -d x@1"],
+        ["bun.lock", "bun add -d x@1"],
+        ["yarn.lock", "yarn add -D x@1"],
+        ["pnpm-lock.yaml", "pnpm add -D x@1"],
+      ]) {
+        fs.writeFileSync(path.join(root, lockfile), "");
+        assert.equal(packs.devInstallLine(member, "x@1"), command);
+      }
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("refuses a language the catalog does not know", () => {
     assert.throws(() => packs.languagePackOf("cobol"), {
       message: "catalog.json has no entry for cobol",
@@ -70,7 +96,7 @@ describe("language pack resolution in the host", { skip: nodeOnly }, () => {
     );
     assert.deepEqual(problem, {
       code: packs.LANGUAGE_PACK_MISSING,
-      message: `Go files need @getkibi/lang-go ${entry("go").packVersion}, which is not installed. Run: npm install --save-dev @getkibi/lang-go@${entry("go").packVersion}`,
+      message: `Go files need @getkibi/lang-go ${entry("go").packVersion}, which is not installed. Run: bun add -d @getkibi/lang-go@${entry("go").packVersion}`,
     });
     // Once the manifest is back, the pack is usable again.
     assert.equal(packs.languagePackProblem("go"), undefined);
@@ -181,7 +207,7 @@ describe("language pack resolution in the host", { skip: nodeOnly }, () => {
     assert.equal(problem?.code, packs.LANGUAGE_PACK_VERSION);
     assert.match(
       problem.message,
-      /the installed kibi-lang-csharp 1\.0\.0 does not carry that grammar\. Run: npm install --save-dev @getkibi\/lang-csharp@/,
+      /the installed kibi-lang-csharp 1\.0\.0 does not carry that grammar\. Run: bun add -d @getkibi\/lang-csharp@/,
     );
     const missing = await withLegacyPack("c", "missing", () =>
       packs.languagePackProblem("c"),
@@ -248,7 +274,7 @@ describe(
       assert.equal(symbols.diagnostics[0].code, packs.LANGUAGE_PACK_MISSING);
       assert.ok(
         symbols.module.fallbackReason.includes(
-          `npm install --save-dev @getkibi/lang-python@${entry("python").packVersion}`,
+          `bun add -d @getkibi/lang-python@${entry("python").packVersion}`,
         ),
       );
       assert.equal(references.status, "unsupported");
