@@ -142,7 +142,7 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "swipl-win32-x64",
-    npmName: "kibi-swipl-win32-x64",
+    npmName: "@getkibi/swipl-win32-x64",
     publishable: true,
     packInCi: false,
     includedInDefaultInstall: false,

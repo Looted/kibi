@@ -1,6 +1,6 @@
 {
   "name": "kibi-cursor",
-  "version": "2.16.0",
+  "version": "2.16.1",
   "description": "Kibi plugin for Cursor: MCP integration and editor hooks that show the requirement behind the code before the agent edits it. Part of Kibi, the requirements framework for AI coding agents.",
   "keywords": [
     "kibi",

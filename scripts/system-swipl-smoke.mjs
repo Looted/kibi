@@ -232,9 +232,13 @@ async function smoke({ packagesDir, requireBundled = false }) {
       'git -c user.name=smoke -c user.email=smoke@example.invalid add -A && git -c user.name=smoke -c user.email=smoke@example.invalid commit -q -m "existing project"',
       at,
     );
+    // The platform packages are kibi-swipl's only optional dependencies. A
+    // system-SWI-Prolog run leaves them out, as an install that cannot use
+    // the bundled runtime would; otherwise the published bundle wins.
+    const omitBundled = requireBundled ? "" : " --omit=optional";
     run(
-      "npm install --save-dev kibi-core kibi-cli kibi-mcp    # tarballs",
-      `npm install --save-dev ${DIRECT.map((name) => JSON.stringify(tarballs[name])).join(" ")}`,
+      `npm install --save-dev${omitBundled} kibi-core kibi-cli kibi-mcp    # tarballs`,
+      `npm install --save-dev${omitBundled} ${DIRECT.map((name) => JSON.stringify(tarballs[name])).join(" ")}`,
       at,
     );
     completed.push("install");
