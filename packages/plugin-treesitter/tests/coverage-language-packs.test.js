@@ -96,7 +96,7 @@ describe("language pack resolution in the host", { skip: nodeOnly }, () => {
     );
     assert.deepEqual(problem, {
       code: packs.LANGUAGE_PACK_MISSING,
-      message: `Go files need @getkibi/lang-go ${entry("go").packVersion}, which is not installed. Run: bun add -d @getkibi/lang-go@${entry("go").packVersion}`,
+      message: `Go files need @getkibi/lang-go ${entry("go").packVersion}, which is not installed. Run: ${packs.devInstallLine(process.cwd(), `@getkibi/lang-go@${entry("go").packVersion}`)}`,
     });
     // Once the manifest is back, the pack is usable again.
     assert.equal(packs.languagePackProblem("go"), undefined);
@@ -205,9 +205,11 @@ describe("language pack resolution in the host", { skip: nodeOnly }, () => {
       packs.languagePackProblem("csharp"),
     );
     assert.equal(problem?.code, packs.LANGUAGE_PACK_VERSION);
-    assert.match(
+    assert.ok(
+      problem.message.includes(
+        `the installed kibi-lang-csharp 1.0.0 does not carry that grammar. Run: ${packs.devInstallLine(process.cwd(), `@getkibi/lang-csharp@${entry("csharp").packVersion}`)}`,
+      ),
       problem.message,
-      /the installed kibi-lang-csharp 1\.0\.0 does not carry that grammar\. Run: bun add -d @getkibi\/lang-csharp@/,
     );
     const missing = await withLegacyPack("c", "missing", () =>
       packs.languagePackProblem("c"),
@@ -274,7 +276,10 @@ describe(
       assert.equal(symbols.diagnostics[0].code, packs.LANGUAGE_PACK_MISSING);
       assert.ok(
         symbols.module.fallbackReason.includes(
-          `bun add -d @getkibi/lang-python@${entry("python").packVersion}`,
+          packs.devInstallLine(
+            process.cwd(),
+            `@getkibi/lang-python@${entry("python").packVersion}`,
+          ),
         ),
       );
       assert.equal(references.status, "unsupported");
