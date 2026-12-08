@@ -70,6 +70,7 @@ logic_claims:
   - CLAIM-4F7FDEA109560BE9
 id: REQ-opencode-plugin-auto-update
 type: req
+required_evidence: tested
 ---
 
 ## Context

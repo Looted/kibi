@@ -70,6 +70,7 @@ logic_claims:
   - CLAIM-3DC883C0FB3A239D
 id: REQ-kibi-update-install-command
 type: req
+required_evidence: tested
 ---
 
 ## Context

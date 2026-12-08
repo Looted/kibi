@@ -40,6 +40,7 @@ logic_claims:
   - CLAIM-CE376000D005539B
 id: REQ-kibi-legacy-plugin-names-in-config
 type: req
+required_evidence: tested
 ---
 
 ## Context
