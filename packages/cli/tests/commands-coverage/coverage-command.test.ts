@@ -122,6 +122,85 @@ describe("coverageCommand --cases", () => {
     });
   });
 
+  test("prints the claim mutants no scenario kills after the cases", async () => {
+    stubReport({
+      rows: [
+        {
+          id: "REQ-M",
+          proofStages: {
+            cases: {
+              status: "passed",
+              summary: { covered: 1 },
+              cases: [casesRow.proofStages.cases.cases[0]],
+              mutants: {
+                summary: {
+                  generated: 6,
+                  equivalent: 1,
+                  killed: 3,
+                  survived: 2,
+                },
+                survivors: [
+                  {
+                    mutantId: "MUT-1",
+                    factId: "F1",
+                    original: "lte 5",
+                    mutation: "lt 5",
+                    predicted: "success",
+                    assumption: { operator: "eq", value: 5 },
+                  },
+                  {
+                    mutantId: "MUT-2",
+                    factId: "F1",
+                    original: "lte 5",
+                    mutation: "lte 6",
+                  },
+                ],
+              },
+            },
+          },
+        },
+        {
+          id: "REQ-N",
+          proofStages: {
+            cases: {
+              status: "passed",
+              cases: [casesRow.proofStages.cases.cases[0]],
+              mutants: { summary: { generated: 0 }, survivors: [] },
+            },
+          },
+        },
+        {
+          id: "REQ-O",
+          proofStages: {
+            cases: {
+              status: "passed",
+              cases: [casesRow.proofStages.cases.cases[0]],
+              mutants: { summary: { generated: 2 } },
+            },
+          },
+        },
+      ],
+    });
+    const logs = captureLog();
+    await coverageCommand({ cases: true });
+    expect(logs).toStrictEqual([
+      [
+        "REQ-M: passed (1 covered, 0 uncovered, 0 unspecified, 0 waived)",
+        "  C1 F1 max -> success: covered by SCEN-1, SCEN-2",
+        "  mutants: 6 generated, 1 equivalent, 3 killed, 2 survived",
+        "  MUT-1 F1 lte 5 -> lt 5: survived",
+        '    assumes {"operator":"eq","value":5} expects success',
+        "  MUT-2 F1 lte 5 -> lte 6: survived",
+        "    assumes {} expects unknown",
+        "REQ-N: passed (0 covered, 0 uncovered, 0 unspecified, 0 waived)",
+        "  C1 F1 max -> success: covered by SCEN-1, SCEN-2",
+        "REQ-O: passed (0 covered, 0 uncovered, 0 unspecified, 0 waived)",
+        "  C1 F1 max -> success: covered by SCEN-1, SCEN-2",
+        "  mutants: 2 generated, 0 equivalent, 0 killed, 0 survived",
+      ].join("\n"),
+    ]);
+  });
+
   test("says so when no returned requirement has edge cases", async () => {
     stubReport({ notRows: true });
     const logs = captureLog();

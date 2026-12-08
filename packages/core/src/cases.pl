@@ -18,7 +18,12 @@
     case_covering_scenarios/3,
     case_dict/2,
     fact_case_waiver/2,
-    case_limit/1
+    case_limit/1,
+    claim_key_of/2,
+    effective_operator/3,
+    scenario_expects/2,
+    outcome_matches/2,
+    draft_scenario/1
 ]).
 
 :- use_module(library(crypto)).
