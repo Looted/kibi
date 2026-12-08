@@ -8,7 +8,9 @@ tags:
   - master
 origin:
   kind: agent
-  recorded_at: '2026-12-08T21:17:06.108Z'
+  ref: 'Maintainer request, 2026-12-08: "Please update our agents.md with the updated guidelines (kibi also if we have anything release related, if not, just agents.md)."'
+  approved_by: maintainer
+  recorded_at: '2026-12-08T21:19:11.901Z'
 id: ADR-kibi-release-order
 type: adr
 ---
