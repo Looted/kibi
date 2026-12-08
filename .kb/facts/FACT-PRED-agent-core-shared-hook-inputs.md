@@ -1,12 +1,12 @@
 ---
-title: No host hook decides paths, Kibi MCP calls or the knowledge index outside kibi-agent-core
+title: No host hook decides paths, Kibi MCP calls or the knowledge index outside @getkibi/agent-core
 status: active
 tags:
   - lane:ontology
   - hooks
   - agent-core
-claim_key: CLAIM-DF64F5F40C65E752
-claim_text: The Claude Code, Codex, Cursor and ZCode hooks must classify workspace paths, recognize Kibi MCP tool calls and load the knowledge index through the shared kibi-agent-core functions, so every host reaches the same decision for the same input
+claim_key: CLAIM-C7EEB8C406FACCD6
+claim_text: The Claude Code, Codex, Cursor and ZCode hooks must classify workspace paths, recognize Kibi MCP tool calls and load the knowledge index through the shared @getkibi/agent-core functions, so every host reaches the same decision for the same input
 text_ref: .kb/requirements/REQ-agent-core-shared-hook-inputs.md
 fact_kind: property_value
 subject_key: kibi.host.hook_inputs

@@ -13917,6 +13917,8 @@ symbols:
         target: TEST-kibi-consumer-local-plugin-launcher-ontology-v1
       - type: implements
         target: REQ-kibi-consumer-local-plugin-launcher-ontology-v1
+      - type: implements
+        target: REQ-kibi-packages-published-under-getkibi-npm
   - id: SYM-cursor-packed-launcher-e2e
     title: packed Cursor plugin launcher E2E
     status: active
@@ -53212,6 +53214,9 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-07T21:53:00.835Z
+    relationships:
+      - type: implements
+        target: REQ-kibi-packages-published-under-getkibi-npm
   - id: SYM-code-languages-plugin-language-packs
     title: PLUGIN_LANGUAGE_PACKS
     status: active
@@ -53643,3 +53648,25 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-e2e-skillopt-claude-code-host
+  - id: SYM-build-legacy-shims-shim-version-for
+    title: shimVersionFor
+    sourceFile: scripts/build-legacy-shims.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T17:39:12.920Z
+    relationships:
+      - type: implements
+        target: REQ-kibi-packages-published-under-getkibi-npm
+  - id: SYM-build-legacy-shims-build-all-legacy-shims
+    title: buildAllLegacyShims
+    sourceFile: scripts/build-legacy-shims.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T17:39:14.153Z
+    relationships:
+      - type: implements
+        target: REQ-kibi-packages-published-under-getkibi-npm

@@ -8,8 +8,8 @@ operator: eq
 value_type: bool
 value_bool: true
 canonical_key: kibi.search.hints.bundled_provider_without_configuration.eq.true
-claim_key: CLAIM-A30523B75B3936E0
-claim_text: A project that configures no search hints provider and has not declined kibi-plugin-search-hints shall get the bundled search hints provider
+claim_key: CLAIM-60C6CF4E8047F7F7
+claim_text: A project that configures no search hints provider and has not declined @getkibi/plugin-search-hints or kibi-plugin-search-hints shall get the bundled search hints provider
 text_ref: packages/cli/src/plugins/registry.ts
 origin:
   kind: agent

@@ -9,7 +9,7 @@ tags:
   - hooks
   - diagnostics
   - agent-core
-semantic_text: kibi-claude hooks must append hook usage records to .kb/usage.log only when KIBI_DIAGNOSTIC_MODE is enabled. Every hook usage record must set its interface to hook. Every hook usage record must preserve the host session identifier. Every hook usage record must name the host agent that wrote it. Every edited hook usage record must list the requirements that the edited file's symbols implement. Every hook usage record for a read, edit, search, or Kibi call must record whether the session had used Kibi before that call. Every hook usage record for a read or edit must record whether knowledge context was shown or suppressed. The Cursor, Codex, ZCode, and OpenCode plugins must write the same kb_usage and edited hook usage records through the shared kibi-agent-core writer. Telemetry acceptance must keep hook usage records out of its Kibi operation events and read them only for the lookup_before_first_edit metric. A failure to write a hook usage record must not change hook output.
+semantic_text: kibi-claude hooks must append hook usage records to .kb/usage.log only when KIBI_DIAGNOSTIC_MODE is enabled. Every hook usage record must set its interface to hook. Every hook usage record must preserve the host session identifier. Every hook usage record must name the host agent that wrote it. Every edited hook usage record must list the requirements that the edited file's symbols implement. Every hook usage record for a read, edit, search, or Kibi call must record whether the session had used Kibi before that call. Every hook usage record for a read or edit must record whether knowledge context was shown or suppressed. The Cursor, Codex, ZCode, and OpenCode plugins must write the same kb_usage and edited hook usage records through the shared @getkibi/agent-core writer. Telemetry acceptance must keep hook usage records out of its Kibi operation events and read them only for the lookup_before_first_edit metric. A failure to write a hook usage record must not change hook output.
 semantic_clauses:
   - kibi-claude hooks must append hook usage records to .kb/usage.log only when KIBI_DIAGNOSTIC_MODE is enabled.
   - Every hook usage record must set its interface to hook.
@@ -18,93 +18,83 @@ semantic_clauses:
   - Every edited hook usage record must list the requirements that the edited file's symbols implement.
   - Every hook usage record for a read, edit, search, or Kibi call must record whether the session had used Kibi before that call.
   - Every hook usage record for a read or edit must record whether knowledge context was shown or suppressed.
-  - The Cursor, Codex, ZCode, and OpenCode plugins must write the same kb_usage and edited hook usage records through the shared kibi-agent-core writer.
+  - The Cursor, Codex, ZCode, and OpenCode plugins must write the same kb_usage and edited hook usage records through the shared @getkibi/agent-core writer.
   - Telemetry acceptance must keep hook usage records out of its Kibi operation events and read them only for the lookup_before_first_edit metric.
   - A failure to write a hook usage record must not change hook output.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
-semantic_source_hash: 5424d005ef7646f50699c3b3f543be6f56ffcd0b8d9e06dc856f932154598929
+semantic_source_hash: 8b284675abb8e949231612ac5ead5de33ad34e79705ccdbd15969860e246457b
 semantic_inventory:
   - claim_key: CLAIM-F1198EC0B9EF599D
     claim_text: kibi-claude hooks must append hook usage records to .kb/usage.log only when KIBI_DIAGNOSTIC_MODE is enabled
     role: normative
+    status: modeled
     span:
       start: 0
       end: 107
-    status: modeled
-    reason: Grounded by the same fact that grounded this clause in the superseded requirement.
   - claim_key: CLAIM-0B05A3DF0916DA59
     claim_text: Every hook usage record must set its interface to hook
     role: normative
+    status: modeled
     span:
       start: 109
       end: 163
-    status: modeled
-    reason: Grounded by the same fact that grounded this clause in the superseded requirement.
   - claim_key: CLAIM-22225CDB19BB5ABC
     claim_text: Every hook usage record must preserve the host session identifier
     role: normative
+    status: modeled
     span:
       start: 165
       end: 230
-    status: modeled
-    reason: Grounded by the same fact that grounded this clause in the superseded requirement.
   - claim_key: CLAIM-54E7F86597592FB8
     claim_text: Every hook usage record must name the host agent that wrote it
     role: normative
+    status: modeled
     span:
       start: 232
       end: 294
-    status: modeled
-    reason: Grounded by a conditional_behavior fact reviewed against the current code.
   - claim_key: CLAIM-EE6C75617395047E
     claim_text: Every edited hook usage record must list the requirements that the edited file's symbols implement
     role: normative
+    status: modeled
     span:
       start: 296
       end: 394
-    status: modeled
-    reason: Grounded by a conditional_behavior fact reviewed against the current code.
   - claim_key: CLAIM-80E1ED04FE7E1D64
     claim_text: Every hook usage record for a read, edit, search, or Kibi call must record whether the session had used Kibi before that call
     role: normative
+    status: modeled
     span:
       start: 396
       end: 521
-    status: modeled
-    reason: Grounded by the same fact that grounded this clause in the superseded requirement.
   - claim_key: CLAIM-59981DB2FF690608
     claim_text: Every hook usage record for a read or edit must record whether knowledge context was shown or suppressed
     role: normative
+    status: modeled
     span:
       start: 523
       end: 627
-    status: modeled
-    reason: Grounded by the same fact that grounded this clause in the superseded requirement.
-  - claim_key: CLAIM-969364048769B133
-    claim_text: The Cursor, Codex, ZCode, and OpenCode plugins must write the same kb_usage and edited hook usage records through the shared kibi-agent-core writer
+  - claim_key: CLAIM-2CC4DF34528AA450
+    claim_text: The Cursor, Codex, ZCode, and OpenCode plugins must write the same kb_usage and edited hook usage records through the shared @getkibi/agent-core writer
     role: normative
+    status: modeled
     span:
       start: 629
-      end: 776
-    status: modeled
-    reason: Grounded by a conditional_behavior fact reviewed against the current code.
+      end: 780
   - claim_key: CLAIM-EEDE76A4E1CA9FBD
     claim_text: Telemetry acceptance must keep hook usage records out of its Kibi operation events and read them only for the lookup_before_first_edit metric
     role: normative
-    span:
-      start: 778
-      end: 919
     status: modeled
-    reason: Grounded by a conditional_behavior fact reviewed against the current code.
+    span:
+      start: 782
+      end: 923
   - claim_key: CLAIM-C533C51637295AA8
     claim_text: A failure to write a hook usage record must not change hook output
     role: normative
-    span:
-      start: 921
-      end: 987
     status: modeled
-    reason: Grounded by the same fact that grounded this clause in the superseded requirement.
+    span:
+      start: 925
+      end: 991
 logic_claims:
   - CLAIM-F1198EC0B9EF599D
   - CLAIM-0B05A3DF0916DA59
@@ -113,7 +103,7 @@ logic_claims:
   - CLAIM-EE6C75617395047E
   - CLAIM-80E1ED04FE7E1D64
   - CLAIM-59981DB2FF690608
-  - CLAIM-969364048769B133
+  - CLAIM-2CC4DF34528AA450
   - CLAIM-EEDE76A4E1CA9FBD
   - CLAIM-C533C51637295AA8
 origin:
@@ -124,7 +114,7 @@ origin:
 id: REQ-claude-hook-usage-telemetry-v2
 type: req
 ---
-kibi-claude hooks must append hook usage records to .kb/usage.log only when KIBI_DIAGNOSTIC_MODE is enabled. Every hook usage record must set its interface to hook. Every hook usage record must preserve the host session identifier. Every hook usage record must name the host agent that wrote it. Every edited hook usage record must list the requirements that the edited file's symbols implement. Every hook usage record for a read, edit, search, or Kibi call must record whether the session had used Kibi before that call. Every hook usage record for a read or edit must record whether knowledge context was shown or suppressed. The Cursor, Codex, ZCode, and OpenCode plugins must write the same kb_usage and edited hook usage records through the shared kibi-agent-core writer. Telemetry acceptance must keep hook usage records out of its Kibi operation events and read them only for the lookup_before_first_edit metric. A failure to write a hook usage record must not change hook output.
+kibi-claude hooks must append hook usage records to .kb/usage.log only when KIBI_DIAGNOSTIC_MODE is enabled. Every hook usage record must set its interface to hook. Every hook usage record must preserve the host session identifier. Every hook usage record must name the host agent that wrote it. Every edited hook usage record must list the requirements that the edited file's symbols implement. Every hook usage record for a read, edit, search, or Kibi call must record whether the session had used Kibi before that call. Every hook usage record for a read or edit must record whether knowledge context was shown or suppressed. The Cursor, Codex, ZCode, and OpenCode plugins must write the same kb_usage and edited hook usage records through the shared @getkibi/agent-core writer. Telemetry acceptance must keep hook usage records out of its Kibi operation events and read them only for the lookup_before_first_edit metric. A failure to write a hook usage record must not change hook output.
 
 ## Rationale
 

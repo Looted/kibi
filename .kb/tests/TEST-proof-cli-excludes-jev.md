@@ -1,5 +1,5 @@
 ---
-title: The kibi-cli package dependencies shall exclude kibi-plugin-jev, by a source proof
+title: The @getkibi/cli package dependencies shall exclude @getkibi/plugin-jev and kibi-plugin-jev, by a source proof
 status: passing
 tags:
   - proof
@@ -21,7 +21,7 @@ proof_contract:
     path: /dependencies
     select: keys
   proves:
-    - CLAIM-5D1C017C0416B115
+    - CLAIM-D632C7147C224AEF
 origin:
   kind: agent
   recorded_at: '2026-10-28T10:17:39.823Z'

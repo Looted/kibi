@@ -10,7 +10,7 @@ tags:
   - codex
   - cursor
   - zcode
-semantic_text: The Claude Code, Codex, Cursor and ZCode hooks must classify workspace paths, recognize Kibi MCP tool calls and load the knowledge index through the shared kibi-agent-core functions, so every host reaches the same decision for the same input.
+semantic_text: The Claude Code, Codex, Cursor and ZCode hooks must classify workspace paths, recognize Kibi MCP tool calls and load the knowledge index through the shared @getkibi/agent-core functions, so every host reaches the same decision for the same input.
 origin:
   kind: agent
   ref: 'Maintainer decision, 2026-11-04, approving the shared agent-core hook inputs requirement drafted in the KB gold-standard review (decisions round 2, item 3): "Agree to all."'
@@ -18,24 +18,24 @@ origin:
   recorded_at: '2026-11-04T14:36:46.537Z'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
-semantic_source_hash: d5ceb4a4ff3c0df848a33ffba649c15eb1f41f2addad2b90871850daa12d414c
+semantic_source_hash: b6d4d773e69fafba601c4fefa1564e60e3986bf74252353ece45f5ef20d8545e
 semantic_inventory:
-  - claim_key: CLAIM-DF64F5F40C65E752
-    claim_text: The Claude Code, Codex, Cursor and ZCode hooks must classify workspace paths, recognize Kibi MCP tool calls and load the knowledge index through the shared kibi-agent-core functions, so every host reaches the same decision for the same input
+  - claim_key: CLAIM-C7EEB8C406FACCD6
+    claim_text: The Claude Code, Codex, Cursor and ZCode hooks must classify workspace paths, recognize Kibi MCP tool calls and load the knowledge index through the shared @getkibi/agent-core functions, so every host reaches the same decision for the same input
     role: normative
     status: modeled
-    reason: Grounded by a property fact counting host hooks that decide these inputs outside kibi-agent-core.
     span:
       start: 0
-      end: 241
+      end: 245
 logic_claims:
-  - CLAIM-DF64F5F40C65E752
+  - CLAIM-C7EEB8C406FACCD6
 id: REQ-agent-core-shared-hook-inputs
 type: req
 proof_exempt: true
 proof_exempt_reason: 'A source structure contract: which module a host hook takes a decision from is visible in the host sources, not in packed behavior (the Claude Code hooks ship as one bundle). Verified by the shared hook input contract test (TEST-agent-core-shared-hook-inputs); each host''s packed e2e test exercises the decisions themselves.'
+approval_ref: 'Maintainer decision, 2026-12-08: "Yes, update the four" (on restating four firm requirements to name the @getkibi packages after the move to the @getkibi npm scope, wording only)'
 ---
-The Claude Code, Codex, Cursor and ZCode hooks must classify workspace paths, recognize Kibi MCP tool calls and load the knowledge index through the shared kibi-agent-core functions, so every host reaches the same decision for the same input.
+The Claude Code, Codex, Cursor and ZCode hooks must classify workspace paths, recognize Kibi MCP tool calls and load the knowledge index through the shared @getkibi/agent-core functions, so every host reaches the same decision for the same input.
 
 ## Context
 

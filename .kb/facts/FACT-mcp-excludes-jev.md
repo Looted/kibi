@@ -1,15 +1,16 @@
 ---
-title: The kibi-mcp package dependencies shall exclude kibi-plugin-jev
+title: The @getkibi/mcp package dependencies shall exclude @getkibi/plugin-jev and kibi-plugin-jev
 status: active
 fact_kind: property_value
 subject_key: kibi.packages.kibi_mcp
-claim_key: CLAIM-EF4F96A11A712F75
-claim_text: The kibi-mcp package dependencies shall exclude kibi-plugin-jev
+claim_key: CLAIM-5CC41EBE6E61B65D
+claim_text: The @getkibi/mcp package dependencies shall exclude @getkibi/plugin-jev and kibi-plugin-jev
 text_ref: REQ-capability-plugin-jev-optional-dependency
 property_key: dependencies
 operator: excludes
 value_type: set
 value_set:
+  - '@getkibi/plugin-jev'
   - kibi-plugin-jev
 origin:
   kind: agent

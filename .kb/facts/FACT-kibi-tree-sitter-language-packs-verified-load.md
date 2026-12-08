@@ -5,8 +5,8 @@ fact_kind: property_value
 subject_key: kibi.tree_sitter_language_packs
 property_key: loads_pack_grammar_only_when_pinned
 operator: eq
-claim_key: CLAIM-D505D88A180B2074
-claim_text: kibi-plugin-treesitter must load a Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, Terraform, HCL or SWI-Prolog grammar from its kibi-lang pack only when the installed pack version and the grammar file SHA-256 match the release catalog
+claim_key: CLAIM-78C59981B7E98BE3
+claim_text: kibi-plugin-treesitter must load a Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, Terraform, HCL or SWI-Prolog grammar from its @getkibi/lang pack only when the installed pack version and the grammar file SHA-256 match the release catalog, or from a kibi-lang pack published before the move to the @getkibi scope when its grammar file SHA-256 matches
 value_type: bool
 value_bool: true
 tags:

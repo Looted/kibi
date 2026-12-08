@@ -1,12 +1,12 @@
 ---
-title: 'Tree-sitter language packs: Kibi must not suggest a kibi-lang pack that package.json kibi.declinedLangu'
+title: 'Tree-sitter language packs: Kibi must not suggest a language pack that package.json kibi.declinedLangu'
 status: active
 fact_kind: property_value
 subject_key: kibi.tree_sitter_language_packs
 property_key: declined_pack_never_suggested
 operator: eq
-claim_key: CLAIM-11F2979A6FFA1E9A
-claim_text: Kibi must not suggest a kibi-lang pack that package.json kibi.declinedLanguagePacks lists
+claim_key: CLAIM-D290CB0CD79CB50A
+claim_text: Kibi must not suggest a language pack that package.json kibi.declinedLanguagePacks lists
 value_type: bool
 value_bool: true
 tags:
