@@ -31,12 +31,15 @@ const KIBI_WORKSPACE_ENV_KEYS = [
 const SERVER_NAME = "kibi-zcode-launcher";
 const SERVER_VERSION = "0.1.0";
 const PROBE_TIMEOUT_MS = 8000;
-const KIBI_MCP_PACKAGE = "kibi-mcp";
+const KIBI_MCP_BIN = "kibi-mcp";
+// Kibi's MCP server is published as @getkibi/mcp; kibi-mcp is its earlier,
+// unscoped name, still found in projects that have not moved yet.
+const KIBI_MCP_PACKAGES = ["@getkibi/mcp", "kibi-mcp"];
 
 const MISSING_KIBI_MCP_INSTRUCTIONS =
   "This workspace is configured for Kibi (.kb/manifest.json found), but no " +
-  "kibi-mcp executable is resolvable from the workspace. Install kibi-mcp " +
-  "in the project (for example: npm install --save-dev kibi-mcp) or globally, " +
+  "kibi-mcp executable is resolvable from the workspace. Install @getkibi/mcp " +
+  "in the project (for example: npm install --save-dev @getkibi/mcp) or globally, " +
   "then restart the ZCode session. No KB tools are exposed in this session.";
 
 const LAUNCH_FAILED_INSTRUCTIONS_PREFIX =
@@ -215,12 +218,14 @@ function serveSilent(options = {}) {
 function findLocalPackageDirectory(workspaceRoot) {
   let current = path.resolve(workspaceRoot);
   while (current !== undefined) {
-    const candidate = path.join(current, "node_modules", KIBI_MCP_PACKAGE);
-    try {
-      fs.lstatSync(candidate);
-      return candidate;
-    } catch {
-      // Keep walking toward the filesystem root.
+    for (const packageName of KIBI_MCP_PACKAGES) {
+      const candidate = path.join(current, "node_modules", packageName);
+      try {
+        fs.lstatSync(candidate);
+        return candidate;
+      } catch {
+        // Try the other name, then keep walking toward the filesystem root.
+      }
     }
     current = nextAncestorDirectory(current);
   }
@@ -239,7 +244,7 @@ function findOwningPackageManifest(resolvedEntry) {
     const candidate = path.join(current, "package.json");
     try {
       const packageJson = JSON.parse(fs.readFileSync(candidate, "utf8"));
-      if (packageJson.name === KIBI_MCP_PACKAGE) {
+      if (KIBI_MCP_PACKAGES.includes(packageJson.name)) {
         return { path: candidate, packageJson };
       }
     } catch {
@@ -267,11 +272,24 @@ function readDeclaredBinEntry(packageJsonPath, packageJson) {
     typeof packageJson.bin === "string"
       ? packageJson.bin
       : isRecord(packageJson.bin)
-        ? packageJson.bin[KIBI_MCP_PACKAGE]
+        ? packageJson.bin[KIBI_MCP_BIN]
         : undefined;
   if (typeof bin !== "string" || bin.length === 0) return null;
   const entry = path.resolve(path.dirname(packageJsonPath), bin);
   return isReadableFile(entry) ? entry : null;
+}
+
+/** The public entry of the first Kibi MCP package name the workspace resolves. */
+function resolveFirstPackageEntry(requireFromWorkspace) {
+  let lastError;
+  for (const packageName of KIBI_MCP_PACKAGES) {
+    try {
+      return requireFromWorkspace.resolve(packageName);
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError;
 }
 
 function resolveLocalInstallation(workspaceRoot) {
@@ -284,7 +302,7 @@ function resolveLocalInstallation(workspaceRoot) {
   try {
     const requireFromWorkspace = createRequire(marker);
     // Resolve only the package's public entry. Do not import or execute it.
-    const resolvedEntry = requireFromWorkspace.resolve(KIBI_MCP_PACKAGE);
+    const resolvedEntry = resolveFirstPackageEntry(requireFromWorkspace);
     const owningManifest = findOwningPackageManifest(resolvedEntry);
     if (!owningManifest) return { found: true, entry: null };
     const entry = readDeclaredBinEntry(
@@ -322,12 +340,12 @@ function findGlobalKibiMcpCommand(env = process.env) {
   const names =
     process.platform === "win32"
       ? [
-          `${KIBI_MCP_PACKAGE}.exe`,
-          `${KIBI_MCP_PACKAGE}.cmd`,
-          `${KIBI_MCP_PACKAGE}.bat`,
-          KIBI_MCP_PACKAGE,
+          `${KIBI_MCP_BIN}.exe`,
+          `${KIBI_MCP_BIN}.cmd`,
+          `${KIBI_MCP_BIN}.bat`,
+          KIBI_MCP_BIN,
         ]
-      : [KIBI_MCP_PACKAGE];
+      : [KIBI_MCP_BIN];
 
   for (const dir of dirs) {
     for (const name of names) {
@@ -364,19 +382,17 @@ function findGlobalKibiMcpCommand(env = process.env) {
  */
 function resolveWindowsShimEntry(shimPath) {
   const shimDir = path.dirname(shimPath);
-  const siblingPackage = path.join(
-    shimDir,
-    "node_modules",
-    KIBI_MCP_PACKAGE,
-    "package.json",
-  );
-  const viaSibling = readPackageBinEntry(siblingPackage);
-  if (viaSibling) return viaSibling;
+  for (const packageName of KIBI_MCP_PACKAGES) {
+    const viaSibling = readPackageBinEntry(
+      path.join(shimDir, "node_modules", packageName, "package.json"),
+    );
+    if (viaSibling) return viaSibling;
+  }
 
   try {
     const shimSource = fs.readFileSync(shimPath, "utf8");
     const match = shimSource.match(
-      /node_modules[\\/]+kibi-mcp[\\/]+bin[\\/][^\s"%]+/,
+      /node_modules[\\/]+(?:@getkibi[\\/]+mcp|kibi-mcp)[\\/]+bin[\\/][^\s"%]+/,
     );
     if (!match) return null;
     const referenced = match[0].replaceAll("\\", "/");
@@ -424,7 +440,7 @@ function resolveLaunchTarget(workspaceRoot, env = process.env) {
 /** Stderr line naming the global kibi-mcp a workspace without its own uses. */
 function globalFallbackNotice(prefix, workspaceRoot, target) {
   const where = target.args[0] ?? target.command;
-  return `[${prefix}] No project-local kibi-mcp in ${workspaceRoot}; using the global install at ${where}. Install kibi-mcp in the project to pin its version.\n`;
+  return `[${prefix}] No project-local kibi-mcp in ${workspaceRoot}; using the global install at ${where}. Install @getkibi/mcp in the project to pin its version.\n`;
 }
 
 /**

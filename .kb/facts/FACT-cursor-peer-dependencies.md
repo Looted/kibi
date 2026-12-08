@@ -1,5 +1,5 @@
 ---
-title: kibi-cursor depends on kibi-cli and kibi-mcp as peers
+title: kibi-cursor depends on @getkibi/cli and @getkibi/mcp as peers
 status: active
 fact_kind: property_value
 subject_key: cursor.kibi_plugin
@@ -7,10 +7,10 @@ property_key: peer_dependencies
 operator: eq
 value_type: set
 value_set:
-  - kibi-cli
-  - kibi-mcp
-claim_text: The kibi-cursor package must declare exactly kibi-cli and kibi-mcp as peer dependencies
-claim_key: CLAIM-69509950E9E93838
+  - '@getkibi/cli'
+  - '@getkibi/mcp'
+claim_text: The kibi-cursor package must declare exactly @getkibi/cli and @getkibi/mcp as peer dependencies
+claim_key: CLAIM-9D84E433B4B4CC28
 text_ref: REQ-cursor-plugin-package
 origin:
   kind: agent
@@ -18,4 +18,4 @@ origin:
 id: FACT-cursor-peer-dependencies
 type: fact
 ---
-The project installs kibi-cli and kibi-mcp itself; kibi-cli brings kibi-core.
+The project installs @getkibi/cli and @getkibi/mcp itself; kibi-cli brings kibi-core.

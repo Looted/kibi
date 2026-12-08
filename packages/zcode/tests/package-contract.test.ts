@@ -44,12 +44,12 @@ describe("kibi-zcode package contract", () => {
     ]);
     expect(packageJson.publishConfig?.access).toBe("public");
     expect(packageJson.peerDependencies).toMatchObject({
-      "kibi-cli": ">=1.0.0",
-      "kibi-mcp": ">=1.0.0",
+      "@getkibi/cli": ">=1.0.0",
+      "@getkibi/mcp": ">=1.0.0",
     });
     expect(packageJson.peerDependenciesMeta).toStrictEqual({
-      "kibi-cli": { optional: true },
-      "kibi-mcp": { optional: true },
+      "@getkibi/cli": { optional: true },
+      "@getkibi/mcp": { optional: true },
     });
 
     const exportsTypes = packageJson.exports?.["."]?.types;

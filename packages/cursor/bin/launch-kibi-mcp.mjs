@@ -22,7 +22,11 @@ import { createRequire } from "node:module";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const PACKAGE_NAME = "kibi-mcp";
+const PACKAGE_NAME = "@getkibi/mcp";
+// kibi-mcp is the package's earlier, unscoped name; projects that have not
+// moved to @getkibi/mcp yet still install it. Both declare the kibi-mcp bin.
+const PACKAGE_NAMES = [PACKAGE_NAME, "kibi-mcp"];
+const BIN_NAME = "kibi-mcp";
 const PLACEHOLDER_PATTERN = /\$\{[^}]+\}/;
 const SIGNAL_EXIT_CODES = {
   SIGHUP: 129,
@@ -107,7 +111,7 @@ export function packageJsonForResolvedFile(startPath) {
     if (fs.existsSync(packageJsonPath)) {
       try {
         const packageJson = readJson(packageJsonPath);
-        if (packageJson.name === PACKAGE_NAME) {
+        if (PACKAGE_NAMES.includes(packageJson.name)) {
           return { packageJsonPath, packageRoot: current, packageJson };
         }
       } catch {
@@ -128,16 +132,18 @@ function isWithinRoot(rootPath, candidatePath) {
 }
 
 export function hasConsumerNodeModulesLink(workspaceRoot, packageRoot) {
-  try {
-    const linkPath = join(workspaceRoot, "node_modules", PACKAGE_NAME);
-    const linkedRoot = fs.realpathSync(linkPath);
-    return (
-      isWithinRoot(linkedRoot, packageRoot) ||
-      isWithinRoot(packageRoot, linkedRoot)
-    );
-  } catch {
-    return false;
-  }
+  return PACKAGE_NAMES.some((packageName) => {
+    try {
+      const linkPath = join(workspaceRoot, "node_modules", packageName);
+      const linkedRoot = fs.realpathSync(linkPath);
+      return (
+        isWithinRoot(linkedRoot, packageRoot) ||
+        isWithinRoot(packageRoot, linkedRoot)
+      );
+    } catch {
+      return false;
+    }
+  });
 }
 
 export function isProjectScopedPackage(workspaceRoot, packageRoot) {
@@ -161,20 +167,23 @@ export function isProjectScopedPackage(workspaceRoot, packageRoot) {
 export function resolveProjectLocalMcp(workspaceRoot) {
   const root = resolve(workspaceRoot);
   const consumerRequire = createRequire(join(root, "package.json"));
-  let packageInfo;
+  let packageInfo = null;
 
-  try {
-    packageInfo = packageJsonForResolvedFile(
-      consumerRequire.resolve(`${PACKAGE_NAME}/package.json`),
-    );
-  } catch {
+  for (const packageName of PACKAGE_NAMES) {
     try {
       packageInfo = packageJsonForResolvedFile(
-        consumerRequire.resolve(PACKAGE_NAME),
+        consumerRequire.resolve(`${packageName}/package.json`),
       );
     } catch {
-      packageInfo = null;
+      try {
+        packageInfo = packageJsonForResolvedFile(
+          consumerRequire.resolve(packageName),
+        );
+      } catch {
+        packageInfo = null;
+      }
     }
+    if (packageInfo) break;
   }
 
   if (!packageInfo) {
@@ -196,11 +205,11 @@ export function resolveProjectLocalMcp(workspaceRoot) {
     typeof declaredBin === "string"
       ? declaredBin
       : declaredBin && typeof declaredBin === "object"
-        ? declaredBin[PACKAGE_NAME]
+        ? declaredBin[BIN_NAME]
         : undefined;
   if (typeof binEntry !== "string" || !binEntry) {
     throw new Error(
-      `[KIBI-CURSOR] Project-local ${PACKAGE_NAME} does not declare a ${PACKAGE_NAME} executable.`,
+      `[KIBI-CURSOR] Project-local ${PACKAGE_NAME} does not declare a ${BIN_NAME} executable.`,
     );
   }
 
@@ -233,7 +242,7 @@ export function hasDeclaredProjectDependency(workspaceRoot) {
       Boolean(
         dependencies &&
           typeof dependencies === "object" &&
-          dependencies[PACKAGE_NAME],
+          PACKAGE_NAMES.some((packageName) => dependencies[packageName]),
       ),
     );
   } catch {

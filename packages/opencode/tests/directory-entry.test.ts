@@ -55,21 +55,23 @@ describe("project-local plugin file from the README", () => {
   const readme = readFileSync(path.join(packageRoot, "README.md"), "utf8");
 
   test("the README pins no stale release in its plugin array example", () => {
-    expect(readme).not.toMatch(/kibi-opencode@\d/);
+    expect(readme).not.toMatch(/(?:@getkibi\/opencode|kibi-opencode)@\d/);
   });
 
   test("the .opencode/plugins/kibi.js re-export loads the installed package", async () => {
     const snippet = readme.match(
-      /```js\n((?:\/\/[^\n]*\n)*export \{ default \} from "\.\.\/\.\.\/node_modules\/kibi-opencode\/[^"]+";\n)```/,
+      /```js\n((?:\/\/[^\n]*\n)*export \{ default \} from "\.\.\/\.\.\/node_modules\/@getkibi\/opencode\/[^"]+";\n)```/,
     )?.[1];
     expect(snippet).toBeTruthy();
 
     const project = mkdtempSync(path.join(tmpdir(), "kibi-opencode-local-"));
     try {
-      mkdirSync(path.join(project, "node_modules"), { recursive: true });
+      mkdirSync(path.join(project, "node_modules", "@getkibi"), {
+        recursive: true,
+      });
       symlinkSync(
         packageRoot,
-        path.join(project, "node_modules", "kibi-opencode"),
+        path.join(project, "node_modules", "@getkibi", "opencode"),
       );
       mkdirSync(path.join(project, ".opencode", "plugins"), {
         recursive: true,

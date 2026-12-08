@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-vibe-mcp-launcher-contract",
+  "sourceFile": "packages/vibe/bin/kibi-runtime.mjs",
+  "symbol": "resolvePackageBin",
+  "verdict": "keeps",
+  "note": "Workspace gating and the zero-tool server are unchanged; resolvePackageBin only tries @getkibi/* names before the legacy ones.",
+  "statementHash": "sha256:01862ae15164c38e94e9ae3d66e7c364df9d831c991c1e7683669a3b0bcd2bcf",
+  "codeHash": "sha256:8ad1a537d3a3b68cff8853defdeccb5babcea5a45a9530a871618d86b583714d",
+  "startLine": 447,
+  "endLine": 479,
+  "recordedAt": "2026-12-08T09:18:42.860Z"
+}

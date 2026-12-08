@@ -349,3 +349,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-047ff7c7ca56
+  - type: implements
+    from: SYM-launch-kibi-mcp-has-consumer-node-modules-link
+    to: REQ-cursor-consumer-local-mcp-launcher-v1
+    created_at: 2026-12-08T09:14:04.692Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1d9705cfb4ea
+  - type: covered_by
+    from: SYM-launch-kibi-mcp-has-consumer-node-modules-link
+    to: TEST-cursor-consumer-local-mcp-launcher-v1
+    created_at: 2026-12-08T09:14:04.703Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ebb95ba7c3e9

@@ -2832,6 +2832,8 @@ symbols:
         target: TEST-test-journaled-engine-harness
       - type: implements
         target: REQ-opencode-kibi-plugin-v1
+      - type: implements
+        target: REQ-opencode-plugin-auto-update
   - id: SYM-createCliRuntime
     title: createCliRuntime
     status: active
@@ -53357,3 +53359,208 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-e2e-opencode-v2-plugin-load
+  - id: SYM-auto-update-dist-tags-url
+    title: distTagsUrl
+    sourceFile: packages/opencode/src/auto-update.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:13:03.047Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-kibi-plugin-v1
+      - type: implements
+        target: REQ-opencode-plugin-auto-update
+  - id: SYM-auto-update-find-kibi-opencode-plugin-entry
+    title: findKibiOpencodePluginEntry
+    sourceFile: packages/opencode/src/auto-update.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:13:05.058Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-kibi-plugin-v1
+      - type: implements
+        target: REQ-opencode-plugin-auto-update
+  - id: SYM-auto-update-find-package-json-up
+    title: findPackageJsonUp
+    sourceFile: packages/opencode/src/auto-update.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:13:06.571Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-kibi-plugin-v1
+      - type: implements
+        target: REQ-opencode-plugin-auto-update
+  - id: SYM-auto-update-get-cached-plugin-version
+    title: getCachedPluginVersion
+    sourceFile: packages/opencode/src/auto-update.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:13:08.124Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-kibi-plugin-v1
+      - type: implements
+        target: REQ-opencode-plugin-auto-update
+  - id: SYM-auto-update-get-latest-plugin-version
+    title: getLatestPluginVersion
+    sourceFile: packages/opencode/src/auto-update.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:13:09.601Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-kibi-plugin-v1
+      - type: implements
+        target: REQ-opencode-plugin-auto-update
+  - id: SYM-auto-update-invalidate-kibi-opencode-package
+    title: invalidateKibiOpencodePackage
+    sourceFile: packages/opencode/src/auto-update.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:13:11.068Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-kibi-plugin-v1
+      - type: implements
+        target: REQ-opencode-plugin-auto-update
+  - id: SYM-auto-update-active-install-workspace
+    title: activeInstallWorkspace
+    sourceFile: packages/opencode/src/auto-update.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:13:12.530Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-kibi-plugin-v1
+      - type: implements
+        target: REQ-opencode-plugin-auto-update
+  - id: SYM-launch-kibi-mcp-package-json-for-resolved-file
+    title: packageJsonForResolvedFile
+    sourceFile: packages/cursor/bin/launch-kibi-mcp.mjs
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:14:01.427Z
+    relationships:
+      - type: covered_by
+        target: TEST-cursor-consumer-local-mcp-launcher-v1
+      - type: implements
+        target: REQ-cursor-consumer-local-mcp-launcher-v1
+  - id: SYM-launch-kibi-mcp-has-consumer-node-modules-link
+    title: hasConsumerNodeModulesLink
+    sourceFile: packages/cursor/bin/launch-kibi-mcp.mjs
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:14:03.367Z
+    relationships:
+      - type: covered_by
+        target: TEST-cursor-consumer-local-mcp-launcher-v1
+      - type: implements
+        target: REQ-cursor-consumer-local-mcp-launcher-v1
+  - id: SYM-workspace-router-default-resolve-child-command
+    title: defaultResolveChildCommand
+    sourceFile: packages/mcp/src/server/workspace-router.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:14:11.280Z
+    relationships:
+      - type: covered_by
+        target: TEST-mcp-workspace-routing
+      - type: implements
+        target: REQ-mcp-workspace-routing
+  - id: SYM-kibi-runtime-resolve-package-bin
+    title: resolvePackageBin
+    sourceFile: packages/vibe/bin/kibi-runtime.mjs
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:14:18.930Z
+    relationships:
+      - type: covered_by
+        target: TEST-vibe-plugin-contract-v1
+      - type: implements
+        target: REQ-vibe-mcp-launcher-contract
+  - id: SYM-kibi-runtime-kibi-mcp-packages
+    title: KIBI_MCP_PACKAGES
+    status: active
+    sourceFile: packages/vibe/bin/kibi-runtime.mjs
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:14:22.857Z
+  - id: SYM-kibi-runtime-kibi-cli-packages
+    title: KIBI_CLI_PACKAGES
+    status: active
+    sourceFile: packages/vibe/bin/kibi-runtime.mjs
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:14:26.556Z
+  - id: SYM-opencode-auto-update-KibiOpencodePackageName
+    title: KibiOpencodePackageName
+    status: active
+    sourceFile: packages/opencode/src/auto-update.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:14:30.174Z
+  - id: SYM-opencode-auto-update-KibiOpencodePluginEntry
+    title: KibiOpencodePluginEntry
+    status: active
+    sourceFile: packages/opencode/src/auto-update.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:14:33.551Z
+  - id: SYM-opencode-auto-update-AutoUpdateRunnerDeps
+    title: AutoUpdateRunnerDeps
+    status: active
+    sourceFile: packages/opencode/src/auto-update.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:14:37.159Z
+  - id: SYM-claude-test-createFixtureWorkspace
+    title: createFixtureWorkspace
+    status: active
+    sourceFile: packages/claude/tests/launcher-fixture.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:14:40.891Z
+    relationships:
+      - type: executable_for
+        target: TEST-claude-code-kibi-plugin-v1
+  - id: SYM-antigravity-test-createFixtureWorkspace
+    title: createFixtureWorkspace
+    status: active
+    sourceFile: packages/antigravity/tests/launcher-fixture.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:14:44.136Z
+    relationships:
+      - type: executable_for
+        target: TEST-antigravity-plugin

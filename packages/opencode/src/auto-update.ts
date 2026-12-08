@@ -5,14 +5,24 @@ import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as logger from "./logger.js";
 
-const PACKAGE_NAME = "kibi-opencode";
-const NPM_DIST_TAGS_URL = `https://registry.npmjs.org/-/package/${PACKAGE_NAME}/dist-tags`;
+const PACKAGE_NAME = "@getkibi/opencode";
+/** The plugin's earlier, unscoped npm name, still in older opencode.json files. */
+const LEGACY_PACKAGE_NAME = "kibi-opencode";
+const PACKAGE_NAMES = [PACKAGE_NAME, LEGACY_PACKAGE_NAME] as const;
+export type KibiOpencodePackageName = (typeof PACKAGE_NAMES)[number];
+
+/** npm's dist-tags endpoint for one of the plugin's names. */
+export function distTagsUrl(packageName: KibiOpencodePackageName): string {
+  return `https://registry.npmjs.org/-/package/${packageName.replace("/", "%2f")}/dist-tags`;
+}
 const NPM_FETCH_TIMEOUT_MS = 5000;
 const EXACT_SEMVER_REGEX =
   /^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 
 export interface KibiOpencodePluginEntry {
   entry: string;
+  /** The npm name the entry names: @getkibi/opencode, or kibi-opencode. */
+  packageName: KibiOpencodePackageName;
   isPinned: boolean;
   requestedVersion: string | null;
   configPath: string;
@@ -41,7 +51,10 @@ export interface AutoUpdateInput {
 
 export interface AutoUpdateRunnerDeps {
   getCurrentVersion: () => string | null;
-  getLatestVersion: (channel?: string) => Promise<string | null>;
+  getLatestVersion: (
+    channel?: string,
+    packageName?: KibiOpencodePackageName,
+  ) => Promise<string | null>;
   invalidatePackage: () => boolean;
   runInstall: () => Promise<boolean>;
   notify: (message: string) => Promise<void>;
@@ -97,6 +110,42 @@ function configPaths(directory: string): string[] {
   ];
 }
 
+function pluginEntryFor(
+  candidate: string,
+  packageName: KibiOpencodePackageName,
+  configPath: string,
+): KibiOpencodePluginEntry | null {
+  if (candidate === packageName) {
+    return {
+      entry: candidate,
+      packageName,
+      isPinned: false,
+      requestedVersion: null,
+      configPath,
+    };
+  }
+  if (candidate.startsWith(`${packageName}@`)) {
+    const requestedVersion = candidate.slice(packageName.length + 1).trim();
+    return {
+      entry: candidate,
+      packageName,
+      isPinned: EXACT_SEMVER_REGEX.test(requestedVersion),
+      requestedVersion,
+      configPath,
+    };
+  }
+  if (candidate.startsWith("file://") && candidate.includes(packageName)) {
+    return {
+      entry: candidate,
+      packageName,
+      isPinned: true,
+      requestedVersion: null,
+      configPath,
+    };
+  }
+  return null;
+}
+
 export function findKibiOpencodePluginEntry(
   directory: string,
 ): KibiOpencodePluginEntry | null {
@@ -117,32 +166,9 @@ export function findKibiOpencodePluginEntry(
       if (typeof candidate !== "string") {
         continue;
       }
-      if (candidate === PACKAGE_NAME) {
-        return {
-          entry: candidate,
-          isPinned: false,
-          requestedVersion: null,
-          configPath,
-        };
-      }
-      if (candidate.startsWith(`${PACKAGE_NAME}@`)) {
-        const requestedVersion = candidate
-          .slice(PACKAGE_NAME.length + 1)
-          .trim();
-        return {
-          entry: candidate,
-          isPinned: EXACT_SEMVER_REGEX.test(requestedVersion),
-          requestedVersion,
-          configPath,
-        };
-      }
-      if (candidate.startsWith("file://") && candidate.includes(PACKAGE_NAME)) {
-        return {
-          entry: candidate,
-          isPinned: true,
-          requestedVersion: null,
-          configPath,
-        };
+      for (const packageName of PACKAGE_NAMES) {
+        const entry = pluginEntryFor(candidate, packageName, configPath);
+        if (entry) return entry;
       }
     }
   }
@@ -281,7 +307,10 @@ export function findPackageJsonUp(startUrl: string): string | null {
       const parsed = parseJsonObject(
         fs.readFileSync(packageJsonPath, "utf8"),
       ) as PackageJsonLike | null;
-      if (parsed?.name === PACKAGE_NAME) {
+      if (
+        parsed?.name === PACKAGE_NAME ||
+        parsed?.name === LEGACY_PACKAGE_NAME
+      ) {
         return packageJsonPath;
       }
     }
@@ -294,26 +323,11 @@ export function findPackageJsonUp(startUrl: string): string | null {
 }
 
 export function getCachedPluginVersion(): string | null {
-  const packageJsonCandidates = [
-    path.join(
-      getOpenCodeConfigDir(),
-      "node_modules",
-      PACKAGE_NAME,
-      "package.json",
+  const packageJsonCandidates = installDirs().flatMap((dir) =>
+    PACKAGE_NAMES.map((packageName) =>
+      path.join(dir, "node_modules", packageName, "package.json"),
     ),
-    path.join(
-      getOpenCodeCacheRoot(),
-      "node_modules",
-      PACKAGE_NAME,
-      "package.json",
-    ),
-    path.join(
-      getOpenCodePackagesCacheDir(),
-      "node_modules",
-      PACKAGE_NAME,
-      "package.json",
-    ),
-  ];
+  );
 
   for (const candidate of packageJsonCandidates) {
     const version = readVersionFromPackageJson(candidate);
@@ -325,13 +339,23 @@ export function getCachedPluginVersion(): string | null {
   return readVersionFromPackageJson(findPackageJsonUp(import.meta.url));
 }
 
+/** The directories OpenCode installs plugins into, in lookup order. */
+function installDirs(): string[] {
+  return [
+    getOpenCodeConfigDir(),
+    getOpenCodeCacheRoot(),
+    getOpenCodePackagesCacheDir(),
+  ];
+}
+
 export async function getLatestPluginVersion(
   channel = "latest",
+  packageName: KibiOpencodePackageName = PACKAGE_NAME,
 ): Promise<string | null> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), NPM_FETCH_TIMEOUT_MS);
   try {
-    const response = await fetch(NPM_DIST_TAGS_URL, {
+    const response = await fetch(distTagsUrl(packageName), {
       signal: controller.signal,
       headers: { Accept: "application/json" },
     });
@@ -360,14 +384,20 @@ function removePackageDir(dir: string): boolean {
 }
 
 function removeSpecifierCacheDirs(cacheDir: string): boolean {
-  if (!fs.existsSync(cacheDir)) {
-    return false;
-  }
   let removed = false;
-  for (const entry of fs.readdirSync(cacheDir, { withFileTypes: true })) {
-    if (entry.isDirectory() && entry.name.startsWith(`${PACKAGE_NAME}@`)) {
-      fs.rmSync(path.join(cacheDir, entry.name), { recursive: true });
-      removed = true;
+  // Bun keeps `<name>@<specifier>` directories; a scoped name nests them
+  // under its scope directory.
+  for (const packageName of PACKAGE_NAMES) {
+    const slash = packageName.lastIndexOf("/");
+    const dir =
+      slash === -1 ? cacheDir : path.join(cacheDir, packageName.slice(0, slash));
+    const prefix = `${packageName.slice(slash + 1)}@`;
+    if (!fs.existsSync(dir)) continue;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (entry.isDirectory() && entry.name.startsWith(prefix)) {
+        fs.rmSync(path.join(dir, entry.name), { recursive: true });
+        removed = true;
+      }
     }
   }
   return removed;
@@ -397,11 +427,13 @@ export function invalidateKibiOpencodePackage(): boolean {
   const configDir = getOpenCodeConfigDir();
   const cacheRoot = getOpenCodeCacheRoot();
   const packagesCacheDir = getOpenCodePackagesCacheDir();
-  const removedPackageDirs = removeEveryPath([
-    path.join(configDir, "node_modules", PACKAGE_NAME),
-    path.join(cacheRoot, "node_modules", PACKAGE_NAME),
-    path.join(packagesCacheDir, "node_modules", PACKAGE_NAME),
-  ]);
+  const removedPackageDirs = removeEveryPath(
+    [configDir, cacheRoot, packagesCacheDir].flatMap((dir) =>
+      PACKAGE_NAMES.map((packageName) =>
+        path.join(dir, "node_modules", packageName),
+      ),
+    ),
+  );
   const removedSpecifierDirs = removeSpecifiersFromEveryDir([
     cacheRoot,
     packagesCacheDir,
@@ -417,22 +449,12 @@ export function invalidateKibiOpencodePackage(): boolean {
 
 /** The directory OpenCode installs the plugin into. */
 export function activeInstallWorkspace(): string {
-  const configDir = getOpenCodeConfigDir();
-  const cacheRoot = getOpenCodeCacheRoot();
   const packagesCacheDir = getOpenCodePackagesCacheDir();
-  if (
-    fs.existsSync(
-      path.join(configDir, "node_modules", PACKAGE_NAME, "package.json"),
-    )
-  ) {
-    return configDir;
-  }
-  if (
-    fs.existsSync(
-      path.join(cacheRoot, "node_modules", PACKAGE_NAME, "package.json"),
-    )
-  ) {
-    return cacheRoot;
+  for (const dir of [getOpenCodeConfigDir(), getOpenCodeCacheRoot()]) {
+    const installed = PACKAGE_NAMES.some((packageName) =>
+      fs.existsSync(path.join(dir, "node_modules", packageName, "package.json")),
+    );
+    if (installed) return dir;
   }
   return packagesCacheDir;
 }
@@ -465,7 +487,7 @@ export function createAutoUpdateRunner(deps: AutoUpdateRunnerDeps) {
 
     const pluginEntry = findKibiOpencodePluginEntry(input.directory);
     if (!pluginEntry) {
-      deps.log("auto-update: kibi-opencode plugin entry not found");
+      deps.log("auto-update: Kibi OpenCode plugin entry not found");
       return { status: "plugin-not-found" };
     }
 
@@ -476,8 +498,18 @@ export function createAutoUpdateRunner(deps: AutoUpdateRunnerDeps) {
       return { status: "current-version-unknown" };
     }
 
+    if (
+      pluginEntry.packageName === LEGACY_PACKAGE_NAME &&
+      !pluginEntry.entry.startsWith("file://")
+    ) {
+      await deps.notify(
+        `${LEGACY_PACKAGE_NAME} has moved to ${PACKAGE_NAME}. Replace "${pluginEntry.entry}" with "${PACKAGE_NAME}" in the plugin list of ${pluginEntry.configPath}.`,
+      );
+    }
+
     const latestVersion = await deps.getLatestVersion(
       channelForEntry(pluginEntry),
+      pluginEntry.packageName,
     );
     if (!latestVersion) {
       deps.log("auto-update: latest version unknown");
@@ -494,7 +526,7 @@ export function createAutoUpdateRunner(deps: AutoUpdateRunnerDeps) {
 
     if (pluginEntry.isPinned) {
       await deps.notify(
-        `${PACKAGE_NAME} ${latestVersion} is available; current plugin entry is pinned to ${currentVersion}.`,
+        `${pluginEntry.packageName} ${latestVersion} is available; current plugin entry is pinned to ${currentVersion}.`,
       );
       deps.log("auto-update: exact semver pin detected, skipping install", {
         currentVersion,
@@ -508,13 +540,13 @@ export function createAutoUpdateRunner(deps: AutoUpdateRunnerDeps) {
     const installed = await deps.runInstall();
     if (!installed) {
       await deps.notify(
-        `${PACKAGE_NAME} ${latestVersion} is available, but automatic install failed.`,
+        `${pluginEntry.packageName} ${latestVersion} is available, but automatic install failed.`,
       );
       return { status: "install-failed", currentVersion, latestVersion };
     }
 
     await deps.notify(
-      `${PACKAGE_NAME} updated from ${currentVersion} to ${latestVersion}. Restart OpenCode to apply.`,
+      `${pluginEntry.packageName} updated from ${currentVersion} to ${latestVersion}. Restart OpenCode to apply.`,
     );
     return { status: "updated", currentVersion, latestVersion };
   };

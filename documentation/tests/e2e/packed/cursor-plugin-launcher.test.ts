@@ -84,7 +84,7 @@ describe(
               !relativeEntrypoint.startsWith("/")),
           `entrypoint escaped consumer prefix: ${entrypoint}`,
         );
-        assert.match(relativeEntrypoint, /kibi-mcp/);
+        assert.match(relativeEntrypoint, /@getkibi[\\/]mcp/);
       }
     });
 
@@ -108,9 +108,9 @@ describe(
         assert.equal(result.stdout, "", "no server resolution may be printed");
         assert.match(
           result.stderr,
-          /No project-local kibi-mcp package was found for .*kibi-cursor-no-mcp-/,
+          /No project-local @getkibi\/mcp package was found for .*kibi-cursor-no-mcp-/,
         );
-        assert.match(result.stderr, /npm install --save-dev kibi-mcp/);
+        assert.match(result.stderr, /npm install --save-dev @getkibi\/mcp/);
       } finally {
         rmSync(workspace, { recursive: true, force: true });
       }
@@ -120,7 +120,8 @@ describe(
       const hookRunner = join(
         sandbox.npmPrefix,
         "node_modules",
-        "kibi-cursor",
+        "@getkibi",
+        "cursor",
         "dist",
         "hook-runner.js",
       );
@@ -176,7 +177,8 @@ describe(
       const hookRunner = join(
         sandbox.npmPrefix,
         "node_modules",
-        "kibi-cursor",
+        "@getkibi",
+        "cursor",
         "dist",
         "hook-runner.js",
       );
@@ -231,7 +233,8 @@ describe(
       const hookRunner = join(
         sandbox.npmPrefix,
         "node_modules",
-        "kibi-cursor",
+        "@getkibi",
+        "cursor",
         "dist",
         "hook-runner.js",
       );

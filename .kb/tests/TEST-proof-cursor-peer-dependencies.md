@@ -26,23 +26,23 @@ proof_contract:
     path: /peerDependencies
     select: keys
   proves:
-    - CLAIM-69509950E9E93838
+    - CLAIM-9D84E433B4B4CC28
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-420a082441dfa145b0824087
+    receipt_id: PR-d85b45b9d9a256b4b8b3b655
     test_id: TEST-proof-cursor-peer-dependencies
     scope: unit
     outcome: passed
-    code_snapshot: c8eb1d23283f58b865363262f3431160f7e6f378d63fca3f89c3dca61a4cf659
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-11-20T07:56:37.912Z'
-    finished_at: '2026-11-20T08:21:18.271Z'
-    artifact_digest: a21c8e10c136bbb6ea0a33dab6b5b26a2fed4728ae082d25627e9361ceb2003c
-    contract_hash: 69ed487df13cfc6694b904d16e1e1e6c7cae4f72077fb2dc565dfabe2e580167
-    binding_hash: f97879a1c771829549d2d7aa822c3304a13bbb775774236eda8d3f1bb7a539d1
-    fingerprint: a5739c2d936ceb9a1a8c4141dfccee241cbf510e32f72ba7054848e0cb380801
+    code_snapshot: c23be6a4f88f66b02a02df7c669760f2f087c7ed6dafb0a478565c9ab226fad4
+    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
+    started_at: '2026-12-08T09:06:22.534Z'
+    finished_at: '2026-12-08T09:06:23.813Z'
+    artifact_digest: 84454ae079245b0ff3eb9d36e35a9c0847c9782baec2626eabf53b208533bc23
+    contract_hash: 6b52bd3765c8d47071cb9f73b0ca2ced0b417cfcaaaff90027e3ad9d319961b8
+    binding_hash: c9086bfc1aa86966053d49dcaaa0816c81996ec943d852d523347a6693cc4e61
+    fingerprint: 3a7bf3a99bcc257c64f1866f6cd886b19150755871b02ba9f123a3777630dfd2
     fingerprint_components:
-      contract: 69ed487df13cfc6694b904d16e1e1e6c7cae4f72077fb2dc565dfabe2e580167
+      contract: 6b52bd3765c8d47071cb9f73b0ca2ced0b417cfcaaaff90027e3ad9d319961b8
       integration: 41d3ed0ab7afab1838edccfd3c24450bd77214cd1a41cdc82378e69a99b2e84f
       command: 7c365191a875641a88c83d96feedbb95a8c54007a2602b1eaa2e7742d2ae0e24
       bindings: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
@@ -74,11 +74,11 @@ proof_receipts:
         select: keys
       model:
         members:
-          - kibi-cli
-          - kibi-mcp
-    certificate_digest: 9248929c9be2910505e9ed27fe39b28ae7f8b75c50c3fff47ec8267439af1a86
+          - '@getkibi/cli'
+          - '@getkibi/mcp'
+    certificate_digest: a66176d5303692b934181c3e3aee4eb7257906df669dbb7aa7632f5d626c1e09
     claim_bindings:
-      - claim_key: CLAIM-69509950E9E93838
+      - claim_key: CLAIM-9D84E433B4B4CC28
         requirement_id: REQ-cursor-plugin-package
         fact_id: FACT-cursor-peer-dependencies
         binding: derived
@@ -86,8 +86,8 @@ proof_receipts:
         obligation:
           kind: set_relation
           members:
-            - kibi-cli
-            - kibi-mcp
+            - '@getkibi/cli'
+            - '@getkibi/mcp'
           operator: eq
 ---
 Reads the peer dependency names in packages/cursor/package.json. Kibi re-reads the same file when it ingests the certificate, so the claim stays proved only while the file still matches.

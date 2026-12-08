@@ -435,6 +435,13 @@ jobs:
 
           const shims = JSON.parse(readFileSync("legacy-shims/shims.json", "utf8"));
           for (const shim of shims) {
+            if (!shim.publish) {
+              // Data-only packages (grammar packs, SWI-Prolog platform builds,
+              // the Prolog core) are deprecated without a forwarding release.
+              console.log(`Deprecating ${shim.legacyNpmName} (no forwarding release)...`);
+              execFileSync("npm", ["deprecate", shim.legacyNpmName, shim.deprecationMessage], { stdio: "inherit" });
+              continue;
+            }
             const spec = `${shim.legacyNpmName}@${shim.version}`;
             let exists = false;
             try {

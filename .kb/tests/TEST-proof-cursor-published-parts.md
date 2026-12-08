@@ -29,17 +29,17 @@ proof_contract:
     - CLAIM-59F0EF488D027724
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-355fec775d2cb36cc954dc6f
+    receipt_id: PR-986bad320d31108b3fe8d9d4
     test_id: TEST-proof-cursor-published-parts
     scope: unit
     outcome: passed
-    code_snapshot: c8eb1d23283f58b865363262f3431160f7e6f378d63fca3f89c3dca61a4cf659
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-11-20T07:56:41.136Z'
-    finished_at: '2026-11-20T08:25:06.631Z'
-    artifact_digest: 9889eda5b2fb23ed4a9cbb12aec4df1839d7f559d0597c27764d91f9509a8c97
+    code_snapshot: c23be6a4f88f66b02a02df7c669760f2f087c7ed6dafb0a478565c9ab226fad4
+    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
+    started_at: '2026-12-08T09:06:22.534Z'
+    finished_at: '2026-12-08T09:06:23.813Z'
+    artifact_digest: 84454ae079245b0ff3eb9d36e35a9c0847c9782baec2626eabf53b208533bc23
     contract_hash: e436a9b24884727d534b9779a307d35d9541ea97405419d811f0d12f5d5c1314
-    binding_hash: 518b0b8c87abac3bcfb360d3c390ff010a00d1d9f7f75aeb5cd8ccb62e6232e7
+    binding_hash: a181043d6141e7e5451c8b156f877c71208e8ac41321537cfa0803583381b083
     fingerprint: 52ca0b3f9efe16dc1a89853eaba1b40a8c15978fc1c6280ebb692cde83a30e76
     fingerprint_components:
       contract: e436a9b24884727d534b9779a307d35d9541ea97405419d811f0d12f5d5c1314
@@ -76,7 +76,9 @@ proof_receipts:
         members:
           - .cursor-plugin
           - CHANGELOG.md
+          - LICENSE
           - agent-plugin
+          - assets
           - bin
           - commands
           - dist
@@ -86,6 +88,7 @@ proof_receipts:
           - skills
         sequence:
           - .cursor-plugin
+          - assets
           - mcp.json
           - bin
           - hooks
@@ -95,7 +98,8 @@ proof_receipts:
           - agent-plugin
           - dist
           - CHANGELOG.md
-    certificate_digest: 39045dff482162b3d43513211079ce480123826f40c7a215d61720c1c896fce5
+          - LICENSE
+    certificate_digest: a92ab79196b16aeb1091d88efd38786be222cb4606e9bc5bfe3d676c32b0d6cf
     claim_bindings:
       - claim_key: CLAIM-59F0EF488D027724
         requirement_id: REQ-cursor-plugin-package

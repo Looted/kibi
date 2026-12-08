@@ -81,7 +81,10 @@ export function createFixtureWorkspace(options: {
   withSpaces?: boolean;
   gitBoundary?: boolean;
   workspaceLink?: boolean;
+  /** The installed package's name: the scoped package, or its earlier name. */
+  packageName?: "@getkibi/mcp" | "kibi-mcp";
 }): FixtureWorkspace {
+  const packageName = options.packageName ?? "@getkibi/mcp";
   const base = fs.mkdtempSync(path.join(os.tmpdir(), options.prefix));
   const workspaceRoot = options.withSpaces
     ? path.join(base, "kibi ws space")
@@ -108,18 +111,17 @@ export function createFixtureWorkspace(options: {
     const linkedPackageRoot = path.join(base, "kibi-mcp-workspace");
     packageRoot = options.workspaceLink
       ? linkedPackageRoot
-      : path.join(workspaceRoot, "node_modules", "kibi-mcp");
+      : path.join(workspaceRoot, "node_modules", packageName);
     const binDir = path.join(packageRoot, "bin");
     const distDir = path.join(packageRoot, "dist");
     fs.mkdirSync(binDir, { recursive: true });
     fs.mkdirSync(distDir, { recursive: true });
     if (options.workspaceLink) {
-      fs.mkdirSync(path.join(workspaceRoot, "node_modules"), {
-        recursive: true,
-      });
+      const linkPath = path.join(workspaceRoot, "node_modules", packageName);
+      fs.mkdirSync(path.dirname(linkPath), { recursive: true });
       fs.symlinkSync(
         packageRoot,
-        path.join(workspaceRoot, "node_modules", "kibi-mcp"),
+        linkPath,
         process.platform === "win32" ? "junction" : "dir",
       );
     }
@@ -133,7 +135,7 @@ export function createFixtureWorkspace(options: {
       path.join(packageRoot, "package.json"),
       `${JSON.stringify(
         {
-          name: "kibi-mcp",
+          name: packageName,
           version: "1.0.0",
           bin: { "kibi-mcp": path.join("bin", entryName) },
           exports: { ".": "./dist/server.js" },

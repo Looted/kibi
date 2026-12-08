@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-claude-plugin-package",
+  "sourceFile": "packages/claude/bin/mcp-launcher.cjs",
+  "symbol": "Claude Code MCP launcher (workspace-gated kibi-mcp proxy)",
+  "verdict": "keeps",
+  "note": "The .mcp.json still runs only the bundled launcher; the launcher now also finds @getkibi/mcp and still starts the kibi-mcp bin.",
+  "statementHash": "sha256:5d1ec629f3357cccead98c0c638d8602234b9606ecae955f3fd176a2fae47080",
+  "codeHash": "sha256:3c5b3d70c377c34c2b22bf850a29c8ed32c96146d495a53344bfb9c9804a9aca",
+  "startLine": 1,
+  "endLine": 694,
+  "recordedAt": "2026-12-08T09:08:10.431Z"
+}

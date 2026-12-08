@@ -29,17 +29,17 @@ proof_contract:
     - CLAIM-F7A928E9B3D62DB3
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-6fa1fd17055d2a0ca90d8608
+    receipt_id: PR-7a390181e8bf69b183231903
     test_id: TEST-proof-cursor-manifest-fields
     scope: unit
     outcome: passed
-    code_snapshot: c8eb1d23283f58b865363262f3431160f7e6f378d63fca3f89c3dca61a4cf659
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-11-20T07:56:41.136Z'
-    finished_at: '2026-11-20T08:25:06.631Z'
-    artifact_digest: 9889eda5b2fb23ed4a9cbb12aec4df1839d7f559d0597c27764d91f9509a8c97
+    code_snapshot: c23be6a4f88f66b02a02df7c669760f2f087c7ed6dafb0a478565c9ab226fad4
+    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
+    started_at: '2026-12-08T09:06:22.534Z'
+    finished_at: '2026-12-08T09:06:23.813Z'
+    artifact_digest: 84454ae079245b0ff3eb9d36e35a9c0847c9782baec2626eabf53b208533bc23
     contract_hash: 6f991f83b95fa76e8cf0adf1946f4663704829a94b7509e88e90f90ec00f6827
-    binding_hash: d7cb0f5974dd61d1d90a2236bcf76c474c414ee0eec6407809e3f47a208376ef
+    binding_hash: fee029cc4da148813a6e97d7965a7673f1805c453d9594a99bb342c29ffa1012
     fingerprint: c848d0e00d662cc3d6354ef53bc75df53649050d4db5dfca707f9e01ccbc99bd
     fingerprint_components:
       contract: 6f991f83b95fa76e8cf0adf1946f4663704829a94b7509e88e90f90ec00f6827
@@ -82,13 +82,14 @@ proof_receipts:
           - hooks
           - keywords
           - license
+          - logo
           - mcpServers
           - name
           - repository
           - rules
           - skills
           - version
-    certificate_digest: d628b7046345d0b27eccfe4ab4225bda1e3ae5b7fb515d101eb1c86c91e357da
+    certificate_digest: 0bce2c324c6a5a8b876ababe7225516b9c479a1521ea76c522b1360784d499ee
     claim_bindings:
       - claim_key: CLAIM-F7A928E9B3D62DB3
         requirement_id: REQ-cursor-plugin-package

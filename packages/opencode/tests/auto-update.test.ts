@@ -36,6 +36,7 @@ describe("kibi-opencode auto updater", () => {
 
       expect(entry).toEqual({
         entry: "kibi-opencode@0.15.0",
+        packageName: "kibi-opencode",
         isPinned: true,
         requestedVersion: "0.15.0",
         configPath: path.join(projectDir, "opencode.json"),
