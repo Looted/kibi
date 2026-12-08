@@ -524,3 +524,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-defeba7609fa
+  - type: executable_for
+    from: SYM-test-cut-reason-keeps-closing-sentence
+    to: TEST-cut-reason-keeps-closing-sentence
+    created_at: 2026-12-08T17:24:31.880Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-591dec72396e
+  - type: assumes
+    from: SCEN-NEG-doubt-anchor-restated-statement
+    to: FACT-NEG-doubt-anchor-restated-statement
+    created_at: 2026-12-08T18:12:40.657Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0f0c0fe8180a
+  - type: verified_by
+    from: SCEN-NEG-doubt-anchor-restated-statement
+    to: TEST-firm-requirement-code-changed-doubt
+    created_at: 2026-12-08T18:12:40.702Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bbe0c3761892

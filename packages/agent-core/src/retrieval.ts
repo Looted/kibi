@@ -59,6 +59,8 @@ export type DecisionCardData = Readonly<{
   symbols: readonly string[];
   /** The decision that replaces this one, when it is superseded. */
   supersededBy?: string;
+  /** What a requirement rests on (`rests_on`), in the stater's words. */
+  restsOn?: readonly string[];
   scope: RetrievalScope;
   /** Why the scope was given, for the card's evidence. */
   scopeReason: string;
@@ -76,7 +78,7 @@ export type RetrievalIndex = Readonly<{
   averageLength: number;
 }>;
 
-export const INDEX_FORMAT = "kibi-agent-core.retrieval-index.v1";
+export const INDEX_FORMAT = "kibi-agent-core.retrieval-index.v2";
 
 // Field weights, fixed before measuring: a title says what the decision is
 // about; its identifier, owned facts and implementing symbols are strong
@@ -216,6 +218,7 @@ export function buildRetrievalIndex(
     const symbols = symbolsOf.get(decision.id) ?? [];
     const facts = factsOf.get(decision.id) ?? [];
     const successor = successorOf.get(decision.id);
+    const restsOn = assumptionsOf(decision);
     const factsText = facts
       .map((fact) =>
         [
@@ -240,6 +243,7 @@ export function buildRetrievalIndex(
       files,
       symbols: [...new Set(symbols.map((symbol) => text(symbol.title)))],
       ...(successor !== undefined ? { supersededBy: successor } : {}),
+      ...(restsOn.length > 0 ? { restsOn } : {}),
       scope,
       scopeReason,
     });
@@ -247,10 +251,13 @@ export function buildRetrievalIndex(
     fieldsOf.push({
       title: text(decision.title),
       id: strippedId,
+      // What a decision rests on is part of what it says: a question about
+      // the assumption ("users in two organizations") finds the decision.
       statement: [
         text(decision.semantic_text),
         text(decision.body),
         text(decision.decision),
+        ...restsOn,
       ].join(" "),
       facts: factsText,
       symbols: symbols
@@ -431,6 +438,8 @@ export type DecisionCard = Readonly<{
   evidence: readonly string[];
   /** Near-identical or replaced decisions shown through this card. */
   folded: readonly string[];
+  /** What a requirement rests on (`rests_on`), in the stater's words. */
+  restsOn?: readonly string[];
 }>;
 
 export type RetrievalResult = Readonly<{
@@ -760,6 +769,7 @@ export function retrieve(
       coverage: coverageOf(entry.card),
       evidence: entry.evidence,
       folded: entry.folded,
+      ...(card.restsOn !== undefined ? { restsOn: card.restsOn } : {}),
     };
   });
 
@@ -858,6 +868,39 @@ const CARD_LINE_CHARS = 300;
  * compact answers show this.
  */
 export function formatCardLine(card: DecisionCard): string {
+  const line = cardHeadLine(card);
+  // What the decision rests on gets its own line, so the card's cut never
+  // takes it: a stopgap the statement does not mention is what a change breaks.
+  const restsOn = card.restsOn ?? [];
+  const current =
+    !NON_GOVERNING.has(card.status) &&
+    card.status !== "closed" &&
+    !card.evidence.includes("superseded");
+  if (restsOn.length === 0 || !current) return line;
+  return `${line}\n  rests on: ${restsOn.map((value) => JSON.stringify(clipAssumption(value))).join("; ")}`;
+}
+
+/** Characters of one assumption a card line keeps. */
+const CARD_ASSUMPTION_CHARS = 200;
+
+function clipAssumption(value: string): string {
+  return value.length <= CARD_ASSUMPTION_CHARS
+    ? value
+    : `${value.slice(0, CARD_ASSUMPTION_CHARS - 1)}…`;
+}
+
+/** The assumptions a decision records, trimmed, without blanks. */
+function assumptionsOf(entity: RetrievalEntity): string[] {
+  const raw = entity.rests_on;
+  return Array.isArray(raw)
+    ? raw
+        .filter((value): value is string => typeof value === "string")
+        .map((value) => value.trim())
+        .filter((value) => value !== "")
+    : [];
+}
+
+function cardHeadLine(card: DecisionCard): string {
   const statusTag =
     NON_GOVERNING.has(card.status) || card.status === "closed"
       ? card.status

@@ -152,7 +152,10 @@ test("kibi-file-context resolves a relative tool path against the payload cwd, n
       ws.env,
     );
     assert.equal(result.code, 0);
-    assert.match(result.context, /^Kibi requirements for the code in view:/);
+    assert.match(
+      result.context,
+      /^Kibi requirements linked to the code in view:/,
+    );
     assert.match(
       result.context,
       /- REQ-keep-invoices \[firm: ask before changing\]: Invoices are never deleted — deleteInvoice/,

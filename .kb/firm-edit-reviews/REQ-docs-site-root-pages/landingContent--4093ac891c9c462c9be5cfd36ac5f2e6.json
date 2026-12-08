@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Only updated npm package install names from kibi-* to @getkibi/* in landing page content; Pages publishing from master, /kibi-report/, build-time docs/ rendering, and broken-link checks are unchanged.",
+  "note": "Adds one comparison row to the landing content; where and when the site is published and how it is built are unchanged.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:3f3418171f011afd568286151a18318d21a02b3f24a3453d289a99f4c505e183",
+  "codeHash": "sha256:afe536ee8ceb36d721914ca8d142e8c4a7dddd150da2a7f2ac2ed6b4c149fdc0",
   "startLine": 1461,
-  "endLine": 1875,
-  "recordedAt": "2026-12-07T21:39:52.218Z"
+  "endLine": 1876,
+  "recordedAt": "2026-12-08T18:09:03.827Z"
 }

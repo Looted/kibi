@@ -18,6 +18,7 @@ export type RecordCode = Readonly<{ file: string; symbol: string }>;
 export type RecordInput = Readonly<{
   statement: string;
   why: string;
+  restsOn?: readonly string[];
   saidBy: SaidBy;
   quote?: string;
   code: readonly RecordCode[];
@@ -29,6 +30,7 @@ export type RecordInput = Readonly<{
 export const RECORD_FIELDS = [
   "statement",
   "why",
+  "restsOn",
   "saidBy",
   "quote",
   "code",
@@ -78,7 +80,7 @@ const FILLER = new Set([
 function refuseFields(fields: readonly string[], where: string): never {
   throw new KbRejection(
     "VALIDATION_FAILED",
-    `kb_record does not take ${fields.join(", ")}${where}: it records a rule from its statement, why, saidBy, quote, code and test. Facts, relationships, proof contracts and other modeling go through kb_upsert.`,
+    `kb_record does not take ${fields.join(", ")}${where}: it records a rule from its statement, why, restsOn, saidBy, quote, code and test. Facts, relationships, proof contracts and other modeling go through kb_upsert.`,
     fields.map((field) => ({ rule: "record_field_unsupported", field })),
   );
 }
@@ -147,7 +149,8 @@ export async function freeRecordId(
  * The one kb_upsert payload a kb_record input stands for: a new open
  * requirement whose body is the statement and whose reason is why; firm
  * with a human origin when a user or maintainer stated it, default with an
- * agent origin when the agent chose it; the quote as origin.ref; the code
+ * agent origin when the agent chose it; what it rests on as rests_on; the
+ * quote as origin.ref; the code
  * as implementedBy; and a test as the verified_by link and each symbol's
  * covered_by link. It never sets origin.approved_by.
  */
@@ -164,6 +167,9 @@ export function recordUpsertPayload(
       title: recordTitle(input.statement),
       status: "open",
       firmness: human ? "firm" : "default",
+      ...(input.restsOn !== undefined && input.restsOn.length > 0
+        ? { rests_on: [...input.restsOn] }
+        : {}),
       origin: {
         kind: human ? "human" : "agent",
         ...(input.quote !== undefined ? { ref: input.quote } : {}),

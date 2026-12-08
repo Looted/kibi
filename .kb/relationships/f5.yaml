@@ -538,3 +538,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-98e047e6ff66
+  - type: implements
+    from: SYM-code-drift-code-changed-after-record
+    to: REQ-doubt-anchor-restated-statement
+    created_at: 2026-12-08T17:25:50.120Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a6c006a740f6

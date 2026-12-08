@@ -176,6 +176,59 @@ describe("code changed after the change a requirement records", () => {
     expect(changed(root)).toBeUndefined();
   });
 
+  test("a statement restated in the commit that changed its code is current as of that commit", () => {
+    const root = repository();
+    const restated = "No default secret: the secret must be set.";
+    write(
+      root,
+      "src/config.ts",
+      "export const config = {\n  secret: process.env.SECRET,\n};\n",
+    );
+    write(
+      root,
+      ".kb/requirements/REQ-a.md",
+      `---\nid: REQ-a\ntitle: Secret must be set\nstatus: active\nfirmness: firm\nsemantic_text: ${restated}\norigin:\n  kind: import\n  ref: 'merged pull requests: #10'\n  recorded_at: '2026-04-01T00:00:00Z'\n---\n\n${restated}\n`,
+    );
+    commit(
+      root,
+      "feat(config): read the secret from the environment",
+      "2026-05-01T00:00:00Z",
+    );
+    // The commit changed the code and restated the record together, so the earlier changes are what it describes.
+    expect(changed(root)).toBeUndefined();
+
+    write(
+      root,
+      "src/config.ts",
+      "export const config = {\n  secret: process.env.SECRET ?? 'set-me',\n};\n",
+    );
+    commit(
+      root,
+      "fix(config): fall back to a default secret",
+      "2026-06-01T00:00:00Z",
+    );
+    const change = changed(root);
+    expect(change?.anchor).toMatch(/^restated in [0-9a-f]{8}$/);
+    expect(change?.changes.map((c) => c.subject)).toEqual([
+      "fix(config): fall back to a default secret",
+    ]);
+  });
+
+  test("a later edit that keeps the statement does not move the anchor", () => {
+    const root = repository();
+    const document = fs.readFileSync(
+      path.join(root, ".kb/requirements/REQ-a.md"),
+      "utf8",
+    );
+    write(
+      root,
+      ".kb/requirements/REQ-a.md",
+      document.replace("title: Default stays", "title: The default stays"),
+    );
+    commit(root, "chore(kb): retitle", "2026-05-01T00:00:00Z");
+    expect(changed(root)?.anchor).toBe("#10");
+  });
+
   test("the person's confirmation that it holds, after the change, clears it", () => {
     const root = repository();
     const file = codeContradictionPath(

@@ -447,3 +447,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0da219d3ec50
+  - type: assumes
+    from: SCEN-NEG-rests-on-shown-with-requirement
+    to: FACT-NEG-rests-on-shown-with-requirement
+    created_at: 2026-12-08T18:12:22.020Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6bc0e5740f47
+  - type: verified_by
+    from: SCEN-NEG-rests-on-shown-with-requirement
+    to: TEST-rests-on-shown-with-requirement
+    created_at: 2026-12-08T18:12:22.045Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f9d5b90fb489

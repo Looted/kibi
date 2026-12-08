@@ -40,6 +40,7 @@ import { readCodeContradictions } from "./code-contradictions.js";
 import {
   firmEditStatementHash,
   readRequirementStatement,
+  requirementStatementFromDocument,
 } from "./firm-edit-review.js";
 
 /** A source file and, when known, the line range of a symbol linked to the requirement. */
@@ -270,6 +271,14 @@ export function codeChangedAfterRecord(
     ])?.trim();
     if (added) anchor = { commit: added, label: "added" };
   }
+  const restated = lastRestated(workspaceRoot, requirementId);
+  if (
+    restated !== undefined &&
+    (anchor === undefined ||
+      commitTime(workspaceRoot, restated.commit) >
+        commitTime(workspaceRoot, anchor.commit))
+  )
+    anchor = restated;
   let result: CodeChangedAfter | undefined;
   if (anchor !== undefined) {
     const seen = new Map<string, CodeChange>();
@@ -313,6 +322,59 @@ export function codeChangedAfterRecord(
   }
   memo.set(key, result ?? null);
   return result;
+}
+
+/** Commits of a requirement's history read for a restated statement. */
+const RESTATED_SCAN = 20;
+
+function commitTime(workspaceRoot: string, commit: string): number {
+  return Number(
+    git(workspaceRoot, ["show", "-s", "--format=%ct", commit])?.trim() ?? 0,
+  );
+}
+
+/**
+ * The newest commit that changed the requirement's statement after it was
+ * added: the record is current as of that change, so code changed in the
+ * same commit or before it is what the new statement already describes.
+ * The commit that added the requirement does not count, because a record
+ * written from history (onboarding) is added after the code it describes.
+ */
+function lastRestated(
+  workspaceRoot: string,
+  requirementId: string,
+): { commit: string; label: string } | undefined {
+  const file = `.kb/requirements/${requirementId}.md`;
+  const commits = (
+    git(workspaceRoot, [
+      "log",
+      `-${RESTATED_SCAN}`,
+      "--format=%H",
+      "HEAD",
+      "--",
+      file,
+    ]) ?? ""
+  )
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+  const statementAt = (rev: string): string | undefined => {
+    const text = git(workspaceRoot, ["show", `${rev}:${file}`]);
+    return text === undefined
+      ? undefined
+      : requirementStatementFromDocument(text);
+  };
+  for (const commit of commits) {
+    const before = statementAt(`${commit}^`);
+    if (before === undefined) return undefined;
+    const after = statementAt(commit);
+    if (
+      after !== undefined &&
+      firmEditStatementHash(after) !== firmEditStatementHash(before)
+    )
+      return { commit, label: `restated in ${commit.slice(0, 8)}` };
+  }
+  return undefined;
 }
 
 /** The person confirmed the requirement holds (a confirmed contradiction of its current statement) after `since`. */
