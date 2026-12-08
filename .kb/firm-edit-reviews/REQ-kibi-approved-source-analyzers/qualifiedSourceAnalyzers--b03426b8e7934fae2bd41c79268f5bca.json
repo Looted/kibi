@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/plugins/approved-source-analyzers.generated.ts",
   "symbol": "qualifiedSourceAnalyzers",
   "verdict": "keeps",
-  "note": "Only the language-packs.js digest of the tree-sitter plugin changed, re-qualified from the rebuilt plugin; scripts/qualify-source-analyzers.mjs verifies the release approval, so qualified analyzers still run only when their files match.",
+  "note": "Only the integrity manifest digest of the tree-sitter plugin changed, rewritten by scripts/qualify-source-analyzers.mjs after the package integrity file was refreshed; the script verifies the release approval, so analyzers run only while their installed files match.",
   "statementHash": "sha256:0e292e9e37e185c701bafe608c6aacea467e0f894951a88b429bd879e18b2c33",
-  "codeHash": "sha256:79fe78fa46704b738aeb94c0ed343cf14c7d685400650b48f873443a565b9a45",
+  "codeHash": "sha256:0b4219fa529e38a1a1a7a0158493d0a97658ff9662506e4a8ccedb2c12ea7164",
   "startLine": 3,
   "endLine": 106,
-  "recordedAt": "2026-12-08T18:34:59.946Z"
+  "recordedAt": "2026-12-08T19:30:00.517Z"
 }
