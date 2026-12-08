@@ -349,13 +349,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0918356816fa
-  - type: implements
-    from: SYM-update-check-update-install-command
-    to: REQ-kibi-update-notice
-    created_at: 2026-12-07T21:54:38.330Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-7d445b4a605d
   - type: covered_by
     from: SYM-update-check-update-install-command
     to: TEST-kibi-update-notice
@@ -363,3 +356,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f6d5d4d164d1
+  - type: implements
+    from: SYM-update-check-update-install-command
+    to: REQ-kibi-update-install-command
+    created_at: 2026-12-08T09:50:06.524Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dc93739ad671
