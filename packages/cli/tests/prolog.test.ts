@@ -532,7 +532,7 @@ describe("CLI", () => {
       },
     );
     expect(output.trim()).toMatch(
-      /^Kibi \d{4}\.\d{1,2}\.\d+ \(kibi-cli \d+\.\d+\.\d+\)$/,
+      /^Kibi \d{4}\.\d{1,2}\.\d+ \(@getkibi\/cli \d+\.\d+\.\d+\)$/,
     );
     // Read expected version from package.json
     const pkgJson = JSON.parse(
@@ -548,7 +548,7 @@ describe("CLI", () => {
       ),
     );
     expect(output.trim()).toBe(
-      `Kibi ${release.release} (kibi-cli ${pkgJson.version})`,
+      `Kibi ${release.release} (@getkibi/cli ${pkgJson.version})`,
     );
   });
 

@@ -1,5 +1,5 @@
 ---
-title: The kibi-plugin-ui package must declare no permissions
+title: The @getkibi/plugin-ui package must declare no permissions
 status: active
 tags:
   - strict-modeling
@@ -13,8 +13,8 @@ property_key: declared_permissions
 operator: eq
 value_type: int
 value_int: 0
-claim_key: CLAIM-3E9D243F8B18A315
-claim_text: The kibi-plugin-ui package must declare no permissions
+claim_key: CLAIM-70EB20CAD2DF27EE
+claim_text: The @getkibi/plugin-ui package must declare no permissions
 origin:
   kind: agent
   ref: 'Maintainer request, 2026-10-09: UI design plugin'

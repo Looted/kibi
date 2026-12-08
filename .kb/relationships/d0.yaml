@@ -538,3 +538,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-508fa5063da2
+  - type: executable_for
+    from: SYM-test-kibi-install-commands-package-manager
+    to: TEST-kibi-install-commands-use-project-package-manager
+    created_at: 2026-12-08T18:30:07.226Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3b6ca3d70ba3

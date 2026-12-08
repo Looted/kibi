@@ -3,11 +3,11 @@ title: kibi-cli, kibi-mcp and kibi-runtime do not depend on Jev
 status: open
 priority: must
 firmness: default
-semantic_text: The kibi-cli package dependencies shall exclude kibi-plugin-jev. The kibi-mcp package dependencies shall exclude kibi-plugin-jev. The kibi-runtime package dependencies shall exclude kibi-plugin-jev.
+semantic_text: The @getkibi/cli package dependencies shall exclude @getkibi/plugin-jev and kibi-plugin-jev. The @getkibi/mcp package dependencies shall exclude @getkibi/plugin-jev and kibi-plugin-jev. The @getkibi/runtime package dependencies shall exclude @getkibi/plugin-jev and kibi-plugin-jev.
 semantic_clauses:
-  - The kibi-cli package dependencies shall exclude kibi-plugin-jev.
-  - The kibi-mcp package dependencies shall exclude kibi-plugin-jev.
-  - The kibi-runtime package dependencies shall exclude kibi-plugin-jev.
+  - The @getkibi/cli package dependencies shall exclude @getkibi/plugin-jev and kibi-plugin-jev.
+  - The @getkibi/mcp package dependencies shall exclude @getkibi/plugin-jev and kibi-plugin-jev.
+  - The @getkibi/runtime package dependencies shall exclude @getkibi/plugin-jev and kibi-plugin-jev.
 tags:
   - proof
 origin:
@@ -17,38 +17,38 @@ origin:
   recorded_at: '2026-10-28T10:17:36.316Z'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
-semantic_source_hash: a98bfab2441f9cb556e6098efb26132330561e65f04148b5f1ea457ef5ed586b
+semantic_source_hash: 48535b79764c4be4537a6e81e91c04714d334990421cc4a1ce967cea2dc37d3c
 semantic_inventory:
-  - claim_key: CLAIM-5D1C017C0416B115
-    claim_text: The kibi-cli package dependencies shall exclude kibi-plugin-jev
+  - claim_key: CLAIM-D632C7147C224AEF
+    claim_text: The @getkibi/cli package dependencies shall exclude @getkibi/plugin-jev and kibi-plugin-jev
     role: normative
     status: modeled
     span:
       start: 0
-      end: 63
-  - claim_key: CLAIM-EF4F96A11A712F75
-    claim_text: The kibi-mcp package dependencies shall exclude kibi-plugin-jev
+      end: 91
+  - claim_key: CLAIM-5CC41EBE6E61B65D
+    claim_text: The @getkibi/mcp package dependencies shall exclude @getkibi/plugin-jev and kibi-plugin-jev
     role: normative
     status: modeled
     span:
-      start: 65
-      end: 128
-  - claim_key: CLAIM-3A89EF7214DE03AB
-    claim_text: The kibi-runtime package dependencies shall exclude kibi-plugin-jev
+      start: 93
+      end: 184
+  - claim_key: CLAIM-891CC472FB7C6B8F
+    claim_text: The @getkibi/runtime package dependencies shall exclude @getkibi/plugin-jev and kibi-plugin-jev
     role: normative
     status: modeled
     span:
-      start: 130
-      end: 197
+      start: 186
+      end: 281
 logic_claims:
-  - CLAIM-5D1C017C0416B115
-  - CLAIM-EF4F96A11A712F75
-  - CLAIM-3A89EF7214DE03AB
+  - CLAIM-D632C7147C224AEF
+  - CLAIM-5CC41EBE6E61B65D
+  - CLAIM-891CC472FB7C6B8F
 id: REQ-capability-plugin-jev-optional-dependency
 type: req
 required_evidence: tested
 ---
-The kibi-cli package dependencies shall exclude kibi-plugin-jev. The kibi-mcp package dependencies shall exclude kibi-plugin-jev. The kibi-runtime package dependencies shall exclude kibi-plugin-jev.
+The @getkibi/cli package dependencies shall exclude @getkibi/plugin-jev and kibi-plugin-jev. The @getkibi/mcp package dependencies shall exclude @getkibi/plugin-jev and kibi-plugin-jev. The @getkibi/runtime package dependencies shall exclude @getkibi/plugin-jev and kibi-plugin-jev.
 
 ## Context
 

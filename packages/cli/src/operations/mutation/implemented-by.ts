@@ -5,6 +5,8 @@ import {
   OperationError,
   codedErrorOf,
 } from "../../cli-errors.js";
+import { createMaintenanceSourceAnalysisService } from "../../plugins/maintenance-source-analysis.js";
+import type { SourceAnalysisService } from "../../plugins/source-analysis-service.js";
 import { loadEntitiesPaged } from "../../public/operations/discovery-entities.js";
 import type {
   FilesystemPort,
@@ -112,7 +114,7 @@ function entries(input: UpsertInput): readonly ImplementedByInput[] {
  * that only one class declares names the same declaration.
  */
 type LinkableDeclarations = Readonly<{
-  byName: ReadonlyMap<string, GranularSymbolCandidate>;
+  byName: Map<string, GranularSymbolCandidate>;
   /** Canonical names to offer as candidates, behavioral ones first. */
   names: readonly string[];
 }>;
@@ -181,6 +183,7 @@ async function resolveEntry(
   entry: ImplementedByInput,
   requirementId: string,
   context: OperationContext,
+  deps: ImplementedByDeps,
 ): Promise<Resolved> {
   const absolute = resolveWorkspaceSourceAbsolute(
     context.workspaceRoot,
@@ -204,11 +207,26 @@ async function resolveEntry(
       `Upsert of ${requirementId} rejected: implementedBy names ${relative}, which cannot be read.`,
     );
   }
-  const candidates = collectGranularityCandidates(
-    relative,
-    content,
+  // TypeScript and JavaScript are read by the built-in extractor; any other
+  // language through the project's active symbol-extractor plugin, the same
+  // one sync places its symbols with.
+  const builtIn = BUILT_IN_SOURCE.test(relative);
+  const plugin = builtIn
+    ? undefined
+    : await deps.pluginDeclarations(context.workspaceRoot, relative, content);
+  const candidates = (
+    builtIn
+      ? collectGranularityCandidates(relative, content)
+      : (plugin?.candidates ?? [])
   ) as GranularSymbolCandidate[];
   const linkable = linkableDeclarations(candidates);
+  // A plugin names a nested declaration by its qualified name; its bare name
+  // counts when no other declaration of the file shares it.
+  for (const [bare, qualified] of plugin?.aliases ?? []) {
+    const target = linkable.byName.get(qualified);
+    if (target !== undefined && !linkable.byName.has(bare))
+      linkable.byName.set(bare, target);
+  }
   const declaration = linkable.byName.get(entry.symbol);
   if (declaration !== undefined)
     return {
@@ -230,7 +248,7 @@ async function resolveEntry(
   refuse(
     qualified.length > 0
       ? `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} names ${qualified.length} declarations in ${relative}; name one as Class.method. Candidates: ${listed(qualified)}.`
-      : `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} resolves to no declaration in ${relative}. Candidates: ${listed(linkable.names)}.`,
+      : `Upsert of ${requirementId} rejected: implementedBy symbol ${entry.symbol} resolves to no declaration in ${relative}. Candidates: ${listed(linkable.names)}.${plugin?.note === undefined ? "" : ` ${plugin.note}`}`,
   );
 }
 
@@ -416,12 +434,80 @@ export type ImplementedByDeps = Readonly<{
   captureReads: (context: OperationContext) => CaptureReads | undefined;
   /** The requirement's quantity-duplicate warnings once its code is linked. */
   quantityWarnings: typeof quantityWarnings;
+  /** Declarations of a non-TypeScript file, read by the project's plugin. */
+  pluginDeclarations: typeof pluginDeclarations;
 }>;
+
+/** Files the built-in TypeScript extractor reads. */
+const BUILT_IN_SOURCE = /\.(?:[cm]?[jt]sx?)$/i;
+
+export type PluginDeclarations = Readonly<{
+  candidates: readonly GranularSymbolCandidate[];
+  /** Bare name -> qualified name, for names only one declaration has. */
+  aliases: ReadonlyMap<string, string>;
+  /** Why the file yielded no declarations, when it did not. */
+  note?: string;
+}>;
+
+/**
+ * The declarations the project's active symbol-extractor plugin reads in
+ * `file` (Go, Python, Rust and the other tree-sitter languages), named as
+ * sync names them: the qualified name where the plugin gives one.
+ */
+export async function pluginDeclarations(
+  workspaceRoot: string,
+  file: string,
+  content: string,
+): Promise<PluginDeclarations> {
+  let analysis: Awaited<ReturnType<SourceAnalysisService["analyzeTextV2"]>>;
+  try {
+    analysis = await createMaintenanceSourceAnalysisService(
+      workspaceRoot,
+    ).analyzeTextV2(file, content);
+  } catch (error) {
+    return {
+      candidates: [],
+      aliases: new Map(),
+      note: `No symbol-extractor plugin could read it: ${error instanceof Error ? error.message : String(error)}.`,
+    };
+  }
+  if (analysis.status !== "ok" && analysis.status !== "partial") {
+    // No configured analyzer claims the file: say how to get one.
+    const unclaimed = analysis.diagnostics.every(
+      (d) => d.code === "unsupported_language",
+    );
+    const detail = analysis.diagnostics.map((d) => d.message).join("; ");
+    return {
+      candidates: [],
+      aliases: new Map(),
+      note: unclaimed
+        ? "No active symbol-extractor plugin reads this language; activate one in package.json kibi.plugins, such as @getkibi/plugin-treesitter."
+        : `Its symbol-extractor plugin cannot read it: ${detail}`,
+    };
+  }
+  const candidates = analysis.symbols.map((symbol) => ({
+    name: symbol.qualifiedName ?? symbol.name,
+    kind: symbol.kind,
+  }));
+  const bareCounts = new Map<string, number>();
+  for (const symbol of analysis.symbols)
+    bareCounts.set(symbol.name, (bareCounts.get(symbol.name) ?? 0) + 1);
+  const aliases = new Map<string, string>();
+  for (const symbol of analysis.symbols)
+    if (
+      symbol.qualifiedName !== undefined &&
+      symbol.qualifiedName !== symbol.name &&
+      bareCounts.get(symbol.name) === 1
+    )
+      aliases.set(symbol.name, symbol.qualifiedName);
+  return { candidates, aliases };
+}
 
 export const IMPLEMENTED_BY_DEPS: ImplementedByDeps = {
   execute: executeUpsert,
   validate: validateUpsertForCommit,
   quantityWarnings,
+  pluginDeclarations,
   // kb_upsert requires Prolog, so the operation runtime always supplies it.
   storedSymbols: (context) =>
     loadEntitiesPaged(context.prolog as PrologPort, "symbol"),
@@ -536,7 +622,7 @@ async function executeLinkedUpsert(
   const resolved: Resolved[] = [];
   const seen = new Set<string>();
   for (const entry of wanted) {
-    const declaration = await resolveEntry(entry, input.id, context);
+    const declaration = await resolveEntry(entry, input.id, context, deps);
     // Two entries naming one declaration (another spelling of the path or
     // of a method name) record one link.
     const key = `${declaration.sourceFile}\0${declaration.symbol}`;

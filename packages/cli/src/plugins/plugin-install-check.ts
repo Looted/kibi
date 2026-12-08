@@ -1,8 +1,15 @@
 import { SYMBOL_EXTRACTOR_V2_CAPABILITY_ID } from "@getkibi/plugin-sdk";
+import {
+  devInstallCommand,
+  installDependenciesCommand,
+} from "../utils/package-manager.js";
 import { APPROVED_SOURCE_ANALYZERS } from "./approved-source-analyzers.js";
 import { verifyApprovedSourceAnalyzer } from "./maintenance-source-analysis.js";
 import { readProjectKibiConfig } from "./project-config.js";
-import { resolveProjectLocalPackage } from "./resolve-package.js";
+import {
+  PluginResolutionError,
+  resolveProjectLocalPackage,
+} from "./resolve-package.js";
 
 /**
  * Each plugin package.json#kibi.plugins declares must be installed in the
@@ -20,10 +27,13 @@ export function pluginInstallProblems(
     let resolved: ReturnType<typeof resolveProjectLocalPackage>;
     try {
       resolved = resolveProjectLocalPackage(workspaceRoot, packageName);
-    } catch {
+    } catch (error) {
+      const predatesScope =
+        error instanceof PluginResolutionError &&
+        error.code === "LEGACY_PACKAGE_PREDATES_SCOPE";
       problems.push({
         problem: `${packageName} is declared but not installed`,
-        fix: `Install the declared plugins (npm install in ${workspaceRoot}); until then kibi sync --refresh-symbol-coordinates drops the coordinates it places and proofs that need ${packageName} are refused.`,
+        fix: `${predatesScope ? error.message : `Install the declared plugins (${installDependenciesCommand(workspaceRoot)} in ${workspaceRoot})`}; until then kibi sync --refresh-symbol-coordinates drops the coordinates it places and proofs that need ${packageName} are refused.`,
       });
       continue;
     }
@@ -43,7 +53,7 @@ export function pluginInstallProblems(
       const reason = error instanceof Error ? error.message : String(error);
       problems.push({
         problem: `installed ${packageName} ${installed} is not the release-qualified build this Kibi pins (${packageName} ${approval.version}: ${reason})`,
-        fix: `Remove node_modules/${packageName} and install the build qualified with this Kibi release (npm install --save-dev ${packageName}@${approval.version}); if the registry's ${approval.version} is another build, upgrade kibi-cli and ${packageName} together. Until then symbol refresh and proofs through ${packageName} fail.`,
+        fix: `Remove node_modules/${packageName} and install the build qualified with this Kibi release (${devInstallCommand(workspaceRoot, [`${packageName}@${approval.version}`])}); if the registry's ${approval.version} is another build, upgrade @getkibi/cli and ${packageName} together. Until then symbol refresh and proofs through ${packageName} fail.`,
       });
     }
   }

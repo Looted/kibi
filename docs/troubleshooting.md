@@ -322,7 +322,7 @@ Do NOT delete all caches or `node_modules` as a first step. Capture evidence, in
 
 1. **Capture resolution evidence:**
    ```bash
-   npx kibi-mcp --print-resolution
+   npx --no-install kibi-mcp --print-resolution
    ```
    This prints the resolved binary path and version. If it points to a version older than what your `package.json` declares, the cache or config is stale.
 
@@ -345,7 +345,7 @@ Do NOT delete all caches or `node_modules` as a first step. Capture evidence, in
 
 After cleanup, rerun the evidence capture:
 ```bash
-npx kibi-mcp --print-resolution
+npx --no-install kibi-mcp --print-resolution
 ```
 The path should now match the version in `pnpm-lock.yaml` or `package-lock.json`.
 
@@ -366,7 +366,7 @@ To verify behavior or capture detailed logs, start OpenCode with stderr redirect
 opencode 2> opencode-debug.log
 ```
 
-Look for entries prefixed with `[@getkibi/opencode]` and check for the `scheduler_sync_failed` cause in the runtime overlay metadata.
+Look for entries prefixed with `[kibi-opencode]` and check for the `scheduler_sync_failed` cause in the runtime overlay metadata.
 
 ## Recovery Steps Summary
 

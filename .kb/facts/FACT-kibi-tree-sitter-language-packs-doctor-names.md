@@ -1,12 +1,12 @@
 ---
-title: 'Tree-sitter language packs: Kibi doctor must name the kibi-lang packs that tracked sources need and '
+title: 'Tree-sitter language packs: Kibi doctor must name the language packs that tracked sources need and '
 status: active
 fact_kind: property_value
 subject_key: kibi.tree_sitter_language_packs
 property_key: doctor_names_missing_packs
 operator: eq
-claim_key: CLAIM-D6CD5D402951CCF7
-claim_text: Kibi doctor must name the kibi-lang packs that tracked sources need and that are not installed at the version the installed plugin pins or whose grammar file differs from the pinned SHA-256
+claim_key: CLAIM-7ADD143A3562DB5F
+claim_text: Kibi doctor must name the language packs that tracked sources need and that are not installed at the version the installed plugin pins or whose grammar file differs from the pinned SHA-256
 value_type: bool
 value_bool: true
 tags:

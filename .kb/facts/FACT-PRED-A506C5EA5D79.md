@@ -17,8 +17,8 @@ predicate_args:
   - concise_actionable_error
 canonical_key: plugin_launcher_contract(kibi_cursor_launcher,missing_dependency_error,concise_actionable_error)
 polarity: assert
-claim_key: CLAIM-E9621DC5B1961F68
-claim_text: Missing project-local kibi-mcp must produce a concise actionable error
+claim_key: CLAIM-2A779317B7AA7643
+claim_text: A missing project-local Kibi MCP package must produce a concise actionable error
 id: FACT-PRED-A506C5EA5D79
 type: fact
 predicate_namespace: kibi.launcher

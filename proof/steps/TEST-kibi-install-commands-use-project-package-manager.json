@@ -1,0 +1,16 @@
+{
+  "test_id": "TEST-kibi-install-commands-use-project-package-manager",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "120000",
+      "./packages/cli/tests/utils/package-manager.test.ts",
+      "./packages/cli/tests/plugins/resolve-package.test.ts",
+      "./packages/cli/tests/prolog/swipl-resolver-mutation.test.ts",
+      "./packages/cli/tests/operations/bootstrap-plugin-offers.test.ts",
+      "./packages/plugin-treesitter/tests/language-packs.test.js"
+    ]
+  ]
+}

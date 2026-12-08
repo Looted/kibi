@@ -69,7 +69,7 @@ describe("bootstrap plugin offers", () => {
         alsoActivate: { "kibi.symbol-extractor.v2": "augment" },
         alsoInstall: ["@getkibi/lang-go", "@getkibi/lang-rust"],
         reason:
-          '1 Go, 1 Rust source file(s); source proofs and symbols for them need @getkibi/plugin-treesitter and the grammar pack(s) @getkibi/lang-go, @getkibi/lang-rust: npm install --save-dev @getkibi/plugin-treesitter @getkibi/lang-go @getkibi/lang-rust, then add this entry to package.json "kibi": { "plugins": [ {"package":"@getkibi/plugin-treesitter","capabilities":{"kibi.reference-extractor.v1":{"mode":"augment"},"kibi.symbol-extractor.v2":{"mode":"augment"}}} ] }',
+          '1 Go, 1 Rust source file(s); source proofs and symbols for them need @getkibi/plugin-treesitter and the grammar pack(s) @getkibi/lang-go, @getkibi/lang-rust: bun add -d @getkibi/plugin-treesitter @getkibi/lang-go @getkibi/lang-rust, then add this entry to package.json "kibi": { "plugins": [ {"package":"@getkibi/plugin-treesitter","capabilities":{"kibi.reference-extractor.v1":{"mode":"augment"},"kibi.symbol-extractor.v2":{"mode":"augment"}}} ] }',
         fileCount: 2,
         evidence: ["cmd/server/main.go", "src/lib.rs"],
       },

@@ -7,7 +7,7 @@ This repository dogfoods local built `kibi-mcp` and `kibi-opencode` artifacts in
 The repo-root setup relies on these files:
 
 1. `opencode.json` starts the local MCP server through a `git rev-parse --show-toplevel` wrapper so it still resolves the repo root when OpenCode is launched from a subdirectory like `packages/opencode`.
-2. `opencode.json` keeps `"plugin": []`, so OpenCode does not auto-install the published `kibi-opencode` package.
+2. `opencode.json` keeps `"plugin": []`, so OpenCode does not auto-install the published `@getkibi/opencode` package.
 3. `.opencode/plugins/kibi.ts` re-exports `../../packages/opencode/dist/index.js`.
 4. `.opencode/tui.json` loads `.opencode/plugins/kibi.tui.ts`, which re-exports `../../packages/opencode/dist/tui.js`.
 5. `packages/mcp/dist/` and `packages/opencode/dist/` must exist locally because OpenCode uses those built outputs.
@@ -93,7 +93,7 @@ node --test documentation/tests/e2e/opencode-plugin-local.test.ts
 
 ## Publishing
 
-When preparing a release for `kibi-opencode`:
+When preparing a release for `@getkibi/opencode`:
 
 1. Update version metadata as needed
 2. Run `bun run build`

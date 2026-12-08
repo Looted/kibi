@@ -510,7 +510,7 @@ describe("existing git hook managers", () => {
       writeFileSync(
         preCommitPath,
         readFileSync(preCommitPath, "utf8").replace(
-          '"$KIBI_BIN" check-generated --staged --changed-only\n',
+          "kibi_run check-generated --staged --changed-only\n",
           "",
         ),
       );

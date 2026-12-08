@@ -136,18 +136,18 @@ export function releaseMismatches(
 }
 
 /**
- * `kibi --version`: `Kibi 2026.11.0 (kibi-cli 2.41.0)` when the release lists
+ * `kibi --version`: `Kibi 2026.11.0 (@getkibi/cli 2.41.0)` when the release lists
  * this CLI; otherwise the CLI version alone with a pointer to `kibi doctor`.
  */
 export function formatVersionLine(
   cliVersion: string,
   release: KibiReleaseManifest | undefined,
 ): string {
-  if (release === undefined) return `kibi-cli ${cliVersion}`;
+  if (release === undefined) return `@getkibi/cli ${cliVersion}`;
   const listed =
     release.packages["@getkibi/cli"] ?? release.packages["kibi-cli"];
   if (listed !== undefined && matchesListedVersion(cliVersion, listed)) {
-    return `Kibi ${release.release} (kibi-cli ${cliVersion})`;
+    return `Kibi ${release.release} (@getkibi/cli ${cliVersion})`;
   }
-  return `kibi-cli ${cliVersion} (installed kibi-core belongs to Kibi ${release.release}, which lists kibi-cli ${listed ?? "none"}; run 'kibi doctor')`;
+  return `@getkibi/cli ${cliVersion} (installed @getkibi/core belongs to Kibi ${release.release}, which lists @getkibi/cli ${listed ?? "none"}; run 'kibi doctor')`;
 }

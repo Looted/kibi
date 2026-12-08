@@ -8156,7 +8156,18 @@ function changedCodeLines(patch) {
 }
 var STOP_TERMS = new Set("a an and are as at be but by can for from has have if in into is it its may must not of on or so such than that the then this to when where which while will with without should shall also only each every all any none some more most less same other true false null undefined return const let var function export import default_export new class type interface async await from string number boolean object array value values".split(" "));
 function termsOf(text) {
-  return (text.toLowerCase().match(/[a-z0-9_][a-z0-9_.-]*[a-z0-9_]/g) ?? []).flatMap((term) => term.includes(".") ? [term, ...term.split(".")] : [term]).filter((term) => term.length >= 3 && !STOP_TERMS.has(term));
+  const identifiers = text.match(/[A-Za-z0-9_][A-Za-z0-9_.-]*[A-Za-z0-9_]/g) ?? [];
+  const words = identifiers.flatMap((identifier) => {
+    const whole = identifier.toLowerCase();
+    const dotted = whole.includes(".") ? whole.split(".") : [];
+    const parts = identifier.split(/_+|(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/).map((part) => part.toLowerCase());
+    return [whole, ...dotted, ...parts.length > 1 ? parts : []];
+  });
+  const numbers = text.match(/(?<![A-Za-z0-9_.])\d+(?:\.\d+)?(?![A-Za-z0-9_])/g) ?? [];
+  return [
+    ...words.filter((term) => term.length >= 3 && !STOP_TERMS.has(term)),
+    ...numbers
+  ];
 }
 var memo = new Map;
 function codeChangedAfterRecord(workspaceRoot, requirementId, documentText, linkedCode) {
@@ -10363,14 +10374,16 @@ function firmEditConfirmation(where, requirements) {
   const more = requirements.length > shown.length ? ` (+${requirements.length - shown.length} more)` : "";
   const noun = requirements.length === 1 ? "a firm requirement" : "firm requirements";
   const named = `${shown.join("; ")}${more}`.replace(/\.+$/, "");
-  return `Kibi: this edit changes ${where}, which implements ${noun} recorded in the knowledge base: ${named}. Allow it if the change keeps ${requirements.length === 1 ? "that requirement" : "them"}, or if you mean to change ${requirements.length === 1 ? "the requirement" : "them"} too.`;
+  const doubted = requirements.filter((summary) => summary.contradicted !== undefined || summary.codeChanged !== undefined).map((summary) => summary.id);
+  const doubt = doubted.length === 0 ? "" : ` ${doubted.join(", ")} ${doubted.length === 1 ? "is" : "are"} in doubt: the code already disagrees with the record or changed after it was recorded, so the record may be out of date.`;
+  return `Kibi: this edit changes ${where}, which implements ${noun} recorded in the knowledge base: ${named}.${doubt} Allow it if the change keeps ${requirements.length === 1 ? "that requirement" : "them"}, or if you mean to change ${requirements.length === 1 ? "the requirement" : "them"} too.`;
 }
 function firmEditContext(ids, reviewInput) {
   const named = ids.slice(0, 2).join(", ");
   return [
     `Kibi asked the person to confirm this edit because it changes code that implements firm ${ids.length === 1 ? "requirement" : "requirements"} ${named}.`,
-    "If the person declined the edit, the requirement stands: name it and ask the person how to proceed, rather than reaching the same change another way. If it was allowed and the change alters what the requirement says, the requirement is updated with kb_upsert in this change. " + `If nobody could answer and the edit keeps the requirement, record verdict "keeps" for that symbol with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry: a keeps receipt recorded after this question lets the retry of this edit through in this session; a later session is asked again. kibi check --staged blocks the commit until each edited symbol has a current keeps receipt, so record one after the edit too. A receipt is your own judgment: record it without asking the person to approve it; kibi signoff lists it as yours.`,
-    ...reviewInput === undefined ? [] : [reviewInput]
+    ...reviewInput === undefined ? [] : [reviewInput],
+    "If the person declined the edit, the requirement stands: name it and ask the person how to proceed, rather than reaching the same change another way. If it was allowed and the change alters what the requirement says, the requirement is updated with kb_upsert in this change. " + `If nobody could answer and the edit keeps the requirement, record verdict "keeps" for that symbol with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry: a keeps receipt recorded after this question lets the retry of this edit through in this session; a later session is asked again. kibi check --staged blocks the commit until each edited symbol has a current keeps receipt, so record one after the edit too. A receipt is your own judgment: record it without asking the person to approve it; kibi signoff lists it as yours.`
   ].join(`
 `);
 }

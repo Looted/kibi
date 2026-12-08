@@ -296,6 +296,31 @@ describe("checkRelease", () => {
     ]);
   });
 
+  test("reports a pending changeset that names a package outside the workspace", () => {
+    const m = manifest();
+    const repo = memoryRepo(
+      {},
+      {
+        ...released(m),
+        ".changeset/README.md": "# Changesets\n",
+        ".changeset/ok.md": '---\n"@getkibi/cli": patch\n---\n\nFine.\n',
+        ".changeset/old.md":
+          '---\n"kibi-cli": patch\n"@getkibi/mcp": patch\n---\n\nOld name.\n',
+        "packages/extra/package.json": JSON.stringify({ name: "kibi-extra" }),
+        "packages/unnamed/package.json": "{}",
+      },
+    );
+    repo.files.set(".changeset/extra.md", '---\n"kibi-extra": minor\n---\n\nX.\n');
+    const listed = repo.list;
+    const withDirs: RepoIo = {
+      ...repo,
+      list: (dir) => (dir === "packages" ? ["extra", "unnamed", "missing"] : listed(dir)),
+    };
+    expect(checkRelease(withDirs)).toStrictEqual([
+      ".changeset/old.md names kibi-cli, which is not a workspace package",
+    ]);
+  });
+
   test("the committed manifest matches this tree", () => {
     expect(checkRelease(fsRepo(repoRoot))).toStrictEqual([]);
     const shipped = JSON.parse(

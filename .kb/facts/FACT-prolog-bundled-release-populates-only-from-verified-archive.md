@@ -13,8 +13,8 @@ tags:
   - lane:strict
   - fact:property_value
 text_ref: scripts/populate-swipl-platform-packages.mjs
-claim_key: CLAIM-239A01CC6F49DCFD
-claim_text: Release packaging must populate each kibi-swipl platform package only from a SWI-Prolog archive whose SHA-256 sidecar, pinned provenance, and binary SHA-256 all verify
+claim_key: CLAIM-CE4BE82482811353
+claim_text: Release packaging must populate each @getkibi/swipl platform package only from a SWI-Prolog archive whose SHA-256 sidecar, pinned provenance, and binary SHA-256 all verify
 claim_span_start: 0
 claim_span_end: 167
 id: FACT-prolog-bundled-release-populates-only-from-verified-archive

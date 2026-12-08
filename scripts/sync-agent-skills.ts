@@ -4,13 +4,14 @@
  * Canonical agent skill bundle generator.
  *
  * Reads the canonical skill source from `packages/runtime/src/skills/`,
- * generates committed mirrors under `packages/cursor/skills/`,
- * `packages/codex/skills/`, `packages/zcode/skills/`,
+ * generates committed mirrors under `packages/cli/src/public/skills/` (the
+ * copy `kibi skills` serves and the Cursor Agent Plugin is built from),
+ * `packages/cursor/skills/`, `packages/codex/skills/`, `packages/zcode/skills/`,
  * `packages/claude/skills/`, and `packages/vibe/skills/`, and emits a SHA-256
  * hash manifest at `<target>/.canon-hash.json` so drift can be detected
  * deterministically.
  *
- * The cursor and codex mirrors are byte-identical copies. The zcode mirror
+ * The cli, cursor and codex mirrors are byte-identical copies. The zcode mirror
  * rewrites each SKILL.md frontmatter for the ZCode skill loader, which marks a
  * skill `safeToAutoLoad` only when every top-level frontmatter key belongs to
  * its recognized set (`name`, `description`, `when_to_use`, `license`,
@@ -26,8 +27,8 @@
  *   --write (default)  Rewrite mirror directories and hash manifest.
  *   --check            Non-mutating: exit 0 if mirrors match canonical
  *                      source; exit 1 with a diff summary on drift.
- *   --target <name>    Limit to a single mirror ("cursor", "codex", "zcode",
- *                      "claude", or "vibe"). When omitted, all mirrors are
+ *   --target <name>    Limit to a single mirror ("cli", "cursor", "codex",
+ *                      "zcode", "claude", "vibe", or "antigravity"). When omitted, all mirrors are
  *                      processed.
  *
  * The generator must fail loudly when any expected canonical skill ID is
@@ -62,9 +63,17 @@ const EXPECTED_SKILL_IDS = [
 
 const HASH_MANIFEST_NAME = ".canon-hash.json";
 
-type Target = "cursor" | "codex" | "zcode" | "claude" | "vibe" | "antigravity";
+type Target =
+  | "cli"
+  | "cursor"
+  | "codex"
+  | "zcode"
+  | "claude"
+  | "vibe"
+  | "antigravity";
 
 const ALL_TARGETS: readonly Target[] = [
+  "cli",
   "cursor",
   "codex",
   "zcode",
@@ -275,6 +284,7 @@ function parseArgs(argv: string[]): ParsedArgs {
     } else if (arg === "--target") {
       const next = argv[i + 1];
       if (
+        next !== "cli" &&
         next !== "cursor" &&
         next !== "codex" &&
         next !== "zcode" &&
@@ -283,7 +293,7 @@ function parseArgs(argv: string[]): ParsedArgs {
         next !== "antigravity"
       ) {
         throw new UsageError(
-          `--target requires one of: cursor, codex, zcode, claude, vibe, antigravity (got: ${String(next)})`,
+          `--target requires one of: cli, cursor, codex, zcode, claude, vibe, antigravity (got: ${String(next)})`,
         );
       }
       limitTargets ??= [];
@@ -324,6 +334,11 @@ function canonicalSkillsDir(repoRoot: string): string {
 }
 
 function mirrorSkillsDir(repoRoot: string, target: Target): string {
+  // The CLI ships its copy as `kibi skills` content and as the source the
+  // Cursor Agent Plugin is built from, so it is a mirror like the others.
+  if (target === "cli") {
+    return resolve(repoRoot, "packages/cli/src/public/skills");
+  }
   return resolve(repoRoot, `packages/${target}/skills`);
 }
 
@@ -618,7 +633,7 @@ export async function main(argv: string[]): Promise<void> {
     const message = error instanceof Error ? error.message : String(error);
     process.stderr.write(`sync-agent-skills: ${message}\n`);
     process.stderr.write(
-      "Usage: sync-agent-skills.ts [--write|--check] [--target cursor|codex|zcode|claude|vibe|antigravity]\n",
+      "Usage: sync-agent-skills.ts [--write|--check] [--target cli|cursor|codex|zcode|claude|vibe|antigravity]\n",
     );
     process.exit(2);
   }

@@ -70,6 +70,11 @@ function preparedWorkspace(): string {
   mockSwipl("SWI-Prolog version 9.2 (threaded, 64 bits)\n");
   const cwd = fs.realpathSync.native(createGitWorkspace());
   roots.push(cwd);
+  // The managed pre-commit hook must find the kibi CLI from the repository
+  // root; a project-local install is the common case.
+  const bin = path.join(cwd, "node_modules", ".bin");
+  mkdirSync(bin, { recursive: true });
+  writeFileSync(path.join(bin, "kibi"), "#!/bin/sh\n", { mode: 0o755 });
   return cwd;
 }
 
@@ -1295,7 +1300,7 @@ describe("doctorCommand kibi-managed hook sections", () => {
       preCommit,
       fs
         .readFileSync(preCommit, "utf8")
-        .replace('"$KIBI_BIN" check-generated --staged --changed-only\n', ""),
+        .replace("kibi_run check-generated --staged --changed-only\n", ""),
     );
     const { exitCode, payload } = await runDoctorJson(cwd);
     expect(exitCode).toBe(1);
@@ -1321,7 +1326,7 @@ describe("doctorCommand kibi-managed hook sections", () => {
       preCommit,
       fs
         .readFileSync(preCommit, "utf8")
-        .replace('"$KIBI_BIN" check-generated --staged --changed-only\n', ""),
+        .replace("kibi_run check-generated --staged --changed-only\n", ""),
     );
     const { exitCode, payload } = await runDoctorJson(cwd);
     expect(exitCode).toBe(0);

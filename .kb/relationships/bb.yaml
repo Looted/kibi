@@ -615,3 +615,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-eca32694cb0b
+  - type: verified_by
+    from: SCEN-NEG-kibi-packages-published-under-getkibi-npm-ONE-NAME-ONLY
+    to: TEST-kibi-packages-published-under-getkibi-npm
+    created_at: 2026-12-08T18:28:38.638Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fab4af60ab7e
+  - type: assumes
+    from: SCEN-NEG-kibi-packages-published-under-getkibi-npm-ONE-NAME-ONLY
+    to: FACT-NEG-kibi-npm-scope-ONE-NAME-ONLY
+    created_at: 2026-12-08T18:28:38.672Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-158e3f8d5c37

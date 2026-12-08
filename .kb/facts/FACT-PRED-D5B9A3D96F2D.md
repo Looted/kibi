@@ -17,8 +17,8 @@ predicate_args:
   - no_download
 canonical_key: dependency_resolution_policy(kibi_cursor_launcher,kibi_mcp,consumer_local,no_download)
 polarity: assert
-claim_key: CLAIM-DE59C964E152A960
-claim_text: A published kibi-cursor plugin shall resolve and run only the kibi-mcp package installed in the consumer project, without downloading packages or consulting global or plugin-local runtimes
+claim_key: CLAIM-C1C7024B15503BD1
+claim_text: A published Cursor plugin shall resolve and run only the @getkibi/mcp package (or a kibi-mcp package installed before the move to the @getkibi scope) installed in the consumer project, without downloading packages or consulting global or plugin-local runtimes
 id: FACT-PRED-D5B9A3D96F2D
 type: fact
 origin:

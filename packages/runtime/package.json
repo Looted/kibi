@@ -1,6 +1,7 @@
 {
   "name": "@getkibi/runtime",
   "version": "2.35.0",
+  "preferUnplugged": true,
   "description": "Runtime contracts and adapters shared by @getkibi/cli and @getkibi/mcp, for Kibi, the requirements framework for AI coding agents.",
   "keywords": [
     "kibi",
@@ -48,5 +49,8 @@
   },
   "bugs": {
     "url": "https://github.com/Looted/kibi/issues"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

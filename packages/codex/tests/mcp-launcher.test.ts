@@ -460,6 +460,44 @@ describe("codex MCP launcher server helpers", () => {
     ]);
   });
 
+  test("on Windows npx.cmd runs through a shell, which current Node requires for .cmd files", async () => {
+    const calls: { command: string; opts: Record<string, unknown> }[] = [];
+    const record = (command: string, _args: string[], opts: unknown) => {
+      calls.push({ command, opts: opts as Record<string, unknown> });
+      const child = makeFakeChild();
+      queueMicrotask(() => child.emit("close", 0));
+      return child;
+    };
+    expect(
+      await launcher.probeKibiMcp({
+        cwd: os.tmpdir(),
+        env: {},
+        platform: "win32",
+        spawnImpl: record,
+      }),
+    ).toBe(true);
+    await launcher.proxyKibiMcp({
+      workspaceRoot: os.tmpdir(),
+      env: {},
+      platform: "win32",
+      spawnImpl: record,
+      stdin: new PassThrough(),
+      stdout: new PassThrough(),
+      stderr: new PassThrough(),
+    });
+    await launcher.probeKibiMcp({
+      cwd: os.tmpdir(),
+      env: {},
+      platform: "linux",
+      spawnImpl: record,
+    });
+    expect(calls.map((call) => [call.command, call.opts.shell])).toEqual([
+      ["npx.cmd", true],
+      ["npx.cmd", true],
+      ["npx", undefined],
+    ]);
+  });
+
   test("proxy failures surface as a nonzero exit instead of a broken handshake", async () => {
     const stdin = new PassThrough();
     const stdout = new PassThrough();
