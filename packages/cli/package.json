@@ -297,5 +297,8 @@
   },
   "bugs": {
     "url": "https://github.com/Looted/kibi/issues"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

@@ -492,10 +492,44 @@ describe("publish.yml CI workflow contract", () => {
     expect(workflowContent).toContain("workflow_dispatch:");
   });
 
+  test("publish: waits until npm serves each version before promoting it", () => {
+    const block = extractJobBlock(workflowContent, "publish");
+    expect(block).toContain('wait_readable "$pkg_spec"');
+    expect(block).toContain("seq 1 120");
+    expect(block.indexOf('wait_readable "$pkg_spec"')).toBeLessThan(
+      block.indexOf('npm dist-tag add "${pkg_spec}" latest'),
+    );
+    expect(block).not.toContain("npm deprecate");
+  });
+
+  test("legacy-shims: retryable from Run workflow, deprecates only versions npm already serves", () => {
+    const block = extractJobBlock(workflowContent, "legacy-shims");
+    expect(block).toContain("needs.publish.result == 'success'");
+    expect(block).toContain("github.event_name == 'workflow_dispatch'");
+    expect(block).toContain("release_action == 'NOOP'");
+    expect(block).toContain("bun run scripts/build-legacy-shims.ts --out-dir legacy-shims");
+    expect(block).not.toContain("--offline");
+    expect(block.indexOf("await waitReadable(spec)")).toBeLessThan(
+      block.indexOf('execFileSync("npm", ["deprecate"'),
+    );
+    expect(block).toContain("already deprecated, skipping");
+    expect(block).toContain("already published, skipping");
+    const build = extractJobBlock(workflowContent, "build-and-check");
+    expect(build).toContain("--offline");
+    for (const job of ["publish-mcp-registry", "create-github-releases"]) {
+      expect(extractJobBlock(workflowContent, job)).toContain(
+        "github.event_name == 'workflow_dispatch'",
+      );
+    }
+    expect(extractJobBlock(workflowContent, "publish-mcp-registry")).toContain(
+      "steps.registry.outputs.listed != 'true'",
+    );
+  });
+
   test("publishes MCP Registry metadata only for a successfully released MCP package", () => {
     const block = extractJobBlock(workflowContent, "publish-mcp-registry");
 
-    expect(block).toContain("needs: [build-and-check, publish]");
+    expect(block).toContain("needs: [check-release, build-and-check, publish]");
     expect(block).toContain(
       "contains(needs.build-and-check.outputs.toPublish, 'mcp=@getkibi/mcp')",
     );
@@ -533,10 +567,10 @@ describe("publish.yml CI workflow contract", () => {
     test("fails after a bounded wait with the final npm error", () => {
       const result = verifyPublishedMetadata(workflowContent, ["unavailable"]);
       expect(result.status).toBe(1);
-      expect(result.attempts).toBe(60);
-      expect(result.sleeps).toEqual(Array(59).fill("10"));
+      expect(result.attempts).toBe(180);
+      expect(result.sleeps).toEqual(Array(179).fill("10"));
       expect(result.output).toContain("npm error E404");
-      expect(result.output).toContain("not available after 60 attempts");
+      expect(result.output).toContain("not available after 180 attempts");
     });
 
     test.each([
