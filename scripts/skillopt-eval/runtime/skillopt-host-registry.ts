@@ -1,5 +1,6 @@
 import type { CampaignDependencies } from "../campaign-workflow";
 import { claudeCodeCampaignDependencies } from "../claude-code-campaign";
+import { opencodeCampaignDependencies } from "../opencode-campaign";
 import {
   claudeCodeTargetHost,
   createClaudeRuntimeLease,
@@ -10,6 +11,10 @@ import {
   createCodexRuntimeLease,
 } from "./codex-runtime";
 import { codexTargetHost } from "./codex-target-host";
+import {
+  createOpencodeRuntimeLease,
+  opencodeTargetHost,
+} from "./opencode-host";
 import type { SkillOptHost } from "./skillopt-host";
 
 /**
@@ -61,6 +66,15 @@ export const SKILLOPT_HOST_REGISTRY: Readonly<
     createRuntimeLease: (options, env) =>
       createClaudeRuntimeLease(options, env),
     campaignDependencies: (env) => claudeCodeCampaignDependencies(env),
+    legacyWorkflow: false,
+  },
+  opencode: {
+    id: "opencode",
+    label: "OpenCode CLI",
+    targetHost: () => opencodeTargetHost(),
+    createRuntimeLease: (options, env) =>
+      createOpencodeRuntimeLease(options, env),
+    campaignDependencies: (env) => opencodeCampaignDependencies(env),
     legacyWorkflow: false,
   },
 };

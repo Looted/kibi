@@ -9,6 +9,7 @@ import type { IsolationWorkspace } from "./isolation-workspace";
 import type { StagedBrokerLaunch } from "./mcp-broker-stage";
 import type { CanaryRunner } from "./permissions";
 import type { SkillCandidateSurface } from "./skill-assembly";
+import type { SkillOptHost } from "./skillopt-host";
 
 export type PreparedLogin = Readonly<{
   mode: "file" | "keyring";
@@ -78,7 +79,7 @@ export type TargetHostLaunch = Readonly<{
 
 /** The agent host that executes target cells (Codex by default). */
 export type TargetHost = Readonly<{
-  id: "codex" | "claude-code";
+  id: SkillOptHost;
   withLease: <T>(
     env: NodeJS.ProcessEnv,
     operation: () => Promise<T>,
