@@ -650,7 +650,8 @@ describe("captureFollowUp", () => {
           'kb_check blocks REQ-snippet-cap until claims C1, C2 name the subjects they are about. subjects holds the closest existing subject by its words; use hooks.snippets ("Edit snippets") instead if one fits better, or a subject you define first as a subject fact.',
         required: true,
       },
-      // Unmodeled claims are grounded at every level, with or without a floor.
+      // Unmodeled claims are grounded at every level, with or without a
+      // floor; with no floor to reach, kb_check does not block on it.
       {
         operation: "kb_model",
         code: "missing_logic_grounding",
@@ -661,7 +662,7 @@ describe("captureFollowUp", () => {
         },
         reason:
           "Each claim of REQ-snippet-cap (C1, C2, C3) is still unmodeled, so kb_check cannot tell when another requirement contradicts it: kb_model returns the facts to upsert.",
-        required: true,
+        required: false,
       },
     ]);
     const lone = await captureFollowUp(
@@ -996,6 +997,11 @@ describe("captureFollowUp", () => {
       ["kb_upsert", "related-requirement-unmodeled"],
       ["kb_model", "missing_logic_grounding"],
     ]);
+    // kb_check does not block on the unmodeled claims at level remember.
+    expect(
+      result.nextActions.find((step) => step.code === "missing_logic_grounding")
+        ?.required,
+    ).toBe(false);
     // Neither requirement is firm, so nothing needs the person.
     expect(result.approvalsNeeded).toEqual([]);
     // The same write at level test asks for the floor's steps too.
@@ -1015,6 +1021,11 @@ describe("captureFollowUp", () => {
     expect(tested.nextActions.map((step) => step.operation)).toContain(
       "kibi prove",
     );
+    // There the evidence floor blocks until the claims are grounded.
+    expect(
+      tested.nextActions.find((step) => step.operation === "kb_model")
+        ?.required,
+    ).toBe(true);
   });
 
   test("a firm requirement pairs every partner for approval, and modeled claims ask for no pair review", async () => {
