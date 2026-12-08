@@ -2829,6 +2829,8 @@ symbols:
       - type: covered_by
         target: TEST-opencode-kibi-plugin-v1
       - type: covered_by
+        target: TEST-opencode-plugin-auto-update
+      - type: covered_by
         target: TEST-test-journaled-engine-harness
       - type: implements
         target: REQ-opencode-kibi-plugin-v1
@@ -17320,6 +17322,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-e2e-capability-plugins
+      - type: covered_by
+        target: TEST-kibi-legacy-plugin-names
       - type: implements
         target: REQ-capability-plugin-activation-disclosure-v1
       - type: implements
@@ -53366,6 +53370,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-opencode-kibi-plugin-v1
+      - type: covered_by
+        target: TEST-opencode-plugin-auto-update
       - type: implements
         target: REQ-opencode-plugin-auto-update
   - id: SYM-auto-update-find-kibi-opencode-plugin-entry
@@ -53379,6 +53385,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-opencode-kibi-plugin-v1
+      - type: covered_by
+        target: TEST-opencode-plugin-auto-update
       - type: implements
         target: REQ-opencode-plugin-auto-update
   - id: SYM-auto-update-find-package-json-up
@@ -53392,6 +53400,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-opencode-kibi-plugin-v1
+      - type: covered_by
+        target: TEST-opencode-plugin-auto-update
       - type: implements
         target: REQ-opencode-plugin-auto-update
   - id: SYM-auto-update-get-cached-plugin-version
@@ -53405,6 +53415,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-opencode-kibi-plugin-v1
+      - type: covered_by
+        target: TEST-opencode-plugin-auto-update
       - type: implements
         target: REQ-opencode-plugin-auto-update
   - id: SYM-auto-update-get-latest-plugin-version
@@ -53418,6 +53430,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-opencode-kibi-plugin-v1
+      - type: covered_by
+        target: TEST-opencode-plugin-auto-update
       - type: implements
         target: REQ-opencode-plugin-auto-update
   - id: SYM-auto-update-invalidate-kibi-opencode-package
@@ -53431,6 +53445,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-opencode-kibi-plugin-v1
+      - type: covered_by
+        target: TEST-opencode-plugin-auto-update
       - type: implements
         target: REQ-opencode-plugin-auto-update
   - id: SYM-auto-update-active-install-workspace
@@ -53444,6 +53460,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-opencode-kibi-plugin-v1
+      - type: covered_by
+        target: TEST-opencode-plugin-auto-update
       - type: implements
         target: REQ-opencode-plugin-auto-update
   - id: SYM-launch-kibi-mcp-package-json-for-resolved-file
@@ -53571,6 +53589,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-e2e-capability-plugins
+      - type: covered_by
+        target: TEST-kibi-legacy-plugin-names
       - type: implements
         target: REQ-kibi-legacy-plugin-names-in-config
   - id: SYM-validate-legacy-kibi-package-name
@@ -53584,6 +53604,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-e2e-capability-plugins
+      - type: covered_by
+        target: TEST-kibi-legacy-plugin-names
       - type: implements
         target: REQ-kibi-legacy-plugin-names-in-config
   - id: SYM-test-opencode-plugin-auto-update

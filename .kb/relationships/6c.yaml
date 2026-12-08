@@ -475,3 +475,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-27658bbafbf3
+  - type: covered_by
+    from: SYM-auto-update-find-kibi-opencode-plugin-entry
+    to: TEST-opencode-plugin-auto-update
+    created_at: 2026-12-08T14:50:46.643Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ce0ad0e080c7

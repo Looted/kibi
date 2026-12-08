@@ -22,15 +22,15 @@ id: TEST-opencode-plugin-auto-update
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-df8fa35bf9508168da8f505b
+    receipt_id: PR-2ff1c8879897b809bfe912ac
     test_id: TEST-opencode-plugin-auto-update
     scope: end_to_end
     outcome: passed
-    code_snapshot: 374c189ad3be22a11a6ea9f4d4a1a9355933b0fcd245a3d186b93f5afda9affc
+    code_snapshot: 248a0a0d3dc4f68a1ee3734b8bd30757427d809ca2a2f0bd4f73827485aa1eb9
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-08T14:45:56.165Z'
-    finished_at: '2026-12-08T14:45:56.370Z'
-    artifact_digest: 3518dbb0b098edeb3b0c378c5a2cba655be0a57ba51ec610db63f727b93be695
+    started_at: '2026-12-08T14:48:44.633Z'
+    finished_at: '2026-12-08T14:48:44.830Z'
+    artifact_digest: 684d0b17daefb22ec7638435723ff1756a8e5a281d8b3fcfff6d36f093e5d3f1
     contract_hash: ac8f921c63d025bd77322efdc16a605f70e3a143ccc399667a588275b1d49bf3
     binding_hash: abac3247a8f6b465a3e15da903dcdcea2eb9d85c135caa386f04a19987a97b46
     fingerprint: 4ed092cd9a481f04426138837de755171d53436d088970d19eb085cc774f2024

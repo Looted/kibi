@@ -587,3 +587,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a9740eefccd3
+  - type: covered_by
+    from: SYM-auto-update-find-package-json-up
+    to: TEST-opencode-plugin-auto-update
+    created_at: 2026-12-08T14:50:51.788Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-329183750735
