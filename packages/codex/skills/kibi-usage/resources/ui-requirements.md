@@ -2,7 +2,7 @@
 
 Optional, per-project lane for recording what the screen should look like so UI edits cannot
 silently drift from the spec. Non-UI projects skip it entirely. Without the experimental
-`kibi-plugin-ui` no check rule requires it; with that plugin active, `kb_check` blocks
+`@getkibi/plugin-ui` no check rule requires it; with that plugin active, `kb_check` blocks
 components that lack a design requirement (`policy-ownership`) and implementations that
 lose their pattern markers (`policy-markers`).
 
@@ -37,7 +37,7 @@ instead of a silent drift. All three predicates are built in:
 
 Link the first two from the requirement with `requires_predicate`. Marker facts belong to
 the pattern, not to one requirement, so link them from the requirement that introduced the
-pattern or leave them standalone. With `kibi-plugin-ui` active, every component that
+pattern or leave them standalone. With `@getkibi/plugin-ui` active, every component that
 implements a requirement naming a `ui_pattern` must contain each marker of that pattern in
 its source or its `.html` template. A component with no design constraint (a
 layout-free wrapper) carries the tag `review:ui-unconstrained` instead of a requirement.

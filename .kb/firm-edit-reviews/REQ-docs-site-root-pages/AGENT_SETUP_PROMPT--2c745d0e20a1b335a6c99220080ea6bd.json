@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/catalog.ts",
   "symbol": "AGENT_SETUP_PROMPT",
   "verdict": "keeps",
-  "note": "Only updated npm package install names from kibi-* to @getkibi/*; Pages publishing from master, /kibi-report/, build-time docs/ rendering, and broken-link checks are unchanged.",
+  "note": "Only the setup prompt's package name changes to @getkibi/mcp; publishing, report location, docs/ sourcing and the link check are untouched.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:199d903b68bd4b167ef2ec92601893957e587afc28fd5b561e3e0821ab64598a",
+  "codeHash": "sha256:992a71a2b0321f35e0593a7c48ded3533d5e4e18681e0e096e39e9629fa5d861",
   "startLine": 50,
   "endLine": 56,
-  "recordedAt": "2026-12-07T21:39:52.218Z"
+  "recordedAt": "2026-12-08T09:38:28.457Z"
 }

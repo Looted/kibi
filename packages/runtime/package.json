@@ -1,7 +1,7 @@
 {
   "name": "@getkibi/runtime",
   "version": "2.35.0",
-  "description": "Runtime contracts and adapters shared by kibi-cli and kibi-mcp, for Kibi, the requirements framework for AI coding agents.",
+  "description": "Runtime contracts and adapters shared by @getkibi/cli and @getkibi/mcp, for Kibi, the requirements framework for AI coding agents.",
   "keywords": [
     "kibi",
     "requirements",

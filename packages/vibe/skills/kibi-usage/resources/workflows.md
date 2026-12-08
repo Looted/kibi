@@ -63,7 +63,7 @@ this workspace lacks are only counted in `queryAnalysis.otherScopes`. Pass a
 scenario, test, fact or symbol `type` to rank rows of that type instead; those
 rows abstain below `minScore`.
 
-The meaning ranking is on by default (the bundled `kibi-plugin-search-hints`,
+The meaning ranking is on by default (the bundled `@getkibi/plugin-search-hints`,
 unless the project configured another `kibi.search-hints.v1` provider or
 listed the package in `kibi.declinedPlugins`): the provider scores each
 decision and the scenarios, tests and facts it links, its ranking is fused

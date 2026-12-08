@@ -109,7 +109,7 @@ Kibi is operated by your coding agent, so the recommended install is a prompt. P
 ```prompt
 Set up Kibi (https://github.com/Looted/kibi) in this repository, then bootstrap its knowledge base.
 
-1. Install: confirm Node.js 22+ is available. With the package manager this repository already uses, add @getkibi/core, @getkibi/cli and kibi-mcp as dev dependencies. Do not skip optional dependencies; the bundled SWI-Prolog runtime is one.
+1. Install: confirm Node.js 22+ is available. With the package manager this repository already uses, add @getkibi/core, @getkibi/cli and @getkibi/mcp as dev dependencies. Do not skip optional dependencies; the bundled SWI-Prolog runtime is one.
 2. Initialize: run every `kibi` command through the package manager's local runner (npm: `npm exec -- kibi <command>`). Run `kibi init`; if it reports a problem, run `kibi doctor` and fix what it names. If this platform has no bundled SWI-Prolog, tell me what to install and stop.
 3. Connect: register the project-local `@getkibi/mcp` server for the agent host you are running in, following https://getkibi.dev/guide/connect-an-agent.html. Prefer project-scoped configuration, and ask me before installing a plugin or changing global settings. Until the kb_* tools are visible to you, use Kibi's CLI JSON routes instead.
 4. Bootstrap: run `kibi skills load kibi-bootstrap --format markdown` and follow that skill exactly. It starts by asking me where product intent lives outside the code (issue trackers, wikis, specs) and which sources to trust; read them through the connectors you have and cite them. Show me the complete plan and its hash, and write nothing until I approve it.
@@ -146,11 +146,11 @@ depend on each other's new versions (`@getkibi/cli` needs a matching `@getkibi/c
 range, and `@getkibi/swipl` pins its platform packages exactly), so on the day of a
 release the install can fail or resolve an older, mismatched Kibi set. Either
 wait out the window or exempt Kibi in `pnpm-workspace.yaml` (all Kibi packages
-are unscoped `kibi-*` names; patterns need pnpm 10.17 or later):
+are published under the `@getkibi` scope; patterns need pnpm 10.17 or later):
 
 ```yaml
 minimumReleaseAgeExclude:
-  - "kibi-*"
+  - "@getkibi/*"
 ```
 
 `@getkibi/mcp` depends on compatible `@getkibi/cli` and `@getkibi/core` versions, but
@@ -214,6 +214,26 @@ The update command matches the install: the project's package manager (from its 
 - The line appears at most once a day per version, and only when stderr is a terminal. Agent and hook runs, pipes, commands that print JSON (`--json`, `--format json`, `--input`), CI and test runs, local dev builds and a Kibi source checkout never show it and never check.
 - `KIBI_UPDATE_CHECK=0` or `NO_UPDATE_NOTIFIER=1` turns the check off entirely.
 - `kibi doctor` reports the same answer under "Kibi updates" for every agent host and for the plain CLI: a newer version is a warning with the update command, an unreachable registry is neither a warning nor a failure.
+
+### Moving to @getkibi packages
+
+From Kibi 2026.12.1, every Kibi npm package is published under the `@getkibi` scope: `kibi-cli` is now `@getkibi/cli`, `kibi-mcp` is `@getkibi/mcp`, `kibi-core` is `@getkibi/core`, `kibi-opencode` is `@getkibi/opencode`, `kibi-codex` is `@getkibi/codex`, `kibi-cursor` is `@getkibi/cursor`, `kibi-plugin-<name>` is `@getkibi/plugin-<name>` and `kibi-lang-<name>` is `@getkibi/lang-<name>`. Nothing else changes: the commands are still `kibi` and `kibi-mcp`, the MCP server keeps its registry id, the KB format is the same, and the Claude Code, ZCode, Vibe, Antigravity and VS Code plugins keep their marketplace names.
+
+To move a project, replace the old packages with the new ones in one install, using the project's package manager:
+
+```bash
+npm uninstall kibi-cli kibi-mcp kibi-core
+npm install --save-dev @getkibi/cli @getkibi/mcp @getkibi/core
+```
+
+Do the same for any plugin or grammar pack the project installs (for example `npm uninstall kibi-plugin-treesitter kibi-lang-go` and `npm install --save-dev @getkibi/plugin-treesitter @getkibi/lang-go`), and for a global install (`npm uninstall -g kibi-cli kibi-mcp` then `npm install -g @getkibi/cli @getkibi/mcp`). Then:
+
+- **package.json `kibi` block:** entries in `kibi.plugins`, `kibi.declinedPlugins` and `kibi.declinedLanguagePacks` that still use `kibi-plugin-*` or `kibi-lang-*` names are read as the matching `@getkibi` package, so nothing breaks; rename them when convenient.
+- **OpenCode:** replace `"kibi-opencode"` with `"@getkibi/opencode"` in the `plugin` array of `opencode.json` (keep a version or tag after it if you pinned one). Until you do, the plugin says on start that the entry has moved.
+- **Host plugins and MCP launchers** (Claude Code, Codex, Cursor, ZCode, Vibe, Antigravity, VS Code) find `@getkibi/mcp` and still accept a project that has only `kibi-mcp`.
+- **pnpm release-age exclusions:** change a `"kibi-*"` pattern in `minimumReleaseAgeExclude` to `"@getkibi/*"`.
+
+If you have not moved yet, the old names keep working for now. In this release `kibi-cli`, `kibi-mcp`, the host packages and the plugins are published one last time as small forwarding packages that install and run the matching `@getkibi` version, so `npm update` or the update notice brings an old install onto the new code. Running `kibi` or `kibi-mcp` through a forwarding package prints one line on stderr saying which package to install instead; set `KIBI_SILENCE_MIGRATION_NOTICE=1` to hide it. Packages that have no code to forward (`kibi-core`, the `kibi-lang-*` grammar packs and the SWI-Prolog platform packages) get no new version. Every old name is marked deprecated on npm with a pointer to this section, and none of them will get further releases: move to `@getkibi` before the next one.
 
 ### First-run lifecycle
 
@@ -452,7 +472,7 @@ To run the version installed in the project instead, drop the array entry and
 re-export it from `.opencode/plugins/kibi.js`:
 
 ```js
-export { default } from "../../node_modules/kibi-opencode/dist/index.js";
+export { default } from "../../node_modules/@getkibi/opencode/dist/index.js";
 ```
 
 The local file is not auto-updated; it follows the project's installed
@@ -725,7 +745,7 @@ in CI.
 The installed plugin package contributes:
 
 - `.zcode-plugin/plugin.json` manifest with the inline `mcpServers` entry
-- `bin/mcp-launcher.cjs` workspace-gated MCP launcher (resolves kibi-mcp
+- `bin/mcp-launcher.cjs` workspace-gated MCP launcher (resolves @getkibi/mcp, or a legacy kibi-mcp,
   shell-free: the project-local package entry through Node's own resolution,
   then a PATH lookup, with the Windows npm-shim layout handled without a
   command interpreter)
