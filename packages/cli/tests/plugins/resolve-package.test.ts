@@ -521,3 +521,63 @@ describe("resolveProjectLocalPackage", () => {
     });
   });
 });
+
+describe("resolveProjectLocalPackage through an unscoped Kibi name", () => {
+  test("a project depending on kibi-plugin-ui resolves the @getkibi package that forwarding package installs, hoisted or not", () => {
+    // Strict layout: the scoped package sits only beside the forwarding one.
+    const root = join(temporary(), "ws");
+    write(join(root, "package.json"), {
+      name: "ws",
+      devDependencies: { "kibi-plugin-ui": "2026.12.1" },
+    });
+    const store = join(
+      root,
+      "node_modules",
+      ".pnpm",
+      "kibi-plugin-ui",
+      "node_modules",
+    );
+    write(join(store, "kibi-plugin-ui", "package.json"), {
+      name: "kibi-plugin-ui",
+      exports: { ".": "./index.js", "./package.json": "./package.json" },
+    });
+    write(join(store, "kibi-plugin-ui", "index.js"), "export {};\n");
+    write(join(store, "@getkibi", "plugin-ui", "package.json"), {
+      name: "@getkibi/plugin-ui",
+      exports: { ".": "./dist/index.js" },
+    });
+    write(
+      join(store, "@getkibi", "plugin-ui", "dist", "index.js"),
+      "export default {};\n",
+    );
+    symlinkSync(
+      join(store, "kibi-plugin-ui"),
+      join(root, "node_modules", "kibi-plugin-ui"),
+    );
+
+    const resolved = resolveProjectLocalPackage(root, "@getkibi/plugin-ui");
+    expect(resolved.packageName).toBe("@getkibi/plugin-ui");
+    expect(resolved.packageRoot).toBe(join(store, "@getkibi", "plugin-ui"));
+    expect(resolved.entryPath).toBe(
+      join(store, "@getkibi", "plugin-ui", "dist", "index.js"),
+    );
+  });
+
+  test("an unscoped dependency that is not installed is reported as not found", () => {
+    const root = workspace({ "kibi-lang-go": "2026.12.1" });
+    expect(
+      failure(() => resolveProjectLocalPackage(root, "@getkibi/lang-go")).code,
+    ).toBe("PACKAGE_NOT_FOUND");
+  });
+
+  test("another undeclared package is still refused", () => {
+    const root = workspace({ "kibi-plugin-ui": "1.0.0" });
+    expect(
+      failure(() => resolveProjectLocalPackage(root, "@getkibi/plugin-jev"))
+        .code,
+    ).toBe("UNDECLARED_DEPENDENCY");
+    expect(
+      failure(() => resolveProjectLocalPackage(root, "other-plugin")).code,
+    ).toBe("UNDECLARED_DEPENDENCY");
+  });
+});

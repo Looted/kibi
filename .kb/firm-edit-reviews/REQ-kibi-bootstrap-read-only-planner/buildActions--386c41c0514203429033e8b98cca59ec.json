@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-bootstrap-read-only-planner",
+  "sourceFile": "packages/cli/src/operations/bootstrap/guidance-actions.ts",
+  "symbol": "buildActions",
+  "verdict": "keeps",
+  "note": "Only the decline hint now names @getkibi/lang-* packs; plan names, hashing, bindings and state classification are unchanged.",
+  "statementHash": "sha256:337cec64cd999b17341039c8f0ccc05d6ce1d5b7025eecfd8a34e5fe220d7f62",
+  "codeHash": "sha256:1b9a0fe102375e7bada54c4166e5718db2e4f077860c707ffabd179cb11556c9",
+  "startLine": 30,
+  "endLine": 145,
+  "recordedAt": "2026-12-08T09:29:24.311Z"
+}

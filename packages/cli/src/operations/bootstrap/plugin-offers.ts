@@ -1,8 +1,9 @@
 import path from "node:path";
 
-import type {
-  ProjectKibiConfig,
-  ProjectPluginEntry,
+import {
+  type ProjectKibiConfig,
+  type ProjectPluginEntry,
+  canonicalKibiPackageName,
 } from "@getkibi/plugin-sdk";
 import { REFERENCE_PLUGIN_PACKAGE } from "../../plugins/proof-reference-extractors.js";
 import {
@@ -62,7 +63,7 @@ function kibiConfigOf(
           return typeof name === "string"
             ? [
                 {
-                  package: name,
+                  package: canonicalKibiPackageName(name),
                   capabilities:
                     typeof capabilities === "object" && capabilities !== null
                       ? (capabilities as ProjectPluginEntry["capabilities"])
@@ -73,9 +74,9 @@ function kibiConfigOf(
         })
       : [],
     declinedPlugins: Array.isArray(declinedPlugins)
-      ? declinedPlugins.filter(
-          (name): name is string => typeof name === "string",
-        )
+      ? declinedPlugins
+          .filter((name): name is string => typeof name === "string")
+          .map(canonicalKibiPackageName)
       : [],
     // A non-string entry names no pack and matches no path, so these lists
     // are passed on as written; a value that is not a list is ignored.

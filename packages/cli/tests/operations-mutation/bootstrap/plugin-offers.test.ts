@@ -87,7 +87,7 @@ describe("search hints", () => {
 });
 
 describe("UI plugin offer", () => {
-  test("offers kibi-plugin-ui for production component files", async () => {
+  test("offers @getkibi/plugin-ui for production component files", async () => {
     const files = [
       ...UI,
       "src/d.TSX",
@@ -111,7 +111,7 @@ describe("UI plugin offer", () => {
     ];
     expect(await pluginOffers(context({}), files)).toStrictEqual([
       {
-        package: "kibi-plugin-ui",
+        package: "@getkibi/plugin-ui",
         capability: "kibi.check-policy.v1",
         mode: "augment",
         reason: "6 UI component file(s) found",
@@ -142,14 +142,14 @@ describe("UI plugin offer", () => {
 
   test("is not offered once activated or declined", async () => {
     for (const kibi of [
-      { plugins: [{ package: "kibi-plugin-ui" }] },
-      { declinedPlugins: ["kibi-plugin-ui"] },
+      { plugins: [{ package: "@getkibi/plugin-ui" }] },
+      { declinedPlugins: ["@getkibi/plugin-ui"] },
     ])
       expect(await pluginOffers(context({ kibi }), UI)).toStrictEqual([]);
     for (const kibi of [
-      { plugins: [null, 5, "kibi-plugin-ui", { package: 3 }] },
+      { plugins: [null, 5, "@getkibi/plugin-ui", { package: 3 }] },
       { declinedPlugins: [5], plugins: "x" },
-      { declinedPlugins: "kibi-plugin-ui" },
+      { declinedPlugins: "@getkibi/plugin-ui" },
       {},
     ])
       expect(await pluginOffers(context({ kibi }), UI)).toHaveLength(1);
@@ -172,7 +172,7 @@ describe("UI plugin offer", () => {
 describe("reference plugin offer", () => {
   const references = (overrides: Partial<NonNullable<Suggestion>> = {}) =>
     ({
-      package: "kibi-plugin-treesitter",
+      package: "@getkibi/plugin-treesitter",
       capabilities: ["cap.a"],
       languages: [
         { name: "Go", files: 2 },
@@ -195,7 +195,7 @@ describe("reference plugin offer", () => {
           null,
         ],
         declinedPlugins: ["d", 1],
-        declinedLanguagePacks: ["kibi-lang-ruby", 7],
+        declinedLanguagePacks: ["@getkibi/lang-ruby", 7],
         generatedPaths: ["gen/**"],
       },
     };
@@ -208,7 +208,7 @@ describe("reference plugin offer", () => {
         { package: "s", capabilities: {} },
       ],
       declinedPlugins: ["d"],
-      declinedLanguagePacks: ["kibi-lang-ruby", 7],
+      declinedLanguagePacks: ["@getkibi/lang-ruby", 7],
       generatedPaths: ["gen/**"],
     };
     expect(suggest.mock.calls).toStrictEqual([
@@ -226,7 +226,7 @@ describe("reference plugin offer", () => {
       ["/ws", ["cmd/a.go"], config] as never,
     ]);
     expect(declares.mock.calls).toStrictEqual([
-      [manifest, "kibi-plugin-treesitter"] as never,
+      [manifest, "@getkibi/plugin-treesitter"] as never,
     ]);
   });
 
@@ -265,25 +265,25 @@ describe("reference plugin offer", () => {
     suggest.mockReturnValue(
       references({
         capabilities: ["cap.a", "cap.b", "cap.c"],
-        packs: ["kibi-lang-go"],
+        packs: ["@getkibi/lang-go"],
       }),
     );
     expect(await pluginOffers(context({}), ["cmd/a.go"])).toStrictEqual([
       {
-        package: "kibi-plugin-treesitter",
+        package: "@getkibi/plugin-treesitter",
         capability: "cap.a",
         mode: "augment",
         reason: "described",
         fileCount: 5,
         evidence: ["cmd/a.go"],
-        alsoInstall: ["kibi-lang-go"],
+        alsoInstall: ["@getkibi/lang-go"],
         alsoActivate: { "cap.b": "augment", "cap.c": "augment" },
       },
     ]);
     suggest.mockReturnValue(references());
     expect(await pluginOffers(context({}), ["cmd/a.go", ...UI])).toStrictEqual([
       {
-        package: "kibi-plugin-treesitter",
+        package: "@getkibi/plugin-treesitter",
         capability: "cap.a",
         mode: "augment",
         reason: "described",
@@ -291,7 +291,7 @@ describe("reference plugin offer", () => {
         evidence: ["cmd/a.go"],
       },
       {
-        package: "kibi-plugin-ui",
+        package: "@getkibi/plugin-ui",
         capability: "kibi.check-policy.v1",
         mode: "augment",
         reason: "3 UI component file(s) found",

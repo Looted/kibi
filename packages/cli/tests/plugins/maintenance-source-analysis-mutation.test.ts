@@ -76,15 +76,15 @@ describe("snapshot source configuration", () => {
         ),
       ),
     ).toEqual({
-      plugins: [ANALYZER],
-      declinedLanguagePacks: ["kibi-lang-go"],
+      plugins: [{ ...ANALYZER, package: "@getkibi/plugin-treesitter" }],
+      declinedLanguagePacks: ["@getkibi/lang-go"],
       generatedPaths: ["gen/**"],
     });
   });
 
   it("judges a source change by the generated paths committed before it", () => {
     const head = {
-      declinedLanguagePacks: ["kibi-lang-go"],
+      declinedLanguagePacks: ["@getkibi/lang-go"],
       generatedPaths: ["gen/**"],
     };
     expect(
