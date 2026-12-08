@@ -377,3 +377,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c997288b321f
+  - type: specified_by
+    from: REQ-opencode-plugin-auto-update
+    to: SCEN-NEG-opencode-plugin-auto-update-exact-pin-gets-notice-only
+    created_at: 2026-12-08T14:48:29.686Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fb1f2b9c06ce
+  - type: specified_by
+    from: REQ-opencode-plugin-auto-update
+    to: SCEN-NEG-opencode-plugin-auto-update-file-entry-gets-no-rename-notice
+    created_at: 2026-12-08T14:48:29.718Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c75ea5d1c3fa
+  - type: specified_by
+    from: REQ-opencode-plugin-auto-update
+    to: SCEN-NEG-opencode-plugin-auto-update-finds-entry-under-either-name
+    created_at: 2026-12-08T14:48:29.741Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9f0acad4a73e
+  - type: specified_by
+    from: REQ-opencode-plugin-auto-update
+    to: SCEN-NEG-opencode-plugin-auto-update-legacy-entry-gets-rename-notice
+    created_at: 2026-12-08T14:48:29.765Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ab2cea4ac22f
+  - type: specified_by
+    from: REQ-opencode-plugin-auto-update
+    to: SCEN-NEG-opencode-plugin-auto-update-updates-cached-install-from-channel-tag
+    created_at: 2026-12-08T14:48:29.787Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-12ef35affd07

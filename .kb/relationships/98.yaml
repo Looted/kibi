@@ -531,3 +531,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-27d8a128bce2
+  - type: assumes
+    from: SCEN-NEG-kibi-update-install-command-npx-cache-gets-npx-latest
+    to: FACT-NEG-kibi-update-install-command-npx-cache-gets-npx-latest
+    created_at: 2026-12-08T14:48:10.154Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-18cc6d9a33ae
+  - type: verified_by
+    from: SCEN-NEG-kibi-update-install-command-npx-cache-gets-npx-latest
+    to: TEST-kibi-update-notice
+    created_at: 2026-12-08T14:48:10.202Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-666ef757270e

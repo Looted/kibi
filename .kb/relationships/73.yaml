@@ -475,3 +475,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2a230fb1a882
+  - type: assumes
+    from: SCEN-NEG-kibi-update-install-command-names-install-specific-command
+    to: FACT-NEG-kibi-update-install-command-names-install-specific-command
+    created_at: 2026-12-08T14:48:08.588Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7ae5277e8a10
+  - type: verified_by
+    from: SCEN-NEG-kibi-update-install-command-names-install-specific-command
+    to: TEST-kibi-update-notice
+    created_at: 2026-12-08T14:48:08.653Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e6863f446295
