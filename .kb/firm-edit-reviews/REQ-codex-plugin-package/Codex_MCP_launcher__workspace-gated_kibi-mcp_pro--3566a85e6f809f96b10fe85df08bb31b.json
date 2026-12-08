@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-codex-plugin-package",
+  "sourceFile": "packages/codex/bin/mcp-launcher.cjs",
+  "symbol": "Codex MCP launcher (workspace-gated kibi-mcp proxy)",
+  "verdict": "keeps",
+  "note": "Only how the launcher spawns npx on Windows changed; the published directories, manifest fields, bundled skills, hooks and peer dependencies the statement lists are untouched, and .mcp.json is regenerated from the launcher.",
+  "statementHash": "sha256:bcf60767800d85267e506e129df3ea48427be07a80d47371b07247f839db69e3",
+  "codeHash": "sha256:bd6cffffc1aad26014211226cb1567736c211647a00a189a981bcbf8eff4e302",
+  "startLine": 1,
+  "endLine": 453,
+  "recordedAt": "2026-12-08T18:41:17.973Z"
+}

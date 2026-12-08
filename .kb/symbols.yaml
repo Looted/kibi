@@ -53899,3 +53899,29 @@ symbols:
         target: TEST-git-hook-effective-install
       - type: implements
         target: REQ-git-hook-effective-install
+  - id: SYM-implemented-by-plugin-declarations
+    title: PluginDeclarations
+    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:41:12.751Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-upsert-implemented-by
+      - type: implements
+        target: REQ-kb-upsert-implemented-by
+  - id: SYM-mutation-implemented-by-plugin-declarations
+    title: pluginDeclarations
+    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:42:25.638Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-upsert-implemented-by
+      - type: implements
+        target: REQ-kb-upsert-implemented-by
