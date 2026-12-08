@@ -536,6 +536,12 @@ describe("publish.yml CI workflow contract", () => {
     );
     expect(block).toContain("already deprecated, skipping");
     expect(block).toContain("already published, skipping");
+    // A relative path without ./ would be read by npm as GitHub user/repo
+    // shorthand, so the tarball must be passed as an absolute local path.
+    expect(block).toContain(
+      'path.resolve("legacy-shims", shim.tarball), "--provenance"',
+    );
+    expect(block).not.toContain('path.join("legacy-shims"');
     const build = extractJobBlock(workflowContent, "build-and-check");
     expect(build).toContain("--offline");
     for (const job of ["publish-mcp-registry", "create-github-releases"]) {
