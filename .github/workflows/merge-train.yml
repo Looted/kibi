@@ -13,12 +13,14 @@ name: Kibi merge train
 #
 # Each run takes one step and exits; it runs when a check workflow finishes,
 # when the label is added or a labelled draft becomes ready for review, when
-# develop moves, and on manual dispatch. The train branch and pull request are
+# develop moves, on manual dispatch, and every six hours as a backstop: a
+# dropped workflow_run event or a step that failed on a transient error would
+# otherwise leave a waiting train stalled until something else moved. The train branch and pull request are
 # created with KIBI_MERGE_TOKEN, because pushes and pull requests made with the
 # default GITHUB_TOKEN start no workflows.
 #
-# A push to develop or a check finishing on a branch with no open pull request
-# would otherwise pay for a full-history checkout, a Kibi build and the
+# A push to develop, a backstop tick or a check finishing on a branch with no
+# open pull request would otherwise pay for a full-history checkout, a Kibi build and the
 # SWI-Prolog unpack before merge-train.mts reports that there is no open train
 # and no admitted pull request. The preflight job counts the open pull requests
 # into develop first and skips everything else when the count is zero.
@@ -45,12 +47,17 @@ on:
     types: [completed]
   push:
     branches: [develop]
+  # The backstop, not the driver. With no open pull request into develop the
+  # preflight ends the run before the checkout.
+  schedule:
+    - cron: "23 */6 * * *"
   workflow_dispatch:
 
 jobs:
   # The train can only act when a pull request into develop is open: a boarded
   # head to merge, or a train whose checks just landed. Every other run -- a
-  # push to develop or a check finishing with no open pull request -- ends here,
+  # push to develop, a backstop tick or a check finishing with no open pull
+  # request -- ends here,
   # before the checkout, the build and the SWI-Prolog unpack.
   preflight:
     name: Is there anything to land?

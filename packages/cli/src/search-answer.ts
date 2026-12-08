@@ -1642,6 +1642,10 @@ export function governingLabel(
     : "Governing";
 }
 
+/** The one line of why guidance a summary answer keeps. */
+export const SUMMARY_WHY_NOTE =
+  "Answer why from why; where why.recorded is false, say no reason is recorded and supply none. Links are discovery, not proof.";
+
 /**
  * How to read the layer. When the top-ranked match is owned by no
  * requirement, the note says so first: the governing list, if any, came from
@@ -1686,7 +1690,9 @@ export function answerNote(
   if (governingCount === 0) {
     return `${situational}No current requirement matched or owns a matched entity. Absence here is not evidence that nothing governs the change; refine the query or pass sourceLocations.`;
   }
-  if (detail === "summary") return situational.trimEnd();
+  // Summary answers keep one line of the why guidance: it is the only
+  // per-result reminder for hosts that never see the tool description.
+  if (detail === "summary") return `${situational}${SUMMARY_WHY_NOTE}`;
   return `${situational}Governing requirements are current requirements matched by the query or linked to a matched entity. Answer a question about why a requirement is what it is from its why: quote the recorded reason; where why.recorded is false, say that no reason is recorded and do not supply one. Links are discovery, not proof. A verdict lists the contradiction and scenario-feasibility witnesses that name the requirement; none means no check named it, not that it is proven. Use kb_check and kb_coverage for consistency and proof status.`;
 }
 
