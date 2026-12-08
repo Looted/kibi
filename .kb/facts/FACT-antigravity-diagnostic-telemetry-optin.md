@@ -1,6 +1,6 @@
 ---
-claim_key: CLAIM-CAAB347A3ED249A6
-claim_text: When KIBI_DIAGNOSTIC_MODE is enabled in an opted-in Kibi workspace, kibi-antigravity hooks must append Antigravity host usage records to .kb/usage.log through kibi-agent-core and flush them before exiting
+claim_key: CLAIM-5BB511AC420FCB38
+claim_text: When KIBI_DIAGNOSTIC_MODE is enabled in an opted-in Kibi workspace, kibi-antigravity hooks must append Antigravity host usage records to .kb/usage.log through @getkibi/agent-core and flush them before exiting
 fact_kind: property_value
 operator: eq
 origin:

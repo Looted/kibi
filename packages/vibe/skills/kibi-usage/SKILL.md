@@ -98,7 +98,7 @@ verdict (`commitAllowed`, findings with `blocks`), the steps left
 (`nextActions`) and what only the person settles (`approvalsNeeded`). Send
 each next action's `input` as returned, in order; never rebuild it from
 `kb_model` output or resend a firm requirement's title; call `kb_model` only
-when `nextActions` lists it. A changed rule has its recipe in `kibi-decisions`.
+when `nextActions` lists it as `required`. A changed rule has its recipe in `kibi-decisions`.
 After two refusals of a write, read `recording.md` "After kb_record". Facts,
 decisions and proof contracts go through `kb_upsert`, endpoints before links. On
 `committed_with_repairs` run the repairs; never resend. Never edit `.kb/`

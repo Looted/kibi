@@ -12,46 +12,46 @@ origin:
   approved_by: maintainer
   recorded_at: '2026-10-09T12:14:07.254Z'
 rationale: Kibi aims to stay mostly configuration-less, so an optional plugin should be offered when the workspace shows it fits instead of requiring hand configuration.
-semantic_text: The bootstrap plan must offer kibi-plugin-ui when production React or Angular component files exist. The bootstrap plan must not offer a plugin that package.json activates or lists in kibi.declinedPlugins. Project configuration validation must reject a kibi.declinedPlugins entry that is not a bare package name.
+semantic_text: The bootstrap plan must offer @getkibi/plugin-ui when production React or Angular component files exist. The bootstrap plan must not offer a plugin that package.json activates or lists in kibi.declinedPlugins. Project configuration validation must reject a kibi.declinedPlugins entry that is not a bare package name.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
-semantic_source_hash: 911b161b6deeb661762e6d6d93e9e82e5a7865c8a26920ff096cdd91234d0a08
+semantic_source_hash: 470dbad486451ed412cb66dfba89f0109b1650810edcd823a9fda8cb965848f1
 semantic_inventory:
-  - claim_key: CLAIM-EF3FD57F9F7780C1
-    claim_text: The bootstrap plan must offer kibi-plugin-ui when production React or Angular component files exist
+  - claim_key: CLAIM-2B8BE14167F37842
+    claim_text: The bootstrap plan must offer @getkibi/plugin-ui when production React or Angular component files exist
     role: normative
     status: modeled
     span:
       start: 0
-      end: 99
+      end: 103
   - claim_key: CLAIM-37B80ACA54E6C0C6
     claim_text: The bootstrap plan must not offer a plugin that package.json activates or lists in kibi.declinedPlugins
     role: normative
     status: modeled
     span:
-      start: 101
-      end: 204
+      start: 105
+      end: 208
   - claim_key: CLAIM-A988B560F7A5C46D
     claim_text: Project configuration validation must reject a kibi.declinedPlugins entry that is not a bare package name
     role: normative
     status: modeled
     span:
-      start: 206
-      end: 311
+      start: 210
+      end: 315
 semantic_clauses:
-  - The bootstrap plan must offer kibi-plugin-ui when production React or Angular component files exist.
+  - The bootstrap plan must offer @getkibi/plugin-ui when production React or Angular component files exist.
   - The bootstrap plan must not offer a plugin that package.json activates or lists in kibi.declinedPlugins.
   - Project configuration validation must reject a kibi.declinedPlugins entry that is not a bare package name.
 logic_claims:
-  - CLAIM-EF3FD57F9F7780C1
+  - CLAIM-2B8BE14167F37842
   - CLAIM-37B80ACA54E6C0C6
   - CLAIM-A988B560F7A5C46D
 id: REQ-bootstrap-ui-plugin-offer
 type: req
 firmness: firm
-approval_ref: Maintainer confirmed this as a firm rule on 2026-10-16
+approval_ref: 'Maintainer decision, 2026-12-08: "Yes, update the four" (on restating four firm requirements to name the @getkibi packages after the move to the @getkibi npm scope, wording only)'
 ---
-The bootstrap plan must offer kibi-plugin-ui when production React or Angular component files exist. The bootstrap plan must not offer a plugin that package.json activates or lists in kibi.declinedPlugins. Project configuration validation must reject a kibi.declinedPlugins entry that is not a bare package name.
+The bootstrap plan must offer @getkibi/plugin-ui when production React or Angular component files exist. The bootstrap plan must not offer a plugin that package.json activates or lists in kibi.declinedPlugins. Project configuration validation must reject a kibi.declinedPlugins entry that is not a bare package name.
 
 ## Context
 

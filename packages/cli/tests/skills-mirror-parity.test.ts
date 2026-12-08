@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { resolve } from "node:path";
+import { readFileSync, readdirSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 import {
   loadBundledSkill,
   loadBundledSkillFrom,
@@ -35,5 +36,27 @@ describe("bundled skill parity", () => {
       ).toBe(readBundledSkillResource("kibi-usage", resource));
     }
     expect(canonical.manifest.version).toBe("3.3.0");
+  });
+
+  test("every bundled skill file matches the runtime source byte for byte", () => {
+    const runtimeRoot = resolve(import.meta.dir, "../../runtime/src/skills");
+    const cliRoot = resolve(import.meta.dir, "../src/public/skills");
+    const listFiles = (root: string): string[] =>
+      readdirSync(root, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile() && entry.name !== ".canon-hash.json")
+        .map((entry) =>
+          relative(root, join(entry.parentPath, entry.name))
+            .split("\\")
+            .join("/"),
+        )
+        .sort();
+
+    const runtimeFiles = listFiles(runtimeRoot);
+    expect(listFiles(cliRoot)).toEqual(runtimeFiles);
+    for (const rel of runtimeFiles) {
+      expect(readFileSync(join(cliRoot, rel), "utf8")).toBe(
+        readFileSync(join(runtimeRoot, rel), "utf8"),
+      );
+    }
   });
 });

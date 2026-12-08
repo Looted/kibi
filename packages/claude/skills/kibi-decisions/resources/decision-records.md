@@ -118,9 +118,10 @@ through `kibi record|upsert|check --input -`); the old rule is
    changed`).
 
 When the person says an assumption of the old rule no longer holds, send
-`rests_on` in step 2 with the assumptions that still hold, in their words;
-otherwise leave it out and the old ones are carried. `rests_on` takes at
-least one entry.
+`rests_on` in step 2 with the assumptions that still hold, in their words, or
+`[]` when they say none of them holds any more (an empty list clears it);
+otherwise leave it out and the old ones are carried. The supersede warning
+names what was dropped.
 
 A preference ("this would be cleaner") is not evidence: propose it in the
 report instead of superseding. An authored requirement is never deleted:

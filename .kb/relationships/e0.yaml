@@ -472,3 +472,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ea8dfc4369e9
+  - type: verified_by
+    from: SCEN-kibi-packages-published-under-getkibi-npm
+    to: TEST-kibi-packages-published-under-getkibi-npm
+    created_at: 2026-12-08T18:28:35.904Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3669acdebd69

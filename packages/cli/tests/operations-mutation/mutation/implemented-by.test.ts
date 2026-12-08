@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import {
   InputError,
   KbRejection,
@@ -8,7 +8,9 @@ import type { CaptureReads } from "../../../src/operations/mutation/capture.js";
 import {
   IMPLEMENTED_BY_DEPS,
   type ImplementedByDeps,
+  type PluginDeclarations,
   executeUpsertRequest,
+  pluginDeclarations,
   writtenRequirementOf,
 } from "../../../src/operations/mutation/implemented-by.js";
 import { quantityWarnings } from "../../../src/operations/mutation/quantity-warnings.js";
@@ -16,6 +18,7 @@ import type {
   UpsertInput,
   UpsertPayload,
 } from "../../../src/operations/mutation/types.js";
+import * as maintenance from "../../../src/plugins/maintenance-source-analysis.js";
 import type {
   FilesystemPort,
   OperationContext,
@@ -53,7 +56,11 @@ function contextWith(files: Record<string, string>): OperationContext {
   };
 }
 
-const CONTEXT = contextWith({ "src/keys.ts": SOURCE, "src/empty.ts": "" });
+const CONTEXT = contextWith({
+  "src/keys.ts": SOURCE,
+  "src/empty.ts": "",
+  "src/a.go": "package a\nfunc Add(a, b int) int { return a + b }\n",
+});
 
 function payload(extra: Partial<UpsertPayload> = {}): UpsertPayload {
   return {
@@ -78,6 +85,7 @@ function deps(
     empty?: boolean;
     reads?: CaptureReads;
     quantity?: string[];
+    plugin?: PluginDeclarations;
   } = {},
 ): ImplementedByDeps & { calls: Recorded } {
   const calls: Recorded = { executed: [], validated: [] };
@@ -121,6 +129,8 @@ function deps(
     storedSymbols: async () => options.stored ?? [],
     captureReads: () => options.reads,
     quantityWarnings: () => options.quantity ?? [],
+    pluginDeclarations: async () =>
+      options.plugin ?? { candidates: [], aliases: new Map() },
   };
 }
 
@@ -1040,5 +1050,99 @@ export function area(): number { return 1; }
     expect(rejection.code).toBe("VALIDATION_FAILED");
     expect(rejection.issues).toEqual([{ rule: "r", field: "f" }]);
     expect(rejection.message).toContain("failed: no.");
+  });
+});
+
+describe("code links in languages the built-in extractor does not read", () => {
+  const goPlugin: PluginDeclarations = {
+    candidates: [
+      { name: "Add", kind: "function" },
+      { name: "Server", kind: "class" },
+      { name: "Server.Run", kind: "method" },
+    ],
+    aliases: new Map([["Run", "Server.Run"]]),
+  };
+
+  test("link a declaration the project's plugin reads, by qualified or unique bare name", async () => {
+    for (const [symbol, title] of [
+      ["Add", "Add"],
+      ["Server.Run", "Server.Run"],
+      ["Run", "Server.Run"],
+    ] as const) {
+      const using = deps({ plugin: goPlugin });
+      const result = await executeUpsertRequest(
+        req([{ sourceFile: "src/a.go", symbol }]),
+        CONTEXT,
+        using,
+      );
+      expect(result.structuredContent?.implementedBy?.[0]?.symbol).toBe(title);
+      expect(using.calls.executed[1]?.properties).toMatchObject({ title });
+    }
+  });
+
+  test("a bare name that would shadow a declaration is not an alias", async () => {
+    const shadow: PluginDeclarations = {
+      candidates: [
+        { name: "Run", kind: "function" },
+        { name: "Server.Run", kind: "method" },
+      ],
+      aliases: new Map([["Run", "Server.Run"]]),
+    };
+    const using = deps({ plugin: shadow });
+    const result = await executeUpsertRequest(
+      req([{ sourceFile: "src/a.go", symbol: "Run" }]),
+      CONTEXT,
+      using,
+    );
+    expect(result.structuredContent?.implementedBy?.[0]?.symbol).toBe("Run");
+  });
+
+  test("a refusal says why the plugin found nothing", async () => {
+    const refused = await refusal(
+      req([{ sourceFile: "src/a.go", symbol: "Add" }]),
+      deps({
+        plugin: {
+          candidates: [],
+          aliases: new Map(),
+          note: "No active symbol-extractor plugin reads this language.",
+        },
+      }),
+    );
+    expect(refused.message).toBe(
+      "Upsert of REQ-key-expiry rejected: implementedBy symbol Add resolves to no declaration in src/a.go. Candidates: none. No active symbol-extractor plugin reads this language.",
+    );
+    const plain = await refusal(
+      req([{ sourceFile: "src/a.go", symbol: "Nope" }]),
+      deps({ plugin: goPlugin }),
+    );
+    expect(plain.message).toEndWith("Candidates: Add, Server.Run.");
+  });
+
+  test("the default deps read a file with no plugin as unsupported", async () => {
+    expect(IMPLEMENTED_BY_DEPS.pluginDeclarations).toBe(pluginDeclarations);
+    const found = await pluginDeclarations(ROOT, "src/a.go", "package a\n");
+    expect(found.candidates).toEqual([]);
+    expect(found.note).toBeString();
+    const thrown = spyOn(
+      maintenance,
+      "createMaintenanceSourceAnalysisService",
+    ).mockImplementation(() => {
+      throw new Error("unreadable package.json");
+    });
+    try {
+      expect(
+        (await pluginDeclarations(ROOT, "src/a.go", "package a\n")).note,
+      ).toBe(
+        "No symbol-extractor plugin could read it: unreadable package.json.",
+      );
+      thrown.mockImplementation(() => {
+        throw "plain";
+      });
+      expect(
+        (await pluginDeclarations(ROOT, "src/a.go", "package a\n")).note,
+      ).toBe("No symbol-extractor plugin could read it: plain.");
+    } finally {
+      thrown.mockRestore();
+    }
   });
 });

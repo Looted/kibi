@@ -419,3 +419,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5e496e6e4361
+  - type: implements
+    from: SYM-package-manager-dev-install-command
+    to: REQ-kibi-install-commands-use-project-package-manager
+    created_at: 2026-12-08T18:30:13.326Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3dae27c41f83
+  - type: covered_by
+    from: SYM-package-manager-dev-install-command
+    to: TEST-kibi-install-commands-use-project-package-manager
+    created_at: 2026-12-08T18:30:13.335Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6f526b2ac590
+  - type: implements
+    from: SYM-package-manager-package-manager
+    to: REQ-kibi-install-commands-use-project-package-manager
+    created_at: 2026-12-08T18:30:19.302Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a052cba20499
+  - type: covered_by
+    from: SYM-package-manager-package-manager
+    to: TEST-kibi-install-commands-use-project-package-manager
+    created_at: 2026-12-08T18:30:19.325Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-71ab7dc3ccc4

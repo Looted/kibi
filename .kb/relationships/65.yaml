@@ -503,3 +503,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-079c27853588
+  - type: implements
+    from: SYM-implemented-by-plugin-declarations
+    to: REQ-kb-upsert-implemented-by
+    created_at: 2026-12-08T18:41:13.632Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-527ba9bffb2d
+  - type: covered_by
+    from: SYM-implemented-by-plugin-declarations
+    to: TEST-kb-upsert-implemented-by
+    created_at: 2026-12-08T18:41:13.652Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c72dd0904bcd

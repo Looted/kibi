@@ -154,8 +154,8 @@ name the missing capability. Never read or edit `.kb/` files directly.
   - `remember`: the rule is recorded once the requirement and its code link
     are written and `kb_check` passes. Do not add scenarios, proof contracts
     or evidence floors, and do not ask whether to. Send only the steps
-    `nextActions` lists (its subject step; `kb_model` only when it is listed,
-    never ahead of the record), each once, then one `kb_check` at the end.
+    `nextActions` lists (its subject step; `kb_model` only when it is listed
+    with `required: true`, never ahead of the record), each once, then one `kb_check` at the end.
   - `test`: send the result's `nextActions` in order (scenario, test,
     proof). A firm rule needs `tested` evidence, so `evidence-floor` fails
     until an end-to-end test proves its scenario; the short path is
@@ -185,7 +185,8 @@ name the missing capability. Never read or edit `.kb/` files directly.
   place, update with a new `origin.ref` to those words instead. The new
   requirement keeps what the old one rested on (`rests_on`) and the write
   names each: keep them unless the person says one no longer holds, then
-  send `rests_on` with the ones that still hold, and record their words. When
+  send `rests_on` with the ones that still hold (an empty list `[]` clears
+  it when they say none of them holds any more), and record their words. When
   the change moves a value the rule is grounded on and the rule already
   records a reason, the note on the write quotes it: ask whether it still
   holds, and record the person's new reason in their words.

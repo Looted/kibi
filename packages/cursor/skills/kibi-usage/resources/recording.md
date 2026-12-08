@@ -92,8 +92,9 @@ person's words, such as a stopgap ("nobody is in more than one organization
 for now"). Put it on the same `kb_record` as the rule, never in a side
 fact or only in the reason: a requirement that supersedes it keeps them, so
 the next change can see when the decision stops holding. Drop one only when
-the person says it no longer holds (then send `rests_on` with the ones that
-still hold; it takes at least one entry).
+the person says it no longer holds: send `rests_on` (`restsOn`) with the
+entries that still hold, or `[]` when they say none of them holds any more
+(an empty list clears it; the supersede warning names what was dropped).
 
 An approval covers what the person was shown. A general request ("clean up
 the KB", "get the check to zero") approves no statement, reason, retirement
@@ -135,7 +136,8 @@ person can settle as `approvalsNeeded`. Work through them like this:
 5. Put everything in `approvalsNeeded` to the person in one question, after
    the other steps are done. When nothing is listed there, do not ask.
 6. Keep the writes few. Send the steps the result lists, each once; call
-   `kb_model` only when a `nextActions` entry names it, never before
+   `kb_model` only when a `nextActions` entry names it as `required` (at level
+   remember it is not), never before
    recording; run one `kb_check` after the last write. At level `remember`
    the list holds the subject step (and `kb_model` when listed), not
    scenarios, tests or proofs.

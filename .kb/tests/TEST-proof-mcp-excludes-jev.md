@@ -1,5 +1,5 @@
 ---
-title: The kibi-mcp package dependencies shall exclude kibi-plugin-jev, by a source proof
+title: The @getkibi/mcp package dependencies shall exclude @getkibi/plugin-jev and kibi-plugin-jev, by a source proof
 status: passing
 tags:
   - proof
@@ -21,7 +21,7 @@ proof_contract:
     path: /dependencies
     select: keys
   proves:
-    - CLAIM-EF4F96A11A712F75
+    - CLAIM-5CC41EBE6E61B65D
 origin:
   kind: agent
   recorded_at: '2026-10-28T10:17:45.514Z'

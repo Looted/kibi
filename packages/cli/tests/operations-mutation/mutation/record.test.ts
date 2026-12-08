@@ -204,7 +204,7 @@ describe("kb_record translates to one kb_upsert payload", () => {
     expect(payload.document).toEqual({ body: `${STATEMENT}\n` });
   });
 
-  test("what the rule rests on is recorded as rests_on; an empty list records none", () => {
+  test("what the rule rests on is recorded as rests_on; an empty list records that it rests on nothing", () => {
     expect(
       recordUpsertPayload(
         { ...BASE, restsOn: ["Nobody is in two organizations for now"] },
@@ -212,8 +212,12 @@ describe("kb_record translates to one kb_upsert payload", () => {
       ).properties.rests_on,
     ).toEqual(["Nobody is in two organizations for now"]);
     expect(
-      recordUpsertPayload({ ...BASE, restsOn: [] }, "REQ-x").properties,
-    ).not.toHaveProperty("rests_on");
+      recordUpsertPayload({ ...BASE, restsOn: [] }, "REQ-x").properties
+        .rests_on,
+    ).toEqual([]);
+    expect(recordUpsertPayload(BASE, "REQ-x").properties).not.toHaveProperty(
+      "rests_on",
+    );
     expect(() =>
       assertRecordFields({ ...BASE, restsOn: ["for now"] }),
     ).not.toThrow();

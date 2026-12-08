@@ -468,3 +468,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6baf7a209035
+  - type: implements
+    from: SYM-build-legacy-shims-build-all-legacy-shims
+    to: REQ-kibi-packages-published-under-getkibi-npm
+    created_at: 2026-12-08T17:39:15.041Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7d2e45d5a213
+  - type: covered_by
+    from: SYM-build-legacy-shims-build-all-legacy-shims
+    to: TEST-kibi-packages-published-under-getkibi-npm
+    created_at: 2026-12-08T18:28:53.283Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7ff3c1cbbd81

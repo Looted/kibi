@@ -56,7 +56,7 @@ function isPublished(relativePath: string, files: string[]): boolean {
 
 /**
  * Copy the plugin the way the documented install routes do
- * (`cp -r "$(npm root)/kibi-cursor" ~/.cursor/plugins/local/kibi-cursor`):
+ * (`cp -r "$(npm root)/@getkibi/cursor" ~/.cursor/plugins/local/kibi-cursor`):
  * only the published `files` plus package.json, with no node_modules beside
  * or above it, so nothing but the plugin's own files can resolve.
  */

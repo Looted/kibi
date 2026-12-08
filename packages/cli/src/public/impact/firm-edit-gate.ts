@@ -364,7 +364,7 @@ export function createCodeContradictionDiagnostics(
     const listed = open
       .map(
         (record) =>
-          `${record.symbol} in ${record.sourceFile} (${record.recordedAt.slice(0, 10)}): ${record.note.replace(/\s+/g, " ").trim()}`,
+          `${record.symbol} in ${record.sourceFile} (${record.recordedAt.slice(0, 10)}): ${record.note.replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "")}`,
       )
       .join("; ");
     return [

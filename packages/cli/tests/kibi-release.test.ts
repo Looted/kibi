@@ -131,7 +131,7 @@ describe("releaseMismatches", () => {
       { name: "kibi-mcp", installed: "3.25.0-beta.1", listed: "3.25.0" },
     ]);
     expect(formatVersionLine("2.41.0-dev.abc1234", release())).toBe(
-      "Kibi 2026.11.0 (kibi-cli 2.41.0-dev.abc1234)",
+      "Kibi 2026.11.0 (@getkibi/cli 2.41.0-dev.abc1234)",
     );
   });
 });
@@ -139,17 +139,17 @@ describe("releaseMismatches", () => {
 describe("formatVersionLine", () => {
   test("names the release when it lists this CLI", () => {
     expect(formatVersionLine("2.41.0", release())).toBe(
-      "Kibi 2026.11.0 (kibi-cli 2.41.0)",
+      "Kibi 2026.11.0 (@getkibi/cli 2.41.0)",
     );
   });
 
   test("falls back to the CLI version alone", () => {
-    expect(formatVersionLine("2.41.0", undefined)).toBe("kibi-cli 2.41.0");
+    expect(formatVersionLine("2.41.0", undefined)).toBe("@getkibi/cli 2.41.0");
     expect(formatVersionLine("2.40.0", release())).toBe(
-      "kibi-cli 2.40.0 (installed kibi-core belongs to Kibi 2026.11.0, which lists kibi-cli 2.41.0; run 'kibi doctor')",
+      "@getkibi/cli 2.40.0 (installed @getkibi/core belongs to Kibi 2026.11.0, which lists @getkibi/cli 2.41.0; run 'kibi doctor')",
     );
     expect(formatVersionLine("2.40.0", release({}))).toContain(
-      "which lists kibi-cli none",
+      "which lists @getkibi/cli none",
     );
   });
 });
@@ -216,7 +216,7 @@ describe("kibi --version", () => {
       readFileSync(path.join(import.meta.dir, "../package.json"), "utf8"),
     ) as { version: string };
     expect(buildProgram().version()).toBe(
-      `Kibi ${shipped.release} (kibi-cli ${cli.version})`,
+      `Kibi ${shipped.release} (@getkibi/cli ${cli.version})`,
     );
   });
 });

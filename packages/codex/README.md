@@ -6,7 +6,7 @@ The plugin is optional and builds on `@getkibi/core`, `@getkibi/cli` and `@getki
 
 ## Install
 
-Add the Kibi repository marketplace, open Codex, run `/plugins`, choose **Kibi Plugins** and install `@getkibi/codex`:
+Add the Kibi repository marketplace, open Codex, run `/plugins`, choose **Kibi Plugins** and install `kibi-codex` (the plugin id; its npm package is `@getkibi/codex`):
 
 ```bash
 codex plugin marketplace add Looted/kibi

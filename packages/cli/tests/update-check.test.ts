@@ -32,7 +32,8 @@ import { LATEST_KB_SCHEMA_VERSION } from "../src/utils/schema-version.js";
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.parse("2026-11-04T12:00:00.000Z");
 /** An installed (not source-checkout) module path. */
-const INSTALLED = "/opt/prefix/lib/node_modules/kibi-cli/dist/update-check.js";
+const INSTALLED =
+  "/opt/prefix/lib/node_modules/@getkibi/cli/dist/update-check.js";
 const HUMAN: UpdateCommandContext = {
   commandPath: "search",
   machineOutput: false,
@@ -181,7 +182,7 @@ describe("updateInstallCommand", () => {
     ).toBe("npx @getkibi/cli@latest");
     expect(
       updateInstallCommand(
-        "/home/u/.bun/install/global/node_modules/kibi-cli/dist/x.js",
+        "/home/u/.bun/install/global/node_modules/@getkibi/cli/dist/x.js",
         "/w",
       ),
     ).toBe("bun add -g @getkibi/cli@latest");
@@ -196,7 +197,7 @@ describe("updateInstallCommand", () => {
   ])("uses the project's package manager for %s", (lockfile, command) => {
     expect(
       updateInstallCommand(
-        "/repo/node_modules/kibi-cli/dist/update-check.js",
+        "/repo/node_modules/@getkibi/cli/dist/update-check.js",
         "/repo/packages/app",
         exists([`/repo/${lockfile}`]),
       ),
@@ -210,14 +211,14 @@ describe("updateInstallCommand", () => {
     // A project install used from outside that project.
     expect(
       updateInstallCommand(
-        "/repo/node_modules/kibi-cli/dist/x.js",
+        "/repo/node_modules/@getkibi/cli/dist/x.js",
         "/elsewhere",
         exists(["/repo/bun.lock"]),
       ),
     ).toBe("npm install -g @getkibi/cli@latest");
     expect(
       updateInstallCommand(
-        "/repo/node_modules/kibi-cli/dist/x.js",
+        "/repo/node_modules/@getkibi/cli/dist/x.js",
         "/repository",
         exists(["/repo/bun.lock"]),
       ),
@@ -225,6 +226,47 @@ describe("updateInstallCommand", () => {
     expect(updateInstallCommand(undefined, "/repo", exists([]))).toBe(
       "npm install -g @getkibi/cli@latest",
     );
+  });
+
+  test("finds the project root of a pnpm install inside node_modules/.pnpm", () => {
+    expect(
+      updateInstallCommand(
+        "/repo/node_modules/.pnpm/@getkibi+cli@2.47.0/node_modules/@getkibi/cli/dist/x.js",
+        "/repo",
+        exists(["/repo/pnpm-lock.yaml"]),
+      ),
+    ).toBe("pnpm add -D @getkibi/cli@latest");
+  });
+
+  test.each([
+    ["bun.lock", "bun remove kibi-cli && bun add -d @getkibi/cli@latest"],
+    ["pnpm-lock.yaml", "pnpm remove kibi-cli && pnpm add -D @getkibi/cli@latest"],
+    ["yarn.lock", "yarn remove kibi-cli && yarn add -D @getkibi/cli@latest"],
+    ["package-lock.json", "npm uninstall kibi-cli && npm install -D @getkibi/cli@latest"],
+  ])("also removes the unscoped kibi-cli package of a project (%s)", (lockfile, command) => {
+    expect(
+      updateInstallCommand(
+        "/repo/node_modules/.pnpm/@getkibi+cli@2.47.0/node_modules/@getkibi/cli/dist/x.js",
+        "/repo",
+        exists([`/repo/${lockfile}`, "/repo/node_modules/kibi-cli/package.json"]),
+      ),
+    ).toBe(command);
+  });
+
+  test("also removes a global kibi-cli the CLI was reached through", () => {
+    expect(
+      updateInstallCommand(
+        "/usr/lib/node_modules/kibi-cli/node_modules/@getkibi/cli/dist/x.js",
+        "/w",
+        exists([]),
+      ),
+    ).toBe("npm uninstall -g kibi-cli && npm install -g @getkibi/cli@latest");
+    expect(
+      updateInstallCommand(
+        "/home/u/.bun/install/global/node_modules/kibi-cli/node_modules/@getkibi/cli/dist/x.js",
+        "/w",
+      ),
+    ).toBe("bun remove -g kibi-cli && bun add -g @getkibi/cli@latest");
   });
 
   test("reads lockfiles from disk by default", () => {

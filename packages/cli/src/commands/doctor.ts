@@ -82,6 +82,7 @@ import {
   manifestMergeDriverGaps,
   mergeDriverSetup,
 } from "../utils/merge-driver-setup.js";
+import { devInstallCommand } from "../utils/package-manager.js";
 import { LATEST_KB_SCHEMA_VERSION } from "../utils/schema-version.js";
 import { probeWorkspaceVcs } from "../vcs/workspace-vcs.js";
 import {
@@ -96,12 +97,16 @@ import {
   hookManagerCommands,
   missingKibiHookCommands,
 } from "./hook-managers.js";
-import { hasKibiPrepareScript } from "./hooks-install.js";
+import {
+  hasEarlierKibiPrepareStep,
+  hasKibiPrepareScript,
+} from "./hooks-install.js";
 import {
   KIBI_HOOK_BEGIN,
   MANAGED_HOOK_NAMES,
   type ManagedHookName,
   hasManagedHooks,
+  hookKibiCliRoute,
   outdatedManagedHooks,
 } from "./init-helpers.js";
 import { planLegacyStorageMigration } from "./legacy-storage-migration.js";
@@ -606,7 +611,7 @@ function checkSWIProlog(): DoctorCheckResult {
     try {
       const bundle = inspectSwiplBundle();
       if (bundle.state === "missing") {
-        bundleNote = `; bundled ${bundle.packageName} is not installed (npm install --save-dev ${bundle.packageName})`;
+        bundleNote = `; bundled ${bundle.packageName} is not installed (${devInstallCommand(process.cwd(), [bundle.packageName])})`;
       }
     } catch {
       // The bundle note is advisory; never let it fail the check.
@@ -792,9 +797,9 @@ export function checkKibiRelease(
       passed: true,
       warning: true,
       message:
-        "No release manifest: the installed kibi-core predates Kibi release versions or is damaged",
+        "No release manifest: the installed @getkibi/core (or kibi-core) predates Kibi release versions or is damaged",
       remediation:
-        "Install the kibi-cli, kibi-mcp and kibi-core versions of one Kibi release (see the kibi@<release> GitHub releases).",
+        "Install the @getkibi/cli, @getkibi/mcp and @getkibi/core versions of one Kibi release (see the kibi@<release> GitHub releases).",
       details: { release: null },
     };
   }
@@ -1241,6 +1246,14 @@ function checkFreshCloneSetup(): DoctorCheckResult {
     gaps.push(
       "package.json has no prepare step installing Kibi's git hooks, so a fresh clone has no commit gate",
     );
+  } else if (
+    choices.prepareHooks &&
+    doctorHookManager() === null &&
+    hasEarlierKibiPrepareStep(root)
+  ) {
+    gaps.push(
+      "package.json's prepare step is one an earlier Kibi wrote and looks for a single package name, so after a move between kibi-cli and @getkibi/cli a fresh clone gets no commit gate (kibi init rewrites it)",
+    );
   }
   if (
     choices.ciGate &&
@@ -1654,6 +1667,7 @@ function checkPreCommitHook(): DoctorCheckResult {
     const resolvesKibi = content.includes("KIBI_BIN=");
     const usesKibi = resolvesKibi || content.includes("kibi check");
     const usesStaged =
+      content.includes("kibi_run check --staged") ||
       content.includes('"$KIBI_BIN" check --staged') ||
       content.includes("kibi check --staged");
 
@@ -1680,6 +1694,18 @@ function checkPreCommitHook(): DoctorCheckResult {
           };
         }
 
+        // The hook runs at the top of the working tree: say so when it
+        // would not find the CLI from there (Kibi installed in a folder no
+        // tracked package.json declares it in, or no install at all).
+        const repositoryRoot =
+          doctorRepositoryContext()?.worktreeRoot ?? process.cwd();
+        if (hookKibiCliRoute(repositoryRoot) === undefined)
+          return {
+            passed: false,
+            message: `Installed, but it cannot find the kibi CLI from the repository root, so every commit stops${hooksPathSuffix()}`,
+            remediation:
+              "Install @getkibi/cli as a dependency of a package.json in this repository (or globally), then run: kibi hooks install",
+          };
         return {
           passed: true,
           message: `Installed and executable (resolves kibi CLI; uses 'kibi check --staged')${hooksPathSuffix()}`,
@@ -1774,7 +1800,9 @@ function checkPostRewriteHook(): DoctorCheckResult {
     }
 
     const usesKibi =
-      content.includes('"$KIBI_BIN" sync') || content.includes("kibi sync");
+      content.includes("kibi_run sync") ||
+      content.includes('"$KIBI_BIN" sync') ||
+      content.includes("kibi sync");
     const resolvesKibi = content.includes("KIBI_BIN=");
 
     if (!usesKibi) {

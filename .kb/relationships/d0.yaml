@@ -566,3 +566,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cb73f3423c94
+  - type: executable_for
+    from: SYM-test-kibi-install-commands-package-manager
+    to: TEST-kibi-install-commands-use-project-package-manager
+    created_at: 2026-12-08T18:30:07.226Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3b6ca3d70ba3

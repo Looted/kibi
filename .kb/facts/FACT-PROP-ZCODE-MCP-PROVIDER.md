@@ -5,8 +5,8 @@ tags:
   - zcode
   - strict-modeling
 fact_kind: property_value
-claim_key: CLAIM-90DE3F8567CC6DC9
-claim_text: Project-local Kibi MCP operations used through kibi-zcode must remain provided by kibi-mcp
+claim_key: CLAIM-1182DD7040B54B44
+claim_text: Project-local Kibi MCP operations used through kibi-zcode must remain provided by @getkibi/mcp
 claim_span_start: 308
 claim_span_end: 398
 subject_key: zcode.kibi_adapter.local_operations

@@ -635,6 +635,18 @@ describe("executeSearch over decisions", () => {
     );
   });
 
+  test("an empty page of a ranking that matched says so instead of abstaining", async () => {
+    decisionFakes({ ranking: ["REQ-1", "REQ-2"], seeds: [seed("REQ-1")] });
+    const page = await search({ query: "q", offset: 10 });
+    const note =
+      "No rows on this page: the question matched 2 decisions, and this page starts at offset 10 with the limit given. Lower the offset or raise the limit to see them.";
+    expect(page.content[0].text).toBe(note);
+    expect(page.structuredContent.notes).toContain(note);
+    expect(page.structuredContent.notes).not.toContain(
+      expect.stringContaining("The search abstained"),
+    );
+  });
+
   test("a later page has no answer, no meaning list and no listing", async () => {
     const calls = decisionFakes({
       cards: [card("REQ-3")],

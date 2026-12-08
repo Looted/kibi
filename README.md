@@ -159,7 +159,7 @@ The optional `@getkibi/cursor` plugin adds rules, bundled skills, commands, and 
 codex mcp add kibi -- npx --no-install kibi-mcp
 ```
 
-The optional `@getkibi/codex` plugin bundles Kibi skills, MCP configuration, and warning-only hooks that bring the linked requirement into the agent's context before it changes code. Add the Kibi repository marketplace, open Codex, then run `/plugins`, choose **Kibi Plugins**, and install `@getkibi/codex`:
+The optional `@getkibi/codex` plugin bundles Kibi skills, MCP configuration, and warning-only hooks that bring the linked requirement into the agent's context before it changes code. Add the Kibi repository marketplace, open Codex, then run `/plugins`, choose **Kibi Plugins**, and install `kibi-codex`:
 
 ```bash
 codex plugin marketplace add Looted/kibi

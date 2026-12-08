@@ -200,8 +200,17 @@ function serveSilent(options = {}) {
   });
 }
 
-function npxCommand() {
-  return process.platform === "win32" ? "npx.cmd" : "npx";
+function npxCommand(platform = process.platform) {
+  return platform === "win32" ? "npx.cmd" : "npx";
+}
+
+/**
+ * Node 18.20.2+, 20.12.2+ and 22 refuse to spawn a `.cmd` file without a
+ * shell (EINVAL), so on Windows npx.cmd runs through cmd.exe. Every argument
+ * is a fixed word, so the shell sees nothing a workspace could inject.
+ */
+function npxShellOption(platform = process.platform) {
+  return platform === "win32" ? { shell: true } : {};
 }
 
 /**
@@ -216,6 +225,7 @@ function probeKibiMcp(options = {}) {
     env = process.env,
     spawnImpl = spawn,
     timeoutMs = PROBE_TIMEOUT_MS,
+    platform = process.platform,
   } = options;
   return new Promise((resolveProbe) => {
     let settled = false;
@@ -227,12 +237,13 @@ function probeKibiMcp(options = {}) {
     let child;
     try {
       child = spawnImpl(
-        npxCommand(),
+        npxCommand(platform),
         ["--no-install", "kibi-mcp", "--print-resolution"],
         {
           cwd,
           env,
           stdio: "ignore",
+          ...npxShellOption(platform),
         },
       );
     } catch {
@@ -280,6 +291,7 @@ function proxyKibiMcp(options = {}) {
     stdin = process.stdin,
     stdout = process.stdout,
     stderr = process.stderr,
+    platform = process.platform,
   } = options;
   if (!hasProjectLocalBin(workspaceRoot)) {
     stderr.write(
@@ -300,10 +312,11 @@ function proxyKibiMcp(options = {}) {
   return new Promise((resolveExit) => {
     let child;
     try {
-      child = spawnImpl(npxCommand(), ["--no-install", "kibi-mcp"], {
+      child = spawnImpl(npxCommand(platform), ["--no-install", "kibi-mcp"], {
         cwd: workspaceRoot,
         env: childEnv,
         stdio: ["pipe", "pipe", "pipe"],
+        ...npxShellOption(platform),
       });
     } catch (error) {
       stderr.write(
