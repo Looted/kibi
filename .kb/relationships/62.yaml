@@ -601,3 +601,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-94f5874ad800
+  - type: implements
+    from: SYM-package-manager-uninstall-command
+    to: REQ-kibi-install-commands-use-project-package-manager
+    created_at: 2026-12-08T18:30:14.487Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-057ce47f6fd0
+  - type: covered_by
+    from: SYM-package-manager-uninstall-command
+    to: TEST-kibi-install-commands-use-project-package-manager
+    created_at: 2026-12-08T18:30:14.501Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2c83eba1c91c

@@ -52,7 +52,7 @@ symlink). Remove an earlier copy first, or `cp` nests the new one inside it:
 ```bash
 mkdir -p ~/.cursor/plugins/local
 rm -rf ~/.cursor/plugins/local/kibi-cursor
-cp -R "$(npm root)/kibi-cursor" ~/.cursor/plugins/local/kibi-cursor
+cp -R "$(npm root)/@getkibi/cursor" ~/.cursor/plugins/local/kibi-cursor
 ```
 
 The copy needs no `node_modules`: the hooks run `bin/hook-runner.mjs`, a
@@ -64,8 +64,8 @@ after upgrading `@getkibi/cursor`.
 
 The plugin bundles `mcp.json` with a thin launcher that locates and starts the
 `@getkibi/mcp` package installed in the opened project. The launcher starts the
-resolved child from the consumer workspace and sets `KIBI_WORKSPACE` to that
-root; it never downloads, bundles, or falls back to a global Kibi runtime.
+resolved child from the consumer workspace and sets `KIBI_MCP_ATTACH_ROOT` to
+that root (it does not pin the server the way `KIBI_WORKSPACE` does); it never downloads, bundles, or falls back to a global Kibi runtime.
 The `preToolUse` hook adds `workspaceRoot` (the agent's current workspace) to
 a Kibi MCP call that carries none, so an agent working in a git worktree is
 answered from that worktree's branch; a `workspaceRoot` the agent passes is

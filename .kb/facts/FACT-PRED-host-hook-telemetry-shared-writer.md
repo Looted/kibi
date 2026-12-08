@@ -6,8 +6,8 @@ tags:
   - predicate:conditional-behavior
   - telemetry
   - agent-core
-claim_key: CLAIM-969364048769B133
-claim_text: The Cursor, Codex, ZCode, and OpenCode plugins must write the same kb_usage and edited hook usage records through the shared kibi-agent-core writer
+claim_key: CLAIM-2CC4DF34528AA450
+claim_text: The Cursor, Codex, ZCode, and OpenCode plugins must write the same kb_usage and edited hook usage records through the shared @getkibi/agent-core writer
 text_ref: .kb/requirements/REQ-claude-hook-usage-telemetry-v2.md
 fact_kind: predicate
 predicate_name: conditional_behavior

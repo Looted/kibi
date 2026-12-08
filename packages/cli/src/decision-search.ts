@@ -285,7 +285,9 @@ export async function searchDecisions(
   const retrieval = retrieve(index, {
     text: input.query,
     ...(input.paths && input.paths.length > 0 ? { paths: input.paths } : {}),
-    limit: offset + limit,
+    // At least one ranked card is read even for an empty page (limit 0), so
+    // whether the question matched is judged on the ranking, not the page.
+    limit: offset + Math.max(limit, 1),
     ...(vectorScores ? { vectorScores, vectorWeight: MEANING_WEIGHT } : {}),
     ...(input.types ? { types: input.types } : {}),
   });

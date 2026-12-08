@@ -5,8 +5,8 @@ tags:
   - zcode
   - strict-modeling
 fact_kind: property_value
-claim_key: CLAIM-AB3C17FC03076577
-claim_text: Project-local Kibi command workflows used through kibi-zcode must remain provided by kibi-cli
+claim_key: CLAIM-3F106BF159A99F75
+claim_text: Project-local Kibi command workflows used through kibi-zcode must remain provided by @getkibi/cli
 claim_span_start: 212
 claim_span_end: 305
 subject_key: zcode.kibi_adapter.local_operations

@@ -466,7 +466,7 @@ describe("kibi init", () => {
     const content = readFileSync(preCommit, "utf8");
     expect(content).toContain("kibi check");
     expect(content).toContain(
-      '"$KIBI_BIN" check-generated --staged --changed-only',
+      "kibi_run check-generated --staged --changed-only",
     );
   });
 
@@ -561,9 +561,9 @@ describe("kibi init", () => {
       const snippet = printHook("pre-commit");
 
       expect(snippet).toContain(
-        '"$KIBI_BIN" check-generated --staged --changed-only || exit $?',
+        "kibi_run check-generated --staged --changed-only || exit $?",
       );
-      expect(snippet).toContain('"$KIBI_BIN" check --staged || exit $?');
+      expect(snippet).toContain("kibi_run check --staged || exit $?");
       expect(snippet).toContain('KIBI_BIN="$kibi_dir/node_modules/.bin/kibi"');
       expect(existsSync(path.join(tmpDir, ".kb"))).toBe(false);
       expect(existsSync(path.join(tmpDir, ".git/hooks/pre-commit"))).toBe(
@@ -630,7 +630,7 @@ describe("kibi init", () => {
       expect(printHook("post-rewrite")).toContain(
         'if [ "$1" = "rebase" ]; then',
       );
-      expect(printHook("post-merge")).toContain('"$KIBI_BIN" sync');
+      expect(printHook("post-merge")).toContain("kibi_run sync");
     });
 
     test("rejects a hook Kibi does not manage", () => {

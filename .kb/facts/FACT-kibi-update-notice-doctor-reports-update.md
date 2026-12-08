@@ -1,5 +1,5 @@
 ---
-title: Kibi doctor must report whether a newer kibi-cli release is published
+title: Kibi doctor must report whether a newer @getkibi/cli release is published
 status: active
 text_ref: REQ-kibi-update-notice
 tags:
@@ -13,8 +13,8 @@ property_key: doctor_reports_update
 operator: eq
 value_type: bool
 value_bool: true
-claim_key: CLAIM-4E158DF96A545414
-claim_text: Kibi doctor must report whether a newer kibi-cli release is published
+claim_key: CLAIM-55ECBB3946C74C52
+claim_text: Kibi doctor must report whether a newer @getkibi/cli release is published
 origin:
   kind: agent
   recorded_at: '2026-11-04T13:22:24.155Z'

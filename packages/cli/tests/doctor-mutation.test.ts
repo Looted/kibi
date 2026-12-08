@@ -76,6 +76,7 @@ const ENV_KEYS = [
   "KIBI_ROOT",
   "KIBI_JEV_MODEL",
   "KIBI_JEV_TIMEOUT_MS",
+  "PATH",
 ] as const;
 const savedEnv = new Map<string, string | undefined>();
 const roots: string[] = [];
@@ -210,6 +211,10 @@ function stubs() {
       "current" as never,
     ),
     prepare: spyOn(hooksInstall, "hasKibiPrepareScript").mockReturnValue(true),
+    earlierPrepare: spyOn(
+      hooksInstall,
+      "hasEarlierKibiPrepareStep",
+    ).mockReturnValue(false),
     manager: spyOn(hookManagers, "detectHookManager").mockReturnValue(null),
     managerCommands: spyOn(hookManagers, "hookManagerCommands").mockReturnValue(
       [],
@@ -261,6 +266,10 @@ beforeEach(() => {
   cwd = tempDir();
   hooksDir = path.join(cwd, "hooks");
   mkdirSync(hooksDir);
+  // The managed hooks find this project-local CLI from the repository root.
+  mkdirSync(path.join(cwd, "node_modules", ".bin"), { recursive: true });
+  writeFileSync(path.join(cwd, "node_modules", ".bin", "kibi"), "#!/bin/sh\n");
+  chmodSync(path.join(cwd, "node_modules", ".bin", "kibi"), 0o755);
   spyOn(process, "cwd").mockImplementation(() => cwd);
   s = stubs();
   logs = [];
@@ -488,9 +497,9 @@ describe("kibi release", () => {
       passed: true,
       warning: true,
       message:
-        "No release manifest: the installed kibi-core predates Kibi release versions or is damaged",
+        "No release manifest: the installed @getkibi/core (or kibi-core) predates Kibi release versions or is damaged",
       remediation:
-        "Install the kibi-cli, kibi-mcp and kibi-core versions of one Kibi release (see the kibi@<release> GitHub releases).",
+        "Install the @getkibi/cli, @getkibi/mcp and @getkibi/core versions of one Kibi release (see the kibi@<release> GitHub releases).",
       details: { release: null },
     });
   });
@@ -1656,6 +1665,25 @@ describe("fresh-clone setup check", () => {
     );
   });
 
+  test("warn about a prepare step an earlier release wrote", async () => {
+    initialize();
+    s.choices.mockReturnValue(choices({ prepareHooks: true }) as never);
+    writeFileSync(path.join(cwd, "package.json"), "{}");
+    s.earlierPrepare.mockReturnValue(true);
+    expect(await check("Fresh-clone setup")).toMatchObject({
+      passed: true,
+      warning: true,
+      message:
+        "package.json's prepare step is one an earlier Kibi wrote and looks for a single package name, so after a move between kibi-cli and @getkibi/cli a fresh clone gets no commit gate (kibi init rewrites it)",
+      remediation: "Run: kibi init (applies the recorded choices)",
+    });
+    expect(s.earlierPrepare).toHaveBeenCalledWith(cwd);
+    s.manager.mockReturnValue({ name: "husky" } as never);
+    s.earlierPrepare.mockClear();
+    await check("Fresh-clone setup");
+    expect(s.earlierPrepare).not.toHaveBeenCalled();
+  });
+
   test("distinguish AGENTS.md that mentions Kibi without markers", async () => {
     initialize();
     s.choices.mockReturnValue(choices({ agentInstructions: true }) as never);
@@ -2134,6 +2162,22 @@ describe("pre-commit hook check", () => {
       if (!("remediation" in expected))
         expect(result?.remediation).toBeUndefined();
     }
+  });
+
+  test("fails a managed hook that cannot find the kibi CLI from the repository root", async () => {
+    rmSync(path.join(cwd, "node_modules"), { recursive: true, force: true });
+    process.env.PATH = "";
+    hook(
+      "pre-commit",
+      "# BEGIN kibi-managed\nKIBI_BIN=x\nkibi_run check --staged\n# END kibi-managed\n",
+    );
+    expect(await check("pre-commit hook")).toMatchObject({
+      passed: false,
+      message:
+        "Installed, but it cannot find the kibi CLI from the repository root, so every commit stops",
+      remediation:
+        "Install @getkibi/cli as a dependency of a package.json in this repository (or globally), then run: kibi hooks install",
+    });
   });
 
   test("report an unreadable hook", async () => {

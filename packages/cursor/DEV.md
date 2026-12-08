@@ -70,7 +70,7 @@ When Cursor opens a git worktree as the workspace root:
 - The checked-in resolver prefers a valid worktree MCP build, then derives the primary checkout only from the linked worktree's absolute `git-common-dir`. It rejects unavailable runtimes or SWI-Prolog and package-version mismatches. If neither checkout already has a trusted MCP dist, it compiles `build:cli`, `build:runtime`, and `build:mcp` once in the opened worktree (stderr only) and never runs installers or searches global/cache fallbacks.
 - The selected build directory is the MCP runtime working directory, while `KIBI_WORKSPACE` remains the opened worktree so Kibi data never moves to the primary checkout.
 - Keep at least one version-compatible built primary checkout (`./scripts/sync-cursor-dogfood.sh` or `bun run build` on the main tree) so sparse worktrees can still start MCP without compiling there. The resolver never installs packages or searches global/cache fallbacks.
-- Marketplace/plugin MCP uses the packaged `bin/launch-kibi-mcp.mjs` adapter. It resolves `@getkibi/mcp` (or a legacy `kibi-mcp`) from the opened workspace's `node_modules`, runs it with that workspace as cwd, and sets `KIBI_WORKSPACE`; run `bun install` in the worktree before enabling it. The adapter never downloads or uses a global package. Disable the plugin MCP entry and keep project dogfood MCP when testing the monorepo resolver.
+- Marketplace/plugin MCP uses the packaged `bin/launch-kibi-mcp.mjs` adapter. It resolves `@getkibi/mcp` (or a legacy `kibi-mcp`) from the opened workspace's `node_modules`, runs it with that workspace as cwd, and sets `KIBI_MCP_ATTACH_ROOT`; run `bun install` in the worktree before enabling it. The adapter never downloads or uses a global package. Disable the plugin MCP entry and keep project dogfood MCP when testing the monorepo resolver.
 - After changing dogfood MCP or re-syncing the local plugin, reload Cursor (**Developer: Reload Window**).
 - If both project and plugin `kibi` MCP servers appear, disable the duplicate plugin entry in Customize / MCP settings so dogfood uses `.cursor/mcp.json`.
 - Root dogfood hooks pass `--trusted-workspace` as an explicit repository-local opt-in. Without that opt-in or an observed `kb_*` call, hooks emit setup guidance (approved MCP tools when visible, otherwise the project-local CLI JSON routes, the same order the kibi-usage skill gives) and never probe or execute the CLI themselves.
@@ -85,7 +85,7 @@ To also test plugin packaging (skills, commands, plugin-bundled MCP) in the Curs
 ./scripts/sync-cursor-plugin-local.sh
 ```
 
-This copies a real directory (not a symlink) into `~/.cursor/plugins/local/kibi-cursor` (WSL/Linux home). Reload Cursor afterward. The copy holds the npm package's file set (`npm pack`), the same files an `npm install kibi-cursor` ships, so it has no `node_modules` with workspace links.
+This copies a real directory (not a symlink) into `~/.cursor/plugins/local/kibi-cursor` (WSL/Linux home). Reload Cursor afterward. The copy holds the npm package's file set (`npm pack`), the same files an `npm install @getkibi/cursor` ships, so it has no `node_modules` with workspace links.
 
 **WSL note:** With `layout: unifiedAgent`, Cursor loads user plugins from your WSL home (`/home/<user>/.cursor/plugins/local`), not `C:\Users\<user>\.cursor\plugins\local`. A Windows profile copy is ignored for WSL workspaces and is not created by default.
 
@@ -130,7 +130,7 @@ bun test ./scripts/tests/dogfood-config.test.ts
 
 **Plugin MCP reports that project-local `@getkibi/mcp` is missing:**
 - The packaged launcher requires `@getkibi/mcp` (or a legacy `kibi-mcp`) in the opened workspace's `node_modules` and reports the exact workspace it checked.
-- Install the project-local foundation with `npm install --save-dev kibi-cli kibi-mcp kibi-core` (or the equivalent command for your package manager), then reload Cursor.
+- Install the project-local foundation with `npm install --save-dev @getkibi/cli @getkibi/mcp @getkibi/core` (or the equivalent command for your package manager), then reload Cursor.
 - The plugin does not download packages at startup and does not use global or plugin-local runtimes.
 - For dogfood you can disable the plugin MCP entry (`plugin-kibi-cursor-kibi`) and keep the workspace `.cursor/mcp.json` server, which runs the local `packages/mcp/bin/kibi-mcp` build instead.
 

@@ -1,10 +1,10 @@
 ---
 title: kibi init records setup choices, agent instructions and the prepare step
 status: open
-semantic_text: The `kibi init` command must record four setup choices (autoSync, prepareHooks, agentInstructions, ciGate) in the repository. The `kibi init` command must write a marker-delimited Kibi section into AGENTS.md when agentInstructions is on. The `kibi init` command must add a package.json prepare step that installs Kibi's Git hooks when prepareHooks is on, unless a hook manager owns the hooks.
+semantic_text: The `kibi init` command must record four setup choices (autoSync, prepareHooks, agentInstructions, ciGate) in the repository. The `kibi init` command must write a marker-delimited Kibi section into AGENTS.md when agentInstructions is on. The `kibi init` command must add a step that installs Kibi's Git hooks to the package.json prepare script (the postinstall script under Yarn 2 or newer, which never runs prepare) when prepareHooks is on, unless a hook manager owns the hooks.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
-semantic_source_hash: 59e190fbf0a06d92b5d12c2d066d4701ad11a1b803457bdbc764dc58155569b9
+semantic_source_hash: d4cc580e65efe9b95934468257e4c7b4d6764983c656a162346840954ac8a103
 semantic_inventory:
   - claim_key: CLAIM-4B22B74393700AB6
     claim_text: The `kibi init` command must record four setup choices (autoSync, prepareHooks, agentInstructions, ciGate) in the repository
@@ -13,7 +13,6 @@ semantic_inventory:
     span:
       start: 0
       end: 124
-    reason: Grounded by the linked fact with this claim key.
   - claim_key: CLAIM-3D7E7357520EB243
     claim_text: The `kibi init` command must write a marker-delimited Kibi section into AGENTS.md when agentInstructions is on
     role: normative
@@ -21,19 +20,17 @@ semantic_inventory:
     span:
       start: 126
       end: 236
-    reason: Grounded by the linked fact with this claim key.
-  - claim_key: CLAIM-BC78880CDC1510BE
-    claim_text: The `kibi init` command must add a package.json prepare step that installs Kibi's Git hooks when prepareHooks is on, unless a hook manager owns the hooks
+  - claim_key: CLAIM-59182A16871BF462
+    claim_text: The `kibi init` command must add a step that installs Kibi's Git hooks to the package.json prepare script (the postinstall script under Yarn 2 or newer, which never runs prepare) when prepareHooks is on, unless a hook manager owns the hooks
     role: exception
     status: modeled
     span:
       start: 238
-      end: 391
-    reason: Grounded by the linked fact with this claim key.
+      end: 478
 logic_claims:
   - CLAIM-4B22B74393700AB6
   - CLAIM-3D7E7357520EB243
-  - CLAIM-BC78880CDC1510BE
+  - CLAIM-59182A16871BF462
 origin:
   kind: agent
   ref: 'Maintainer decision, 2026-11-04, approving the behavior splits of broad requirements in the KB gold-standard review (split batch 2): "Approved"'
@@ -48,8 +45,9 @@ tags:
   - harness
 id: REQ-kibi-init-setup-choices
 type: req
+approval_ref: 'Maintainer decision, 2026-12-08: "Yes, restate the setup rule" (on letting Kibi''s install hook go in postinstall for Yarn 2+ projects: Kibi adds an install step to package.json, prepare, or postinstall under Yarn 2 or newer, which never runs prepare)'
 ---
-The `kibi init` command must record four setup choices (autoSync, prepareHooks, agentInstructions, ciGate) in the repository. The `kibi init` command must write a marker-delimited Kibi section into AGENTS.md when agentInstructions is on. The `kibi init` command must add a package.json prepare step that installs Kibi's Git hooks when prepareHooks is on, unless a hook manager owns the hooks.
+The `kibi init` command must record four setup choices (autoSync, prepareHooks, agentInstructions, ciGate) in the repository. The `kibi init` command must write a marker-delimited Kibi section into AGENTS.md when agentInstructions is on. The `kibi init` command must add a step that installs Kibi's Git hooks to the package.json prepare script (the postinstall script under Yarn 2 or newer, which never runs prepare) when prepareHooks is on, unless a hook manager owns the hooks.
 
 ## Context
 

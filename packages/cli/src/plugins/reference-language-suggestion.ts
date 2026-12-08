@@ -31,6 +31,7 @@ import {
   PLUGIN_LANGUAGE_PACKS,
   PLUGIN_REFERENCE_LANGUAGES,
 } from "../operations/proof/code-languages.js";
+import { devInstallCommand } from "../utils/package-manager.js";
 import {
   generatedSourceFiles,
   kbReferencedFiles,
@@ -344,7 +345,14 @@ export function referenceLanguageSuggestion(
 /** One line naming the languages and what to install or activate. */
 export function describeReferenceLanguageSuggestion(
   suggestion: ReferenceLanguageSuggestion,
+  root?: string,
 ): string {
+  // The project's own package manager, so pnpm, Yarn and Bun projects are
+  // not told to run npm.
+  const install = (packages: readonly string[]) =>
+    root === undefined
+      ? `npm install --save-dev ${packages.join(" ")}`
+      : devInstallCommand(root, packages);
   const name = (language: ReferenceLanguageSuggestion["languages"][number]) =>
     `${language.files} ${language.name}${language.generatedUsedByKb ? " (generated, used by the KB)" : ""}`;
   const proofLanguages = suggestion.languages.filter(
@@ -367,7 +375,7 @@ export function describeReferenceLanguageSuggestion(
       ? ""
       : ` and the grammar pack(s) ${suggestion.packs.join(", ")}`;
   if (suggestion.capabilities.length === 0)
-    return `${found}; ${suggestion.package} reads them only with${packs.slice(4)} installed: npm install --save-dev ${suggestion.packs.join(" ")}`;
+    return `${found}; ${suggestion.package} reads them only with${packs.slice(4)} installed: ${install(suggestion.packs)}`;
   if (suggestion.activeForSymbolsOnly)
     return `${found}; ${suggestion.package} is active for symbols but not for source proofs: add ${activation} to its package.json kibi.plugins entry${packs === "" ? "" : `, and install${packs.slice(4)}`}`;
   const what = mixed
@@ -386,16 +394,16 @@ export function describeReferenceLanguageSuggestion(
   });
   const activate = `add this entry to package.json "kibi": { "plugins": [ ${entry} ] }`;
   // An installed plugin only lacks its kibi.plugins entry.
-  const install = [
+  const toInstall = [
     ...(suggestion.pluginInstalled ? [] : [suggestion.package]),
     ...suggestion.packs,
   ];
   const needs = suggestion.pluginInstalled
     ? `${suggestion.package}, which is installed but not activated${packs === "" ? "" : `,${packs}`}`
     : `${suggestion.package}${packs}`;
-  return install.length === 0
+  return toInstall.length === 0
     ? `${found}; ${what} need ${needs}: ${activate}`
-    : `${found}; ${what} need ${needs}: npm install --save-dev ${install.join(" ")}, then ${activate}`;
+    : `${found}; ${what} need ${needs}: ${install(toInstall)}, then ${activate}`;
 }
 
 /**
@@ -489,7 +497,7 @@ export function workspaceReferenceLanguageNote(
     suggestion.packs.length === 0
       ? ""
       : ` To skip a pack the project does not need, list it in package.json kibi.declinedLanguagePacks (for example "declinedLanguagePacks": ["${(suggestion.packs[0] as string).replace(/(?!^)@[^/]+$/, "")}"]); staged changes to files in that language then get a whole-file review instead of blocking.`;
-  return `${describeReferenceLanguageSuggestion(suggestion)}.${changed}${generatedNote}${
+  return `${describeReferenceLanguageSuggestion(suggestion, workspaceRoot)}.${changed}${generatedNote}${
     noManifest
       ? " This project has no package.json: run npm init -y first to create a minimal one (Kibi reads only its devDependencies and kibi.plugins), then run the install and add the kibi.plugins entry above, and add node_modules/ to .gitignore."
       : ""

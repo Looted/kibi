@@ -475,3 +475,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7d761ca1a3ba
+  - type: executable_for
+    from: SYM-test-kibi-getkibi-scope-move
+    to: TEST-kibi-packages-published-under-getkibi-npm
+    created_at: 2026-12-08T18:28:40.471Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-56b5089cff92

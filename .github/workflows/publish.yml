@@ -151,8 +151,8 @@ jobs:
         run: bun run clean:tarballs
       - name: Pack packages
         run: bun run scripts/pack-packages.ts --slice publishable
-      - name: Build and pack transitional legacy shims
-        run: bun run scripts/build-legacy-shims.ts --out-dir "$RUNNER_TEMP/legacy-shims"
+      - name: Check that the transitional legacy shims build
+        run: bun run scripts/build-legacy-shims.ts --out-dir "$RUNNER_TEMP/legacy-shims" --offline
       - name: Record tarball digests
         run: |
           cd packages
@@ -207,15 +207,6 @@ jobs:
             packages/opencode/*.tgz
             packages/codex/*.tgz
             packages/cursor/*.tgz
-          retention-days: 1
-      - name: Upload legacy shim tarballs
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: legacy-shim-tarballs
-          path: |
-            ${{ runner.temp }}/legacy-shims/shims.json
-            ${{ runner.temp }}/legacy-shims/*.tgz
-          if-no-files-found: error
           retention-days: 1
       - name: Upload VS Code extension VSIX
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -359,11 +350,6 @@ jobs:
         with:
           name: package-tarballs
           path: packages
-      - name: Download legacy shim tarballs
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: legacy-shim-tarballs
-          path: legacy-shims
       - name: Verify tarball digests and bundled binaries
         run: |
           set -euo pipefail
@@ -404,11 +390,28 @@ jobs:
       - name: Promote staged packages to latest
         run: |
           set -euo pipefail
+          # npm makes a published version readable minutes after `npm publish`
+          # returns (1.5 to 16 minutes on 2026-12-07, the longest for a new
+          # package name), so wait for each version before tagging it.
+          wait_readable() {
+            local spec="$1"
+            for attempt in $(seq 1 120); do
+              if npm view "$spec" version --registry=https://registry.npmjs.org \
+                --fetch-retries=0 --fetch-timeout=10000 >/dev/null 2>&1; then
+                return 0
+              fi
+              echo "Waiting for ${spec} to become readable on npm (${attempt}/120)..."
+              sleep 15
+            done
+            echo "${spec} is not readable on npm after 30 minutes"
+            return 1
+          }
           to_promote="${{ needs.build-and-check.outputs.toPromote }}"
           while IFS= read -r output; do
             [ -z "$output" ] && continue
             pkg_spec="${output#*=}"
             pkg_name="${pkg_spec%@*}"
+            wait_readable "$pkg_spec"
             echo "Promoting ${pkg_spec} to latest..."
             for attempt in 1 2 3 4 5; do
               if npm dist-tag add "${pkg_spec}" latest; then
@@ -418,14 +421,50 @@ jobs:
                 echo "Failed to promote ${pkg_spec} to latest after 5 attempts"
                 exit 1
               fi
-              echo "Waiting for ${pkg_spec} visibility before retry (${attempt}/5)..."
-              sleep 5
+              echo "Retrying promotion of ${pkg_spec} (${attempt}/5)..."
+              sleep 15
             done
             npm dist-tag rm "${pkg_name}" staging >/dev/null 2>&1 || true
           done <<< "$to_promote"
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-      - name: Publish transitional legacy shims and deprecate unscoped names
+
+
+  # Runs after a successful publish, and again from "Run workflow" once every
+  # @getkibi package is already out (the release decision is then NOOP), so a
+  # failure here can be retried without republishing anything. Each step
+  # decides from npm's current state: a shim already published is skipped and
+  # a version already deprecated is left alone.
+  legacy-shims:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: [check-release, publish]
+    if: ${{ always() && (needs.publish.result == 'success' || (github.event_name == 'workflow_dispatch' && (needs.check-release.outputs.release_action == 'NOOP' || needs.check-release.outputs.release_action == 'ALREADY_PUBLISHED_NOOP'))) }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/master
+          fetch-depth: 1
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: '1.4.4'
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Build and pack transitional legacy shims
+        # Reads every unscoped name's published versions, so each shim lands
+        # inside the caret range of the last unscoped release.
+        run: bun run scripts/build-legacy-shims.ts --out-dir legacy-shims
+      - name: Publish shims, wait until npm serves them, then deprecate
         run: |
           set -euo pipefail
           node --input-type=module <<'NODE'
@@ -433,30 +472,56 @@ jobs:
           import { readFileSync } from "node:fs";
           import path from "node:path";
 
+          const registry = "--registry=https://registry.npmjs.org";
+          const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+          const view = (spec, field) => {
+            try {
+              return execFileSync("npm", ["view", spec, field, registry, "--fetch-retries=0", "--fetch-timeout=10000"], {
+                encoding: "utf8",
+                stdio: ["ignore", "pipe", "ignore"],
+              }).trim();
+            } catch {
+              return null;
+            }
+          };
+          // npm serves a new version minutes after `npm publish` returns, and
+          // `npm deprecate` only marks the versions it can already see.
+          const waitReadable = async (spec) => {
+            for (let attempt = 1; attempt <= 120; attempt++) {
+              if (view(spec, "version")) return;
+              console.log(`Waiting for ${spec} to become readable on npm (${attempt}/120)...`);
+              await sleep(15000);
+            }
+            throw new Error(`${spec} is not readable on npm after 30 minutes`);
+          };
+
           const shims = JSON.parse(readFileSync("legacy-shims/shims.json", "utf8"));
-          for (const shim of shims) {
-            if (!shim.publish) {
-              // Data-only packages (grammar packs, SWI-Prolog platform builds,
-              // the Prolog core) are deprecated without a forwarding release.
-              console.log(`Deprecating ${shim.legacyNpmName} (no forwarding release)...`);
-              execFileSync("npm", ["deprecate", shim.legacyNpmName, shim.deprecationMessage], { stdio: "inherit" });
+          for (const shim of shims.filter((s) => s.publish)) {
+            const spec = `${shim.legacyNpmName}@${shim.version}`;
+            if (view(spec, "version")) {
+              console.log(`Transitional shim ${spec} already published, skipping.`);
               continue;
             }
-            const spec = `${shim.legacyNpmName}@${shim.version}`;
-            let exists = false;
-            try {
-              execFileSync("npm", ["view", spec, "version", "--registry=https://registry.npmjs.org"], { stdio: "ignore" });
-              exists = true;
-            } catch {}
-            if (!exists) {
-              const tarballPath = path.join("legacy-shims", shim.tarball);
-              console.log(`Publishing transitional shim ${spec} -> ${shim.scopedNpmName}@${shim.version}...`);
-              execFileSync("npm", ["publish", tarballPath, "--provenance", "--access", "public"], { stdio: "inherit" });
-            } else {
-              console.log(`Transitional shim ${spec} already published, skipping.`);
+            console.log(`Publishing transitional shim ${spec} -> ${shim.scopedNpmName}@${shim.scopedVersion}...`);
+            execFileSync("npm", ["publish", path.join("legacy-shims", shim.tarball), "--provenance", "--access", "public"], { stdio: "inherit" });
+          }
+          for (const shim of shims) {
+            // Data-only packages (grammar packs, SWI-Prolog platform builds,
+            // the Prolog core) are deprecated without a forwarding release.
+            const spec = shim.publish ? `${shim.legacyNpmName}@${shim.version}` : shim.legacyNpmName;
+            if (shim.publish) await waitReadable(spec);
+            if (view(spec, "deprecated") === shim.deprecationMessage) {
+              console.log(`${spec} is already deprecated, skipping.`);
+              continue;
             }
             console.log(`Deprecating ${shim.legacyNpmName}...`);
-            execFileSync("npm", ["deprecate", shim.legacyNpmName, shim.deprecationMessage], { stdio: "inherit" });
+            for (let attempt = 1; ; attempt++) {
+              execFileSync("npm", ["deprecate", shim.legacyNpmName, shim.deprecationMessage], { stdio: "inherit" });
+              if (view(spec, "deprecated") === shim.deprecationMessage) break;
+              if (attempt === 10) throw new Error(`${spec} still shows no deprecation after 10 attempts`);
+              console.log(`Waiting for the deprecation of ${spec} to show (${attempt}/10)...`);
+              await sleep(15000);
+            }
           }
           NODE
         env:
@@ -464,9 +529,11 @@ jobs:
 
   publish-mcp-registry:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    needs: [build-and-check, publish]
-    if: ${{ needs.publish.result == 'success' && contains(needs.build-and-check.outputs.toPublish, 'mcp=@getkibi/mcp') }}
+    timeout-minutes: 45
+    needs: [check-release, build-and-check, publish]
+    # After a release that published @getkibi/mcp, and from "Run workflow"
+    # once everything is on npm, so a failed registry publish can be retried.
+    if: ${{ always() && ((needs.publish.result == 'success' && contains(needs.build-and-check.outputs.toPublish, 'mcp=@getkibi/mcp')) || (github.event_name == 'workflow_dispatch' && (needs.check-release.outputs.release_action == 'NOOP' || needs.check-release.outputs.release_action == 'ALREADY_PUBLISHED_NOOP'))) }}
     permissions:
       contents: read
       id-token: write
@@ -477,6 +544,7 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 1
       - name: Confirm kibi-mcp is in the successful npm release set
+        if: ${{ needs.publish.result == 'success' }}
         env:
           TO_PUBLISH: ${{ needs.build-and-check.outputs.toPublish }}
         run: |
@@ -517,40 +585,65 @@ jobs:
       - name: Validate MCP Registry manifest
         run: mcp-publisher validate /tmp/kibi-mcp-server.json
       - name: Verify the published npm package has the registry name
-        timeout-minutes: 12
+        timeout-minutes: 35
         run: |
           version=$(node -p "require('./packages/mcp/package.json').version")
           expected_name=$(node -p "require('./packages/mcp/package.json').mcpName")
           # npm publish may succeed before the version is available to readers.
           # Bound both npm's request time and the total number of attempts.
-          # The 2026-10-03 release took over two minutes to become readable,
-          # so allow up to ten minutes.
-          for attempt in $(seq 1 60); do
+          # A brand-new package took 16 minutes to become readable on
+          # 2026-12-07, so allow up to thirty minutes.
+          for attempt in $(seq 1 180); do
             if published_name=$(npm view "@getkibi/mcp@${version}" mcpName \
               --registry=https://registry.npmjs.org \
               --fetch-retries=0 --fetch-timeout=10000); then
               break
             fi
-            if [ "$attempt" -eq 60 ]; then
-              echo "Published @getkibi/mcp@${version} is not available after 60 attempts"
+            if [ "$attempt" -eq 180 ]; then
+              echo "Published @getkibi/mcp@${version} is not available after 180 attempts"
               exit 1
             fi
-            echo "Waiting for @getkibi/mcp@${version} to become available (attempt ${attempt}/60)..."
+            echo "Waiting for @getkibi/mcp@${version} to become available (attempt ${attempt}/180)..."
             sleep 10
           done
           if [ "$published_name" != "$expected_name" ]; then
             echo "Published @getkibi/mcp@${version} has mcpName '${published_name}', expected '${expected_name}'"
             exit 1
           fi
+      - name: Check whether the MCP Registry already lists this version
+        id: registry
+        run: |
+          node --input-type=module <<'NODE'
+          import { appendFileSync, readFileSync } from 'node:fs';
+
+          const manifest = JSON.parse(readFileSync('/tmp/kibi-mcp-server.json', 'utf8'));
+          const url = `https://registry.modelcontextprotocol.io/v0/servers/${encodeURIComponent(manifest.name)}/versions/${encodeURIComponent(manifest.version)}`;
+          let listed = false;
+          try {
+            const response = await fetch(url);
+            if (response.ok) {
+              const body = await response.json();
+              listed = body.server?.name === manifest.name && body.server?.version === manifest.version;
+            }
+          } catch (error) {
+            console.log(`Could not read the MCP Registry (${error}); publishing.`);
+          }
+          console.log(listed ? `${manifest.name} ${manifest.version} is already listed.` : `${manifest.name} ${manifest.version} is not listed yet.`);
+          appendFileSync(process.env.GITHUB_OUTPUT, `listed=${listed}\n`);
+          NODE
       - name: Authenticate to MCP Registry with GitHub OIDC
+        if: ${{ steps.registry.outputs.listed != 'true' }}
         run: mcp-publisher login github-oidc
       - name: Publish kibi-mcp to the official MCP Registry
+        if: ${{ steps.registry.outputs.listed != 'true' }}
         run: mcp-publisher publish /tmp/kibi-mcp-server.json
 
   create-github-releases:
     runs-on: ubuntu-latest
     needs: [publish, build-and-check, check-release]
-    if: ${{ needs.publish.result == 'success' && needs.build-and-check.outputs.toPublish != '' }}
+    # After a successful publish, and from "Run workflow" once everything is
+    # on npm (an existing release is skipped), so a failure can be retried.
+    if: ${{ always() && ((needs.publish.result == 'success' && needs.build-and-check.outputs.toPublish != '') || (github.event_name == 'workflow_dispatch' && (needs.check-release.outputs.release_action == 'NOOP' || needs.check-release.outputs.release_action == 'ALREADY_PUBLISHED_NOOP'))) }}
     permissions:
       contents: write
     steps:
@@ -566,6 +659,7 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
       - name: Download VS Code extension VSIX
+        if: ${{ needs.publish.result == 'success' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: vscode-vsix
@@ -573,6 +667,10 @@ jobs:
       - name: Create GitHub releases
         run: |
           to_publish="${{ needs.build-and-check.outputs.toPublish }}"
+          if [ -z "$to_publish" ]; then
+            # A retry from "Run workflow": every package of this release.
+            to_publish=$(bun scripts/package-catalog.ts --print-publishable-tsv | tr '\t' '=')
+          fi
           vsix_file=$(ls -1 packages/vscode/*.vsix 2>/dev/null | head -1)
           while IFS= read -r output; do
             [ -z "$output" ] && continue

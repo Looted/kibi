@@ -22,7 +22,7 @@ Every commit in your pull request must be made from a GitHub account that has si
 ## Development Setup
 
 **Prerequisites**
-- SWI-Prolog >= 9.0 on `PATH` (or `KIBI_SWIPL` pointing at it). A source checkout does not carry the bundled runtime that published packages ship. The quickest route is the published platform package: `npm pack kibi-swipl-linux-x64-gnu` (or `-darwin-arm64`, ...), extract it, copy its `package/` contents to `packages/swipl-<platform>/` (gitignored) and put that directory's `bin/` on `PATH`. A system install works too (see `docs/install.md`)
+- SWI-Prolog >= 9.0 on `PATH` (or `KIBI_SWIPL` pointing at it). A source checkout does not carry the bundled runtime that published packages ship. The quickest route is the published platform package: `npm pack @getkibi/swipl-linux-x64-gnu` (or `-darwin-arm64`, ...), extract it, copy its `package/` contents to `packages/swipl-<platform>/` (gitignored) and put that directory's `bin/` on `PATH`. A system install works too (see `docs/install.md`)
 - Bun (latest)
 - Git
 
@@ -88,21 +88,21 @@ To try unreleased changes in a separate consumer repository, pack the workspace 
    ```json
    {
      "devDependencies": {
-       "kibi-cli": "file:/tmp/kibi-tarballs/kibi-cli-<version>.tgz",
-       "kibi-mcp": "file:/tmp/kibi-tarballs/kibi-mcp-<version>.tgz"
+       "@getkibi/cli": "file:/tmp/kibi-tarballs/getkibi-cli-<version>.tgz",
+       "@getkibi/mcp": "file:/tmp/kibi-tarballs/getkibi-mcp-<version>.tgz"
      },
      "overrides": {
-       "kibi-core": "file:/tmp/kibi-tarballs/kibi-core-<version>.tgz",
-       "kibi-runtime": "file:/tmp/kibi-tarballs/kibi-runtime-<version>.tgz",
-       "kibi-plugin-sdk": "file:/tmp/kibi-tarballs/kibi-plugin-sdk-<version>.tgz",
-       "kibi-plugin-builtin": "file:/tmp/kibi-tarballs/kibi-plugin-builtin-<version>.tgz",
-       "kibi-swipl": "file:/tmp/kibi-tarballs/kibi-swipl-<version>.tgz"
+       "@getkibi/core": "file:/tmp/kibi-tarballs/getkibi-core-<version>.tgz",
+       "@getkibi/runtime": "file:/tmp/kibi-tarballs/getkibi-runtime-<version>.tgz",
+       "@getkibi/plugin-sdk": "file:/tmp/kibi-tarballs/getkibi-plugin-sdk-<version>.tgz",
+       "@getkibi/plugin-builtin": "file:/tmp/kibi-tarballs/getkibi-plugin-builtin-<version>.tgz",
+       "@getkibi/swipl": "file:/tmp/kibi-tarballs/getkibi-swipl-<version>.tgz"
      }
    }
    ```
-   Then run `npm install` and check `npx --no-install kibi --version`. Add agent-host packages (`kibi-opencode`, `kibi-codex`, ...) the same way when you need them.
+   Then run `npm install` and check `npx --no-install kibi --version`. Add agent-host packages (`@getkibi/opencode`, `@getkibi/codex`, ...) the same way when you need them.
 
-The SWI-Prolog platform packages (`kibi-swipl-linux-x64-gnu`, `kibi-swipl-darwin-arm64`, ...) are not packed: their binaries are only populated at release time. The local `kibi-swipl` tarball pins them to exact versions, which the consumer installs from npm, so the pinned platform version must already be published.
+The SWI-Prolog platform packages (`@getkibi/swipl-linux-x64-gnu`, `@getkibi/swipl-darwin-arm64`, ...) are not packed: their binaries are only populated at release time. The local `@getkibi/swipl` tarball pins them to exact versions, which the consumer installs from npm, so the pinned platform version must already be published.
 
 ## Benchmarks
 

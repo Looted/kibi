@@ -182,7 +182,7 @@ describe("kibi-cursor local marketplace fixture", () => {
     const route = [
       "mkdir -p ~/.cursor/plugins/local",
       "rm -rf ~/.cursor/plugins/local/kibi-cursor",
-      'cp -R "$(npm root)/kibi-cursor" ~/.cursor/plugins/local/kibi-cursor',
+      'cp -R "$(npm root)/@getkibi/cursor" ~/.cursor/plugins/local/kibi-cursor',
     ].join("\n");
     expect(readme).toContain(route);
   });

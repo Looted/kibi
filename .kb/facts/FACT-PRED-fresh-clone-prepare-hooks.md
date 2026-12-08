@@ -13,8 +13,8 @@ predicate_args:
   - prepare_hooks_on_without_hook_manager
   - add_package_json_prepare_step_installing_hooks
 polarity: assert
-claim_key: CLAIM-BC78880CDC1510BE
-claim_text: The `kibi init` command must add a package.json prepare step that installs Kibi's Git hooks when prepareHooks is on, unless a hook manager owns the hooks
+claim_key: CLAIM-59182A16871BF462
+claim_text: The `kibi init` command must add a step that installs Kibi's Git hooks to the package.json prepare script (the postinstall script under Yarn 2 or newer, which never runs prepare) when prepareHooks is on, unless a hook manager owns the hooks
 text_ref: .kb/requirements/REQ-kibi-init-setup-choices.md
 origin:
   kind: agent

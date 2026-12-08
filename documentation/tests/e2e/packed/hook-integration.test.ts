@@ -32,7 +32,7 @@ export function assertDefaultBranchSyncHooks(repoDir: string): void {
     );
     // Current hooks resolve the kibi binary into KIBI_BIN before invoking it
     // (git hooks do not get node_modules/.bin on PATH).
-    assert.match(readFileSync(hookPath, "utf8"), /KIBI_BIN" sync/);
+    assert.match(readFileSync(hookPath, "utf8"), /kibi_run sync/);
   }
   const checkout = readFileSync(
     join(repoDir, ".git/hooks/post-checkout"),
@@ -117,7 +117,7 @@ if (RUN_NODE_TEST_SUITE) {
 
       const content = readFileSync(hookPath, "utf8");
       assert.ok(
-        content.includes('"$KIBI_BIN" sync'),
+        content.includes("kibi_run sync"),
         "Hook should invoke the resolved kibi binary",
       );
     });
@@ -139,7 +139,7 @@ if (RUN_NODE_TEST_SUITE) {
 
       const content = readFileSync(hookPath, "utf8");
       assert.ok(
-        content.includes('"$KIBI_BIN" sync'),
+        content.includes("kibi_run sync"),
         "Hook should invoke the resolved kibi binary",
       );
     });

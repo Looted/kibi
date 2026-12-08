@@ -633,7 +633,7 @@ function validateDeclinedLanguagePacks(value: unknown): string[] | undefined {
   if (!Array.isArray(value)) {
     throw new PluginValidationError(
       "INVALID_PROJECT_CONFIG",
-      "kibi.declinedLanguagePacks must be an array of kibi-lang-* package names",
+      "kibi.declinedLanguagePacks must be an array of language pack names (@getkibi/lang-* or kibi-lang-*)",
     );
   }
   return value.map((entry, index) => {

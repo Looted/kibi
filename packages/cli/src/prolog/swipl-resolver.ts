@@ -38,6 +38,7 @@ import {
   sha256File,
   validateBuildManifest,
 } from "@getkibi/swipl";
+import { devInstallCommand } from "../utils/package-manager.js";
 
 export type SwiplSource = "env" | "bundled" | "path";
 
@@ -89,7 +90,21 @@ export type SwiplResolverDeps = {
   locatePackage: (packageName: string) => string | undefined;
   /** Output of `<bin> --version`; throws when the executable cannot run. */
   runVersion: (bin: string) => string;
+  /**
+   * The project whose package manager printed install commands use; npm's
+   * command when absent.
+   */
+  projectRoot?: string;
 };
+
+function bundleInstallCommand(
+  deps: SwiplResolverDeps,
+  packageName: string,
+): string {
+  return deps.projectRoot === undefined
+    ? `npm install --save-dev ${packageName}`
+    : devInstallCommand(deps.projectRoot, [packageName]);
+}
 
 /** True on glibc Linux, false on musl Linux, undefined elsewhere. */
 export function detectGlibc(
@@ -144,6 +159,7 @@ export function defaultDeps(): SwiplResolverDeps {
     glibc: detectGlibc(),
     locatePackage: locatePlatformPackage,
     runVersion: runSwiplVersion,
+    projectRoot: process.cwd(),
   };
 }
 
@@ -459,7 +475,9 @@ function notFoundError(
       lines.push(
         `Bundled SWI-Prolog: package ${bundle.packageName} would cover this platform but is not installed. It is skipped by installs that omit optional dependencies (npm --omit=optional, --no-optional) and by pnpm supportedArchitectures settings that exclude this platform.`,
       );
-      lines.push(`  Add it with: npm install --save-dev ${bundle.packageName}`);
+      lines.push(
+        `  Add it with: ${bundleInstallCommand(deps, bundle.packageName)}`,
+      );
     }
   }
   if (bundle === "skipped" && packageName !== undefined) {
@@ -511,7 +529,7 @@ export function resolveSwiplWith(
         [
           `The bundled SWI-Prolog package ${bundle.packageName} is damaged: ${bundle.reason}.`,
           `Detected platform: ${hostLabel(deps)}.`,
-          `Reinstall it (for example: npm install --save-dev ${bundle.packageName}), or set KIBI_SWIPL=system to use swipl from PATH instead.`,
+          `Reinstall it (for example: ${bundleInstallCommand(deps, bundle.packageName)}), or set KIBI_SWIPL=system to use swipl from PATH instead.`,
         ].join("\n"),
         hostLabel(deps),
         bundle.packageName,

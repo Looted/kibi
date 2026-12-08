@@ -77,10 +77,12 @@ describe("Tree-sitter language packs", () => {
       ),
       result.message,
     );
+    // The command is the one of the project's package manager.
     assert.ok(
-      result.message.includes(
-        `npm install --save-dev @getkibi/lang-go@${goVersion}`,
-      ),
+      result.message.includes(`@getkibi/lang-go@${goVersion}`) &&
+        /Run: (npm install --save-dev|pnpm add -D|yarn add -D|bun add -d) @getkibi\/lang-go@/.test(
+          result.message,
+        ),
       result.message,
     );
   });

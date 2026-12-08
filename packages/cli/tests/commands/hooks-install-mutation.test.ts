@@ -6,13 +6,17 @@ import {
   realpathSync,
   writeFileSync,
 } from "node:fs";
+import { execSync } from "node:child_process";
 import path from "node:path";
 import * as hookManagers from "../../src/commands/hook-managers.js";
 import {
   KIBI_PREPARE_COMMAND,
+  hasEarlierKibiPrepareStep,
   hasKibiPrepareScript,
   hooksInstallCommand,
+  installScriptName,
   syncPrepareScript,
+  usesYarnBerry,
 } from "../../src/commands/hooks-install.js";
 import * as initHelpers from "../../src/commands/init-helpers.js";
 import { finishCliTelemetry } from "../../src/usage-telemetry.js";
@@ -153,6 +157,53 @@ describe("syncPrepareScript", () => {
     }
   });
 
+  test("keeps the prepare command whole when steps split on &&", () => {
+    expect(KIBI_PREPARE_COMMAND.includes("&&")).toBe(false);
+  });
+
+  test("the prepare command runs the CLI under either name, also from a workspace member", () => {
+    const fakeCli = (dir: string, name: string, log: string) => {
+      const pkgDir = path.join(dir, "node_modules", ...name.split("/"));
+      mkdirSync(path.join(pkgDir, "bin"), { recursive: true });
+      writeFileSync(
+        path.join(pkgDir, "package.json"),
+        JSON.stringify({ name, version: "1.0.0" }),
+      );
+      writeFileSync(
+        path.join(pkgDir, "bin", "kibi"),
+        `require("fs").appendFileSync(${JSON.stringify(log)}, ${JSON.stringify(name)} + " " + process.argv.slice(2).join(" ") + "\\n");\n`,
+      );
+    };
+    const run = (cwd: string) =>
+      execSync(KIBI_PREPARE_COMMAND, { cwd, stdio: "pipe" });
+
+    const legacy = withPackage("{}");
+    const legacyLog = path.join(legacy, "calls.log");
+    fakeCli(legacy, "kibi-cli", legacyLog);
+    run(legacy);
+    expect(readFileSync(legacyLog, "utf8")).toBe(
+      "kibi-cli hooks install --quiet\n",
+    );
+
+    const workspace = withPackage("{}");
+    execSync("git init -q", { cwd: workspace });
+    const member = path.join(workspace, "packages", "app");
+    mkdirSync(member, { recursive: true });
+    writeFileSync(path.join(member, "package.json"), "{}");
+    execSync("git add -A", { cwd: workspace });
+    const memberLog = path.join(workspace, "calls.log");
+    fakeCli(member, "@getkibi/cli", memberLog);
+    run(workspace);
+    expect(readFileSync(memberLog, "utf8")).toBe(
+      "@getkibi/cli hooks install --quiet\n",
+    );
+
+    // Without the CLI (a production install) the step does nothing.
+    const bare = withPackage("{}");
+    run(bare);
+    expect(existsSync(path.join(bare, "calls.log"))).toBe(false);
+  });
+
   test("removes only the Kibi step and drops an empty script", () => {
     const root = withPackage(
       JSON.stringify({
@@ -183,6 +234,44 @@ describe("syncPrepareScript", () => {
   });
 });
 
+describe("Yarn 2 or newer", () => {
+  test("is detected from .yarnrc.yml or the packageManager field", () => {
+    const rc = withPackage("{}");
+    writeFileSync(path.join(rc, ".yarnrc.yml"), "nodeLinker: pnp\n");
+    expect(usesYarnBerry(rc)).toBe(true);
+    for (const [packageManager, berry] of [
+      ["yarn@4.5.0", true],
+      ["yarn@2.0.0", true],
+      ["yarn@10.0.0", true],
+      ["yarn@1.22.22", false],
+      ["pnpm@9.0.0", false],
+    ] as const) {
+      const root = withPackage(JSON.stringify({ packageManager }));
+      expect(usesYarnBerry(root)).toBe(berry);
+      expect(installScriptName(root)).toBe(berry ? "postinstall" : "prepare");
+    }
+    expect(usesYarnBerry(withPackage("{"))).toBe(false);
+    expect(usesYarnBerry(tempRoot())).toBe(false);
+  });
+
+  test("puts the Kibi step in postinstall, which Yarn 2 runs instead of prepare", () => {
+    const root = withPackage(
+      JSON.stringify({
+        packageManager: "yarn@4.5.0",
+        scripts: { prepare: "build" },
+      }),
+    );
+    expect(syncPrepareScript(root, true)).toBe("added");
+    expect(pkg(root).scripts).toStrictEqual({
+      prepare: "build",
+      postinstall: KIBI_PREPARE_COMMAND,
+    });
+    expect(hasKibiPrepareScript(root)).toBe(true);
+    expect(syncPrepareScript(root, false)).toBe("removed");
+    expect(pkg(root).scripts).toStrictEqual({ prepare: "build" });
+  });
+});
+
 describe("hasKibiPrepareScript", () => {
   test("is false without a readable string prepare script", () => {
     expect(hasKibiPrepareScript(tempRoot())).toBe(false);
@@ -194,6 +283,30 @@ describe("hasKibiPrepareScript", () => {
       '{"scripts":{"prepare":["kibi hooks install"]}}',
     ]) {
       expect(hasKibiPrepareScript(withPackage(content))).toBe(false);
+    }
+  });
+});
+
+describe("hasEarlierKibiPrepareStep", () => {
+  test("is true only for a one-name step an earlier release wrote", () => {
+    const earlier = `node -e "let b;try{b=require.resolve('kibi-cli/bin/kibi')}catch{process.exit(0)}require('child_process').spawnSync(process.execPath,[b,'hooks','install','--quiet'],{stdio:'inherit'})"`;
+    expect(
+      hasEarlierKibiPrepareStep(
+        withPackage(
+          JSON.stringify({ scripts: { prepare: `husky && ${earlier}` } }),
+        ),
+      ),
+    ).toBe(true);
+    expect(
+      hasEarlierKibiPrepareStep(
+        withPackage(
+          JSON.stringify({ scripts: { prepare: KIBI_PREPARE_COMMAND } }),
+        ),
+      ),
+    ).toBe(false);
+    expect(hasEarlierKibiPrepareStep(tempRoot())).toBe(false);
+    for (const content of ["{", "{}", '{"scripts":{"prepare":1}}']) {
+      expect(hasEarlierKibiPrepareStep(withPackage(content))).toBe(false);
     }
   });
 });

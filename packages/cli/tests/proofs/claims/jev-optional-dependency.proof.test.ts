@@ -13,23 +13,23 @@ import {
  */
 const WORKSPACE = `${import.meta.dir}/../../../../../`;
 
-/** The kibi-cli package dependencies shall exclude kibi-plugin-jev. */
+/** The @getkibi/cli package dependencies shall exclude @getkibi/plugin-jev and kibi-plugin-jev. */
 export function cliExcludesJevCertificate(): CodeCertificate {
   return sourceCertificate({ testId: "TEST-proof-cli-excludes-jev" });
 }
 
-/** The kibi-mcp package dependencies shall exclude kibi-plugin-jev. */
+/** The @getkibi/mcp package dependencies shall exclude @getkibi/plugin-jev and kibi-plugin-jev. */
 export function mcpExcludesJevCertificate(): CodeCertificate {
   return sourceCertificate({ testId: "TEST-proof-mcp-excludes-jev" });
 }
 
-/** The kibi-runtime package dependencies shall exclude kibi-plugin-jev. */
+/** The @getkibi/runtime package dependencies shall exclude @getkibi/plugin-jev and kibi-plugin-jev. */
 export function runtimeExcludesJevCertificate(): CodeCertificate {
   return sourceCertificate({ testId: "TEST-proof-runtime-excludes-jev" });
 }
 
-describe("kibi-cli, kibi-mcp and kibi-runtime do not depend on Jev", () => {
-  test("kibi-cli does not depend on kibi-plugin-jev", async () => {
+describe("@getkibi/cli, @getkibi/mcp and @getkibi/runtime do not depend on Jev", () => {
+  test("@getkibi/cli does not depend on Jev under either name", async () => {
     writeCodeCertificate(cliExcludesJevCertificate());
     const read = await readProjectSource(
       {
@@ -40,11 +40,11 @@ describe("kibi-cli, kibi-mcp and kibi-runtime do not depend on Jev", () => {
       },
       WORKSPACE,
     );
-    for (const member of ["kibi-plugin-jev"])
+    for (const member of ["@getkibi/plugin-jev", "kibi-plugin-jev"])
       expect(read.members).not.toContain(member);
   });
 
-  test("kibi-mcp does not depend on kibi-plugin-jev", async () => {
+  test("@getkibi/mcp does not depend on Jev under either name", async () => {
     writeCodeCertificate(mcpExcludesJevCertificate());
     const read = await readProjectSource(
       {
@@ -55,11 +55,11 @@ describe("kibi-cli, kibi-mcp and kibi-runtime do not depend on Jev", () => {
       },
       WORKSPACE,
     );
-    for (const member of ["kibi-plugin-jev"])
+    for (const member of ["@getkibi/plugin-jev", "kibi-plugin-jev"])
       expect(read.members).not.toContain(member);
   });
 
-  test("kibi-runtime does not depend on kibi-plugin-jev", async () => {
+  test("@getkibi/runtime does not depend on Jev under either name", async () => {
     writeCodeCertificate(runtimeExcludesJevCertificate());
     const read = await readProjectSource(
       {
@@ -70,7 +70,7 @@ describe("kibi-cli, kibi-mcp and kibi-runtime do not depend on Jev", () => {
       },
       WORKSPACE,
     );
-    for (const member of ["kibi-plugin-jev"])
+    for (const member of ["@getkibi/plugin-jev", "kibi-plugin-jev"])
       expect(read.members).not.toContain(member);
   });
 });

@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -10,6 +10,7 @@ import {
 import { firmEditStatementHash } from "@getkibi/agent-core/firm-edit-review";
 import { executeSearch } from "../../../src/public/operations/discovery-executors.js";
 import { nodeFilesystem } from "../../../src/public/operations/node-ports.js";
+import * as answers from "../../../src/search-answer.js";
 import type {
   OperationContext,
   PrologSearchQueryInput,
@@ -24,6 +25,7 @@ function entity(id: string, title: string) {
 async function search(root: string): Promise<{
   text: string;
   results: Array<{ entity: { id: string }; reasons: string[] }>;
+  answer?: { governing: Array<{ id: string; doubt?: string }> };
 }> {
   const entities = [
     entity("REQ-webhook-secret", "The webhook secret keeps a default value"),
@@ -48,6 +50,7 @@ async function search(root: string): Promise<{
     text: result.content.map((part) => part.text).join("\n"),
     results: (result.structuredContent as never as { results: never[] })
       .results,
+    answer: (result.structuredContent as never as { answer?: never }).answer,
   };
 }
 
@@ -87,7 +90,19 @@ describe("kb_search marks a firm requirement the code contradicts", () => {
           recordedAt: "2026-12-02T00:00:00.000Z",
         }),
       );
+      const answer = spyOn(answers, "buildSearchAnswer").mockResolvedValue({
+        governing: [
+          { id: "REQ-webhook-secret" },
+          { id: "REQ-webhook-signature" },
+        ],
+        ungoverned: [],
+      } as never);
       const after = await search(root);
+      answer.mockRestore();
+      expect(after.answer?.governing[0]?.doubt).toStartWith(
+        "in doubt: the code was recorded as contradicting it",
+      );
+      expect(after.answer?.governing[1]?.doubt).toBeUndefined();
       expect(after.text).toContain(
         "In doubt: REQ-webhook-secret (the code was recorded as contradicting it). A record in doubt is not support for a change: ask the person which holds.",
       );

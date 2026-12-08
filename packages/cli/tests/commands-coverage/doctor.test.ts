@@ -7,7 +7,7 @@ import {
   spyOn,
   test,
 } from "bun:test";
-import { chmodSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { doctorCommand } from "../../src/commands/doctor.js";
 import { initCommand } from "../../src/commands/init.js";
@@ -64,6 +64,15 @@ async function workspace(): Promise<string> {
   restores.push(isolateKibiEnv());
   const root = createGitWorkspace("main");
   roots.push(root);
+  // The managed pre-commit hook must find the kibi CLI from the root.
+  mkdirSync(path.join(root, "node_modules", ".bin"), { recursive: true });
+  writeFileSync(
+    path.join(root, "node_modules", ".bin", "kibi"),
+    "#!/bin/sh\n",
+    {
+      mode: 0o755,
+    },
+  );
   const io = captureIo({ stdio: true });
   try {
     await withCwd(root, () => initCommand({ hooks: true }));
