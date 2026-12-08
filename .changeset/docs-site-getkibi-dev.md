@@ -19,7 +19,7 @@
 "kibi-swipl-linux-arm64-gnu": patch
 "kibi-swipl-darwin-arm64": patch
 "kibi-swipl-darwin-x64": patch
-"kibi-swipl-win32-x64": patch
+"@getkibi/swipl-win32-x64": patch
 "kibi-swipl": patch
 "kibi-lang-go": patch
 "kibi-lang-rust": patch
