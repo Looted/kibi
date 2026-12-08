@@ -1,8 +1,11 @@
 import { afterEach, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { runChangedGate } from "../../../packages/cli/src/public/operations/changed-check";
 import { createIsolationWorkspace } from "../runtime/isolation-workspace";
 import { stageKibiMcpRuntime } from "../runtime/staged-mcp";
 
@@ -43,6 +46,50 @@ test("kb_skills in the staged runtime serves the assembled variant body", async 
       await readFile(join(skills, "kibi-usage/SKILL.md"), "utf8"),
     ).toContain(marker);
     expect(existsSync(join(skills, "kibi-freshness/SKILL.md"))).toBe(true);
+  } finally {
+    await isolation.cleanup();
+  }
+}, 120_000);
+
+test("a staged cell finds the Kibi CLI and runs the changed check without kibi on PATH", async () => {
+  // Given a staged runtime and a cell PATH that holds no kibi.
+  const artifactRoot = await mkdtemp(join(tmpdir(), "skillopt-staged-cli-"));
+  roots.push(artifactRoot);
+  const isolation = await createIsolationWorkspace({
+    artifactRoot,
+    runId: "staged-cli",
+    role: "target",
+  });
+  try {
+    const stagedRoot = resolve(isolation.target, ".runtime/kibi-mcp");
+    const launch = await stageKibiMcpRuntime(isolation, process.cwd(), {
+      stagedRoot,
+    });
+    const bundle = join(stagedRoot, "dist/server.js");
+    const requireFromBundle = createRequire(pathToFileURL(bundle));
+
+    // Then the bundle resolves the CLI the way an install does, inside the
+    // staged root.
+    const bin = requireFromBundle.resolve("@getkibi/cli/bin/kibi");
+    expect(bin.startsWith(`${stagedRoot}/`)).toBe(true);
+
+    // And the changed check runs it to a verdict rather than failing to start.
+    const git = Bun.spawnSync(["git", "init", "-q"], { cwd: isolation.target });
+    expect(git.exitCode).toBe(0);
+    await mkdir(join(isolation.target, "src"), { recursive: true });
+    await writeFile(join(isolation.target, "src/a.ts"), "export const a = 1;\n");
+    const previousPath = process.env.PATH;
+    process.env.PATH = "/usr/bin:/bin";
+    try {
+      const run = await runChangedGate(isolation.target, ["src/a.ts"], {
+        moduleUrl: pathToFileURL(bundle).href,
+        resolve: requireFromBundle.resolve,
+        nodePath: launch.command,
+      }).catch((error: Error) => error);
+      expect(run).not.toBeInstanceOf(Error);
+    } finally {
+      process.env.PATH = previousPath;
+    }
   } finally {
     await isolation.cleanup();
   }
