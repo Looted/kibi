@@ -1,6 +1,6 @@
 {
   "name": "@getkibi/codex",
-  "version": "2.16.0",
+  "version": "2.16.1",
   "description": "Kibi plugin for OpenAI Codex: connects Codex to Kibi, the requirements framework for AI coding agents, so it searches and keeps to your project's requirements.",
   "keywords": [
     "kibi",
@@ -71,7 +71,7 @@
     }
   },
   "dependencies": {
-    "@getkibi/agent-core": "^0.17.0"
+    "@getkibi/agent-core": "^0.17.1"
   },
   "devDependencies": {
     "@types/node": "latest",

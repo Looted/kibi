@@ -1,6 +1,6 @@
 {
   "name": "@getkibi/opencode",
-  "version": "3.6.0",
+  "version": "3.6.1",
   "description": "Kibi plugin for OpenCode: shows the requirements behind the code in OpenCode sessions and checks the agent's changes against them. Part of Kibi, the requirements framework for AI coding agents.",
   "keywords": [
     "kibi",
@@ -76,8 +76,8 @@
     "@opencode-ai/plugin": "^1.19.6",
     "@opentui/core": "^0.9.9",
     "@opentui/solid": "^0.9.9",
-    "@getkibi/agent-core": "^0.17.0",
-    "@getkibi/runtime": "^2.35.0"
+    "@getkibi/agent-core": "^0.17.1",
+    "@getkibi/runtime": "^2.35.1"
   },
   "devDependencies": {
     "@types/node": "latest",

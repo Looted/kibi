@@ -50,9 +50,10 @@ When `kibi-core` is bumped, `kibi-cli` and `kibi-mcp` will automatically update 
 
 ## Release Workflow
 
-1. Create changeset files on `develop` with human-readable user impact first
-2. Run `bun run version-packages` on `develop` to consume changesets, bump versions, update changelogs, and sync plugin manifests
-3. Refresh lockfile, formatting, plugin integrity manifests, analyzer qualifications, builds, and symbol coordinates in order:
+1. Create changeset files on `develop` with human-readable user impact first. Feature and fix PRs only add changesets; they never version packages
+2. Freeze `develop` (take the `train` label off other PRs), run one bug-hunt round and fix every finding on `develop`
+3. In the release PR only, run `bun run version-packages` on `develop` (after `git fetch --tags`) to consume changesets, bump versions, update changelogs, and sync plugin manifests. An unpublished release keeps its `YYYY.M.N` number; the next number is assigned only after a release was published
+4. Refresh lockfile, formatting, plugin integrity manifests, analyzer qualifications, builds, and symbol coordinates in order:
    ```bash
    bun install && bun install --frozen-lockfile
    bunx biome format --write packages/*/package.json
@@ -63,8 +64,8 @@ When `kibi-core` is bumped, `kibi-cli` and `kibi-mcp` will automatically update 
    npx --no-install kibi sync --refresh-symbol-coordinates
    bun run release:check
    ```
-4. Review and commit the generated release changes
-5. Merge `develop` into `master`
-6. Let the `master` publish workflow build, verify, and publish packages
+5. Review and commit the generated release changes in the release PR, titled `chore(release): version packages for YYYY.M.N`
+6. Move `master` to the `develop` commit of that release PR (never push, merge or open a PR into `master` otherwise, hotfixes included)
+7. Let the `master` publish workflow build, verify, and publish packages
 
 Do not publish manually or merge `master` back into `develop`.

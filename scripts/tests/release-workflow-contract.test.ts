@@ -140,6 +140,26 @@ describe("publish.yml CI workflow contract", () => {
     const repositoryRoot = join(import.meta.dir, "../..");
     const root = mkdtempSync(join(tmpdir(), "kibi-changesets-release-"));
     try {
+      // The seeded release counts as published only through its git tag.
+      for (const args of [
+        ["init", "-q"],
+        [
+          "-c",
+          "user.name=fixture",
+          "-c",
+          "user.email=fixture@example.com",
+          "-c",
+          "commit.gpgsign=false",
+          "commit",
+          "-q",
+          "--allow-empty",
+          "-m",
+          "seed",
+        ],
+        ["tag", "kibi@2026.11.0"],
+      ]) {
+        expect(spawnSync("git", args, { cwd: root }).status).toBe(0);
+      }
       mkdirSync(join(root, ".changeset"));
       mkdirSync(join(root, "scripts"));
       mkdirSync(join(root, "packages/mcp"), { recursive: true });
@@ -507,7 +527,9 @@ describe("publish.yml CI workflow contract", () => {
     expect(block).toContain("needs.publish.result == 'success'");
     expect(block).toContain("github.event_name == 'workflow_dispatch'");
     expect(block).toContain("release_action == 'NOOP'");
-    expect(block).toContain("bun run scripts/build-legacy-shims.ts --out-dir legacy-shims");
+    expect(block).toContain(
+      "bun run scripts/build-legacy-shims.ts --out-dir legacy-shims",
+    );
     expect(block).not.toContain("--offline");
     expect(block.indexOf("await waitReadable(spec)")).toBeLessThan(
       block.indexOf('execFileSync("npm", ["deprecate"'),

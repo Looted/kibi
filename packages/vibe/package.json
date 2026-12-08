@@ -1,6 +1,6 @@
 {
   "name": "kibi-vibe",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Kibi Mistral Vibe plugin - Agent Plugins 1.0 package with the kibi MCP server (automatic WSL/Windows runtime detection), bundled skills, and context hooks",
   "type": "module",
   "license": "AGPL-3.0-or-later",
@@ -45,6 +45,6 @@
     }
   },
   "devDependencies": {
-    "@getkibi/agent-core": "^0.17.0"
+    "@getkibi/agent-core": "^0.17.1"
   }
 }

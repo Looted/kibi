@@ -1,6 +1,6 @@
 {
   "name": "@getkibi/runtime",
-  "version": "2.35.0",
+  "version": "2.35.1",
   "preferUnplugged": true,
   "description": "Runtime contracts and adapters shared by @getkibi/cli and @getkibi/mcp, for Kibi, the requirements framework for AI coding agents.",
   "keywords": [
@@ -27,9 +27,9 @@
   },
   "dependencies": {
     "gray-matter": "^4.0.3",
-    "@getkibi/core": "^0.36.0",
+    "@getkibi/core": "^0.36.1",
     "@getkibi/plugin-builtin": "^1.0.0",
-    "@getkibi/plugin-sdk": "^0.10.0",
+    "@getkibi/plugin-sdk": "^0.10.1",
     "@getkibi/plugin-search-hints": "^3.0.0",
     "@getkibi/swipl": "^1.2.0"
   },
