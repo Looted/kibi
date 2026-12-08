@@ -524,3 +524,80 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ad9ef0376895
+  - type: requires_property
+    from: REQ-kibi-update-install-command
+    to: FACT-kibi-update-install-command-names-install-specific-command
+    created_at: 2026-12-08T14:45:36.055Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1b0644e2c6a5
+  - type: requires_property
+    from: REQ-kibi-update-install-command
+    to: FACT-kibi-update-install-command-npx-cache-gets-npx-latest
+    created_at: 2026-12-08T14:45:36.084Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d633b374dbed
+  - type: requires_property
+    from: REQ-kibi-update-install-command
+    to: FACT-kibi-update-install-command-bun-global-gets-bun-add
+    created_at: 2026-12-08T14:45:36.109Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b8566aa41695
+  - type: requires_property
+    from: REQ-kibi-update-install-command
+    to: FACT-kibi-update-install-command-project-dependency-gets-lockfile-manager
+    created_at: 2026-12-08T14:45:36.129Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cb5f8758be43
+  - type: requires_property
+    from: REQ-kibi-update-install-command
+    to: FACT-kibi-update-install-command-other-install-gets-npm-global
+    created_at: 2026-12-08T14:45:36.142Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d68bdd048e51
+  - type: constrains
+    from: REQ-kibi-update-install-command
+    to: FACT-SUBJECT-kibi-update-install-command
+    created_at: 2026-12-08T14:45:36.156Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-852c78355bfa
+  - type: specified_by
+    from: REQ-kibi-update-install-command
+    to: SCEN-NEG-kibi-update-install-command-bun-global-gets-bun-add
+    created_at: 2026-12-08T14:48:26.122Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f6fd696400a9
+  - type: specified_by
+    from: REQ-kibi-update-install-command
+    to: SCEN-NEG-kibi-update-install-command-names-install-specific-command
+    created_at: 2026-12-08T14:48:26.163Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8988eff84400
+  - type: specified_by
+    from: REQ-kibi-update-install-command
+    to: SCEN-NEG-kibi-update-install-command-npx-cache-gets-npx-latest
+    created_at: 2026-12-08T14:48:26.194Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-404e2821c988
+  - type: specified_by
+    from: REQ-kibi-update-install-command
+    to: SCEN-NEG-kibi-update-install-command-other-install-gets-npm-global
+    created_at: 2026-12-08T14:48:26.224Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-090ebaf1093d
+  - type: specified_by
+    from: REQ-kibi-update-install-command
+    to: SCEN-NEG-kibi-update-install-command-project-dependency-gets-lockfile-manager
+    created_at: 2026-12-08T14:48:26.244Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-67bc722a4be9

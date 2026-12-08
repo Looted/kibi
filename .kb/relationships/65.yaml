@@ -489,3 +489,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-476559a2d89d
+  - type: assumes
+    from: SCEN-NEG-kibi-update-install-command-bun-global-gets-bun-add
+    to: FACT-NEG-kibi-update-install-command-bun-global-gets-bun-add
+    created_at: 2026-12-08T14:48:06.939Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ccabd616e33c
+  - type: verified_by
+    from: SCEN-NEG-kibi-update-install-command-bun-global-gets-bun-add
+    to: TEST-kibi-update-notice
+    created_at: 2026-12-08T14:48:07.002Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-079c27853588

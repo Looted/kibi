@@ -419,3 +419,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e819cf13c3f0
+  - type: covered_by
+    from: SYM-auto-update-dist-tags-url
+    to: TEST-opencode-plugin-auto-update
+    created_at: 2026-12-08T14:50:41.175Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5310c2f0a76e

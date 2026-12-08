@@ -482,3 +482,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cde0e4338094
+  - type: covered_by
+    from: SYM-createAutoUpdateRunner
+    to: TEST-opencode-plugin-auto-update
+    created_at: 2026-12-08T14:51:14.022Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7c0addc69b6c

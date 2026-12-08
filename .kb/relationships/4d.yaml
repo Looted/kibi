@@ -349,3 +349,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-841b697925d2
+  - type: assumes
+    from: SCEN-NEG-opencode-plugin-auto-update-file-entry-gets-no-rename-notice
+    to: FACT-NEG-opencode-plugin-auto-update-file-entry-gets-no-rename-notice
+    created_at: 2026-12-08T14:48:16.628Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0a4807635383
+  - type: verified_by
+    from: SCEN-NEG-opencode-plugin-auto-update-file-entry-gets-no-rename-notice
+    to: TEST-opencode-plugin-auto-update
+    created_at: 2026-12-08T14:48:16.665Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9abb0632afef

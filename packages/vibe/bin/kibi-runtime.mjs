@@ -467,7 +467,8 @@ export function resolvePackageBin(
       );
       return declaredBin(pkgJsonPath, name, binName);
     } catch (error) {
-      if (error?.message?.includes(" declares no ")) throw error;
+      if (error instanceof Error && error.message.includes(" declares no "))
+        throw error;
       firstError ??= error;
     }
   }
