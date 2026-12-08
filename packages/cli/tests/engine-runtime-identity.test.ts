@@ -215,9 +215,9 @@ describe("engine daemon package versions", () => {
     });
   }
 
-  test("the built versions name the kibi-cli and kibi-core releases", () => {
+  test("the built versions name the @getkibi/cli and @getkibi/core releases", () => {
     expect(KIBI_BUILT_PACKAGE_VERSIONS).toMatch(
-      /^kibi-cli@\d+\.\d+\.\d+[^,]*,kibi-core@\d+\.\d+\.\d+/,
+      /^@getkibi\/cli@\d+\.\d+\.\d+[^,]*,@getkibi\/core@\d+\.\d+\.\d+/,
     );
   });
 

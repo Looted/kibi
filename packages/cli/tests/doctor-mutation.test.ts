@@ -695,7 +695,7 @@ describe("installed package resolution", () => {
     fakeRequire(() => manifest);
     writeFileSync(
       manifest,
-      '{"version":"3.0.0","main":"lib/index.js","dependencies":{"kibi-cli":"^1.0.0"}}',
+      '{"version":"3.0.0","main":"lib/index.js","dependencies":{"@getkibi/cli":"^1.0.0"}}',
     );
     let runtime = (await report()).runtime;
     let locations = runtime.locations as Record<string, string>;
@@ -789,9 +789,9 @@ describe("doctor report", () => {
     expect(runtime.cliVersion).toBe(cli.version);
     expect(runtime.coreVersion).toBe(core.version);
     expect(runtime.mcpVersion).toBe(mcp.version);
-    expect(runtime.coreRange).toBe(cli.dependencies["kibi-core"]);
+    expect(runtime.coreRange).toBe(cli.dependencies["@getkibi/core"]);
     expect(runtime.mcpCliRange).toBe(
-      mcp.dependencies?.["kibi-cli"] ?? "unknown",
+      mcp.dependencies?.["@getkibi/cli"] ?? "unknown",
     );
     expect(runtime.executeApplyPlanExported).toBe(true);
     expect(runtime.entrypoint).toBe(process.argv[1] as string);

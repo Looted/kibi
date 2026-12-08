@@ -1,0 +1,15 @@
+{
+  "test_id": "TEST-kibi-legacy-plugin-names",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "120000",
+      "./packages/plugin-sdk/tests/validate-contract.test.ts",
+      "./packages/plugin-sdk/tests/project-config-mutation.test.ts",
+      "./packages/cli/tests/plugins/resolve-package.test.ts",
+      "./packages/cli/tests/operations/bootstrap-plugin-offers.test.ts"
+    ]
+  ]
+}

@@ -139,6 +139,20 @@ describe("syncPrepareScript", () => {
     }
   });
 
+  test("rewrites a step an earlier release wrote, which looked for one package name", () => {
+    for (const name of ["kibi-cli", "@getkibi/cli"]) {
+      const earlier = `node -e "let b;try{b=require.resolve('${name}/bin/kibi')}catch{process.exit(0)}require('child_process').spawnSync(process.execPath,[b,'hooks','install','--quiet'],{stdio:'inherit'})"`;
+      const root = withPackage(
+        `${JSON.stringify({ scripts: { prepare: `husky && ${earlier}`, test: "t" } }, null, 2)}\n`,
+      );
+      expect(syncPrepareScript(root, true)).toBe("updated");
+      expect(pkg(root)).toStrictEqual({
+        scripts: { prepare: `husky && ${KIBI_PREPARE_COMMAND}`, test: "t" },
+      });
+      expect(syncPrepareScript(root, true)).toBe("present");
+    }
+  });
+
   test("removes only the Kibi step and drops an empty script", () => {
     const root = withPackage(
       JSON.stringify({

@@ -468,3 +468,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e00b273fdbb0
+  - type: verified_by
+    from: SCEN-opencode-plugin-auto-update
+    to: TEST-opencode-plugin-auto-update
+    created_at: 2026-12-08T10:02:39.080Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9a45a4d2c146

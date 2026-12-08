@@ -162,7 +162,7 @@ describe("populate-swipl-platform-packages remaining checks", () => {
     const invalid = fixture();
     rmSync(path.join(invalid.prefix, "licenses", "zlib-LICENSE"));
     expect(() => populate(invalid)).toThrow(
-      `populated kibi-swipl-${TARGET} is invalid: licenses/ has no non-empty zlib licence text`,
+      `populated @getkibi/swipl-${TARGET} is invalid: licenses/ has no non-empty zlib licence text`,
     );
 
     const inert = fixture();

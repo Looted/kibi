@@ -81,14 +81,14 @@ const RUNTIME_REQUIRED_PACKAGES = [
   // The builtin plugin reads its own package.json for its version, and impact
   // review identifies the trusted source analyzer by that manifest. Bundled,
   // `../package.json` would resolve to the MCP server's manifest instead.
-  { name: "kibi-plugin-builtin", from: "packages/cli" },
+  { name: "@getkibi/plugin-builtin", from: "packages/cli" },
   // The engine daemon runs from the staged kibi-cli dist, outside the bundle,
   // and resolves the Git classifier from kibi-cli's own dependency.
-  { name: "kibi-agent-core", from: "packages/cli" },
+  { name: "@getkibi/agent-core", from: "packages/cli" },
 ] as const;
 
 /** Packages kept out of the bundle and loaded from the staged node_modules. */
-const EXTERNAL_RUNTIME_PACKAGES = ["kibi-plugin-builtin"] as const;
+const EXTERNAL_RUNTIME_PACKAGES = ["@getkibi/plugin-builtin"] as const;
 
 function packageDirectory(name: string, fromDirectory: string): string {
   let directory = fromDirectory;
@@ -197,25 +197,25 @@ async function copyRuntimeResources(
     ),
     cp(
       resolve(sourceWorktree, "packages/cli/package.json"),
-      resolve(stagedRoot, "node_modules/kibi-cli/package.json"),
+      resolve(stagedRoot, "node_modules/@getkibi/cli/package.json"),
     ),
     cp(
       resolve(sourceWorktree, "packages/cli/dist"),
-      resolve(stagedRoot, "node_modules/kibi-cli/dist"),
+      resolve(stagedRoot, "node_modules/@getkibi/cli/dist"),
       { recursive: true },
     ),
     cp(
       resolve(sourceWorktree, "packages/core/package.json"),
-      resolve(stagedRoot, "node_modules/kibi-core/package.json"),
+      resolve(stagedRoot, "node_modules/@getkibi/core/package.json"),
     ),
     cp(
       resolve(sourceWorktree, "packages/core/src"),
-      resolve(stagedRoot, "node_modules/kibi-core/src"),
+      resolve(stagedRoot, "node_modules/@getkibi/core/src"),
       { recursive: true },
     ),
     cp(
       resolve(sourceWorktree, "packages/core/schema"),
-      resolve(stagedRoot, "node_modules/kibi-core/schema"),
+      resolve(stagedRoot, "node_modules/@getkibi/core/schema"),
       { recursive: true },
     ),
     // The staged CLI imports the resolver package by name; without it the
@@ -223,11 +223,11 @@ async function copyRuntimeResources(
     // evaluation runtime resolves swipl from PATH.
     cp(
       resolve(sourceWorktree, "packages/swipl/package.json"),
-      resolve(stagedRoot, "node_modules/kibi-swipl/package.json"),
+      resolve(stagedRoot, "node_modules/@getkibi/swipl/package.json"),
     ),
     cp(
       resolve(sourceWorktree, "packages/swipl/index.js"),
-      resolve(stagedRoot, "node_modules/kibi-swipl/index.js"),
+      resolve(stagedRoot, "node_modules/@getkibi/swipl/index.js"),
     ),
     cp(
       resolve(sourceWorktree, "packages/cli/dist/public/skills"),
@@ -256,11 +256,11 @@ export async function stageKibiMcpRuntime(
   }
   await Promise.all([
     mkdir(resolve(stagedRoot, "dist"), { recursive: true, mode: 0o700 }),
-    mkdir(resolve(stagedRoot, "node_modules/kibi-cli"), {
+    mkdir(resolve(stagedRoot, "node_modules/@getkibi/cli"), {
       recursive: true,
       mode: 0o700,
     }),
-    mkdir(resolve(stagedRoot, "node_modules/kibi-core"), {
+    mkdir(resolve(stagedRoot, "node_modules/@getkibi/core"), {
       recursive: true,
       mode: 0o700,
     }),
@@ -305,6 +305,6 @@ export async function stageKibiMcpRuntime(
     command: stagedCommand,
     args: [bundlePath, "--diagnostic-mode"],
     cwd: workspace.target,
-    cliRoot: resolve(stagedRoot, "node_modules/kibi-cli"),
+    cliRoot: resolve(stagedRoot, "node_modules/@getkibi/cli"),
   };
 }

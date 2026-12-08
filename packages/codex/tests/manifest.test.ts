@@ -15,7 +15,7 @@ const packageRoot = (() => {
         name?: string;
       };
 
-      if (packageData.name === "kibi-codex") {
+      if (packageData.name === "@getkibi/codex") {
         return current;
       }
     }

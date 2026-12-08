@@ -215,7 +215,8 @@ function certificateModule(sandbox: TestSandbox): string {
     join(
       sandbox.npmPrefix,
       "node_modules",
-      "kibi-cli",
+      "@getkibi",
+      "cli",
       "dist",
       "public",
       "skills",
@@ -260,7 +261,8 @@ async function installTreeSitter(
       join(
         sandbox.repoDir,
         "node_modules",
-        "kibi-plugin-treesitter",
+        "@getkibi",
+        "plugin-treesitter",
         "package.json",
       ),
       "utf8",
@@ -272,11 +274,11 @@ async function installTreeSitter(
       {
         name: "prolog-code-proofs",
         private: true,
-        dependencies: { "kibi-plugin-treesitter": version },
+        dependencies: { "@getkibi/plugin-treesitter": version },
         kibi: {
           plugins: [
             {
-              package: "kibi-plugin-treesitter",
+              package: "@getkibi/plugin-treesitter",
               capabilities: { "kibi.symbol-extractor.v2": { mode: "augment" } },
             },
           ],

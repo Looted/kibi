@@ -122,6 +122,40 @@ export function javascriptSubpaths(
   return subpaths;
 }
 
+/** Normalizes a package-relative path: "./bin/kibi" and "bin/kibi" match. */
+function packagePath(file: string): string {
+  return file.replace(/^\.\//, "");
+}
+
+/**
+ * The `exports` subpaths that point straight at one of the package's bin
+ * files, each with that bin's name (a single string bin is named after the
+ * legacy package, as its shim bin is).
+ */
+export function exportedBins(
+  source: SourcePackageManifest,
+  legacyNpmName: string,
+): ReadonlyArray<readonly [string, string]> {
+  const exportsField = source.exports;
+  if (!exportsField || typeof exportsField !== "object") return [];
+  const binFiles = new Map<string, string>();
+  if (typeof source.bin === "string") {
+    binFiles.set(packagePath(source.bin), legacyNpmName);
+  } else if (source.bin && typeof source.bin === "object") {
+    for (const [name, file] of Object.entries(source.bin))
+      binFiles.set(packagePath(file), name);
+  }
+  const found: Array<readonly [string, string]> = [];
+  for (const [subpath, target] of Object.entries(
+    exportsField as Record<string, unknown>,
+  )) {
+    if (!subpath.startsWith(".") || typeof target !== "string") continue;
+    const binName = binFiles.get(packagePath(target));
+    if (binName !== undefined) found.push([subpath, binName]);
+  }
+  return found;
+}
+
 /** File name of the shim module that forwards one subpath. */
 function forwarderFile(subpath: string): string {
   if (subpath === ".") return "index.js";
@@ -218,6 +252,12 @@ export function buildLegacyShimPackageJson(
   const exportsMap: Record<string, string> = {};
   for (const subpath of subpaths) {
     exportsMap[subpath] = `./${forwarderFile(subpath)}`;
+  }
+  // A bin the source package also exports (kibi-cli's "./bin/kibi") stays
+  // resolvable under the legacy name: earlier releases wrote
+  // require.resolve('kibi-cli/bin/kibi') into projects' prepare scripts.
+  for (const [subpath, binName] of exportedBins(source, legacyNpmName)) {
+    exportsMap[subpath] = `./bin-${binName}.mjs`;
   }
   exportsMap["./package.json"] = "./package.json";
 

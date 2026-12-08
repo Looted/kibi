@@ -80,7 +80,7 @@ if (RUN_NODE_TEST_SUITE) {
             name: string;
             version: string;
           };
-          assert.strictEqual(installed.name, "kibi-opencode");
+          assert.strictEqual(installed.name, "@getkibi/opencode");
 
           // Version should match what's in packages/opencode/package.json
           const sourcePkg = JSON.parse(

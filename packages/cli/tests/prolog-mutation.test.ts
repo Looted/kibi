@@ -274,7 +274,7 @@ describe("resolveKbPlPath", () => {
   function patchResolve(impl: (request: string) => string): void {
     const original = host._resolveFilename;
     host._resolveFilename = (request: string, ...rest: unknown[]) =>
-      String(request).startsWith("kibi-core")
+      String(request).startsWith("@getkibi/core")
         ? impl(request)
         : original.call(Module, request, ...rest);
     restoreResolve = () => {
@@ -289,13 +289,13 @@ describe("resolveKbPlPath", () => {
   test("resolves the kb.pl file of the installed package", () => {
     Reflect.deleteProperty(process.env, "KIBI_KB_PL_PATH");
     patchResolve((request) => `/pkg/${request}`);
-    expect(resolveKbPlPath()).toBe("/pkg/kibi-core/src/kb.pl");
+    expect(resolveKbPlPath()).toBe("/pkg/@getkibi/core/src/kb.pl");
   });
 
   test("derives kb.pl from the package entry point", () => {
     Reflect.deleteProperty(process.env, "KIBI_KB_PL_PATH");
     patchResolve((request) => {
-      if (request === "kibi-core") return "/pkg/core/dist/index.js";
+      if (request === "@getkibi/core") return "/pkg/core/dist/index.js";
       throw new Error("no file export");
     });
     expect(resolveKbPlPath()).toBe("/pkg/core/dist/src/kb.pl");
@@ -311,7 +311,7 @@ describe("resolveKbPlPath", () => {
     const fs = await import("node:fs");
     spyOn(fs, "existsSync").mockReturnValue(false);
     expect(() => resolveKbPlPath()).toThrow(
-      "Unable to resolve kb.pl. Expected kibi-core to be installed (node_modules) or to be running inside the monorepo checkout.",
+      "Unable to resolve kb.pl. Expected @getkibi/core to be installed (node_modules) or to be running inside the monorepo checkout.",
     );
   });
 });
@@ -1579,7 +1579,7 @@ describe("edge cases", () => {
     const host = Module as unknown as Resolver;
     const original = host._resolveFilename;
     host._resolveFilename = (request: string, ...rest: unknown[]) => {
-      if (String(request).startsWith("kibi-core")) throw new Error("none");
+      if (String(request).startsWith("@getkibi/core")) throw new Error("none");
       return original.call(Module, request, ...rest);
     };
     try {

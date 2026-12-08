@@ -65,7 +65,7 @@ function writeConsumerManifest(
         private: true,
         type: "module",
         dependencies: Object.fromEntries(
-          names.map((pkg) => [`kibi-${pkg}`, `file:${tarballs[pkg]}`]),
+          names.map((pkg) => [`@getkibi/${pkg}`, `file:${tarballs[pkg]}`]),
         ),
       },
       null,
@@ -81,7 +81,7 @@ function writeConsumerManifest(
     join(dir, "pnpm-workspace.yaml"),
     [
       "overrides:",
-      ...names.map((pkg) => `  kibi-${pkg}: "file:${tarballs[pkg]}"`),
+      ...names.map((pkg) => `  "@getkibi/${pkg}": "file:${tarballs[pkg]}"`),
       "",
     ].join("\n"),
     "utf8",
@@ -127,7 +127,7 @@ function verifyConsumer(dir: string, packageManager: "npm" | "pnpm"): void {
     [
       "--input-type=module",
       "-e",
-      "import { executeApplyPlan } from '@getkibi/cli/operations'; if (typeof executeApplyPlan !== 'function') throw new Error('missing executeApplyPlan'); import 'kibi-mcp';",
+      "import { executeApplyPlan } from '@getkibi/cli/operations'; if (typeof executeApplyPlan !== 'function') throw new Error('missing executeApplyPlan'); import '@getkibi/mcp';",
     ],
     { cwd: dir, encoding: "utf8", stdio: "pipe" },
   );
@@ -157,7 +157,7 @@ function readInstalledVersion(
  * package-provenance-unresolved.
  */
 function verifyDoctorProvenance(dir: string, env: NodeJS.ProcessEnv): void {
-  const kibiBin = join(dir, "node_modules", "kibi-cli", "bin", "kibi");
+  const kibiBin = join(dir, "node_modules", "@getkibi", "cli", "bin", "kibi");
   let stdout = "";
   try {
     // Doctor exits non-zero when environment checks fail in a bare temp dir;
@@ -184,16 +184,16 @@ function verifyDoctorProvenance(dir: string, env: NodeJS.ProcessEnv): void {
   assert.equal(report.version, "kibi.doctor.v1");
   assert.equal(
     report.runtime?.coreVersion,
-    readInstalledVersion(dir, "kibi-core"),
+    readInstalledVersion(dir, "@getkibi/core"),
   );
   assert.equal(
     report.runtime?.mcpVersion,
-    readInstalledVersion(dir, "kibi-mcp"),
+    readInstalledVersion(dir, "@getkibi/mcp"),
   );
 
   for (const [locationKey, packageName] of [
-    ["core", "kibi-core"],
-    ["mcp", "kibi-mcp"],
+    ["core", "@getkibi/core"],
+    ["mcp", "@getkibi/mcp"],
   ] as const) {
     const reportedPath = report.runtime?.locations?.[locationKey];
     assert.ok(
@@ -211,7 +211,7 @@ function verifyDoctorProvenance(dir: string, env: NodeJS.ProcessEnv): void {
       mcpName?: unknown;
     };
     assert.equal(manifest.name, packageName);
-    if (packageName === "kibi-mcp") {
+    if (packageName === "@getkibi/mcp") {
       assert.equal(
         manifest.mcpName,
         "io.github.Looted/kibi-mcp",
@@ -255,12 +255,12 @@ describe("release package contracts", { concurrency: false }, () => {
       writeConsumerManifest(dir, tarballs, mcpOnlyPackageNames);
       const env = installConsumer(dir, "npm");
       assert.ok(
-        !existsSync(join(dir, "node_modules", "kibi-cli")),
-        "the MCP-only consumer must not install kibi-cli",
+        !existsSync(join(dir, "node_modules", "@getkibi", "cli")),
+        "the MCP-only consumer must not install @getkibi/cli",
       );
       const probe = execFileSync(
         "node",
-        ["--input-type=module", "-e", "import 'kibi-mcp';"],
+        ["--input-type=module", "-e", "import '@getkibi/mcp';"],
         { cwd: dir, encoding: "utf8", env, stdio: "pipe" },
       );
       assert.equal(probe, "");
@@ -268,7 +268,7 @@ describe("release package contracts", { concurrency: false }, () => {
       // stdio and exit when stdin closes.
       const reply = execFileSync(
         "node",
-        [join(dir, "node_modules", "kibi-mcp", "bin", "kibi-mcp")],
+        [join(dir, "node_modules", "@getkibi", "mcp", "bin", "kibi-mcp")],
         {
           cwd: dir,
           encoding: "utf8",

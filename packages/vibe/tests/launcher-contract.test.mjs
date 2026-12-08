@@ -333,6 +333,6 @@ test(
       ctx,
       /Kibi entities linked to packages\/vibe\/bin\/kibi-runtime\.mjs:/,
     );
-    assert.match(ctx, /- SYM-vibe-[A-Za-z-]+ \(symbol, /);
+    assert.match(ctx, /- SYM-[A-Za-z0-9_-]+ \(symbol, /);
   },
 );

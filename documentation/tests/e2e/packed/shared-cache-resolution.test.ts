@@ -167,8 +167,8 @@ if (fixtureChild) {
       lockfileVersion: 3,
       packages: {
         "": { dependencies: manifest.dependencies },
-        "node_modules/kibi-core": {
-          resolved: manifest.dependencies["kibi-core"],
+        "node_modules/@getkibi/core": {
+          resolved: manifest.dependencies["@getkibi/core"],
         },
         "node_modules/foreign": {
           resolved: `file:${join(tempRoot, "foreign.tgz")}`,
@@ -212,7 +212,7 @@ if (fixtureChild) {
       readFileSync(join(published.prefix, "package.json"), "utf8"),
     ) as { dependencies: Record<string, string> };
     for (const [name, path] of Object.entries(manifest.dependencies)) {
-      const expected: string = `file:${join(published.tarballsRoot, `${name}-0.0.0.tgz`)}`;
+      const expected: string = `file:${join(published.tarballsRoot, `kibi-${name.replace(/^@getkibi\//, "")}-0.0.0.tgz`)}`;
       assert.equal(path, expected);
       assert.equal(existsSync(path.slice("file:".length)), true);
     }

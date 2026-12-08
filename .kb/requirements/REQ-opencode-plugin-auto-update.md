@@ -10,8 +10,9 @@ tags:
 semantic_text: The OpenCode plugin must find its plugin entry in the project or global OpenCode configuration under the @getkibi/opencode name or the earlier kibi-opencode name. The plugin must update OpenCode's cached install of the entry's package to a newer version named by the npm dist-tag of the entry's channel, unless auto-update is turned off. An exact semver pin must only get a notice that a newer version exists. An entry that still names kibi-opencode must get a notice to replace it with @getkibi/opencode. A file:// entry must not get that notice.
 origin:
   kind: agent
-  ref: 'Maintainer decision, 2026-12-08, on the transitional @getkibi release: "a transitional release of Kibi where we help users migrate to the new namespace"'
+  ref: 'Maintainer approval, 2026-12-08: "Approve all three" (the requirements added for the @getkibi move)'
   recorded_at: '2026-12-08T09:13:17.803Z'
+  approved_by: maintainer
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
 semantic_source_hash: 43d1f906995a6849aa82cc8045dbab2230651be7fc4921064e2673c81cf72d94
@@ -70,6 +71,11 @@ logic_claims:
 id: REQ-opencode-plugin-auto-update
 type: req
 ---
+
 ## Context
 
 Kibi's npm packages moved to the @getkibi scope in a transitional release, and the maintainer asked for that release to help existing users move to the new names. OpenCode installs plugins by the name written in opencode.json, so a project that still lists kibi-opencode keeps installing the legacy forwarding package; the notice tells it what to write instead. A file:// entry is a local build and has no npm name to move to.
+
+## Source
+
+> Maintainer approval, 2026-12-08: "Approve all three" (the requirements added for the @getkibi move)

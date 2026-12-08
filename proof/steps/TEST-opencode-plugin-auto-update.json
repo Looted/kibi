@@ -1,0 +1,14 @@
+{
+  "test_id": "TEST-opencode-plugin-auto-update",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "120000",
+      "./packages/opencode/tests/auto-update.test.ts",
+      "./packages/opencode/tests/auto-update.mutation.test.ts",
+      "./packages/opencode/tests/auto-update-remaining.coverage.test.ts"
+    ]
+  ]
+}

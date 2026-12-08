@@ -166,7 +166,7 @@ describe("references reader refusals", () => {
   test("names the languages it reads for a file of another language", async () => {
     const root = workspace({ "docs/a.xyz": "x\n" });
     expect(await refusal(root, "docs/a.xyz")).toBe(
-      "the references reader reads TypeScript, JavaScript, Python and SWI-Prolog files (and Go, Java, C#, Rust, PHP, C, Bash and Terraform/HCL through kibi-plugin-treesitter), not docs/a.xyz; Kibi cannot decide a references claim for those files, so the claim stays unproved (do not drop them from files: a claim about them would then be checked on other code)",
+      "the references reader reads TypeScript, JavaScript, Python and SWI-Prolog files (and Go, Java, C#, Rust, PHP, C, Bash and Terraform/HCL through @getkibi/plugin-treesitter), not docs/a.xyz; Kibi cannot decide a references claim for those files, so the claim stays unproved (do not drop them from files: a claim about them would then be checked on other code)",
     );
   });
 

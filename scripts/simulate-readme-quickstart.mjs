@@ -324,7 +324,7 @@ export function main(argv) {
       `README quick start reached a bootstrapped project on ${process.platform}-${process.arch} (packed tarballs, no SWI-Prolog installed):`,
       ...completed.map((step) => `- ${step}`),
       "",
-      "Registry installation is not verified here: the kibi-swipl-* names are not published yet.",
+      "Registry installation is not verified here: the @getkibi/swipl-* names are not published yet.",
     ].join("\n");
     console.log(`\n${summary}`);
     if (process.env.GITHUB_STEP_SUMMARY) {

@@ -29,12 +29,12 @@ async function assertPackageCompatibility(): Promise<void> {
       "utf8",
     ),
   );
-  expect(cliPackage.name).toBe("kibi-cli");
-  expect(mcpPackage.name).toBe("kibi-mcp");
+  expect(cliPackage.name).toBe("@getkibi/cli");
+  expect(mcpPackage.name).toBe("@getkibi/mcp");
   expect(
     Bun.semver.satisfies(
       cliPackage.version,
-      mcpPackage.dependencies["kibi-cli"],
+      mcpPackage.dependencies["@getkibi/cli"],
     ),
   ).toBe(true);
 

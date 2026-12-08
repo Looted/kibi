@@ -693,11 +693,11 @@ async function runCatalogWorkflow(tarballs: Tarballs): Promise<void> {
     const packageConfig = {
       name: "packed-multilingual-language-catalog",
       private: true,
-      dependencies: { "kibi-plugin-treesitter": "*" },
+      dependencies: { "@getkibi/plugin-treesitter": "*" },
       kibi: {
         plugins: [
           {
-            package: "kibi-plugin-treesitter",
+            package: "@getkibi/plugin-treesitter",
             capabilities: {
               "kibi.symbol-extractor.v2": { mode: "augment" },
             },
@@ -740,13 +740,13 @@ async function runCatalogWorkflow(tarballs: Tarballs): Promise<void> {
       readFileSync(
         join(
           sandbox.repoDir,
-          "node_modules/kibi-plugin-treesitter/package.json",
+          "node_modules/@getkibi/plugin-treesitter/package.json",
         ),
         "utf8",
       ),
     ) as { version?: unknown };
     assert.equal(typeof installedParser.version, "string");
-    packageConfig.dependencies["kibi-plugin-treesitter"] =
+    packageConfig.dependencies["@getkibi/plugin-treesitter"] =
       installedParser.version as string;
     writeFileSync(
       join(sandbox.repoDir, "package.json"),

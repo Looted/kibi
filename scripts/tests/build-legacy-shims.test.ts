@@ -82,6 +82,7 @@ describe("build-legacy-shims", () => {
     expect(result.manifest.exports).toEqual({
       ".": "./index.js",
       "./prolog": "./subpaths/prolog.js",
+      "./bin/kibi": "./bin-kibi.mjs",
       "./package.json": "./package.json",
     });
     expect(result.manifest.publishConfig).toEqual({ access: "public" });
@@ -203,6 +204,22 @@ describe("build-legacy-shims", () => {
           `${scoped} ran --version`,
         );
       }
+      // Earlier releases wrote this resolution into projects' prepare
+      // scripts; through the shim it still finds a bin that runs the CLI.
+      const resolved = execFileSync(
+        process.execPath.endsWith("bun") ? "node" : process.execPath,
+        [
+          "-e",
+          "const b=require.resolve('kibi-cli/bin/kibi');process.stdout.write(require('child_process').execFileSync(process.execPath,[b,'hooks','install','--quiet'],{encoding:'utf8'}))",
+        ],
+        {
+          cwd: project,
+          env: { ...process.env, KIBI_SILENCE_MIGRATION_NOTICE: "1" },
+          encoding: "utf8",
+          stdio: ["ignore", "pipe", "pipe"],
+        },
+      );
+      expect(resolved).toBe("@getkibi/cli ran hooks,install,--quiet");
     } finally {
       rmSync(outDir, { recursive: true, force: true });
       rmSync(project, { recursive: true, force: true });

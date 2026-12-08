@@ -444,11 +444,11 @@ async function runLanguageWorkflow(
     const packageConfig = {
       name: `multilingual-source-analysis-${fixture.language.toLowerCase()}`,
       private: true,
-      dependencies: { "kibi-plugin-treesitter": "*" },
+      dependencies: { "@getkibi/plugin-treesitter": "*" },
       kibi: {
         plugins: [
           {
-            package: "kibi-plugin-treesitter",
+            package: "@getkibi/plugin-treesitter",
             capabilities: {
               "kibi.symbol-extractor.v2": { mode: "augment" },
             },
@@ -495,7 +495,7 @@ async function runLanguageWorkflow(
       ),
     ) as { version?: unknown };
     assert.equal(typeof installedParser.version, "string");
-    packageConfig.dependencies["kibi-plugin-treesitter"] =
+    packageConfig.dependencies["@getkibi/plugin-treesitter"] =
       installedParser.version as string;
     writeFileSync(
       join(sandbox.repoDir, "package.json"),

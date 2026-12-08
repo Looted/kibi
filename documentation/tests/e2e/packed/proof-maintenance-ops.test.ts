@@ -634,7 +634,8 @@ Exercises proof protocol schema validation.
           join(
             sandbox.npmPrefix,
             "node_modules",
-            "kibi-cli",
+            "@getkibi",
+            "cli",
             "dist",
             "proof",
             "producers",

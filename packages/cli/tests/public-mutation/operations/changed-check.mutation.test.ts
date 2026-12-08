@@ -338,7 +338,7 @@ describe("runChangedGate finds the kibi CLI", () => {
     }
   }, 60_000);
 
-  test("bundled elsewhere, starts the installed kibi-cli bin it resolves", async () => {
+  test("bundled elsewhere, starts the installed @getkibi/cli bin it resolves", async () => {
     setup();
     try {
       const asked: string[] = [];
@@ -347,7 +347,26 @@ describe("runChangedGate finds the kibi CLI", () => {
         return path.join(dir, "installed/bin/kibi");
       });
       expect(run.bin).toBe(path.join(dir, "installed/bin/kibi"));
-      expect(asked).toStrictEqual(["kibi-cli/bin/kibi"]);
+      expect(asked).toStrictEqual(["@getkibi/cli/bin/kibi"]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("without @getkibi/cli beside it, starts the bin the forwarding kibi-cli package exports", async () => {
+    setup();
+    try {
+      const asked: string[] = [];
+      const run = await ran(all.slice(1), (specifier) => {
+        asked.push(specifier);
+        if (specifier.startsWith("@getkibi/")) throw new Error("not found");
+        return path.join(dir, "installed/bin/kibi");
+      });
+      expect(run.bin).toBe(path.join(dir, "installed/bin/kibi"));
+      expect(asked).toStrictEqual([
+        "@getkibi/cli/bin/kibi",
+        "kibi-cli/bin/kibi",
+      ]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

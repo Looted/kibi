@@ -101,18 +101,18 @@ describe("opencode packed utility helpers", () => {
       swipl: "/tmp/kibi/swipl.tgz",
     } as Tarballs;
     const packageFiles = {
-      "kibi-core": `file:${tarballs.core}`,
-      "kibi-agent-core": `file:${tarballs["agent-core"]}`,
-      "kibi-cli": `file:${tarballs.cli}`,
-      "kibi-runtime": `file:${tarballs.runtime}`,
-      "kibi-mcp": `file:${tarballs.mcp}`,
-      "kibi-opencode": `file:${tarballs.opencode}`,
-      "kibi-codex": `file:${tarballs.codex}`,
-      "kibi-cursor": `file:${tarballs.cursor}`,
-      "kibi-plugin-sdk": `file:${tarballs["plugin-sdk"]}`,
-      "kibi-plugin-builtin": `file:${tarballs["plugin-builtin"]}`,
-      "kibi-plugin-search-hints": `file:${tarballs["plugin-search-hints"]}`,
-      "kibi-swipl": `file:${tarballs.swipl}`,
+      "@getkibi/core": `file:${tarballs.core}`,
+      "@getkibi/agent-core": `file:${tarballs["agent-core"]}`,
+      "@getkibi/cli": `file:${tarballs.cli}`,
+      "@getkibi/runtime": `file:${tarballs.runtime}`,
+      "@getkibi/mcp": `file:${tarballs.mcp}`,
+      "@getkibi/opencode": `file:${tarballs.opencode}`,
+      "@getkibi/codex": `file:${tarballs.codex}`,
+      "@getkibi/cursor": `file:${tarballs.cursor}`,
+      "@getkibi/plugin-sdk": `file:${tarballs["plugin-sdk"]}`,
+      "@getkibi/plugin-builtin": `file:${tarballs["plugin-builtin"]}`,
+      "@getkibi/plugin-search-hints": `file:${tarballs["plugin-search-hints"]}`,
+      "@getkibi/swipl": `file:${tarballs.swipl}`,
     };
 
     try {
@@ -130,7 +130,7 @@ describe("opencode packed utility helpers", () => {
           "overrides:",
           ...Object.entries(packageFiles).map(
             ([packageName, tarballPath]) =>
-              `  ${packageName}: ${JSON.stringify(tarballPath)}`,
+              `  ${JSON.stringify(packageName)}: ${JSON.stringify(tarballPath)}`,
           ),
           "allowBuilds:",
           "  msgpackr-extract: true",
@@ -150,13 +150,13 @@ describe("opencode packed utility helpers", () => {
       ) as { dependencies: Record<string, string> };
       assert.deepStrictEqual(completePackageJson.dependencies, {
         ...packageFiles,
-        "kibi-plugin-jev": `file:${tarballs["plugin-jev"]}`,
-        "kibi-plugin-ui": `file:${tarballs["plugin-ui"]}`,
-        "kibi-plugin-search-hints": `file:${tarballs["plugin-search-hints"]}`,
-        "kibi-plugin-treesitter": `file:${tarballs["plugin-treesitter"]}`,
+        "@getkibi/plugin-jev": `file:${tarballs["plugin-jev"]}`,
+        "@getkibi/plugin-ui": `file:${tarballs["plugin-ui"]}`,
+        "@getkibi/plugin-search-hints": `file:${tarballs["plugin-search-hints"]}`,
+        "@getkibi/plugin-treesitter": `file:${tarballs["plugin-treesitter"]}`,
         ...Object.fromEntries(
           languagePackDirs.map((pack) => [
-            `kibi-${pack}`,
+            `@getkibi/${pack}`,
             `file:${tarballs[pack]}`,
           ]),
         ),
