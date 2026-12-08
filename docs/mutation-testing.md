@@ -29,7 +29,7 @@ The lane has one config at the repository root:
 
 | Config | Modules | Gate | Mutants | Run time |
 | --- | --- | --- | --- | --- |
-| `mutalog.config.pl` | `logic_ir.pl`, `intervals.pl`, `units.pl`, `symbol_classification.pl`, `derived_chr.pl`, `sparql_client.pl`, `kb_consistency.pl`, `certificates.pl`, `cases.pl`, `rule_registry.pl`, `status.pl`, `code_certificates.pl`, `certificate_check.pl`, `model_check.pl`, `claim_obligations.pl`, `semantic_quality.pl`, `discovery.pl`, `checks.pl`, `requirement_proof.pl`, the KB store `kb.pl` and the `schema/` `entities.pl`, `relationships.pl` and `validation.pl`, each tested by its own `.plt` (`requirement_proof.pl` also by `kb.plt`) | `break(100)` | ~30,000 | about 2 hours on 4 cores |
+| `mutalog.config.pl` | `logic_ir.pl`, `intervals.pl`, `units.pl`, `symbol_classification.pl`, `derived_chr.pl`, `sparql_client.pl`, `kb_consistency.pl`, `certificates.pl`, `cases.pl`, `claim_mutants.pl`, `rule_registry.pl`, `status.pl`, `code_certificates.pl`, `certificate_check.pl`, `model_check.pl`, `claim_obligations.pl`, `semantic_quality.pl`, `discovery.pl`, `checks.pl`, `requirement_proof.pl`, the KB store `kb.pl` and the `schema/` `entities.pl`, `relationships.pl` and `validation.pl`, each tested by its own `.plt` (`requirement_proof.pl` also by `kb.plt`) | `break(100)` | ~30,000 | about 2 hours on 4 cores |
 
 - Like the Stryker gate, `mutalog.config.pl` **gates at 100%**: any
   surviving mutant fails the run. An equivalent mutant is suppressed in the

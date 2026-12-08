@@ -11998,12 +11998,16 @@ symbols:
     status: active
     granularity_reason: legacy-link
     relationships:
-      - type: implements
-        target: REQ-kibi-proof-outcome-and-repair-guidance
       - type: covered_by
         target: TEST-e2e-coverage-proof-status
       - type: covered_by
+        target: TEST-kibi-claim-mutant-report
+      - type: covered_by
         target: TEST-kibi-conservative-requirement-proof
+      - type: implements
+        target: REQ-kibi-claim-mutant-report
+      - type: implements
+        target: REQ-kibi-proof-outcome-and-repair-guidance
   - id: SYM-reqcompiler-sync-cache-version
     title: SYNC_CACHE_VERSION
     sourceFile: packages/cli/src/commands/sync/cache.ts
@@ -53903,3 +53907,41 @@ symbols:
         target: TEST-kb-upsert-implemented-by
       - type: implements
         target: REQ-kb-upsert-implemented-by
+  - id: SYM-core-claim-mutants
+    title: fact_mutants
+    status: active
+    sourceFile: packages/core/src/claim_mutants.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:16:14.375Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-claim-mutant-report
+      - type: implements
+        target: REQ-kibi-claim-mutant-report
+  - id: SYM-core-claim-mutant-report
+    title: claim_mutant_report
+    status: active
+    sourceFile: packages/core/src/requirement_proof.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:16:17.493Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-claim-mutant-report
+      - type: implements
+        target: REQ-kibi-claim-mutant-report
+  - id: SYM-kibi-claim-mutant-verifier
+    title: Claim mutant verifier
+    status: active
+    sourceFile: packages/cli/tests/consumer/claim-mutants.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:16:21.300Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-claim-mutant-report

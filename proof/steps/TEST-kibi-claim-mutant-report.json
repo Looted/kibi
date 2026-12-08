@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-kibi-claim-mutant-report",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "./packages/cli/tests/consumer/claim-mutants.test.ts"
+    ]
+  ]
+}

@@ -32,6 +32,7 @@
 :- use_module('claim_obligations.pl', [claim_obligation/3, obligation_equal/2]).
 :- use_module('model_check.pl', [model_check_obligation/4]).
 :- use_module('cases.pl', [fact_cases/3, case_covering_scenarios/3, case_dict/2, fact_case_waiver/2]).
+:- use_module('claim_mutants.pl', [fact_mutants/3, mutant_dict/2]).
 
 proof_version('kibi.requirement-proof.v5').
 
@@ -890,6 +891,7 @@ cases_stage(ReqId, ScenarioStage, ScenarioTestStage, Context, Stage) :-
     findall(Key, (member(Row, OpenRows), get_dict(claimKey, Row, Key)), OpenKeys),
     pending_certified_claim_keys(ScenarioTestStage, Context, OpenKeys, Pending),
     case_summary(Rows, Summary),
+    claim_mutant_report(Facts, Certified, ScenarioIds, Mutants),
     (   \+ (member(Row, Rows), get_dict(predicted, Row, rejection))
     ->  Status = not_required
     ;   OpenRows == [],
@@ -906,8 +908,36 @@ cases_stage(ReqId, ScenarioStage, ScenarioTestStage, Context, Stage) :-
         waivedCases: WaivedRows,
         summary: Summary,
         limitReached: LimitReached,
-        pendingReproofClaims: Pending
+        pendingReproofClaims: Pending,
+        mutants: Mutants
     }.
+
+% Mutants of the same claims (claim_mutants.pl), reported beside the cases
+% and never part of the status: how many each fact yields, how many no
+% value tells apart from the claim, how many a linked scenario kills, and
+% each survivor with the assumption and expects a scenario would need.
+% Claims a fresh certificate proves are decided at code scope already.
+claim_mutant_report(Facts, Certified, ScenarioIds, Report) :-
+    findall(Mutant,
+        (   member(FactId, Facts),
+            fact_mutants(FactId, ScenarioIds, FactMutants),
+            member(Mutant, FactMutants),
+            arg(2, Mutant, ClaimKey),
+            \+ memberchk(ClaimKey, Certified)
+        ),
+        Mutants),
+    maplist(mutant_dict, Mutants, Rows),
+    include(mutant_row_status(survived), Rows, Survivors),
+    length(Rows, Generated),
+    aggregate_all(count, member(_, Survivors), Survived),
+    aggregate_all(count, (member(Row, Rows), mutant_row_status(equivalent, Row)), Equivalent),
+    aggregate_all(count, (member(Row, Rows), mutant_row_status(killed, Row)), Killed),
+    Report = _{
+        summary: _{generated: Generated, equivalent: Equivalent, killed: Killed, survived: Survived},
+        survivors: Survivors
+    }.
+
+mutant_row_status(Status, Row) :- get_dict(status, Row, Status).
 
 fact_case_rows(Certified, ScenarioIds, FactId, rows(Acc0, Limit0), rows(Acc, Limit)) :-
     (   fact_cases(FactId, Cases, FactLimit),
