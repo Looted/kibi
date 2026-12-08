@@ -503,7 +503,7 @@ jobs:
               continue;
             }
             console.log(`Publishing transitional shim ${spec} -> ${shim.scopedNpmName}@${shim.scopedVersion}...`);
-            execFileSync("npm", ["publish", path.join("legacy-shims", shim.tarball), "--provenance", "--access", "public"], { stdio: "inherit" });
+            execFileSync("npm", ["publish", path.resolve("legacy-shims", shim.tarball), "--provenance", "--access", "public"], { stdio: "inherit" });
           }
           for (const shim of shims) {
             // Data-only packages (grammar packs, SWI-Prolog platform builds,
