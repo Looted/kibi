@@ -53792,7 +53792,7 @@ symbols:
       - type: covered_by
         target: TEST-prolog-bundled-runtime
       - type: implements
-        target: REQ-prolog-swipl-resolution-order
+        target: REQ-prolog-bundle-verification
   - id: SYM-swipl-resolver-resolve-swipl-with
     title: resolveSwiplWith
     sourceFile: packages/cli/src/prolog/swipl-resolver.ts
@@ -53803,9 +53803,11 @@ symbols:
       recorded_at: 2026-12-08T18:30:37.491Z
     relationships:
       - type: covered_by
+        target: TEST-kibi-install-commands-use-project-package-manager
+      - type: covered_by
         target: TEST-prolog-bundled-runtime
       - type: implements
-        target: REQ-prolog-swipl-resolution-order
+        target: REQ-kibi-install-commands-use-project-package-manager
   - id: SYM-swipl-resolver-swipl-resolver-deps
     title: SwiplResolverDeps
     status: active
@@ -53816,9 +53818,11 @@ symbols:
       recorded_at: 2026-12-08T18:30:40.023Z
     relationships:
       - type: covered_by
+        target: TEST-kibi-install-commands-use-project-package-manager
+      - type: covered_by
         target: TEST-prolog-bundled-runtime
       - type: implements
-        target: REQ-prolog-swipl-resolution-order
+        target: REQ-kibi-install-commands-use-project-package-manager
   - id: SYM-language-packs-dev-install-line
     title: devInstallLine
     sourceFile: packages/plugin-treesitter/src/language-packs.ts
@@ -53847,32 +53851,6 @@ symbols:
         target: TEST-kibi-tree-sitter-references
       - type: implements
         target: REQ-kibi-tree-sitter-language-packs
-  - id: SYM-hooks-install-uses-yarn-berry
-    title: usesYarnBerry
-    sourceFile: packages/cli/src/commands/hooks-install.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-08T18:38:09.094Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-fresh-clone-setup
-      - type: implements
-        target: REQ-kibi-init-setup-choices
-  - id: SYM-hooks-install-install-script-name
-    title: installScriptName
-    sourceFile: packages/cli/src/commands/hooks-install.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-08T18:38:10.340Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-fresh-clone-setup
-      - type: implements
-        target: REQ-kibi-init-setup-choices
   - id: SYM-hooks-install-has-earlier-kibi-prepare-step
     title: hasEarlierKibiPrepareStep
     sourceFile: packages/cli/src/commands/hooks-install.ts

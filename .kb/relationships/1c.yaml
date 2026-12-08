@@ -363,17 +363,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5173b51428f5
-  - type: implements
-    from: SYM-hooks-install-install-script-name
-    to: REQ-kibi-init-setup-choices
-    created_at: 2026-12-08T18:38:11.005Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-46447c898497
-  - type: covered_by
-    from: SYM-hooks-install-install-script-name
-    to: TEST-kibi-fresh-clone-setup
-    created_at: 2026-12-08T18:38:11.013Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-2ac408120831
