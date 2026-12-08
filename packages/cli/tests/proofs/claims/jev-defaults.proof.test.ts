@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { JEV_DEFAULT_MODEL, JEV_MAX_TIMEOUT_MS } from "kibi-plugin-jev";
+import { JEV_DEFAULT_MODEL, JEV_MAX_TIMEOUT_MS } from "@getkibi/plugin-jev";
 import {
   type CodeCertificate,
   arithmeticCertificate,

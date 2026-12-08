@@ -2,7 +2,7 @@ import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { PrologProcess } from "kibi-runtime";
+import type { PrologProcess } from "@getkibi/runtime";
 
 import {
   DEFAULT_TOOLS_RUNTIME,

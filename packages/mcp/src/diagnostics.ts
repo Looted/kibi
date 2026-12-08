@@ -13,7 +13,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { appendPayloadCountField, normalizeResultPayload } from "kibi-runtime";
+import {
+  appendPayloadCountField,
+  normalizeResultPayload,
+} from "@getkibi/runtime";
 
 import { resolveWorkspaceRoot } from "./workspace.js";
 export {

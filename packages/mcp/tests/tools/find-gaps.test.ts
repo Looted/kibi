@@ -1,7 +1,7 @@
 import "../helpers/ensure-test-branch.js";
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
-import type { PrologProcess } from "kibi-cli/prolog";
-import { PrologProcess as RealPrologProcess } from "kibi-cli/prolog";
+import type { PrologProcess } from "@getkibi/cli/prolog";
+import { PrologProcess as RealPrologProcess } from "@getkibi/cli/prolog";
 import { handleKbFindGaps } from "../../src/tools/find-gaps.js";
 import { handleKbUpsert } from "../../src/tools/upsert.js";
 import {

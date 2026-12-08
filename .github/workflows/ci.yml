@@ -116,13 +116,13 @@ jobs:
         run: bun audit --audit-level=high --ignore GHSA-vfj7-8cjw-p6xm --ignore GHSA-fc5q-39xc-vjpf
 
       - name: Check Codex hook bundle drift
-        run: bun run --filter kibi-codex check:hook-bundle
+        run: bun run --filter @getkibi/codex check:hook-bundle
 
       - name: Check Claude hook bundle drift
         run: bun run --filter kibi-claude check:hook-bundle
 
       - name: Check Cursor hook bundle drift
-        run: bun run --filter kibi-cursor check:hook-bundle
+        run: bun run --filter @getkibi/cursor check:hook-bundle
 
       - name: Check Vibe skill mirror drift
         run: bun run --filter kibi-vibe check:skills

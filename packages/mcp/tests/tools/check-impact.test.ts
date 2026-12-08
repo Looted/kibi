@@ -10,9 +10,9 @@ import {
 import { mkdirSync, writeFileSync } from "node:fs";
 import fs from "node:fs/promises";
 import path from "node:path";
-import type { PrologProcess } from "kibi-cli/prolog";
-import type { Violation } from "kibi-cli/public/check-types";
-import type { QualityDiagnostic } from "kibi-cli/public/impact-diagnostics";
+import type { PrologProcess } from "@getkibi/cli/prolog";
+import type { Violation } from "@getkibi/cli/public/check-types";
+import type { QualityDiagnostic } from "@getkibi/cli/public/impact-diagnostics";
 import {
   buildStructuredContent,
   formatQualityDiagnosticsText,

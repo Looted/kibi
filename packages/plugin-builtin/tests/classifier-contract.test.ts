@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { SemanticSignalKind } from "kibi-plugin-sdk";
+import type { SemanticSignalKind } from "@getkibi/plugin-sdk";
 import {
   BuiltinSemanticClassifier,
   chooseLane,

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cli-init-canonical",
+  "sourceFile": "packages/cli/src/commands/init-helpers.ts",
+  "symbol": "updateGitIgnore",
+  "verdict": "keeps",
+  "note": "Adds node_modules/ to .gitignore only when node_modules exists and is not already ignored; canonical .kb/ tracking and derived ignore entries are unchanged.",
+  "statementHash": "sha256:8226cb0d3eea007fba322e0a61c569b9b5d77cd0888204eff04a387154ab2ba4",
+  "codeHash": "sha256:e57ab5f6447ec535596016a0153508a39808e02c6acd007adb30167f3a308a77",
+  "startLine": 327,
+  "endLine": 364,
+  "recordedAt": "2026-12-07T22:23:22.750Z"
+}

@@ -3,7 +3,7 @@ import {
   detectTelemetryHost,
   setTelemetryPreference,
   telemetryStatus,
-} from "kibi-agent-core/usage-telemetry";
+} from "@getkibi/agent-core/usage-telemetry";
 import type { CommandResult } from "../cli-command.js";
 
 export type TelemetryAction = "status" | "enable" | "disable";

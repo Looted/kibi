@@ -5,7 +5,7 @@
 import {
   LAUNCHER_PREDICATE_RULES as BUILTIN_LAUNCHER_PREDICATE_RULES,
   exactLauncherPredicateArgs as builtinExactLauncherPredicateArgs,
-} from "kibi-plugin-builtin";
+} from "@getkibi/plugin-builtin";
 
 export const LAUNCHER_PREDICATE_RULES = BUILTIN_LAUNCHER_PREDICATE_RULES;
 export const exactLauncherPredicateArgs = builtinExactLauncherPredicateArgs;

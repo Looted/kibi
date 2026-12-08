@@ -1,5 +1,24 @@
 # kibi-vscode
 
+## 1.2.1
+
+### Patch Changes
+
+- 3754059: npm package pages now say what each package does and who it is for. `kibi-cli`, `kibi-mcp`, `kibi-core`, `kibi-runtime`, `kibi-agent-core`, the Codex, Cursor and OpenCode plugins, `kibi-plugin-sdk` and `kibi-plugin-builtin` have descriptions that name Kibi as the requirements framework for AI coding agents and gain npm `keywords` (requirements, requirements traceability, AI coding agents, MCP and the agent hosts they serve); the VS Code extension gains the same search keywords. The MCP registry entry for `kibi-mcp` now opens with the same definition.
+- 5a784c4: Kibi now describes itself everywhere the way the landing page does: a requirements framework for AI coding agents. The documentation's opening page, the README and package READMEs, the npm package descriptions, the MCP server description, and the Codex, Antigravity, Cursor and Mistral Vibe plugin listings no longer call it an "agent-native requirements compiler" or a "queryable knowledge base".
+- Updated dependencies [88931a5]
+- Updated dependencies [70110e0]
+- Updated dependencies [9b05bd9]
+- Updated dependencies [e108b93]
+- Updated dependencies [664c28b]
+- Updated dependencies [1abb284]
+- Updated dependencies [ae0494f]
+- Updated dependencies [3754059]
+- Updated dependencies [5a784c4]
+- Updated dependencies
+- Updated dependencies [41583d4]
+  - @getkibi/cli@2.47.0
+
 ## 1.2.0
 
 ### Minor Changes

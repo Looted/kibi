@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import * as kibiLevel from "kibi-agent-core/kibi-level";
+import * as kibiLevel from "@getkibi/agent-core/kibi-level";
 import * as aggregated from "../../../src/commands/aggregated-checks.js";
 import * as impact from "../../../src/public/impact-diagnostics.js";
 import {

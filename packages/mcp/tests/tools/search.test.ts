@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import type { PrologProcess } from "kibi-cli/prolog";
+import type { PrologProcess } from "@getkibi/cli/prolog";
 import { handleKbSearch } from "../../src/tools/search.js";
 
 const ABOVE_FORMER_TRANSPORT_CAPACITY_COUNT = 12_000;

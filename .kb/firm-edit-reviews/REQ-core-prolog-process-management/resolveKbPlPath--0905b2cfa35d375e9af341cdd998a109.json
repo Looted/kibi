@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-core-prolog-process-management",
+  "sourceFile": "packages/cli/src/prolog.ts",
+  "symbol": "resolveKbPlPath",
+  "verdict": "keeps",
+  "note": "Only updated package specifier from kibi-core to @getkibi/core; Prolog process lifecycle, framed JSON-RPC bridge, MCP refresh, and read-after-write consistency are unchanged.",
+  "statementHash": "sha256:1ce46b0cba8e8c6a95f47924d496776b9ab4911acbf16eab1525203ffaab6444",
+  "codeHash": "sha256:edd5caabdf1cdb054f6dce91217961efc6fe2639e8f7559506924fa1f49a16bc",
+  "startLine": 81,
+  "endLine": 118,
+  "recordedAt": "2026-12-07T21:58:31.214Z"
+}

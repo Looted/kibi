@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { PrologPort } from "kibi-cli/operations/runtime-types";
+import type { PrologPort } from "@getkibi/cli/operations/runtime-types";
 import {
   type OperationRuntime,
   QUERY_LIMIT_EXCEEDED_CODE,
   type RuntimeOperationSpec,
   detachedReadOnlyDiagnostic,
   toKibiResult,
-} from "kibi-runtime";
+} from "@getkibi/runtime";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import { createMcpRuntime } from "../../src/runtime/mcp-runtime.js";
 import type { ToolsRuntime } from "../../src/server/tools.js";

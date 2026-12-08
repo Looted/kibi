@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import * as manifestExports from "kibi-cli/extractors/manifest";
-import * as markdownExports from "kibi-cli/extractors/markdown";
+import * as manifestExports from "@getkibi/cli/extractors/manifest";
+import * as markdownExports from "@getkibi/cli/extractors/markdown";
 
 describe("public extractor exports", () => {
   test("manifest exports are callable", () => {

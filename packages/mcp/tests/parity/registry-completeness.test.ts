@@ -4,7 +4,7 @@ import { PARITY_CASES } from "../../../cli/tests/parity/cases.js";
 
 describe("parity registry completeness", () => {
   test("contains exactly one completed parity case for every catalog operation", async () => {
-    const { listSpecs } = await import("kibi-cli/operations");
+    const { listSpecs } = await import("@getkibi/cli/operations");
     const specs = listSpecs();
     const counts = new Map<string, number>();
     for (const parityCase of PARITY_CASES) {

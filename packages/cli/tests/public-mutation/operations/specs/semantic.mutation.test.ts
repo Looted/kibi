@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import type { OntologyPackV1, SemanticClassifierV1 } from "kibi-plugin-sdk";
+import type { OntologyPackV1, SemanticClassifierV1 } from "@getkibi/plugin-sdk";
 import { InputError } from "../../../../src/cli-errors.js";
 import * as orchestration from "../../../../src/operations/semantic-advisor/plugin-orchestration.js";
 import type { CapabilityRegistry } from "../../../../src/plugins/registry.js";

@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { KIBI_PLUGIN_API_VERSION, defineKibiPlugin } from "kibi-plugin-sdk";
+import { KIBI_PLUGIN_API_VERSION, defineKibiPlugin } from "@getkibi/plugin-sdk";
 import { createJevSemanticClassifier } from "./semantic-classifier.js";
 import type { JevSemanticClassifierOptions } from "./semantic-classifier.js";
 import { createJevVocabularyAlignment } from "./vocabulary-alignment.js";

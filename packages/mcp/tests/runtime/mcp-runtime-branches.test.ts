@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import type { PrologPort } from "kibi-runtime";
+import type { PrologPort } from "@getkibi/runtime";
 import {
   createGitWorkspace,
   git,

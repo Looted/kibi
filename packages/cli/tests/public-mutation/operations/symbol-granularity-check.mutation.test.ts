@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import type { SourceAnalysisResult } from "kibi-plugin-sdk";
+import type { SourceAnalysisResult } from "@getkibi/plugin-sdk";
 import type { PrologPort } from "../../../src/public/operations/runtime-types.js";
 import { SOURCE_ANALYSIS_CACHE_FILE } from "../../../src/public/operations/source-analysis-cache.js";
 import {

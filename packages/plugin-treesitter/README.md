@@ -8,21 +8,21 @@ Every grammar ships in its own data-only package, so a project installs only the
 
 | Pack | Languages | Extensions |
 | --- | --- | --- |
-| `kibi-lang-python` | Python | `.py`, `.pyi` |
-| `kibi-lang-go` | Go | `.go` |
-| `kibi-lang-rust` | Rust | `.rs` |
-| `kibi-lang-java` | Java | `.java` |
-| `kibi-lang-csharp` | C# | `.cs` |
-| `kibi-lang-php` | PHP | `.php` |
-| `kibi-lang-c` | C | `.c` (`.h` when C is selected) |
-| `kibi-lang-cpp` | C++ | `.cc`, `.cpp`, `.cxx`, `.hh`, `.hpp`, `.hxx` (`.h` when C++ is selected) |
-| `kibi-lang-bash` | Bash | `.bash`, `.sh` |
-| `kibi-lang-ruby` | Ruby | `.rb` |
-| `kibi-lang-hcl` | Terraform, HCL | `.tf`, `.hcl` |
-| `kibi-lang-prolog` | SWI-Prolog | `.plt` (`.pl` when Prolog is selected) |
+| `@getkibi/lang-python` | Python | `.py`, `.pyi` |
+| `@getkibi/lang-go` | Go | `.go` |
+| `@getkibi/lang-rust` | Rust | `.rs` |
+| `@getkibi/lang-java` | Java | `.java` |
+| `@getkibi/lang-csharp` | C# | `.cs` |
+| `@getkibi/lang-php` | PHP | `.php` |
+| `@getkibi/lang-c` | C | `.c` (`.h` when C is selected) |
+| `@getkibi/lang-cpp` | C++ | `.cc`, `.cpp`, `.cxx`, `.hh`, `.hpp`, `.hxx` (`.h` when C++ is selected) |
+| `@getkibi/lang-bash` | Bash | `.bash`, `.sh` |
+| `@getkibi/lang-ruby` | Ruby | `.rb` |
+| `@getkibi/lang-hcl` | Terraform, HCL | `.tf`, `.hcl` |
+| `@getkibi/lang-prolog` | SWI-Prolog | `.plt` (`.pl` when Prolog is selected) |
 
 ```sh
-npm install --save-dev kibi-plugin-treesitter kibi-lang-python kibi-lang-go
+npm install --save-dev @getkibi/plugin-treesitter @getkibi/lang-python @getkibi/lang-go
 ```
 
 A pack holds only the grammar WebAssembly and its license; it has no code and no install scripts. The plugin lists the packs as optional peer dependencies in their major (`^1.0.0`) and finds them where Node resolves them from the plugin, which works with npm, pnpm and Bun installs but not with Yarn Plug'n'Play. A pack found in a parent directory is accepted, because its bytes are what is checked. `catalog.json` pins each pack's exact version and each grammar file's size and SHA-256, and the worker checks the bytes before it loads them, so a grammar runs only when it is the one this release was qualified with. A file whose pack is missing or a different version returns `unsupported` with the install line, and a modified grammar file returns `failed`; neither is skipped. The pinned version is the one to install, so `kibi doctor` and `kibi init` name the packs the tracked sources need at that version, and `kibi doctor` also names an installed pack whose grammar bytes differ from the pinned hash. They suggest the plugin for symbols when the project has files in any of these languages, and also for source-proof references when it has Go, Java, C#, Rust, PHP, C, Bash or Terraform/HCL files. While a pack is missing, `kibi sync` warns per file with the install line, and the staged check blocks a change to that file instead of asking for a whole-file review. Generated files (`linguist-generated` or `linguist-vendored` in `.gitattributes`, or a generator header such as `@generated`) do not count toward a pack unless the KB references them, and a staged change to one gets a whole-file review instead of blocking. A project lists the packs it does not want in `package.json` `kibi.declinedLanguagePacks`; Kibi then stops suggesting them and treats their files as files no plugin reads.

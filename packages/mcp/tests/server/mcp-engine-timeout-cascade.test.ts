@@ -4,8 +4,8 @@ import path from "node:path";
 import {
   branchStorePath,
   ensureBranchStoreManifest,
-} from "kibi-cli/public/branch-resolver";
-import { EngineClient } from "kibi-runtime";
+} from "@getkibi/cli/public/branch-resolver";
+import { EngineClient } from "@getkibi/runtime";
 import {
   createTempDir,
   isolateKibiEnv,

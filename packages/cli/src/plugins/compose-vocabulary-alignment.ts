@@ -26,7 +26,7 @@ import {
   type VocabularyAlignmentV1,
   validateCompareClaimsResult,
   validateRankSubjectsResult,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 
 import {
   type SemanticClassifierDiagnostic,

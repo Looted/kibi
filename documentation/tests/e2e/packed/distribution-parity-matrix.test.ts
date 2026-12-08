@@ -10,7 +10,7 @@ import type {
   DistributionRuntimeKind,
   DistributionSurface,
   RequirementCompilerCapability,
-} from "kibi-cli/distribution-parity";
+} from "@getkibi/cli/distribution-parity";
 import {
   type Tarballs,
   type TestSandbox,
@@ -31,7 +31,7 @@ const REPO_ROOT = resolve(process.cwd());
 const SOURCE_CLI = resolve("packages/cli/bin/kibi");
 const SOURCE_MCP = resolve("packages/mcp/bin/kibi-mcp");
 
-type MatrixApi = typeof import("kibi-cli/distribution-parity");
+type MatrixApi = typeof import("@getkibi/cli/distribution-parity");
 type JsonRecord = Record<string, unknown>;
 type ProjectAuditConfig = {
   readonly id: string;

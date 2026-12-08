@@ -1,5 +1,5 @@
 import { describe, expect, spyOn, test } from "bun:test";
-import { skillsListSpec, skillsLoadSpec } from "kibi-runtime";
+import { skillsListSpec, skillsLoadSpec } from "@getkibi/runtime";
 
 import {
   handleKbSkillsList,

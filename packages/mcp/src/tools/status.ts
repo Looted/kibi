@@ -1,7 +1,11 @@
-import { statusSpec } from "kibi-runtime";
-import type { OperationResult, StatusInput, StatusPayload } from "kibi-runtime";
-import type { OperationContext } from "kibi-runtime";
-import type { PrologProcess } from "kibi-runtime";
+import { statusSpec } from "@getkibi/runtime";
+import type {
+  OperationResult,
+  StatusInput,
+  StatusPayload,
+} from "@getkibi/runtime";
+import type { OperationContext } from "@getkibi/runtime";
+import type { PrologProcess } from "@getkibi/runtime";
 import { createDiscoveryContext } from "./discovery-adapter.js";
 
 export type StatusArgs = StatusInput;

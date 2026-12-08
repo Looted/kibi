@@ -22,7 +22,7 @@ import type {
   SemanticClassificationDecision,
   SemanticClassifierInput,
   SemanticLane,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 
 import {
   type ComposedOntologyCatalog,

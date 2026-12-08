@@ -3,12 +3,12 @@ import {
   extractKbMcpToolCall as extractSharedKbMcpToolCall,
   extractKbMcpToolName as extractSharedKbMcpToolName,
   resolveKibiInterface as resolveSharedKibiInterface,
-} from "kibi-agent-core/kb-mcp-tools";
+} from "@getkibi/agent-core/kb-mcp-tools";
 import type {
   KbMcpToolCall as SharedKbMcpToolCall,
   KibiInterface as SharedKibiInterface,
   McpState as SharedMcpState,
-} from "kibi-agent-core/kb-mcp-tools";
+} from "@getkibi/agent-core/kb-mcp-tools";
 
 export type KbMcpToolCall = SharedKbMcpToolCall;
 export type McpState = SharedMcpState;

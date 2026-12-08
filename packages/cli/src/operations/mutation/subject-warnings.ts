@@ -17,12 +17,12 @@
 */
 
 import path from "node:path";
-import { describeCodeChange } from "kibi-agent-core/code-drift";
+import { describeCodeChange } from "@getkibi/agent-core/code-drift";
 import {
   type EntitySummary,
   readEntitySummary,
-} from "kibi-agent-core/knowledge-index";
-import { rankSubjectCandidates } from "kibi-plugin-builtin";
+} from "@getkibi/agent-core/knowledge-index";
+import { rankSubjectCandidates } from "@getkibi/plugin-builtin";
 import { contextProse } from "../../entity-body-context.js";
 import { resolveKbPlPath } from "../../prolog.js";
 import { toPrologAtom, useCoreModuleGoal } from "../../prolog/codec.js";

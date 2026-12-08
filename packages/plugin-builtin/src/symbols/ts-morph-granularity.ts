@@ -16,7 +16,7 @@
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import type { SourceSymbolKind } from "kibi-plugin-sdk";
+import type { SourceSymbolKind } from "@getkibi/plugin-sdk";
 import { createSyntacticProject } from "./ts-morph-runtime.js";
 import { chooseScriptKind, isPrivateClassMember } from "./ts-morph-shared.js";
 

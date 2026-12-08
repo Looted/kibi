@@ -480,7 +480,7 @@ it("refreshes partial files per symbol and keeps decorator coordinates explicit"
       { ...span, reason: "decorator-may-alter-or-create-declarations" },
     ],
   };
-  let response: import("kibi-plugin-sdk").SourceAnalysisResultV2 = raw;
+  let response: import("@getkibi/plugin-sdk").SourceAnalysisResultV2 = raw;
   const service = new SourceAnalysisService({
     registry: new CapabilityRegistry({ workspaceRoot: tmpDir }),
     resolveExtractorsV2: async () => ({

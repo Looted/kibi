@@ -1,7 +1,7 @@
 // executable_for TEST-kibi-tree-sitter-language-packs
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { validateSourceAnalysisResultV2 } from "kibi-plugin-sdk";
+import { validateSourceAnalysisResultV2 } from "@getkibi/plugin-sdk";
 
 const { createTreeSitterSymbolExtractor } = await import("../dist/index.js");
 const { blankHeaderIdioms } = await import("../dist/preprocessor-idioms.js");

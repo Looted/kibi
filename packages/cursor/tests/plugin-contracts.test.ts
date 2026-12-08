@@ -8,9 +8,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { Readable } from "node:stream";
-import { SESSION_BRIEF } from "kibi-agent-core/session-brief";
+import { SESSION_BRIEF } from "@getkibi/agent-core/session-brief";
 
-import { parseStdinJson, readStdin } from "kibi-agent-core/hook-input";
+import { parseStdinJson, readStdin } from "@getkibi/agent-core/hook-input";
 import { readGuidance, writeGuidance } from "../src/guidance";
 import { type HookStopStatus, parseHookInput } from "../src/hook-input";
 import { isInvokedAsCli, main, runHook, runHookCli } from "../src/hook-runner";

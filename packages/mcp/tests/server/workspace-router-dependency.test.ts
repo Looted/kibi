@@ -2,9 +2,9 @@ import { afterEach, describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { KbDependencyError, type ResolvedKbDependency } from "@getkibi/runtime";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
-import { KbDependencyError, type ResolvedKbDependency } from "kibi-runtime";
 import {
   WORKSPACE_ROOT_ARGUMENT,
   WorkspaceRouter,

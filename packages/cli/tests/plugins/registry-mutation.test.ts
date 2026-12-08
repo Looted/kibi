@@ -16,7 +16,7 @@ import {
   VOCABULARY_ALIGNMENT_CAPABILITY_ID,
   defineKibiPlugin,
   validateKibiPlugin,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import type { LoadedPlugin } from "../../src/plugins/load-plugin.js";
 import {
   CapabilityRegistry,
@@ -178,11 +178,11 @@ describe("createStubBuiltinPlugin", () => {
 
 describe("default builtin plugin", () => {
   test("loads kibi-plugin-builtin and checks its package version", async () => {
-    const builtin = (await import("kibi-plugin-builtin")) as {
+    const builtin = (await import("@getkibi/plugin-builtin")) as {
       kibiPlugin: KibiPluginV1;
     };
     const manifest = createRequire(import.meta.url)(
-      "kibi-plugin-builtin/package.json",
+      "@getkibi/plugin-builtin/package.json",
     ) as { version: unknown };
     const version = builtin.kibiPlugin.version;
     const load = async (packageVersion: unknown) => {
@@ -442,7 +442,7 @@ describe("CapabilityRegistry", () => {
       [
         config(["pkg-a", classifier]),
         { "pkg-a": classifierPlugin("kibi-plugin-builtin-stub") },
-        "DUPLICATE_PLUGIN_ID: Plugin id 'kibi-plugin-builtin-stub' is claimed by both 'kibi-plugin-builtin' and 'pkg-a'",
+        "DUPLICATE_PLUGIN_ID: Plugin id 'kibi-plugin-builtin-stub' is claimed by both '@getkibi/plugin-builtin' and 'pkg-a'",
       ],
       [
         config(["pkg-a", classifier], ["pkg-b", classifier]),

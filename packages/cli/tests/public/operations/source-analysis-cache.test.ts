@@ -115,7 +115,7 @@ describe("source analysis cache", () => {
     const symbolsDir = join(
       dirname(
         createRequire(import.meta.url).resolve(
-          "kibi-plugin-builtin/package.json",
+          "@getkibi/plugin-builtin/package.json",
         ),
       ),
       "dist",

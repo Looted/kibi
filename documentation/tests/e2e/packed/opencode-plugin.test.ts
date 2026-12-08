@@ -50,7 +50,7 @@ if (RUN_NODE_TEST_SUITE) {
         async () => {
           const distIndex = join(
             installDir,
-            "node_modules/kibi-opencode/dist/index.js",
+            "node_modules/@getkibi/opencode/dist/index.js",
           );
           assert.ok(
             existsSync(distIndex),
@@ -83,16 +83,16 @@ if (RUN_NODE_TEST_SUITE) {
         },
         async () => {
           const configModule = await import(
-            join(installDir, "node_modules/kibi-opencode/dist/config.js")
+            join(installDir, "node_modules/@getkibi/opencode/dist/config.js")
           );
           const promptModule = await import(
-            join(installDir, "node_modules/kibi-opencode/dist/prompt.js")
+            join(installDir, "node_modules/@getkibi/opencode/dist/prompt.js")
           );
           const schedulerModule = await import(
-            join(installDir, "node_modules/kibi-opencode/dist/scheduler.js")
+            join(installDir, "node_modules/@getkibi/opencode/dist/scheduler.js")
           );
           const fileFilterModule = await import(
-            join(installDir, "node_modules/kibi-opencode/dist/file-filter.js")
+            join(installDir, "node_modules/@getkibi/opencode/dist/file-filter.js")
           );
 
           // Verify helper functions are accessible via subpaths
@@ -109,7 +109,7 @@ if (RUN_NODE_TEST_SUITE) {
           timeout: 30000,
         },
         async () => {
-          const dist = join(installDir, "node_modules/kibi-opencode/dist");
+          const dist = join(installDir, "node_modules/@getkibi/opencode/dist");
           const { default: definition } = await import(join(dist, "index.js"));
           // v1 (1.4+) reads default.server; v2 validates { id, setup }.
           assert.strictEqual(typeof definition, "object");
@@ -243,10 +243,10 @@ if (RUN_NODE_TEST_SUITE) {
         },
         async () => {
           const configModule = await import(
-            join(installDir, "node_modules/kibi-opencode/dist/config.js")
+            join(installDir, "node_modules/@getkibi/opencode/dist/config.js")
           );
           const promptModule = await import(
-            join(installDir, "node_modules/kibi-opencode/dist/prompt.js")
+            join(installDir, "node_modules/@getkibi/opencode/dist/prompt.js")
           );
           const sentinel = "<!-- kibi-opencode -->";
           const reminder =
@@ -299,10 +299,10 @@ if (RUN_NODE_TEST_SUITE) {
         },
         async () => {
           const configModule = await import(
-            join(installDir, "node_modules/kibi-opencode/dist/config.js")
+            join(installDir, "node_modules/@getkibi/opencode/dist/config.js")
           );
           const schedulerModule = await import(
-            join(installDir, "node_modules/kibi-opencode/dist/scheduler.js")
+            join(installDir, "node_modules/@getkibi/opencode/dist/scheduler.js")
           );
 
           const completed: Array<{

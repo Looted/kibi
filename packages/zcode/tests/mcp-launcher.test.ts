@@ -294,7 +294,7 @@ describe("zcode MCP launcher workspace gate", () => {
         [
           "const { createRequire } = require('node:module');",
           "const requireFromWorkspace = createRequire(process.argv[1]);",
-          "try { requireFromWorkspace.resolve('kibi-mcp/package.json'); }",
+          "try { requireFromWorkspace.resolve('@getkibi/mcp/package.json'); }",
           "catch (error) { process.stdout.write(error.code ?? String(error)); }",
         ].join(" "),
         path.join(fixture.workspaceRoot, "package.json"),
@@ -326,6 +326,22 @@ describe("zcode MCP launcher workspace gate", () => {
     const target = launcher.resolveLaunchTarget(
       fixture.workspaceRoot,
       hermeticEnv({ PATH: globalDir }),
+    );
+    expect(target?.via).toBe("project-local");
+    expect(target?.args).toEqual([fixture.entryPath as string]);
+  });
+
+  test("resolves a project that still installs the unscoped kibi-mcp", () => {
+    const fixture = createFixtureWorkspace({
+      prefix: "kibi-zcode-launcher-legacy-name-",
+      installPackage: true,
+      packageName: "kibi-mcp",
+    });
+    roots.push(fixture.base);
+
+    const target = launcher.resolveLaunchTarget(
+      fixture.workspaceRoot,
+      hermeticEnv(),
     );
     expect(target?.via).toBe("project-local");
     expect(target?.args).toEqual([fixture.entryPath as string]);

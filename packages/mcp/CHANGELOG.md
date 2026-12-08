@@ -1,5 +1,66 @@
 # kibi-mcp
 
+## 3.31.0
+
+### Minor Changes
+
+- 70110e0: `kb_search` summary responses are ~22–35% smaller on the wire while keeping all five ranked decision cards, statements, recorded reasons, and situational warnings intact. Agents spend less context on repeated JSON boilerplate and make no additional follow-up `kb_query` calls. Full uncompacted payloads remain available with `fields: "full"`.
+
+  Technical summary:
+
+  - `packages/cli/src/search-answer.ts`: `answerQuotedIds` now includes governing requirements with clipped statements so `slimAnsweredMatches` drops redundant `line` copies; `factAtDetail` omits `title` (when `claim` is present) and default `status: "active"` in summary mode; `answerNote` omits its static boilerplate tail in summary mode while preserving all situational warnings; `compactSearchAnswer` omits empty lists, default values, and `verdict: "none"` in summary mode.
+  - `packages/cli/src/public/operations/discovery-executors.ts` & `packages/cli/src/search-hints.ts`: omit default false booleans and empty lists from `queryAnalysis` in summary mode, and compact `queryAnalysis.hints` on strong fused searches to `{ id, score }` (omitting `provider` and item `title`, while keeping `diagnostics` and `shadow`).
+  - `packages/cli/src/public/operations/specs/discovery.ts`: move the static `answer.note` guidance once into `searchSpec.description` and update CLI/MCP contract fixtures.
+  - `packages/mcp/src/server/tools.ts`: `withAgentVisibleText` omits the redundant trailing `decisionSearchText` summary for `kb_search` when embedding `JSON.stringify(data)`.
+  - `scripts/retrieval-eval/cards.ts`: measure serialized summary payload characters instead of card lines alone.
+
+- All Kibi npm packages now publish under the `@getkibi` scope (`@getkibi/cli`, `@getkibi/mcp`, `@getkibi/core`, `@getkibi/swipl`, the host packages, plugins and grammar packs). The commands (`kibi`, `kibi-mcp`), the MCP Registry server id (`io.github.Looted/kibi-mcp`) and the KB format are unchanged. Move a project by replacing the old packages with the new ones; the install guide's "Moving to @getkibi packages" section has the steps.
+
+  - This release publishes the old unscoped names one last time as forwarding packages that install and run the matching `@getkibi` version (`kibi-cli`, `kibi-mcp`, the host packages and the plugins), so `npm update` moves an old install onto the new code. Running `kibi` or `kibi-mcp` through one prints a one-line notice on stderr; `KIBI_SILENCE_MIGRATION_NOTICE=1` hides it. `kibi-core`, the `kibi-lang-*` grammar packs and the SWI-Prolog platform packages have no code to forward and get no new version. Every old name is marked deprecated on npm with a link to the guide.
+  - The Claude Code, Codex, Cursor, ZCode, Vibe and Antigravity launchers and the MCP workspace router find `@getkibi/mcp` and still accept a project that installs only `kibi-mcp`.
+  - `kibi-plugin-*` and `kibi-lang-*` names in `package.json` `kibi.plugins`, `kibi.declinedPlugins` and `kibi.declinedLanguagePacks` are read as the matching `@getkibi` package, and a plugin installed only under its old name loads from the `@getkibi` package it forwards to.
+  - The OpenCode plugin reads `@getkibi/opencode` and `kibi-opencode` entries in `opencode.json`, updates the package the entry names, and tells a `kibi-opencode` entry to switch.
+  - The Codex and Cursor packages declare `@getkibi/cli` and `@getkibi/mcp` as peer dependencies.
+
+### Patch Changes
+
+- 88931a5: kibi-opencode now depends on `@opencode-ai/plugin` 1.19.6 and `@opentui/core` / `@opentui/solid` 0.9.9. The other packages only raise their `semver` development dependency to 7.8.6; their published code is unchanged.
+- 9b05bd9: The Kibi documentation site moved to https://getkibi.dev. Package READMEs, every package's npm homepage field, plugin manifests, the bundled skills, the telemetry notice and `kibi telemetry status`, and the badge link `kibi github init` writes now point there. Old https://looted.github.io/kibi/ links redirect to the new address.
+- 1abb284: A firm requirement that the code already contradicts can now be recorded as in doubt, so it is no longer cited as support for a change:
+
+  - `kb_review_firm_edit` takes a `contradicted` verdict (with `statementVersion` and a note on what the code does) when the code before the edit already says something other than a current firm requirement. It is stored under `.kb/code-contradictions/`, apart from the firm-edit receipts.
+  - While it is open, `kb_search` leads the requirement's card with the doubt, hooks in every harness label the requirement as contradicted, the firm-edit note shows the recorded note beside the statement, and `keeps` is refused for it.
+  - `kibi check --staged` reports `firm_requirement_contradicted` and `kb_check` reports the new `firm-requirement-contradicted` rule, both blocking, until the person decides: supersede or restate the requirement with their words, or record a `holds` verdict with their words in `requestQuote`.
+  - The firm-edit note, the commit gate's `firm_edit_unreviewed` suggestion and the `kibi-decisions` skill now separate the two cases: `changes` when the edit makes the statement false, `contradicted` when the code already did.
+
+- ae0494f: A `keeps` firm-edit receipt now attests the requirement's whole current statement, not just the edit:
+
+  - Firm-edit notes in every harness quote the full current statement of each firm requirement they name (up to four), with a short statement version, and say that `keeps` means the code after the edit does everything the statement says. When the edit makes any part false, the verdict is `changes`: name the part to the person and propose superseding the requirement.
+  - `kb_review_firm_edit` refuses a `keeps` review unless it carries `statementVersion`, the version of the requirement's current statement. The refusal quotes each such statement with its version, so one retry is enough on any host or from the CLI. A `changes` review needs no version.
+  - The commit gate's `firm_edit_unreviewed` and `firm_edit_breaks_rule` findings show the statement's version and ask for it in the review input.
+
+- 3754059: npm package pages now say what each package does and who it is for. `kibi-cli`, `kibi-mcp`, `kibi-core`, `kibi-runtime`, `kibi-agent-core`, the Codex, Cursor and OpenCode plugins, `kibi-plugin-sdk` and `kibi-plugin-builtin` have descriptions that name Kibi as the requirements framework for AI coding agents and gain npm `keywords` (requirements, requirements traceability, AI coding agents, MCP and the agent hosts they serve); the VS Code extension gains the same search keywords. The MCP registry entry for `kibi-mcp` now opens with the same definition.
+- 5a784c4: Kibi now describes itself everywhere the way the landing page does: a requirements framework for AI coding agents. The documentation's opening page, the README and package READMEs, the npm package descriptions, the MCP server description, and the Codex, Antigravity, Cursor and Mistral Vibe plugin listings no longer call it an "agent-native requirements compiler" or a "queryable knowledge base".
+- 41583d4: Fewer wasted round trips when an agent works on code a firm requirement governs:
+
+  - Firm-edit notes in every harness now end with the exact `kb_review_firm_edit` input for the touched symbols (requirement, file, symbol), leaving the verdict and the note for the agent.
+  - `kb_review_firm_edit` now returns the commit gate's verdict on the reviewed files with the new receipts (`check`, or `checkError` when the gate cannot run), and every harness's hooks count that call as the impact check of those files, so no separate `kb_check` is asked for.
+  - `kb_upsert` and `kb_validate_upsert` now report every schema error of an entity or relationship in one rejection instead of one per call, leaving out errors that only repeat another.
+
+- Updated dependencies [88931a5]
+- Updated dependencies [9b05bd9]
+- Updated dependencies [e108b93]
+- Updated dependencies [664c28b]
+- Updated dependencies [1abb284]
+- Updated dependencies [ae0494f]
+- Updated dependencies [3754059]
+- Updated dependencies
+- Updated dependencies [8f66efc]
+- Updated dependencies [41583d4]
+  - @getkibi/agent-core@0.17.0
+  - @getkibi/core@0.36.0
+  - @getkibi/runtime@2.35.0
+
 ## 3.30.0
 
 ### Minor Changes

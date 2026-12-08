@@ -3,7 +3,7 @@ import {
   isKbPath,
   isMeaningfulTrackedPath as isSharedMeaningfulTrackedPath,
   isSourceImpactRelevantPath as isSharedSourceImpactRelevantPath,
-} from "kibi-agent-core/path-policy";
+} from "@getkibi/agent-core/path-policy";
 
 export function extractExplicitPathFields(input: unknown): string[] {
   return extractSharedExplicitPathFields(input);

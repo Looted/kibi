@@ -1,11 +1,11 @@
-import { executeSemanticAdvisor } from "kibi-runtime";
+import { executeSemanticAdvisor } from "@getkibi/runtime";
 import type {
   OperationContext,
   SemanticAdvisorArgs,
   SemanticAdvisorOperationResult,
-} from "kibi-runtime";
+} from "@getkibi/runtime";
 
-export type { SemanticAdvisorArgs } from "kibi-runtime";
+export type { SemanticAdvisorArgs } from "@getkibi/runtime";
 export type SemanticAdvisorResult = SemanticAdvisorOperationResult;
 
 export async function handleKbSemanticAdvisor(

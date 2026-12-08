@@ -20,8 +20,8 @@ export {
   statedReason,
   startDecisionSession,
   statedRule,
-} from "kibi-agent-core/decision-guard";
-import { sessionBriefWith } from "kibi-agent-core/session-brief";
+} from "@getkibi/agent-core/decision-guard";
+import { sessionBriefWith } from "@getkibi/agent-core/session-brief";
 export {
   type LineRange,
   MAX_SNIPPET_CHARS,
@@ -33,7 +33,7 @@ export {
   focusedSymbols,
   unownedSourceNote,
   unreadableManifestNote,
-} from "kibi-agent-core/snippets";
+} from "@getkibi/agent-core/snippets";
 
 export function searchTip(linkedFileCount: number): string {
   return `Kibi tip: this repository records requirements, scenarios, decisions, and code ownership in a Kibi knowledge base (${linkedFileCount} source files have requirement-linked symbols). For intent questions — why code exists, what it must do — kb_search answers from that knowledge, naming the governing requirements, facts, decisions and tests; kb_query({sourceFile:"<path>"}) lists what a file implements.`;

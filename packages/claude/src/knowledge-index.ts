@@ -4,13 +4,13 @@ import {
   readEntitySummary as readSharedEntitySummary,
   scanSymbolCoordinates as scanSharedSymbolCoordinates,
   scanSymbolsManifest as scanSharedSymbolsManifest,
-} from "kibi-agent-core/knowledge-index";
+} from "@getkibi/agent-core/knowledge-index";
 import type {
   Coordinates as SharedCoordinates,
   EntitySummary as SharedEntitySummary,
   IndexedSymbol as SharedIndexedSymbol,
   KnowledgeIndex as SharedKnowledgeIndex,
-} from "kibi-agent-core/knowledge-index";
+} from "@getkibi/agent-core/knowledge-index";
 
 export type IndexedSymbol = SharedIndexedSymbol;
 export type KnowledgeIndex = SharedKnowledgeIndex;

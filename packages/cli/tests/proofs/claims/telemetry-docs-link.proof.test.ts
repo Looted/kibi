@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import { TELEMETRY_DOCS_URL } from "../../../../agent-core/src/usage-telemetry.js";
 import {
   type CodeCertificate,
   regexCertificate,
   writeCodeCertificate,
 } from "../../../src/public/proof-certificates.js";
-import { TELEMETRY_DOCS_URL } from "../../../../agent-core/src/usage-telemetry.js";
 
 /**
  * The page the telemetry notice and kibi telemetry link to. Kibi reads every value itself at ingest, so the certificate is checked against the code.
@@ -22,8 +22,6 @@ export function telemetryDocsLinkCertificate(): CodeCertificate {
 describe("Telemetry documentation link", () => {
   test("The Kibi telemetry documentation page shall be https://getkibi.dev/guide/telemetry.html", () => {
     writeCodeCertificate(telemetryDocsLinkCertificate());
-    expect(TELEMETRY_DOCS_URL).toBe(
-      "https://getkibi.dev/guide/telemetry.html",
-    );
+    expect(TELEMETRY_DOCS_URL).toBe("https://getkibi.dev/guide/telemetry.html");
   });
 });

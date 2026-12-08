@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/catalog.ts",
   "symbol": "AGENT_SETUP_PROMPT",
   "verdict": "keeps",
-  "note": "Only the connect-guide URL in the setup prompt moved to the getkibi.dev host; the site is still built at the Pages root from master with the report under /kibi-report/.",
+  "note": "Only the setup prompt's package name changes to @getkibi/mcp; publishing, report location, docs/ sourcing and the link check are untouched.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:80c1e268144e0cb7996e1a2dce86872af99d1549fc74e19f1f5846569339ca0d",
+  "codeHash": "sha256:992a71a2b0321f35e0593a7c48ded3533d5e4e18681e0e096e39e9629fa5d861",
   "startLine": 50,
   "endLine": 56,
-  "recordedAt": "2026-12-02T17:06:03.522Z"
+  "recordedAt": "2026-12-08T09:38:28.457Z"
 }

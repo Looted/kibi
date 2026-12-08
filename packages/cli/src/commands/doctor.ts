@@ -25,8 +25,8 @@ import {
   KIBI_LEVELS,
   kibiLevelSettingName,
   readKibiLevel,
-} from "kibi-agent-core/kibi-level";
-import { noGitAdvisory } from "kibi-agent-core/version-control";
+} from "@getkibi/agent-core/kibi-level";
+import { noGitAdvisory } from "@getkibi/agent-core/version-control";
 import {
   type BootstrapKibiEnvironmentResult,
   type EnvValueSource,
@@ -113,6 +113,7 @@ import { autoSyncEnabled, readSetupChoices } from "./setup-choices.js";
  */
 const FIRST_PARTY_PLUGIN_SECRETS: Readonly<Record<string, readonly string[]>> =
   {
+    "@getkibi/plugin-jev": ["TYPESAFE_API_KEY"],
     "kibi-plugin-jev": ["TYPESAFE_API_KEY"],
   };
 
@@ -408,8 +409,8 @@ async function runtimeProvenance(): Promise<Record<string, unknown>> {
   } catch {
     // Keep doctor JSON useful even from an unusual packed entrypoint.
   }
-  const core = resolveInstalledPackageInfo("kibi-core");
-  const mcp = resolveInstalledPackageInfo("kibi-mcp");
+  const core = resolveInstalledPackageInfo("@getkibi/core");
+  const mcp = resolveInstalledPackageInfo("@getkibi/mcp");
   const executeApplyPlanExported = await detectExecuteApplyPlanExport();
   return {
     cliVersion: typeof cli.version === "string" ? cli.version : "unknown",
@@ -417,9 +418,9 @@ async function runtimeProvenance(): Promise<Record<string, unknown>> {
     mcpVersion: mcp.version,
     coreRange:
       (cli.dependencies as Record<string, unknown> | undefined)?.[
-        "kibi-core"
+        "@getkibi/core"
       ] ?? "unknown",
-    mcpCliRange: mcp.dependencies?.["kibi-cli"] ?? "unknown",
+    mcpCliRange: mcp.dependencies?.["@getkibi/cli"] ?? "unknown",
     executeApplyPlanExported,
     entrypoint: process.argv[1] ?? "unknown",
     packageVersions: kibiPackageVersions(),
@@ -531,7 +532,7 @@ function resolveInstalledPackageInfo(name: string): InstalledPackageInfo {
     "..",
     "..",
     "..",
-    name.replace("kibi-", ""),
+    name.replace(/^(?:@getkibi\/|kibi-)/, ""),
     "package.json",
   );
   if (existsSync(local)) {
@@ -688,7 +689,10 @@ function checkCapabilityPlugins(): {
         if (source === "legacy_env") legacySecrets.push(secret);
       }
 
-      if (packageName === "kibi-plugin-jev") {
+      if (
+        packageName === "@getkibi/plugin-jev" ||
+        packageName === "kibi-plugin-jev"
+      ) {
         parts.push(...formatJevStaticConfigParts());
       }
     }
@@ -776,7 +780,7 @@ function formatJevStaticConfigParts(
 export function checkKibiRelease(
   release: KibiReleaseManifest | null = readKibiRelease() ?? null,
   installedVersion: (name: string) => string | undefined = (name) => {
-    if (name === "kibi-cli") return cliVersion();
+    if (name === "@getkibi/cli" || name === "kibi-cli") return cliVersion();
     const version = resolveInstalledPackageInfo(name).version;
     return version === "unresolved" || version === "unknown"
       ? undefined

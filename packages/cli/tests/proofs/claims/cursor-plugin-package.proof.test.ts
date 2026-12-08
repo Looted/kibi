@@ -48,7 +48,7 @@ export function cursorLifecycleHooksCertificate(): CodeCertificate {
   return sourceCertificate({ testId: "TEST-proof-cursor-lifecycle-hooks" });
 }
 
-/** The kibi-cursor package must declare exactly kibi-cli and kibi-mcp as peer dependencies. */
+/** The kibi-cursor package must declare exactly @getkibi/cli and @getkibi/mcp as peer dependencies. */
 export function cursorPeerDependenciesCertificate(): CodeCertificate {
   return sourceCertificate({ testId: "TEST-proof-cursor-peer-dependencies" });
 }
@@ -177,7 +177,7 @@ describe("What the published kibi-cursor package contains", () => {
       ],
     );
   });
-  test("The kibi-cursor package must declare exactly kibi-cli and kibi-mcp as peer dependencies", async () => {
+  test("The kibi-cursor package must declare exactly @getkibi/cli and @getkibi/mcp as peer dependencies", async () => {
     writeCodeCertificate(cursorPeerDependenciesCertificate());
     await expectSource(
       {
@@ -187,7 +187,7 @@ describe("What the published kibi-cursor package contains", () => {
         select: "keys",
       },
       "eq",
-      ["kibi-cli", "kibi-mcp"],
+      ["@getkibi/cli", "@getkibi/mcp"],
     );
   });
 });

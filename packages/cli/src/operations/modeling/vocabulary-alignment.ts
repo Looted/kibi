@@ -20,12 +20,12 @@ import path from "node:path";
 import {
   type SubjectVocabularyEntry,
   rankSubjectCandidates,
-} from "kibi-plugin-builtin";
+} from "@getkibi/plugin-builtin";
 import {
   type ClaimComparisonPair,
   NEW_SUBJECT_CHOICE,
   type SubjectCandidate,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import { publicCapabilityStamp } from "../../plugins/compose-semantic-classifier.js";
 import {
   type VocabularyAlignmentDiagnostic,

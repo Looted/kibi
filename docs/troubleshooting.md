@@ -266,21 +266,22 @@ When launching OpenCode in a workspace that already has a canonical `.kb/` layou
 
 ### Root Cause
 
-Health is determined by `.kb/manifest.json` plus the canonical knowledge lanes under `.kb/`. Relocated `kibi-docs/*` paths in leftover `.kb/config.json` are ignored. The false positive usually means the cached `kibi-opencode` plugin is older than the canonical-layout build, or the repo still needs `kibi migrate --yes`.
+Health is determined by `.kb/manifest.json` plus the canonical knowledge lanes under `.kb/`. Relocated `kibi-docs/*` paths in leftover `.kb/config.json` are ignored. The false positive usually means the cached `@getkibi/opencode` plugin is older than the canonical-layout build, or the repo still needs `kibi migrate --yes`.
 
 ### Inspection Commands
 
 Check the cache plugin version:
 ```bash
-cat ~/.cache/opencode/node_modules/kibi-opencode/package.json
+cat ~/.cache/opencode/node_modules/@getkibi/opencode/package.json
+# a config that still lists the old name: ~/.cache/opencode/node_modules/kibi-opencode/package.json
 ```
 
 ### Recovery
 
-Run `kibi migrate --yes` if knowledge still lives under `documentation/` or leftover `.kb/config.json` is present. Then clear only the `kibi-opencode` plugin cache:
+Run `kibi migrate --yes` if knowledge still lives under `documentation/` or leftover `.kb/config.json` is present. Then clear only the `@getkibi/opencode` plugin cache:
 
 ```bash
-rm -rf "$HOME/.cache/opencode/node_modules/kibi-opencode" "$HOME/.cache/opencode/bun.lock"
+rm -rf "$HOME/.cache/opencode/node_modules/@getkibi/opencode" "$HOME/.cache/opencode/node_modules/kibi-opencode" "$HOME/.cache/opencode/bun.lock"
 ```
 
 Then restart OpenCode.
@@ -298,7 +299,7 @@ If the grep returns nothing, the issue is resolved.
 
 If the false warning returns after clearing the cache, the published npm package may still contain the bug. Check for a newer version:
 ```bash
-npm view kibi-opencode versions
+npm view @getkibi/opencode versions
 ```
 
 If you're on an old version, upgrade when a patch is available. Do not repeatedly clear the cache on the same broken version.
@@ -307,7 +308,7 @@ If you're on an old version, upgrade when a patch is available. Do not repeatedl
 
 ### Symptom
 
-MCP startup fails with a path resolution error pointing to an old `kibi-mcp` version, such as an older `node_modules/.pnpm/kibi-mcp@<version>` directory. This happens after upgrading `kibi-mcp` in a project that previously used pnpm or `npx -y`.
+MCP startup fails with a path resolution error pointing to an old `@getkibi/mcp` version, such as an older `node_modules/.pnpm/@getkibi+mcp@<version>` (or, before the move to `@getkibi`, `kibi-mcp@<version>`) directory. This happens after upgrading `@getkibi/mcp` in a project that previously used pnpm or `npx -y`.
 
 ### Root Cause
 
@@ -327,7 +328,7 @@ Do NOT delete all caches or `node_modules` as a first step. Capture evidence, in
 
 2. **Inspect project lockfile and MCP config:**
    ```bash
-   grep "kibi-mcp" pnpm-lock.yaml
+   grep -E "@getkibi/mcp|kibi-mcp" pnpm-lock.yaml
    cat .vscode/mcp.json   # or opencode.json
    ```
    Confirm the lockfile lists the expected version and that the MCP config uses the local runner for your package manager, not an auto-install/hot-load command such as `npx -y` or `pnpm dlx`.
@@ -336,7 +337,7 @@ Do NOT delete all caches or `node_modules` as a first step. Capture evidence, in
 
 3. **Targeted cleanup (only if evidence confirms a stale cache):**
    ```bash
-   rm -rf "$HOME/.cache/opencode/node_modules/kibi-opencode" "$HOME/.cache/opencode/bun.lock"
+   rm -rf "$HOME/.cache/opencode/node_modules/@getkibi/opencode" "$HOME/.cache/opencode/node_modules/kibi-opencode" "$HOME/.cache/opencode/bun.lock"
    ```
    Then restart your editor or OpenCode session.
 
@@ -365,7 +366,7 @@ To verify behavior or capture detailed logs, start OpenCode with stderr redirect
 opencode 2> opencode-debug.log
 ```
 
-Look for entries prefixed with `[kibi-opencode]` and check for the `scheduler_sync_failed` cause in the runtime overlay metadata.
+Look for entries prefixed with `[@getkibi/opencode]` and check for the `scheduler_sync_failed` cause in the runtime overlay metadata.
 
 ## Recovery Steps Summary
 
@@ -378,7 +379,7 @@ For installation issues, see the [install guide](install.md).
 | Dangling references | Update source files with correct IDs | Verify and `kibi sync` |
 | Hooks not working | `kibi doctor` | `kibi init` |
 | Sync finds no docs | Confirm knowledge lives under `.kb/<lane>/` | Run `kibi migrate --yes` if leftover `documentation/` still holds knowledge |
-| SWI-Prolog errors | `kibi doctor` | Add the missing `kibi-swipl-<platform>` package, set `KIBI_SWIPL`, or install SWI-Prolog 9.0+ per the [install guide](install.md) |
+| SWI-Prolog errors | `kibi doctor` | Add the missing `@getkibi/swipl-<platform>` package, set `KIBI_SWIPL`, or install SWI-Prolog 9.0+ per the [install guide](install.md) |
 
 ---
 

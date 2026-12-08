@@ -171,12 +171,13 @@ describe("prepareRelease", () => {
     expect(repo.files.has(".changeset/kibi-release-manifest.md")).toBe(false);
   });
 
-  test("adds a kibi-core patch changeset when nothing bumps kibi-core", () => {
+  test("adds a @getkibi/core patch changeset when nothing bumps @getkibi/core", () => {
     const repo = memoryRepo(
       {},
       {
         ...released(manifest()),
-        ".changeset/feature.md": '---\n"kibi-cli": minor\n---\n\nFeature.\n',
+        ".changeset/feature.md":
+          '---\n"@getkibi/cli": minor\n---\n\nFeature.\n',
       },
     );
     expect(prepareRelease(repo, NOV_4)).toStrictEqual({
@@ -184,14 +185,14 @@ describe("prepareRelease", () => {
       release: "2026.11.1",
     });
     expect(repo.files.get(".changeset/kibi-release-manifest.md")).toBe(
-      '---\n"kibi-core": patch\n---\n\nShips the release manifest for Kibi 2026.11.1.\n',
+      '---\n"@getkibi/core": patch\n---\n\nShips the release manifest for Kibi 2026.11.1.\n',
     );
   });
 
-  test("leaves an existing kibi-core bump alone", () => {
+  test("leaves an existing @getkibi/core bump alone", () => {
     const repo = memoryRepo(
       {},
-      { ".changeset/core.md": "---\nkibi-core: minor\n---\n\nCore.\n" },
+      { ".changeset/core.md": '---\n"@getkibi/core": minor\n---\n\nCore.\n' },
     );
     expect(prepareRelease(repo, NOV_4)).toStrictEqual({
       action: "already-carried",
@@ -214,14 +215,14 @@ describe("writeRelease", () => {
   test("assigns the next release and prepends it to the history", () => {
     const previous = manifest();
     const repo = memoryRepo(
-      { "kibi-core": "1.0.1", "kibi-cli": "1.1.0" },
+      { "@getkibi/core": "1.0.1", "@getkibi/cli": "1.1.0" },
       released(previous),
     );
     const result = writeRelease(repo, NOV_4);
     expect(result.action).toBe("released");
     expect(result.manifest.release).toBe("2026.11.1");
     expect(result.manifest.date).toBe("2026-11-04");
-    expect(result.manifest.packages["kibi-cli"]).toBe("1.1.0");
+    expect(result.manifest.packages["@getkibi/cli"]).toBe("1.1.0");
     const history = JSON.parse(
       repo.files.get(RELEASE_HISTORY_PATH) ?? "[]",
     ) as ReleaseManifest[];
@@ -232,9 +233,11 @@ describe("writeRelease", () => {
     expect(checkRelease(repo)).toStrictEqual([]);
   });
 
-  test("refuses a release in which kibi-core cannot ship the manifest", () => {
-    const repo = memoryRepo({ "kibi-cli": "1.1.0" }, released(manifest()));
-    expect(() => writeRelease(repo, NOV_4)).toThrow("kibi-core was not bumped");
+  test("refuses a release in which @getkibi/core cannot ship the manifest", () => {
+    const repo = memoryRepo({ "@getkibi/cli": "1.1.0" }, released(manifest()));
+    expect(() => writeRelease(repo, NOV_4)).toThrow(
+      "@getkibi/core was not bumped",
+    );
   });
 
   test("writes the first release when no manifest exists", () => {
@@ -258,13 +261,13 @@ describe("checkRelease", () => {
 
   test("reports drifted, unlisted and unknown packages", () => {
     const listed = Object.fromEntries(
-      Object.entries(allPackages()).filter(([name]) => name !== "kibi-mcp"),
+      Object.entries(allPackages()).filter(([name]) => name !== "@getkibi/mcp"),
     );
     const m = manifest({ packages: { ...listed, "kibi-gone": "1.0.0" } });
-    const repo = memoryRepo({ "kibi-cli": "1.2.0" }, released(m));
+    const repo = memoryRepo({ "@getkibi/cli": "1.2.0" }, released(m));
     expect(checkRelease(repo)).toStrictEqual([
-      "kibi-cli is 1.2.0 but Kibi 2026.11.0 lists 1.0.0",
-      "kibi-mcp@1.0.0 is not listed in Kibi 2026.11.0",
+      "@getkibi/cli is 1.2.0 but Kibi 2026.11.0 lists 1.0.0",
+      "@getkibi/mcp@1.0.0 is not listed in Kibi 2026.11.0",
       "Kibi 2026.11.0 lists kibi-gone, which is not a publishable package",
     ]);
   });
@@ -308,7 +311,7 @@ describe("releaseNotes", () => {
     expect(notes).toStartWith(
       "Kibi 2026.11.0 (2026-11-03) is this exact package set:",
     );
-    expect(notes).toContain("| `kibi-cli` | 1.0.0 |");
+    expect(notes).toContain("| `@getkibi/cli` | 1.0.0 |");
     expect(notes).toContain(
       `- KB schema ${currentCompatibility().kbSchema.current} (\`kibi migrate\` upgrades from schema 1)`,
     );
@@ -358,18 +361,19 @@ describe("main", () => {
       {},
       {
         ...released(manifest()),
-        ".changeset/feature.md": '---\n"kibi-cli": minor\n---\n\nFeature.\n',
+        ".changeset/feature.md":
+          '---\n"@getkibi/cli": minor\n---\n\nFeature.\n',
       },
     );
     expect(run(["prepare"], repo).out).toBe(
-      "Kibi 2026.11.1: added .changeset/kibi-release-manifest.md so kibi-core ships the release manifest.",
+      "Kibi 2026.11.1: added .changeset/kibi-release-manifest.md so @getkibi/core ships the release manifest.",
     );
     expect(run(["prepare"], repo).out).toBe(
-      "Kibi 2026.11.1: kibi-core is already bumped.",
+      "Kibi 2026.11.1: @getkibi/core is already bumped.",
     );
     // What `changeset version` does to the package versions.
     const bumped = memoryRepo(
-      { "kibi-core": "1.0.1", "kibi-cli": "1.1.0" },
+      { "@getkibi/core": "1.0.1", "@getkibi/cli": "1.1.0" },
       released(manifest()),
     );
     expect(run(["check"], bumped)).toMatchObject({ code: 1 });
@@ -384,7 +388,7 @@ describe("main", () => {
       out: "Kibi release manifest is current (2026.11.1).",
     });
     expect(run(["version"], bumped).out).toBe("2026.11.1");
-    expect(run(["notes"], bumped).out).toContain("| `kibi-cli` | 1.1.0 |");
+    expect(run(["notes"], bumped).out).toContain("| `@getkibi/cli` | 1.1.0 |");
   });
 
   test("reports problems and usage", () => {
@@ -392,11 +396,14 @@ describe("main", () => {
     expect(run(["prepare"], repo).out).toBe(
       "No pending changesets; no Kibi release to prepare.",
     );
-    const drifted = memoryRepo({ "kibi-cli": "9.9.9" }, released(manifest()));
+    const drifted = memoryRepo(
+      { "@getkibi/cli": "9.9.9" },
+      released(manifest()),
+    );
     const result = run(["check"], drifted);
     expect(result.code).toBe(1);
     expect(result.err).toContain(
-      "✗ kibi-cli is 9.9.9 but Kibi 2026.11.0 lists 1.0.0",
+      "✗ @getkibi/cli is 9.9.9 but Kibi 2026.11.0 lists 1.0.0",
     );
     expect(result.err).toContain("bun run version-packages");
     expect(run(["bogus"], repo)).toMatchObject({ code: 2 });

@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import {
   branchStorePath,
   ensureBranchStoreManifest,
-} from "kibi-cli/public/branch-resolver";
+} from "@getkibi/cli/public/branch-resolver";
 import {
   execSync,
   isolatedMcpSandboxEnv,

@@ -5,7 +5,7 @@ import {
   isMeaningfulTrackedPath as isSharedMeaningfulTrackedPath,
   isSourceImpactRelevantPath as isSharedSourceImpactRelevantPath,
   normalizeWorkspacePath,
-} from "kibi-agent-core/path-policy";
+} from "@getkibi/agent-core/path-policy";
 
 export function isFreshnessLane(lane: string | undefined): boolean {
   return (

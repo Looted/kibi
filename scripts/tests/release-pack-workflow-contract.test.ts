@@ -387,7 +387,9 @@ describe("pull requests reuse archives and every release build stays from source
     const run = step?.run ?? "";
     expect(step?.env?.EVENT_NAME).toBe("${{ github.event_name }}");
     expect(run).toContain('[[ "$EVENT_NAME" == "pull_request" ]]');
-    expect(run).toContain('"$RUNNER_TEMP"/swipl-artifacts/swipl-*/cache-status');
+    expect(run).toContain(
+      '"$RUNNER_TEMP"/swipl-artifacts/swipl-*/cache-status',
+    );
     expect(run).toContain('== "hit"');
     expect(run).toContain("unset GITHUB_SHA GITHUB_RUN_ID");
     expect(run.indexOf("unset GITHUB_SHA")).toBeLessThan(run.indexOf(POPULATE));

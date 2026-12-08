@@ -19,12 +19,12 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { kibiPlugin as builtinPlugin } from "kibi-plugin-builtin";
-import { type JevClient, createJevPlugin } from "kibi-plugin-jev";
+import { kibiPlugin as builtinPlugin } from "@getkibi/plugin-builtin";
+import { type JevClient, createJevPlugin } from "@getkibi/plugin-jev";
 import {
   type KibiPluginV1,
   VOCABULARY_ALIGNMENT_CAPABILITY_ID,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import { CapabilityRegistry } from "../../src/plugins/registry.js";
 import {
   type ConvergenceCorpus,

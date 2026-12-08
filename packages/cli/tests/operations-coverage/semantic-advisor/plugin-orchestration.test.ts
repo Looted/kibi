@@ -1,5 +1,5 @@
 import { describe, expect, spyOn, test } from "bun:test";
-import type { OntologyPackV1, SemanticClassifierV1 } from "kibi-plugin-sdk";
+import type { OntologyPackV1, SemanticClassifierV1 } from "@getkibi/plugin-sdk";
 import * as prose from "../../../src/operations/semantic-advisor/analyze-prose.js";
 import { analyzeSemanticAdvisorInput } from "../../../src/operations/semantic-advisor/analyze-prose.js";
 import {

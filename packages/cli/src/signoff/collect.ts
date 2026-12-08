@@ -4,11 +4,14 @@ import path from "node:path";
 import {
   FIRM_EDIT_REVIEWS_DIR,
   parseFirmEditReceipt,
-} from "kibi-agent-core/firm-edit-review";
-import { kibiLevelInSettings } from "kibi-agent-core/kibi-level";
-import { supersedingRequirement } from "kibi-agent-core/knowledge-index";
-import { EVIDENCE_LEVELS, evidenceFloor } from "kibi-agent-core/level-guard";
-import { isRetiredStatus } from "kibi-agent-core/snippets";
+} from "@getkibi/agent-core/firm-edit-review";
+import { kibiLevelInSettings } from "@getkibi/agent-core/kibi-level";
+import { supersedingRequirement } from "@getkibi/agent-core/knowledge-index";
+import {
+  EVIDENCE_LEVELS,
+  evidenceFloor,
+} from "@getkibi/agent-core/level-guard";
+import { isRetiredStatus } from "@getkibi/agent-core/snippets";
 import { effectiveFirmness } from "../decision-firmness.js";
 import {
   type ExtractedEntity,

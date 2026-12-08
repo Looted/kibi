@@ -1,5 +1,5 @@
 import { describe, expect, spyOn, test } from "bun:test";
-import * as kibiRuntime from "kibi-runtime";
+import * as kibiRuntime from "@getkibi/runtime";
 
 import { DIAGNOSTIC_TELEMETRY_SCHEMA } from "../src/diagnostics.js";
 import { WORKSPACE_ROOT_SCHEMA } from "../src/server/workspace-router.js";

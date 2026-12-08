@@ -7,7 +7,7 @@ import {
   type RankSubjectsResult,
   type SubjectRankingDecision,
   type VocabularyAlignmentV1,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import {
   type JevClient,
   JevProviderError,

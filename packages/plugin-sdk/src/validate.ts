@@ -440,10 +440,12 @@ export function validateProjectKibiConfig(value: unknown): ProjectKibiConfig {
         `kibi.plugins[${index}] must be an object`,
       );
     }
-    const packageName = requireString(
-      entry.package,
-      `kibi.plugins[${index}].package`,
-      "INVALID_PROJECT_CONFIG",
+    const packageName = canonicalKibiPackageName(
+      requireString(
+        entry.package,
+        `kibi.plugins[${index}].package`,
+        "INVALID_PROJECT_CONFIG",
+      ),
     );
     if (
       packageName.startsWith(".") ||
@@ -558,6 +560,25 @@ function isBarePackageName(name: string): boolean {
   );
 }
 
+/**
+ * The @getkibi name of a Kibi plugin or grammar pack that a project config
+ * may still list under its earlier unscoped name (kibi-plugin-*,
+ * kibi-lang-*). Every other name is returned unchanged.
+ */
+export function canonicalKibiPackageName(name: string): string {
+  const legacy = /^kibi-((?:plugin|lang)-[a-z0-9][a-z0-9-]*)$/.exec(name);
+  return legacy ? `@getkibi/${legacy[1]}` : name;
+}
+
+/**
+ * The earlier unscoped name of a @getkibi plugin or grammar pack, or
+ * undefined for any other package.
+ */
+export function legacyKibiPackageName(name: string): string | undefined {
+  const scoped = /^@getkibi\/((?:plugin|lang)-[a-z0-9][a-z0-9-]*)$/.exec(name);
+  return scoped ? `kibi-${scoped[1]}` : undefined;
+}
+
 function validateDeclinedPlugins(value: unknown): string[] | undefined {
   if (value === undefined) return undefined;
   if (!Array.isArray(value)) {
@@ -578,7 +599,7 @@ function validateDeclinedPlugins(value: unknown): string[] | undefined {
         `kibi.declinedPlugins[${index}] must be a bare package name`,
       );
     }
-    return name;
+    return canonicalKibiPackageName(name);
   });
 }
 
@@ -621,13 +642,13 @@ function validateDeclinedLanguagePacks(value: unknown): string[] | undefined {
       `kibi.declinedLanguagePacks[${index}]`,
       "INVALID_PROJECT_CONFIG",
     );
-    if (!/^kibi-lang-[a-z0-9][a-z0-9-]*$/.test(name)) {
+    if (!/^(?:@getkibi\/lang-|kibi-lang-)[a-z0-9][a-z0-9-]*$/.test(name)) {
       throw new PluginValidationError(
         "INVALID_PACKAGE_REFERENCE",
-        `kibi.declinedLanguagePacks[${index}] must be a kibi-lang-* package name such as kibi-lang-cpp`,
+        `kibi.declinedLanguagePacks[${index}] must be a @getkibi/lang-* or kibi-lang-* package name such as @getkibi/lang-cpp`,
       );
     }
-    return name;
+    return canonicalKibiPackageName(name);
   });
 }
 

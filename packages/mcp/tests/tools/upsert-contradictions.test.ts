@@ -12,7 +12,7 @@ setDefaultTimeout(30_000);
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import type { PrologProcess } from "kibi-cli/prolog";
+import type { PrologProcess } from "@getkibi/cli/prolog";
 import { handleKbQuery } from "../../src/tools/query.js";
 import { handleKbUpsert } from "../../src/tools/upsert.js";
 import {

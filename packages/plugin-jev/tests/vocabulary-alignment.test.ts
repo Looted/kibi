@@ -4,7 +4,7 @@ import {
   validateCompareClaimsResult,
   validateKibiPlugin,
   validateRankSubjectsResult,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import {
   JEV_SUBJECT_TOP_K,
   JevProviderError,

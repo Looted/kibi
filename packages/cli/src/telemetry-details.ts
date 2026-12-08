@@ -1,8 +1,8 @@
-import type { ErrorObject } from "ajv";
 import type {
   OperationSignals,
   RejectionIssue,
-} from "kibi-agent-core/usage-telemetry";
+} from "@getkibi/agent-core/usage-telemetry";
+import type { ErrorObject } from "ajv";
 
 import { KbRejection } from "./cli-errors.js";
 import entitySchema from "./public/schemas/entity.js";

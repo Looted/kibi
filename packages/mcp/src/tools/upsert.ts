@@ -1,8 +1,12 @@
-import { upsertSpec } from "kibi-runtime";
-import { setSymbolRefreshForTests } from "kibi-runtime";
-import type { UpsertInput, UpsertPayload, ValidatedUpsert } from "kibi-runtime";
-import { validateUpsertInput } from "kibi-runtime";
-import type { PrologProcess } from "kibi-runtime";
+import { upsertSpec } from "@getkibi/runtime";
+import { setSymbolRefreshForTests } from "@getkibi/runtime";
+import type {
+  UpsertInput,
+  UpsertPayload,
+  ValidatedUpsert,
+} from "@getkibi/runtime";
+import { validateUpsertInput } from "@getkibi/runtime";
+import type { PrologProcess } from "@getkibi/runtime";
 import { isMcpDebugEnabled } from "../env.js";
 import { createMutationContext } from "./mutation-context.js";
 import type { refreshCoordinatesForSymbolId } from "./symbols.js";

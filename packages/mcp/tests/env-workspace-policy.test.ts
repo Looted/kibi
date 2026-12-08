@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { resetKibiEnvironmentBootstrapStateForTests } from "kibi-runtime";
+import { resetKibiEnvironmentBootstrapStateForTests } from "@getkibi/runtime";
 import { loadDefaultEnvFile } from "../src/env.js";
 import { restoreProcessEnv } from "./helpers/process-env.js";
 

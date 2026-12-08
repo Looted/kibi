@@ -594,3 +594,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1983da860782
+  - type: executable_for
+    from: SYM-opencode-packed-utils-resolve-opencode-tarball
+    to: TEST-e2e-opencode-v2-plugin-load
+    created_at: 2026-12-07T22:46:50.272Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-94f5874ad800

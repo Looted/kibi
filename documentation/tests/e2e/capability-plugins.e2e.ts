@@ -125,13 +125,13 @@ try {
   ]) {
     const names = dependencyNames(relativePath);
     assert(
-      !names.includes("kibi-plugin-jev") && !names.includes("@typesafe-ai/sdk"),
+      !names.includes("@getkibi/plugin-jev") && !names.includes("@typesafe-ai/sdk"),
       `${relativePath} must not depend on optional Jev`,
     );
   }
   assert(
     dependencyNames("packages/cli/package.json").includes(
-      "kibi-plugin-builtin",
+      "@getkibi/plugin-builtin",
     ),
     "kibi-cli keeps the builtin plugin",
   );

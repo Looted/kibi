@@ -3,8 +3,8 @@ import path from "node:path";
 import {
   type IndexedSymbol,
   loadKnowledgeIndex,
-} from "kibi-agent-core/knowledge-index";
-import { implementedRequirementIds } from "kibi-agent-core/snippets";
+} from "@getkibi/agent-core/knowledge-index";
+import { implementedRequirementIds } from "@getkibi/agent-core/snippets";
 
 const MAX_LINKED_REQUIREMENTS = 3;
 const CURSOR_INDEX_OPTIONS = {

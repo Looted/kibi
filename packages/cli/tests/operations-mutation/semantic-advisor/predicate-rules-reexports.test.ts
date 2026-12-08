@@ -6,7 +6,7 @@ import {
   PRODUCT_PREDICATE_RULES as BUILTIN_PRODUCT,
   PRODUCT_TAIL_PREDICATE_RULES as BUILTIN_PRODUCT_TAIL,
   exactLauncherPredicateArgs as builtinExactLauncherPredicateArgs,
-} from "kibi-plugin-builtin";
+} from "@getkibi/plugin-builtin";
 import { CORE_PREDICATE_RULES } from "../../../src/operations/semantic-advisor/predicate-rules-core.js";
 import {
   LAUNCHER_PREDICATE_RULES,

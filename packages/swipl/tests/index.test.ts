@@ -49,27 +49,27 @@ describe("constants", () => {
   test("lists every platform package in a frozen table", () => {
     expect(PLATFORM_PACKAGES).toStrictEqual({
       "linux-x64-gnu": {
-        package: "kibi-swipl-linux-x64-gnu",
+        package: "@getkibi/swipl-linux-x64-gnu",
         os: "linux",
         cpu: "x64",
         libc: "glibc",
         binary: "bin/swipl",
       },
       "linux-arm64-gnu": {
-        package: "kibi-swipl-linux-arm64-gnu",
+        package: "@getkibi/swipl-linux-arm64-gnu",
         os: "linux",
         cpu: "arm64",
         libc: "glibc",
         binary: "bin/swipl",
       },
       "darwin-arm64": {
-        package: "kibi-swipl-darwin-arm64",
+        package: "@getkibi/swipl-darwin-arm64",
         os: "darwin",
         cpu: "arm64",
         binary: "bin/swipl",
       },
       "darwin-x64": {
-        package: "kibi-swipl-darwin-x64",
+        package: "@getkibi/swipl-darwin-x64",
         os: "darwin",
         cpu: "x64",
         binary: "bin/swipl",
@@ -161,12 +161,12 @@ describe("bundledBinaryPath", () => {
 
 describe("locatePlatformPackage", () => {
   test("resolves an installed platform package from this package by default", () => {
-    const dir = locatePlatformPackage("kibi-swipl-linux-x64-gnu");
+    const dir = locatePlatformPackage("@getkibi/swipl-linux-x64-gnu");
     expect(typeof dir).toBe("string");
     const pkg = JSON.parse(
       readFileSync(path.join(dir as string, "package.json"), "utf8"),
     );
-    expect(pkg.name).toBe("kibi-swipl-linux-x64-gnu");
+    expect(pkg.name).toBe("@getkibi/swipl-linux-x64-gnu");
     expect(locatePlatformPackage("kibi-swipl-not-a-package")).toBeUndefined();
   });
 

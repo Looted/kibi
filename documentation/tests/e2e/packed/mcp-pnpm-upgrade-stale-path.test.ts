@@ -101,6 +101,16 @@ function pinLocalKibiTransitives(
       `  kibi-plugin-builtin: ${JSON.stringify(tarballs["plugin-builtin"])}`,
       `  kibi-plugin-search-hints: ${JSON.stringify(tarballs["plugin-search-hints"])}`,
       `  kibi-swipl: ${JSON.stringify(tarballs.swipl)}`,
+      // The old kibi-mcp's kibi-cli now resolves to @getkibi/cli, whose own
+      // dependencies use the @getkibi names.
+      `  "@getkibi/cli": ${JSON.stringify(tarballs.cli)}`,
+      `  "@getkibi/runtime": ${JSON.stringify(tarballs.runtime)}`,
+      `  "@getkibi/core": ${JSON.stringify(tarballs.core)}`,
+      `  "@getkibi/agent-core": ${JSON.stringify(tarballs["agent-core"])}`,
+      `  "@getkibi/plugin-sdk": ${JSON.stringify(tarballs["plugin-sdk"])}`,
+      `  "@getkibi/plugin-builtin": ${JSON.stringify(tarballs["plugin-builtin"])}`,
+      `  "@getkibi/plugin-search-hints": ${JSON.stringify(tarballs["plugin-search-hints"])}`,
+      `  "@getkibi/swipl": ${JSON.stringify(tarballs.swipl)}`,
       "",
     ].join("\n"),
     "utf8",
@@ -212,6 +222,12 @@ if (RUN_NODE_TEST_SUITE) {
           `old install should resolve through the kibi-mcp ${OLD_MCP_VERSION} tarball, got ${oldResolved}`,
         );
 
+        // The move to @getkibi replaces kibi-mcp with @getkibi/mcp in one
+        // step, as the install guide describes.
+        const removeOld = await runPnpm(sandbox, ["remove", "kibi-mcp"], {
+          timeoutMs: 120000,
+        });
+        assertInstallSucceeded("old kibi-mcp pnpm remove", removeOld);
         const upgrade = await installTarballsWithPnpm(
           sandbox,
           [

@@ -419,3 +419,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e75834055dae
+  - type: assumes
+    from: SCEN-NEG-kibi-update-install-command-project-dependency-gets-lockfile-manager
+    to: FACT-NEG-kibi-update-install-command-project-dependency-gets-lockfile-manager
+    created_at: 2026-12-08T14:48:13.732Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b62582e348cd
+  - type: verified_by
+    from: SCEN-NEG-kibi-update-install-command-project-dependency-gets-lockfile-manager
+    to: TEST-kibi-update-notice
+    created_at: 2026-12-08T14:48:13.775Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-61581742ef75

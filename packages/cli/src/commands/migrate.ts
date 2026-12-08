@@ -28,7 +28,7 @@ import * as path from "node:path";
 import {
   kibiLevelSettingName,
   readKibiLevel,
-} from "kibi-agent-core/kibi-level";
+} from "@getkibi/agent-core/kibi-level";
 import { countByType } from "../operations/migration/entity-body-context.js";
 import {
   applyEntityTypeBackfill,

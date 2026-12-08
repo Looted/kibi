@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { semanticAdvisorSpec } from "kibi-cli/operations";
+import { semanticAdvisorSpec } from "@getkibi/cli/operations";
 import { handleKbSemanticAdvisor } from "../../src/tools/semantic-advisor.js";
 
 describe("semantic advisor MCP adapter", () => {

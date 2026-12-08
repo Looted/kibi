@@ -15,13 +15,13 @@ import {
   syncPrepareScript,
 } from "../../src/commands/hooks-install.js";
 import * as initHelpers from "../../src/commands/init-helpers.js";
+import { finishCliTelemetry } from "../../src/usage-telemetry.js";
 import * as gitContext from "../../src/utils/git-repository-context.js";
 import type { GitRepositoryContext } from "../../src/utils/git-repository-context.js";
 import {
   createTempDir,
   removeTempDir,
 } from "../helpers/in-process-workspace.js";
-import { finishCliTelemetry } from "../../src/usage-telemetry.js";
 
 // A refusal notes its category for the exit event; drain it as the CLI's
 // exit does, so it never reaches the next test file in this process.
@@ -136,6 +136,20 @@ describe("syncPrepareScript", () => {
       const root = withPackage(JSON.stringify({ scripts: { prepare } }));
       expect(hasKibiPrepareScript(root)).toBe(false);
       expect(syncPrepareScript(root, false)).toBe("absent");
+    }
+  });
+
+  test("rewrites a step an earlier release wrote, which looked for one package name", () => {
+    for (const name of ["kibi-cli", "@getkibi/cli"]) {
+      const earlier = `node -e "let b;try{b=require.resolve('${name}/bin/kibi')}catch{process.exit(0)}require('child_process').spawnSync(process.execPath,[b,'hooks','install','--quiet'],{stdio:'inherit'})"`;
+      const root = withPackage(
+        `${JSON.stringify({ scripts: { prepare: `husky && ${earlier}`, test: "t" } }, null, 2)}\n`,
+      );
+      expect(syncPrepareScript(root, true)).toBe("updated");
+      expect(pkg(root)).toStrictEqual({
+        scripts: { prepare: `husky && ${KIBI_PREPARE_COMMAND}`, test: "t" },
+      });
+      expect(syncPrepareScript(root, true)).toBe("present");
     }
   });
 

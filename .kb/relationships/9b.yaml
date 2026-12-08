@@ -356,3 +356,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f9284f4ef23a
+  - type: assumes
+    from: SCEN-NEG-kibi-update-install-command-other-install-gets-npm-global
+    to: FACT-NEG-kibi-update-install-command-other-install-gets-npm-global
+    created_at: 2026-12-08T14:48:11.698Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-946ff845bdb8
+  - type: verified_by
+    from: SCEN-NEG-kibi-update-install-command-other-install-gets-npm-global
+    to: TEST-kibi-update-notice
+    created_at: 2026-12-08T14:48:11.739Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-325297c40fdf

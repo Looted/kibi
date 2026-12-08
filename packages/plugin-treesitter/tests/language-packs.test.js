@@ -21,7 +21,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const pluginRoot = fileURLToPath(new URL("..", import.meta.url));
 const workspaceGo = dirname(
   createRequire(join(pluginRoot, "package.json")).resolve(
-    "kibi-lang-go/package.json",
+    "@getkibi/lang-go/package.json",
   ),
 );
 const webTreeSitter = join(pluginRoot, "node_modules", "web-tree-sitter");
@@ -45,8 +45,9 @@ async function pluginWith(goPack) {
     join(root, "node_modules", "web-tree-sitter"),
     "dir",
   );
-  const goRoot = join(root, "node_modules", "kibi-lang-go");
+  const goRoot = join(root, "node_modules", "@getkibi", "lang-go");
   if (goPack !== undefined) {
+    mkdirSync(dirname(goRoot), { recursive: true });
     cpSync(workspaceGo, goRoot, { recursive: true, dereference: true });
     goPack(goRoot);
   }
@@ -69,11 +70,19 @@ describe("Tree-sitter language packs", () => {
     const { extractor } = await pluginWith(undefined);
     const result = await read(extractor);
     assert.equal(result.status, "unsupported");
-    assert.match(
+    const goVersion = pinnedPackVersion("@getkibi/lang-go");
+    assert.ok(
+      result.message.includes(
+        `@getkibi/lang-go ${goVersion}, which is not installed`,
+      ),
       result.message,
-      /kibi-lang-go 1\.0\.0, which is not installed/,
     );
-    assert.match(result.message, /npm install --save-dev kibi-lang-go@1\.0\.0/);
+    assert.ok(
+      result.message.includes(
+        `npm install --save-dev @getkibi/lang-go@${goVersion}`,
+      ),
+      result.message,
+    );
   });
 
   it("refuses another pack version even inside the peer range", async () => {
@@ -120,8 +129,8 @@ describe("Tree-sitter language packs", () => {
   it("treats Python and SWI-Prolog like every other language", async () => {
     const { symbols } = await pluginWith(undefined);
     for (const [path, content, pack] of [
-      ["a.py", "def f():\n    return 1\n", "kibi-lang-python"],
-      ["a.plt", "f(1).\n", "kibi-lang-prolog"],
+      ["a.py", "def f():\n    return 1\n", "@getkibi/lang-python"],
+      ["a.plt", "f(1).\n", "@getkibi/lang-prolog"],
     ]) {
       const result = await symbols.analyze({ path, content });
       assert.equal(result.status, "unsupported", path);

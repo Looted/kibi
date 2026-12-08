@@ -3,7 +3,7 @@ import {
   validateKibiPlugin,
   validateSourceAnalysisResult,
   validateSourceAnalysisResultV2,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import { FunctionDeclaration, Project } from "ts-morph";
 import {
   collectGranularityCandidates,

@@ -1,4 +1,4 @@
-import type { KibiLevel } from "kibi-agent-core/kibi-level";
+import type { KibiLevel } from "@getkibi/agent-core/kibi-level";
 import { getDefaultRules } from "../../utils/rule-registry.js";
 import type { Violation } from "../check-types.js";
 /*

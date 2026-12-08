@@ -34,11 +34,11 @@ import path from "node:path";
 import {
   type SubjectVocabularyEntry,
   rankSubjectCandidates,
-} from "kibi-plugin-builtin";
+} from "@getkibi/plugin-builtin";
 import {
   NEW_SUBJECT_CHOICE,
   type SubjectRankingDecision,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import {
   composeClaimComparison,
   composeSubjectRanking,

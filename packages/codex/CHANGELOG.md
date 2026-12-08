@@ -1,5 +1,60 @@
 # kibi-codex
 
+## 2.16.0
+
+### Minor Changes
+
+- 1abb284: A firm requirement that the code already contradicts can now be recorded as in doubt, so it is no longer cited as support for a change:
+
+  - `kb_review_firm_edit` takes a `contradicted` verdict (with `statementVersion` and a note on what the code does) when the code before the edit already says something other than a current firm requirement. It is stored under `.kb/code-contradictions/`, apart from the firm-edit receipts.
+  - While it is open, `kb_search` leads the requirement's card with the doubt, hooks in every harness label the requirement as contradicted, the firm-edit note shows the recorded note beside the statement, and `keeps` is refused for it.
+  - `kibi check --staged` reports `firm_requirement_contradicted` and `kb_check` reports the new `firm-requirement-contradicted` rule, both blocking, until the person decides: supersede or restate the requirement with their words, or record a `holds` verdict with their words in `requestQuote`.
+  - The firm-edit note, the commit gate's `firm_edit_unreviewed` suggestion and the `kibi-decisions` skill now separate the two cases: `changes` when the edit makes the statement false, `contradicted` when the code already did.
+
+- ae0494f: A `keeps` firm-edit receipt now attests the requirement's whole current statement, not just the edit:
+
+  - Firm-edit notes in every harness quote the full current statement of each firm requirement they name (up to four), with a short statement version, and say that `keeps` means the code after the edit does everything the statement says. When the edit makes any part false, the verdict is `changes`: name the part to the person and propose superseding the requirement.
+  - `kb_review_firm_edit` refuses a `keeps` review unless it carries `statementVersion`, the version of the requirement's current statement. The refusal quotes each such statement with its version, so one retry is enough on any host or from the CLI. A `changes` review needs no version.
+  - The commit gate's `firm_edit_unreviewed` and `firm_edit_breaks_rule` findings show the statement's version and ask for it in the review input.
+
+- All Kibi npm packages now publish under the `@getkibi` scope (`@getkibi/cli`, `@getkibi/mcp`, `@getkibi/core`, `@getkibi/swipl`, the host packages, plugins and grammar packs). The commands (`kibi`, `kibi-mcp`), the MCP Registry server id (`io.github.Looted/kibi-mcp`) and the KB format are unchanged. Move a project by replacing the old packages with the new ones; the install guide's "Moving to @getkibi packages" section has the steps.
+
+  - This release publishes the old unscoped names one last time as forwarding packages that install and run the matching `@getkibi` version (`kibi-cli`, `kibi-mcp`, the host packages and the plugins), so `npm update` moves an old install onto the new code. Running `kibi` or `kibi-mcp` through one prints a one-line notice on stderr; `KIBI_SILENCE_MIGRATION_NOTICE=1` hides it. `kibi-core`, the `kibi-lang-*` grammar packs and the SWI-Prolog platform packages have no code to forward and get no new version. Every old name is marked deprecated on npm with a link to the guide.
+  - The Claude Code, Codex, Cursor, ZCode, Vibe and Antigravity launchers and the MCP workspace router find `@getkibi/mcp` and still accept a project that installs only `kibi-mcp`.
+  - `kibi-plugin-*` and `kibi-lang-*` names in `package.json` `kibi.plugins`, `kibi.declinedPlugins` and `kibi.declinedLanguagePacks` are read as the matching `@getkibi` package, and a plugin installed only under its old name loads from the `@getkibi` package it forwards to.
+  - The OpenCode plugin reads `@getkibi/opencode` and `kibi-opencode` entries in `opencode.json`, updates the package the entry names, and tells a `kibi-opencode` entry to switch.
+  - The Codex and Cursor packages declare `@getkibi/cli` and `@getkibi/mcp` as peer dependencies.
+
+- 41583d4: Fewer wasted round trips when an agent works on code a firm requirement governs:
+
+  - Firm-edit notes in every harness now end with the exact `kb_review_firm_edit` input for the touched symbols (requirement, file, symbol), leaving the verdict and the note for the agent.
+  - `kb_review_firm_edit` now returns the commit gate's verdict on the reviewed files with the new receipts (`check`, or `checkError` when the gate cannot run), and every harness's hooks count that call as the impact check of those files, so no separate `kb_check` is asked for.
+  - `kb_upsert` and `kb_validate_upsert` now report every schema error of an entity or relationship in one rejection instead of one per call, leaving out errors that only repeat another.
+
+### Patch Changes
+
+- 9b05bd9: The Kibi documentation site moved to https://getkibi.dev. Package READMEs, every package's npm homepage field, plugin manifests, the bundled skills, the telemetry notice and `kibi telemetry status`, and the badge link `kibi github init` writes now point there. Old https://looted.github.io/kibi/ links redirect to the new address.
+- e108b93: A firm requirement is now put in doubt only by a commit whose changed code lines (not comments) share a term with its statement, so a change to one field of a shared symbol no longer casts doubt on the requirements about its other fields, and repositories without Conventional Commits no longer see every commit count. The doubt names the changed lines. When a firm requirement under review is in doubt, the firm-edit review on every host and the Vibe pre-edit hold now lead with the doubt and say that the verdict is `contradicted`, not `keeps`, when the code before the edit already says otherwise, even if the edit agrees with the record. A `kb_upsert` that writes a pair review against a requirement in doubt now says so and asks the writer to show the person the doubt before they approve the verdict. The Vibe prompt hook no longer searches the KB for each prompt, as no other host does; it keeps the rule note, and requirements reach the agent next to the code.
+
+  Technical summary: `code-drift` reads each candidate commit's patch (`git log -L` with the patch, or `-p --unified=0`), keeps added and removed code lines that are not comment-only, and counts the commit only when a line shares a term (`termsOf`) with the requirement's statement; `CodeChange.lines` carries the first changed lines. `firmStatementLines` and `firmEditBeforeReason` lead with a requirement in doubt. `pairReviewDoubtWarnings` adds the `pair-review-partner-in-doubt` note to `kb_upsert`. `kibi-prompt-context.mjs` emits only the rule note.
+
+- 664c28b: A firm requirement whose code changed in Git after the change it records is now shown in doubt wherever Kibi shows it: in `kb_search`, in the requirement rows the hooks add when code is read or edited, and in the firm-edit review. Kibi names the newest such commit and any changeset it touched, so an agent checks the code before citing an outdated decision as support. A person's `holds` verdict, recorded after that commit, clears it. In Mistral Vibe, Kibi now holds the first edit of a firm requirement's code before it lands, as the other hosts ask before such an edit. The Vibe prompt hook also shows the in-doubt reason on its search hits.
+
+  Technical summary: `kibi-agent-core` adds `code-drift` (`codeChangedAfterRecord`, `describeCodeChange`), `linkedCodeOf` in the knowledge index and `EntitySummary.codeChanged`. A requirement is anchored on the pull request or commit its origin cites, else on the commit that added it. Commits whose Conventional Commits type is chore, style, refactor, ci, build, docs or test are ignored, and the symbol's line range is followed with `git log -L` when its coordinates are known. `describeEntity`, the firm-edit statement lines and `kb_search` cards and notes show the doubt. `kibi-vibe` adds the `kibi-firm-edit` `pre_tool` hook (`firmEditBeforeReason`): it denies the edit with the requirement, its statement and the review input until a `keeps` receipt recorded after the denial covers the same edit, and it is off with `KIBI_CONFIRM_FIRM_EDITS=0`. The host plugins' hook bundles are rebuilt.
+
+- 3754059: npm package pages now say what each package does and who it is for. `kibi-cli`, `kibi-mcp`, `kibi-core`, `kibi-runtime`, `kibi-agent-core`, the Codex, Cursor and OpenCode plugins, `kibi-plugin-sdk` and `kibi-plugin-builtin` have descriptions that name Kibi as the requirements framework for AI coding agents and gain npm `keywords` (requirements, requirements traceability, AI coding agents, MCP and the agent hosts they serve); the VS Code extension gains the same search keywords. The MCP registry entry for `kibi-mcp` now opens with the same definition.
+- 5a784c4: Kibi now describes itself everywhere the way the landing page does: a requirements framework for AI coding agents. The documentation's opening page, the README and package READMEs, the npm package descriptions, the MCP server description, and the Codex, Antigravity, Cursor and Mistral Vibe plugin listings no longer call it an "agent-native requirements compiler" or a "queryable knowledge base".
+- Updated dependencies [88931a5]
+- Updated dependencies [9b05bd9]
+- Updated dependencies [e108b93]
+- Updated dependencies [664c28b]
+- Updated dependencies [1abb284]
+- Updated dependencies [ae0494f]
+- Updated dependencies [3754059]
+- Updated dependencies
+- Updated dependencies [41583d4]
+  - @getkibi/agent-core@0.17.0
+
 ## 2.15.0
 
 ### Minor Changes

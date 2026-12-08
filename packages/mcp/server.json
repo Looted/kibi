@@ -6,18 +6,18 @@
     "url": "https://github.com/Looted/kibi",
     "source": "github"
   },
-  "version": "3.30.0",
+  "version": "3.31.0",
   "packages": [
     {
       "registryType": "npm",
-      "identifier": "kibi-mcp",
-      "version": "3.30.0",
+      "identifier": "@getkibi/mcp",
+      "version": "3.31.0",
       "runtimeHint": "npx",
       "runtimeArguments": [
         {
           "type": "positional",
           "value": "--no-install",
-          "description": "Use the project-local install. Add kibi-mcp as a dev dependency before launch."
+          "description": "Use the project-local install. Add @getkibi/mcp as a dev dependency before launch."
         }
       ],
       "transport": {

@@ -8,7 +8,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
-import type { PrologProcess } from "kibi-runtime";
+import type { PrologProcess } from "@getkibi/runtime";
 
 import type { ToolConfig, ToolsRuntime } from "../../src/server/tool-types.js";
 import {

@@ -22,7 +22,7 @@ import {
   type SearchHintsInput,
   type SearchHintsV1,
   validateSearchHintsResult,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 
 import {
   type SemanticClassifierDiagnostic,

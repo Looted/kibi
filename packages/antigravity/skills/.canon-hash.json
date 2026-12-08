@@ -1,5 +1,5 @@
 {
-  "kibi-bootstrap/SKILL.md": "e5e6cd73f3b198d38d6897f9b7271281030f1cc895c5ad02f97be58ca92a1e94",
+  "kibi-bootstrap/SKILL.md": "f3549ce9c2113f55a86c0fc262bd09f296581e555fb674d1c95881577bc81fc4",
   "kibi-bootstrap/resources/bootstrap.md": "cb61dcb629d9f6313305cf6faf11c0da397c21fe0c13ffa2396732e9e81089fe",
   "kibi-bootstrap/resources/branch-lifecycle.md": "c854264ce888439140883a3fc636db5e522f020dd27b30a5c1ecc4105b64ed13",
   "kibi-bootstrap/resources/operation-access.md": "b5a6a59e72d800c376e7fad79132897623c32a0ce152a1e8d73f9628b444db51",
@@ -31,11 +31,11 @@
   "kibi-usage/resources/kb-quality.md": "057988528b644a0e696f60b42f22a516c436487bbf061dd85fcce720a0ac03d5",
   "kibi-usage/resources/logic-ir.md": "9a125adaf380043ebc13447f6ec1de3b8cb1a18d7f4717790aeb162db490fee5",
   "kibi-usage/resources/operation-access.md": "c24426e4bc2ba52e4592d977d85ac675edb246ecab21ddd0f8e159f9abf90d63",
-  "kibi-usage/resources/operation-fields.md": "64175337a5cdc41a318a74d9e00513d5da47d37f79952ecc56705b89f25a0baf",
+  "kibi-usage/resources/operation-fields.md": "fecf8c152076a64274bef142220312450c19d1e228387313ee3571bbc5f9ef6c",
   "kibi-usage/resources/predicate-ontology.md": "9e241ac2eeaf51fd5c0dd8a06df3ba32558fe485b2fe044f03ab1510a70aabda",
   "kibi-usage/resources/prolog-proofs.md": "b630f1edf32c4d14dbd096deb15c370f6ce05dede8aa9cda4fbf294d8668f164",
   "kibi-usage/resources/proof-first.md": "577ea1dc06e744ef9b365e59ab2db548de539813387cd3bb00dc7bc5fcbea529",
-  "kibi-usage/resources/proof.md": "805f50106abf12d161daade9b693d0416fbc9241c815718d3d962848ac2b4764",
+  "kibi-usage/resources/proof.md": "5e3c587f5e829e3c549597ea18ec3d68c747b5240af2b62d607bfdf629a0dd4b",
   "kibi-usage/resources/quantified-claims.md": "b6f20041f473e793078b6764b16584ff1685b73bbbe6dbb3c6c0d61fa20c87c9",
   "kibi-usage/resources/recording.md": "d9c80c5b3d73e5143e23e7b62647764fef041e824588a64f030ffe35a3ead3dc",
   "kibi-usage/resources/relationship-directions.md": "f0e6c0b147233b0dd07ec48ca2ab798416c815841ace04d053e1b1f551bc9185",
@@ -43,6 +43,6 @@
   "kibi-usage/resources/results-and-recovery.md": "9191cacf85c55653d0d77a486d35d0321050f1296e8bd1c2af1b48f79cf3b5c7",
   "kibi-usage/resources/second-agent-edits.md": "1123bbb20987e51d8470c2c0793eec70349809c1cae7b2d6c8a7de3fed71b087",
   "kibi-usage/resources/source-authoring.md": "0ad85fd25667ef0b9b34e6426a9219abddea361780e1c36dff57d551832483aa",
-  "kibi-usage/resources/ui-requirements.md": "1c3de8e91eb1e79a18950e112bcbf84fc9ed4c0b91634717d3e2d7097d9d2574",
-  "kibi-usage/resources/workflows.md": "1fd31d91e2bcd71f43e055b2355f43c7c80b93c4734b618a26350c9c09a1892c"
+  "kibi-usage/resources/ui-requirements.md": "1639e46d8335bf8250328879df6708c06cf60cedf81d3f9b84f9cc9220664aa8",
+  "kibi-usage/resources/workflows.md": "aadfab257367836fa33fbbc45b3f29bf2f53418d95ee0872588f23a9421c3ecf"
 }

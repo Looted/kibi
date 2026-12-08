@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import type { OperationResult, OperationSpec } from "kibi-cli/operations";
-import type { OperationContext } from "kibi-cli/operations/runtime-types";
+import type { OperationResult, OperationSpec } from "@getkibi/cli/operations";
+import type { OperationContext } from "@getkibi/cli/operations/runtime-types";
 import type { SkillManifest } from "./skill-system/types.js";
 import {
   listBundledSkills,

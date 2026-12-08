@@ -21,8 +21,9 @@ import { join } from "node:path";
 import {
   PluginValidationError,
   type ProjectKibiConfig,
+  legacyKibiPackageName,
   validateProjectKibiConfig,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 
 export type ProjectPackageManifest = Readonly<{
   name?: string;
@@ -107,6 +108,8 @@ function dependencyDeclared(
   manifest: ProjectPackageManifest,
   packageName: string,
 ): boolean {
+  // The unscoped kibi-plugin-* name forwards to the @getkibi package.
+  const names = [packageName, legacyKibiPackageName(packageName)];
   return [
     manifest.dependencies,
     manifest.devDependencies,
@@ -114,7 +117,11 @@ function dependencyDeclared(
   ].some(
     (dependencies) =>
       Boolean(dependencies) &&
-      Object.prototype.hasOwnProperty.call(dependencies, packageName),
+      names.some(
+        (name) =>
+          name !== undefined &&
+          Object.prototype.hasOwnProperty.call(dependencies, name),
+      ),
   );
 }
 

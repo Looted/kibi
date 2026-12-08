@@ -17,10 +17,10 @@
  */
 
 import { readFileSync } from "node:fs";
+import { readKibiLevel } from "@getkibi/agent-core/kibi-level";
+import { sessionBriefWith } from "@getkibi/agent-core/session-brief";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { readKibiLevel } from "kibi-agent-core/kibi-level";
-import { sessionBriefWith } from "kibi-agent-core/session-brief";
 import { initializeDiagnosticMode } from "./diagnostics.js";
 import { loadDefaultEnvFile } from "./env.js";
 import { kibiReleaseForMcp, mcpServerTitle } from "./kibi-release.js";

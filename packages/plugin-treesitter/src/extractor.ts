@@ -11,7 +11,7 @@ import type {
   SymbolExtractorV2,
   SymbolExtractorV2AnalyzeInput,
   SymbolExtractorV2SupportsInput,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import {
   type TreeSitterLanguage,
   normalizeTreeSitterLanguage,

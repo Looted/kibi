@@ -17,8 +17,8 @@ import { main, simulate } from "../simulate-readme-quickstart.mjs";
 
 const PLATFORM =
   process.platform === "linux"
-    ? `kibi-swipl-linux-${process.arch}-gnu`
-    : `kibi-swipl-${process.platform}-${process.arch}`;
+    ? `@getkibi/swipl-linux-${process.arch}-gnu`
+    : `@getkibi/swipl-${process.platform}-${process.arch}`;
 
 const README = [
   "# Kibi",
@@ -27,7 +27,7 @@ const README = [
   "",
   "```bash",
   "# install the CLI",
-  "npm install -D kibi-cli",
+  "npm install -D @getkibi/cli",
   "",
   "```",
   "",
@@ -63,21 +63,26 @@ function tempDir(prefix: string): string {
 
 type Harness = { packagesDir: string; npmDir: string; bin: string };
 
+/** npm pack names a scoped package's tarball without the @ and slash. */
+function tarballBase(name: string): string {
+  return name.replace(/^@/, "").replace("/", "-");
+}
+
 function packageDir(packagesDir: string, dir: string, name: string): void {
   mkdirSync(path.join(packagesDir, dir));
   writeFileSync(
     path.join(packagesDir, dir, "package.json"),
     JSON.stringify({ name }),
   );
-  writeFileSync(path.join(packagesDir, dir, `${name}-1.0.0.tgz`), "tgz");
+  writeFileSync(path.join(packagesDir, dir, `${tarballBase(name)}-1.0.0.tgz`), "tgz");
 }
 
 function harness(): Harness {
   const root = tempDir("kibi-readme-run-");
   const packagesDir = path.join(root, "packages");
   mkdirSync(packagesDir);
-  packageDir(packagesDir, "cli", "kibi-cli");
-  packageDir(packagesDir, "core", "kibi-core");
+  packageDir(packagesDir, "cli", "@getkibi/cli");
+  packageDir(packagesDir, "core", "@getkibi/core");
   packageDir(packagesDir, "swipl", PLATFORM);
   const npmDir = path.join(root, "npm");
   mkdirSync(npmDir);
@@ -154,7 +159,7 @@ describe("README quick start simulation", () => {
     const completed = simulate({ packagesDir: h.packagesDir, readme: README });
     expect(completed).toStrictEqual([
       "repository",
-      "readme: npm install -D kibi-cli",
+      "readme: npm install -D @getkibi/cli",
       "doctor: bundled 9.3.0",
       "bootstrap: applied plan 0123456789ab",
       "check",
@@ -163,10 +168,10 @@ describe("README quick start simulation", () => {
     ]);
     const install = readFileSync(path.join(h.npmDir, "install.log"), "utf8");
     expect(install).toBe(
-      `npm install -D ${path.join(h.packagesDir, "cli", "kibi-cli-1.0.0.tgz")}\n`,
+      `npm install -D ${path.join(h.packagesDir, "cli", "getkibi-cli-1.0.0.tgz")}\n`,
     );
     expect(logs).toContain(
-      "\n$ npm install -D kibi-cli    # tarballs substituted",
+      "\n$ npm install -D @getkibi/cli    # tarballs substituted",
     );
     expect(logs).toContain("\n$ npm exec -- kibi doctor --format json");
   });
@@ -174,8 +179,8 @@ describe("README quick start simulation", () => {
   test("a step that runs unchanged keeps its README label", () => {
     const h = harness();
     const readme = README.replace(
-      "npm install -D kibi-cli\n",
-      "npm install -D kibi-cli\necho done\n",
+      "npm install -D @getkibi/cli\n",
+      "npm install -D @getkibi/cli\necho done\n",
     );
     const completed = simulate({ packagesDir: h.packagesDir, readme });
     expect(completed).toContain("readme: echo done");
@@ -221,7 +226,7 @@ describe("README quick start simulation", () => {
     expect(() =>
       simulate({
         packagesDir: h.packagesDir,
-        readme: README.replace("kibi-cli", "left-pad"),
+        readme: README.replace("@getkibi/cli", "left-pad"),
       }),
     ).toThrow(
       "the README quick start installs no package this run can substitute",
@@ -365,7 +370,7 @@ describe("README quick start command line", () => {
     );
     expect(summary).toContain("- status: fresh, clean\n");
     expect(summary).toEndWith(
-      "Registry installation is not verified here: the kibi-swipl-* names are not published yet.\n",
+      "Registry installation is not verified here: the @getkibi/swipl-* names are not published yet.\n",
     );
     expect(logs.at(-1)).toBe(`\n${summary.trimEnd()}`);
   });

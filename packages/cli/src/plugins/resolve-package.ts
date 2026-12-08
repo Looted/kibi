@@ -20,7 +20,10 @@ import * as fs from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { PluginValidationError } from "kibi-plugin-sdk";
+import {
+  PluginValidationError,
+  legacyKibiPackageName,
+} from "@getkibi/plugin-sdk";
 
 import {
   type ProjectPackageManifest,
@@ -287,14 +290,35 @@ export function resolveProjectLocalPackage(
 
   const root = resolve(workspaceRoot);
   const manifest = readProjectPackageJson(root);
-  if (!hasDeclaredProjectDependency(root, packageName, manifest)) {
+  // A project may still depend on the unscoped kibi-plugin-* or kibi-lang-*
+  // name, which now forwards to the @getkibi package it depends on.
+  const legacyName = legacyKibiPackageName(packageName);
+  const viaLegacyName =
+    !hasDeclaredProjectDependency(root, packageName, manifest) &&
+    legacyName !== undefined &&
+    hasDeclaredProjectDependency(root, legacyName, manifest);
+  if (
+    !viaLegacyName &&
+    !hasDeclaredProjectDependency(root, packageName, manifest)
+  ) {
     throw new PluginResolutionError(
       "UNDECLARED_DEPENDENCY",
       `Plugin package '${packageName}' must be listed in dependencies, devDependencies, or optionalDependencies of ${join(root, "package.json")}`,
     );
   }
 
-  const consumerRequire = createRequire(join(root, "package.json"));
+  let consumerRequire = createRequire(join(root, "package.json"));
+  if (viaLegacyName) {
+    // Resolve the scoped package from the forwarding package, so a strict
+    // layout (pnpm) that does not hoist it to the project finds it too.
+    try {
+      consumerRequire = createRequire(
+        consumerRequire.resolve(`${legacyName}/package.json`),
+      );
+    } catch {
+      // The unscoped package is not installed: reported as not found below.
+    }
+  }
   let packageInfo: {
     packageJsonPath: string;
     packageRoot: string;

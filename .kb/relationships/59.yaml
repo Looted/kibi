@@ -412,3 +412,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1f6ee3f08354
+  - type: executable_for
+    from: SYM-antigravity-test-createFixtureWorkspace
+    to: TEST-antigravity-plugin
+    created_at: 2026-12-08T09:14:45.082Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-575def9f1a72

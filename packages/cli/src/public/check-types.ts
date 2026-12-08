@@ -18,7 +18,7 @@
 
 /**
  * Public re-export barrel for shared check types and MCP-consumed modeling helpers.
- * Import from "kibi-cli/public/check-types" in MCP or external consumers.
+ * Import from "@getkibi/cli/public/check-types" in MCP or external consumers.
  */
 export type {
   RuleDefinition,

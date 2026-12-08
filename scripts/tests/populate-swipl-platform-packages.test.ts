@@ -386,7 +386,7 @@ describe("populatePlatformPackage", () => {
     );
     expect(report).toMatchObject({
       target: TARGET,
-      package: `kibi-swipl-${TARGET}`,
+      package: `@getkibi/swipl-${TARGET}`,
       binarySha256: manifest.binary.sha256,
     });
     expect(report.archiveSha256).toMatch(/^[0-9a-f]{64}$/);

@@ -1,13 +1,13 @@
-# kibi-plugin-sdk
+# @getkibi/plugin-sdk
 
 Public protocol types and validators for writing [Kibi](https://getkibi.dev/) capability plugins. A capability plugin can provide a semantic classifier, an ontology pack, a symbol extractor or vocabulary alignment; the host keeps validation, Prolog, mutation and proof.
 
 ```bash
-npm install kibi-plugin-sdk
+npm install @getkibi/plugin-sdk
 ```
 
 ```ts
-import { KIBI_PLUGIN_API_VERSION, defineKibiPlugin } from "kibi-plugin-sdk";
+import { KIBI_PLUGIN_API_VERSION, defineKibiPlugin } from "@getkibi/plugin-sdk";
 
 export const kibiPlugin = defineKibiPlugin({
   apiVersion: KIBI_PLUGIN_API_VERSION,

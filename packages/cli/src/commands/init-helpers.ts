@@ -348,6 +348,12 @@ export function updateGitIgnore(cwd: string): boolean {
   for (const entry of CANONICAL_DERIVED_GITIGNORE_ENTRIES) {
     updatedContent = ensureEntry(updatedContent, entry);
   }
+  if (existsSync(path.join(cwd, "node_modules"))) {
+    const lines = updatedContent.split(/\r?\n/).map((line) => line.trim());
+    if (!lines.includes("node_modules") && !lines.includes("node_modules/")) {
+      updatedContent = ensureEntry(updatedContent, "node_modules/");
+    }
+  }
 
   if (updatedContent !== gitignoreContent) {
     writeFileSync(gitignorePath, updatedContent);

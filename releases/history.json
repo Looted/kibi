@@ -1,5 +1,51 @@
 [
   {
+    "release": "2026.12.1",
+    "date": "2026-12-07",
+    "packages": {
+      "@getkibi/core": "0.36.0",
+      "@getkibi/plugin-sdk": "0.10.0",
+      "@getkibi/agent-core": "0.17.0",
+      "@getkibi/plugin-builtin": "1.0.0",
+      "@getkibi/plugin-jev": "1.0.0",
+      "@getkibi/plugin-ui": "1.0.0",
+      "@getkibi/plugin-search-hints": "3.0.0",
+      "@getkibi/swipl-linux-x64-gnu": "1.2.0",
+      "@getkibi/swipl-linux-arm64-gnu": "1.2.0",
+      "@getkibi/swipl-darwin-arm64": "1.2.0",
+      "@getkibi/swipl-darwin-x64": "1.2.0",
+      "@getkibi/swipl-win32-x64": "1.2.0",
+      "@getkibi/swipl": "1.2.0",
+      "@getkibi/lang-go": "1.1.0",
+      "@getkibi/lang-rust": "1.1.0",
+      "@getkibi/lang-java": "1.1.0",
+      "@getkibi/lang-csharp": "1.1.0",
+      "@getkibi/lang-php": "1.1.0",
+      "@getkibi/lang-c": "1.1.0",
+      "@getkibi/lang-cpp": "1.1.0",
+      "@getkibi/lang-bash": "1.1.0",
+      "@getkibi/lang-ruby": "1.1.0",
+      "@getkibi/lang-hcl": "1.1.0",
+      "@getkibi/lang-python": "1.1.0",
+      "@getkibi/lang-prolog": "1.2.0",
+      "@getkibi/plugin-treesitter": "6.0.0",
+      "@getkibi/runtime": "2.35.0",
+      "@getkibi/cli": "2.47.0",
+      "@getkibi/mcp": "3.31.0",
+      "@getkibi/opencode": "3.6.0",
+      "@getkibi/codex": "2.16.0",
+      "@getkibi/cursor": "2.17.0"
+    },
+    "compatibility": {
+      "kbSchema": {
+        "current": 20,
+        "migratesFrom": 1
+      },
+      "operationProtocol": 1,
+      "pluginApi": "kibi.plugin.v1"
+    }
+  },
+  {
     "release": "2026.12.0",
     "date": "2026-12-07",
     "packages": {

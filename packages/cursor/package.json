@@ -1,6 +1,6 @@
 {
-  "name": "kibi-cursor",
-  "version": "2.16.1",
+  "name": "@getkibi/cursor",
+  "version": "2.17.0",
   "description": "Kibi plugin for Cursor: MCP integration and editor hooks that show the requirement behind the code before the agent edits it. Part of Kibi, the requirements framework for AI coding agents.",
   "keywords": [
     "kibi",
@@ -62,19 +62,19 @@
     "prepack": "npm run build"
   },
   "peerDependencies": {
-    "kibi-cli": ">=1.0.0",
-    "kibi-mcp": ">=1.0.0"
+    "@getkibi/cli": ">=1.0.0",
+    "@getkibi/mcp": ">=1.0.0"
   },
   "peerDependenciesMeta": {
-    "kibi-cli": {
+    "@getkibi/cli": {
       "optional": true
     },
-    "kibi-mcp": {
+    "@getkibi/mcp": {
       "optional": true
     }
   },
   "dependencies": {
-    "kibi-agent-core": "^0.16.0"
+    "@getkibi/agent-core": "^0.17.0"
   },
   "devDependencies": {
     "@types/node": "latest",

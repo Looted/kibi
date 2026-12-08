@@ -15,7 +15,7 @@ import path from "node:path";
 import {
   codeContradictionPath,
   parseCodeContradiction,
-} from "kibi-agent-core/code-contradictions";
+} from "@getkibi/agent-core/code-contradictions";
 import {
   FIRM_EDIT_REMOVED_CODE_HASH,
   firmEditCodeHash,
@@ -26,8 +26,8 @@ import {
   firmEditStatementVersion,
   parseFirmEditReceipt,
   serializeFirmEditReceipt,
-} from "kibi-agent-core/firm-edit-review";
-import type { IndexedSymbol } from "kibi-agent-core/knowledge-index";
+} from "@getkibi/agent-core/firm-edit-review";
+import type { IndexedSymbol } from "@getkibi/agent-core/knowledge-index";
 import { KbRejection } from "../../../src/cli-errors.js";
 import type { ExtractionResult } from "../../../src/extractors/markdown.js";
 import * as maintenance from "../../../src/plugins/maintenance-source-analysis.js";

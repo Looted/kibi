@@ -1,5 +1,5 @@
-import type { OperationContext } from "kibi-runtime";
-import type { PrologProcess } from "kibi-runtime";
+import type { OperationContext } from "@getkibi/runtime";
+import type { PrologProcess } from "@getkibi/runtime";
 import type { McpOperationRuntime } from "../runtime/mcp-runtime.js";
 
 import type {

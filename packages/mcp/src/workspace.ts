@@ -16,7 +16,7 @@
  along with this program. If not, see <https://www.gnu.org/licenses/>.
 */
 import path from "node:path";
-import { branchStorePath, resolveKibiWorkspaceRoot } from "kibi-runtime";
+import { branchStorePath, resolveKibiWorkspaceRoot } from "@getkibi/runtime";
 
 const KB_PATH_ENV_KEYS = ["KIBI_KB_PATH", "KB_PATH"] as const;
 

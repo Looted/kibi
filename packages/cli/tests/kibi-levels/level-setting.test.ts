@@ -9,7 +9,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
-import { readKibiLevel } from "kibi-agent-core/kibi-level";
+import { readKibiLevel } from "@getkibi/agent-core/kibi-level";
 import { OPERATION_CATALOG } from "../../src/public/operations/catalog.js";
 import { invalidLevelDiagnostic } from "../../src/public/operations/check-executor.js";
 import { levelWorkspace } from "./workspace.js";

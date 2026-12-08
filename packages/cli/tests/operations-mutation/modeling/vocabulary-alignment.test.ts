@@ -5,7 +5,7 @@ import type {
   PluginProviderStamp,
   RankSubjectsInput,
   VocabularyAlignmentV1,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import {
   alignRequirementVocabulary,
   readSubjectClaims,

@@ -25,7 +25,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import * as path from "node:path";
-import { sessionBriefFor } from "kibi-agent-core/session-brief";
+import { sessionBriefFor } from "@getkibi/agent-core/session-brief";
 
 /**
  * Agent instructions travel with the repository: AGENTS.md is read by Codex,

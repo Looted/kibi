@@ -25,7 +25,8 @@ import {
   type ProjectKibiConfig,
   REFERENCE_EXTRACTOR_CAPABILITY_ID,
   SYMBOL_EXTRACTOR_V2_CAPABILITY_ID,
-} from "kibi-plugin-sdk";
+  canonicalKibiPackageName,
+} from "@getkibi/plugin-sdk";
 import {
   PLUGIN_LANGUAGE_PACKS,
   PLUGIN_REFERENCE_LANGUAGES,
@@ -248,7 +249,9 @@ export function referenceLanguageSuggestion(
 ): ReferenceLanguageSuggestion | null {
   const generated = relevance.generated ?? new Set<string>();
   const referenced = relevance.referenced ?? new Set<string>();
-  const declined = new Set<string | null>(config.declinedLanguagePacks);
+  const declined = new Set<string | null>(
+    config.declinedLanguagePacks?.map(canonicalKibiPackageName),
+  );
   const production = files.filter((file) => {
     if (NOT_PRODUCTION.test(file)) return false;
     // A file no pack reads (null) is never declined.
@@ -262,9 +265,15 @@ export function referenceLanguageSuggestion(
     found: production.filter((file) => language.pattern.test(file)),
   })).filter((language) => language.found.length > 0);
   const entry = config.plugins?.find(
-    (plugin) => plugin.package === REFERENCE_PLUGIN_PACKAGE,
+    (plugin) =>
+      canonicalKibiPackageName(plugin.package) === REFERENCE_PLUGIN_PACKAGE,
   );
-  if (config.declinedPlugins?.includes(REFERENCE_PLUGIN_PACKAGE)) return null;
+  if (
+    config.declinedPlugins?.some(
+      (name) => canonicalKibiPackageName(name) === REFERENCE_PLUGIN_PACKAGE,
+    )
+  )
+    return null;
   const activate =
     references.length > 0 &&
     entry?.capabilities[REFERENCE_EXTRACTOR_CAPABILITY_ID] === undefined;
@@ -277,7 +286,7 @@ export function referenceLanguageSuggestion(
   // `.plt` file or a `pack.pl`.
   const confirmed = packLanguages.filter(
     (language) =>
-      language.pack !== "kibi-lang-prolog" ||
+      language.pack !== "@getkibi/lang-prolog" ||
       language.found.some((file) => /(?:\.plt|(?:^|\/)pack\.pl)$/i.test(file)),
   );
   const suggestSymbols = entry === undefined && confirmed.length > 0;
@@ -479,7 +488,7 @@ export function workspaceReferenceLanguageNote(
   const declineNote =
     suggestion.packs.length === 0
       ? ""
-      : ` To skip a pack the project does not need, list it in package.json kibi.declinedLanguagePacks (for example "declinedLanguagePacks": ["${(suggestion.packs[0] as string).split("@")[0]}"]); staged changes to files in that language then get a whole-file review instead of blocking.`;
+      : ` To skip a pack the project does not need, list it in package.json kibi.declinedLanguagePacks (for example "declinedLanguagePacks": ["${(suggestion.packs[0] as string).replace(/(?!^)@[^/]+$/, "")}"]); staged changes to files in that language then get a whole-file review instead of blocking.`;
   return `${describeReferenceLanguageSuggestion(suggestion)}.${changed}${generatedNote}${
     noManifest
       ? " This project has no package.json: run npm init -y first to create a minimal one (Kibi reads only its devDependencies and kibi.plugins), then run the install and add the kibi.plugins entry above, and add node_modules/ to .gitignore."

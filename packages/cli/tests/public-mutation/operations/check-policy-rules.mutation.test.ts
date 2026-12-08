@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import {
   CHECK_POLICY_CONTRACT_VERSION,
   type CheckPolicyDocument,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import * as checkPolicies from "../../../src/plugins/check-policies.js";
 import {
   type CheckPolicyEvaluationInput,

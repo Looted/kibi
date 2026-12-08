@@ -40,7 +40,7 @@ import {
   type SemanticClassifierV1,
   type SymbolExtractorV1,
   defineKibiPlugin,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 
 import {
   CapabilityRegistry,
@@ -1934,7 +1934,9 @@ describe("capability plugin host", () => {
       );
       expect(describeConfiguredCapabilityPlugins(root)).toEqual([
         {
-          package: "kibi-plugin-jev",
+          // A project that still names the unscoped package is described
+          // under the @getkibi name, declared through the unscoped one.
+          package: "@getkibi/plugin-jev",
           capability: SEMANTIC_CLASSIFIER_CAPABILITY_ID,
           mode: "augment",
           declared: true,

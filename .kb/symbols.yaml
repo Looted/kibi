@@ -2829,9 +2829,13 @@ symbols:
       - type: covered_by
         target: TEST-opencode-kibi-plugin-v1
       - type: covered_by
+        target: TEST-opencode-plugin-auto-update
+      - type: covered_by
         target: TEST-test-journaled-engine-harness
       - type: implements
         target: REQ-opencode-kibi-plugin-v1
+      - type: implements
+        target: REQ-opencode-plugin-auto-update
   - id: SYM-createCliRuntime
     title: createCliRuntime
     status: active
@@ -17318,8 +17322,12 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-e2e-capability-plugins
+      - type: covered_by
+        target: TEST-kibi-legacy-plugin-names
       - type: implements
         target: REQ-capability-plugin-activation-disclosure-v1
+      - type: implements
+        target: REQ-kibi-legacy-plugin-names-in-config
   - id: SYM-cap-plugin-analyzewithresolution-658eaabe
     title: analyzeWithResolution
     sourceFile: packages/cli/src/plugins/source-analysis-service.ts
@@ -53143,14 +53151,27 @@ symbols:
         target: TEST-firm-edit-doubt-leads
       - type: implements
         target: REQ-firm-edit-doubt-leads
-  - id: SYM-index-platform-packages
-    sourceFile: packages/swipl/index.js
+  - id: SYM-package-catalog-package-catalog-entry
+    title: PackageCatalogEntry
     status: active
+    sourceFile: scripts/package-catalog.ts
     symbol_role: type-shape
-    title: PLATFORM_PACKAGES
     origin:
       kind: agent
-      recorded_at: 2026-12-07T18:28:27.828Z
+      recorded_at: 2026-12-07T21:42:40.856Z
+  - id: SYM-package-catalog-lookup-catalog-entry
+    title: lookupCatalogEntry
+    sourceFile: scripts/package-catalog.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T21:42:44.923Z
+    relationships:
+      - type: covered_by
+        target: TEST-014
+      - type: implements
+        target: REQ-kibi-release-master-publishes-only
   - id: SYM-verify-publish-metadata-verify-publish-metadata
     title: verifyPublishMetadata
     sourceFile: scripts/verify-publish-metadata.ts
@@ -53158,9 +53179,467 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-07T18:28:39.471Z
+      recorded_at: 2026-12-07T21:42:48.834Z
     relationships:
       - type: covered_by
         target: TEST-014
       - type: implements
         target: REQ-kibi-release-versioning-on-develop
+  - id: SYM-index-platform-packages
+    title: PLATFORM_PACKAGES
+    status: active
+    sourceFile: packages/swipl/index.js
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T21:45:11.065Z
+  - id: SYM-pnpm-upgrade-utils-resolve-installed-kibi-mcp
+    title: resolveInstalledKibiMcp
+    status: active
+    sourceFile: documentation/tests/e2e/packed/pnpm-upgrade-utils.ts
+    symbol_role: structural
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T21:45:25.469Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-operation-interface-parity
+  - id: SYM-hooks-install-kibi-prepare-command
+    title: KIBI_PREPARE_COMMAND
+    status: active
+    sourceFile: packages/cli/src/commands/hooks-install.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T21:53:00.835Z
+  - id: SYM-code-languages-plugin-language-packs
+    title: PLUGIN_LANGUAGE_PACKS
+    status: active
+    sourceFile: packages/cli/src/operations/proof/code-languages.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T21:53:02.958Z
+  - id: SYM-registry-bundled-search-hints-package
+    title: BUNDLED_SEARCH_HINTS_PACKAGE
+    status: active
+    sourceFile: packages/cli/src/plugins/registry.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T21:53:07.651Z
+  - id: SYM-package-versions-core-version
+    title: coreVersion
+    sourceFile: packages/cli/src/package-versions.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T21:53:11.878Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-daemon-package-versions
+      - type: covered_by
+        target: TEST-kibi-release-version
+      - type: covered_by
+        target: TEST-prolog-daemon-runtime-identity
+      - type: implements
+        target: REQ-prolog-daemon-runtime-identity
+  - id: SYM-maintenance-source-analysis-builtin-runtime-identity
+    title: builtinRuntimeIdentity
+    sourceFile: packages/cli/src/plugins/maintenance-source-analysis.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T21:54:08.713Z
+    relationships:
+      - type: covered_by
+        target: TEST-impact-policy-stage-e-installed-e2e
+      - type: covered_by
+        target: TEST-source-analysis-v2-contract
+      - type: implements
+        target: REQ-kibi-change-snapshots
+  - id: SYM-prolog-resolve-kb-pl-path
+    title: resolveKbPlPath
+    sourceFile: packages/cli/src/prolog.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T21:54:33.629Z
+    relationships:
+      - type: covered_by
+        target: TEST-001
+      - type: covered_by
+        target: TEST-kibi-change-to-proof-plan-compiler
+      - type: covered_by
+        target: TEST-mcp-search-discovery
+      - type: covered_by
+        target: TEST-staged-gate-scratch-store
+      - type: implements
+        target: REQ-core-prolog-process-management
+  - id: SYM-update-check-update-install-command
+    title: updateInstallCommand
+    sourceFile: packages/cli/src/update-check.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T21:54:37.637Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-update-notice
+      - type: implements
+        target: REQ-kibi-update-install-command
+  - id: SYM-registry-capability-registry
+    title: CapabilityRegistry
+    status: active
+    sourceFile: packages/cli/src/plugins/registry.ts
+    symbol_role: structural
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T21:58:27.238Z
+    granularity_reason: legacy-link
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-capability-plugins
+  - id: SYM-source-analysis-service-source-analysis-service
+    title: SourceAnalysisService
+    status: active
+    sourceFile: packages/cli/src/plugins/source-analysis-service.ts
+    symbol_role: structural
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T21:58:29.557Z
+    granularity_reason: legacy-link
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-capability-plugins
+  - id: SYM-proof-reference-extractors-reference-plugin-package
+    title: REFERENCE_PLUGIN_PACKAGE
+    status: active
+    sourceFile: packages/cli/src/plugins/proof-reference-extractors.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T22:14:06.523Z
+  - id: SYM-reference-language-suggestion-workspace-reference-language-note
+    title: workspaceReferenceLanguageNote
+    sourceFile: packages/cli/src/plugins/reference-language-suggestion.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T22:14:10.352Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-tree-sitter-language-packs
+      - type: implements
+        target: REQ-kibi-tree-sitter-language-packs
+  - id: SYM-packed-helpers-add-semantic-inventory
+    title: addSemanticInventory
+    status: active
+    sourceFile: documentation/tests/e2e/packed/helpers.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T22:46:47.224Z
+    relationships:
+      - type: executable_for
+        target: TEST-test-journaled-engine-harness
+  - id: SYM-opencode-packed-utils-resolve-opencode-tarball
+    title: resolveOpencodeTarball
+    status: active
+    sourceFile: documentation/tests/e2e/packed/opencode-packed-utils.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-07T22:46:49.504Z
+    relationships:
+      - type: executable_for
+        target: TEST-e2e-opencode-v2-plugin-load
+  - id: SYM-auto-update-dist-tags-url
+    title: distTagsUrl
+    sourceFile: packages/opencode/src/auto-update.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:13:03.047Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-kibi-plugin-v1
+      - type: covered_by
+        target: TEST-opencode-plugin-auto-update
+      - type: implements
+        target: REQ-opencode-plugin-auto-update
+  - id: SYM-auto-update-find-kibi-opencode-plugin-entry
+    title: findKibiOpencodePluginEntry
+    sourceFile: packages/opencode/src/auto-update.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:13:05.058Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-kibi-plugin-v1
+      - type: covered_by
+        target: TEST-opencode-plugin-auto-update
+      - type: implements
+        target: REQ-opencode-plugin-auto-update
+  - id: SYM-auto-update-find-package-json-up
+    title: findPackageJsonUp
+    sourceFile: packages/opencode/src/auto-update.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:13:06.571Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-kibi-plugin-v1
+      - type: covered_by
+        target: TEST-opencode-plugin-auto-update
+      - type: implements
+        target: REQ-opencode-plugin-auto-update
+  - id: SYM-auto-update-get-cached-plugin-version
+    title: getCachedPluginVersion
+    sourceFile: packages/opencode/src/auto-update.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:13:08.124Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-kibi-plugin-v1
+      - type: covered_by
+        target: TEST-opencode-plugin-auto-update
+      - type: implements
+        target: REQ-opencode-plugin-auto-update
+  - id: SYM-auto-update-get-latest-plugin-version
+    title: getLatestPluginVersion
+    sourceFile: packages/opencode/src/auto-update.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:13:09.601Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-kibi-plugin-v1
+      - type: covered_by
+        target: TEST-opencode-plugin-auto-update
+      - type: implements
+        target: REQ-opencode-plugin-auto-update
+  - id: SYM-auto-update-invalidate-kibi-opencode-package
+    title: invalidateKibiOpencodePackage
+    sourceFile: packages/opencode/src/auto-update.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:13:11.068Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-kibi-plugin-v1
+      - type: covered_by
+        target: TEST-opencode-plugin-auto-update
+      - type: implements
+        target: REQ-opencode-plugin-auto-update
+  - id: SYM-auto-update-active-install-workspace
+    title: activeInstallWorkspace
+    sourceFile: packages/opencode/src/auto-update.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:13:12.530Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-kibi-plugin-v1
+      - type: covered_by
+        target: TEST-opencode-plugin-auto-update
+      - type: implements
+        target: REQ-opencode-plugin-auto-update
+  - id: SYM-launch-kibi-mcp-package-json-for-resolved-file
+    title: packageJsonForResolvedFile
+    sourceFile: packages/cursor/bin/launch-kibi-mcp.mjs
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:14:01.427Z
+    relationships:
+      - type: covered_by
+        target: TEST-cursor-consumer-local-mcp-launcher-v1
+      - type: implements
+        target: REQ-cursor-consumer-local-mcp-launcher-v1
+  - id: SYM-launch-kibi-mcp-has-consumer-node-modules-link
+    title: hasConsumerNodeModulesLink
+    sourceFile: packages/cursor/bin/launch-kibi-mcp.mjs
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:14:03.367Z
+    relationships:
+      - type: covered_by
+        target: TEST-cursor-consumer-local-mcp-launcher-v1
+      - type: implements
+        target: REQ-cursor-consumer-local-mcp-launcher-v1
+  - id: SYM-workspace-router-default-resolve-child-command
+    title: defaultResolveChildCommand
+    sourceFile: packages/mcp/src/server/workspace-router.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:14:11.280Z
+    relationships:
+      - type: covered_by
+        target: TEST-mcp-workspace-routing
+      - type: implements
+        target: REQ-mcp-workspace-routing
+  - id: SYM-kibi-runtime-resolve-package-bin
+    title: resolvePackageBin
+    sourceFile: packages/vibe/bin/kibi-runtime.mjs
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:14:18.930Z
+    relationships:
+      - type: covered_by
+        target: TEST-vibe-plugin-contract-v1
+      - type: implements
+        target: REQ-vibe-launcher-win32-workspace-routing
+  - id: SYM-kibi-runtime-kibi-mcp-packages
+    title: KIBI_MCP_PACKAGES
+    status: active
+    sourceFile: packages/vibe/bin/kibi-runtime.mjs
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:14:22.857Z
+  - id: SYM-kibi-runtime-kibi-cli-packages
+    title: KIBI_CLI_PACKAGES
+    status: active
+    sourceFile: packages/vibe/bin/kibi-runtime.mjs
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:14:26.556Z
+  - id: SYM-opencode-auto-update-KibiOpencodePackageName
+    title: KibiOpencodePackageName
+    status: active
+    sourceFile: packages/opencode/src/auto-update.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:14:30.174Z
+  - id: SYM-opencode-auto-update-KibiOpencodePluginEntry
+    title: KibiOpencodePluginEntry
+    status: active
+    sourceFile: packages/opencode/src/auto-update.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:14:33.551Z
+  - id: SYM-opencode-auto-update-AutoUpdateRunnerDeps
+    title: AutoUpdateRunnerDeps
+    status: active
+    sourceFile: packages/opencode/src/auto-update.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:14:37.159Z
+  - id: SYM-claude-test-createFixtureWorkspace
+    title: createFixtureWorkspace
+    status: active
+    sourceFile: packages/claude/tests/launcher-fixture.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:14:40.891Z
+    relationships:
+      - type: executable_for
+        target: TEST-claude-code-kibi-plugin-v1
+  - id: SYM-antigravity-test-createFixtureWorkspace
+    title: createFixtureWorkspace
+    status: active
+    sourceFile: packages/antigravity/tests/launcher-fixture.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:14:44.136Z
+    relationships:
+      - type: executable_for
+        target: TEST-antigravity-plugin
+  - id: SYM-validate-canonical-kibi-package-name
+    title: canonicalKibiPackageName
+    sourceFile: packages/plugin-sdk/src/validate.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:29:02.690Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-capability-plugins
+      - type: covered_by
+        target: TEST-kibi-legacy-plugin-names
+      - type: implements
+        target: REQ-kibi-legacy-plugin-names-in-config
+  - id: SYM-validate-legacy-kibi-package-name
+    title: legacyKibiPackageName
+    sourceFile: packages/plugin-sdk/src/validate.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:29:04.853Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-capability-plugins
+      - type: covered_by
+        target: TEST-kibi-legacy-plugin-names
+      - type: implements
+        target: REQ-kibi-legacy-plugin-names-in-config
+  - id: SYM-test-opencode-plugin-auto-update
+    title: OpenCode plugin auto-update suite
+    status: active
+    sourceFile: packages/opencode/tests/auto-update.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T10:02:19.359Z
+    relationships:
+      - type: executable_for
+        target: TEST-opencode-plugin-auto-update
+  - id: SYM-test-kibi-legacy-plugin-names
+    title: Unscoped plugin and grammar pack name suite
+    status: active
+    sourceFile: packages/plugin-sdk/tests/validate-contract.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T10:02:22.761Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-legacy-plugin-names
+  - id: SYM-staged-mcp-stage-kibi-mcp-runtime
+    title: stageKibiMcpRuntime
+    status: active
+    sourceFile: scripts/skillopt-eval/runtime/staged-mcp.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T09:22:02.838Z
+    relationships:
+      - type: executable_for
+        target: TEST-e2e-skillopt-claude-code-host

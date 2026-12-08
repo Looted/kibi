@@ -13,7 +13,7 @@ import {
   CHECK_POLICY_CONTRACT_VERSION,
   type CheckPolicyDocument,
   validateCheckPolicyDocument,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 
 import { readActiveCheckPolicies } from "../../src/plugins/check-policies";
 import {

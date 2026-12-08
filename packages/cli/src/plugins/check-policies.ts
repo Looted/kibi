@@ -22,7 +22,7 @@ import {
   CHECK_POLICY_CAPABILITY_ID,
   type CheckPolicyDocument,
   validateCheckPolicyDocument,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 
 import { readProjectKibiConfig } from "./project-config.js";
 import {

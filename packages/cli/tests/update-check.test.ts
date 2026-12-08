@@ -75,13 +75,13 @@ function finish(
     startRefresh: () => {
       refreshes += 1;
     },
-    installCommand: () => "npm install -g kibi-cli@latest",
+    installCommand: () => "npm install -g @getkibi/cli@latest",
     ...overrides,
   });
   return { notice, written, refreshes };
 }
 
-describe("kibi-cli package metadata", () => {
+describe("@getkibi/cli package metadata", () => {
   test("declares the KB schema it writes for the update notice", () => {
     const manifest = JSON.parse(
       fs.readFileSync(path.join(import.meta.dir, "..", "package.json"), "utf8"),
@@ -178,21 +178,21 @@ describe("updateInstallCommand", () => {
         "/home/u/.npm/_npx/abc/node_modules/kibi-cli/dist/x.js",
         "/w",
       ),
-    ).toBe("npx kibi-cli@latest");
+    ).toBe("npx @getkibi/cli@latest");
     expect(
       updateInstallCommand(
         "/home/u/.bun/install/global/node_modules/kibi-cli/dist/x.js",
         "/w",
       ),
-    ).toBe("bun add -g kibi-cli@latest");
+    ).toBe("bun add -g @getkibi/cli@latest");
   });
 
   test.each([
-    ["bun.lock", "bun add -d kibi-cli@latest"],
-    ["bun.lockb", "bun add -d kibi-cli@latest"],
-    ["pnpm-lock.yaml", "pnpm add -D kibi-cli@latest"],
-    ["yarn.lock", "yarn add -D kibi-cli@latest"],
-    ["package-lock.json", "npm install -D kibi-cli@latest"],
+    ["bun.lock", "bun add -d @getkibi/cli@latest"],
+    ["bun.lockb", "bun add -d @getkibi/cli@latest"],
+    ["pnpm-lock.yaml", "pnpm add -D @getkibi/cli@latest"],
+    ["yarn.lock", "yarn add -D @getkibi/cli@latest"],
+    ["package-lock.json", "npm install -D @getkibi/cli@latest"],
   ])("uses the project's package manager for %s", (lockfile, command) => {
     expect(
       updateInstallCommand(
@@ -205,7 +205,7 @@ describe("updateInstallCommand", () => {
 
   test("falls back to a global npm install", () => {
     expect(updateInstallCommand(INSTALLED, "/repo", exists([]))).toBe(
-      "npm install -g kibi-cli@latest",
+      "npm install -g @getkibi/cli@latest",
     );
     // A project install used from outside that project.
     expect(
@@ -214,16 +214,16 @@ describe("updateInstallCommand", () => {
         "/elsewhere",
         exists(["/repo/bun.lock"]),
       ),
-    ).toBe("npm install -g kibi-cli@latest");
+    ).toBe("npm install -g @getkibi/cli@latest");
     expect(
       updateInstallCommand(
         "/repo/node_modules/kibi-cli/dist/x.js",
         "/repository",
         exists(["/repo/bun.lock"]),
       ),
-    ).toBe("npm install -g kibi-cli@latest");
+    ).toBe("npm install -g @getkibi/cli@latest");
     expect(updateInstallCommand(undefined, "/repo", exists([]))).toBe(
-      "npm install -g kibi-cli@latest",
+      "npm install -g @getkibi/cli@latest",
     );
   });
 
@@ -232,7 +232,7 @@ describe("updateInstallCommand", () => {
     const moduleFile = path.join(
       project,
       "node_modules",
-      "kibi-cli",
+      "@getkibi/cli",
       "dist",
       "x.js",
     );
@@ -241,18 +241,18 @@ describe("updateInstallCommand", () => {
     fs.writeFileSync(path.join(project, "yarn.lock"), "");
     // A directory named like a lockfile is not a lockfile.
     expect(updateInstallCommand(moduleFile, project)).toBe(
-      "yarn add -D kibi-cli@latest",
+      "yarn add -D @getkibi/cli@latest",
     );
   });
 
   test("handles Windows paths and the project root as cwd", () => {
     expect(
       updateInstallCommand(
-        "C:\\repo\\node_modules\\kibi-cli\\dist\\x.js",
+        "C:\\repo\\node_modules\\@getkibi/cli\\dist\\x.js",
         "C:\\repo",
         exists(["C:/repo/pnpm-lock.yaml"]),
       ),
-    ).toBe("pnpm add -D kibi-cli@latest");
+    ).toBe("pnpm add -D @getkibi/cli@latest");
   });
 });
 
@@ -260,7 +260,7 @@ describe("formatUpdateNotice", () => {
   const base = {
     currentVersion: "2.41.0",
     currentKbSchema: 13,
-    installCommand: "npm install -g kibi-cli@latest",
+    installCommand: "npm install -g @getkibi/cli@latest",
   };
 
   test("is one line naming both versions and the update command", () => {
@@ -269,7 +269,7 @@ describe("formatUpdateNotice", () => {
       cache: { latest: "2.42.0", latestKbSchema: 13 },
     });
     expect(notice).toBe(
-      "Kibi update available: kibi-cli 2.41.0 -> 2.42.0. Update with 'npm install -g kibi-cli@latest'. (KIBI_UPDATE_CHECK=0 turns this off)",
+      "Kibi update available: @getkibi/cli 2.41.0 -> 2.42.0. Update with 'npm install -g @getkibi/cli@latest'. (KIBI_UPDATE_CHECK=0 turns this off)",
     );
     expect(notice).not.toContain("\n");
   });
@@ -295,7 +295,7 @@ describe("formatUpdateNotice", () => {
 
 describe("registryUrl", () => {
   test("defaults to the public npm registry", () => {
-    expect(registryUrl({})).toBe(`${DEFAULT_NPM_REGISTRY}/kibi-cli/latest`);
+    expect(registryUrl({})).toBe(`${DEFAULT_NPM_REGISTRY}/@getkibi/cli/latest`);
   });
 
   test("honours KIBI_UPDATE_REGISTRY, then the npm registry config", () => {
@@ -304,12 +304,12 @@ describe("registryUrl", () => {
         KIBI_UPDATE_REGISTRY: "https://mirror.example/npm/",
         npm_config_registry: "https://other.example",
       }),
-    ).toBe("https://mirror.example/npm/kibi-cli/latest");
+    ).toBe("https://mirror.example/npm/@getkibi/cli/latest");
     expect(registryUrl({ npm_config_registry: "https://a.example//" })).toBe(
-      "https://a.example/kibi-cli/latest",
+      "https://a.example/@getkibi/cli/latest",
     );
     expect(registryUrl({ NPM_CONFIG_REGISTRY: "https://b.example" })).toBe(
-      "https://b.example/kibi-cli/latest",
+      "https://b.example/@getkibi/cli/latest",
     );
   });
 });
@@ -390,7 +390,9 @@ describe("refreshUpdateCache", () => {
       );
     }) as unknown as typeof fetch;
     const cache = await refreshUpdateCache(env, { fetchImpl, now: NOW });
-    expect(requested).toEqual(["https://registry.npmjs.org/kibi-cli/latest"]);
+    expect(requested).toEqual([
+      "https://registry.npmjs.org/@getkibi/cli/latest",
+    ]);
     expect(headers).toEqual([{ accept: "application/json" }]);
     const expected: UpdateCache = {
       notifiedAt: "2026-11-01T00:00:00.000Z",
@@ -467,7 +469,7 @@ describe("finishUpdateCheck", () => {
     );
     const first = finish();
     expect(first.written).toEqual([first.notice as string]);
-    expect(first.notice).toContain("kibi-cli 2.41.0 -> 2.42.0");
+    expect(first.notice).toContain("@getkibi/cli 2.41.0 -> 2.42.0");
     expect(first.refreshes).toBe(0);
     expect(readUpdateCache(env)).toMatchObject({
       notifiedAt: new Date(NOW).toISOString(),
@@ -586,7 +588,7 @@ describe("finishUpdateCheck", () => {
         now: NOW,
         moduleFile: INSTALLED,
       });
-      expect(notice).toContain("npm install -g kibi-cli@latest");
+      expect(notice).toContain("npm install -g @getkibi/cli@latest");
       expect(lines).toEqual([`${notice}\n`]);
     } finally {
       process.stderr.write = original;
@@ -655,7 +657,7 @@ describe("checkKibiUpdates (kibi doctor)", () => {
       env,
       now: NOW,
       moduleFile: INSTALLED,
-      installCommand: () => "npm install -g kibi-cli@latest",
+      installCommand: () => "npm install -g @getkibi/cli@latest",
       ...overrides,
     });
 
@@ -687,9 +689,9 @@ describe("checkKibiUpdates (kibi doctor)", () => {
     expect(result).toEqual({
       passed: true,
       warning: true,
-      message: "kibi-cli 2.42.0 is available; 2.41.0 is installed",
+      message: "@getkibi/cli 2.42.0 is available; 2.41.0 is installed",
       remediation:
-        "Run 'npm install -g kibi-cli@latest', and update kibi-mcp and the other Kibi packages to the same release.",
+        "Run 'npm install -g @getkibi/cli@latest', and update kibi-mcp and the other Kibi packages to the same release.",
       details: {
         enabled: true,
         current: "2.41.0",
@@ -705,7 +707,7 @@ describe("checkKibiUpdates (kibi doctor)", () => {
       fetchImpl: manifestResponse({ version: "3.0.0", kibi: { kbSchema: 14 } }),
     });
     expect(result.message).toBe(
-      "kibi-cli 3.0.0 is available; 2.41.0 is installed (KB schema 13 -> 14)",
+      "@getkibi/cli 3.0.0 is available; 2.41.0 is installed (KB schema 13 -> 14)",
     );
     expect(result.remediation).toContain("then run 'kibi migrate'");
   });
@@ -725,7 +727,7 @@ describe("checkKibiUpdates (kibi doctor)", () => {
     expect(fetched).toBe(0);
     expect(result).toEqual({
       passed: true,
-      message: "kibi-cli 2.41.0 is up to date (latest 2.41.0)",
+      message: "@getkibi/cli 2.41.0 is up to date (latest 2.41.0)",
       details: {
         enabled: true,
         current: "2.41.0",
@@ -735,7 +737,7 @@ describe("checkKibiUpdates (kibi doctor)", () => {
       },
     });
     expect(result.message).toBe(
-      "kibi-cli 2.41.0 is up to date (latest 2.41.0)",
+      "@getkibi/cli 2.41.0 is up to date (latest 2.41.0)",
     );
   });
 
@@ -756,7 +758,9 @@ describe("checkKibiUpdates (kibi doctor)", () => {
       moduleFile: INSTALLED,
       fetchImpl: manifestResponse({ version: "2.42.0" }),
     });
-    expect(result.remediation).toContain("'npm install -g kibi-cli@latest'");
+    expect(result.remediation).toContain(
+      "'npm install -g @getkibi/cli@latest'",
+    );
   });
 
   test("is off for the source checkout by default", async () => {
@@ -776,7 +780,8 @@ describe("checkKibiUpdates (kibi doctor)", () => {
     });
     expect(result).toEqual({
       passed: true,
-      message: "Could not reach the npm registry to check for a newer kibi-cli",
+      message:
+        "Could not reach the npm registry to check for a newer @getkibi/cli",
       details: {
         enabled: true,
         current: "2.41.0",
@@ -795,7 +800,7 @@ describe("checkKibiUpdates (kibi doctor)", () => {
       }),
     });
     expect(result.message).toBe(
-      "kibi-cli 2.42.0 is available; 2.41.0 is installed",
+      "@getkibi/cli 2.42.0 is available; 2.41.0 is installed",
     );
     expect(result.remediation).not.toContain("kibi migrate");
   });
@@ -840,7 +845,7 @@ describe("edge cases", () => {
         npm_config_registry: " ",
         NPM_CONFIG_REGISTRY: " https://c.example ",
       }),
-    ).toBe("https://c.example/kibi-cli/latest");
+    ).toBe("https://c.example/@getkibi/cli/latest");
   });
 
   test("reads a cache that holds a JSON scalar as empty", () => {
@@ -851,7 +856,7 @@ describe("edge cases", () => {
   test("a module outside any node_modules updates globally", () => {
     expect(
       updateInstallCommand("/usr/local/bin/x.js", "/usr/local", () => true),
-    ).toBe("npm install -g kibi-cli@latest");
+    ).toBe("npm install -g @getkibi/cli@latest");
   });
 
   test("the telemetry command never shows the notice", () => {
@@ -906,7 +911,7 @@ describe("background refresh process", () => {
     const server = Bun.serve({
       port: 0,
       fetch(request) {
-        expect(new URL(request.url).pathname).toBe("/kibi-cli/latest");
+        expect(new URL(request.url).pathname).toBe("/@getkibi/cli/latest");
         return Response.json({ version: "2.50.0", kibi: { kbSchema: 15 } });
       },
     });

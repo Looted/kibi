@@ -19,7 +19,7 @@ import {
 import * as nodeModule from "node:module";
 import os from "node:os";
 import path from "node:path";
-import { noGitAdvisory } from "kibi-agent-core/version-control";
+import { noGitAdvisory } from "@getkibi/agent-core/version-control";
 import * as agentInstructions from "../src/commands/agent-instructions.js";
 import {
   checkKibiRelease,
@@ -695,7 +695,7 @@ describe("installed package resolution", () => {
     fakeRequire(() => manifest);
     writeFileSync(
       manifest,
-      '{"version":"3.0.0","main":"lib/index.js","dependencies":{"kibi-cli":"^1.0.0"}}',
+      '{"version":"3.0.0","main":"lib/index.js","dependencies":{"@getkibi/cli":"^1.0.0"}}',
     );
     let runtime = (await report()).runtime;
     let locations = runtime.locations as Record<string, string>;
@@ -789,9 +789,9 @@ describe("doctor report", () => {
     expect(runtime.cliVersion).toBe(cli.version);
     expect(runtime.coreVersion).toBe(core.version);
     expect(runtime.mcpVersion).toBe(mcp.version);
-    expect(runtime.coreRange).toBe(cli.dependencies["kibi-core"]);
+    expect(runtime.coreRange).toBe(cli.dependencies["@getkibi/core"]);
     expect(runtime.mcpCliRange).toBe(
-      mcp.dependencies?.["kibi-cli"] ?? "unknown",
+      mcp.dependencies?.["@getkibi/cli"] ?? "unknown",
     );
     expect(runtime.executeApplyPlanExported).toBe(true);
     expect(runtime.entrypoint).toBe(process.argv[1] as string);
@@ -802,13 +802,13 @@ describe("doctor report", () => {
     expect(locations.cliEntrypoint).toBe(process.argv[1] as string);
     const resolve = nodeModule.createRequire(import.meta.url).resolve;
     expect(fs.realpathSync(locations.core as string)).toBe(
-      fs.realpathSync(resolve("kibi-core/package.json")),
+      fs.realpathSync(resolve("@getkibi/core/package.json")),
     );
     expect(locations.coreEntrypoint).toBe(
       path.resolve(path.dirname(locations.core as string), core.main),
     );
     expect(fs.realpathSync(locations.mcp as string)).toBe(
-      fs.realpathSync(resolve("kibi-mcp/package.json")),
+      fs.realpathSync(resolve("@getkibi/mcp/package.json")),
     );
     expect(result.migrationPlan.actions).toStrictEqual([]);
     const plan = result.migrationPlan as unknown as {

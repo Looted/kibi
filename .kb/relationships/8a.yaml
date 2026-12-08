@@ -405,3 +405,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3ccd963eb4fe
+  - type: executable_for
+    from: SYM-pnpm-upgrade-utils-resolve-installed-kibi-mcp
+    to: TEST-kibi-operation-interface-parity
+    created_at: 2026-12-07T21:48:06.333Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cf0bd33161a0

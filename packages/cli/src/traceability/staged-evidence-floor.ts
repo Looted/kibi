@@ -17,7 +17,7 @@
 */
 
 import { existsSync } from "node:fs";
-import type { KibiLevel } from "kibi-agent-core/kibi-level";
+import type { KibiLevel } from "@getkibi/agent-core/kibi-level";
 import type { ExtractionResult } from "../extractors/markdown.js";
 import type { PrologProcess } from "../prolog.js";
 import { toPrologAtom } from "../prolog/codec.js";

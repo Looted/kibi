@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { firmEditFileHash } from "kibi-agent-core/firm-edit-review";
+import { firmEditFileHash } from "@getkibi/agent-core/firm-edit-review";
 import type {
   ExtractedEntity,
   ExtractionResult,

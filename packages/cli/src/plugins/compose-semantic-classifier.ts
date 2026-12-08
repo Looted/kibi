@@ -24,7 +24,7 @@ import {
   type SemanticClassifierResult,
   type SemanticClassifierV1,
   validateSemanticClassifierResult,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 
 import { allowsExternalSemanticClassifier } from "./external-allowlist.js";
 import type {

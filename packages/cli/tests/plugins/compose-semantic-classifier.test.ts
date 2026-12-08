@@ -4,7 +4,7 @@ import {
   PluginValidationError,
   type SemanticClassifierInput,
   type SemanticClassifierV1,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import {
   composeSemanticClassification,
   diagnosticFromError,

@@ -44,7 +44,7 @@ import {
   type VocabularyAlignmentV1,
   defineKibiPlugin,
   validateKibiPlugin,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 
 import { type LoadPluginOptions, loadPluginPackage } from "./load-plugin.js";
 import { readProjectKibiConfig, servesKbDependency } from "./project-config.js";
@@ -116,7 +116,7 @@ const CAPABILITY_SLOT: Record<CapabilityId, CapabilitySlot> = {
 };
 
 /** The package Kibi ships as the default search hints provider. */
-export const BUNDLED_SEARCH_HINTS_PACKAGE = "kibi-plugin-search-hints";
+export const BUNDLED_SEARCH_HINTS_PACKAGE = "@getkibi/plugin-search-hints";
 
 /**
  * Search hints have no builtin answer. Without a configured provider the
@@ -202,7 +202,7 @@ export function createStubBuiltinPlugin(): KibiPluginV1 {
 
 /** Default host builtin from the published kibi-plugin-builtin package. */
 async function defaultBuiltinFactory(): Promise<KibiPluginV1> {
-  const mod = (await import("kibi-plugin-builtin")) as {
+  const mod = (await import("@getkibi/plugin-builtin")) as {
     kibiPlugin: KibiPluginV1;
   };
   // Validation rejects a missing export.
@@ -212,7 +212,7 @@ async function defaultBuiltinFactory(): Promise<KibiPluginV1> {
   try {
     const { createRequire } = await import("node:module");
     const require = createRequire(import.meta.url);
-    builtinPackageJson = require("kibi-plugin-builtin/package.json");
+    builtinPackageJson = require("@getkibi/plugin-builtin/package.json");
   } catch {
     // Fall back to the export version when package.json is not resolvable.
   }
@@ -235,7 +235,7 @@ async function defaultBuiltinFactory(): Promise<KibiPluginV1> {
  * host's install and never from the workspace.
  */
 async function defaultBundledSearchHints(): Promise<KibiPluginV1> {
-  const mod = (await import("kibi-plugin-search-hints")) as {
+  const mod = (await import("@getkibi/plugin-search-hints")) as {
     kibiPlugin: KibiPluginV1;
   };
   // The plugin reads its version from its own package.json, so the export
@@ -473,7 +473,7 @@ export class CapabilityRegistry {
     const augment: CapabilityProviderBinding<unknown>[] = [];
     const shadow: CapabilityProviderBinding<unknown>[] = [];
     const pluginIds = new Map<string, string>([
-      [builtinPlugin.id, "kibi-plugin-builtin"],
+      [builtinPlugin.id, "@getkibi/plugin-builtin"],
     ]);
     const providerIds = new Set<string>([builtinCapability.id]);
 

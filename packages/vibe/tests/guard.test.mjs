@@ -285,9 +285,9 @@ test("firmEditBeforeReason leads with the doubt, not with keeps, when the requir
       codeContradictionPath,
       serializeCodeContradiction,
       CODE_CONTRADICTION_VERSION,
-    } = await import("kibi-agent-core/code-contradictions");
+    } = await import("@getkibi/agent-core/code-contradictions");
     const { firmEditStatementHash, readRequirementStatement } = await import(
-      "kibi-agent-core/firm-edit-review"
+      "@getkibi/agent-core/firm-edit-review"
     );
     const statement = String(
       readRequirementStatement(ws.root, "REQ-keep-invoices"),

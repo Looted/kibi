@@ -7,7 +7,7 @@ import {
   SEARCH_HINTS_MAX_LIMIT,
   type SearchHintsEntity,
   type SearchHintsV1,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 
 import type { MeaningItem, MeaningScores } from "./decision-search.js";
 import { runtimeDirectory } from "./engine.js";

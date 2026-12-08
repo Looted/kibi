@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import * as runtime from "kibi-runtime";
+import * as runtime from "@getkibi/runtime";
 import { handleKbValidateUpsert } from "../src/tools/validate-upsert.js";
 
 const spies: Array<{ mockRestore: () => void }> = [];

@@ -23,7 +23,7 @@ function readJson(relative: string): Record<string, unknown> {
 
 const pinnedVersion: string = readJson("scripts/swipl-version.json").version;
 
-describe("kibi-swipl package family metadata", () => {
+describe("@getkibi/swipl package family metadata", () => {
   test("every platform package restricts os, cpu, and libc and avoids install scripts", () => {
     for (const [key, entry] of PLATFORMS) {
       const manifest = readJson(`packages/swipl-${key}/package.json`);
@@ -49,9 +49,9 @@ describe("kibi-swipl package family metadata", () => {
     }
   });
 
-  test("all kibi-swipl packages version together and the resolver lists every platform", () => {
+  test("all @getkibi/swipl packages version together and the resolver lists every platform", () => {
     const resolver = readJson("packages/swipl/package.json");
-    expect(resolver.name).toBe("kibi-swipl");
+    expect(resolver.name).toBe("@getkibi/swipl");
     expect(resolver.kibi.swiplVersion).toBe(pinnedVersion);
     const versions = new Set([resolver.version]);
     for (const [key, entry] of PLATFORMS) {
@@ -67,17 +67,17 @@ describe("kibi-swipl package family metadata", () => {
     );
   });
 
-  test("the changesets fixed group covers exactly the kibi-swipl packages", () => {
+  test("the changesets fixed group covers exactly the @getkibi/swipl packages", () => {
     const config = readJson(".changeset/config.json");
     expect(config.fixed).toEqual([
-      ["kibi-swipl", ...PLATFORMS.map(([, entry]) => entry.package)],
+      ["@getkibi/swipl", ...PLATFORMS.map(([, entry]) => entry.package)],
     ]);
   });
 
-  test("kibi-cli and kibi-runtime depend on the resolver package", () => {
+  test("@getkibi/cli and @getkibi/runtime depend on the resolver package", () => {
     for (const dir of ["cli", "runtime"]) {
       expect(
-        readJson(`packages/${dir}/package.json`).dependencies["kibi-swipl"],
+        readJson(`packages/${dir}/package.json`).dependencies["@getkibi/swipl"],
       ).toBe(`^${readJson("packages/swipl/package.json").version}`);
     }
   });
@@ -90,8 +90,8 @@ describe("kibi-swipl package family metadata", () => {
       .filter((part) => part.includes("bun build"));
     expect(commands).toHaveLength(2);
     for (const command of commands) {
-      expect(command).toContain("--external kibi-swipl ");
-      expect(command).toContain("--external 'kibi-swipl-*'");
+      expect(command).toContain("--external @getkibi/swipl ");
+      expect(command).toContain("--external '@getkibi/swipl-*'");
     }
   });
 

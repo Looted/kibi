@@ -19,8 +19,8 @@
 import fs from "node:fs";
 import { createRequire } from "node:module";
 import process from "node:process";
-import { EngineClient } from "kibi-runtime";
-import { PrologProcess } from "kibi-runtime";
+import { EngineClient } from "@getkibi/runtime";
+import { PrologProcess } from "@getkibi/runtime";
 import {
   BranchResolutionFailure,
   copyCleanSnapshot,
@@ -31,7 +31,7 @@ import {
   resolveActiveBranch,
   type resolveBranchAttachment,
   resolveReadBranchAttachment,
-} from "kibi-runtime";
+} from "@getkibi/runtime";
 import { getBranchOverride, isMcpDebugEnabled } from "../env.js";
 import { flushMcpTelemetry } from "../usage-telemetry.js";
 import { resolveKbPath, resolveWorkspaceRoot } from "../workspace.js";

@@ -10,7 +10,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { locatePlatformPackage } from "kibi-swipl";
+import { locatePlatformPackage } from "@getkibi/swipl";
 import {
   type BundleStatus,
   MINIMUM_SWIPL_MAJOR,
@@ -110,7 +110,7 @@ type BundleShape = {
 
 /** A platform package directory shaped like the release pipeline output. */
 function bundle(shape: BundleShape = {}): string {
-  const dir = path.join(temp(), "kibi-swipl-linux-x64-gnu");
+  const dir = path.join(temp(), "@getkibi/swipl-linux-x64-gnu");
   mkdirSync(dir, { recursive: true });
   const packageJson =
     "packageJson" in shape
@@ -314,7 +314,7 @@ describe("KIBI_SWIPL", () => {
       "swipl_env_invalid",
       `KIBI_SWIPL=swipl is not an absolute path. ${ENV_ADVICE}`,
       "linux-x64 (glibc)",
-      "kibi-swipl-linux-x64-gnu",
+      "@getkibi/swipl-linux-x64-gnu",
     ]);
     const hosts: [Partial<SwiplResolverDeps>, string, string | undefined][] = [
       [{ glibc: false }, "linux-x64 (musl)", undefined],
@@ -322,7 +322,7 @@ describe("KIBI_SWIPL", () => {
       [
         { platform: "darwin", arch: "arm64", glibc: true },
         "darwin-arm64",
-        "kibi-swipl-darwin-arm64",
+        "@getkibi/swipl-darwin-arm64",
       ],
     ];
     for (const [host, platform, packageName] of hosts) {
@@ -489,13 +489,13 @@ describe("not found guidance", () => {
         "Kibi could not find a usable SWI-Prolog (9.0 or newer is required).",
         "Detected platform: linux-x64 (glibc).",
         "Bundled SWI-Prolog: skipped because KIBI_SWIPL=system.",
-        "  To use it, unset KIBI_SWIPL and install kibi-swipl-linux-x64-gnu.",
+        "  To use it, unset KIBI_SWIPL and install @getkibi/swipl-linux-x64-gnu.",
         "System SWI-Prolog: swipl was not found on PATH.",
         `  Install it with: ${LINUX_INSTALL}`,
         SET_ENV,
       ].join("\n"),
       "linux-x64 (glibc)",
-      "kibi-swipl-linux-x64-gnu",
+      "@getkibi/swipl-linux-x64-gnu",
     ]);
   });
 
@@ -542,21 +542,21 @@ describe("not found guidance", () => {
       [
         "Kibi could not find a usable SWI-Prolog (9.0 or newer is required).",
         "Detected platform: darwin-x64.",
-        "Bundled SWI-Prolog: package kibi-swipl-darwin-x64 would cover this platform but is not installed. It is skipped by installs that omit optional dependencies (npm --omit=optional, --no-optional) and by pnpm supportedArchitectures settings that exclude this platform.",
-        "  Add it with: npm install --save-dev kibi-swipl-darwin-x64",
+        "Bundled SWI-Prolog: package @getkibi/swipl-darwin-x64 would cover this platform but is not installed. It is skipped by installs that omit optional dependencies (npm --omit=optional, --no-optional) and by pnpm supportedArchitectures settings that exclude this platform.",
+        "  Add it with: npm install --save-dev @getkibi/swipl-darwin-x64",
         "System SWI-Prolog: swipl was not found on PATH.",
         "  Install it with: brew install swi-prolog",
         SET_ENV,
       ].join("\n"),
-      "kibi-swipl-darwin-x64",
+      "@getkibi/swipl-darwin-x64",
     ]);
     const empty = bundle({ manifest: null, binary: null });
     const emptyError = caught(() => resolveSwiplWith({}, located(empty)));
     expect(emptyError.message.split("\n").slice(2, 4)).toStrictEqual([
-      "Bundled SWI-Prolog: package kibi-swipl-linux-x64-gnu is installed but carries no runtime (a source checkout that was not populated from a release build).",
+      "Bundled SWI-Prolog: package @getkibi/swipl-linux-x64-gnu is installed but carries no runtime (a source checkout that was not populated from a release build).",
       "System SWI-Prolog: swipl was not found on PATH.",
     ]);
-    expect(emptyError.packageName).toBe("kibi-swipl-linux-x64-gnu");
+    expect(emptyError.packageName).toBe("@getkibi/swipl-linux-x64-gnu");
   });
 });
 
@@ -564,7 +564,7 @@ describe("bundled runtime", () => {
   const status = (dir: string) => inspectSwiplBundle(located(dir));
   const corrupt = (reason: string): BundleStatus => ({
     state: "corrupt",
-    packageName: "kibi-swipl-linux-x64-gnu",
+    packageName: "@getkibi/swipl-linux-x64-gnu",
     reason,
   });
 
@@ -574,11 +574,11 @@ describe("bundled runtime", () => {
     });
     expect(inspectSwiplBundle(deps())).toStrictEqual({
       state: "missing",
-      packageName: "kibi-swipl-linux-x64-gnu",
+      packageName: "@getkibi/swipl-linux-x64-gnu",
     });
     expect(status(bundle({ manifest: null, binary: null }))).toStrictEqual({
       state: "empty",
-      packageName: "kibi-swipl-linux-x64-gnu",
+      packageName: "@getkibi/swipl-linux-x64-gnu",
     });
   });
 
@@ -586,7 +586,7 @@ describe("bundled runtime", () => {
     const dir = bundle();
     expect(status(dir)).toStrictEqual({
       state: "installed",
-      packageName: "kibi-swipl-linux-x64-gnu",
+      packageName: "@getkibi/swipl-linux-x64-gnu",
     });
     expect(resolveSwiplWith({}, located(dir))).toStrictEqual({
       bin: path.join(dir, "bin", "swipl"),
@@ -655,12 +655,12 @@ describe("bundled runtime", () => {
     ]).toStrictEqual([
       "swipl_bundle_corrupt",
       [
-        "The bundled SWI-Prolog package kibi-swipl-linux-x64-gnu is damaged: lib/swipl is missing.",
+        "The bundled SWI-Prolog package @getkibi/swipl-linux-x64-gnu is damaged: lib/swipl is missing.",
         "Detected platform: linux-x64 (glibc).",
-        "Reinstall it (for example: npm install --save-dev kibi-swipl-linux-x64-gnu), or set KIBI_SWIPL=system to use swipl from PATH instead.",
+        "Reinstall it (for example: npm install --save-dev @getkibi/swipl-linux-x64-gnu), or set KIBI_SWIPL=system to use swipl from PATH instead.",
       ].join("\n"),
       "linux-x64 (glibc)",
-      "kibi-swipl-linux-x64-gnu",
+      "@getkibi/swipl-linux-x64-gnu",
     ]);
   });
 });

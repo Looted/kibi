@@ -56,10 +56,10 @@ function treeSitterWorkspace(prefix: string): string {
   workspaces.push(workspace);
   const packageRoot = resolve(import.meta.dir, "../../../plugin-treesitter");
   const approval = APPROVED_SOURCE_ANALYZERS.find(
-    (entry) => entry.packageName === "kibi-plugin-treesitter",
+    (entry) => entry.packageName === "@getkibi/plugin-treesitter",
   );
   if (!approval) throw new Error("Missing qualified Tree-sitter approval");
-  const installed = join(workspace, "node_modules/kibi-plugin-treesitter");
+  const installed = join(workspace, "node_modules/@getkibi/plugin-treesitter");
   for (const file of Object.keys(approval.files)) {
     mkdirSync(dirname(join(installed, file)), { recursive: true });
     copyFileSync(join(packageRoot, file), join(installed, file));
@@ -70,7 +70,7 @@ function treeSitterWorkspace(prefix: string): string {
   symlinkSync(runtime, join(workspace, "node_modules/web-tree-sitter"), "dir");
   symlinkSync(
     resolve(import.meta.dir, "../../../lang-python"),
-    join(workspace, "node_modules/kibi-lang-python"),
+    join(workspace, "node_modules/@getkibi/lang-python"),
     "dir",
   );
   writeFileSync(
@@ -78,11 +78,11 @@ function treeSitterWorkspace(prefix: string): string {
     JSON.stringify({
       name: "decorated-python-consumer",
       private: true,
-      dependencies: { "kibi-plugin-treesitter": approval.version },
+      dependencies: { "@getkibi/plugin-treesitter": approval.version },
       kibi: {
         plugins: [
           {
-            package: "kibi-plugin-treesitter",
+            package: "@getkibi/plugin-treesitter",
             capabilities: { "kibi.symbol-extractor.v2": { mode: "augment" } },
           },
         ],

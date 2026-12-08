@@ -4,7 +4,8 @@ import {
   type KibiPluginV1,
   type ProjectKibiConfig,
   defineKibiPlugin,
-} from "kibi-plugin-sdk";
+  validateProjectKibiConfig,
+} from "@getkibi/plugin-sdk";
 import type { LoadedPlugin } from "../../src/plugins/load-plugin.js";
 import {
   BUNDLED_SEARCH_HINTS_PACKAGE,
@@ -71,8 +72,8 @@ describe("the bundled search hints provider", () => {
       expect(replace?.mode).toBe("replace");
       // Kibi's own dependency: the stamp reads as not external.
       expect(replace?.external).toBe(false);
-      expect(replace?.packageName).toBe("kibi-plugin-search-hints");
-      expect(BUNDLED_SEARCH_HINTS_PACKAGE).toBe("kibi-plugin-search-hints");
+      expect(replace?.packageName).toBe("@getkibi/plugin-search-hints");
+      expect(BUNDLED_SEARCH_HINTS_PACKAGE).toBe("@getkibi/plugin-search-hints");
       expect(replace?.stamp).toStrictEqual({
         pluginId: "bundled",
         pluginVersion: "1.0.0",
@@ -103,6 +104,15 @@ describe("the bundled search hints provider", () => {
     const resolution = await registry({
       declinedPlugins: [BUNDLED_SEARCH_HINTS_PACKAGE],
     }).resolveSearchHints();
+    expect(resolution.replace).toBeNull();
+  });
+
+  test("stays off for a project that declined it under the unscoped name", async () => {
+    const resolution = await registry(
+      validateProjectKibiConfig({
+        declinedPlugins: ["kibi-plugin-search-hints"],
+      }),
+    ).resolveSearchHints();
     expect(resolution.replace).toBeNull();
   });
 

@@ -84,15 +84,15 @@ export function resolveKbPlPath(): string {
     return overrideKbPath;
   }
 
-  // Strategy 1: Resolve kibi-core package and derive the source file path.
-  // This works in npm workspaces where kibi-core is a direct dependency of kibi-cli.
+  // Strategy 1: Resolve the @getkibi/core package and derive the source file path.
+  // This works in npm workspaces where @getkibi/core is a direct dependency of @getkibi/cli.
   try {
     try {
       // First try: resolve as a file within the package
-      return require.resolve("kibi-core/src/kb.pl");
+      return require.resolve("@getkibi/core/src/kb.pl");
     } catch {
       // Fall back: resolve package entry point and derive path
-      const coreMain = require.resolve("kibi-core");
+      const coreMain = require.resolve("@getkibi/core");
       const coreDir = path.dirname(coreMain);
       return path.join(coreDir, "src", "kb.pl");
     }
@@ -112,7 +112,7 @@ export function resolveKbPlPath(): string {
   }
 
   throw new Error(
-    "Unable to resolve kb.pl. Expected kibi-core to be installed (node_modules) " +
+    "Unable to resolve kb.pl. Expected @getkibi/core to be installed (node_modules) " +
       "or to be running inside the monorepo checkout.",
   );
 }

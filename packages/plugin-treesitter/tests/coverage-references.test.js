@@ -1,7 +1,7 @@
 // executable_for TEST-kibi-tree-sitter-references
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { validateReferenceExtractionResult } from "kibi-plugin-sdk";
+import { validateReferenceExtractionResult } from "@getkibi/plugin-sdk";
 
 globalThis.fetch = async () => {
   throw new Error("network access is disabled in this test");

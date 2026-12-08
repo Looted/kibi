@@ -10,7 +10,7 @@ import {
   platformKey,
   sha256File,
   validateBuildManifest,
-} from "kibi-swipl";
+} from "@getkibi/swipl";
 
 const tempRoots: string[] = [];
 
@@ -30,7 +30,7 @@ function validManifest(): Record<string, unknown> {
   };
 }
 
-describe("kibi-swipl platform table", () => {
+describe("@getkibi/swipl platform table", () => {
   test("maps supported hosts to their platform packages", () => {
     expect(platformKey({ platform: "linux", arch: "x64", glibc: true })).toBe(
       "linux-x64-gnu",
@@ -46,10 +46,10 @@ describe("kibi-swipl platform table", () => {
     expect(
       Object.values(PLATFORM_PACKAGES).map((entry) => entry.package),
     ).toEqual([
-      "kibi-swipl-linux-x64-gnu",
-      "kibi-swipl-linux-arm64-gnu",
-      "kibi-swipl-darwin-arm64",
-      "kibi-swipl-darwin-x64",
+      "@getkibi/swipl-linux-x64-gnu",
+      "@getkibi/swipl-linux-arm64-gnu",
+      "@getkibi/swipl-darwin-arm64",
+      "@getkibi/swipl-darwin-x64",
       "@getkibi/swipl-win32-x64",
     ]);
   });

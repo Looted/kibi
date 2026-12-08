@@ -24,7 +24,7 @@
   "kibi": {
     "plugins": [
       {
-        "package": "kibi-plugin-jev",
+        "package": "@getkibi/plugin-jev",
         "capabilities": {
           "kibi.semantic-classifier.v1": {
             "mode": "replace"
@@ -156,10 +156,10 @@
     "ajv-formats": "2.1.1",
     "bun-types": "^1.4.5",
     "canonicalize": "^3.0.0",
-    "kibi-cli": "workspace:*",
-    "kibi-mcp": "workspace:*",
-    "kibi-plugin-jev": "workspace:*",
-    "kibi-plugin-search-hints": "workspace:*",
+    "@getkibi/cli": "workspace:*",
+    "@getkibi/mcp": "workspace:*",
+    "@getkibi/plugin-jev": "workspace:*",
+    "@getkibi/plugin-search-hints": "workspace:*",
     "marked": "^17.0.6",
     "mitata": "^1.0.34",
     "semver": "^7.8.6",

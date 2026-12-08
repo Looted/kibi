@@ -22,7 +22,7 @@ import {
   type ProjectKibiConfig,
   REFERENCE_EXTRACTOR_CAPABILITY_ID,
   type ReferenceExtractorV1,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import {
   APPROVED_SOURCE_ANALYZERS,
   type ApprovedSourceAnalyzer,
@@ -33,7 +33,7 @@ import { readProjectKibiConfig } from "./project-config.js";
 import { resolveProjectLocalPackage } from "./resolve-package.js";
 
 /** The plugin Kibi suggests for reading references of these languages. */
-export const REFERENCE_PLUGIN_PACKAGE = "kibi-plugin-treesitter";
+export const REFERENCE_PLUGIN_PACKAGE = "@getkibi/plugin-treesitter";
 
 export type ProofReferenceExtractors = Readonly<{
   extractors: readonly ReferenceExtractorV1[];

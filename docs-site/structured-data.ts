@@ -24,8 +24,8 @@ export const SOFTWARE_ID = `${PUBLISHED_SITE_ORIGIN}/#software`;
 /** Public profiles of the project that identify the same software. */
 export const SOFTWARE_SAME_AS = [
   "https://github.com/Looted/kibi",
-  "https://www.npmjs.com/package/kibi-cli",
-  "https://www.npmjs.com/package/kibi-mcp",
+  "https://www.npmjs.com/package/@getkibi/cli",
+  "https://www.npmjs.com/package/@getkibi/mcp",
   "https://glama.ai/mcp/servers/Looted/kibi",
   "https://x.com/kibi_dev",
 ] as const;
@@ -60,7 +60,7 @@ function softwareNode(description: string, version: string | null): JsonLdNode {
     license: "https://www.gnu.org/licenses/agpl-3.0.html",
     isAccessibleForFree: true,
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-    downloadUrl: "https://www.npmjs.com/package/kibi-cli",
+    downloadUrl: "https://www.npmjs.com/package/@getkibi/cli",
     sameAs: [...SOFTWARE_SAME_AS],
   };
 }

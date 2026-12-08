@@ -101,7 +101,7 @@ describe("verifyPublishMetadata", () => {
       "utf8",
     );
     const broken = JSON.stringify({
-      name: "kibi-runtime",
+      name: "@getkibi/runtime",
       version: "1.0.1",
     });
     const issues = verifyWithTempManifest("runtime", original, broken);
@@ -116,7 +116,7 @@ describe("verifyPublishMetadata", () => {
       "utf8",
     );
     const broken = JSON.stringify({
-      name: "kibi-runtime",
+      name: "@getkibi/runtime",
       version: "1.0.1",
       repository: { type: "git", url: "https://github.com/other/repo.git" },
     });
@@ -179,7 +179,7 @@ describe("verifyPublishMetadata", () => {
     try {
       expect(main()).toBe(0);
       expect(logs.join("\n")).toContain("Publish metadata OK");
-      writeFileSync(manifestPath, JSON.stringify({ name: "kibi-runtime" }));
+      writeFileSync(manifestPath, JSON.stringify({ name: "@getkibi/runtime" }));
       expect(main()).toBe(1);
       expect(errors.join("\n")).toContain(
         "Publish metadata verification failed",
@@ -225,7 +225,7 @@ describe("committed MCP Registry manifest", () => {
     expect(registry.packages).toHaveLength(1);
     const entry = registry.packages[0];
     expect(entry.registryType).toBe("npm");
-    expect(entry.identifier).toBe("kibi-mcp");
+    expect(entry.identifier).toBe("@getkibi/mcp");
     expect(entry.version).toBe(pkg.version);
     expect(entry.runtimeHint).toBe("npx");
     expect(entry.runtimeArguments).toEqual([
@@ -233,7 +233,7 @@ describe("committed MCP Registry manifest", () => {
         type: "positional",
         value: "--no-install",
         description:
-          "Use the project-local install. Add kibi-mcp as a dev dependency before launch.",
+          "Use the project-local install. Add @getkibi/mcp as a dev dependency before launch.",
       },
     ]);
     expect(entry.packageArguments).toBeUndefined();
@@ -314,7 +314,7 @@ describe("MCP Registry manifest presence", () => {
   });
 });
 
-describe("kibi-swipl family release invariants", () => {
+describe("@getkibi/swipl family release invariants", () => {
   function familyRoot(
     mutate?: (manifests: Record<string, Record<string, unknown>>) => void,
   ): string {
@@ -354,10 +354,10 @@ describe("kibi-swipl family release invariants", () => {
       }),
     );
     expect(problems).toContain(
-      `swipl-darwin-arm64: version '${drifted}' must match kibi-swipl ${committed} (fixed group)`,
+      `swipl-darwin-arm64: version '${drifted}' must match @getkibi/swipl ${committed} (fixed group)`,
     );
     expect(problems).toContain(
-      `swipl-darwin-arm64: kibi-swipl must depend on kibi-swipl-darwin-arm64 at exactly ${drifted}`,
+      `swipl-darwin-arm64: @getkibi/swipl must depend on @getkibi/swipl-darwin-arm64 at exactly ${drifted}`,
     );
   });
 
@@ -368,7 +368,7 @@ describe("kibi-swipl family release invariants", () => {
           string,
           string
         >;
-        deps["kibi-swipl-linux-arm64-gnu"] = undefined as unknown as string;
+        deps["@getkibi/swipl-linux-arm64-gnu"] = undefined as unknown as string;
       }),
     );
     expect(missing[0]).toContain("optionalDependencies must list exactly");
@@ -427,7 +427,7 @@ describe("kibi-swipl family release invariants", () => {
       "swipl-linux-arm64-gnu: package.json is missing or unreadable",
     );
     expect(problems).toContain(
-      "swipl-darwin-x64: name 'kibi-swipl-renamed' must be 'kibi-swipl-darwin-x64'",
+      "swipl-darwin-x64: name 'kibi-swipl-renamed' must be '@getkibi/swipl-darwin-x64'",
     );
     expect(problems).toContain(
       "swipl-darwin-arm64: kibi.target must be 'darwin-arm64'",

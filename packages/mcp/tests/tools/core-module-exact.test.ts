@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-import { useCoreModuleGoal } from "kibi-runtime";
+import { useCoreModuleGoal } from "@getkibi/runtime";
 import {
   parseMaybeDoubleEncodedJson,
   resolveCorePlPath,

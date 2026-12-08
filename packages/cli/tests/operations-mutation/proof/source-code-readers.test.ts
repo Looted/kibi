@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { ReferenceExtractorV1 } from "kibi-plugin-sdk";
+import type { ReferenceExtractorV1 } from "@getkibi/plugin-sdk";
 import ts from "typescript";
 import * as runner from "../../../src/operations/proof/code-runner.js";
 import { PROLOG_SOURCE_READER } from "../../../src/operations/proof/prolog-source-reader.js";
@@ -1243,7 +1243,7 @@ describe("plugin references", () => {
     expect(await read(root, { reader: "references", files: "*.java", extract: "imports" })).toEqual({
       ok: false,
       reason:
-        "the references reader reads Java files through kibi-plugin-treesitter, which is not active for proofs here (p1 failed; p2 failed); add it to devDependencies and activate kibi.reference-extractor.v1 in package.json#kibi.plugins (kibi doctor lists what this project needs): a.java, b.java, c.java and 1 more",
+        "the references reader reads Java files through @getkibi/plugin-treesitter, which is not active for proofs here (p1 failed; p2 failed); add it to devDependencies and activate kibi.reference-extractor.v1 in package.json#kibi.plugins (kibi doctor lists what this project needs): a.java, b.java, c.java and 1 more",
     });
   });
 
@@ -1253,7 +1253,7 @@ describe("plugin references", () => {
     expect(await read(root, { reader: "references", files: "*", extract: "imports" })).toEqual({
       ok: false,
       reason:
-        "the references reader reads Java, PHP files through kibi-plugin-treesitter, which is not active for proofs here; add it to devDependencies and activate kibi.reference-extractor.v1 in package.json#kibi.plugins (kibi doctor lists what this project needs): a.java, b.php, c.java",
+        "the references reader reads Java, PHP files through @getkibi/plugin-treesitter, which is not active for proofs here; add it to devDependencies and activate kibi.reference-extractor.v1 in package.json#kibi.plugins (kibi doctor lists what this project needs): a.java, b.php, c.java",
     });
   });
 

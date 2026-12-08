@@ -45,7 +45,9 @@ type PackageJson = {
   version?: string;
 };
 
-const PACKAGE_NAME = "kibi-mcp";
+const PACKAGE_NAME = "@getkibi/mcp";
+const LEGACY_PACKAGE_NAME = "kibi-mcp";
+const ACCEPTED_PACKAGE_NAMES = new Set([PACKAGE_NAME, LEGACY_PACKAGE_NAME]);
 const FORBIDDEN_VERSION = "0.13.0";
 
 function toEntrypointPath(entrypointUrl: string): string {
@@ -92,7 +94,7 @@ function packageInfoFromEntrypoint(entrypoint: string): McpPackageInfo {
   const normalizedEntrypoint = path.resolve(entrypoint);
   const packageJsonPath = nearestPackageJson(normalizedEntrypoint);
   const packageJson = readJson(packageJsonPath);
-  if (packageJson.name && packageJson.name !== PACKAGE_NAME) {
+  if (packageJson.name && !ACCEPTED_PACKAGE_NAMES.has(packageJson.name)) {
     throw new Error(
       `Resolved package ${packageJson.name} for ${normalizedEntrypoint}; expected ${PACKAGE_NAME}`,
     );
@@ -115,7 +117,12 @@ export function resolveProjectLocalMcp(cwd: string): McpPackageInfo | null {
     // null below.
     const projectPackageJson = nearestPackageJsonFromDirectory(cwd);
     const projectRequire = createRequire(projectPackageJson as string);
-    const resolved = projectRequire.resolve(PACKAGE_NAME);
+    let resolved: string;
+    try {
+      resolved = projectRequire.resolve(PACKAGE_NAME);
+    } catch {
+      resolved = projectRequire.resolve(LEGACY_PACKAGE_NAME);
+    }
     const entrypoint =
       fs.realpathSync.native?.(resolved) ?? fs.realpathSync(resolved);
     return packageInfoFromEntrypoint(entrypoint);

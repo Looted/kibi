@@ -1,4 +1,4 @@
-import type { SourceAnalysisResult } from "kibi-plugin-sdk";
+import type { SourceAnalysisResult } from "@getkibi/plugin-sdk";
 import { partialAnalysisSymbolsUsable } from "./symbol-extract.js";
 
 /**

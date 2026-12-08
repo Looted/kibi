@@ -4,8 +4,8 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { evaluateProseCoverageCorpus } from "kibi-cli/operations/semantic-advisor/prose-coverage-evaluator";
-import { PrologProcess } from "kibi-cli/prolog";
+import { evaluateProseCoverageCorpus } from "@getkibi/cli/operations/semantic-advisor/prose-coverage-evaluator";
+import { PrologProcess } from "@getkibi/cli/prolog";
 import { jsonSchemaToZod } from "../../src/server/json-schema-to-zod.js";
 import { formatImpactText } from "../../src/tools/check-format.js";
 import { collectQueryPlanSafetyViolations } from "../../src/tools/query-plan-safety.js";

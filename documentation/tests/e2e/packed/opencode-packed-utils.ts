@@ -78,14 +78,16 @@ function findTarballFromEnv(
   for (const dir of candidateDirs) {
     if (!existsSync(dir)) continue;
     const files = readdirSync(dir).filter((f: string) =>
-      f.match(new RegExp(`^kibi-${pkg}-.*\.tgz$`)),
+      f.match(new RegExp(`^(?:getkibi|kibi)-${pkg}-.*\.tgz$`)),
     );
     if (files.length === 0) continue;
 
     // Prefer version-matched tarball
     if (preferredVersion) {
       const versionMatched = files.find(
-        (f) => f === `kibi-${pkg}-${preferredVersion}.tgz`,
+        (f) =>
+          f === `getkibi-${pkg}-${preferredVersion}.tgz` ||
+          f === `kibi-${pkg}-${preferredVersion}.tgz`,
       );
       if (versionMatched) {
         return join(dir, versionMatched);
@@ -182,7 +184,7 @@ export function resolveOpencodeTarball(
     const found = findTarballFromEnv(tarballEnv, "opencode");
     if (found) {
       const filename = found.split("/").pop() ?? "";
-      const match = filename.match(/kibi-opencode-(.+)\.tgz/);
+      const match = filename.match(/(?:getkibi|kibi)-opencode-(.+)\.tgz/);
       const version = match?.[1] ?? "unknown";
       log(`  📦 Using existing tarball: ${filename}`);
       return { tarballPath: found, version };

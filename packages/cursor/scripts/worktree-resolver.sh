@@ -92,7 +92,7 @@ validate_candidate() {
     return 1
   fi
   if ! prolog_available_for "$candidateRoot"; then
-    rejectionReason="$candidateLabel rejected: SWI-Prolog executable swipl is unavailable (no KIBI_SWIPL, bundled kibi-swipl package, or swipl on PATH)"
+    rejectionReason="$candidateLabel rejected: SWI-Prolog executable swipl is unavailable (no KIBI_SWIPL, bundled @getkibi/swipl package, or swipl on PATH)"
     return 1
   fi
 

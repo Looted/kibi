@@ -2,7 +2,7 @@ import { afterEach, describe, expect, mock, test } from "bun:test";
 import {
   validateKibiPlugin,
   validateSemanticClassifierResult,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import {
   JEV_DEFAULT_MODEL,
   JEV_MAX_TIMEOUT_MS,

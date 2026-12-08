@@ -21,7 +21,7 @@ import {
   CHECK_POLICY_CONTRACT_VERSION,
   KIBI_PLUGIN_API_VERSION,
   defineKibiPlugin,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import { createBuiltinOntologyPack } from "./ontology/builtin-ontology-pack.js";
 import { createBuiltinSemanticClassifier } from "./semantic/builtin-classifier.js";
 import {

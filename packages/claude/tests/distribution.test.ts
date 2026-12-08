@@ -248,8 +248,8 @@ describe("kibi-claude package contract", () => {
     }
     expect(pkg.dependencies).toBeUndefined();
     expect(Object.keys((pkg.peerDependenciesMeta ?? {}) as object)).toEqual([
-      "kibi-cli",
-      "kibi-mcp",
+      "@getkibi/cli",
+      "@getkibi/mcp",
     ]);
   });
 
@@ -347,7 +347,7 @@ describe("kibi-claude MCP launcher", () => {
     child.emit("close", 0);
     expect(await exit).toBe(0);
     expect(stderr).toBe(
-      `[kibi-claude] No project-local kibi-mcp in ${kibi.root}; using the global install at ${path.join(bin, "kibi-mcp")}. Install kibi-mcp in the project to pin its version.\n`,
+      `[kibi-claude] No project-local kibi-mcp in ${kibi.root}; using the global install at ${path.join(bin, "kibi-mcp")}. Install @getkibi/mcp in the project to pin its version.\n`,
     );
   });
 });

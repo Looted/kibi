@@ -8,7 +8,7 @@ import {
   ruleCaptureTemplate,
   rulePromptNote,
   signoffReminder,
-} from "kibi-agent-core/decision-guard";
+} from "@getkibi/agent-core/decision-guard";
 import {
   createDecisionHooks,
   decisionStateDir,

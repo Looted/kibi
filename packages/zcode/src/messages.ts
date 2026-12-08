@@ -1,4 +1,4 @@
-import { sessionBriefWith } from "kibi-agent-core/session-brief";
+import { sessionBriefWith } from "@getkibi/agent-core/session-brief";
 
 // The plugin stays silent in workspaces that never opted into Kibi, so there
 // is deliberately no bootstrap reminder: initialization happens only when the

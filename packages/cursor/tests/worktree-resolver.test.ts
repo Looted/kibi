@@ -162,7 +162,7 @@ describe("Cursor worktree MCP resolver SWI-Prolog availability", () => {
     const bin = path.join(
       root,
       "node_modules",
-      "kibi-swipl-linux-x64-gnu",
+      "@getkibi/swipl-linux-x64-gnu",
       "bin",
     );
     fs.mkdirSync(bin, { recursive: true });
@@ -181,7 +181,7 @@ describe("Cursor worktree MCP resolver SWI-Prolog availability", () => {
 
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain(
-      "local rejected: SWI-Prolog executable swipl is unavailable (no KIBI_SWIPL, bundled kibi-swipl package, or swipl on PATH)",
+      "local rejected: SWI-Prolog executable swipl is unavailable (no KIBI_SWIPL, bundled @getkibi/swipl package, or swipl on PATH)",
     );
   });
 

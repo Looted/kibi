@@ -23,17 +23,17 @@ function workspace(): string {
     JSON.stringify({
       name: "consumer",
       devDependencies: {
-        "kibi-plugin-treesitter": "2.1.0",
-        "kibi-plugin-jev": "0.1.0",
+        "@getkibi/plugin-treesitter": "2.1.0",
+        "@getkibi/plugin-jev": "0.1.0",
       },
       kibi: {
         plugins: [
           {
-            package: "kibi-plugin-treesitter",
+            package: "@getkibi/plugin-treesitter",
             capabilities: { "kibi.symbol-extractor.v2": { mode: "augment" } },
           },
           {
-            package: "kibi-plugin-jev",
+            package: "@getkibi/plugin-jev",
             capabilities: {
               "kibi.semantic-classifier.v1": { mode: "augment" },
             },
@@ -60,41 +60,41 @@ describe("source analyzer install problems", () => {
   test("names only the symbol-extractor plugins, and each missing one", () => {
     const root = workspace();
     const problems = sourceAnalyzerInstallProblems(root);
-    // kibi-plugin-jev is not a symbol extractor, so a refresh does not need it.
+    // @getkibi/plugin-jev is not a symbol extractor, so a refresh does not need it.
     expect(problems.map((row) => row.problem)).toEqual([
-      "kibi-plugin-treesitter is declared but not installed",
+      "@getkibi/plugin-treesitter is declared but not installed",
     ]);
     expect(problems[0]?.fix).toContain(`npm install in ${root}`);
   });
 
   test("names the installed version of a build that is not the pinned one", () => {
     const root = workspace();
-    installStub(root, "kibi-plugin-treesitter", "2.0.9");
+    installStub(root, "@getkibi/plugin-treesitter", "2.0.9");
     const [problem] = sourceAnalyzerInstallProblems(root);
     const pinned = qualifiedSourceAnalyzers.find(
-      (entry) => entry.packageName === "kibi-plugin-treesitter",
+      (entry) => entry.packageName === "@getkibi/plugin-treesitter",
     )?.version;
     expect(pinned).toBeDefined();
     expect(problem?.problem).toStartWith(
-      `installed kibi-plugin-treesitter 2.0.9 is not the release-qualified build this Kibi pins (kibi-plugin-treesitter ${pinned}: `,
+      `installed @getkibi/plugin-treesitter 2.0.9 is not the release-qualified build this Kibi pins (@getkibi/plugin-treesitter ${pinned}: `,
     );
     expect(problem?.fix).toContain(
-      `npm install --save-dev kibi-plugin-treesitter@${pinned}`,
+      `npm install --save-dev @getkibi/plugin-treesitter@${pinned}`,
     );
   });
 
   test("says unknown version when the installed build names none", () => {
     const root = workspace();
-    installStub(root, "kibi-plugin-treesitter");
+    installStub(root, "@getkibi/plugin-treesitter");
     expect(sourceAnalyzerInstallProblems(root)[0]?.problem).toStartWith(
-      "installed kibi-plugin-treesitter unknown version is not the release-qualified build",
+      "installed @getkibi/plugin-treesitter unknown version is not the release-qualified build",
     );
   });
 
   test("an installed plugin with no pinned build has no problem", () => {
     const root = workspace();
-    installStub(root, "kibi-plugin-jev", "0.1.0");
-    expect(pluginInstallProblems(root, ["kibi-plugin-jev"])).toEqual([]);
+    installStub(root, "@getkibi/plugin-jev", "0.1.0");
+    expect(pluginInstallProblems(root, ["@getkibi/plugin-jev"])).toEqual([]);
   });
 
   test("a workspace with no plugins has none", () => {

@@ -1,6 +1,6 @@
 {
   "name": "kibi-vibe",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Kibi Mistral Vibe plugin - Agent Plugins 1.0 package with the kibi MCP server (automatic WSL/Windows runtime detection), bundled skills, and context hooks",
   "type": "module",
   "license": "AGPL-3.0-or-later",
@@ -33,18 +33,18 @@
     "check:hook-bundle": "bun run --cwd ../agent-core build && bun run scripts/build-guard.ts && git diff --exit-code -- bin/hooks/kibi-guard.mjs"
   },
   "peerDependencies": {
-    "kibi-cli": ">=1.0.0",
-    "kibi-mcp": ">=1.0.0"
+    "@getkibi/cli": ">=1.0.0",
+    "@getkibi/mcp": ">=1.0.0"
   },
   "peerDependenciesMeta": {
-    "kibi-cli": {
+    "@getkibi/cli": {
       "optional": true
     },
-    "kibi-mcp": {
+    "@getkibi/mcp": {
       "optional": true
     }
   },
   "devDependencies": {
-    "kibi-agent-core": "^0.16.0"
+    "@getkibi/agent-core": "^0.17.0"
   }
 }

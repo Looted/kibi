@@ -1,6 +1,6 @@
 {
-  "name": "kibi-agent-core",
-  "version": "0.16.0",
+  "name": "@getkibi/agent-core",
+  "version": "0.17.0",
   "description": "Shared hook helpers for Kibi's coding-agent plugins (Claude Code, Cursor, Codex, OpenCode and others), for Kibi, the requirements framework for AI coding agents.",
   "keywords": [
     "kibi",
@@ -115,7 +115,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "prepack": "npm run build && node ../../scripts/verify-package-contract.mjs kibi-agent-core"
+    "prepack": "npm run build && node ../../scripts/verify-package-contract.mjs @getkibi/agent-core"
   },
   "engines": {
     "node": ">=18"

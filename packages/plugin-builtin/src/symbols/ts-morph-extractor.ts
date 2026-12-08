@@ -26,8 +26,8 @@ import type {
   SourceSymbolKind,
   SymbolExtractorV1,
   SymbolExtractorV2,
-} from "kibi-plugin-sdk";
-import { toSourceAnalysisProvider } from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
+import { toSourceAnalysisProvider } from "@getkibi/plugin-sdk";
 import type {
   CallExpression,
   ClassDeclaration,

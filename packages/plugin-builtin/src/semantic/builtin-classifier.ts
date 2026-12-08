@@ -23,7 +23,7 @@ import type {
   SemanticClassifierV1,
   SemanticLane,
   SemanticSignalKind,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 
 type SignalPattern = {
   readonly kind: SemanticSignalKind;

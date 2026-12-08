@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/plugins/approved-source-analyzers.generated.ts",
   "symbol": "qualifiedSourceAnalyzers",
   "verdict": "keeps",
-  "note": "Regenerated approval for the same tree-sitter release; only the package.json homepage and integrity.json hashes changed, so only qualified analyzers with matching files still run.",
+  "note": "Regenerated approval for the plugin's new package.json description; analyzers still run only when installed files match it.",
   "statementHash": "sha256:0e292e9e37e185c701bafe608c6aacea467e0f894951a88b429bd879e18b2c33",
-  "codeHash": "sha256:a42bb2b704b1f8edf87594f184a6a82cff464eddbc01131c57ff9f768bc46b93",
+  "codeHash": "sha256:0a18cf7ded1f7896026b8611d78a78418d49cfef59cb74c51ca675f88a357c08",
   "startLine": 3,
   "endLine": 106,
-  "recordedAt": "2026-12-02T19:02:11.883Z"
+  "recordedAt": "2026-12-08T09:38:28.457Z"
 }

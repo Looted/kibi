@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readKibiLevel } from "kibi-agent-core/kibi-level";
+import { readKibiLevel } from "@getkibi/agent-core/kibi-level";
 import {
   type SkillManifest,
   listBundledSkills,

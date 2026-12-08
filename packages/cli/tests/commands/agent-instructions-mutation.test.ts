@@ -8,7 +8,10 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
-import { SESSION_BRIEF, sessionBriefFor } from "kibi-agent-core/session-brief";
+import {
+  SESSION_BRIEF,
+  sessionBriefFor,
+} from "@getkibi/agent-core/session-brief";
 import {
   CLAUDE_IMPORT_SECTION,
   GEMINI_IMPORT_SECTION,

@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createBuiltinTsMorphSymbolExtractorV2 } from "kibi-plugin-builtin";
+import { createBuiltinTsMorphSymbolExtractorV2 } from "@getkibi/plugin-builtin";
 import { readSnapshotSourceConfig } from "../../src/plugins/maintenance-source-analysis.js";
 import { captureStagedSnapshot } from "../../src/traceability/git-change-snapshot.js";
 import {

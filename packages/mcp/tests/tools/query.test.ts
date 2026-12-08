@@ -1,5 +1,5 @@
 import { describe, expect, mock, test } from "bun:test";
-import type { PrologProcess } from "kibi-cli/prolog";
+import type { PrologProcess } from "@getkibi/cli/prolog";
 import {
   parseEntityFromBinding,
   parseEntityFromList,
@@ -7,7 +7,7 @@ import {
   parsePrologValue,
   parsePropertyList,
   splitTopLevel,
-} from "kibi-cli/prolog/codec";
+} from "@getkibi/cli/prolog/codec";
 import { createMcpRuntime } from "../../src/runtime/mcp-runtime.js";
 import { registerAllTools } from "../../src/server/tools.js";
 import { TOOLS } from "../../src/tools-config.js";

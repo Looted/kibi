@@ -14,17 +14,23 @@ import path from "node:path";
 import { kibiReleaseForMcp, mcpServerTitle } from "../src/kibi-release.js";
 
 const manifest = JSON.stringify({
+  release: "2026.12.1",
+  packages: { "@getkibi/mcp": "3.25.0" },
+});
+const legacyManifest = JSON.stringify({
   release: "2026.11.0",
   packages: { "kibi-mcp": "3.25.0" },
 });
 
 describe("kibiReleaseForMcp", () => {
-  test("names the release that lists this kibi-mcp", () => {
-    expect(kibiReleaseForMcp("3.25.0", () => manifest)).toBe("2026.11.0");
+  test("names the release that lists this MCP server, under either name", () => {
+    expect(kibiReleaseForMcp("3.25.0", () => manifest)).toBe("2026.12.1");
+    expect(kibiReleaseForMcp("3.25.0", () => legacyManifest)).toBe("2026.11.0");
   });
 
   test("is undefined for another kibi-mcp, a bad manifest or none", () => {
     expect(kibiReleaseForMcp("3.24.0", () => manifest)).toBeUndefined();
+    expect(kibiReleaseForMcp("3.24.0", () => legacyManifest)).toBeUndefined();
     expect(
       kibiReleaseForMcp("3.25.0", () => JSON.stringify({ release: 1 })),
     ).toBeUndefined();
@@ -54,7 +60,8 @@ describe("kibiReleaseForMcp", () => {
         "utf8",
       ),
     ) as { release: string; packages: Record<string, string> };
-    expect(kibiReleaseForMcp(shipped.packages["kibi-mcp"] ?? "")).toBe(
+    expect(shipped.packages["@getkibi/mcp"]).toBeDefined();
+    expect(kibiReleaseForMcp(shipped.packages["@getkibi/mcp"] ?? "")).toBe(
       shipped.release,
     );
   });

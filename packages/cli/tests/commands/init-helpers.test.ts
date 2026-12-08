@@ -171,6 +171,15 @@ describe("init-helpers", () => {
     expect(content).toContain(".kb/branches/");
   });
 
+  test("updateGitIgnore ignores node_modules/ when node_modules exists in the workspace", () => {
+    mkdirSync(path.join(tmpDir, "node_modules"));
+
+    updateGitIgnore(tmpDir);
+
+    const content = readFileSync(path.join(tmpDir, ".gitignore"), "utf8");
+    expect(content).toMatch(/^node_modules\/$/m);
+  });
+
   test("updateGitIgnore does not duplicate existing derived-state entries", () => {
     const gitignorePath = path.join(tmpDir, ".gitignore");
     writeFileSync(gitignorePath, ".kb/branches/\n.kb/recovery/\n");

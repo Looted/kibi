@@ -454,7 +454,8 @@ async function installedModule(
   const modulePath = join(
     sandbox.npmPrefix,
     "node_modules",
-    "kibi-cli",
+    "@getkibi",
+    "cli",
     "dist",
     relativePath,
   );
@@ -524,15 +525,15 @@ function assertInstalledTarballProvenance(
     "packed install dependencies",
   );
   const inputs = {
-    "kibi-core": tarballs.core,
-    "kibi-cli": tarballs.cli,
-    "kibi-runtime": tarballs.runtime,
-    "kibi-mcp": tarballs.mcp,
-    "kibi-opencode": tarballs.opencode,
-    "kibi-codex": tarballs.codex,
-    "kibi-cursor": tarballs.cursor,
-    "kibi-plugin-sdk": tarballs["plugin-sdk"],
-    "kibi-plugin-builtin": tarballs["plugin-builtin"],
+    "@getkibi/core": tarballs.core,
+    "@getkibi/cli": tarballs.cli,
+    "@getkibi/runtime": tarballs.runtime,
+    "@getkibi/mcp": tarballs.mcp,
+    "@getkibi/opencode": tarballs.opencode,
+    "@getkibi/codex": tarballs.codex,
+    "@getkibi/cursor": tarballs.cursor,
+    "@getkibi/plugin-sdk": tarballs["plugin-sdk"],
+    "@getkibi/plugin-builtin": tarballs["plugin-builtin"],
   };
   const evidence = Object.entries(inputs).map(([packageName, tarballPath]) => {
     assert.equal(
@@ -1196,7 +1197,7 @@ async function runInstalledDerivedCoordinateWorkflow(
     const sourceConfig = {
       plugins: [
         {
-          package: "kibi-plugin-treesitter",
+          package: "@getkibi/plugin-treesitter",
           capabilities: {
             "kibi.symbol-extractor.v2": { mode: "augment" },
           },
@@ -1206,7 +1207,7 @@ async function runInstalledDerivedCoordinateWorkflow(
     const packageConfig = {
       name: "stage-e-generated-coordinate-consumer",
       private: true,
-      dependencies: { "kibi-plugin-treesitter": "*" },
+      dependencies: { "@getkibi/plugin-treesitter": "*" },
       kibi: sourceConfig,
     };
     writeFileSync(
@@ -1245,7 +1246,7 @@ async function runInstalledDerivedCoordinateWorkflow(
       readFileSync(
         join(
           sandbox.repoDir,
-          "node_modules/kibi-plugin-treesitter/package.json",
+          "node_modules/@getkibi/plugin-treesitter/package.json",
         ),
         "utf8",
       ),
@@ -1253,9 +1254,9 @@ async function runInstalledDerivedCoordinateWorkflow(
     );
     assert.equal(
       requireString(installedParser, "name", "installed Tree-sitter package"),
-      "kibi-plugin-treesitter",
+      "@getkibi/plugin-treesitter",
     );
-    packageConfig.dependencies["kibi-plugin-treesitter"] = requireString(
+    packageConfig.dependencies["@getkibi/plugin-treesitter"] = requireString(
       installedParser,
       "version",
       "installed Tree-sitter package",
@@ -1302,7 +1303,7 @@ async function runInstalledDerivedCoordinateWorkflow(
       }>[];
     }>;
     const treeSitterApproval = approvals.APPROVED_SOURCE_ANALYZERS.find(
-      (approval) => approval.packageName === "kibi-plugin-treesitter",
+      (approval) => approval.packageName === "@getkibi/plugin-treesitter",
     );
     assert.ok(treeSitterApproval, "Tree-sitter has a release approval");
     const verifier = (await installedModule(
@@ -1314,7 +1315,8 @@ async function runInstalledDerivedCoordinateWorkflow(
     const treeSitterRoot = join(
       sandbox.repoDir,
       "node_modules",
-      "kibi-plugin-treesitter",
+      "@getkibi",
+      "plugin-treesitter",
     );
     const [pinnedFile] = Object.keys(treeSitterApproval.files);
     assert.ok(pinnedFile, "the approval pins at least one installed file");

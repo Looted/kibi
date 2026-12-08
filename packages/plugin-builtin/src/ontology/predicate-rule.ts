@@ -16,7 +16,7 @@
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import type { OntologyMatchCandidate } from "kibi-plugin-sdk";
+import type { OntologyMatchCandidate } from "@getkibi/plugin-sdk";
 import {
   commaList,
   normalizeKey,

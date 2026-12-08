@@ -34,6 +34,7 @@ import {
   probeWslNode,
   resolveMcpHost,
   resolvePackageBin,
+  KIBI_MCP_PACKAGES,
   resolveWorkspace,
   toWslPath,
 } from "../bin/kibi-runtime.mjs";
@@ -616,6 +617,33 @@ test("resolvePackageBin prefers the workspace node_modules over require.resolve"
     assert.equal(
       resolvePackageBin(tmp, "kibi-mcp", "kibi-mcp"),
       join(pkgDir, "bin/kibi-mcp.mjs"),
+    );
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("resolvePackageBin takes @getkibi/mcp first and still finds the unscoped kibi-mcp", () => {
+  const tmp = makeTmp();
+  try {
+    const install = (name) => {
+      const pkgDir = join(tmp, "node_modules", ...name.split("/"));
+      mkdirSync(pkgDir, { recursive: true });
+      writeFileSync(
+        join(pkgDir, "package.json"),
+        JSON.stringify({ name, bin: { "kibi-mcp": "bin/kibi-mcp.mjs" } }),
+      );
+      return pkgDir;
+    };
+    const legacy = install("kibi-mcp");
+    assert.equal(
+      resolvePackageBin(tmp, KIBI_MCP_PACKAGES, "kibi-mcp"),
+      join(legacy, "bin/kibi-mcp.mjs"),
+    );
+    const scoped = install("@getkibi/mcp");
+    assert.equal(
+      resolvePackageBin(tmp, KIBI_MCP_PACKAGES, "kibi-mcp"),
+      join(scoped, "bin/kibi-mcp.mjs"),
     );
   } finally {
     rmSync(tmp, { recursive: true, force: true });

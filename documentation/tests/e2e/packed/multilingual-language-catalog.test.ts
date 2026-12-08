@@ -595,9 +595,9 @@ const [repoDir, prefixDir, casesPath] = process.argv.slice(2);
 if (globalThis.KIBI_E2E_NETWORK_GUARD !== "active") throw new Error("network guard was not loaded");
 const repoRequire = createRequire(join(repoDir, "package.json"));
 const prefixRequire = createRequire(join(prefixDir, "package.json"));
-const sdk = await import(pathToFileURL(repoRequire.resolve("kibi-plugin-sdk")).href);
-const parser = await import(pathToFileURL(repoRequire.resolve("kibi-plugin-treesitter")).href);
-const cli = await import(pathToFileURL(prefixRequire.resolve("kibi-cli/plugins")).href);
+const sdk = await import(pathToFileURL(repoRequire.resolve("@getkibi/plugin-sdk")).href);
+const parser = await import(pathToFileURL(repoRequire.resolve("@getkibi/plugin-treesitter")).href);
+const cli = await import(pathToFileURL(prefixRequire.resolve("@getkibi/cli/plugins")).href);
 const extractor = parser.createTreeSitterSymbolExtractor();
 const registry = new cli.CapabilityRegistry({ workspaceRoot: repoDir });
 const service = cli.createSourceAnalysisService({ registry, analysisTimeoutMs: 30000 });
@@ -693,11 +693,11 @@ async function runCatalogWorkflow(tarballs: Tarballs): Promise<void> {
     const packageConfig = {
       name: "packed-multilingual-language-catalog",
       private: true,
-      dependencies: { "kibi-plugin-treesitter": "*" },
+      dependencies: { "@getkibi/plugin-treesitter": "*" },
       kibi: {
         plugins: [
           {
-            package: "kibi-plugin-treesitter",
+            package: "@getkibi/plugin-treesitter",
             capabilities: {
               "kibi.symbol-extractor.v2": { mode: "augment" },
             },
@@ -740,13 +740,13 @@ async function runCatalogWorkflow(tarballs: Tarballs): Promise<void> {
       readFileSync(
         join(
           sandbox.repoDir,
-          "node_modules/kibi-plugin-treesitter/package.json",
+          "node_modules/@getkibi/plugin-treesitter/package.json",
         ),
         "utf8",
       ),
     ) as { version?: unknown };
     assert.equal(typeof installedParser.version, "string");
-    packageConfig.dependencies["kibi-plugin-treesitter"] =
+    packageConfig.dependencies["@getkibi/plugin-treesitter"] =
       installedParser.version as string;
     writeFileSync(
       join(sandbox.repoDir, "package.json"),

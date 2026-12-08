@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { describe, it } from "node:test";
-import { validateSourceAnalysisResultV2 } from "kibi-plugin-sdk";
+import { validateSourceAnalysisResultV2 } from "@getkibi/plugin-sdk";
 import { createBoundedSourceAnalysisTimingEmitter } from "../dist/performance-timing.js";
 
 // Make any accidental network use fail before either package is evaluated.

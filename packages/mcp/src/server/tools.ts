@@ -16,8 +16,6 @@
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 import process from "node:process";
-import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import {
   type DetachedReadOnlyDiagnostic,
   type NoGitRepositoryDiagnostic,
@@ -35,7 +33,7 @@ import {
   noGitRepositoryDiagnostic,
   noGitStoreAdoptedDiagnostic,
   queryLimitExceededOf,
-} from "kibi-runtime";
+} from "@getkibi/runtime";
 import {
   KB_DEPENDENCY_ARGUMENT,
   fitOperationResult,
@@ -44,8 +42,10 @@ import {
   prepareOperationInput,
   toKibiResult,
   withInputAliases,
-} from "kibi-runtime";
-import type { OperationResult } from "kibi-runtime";
+} from "@getkibi/runtime";
+import type { OperationResult } from "@getkibi/runtime";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import type { z } from "zod";
 import { routedBusinessArgs, routedOperationName } from "../diagnostics.js";
 import { isMcpDebugEnabled } from "../env.js";

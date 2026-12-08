@@ -23,7 +23,8 @@ export async function startPackedEngineDaemonAndQuery(
   const runtimeEntry = join(
     sandbox.npmPrefix,
     "node_modules",
-    "kibi-runtime",
+    "@getkibi",
+    "runtime",
     "dist",
     "index.js",
   );
@@ -140,7 +141,8 @@ if (RUN_NODE_TEST_SUITE) {
         const daemonEntry = join(
           sandbox.npmPrefix,
           "node_modules",
-          "kibi-runtime",
+          "@getkibi",
+          "runtime",
           "dist",
           "engine-daemon.js",
         );
@@ -175,7 +177,8 @@ if (RUN_NODE_TEST_SUITE) {
         const daemonEntry = join(
           sandbox.npmPrefix,
           "node_modules",
-          "kibi-runtime",
+          "@getkibi",
+          "runtime",
           "dist",
           "engine-daemon.js",
         );

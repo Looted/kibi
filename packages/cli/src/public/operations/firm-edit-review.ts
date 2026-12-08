@@ -15,7 +15,7 @@ import {
   parseCodeContradiction,
   readCodeContradictions,
   serializeCodeContradiction,
-} from "kibi-agent-core/code-contradictions";
+} from "@getkibi/agent-core/code-contradictions";
 import {
   FIRM_EDIT_RECEIPT_VERSION,
   FIRM_EDIT_REMOVED_CODE_HASH,
@@ -29,12 +29,12 @@ import {
   firmEditStatementVersion,
   parseFirmEditReceipt,
   serializeFirmEditReceipt,
-} from "kibi-agent-core/firm-edit-review";
+} from "@getkibi/agent-core/firm-edit-review";
 import {
   type IndexedSymbol,
   loadKnowledgeIndex,
   supersedingRequirement,
-} from "kibi-agent-core/knowledge-index";
+} from "@getkibi/agent-core/knowledge-index";
 import { KbRejection } from "../../cli-errors.js";
 import type { ExtractionResult } from "../../extractors/markdown.js";
 import { createMaintenanceSourceAnalysisService } from "../../plugins/maintenance-source-analysis.js";

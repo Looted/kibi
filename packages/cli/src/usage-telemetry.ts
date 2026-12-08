@@ -1,4 +1,3 @@
-import type { Command } from "commander";
 import {
   detectTelemetryHost,
   flushTelemetry,
@@ -7,9 +6,10 @@ import {
   telemetryEnabled,
   telemetryErrorClass,
   telemetryRootError,
-} from "kibi-agent-core/usage-telemetry";
+} from "@getkibi/agent-core/usage-telemetry";
+import type { Command } from "commander";
 
-import { workspaceTelemetryVcs } from "kibi-agent-core/checkout-hooks";
+import { workspaceTelemetryVcs } from "@getkibi/agent-core/checkout-hooks";
 import { resolveKibiWorkspaceRoot } from "./env/bootstrap.js";
 import { operationTelemetrySignals } from "./telemetry-details.js";
 

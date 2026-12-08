@@ -792,7 +792,7 @@ describe("doctorCommand runtime provenance", () => {
     writeFileSync(
       path.join(coreRoot, "package.json"),
       JSON.stringify({
-        name: "kibi-core",
+        name: "@getkibi/core",
         version: "9.9.9",
         main: "dist/index.js",
         dependencies: {},
@@ -804,15 +804,15 @@ describe("doctorCommand runtime provenance", () => {
     writeFileSync(path.join(coreRoot, "dist", "package.json"), "{not json");
     const fakeRequire = Object.assign(
       (id: string) => {
-        if (id === "kibi-core") return {};
+        if (id === "@getkibi/core") return {};
         throw new Error(`cannot load ${id}`);
       },
       {
         resolve: (id: string) => {
-          if (id === "kibi-core/package.json") {
+          if (id === "@getkibi/core/package.json") {
             throw new Error("hidden exports");
           }
-          if (id === "kibi-core") {
+          if (id === "@getkibi/core") {
             return path.join(coreRoot, "dist", "index.js");
           }
           throw new Error(`missing ${id}`);
@@ -851,7 +851,7 @@ describe("doctorCommand runtime provenance", () => {
       },
       {
         resolve: (id: string) => {
-          if (id === "kibi-core/package.json") return corruptManifest;
+          if (id === "@getkibi/core/package.json") return corruptManifest;
           throw new Error(`missing ${id}`);
         },
       },
@@ -921,12 +921,12 @@ describe("doctorCommand capability plugins", () => {
       JSON.stringify({
         name: "consumer",
         ...(declared
-          ? { devDependencies: { "kibi-plugin-jev": "0.1.0" } }
+          ? { devDependencies: { "@getkibi/plugin-jev": "0.1.0" } }
           : {}),
         kibi: {
           plugins: [
             {
-              package: "kibi-plugin-jev",
+              package: "@getkibi/plugin-jev",
               capabilities: {
                 "kibi.semantic-classifier.v1": { mode },
               },
@@ -935,7 +935,7 @@ describe("doctorCommand capability plugins", () => {
         },
       }),
     );
-    if (declared) installStub(cwd, "kibi-plugin-jev", "0.1.0");
+    if (declared) installStub(cwd, "@getkibi/plugin-jev", "0.1.0");
   }
 
   /** A package doctor can resolve; its entry throws, so importing it fails. */
@@ -958,11 +958,11 @@ describe("doctorCommand capability plugins", () => {
       path.join(cwd, "package.json"),
       JSON.stringify({
         name: "consumer",
-        devDependencies: { "kibi-plugin-treesitter": "2.1.0" },
+        devDependencies: { "@getkibi/plugin-treesitter": "2.1.0" },
         kibi: {
           plugins: [
             {
-              package: "kibi-plugin-treesitter",
+              package: "@getkibi/plugin-treesitter",
               capabilities: {
                 "kibi.symbol-extractor.v2": { mode: "augment" },
               },
@@ -982,7 +982,7 @@ describe("doctorCommand capability plugins", () => {
     const check = namedCheck(payload, "Capability plugins");
     expect(check.passed).toBe(false);
     expect(check.message).toContain(
-      "kibi-plugin-treesitter is declared but not installed",
+      "@getkibi/plugin-treesitter is declared but not installed",
     );
     expect(String(check.remediation)).toContain("npm install");
   });
@@ -991,16 +991,16 @@ describe("doctorCommand capability plugins", () => {
     const cwd = preparedWorkspace();
     writeOkManifest(cwd);
     writeTreeSitterActivation(cwd);
-    installStub(cwd, "kibi-plugin-treesitter", "2.1.0");
+    installStub(cwd, "@getkibi/plugin-treesitter", "2.1.0");
     mockSwipl("SWI-Prolog version 9.2 (threaded, 64 bits)\n");
     const { payload } = await runDoctorJson(cwd);
     const check = namedCheck(payload, "Capability plugins");
     expect(check.passed).toBe(false);
     expect(check.message).toContain(
-      "installed kibi-plugin-treesitter 2.1.0 is not the release-qualified build",
+      "installed @getkibi/plugin-treesitter 2.1.0 is not the release-qualified build",
     );
     expect(String(check.remediation)).toContain(
-      "Remove node_modules/kibi-plugin-treesitter",
+      "Remove node_modules/@getkibi/plugin-treesitter",
     );
   });
 
@@ -1061,7 +1061,7 @@ describe("doctorCommand capability plugins", () => {
     const check = namedCheck(payload, "Capability plugins");
     expect(check.passed).toBe(true);
     expect(check.message).toContain(
-      "kibi-plugin-jev kibi.semantic-classifier.v1 augment declared=yes",
+      "@getkibi/plugin-jev kibi.semantic-classifier.v1 augment declared=yes",
     );
     expect(check.message).toContain("TYPESAFE_API_KEY=process");
     expect(check.message).toMatch(/jev\.model=/);
@@ -1117,7 +1117,7 @@ describe("doctorCommand capability plugins", () => {
       warning: true,
       message: "None configured; builtin providers only",
     });
-    expect(String(check.remediation)).toContain("kibi-lang-go");
+    expect(String(check.remediation)).toContain("@getkibi/lang-go");
   });
 
   test("fails when a replace-mode Jev secret is missing, with remediation", async () => {
@@ -1245,7 +1245,7 @@ describe("doctorCommand capability plugins", () => {
     const { payload } = await runDoctorJson(harness);
     const check = namedCheck(payload, "Capability plugins");
     expect(check.passed).toBe(true);
-    expect(check.message).toContain("kibi-plugin-jev");
+    expect(check.message).toContain("@getkibi/plugin-jev");
     expect(check.message).toContain("TYPESAFE_API_KEY=project_env");
   });
 
@@ -1271,7 +1271,7 @@ describe("doctorCommand capability plugins", () => {
     expect(namedCheck(payload, "Capability plugins")).toMatchObject({
       passed: false,
       message:
-        "kibi-plugin-jev kibi.semantic-classifier.v1 augment declared=no",
+        "@getkibi/plugin-jev kibi.semantic-classifier.v1 augment declared=no",
       remediation:
         "Add the configured plugin package to dependencies, devDependencies, or optionalDependencies, or remove the kibi.plugins activation entry.",
     });

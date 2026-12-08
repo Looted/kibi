@@ -2,8 +2,8 @@ import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import * as runtime from "kibi-runtime";
-import type { PrologProcess } from "kibi-runtime";
+import * as runtime from "@getkibi/runtime";
+import type { PrologProcess } from "@getkibi/runtime";
 
 import { analyzeKbCheckImpact } from "../../src/tools/check-impact.js";
 import { runAggregatedChecks } from "../../src/tools/check-prolog.js";

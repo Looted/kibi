@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-engine-daemon-package-versions",
+  "sourceFile": "packages/cli/src/package-versions.ts",
+  "symbol": "cliVersion",
+  "verdict": "keeps",
+  "note": "Only updated manifest name check from kibi-cli to @getkibi/cli; daemon handshake version reporting and mismatch enforcement are unchanged.",
+  "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
+  "codeHash": "sha256:229e64c795adb81e43b27af6c647b29e7406d92382b4d7697330a29e175f3729",
+  "startLine": 57,
+  "endLine": 66,
+  "recordedAt": "2026-12-07T21:55:34.697Z"
+}

@@ -17,7 +17,7 @@ import {
   type SearchHintsInput,
   type SearchHintsResult,
   type SearchHintsV1,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 
 import { runtimeDirectory } from "../src/engine.js";
 import { composeSearchHints } from "../src/plugins/compose-search-hints.js";

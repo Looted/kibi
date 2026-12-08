@@ -6,7 +6,7 @@ import {
   CHECK_POLICY_CAPABILITY_ID,
   CHECK_POLICY_CONTRACT_VERSION,
   type CheckPolicyDocument,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 import {
   POLICY_MARKERS_RULE,
   POLICY_OWNERSHIP_RULE,

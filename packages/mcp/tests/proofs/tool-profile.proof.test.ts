@@ -3,7 +3,7 @@ import {
   type CodeCertificate,
   exhaustiveCertificate,
   writeCodeCertificate,
-} from "kibi-cli/proof-certificates";
+} from "@getkibi/cli/proof-certificates";
 import {
   BOOTSTRAP_TOOLS,
   DEFAULT_PROFILE_TOOLS,

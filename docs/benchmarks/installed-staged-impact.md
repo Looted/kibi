@@ -30,7 +30,7 @@ node scripts/benchmark-installed-staged-impact.mjs \
 The prefix must contain `node_modules/`. Qualification reports may use either
 the source-candidate `tarballs`/`packageCount` shape or the final-pack
 `packages`/`publishableCount` shape. The report must have no mismatches and
-must include the installed `kibi-cli`, `kibi-plugin-treesitter`, and every
+must include the installed `@getkibi/cli`, `@getkibi/plugin-treesitter`, and every
 first-party `kibi-*` package dependency they declare. Each listed archive is
 checked against its SHA-256, byte length, package identity, and installed file
 bytes.

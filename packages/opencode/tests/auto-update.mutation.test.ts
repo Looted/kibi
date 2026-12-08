@@ -7,6 +7,7 @@ import {
   type AutoUpdateRunnerDeps,
   activeInstallWorkspace,
   createAutoUpdateRunner,
+  distTagsUrl,
   findKibiOpencodePluginEntry,
   findPackageJsonUp,
   getCachedPluginVersion,
@@ -92,6 +93,7 @@ describe("findKibiOpencodePluginEntry", () => {
     );
     expect(findKibiOpencodePluginEntry(dir)).toEqual({
       entry: "kibi-opencode",
+      packageName: "kibi-opencode",
       isPinned: false,
       requestedVersion: null,
       configPath: path.join(dir, "opencode.json"),
@@ -342,6 +344,32 @@ describe("findPackageJsonUp", () => {
       findPackageJsonUp(pathToFileURL(path.join(tmp(), "c.js")).href),
     ).toBeNull();
   });
+
+  test("the scoped package name is found as well", () => {
+    const root = tmp();
+    const own = put(
+      path.join(root, "package.json"),
+      JSON.stringify({ name: "@getkibi/opencode" }),
+    );
+    put(
+      path.join(root, "a", "package.json"),
+      JSON.stringify({ name: "@getkibi/other" }),
+    );
+    expect(
+      findPackageJsonUp(pathToFileURL(path.join(root, "a", "c.js")).href),
+    ).toBe(own);
+  });
+});
+
+describe("distTagsUrl", () => {
+  test("escapes the scope separator and leaves the legacy name as it is", () => {
+    expect(distTagsUrl("@getkibi/opencode")).toBe(
+      "https://registry.npmjs.org/-/package/@getkibi%2fopencode/dist-tags",
+    );
+    expect(distTagsUrl("kibi-opencode")).toBe(
+      "https://registry.npmjs.org/-/package/kibi-opencode/dist-tags",
+    );
+  });
 });
 
 describe("invalidateKibiOpencodePackage", () => {
@@ -452,7 +480,7 @@ describe("getLatestPluginVersion", () => {
       expect(await getLatestPluginVersion("missing")).toBe("1.0.0");
       const [url, init] = fetched.calls[0] as [unknown, RequestInit];
       expect(url).toBe(
-        "https://registry.npmjs.org/-/package/kibi-opencode/dist-tags",
+        "https://registry.npmjs.org/-/package/@getkibi%2fopencode/dist-tags",
       );
       expect(init.headers).toEqual({ Accept: "application/json" });
       expect(init.signal).toBeInstanceOf(AbortSignal);
@@ -579,7 +607,7 @@ describe("createAutoUpdateRunner", () => {
       status: "plugin-not-found",
     });
     expect(r.logs).toEqual([
-      ["auto-update: kibi-opencode plugin entry not found", undefined],
+      ["auto-update: Kibi OpenCode plugin entry not found", undefined],
     ]);
 
     r = runner({ getCurrentVersion: () => null });
@@ -615,14 +643,14 @@ describe("createAutoUpdateRunner", () => {
   test("the requested version stands in for an unknown current one", async () => {
     const r = runner({ getCurrentVersion: () => null });
     expect(
-      await r.run({ directory: project("kibi-opencode@0.5.0"), enabled: true }),
+      await r.run({ directory: project("@getkibi/opencode@0.5.0"), enabled: true }),
     ).toEqual({
       status: "pinned",
       currentVersion: "0.5.0",
       latestVersion: "2.0.0",
     });
     expect(r.notes).toEqual([
-      "kibi-opencode 2.0.0 is available; current plugin entry is pinned to 0.5.0.",
+      "@getkibi/opencode 2.0.0 is available; current plugin entry is pinned to 0.5.0.",
     ]);
     expect(r.logs).toEqual([
       [
@@ -630,7 +658,7 @@ describe("createAutoUpdateRunner", () => {
         {
           currentVersion: "0.5.0",
           latestVersion: "2.0.0",
-          entry: "kibi-opencode@0.5.0",
+          entry: "@getkibi/opencode@0.5.0",
         },
       ],
     ]);
@@ -640,7 +668,7 @@ describe("createAutoUpdateRunner", () => {
   test("an update installs, or reports a failed install", async () => {
     let r = runner();
     expect(
-      await r.run({ directory: project("kibi-opencode"), enabled: true }),
+      await r.run({ directory: project("@getkibi/opencode"), enabled: true }),
     ).toEqual({
       status: "updated",
       currentVersion: "1.0.0",
@@ -648,20 +676,49 @@ describe("createAutoUpdateRunner", () => {
     });
     expect(r.invalidated()).toBe(1);
     expect(r.notes).toEqual([
-      "kibi-opencode updated from 1.0.0 to 2.0.0. Restart OpenCode to apply.",
+      "@getkibi/opencode updated from 1.0.0 to 2.0.0. Restart OpenCode to apply.",
     ]);
 
     r = runner({ runInstall: async () => false });
     expect(
-      await r.run({ directory: project("kibi-opencode"), enabled: true }),
+      await r.run({ directory: project("@getkibi/opencode"), enabled: true }),
     ).toEqual({
       status: "install-failed",
       currentVersion: "1.0.0",
       latestVersion: "2.0.0",
     });
     expect(r.notes).toEqual([
-      "kibi-opencode 2.0.0 is available, but automatic install failed.",
+      "@getkibi/opencode 2.0.0 is available, but automatic install failed.",
     ]);
+  });
+
+  test("a legacy kibi-opencode entry is told to move, and still updates under its own name", async () => {
+    const packageNames: Array<string | undefined> = [];
+    const r = runner({
+      getLatestVersion: async (_channel, packageName) => {
+        packageNames.push(packageName);
+        return "2.0.0";
+      },
+    });
+    const dir = project("kibi-opencode@beta");
+    expect(await r.run({ directory: dir, enabled: true })).toEqual({
+      status: "updated",
+      currentVersion: "1.0.0",
+      latestVersion: "2.0.0",
+    });
+    expect(packageNames).toEqual(["kibi-opencode"]);
+    expect(r.notes).toEqual([
+      `kibi-opencode has moved to @getkibi/opencode. Replace "kibi-opencode@beta" with "@getkibi/opencode" in the plugin list of ${path.join(dir, "opencode.json")}.`,
+      "kibi-opencode updated from 1.0.0 to 2.0.0. Restart OpenCode to apply.",
+    ]);
+  });
+
+  test("a scoped entry or a local file entry gets no move notice", async () => {
+    for (const entry of ["@getkibi/opencode", "file:///x/kibi-opencode"]) {
+      const r = runner({ getLatestVersion: async () => "1.0.0" });
+      await r.run({ directory: project(entry), enabled: true });
+      expect(r.notes).toEqual([]);
+    }
   });
 
   test.each([

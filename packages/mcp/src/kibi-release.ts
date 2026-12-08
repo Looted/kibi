@@ -23,13 +23,13 @@ const require = createRequire(import.meta.url);
 
 /**
  * The Kibi release version (`YYYY.M.N`) from the release manifest of the
- * installed kibi-core, when it lists this kibi-mcp version. Undefined for an
- * older kibi-core without a manifest or a release that lists another kibi-mcp.
+ * installed @getkibi/core, when it lists this MCP server version. Undefined
+ * for an older core without a manifest or a release that lists another one.
  */
 export function kibiReleaseForMcp(
   mcpVersion: string,
   readManifest: () => string = () =>
-    String(readFileSync(require.resolve("kibi-core/release.json"))),
+    String(readFileSync(require.resolve("@getkibi/core/release.json"))),
 ): string | undefined {
   let manifest: unknown;
   // rationale: an emptied catch block leaves manifest undefined, which the
@@ -46,8 +46,10 @@ export function kibiReleaseForMcp(
     release?: unknown;
     packages?: unknown;
   };
+  // A manifest from before the move to @getkibi lists the unscoped name.
+  const listed = Object(packages) as Record<string, unknown>;
   return typeof release === "string" &&
-    Object(packages)["kibi-mcp"] === mcpVersion
+    (listed["@getkibi/mcp"] ?? listed["kibi-mcp"]) === mcpVersion
     ? release
     : undefined;
 }

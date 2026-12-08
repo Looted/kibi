@@ -73,7 +73,9 @@ function entryKey(file: string, content: string): string {
  * code so a rebuilt analyzer starts a fresh cache.
  */
 const resolveInstalledBuiltinManifest = (): string =>
-  createRequire(import.meta.url).resolve("kibi-plugin-builtin/package.json");
+  createRequire(import.meta.url).resolve(
+    "@getkibi/plugin-builtin/package.json",
+  );
 let resolveBuiltinManifest = resolveInstalledBuiltinManifest;
 
 /**

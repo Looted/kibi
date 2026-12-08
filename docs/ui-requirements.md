@@ -3,7 +3,7 @@
 Use this guide when a project must record **what the screen should look like** so that
 agents building or editing a UI can discover the expectation and cannot silently drift
 from it. This lane is entirely optional: it applies only to projects with a UI. Without the
-experimental `kibi-plugin-ui` no validation rule requires it; with that plugin active,
+experimental `@getkibi/plugin-ui` no validation rule requires it; with that plugin active,
 `kb_check` blocks components that lack a design requirement (`policy-ownership`) and
 implementations that lose their pattern markers (`policy-markers`). A non-UI project simply
 never models UI subjects, and its bootstrap context can declare `has_ui: false` so no UI
@@ -246,7 +246,7 @@ no layout property would:
 Link `ui_pattern` and `same_pattern` facts from the requirement with `requires_predicate`.
 A `pattern_marker` names a literal class name or test id that every implementation of the
 pattern contains; it belongs to the pattern, so it can stay standalone. With
-`kibi-plugin-ui` active, each component implementing a requirement that names a
+`@getkibi/plugin-ui` active, each component implementing a requirement that names a
 `ui_pattern` must contain every marker of that pattern in its source file or its `.html`
 template (`timeline_dot` and `timeline-dot` both match). A component with no design
 constraint carries the tag `review:ui-unconstrained` instead.
@@ -328,6 +328,6 @@ relationships:
 ## Non-UI projects
 
 Nothing here is required when a project has no UI. No check rule demands `visual_layout_rule`
-or UI subject facts unless `kibi-plugin-ui` is activated; they exist only if the project
+or UI subject facts unless `@getkibi/plugin-ui` is activated; they exist only if the project
 creates them. `/kibi-bootstrap` offers the plugin only when it finds component files. Declare the project as
 non-UI during bootstrap (`has_ui: false`) and no UI entities are proposed.

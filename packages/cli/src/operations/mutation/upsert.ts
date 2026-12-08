@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { readKibiLevel } from "kibi-agent-core/kibi-level";
+import { readKibiLevel } from "@getkibi/agent-core/kibi-level";
 import {
   InputError,
   KbRejection,

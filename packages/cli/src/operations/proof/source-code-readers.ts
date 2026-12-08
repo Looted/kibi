@@ -41,7 +41,7 @@ import {
   type UnresolvedReference,
   unresolvedReason,
 } from "../../public/proof-sources.js";
-import { validateReferenceExtractionResult } from "kibi-plugin-sdk";
+import { validateReferenceExtractionResult } from "@getkibi/plugin-sdk";
 import {
   REFERENCE_PLUGIN_PACKAGE,
   proofReferenceExtractorLoader,
@@ -79,7 +79,7 @@ const KIBI_TYPESCRIPT: readonly (() => unknown)[] = [
   () => createRequire(import.meta.url)("typescript"),
   () => (createRequire(import.meta.url)("ts-morph") as { ts?: unknown }).ts,
   () => {
-    const builtin = createRequire(import.meta.url).resolve("kibi-plugin-builtin");
+    const builtin = createRequire(import.meta.url).resolve("@getkibi/plugin-builtin");
     return (createRequire(builtin)("ts-morph") as { ts?: unknown }).ts;
   },
 ];
@@ -1160,7 +1160,7 @@ async function readPluginReferences(
         await extractor.extract({
           path: file,
           content: readFileSync(path.join(workspaceRoot, file), "utf8"),
-          extract: spec.extract as import("kibi-plugin-sdk").ReferenceExtract,
+          extract: spec.extract as import("@getkibi/plugin-sdk").ReferenceExtract,
           ...(typeof spec.callee === "string" ? { callee: spec.callee } : {}),
           ...(typeof spec.key === "string" ? { key: spec.key } : {}),
           timeoutMs: PLUGIN_READ_TIMEOUT_MS,

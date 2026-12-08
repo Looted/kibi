@@ -4,11 +4,11 @@
   "commit": false,
   "fixed": [
     [
-      "kibi-swipl",
-      "kibi-swipl-linux-x64-gnu",
-      "kibi-swipl-linux-arm64-gnu",
-      "kibi-swipl-darwin-arm64",
-      "kibi-swipl-darwin-x64",
+      "@getkibi/swipl",
+      "@getkibi/swipl-linux-x64-gnu",
+      "@getkibi/swipl-linux-arm64-gnu",
+      "@getkibi/swipl-darwin-arm64",
+      "@getkibi/swipl-darwin-x64",
       "@getkibi/swipl-win32-x64"
     ]
   ],

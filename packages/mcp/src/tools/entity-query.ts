@@ -5,5 +5,5 @@ export {
   loadEntities,
   paginateResults,
   validateEntityType,
-} from "kibi-runtime";
-export type { EntityQueryInput as EntityQueryArgs } from "kibi-runtime";
+} from "@getkibi/runtime";
+export type { EntityQueryInput as EntityQueryArgs } from "@getkibi/runtime";

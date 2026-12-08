@@ -83,10 +83,10 @@ describe("kibi.check-policy.v1 protocol", () => {
     }
   });
 
-  test("records declined plugins as bare package names", () => {
+  test("records declined plugins as bare package names, under their @getkibi names", () => {
     expect(
       validateProjectKibiConfig({ declinedPlugins: ["kibi-plugin-ui"] }),
-    ).toEqual({ declinedPlugins: ["kibi-plugin-ui"] });
+    ).toEqual({ declinedPlugins: ["@getkibi/plugin-ui"] });
     expectValidationCode(
       () => validateProjectKibiConfig({ declinedPlugins: "kibi-plugin-ui" }),
       "INVALID_PROJECT_CONFIG",
@@ -97,15 +97,15 @@ describe("kibi.check-policy.v1 protocol", () => {
     );
   });
 
-  test("records declined language packs as kibi-lang-* package names", () => {
+  test("records declined language packs under their @getkibi names", () => {
     expect(
       validateProjectKibiConfig({
         declinedPlugins: ["kibi-plugin-ui"],
         declinedLanguagePacks: ["kibi-lang-cpp", "kibi-lang-bash"],
       }),
     ).toEqual({
-      declinedPlugins: ["kibi-plugin-ui"],
-      declinedLanguagePacks: ["kibi-lang-cpp", "kibi-lang-bash"],
+      declinedPlugins: ["@getkibi/plugin-ui"],
+      declinedLanguagePacks: ["@getkibi/lang-cpp", "@getkibi/lang-bash"],
     });
     expectValidationCode(
       () => validateProjectKibiConfig({ declinedLanguagePacks: "kibi-lang-c" }),

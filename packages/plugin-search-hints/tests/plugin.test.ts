@@ -3,7 +3,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { validateKibiPlugin, validateSearchHintsResult } from "kibi-plugin-sdk";
+import {
+  validateKibiPlugin,
+  validateSearchHintsResult,
+} from "@getkibi/plugin-sdk";
 
 import {
   VectorCache,

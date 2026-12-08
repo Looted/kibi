@@ -451,24 +451,37 @@ export function resolvePackageBin(
   env = process.env,
 ) {
   const root = resolve(workspace);
-  // Prefer the workspace's own node_modules: that is exactly what
-  // `npx --no-install` resolves, and a package's "exports" map may not expose
-  // ./package.json to require.resolve (kibi-cli does not).
-  const localPkgJson = join(root, "node_modules", packageName, "package.json");
-  let pkgJsonPath = existsSync(localPkgJson) ? localPkgJson : null;
-  if (!pkgJsonPath) {
+  // One name, or the package's names in order of preference (the scoped
+  // @getkibi package, then its earlier unscoped name).
+  const names = Array.isArray(packageName) ? packageName : [packageName];
+  let firstError;
+  for (const name of names) {
+    // Prefer the workspace's own node_modules: that is exactly what
+    // `npx --no-install` resolves, and a package's "exports" map may not
+    // expose ./package.json to require.resolve (kibi-cli does not).
+    const localPkgJson = join(root, "node_modules", name, "package.json");
+    if (existsSync(localPkgJson)) return declaredBin(localPkgJson, name, binName);
     try {
-      pkgJsonPath = createRequire(join(root, "package.json")).resolve(
-        `${packageName}/package.json`,
+      const pkgJsonPath = createRequire(join(root, "package.json")).resolve(
+        `${name}/package.json`,
       );
+      return declaredBin(pkgJsonPath, name, binName);
     } catch (error) {
-      const onPath = findPackageJsonOnPath(packageName, binName, env);
-      if (!onPath) throw error;
-      pkgJsonPath = onPath;
+      if (error instanceof Error && error.message.includes(" declares no "))
+        throw error;
+      firstError ??= error;
     }
   }
-  return declaredBin(pkgJsonPath, packageName, binName);
+  for (const name of names) {
+    const onPath = findPackageJsonOnPath(name, binName, env);
+    if (onPath) return declaredBin(onPath, name, binName);
+  }
+  throw firstError;
 }
+
+/** Kibi's MCP server and CLI packages: the scoped name, then the earlier one. */
+export const KIBI_MCP_PACKAGES = Object.freeze(["@getkibi/mcp", "kibi-mcp"]);
+export const KIBI_CLI_PACKAGES = Object.freeze(["@getkibi/cli", "kibi-cli"]);
 
 function declaredBin(pkgJsonPath, packageName, binName) {
   const pkg = JSON.parse(readFileSync(pkgJsonPath, "utf8"));
@@ -595,7 +608,7 @@ export function spawnKibiMcp(
   const host = resolveMcpHost(env);
   if (plan.mode === "wsl") {
     const binWsl = toWslPath(
-      resolvePackageBin(plan.workspace, "kibi-mcp", "kibi-mcp", env),
+      resolvePackageBin(plan.workspace, KIBI_MCP_PACKAGES, "kibi-mcp", env),
       { distro: plan.distro },
     );
     if (!binWsl)
@@ -607,7 +620,12 @@ export function spawnKibiMcp(
       env: wslEnv(env, plan, host),
     });
   }
-  const binPath = resolvePackageBin(plan.workspace, "kibi-mcp", "kibi-mcp", env);
+  const binPath = resolvePackageBin(
+    plan.workspace,
+    KIBI_MCP_PACKAGES,
+    "kibi-mcp",
+    env,
+  );
   return spawnImpl(process.execPath, [binPath], {
     cwd: plan.workspace,
     stdio,
@@ -628,7 +646,7 @@ export function spawnKibiCli(
   const args = routeArgs.map(String);
   if (plan.mode === "wsl") {
     const binWsl = toWslPath(
-      resolvePackageBin(plan.workspace, "kibi-cli", "kibi", env),
+      resolvePackageBin(plan.workspace, KIBI_CLI_PACKAGES, "kibi", env),
       { distro: plan.distro },
     );
     if (!binWsl)
@@ -640,7 +658,7 @@ export function spawnKibiCli(
       env: wslEnv(env, plan, resolveMcpHost(env)),
     });
   }
-  const binPath = resolvePackageBin(plan.workspace, "kibi-cli", "kibi", env);
+  const binPath = resolvePackageBin(plan.workspace, KIBI_CLI_PACKAGES, "kibi", env);
   return spawnImpl(process.execPath, [binPath, ...args], {
     cwd: plan.workspace,
     stdio: ["pipe", "inherit", "inherit"],

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { readKibiLevel } from "kibi-agent-core/kibi-level";
-import { requestTopicWords } from "kibi-agent-core/requirement-candidates";
+import { readKibiLevel } from "@getkibi/agent-core/kibi-level";
+import { requestTopicWords } from "@getkibi/agent-core/requirement-candidates";
 import { KbRejection } from "../../cli-errors.js";
 import { effectiveFirmness } from "../../decision-firmness.js";
 import {

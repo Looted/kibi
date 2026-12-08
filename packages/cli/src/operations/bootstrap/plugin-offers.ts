@@ -1,6 +1,10 @@
 import path from "node:path";
 
-import type { ProjectKibiConfig, ProjectPluginEntry } from "kibi-plugin-sdk";
+import {
+  type ProjectKibiConfig,
+  type ProjectPluginEntry,
+  canonicalKibiPackageName,
+} from "@getkibi/plugin-sdk";
 import { REFERENCE_PLUGIN_PACKAGE } from "../../plugins/proof-reference-extractors.js";
 import {
   describeReferenceLanguageSuggestion,
@@ -31,7 +35,7 @@ export type PluginOffer = {
   readonly alsoInstall?: readonly string[];
 };
 
-const UI_PLUGIN = "kibi-plugin-ui";
+const UI_PLUGIN = "@getkibi/plugin-ui";
 const UI_CAPABILITY = "kibi.check-policy.v1";
 const UI_SOURCE = /(?:\.(?:tsx|jsx)|\.component\.ts)$/i;
 const NOT_PRODUCTION =
@@ -59,7 +63,7 @@ function kibiConfigOf(
           return typeof name === "string"
             ? [
                 {
-                  package: name,
+                  package: canonicalKibiPackageName(name),
                   capabilities:
                     typeof capabilities === "object" && capabilities !== null
                       ? (capabilities as ProjectPluginEntry["capabilities"])
@@ -70,9 +74,9 @@ function kibiConfigOf(
         })
       : [],
     declinedPlugins: Array.isArray(declinedPlugins)
-      ? declinedPlugins.filter(
-          (name): name is string => typeof name === "string",
-        )
+      ? declinedPlugins
+          .filter((name): name is string => typeof name === "string")
+          .map(canonicalKibiPackageName)
       : [],
     // A non-string entry names no pack and matches no path, so these lists
     // are passed on as written; a value that is not a list is ignored.

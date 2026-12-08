@@ -29,7 +29,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import * as path from "node:path";
-import { noGitAdoptionNotice } from "kibi-agent-core/version-control";
+import { noGitAdoptionNotice } from "@getkibi/agent-core/version-control";
 import { writePendingSourceReceipt } from "../operations/mutation/source-authoring.js";
 import {
   type BranchAttachment,

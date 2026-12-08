@@ -205,7 +205,7 @@ async function importSessionModule(tag: string) {
     PrologProcess: function (this: Record<string, unknown>) {
       Object.assign(this, mockPrologProcessInstance);
       return this;
-    } as unknown as typeof import("kibi-cli/prolog").PrologProcess,
+    } as unknown as typeof import("@getkibi/cli/prolog").PrologProcess,
     copyCleanSnapshot: mockCopyCleanSnapshot,
     createRequire: mockCreateRequire,
     fs: {

@@ -3,7 +3,7 @@ import {
   type ResolvedKibiLevel,
   kibiLevelSettingName,
   readKibiLevel,
-} from "kibi-agent-core/kibi-level";
+} from "@getkibi/agent-core/kibi-level";
 import { runAggregatedChecks } from "../../commands/aggregated-checks.js";
 import { resolveBranchAttachment } from "../../utils/branch-resolver.js";
 import {

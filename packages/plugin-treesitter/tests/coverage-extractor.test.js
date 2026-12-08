@@ -5,7 +5,7 @@ import { describe, it } from "node:test";
 import {
   validateReferenceExtractionResult,
   validateSourceAnalysisResultV2,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 
 globalThis.fetch = async () => {
   throw new Error("network access is disabled in this test");

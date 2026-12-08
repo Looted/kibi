@@ -154,12 +154,12 @@ export function verifySwiplFamilyMetadata(
     }
     if (manifest.version !== resolver.version) {
       problem(
-        `version '${String(manifest.version)}' must match kibi-swipl ${String(resolver.version)} (fixed group)`,
+        `version '${String(manifest.version)}' must match @getkibi/swipl ${String(resolver.version)} (fixed group)`,
       );
     }
     if (resolver.optionalDependencies?.[entry.package] !== manifest.version) {
       problem(
-        `kibi-swipl must depend on ${entry.package} at exactly ${String(manifest.version)}`,
+        `@getkibi/swipl must depend on ${entry.package} at exactly ${String(manifest.version)}`,
       );
     }
     if (manifest.kibi?.target !== target) {
@@ -230,7 +230,7 @@ export function verifyPublishMetadata(
 
     const expectedPkgName =
       PACKAGE_CATALOG.find((entry) => entry.dir === dir)?.npmName ??
-      `kibi-${dir}`;
+      `@getkibi/${dir}`;
     const name = typeof manifest.name === "string" ? manifest.name : "";
     if (name !== expectedPkgName) {
       issues.push({

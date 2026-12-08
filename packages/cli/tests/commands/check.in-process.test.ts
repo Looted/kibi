@@ -9,6 +9,7 @@ import { PrologProcess } from "../../src/prolog.js";
 import * as checkExecutor from "../../src/public/operations/check-executor.js";
 import * as tempKb from "../../src/traceability/temp-kb.js";
 import * as stagedValidate from "../../src/traceability/validate.js";
+import { finishCliTelemetry } from "../../src/usage-telemetry.js";
 import {
   captureIo,
   createGitWorkspace,
@@ -20,7 +21,6 @@ import {
   withCwd,
 } from "../helpers/in-process-workspace.js";
 import { withSemanticInventory } from "../helpers/inventory-fixture.js";
-import { finishCliTelemetry } from "../../src/usage-telemetry.js";
 
 // A refusal notes its category for the exit event; drain it as the CLI's
 // exit does, so it never reaches the next test file in this process.

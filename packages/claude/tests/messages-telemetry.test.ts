@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import path from "node:path";
 
-import { SESSION_BRIEF } from "kibi-agent-core/session-brief";
+import { SESSION_BRIEF } from "@getkibi/agent-core/session-brief";
 import claudePlugin, { adapterKind, packageName } from "../src/index";
 import { searchTip, sessionStartContext, stopReminder } from "../src/snippets";
 import { appendHookUsage, flushHookTelemetry } from "../src/usage-log";

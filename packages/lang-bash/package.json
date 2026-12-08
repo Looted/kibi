@@ -1,7 +1,7 @@
 {
-  "name": "kibi-lang-bash",
-  "version": "1.0.0",
-  "description": "Bash grammar for kibi-plugin-treesitter (tree-sitter-bash 0.25.1)",
+  "name": "@getkibi/lang-bash",
+  "version": "1.1.0",
+  "description": "Bash grammar for @getkibi/plugin-treesitter (tree-sitter-bash 0.25.1)",
   "license": "MIT",
   "author": "Piotr Franczyk",
   "homepage": "https://getkibi.dev/",

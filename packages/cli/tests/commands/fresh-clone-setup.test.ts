@@ -225,7 +225,7 @@ describe("prepare script", () => {
     expect(packageJson().scripts).toEqual({ build: "tsc", prepare: "husky" });
   });
 
-  test("installs the hooks when kibi-cli is installed and exits 0 silently when it is not", () => {
+  test("installs the hooks when @getkibi/cli or kibi-cli is installed and exits 0 silently when neither is", () => {
     gitRepo();
     write("package.json", '{"name":"demo"}\n');
     expect(kibi(["init"]).status).toBe(0);
@@ -240,6 +240,7 @@ describe("prepare script", () => {
       false,
     );
 
+    // An install from before the move has only the legacy kibi-cli name.
     mkdirSync(path.join(root, "node_modules"));
     symlinkSync(cliPackage, path.join(root, "node_modules", "kibi-cli"));
     const ci = run("sh", ["-c", prepare], { CI: "true" });
@@ -252,6 +253,15 @@ describe("prepare script", () => {
     expect(installed.status).toBe(0);
     expect(installed.stdout).toContain("kibi: installed git hooks");
     expect(read(".git/hooks/pre-commit")).toContain("check --staged");
+
+    // The same step finds the CLI under its @getkibi name.
+    rmSync(path.join(root, "node_modules", "kibi-cli"));
+    rmSync(path.join(root, ".git", "hooks", "pre-commit"));
+    mkdirSync(path.join(root, "node_modules", "@getkibi"));
+    symlinkSync(cliPackage, path.join(root, "node_modules", "@getkibi", "cli"));
+    const scoped = run("sh", ["-c", prepare]);
+    expect(scoped.status).toBe(0);
+    expect(scoped.stdout).toContain("kibi: installed git hooks");
   }, 120_000);
 });
 

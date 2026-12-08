@@ -25,6 +25,7 @@ export type PackageCatalogSlice =
 export type PackageCatalogEntry = Readonly<{
   readonly dir: string;
   readonly npmName: string;
+  readonly legacyNpmName?: string;
   readonly publishable: boolean;
   readonly packInCi: boolean;
   readonly includedInDefaultInstall: boolean;
@@ -35,7 +36,8 @@ export type PackageCatalogEntry = Readonly<{
 export const PACKAGE_CATALOG = [
   {
     dir: "core",
-    npmName: "kibi-core",
+    npmName: "@getkibi/core",
+    legacyNpmName: "kibi-core",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: true,
@@ -44,7 +46,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "plugin-sdk",
-    npmName: "kibi-plugin-sdk",
+    npmName: "@getkibi/plugin-sdk",
+    legacyNpmName: "kibi-plugin-sdk",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: true,
@@ -53,7 +56,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "agent-core",
-    npmName: "kibi-agent-core",
+    npmName: "@getkibi/agent-core",
+    legacyNpmName: "kibi-agent-core",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: true,
@@ -62,7 +66,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "plugin-builtin",
-    npmName: "kibi-plugin-builtin",
+    npmName: "@getkibi/plugin-builtin",
+    legacyNpmName: "kibi-plugin-builtin",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: true,
@@ -71,7 +76,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "plugin-jev",
-    npmName: "kibi-plugin-jev",
+    npmName: "@getkibi/plugin-jev",
+    legacyNpmName: "kibi-plugin-jev",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: false,
@@ -80,7 +86,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "plugin-ui",
-    npmName: "kibi-plugin-ui",
+    npmName: "@getkibi/plugin-ui",
+    legacyNpmName: "kibi-plugin-ui",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: false,
@@ -89,7 +96,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "plugin-search-hints",
-    npmName: "kibi-plugin-search-hints",
+    npmName: "@getkibi/plugin-search-hints",
+    legacyNpmName: "kibi-plugin-search-hints",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: true,
@@ -106,7 +114,8 @@ export const PACKAGE_CATALOG = [
   // catalog order never releases a package before what it depends on.
   {
     dir: "swipl-linux-x64-gnu",
-    npmName: "kibi-swipl-linux-x64-gnu",
+    npmName: "@getkibi/swipl-linux-x64-gnu",
+    legacyNpmName: "kibi-swipl-linux-x64-gnu",
     publishable: true,
     packInCi: false,
     includedInDefaultInstall: false,
@@ -115,7 +124,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "swipl-linux-arm64-gnu",
-    npmName: "kibi-swipl-linux-arm64-gnu",
+    npmName: "@getkibi/swipl-linux-arm64-gnu",
+    legacyNpmName: "kibi-swipl-linux-arm64-gnu",
     publishable: true,
     packInCi: false,
     includedInDefaultInstall: false,
@@ -124,7 +134,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "swipl-darwin-arm64",
-    npmName: "kibi-swipl-darwin-arm64",
+    npmName: "@getkibi/swipl-darwin-arm64",
+    legacyNpmName: "kibi-swipl-darwin-arm64",
     publishable: true,
     packInCi: false,
     includedInDefaultInstall: false,
@@ -133,7 +144,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "swipl-darwin-x64",
-    npmName: "kibi-swipl-darwin-x64",
+    npmName: "@getkibi/swipl-darwin-x64",
+    legacyNpmName: "kibi-swipl-darwin-x64",
     publishable: true,
     packInCi: false,
     includedInDefaultInstall: false,
@@ -151,7 +163,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "swipl",
-    npmName: "kibi-swipl",
+    npmName: "@getkibi/swipl",
+    legacyNpmName: "kibi-swipl",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: true,
@@ -162,7 +175,8 @@ export const PACKAGE_CATALOG = [
   // published before it, since it pins them as optional peers.
   {
     dir: "lang-go",
-    npmName: "kibi-lang-go",
+    npmName: "@getkibi/lang-go",
+    legacyNpmName: "kibi-lang-go",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: false,
@@ -171,7 +185,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "lang-rust",
-    npmName: "kibi-lang-rust",
+    npmName: "@getkibi/lang-rust",
+    legacyNpmName: "kibi-lang-rust",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: false,
@@ -180,7 +195,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "lang-java",
-    npmName: "kibi-lang-java",
+    npmName: "@getkibi/lang-java",
+    legacyNpmName: "kibi-lang-java",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: false,
@@ -189,7 +205,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "lang-csharp",
-    npmName: "kibi-lang-csharp",
+    npmName: "@getkibi/lang-csharp",
+    legacyNpmName: "kibi-lang-csharp",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: false,
@@ -198,7 +215,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "lang-php",
-    npmName: "kibi-lang-php",
+    npmName: "@getkibi/lang-php",
+    legacyNpmName: "kibi-lang-php",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: false,
@@ -207,7 +225,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "lang-c",
-    npmName: "kibi-lang-c",
+    npmName: "@getkibi/lang-c",
+    legacyNpmName: "kibi-lang-c",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: false,
@@ -216,7 +235,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "lang-cpp",
-    npmName: "kibi-lang-cpp",
+    npmName: "@getkibi/lang-cpp",
+    legacyNpmName: "kibi-lang-cpp",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: false,
@@ -225,7 +245,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "lang-bash",
-    npmName: "kibi-lang-bash",
+    npmName: "@getkibi/lang-bash",
+    legacyNpmName: "kibi-lang-bash",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: false,
@@ -234,7 +255,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "lang-ruby",
-    npmName: "kibi-lang-ruby",
+    npmName: "@getkibi/lang-ruby",
+    legacyNpmName: "kibi-lang-ruby",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: false,
@@ -243,7 +265,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "lang-hcl",
-    npmName: "kibi-lang-hcl",
+    npmName: "@getkibi/lang-hcl",
+    legacyNpmName: "kibi-lang-hcl",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: false,
@@ -252,7 +275,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "lang-python",
-    npmName: "kibi-lang-python",
+    npmName: "@getkibi/lang-python",
+    legacyNpmName: "kibi-lang-python",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: false,
@@ -261,7 +285,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "lang-prolog",
-    npmName: "kibi-lang-prolog",
+    npmName: "@getkibi/lang-prolog",
+    legacyNpmName: "kibi-lang-prolog",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: false,
@@ -270,7 +295,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "plugin-treesitter",
-    npmName: "kibi-plugin-treesitter",
+    npmName: "@getkibi/plugin-treesitter",
+    legacyNpmName: "kibi-plugin-treesitter",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: false,
@@ -279,7 +305,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "runtime",
-    npmName: "kibi-runtime",
+    npmName: "@getkibi/runtime",
+    legacyNpmName: "kibi-runtime",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: true,
@@ -288,7 +315,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "cli",
-    npmName: "kibi-cli",
+    npmName: "@getkibi/cli",
+    legacyNpmName: "kibi-cli",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: true,
@@ -297,7 +325,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "mcp",
-    npmName: "kibi-mcp",
+    npmName: "@getkibi/mcp",
+    legacyNpmName: "kibi-mcp",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: true,
@@ -306,7 +335,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "opencode",
-    npmName: "kibi-opencode",
+    npmName: "@getkibi/opencode",
+    legacyNpmName: "kibi-opencode",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: true,
@@ -315,7 +345,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "codex",
-    npmName: "kibi-codex",
+    npmName: "@getkibi/codex",
+    legacyNpmName: "kibi-codex",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: true,
@@ -324,7 +355,8 @@ export const PACKAGE_CATALOG = [
   },
   {
     dir: "cursor",
-    npmName: "kibi-cursor",
+    npmName: "@getkibi/cursor",
+    legacyNpmName: "kibi-cursor",
     publishable: true,
     packInCi: true,
     includedInDefaultInstall: true,
@@ -426,7 +458,10 @@ export function lookupCatalogEntry(
   dirOrNpmName: string,
 ): (typeof PACKAGE_CATALOG)[number] | undefined {
   return PACKAGE_CATALOG.find(
-    (entry) => entry.dir === dirOrNpmName || entry.npmName === dirOrNpmName,
+    (entry) =>
+      entry.dir === dirOrNpmName ||
+      entry.npmName === dirOrNpmName ||
+      ("legacyNpmName" in entry && entry.legacyNpmName === dirOrNpmName),
   );
 }
 

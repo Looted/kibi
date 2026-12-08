@@ -7,7 +7,7 @@ import {
   shellToolCommand,
   shellToolEditPaths,
   shellToolReadViews,
-} from "kibi-agent-core/bash-command";
+} from "@getkibi/agent-core/bash-command";
 import {
   type DecisionSession,
   captureReminder,
@@ -30,30 +30,33 @@ import {
   startDecisionSession,
   statedReason,
   takeRuleNote,
-} from "kibi-agent-core/decision-guard";
+} from "@getkibi/agent-core/decision-guard";
 import {
   extractKbMcpToolCall,
   hostKbOperation,
-} from "kibi-agent-core/kb-mcp-tools";
-import { loadKnowledgeIndex } from "kibi-agent-core/knowledge-index";
+} from "@getkibi/agent-core/kb-mcp-tools";
+import { loadKnowledgeIndex } from "@getkibi/agent-core/knowledge-index";
 import {
   type GuardedChange,
   guardedChangeNotice,
   guardedChangeOf,
   guardedChangeOfShellCommand,
-} from "kibi-agent-core/level-guard";
+} from "@getkibi/agent-core/level-guard";
 import {
   canonicalizeWorkspacePath,
   classifyPath,
   extractEditedPaths,
   isSourceImpactRelevantPath,
-} from "kibi-agent-core/path-policy";
+} from "@getkibi/agent-core/path-policy";
 import {
   globFilter,
   hookReadRows,
   searchToolRead,
-} from "kibi-agent-core/read-context";
-import { createEntitySummarizer, editFocus } from "kibi-agent-core/snippets";
+} from "@getkibi/agent-core/read-context";
+import {
+  createEntitySummarizer,
+  editFocus,
+} from "@getkibi/agent-core/snippets";
 
 import { kibiToolName } from "./smart-enforcement-events.js";
 

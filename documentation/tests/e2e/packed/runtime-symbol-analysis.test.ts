@@ -68,7 +68,7 @@ if (RUN_NODE_TEST_SUITE) {
         };
 
         assert.equal(
-          runtimePackage.dependencies?.["kibi-plugin-builtin"],
+          runtimePackage.dependencies?.["@getkibi/plugin-builtin"],
           `^${pluginPackage.version}`,
         );
         assert.equal(pluginPackage.dependencies?.["ts-morph"], "^23.0.0");
@@ -108,7 +108,7 @@ if (RUN_NODE_TEST_SUITE) {
         );
         assert.match(
           bundle,
-          /from ["']kibi-plugin-builtin["']/,
+          /from ["']@getkibi\/plugin-builtin["']/,
           "runtime should resolve the builtin plugin through its package boundary",
         );
       });
@@ -117,7 +117,8 @@ if (RUN_NODE_TEST_SUITE) {
         const runtimeEntry = join(
           sandbox.npmPrefix,
           "node_modules",
-          "kibi-runtime",
+          "@getkibi",
+          "runtime",
           "dist",
           "index.js",
         );

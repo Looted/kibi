@@ -85,16 +85,21 @@ function createFixture(options: { consumerName?: string } = {}) {
 function installFakeMcp(
   workspaceRoot: string,
   label: string,
-  options: { exports?: boolean; packageRoot?: string } = {},
+  options: {
+    exports?: boolean;
+    packageRoot?: string;
+    packageName?: "@getkibi/mcp" | "kibi-mcp";
+  } = {},
 ) {
+  const packageName = options.packageName ?? "kibi-mcp";
   const packageRoot =
-    options.packageRoot ?? path.join(workspaceRoot, "node_modules", "kibi-mcp");
+    options.packageRoot ?? path.join(workspaceRoot, "node_modules", packageName);
   const binRoot = path.join(packageRoot, "bin");
   mkdirSync(binRoot, { recursive: true });
   writeFileSync(
     path.join(packageRoot, "package.json"),
     JSON.stringify({
-      name: "kibi-mcp",
+      name: packageName,
       version: "99.0.0",
       type: "module",
       ...(options.exports ? { exports: { ".": "./bin/kibi-mcp.mjs" } } : {}),
@@ -273,6 +278,30 @@ describe("Cursor consumer workspace MCP launcher", () => {
     );
   });
 
+  test("resolves a consumer that installs the scoped @getkibi/mcp", () => {
+    const fixture = createFixture();
+    rmSync(path.join(fixture.consumerRoot, "node_modules", "kibi-mcp"), {
+      recursive: true,
+      force: true,
+    });
+    installFakeMcp(fixture.consumerRoot, "consumer", {
+      exports: true,
+      packageName: "@getkibi/mcp",
+    });
+
+    const resolved = resolveProjectLocalMcp(fixture.consumerRoot);
+    expect(resolved.binPath).toBe(
+      path.join(
+        fixture.consumerRoot,
+        "node_modules",
+        "@getkibi",
+        "mcp",
+        "bin",
+        "kibi-mcp.mjs",
+      ),
+    );
+  });
+
   test("resolves a pnpm-style symlinked package from the consumer root", () => {
     const fixture = createFixture();
     rmSync(path.join(fixture.consumerRoot, "node_modules"), {
@@ -348,7 +377,7 @@ describe("Cursor consumer workspace MCP launcher", () => {
 
     expect(result.status).toBe(1);
     expect(result.stderr).toMatch(
-      /No project-local kibi-mcp|outside the consumer workspace/,
+      /No project-local @getkibi\/mcp|outside the consumer workspace/,
     );
   });
 

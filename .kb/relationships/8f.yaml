@@ -202,3 +202,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-73429829ea37
+  - type: verified_by
+    from: SCEN-kibi-update-install-command
+    to: TEST-kibi-update-notice
+    created_at: 2026-12-08T10:02:42.055Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-62d0e6b66117

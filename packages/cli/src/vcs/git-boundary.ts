@@ -16,7 +16,7 @@
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { findRepositoryMarker } from "kibi-agent-core/version-control";
+import { findRepositoryMarker } from "@getkibi/agent-core/version-control";
 import { GitRequired } from "../cli-errors.js";
 import { noteCliErrorCategory } from "../usage-telemetry.js";
 import {

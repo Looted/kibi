@@ -9,11 +9,11 @@ import {
   hookTracesWanted,
   kbUsageTrace,
   readPackageVersion,
-} from "kibi-agent-core/hook-usage-log";
+} from "@getkibi/agent-core/hook-usage-log";
 import {
   extractEditedPaths,
   toWorkspacePath,
-} from "kibi-agent-core/path-policy";
+} from "@getkibi/agent-core/path-policy";
 import { getFileLinkedTargetsByType } from "./file-entity-links.js";
 
 /** OpenCode's built-in file-editing tools. */

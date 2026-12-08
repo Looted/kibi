@@ -24,7 +24,7 @@ import {
   type PredicateSchemaDefinition,
   validateOntologyMatchCandidate,
   validatePredicateSchema,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 
 import type {
   CapabilityModeResolution,

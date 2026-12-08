@@ -2,7 +2,7 @@ import { afterEach, describe, expect, mock, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { PrologProcess } from "kibi-cli/prolog";
+import { PrologProcess } from "@getkibi/cli/prolog";
 import { runJsonModuleQuery } from "../../src/tools/core-module.js";
 
 const tempDirs: string[] = [];

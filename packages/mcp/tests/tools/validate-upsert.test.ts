@@ -9,7 +9,7 @@ import {
 import fs from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { PrologProcess } from "kibi-cli/prolog";
+import type { PrologProcess } from "@getkibi/cli/prolog";
 import { handleKbUpsert } from "../../src/tools/upsert.js";
 import { handleKbValidateUpsert } from "../../src/tools/validate-upsert.js";
 import {

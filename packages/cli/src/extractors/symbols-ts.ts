@@ -22,7 +22,7 @@ import {
   enrichSymbolCoordinatesWithTsMorph as enrichBuiltinSymbolCoordinates,
   isPrivateClassMember as isBuiltinPrivateClassMember,
   onlyCandidate as onlyBuiltinCandidate,
-} from "kibi-plugin-builtin";
+} from "@getkibi/plugin-builtin";
 import type {
   SourceAnalysisProvider,
   SourceAnalysisResult,

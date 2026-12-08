@@ -1,7 +1,7 @@
 {
-  "name": "kibi-lang-csharp",
-  "version": "1.0.0",
-  "description": "C# grammar for kibi-plugin-treesitter (tree-sitter-c-sharp 0.23.5)",
+  "name": "@getkibi/lang-csharp",
+  "version": "1.1.0",
+  "description": "C# grammar for @getkibi/plugin-treesitter (tree-sitter-c-sharp 0.23.5)",
   "license": "MIT",
   "author": "Piotr Franczyk",
   "homepage": "https://getkibi.dev/",

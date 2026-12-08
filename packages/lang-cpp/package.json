@@ -1,7 +1,7 @@
 {
-  "name": "kibi-lang-cpp",
-  "version": "1.0.0",
-  "description": "C++ grammar for kibi-plugin-treesitter (tree-sitter-cpp 0.23.4)",
+  "name": "@getkibi/lang-cpp",
+  "version": "1.1.0",
+  "description": "C++ grammar for @getkibi/plugin-treesitter (tree-sitter-cpp 0.23.4)",
   "license": "MIT",
   "author": "Piotr Franczyk",
   "homepage": "https://getkibi.dev/",

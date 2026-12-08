@@ -1,4 +1,4 @@
-import { chooseLane as chooseBuiltinLane } from "kibi-plugin-builtin";
+import { chooseLane as chooseBuiltinLane } from "@getkibi/plugin-builtin";
 import type { SemanticClause } from "./clauses.js";
 import {
   type Payload,

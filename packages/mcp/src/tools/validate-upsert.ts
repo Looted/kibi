@@ -1,6 +1,6 @@
-import { validateUpsertSpec } from "kibi-runtime";
-import type { ValidateUpsertPayload } from "kibi-runtime";
-import type { PrologProcess } from "kibi-runtime";
+import { validateUpsertSpec } from "@getkibi/runtime";
+import type { ValidateUpsertPayload } from "@getkibi/runtime";
+import type { PrologProcess } from "@getkibi/runtime";
 import { createMutationContext } from "./mutation-context.js";
 import type { UpsertArgs } from "./upsert.js";
 

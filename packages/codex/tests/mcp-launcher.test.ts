@@ -316,7 +316,7 @@ describe("codex MCP launcher workspace gate", () => {
     expect(run.stderr).toBe("");
     expect(run.stdout).toContain("kibi-codex-launcher");
     expect(run.stdout).toContain("instructions");
-    expect(run.stdout).toContain("npm install --save-dev kibi-mcp");
+    expect(run.stdout).toContain("npm install --save-dev @getkibi/mcp");
   });
 });
 
@@ -505,7 +505,7 @@ describe("codex MCP launcher server helpers", () => {
         "",
       );
       expect(await run(bare)).toBe(
-        `[kibi-codex] No project-local kibi-mcp in ${bare}; npx runs the global install. Install kibi-mcp in the project to pin its version.\n`,
+        `[kibi-codex] No project-local kibi-mcp in ${bare}; npx runs the global install. Install @getkibi/mcp in the project to pin its version.\n`,
       );
       expect(await run(local)).toBe("");
     } finally {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import * as telemetry from "kibi-agent-core/usage-telemetry";
+import * as telemetry from "@getkibi/agent-core/usage-telemetry";
 import { telemetryCommand } from "../../src/commands/telemetry.js";
 
 const restores: Array<() => void> = [];

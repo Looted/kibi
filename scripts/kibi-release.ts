@@ -46,7 +46,7 @@ export const OLDEST_MIGRATABLE_KB_SCHEMA = 1;
 export const RELEASE_MANIFEST_PATH = "packages/core/release.json";
 export const RELEASE_HISTORY_PATH = "releases/history.json";
 const CARRIER_CHANGESET = "kibi-release-manifest.md";
-const CARRIER_PACKAGE = "kibi-core";
+const CARRIER_PACKAGE = "@getkibi/core";
 
 export type ReleaseCompatibility = Readonly<{
   kbSchema: Readonly<{ current: number; migratesFrom: number }>;

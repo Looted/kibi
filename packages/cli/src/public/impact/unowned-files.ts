@@ -1,6 +1,6 @@
 import { closeSync, openSync, readSync, readdirSync } from "node:fs";
 import * as path from "node:path";
-import { replacedRequirements } from "kibi-agent-core/requirement-candidates";
+import { replacedRequirements } from "@getkibi/agent-core/requirement-candidates";
 import type { KibiImpactDiagnostic } from "../../traceability/staged-diagnostics.js";
 
 /**

@@ -6,8 +6,8 @@ import * as snapshotModule from "../../src/traceability/git-change-snapshot.js";
 import * as evaluator from "../../src/traceability/impact-evaluator.js";
 import * as prDiff from "../../src/traceability/impact-pr-diff.js";
 import * as trusted from "../../src/traceability/trusted-pr-event.js";
-import * as boundary from "../../src/vcs/git-boundary.js";
 import { finishCliTelemetry } from "../../src/usage-telemetry.js";
+import * as boundary from "../../src/vcs/git-boundary.js";
 
 // A refusal notes its category for the exit event; drain it as the CLI's
 // exit does, so it never reaches the next test file in this process.

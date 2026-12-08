@@ -15,10 +15,10 @@ function hostSource(host: string): string {
     .join("\n");
 }
 
-/** The names a source imports from one kibi-agent-core module. */
+/** The names a source imports from one @getkibi/agent-core module. */
 function sharedImports(source: string, module: string): string[] {
   const pattern = new RegExp(
-    `import\\s*\\{([^}]*)\\}\\s*from\\s*"kibi-agent-core/${module}"`,
+    `import\\s*\\{([^}]*)\\}\\s*from\\s*"@getkibi/agent-core/${module}"`,
     "g",
   );
   return [...source.matchAll(pattern)].flatMap((match) =>
@@ -40,7 +40,7 @@ function ownDeclarations(source: string, name: string): string[] {
     .filter((body) => !/^return \w*Shared\w*\(/.test(body));
 }
 
-describe("hosts decide hook inputs through kibi-agent-core", () => {
+describe("hosts decide hook inputs through @getkibi/agent-core", () => {
   for (const host of HOSTS) {
     const source = hostSource(host);
 
@@ -69,7 +69,7 @@ describe("hosts decide hook inputs through kibi-agent-core", () => {
 
   test("a host that reimplements a decision is caught", () => {
     const forked = [
-      'import { classifyPath as classifySharedPath } from "kibi-agent-core/path-policy";',
+      'import { classifyPath as classifySharedPath } from "@getkibi/agent-core/path-policy";',
       "export function classifyPath(p: string) { return p.endsWith('.md') ? 'kb' : 'source'; }",
     ].join("\n");
     expect(sharedImports(forked, "path-policy")).toEqual(["classifyPath"]);

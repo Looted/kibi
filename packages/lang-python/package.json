@@ -1,7 +1,7 @@
 {
-  "name": "kibi-lang-python",
-  "version": "1.0.0",
-  "description": "Python grammar for kibi-plugin-treesitter (tree-sitter-python 0.25.0)",
+  "name": "@getkibi/lang-python",
+  "version": "1.1.0",
+  "description": "Python grammar for @getkibi/plugin-treesitter (tree-sitter-python 0.25.0)",
   "license": "MIT",
   "author": "Piotr Franczyk",
   "homepage": "https://getkibi.dev/",

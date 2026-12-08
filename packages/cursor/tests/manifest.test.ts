@@ -15,7 +15,7 @@ const packageRoot = (() => {
         name?: string;
       };
 
-      if (packageData.name === "kibi-cursor") {
+      if (packageData.name === "@getkibi/cursor") {
         return current;
       }
     }

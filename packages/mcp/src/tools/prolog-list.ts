@@ -15,7 +15,7 @@
  You should have received a copy of the GNU Affero General Public License
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
-import { splitTopLevel } from "kibi-runtime";
+import { splitTopLevel } from "@getkibi/runtime";
 
 export function parseAtomList(raw: string): string[] {
   // An empty list ("[]" or blank) splits into one empty token, which the

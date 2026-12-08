@@ -24,7 +24,7 @@ import {
   isKibiLevel,
   kibiLevelSettingName,
   readKibiLevel,
-} from "kibi-agent-core/kibi-level";
+} from "@getkibi/agent-core/kibi-level";
 import { BranchResolutionFailure } from "../cli-errors.js";
 import { classifyActivation } from "../operations/bootstrap/activation.js";
 import { workspaceReferenceLanguageNote } from "../plugins/reference-language-suggestion.js";
@@ -144,6 +144,11 @@ function reconcilePrepareScript(
     case "appended":
       console.log(
         "✓ Added Kibi's hook install to the package.json prepare script, so every install of this repository's dependencies installs the hooks",
+      );
+      return;
+    case "updated":
+      console.log(
+        "✓ Updated Kibi's hook install in the package.json prepare script so it finds @getkibi/cli or kibi-cli",
       );
       return;
     case "removed":

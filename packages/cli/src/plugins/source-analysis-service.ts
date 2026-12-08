@@ -30,7 +30,7 @@ import {
   toSourceAnalysisProvider,
   validateSourceAnalysisResultForPath,
   validateSourceAnalysisResultV2,
-} from "kibi-plugin-sdk";
+} from "@getkibi/plugin-sdk";
 
 import type {
   CapabilityModeResolution,
@@ -356,7 +356,9 @@ export class SourceAnalysisService {
     const pack =
       diagnostic === undefined
         ? undefined
-        : /\bkibi-lang-[a-z0-9-]+/.exec(diagnostic.message)?.[0];
+        : /(?:@getkibi\/lang-|\bkibi-lang-)[a-z0-9-]+/.exec(
+            diagnostic.message,
+          )?.[0];
     return pack === undefined ? null : waiver(filePath, content, pack);
   }
 

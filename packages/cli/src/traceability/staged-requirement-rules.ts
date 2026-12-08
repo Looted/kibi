@@ -16,7 +16,7 @@
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import type { KibiLevel } from "kibi-agent-core/kibi-level";
+import type { KibiLevel } from "@getkibi/agent-core/kibi-level";
 import type { ExtractionResult } from "../extractors/markdown.js";
 import type { Violation } from "../public/check-types.js";
 import {

@@ -9,7 +9,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import * as runtime from "kibi-runtime";
+import * as runtime from "@getkibi/runtime";
 
 import {
   handleKbSymbolsRefresh,

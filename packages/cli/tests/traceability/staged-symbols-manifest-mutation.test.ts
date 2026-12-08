@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import type { SourceAnalysisResult } from "kibi-plugin-sdk";
+import type { SourceAnalysisResult } from "@getkibi/plugin-sdk";
 import type { ManifestSymbolRecord } from "../../src/extractors/manifest.js";
 import type { StagedFile } from "../../src/traceability/git-staged.js";
 import {

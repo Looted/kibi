@@ -38,7 +38,18 @@ import { serializeJson } from "./setup-choices.js";
  * option either, because Windows runs npm scripts through cmd.exe.
  */
 export const KIBI_PREPARE_COMMAND =
-  "node -e \"let b;try{b=require.resolve('kibi-cli/bin/kibi')}catch{process.exit(0)}require('child_process').spawnSync(process.execPath,[b,'hooks','install','--quiet'],{stdio:'inherit'})\"";
+  "node -e \"let b;for(const n of['@getkibi/cli','kibi-cli'])try{b=require.resolve(n+'/bin/kibi');break}catch{}if(!b)process.exit(0);require('child_process').spawnSync(process.execPath,[b,'hooks','install','--quiet'],{stdio:'inherit'})\"";
+
+/**
+ * Prepare commands earlier releases wrote. Each resolves only one package
+ * name, so a project that moves between kibi-cli and @getkibi/cli would
+ * silently stop installing hooks; an exact match is rewritten to the
+ * current command. A step the person wrote themselves is left as it is.
+ */
+const EARLIER_PREPARE_COMMANDS: readonly string[] = [
+  "node -e \"let b;try{b=require.resolve('kibi-cli/bin/kibi')}catch{process.exit(0)}require('child_process').spawnSync(process.execPath,[b,'hooks','install','--quiet'],{stdio:'inherit'})\"",
+  "node -e \"let b;try{b=require.resolve('@getkibi/cli/bin/kibi')}catch{process.exit(0)}require('child_process').spawnSync(process.execPath,[b,'hooks','install','--quiet'],{stdio:'inherit'})\"",
+];
 
 /** Recognizes Kibi's prepare step in any form a user may have written. */
 const KIBI_PREPARE_PATTERN = /\bkibi\s+hooks\s+install\b|'hooks',\s*'install'/;
@@ -47,6 +58,7 @@ export type PrepareScriptResult =
   | "added"
   | "appended"
   | "present"
+  | "updated"
   | "removed"
   | "absent"
   | "no-package-json"
@@ -93,7 +105,19 @@ export function syncPrepareScript(
   let next: string | undefined;
   let result: PrepareScriptResult;
   if (enabled) {
-    if (hasKibi) return "present";
+    if (hasKibi) {
+      const steps = splitSteps(current);
+      if (!steps.some((step) => EARLIER_PREPARE_COMMANDS.includes(step)))
+        return "present";
+      next = steps
+        .map((step) =>
+          EARLIER_PREPARE_COMMANDS.includes(step) ? KIBI_PREPARE_COMMAND : step,
+        )
+        .join(" && ");
+      scripts.prepare = next;
+      writeFileSync(packagePath, serializeJson(manifest, raw));
+      return "updated";
+    }
     const blank = current.trim() === "";
     next = blank
       ? KIBI_PREPARE_COMMAND

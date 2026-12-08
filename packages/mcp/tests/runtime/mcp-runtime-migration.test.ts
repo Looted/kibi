@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import * as kibiRuntime from "kibi-runtime";
-import type { PrologPort } from "kibi-runtime";
+import * as kibiRuntime from "@getkibi/runtime";
+import type { PrologPort } from "@getkibi/runtime";
 
 import { createMcpRuntime } from "../../src/runtime/mcp-runtime.js";
 

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { gcCommand } from "../../src/commands/gc.js";
+import { finishCliTelemetry } from "../../src/usage-telemetry.js";
 import {
   branchStoreKey,
   branchStorePath,
@@ -16,7 +17,6 @@ import {
   restoreWorkspaceCwd,
   withCwd,
 } from "../helpers/in-process-workspace.js";
-import { finishCliTelemetry } from "../../src/usage-telemetry.js";
 
 // A refusal notes its category for the exit event; drain it as the CLI's
 // exit does, so it never reaches the next test file in this process.

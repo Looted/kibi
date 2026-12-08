@@ -31,9 +31,9 @@ Most project knowledge is scattered across prompts, tickets, code, and conversat
 - **Prolog guards against drift** — Typed properties, predicates, and safe rules let deterministic checks expose contradictions, unsupported invention, and incomplete semantics before they become accepted project knowledge.
 - **E2E behavior is traceable** — Kibi records what an end-to-end test proves, not merely which lines it happened to execute. You can navigate from a symbol to its requirement or from a test to the scenario and intent it verifies.
 - **Intent survives branch changes — and works without Git** — In a Git repository each branch has its own KB snapshot, so feature context stays isolated and is there when you return. Outside Git, Kibi still works on a single local store (without Git hooks or the commit gate) and carries that knowledge onto your new branch automatically after `git init` and `kibi init` ([working without Git](https://getkibi.dev/reference/errors.html#working-without-git-no_git_repository-git_required)).
-- **Works across languages** — TypeScript and JavaScript symbols are built in. The optional [`kibi-plugin-treesitter`](https://getkibi.dev/reference/plugins.html) adds offline symbol extraction for Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, SWI-Prolog, and Terraform/HCL using pinned WASM grammars. Each language installs as a small `kibi-lang-*` grammar pack (`kibi-lang-python`, `kibi-lang-go`, `kibi-lang-prolog`, ...), and `kibi doctor` names the ones a repository needs: generated files count only when the KB uses them, and any pack can be declined in `kibi.declinedLanguagePacks`. Generated code (`linguist-generated`, a generator header, or `kibi.generatedPaths` globs) also needs no requirement links in the commit gate unless the KB tracks it. Code and source proofs read TypeScript, JavaScript, Python and SWI-Prolog, so a Prolog project can prove its claims against its own predicates, imports, calls and `pack.pl`. With the plugin active for proofs, source proofs also read what Go, Java, C#, Rust, PHP, C and Bash files import, call and read from the environment, and the property values of PHP, C and Terraform/HCL files, without compiling or running them.
-- **Optional UI design guard (experimental)** — [`kibi-plugin-ui`](https://getkibi.dev/reference/plugins.html#optional-ui-design-plugin) keeps React and Angular components on their agreed design patterns. Pixels, colours and spacing stay with your linter.
-- **Questions in your own words** — `kb_search` answers with five one-line decision cards ranked by the question's words, the words of each decision's facts and implementing symbols, and its meaning: [`kibi-plugin-search-hints`](https://getkibi.dev/reference/plugins.html#search-hints-plugin) ships with Kibi and, on by default, scores each decision and the scenarios, tests and facts it links with a small offline model, and lists up to seven more decisions related by meaning. A question the KB cannot answer gets the nearest cards and the words no decision holds, never a claim that nothing governs it. List the plugin in `kibi.declinedPlugins` to rank by words alone.
+- **Works across languages** — TypeScript and JavaScript symbols are built in. The optional [`@getkibi/plugin-treesitter`](https://getkibi.dev/reference/plugins.html) adds offline symbol extraction for Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, SWI-Prolog, and Terraform/HCL using pinned WASM grammars. Each language installs as a small `@getkibi/lang-*` grammar pack (`@getkibi/lang-python`, `@getkibi/lang-go`, `@getkibi/lang-prolog`, ...), and `kibi doctor` names the ones a repository needs: generated files count only when the KB uses them, and any pack can be declined in `kibi.declinedLanguagePacks`. Generated code (`linguist-generated`, a generator header, or `kibi.generatedPaths` globs) also needs no requirement links in the commit gate unless the KB tracks it. Code and source proofs read TypeScript, JavaScript, Python and SWI-Prolog, so a Prolog project can prove its claims against its own predicates, imports, calls and `pack.pl`. With the plugin active for proofs, source proofs also read what Go, Java, C#, Rust, PHP, C and Bash files import, call and read from the environment, and the property values of PHP, C and Terraform/HCL files, without compiling or running them.
+- **Optional UI design guard (experimental)** — [`@getkibi/plugin-ui`](https://getkibi.dev/reference/plugins.html#optional-ui-design-plugin) keeps React and Angular components on their agreed design patterns. Pixels, colours and spacing stay with your linter.
+- **Questions in your own words** — `kb_search` answers with five one-line decision cards ranked by the question's words, the words of each decision's facts and implementing symbols, and its meaning: [`@getkibi/plugin-search-hints`](https://getkibi.dev/reference/plugins.html#search-hints-plugin) ships with Kibi and, on by default, scores each decision and the scenarios, tests and facts it links with a small offline model, and lists up to seven more decisions related by meaning. A question the KB cannot answer gets the nearest cards and the words no decision holds, never a claim that nothing governs it. List the plugin in `kibi.declinedPlugins` to rank by words alone.
 - **Keep knowledge local** — KB state lives in your repository's `.kb/` directory and is never sent anywhere. The Kibi packages send anonymous usage statistics, which you can turn off (see [Usage telemetry](https://getkibi.dev/guide/telemetry.html)); the documentation website counts visits with cookieless [Umami](https://umami.is) analytics.
 
 ## Kibi compared with other approaches
@@ -54,7 +54,7 @@ Kibi is meant to be set up and driven by your coding agent, so the recommended i
 ```prompt
 Set up Kibi (https://github.com/Looted/kibi) in this repository, then bootstrap its knowledge base.
 
-1. Install: confirm Node.js 22+ is available. With the package manager this repository already uses, add kibi-core, kibi-cli and kibi-mcp as dev dependencies. Do not skip optional dependencies; the bundled SWI-Prolog runtime is one.
+1. Install: confirm Node.js 22+ is available. With the package manager this repository already uses, add @getkibi/core, @getkibi/cli and @getkibi/mcp as dev dependencies. Do not skip optional dependencies; the bundled SWI-Prolog runtime is one.
 2. Initialize: run every `kibi` command through the package manager's local runner (npm: `npm exec -- kibi <command>`). Run `kibi init`; if it reports a problem, run `kibi doctor` and fix what it names. If this platform has no bundled SWI-Prolog, tell me what to install and stop.
 3. Connect: register the project-local `kibi-mcp` server for the agent host you are running in, following https://getkibi.dev/guide/connect-an-agent.html. Prefer project-scoped configuration, and ask me before installing a plugin or changing global settings. Until the kb_* tools are visible to you, use Kibi's CLI JSON routes instead.
 4. Bootstrap: run `kibi skills load kibi-bootstrap --format markdown` and follow that skill exactly. It starts by asking me where product intent lives outside the code (issue trackers, wikis, specs) and which sources to trust; read them through the connectors you have and cite them. Show me the complete plan and its hash, and write nothing until I approve it.
@@ -77,7 +77,7 @@ After that, work normally: prompt for features, fixes, and refactors, and the ag
 In your repository:
 
 ```bash
-npm install --save-dev kibi-core kibi-cli kibi-mcp
+npm install --save-dev @getkibi/core @getkibi/cli @getkibi/mcp
 npm exec -- kibi init
 ```
 
@@ -91,11 +91,11 @@ pnpm, Yarn, and Bun work the same way through their local runners. The [installa
 
 **Upgrading.** After updating the Kibi packages, run `kibi migrate` (or ask your agent to). It shows what would change and applies nothing until you approve; the [CLI reference](https://getkibi.dev/reference/cli.html#kibi-migrate) covers each schema version.
 
-**Versions.** Each release has one Kibi release version, such as `2026.11.0`, that names its exact package set and declares the KB schema it uses. `kibi --version` and `kibi doctor` show it, and doctor warns when installed packages come from different releases. When a newer `kibi-cli` is out, the CLI says so in one stderr line at a terminal (checked at most daily in the background, silent in CI, JSON output and agent runs, off with `KIBI_UPDATE_CHECK=0`), and `kibi doctor` reports it for every host. See [Kibi release versions](https://getkibi.dev/guide/install.html#kibi-release-versions).
+**Versions.** Each release has one Kibi release version, such as `2026.11.0`, that names its exact package set and declares the KB schema it uses. `kibi --version` and `kibi doctor` show it, and doctor warns when installed packages come from different releases. When a newer `@getkibi/cli` is out, the CLI says so in one stderr line at a terminal (checked at most daily in the background, silent in CI, JSON output and agent runs, off with `KIBI_UPDATE_CHECK=0`), and `kibi doctor` reports it for every host. See [Kibi release versions](https://getkibi.dev/guide/install.html#kibi-release-versions).
 
 ## Connect your coding agent
 
-The setup prompt above does this step for you. To do it by hand: every client starts the same project-local `kibi-mcp` server (`npx --no-install kibi-mcp`, stdio, working directory = your repository). Optional plugins add bundled skills and hooks on top.
+The setup prompt above does this step for you. To do it by hand: every client starts the same project-local `@getkibi/mcp` server (`npx --no-install kibi-mcp`, stdio, working directory = your repository). Optional plugins add bundled skills and hooks on top.
 
 <details>
 <summary>Antigravity</summary>
@@ -147,7 +147,7 @@ Add Kibi to `.cursor/mcp.json`:
 }
 ```
 
-The optional `kibi-cursor` plugin adds rules, bundled skills, commands, and advisory hooks that show the same requirement context as the Claude Code plugin before reads and edits of linked code. See the [Cursor plugin guide](https://getkibi.dev/guide/install.html#optional-cursor-plugin).
+The optional `@getkibi/cursor` plugin adds rules, bundled skills, commands, and advisory hooks that show the same requirement context as the Claude Code plugin before reads and edits of linked code. See the [Cursor plugin guide](https://getkibi.dev/guide/install.html#optional-cursor-plugin).
 
 </details>
 
@@ -158,7 +158,7 @@ The optional `kibi-cursor` plugin adds rules, bundled skills, commands, and advi
 codex mcp add kibi -- npx --no-install kibi-mcp
 ```
 
-The optional `kibi-codex` plugin bundles Kibi skills, MCP configuration, and warning-only hooks that bring the linked requirement into the agent's context before it changes code. Add the Kibi repository marketplace, open Codex, then run `/plugins`, choose **Kibi Plugins**, and install `kibi-codex`:
+The optional `@getkibi/codex` plugin bundles Kibi skills, MCP configuration, and warning-only hooks that bring the linked requirement into the agent's context before it changes code. Add the Kibi repository marketplace, open Codex, then run `/plugins`, choose **Kibi Plugins**, and install `@getkibi/codex`:
 
 ```bash
 codex plugin marketplace add Looted/kibi
@@ -171,7 +171,7 @@ The repository marketplace is not the official OpenAI Plugin Directory; self-ser
 <details>
 <summary>OpenCode</summary>
 
-Add Kibi to `opencode.json`. The optional `kibi-opencode` plugin adds prompt guidance (including what a requirement linked to the file being edited must keep true), background maintenance and, on OpenCode v1, the decision hooks the other plugins run: a message that states a rule gets a `kb_record` capture template, an edit of code that implements a firm requirement is stopped once so the agent asks the person first, and a session that changed source and recorded nothing is asked once to record the decision:
+Add Kibi to `opencode.json`. The optional `@getkibi/opencode` plugin adds prompt guidance (including what a requirement linked to the file being edited must keep true), background maintenance and, on OpenCode v1, the decision hooks the other plugins run: a message that states a rule gets a `kb_record` capture template, an edit of code that implements a firm requirement is stopped once so the agent asks the person first, and a session that changed source and recorded nothing is asked once to record the decision:
 
 ```json
 {
@@ -182,7 +182,7 @@ Add Kibi to `opencode.json`. The optional `kibi-opencode` plugin adds prompt gui
       "command": ["npx", "--no-install", "kibi-mcp"]
     }
   },
-  "plugin": ["kibi-opencode"]
+  "plugin": ["@getkibi/opencode"]
 }
 ```
 
@@ -218,7 +218,7 @@ mkdir -p .vibe/plugins && cp -r packages/vibe .vibe/plugins/kibi
 
 Vibe starts a plugin's MCP server in the plugin's own folder and offers it no MCP roots, so a user-scope copy (`~/.vibe/plugins/kibi`) finds the project only through `KIBI_WORKSPACE` or a `kibi-workspace.txt` pointer.
 
-On Windows the launcher runs the project-local `kibi-mcp` natively with the bundled SWI-Prolog, and wraps the call in `wsl.exe --exec` (never a shell string) only for a `\\wsl.localhost\<distro>` workspace or with `KIBI_FORCE_WSL=1`; on Linux/macOS it spawns the project-local `kibi-mcp` directly. See the [Vibe plugin guide](https://getkibi.dev/guide/install.html#optional-vibe-plugin).
+On Windows the launcher runs the project-local `@getkibi/mcp` natively with the bundled SWI-Prolog, and wraps the call in `wsl.exe --exec` (never a shell string) only for a `\\wsl.localhost\<distro>` workspace or with `KIBI_FORCE_WSL=1`; on Linux/macOS it spawns the project-local `@getkibi/mcp` directly. See the [Vibe plugin guide](https://getkibi.dev/guide/install.html#optional-vibe-plugin).
 
 Without the plugin, register the server in `~/.vibe/config.toml`:
 
@@ -388,29 +388,29 @@ When the agent records a rule you stated, one `kb_record` call (`kibi record --i
 
 ## Packages
 
-Install `kibi-core`, `kibi-cli`, and `kibi-mcp` in the project. Everything else is optional.
+Install `@getkibi/core`, `@getkibi/cli`, and `@getkibi/mcp` in the project. Everything else is optional.
 
 | Package | Role |
 | --- | --- |
-| `kibi-core` | Prolog-backed knowledge graph, inference, and validation |
-| `kibi-cli` | Human, agent, automation, and Git-hook interface |
-| `kibi-mcp` | MCP surface exposing the public Kibi operation contracts |
+| `@getkibi/core` | Prolog-backed knowledge graph, inference, and validation |
+| `@getkibi/cli` | Human, agent, automation, and Git-hook interface |
+| `@getkibi/mcp` | MCP surface exposing the public Kibi operation contracts |
 | `kibi-antigravity` | Antigravity rules, skills, MCP (`roots/list` + worktree routing), read/search/edit requirement context, firm-edit and level/floor guards, and stop reminders |
 | `kibi-claude` | Claude Code skills, MCP, read/search/edit requirement context, firm-edit and level/floor prompts, and advisory hooks (plugin marketplace) |
-| `kibi-cursor` | Cursor rules, skills, MCP, read/search/edit requirement context, level/floor guards, and advisory hooks |
-| `kibi-codex` | Codex skills, MCP, read/search/edit requirement context, level/floor guards, and lifecycle hooks |
-| `kibi-opencode` | OpenCode guidance (read/search/edit requirement context, decision and level/floor hooks) and background maintenance |
+| `@getkibi/cursor` | Cursor rules, skills, MCP, read/search/edit requirement context, level/floor guards, and advisory hooks |
+| `@getkibi/codex` | Codex skills, MCP, read/search/edit requirement context, level/floor guards, and lifecycle hooks |
+| `@getkibi/opencode` | OpenCode guidance (read/search/edit requirement context, decision and level/floor hooks) and background maintenance |
 | `kibi-zcode` | ZCode skills, command, MCP, read/search/edit requirement context, level/floor guards, and advisory hooks (marketplace or local checkout) |
 | `kibi-vibe` | Mistral Vibe skills, MCP with automatic native/WSL runtime detection, read/search/edit requirement context, and decision/level-guard hooks (local checkout) |
 | `kibi-vscode` | VS Code knowledge explorer and traceability view |
-| `kibi-plugin-sdk` | Protocol types and validators for [capability plugins](https://getkibi.dev/reference/plugins.html) |
-| `kibi-plugin-builtin` | Default semantic, ontology, and TypeScript symbol capabilities |
-| `kibi-plugin-jev` | Optional TypeSafe Jev semantic classifier |
-| `kibi-plugin-treesitter` | Optional offline multi-language symbol extraction (tree-sitter queries; each grammar is a `kibi-lang-*` pack) |
-| `kibi-lang-*` | Data-only grammar packs for `kibi-plugin-treesitter`: `python`, `go`, `rust`, `java`, `csharp`, `php`, `c`, `cpp`, `bash`, `ruby`, `hcl`, `prolog` |
-| `kibi-plugin-ui` | Experimental check policy keeping UI components on their agreed design patterns |
-| `kibi-plugin-search-hints` | Default offline meaning ranking for every `kb_search` (opt out with `kibi.declinedPlugins`) |
-| `kibi-swipl` | Bundled SWI-Prolog runtime; the matching platform build installs automatically |
+| `@getkibi/plugin-sdk` | Protocol types and validators for [capability plugins](https://getkibi.dev/reference/plugins.html) |
+| `@getkibi/plugin-builtin` | Default semantic, ontology, and TypeScript symbol capabilities |
+| `@getkibi/plugin-jev` | Optional TypeSafe Jev semantic classifier |
+| `@getkibi/plugin-treesitter` | Optional offline multi-language symbol extraction (tree-sitter queries; each grammar is a `@getkibi/lang-*` pack) |
+| `@getkibi/lang-*` | Data-only grammar packs for `@getkibi/plugin-treesitter`: `python`, `go`, `rust`, `java`, `csharp`, `php`, `c`, `cpp`, `bash`, `ruby`, `hcl`, `prolog` |
+| `@getkibi/plugin-ui` | Experimental check policy keeping UI components on their agreed design patterns |
+| `@getkibi/plugin-search-hints` | Default offline meaning ranking for every `kb_search` (opt out with `kibi.declinedPlugins`) |
+| `@getkibi/swipl` | Bundled SWI-Prolog runtime; the matching platform build installs automatically |
 
 ## Documentation
 

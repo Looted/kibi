@@ -11,8 +11,8 @@ import {
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import type { PrologProcess } from "kibi-cli/prolog";
-import { PrologProcess as RealPrologProcess } from "kibi-cli/prolog";
+import type { PrologProcess } from "@getkibi/cli/prolog";
+import { PrologProcess as RealPrologProcess } from "@getkibi/cli/prolog";
 import { handleKbGraph } from "../../src/tools/graph.js";
 import { handleKbUpsert } from "../../src/tools/upsert.js";
 import {

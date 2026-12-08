@@ -238,7 +238,7 @@ export const searchSpec = {
         type: "boolean",
         default: true,
         description:
-          "Intent-v1 decision search only. When true (default), the bundled kibi-plugin-search-hints (or the kibi.search-hints.v1 provider the project configured) scores the decisions and the scenarios, tests and facts they link by meaning: the scores are fused into the card ranking, and on the first page queryAnalysis.hints lists up to seven more decisions related by meaning. A project that lists kibi-plugin-search-hints in kibi.declinedPlugins, or false here, ranks by words alone.",
+          "Intent-v1 decision search only. When true (default), the bundled @getkibi/plugin-search-hints (or the kibi.search-hints.v1 provider the project configured) scores the decisions and the scenarios, tests and facts they link by meaning: the scores are fused into the card ranking, and on the first page queryAnalysis.hints lists up to seven more decisions related by meaning. A project that lists kibi-plugin-search-hints in kibi.declinedPlugins, or false here, ranks by words alone.",
         [ADVERTISED_DESCRIPTION]:
           "Intent-v1: true (default) fuses a search-hints plugin's meaning ranking and lists up to seven related decisions.",
       },

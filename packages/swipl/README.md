@@ -1,19 +1,19 @@
-# kibi-swipl
+# @getkibi/swipl
 
 Locates the bundled SWI-Prolog runtime that [Kibi](https://github.com/Looted/kibi)
-uses. It is a dependency of `kibi-cli` and `kibi-runtime`; you normally never
+uses. It is a dependency of `@getkibi/cli` and `@getkibi/runtime`; you normally never
 install or import it yourself.
 
-`kibi-swipl` lists one platform package per supported target as an optional
+`@getkibi/swipl` lists one platform package per supported target as an optional
 dependency, so the package manager installs only the one that matches the
 machine:
 
 | Platform | Package |
 | --- | --- |
-| Linux x64 (glibc) | `kibi-swipl-linux-x64-gnu` |
-| Linux arm64 (glibc) | `kibi-swipl-linux-arm64-gnu` |
-| macOS arm64 | `kibi-swipl-darwin-arm64` |
-| macOS x64 | `kibi-swipl-darwin-x64` |
+| Linux x64 (glibc) | `@getkibi/swipl-linux-x64-gnu` |
+| Linux arm64 (glibc) | `@getkibi/swipl-linux-arm64-gnu` |
+| macOS arm64 | `@getkibi/swipl-darwin-arm64` |
+| macOS x64 | `@getkibi/swipl-darwin-x64` |
 | Windows x64 | `@getkibi/swipl-win32-x64` |
 
 Alpine (musl) and Windows arm64 have no bundle; install SWI-Prolog 9.0+ and put

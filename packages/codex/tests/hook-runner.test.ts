@@ -3,26 +3,26 @@ import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { sessionBriefWith } from "kibi-agent-core/session-brief";
+import { sessionBriefWith } from "@getkibi/agent-core/session-brief";
 
-import { MISSING_HOOKS_NOTE } from "kibi-agent-core/checkout-hooks";
+import { MISSING_HOOKS_NOTE } from "@getkibi/agent-core/checkout-hooks";
 import {
   captureReminder,
   ruleCaptureTemplate,
   rulePromptNote,
-} from "kibi-agent-core/decision-guard";
+} from "@getkibi/agent-core/decision-guard";
 import {
   FIRM_EDIT_RECEIPT_VERSION,
   firmEditCodeHash,
   firmEditReceiptPath,
   firmEditStatementHash,
   serializeFirmEditReceipt,
-} from "kibi-agent-core/firm-edit-review";
-import { MAX_SNIPPET_CHARS } from "kibi-agent-core/snippets";
+} from "@getkibi/agent-core/firm-edit-review";
+import { MAX_SNIPPET_CHARS } from "@getkibi/agent-core/snippets";
 import {
   hashTelemetryId,
   workspaceSessionHash,
-} from "kibi-agent-core/usage-telemetry";
+} from "@getkibi/agent-core/usage-telemetry";
 import { type HookResult, runHook } from "../src/hook-runner";
 import {
   loadHookState,

@@ -23,7 +23,7 @@
 import {
   effectiveKbOperation,
   reviewedSourceFiles,
-} from "kibi-agent-core/kb-mcp-tools";
+} from "@getkibi/agent-core/kb-mcp-tools";
 import type { CommentAnalysisResult } from "./comment-analysis.js";
 import { analyzeCodeFile } from "./comment-analysis.js";
 import { getFileLinkedTargetsByType } from "./file-entity-links.js";

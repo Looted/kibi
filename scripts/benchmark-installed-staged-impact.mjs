@@ -31,7 +31,7 @@ const FIXTURES = Object.freeze({
   go: "packages/plugin-treesitter/tests/fixtures/go/declarations.go",
   rust: "packages/plugin-treesitter/tests/fixtures/rust/declarations.rs",
 });
-const REQUIRED_PACKAGES = ["kibi-cli", "kibi-plugin-treesitter"];
+const REQUIRED_PACKAGES = ["@getkibi/cli", "@getkibi/plugin-treesitter"];
 const BENCHMARK_REQUIREMENT_CLAUSES = Object.freeze([
   "Each synthetic benchmark scenario includes exactly one Python source fixture.",
   "Each synthetic benchmark scenario includes exactly one Go source fixture.",
@@ -1135,7 +1135,7 @@ function verifyParserRuntimeProvenance(
   closure,
 ) {
   const plugin = packageSources.find(
-    ({ name }) => name === "kibi-plugin-treesitter",
+    ({ name }) => name === "@getkibi/plugin-treesitter",
   );
   const catalogBytes = plugin?.archiveEntries.get("catalog.json")?.bytes;
   const pluginPackageBytes = plugin?.archiveEntries.get("package.json")?.bytes;
@@ -1334,7 +1334,7 @@ function verifyParserRuntimeProvenance(
   }
   return {
     pluginCatalog: {
-      path: "kibi-plugin-treesitter/catalog.json",
+      path: "@getkibi/plugin-treesitter/catalog.json",
       sha256: sha256(catalogBytes),
       pluginVersion: catalog.pluginVersion,
       runtime: {
@@ -1641,13 +1641,15 @@ function verifyQualification(options) {
     dependencyClosure,
   );
 
-  const cliPackage = packageDirectory(nodeModules, "kibi-cli");
+  const cliPackage = packageDirectory(nodeModules, "@getkibi/cli");
   const cliEntry = path.join(cliPackage, "bin", "kibi");
   if (!existsSync(cliEntry) || !statSync(cliEntry).isFile()) {
     throw new Error("Qualified kibi-cli package has no bin/kibi entry");
   }
-  const plugin = packages.find(({ name }) => name === "kibi-plugin-treesitter");
-  const cli = packages.find(({ name }) => name === "kibi-cli");
+  const plugin = packages.find(
+    ({ name }) => name === "@getkibi/plugin-treesitter",
+  );
+  const cli = packages.find(({ name }) => name === "@getkibi/cli");
   return {
     cliEntry,
     pluginVersion: plugin.version,
@@ -2740,11 +2742,11 @@ function addBaselineFiles(workspace, packageVersion, sources) {
     name: "kibi-installed-staged-impact-benchmark",
     private: true,
     version: "1.0.0",
-    devDependencies: { "kibi-plugin-treesitter": packageVersion },
+    devDependencies: { "@getkibi/plugin-treesitter": packageVersion },
     kibi: {
       plugins: [
         {
-          package: "kibi-plugin-treesitter",
+          package: "@getkibi/plugin-treesitter",
           capabilities: { "kibi.symbol-extractor.v2": { mode: "augment" } },
         },
       ],

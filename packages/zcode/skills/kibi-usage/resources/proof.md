@@ -106,7 +106,7 @@ replacing one named integration.
   script. Add a new test's steps as a new file, so parallel branches do not
   conflict.
 - `producer: playwright` (or custom) — the child emits `kibi.proof-run.v1`
-  itself (bundled reporter: `kibi-cli/playwright-reporter`).
+  itself (bundled reporter: `@getkibi/cli/playwright-reporter`).
 - `producer: junit` / `tap` — Kibi converts the native report at `artifact`
   using each test's `proof_bindings`; standard formats carry no retry
   history, so attempts are reported as `unavailable` and fail the strict
@@ -267,7 +267,7 @@ left:
   `references` (`files`, `extract: env|imports|calls|string_args|thrown|
   property`; TypeScript, JavaScript, Python and SWI-Prolog files, and Go,
   Java, C#, Rust, PHP, C, Bash and Terraform/HCL files through
-  `kibi-plugin-treesitter`), `schema` (`format: drizzle|prisma|sql`, `select:
+  `@getkibi/plugin-treesitter`), `schema` (`format: drizzle|prisma|sql`, `select:
   tables|columns|required_columns|nullable_columns|foreign_keys`), `routes`
   (Hono or Express app export, `path_prefix`, `names_from`, `select:
   routes|middleware`) or `validator` (zod, valibot or pydantic, `select:
@@ -293,13 +293,13 @@ left:
   (requirement mode, `operator` plus a list `value`) or `kb_upsert`. The
   receipt stales when a file the read touched changes, and the claim binds
   with scope `source`. `value_source` accepts `{source, measure: count}`.
-  The builders need kibi-cli 2.33.0 or newer in the project. The env
+  The builders need @getkibi/cli (or kibi-cli 2.33.0 or newer) in the project. The env
   extractor reads `process.env`, `import.meta.env`, `Bun.env`,
   `Deno.env.get`, `os.environ` and `os.getenv`, through casts.
 - `references` over Go, Java, C#, Rust, PHP, C, Bash or Terraform/HCL
-  needs `kibi-plugin-treesitter` and the language's grammar pack
-  (`kibi-lang-go`, `kibi-lang-java`, `kibi-lang-csharp`, `kibi-lang-rust`,
-  `kibi-lang-php`, `kibi-lang-c`, `kibi-lang-bash`, `kibi-lang-hcl`) in
+  needs `@getkibi/plugin-treesitter` and the language's grammar pack
+  (`@getkibi/lang-go`, `@getkibi/lang-java`, `@getkibi/lang-csharp`, `@getkibi/lang-rust`,
+  `@getkibi/lang-php`, `@getkibi/lang-c`, `@getkibi/lang-bash`, `@getkibi/lang-hcl`) in
   `devDependencies`, with the
   plugin activated for proofs:
   `"kibi.reference-extractor.v1": { "mode": "augment" }` in its
@@ -390,7 +390,7 @@ proves), `attested` (the fact has no derivation; counts as tested) or
 bound as a numeric fact before writing its certificate. `kibi proof explain
 REQ-...` shows each claim with its bindings.
 
-Build the certificate with `kibi-cli/proof-certificates`
+Build the certificate with `@getkibi/cli/proof-certificates`
 (`exhaustiveCertificate`, `typecheckCertificate`, `arithmeticCertificate`,
 `smtCertificate`, `ruleCertificate`, `stateMachineCertificate`,
 `regexCertificate`, `sourceCertificate`; `readProjectSource` returns Kibi's

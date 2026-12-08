@@ -3,7 +3,7 @@ import {
   SEMANTIC_ADVISOR_VERSION,
   analyzeSemanticAdvisorInput,
   semanticClaimKey,
-} from "kibi-cli/operations/semantic-advisor/analyze-prose";
+} from "@getkibi/cli/operations/semantic-advisor/analyze-prose";
 
 describe("semantic advisor prose analysis", () => {
   test("tracks every caller-supplied atomic clause with a stable logic claim key", () => {

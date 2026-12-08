@@ -4,10 +4,10 @@
   "sourceFile": "packages/vibe/bin/kibi-runtime.mjs",
   "symbol": "spawnKibiMcp",
   "verdict": "keeps",
-  "note": "Preserves wsl.exe --exec literal argv spawning with -d for UNC paths and loud failure on unconvertible Windows paths.",
+  "note": "WSL calls still use --exec with literal argv and -d; the change only adds package names to resolve the bins from.",
   "statementHash": "sha256:0d03d2dbf38e0376a711e82ecbae23f065c08f89dc077207b1f3a184d639b119",
-  "codeHash": "sha256:75fe2ad1d745a778b4304328592a02435bf0d83d72f3cb94b73fbc83d618f813",
-  "startLine": 512,
-  "endLine": 541,
-  "recordedAt": "2026-11-26T18:45:24.378Z"
+  "codeHash": "sha256:bc8aa40063211159fb65db7d44028cdbf3b955ee405b32eac0b4b84529dfa88d",
+  "startLine": 599,
+  "endLine": 633,
+  "recordedAt": "2026-12-08T09:08:10.431Z"
 }

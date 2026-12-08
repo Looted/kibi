@@ -161,7 +161,7 @@ describe("publish.yml CI workflow contract", () => {
         }),
       );
       // The fixture workspace holds only MCP and Codex; fixed groups naming
-      // packages it lacks (the kibi-swipl family) would fail validation.
+      // packages it lacks (the @getkibi/swipl family) would fail validation.
       const changesetConfig = JSON.parse(
         readFileSync(join(repositoryRoot, ".changeset/config.json"), "utf8"),
       );
@@ -181,7 +181,7 @@ describe("publish.yml CI workflow contract", () => {
       writeFileSync(
         join(root, "packages/mcp/package.json"),
         JSON.stringify({
-          name: "kibi-mcp",
+          name: "@getkibi/mcp",
           version: "2.1.1",
           mcpName: "io.github.Looted/kibi-mcp",
         }),
@@ -194,7 +194,7 @@ describe("publish.yml CI workflow contract", () => {
           packages: [
             {
               registryType: "npm",
-              identifier: "kibi-mcp",
+              identifier: "@getkibi/mcp",
               version: "2.1.1",
               runtimeHint: "npx",
               runtimeArguments: [{ type: "positional", value: "--no-install" }],
@@ -206,15 +206,15 @@ describe("publish.yml CI workflow contract", () => {
       writeFileSync(
         join(root, "packages/codex/package.json"),
         JSON.stringify({
-          name: "kibi-codex",
+          name: "@getkibi/codex",
           version: "2.0.1",
-          dependencies: { "kibi-mcp": "^2.1.1" },
+          dependencies: { "@getkibi/mcp": "^2.1.1" },
         }),
       );
       writeFileSync(
         join(root, "packages/codex/.codex-plugin/plugin.json"),
         JSON.stringify({
-          name: "kibi-codex",
+          name: "@getkibi/codex",
           version: "2.0.1",
         }),
       );
@@ -276,11 +276,11 @@ describe("publish.yml CI workflow contract", () => {
       );
       writeFileSync(
         join(root, ".changeset/existing-mcp-fix.md"),
-        '---\n"kibi-mcp": patch\n"kibi-codex": patch\n---\n\nExisting MCP fix.\n',
+        '---\n"@getkibi/mcp": patch\n"@getkibi/codex": patch\n---\n\nExisting MCP fix.\n',
       );
       writeFileSync(
         join(root, ".changeset/registry-namespace-fix.md"),
-        '---\n"kibi-mcp": patch\n---\n\nRegistry namespace fix.\n',
+        '---\n"@getkibi/mcp": patch\n---\n\nRegistry namespace fix.\n',
       );
       const prepared = spawnSync(
         process.execPath,
@@ -313,7 +313,7 @@ describe("publish.yml CI workflow contract", () => {
       ]);
       expect(registry.packages[0].transport).toEqual({ type: "stdio" });
       expect(codex.version).toBe("2.0.2");
-      expect(codex.dependencies["kibi-mcp"]).toBe("^2.1.2");
+      expect(codex.dependencies["@getkibi/mcp"]).toBe("^2.1.2");
       expect(
         JSON.parse(
           readFileSync(
@@ -333,7 +333,7 @@ describe("publish.yml CI workflow contract", () => {
       expect(
         readFileSync(join(root, "packages/codex/CHANGELOG.md"), "utf8"),
       ).toContain(`## ${codex.version}`);
-      // The release step bumped kibi-core so it ships the new manifest.
+      // The release step bumped @getkibi/core so it ships the new manifest.
       const core = JSON.parse(
         readFileSync(join(root, "packages/core/package.json"), "utf8"),
       );
@@ -343,8 +343,8 @@ describe("publish.yml CI workflow contract", () => {
       );
       expect(release.release).toBe("2026.11.1");
       expect(release.date).toBe("2026-11-04");
-      expect(release.packages["kibi-mcp"]).toBe("2.1.2");
-      expect(release.packages["kibi-core"]).toBe("1.0.1");
+      expect(release.packages["@getkibi/mcp"]).toBe("2.1.2");
+      expect(release.packages["@getkibi/core"]).toBe("1.0.1");
       expect(
         JSON.parse(
           readFileSync(join(root, "releases/history.json"), "utf8"),
@@ -407,7 +407,7 @@ describe("publish.yml CI workflow contract", () => {
     const block = extractJobBlock(workflowContent, "build-and-check");
     const dependencyInstall = block.indexOf("bun install --frozen-lockfile");
     const driftCheck = block.indexOf(
-      "bun run --filter kibi-codex check:hook-bundle",
+      "bun run --filter @getkibi/codex check:hook-bundle",
     );
     const packagesBuild = block.search(/\bbun run build\b/);
 
@@ -420,7 +420,7 @@ describe("publish.yml CI workflow contract", () => {
     const block = extractJobBlock(workflowContent, "build-and-check");
     const dependencyInstall = block.indexOf("bun install --frozen-lockfile");
     const driftCheck = block.indexOf(
-      "bun run --filter kibi-cursor check:hook-bundle",
+      "bun run --filter @getkibi/cursor check:hook-bundle",
     );
     const packagesBuild = block.search(/\bbun run build\b/);
 
@@ -436,7 +436,7 @@ describe("publish.yml CI workflow contract", () => {
       ...block.matchAll(/packages\/([^/]+)\/\*\.tgz/g),
     ].map(([, directory]) => directory);
     // Every publishable package, in catalog (dependency) order: the platform
-    // packages precede kibi-swipl, which precedes its dependents.
+    // packages precede @getkibi/swipl, which precedes its dependents.
     expect(artifactOrder).toEqual([...PUBLISHABLE_DIRS]);
 
     const smokeBlock = extractJobBlock(workflowContent, "release-gate");
@@ -450,7 +450,7 @@ describe("publish.yml CI workflow contract", () => {
       "codex",
     ];
     const installIndexes = installOrder.map((directory) =>
-      smokeBlock.indexOf(`packages/${directory}/kibi-`),
+      smokeBlock.indexOf(`packages/${directory}/getkibi-`),
     );
     expect(installIndexes.every((index) => index >= 0)).toBe(true);
     expect(installIndexes).toEqual([...installIndexes].sort((a, b) => a - b));
@@ -472,7 +472,7 @@ describe("publish.yml CI workflow contract", () => {
     expect(block).toContain("fetch-depth: 1");
     expect(block).toContain("ref: refs/heads/master");
     expect(block).not.toContain("fetch-depth: 0");
-    expect(block).toContain("packages/runtime/kibi-runtime-*.tgz");
+    expect(block).toContain("packages/runtime/getkibi-runtime-*.tgz");
     expect(block).toContain("bun run build:cli-stack");
   });
 
@@ -497,10 +497,10 @@ describe("publish.yml CI workflow contract", () => {
 
     expect(block).toContain("needs: [build-and-check, publish]");
     expect(block).toContain(
-      "contains(needs.build-and-check.outputs.toPublish, 'mcp=kibi-mcp')",
+      "contains(needs.build-and-check.outputs.toPublish, 'mcp=@getkibi/mcp')",
     );
     expect(block).toContain("needs.publish.result == 'success'");
-    expect(block).toContain("grep -Fxq 'mcp=kibi-mcp'");
+    expect(block).toContain("grep -Fxq 'mcp=@getkibi/mcp'");
     expect(block).toContain("id-token: write");
   });
 

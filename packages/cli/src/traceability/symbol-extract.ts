@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { SourceAnalysisResult as SdkSourceAnalysisResult } from "kibi-plugin-sdk";
+import type { SourceAnalysisResult as SdkSourceAnalysisResult } from "@getkibi/plugin-sdk";
 import { readManifestWithCoordinateOverlay } from "../extractors/manifest.js";
 import {
   declarationTitleAliases,

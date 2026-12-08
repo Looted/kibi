@@ -217,7 +217,8 @@ async function provision(
       join(
         sandbox.repoDir,
         "node_modules",
-        "kibi-plugin-treesitter",
+        "@getkibi",
+        "plugin-treesitter",
         "package.json",
       ),
       "utf8",
@@ -229,11 +230,11 @@ async function provision(
       {
         name: "service-script-references",
         private: true,
-        dependencies: { "kibi-plugin-treesitter": version },
+        dependencies: { "@getkibi/plugin-treesitter": version },
         kibi: {
           plugins: [
             {
-              package: "kibi-plugin-treesitter",
+              package: "@getkibi/plugin-treesitter",
               capabilities: {
                 "kibi.symbol-extractor.v2": { mode: "augment" },
                 "kibi.reference-extractor.v1": { mode: "augment" },

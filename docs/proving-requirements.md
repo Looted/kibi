@@ -36,7 +36,7 @@ has a floor.
 
 | Level | Mechanism | Fidelity | Example |
 | --- | --- | --- | --- |
-| 1 | Native producer | Complete attempt history, native IDs, per-target results | Playwright with `kibi-cli/playwright-reporter` |
+| 1 | Native producer | Complete attempt history, native IDs, per-target results | Playwright with `@getkibi/cli/playwright-reporter` |
 | 2 | Standard-format adapter | Native-case outcomes; retry history per source format | pytest/JUnit XML, Go/TAP |
 | 3 | Command proof | Aggregate process outcome bound to contracted obligations | `cargo test`, custom scripts |
 
@@ -221,14 +221,14 @@ claim; they say nothing about code that does not follow those facts, so pair
 them with a test of the code when the code is what matters. A certificate-kind test leaves a `kibi.code-certificate.v1`
 JSON file in the directory `kibi prove` names in `KIBI_PROOF_CERTIFICATES`
 (outside `kibi prove` the variable is unset and nothing is written). The
-`kibi-cli/proof-certificates` module builds and writes them:
+`@getkibi/cli/proof-certificates` module builds and writes them:
 
 ```ts
 import {
   exhaustiveCertificate,
   failedMembers,
   writeCodeCertificate,
-} from "kibi-cli/proof-certificates";
+} from "@getkibi/cli/proof-certificates";
 import { EVIDENCE_LEVELS } from "../src/evidence-levels.js";
 
 const certificate = await exhaustiveCertificate({
@@ -555,7 +555,7 @@ Unicode property escapes, the `g`, `y`, `m` and `v` flags (Python
 `re.ASCII`, and non-ASCII letters under case-insensitive matching are refused
 with the reason. The certificate builders are `ruleCertificate`,
 `stateMachineCertificate` and `regexCertificate` in
-`kibi-cli/proof-certificates`; `failedCalls` lists predicate calls that
+`@getkibi/cli/proof-certificates`; `failedCalls` lists predicate calls that
 threw.
 
 In SWI-Prolog each symbol names a predicate indicator. A rule predicate is
@@ -598,7 +598,7 @@ list anything. The contract names the source:
 | `json`, `yaml` | `file` at `path` (dotted, or a JSON pointer) | `keys`, `values`, `items` |
 | `glob` | the files `pattern` matches (`capture: true` reads what each `*` and `**` matched, joined with `/`: `i18n/**/*.json` reads `finance/de` from `i18n/finance/de.json`) | |
 | `openapi` | `file`'s operations (`GET /invoices`) | `operations`, `unsecured_operations`, `security_schemes`, `responses` |
-| `references` | the code in `files` (TypeScript, JavaScript, Python, SWI-Prolog; Go, Java, C#, Rust, PHP, C, Bash and Terraform/HCL through `kibi-plugin-treesitter`): `extract` `env`, `imports`, `calls`, `string_args` (with `callee`), `thrown` (the class of `throw new X()`, or the factory of `throw createX()`) or `property` (with `key`; not in Prolog) | |
+| `references` | the code in `files` (TypeScript, JavaScript, Python, SWI-Prolog; Go, Java, C#, Rust, PHP, C, Bash and Terraform/HCL through `@getkibi/plugin-treesitter`): `extract` `env`, `imports`, `calls`, `string_args` (with `callee`), `thrown` (the class of `throw new X()`, or the factory of `throw createX()`) or `property` (with `key`; not in Prolog) | |
 | `schema` | `format: drizzle` or `prisma` (`file`), or `sql` migrations replayed in order (`files`); `table` filters by name or glob | `tables`, `columns`, `required_columns`, `nullable_columns`, `foreign_keys` |
 | `routes` | a Hono or Express app's route table, with the middleware that runs before each route (mounted routers included); `path_prefix` keeps the routes under a prefix | `routes`, `middleware` |
 | `validator` | a zod or valibot object (or one wrapped in refine, transform or pipe; any field that is a Standard Schema), or a pydantic model | `fields`, `required_fields`, `optional_fields` |
@@ -763,13 +763,13 @@ Details that decide what a reader sees:
   resolve to; one under `node_modules`, `.git` or `.kb` or outside the
   project is named as out of reach.
 - **Go, Java, C# and Rust.** The references reader hands these files to
-  `kibi-plugin-treesitter`, which parses them in its bounded workers and
+  `@getkibi/plugin-treesitter`, which parses them in its bounded workers and
   compiles or runs nothing. Activate it for proofs in `package.json`:
-  `{"package": "kibi-plugin-treesitter", "capabilities":
+  `{"package": "@getkibi/plugin-treesitter", "capabilities":
   {"kibi.reference-extractor.v1": {"mode": "augment"},
   "kibi.symbol-extractor.v2": {"mode": "augment"}}}`, with the package and
-  the language's grammar pack (`kibi-lang-go`, `kibi-lang-java`,
-  `kibi-lang-csharp` or `kibi-lang-rust`) in `devDependencies`; a missing
+  the language's grammar pack (`@getkibi/lang-go`, `@getkibi/lang-java`,
+  `@getkibi/lang-csharp` or `@getkibi/lang-rust`) in `devDependencies`; a missing
   pack refuses the read with its install line. A project without a `package.json` creates one that only
   holds this list. Proofs use the plugin only when its installed files match
   the release-qualified closure Kibi ships, so a modified or unqualified
@@ -914,8 +914,8 @@ Details that decide what a reader sees:
   and the standard macros; and a Rust alias Kibi cannot follow or a
   qualified-self callee (`<T>::new`) for `string_args`. A file that does not parse is refused with its line.
 - **PHP, C, Bash and Terraform/HCL.** These go through the same plugin and
-  need their packs (`kibi-lang-php`, `kibi-lang-c`, `kibi-lang-bash`,
-  `kibi-lang-hcl`). Files are matched by extension: `.php`; `.c` and `.h`
+  need their packs (`@getkibi/lang-php`, `@getkibi/lang-c`, `@getkibi/lang-bash`,
+  `@getkibi/lang-hcl`). Files are matched by extension: `.php`; `.c` and `.h`
   (a header is read as C); `.sh` and `.bash`; `.tf` and `.hcl`.
   - *PHP* reads every extract; `property` reads literal array keys
     (`'acl' => 'private'`), named arguments, property and constant defaults,
@@ -1082,7 +1082,7 @@ know, a router mounted on a pattern) fails the read and names the file and
 line, so a set claim is never decided over a set Kibi only partly saw.
 
 The test leaves no certificate (or `sourceCertificate({testId})` from
-`kibi-cli/proof-certificates`): Kibi reads the source at ingest and stores
+`@getkibi/cli/proof-certificates`): Kibi reads the source at ingest and stores
 its own read as the certificate. What the set fact means depends on its
 property and operator:
 
@@ -1165,14 +1165,14 @@ of those files to the requirement: that would claim the one file implements
 the rule. See [Production symbols](./proof-ladder.md#8-production-symbols).
 
 The certificate builders (`sourceCertificate`, `readProjectSource`) are in
-`kibi-cli/proof-certificates` from kibi-cli 2.33.0; a project that pins an
-older kibi-cli has to upgrade before its tests can import them.
+`@getkibi/cli/proof-certificates` from @getkibi/cli 2.33.0; a project that pins an
+older @getkibi/cli has to upgrade before its tests can import them.
 
 Sources also feed the other kinds. An arithmetic or smt `value_source` entry
 `{source: {...}, measure: count}` counts the members ("at most 40 routes"),
 and a rule domain `{source: {...}}` ranges a predicate over the members
 ("every route Kibi reads is guarded"); `readProjectSource` in
-`kibi-cli/proof-certificates` gives the test the same members. A rule
+`@getkibi/cli/proof-certificates` gives the test the same members. A rule
 predicate whose function is a test harness that drives the code (it calls
 the handler for each role) says so with `harness_for: [SYM-...]`; its
 claims are bound with scope `harness`.
@@ -1457,7 +1457,7 @@ contract can opt into `success_policy: own_results_first_attempt` instead:
   and failures in `setup`, `collection`, `teardown` or `infrastructure`, still
   refuse every obligation.
 
-`kibi-cli/playwright-reporter` marks a run that only failed test cases as
+`@getkibi/cli/playwright-reporter` marks a run that only failed test cases as
 `failure_phase: execution`; an error outside the test cases (config, global
 setup, a spec that fails to load) is `setup`, a global timeout is `timed_out`
 and an interrupted run is `interrupted`. Use the policy where the per-case
@@ -1623,7 +1623,7 @@ signatures, or attestations can be added later.
 ## Representative recipes
 
 - **Web UI (Playwright, optional native producer):** register
-  `kibi-cli/playwright-reporter` in `playwright.config.ts`; add a
+  `@getkibi/cli/playwright-reporter` in `playwright.config.ts`; add a
   `playwright` integration; the reporter emits `kibi.proof-run.v1` with
   producer name `kibi-playwright-producer`. Obligations map to `SYM-PW-*`
   case symbols. Kibi does not depend on Playwright.

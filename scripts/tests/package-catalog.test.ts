@@ -61,10 +61,10 @@ describe("canonical package catalog", () => {
       entry.dir.startsWith("swipl-"),
     );
     expect(platform.map((entry) => entry.npmName)).toEqual([
-      "kibi-swipl-linux-x64-gnu",
-      "kibi-swipl-linux-arm64-gnu",
-      "kibi-swipl-darwin-arm64",
-      "kibi-swipl-darwin-x64",
+      "@getkibi/swipl-linux-x64-gnu",
+      "@getkibi/swipl-linux-arm64-gnu",
+      "@getkibi/swipl-darwin-arm64",
+      "@getkibi/swipl-darwin-x64",
       "@getkibi/swipl-win32-x64",
     ]);
     for (const { dir } of platform) {
@@ -139,16 +139,16 @@ describe("canonical package catalog", () => {
     const runtime = JSON.parse(
       readFileSync(join(ROOT, "packages/runtime/package.json"), "utf8"),
     ) as { dependencies?: Record<string, string> };
-    expect(cli.dependencies?.["kibi-plugin-jev"]).toBeUndefined();
-    expect(mcp.dependencies?.["kibi-plugin-jev"]).toBeUndefined();
-    expect(cli.dependencies?.["kibi-plugin-treesitter"]).toBeUndefined();
-    expect(mcp.dependencies?.["kibi-plugin-treesitter"]).toBeUndefined();
-    expect(cli.dependencies?.["kibi-plugin-builtin"]).toBeDefined();
-    expect(cli.dependencies?.["kibi-plugin-sdk"]).toBeDefined();
-    expect(runtime.dependencies?.["kibi-plugin-sdk"]).toBeDefined();
+    expect(cli.dependencies?.["@getkibi/plugin-jev"]).toBeUndefined();
+    expect(mcp.dependencies?.["@getkibi/plugin-jev"]).toBeUndefined();
+    expect(cli.dependencies?.["@getkibi/plugin-treesitter"]).toBeUndefined();
+    expect(mcp.dependencies?.["@getkibi/plugin-treesitter"]).toBeUndefined();
+    expect(cli.dependencies?.["@getkibi/plugin-builtin"]).toBeDefined();
+    expect(cli.dependencies?.["@getkibi/plugin-sdk"]).toBeDefined();
+    expect(runtime.dependencies?.["@getkibi/plugin-sdk"]).toBeDefined();
   });
 
-  test("every kibi-plugin-* package declares kibi-plugin-sdk as a peerDependency rather than a runtime dependency", () => {
+  test("every kibi-plugin-* package declares @getkibi/plugin-sdk as a peerDependency rather than a runtime dependency", () => {
     for (const dir of [
       "plugin-builtin",
       "plugin-jev",
@@ -163,9 +163,18 @@ describe("canonical package catalog", () => {
         peerDependencies?: Record<string, string>;
         devDependencies?: Record<string, string>;
       };
-      expect(manifest.dependencies?.["kibi-plugin-sdk"], dir).toBeUndefined();
-      expect(manifest.peerDependencies?.["kibi-plugin-sdk"], dir).toBeDefined();
-      expect(manifest.devDependencies?.["kibi-plugin-sdk"], dir).toBeDefined();
+      expect(
+        manifest.dependencies?.["@getkibi/plugin-sdk"],
+        dir,
+      ).toBeUndefined();
+      expect(
+        manifest.peerDependencies?.["@getkibi/plugin-sdk"],
+        dir,
+      ).toBeDefined();
+      expect(
+        manifest.devDependencies?.["@getkibi/plugin-sdk"],
+        dir,
+      ).toBeDefined();
     }
   });
 
@@ -189,8 +198,10 @@ describe("canonical package catalog", () => {
       expect(Object.keys(manifest.dependencies).sort()).toEqual(
         expectedPackages,
       );
-      expect(manifest.dependencies["kibi-plugin-jev"]).toBeUndefined();
-      expect(manifest.dependencies["kibi-plugin-treesitter"]).toBeUndefined();
+      expect(manifest.dependencies["@getkibi/plugin-jev"]).toBeUndefined();
+      expect(
+        manifest.dependencies["@getkibi/plugin-treesitter"],
+      ).toBeUndefined();
       expect(manifest.dependencies["kibi-zcode"]).toBeUndefined();
     } finally {
       rmSync(prefix, { recursive: true, force: true });
@@ -225,7 +236,7 @@ describe("tree-sitter language packs", () => {
   test("each pack the catalog pins is a publishable package at that version, carrying the grammar", () => {
     expect(packLanguages.length).toBeGreaterThan(0);
     for (const language of packLanguages) {
-      const dir = (language.pack as string).replace(/^kibi-/, "");
+      const dir = (language.pack as string).replace(/^@getkibi\//, "");
       expect(PUBLISHABLE_DIRS).toContain(dir);
       expect(PUBLISHABLE_DIRS.indexOf(dir)).toBeLessThan(
         PUBLISHABLE_DIRS.indexOf("plugin-treesitter"),

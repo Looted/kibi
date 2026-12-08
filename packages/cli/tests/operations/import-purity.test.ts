@@ -21,7 +21,7 @@ describe("operations import purity", () => {
     const on = spyOn(process, "on");
     const addListener = spyOn(process, "addListener");
 
-    const operations = await import("kibi-cli/operations");
+    const operations = await import("@getkibi/cli/operations");
 
     expect(operations.OPERATION_CATALOG).toHaveLength(27);
     expect(stdoutWrite).not.toHaveBeenCalled();

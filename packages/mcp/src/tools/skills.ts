@@ -3,8 +3,8 @@ import {
   skillsListSpec,
   skillsLoadSpec,
   skillsReadSpec,
-} from "kibi-runtime";
-import { loadBundledSkill } from "kibi-runtime";
+} from "@getkibi/runtime";
+import { loadBundledSkill } from "@getkibi/runtime";
 
 export type SkillsListArgs = Record<string, never>;
 export type SkillsListResult = Awaited<

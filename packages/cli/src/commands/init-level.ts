@@ -26,7 +26,7 @@ import {
   isKibiLevel,
   kibiLevelSettingName,
   readKibiLevel,
-} from "kibi-agent-core/kibi-level";
+} from "@getkibi/agent-core/kibi-level";
 import { SETUP_FILE, serializeJson } from "./setup-choices.js";
 
 /** The question kibi init asks a person at a terminal. */

@@ -28,7 +28,7 @@
  * shared with the kb_check input enum and the Prolog rule_registry facts.
  */
 
-import type { KibiLevel } from "kibi-agent-core/kibi-level";
+import type { KibiLevel } from "@getkibi/agent-core/kibi-level";
 import { GENERATED_RULES } from "./rule-registry.generated.js";
 
 export type RuleEnforcementClass =

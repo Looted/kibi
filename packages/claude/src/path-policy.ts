@@ -1,11 +1,11 @@
 import {
   classifyPath as classifySharedPath,
   toWorkspacePath as toSharedWorkspacePath,
-} from "kibi-agent-core/path-policy";
+} from "@getkibi/agent-core/path-policy";
 import type {
   PathKind as SharedPathKind,
   WorkspacePath as SharedWorkspacePath,
-} from "kibi-agent-core/path-policy";
+} from "@getkibi/agent-core/path-policy";
 
 export type PathKind = SharedPathKind;
 export type WorkspacePath = SharedWorkspacePath;

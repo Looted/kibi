@@ -276,7 +276,8 @@ async function provision(
     join(
       sandbox.npmPrefix,
       "node_modules",
-      "kibi-cli",
+      "@getkibi",
+      "cli",
       "dist",
       "public",
       "proof-certificates.js",

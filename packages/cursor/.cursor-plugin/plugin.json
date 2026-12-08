@@ -1,8 +1,8 @@
 {
   "name": "kibi-cursor",
   "displayName": "Kibi",
-  "version": "2.16.1",
-  "description": "Optional Cursor adapter for Kibi. Requires project-local kibi-cli, kibi-mcp, and kibi-core (SWI-Prolog is bundled on Linux and macOS) before the bundled MCP server can start.",
+  "version": "2.17.0",
+  "description": "Optional Cursor adapter for Kibi. Requires project-local @getkibi/cli, @getkibi/mcp, and @getkibi/core (SWI-Prolog is bundled on Linux, macOS, and Windows) before the bundled MCP server can start.",
   "license": "AGPL-3.0-or-later",
   "logo": "./assets/logo.svg",
   "author": {

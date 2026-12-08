@@ -55,7 +55,7 @@ describe("bootstrap plugin offers", () => {
   });
 
   // executable_for TEST-kibi-tree-sitter-references
-  it("offers kibi-plugin-treesitter for Go, Java, C# and Rust sources until it reads proofs", async () => {
+  it("offers @getkibi/plugin-treesitter for Go, Java, C# and Rust sources until it reads proofs", async () => {
     write(fixture.root, "cmd/server/main.go", "package main\n");
     write(fixture.root, "src/lib.rs", "pub fn run() {}\n");
     write(fixture.root, "cmd/server/main_test.go", "package main\n");
@@ -63,13 +63,13 @@ describe("bootstrap plugin offers", () => {
     const { pluginOffers } = await discoverBootstrap(runtime(fixture.root));
     expect(pluginOffers).toEqual([
       {
-        package: "kibi-plugin-treesitter",
+        package: "@getkibi/plugin-treesitter",
         capability: "kibi.reference-extractor.v1",
         mode: "augment",
         alsoActivate: { "kibi.symbol-extractor.v2": "augment" },
-        alsoInstall: ["kibi-lang-go", "kibi-lang-rust"],
+        alsoInstall: ["@getkibi/lang-go", "@getkibi/lang-rust"],
         reason:
-          '1 Go, 1 Rust source file(s); source proofs and symbols for them need kibi-plugin-treesitter and the grammar pack(s) kibi-lang-go, kibi-lang-rust: npm install --save-dev kibi-plugin-treesitter kibi-lang-go kibi-lang-rust, then add this entry to package.json "kibi": { "plugins": [ {"package":"kibi-plugin-treesitter","capabilities":{"kibi.reference-extractor.v1":{"mode":"augment"},"kibi.symbol-extractor.v2":{"mode":"augment"}}} ] }',
+          '1 Go, 1 Rust source file(s); source proofs and symbols for them need @getkibi/plugin-treesitter and the grammar pack(s) @getkibi/lang-go, @getkibi/lang-rust: npm install --save-dev @getkibi/plugin-treesitter @getkibi/lang-go @getkibi/lang-rust, then add this entry to package.json "kibi": { "plugins": [ {"package":"@getkibi/plugin-treesitter","capabilities":{"kibi.reference-extractor.v1":{"mode":"augment"},"kibi.symbol-extractor.v2":{"mode":"augment"}}} ] }',
         fileCount: 2,
         evidence: ["cmd/server/main.go", "src/lib.rs"],
       },
@@ -79,7 +79,7 @@ describe("bootstrap plugin offers", () => {
     setKibiConfig(fixture.root, {
       plugins: [
         {
-          package: "kibi-plugin-treesitter",
+          package: "@getkibi/plugin-treesitter",
           capabilities: { "kibi.symbol-extractor.v2": { mode: "augment" } },
         },
       ],
@@ -95,7 +95,7 @@ describe("bootstrap plugin offers", () => {
     setKibiConfig(fixture.root, {
       plugins: [
         {
-          package: "kibi-plugin-treesitter",
+          package: "@getkibi/plugin-treesitter",
           capabilities: {
             "kibi.symbol-extractor.v2": { mode: "augment" },
             "kibi.reference-extractor.v1": { mode: "augment" },
@@ -109,22 +109,22 @@ describe("bootstrap plugin offers", () => {
   });
 
   // executable_for TEST-kibi-tree-sitter-language-packs
-  it("offers kibi-plugin-treesitter for symbols in a language it cannot prove", async () => {
+  it("offers @getkibi/plugin-treesitter for symbols in a language it cannot prove", async () => {
     write(fixture.root, "src/app.py", "def run():\n    pass\n");
     write(fixture.root, "tools/build.pl", "print 1;\n");
     const { pluginOffers } = await discoverBootstrap(runtime(fixture.root));
     expect(pluginOffers).toMatchObject([
       {
-        package: "kibi-plugin-treesitter",
+        package: "@getkibi/plugin-treesitter",
         capability: "kibi.symbol-extractor.v2",
         mode: "augment",
-        alsoInstall: ["kibi-lang-python"],
+        alsoInstall: ["@getkibi/lang-python"],
         evidence: ["src/app.py"],
       },
     ]);
   });
 
-  it("offers kibi-plugin-ui when production component files exist", async () => {
+  it("offers @getkibi/plugin-ui when production component files exist", async () => {
     write(
       fixture.root,
       "src/feed/ActivityFeed.tsx",
@@ -145,7 +145,7 @@ describe("bootstrap plugin offers", () => {
 
     expect(pluginOffers).toEqual([
       {
-        package: "kibi-plugin-ui",
+        package: "@getkibi/plugin-ui",
         capability: "kibi.check-policy.v1",
         mode: "augment",
         reason: "2 UI component file(s) found",
@@ -170,7 +170,7 @@ describe("bootstrap plugin offers", () => {
     ).toEqual([]);
   });
 
-  it("stops offering once the project declined or activated the plugin", async () => {
+  it("stops offering once the project declined or activated the plugin, under either name", async () => {
     write(
       fixture.root,
       "src/feed/ActivityFeed.tsx",
@@ -193,6 +193,11 @@ describe("bootstrap plugin offers", () => {
     expect(
       (await discoverBootstrap(runtime(fixture.root))).pluginOffers,
     ).toEqual([]);
+
+    setKibiConfig(fixture.root, { declinedPlugins: ["@getkibi/plugin-ui"] });
+    expect(
+      (await discoverBootstrap(runtime(fixture.root))).pluginOffers,
+    ).toEqual([]);
   });
 
   it("turns an offer into a recommended action that says how to accept or decline", () => {
@@ -210,7 +215,7 @@ describe("bootstrap plugin offers", () => {
       [],
       [
         {
-          package: "kibi-plugin-ui",
+          package: "@getkibi/plugin-ui",
           capability: "kibi.check-policy.v1",
           mode: "augment",
           reason: "1 UI component file(s) found",
@@ -221,7 +226,7 @@ describe("bootstrap plugin offers", () => {
     );
     const offer = actions.find((action) => action.kind === "plugin_offer");
     expect(offer).toMatchObject({
-      package: "kibi-plugin-ui",
+      package: "@getkibi/plugin-ui",
       evidence: ["src/feed/ActivityFeed.tsx"],
     });
     expect(String(offer?.description)).toContain("kibi.declinedPlugins");
@@ -245,11 +250,11 @@ describe("bootstrap plugin offers", () => {
       [],
       [
         {
-          package: "kibi-plugin-treesitter",
+          package: "@getkibi/plugin-treesitter",
           capability: "kibi.reference-extractor.v1",
           mode: "augment",
           alsoActivate: { "kibi.symbol-extractor.v2": "augment" },
-          alsoInstall: ["kibi-lang-go"],
+          alsoInstall: ["@getkibi/lang-go"],
           reason: "1 Go source file(s) found",
           fileCount: 1,
           evidence: ["cmd/main.go"],
@@ -257,14 +262,14 @@ describe("bootstrap plugin offers", () => {
       ],
     );
     const offer = actions.find((action) => action.kind === "plugin_offer");
-    expect(offer).toMatchObject({ alsoInstall: ["kibi-lang-go"] });
+    expect(offer).toMatchObject({ alsoInstall: ["@getkibi/lang-go"] });
     expect(String(offer?.description)).toContain(
-      "install it and kibi-lang-go as dev dependencies",
+      "install it and @getkibi/lang-go as dev dependencies",
     );
   });
 
   // executable_for TEST-kibi-plugin-search-hints
-  it("never offers kibi-plugin-search-hints, which is bundled and active", async () => {
+  it("never offers @getkibi/plugin-search-hints, which is bundled and active", async () => {
     for (let index = 0; index < 60; index++)
       write(
         fixture.root,

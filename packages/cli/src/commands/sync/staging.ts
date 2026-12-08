@@ -201,6 +201,7 @@ async function copySchemaToStaging(
   deps: StagingDeps,
 ): Promise<void> {
   const possibleSchemaPaths = [
+    path.resolve(deps.cwd(), "node_modules", "@getkibi", "cli", "schema"),
     path.resolve(deps.cwd(), "node_modules", "kibi-cli", "schema"),
     path.resolve(deps.cwd(), "..", "..", "schema"),
     path.resolve(deps.moduleDir, "..", "..", "schema"),

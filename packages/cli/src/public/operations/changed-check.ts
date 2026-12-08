@@ -130,21 +130,22 @@ function resolveKibiCli(
   });
   const sibling = fileURLToPath(new URL("../../../bin/kibi", probe.moduleUrl));
   if (probe.exists(sibling)) return viaNode(sibling);
-  try {
-    // kibi-cli exports its bin, not its package.json.
-    const bin = probe.resolve("kibi-cli/bin/kibi");
-    if (probe.exists(bin)) return viaNode(bin);
-  } catch {
-    // kibi-cli is not installed beside this package; look further.
+  // The CLI exports its bin, not its package.json; the forwarding kibi-cli
+  // package exports a bin that runs it.
+  for (const specifier of ["@getkibi/cli/bin/kibi", "kibi-cli/bin/kibi"]) {
+    try {
+      const bin = probe.resolve(specifier);
+      if (probe.exists(bin)) return viaNode(bin);
+    } catch {
+      // Not installed beside this package under this name; look further.
+    }
   }
-  const local = path.join(
-    workspaceRoot,
-    "node_modules",
-    "kibi-cli",
-    "bin",
-    "kibi",
-  );
-  if (probe.exists(local)) return viaNode(local);
+  for (const local of [
+    path.join(workspaceRoot, "node_modules", "@getkibi", "cli", "bin", "kibi"),
+    path.join(workspaceRoot, "node_modules", "kibi-cli", "bin", "kibi"),
+  ]) {
+    if (probe.exists(local)) return viaNode(local);
+  }
   return { command: "kibi", prefix: [] };
 }
 

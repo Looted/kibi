@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { SESSION_BRIEF } from "kibi-agent-core/session-brief";
+import { SESSION_BRIEF } from "@getkibi/agent-core/session-brief";
 import {
   DIRECT_KB_EDIT_WARNING,
   SESSION_START_CONTEXT,

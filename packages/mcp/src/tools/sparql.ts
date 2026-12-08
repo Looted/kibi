@@ -1,5 +1,5 @@
-import { type OperationContext, sparqlRemoteSpec } from "kibi-runtime";
-import type { PrologProcess } from "kibi-runtime";
+import { type OperationContext, sparqlRemoteSpec } from "@getkibi/runtime";
+import type { PrologProcess } from "@getkibi/runtime";
 
 export type SparqlArgs = Readonly<Record<string, unknown>> & {
   readonly endpoint: string;

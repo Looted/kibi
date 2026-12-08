@@ -360,9 +360,9 @@ describe("doctorCommand", () => {
         )
       ) {
         return JSON.stringify({
-          name: "kibi-cli",
+          name: "@getkibi/cli",
           version: "dev",
-          dependencies: { "kibi-core": "^1.0.0" },
+          dependencies: { "@getkibi/core": "^1.0.0" },
         });
       }
       if (
@@ -370,10 +370,10 @@ describe("doctorCommand", () => {
         file.includes(`${path.sep}kibi-mcp${path.sep}package.json`)
       ) {
         return JSON.stringify({
-          name: "kibi-mcp",
+          name: "@getkibi/mcp",
           version: "1.0.0",
           main: "dist/server.js",
-          dependencies: { "kibi-cli": "^9.9.9" },
+          dependencies: { "@getkibi/cli": "^9.9.9" },
         });
       }
       return originalRead(target, options as never);

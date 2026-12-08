@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import type { PrologProcess } from "kibi-runtime";
+import type { PrologProcess } from "@getkibi/runtime";
 import { createDiscoveryContext } from "../../src/tools/discovery-adapter.js";
 import { resolveWorkspaceRoot } from "../../src/workspace.js";
 

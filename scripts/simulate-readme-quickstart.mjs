@@ -131,7 +131,7 @@ function hostPlatformPackage() {
   });
   if (key !== undefined) return PLATFORM_PACKAGES[key].package;
   const libc = process.platform === "linux" ? "-gnu" : "";
-  return `kibi-swipl-${process.platform}-${process.arch}${libc}`;
+  return `@getkibi/swipl-${process.platform}-${process.arch}${libc}`;
 }
 
 function parseJson(text, label) {
@@ -324,7 +324,7 @@ export function main(argv) {
       `README quick start reached a bootstrapped project on ${process.platform}-${process.arch} (packed tarballs, no SWI-Prolog installed):`,
       ...completed.map((step) => `- ${step}`),
       "",
-      "Registry installation is not verified here: the kibi-swipl-* names are not published yet.",
+      "Registry installation is not verified here: the @getkibi/swipl-* names are not published yet.",
     ].join("\n");
     console.log(`\n${summary}`);
     if (process.env.GITHUB_STEP_SUMMARY) {
