@@ -281,13 +281,6 @@ relationships:
     id: rel-85ab9197dc60
   - type: requires_property
     from: REQ-kibi-packages-published-under-getkibi-npm
-    to: FACT-kibi-npm-scope-legacy-forwarding-release
-    created_at: 2026-12-08T18:28:34.144Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-e2122d83442b
-  - type: requires_property
-    from: REQ-kibi-packages-published-under-getkibi-npm
     to: FACT-kibi-npm-scope-launchers-find-either-name
     created_at: 2026-12-08T18:28:34.152Z
     created_by: kibi/upsert
@@ -314,3 +307,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ee77cf1f433f
+  - type: requires_property
+    from: REQ-kibi-packages-published-under-getkibi-npm
+    to: FACT-kibi-npm-scope-legacy-forwarding-release
+    created_at: 2026-12-08T19:37:25.832Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e2122d83442b

@@ -492,7 +492,7 @@ relationships:
   - type: assumes
     from: SCEN-NEG-kibi-packages-published-under-getkibi-npm-FORWARD-OUT-OF-RANGE
     to: FACT-NEG-kibi-npm-scope-FORWARD-OUT-OF-RANGE
-    created_at: 2026-12-08T18:28:37.653Z
+    created_at: 2026-12-08T19:37:27.429Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f2abe4a07ad8

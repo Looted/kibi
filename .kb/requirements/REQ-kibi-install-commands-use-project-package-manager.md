@@ -38,6 +38,7 @@ logic_claims:
   - CLAIM-45AF39DB8BE64243
 id: REQ-kibi-install-commands-use-project-package-manager
 type: req
+required_evidence: tested
 ---
 The install, uninstall and dependency-install commands Kibi prints in doctor, bootstrap, plugin and SWI-Prolog bundle messages must use the package manager of the project they name. The package manager of a project must be read from the nearest lockfile, or package.json packageManager field, at or above the project root, and be npm when there is none.
 

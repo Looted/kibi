@@ -23,17 +23,17 @@ proof_contract:
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-6de55b82c2b17d4c89cca161
+    receipt_id: PR-3e2f34ea11ca4e340139c1fb
     test_id: TEST-git-hook-effective-install
     scope: end_to_end
     outcome: passed
-    code_snapshot: 4a14bf6120fb7b6cf64143ffd1b70bc7acb4461c7e6524f94337fa60159d4159
-    environment_hash: 114832ed09273138cf1b4fc0e28f03cc356725e7e240bccf0117e45557f6397a
-    started_at: '2026-11-27T00:05:54.351Z'
-    finished_at: '2026-11-27T00:06:04.048Z'
-    artifact_digest: 5865c50ecea34dff91b70c34ac15bb54a1bbc34ee39095f6ae978f84601b4249
+    code_snapshot: e555afd7e89285a8a7ecadcfcfaddbf9a0f1ac566fc3080e0b85a8b89074523c
+    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
+    started_at: '2026-12-08T19:31:42.079Z'
+    finished_at: '2026-12-08T19:31:55.716Z'
+    artifact_digest: ad81c34d546374d8b92e57e38f6ef2e7243c24abb326772cee8806a17ca9ed21
     contract_hash: 7fa8c407b2c397d430c179104ff0866128b5fa5185492535ba56badc54d4ec51
-    binding_hash: 169c69b246e1af26f585b2ddf79ddc131ec0d0730f06c37a36ec18678b1cdde1
+    binding_hash: 3e1f1e7cbf6a85e72a43ddd0ab2b5891344ad65183d666667f977188434c7323
     fingerprint: 489f196e14b2ca691b14b656d9212c65ec900389d049e0a73d2793f631ca90a8
     fingerprint_components:
       contract: 7fa8c407b2c397d430c179104ff0866128b5fa5185492535ba56badc54d4ec51
