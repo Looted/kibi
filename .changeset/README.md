@@ -45,14 +45,42 @@ When `kibi-core` is bumped, `kibi-cli` and `kibi-mcp` will automatically update 
 1. Run `bunx changeset` or `bun run changeset`
 2. Select the packages you've modified
 3. Choose the semver impact (patch/minor/major)
-4. Write a summary of the changes
+4. Write the release marker and the summary, as described below
 5. Commit the generated `.changeset/*.md` file
+
+Changeset front matter takes only `package: bump` pairs, so the release notes metadata goes in the body. The first line of the body is a marker, `<!-- release: <category>[, highlight] -->`:
+
+| Category | Use it for |
+| --- | --- |
+| `new` | a feature, command, option or check rule |
+| `performance` | a measured speed, size or cost improvement; its first paragraph must contain a measured number |
+| `behaviour` | anything that can refuse something that used to pass, changes a default, or needs `kibi migrate` / `kibi init` again |
+| `fix` | a bug fix |
+| `internal` | a refactor, build, test or docs-only change that still bumps a package; these become one closing line in the notes |
+
+Add `highlight` (`<!-- release: new, highlight -->`) to list the entry under Highlights, whatever its category.
+
+The first paragraph after the marker is the release-notes entry: a bold title ending in a period, then one or two sentences on what the user notices and what to do. The rest is the technical summary. One changeset is one entry, so a change with several user-visible items adds several changesets.
+
+```markdown
+---
+"@getkibi/mcp": patch
+---
+
+<!-- release: performance -->
+
+**Smaller search answers.** `kb_search` summary answers are 22 to 35% smaller (benchmark, 27 runs). They keep all five ranked decision cards, and `fields: "full"` still returns everything.
+
+Technical summary: the summary projection drops ...
+```
+
+`bun run release:check` fails on a missing or malformed marker, an unknown category or flag, a first paragraph without a bold title, and a `performance` entry without a number. `bun run release:notes` prints the draft notes the pending changesets would produce. The marker is left out of `CHANGELOG.md` by `.changeset/changelog.cjs`.
 
 ## Release Workflow
 
 1. Create changeset files on `develop` with human-readable user impact first. Feature and fix PRs only add changesets; they never version packages
 2. Freeze `develop` (take the `train` label off other PRs), run one bug-hunt round and fix every finding on `develop`
-3. In the release PR only, run `bun run version-packages` on `develop` (after `git fetch --tags`) to consume changesets, bump versions, update changelogs, and sync plugin manifests. An unpublished release keeps its `YYYY.M.N` number; the next number is assigned only after a release was published
+3. In the release PR only, run `bun run version-packages` on `develop` (after `git fetch --tags`) to consume changesets, bump versions, update changelogs, sync plugin manifests, and write the draft release notes to `releases/notes/YYYY.M.N.md`. Edit that file in the release PR; the `kibi@YYYY.M.N` GitHub release body is that file followed by the package table. An unpublished release keeps its `YYYY.M.N` number; the next number is assigned only after a release was published
 4. Refresh lockfile, formatting, plugin integrity manifests, analyzer qualifications, builds, and symbol coordinates in order:
    ```bash
    bun install && bun install --frozen-lockfile

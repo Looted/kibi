@@ -53903,3 +53903,68 @@ symbols:
         target: TEST-kb-upsert-implemented-by
       - type: implements
         target: REQ-kb-upsert-implemented-by
+  - id: SYM-kibi-release-changeset-release-problems
+    title: changesetReleaseProblems
+    sourceFile: scripts/kibi-release.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:49:20.620Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-release-version
+      - type: implements
+        target: REQ-each-pending-changeset-open-body-release
+  - id: SYM-kibi-release-parse-changeset-entry
+    title: parseChangesetEntry
+    sourceFile: scripts/kibi-release.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:49:22.328Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-release-version
+      - type: implements
+        target: REQ-each-pending-changeset-open-body-release
+  - id: SYM-kibi-release-build-draft-notes
+    title: buildDraftNotes
+    sourceFile: scripts/kibi-release.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:49:55.340Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-release-version
+      - type: implements
+        target: REQ-bun-run-version-packages-write-draft
+  - id: SYM-kibi-release-prepare-release
+    title: prepareRelease
+    sourceFile: scripts/kibi-release.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:49:56.908Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-release-version
+      - type: implements
+        target: REQ-bun-run-version-packages-write-draft
+  - id: SYM-kibi-release-release-notes
+    title: releaseNotes
+    sourceFile: scripts/kibi-release.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:49:58.319Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-release-version
+      - type: implements
+        target: REQ-bun-run-version-packages-write-draft
