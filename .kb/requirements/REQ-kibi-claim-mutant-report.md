@@ -39,9 +39,10 @@ origin:
   kind: agent
   ref: 'Maintainer decision, 2026-12-08: report-only PR mutating numeric, set and string claims, with exact distinguishing inputs, judged on Kibi''s own KB before any gate'
   approved_by: maintainer
-  recorded_at: '2026-12-08T18:18:05.395Z'
+  recorded_at: '2026-12-08T18:32:49.551Z'
 id: REQ-kibi-claim-mutant-report
 type: req
+required_evidence: tested
 ---
 Kibi coverage must report claim mutants beside the edge cases of a typed numeric or set property claim that no fresh certificate proves. A surviving claim mutant must carry the assumption and expected outcome of a scenario that would kill it. A claim mutant must not change a requirement's proof status.
 
