@@ -4,10 +4,10 @@
   "sourceFile": "packages/zcode/.zcode-plugin/plugin.json",
   "symbol": "ZCode MCP registration config",
   "verdict": "keeps",
-  "note": "Only bumped plugin version from 0.17.0 to 0.18.0 for release 2026.12.1; skills, commands, mcpServers, bundled MCP launcher, and all 5 lifecycle hooks are unchanged.",
+  "note": "Version field 0.18.0 -> 0.18.1 only (release sync); skills, commands, mcpServers and hook registrations are unchanged.",
   "statementHash": "sha256:cae0ee23560dc6b0025bf8ba490806fbafd1f5c6fbda6ed0859c549428301028",
-  "codeHash": "sha256:47cf7674892d4fedcbc08b3129bb310d40a65d190b8692ac7628a7af8e046082",
+  "codeHash": "sha256:74c693bc817cc6b4968d020be5c00897c024834163a7858d791d3d1163340c44",
   "startLine": 1,
   "endLine": 21,
-  "recordedAt": "2026-12-07T21:37:25.751Z"
+  "recordedAt": "2026-12-08T21:11:21.188Z"
 }
