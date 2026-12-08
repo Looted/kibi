@@ -53678,7 +53678,7 @@ symbols:
     granularity_reason: extractor-miss
     origin:
       kind: agent
-      ref: "Operator request 2026-12-08: OpenCode as a third SkillOpt host"
+      ref: 'Operator request 2026-12-08: OpenCode as a third SkillOpt host'
       approved_by: maintainer
       recorded_at: 2026-12-08T21:34:42.340Z
     relationships:
@@ -53692,7 +53692,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      ref: "Operator request 2026-12-08: OpenCode as a third SkillOpt host"
+      ref: 'Operator request 2026-12-08: OpenCode as a third SkillOpt host'
       approved_by: maintainer
       recorded_at: 2026-12-08T21:34:45.749Z
     relationships:
