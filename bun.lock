@@ -14,7 +14,7 @@
         "@hughescr/stryker-bun-runner": "^1.7.2",
         "@stryker-mutator/core": "^10.1.1",
         "@types/node": "^25.9.8",
-        "@types/semver": "^7",
+        "@types/semver": "^7.8.0",
         "ajv": "^8.20.0",
         "ajv-formats": "2.1.1",
         "bun-types": "^1.4.5",
@@ -29,7 +29,7 @@
     },
     "packages/agent-core": {
       "name": "@getkibi/agent-core",
-      "version": "0.17.0",
+      "version": "0.17.1",
       "dependencies": {
         "yaml": "^2.9.1",
       },
@@ -41,9 +41,9 @@
     },
     "packages/antigravity": {
       "name": "kibi-antigravity",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "devDependencies": {
-        "@getkibi/agent-core": "^0.17.0",
+        "@getkibi/agent-core": "^0.17.1",
         "@types/node": "^25.9.8",
         "typescript": "^5.7.0",
         "yaml": "^2.9.1",
@@ -59,9 +59,9 @@
     },
     "packages/claude": {
       "name": "kibi-claude",
-      "version": "0.19.0",
+      "version": "0.19.1",
       "devDependencies": {
-        "@getkibi/agent-core": "^0.17.0",
+        "@getkibi/agent-core": "^0.17.1",
         "@types/node": "latest",
         "typescript": "^5.7.0",
         "yaml": "^2.9.1",
@@ -77,15 +77,15 @@
     },
     "packages/cli": {
       "name": "@getkibi/cli",
-      "version": "2.47.0",
+      "version": "2.47.1",
       "bin": {
         "kibi": "bin/kibi",
       },
       "dependencies": {
-        "@getkibi/agent-core": "^0.17.0",
-        "@getkibi/core": "^0.36.0",
+        "@getkibi/agent-core": "^0.17.1",
+        "@getkibi/core": "^0.36.1",
         "@getkibi/plugin-builtin": "^1.0.0",
-        "@getkibi/plugin-sdk": "^0.10.0",
+        "@getkibi/plugin-sdk": "^0.10.1",
         "@getkibi/plugin-search-hints": "^3.0.0",
         "@getkibi/swipl": "^1.2.0",
         "ajv": "^8.12.0",
@@ -107,9 +107,9 @@
     },
     "packages/codex": {
       "name": "@getkibi/codex",
-      "version": "2.16.0",
+      "version": "2.16.1",
       "dependencies": {
-        "@getkibi/agent-core": "^0.17.0",
+        "@getkibi/agent-core": "^0.17.1",
       },
       "devDependencies": {
         "@types/node": "latest",
@@ -126,13 +126,13 @@
     },
     "packages/core": {
       "name": "@getkibi/core",
-      "version": "0.36.0",
+      "version": "0.36.1",
     },
     "packages/cursor": {
       "name": "@getkibi/cursor",
-      "version": "2.17.0",
+      "version": "2.17.1",
       "dependencies": {
-        "@getkibi/agent-core": "^0.17.0",
+        "@getkibi/agent-core": "^0.17.1",
       },
       "devDependencies": {
         "@types/node": "latest",
@@ -197,14 +197,14 @@
     },
     "packages/mcp": {
       "name": "@getkibi/mcp",
-      "version": "3.31.0",
+      "version": "3.31.1",
       "bin": {
         "kibi-mcp": "bin/kibi-mcp",
       },
       "dependencies": {
-        "@getkibi/agent-core": "^0.17.0",
-        "@getkibi/core": "^0.36.0",
-        "@getkibi/runtime": "^2.35.0",
+        "@getkibi/agent-core": "^0.17.1",
+        "@getkibi/core": "^0.36.1",
+        "@getkibi/runtime": "^2.35.1",
         "@modelcontextprotocol/sdk": "^1.32.2",
         "ajv": "^8.18.0",
         "cli-table3": "^0.6.5",
@@ -224,10 +224,10 @@
     },
     "packages/opencode": {
       "name": "@getkibi/opencode",
-      "version": "3.6.0",
+      "version": "3.6.1",
       "dependencies": {
-        "@getkibi/agent-core": "^0.17.0",
-        "@getkibi/runtime": "^2.35.0",
+        "@getkibi/agent-core": "^0.17.1",
+        "@getkibi/runtime": "^2.35.1",
         "@opencode-ai/plugin": "^1.19.6",
         "@opentui/core": "^0.9.9",
         "@opentui/solid": "^0.9.9",
@@ -269,7 +269,7 @@
     },
     "packages/plugin-sdk": {
       "name": "@getkibi/plugin-sdk",
-      "version": "0.10.0",
+      "version": "0.10.1",
       "devDependencies": {
         "@types/node": "latest",
         "typescript": "^5.7.0",
@@ -289,7 +289,7 @@
     },
     "packages/plugin-treesitter": {
       "name": "@getkibi/plugin-treesitter",
-      "version": "6.0.0",
+      "version": "6.0.1",
       "dependencies": {
         "web-tree-sitter": "0.27.0",
       },
@@ -306,7 +306,7 @@
         "@getkibi/lang-python": "1.1.0",
         "@getkibi/lang-ruby": "1.1.0",
         "@getkibi/lang-rust": "1.1.0",
-        "@getkibi/plugin-sdk": "^0.10.0",
+        "@getkibi/plugin-sdk": "^0.10.1",
         "@types/node": "25.9.8",
         "typescript": "^5.7.0",
       },
@@ -354,11 +354,11 @@
     },
     "packages/runtime": {
       "name": "@getkibi/runtime",
-      "version": "2.35.0",
+      "version": "2.35.1",
       "dependencies": {
-        "@getkibi/core": "^0.36.0",
+        "@getkibi/core": "^0.36.1",
         "@getkibi/plugin-builtin": "^1.0.0",
-        "@getkibi/plugin-sdk": "^0.10.0",
+        "@getkibi/plugin-sdk": "^0.10.1",
         "@getkibi/plugin-search-hints": "^3.0.0",
         "@getkibi/swipl": "^1.2.0",
         "gray-matter": "^4.0.3",
@@ -400,9 +400,9 @@
     },
     "packages/vibe": {
       "name": "kibi-vibe",
-      "version": "0.3.0",
+      "version": "0.3.1",
       "devDependencies": {
-        "@getkibi/agent-core": "^0.17.0",
+        "@getkibi/agent-core": "^0.17.1",
       },
       "peerDependencies": {
         "@getkibi/cli": ">=1.0.0",
@@ -431,9 +431,9 @@
     },
     "packages/zcode": {
       "name": "kibi-zcode",
-      "version": "0.18.0",
+      "version": "0.18.1",
       "devDependencies": {
-        "@getkibi/agent-core": "^0.17.0",
+        "@getkibi/agent-core": "^0.17.1",
         "@types/node": "latest",
         "typescript": "^5.7.0",
       },

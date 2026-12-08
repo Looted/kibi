@@ -26,6 +26,7 @@
  *   bun run scripts/kibi-release.ts notes    # Markdown body for the GitHub release
  */
 
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { LATEST_KB_SCHEMA_VERSION } from "../packages/cli/src/utils/schema-version.js";
@@ -152,6 +153,13 @@ export type RepoIo = Readonly<{
   read: (relativePath: string) => string | undefined;
   write: (relativePath: string, content: string) => void;
   list: (relativeDir: string) => readonly string[];
+  /**
+   * Whether `release` was published, that is whether its `kibi@<release>`
+   * git tag exists (the publish workflow creates the tag with the GitHub
+   * release). Fetch tags first (`git fetch --tags`) or a published release
+   * looks unpublished.
+   */
+  isPublished: (release: string) => boolean;
 }>;
 
 export function fsRepo(root: string): RepoIo {
@@ -166,6 +174,18 @@ export function fsRepo(root: string): RepoIo {
     list: (relativeDir) => {
       const dir = join(root, relativeDir);
       return existsSync(dir) ? readdirSync(dir) : [];
+    },
+    isPublished: (release) => {
+      const result = spawnSync("git", ["tag", "-l", `kibi@${release}`], {
+        cwd: root,
+        encoding: "utf8",
+      });
+      if (result.status !== 0) {
+        throw new Error(
+          `Cannot tell whether Kibi ${release} was published: git tag -l failed (${result.stderr?.trim() || result.error?.message})`,
+        );
+      }
+      return result.stdout.trim() === `kibi@${release}`;
     },
   };
 }
@@ -219,6 +239,20 @@ function samePackages(
   );
 }
 
+/**
+ * The release version a run assigns. A release that is in the manifest but
+ * was never published keeps its number (the run only refreshes its date and
+ * package versions); otherwise it is the next version after the manifest's.
+ */
+function assignReleaseVersion(
+  repo: RepoIo,
+  previous: ReleaseManifest | undefined,
+  date: Date,
+): string {
+  if (previous && !repo.isPublished(previous.release)) return previous.release;
+  return nextReleaseVersion(previous?.release, date);
+}
+
 export type PrepareResult = Readonly<{
   action: "none" | "already-carried" | "added-carrier";
   release?: string;
@@ -233,7 +267,7 @@ export function prepareRelease(repo: RepoIo, date: Date): PrepareResult {
     .list(".changeset")
     .filter((file) => file.endsWith(".md") && file !== "README.md");
   if (pending.length === 0) return { action: "none" };
-  const release = nextReleaseVersion(readManifest(repo)?.release, date);
+  const release = assignReleaseVersion(repo, readManifest(repo), date);
   const carried = pending.some((file) =>
     parseChangesetPackages(repo.read(`.changeset/${file}`) ?? "").includes(
       CARRIER_PACKAGE,
@@ -254,7 +288,8 @@ export type WriteResult = Readonly<{
 
 /**
  * After `changeset version`: when any publishable package version moved,
- * assign the next release version, write the manifest and prepend it to the
+ * assign the release version (the next one, or the manifest's own when that
+ * release was never published), write the manifest and put it first in the
  * release history.
  */
 export function writeRelease(
@@ -276,13 +311,16 @@ export function writeRelease(
     );
   }
   const manifest: ReleaseManifest = {
-    release: nextReleaseVersion(previous?.release, date),
+    release: assignReleaseVersion(repo, previous, date),
     date: date.toISOString().slice(0, 10),
     packages,
     compatibility,
   };
   repo.write(RELEASE_MANIFEST_PATH, serializeManifest(manifest));
-  const history = readHistory(repo);
+  // An unpublished release being reassigned replaces its own history entry.
+  const history = readHistory(repo).filter(
+    (entry) => entry.release !== manifest.release,
+  );
   repo.write(
     RELEASE_HISTORY_PATH,
     `${JSON.stringify([manifest, ...history], null, 2)}\n`,

@@ -1,6 +1,6 @@
 {
   "name": "@getkibi/cli",
-  "version": "2.47.0",
+  "version": "2.47.1",
   "preferUnplugged": true,
   "type": "module",
   "description": "Command-line interface for Kibi, the requirements framework for AI coding agents. Stores requirements in your repository, links them to code and tests, and checks that coding agents keep to them.",
@@ -269,15 +269,15 @@
     "fast-glob": "^3.2.12",
     "gray-matter": "^4.0.3",
     "js-yaml": "^4.1.0",
-    "@getkibi/core": "^0.36.0",
+    "@getkibi/core": "^0.36.1",
     "@getkibi/plugin-builtin": "^1.0.0",
-    "@getkibi/plugin-sdk": "^0.10.0",
+    "@getkibi/plugin-sdk": "^0.10.1",
     "@getkibi/plugin-search-hints": "^3.0.0",
     "@getkibi/swipl": "^1.2.0",
     "saxes": "^6.0.0",
     "ignore": "^5.3.0",
     "yaml": "^2.9.1",
-    "@getkibi/agent-core": "^0.17.0"
+    "@getkibi/agent-core": "^0.17.1"
   },
   "devDependencies": {
     "@types/node": "latest",

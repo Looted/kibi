@@ -1,6 +1,6 @@
 {
   "name": "kibi-zcode",
-  "version": "0.18.0",
+  "version": "0.18.1",
   "description": "Kibi ZCode plugin - thin adapter for ZCode MCP integration",
   "type": "module",
   "main": "dist/index.js",
@@ -59,7 +59,7 @@
   },
   "devDependencies": {
     "@types/node": "latest",
-    "@getkibi/agent-core": "^0.17.0",
+    "@getkibi/agent-core": "^0.17.1",
     "typescript": "^5.7.0"
   }
 }

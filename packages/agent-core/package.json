@@ -1,6 +1,6 @@
 {
   "name": "@getkibi/agent-core",
-  "version": "0.17.0",
+  "version": "0.17.1",
   "description": "Shared hook helpers for Kibi's coding-agent plugins (Claude Code, Cursor, Codex, OpenCode and others), for Kibi, the requirements framework for AI coding agents.",
   "keywords": [
     "kibi",
