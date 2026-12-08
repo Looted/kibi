@@ -668,3 +668,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-84ed98d47864
+  - type: relates_to
+    from: ADR-kibi-release-order
+    to: REQ-kibi-release-versioning-on-develop
+    created_at: 2026-12-08T21:17:06.117Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-45941251106f
+  - type: relates_to
+    from: ADR-kibi-release-order
+    to: REQ-kibi-release-master-publishes-only
+    created_at: 2026-12-08T21:17:06.161Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5950b1ae1344
+  - type: relates_to
+    from: ADR-kibi-release-order
+    to: REQ-kibi-release-version
+    created_at: 2026-12-08T21:17:06.178Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-de802dd943b4
