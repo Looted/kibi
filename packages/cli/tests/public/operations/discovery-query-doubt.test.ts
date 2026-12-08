@@ -40,7 +40,9 @@ async function lookup(root: string, id: string | undefined) {
   return {
     text: result.content.map((part) => part.text).join("\n"),
     entity: (
-      result.structuredContent as { entities: Array<Record<string, unknown>> }
+      result.structuredContent as unknown as {
+        entities: Array<Record<string, unknown>>;
+      }
     ).entities[0],
   };
 }

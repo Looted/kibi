@@ -152,6 +152,7 @@
     "@hughescr/stryker-bun-runner": "^1.7.2",
     "@stryker-mutator/core": "^10.1.1",
     "@types/node": "^25.9.8",
+    "@types/semver": "^7.8.0",
     "ajv": "^8.20.0",
     "ajv-formats": "2.1.1",
     "bun-types": "^1.4.5",
