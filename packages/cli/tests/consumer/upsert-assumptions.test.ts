@@ -152,4 +152,71 @@ describe("kb_upsert keeps what a requirement rests on", () => {
     });
     expect(notes(again, "rests on something that may not last")).toEqual([]);
   }, 240_000);
+
+  test("an empty rests_on on a superseding write drops the assumptions and is told what it left out", () => {
+    upsert(
+      requirement(
+        "REQ-seat-cap",
+        "An organization must have at most 40 seats.",
+        { rests_on: [STOPGAP] },
+      ),
+    );
+    const data = upsert(
+      requirement(
+        "REQ-seat-cap-60",
+        "An organization must have at most 60 seats.",
+        { rests_on: [] },
+        [{ type: "supersedes", from: "REQ-seat-cap-60", to: "REQ-seat-cap" }],
+      ),
+    );
+    expect(stored("REQ-seat-cap-60")?.rests_on ?? []).toEqual([]);
+    expect(workspace.read(".kb/requirements/REQ-seat-cap-60.md")).not.toContain(
+      "rests_on",
+    );
+    expect(notes(data, "keeps what")).toEqual([]);
+    expect(notes(data, "leaves out what")).toEqual([
+      `REQ-seat-cap-60 leaves out what REQ-seat-cap rested on: "${STOPGAP}". Keep each in REQ-seat-cap-60's rests_on unless the person said it no longer holds; if they did, cite their words in origin.ref.`,
+    ]);
+  }, 240_000);
+
+  test("an empty rests_on on an update replaces the stored list instead of merging with it", () => {
+    upsert(
+      requirement("REQ-team-cap", "A team must have at most 12 members.", {
+        rests_on: [STOPGAP, "Teams are created by staff"],
+      }),
+    );
+    expect(stored("REQ-team-cap")?.rests_on).toEqual([
+      STOPGAP,
+      "Teams are created by staff",
+    ]);
+    upsert({
+      type: "req",
+      id: "REQ-team-cap",
+      properties: {
+        title: "A team must have at most 12 members",
+        status: "open",
+        rests_on: [],
+      },
+    });
+    expect(stored("REQ-team-cap")?.rests_on ?? []).toEqual([]);
+    const file = workspace.read(".kb/requirements/REQ-team-cap.md");
+    expect(file).not.toContain("rests_on");
+    expect(file).not.toContain("Teams are created by staff");
+    // The file still loads: the KB reads it back after a sync.
+    workspace.sync();
+    expect(stored("REQ-team-cap")?.rests_on ?? []).toEqual([]);
+  }, 240_000);
+
+  test("a blank entry in rests_on is still rejected", () => {
+    const result = workspace.json(["upsert"], {
+      type: "req",
+      id: "REQ-team-cap",
+      properties: {
+        title: "A team must have at most 12 members",
+        status: "open",
+        rests_on: ["  "],
+      },
+    }) as { status: unknown };
+    expect(result.status).not.toBe("success");
+  }, 240_000);
 });

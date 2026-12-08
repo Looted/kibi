@@ -91,7 +91,7 @@ on in `rests_on` (`restsOn` in `kb_record`), one entry per assumption in the
 person's words, such as a stopgap ("nobody is in more than one organization
 for now"): a requirement that supersedes it keeps them, so the next change
 can see when the decision stops holding. Drop one only when the person says
-it no longer holds.
+it no longer holds; send `[]` when they say none of them holds any more.
 
 An approval covers what the person was shown. A general request ("clean up
 the KB", "get the check to zero") approves no statement, reason, retirement

@@ -167,9 +167,7 @@ export function recordUpsertPayload(
       title: recordTitle(input.statement),
       status: "open",
       firmness: human ? "firm" : "default",
-      ...(input.restsOn !== undefined && input.restsOn.length > 0
-        ? { rests_on: [...input.restsOn] }
-        : {}),
+      ...(input.restsOn !== undefined ? { rests_on: [...input.restsOn] } : {}),
       origin: {
         kind: human ? "human" : "agent",
         ...(input.quote !== undefined ? { ref: input.quote } : {}),
