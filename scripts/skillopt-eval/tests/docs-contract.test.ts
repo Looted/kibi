@@ -160,12 +160,19 @@ describe("SkillOpt documentation contract", () => {
         Notes:
           "Unpaid harness check for one skill: runs every case's scripted or recorded reference answer against the staged Kibi server, scores it like a paid cell, and fails when a case has no reference or scores below 100. Pass `--skill S`, and `--case ID` to run single cases.",
       },
+      {
+        Script: "`skillopt:host-preflight`",
+        Command: "`bun run scripts/skillopt-eval/host-preflight.ts`",
+        Notes:
+          "Preflight and paid model canary for a non-Codex host (`--host claude-code` or `--host opencode`, or `KIBI_SKILLOPT_HOST`). Pass `--skip-canary` for the unpaid preflight alone and `--allow-paid` for the canary.",
+      },
     ]);
 
     expect(skilloptScripts).toEqual([
       "skillopt:campaign",
       "skillopt:cursor",
       "skillopt:history",
+      "skillopt:host-preflight",
       "skillopt:optimize",
       "skillopt:references",
       "skillopt:screen",

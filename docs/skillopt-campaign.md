@@ -10,7 +10,7 @@ must identify the current Git root.
 
 ## Choosing the harness
 
-Every command takes `--host codex|claude-code`. The flag wins over
+Every command takes `--host codex|claude-code|opencode`. The flag wins over
 `KIBI_SKILLOPT_HOST`, and Codex is the default. The resolved host and its CLI
 version are recorded in `campaign.json`, in the evaluation `context.host`, and
 in the package receipt. See
