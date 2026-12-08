@@ -398,3 +398,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0b88fba61082
+  - type: validates
+    from: TEST-e2e-skillopt-opencode-host
+    to: SCEN-skillopt-opencode-host
+    created_at: 2026-12-08T21:36:40.504Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-94c23cad0b73
+  - type: validates
+    from: TEST-e2e-skillopt-opencode-host
+    to: SCEN-skillopt-opencode-host-tool-leak
+    created_at: 2026-12-08T21:39:12.766Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0f2adb58c718

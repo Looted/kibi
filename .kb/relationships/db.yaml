@@ -482,3 +482,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2c80a107119c
+  - type: implements
+    from: SYM-opencode-host-opencode-config
+    to: REQ-skillopt-opencode-host
+    created_at: 2026-12-08T21:34:53.609Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-00e65ce2cdcc
+  - type: covered_by
+    from: SYM-opencode-host-opencode-config
+    to: TEST-skillopt-opencode-host
+    created_at: 2026-12-08T21:34:53.617Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1e4894110648
+  - type: covered_by
+    from: SYM-opencode-host-opencode-config
+    to: TEST-e2e-skillopt-opencode-host
+    created_at: 2026-12-08T21:34:53.630Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e42c0009fb5d
