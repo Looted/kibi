@@ -67,6 +67,29 @@ describe("source analyzer install problems", () => {
     expect(problems[0]?.fix).toContain(`npm install in ${root}`);
   });
 
+  test("tells how to replace an unscoped plugin from before the move to @getkibi", () => {
+    const root = mkdtempSync(path.join(tmpdir(), "kibi-plugin-install-legacy-"));
+    roots.push(root);
+    writeFileSync(
+      path.join(root, "package.json"),
+      JSON.stringify({
+        name: "consumer",
+        devDependencies: { "kibi-plugin-treesitter": "^5.0.0" },
+      }),
+    );
+    installStub(root, "kibi-plugin-treesitter", "5.0.0");
+    const [problem] = pluginInstallProblems(root, ["@getkibi/plugin-treesitter"]);
+    expect(problem?.problem).toBe(
+      "@getkibi/plugin-treesitter is declared but not installed",
+    );
+    expect(problem?.fix).toStartWith(
+      `'kibi-plugin-treesitter' in ${root} is the build from before the move to '@getkibi/plugin-treesitter'`,
+    );
+    expect(problem?.fix).toContain(
+      "npm uninstall kibi-plugin-treesitter && npm install --save-dev @getkibi/plugin-treesitter",
+    );
+  });
+
   test("names the installed version of a build that is not the pinned one", () => {
     const root = workspace();
     installStub(root, "@getkibi/plugin-treesitter", "2.0.9");

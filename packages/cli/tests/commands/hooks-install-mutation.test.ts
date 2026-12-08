@@ -10,6 +10,7 @@ import path from "node:path";
 import * as hookManagers from "../../src/commands/hook-managers.js";
 import {
   KIBI_PREPARE_COMMAND,
+  hasEarlierKibiPrepareStep,
   hasKibiPrepareScript,
   hooksInstallCommand,
   syncPrepareScript,
@@ -194,6 +195,26 @@ describe("hasKibiPrepareScript", () => {
       '{"scripts":{"prepare":["kibi hooks install"]}}',
     ]) {
       expect(hasKibiPrepareScript(withPackage(content))).toBe(false);
+    }
+  });
+});
+
+describe("hasEarlierKibiPrepareStep", () => {
+  test("is true only for a one-name step an earlier release wrote", () => {
+    const earlier = `node -e "let b;try{b=require.resolve('kibi-cli/bin/kibi')}catch{process.exit(0)}require('child_process').spawnSync(process.execPath,[b,'hooks','install','--quiet'],{stdio:'inherit'})"`;
+    expect(
+      hasEarlierKibiPrepareStep(
+        withPackage(JSON.stringify({ scripts: { prepare: `husky && ${earlier}` } })),
+      ),
+    ).toBe(true);
+    expect(
+      hasEarlierKibiPrepareStep(
+        withPackage(JSON.stringify({ scripts: { prepare: KIBI_PREPARE_COMMAND } })),
+      ),
+    ).toBe(false);
+    expect(hasEarlierKibiPrepareStep(tempRoot())).toBe(false);
+    for (const content of ["{", "{}", '{"scripts":{"prepare":1}}']) {
+      expect(hasEarlierKibiPrepareStep(withPackage(content))).toBe(false);
     }
   });
 });

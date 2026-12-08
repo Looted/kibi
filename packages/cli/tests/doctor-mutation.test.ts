@@ -210,6 +210,10 @@ function stubs() {
       "current" as never,
     ),
     prepare: spyOn(hooksInstall, "hasKibiPrepareScript").mockReturnValue(true),
+    earlierPrepare: spyOn(
+      hooksInstall,
+      "hasEarlierKibiPrepareStep",
+    ).mockReturnValue(false),
     manager: spyOn(hookManagers, "detectHookManager").mockReturnValue(null),
     managerCommands: spyOn(hookManagers, "hookManagerCommands").mockReturnValue(
       [],
@@ -488,9 +492,9 @@ describe("kibi release", () => {
       passed: true,
       warning: true,
       message:
-        "No release manifest: the installed kibi-core predates Kibi release versions or is damaged",
+        "No release manifest: the installed @getkibi/core (or kibi-core) predates Kibi release versions or is damaged",
       remediation:
-        "Install the kibi-cli, kibi-mcp and kibi-core versions of one Kibi release (see the kibi@<release> GitHub releases).",
+        "Install the @getkibi/cli, @getkibi/mcp and @getkibi/core versions of one Kibi release (see the kibi@<release> GitHub releases).",
       details: { release: null },
     });
   });
@@ -1654,6 +1658,25 @@ describe("fresh-clone setup check", () => {
     expect((await check("Fresh-clone setup"))?.message).toStartWith(
       "the Kibi section of AGENTS.md is outdated; ",
     );
+  });
+
+  test("warn about a prepare step an earlier release wrote", async () => {
+    initialize();
+    s.choices.mockReturnValue(choices({ prepareHooks: true }) as never);
+    writeFileSync(path.join(cwd, "package.json"), "{}");
+    s.earlierPrepare.mockReturnValue(true);
+    expect(await check("Fresh-clone setup")).toMatchObject({
+      passed: true,
+      warning: true,
+      message:
+        "package.json's prepare step is one an earlier Kibi wrote and looks for a single package name, so after a move between kibi-cli and @getkibi/cli a fresh clone gets no commit gate (kibi init rewrites it)",
+      remediation: "Run: kibi init (applies the recorded choices)",
+    });
+    expect(s.earlierPrepare).toHaveBeenCalledWith(cwd);
+    s.manager.mockReturnValue({ name: "husky" } as never);
+    s.earlierPrepare.mockClear();
+    await check("Fresh-clone setup");
+    expect(s.earlierPrepare).not.toHaveBeenCalled();
   });
 
   test("distinguish AGENTS.md that mentions Kibi without markers", async () => {

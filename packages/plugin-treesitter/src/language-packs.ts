@@ -117,30 +117,74 @@ function installLine(pack: LanguagePack): string {
   return `npm install --save-dev ${pack.package}@${pack.version}`;
 }
 
-const resolvedManifests = new Map<string, string>();
+/**
+ * The unscoped name a pack was published under before the @getkibi scope
+ * (`@getkibi/lang-go` -> `kibi-lang-go`). Projects that ran `npm update`
+ * after the move still have that package: its grammar bytes are the same,
+ * and they are checked against this release's digest before use.
+ */
+export function legacyPackName(packageName: string): string | undefined {
+  return packageName.startsWith("@getkibi/")
+    ? `kibi-${packageName.slice("@getkibi/".length)}`
+    : undefined;
+}
+
+interface ResolvedManifest {
+  readonly path: string;
+  readonly name: string;
+}
+
+const resolvedManifests = new Map<string, ResolvedManifest>();
+
+function existingManifest(
+  resolvers: readonly NodeJS.Require[],
+  name: string,
+): string | undefined {
+  for (const resolver of resolvers) {
+    let manifestPath: string | undefined;
+    try {
+      manifestPath = resolver.resolve(`${name}/package.json`);
+    } catch {
+      manifestPath = undefined;
+    }
+    // Node keeps resolved paths for the life of the process, so a path to a
+    // removed pack can still come back; it counts as not installed.
+    if (manifestPath !== undefined && existsSync(manifestPath))
+      return manifestPath;
+  }
+  return undefined;
+}
 
 function resolveManifest(
   language: TreeSitterLanguage,
   pack: LanguagePack,
-): string {
+): ResolvedManifest {
   // A long-lived host can see a pack uninstalled after the first read, so a
   // cached path is used only while the manifest is still there.
   const cached = resolvedManifests.get(pack.package);
-  if (cached !== undefined && existsSync(cached)) return cached;
+  if (cached !== undefined && existsSync(cached.path)) return cached;
   resolvedManifests.delete(pack.package);
-  let manifestPath: string | undefined;
-  try {
-    manifestPath = createRequire(import.meta.url).resolve(
-      `${pack.package}/package.json`,
-    );
-  } catch {
-    manifestPath = undefined;
+  const fromPlugin = createRequire(import.meta.url);
+  const scoped = existingManifest([fromPlugin], pack.package);
+  if (scoped !== undefined) {
+    const found = { path: scoped, name: pack.package };
+    resolvedManifests.set(pack.package, found);
+    return found;
   }
-  // Node keeps resolved paths for the life of the process, so a path to a
-  // removed pack can still come back; it counts as not installed.
-  if (manifestPath !== undefined && existsSync(manifestPath)) {
-    resolvedManifests.set(pack.package, manifestPath);
-    return manifestPath;
+  // The unscoped pack is a dependency of the project, which a strict layout
+  // (pnpm) does not expose to the plugin, so look from the project too.
+  const legacy = legacyPackName(pack.package);
+  const legacyPath =
+    legacy === undefined
+      ? undefined
+      : existingManifest(
+          [fromPlugin, createRequire(join(process.cwd(), "package.json"))],
+          legacy,
+        );
+  if (legacy !== undefined && legacyPath !== undefined) {
+    const found = { path: legacyPath, name: legacy };
+    resolvedManifests.set(pack.package, found);
+    return found;
   }
   throw new LanguagePackError(
     LANGUAGE_PACK_MISSING,
@@ -150,18 +194,44 @@ function resolveManifest(
 
 /** The installed root of a language's pack; throws a LanguagePackError. */
 function packRoot(language: TreeSitterLanguage, pack: LanguagePack): string {
-  const manifestPath = resolveManifest(language, pack);
+  const resolved = resolveManifest(language, pack);
   // The manifest is re-read on every call so an upgrade in place is seen.
-  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
+  const manifest = JSON.parse(readFileSync(resolved.path, "utf8")) as {
     name?: unknown;
     version?: unknown;
   };
+  const root = dirname(resolved.path);
+  if (resolved.name !== pack.package) {
+    // An unscoped pack of any version is used when its grammar is the one
+    // this release pins; its version number says nothing about the bytes.
+    if (manifest.name === resolved.name && grammarMatches(language, root))
+      return root;
+    throw new LanguagePackError(
+      LANGUAGE_PACK_VERSION,
+      `${PLUGIN_NAME} ${readCatalog().pluginVersion} reads ${LABELS[language]} with ${pack.package} ${pack.version}; the installed ${resolved.name} ${String(manifest.version)} does not carry that grammar. Run: ${installLine(pack)}`,
+    );
+  }
   if (manifest.name !== pack.package || manifest.version !== pack.version)
     throw new LanguagePackError(
       LANGUAGE_PACK_VERSION,
-      `kibi-plugin-treesitter ${readCatalog().pluginVersion} reads ${LABELS[language]} with ${pack.package} ${pack.version}, but ${String(manifest.version)} is installed. Run: ${installLine(pack)}`,
+      `${PLUGIN_NAME} ${readCatalog().pluginVersion} reads ${LABELS[language]} with ${pack.package} ${pack.version}, but ${String(manifest.version)} is installed. Run: ${installLine(pack)}`,
     );
-  return dirname(manifestPath);
+  return root;
+}
+
+const PLUGIN_NAME = "@getkibi/plugin-treesitter";
+
+function digestMatches(entry: CatalogLanguage, bytes: Uint8Array): boolean {
+  return (
+    bytes.byteLength === entry.assetBytes &&
+    createHash("sha256").update(bytes).digest("hex") === entry.assetSha256
+  );
+}
+
+function grammarMatches(language: TreeSitterLanguage, root: string): boolean {
+  const entry = entryOf(language);
+  const file = join(root, entry.asset);
+  return existsSync(file) && digestMatches(entry, readFileSync(file));
 }
 
 /**
@@ -196,11 +266,10 @@ export function grammarSource(
   if (pack === undefined)
     return fileURLToPath(new URL(`../${entry.asset}`, import.meta.url));
   const bytes = readFileSync(join(packRoot(language, pack), entry.asset));
-  const digest = createHash("sha256").update(bytes).digest("hex");
-  if (bytes.byteLength !== entry.assetBytes || digest !== entry.assetSha256)
+  if (!digestMatches(entry, bytes))
     throw new LanguagePackError(
       LANGUAGE_PACK_MISMATCH,
-      `${pack.package}/${entry.asset} is not the ${LABELS[language]} grammar kibi-plugin-treesitter ${readCatalog().pluginVersion} was qualified with (sha256 ${entry.assetSha256}). Reinstall it: ${installLine(pack)}`,
+      `${pack.package}/${entry.asset} is not the ${LABELS[language]} grammar ${PLUGIN_NAME} ${readCatalog().pluginVersion} was qualified with (sha256 ${entry.assetSha256}). Reinstall it: ${installLine(pack)}`,
     );
   return new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 }

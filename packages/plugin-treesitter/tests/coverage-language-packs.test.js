@@ -117,6 +117,78 @@ describe("language pack resolution in the host", { skip: nodeOnly }, () => {
     );
   });
 
+  it("names the unscoped pack a scoped one was published as before", () => {
+    assert.equal(packs.legacyPackName("@getkibi/lang-go"), "kibi-lang-go");
+    assert.equal(packs.legacyPackName("kibi-lang-go"), undefined);
+  });
+
+  /**
+   * Run `body` while only the unscoped name of `id`'s pack resolves, to the
+   * real pack directory, with its manifest renamed to the unscoped name.
+   */
+  async function withLegacyPack(id, flipGrammar, body) {
+    const scoped = entry(id).pack;
+    const legacy = packs.legacyPackName(scoped);
+    const realManifest = Module.createRequire(import.meta.url).resolve(
+      `${scoped}/package.json`,
+    );
+    const original = Module._resolveFilename;
+    Module._resolveFilename = function (request, ...rest) {
+      if (request === `${scoped}/package.json`) {
+        const error = new Error(`Cannot find module '${request}'`);
+        error.code = "MODULE_NOT_FOUND";
+        throw error;
+      }
+      if (request === `${legacy}/package.json`) return realManifest;
+      return original.call(this, request, ...rest);
+    };
+    try {
+      return await withFs(
+        {
+          existsSync: (path, real) =>
+            flipGrammar === "missing" && path.endsWith(entry(id).asset)
+              ? false
+              : real(),
+          readFileSync: (path, real) => {
+            if (path === realManifest)
+              return JSON.stringify({ name: legacy, version: "1.0.0" });
+            const value = real();
+            if (flipGrammar !== true || !path.endsWith(entry(id).asset))
+              return value;
+            const copy = Buffer.from(value);
+            copy[0] ^= 1;
+            return copy;
+          },
+        },
+        body,
+      );
+    } finally {
+      Module._resolveFilename = original;
+    }
+  }
+
+  it("uses an unscoped pack of any version when it carries the pinned grammar", async () => {
+    await withLegacyPack("php", false, () => {
+      assert.equal(packs.languagePackProblem("php"), undefined);
+      assert.ok(packs.grammarSource("php") instanceof Uint8Array);
+    });
+  });
+
+  it("refuses an unscoped pack whose grammar is not the pinned one", async () => {
+    const problem = await withLegacyPack("csharp", true, () =>
+      packs.languagePackProblem("csharp"),
+    );
+    assert.equal(problem?.code, packs.LANGUAGE_PACK_VERSION);
+    assert.match(
+      problem.message,
+      /the installed kibi-lang-csharp 1\.0\.0 does not carry that grammar\. Run: npm install --save-dev @getkibi\/lang-csharp@/,
+    );
+    const missing = await withLegacyPack("c", "missing", () =>
+      packs.languagePackProblem("c"),
+    );
+    assert.equal(missing?.code, packs.LANGUAGE_PACK_VERSION);
+  });
+
   it("serves a pack's grammar bytes only while they match the pinned digest", async () => {
     const bytes = packs.grammarSource("rust");
     assert.ok(bytes instanceof Uint8Array);

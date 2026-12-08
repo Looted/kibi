@@ -308,6 +308,7 @@ export function resolveProjectLocalPackage(
   }
 
   let consumerRequire = createRequire(join(root, "package.json"));
+  let legacyInstalled = false;
   if (viaLegacyName) {
     // Resolve the scoped package from the forwarding package, so a strict
     // layout (pnpm) that does not hoist it to the project finds it too.
@@ -315,6 +316,7 @@ export function resolveProjectLocalPackage(
       consumerRequire = createRequire(
         consumerRequire.resolve(`${legacyName}/package.json`),
       );
+      legacyInstalled = true;
     } catch {
       // The unscoped package is not installed: reported as not found below.
     }
@@ -342,6 +344,15 @@ export function resolveProjectLocalPackage(
   }
 
   if (!packageInfo) {
+    if (legacyInstalled) {
+      // The unscoped package is installed but forwards to nothing: it is the
+      // build from before the move to @getkibi, which `npm update` keeps
+      // when the project's range does not reach the forwarding release.
+      throw new PluginResolutionError(
+        "LEGACY_PACKAGE_PREDATES_SCOPE",
+        `'${legacyName as string}' in ${root} is the build from before the move to '${packageName}', so it does not provide it. Update it (npm update ${legacyName as string}) or replace it: npm uninstall ${legacyName as string} && npm install --save-dev ${packageName}`,
+      );
+    }
     throw new PluginResolutionError(
       "PACKAGE_NOT_FOUND",
       `No project-local package '${packageName}' was found for ${root}. Install it in that workspace and retry.`,

@@ -96,7 +96,10 @@ import {
   hookManagerCommands,
   missingKibiHookCommands,
 } from "./hook-managers.js";
-import { hasKibiPrepareScript } from "./hooks-install.js";
+import {
+  hasEarlierKibiPrepareStep,
+  hasKibiPrepareScript,
+} from "./hooks-install.js";
 import {
   KIBI_HOOK_BEGIN,
   MANAGED_HOOK_NAMES,
@@ -792,9 +795,9 @@ export function checkKibiRelease(
       passed: true,
       warning: true,
       message:
-        "No release manifest: the installed kibi-core predates Kibi release versions or is damaged",
+        "No release manifest: the installed @getkibi/core (or kibi-core) predates Kibi release versions or is damaged",
       remediation:
-        "Install the kibi-cli, kibi-mcp and kibi-core versions of one Kibi release (see the kibi@<release> GitHub releases).",
+        "Install the @getkibi/cli, @getkibi/mcp and @getkibi/core versions of one Kibi release (see the kibi@<release> GitHub releases).",
       details: { release: null },
     };
   }
@@ -1240,6 +1243,14 @@ function checkFreshCloneSetup(): DoctorCheckResult {
   ) {
     gaps.push(
       "package.json has no prepare step installing Kibi's git hooks, so a fresh clone has no commit gate",
+    );
+  } else if (
+    choices.prepareHooks &&
+    doctorHookManager() === null &&
+    hasEarlierKibiPrepareStep(root)
+  ) {
+    gaps.push(
+      "package.json's prepare step is one an earlier Kibi wrote and looks for a single package name, so after a move between kibi-cli and @getkibi/cli a fresh clone gets no commit gate (kibi init rewrites it)",
     );
   }
   if (

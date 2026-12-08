@@ -153,6 +153,26 @@ export function hasKibiPrepareScript(worktreeRoot: string): boolean {
   }
 }
 
+/**
+ * Whether the root package.json `prepare` script still runs one of the
+ * one-name commands earlier releases wrote: after a move between kibi-cli
+ * and @getkibi/cli it finds nothing and a fresh clone silently gets no hooks.
+ */
+export function hasEarlierKibiPrepareStep(worktreeRoot: string): boolean {
+  try {
+    const manifest = JSON.parse(
+      readFileSync(path.join(worktreeRoot, "package.json"), "utf8"),
+    ) as { scripts: { prepare?: unknown } };
+    const prepare = manifest.scripts.prepare;
+    return (
+      typeof prepare === "string" &&
+      splitSteps(prepare).some((step) => EARLIER_PREPARE_COMMANDS.includes(step))
+    );
+  } catch {
+    return false;
+  }
+}
+
 export type HooksInstallOutcome =
   | "installed"
   | "not-a-repository"
