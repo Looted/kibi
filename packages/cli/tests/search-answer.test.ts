@@ -10,6 +10,7 @@ import type { PrologQueryResult } from "../src/public/operations/runtime-types.j
 import {
   SEARCH_ANSWER_LIMITS,
   SUCCESSOR_PULL_RATIO,
+  SUMMARY_WHY_NOTE,
   type SearchAnswer,
   adrExcerpt,
   buildSearchAnswer,
@@ -2238,7 +2239,7 @@ describe("fact calls in a summary answer", () => {
     match(entities["REQ-ROLES"] as Row, 0.9),
   ];
 
-  test("summary keeps each fact's claim and omits ask, default active status, title, empty lists and static note", async () => {
+  test("summary keeps each fact's claim and omits ask, default active status, title, empty lists and static note except the why line", async () => {
     const answer = await buildSearchAnswer(fakeKb(entities, edges), matches(), {
       detail: "summary",
     });
@@ -2258,9 +2259,11 @@ describe("fact calls in a summary answer", () => {
         rank: 1,
       },
     ]);
-    // Situational warning about ungoverned top match is preserved, static boilerplate omitted.
+    // Situational warning about ungoverned top match is preserved; of the
+    // static boilerplate only the one-line why guidance stays.
     expect(answer.note).toContain("FACT-LOOSE");
-    expect(answer.note).not.toContain("Links are discovery, not proof.");
+    expect(answer.note?.endsWith(SUMMARY_WHY_NOTE)).toBe(true);
+    expect(answer.note).not.toContain("Use kb_check and kb_coverage");
     // Empty lists and verdict:none are omitted in summary mode.
     expect(answer.rationale).toBeUndefined();
     expect(answer.governing[0]?.verdict).toBeUndefined();

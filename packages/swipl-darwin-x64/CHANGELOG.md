@@ -16,6 +16,8 @@
 
 - 9b05bd9: The Kibi documentation site moved to https://getkibi.dev. Package READMEs, every package's npm homepage field, plugin manifests, the bundled skills, the telemetry notice and `kibi telemetry status`, and the badge link `kibi github init` writes now point there. Old https://looted.github.io/kibi/ links redirect to the new address.
 
+## 1.1.1
+
 ## 1.1.0
 
 ## 1.0.2

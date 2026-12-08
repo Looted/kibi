@@ -1145,12 +1145,12 @@ describe("merge train workflow and action", () => {
     ).toContain("proof-required");
   });
 
-  test("a run with no open pull request into the base is skipped before the checkout, with no cron polling", () => {
-    // No schedule trigger: the train is driven by pull_request_target,
-    // workflow_run, push to the base branch, and workflow_dispatch. The
-    // preflight skips runs when no pull request into the base is open so a
-    // push or check run with nothing waiting to land avoids a checkout, build
-    // and SWI-Prolog unpack.
+  test("a run with no open pull request into the base is skipped before the checkout, with a six-hour backstop", () => {
+    // The train is driven by pull_request_target, workflow_run, push to the
+    // base branch and workflow_dispatch; a six-hourly schedule is only a
+    // backstop for a dropped event. The preflight skips runs when no pull
+    // request into the base is open, so a push, tick or check run with
+    // nothing waiting to land avoids a checkout, build and SWI-Prolog unpack.
     const guards: Array<[string, string, string]> = [
       [".github/workflows/merge-train.yml", "develop", "develop"],
       [
@@ -1161,7 +1161,7 @@ describe("merge train workflow and action", () => {
     ];
     for (const [file, base, pushBranch] of guards) {
       const workflow = yaml(file);
-      expect(workflow.on.schedule).toBeUndefined();
+      expect(workflow.on.schedule).toEqual([{ cron: "23 */6 * * *" }]);
       expect(workflow.on.pull_request_target.types).toEqual([
         "labeled",
         "ready_for_review",
