@@ -396,6 +396,22 @@ checks passed on.
   default branch moves, its branch moves, or a member loses its label or its
   passing checks.
 
+### Merge a lone, up-to-date pull request directly
+
+A train exists to prove several pull requests together on the new tip. When
+exactly one pull request is admitted and its head already contains the default
+branch tip, the merge commit has the tree its checks just tested, so a train
+would only repeat them. The action then merges the pull request itself, as a
+merge commit, through the merge API pinned to the head whose checks passed:
+GitHub refuses the merge if the head moved, and the action asks for the tip
+again just before and leaves the pull request for the next run if it moved. It
+opens no train branch and no train pull request.
+
+A train is still assembled when the pull request is behind the default branch,
+when more than one is admitted, when a train is open, and when `train-checks`
+are configured (those checks never ran on a pull request head). Set
+`direct-merge: "false"` to always assemble a train.
+
 ### Run a slow check once per train
 
 A check too slow to run on every pull request, such as a full proof that takes
@@ -437,6 +453,19 @@ proof only when all of these hold:
 Otherwise the push runs the full proof. A push that reuses the train's proof
 publishes the train's report and attests it, naming the train run it came
 from, so a later pull request can reuse it in turn.
+
+A pull request merged directly (see above) lands as a merge commit whose
+parents are the previous tip and the pull request's head, so the same step
+reuses that pull request's proof when all of these hold:
+
+- exactly one successful proof run exists for the second parent, from a pull
+  request in this repository that is not a train;
+- that run's attestation names the same head and records the pushed commit's
+  git tree; and
+- the canonical Kibi snapshot of the pushed commit equals the attested one.
+
+A pull request whose proof run reused another run's proof wrote no attestation,
+so its merge runs the full proof.
 
 ### A train of one pull request that is already up to date
 
@@ -502,6 +531,7 @@ existed runs the proof.
 | `base` | repository default branch | Branch the trains merge into. |
 | `checks` | required | Required check names, one per line, or comma separated on a single line. A check name with a comma needs one name per line. |
 | `train-checks` | `""` | Checks a train must also pass before it lands, but a pull request does not need to board. |
+| `direct-merge` | `"true"` | Merge a lone admitted pull request that already contains the base tip directly, without a train, when no `train-checks` are configured. `"false"` always assembles a train. |
 | `label` | `train` | Label that boards a pull request. |
 | `max` | `8` | Most pull requests in one train. |
 | `kibi` | `node_modules/.bin/kibi` | Command that runs the default branch's Kibi. `""` skips `kibi sync`. |

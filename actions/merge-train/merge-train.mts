@@ -30,7 +30,17 @@
  * train label, not a draft, from this repository, and every required check
  * passed on the current head. A train lands only when the required checks and
  * the train checks passed on its head, so a check that is too slow to run on
- * every pull request runs once per train. Assembly merges each head into the base tip in
+ * every pull request runs once per train.
+ *
+ * A lone admitted pull request whose head already contains the base tip needs
+ * no train: its required checks ran on exactly the tree a merge commit would
+ * hold, so the action merges it into the base directly (the merge API, pinned
+ * to the head that passed). A train is still assembled when the pull request
+ * is behind the base, when several are admitted, when train checks are
+ * configured (they never ran on a pull request head), or when
+ * MERGE_TRAIN_DIRECT is "false".
+ *
+ * Assembly merges each head into the base tip in
  * pull request order with `kibi merge-driver`, runs `kibi sync` and the check
  * after each merge, and ejects a pull request that conflicts or fails the
  * check before anything expensive runs.
@@ -41,6 +51,8 @@
  *   MERGE_TRAIN_TRAIN_CHECKS  check names a train must also pass before it
  *                       lands, but a pull request needs not to board, such as
  *                       a slow proof that runs only on trains
+ *   MERGE_TRAIN_DIRECT  "false" always assembles a train, even for a lone pull
+ *                       request that already contains the base tip (default "true")
  *   MERGE_TRAIN_KIBI    command that runs the base branch's Kibi
  *   MERGE_TRAIN_CHECK   shell command run after each merge; "" runs none
  *   MERGE_TRAIN_LABEL   boarding label (default "train")
@@ -66,6 +78,8 @@ export type Pull = Readonly<{
   sameRepo: boolean;
   labels: readonly string[];
   checks: Checks;
+  /** The head contains the base tip; read only for a pull request whose checks passed. */
+  containsBase: boolean;
 }>;
 
 export const META_VERSION = "kibi.merge-train.v1";
@@ -86,10 +100,26 @@ export type Train = Readonly<{
   checks: Checks;
 }>;
 
-export type Config = Readonly<{ label: string; max: number }>;
+export type Config = Readonly<{
+  label: string;
+  max: number;
+  /** A lone admitted pull request that contains the base tip merges without a train. */
+  direct: boolean;
+  /** Train checks are configured: they never ran on a pull request head. */
+  trainChecks: boolean;
+}>;
 
 export type Action =
   | { kind: "land"; train: number; sha: string }
+  | {
+      kind: "merge";
+      pull: number;
+      branch: string;
+      /** The head whose checks passed. */
+      sha: string;
+      /** The base tip the head was found to contain. */
+      base: string;
+    }
   | { kind: "rerun"; train: number }
   | { kind: "close"; train: number; reason: string }
   | { kind: "eject"; pull: number; reason: string }
@@ -195,17 +225,41 @@ export function plan(
     }
   }
   if (state.trains.length === 0) {
-    const queue = state.pulls
+    const admitted = state.pulls
       .filter(
         (pull) => !boarded.has(pull.number) && refusal(pull, config) === null,
       )
-      .map((pull) => pull.number)
-      .sort((a, b) => a - b)
-      .slice(0, config.max);
-    if (queue.length > 0)
-      actions.push({ kind: "assemble", prs: queue, reason: "new train" });
+      .sort((a, b) => a.number - b.number);
+    const only = admitted.length === 1 ? admitted[0] : undefined;
+    if (
+      only !== undefined &&
+      config.direct &&
+      !config.trainChecks &&
+      only.containsBase
+    )
+      actions.push({
+        kind: "merge",
+        pull: only.number,
+        branch: only.branch,
+        sha: only.headSha,
+        base,
+      });
+    else if (admitted.length > 0)
+      actions.push({
+        kind: "assemble",
+        prs: admitted.slice(0, config.max).map((pull) => pull.number),
+        reason: "new train",
+      });
   }
-  const order = ["land", "rerun", "eject", "close", "wait", "assemble"];
+  const order = [
+    "land",
+    "merge",
+    "rerun",
+    "eject",
+    "close",
+    "wait",
+    "assemble",
+  ];
   return actions
     .map((action, index) => ({ action, index }))
     .sort(
@@ -311,6 +365,8 @@ export type Settings = Readonly<{
   checks: readonly string[];
   /** Checks only a train must pass; a pull request boards without them. */
   trainChecks: readonly string[];
+  /** Merge a lone admitted pull request that contains the base tip without a train. */
+  direct: boolean;
   kibi: string;
   check: string;
   label: string;
@@ -397,6 +453,19 @@ export class MergeTrain {
     const { repo, base, prefix, label } = this.settings;
     const pulls: Pull[] = [];
     const trains: Train[] = [];
+    // The base tip first: every pull request is compared with this one commit,
+    // and the plan merges against it.
+    this.mustGit([
+      "fetch",
+      "--quiet",
+      "--no-tags",
+      this.settings.remote,
+      `+refs/heads/${base}:refs/remotes/${this.settings.remote}/${base}`,
+    ]);
+    const baseSha = this.mustGit([
+      "rev-parse",
+      `${this.settings.remote}/${base}`,
+    ]);
     const listed = this.api(
       `repos/${repo}/pulls?state=open&base=${encodeURIComponent(base)}&per_page=100`,
     ) as ApiPull[];
@@ -419,6 +488,7 @@ export class MergeTrain {
       }
       const labels = pr.labels.map((entry) => entry.name);
       const candidate = labels.includes(label) && !pr.draft && sameRepo;
+      const checks = candidate ? this.checksOf(pr.head.sha) : "pending";
       pulls.push({
         number: pr.number,
         branch: pr.head.ref,
@@ -426,21 +496,26 @@ export class MergeTrain {
         draft: pr.draft,
         sameRepo,
         labels,
-        checks: candidate ? this.checksOf(pr.head.sha) : "pending",
+        checks,
+        containsBase:
+          this.settings.direct &&
+          checks === "success" &&
+          this.contains(pr.head.sha, baseSha),
       });
     }
-    this.mustGit([
-      "fetch",
-      "--quiet",
-      "--no-tags",
-      this.settings.remote,
-      `+refs/heads/${base}:refs/remotes/${this.settings.remote}/${base}`,
-    ]);
-    return {
-      base: this.mustGit(["rev-parse", `${this.settings.remote}/${base}`]),
-      trains,
-      pulls,
-    };
+    return { base: baseSha, trains, pulls };
+  }
+
+  /** Whether `head` has `base` as an ancestor or is it, by the compare API. */
+  private contains(head: string, base: string): boolean {
+    const { repo } = this.settings;
+    const comparison = this.api(
+      `repos/${repo}/compare/${base}...${head}?per_page=1`,
+    ) as { status: string; behind_by: number };
+    return (
+      comparison.behind_by === 0 &&
+      (comparison.status === "ahead" || comparison.status === "identical")
+    );
   }
 
   private comment(number: number, body: string): void {
@@ -497,6 +572,35 @@ export class MergeTrain {
             `train #${action.train}: merged ${action.sha.slice(0, 12)}`,
           );
           break;
+        case "merge": {
+          // The merge API pins the head but not the base: a base that moved
+          // since the plan would give a merge nobody proved. Ask again just
+          // before; the next run plans on the new tip.
+          const tip = (
+            this.api(`repos/${repo}/branches/${this.settings.base}`) as {
+              commit: { sha: string };
+            }
+          ).commit.sha;
+          if (tip !== action.base) {
+            this.note(
+              `#${action.pull}: not merged, ${this.settings.base} moved to ${tip.slice(0, 12)}`,
+            );
+            break;
+          }
+          const merged = this.api(
+            `repos/${repo}/pulls/${action.pull}/merge`,
+            "PUT",
+            {
+              merge_method: "merge",
+              sha: action.sha,
+              commit_title: `Merge pull request #${action.pull} from ${repo}:${action.branch}`,
+            },
+          ) as { sha?: string } | null;
+          this.note(
+            `#${action.pull}: merged directly into ${this.settings.base} without a train${merged?.sha ? ` (${merged.sha.slice(0, 12)})` : ""}, its head ${action.sha.slice(0, 12)} already contained the base tip`,
+          );
+          break;
+        }
         case "rerun": {
           const sha = train?.headSha as string;
           const runs = this.api(
@@ -672,13 +776,26 @@ export class MergeTrain {
     const state = this.read();
     const actions = plan({
       ...state,
-      config: { label: this.settings.label, max: this.settings.max },
+      config: {
+        label: this.settings.label,
+        max: this.settings.max,
+        direct: this.settings.direct,
+        trainChecks: this.settings.trainChecks.length > 0,
+      },
     });
     this.execute(actions, state.trains);
     if (actions.length === 0)
       this.note("nothing to do: no open train and no admitted pull request");
     return actions;
   }
+}
+
+/** A true/false input; unset or empty is true. */
+function flag(value: string | undefined, name: string): boolean {
+  const text = (value ?? "").trim().toLowerCase();
+  if (text === "" || text === "true") return true;
+  if (text === "false") return false;
+  throw new Error(`${name} must be true or false`);
 }
 
 export function settingsFromEnv(env: NodeJS.ProcessEnv): Settings {
@@ -715,6 +832,7 @@ export function settingsFromEnv(env: NodeJS.ProcessEnv): Settings {
     trainChecks: names(env.MERGE_TRAIN_TRAIN_CHECKS).filter(
       (name) => !checks.includes(name),
     ),
+    direct: flag(env.MERGE_TRAIN_DIRECT, "MERGE_TRAIN_DIRECT"),
     kibi: env.MERGE_TRAIN_KIBI?.trim() ?? "",
     check: env.MERGE_TRAIN_CHECK ?? "",
     label: env.MERGE_TRAIN_LABEL?.trim() || "train",
