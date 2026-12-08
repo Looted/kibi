@@ -20,7 +20,7 @@ semantic_inventory:
   - claim_key: CLAIM-6D512357A2ECF1E5
     claim_text: The kibi CLI update notice must name the command that installs the latest @getkibi/cli release in the way the running copy was installed
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 136
@@ -29,7 +29,7 @@ semantic_inventory:
   - claim_key: CLAIM-09D6549F2FCDCDE5
     claim_text: An install run from the npx cache must be told to run npx @getkibi/cli@latest
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 138
       end: 215
@@ -38,7 +38,7 @@ semantic_inventory:
   - claim_key: CLAIM-47CC2CB7967D9373
     claim_text: A Bun global install must be told to run bun add -g
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 217
       end: 268
@@ -47,7 +47,7 @@ semantic_inventory:
   - claim_key: CLAIM-17C7F6614A95F48A
     claim_text: A project dependency must be told to add @getkibi/cli with the package manager whose lockfile is at the project root, when the command runs inside that project
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 270
       end: 429
@@ -56,7 +56,7 @@ semantic_inventory:
   - claim_key: CLAIM-3DC883C0FB3A239D
     claim_text: Any other install must be told to run npm install -g
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 431
       end: 483

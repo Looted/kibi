@@ -20,7 +20,7 @@ semantic_inventory:
   - claim_key: CLAIM-615DB97974B529CD
     claim_text: Kibi must read a kibi-plugin-* or kibi-lang-* name in package.json kibi.plugins, kibi.declinedPlugins or kibi.declinedLanguagePacks as the matching @getkibi/plugin-* or @getkibi/lang-* package
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 192
@@ -29,7 +29,7 @@ semantic_inventory:
   - claim_key: CLAIM-CE376000D005539B
     claim_text: A plugin that the project lists in its dependencies only under the unscoped name must load from the @getkibi package that the unscoped package depends on
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 194
       end: 347
