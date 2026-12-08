@@ -12,7 +12,7 @@
       "name": "kibi-claude",
       "displayName": "Kibi",
       "source": "./packages/claude",
-      "description": "Kibi for Claude Code: requirement and test snippets before reads and edits, advisory KB freshness reminders, bundled Kibi skills, and the workspace-gated Kibi MCP server. Prerequisite: project-local kibi-cli, kibi-mcp, kibi-core; SWI-Prolog is bundled on Linux and macOS.",
+      "description": "Kibi for Claude Code: requirement and test snippets before reads and edits, advisory KB freshness reminders, bundled Kibi skills, and the workspace-gated Kibi MCP server. Prerequisite: project-local @getkibi/cli, @getkibi/mcp, @getkibi/core; SWI-Prolog is bundled on Linux, macOS, and Windows.",
       "homepage": "https://getkibi.dev/",
       "category": "Productivity"
     },

@@ -41,6 +41,8 @@ name the missing capability. Never read or edit `.kb/` files directly.
   the changed code implements, and the code no longer does what it says.
 - `kibi check --staged` reports `firm_edit_unreviewed` or
   `firm_edit_breaks_rule`: the commit changes code of a firm requirement.
+- The code you read already says something other than a firm requirement, or
+  a check, search or hook says one is in doubt (`firm-requirement-contradicted`).
 - A request contradicts a requirement or ADR you found.
 
 ## Read the rule first

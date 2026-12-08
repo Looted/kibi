@@ -30,7 +30,7 @@
 # at the installed binary.
 #
 # Version: pin the action to a full commit SHA of Looted/kibi (shown here as
-# master). Any kibi-cli version with `kibi merge-driver` works with it.
+# master). Any @getkibi/cli (or earlier kibi-cli) version with `kibi merge-driver` works with it.
 
 name: Kibi KB merge
 

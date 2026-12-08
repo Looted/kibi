@@ -210,7 +210,7 @@ Kibi update available: @getkibi/cli 2.41.0 -> 2.42.0. Update with 'npm install -
 
 The update command matches the install: the project's package manager (from its lockfile) for a project dependency, `npx @getkibi/cli@latest` for an npx cache, and a global install otherwise. When the newer release writes a newer KB schema (`kibi.kbSchema` in its `package.json`), the line also names the schema move and asks you to run `kibi migrate` after updating. Update `@getkibi/mcp` and the other Kibi packages to the same release; `kibi doctor` warns about a mixed install.
 
-- The CLI asks the npm registry for the latest `@getkibi/cli` at most once a day, from a detached background process, so no command waits on the network. The request sends nothing about you or the project, and the answer is cached in Kibi's per-user state directory (`update-check.json` next to the telemetry settings). It uses `KIBI_UPDATE_REGISTRY`, then `npm_config_registry`, then `https://registry.npmjs.org`.
+- The CLI asks the npm registry for the latest `@getkibi/cli` at most once a day, from a detached background process, so no command waits on the network. The request sends nothing about you or the project, and the answer is cached in Kibi's per-user state directory (`getkibi-update-check.json` next to the telemetry settings; releases before 2026.12.1 used `update-check.json`). It uses `KIBI_UPDATE_REGISTRY`, then `npm_config_registry`, then `https://registry.npmjs.org`.
 - The line appears at most once a day per version, and only when stderr is a terminal. Agent and hook runs, pipes, commands that print JSON (`--json`, `--format json`, `--input`), CI and test runs, local dev builds and a Kibi source checkout never show it and never check.
 - `KIBI_UPDATE_CHECK=0` or `NO_UPDATE_NOTIFIER=1` turns the check off entirely.
 - `kibi doctor` reports the same answer under "Kibi updates" for every agent host and for the plain CLI: a newer version is a warning with the update command, an unreachable registry is neither a warning nor a failure.
@@ -218,6 +218,8 @@ The update command matches the install: the project's package manager (from its 
 ### Moving to @getkibi packages
 
 From Kibi 2026.12.1, every Kibi npm package is published under the `@getkibi` scope: `kibi-cli` is now `@getkibi/cli`, `kibi-mcp` is `@getkibi/mcp`, `kibi-core` is `@getkibi/core`, `kibi-opencode` is `@getkibi/opencode`, `kibi-codex` is `@getkibi/codex`, `kibi-cursor` is `@getkibi/cursor`, `kibi-plugin-<name>` is `@getkibi/plugin-<name>` and `kibi-lang-<name>` is `@getkibi/lang-<name>`. Nothing else changes: the commands are still `kibi` and `kibi-mcp`, the MCP server keeps its registry id, the KB format is the same, and the Claude Code, ZCode, Vibe, Antigravity and VS Code plugins keep their marketplace names.
+
+First update the host plugins (Claude Code, Cursor, ZCode, Vibe, Antigravity) to this release. Their 2026.12.0 versions look only for `kibi-mcp`, so a session in a project that has only `@getkibi/mcp` gets no Kibi tools (Cursor's launcher stops with an install hint). In a team, have everyone update their plugins before the `package.json` change lands, or keep `kibi-mcp` (the forwarding package) as a dev dependency beside `@getkibi/mcp` until they have. The Codex plugin and the VS Code extension start the `kibi-mcp` command and work either way.
 
 To move a project, replace the old packages with the new ones in one install, using the project's package manager:
 
@@ -229,12 +231,16 @@ npm install --save-dev @getkibi/cli @getkibi/mcp @getkibi/core
 Do the same for any plugin or grammar pack the project installs (for example `npm uninstall kibi-plugin-treesitter kibi-lang-go` and `npm install --save-dev @getkibi/plugin-treesitter @getkibi/lang-go`), and for a global install (`npm uninstall -g kibi-cli kibi-mcp` then `npm install -g @getkibi/cli @getkibi/mcp`). Then:
 
 - **package.json `kibi` block:** entries in `kibi.plugins`, `kibi.declinedPlugins` and `kibi.declinedLanguagePacks` that still use `kibi-plugin-*` or `kibi-lang-*` names are read as the matching `@getkibi` package, so nothing breaks; rename them when convenient.
-- **OpenCode:** replace `"kibi-opencode"` with `"@getkibi/opencode"` in the `plugin` array of `opencode.json` (keep a version or tag after it if you pinned one). Until you do, the plugin says on start that the entry has moved.
-- **Host plugins and MCP launchers** (Claude Code, Codex, Cursor, ZCode, Vibe, Antigravity, VS Code) find `@getkibi/mcp` and still accept a project that has only `kibi-mcp`.
+- **OpenCode:** replace `"kibi-opencode"` with `"@getkibi/opencode"` in the `plugin` array of `opencode.json` (keep a version or tag after it if you pinned one). Until you do, the plugin says on start that the entry has moved. A `.opencode/plugins/kibi.js` file that re-exports `node_modules/kibi-opencode/dist/index.js` keeps working through the forwarding package; point it at `node_modules/@getkibi/opencode/dist/index.js` when you move.
+- **Host plugins and MCP launchers** (Claude Code, Codex, Cursor, ZCode, Vibe, Antigravity, VS Code) from this release find `@getkibi/mcp` and still accept a project that has only `kibi-mcp`.
+- **MCP Registry:** the registry entry now starts `npx --no-install @getkibi/mcp`, so a client that follows the registry needs `@getkibi/mcp` (or an updated `kibi-mcp`, which installs it) in the project.
+- **Local Cursor or Codex plugin copies:** copy from `node_modules/@getkibi/cursor` or `node_modules/@getkibi/codex`. The `kibi-cursor` and `kibi-codex` forwarding packages carry only the code entry, not the plugin files.
 - **Git hooks on fresh clones:** run `kibi init` once after the move. It keeps your choices and rewrites the `prepare` step an earlier Kibi added to package.json, which looked only for `kibi-cli`, so a fresh clone still installs the hooks.
 - **pnpm release-age exclusions:** change a `"kibi-*"` pattern in `minimumReleaseAgeExclude` to `"@getkibi/*"`.
 
-If you have not moved yet, the old names keep working for now. In this release `kibi-cli`, `kibi-mcp`, the host packages and the plugins are published one last time as small forwarding packages that install and run the matching `@getkibi` version, so `npm update` or the update notice brings an old install onto the new code. Running `kibi` or `kibi-mcp` through a forwarding package prints one line on stderr saying which package to install instead; set `KIBI_SILENCE_MIGRATION_NOTICE=1` to hide it. Packages that have no code to forward (`kibi-core`, the `kibi-lang-*` grammar packs and the SWI-Prolog platform packages) get no new version. Every old name is marked deprecated on npm with a pointer to this section, and none of them will get further releases: move to `@getkibi` before the next one.
+If you have not moved yet, the old names keep working for now. `kibi-cli`, `kibi-mcp`, the host packages and the plugins are published as small forwarding packages that install and run the matching `@getkibi` version. Each one is versioned inside the range of the last unscoped release (`kibi-plugin-treesitter` 5.x, `kibi-plugin-ui` 0.1.x and so on), so `npm update` brings every old package onto the new code in one step. The forwarding packages carry type declarations and the same import paths as before. Running `kibi` or `kibi-mcp` through a forwarding package prints one line on stderr with the commands that replace it; set `KIBI_SILENCE_MIGRATION_NOTICE=1` to hide it. Packages that have no code to forward (`kibi-core`, the `kibi-lang-*` grammar packs and the SWI-Prolog platform packages) get no new version; the tree-sitter plugin still reads an installed `kibi-lang-*` pack when its grammar is the one this release pins. Every old name is marked deprecated on npm with a pointer to this section. The forwarding packages are only a bridge: move to `@getkibi`, because a later release will stop publishing them.
+
+The update notice and `kibi doctor` print the replacement for an install that runs through a forwarding package: for example `pnpm remove kibi-cli && pnpm add -D @getkibi/cli@latest`, or `npm uninstall -g kibi-cli && npm install -g @getkibi/cli@latest` for a global install. Adding `@getkibi/cli` alone is not enough there: under pnpm and in a global npm prefix the forwarding package keeps the `kibi` command, which stays on the version it pins.
 
 ### First-run lifecycle
 
@@ -518,7 +524,7 @@ On OpenCode v2:
   document written outside the agent needs `git add` before `kibi sync`
   imports it. Documents written through `kb_upsert` are covered until then.
 - v2 has no toast or structured plugin log, so @getkibi/opencode shows no toasts and
-  reports plugin errors on stderr with a `[@getkibi/opencode]` prefix.
+  reports plugin errors on stderr with a `[kibi-opencode]` prefix.
 - **Code Mode:** v2 exposes MCP tools through Code Mode by default. On
   OpenCode v2.0.32 the catalog lists
   `kibi (19 tools, 1 shown)` at level `test` (fewer at level `remember`, or eight with the `core` profile), `search({ query:
@@ -533,7 +539,7 @@ On OpenCode v2:
       "servers": {
         "kibi": {
           "type": "local",
-          "command": ["npx", "kibi-mcp"],
+          "command": ["npx", "--no-install", "kibi-mcp"],
           "codemode": false
         }
       }
@@ -561,7 +567,7 @@ codex plugin marketplace add Looted/kibi
 codex
 ```
 
-Then run `/plugins`, choose **Kibi Plugins**, and install `@getkibi/codex`.
+Then run `/plugins`, choose **Kibi Plugins**, and install `kibi-codex` (the plugin keeps its id; its npm package is `@getkibi/codex`).
 
 The marketplace lives at `.agents/plugins/marketplace.json` and points Codex at
 `./packages/codex`, where the plugin manifest, skills, hooks, and MCP config are
@@ -616,7 +622,8 @@ launcher (`node -e`, built from `packages/codex/bin/mcp-launcher.cjs`) that:
 - serves a silent MCP server with zero tools in unconfigured workspaces;
 - probes and proxies the project-local `@getkibi/mcp` (`npx --no-install
   kibi-mcp`, exactly the previous config) in opted-in workspaces, with
-  `KIBI_WORKSPACE` set to the resolved root;
+  `KIBI_MCP_ATTACH_ROOT` set to the resolved root (it does not pin the server
+  the way `KIBI_WORKSPACE` would);
 - starts cleanly with a guidance message when an opted-in workspace has no
   resolvable `@getkibi/mcp` executable — the MCP handshake still succeeds, so no
   startup error is reported.
@@ -696,7 +703,7 @@ The installed plugin package contributes:
 - `commands/kibi-bootstrap.md` bootstrap command guidance
 
 The plugin launcher runs the consumer project's `@getkibi/mcp` with the opened
-workspace as its current directory and with `KIBI_WORKSPACE` set to that root.
+workspace as its current directory and with `KIBI_MCP_ATTACH_ROOT` set to that root.
 It does not download, bundle, or use a global Kibi runtime. Install the base
 packages in each project before enabling the plugin MCP server.
 
@@ -761,7 +768,7 @@ The installed plugin package contributes:
 The plugin follows the same workspace opt-in rule as the Codex adapter: hooks
 and the MCP launcher stay completely silent in workspaces whose Kibi project
 root does not own `.kb/manifest.json`. In opted-in workspaces, the MCP launcher
-proxies the resolved `@getkibi/mcp` with `KIBI_WORKSPACE` set, and hooks are
+proxies the resolved `@getkibi/mcp` with `KIBI_MCP_ATTACH_ROOT` set, and hooks are
 advisory only — they warn about direct `.kb` edits, track file mutations per
 host session (read-only tool calls never count as changes, and a later edit
 invalidates an earlier impact check for that path), and surface
@@ -930,7 +937,7 @@ To share the plugin across a repository via VCS, register it in `.agents/plugins
 
 ### Optional: languages beyond TypeScript and JavaScript
 
-TypeScript and JavaScript symbols are built in. For Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, SWI-Prolog and Terraform/HCL, add the optional `@getkibi/plugin-treesitter` package and the grammar pack of each language the repository uses. Each pack is a small data-only `kibi-lang-*` package: `@getkibi/lang-python`, `@getkibi/lang-go`, `@getkibi/lang-rust`, `@getkibi/lang-java`, `@getkibi/lang-csharp`, `@getkibi/lang-php`, `@getkibi/lang-c`, `@getkibi/lang-cpp`, `@getkibi/lang-bash`, `@getkibi/lang-ruby`, `@getkibi/lang-hcl` and `@getkibi/lang-prolog`. `kibi init` and `kibi doctor` name the packs the tracked sources need, at the version the plugin pins. Generated files (`linguist-generated` in `.gitattributes`, or a generator header) count only when the KB references them, and a pack the project does not want can go in `package.json` `kibi.declinedLanguagePacks`; see the [plugin guide](plugin-development.md).
+TypeScript and JavaScript symbols are built in. For Python, Go, Rust, Java, C#, PHP, C, C++, Bash, Ruby, SWI-Prolog and Terraform/HCL, add the optional `@getkibi/plugin-treesitter` package and the grammar pack of each language the repository uses. Each pack is a small data-only `@getkibi/lang-*` package: `@getkibi/lang-python`, `@getkibi/lang-go`, `@getkibi/lang-rust`, `@getkibi/lang-java`, `@getkibi/lang-csharp`, `@getkibi/lang-php`, `@getkibi/lang-c`, `@getkibi/lang-cpp`, `@getkibi/lang-bash`, `@getkibi/lang-ruby`, `@getkibi/lang-hcl` and `@getkibi/lang-prolog`. `kibi init` and `kibi doctor` name the packs the tracked sources need, at the version the plugin pins. Generated files (`linguist-generated` in `.gitattributes`, or a generator header) count only when the KB references them, and a pack the project does not want can go in `package.json` `kibi.declinedLanguagePacks`; see the [plugin guide](plugin-development.md).
 
 ```bash
 npm install --save-dev @getkibi/plugin-treesitter @getkibi/lang-python @getkibi/lang-go

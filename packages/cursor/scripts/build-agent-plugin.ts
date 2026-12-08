@@ -60,7 +60,7 @@ export function repoRootFromScript(): string {
 }
 
 function canonicalSkillsDir(repoRoot: string): string {
-  return resolve(repoRoot, "packages/cli/src/public/skills");
+  return resolve(repoRoot, "packages/runtime/src/skills");
 }
 
 function cursorPackageRoot(repoRoot: string): string {
