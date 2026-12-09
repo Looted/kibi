@@ -19,7 +19,7 @@ import {
 
 const CONFIG = `export const orderLimits = {
   maxOrdersPerDay: 20,
-  nested: { mailBudget: 5 },
+  nested: { maxRefundsPerDay: 5 },
   tiny: 1,
 };
 `;
@@ -31,7 +31,7 @@ export function assertOrderQuota(count: number): void {
 }
 
 export function sendReceipt(): number {
-  return orderLimits.nested.mailBudget;
+  return orderLimits.nested.maxRefundsPerDay;
 }
 `;
 

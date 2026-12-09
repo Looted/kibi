@@ -842,7 +842,7 @@ describe("ReDoS and time-budget safety", () => {
 
 describe("rows for code the lines in view call", () => {
   const QUOTA: IndexedSymbol[] = [
-    symbol("assertDailyQuota", 1, 9, ["REQ-quota"]),
+    symbol("assertWithinRefundQuota", 1, 9, ["REQ-quota"]),
     symbol("fmt", 20, 22, ["REQ-short"]),
   ];
   const files: Record<string, IndexedSymbol[]> = {
@@ -852,11 +852,11 @@ describe("rows for code the lines in view call", () => {
   const calledSummaries: Record<string, EntitySummary> = {
     "REQ-quota": {
       id: "REQ-quota",
-      title: "Invitations per account are limited each day",
+      title: "Refunds per account are limited each day",
       status: "open",
       why: {
         recorded: true,
-        text: "The limit bounds how much mail one account can make the server send. A later note follows.",
+        text: "The limit bounds how much money one account can move out in a day. A later note follows.",
         from: "rationale",
       },
     },
@@ -870,9 +870,9 @@ describe("rows for code the lines in view call", () => {
     calledSummaries[id] ?? summarize(id);
 
   const HANDLER = [
-    'import { assertDailyQuota } from "./quota";',
-    "export async function inviteHandler(user: string) {",
-    "  assertDailyQuota(user);",
+    'import { assertWithinRefundQuota } from "./quota";',
+    "export async function refundHandler(user: string) {",
+    "  assertWithinRefundQuota(user);",
     "  return fmt(user);",
     "}",
     "",
@@ -881,8 +881,12 @@ describe("rows for code the lines in view call", () => {
   function workspace(): string {
     const root = tempDir();
     write(root, "src/handler.ts", HANDLER);
-    write(root, "src/quota.ts", "export function assertDailyQuota() {}\n");
-    write(root, "src/orgs.ts", "createOrganization()\n");
+    write(
+      root,
+      "src/quota.ts",
+      "export function assertWithinRefundQuota() {}\n",
+    );
+    write(root, "src/ledger.ts", "createLedger()\n");
     return root;
   }
 
@@ -911,7 +915,7 @@ describe("rows for code the lines in view call", () => {
     const context = hookReadRows([handlerRead(root)], input(root));
     expect(context?.ids).toEqual(["REQ-quota"]);
     expect(context?.text).toContain(
-      "- REQ-quota: Invitations per account are limited each day — via assertDailyQuota (src/quota.ts); why: The limit bounds how much mail one account can make the server send",
+      "- REQ-quota: Refunds per account are limited each day — via assertWithinRefundQuota (src/quota.ts); why: The limit bounds how much money one account can move out in a day",
     );
     expect(context?.text).not.toContain("A later note follows");
     // Short names (fmt) are not taken for a call.
@@ -954,7 +958,9 @@ describe("rows for code the lines in view call", () => {
       ...input(root),
       files: {
         ...files,
-        "src/handler.ts": [symbol("assertDailyQuota", 1, 3, ["REQ-own"])],
+        "src/handler.ts": [
+          symbol("assertWithinRefundQuota", 1, 3, ["REQ-own"]),
+        ],
       },
     };
     expect(hookReadRows([handlerRead(root)], own)?.ids).toEqual(["REQ-own"]);
@@ -962,7 +968,9 @@ describe("rows for code the lines in view call", () => {
       ...input(root),
       files: {
         ...files,
-        "src/other.ts": [symbol("assertDailyQuota", 1, 3, ["REQ-other"])],
+        "src/other.ts": [
+          symbol("assertWithinRefundQuota", 1, 3, ["REQ-other"]),
+        ],
       },
     };
     expect(hookReadRows([handlerRead(root)], twice)).toBeUndefined();
@@ -973,7 +981,9 @@ describe("rows for code the lines in view call", () => {
     const retired = {
       ...input(root),
       files: {
-        "src/quota.ts": [symbol("assertDailyQuota", 1, 9, ["REQ-closed"])],
+        "src/quota.ts": [
+          symbol("assertWithinRefundQuota", 1, 9, ["REQ-closed"]),
+        ],
       },
     };
     expect(hookReadRows([handlerRead(root)], retired)).toBeUndefined();
@@ -986,7 +996,7 @@ describe("rows for code the lines in view call", () => {
       focus: [{ start: 1, end: 20 }],
       called: [
         {
-          name: "assertDailyQuota",
+          name: "assertWithinRefundQuota",
           relativePath: "src/quota.ts",
           implements: ["REQ-quota"],
         },
@@ -1009,7 +1019,7 @@ describe("rows for code the lines in view call", () => {
       sessionKey: "s",
     });
     expect(full?.ids).toEqual(["REQ-cap", "REQ-name", "REQ-extra"]);
-    expect(full?.text).not.toContain("via assertDailyQuota");
+    expect(full?.text).not.toContain("via assertWithinRefundQuota");
   });
 
   test("a called row is shown once per session and counts against the session rows", () => {
@@ -1106,7 +1116,7 @@ describe("rows for code the lines in view call", () => {
           matches: many.map((_, index) => index + 1),
           called: [
             {
-              name: "assertDailyQuota",
+              name: "assertWithinRefundQuota",
               relativePath: "src/quota.ts",
               implements: ["REQ-quota"],
             },

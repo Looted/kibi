@@ -10,7 +10,7 @@ describe("isConfigurationFile", () => {
   test("a path segment or file name with config, configuration or settings as a word", () => {
     for (const file of [
       "src/config/db.ts",
-      "organizations.config.ts",
+      "billing.config.ts",
       "src/appConfig.ts",
       "app/settings.py",
       "conf/configuration.yaml",
@@ -42,13 +42,13 @@ describe("settingKeys", () => {
   test("keys of at least six characters at any depth, each once", () => {
     const text = `export const orderLimits = {
   maxRefundsPerDay: 5,
-  nested: { mailBudget: 1, tiny: 2 },
+  nested: { refundWindow: 1, tiny: 2 },
   other: { maxRefundsPerDay: 6 },
 };`;
     expect(settingKeys(text)).toEqual([
       "maxRefundsPerDay",
       "nested",
-      "mailBudget",
+      "refundWindow",
     ]);
   });
 });

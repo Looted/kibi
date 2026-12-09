@@ -11,36 +11,36 @@ import {
   removeTempDir,
 } from "../../helpers/in-process-workspace.js";
 
-const SERVICE = `import { sendMail } from "./mail";
+const SERVICE = `import { sendPayout } from "./payout";
 
-export function checkIfUserHasReachedInvitationLimit(userId: string): boolean {
-  return countInvitations(userId) >= 10;
+export function assertWithinRefundQuota(userId: string): boolean {
+  return countRefundsToday(userId) >= 10;
 }
 
-export function countInvitations(userId: string): number {
-  return sendMail(userId).length;
+export function countRefundsToday(userId: string): number {
+  return sendPayout(userId).length;
 }
 
-export function inviteUser(userId: string): void {
-  if (checkIfUserHasReachedInvitationLimit(userId)) throw new Error("limit");
+export function issueRefund(userId: string): void {
+  if (assertWithinRefundQuota(userId)) throw new Error("limit");
 }
 `;
 
 const MANIFEST = `symbols:
   - id: SYM-service-check-limit
-    title: checkIfUserHasReachedInvitationLimit
+    title: assertWithinRefundQuota
     sourceFile: src/service.ts
     status: active
     relationships:
       - type: implements
-        target: REQ-invitation-limit
+        target: REQ-refund-limit
   - id: SYM-service-count
-    title: countInvitations
+    title: countRefundsToday
     sourceFile: src/service.ts
     status: active
     relationships:
       - type: implements
-        target: REQ-invitation-limit
+        target: REQ-refund-limit
 `;
 
 let root: string;
@@ -74,9 +74,9 @@ describe("moveRenamedSymbolLinks", () => {
     write(
       "src/service.ts",
       SERVICE.replaceAll(
-        "checkIfUserHasReachedInvitationLimit",
-        "hasReachedInvitationLimit",
-      ).replaceAll("countInvitations", "countSentInvitations"),
+        "assertWithinRefundQuota",
+        "isWithinRefundQuota",
+      ).replaceAll("countRefundsToday", "countRefundsSent"),
     );
     commit("rename");
 
@@ -85,27 +85,25 @@ describe("moveRenamedSymbolLinks", () => {
     expect(moved.map((row) => [row.id, row.from, row.to])).toEqual([
       [
         "SYM-service-check-limit",
-        "checkIfUserHasReachedInvitationLimit",
-        "hasReachedInvitationLimit",
+        "assertWithinRefundQuota",
+        "isWithinRefundQuota",
       ],
-      ["SYM-service-count", "countInvitations", "countSentInvitations"],
+      ["SYM-service-count", "countRefundsToday", "countRefundsSent"],
     ]);
     const text = readFileSync(manifest, "utf8");
-    expect(text).toContain("title: hasReachedInvitationLimit");
-    expect(text).toContain("title: countSentInvitations");
+    expect(text).toContain("title: isWithinRefundQuota");
+    expect(text).toContain("title: countRefundsSent");
     expect(text).toContain("id: SYM-service-check-limit");
-    expect(text).toContain("target: REQ-invitation-limit");
+    expect(text).toContain("target: REQ-refund-limit");
     expect(
       describeMovedSymbolLinks(moved[0] as never, root, manifest),
-    ).toContain(
-      "checkIfUserHasReachedInvitationLimit renamed to hasReachedInvitationLimit",
-    );
+    ).toContain("assertWithinRefundQuota renamed to isWithinRefundQuota");
   });
 
   test("an uncommitted rename is moved too, and a second run changes nothing", () => {
     write(
       "src/service.ts",
-      SERVICE.replaceAll("countInvitations", "countSentInvitations"),
+      SERVICE.replaceAll("countRefundsToday", "countRefundsSent"),
     );
 
     expect(moveRenamedSymbolLinks(manifest, root)).toHaveLength(1);
@@ -113,31 +111,31 @@ describe("moveRenamedSymbolLinks", () => {
   });
 
   test("a rename together with a git file move moves the file path as well", () => {
-    git(root, "mv src/service.ts src/invitations.ts");
+    git(root, "mv src/service.ts src/refunds.ts");
     write(
-      "src/invitations.ts",
-      SERVICE.replaceAll("countInvitations", "countSentInvitations"),
+      "src/refunds.ts",
+      SERVICE.replaceAll("countRefundsToday", "countRefundsSent"),
     );
     commit("move and rename");
 
     const moved = moveRenamedSymbolLinks(manifest, root);
 
     expect(moved.map((row) => row.to)).toEqual([
-      "checkIfUserHasReachedInvitationLimit",
-      "countSentInvitations",
+      "assertWithinRefundQuota",
+      "countRefundsSent",
     ]);
     const text = readFileSync(manifest, "utf8");
     expect(text).not.toContain("src/service.ts");
-    expect(text).toContain("sourceFile: src/invitations.ts");
+    expect(text).toContain("sourceFile: src/refunds.ts");
     expect(
       describeMovedSymbolLinks(moved[1] as never, root, manifest),
-    ).toContain("src/service.ts moved to src/invitations.ts");
+    ).toContain("src/service.ts moved to src/refunds.ts");
   });
 
   test("a changed definition is not a rename and leaves the link alone", () => {
     write(
       "src/service.ts",
-      SERVICE.replaceAll("countInvitations", "countSentInvitations").replace(
+      SERVICE.replaceAll("countRefundsToday", "countRefundsSent").replace(
         ".length",
         ".length + 1",
       ),
@@ -151,9 +149,9 @@ describe("moveRenamedSymbolLinks", () => {
   test("two new names that fit one old definition leave the link alone", () => {
     write(
       "src/service.ts",
-      `${SERVICE.replaceAll("countInvitations", "countSent")}
+      `${SERVICE.replaceAll("countRefundsToday", "countSent")}
 export function countSentToday(userId: string): number {
-  return sendMail(userId).length;
+  return sendPayout(userId).length;
 }
 `,
     );
@@ -168,7 +166,7 @@ export function countSentToday(userId: string): number {
       ".kb/symbols.yaml",
       `symbols:
   - id: SYM-service-count
-    title: countInvitations
+    title: countRefundsToday
     sourceFile: src/service.ts
     status: active
 `,
@@ -176,7 +174,7 @@ export function countSentToday(userId: string): number {
     commit("unlinked");
     write(
       "src/service.ts",
-      SERVICE.replaceAll("countInvitations", "countSentInvitations"),
+      SERVICE.replaceAll("countRefundsToday", "countRefundsSent"),
     );
 
     expect(moveRenamedSymbolLinks(manifest, root)).toEqual([]);
