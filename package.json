@@ -140,6 +140,7 @@
     "version-packages": "bun run scripts/kibi-release.ts prepare && changeset version && bun run scripts/sync-plugin-manifest-versions.ts && bun run scripts/kibi-release.ts write",
     "release:refresh": "bun install && bun install --frozen-lockfile && bunx biome format --write packages/*/package.json && bun run build:plugin-treesitter && node packages/plugin-treesitter/scripts/verify-assets.mjs --write && bun run build:plugin-search-hints && node packages/plugin-search-hints/scripts/verify-assets.mjs --write && node scripts/qualify-source-analyzers.mjs --write && bun run build && bun packages/cli/bin/kibi sync --refresh-symbol-coordinates && bun run release:check",
     "release:check": "bun run scripts/kibi-release.ts check",
+    "release:notes": "bun run scripts/kibi-release.ts draft-notes",
     "release": "changeset publish",
     "symbols:generate": "node scripts/generate-symbol-classification.mjs",
     "symbols:check": "node scripts/generate-symbol-classification.mjs --check",
