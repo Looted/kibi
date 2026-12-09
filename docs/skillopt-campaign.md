@@ -131,8 +131,35 @@ bun scripts/skillopt-eval/campaign.ts evaluate \
   [--candidate-manifest <candidate-manifest>] \
   --max-target-episodes <count> \
   --repeats <1|2|3> \
-  --allow-paid
+  --allow-paid \
+  [--cell-timeout-ms <ms>] \
+  [--split development|train] [--family <name> ...]
 ```
+
+Optional cohort and limit flags (all validated before any artifact or paid
+work):
+
+- `--cell-timeout-ms <ms>` sets the wall-clock limit of every target cell: a
+  whole number from 1 to 3600000, default 300000. A slow self-hosted model may
+  need more; a cell that hits the limit scores as a timeout, so compare runs
+  made with the same limit only. The effective value is recorded as
+  `context.cellTimeoutMs` in `evaluation.json` and in `campaign.json` under
+  `cohort`.
+- `--split development|train` chooses the split the cells run on (default
+  `development`). `train` measures families whose capture or replacement
+  variants live only in the train split. Held-out is not accepted here; it
+  stays reachable only through the held-out route and its guards.
+- `--family <name>` (repeatable) restricts the cohort to those families of the
+  chosen split; an unknown family is refused. The `--max-target-episodes`
+  check counts the filtered task set.
+
+The split and family filter are recorded as `context.split` and
+`context.families` (and in `campaign.json` `cohort`). An evaluation on the
+train split or restricted to families is not a development-cohort verdict:
+`confirm` refuses it with `confirmation_cohort_not_development`, and `package`
+records it under `evidenceCohort` with `evidenceValid` false. Evaluations
+written before these options ran on the full development split with the
+default limit and are read as such.
 
 Before any paid dispatch, the campaign validates every manifest, body hash,
 baseline hash, frontmatter hash, resource hash, insertion anchor, paragraph
@@ -164,8 +191,14 @@ bun scripts/skillopt-eval/campaign.ts confirm \
   --previous-evaluation <complete-evaluation.json> \
   --max-target-episodes <count> \
   --repeats <1|2|3> \
-  --allow-paid
+  --allow-paid \
+  [--cell-timeout-ms <ms>]
 ```
+
+`confirm` repeats the previous development cohort, so it takes no `--split` or
+`--family`. `--cell-timeout-ms` defaults to the previous evaluation's limit; a
+different value is refused with `confirmation_cell_timeout_mismatch`, so two
+limits are never pooled into one verdict.
 
 `confirm` runs on the host that produced the previous evaluation. When
 `--host` (or `KIBI_SKILLOPT_HOST`) names a different host, it fails with
@@ -198,6 +231,8 @@ bun scripts/skillopt-eval/campaign.ts package \
 The package receipt reports precise manifest readiness, changed skill bodies,
 and whether supplied complete evaluation evidence matched. Without
 `--evaluation`, `evidenceValid` is false; no adoption claim is inferred.
+Evidence from a train-split or family-filtered evaluation is recorded with its
+`evidenceCohort` (`split`, `families`, `cellTimeoutMs`) and is never valid.
 The receipt records the run's `host`. Evidence from another host is refused
 with `package_evidence_host_mismatch` before assembly.
 

@@ -103,6 +103,24 @@ function spy<T extends object>(module: T, key: keyof T, fn: unknown) {
 }
 
 describe("parseScreenArgs", () => {
+  test("takes an optional per-cell wall-clock limit", () => {
+    const base = [
+      "--allow-paid",
+      "--candidate-hash",
+      HASH_A,
+      "--max-cells",
+      "16",
+    ];
+    expect(parseScreenArgs(base).cellTimeoutMs).toBe(300_000);
+    expect(
+      parseScreenArgs([...base, "--cell-timeout-ms", "900000"]).cellTimeoutMs,
+    ).toBe(900_000);
+    for (const bad of ["0", "-1", "1.5", "x", "3600001"])
+      expect(() =>
+        parseScreenArgs([...base, "--cell-timeout-ms", bad]),
+      ).toThrow("screen_cell_timeout_invalid");
+  });
+
   test("requires the paid acknowledgement", () => {
     expect(() =>
       parseScreenArgs(["--candidate-hash", HASH_A, "--max-cells", "16"]),

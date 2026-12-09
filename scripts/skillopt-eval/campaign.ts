@@ -16,6 +16,10 @@ import {
   runReviseCampaign,
 } from "./campaign-workflow";
 import { CANONICAL_SKILLS, type CanonicalSkill } from "./catalog";
+import {
+  CELL_TIMEOUT_MS_REQUIREMENT,
+  parseCellTimeoutMs,
+} from "./runtime/cell-timeout";
 import { runBoundedProcess } from "./runtime/process";
 import {
   SKILLOPT_HOSTS,
@@ -48,6 +52,9 @@ const VALUE_FLAGS = new Set([
   "--evaluation",
   "--repeats",
   "--max-target-episodes",
+  "--cell-timeout-ms",
+  "--split",
+  "--family",
   "--host",
   "--noise-floor",
 ]);
@@ -73,8 +80,10 @@ function usage(): string {
     `Common: --source-root PATH --host ${SKILLOPT_HOSTS.join("|")} (default: KIBI_SKILLOPT_HOST, else codex)`,
     "revise: --skill SKILL --objective-file FILE --heading HEADING --allow-paid [--feedback FILE]",
     "compose: --skill SKILL (--body-file FILE [--description-file FILE] | --insertion-file FILE [--insertion-file FILE ...])",
-    "evaluate: --skill SKILL --candidate-manifest FILE [1..3] --max-target-episodes N --repeats 1..3 --allow-paid [--noise-floor FILE]",
-    "confirm: --previous-evaluation FILE --max-target-episodes N --repeats 1..3 --allow-paid [--noise-floor FILE]",
+    "evaluate: --skill SKILL --candidate-manifest FILE [1..3] --max-target-episodes N --repeats 1..3 --allow-paid [--noise-floor FILE] [--cell-timeout-ms MS] [--split development|train] [--family NAME ...]",
+    "confirm: --previous-evaluation FILE --max-target-episodes N --repeats 1..3 --allow-paid [--noise-floor FILE] [--cell-timeout-ms MS]",
+    "--cell-timeout-ms: per-cell wall-clock limit, 1..3600000 (default 300000); confirm must match the previous evaluation.",
+    "--split/--family: evaluate on the train split or on chosen families only; such evaluations are never development-cohort evidence and cannot be confirmed. Held-out is not reachable here.",
     "package: --candidate-manifest FILE [1..4] [--evaluation FILE]",
   ].join("\n");
 }
@@ -100,7 +109,11 @@ function parseArgs(args: readonly string[]): ParsedArgs {
     if (value === undefined || value.startsWith("--"))
       throw new CampaignCliError(`${flag} requires a value`);
     index += 1;
-    if (flag === "--candidate-manifest" || flag === "--insertion-file") {
+    if (
+      flag === "--candidate-manifest" ||
+      flag === "--insertion-file" ||
+      flag === "--family"
+    ) {
       const current = repeated.get(flag) ?? [];
       current.push(value);
       repeated.set(flag, current);
@@ -110,6 +123,20 @@ function parseArgs(args: readonly string[]): ParsedArgs {
       values.set(flag, value);
     }
   }
+  if (
+    command !== "evaluate" &&
+    command !== "confirm" &&
+    values.has("--cell-timeout-ms")
+  )
+    throw new CampaignCliError(
+      "--cell-timeout-ms applies to evaluate and confirm only",
+    );
+  // Confirm repeats the previous development cohort, so it takes no cohort.
+  if (
+    command !== "evaluate" &&
+    (values.has("--split") || repeated.has("--family"))
+  )
+    throw new CampaignCliError("--split and --family apply to evaluate only");
   return { command, values, repeated, allowPaid };
 }
 
@@ -136,6 +163,32 @@ function skill(valueToParse: string): CanonicalSkill {
   if (!CANONICAL_SKILLS.includes(valueToParse as CanonicalSkill))
     throw new CampaignCliError(`unknown skill: ${valueToParse}`);
   return valueToParse as CanonicalSkill;
+}
+
+function cellTimeoutMs(args: ParsedArgs): number | undefined {
+  const raw = optionalValue(args, "--cell-timeout-ms");
+  if (raw === undefined) return undefined;
+  const parsed = parseCellTimeoutMs(raw);
+  if (parsed === undefined)
+    throw new CampaignCliError(CELL_TIMEOUT_MS_REQUIREMENT);
+  return parsed;
+}
+
+/** `--split` and `--family` choose the cohort of `evaluate` only. */
+function cohortOptions(args: ParsedArgs): {
+  split?: "development" | "train";
+  families?: readonly string[];
+} {
+  const split = optionalValue(args, "--split");
+  if (split !== undefined && split !== "development" && split !== "train")
+    throw new CampaignCliError("--split must be development or train");
+  const families = repeated(args, "--family");
+  if (families.some((family) => family.length === 0))
+    throw new CampaignCliError("--family requires a family name");
+  return {
+    ...(split === undefined ? {} : { split }),
+    ...(families.length === 0 ? {} : { families }),
+  };
 }
 
 function boundedInteger(
@@ -294,8 +347,13 @@ export async function campaignMain(
       return 0;
     }
     if (args.command === "evaluate") {
+      // Option errors surface before any file is read.
+      const timeout = cellTimeoutMs(args);
+      const cohort = cohortOptions(args);
       const candidates = await manifests(args);
       const evaluation = await runEvaluateCampaign({
+        ...cohort,
+        ...(timeout === undefined ? {} : { cellTimeoutMs: timeout }),
         sourceRoot: source,
         artifactRoot: artifact,
         skill: skill(value(args, "--skill")),
@@ -314,15 +372,17 @@ export async function campaignMain(
         dependencies,
       });
       process.stdout.write(
-        `${JSON.stringify({ command: args.command, status: evaluation.status, runId: evaluation.runId, noRegression: evaluation.aggregate.noRegression, contentHash: evaluation.contentHash })}\n`,
+        `${JSON.stringify({ command: args.command, status: evaluation.status, runId: evaluation.runId, noRegression: evaluation.aggregate.noRegression, contentHash: evaluation.contentHash, split: evaluation.context.split, families: evaluation.context.families, cellTimeoutMs: evaluation.context.cellTimeoutMs })}\n`,
       );
       return 0;
     }
     if (args.command === "confirm") {
+      const timeout = cellTimeoutMs(args);
       const previous = await readCompleteCampaignEvaluation(
         value(args, "--previous-evaluation"),
       );
       const evaluation = await runConfirmCampaign({
+        ...(timeout === undefined ? {} : { cellTimeoutMs: timeout }),
         sourceRoot: source,
         artifactRoot: artifact,
         previousEvaluation: previous,
@@ -340,7 +400,7 @@ export async function campaignMain(
         dependencies,
       });
       process.stdout.write(
-        `${JSON.stringify({ command: args.command, status: evaluation.status, runId: evaluation.runId, noRegression: evaluation.aggregate.noRegression, contentHash: evaluation.contentHash })}\n`,
+        `${JSON.stringify({ command: args.command, status: evaluation.status, runId: evaluation.runId, noRegression: evaluation.aggregate.noRegression, contentHash: evaluation.contentHash, split: evaluation.context.split, families: evaluation.context.families, cellTimeoutMs: evaluation.context.cellTimeoutMs })}\n`,
       );
       return 0;
     }

@@ -269,6 +269,16 @@ async function runPaidOptimization(
     );
     return 1;
   }
+  // Record the per-cell wall-clock limit so runs with different limits are
+  // never silently compared.
+  await writeGateReceipt(artifactPath, "cell-runtime.json", {
+    schemaVersion: "1.0.0",
+    artifactType: "skillopt-cell-runtime",
+    runId: options.runId,
+    cellTimeoutMs: options.cellRuntime.timeoutMs ?? null,
+    cellTimeoutSource:
+      options.cellRuntime.timeoutMs === undefined ? "default" : "operator",
+  });
   let runtimeLease: CodexRuntimeLease;
   try {
     runtimeLease = await dependencies.createCodexRuntimeLease({
@@ -377,7 +387,7 @@ async function reportTargetBudgetFailure(
 
 async function writeGateReceipt(
   artifactPath: ArtifactPath,
-  name: "preflight.json" | "smoke.json",
+  name: "preflight.json" | "smoke.json" | "cell-runtime.json",
   receipt: unknown,
 ): Promise<void> {
   await artifactPath.writeText(name, `${JSON.stringify(receipt, null, 2)}\n`);

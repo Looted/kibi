@@ -297,6 +297,16 @@ bun run skillopt:campaign evaluate --artifact-root <artifact-root> \
   --max-target-episodes <count> --repeats 1 --allow-paid
 ```
 
+A slow model may need more than the default five-minute cell limit. Add
+`--cell-timeout-ms <ms>` (1..3600000) to `campaign.ts evaluate` and `confirm`,
+`skillopt:screen` and `skillopt:optimize` (the latter with `--fixture-run-root`);
+the value is recorded with the run (`context.cellTimeoutMs`, `screen-lock.json`,
+`cell-runtime.json`), and `confirm` refuses a different limit than the
+evaluation it extends. `campaign.ts evaluate` also takes `--split
+development|train` and repeatable `--family <name>` to measure families that
+exist only in the train split; such evaluations are not development evidence
+(see [Evaluate candidates](skillopt-campaign.md#evaluate-candidates)).
+
 `--artifact-root` must be outside the source worktree, and `--host opencode` may
 replace `KIBI_SKILLOPT_HOST`. For a built-in provider for the optimizer, add
 `KIBI_SKILLOPT_OPENCODE_OPTIMIZER_PROVIDER=anthropic` (with
@@ -368,6 +378,9 @@ failures without model usage; it does not guarantee later cells cannot fail.
 ```bash
 bun run skillopt:screen --allow-paid --skill kibi-usage --candidate-hash <SHA256-A> --candidate-hash <SHA256-B> --repeats 2 --max-cells 30
 ```
+
+Add `--cell-timeout-ms <ms>` (1..3600000, default 300000) to raise the per-cell
+wall-clock limit; it is recorded in `screen-lock.json`.
 
 The example reserves 30 target episodes: baseline plus two candidates, five
 public development tasks (four core families plus one supplemental family),

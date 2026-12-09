@@ -58,7 +58,11 @@ import {
   type PublicTaskDescriptor,
   canonicalHash,
 } from "./real-workflow-types";
-import { DEFAULT_CELL_TIMEOUT_MS } from "./runtime/cell-timeout";
+import {
+  DEFAULT_CELL_TIMEOUT_MS,
+  MAX_CELL_TIMEOUT_MS,
+  isValidCellTimeoutMs,
+} from "./runtime/cell-timeout";
 import {
   type CompletedCodexCell,
   runCodexCell,
@@ -235,6 +239,13 @@ const CampaignRequestBindingSchema = z
   })
   .strict();
 
+/**
+ * Splits an evaluation may run on. Held-out is deliberately absent: it is
+ * reachable only through the held-out route and its guards.
+ */
+export const EVALUATION_SPLITS = ["development", "train"] as const;
+export type EvaluationSplit = (typeof EVALUATION_SPLITS)[number];
+
 const CampaignCellSchema = zCellSchema();
 const FamilyAggregateSchema = zFamilyAggregateSchema();
 const ArmAggregateSchema = zArmAggregateSchema();
@@ -264,6 +275,87 @@ class CampaignScreenFailure extends Error {
   ) {
     super(cause instanceof Error ? cause.message : String(cause), { cause });
   }
+}
+
+/** Which tasks an evaluation measures, and the per-cell wall-clock limit. */
+export type EvaluationCohort = Readonly<{
+  split: EvaluationSplit;
+  /** Sorted, unique; undefined means every family of the split. */
+  families?: readonly string[];
+  cellTimeoutMs: number;
+}>;
+
+/** The catalog tasks of a cohort, in catalog order. */
+function cohortCatalogTasks(
+  skill: CanonicalSkill,
+  cohort: Pick<EvaluationCohort, "split" | "families">,
+) {
+  return buildSkillCatalog(skill).filter(
+    (task) =>
+      task.split === cohort.split &&
+      (cohort.families === undefined || cohort.families.includes(task.family)),
+  );
+}
+
+/**
+ * Validate operator-chosen cohort options before any artifact or paid work.
+ * Anything but the two public splits is refused, so held-out stays behind the
+ * held-out route.
+ */
+function resolveCohort(
+  skill: CanonicalSkill,
+  options: Readonly<{
+    split?: string;
+    families?: readonly string[];
+    cellTimeoutMs?: number;
+  }>,
+): EvaluationCohort {
+  const split = options.split ?? "development";
+  if (!(EVALUATION_SPLITS as readonly string[]).includes(split))
+    throw new CampaignArtifactError("cohort_split_invalid");
+  const cellTimeoutMs = options.cellTimeoutMs ?? DEFAULT_CELL_TIMEOUT_MS;
+  if (!isValidCellTimeoutMs(cellTimeoutMs))
+    throw new CampaignArtifactError("cell_timeout_invalid");
+  let families: readonly string[] | undefined;
+  if (options.families !== undefined) {
+    families = [...new Set(options.families)].sort();
+    if (families.length === 0)
+      throw new CampaignArtifactError("cohort_family_empty");
+    const known = new Set(
+      buildSkillCatalog(skill)
+        .filter((task) => task.split === split)
+        .map((task) => task.family),
+    );
+    if (families.some((family) => !known.has(family)))
+      throw new CampaignArtifactError("cohort_family_unknown");
+  }
+  return {
+    split: split as EvaluationSplit,
+    ...(families === undefined ? {} : { families }),
+    cellTimeoutMs,
+  };
+}
+
+/** The cohort a stored evaluation ran on; legacy ones ran on development. */
+function evaluationCohort(
+  context: Readonly<{
+    split?: EvaluationSplit;
+    families?: readonly string[];
+    cellTimeoutMs?: number;
+  }>,
+): EvaluationCohort {
+  return {
+    split: context.split ?? "development",
+    ...(context.families === undefined ? {} : { families: context.families }),
+    cellTimeoutMs: context.cellTimeoutMs ?? DEFAULT_CELL_TIMEOUT_MS,
+  };
+}
+
+/** True when an evaluation measured every development task. */
+function isFullDevelopmentCohort(
+  cohort: Pick<EvaluationCohort, "split" | "families">,
+): boolean {
+  return cohort.split === "development" && cohort.families === undefined;
 }
 
 export type CampaignRuntime = Readonly<{
@@ -305,9 +397,11 @@ export type CampaignDependencies = Readonly<{
   }) => Promise<string>;
   initializeBudget: typeof initializeTargetEpisodeBudget;
   createRuntimeLease: typeof createCodexRuntimeLease;
+  /** Public task descriptors of one split; development unless told otherwise. */
   developmentTasks: (
     fixtureRunRoot: string,
     skill: CanonicalSkill,
+    split?: EvaluationSplit,
   ) => Promise<readonly PublicTaskDescriptor[]>;
   evaluateSample: (input: EvaluateSampleInput) => Promise<CampaignSample>;
   runCell: typeof runCodexCell;
@@ -403,6 +497,23 @@ function zEvaluationSchema() {
       maxTargetEpisodes: z.number().int().positive(),
       taskCatalogHash: Sha256Schema,
       cohortBindingHash: Sha256Schema,
+      /**
+       * Wall-clock limit of every target cell in the evaluation. Absent on
+       * evaluations that predate the option, which ran with the default.
+       */
+      cellTimeoutMs: z
+        .number()
+        .int()
+        .positive()
+        .max(MAX_CELL_TIMEOUT_MS)
+        .optional(),
+      /**
+       * Split the cells ran on. Absent on evaluations that predate the
+       * option, which always ran on development. Held-out is not expressible.
+       */
+      split: z.enum(EVALUATION_SPLITS).optional(),
+      /** Families the cohort was restricted to; absent for every family. */
+      families: z.array(z.string().min(1)).min(1).optional(),
       host: CampaignHostRecordSchema.optional(),
       /** Per-family pass-rate gap between two baseline arms. */
       noiseFloor: z
@@ -720,9 +831,10 @@ function assertDerivedEvaluationConsistent(
     throw new CampaignArtifactError("evaluation_pairing_mismatch");
   }
   const familyByTask = new Map(
-    buildSkillCatalog(evaluation.skill)
-      .filter((task) => task.split === "development")
-      .map((task) => [task.id, task.family]),
+    cohortCatalogTasks(
+      evaluation.skill,
+      evaluationCohort(evaluation.context),
+    ).map((task) => [task.id, task.family]),
   );
   for (const cell of cells) {
     const family = familyByTask.get(cell.taskId);
@@ -1313,8 +1425,8 @@ export const defaultCampaignDependencies: CampaignDependencies = {
   },
   initializeBudget: initializeTargetEpisodeBudget,
   createRuntimeLease: createCodexRuntimeLease,
-  developmentTasks: (fixtureRunRoot, skill) =>
-    taskScopedPublicSkillDescriptors("development", fixtureRunRoot, skill),
+  developmentTasks: (fixtureRunRoot, skill, split = "development") =>
+    taskScopedPublicSkillDescriptors(split, fixtureRunRoot, skill),
   evaluateSample: defaultEvaluateSample,
   runCell: runCodexCell,
   resolveFixture: resolveTaskFixture,
@@ -1350,17 +1462,18 @@ function assertReceiptModels(
     throw new CampaignArtifactError(code);
 }
 
-function validateDevelopmentTasks(
+function validateCohortTasks(
   tasks: readonly PublicTaskDescriptor[],
   skill: CanonicalSkill,
+  split: EvaluationSplit,
 ): void {
   const expected = buildSkillCatalog(skill).filter(
-    (task) => task.split === "development",
+    (task) => task.split === split,
   );
   const expectedById = new Map(expected.map((task) => [task.id, task]));
   if (
     tasks.length !== expected.length ||
-    tasks.some((task) => task.split !== "development") ||
+    tasks.some((task) => task.split !== split) ||
     new Set(tasks.map((task) => task.id)).size !== tasks.length ||
     tasks.some((task) => {
       const canonical = expectedById.get(task.id);
@@ -1385,6 +1498,8 @@ async function paidPreparation(
     skill: CanonicalSkill;
     maxTargetEpisodes?: number;
     allowTargetBudget: boolean;
+    /** Tasks the paid cells run on; development when omitted. */
+    cohort?: Pick<EvaluationCohort, "split" | "families">;
     surfaceBefore: CampaignSourceSurface;
     env: NodeJS.ProcessEnv;
     dependencies: CampaignDependencies;
@@ -1427,8 +1542,17 @@ async function paidPreparation(
       sourceRoot,
       skill,
     });
-    tasks = await dependencies.developmentTasks(fixtureRunRoot, skill);
-    validateDevelopmentTasks(tasks, skill);
+    const cohort = input.cohort ?? { split: "development" as const };
+    tasks = await dependencies.developmentTasks(
+      fixtureRunRoot,
+      skill,
+      cohort.split,
+    );
+    validateCohortTasks(tasks, skill, cohort.split);
+    if (cohort.families !== undefined) {
+      const wanted = cohort.families;
+      tasks = tasks.filter((task) => wanted.includes(task.family));
+    }
     budgetEnv = await dependencies.initializeBudget(
       join(store.root, "target-budget"),
       input.maxTargetEpisodes,
@@ -1503,6 +1627,7 @@ async function openRunningStore(
   sourceRoot: string,
   artifactRoot: string,
   host: CampaignHostRecord,
+  cohort?: EvaluationCohort,
 ): Promise<CampaignArtifactStore> {
   const store = await CampaignArtifactStore.open({ artifactRoot, sourceRoot });
   await store.writeJson("campaign.json", {
@@ -1512,6 +1637,7 @@ async function openRunningStore(
     runId,
     status: "running",
     host,
+    ...(cohort === undefined ? {} : { cohort }),
   });
   return store;
 }
@@ -1524,6 +1650,7 @@ async function persistFailure(
   attemptedCells: number,
   cells: readonly CampaignCell[],
   host: CampaignHostRecord,
+  cohort?: EvaluationCohort,
 ): Promise<void> {
   const message = error instanceof Error ? error.message : String(error);
   const state: CampaignState = {
@@ -1544,6 +1671,7 @@ async function persistFailure(
     runId,
     status: "failed",
     host,
+    ...(cohort === undefined ? {} : { cohort }),
     error: message,
   });
 }
@@ -1558,6 +1686,8 @@ async function executeScreen(
       typeof runDevelopmentScreen
     >[0]["variants"][number][];
     tasks: readonly PublicTaskDescriptor[];
+    /** Set for a train split or filtered cohort; see validateScreenPlan. */
+    cohort?: Pick<EvaluationCohort, "split" | "families">;
     repeats: 1 | 2 | 3;
     maxTargetEpisodes: number;
     runLockHash: string;
@@ -1574,6 +1704,9 @@ async function executeScreen(
     result = await runDevelopmentScreen({
       variants: input.variants,
       tasks: input.tasks,
+      ...(input.cohort === undefined || isFullDevelopmentCohort(input.cohort)
+        ? {}
+        : { scope: { split: input.cohort.split } }),
       repeats: input.repeats,
       maxCells: input.maxTargetEpisodes,
       evaluate: (variant, task, replicate) =>
@@ -1882,9 +2015,10 @@ export async function loadVerifiedCampaignEvaluation(
     sha256Text(evaluation.baselineBody),
     ...evaluation.candidates.map(campaignCandidateHash),
   ]);
-  const canonicalTasks = buildSkillCatalog(evaluation.skill)
-    .filter((task) => task.split === "development")
-    .map((task) => ({ id: task.id, family: task.family }));
+  const canonicalTasks = cohortCatalogTasks(
+    evaluation.skill,
+    evaluationCohort(evaluation.context),
+  ).map((task) => ({ id: task.id, family: task.family }));
   const cohorts = evaluation.runs.map((run) => ({
     runId: run.runId,
     repeats: run.repeats,
@@ -2248,11 +2382,16 @@ async function evaluateWithPreparation(
     host: SkillOptHost;
     prior?: CampaignEvaluation;
     noiseFloor?: NoiseFloor;
+    split?: string;
+    families?: readonly string[];
+    cellTimeoutMs?: number;
   }>,
 ): Promise<CampaignEvaluation> {
   requirePaid(input.allowPaid);
   if (input.noiseFloor !== undefined && input.noiseFloor.skill !== input.skill)
     throw new CampaignArtifactError("noise_floor_skill_mismatch");
+  // Validated before the store opens, so a bad option writes no artifact.
+  const cohort = resolveCohort(input.skill, input);
   const noiseFloor =
     input.noiseFloor === undefined
       ? input.prior?.context.noiseFloor
@@ -2269,6 +2408,7 @@ async function evaluateWithPreparation(
     input.sourceRoot,
     input.artifactRoot,
     host,
+    cohort,
   );
   let completedCells: readonly CampaignCell[] = [];
   try {
@@ -2279,11 +2419,11 @@ async function evaluateWithPreparation(
     for (const manifest of input.manifests)
       validateCampaignManifestAgainstSurface(manifest, current);
     assertSameCandidateSurface(input.manifests, input.skill);
-    const developmentTaskCount = buildSkillCatalog(input.skill).filter(
-      (task) => task.split === "development",
-    ).length;
+    // The budget is checked against the cohort actually run, so a family
+    // filter needs only the cells it will spend.
+    const cohortTaskCount = cohortCatalogTasks(input.skill, cohort).length;
     const requiredCells =
-      input.repeats * (input.manifests.length + 1) * developmentTaskCount;
+      input.repeats * (input.manifests.length + 1) * cohortTaskCount;
     if (input.maxTargetEpisodes < requiredCells) {
       throw new CampaignArtifactError(
         "target_budget_insufficient_before_canary",
@@ -2304,6 +2444,7 @@ async function evaluateWithPreparation(
       surfaceBefore: current,
       maxTargetEpisodes: input.maxTargetEpisodes,
       allowTargetBudget: true,
+      cohort,
       env: input.env ?? process.env,
       dependencies: input.dependencies,
       beforeCanary:
@@ -2338,6 +2479,7 @@ async function evaluateWithPreparation(
         fixtureRunRoot: preparation.fixtureRunRoot,
         codexExecutable: runtimeLease.codexExecutable,
         bwrapExecutable: runtimeLease.bwrapExecutable,
+        timeoutMs: cohort.cellTimeoutMs,
       };
       const tasks = preparation.tasks;
       const identity = campaignIdentity({
@@ -2385,6 +2527,7 @@ async function evaluateWithPreparation(
         skill: input.skill,
         variants: [baseline, ...candidates],
         tasks,
+        cohort,
         repeats: input.repeats,
         maxTargetEpisodes: input.maxTargetEpisodes,
         runLockHash,
@@ -2455,6 +2598,11 @@ async function evaluateWithPreparation(
         maxTargetEpisodes: input.maxTargetEpisodes,
         taskCatalogHash: taskCatalogHash(tasks),
         cohortBindingHash: runLockHash,
+        cellTimeoutMs: cohort.cellTimeoutMs,
+        split: cohort.split,
+        ...(cohort.families === undefined
+          ? {}
+          : { families: [...cohort.families] }),
         host,
         ...(noiseFloor === undefined ? {} : { noiseFloor }),
         model: campaignModelProfile(),
@@ -2501,6 +2649,7 @@ async function evaluateWithPreparation(
         runId: input.runId,
         status: "complete",
         host,
+        cohort,
         evaluationHash: evaluation.contentHash,
       });
       if (input.command === "confirm" && !evaluation.aggregate.noRegression)
@@ -2520,6 +2669,7 @@ async function evaluateWithPreparation(
         : completedCells.length,
       error instanceof CampaignScreenFailure ? error.cells : completedCells,
       host,
+      cohort,
     );
     throw error;
   } finally {
@@ -2540,6 +2690,12 @@ export async function runEvaluateCampaign(
     env?: NodeJS.ProcessEnv;
     host?: SkillOptHost;
     noiseFloor?: NoiseFloor;
+    /** `development` (default) or `train`; held-out is refused. */
+    split?: string;
+    /** Restrict the cohort to these families of the split. */
+    families?: readonly string[];
+    /** Wall-clock limit per cell; the default limit when omitted. */
+    cellTimeoutMs?: number;
     dependencies?: Partial<CampaignDependencies>;
   }>,
 ): Promise<CampaignEvaluation> {
@@ -2549,6 +2705,9 @@ export async function runEvaluateCampaign(
   };
   return evaluateWithPreparation({
     command: "evaluate",
+    split: input.split,
+    families: input.families,
+    cellTimeoutMs: input.cellTimeoutMs,
     sourceRoot: input.sourceRoot,
     artifactRoot: input.artifactRoot,
     skill: input.skill,
@@ -2576,11 +2735,26 @@ export async function runConfirmCampaign(
     env?: NodeJS.ProcessEnv;
     host?: SkillOptHost;
     noiseFloor?: NoiseFloor;
+    /**
+     * Per-cell wall-clock limit. Defaults to the previous evaluation's; a
+     * different value is refused so two limits are never pooled.
+     */
+    cellTimeoutMs?: number;
     dependencies?: Partial<CampaignDependencies>;
   }>,
 ): Promise<CampaignEvaluation> {
   const prior = parseCompleteCampaignEvaluation(input.previousEvaluation);
   const host = campaignHost(input.host, input.env).id;
+  // Only a full development-cohort evaluation can be confirmed: a train-split
+  // or family-filtered one is not a development verdict.
+  const priorCohort = evaluationCohort(prior.context);
+  if (!isFullDevelopmentCohort(priorCohort))
+    throw new CampaignArtifactError("confirmation_cohort_not_development");
+  if (
+    input.cellTimeoutMs !== undefined &&
+    input.cellTimeoutMs !== priorCohort.cellTimeoutMs
+  )
+    throw new CampaignArtifactError("confirmation_cell_timeout_mismatch");
   // Evidence from another harness is not comparable; refuse it before the
   // store, preflight or any paid preparation.
   await assertEvaluationHost(prior, host, "evaluation_host_mismatch");
@@ -2601,6 +2775,7 @@ export async function runConfirmCampaign(
     dependencies,
     noiseFloor: input.noiseFloor,
     prior,
+    cellTimeoutMs: priorCohort.cellTimeoutMs,
     env: input.env,
     host,
   });
@@ -2734,6 +2909,7 @@ export async function runPackageCampaign(
         throw new CampaignArtifactError("package_unrequested_body_change");
     }
     let evidenceValid = false;
+    let evidenceCohort: EvaluationCohort | undefined;
     if (input.evaluation !== undefined) {
       const evaluation = await loadVerifiedCampaignEvaluation({
         evaluation: input.evaluation,
@@ -2741,7 +2917,12 @@ export async function runPackageCampaign(
         candidateManifests: input.manifests,
         dependencies,
       });
-      evidenceValid = evaluation.aggregate.noRegression;
+      evidenceCohort = evaluationCohort(evaluation.context);
+      // A train-split or family-filtered evaluation is not a development
+      // verdict: it is recorded with its scope but never counts as evidence.
+      evidenceValid =
+        evaluation.aggregate.noRegression &&
+        isFullDevelopmentCohort(evidenceCohort);
     }
     const describedManifests = input.manifests.filter(
       (manifest) => manifest.frozenDescription !== undefined,
@@ -2777,6 +2958,7 @@ export async function runPackageCampaign(
             }),
       },
       evidenceValid,
+      ...(evidenceCohort === undefined ? {} : { evidenceCohort }),
       host,
       productionAdoption: "not-performed",
       assembly: receipt,

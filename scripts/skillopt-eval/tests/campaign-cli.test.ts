@@ -4,7 +4,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { campaignMain } from "../campaign";
 import { composeCampaignManifest, sha256Text } from "../campaign-artifacts";
+import { buildSkillCatalog } from "../catalog";
 import { surface } from "../real-workflow";
+import {
+  actualCandidateManifest,
+  defaultCellDependencies,
+  dependencies,
+  splitAwareTasks,
+} from "./fixtures/campaign-workflow-fixtures";
 
 describe("campaign CLI", () => {
   test("an unknown command prints the usage", async () => {
@@ -263,6 +270,208 @@ describe("campaign CLI", () => {
       if (saved === undefined)
         Reflect.deleteProperty(process.env, "KIBI_SKILLOPT_HOST");
       else process.env.KIBI_SKILLOPT_HOST = saved;
+    }
+  });
+});
+
+describe("campaign cohort and timeout options", () => {
+  async function run(
+    args: string[],
+    deps?: Parameters<typeof campaignMain>[1],
+  ) {
+    const stdout: string[] = [];
+    const stderr: string[] = [];
+    const out = spyOn(process.stdout, "write").mockImplementation(((
+      text: string,
+    ) => {
+      stdout.push(text);
+      return true;
+    }) as never);
+    const err = spyOn(process.stderr, "write").mockImplementation(((
+      text: string,
+    ) => {
+      stderr.push(text);
+      return true;
+    }) as never);
+    try {
+      return {
+        code: await campaignMain(args, deps),
+        stdout: stdout.join(""),
+        stderr: stderr.join(""),
+      };
+    } finally {
+      out.mockRestore();
+      err.mockRestore();
+    }
+  }
+
+  test("refuses malformed and misplaced options with a usage error", async () => {
+    const common = ["--artifact-root", "/tmp/never-used"];
+    const cases: [string[], string][] = [
+      [
+        ["evaluate", ...common, "--cell-timeout-ms", "0"],
+        "--cell-timeout-ms must be an integer from 1 to 3600000",
+      ],
+      [
+        ["confirm", ...common, "--cell-timeout-ms", "3600001"],
+        "--cell-timeout-ms must be an integer from 1 to 3600000",
+      ],
+      [
+        ["evaluate", ...common, "--split", "held-out"],
+        "--split must be development or train",
+      ],
+      [
+        ["evaluate", ...common, "--family", ""],
+        "--family requires a family name",
+      ],
+      [
+        ["compose", ...common, "--cell-timeout-ms", "1000"],
+        "--cell-timeout-ms applies to evaluate and confirm only",
+      ],
+      [
+        ["confirm", ...common, "--split", "train"],
+        "--split and --family apply to evaluate only",
+      ],
+      [
+        ["package", ...common, "--family", "discovery-exact-lookup"],
+        "--split and --family apply to evaluate only",
+      ],
+    ];
+    for (const [args, message] of cases) {
+      const result = await run(args);
+      expect(result.code).toBe(2);
+      expect(result.stderr).toContain(message);
+    }
+  });
+
+  test("evaluate on a chosen split, family and limit reports them, and confirm checks the limit", async () => {
+    const parent = await mkdtemp(join(tmpdir(), "campaign-cli-cohort-"));
+    try {
+      const manifest = await actualCandidateManifest();
+      const manifestPath = join(parent, "candidate.json");
+      await writeFile(manifestPath, `${JSON.stringify(manifest)}\n`, "utf8");
+      const fake = dependencies();
+      const deps = {
+        ...defaultCellDependencies(fake.deps, { surface }),
+        developmentTasks: splitAwareTasks,
+      };
+      const family = buildSkillCatalog("kibi-usage").find(
+        (task) => task.split === "train",
+      )?.family as string;
+      const evaluated = await run(
+        [
+          "evaluate",
+          "--artifact-root",
+          join(parent, "evaluation"),
+          "--skill",
+          "kibi-usage",
+          "--candidate-manifest",
+          manifestPath,
+          "--max-target-episodes",
+          "60",
+          "--repeats",
+          "1",
+          "--allow-paid",
+          "--split",
+          "train",
+          "--family",
+          family,
+          "--cell-timeout-ms",
+          "600000",
+        ],
+        deps,
+      );
+      expect(evaluated.stderr).toBe("");
+      expect(evaluated.code).toBe(0);
+      expect(JSON.parse(evaluated.stdout)).toMatchObject({
+        split: "train",
+        families: [family],
+        cellTimeoutMs: 600_000,
+      });
+      // A train-split evaluation is never confirmable.
+      const confirmed = await run(
+        [
+          "confirm",
+          "--artifact-root",
+          join(parent, "confirm"),
+          "--previous-evaluation",
+          join(parent, "evaluation", "evaluation.json"),
+          "--max-target-episodes",
+          "60",
+          "--repeats",
+          "1",
+          "--allow-paid",
+        ],
+        deps,
+      );
+      expect(confirmed.code).toBe(1);
+      expect(confirmed.stderr).toContain("confirmation_cohort_not_development");
+    } finally {
+      await rm(parent, { recursive: true, force: true });
+    }
+  });
+
+  test("confirm passes its limit through and defaults to the previous one", async () => {
+    const parent = await mkdtemp(join(tmpdir(), "campaign-cli-confirm-"));
+    try {
+      const manifest = await actualCandidateManifest();
+      const manifestPath = join(parent, "candidate.json");
+      await writeFile(manifestPath, `${JSON.stringify(manifest)}\n`, "utf8");
+      const fake = dependencies();
+      const deps = {
+        ...defaultCellDependencies(fake.deps, { surface }),
+        developmentTasks: splitAwareTasks,
+      };
+      const evaluated = await run(
+        [
+          "evaluate",
+          "--artifact-root",
+          join(parent, "evaluation"),
+          "--skill",
+          "kibi-usage",
+          "--candidate-manifest",
+          manifestPath,
+          "--max-target-episodes",
+          "24",
+          "--repeats",
+          "1",
+          "--allow-paid",
+          "--cell-timeout-ms",
+          "600000",
+        ],
+        deps,
+      );
+      expect(evaluated.code).toBe(0);
+      const confirmArgs = (name: string, extra: string[]) => [
+        "confirm",
+        "--artifact-root",
+        join(parent, name),
+        "--previous-evaluation",
+        join(parent, "evaluation", "evaluation.json"),
+        "--max-target-episodes",
+        "24",
+        "--repeats",
+        "1",
+        "--allow-paid",
+        ...extra,
+      ];
+      const mismatch = await run(
+        confirmArgs("mismatch", ["--cell-timeout-ms", "300000"]),
+        deps,
+      );
+      expect(mismatch.code).toBe(1);
+      expect(mismatch.stderr).toContain("confirmation_cell_timeout_mismatch");
+      const confirmed = await run(
+        confirmArgs("matching", ["--cell-timeout-ms", "600000"]),
+        deps,
+      );
+      expect(confirmed.code).toBe(0);
+      expect(JSON.parse(confirmed.stdout)).toMatchObject({
+        split: "development",
+        cellTimeoutMs: 600_000,
+      });
+    } finally {
+      await rm(parent, { recursive: true, force: true });
     }
   });
 });

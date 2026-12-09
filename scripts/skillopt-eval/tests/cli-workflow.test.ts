@@ -690,3 +690,69 @@ describe("SkillOpt workflow CLI", () => {
     expect(after.length).toBeLessThanOrEqual(before.length);
   });
 });
+
+describe("optimize --cell-timeout-ms", () => {
+  test("parses the limit into the cell runtime and requires a fixture run root", () => {
+    const base = ["--run-id", "00000000-0000-4000-8000-000000000098"];
+    expect(
+      parseWorkflowOptions([
+        ...base,
+        "--fixture-run-root",
+        "/tmp/fixture-run",
+        "--cell-timeout-ms",
+        "900000",
+      ]).cellRuntime,
+    ).toEqual({ fixtureRunRoot: "/tmp/fixture-run", timeoutMs: 900_000 });
+    expect(() =>
+      parseWorkflowOptions([...base, "--cell-timeout-ms", "900000"]),
+    ).toThrow("--cell-timeout-ms requires --fixture-run-root");
+    for (const bad of ["0", "-1", "1.5", "abc", "3600001", "09"]) {
+      expect(() =>
+        parseWorkflowOptions([
+          ...base,
+          "--fixture-run-root",
+          "/tmp/f",
+          "--cell-timeout-ms",
+          bad,
+        ]),
+      ).toThrow("--cell-timeout-ms must be an integer from 1 to 3600000");
+    }
+    expect(() => parseWorkflowOptions([...base, "--cell-timeout-ms"])).toThrow(
+      "--cell-timeout-ms requires a value",
+    );
+  });
+
+  test("a paid optimize run records the limit and hands it to the cells", async () => {
+    const dependencies = fakeDependencies();
+    const root = await mkdtemp(join(tmpdir(), "skillopt-cli-timeout-"));
+    try {
+      const exitCode = await main(
+        [
+          "optimize",
+          "--allow-paid",
+          "--skill",
+          "kibi-usage",
+          "--run-id",
+          "00000000-0000-4000-8000-000000000099",
+          "--artifact-root",
+          root,
+          "--fixture-run-root",
+          "/tmp/fixture-run",
+          "--cell-timeout-ms",
+          "900000",
+        ],
+        dependencies,
+      );
+      expect(exitCode).toBe(0);
+      expect(realOptimizationOptions?.cellRuntime?.timeoutMs).toBe(900_000);
+      expect(
+        JSON.parse(await readFile(join(root, "cell-runtime.json"), "utf8")),
+      ).toMatchObject({
+        cellTimeoutMs: 900_000,
+        cellTimeoutSource: "operator",
+      });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+});

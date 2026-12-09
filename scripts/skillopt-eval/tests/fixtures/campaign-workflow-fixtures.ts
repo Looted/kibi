@@ -7,7 +7,7 @@ import {
 } from "../../../../packages/cli/src/public/skills";
 import { composeCampaignManifest, sha256Text } from "../../campaign-artifacts";
 import type { CampaignDependencies } from "../../campaign-workflow";
-import { CANONICAL_SKILLS } from "../../catalog";
+import { CANONICAL_SKILLS, buildSkillCatalog } from "../../catalog";
 import { surface } from "../../real-workflow";
 import {
   type PublicTaskDescriptor,
@@ -383,3 +383,23 @@ export async function tempArtifact(
   const parent = await mkdtemp(join(tmpdir(), `campaign-${name}-`));
   return { parent, root: join(parent, "artifacts") };
 }
+
+/** Public descriptors of the real catalog, for the split a call asks for. */
+export const splitAwareTasks: CampaignDependencies["developmentTasks"] = async (
+  _root,
+  skill,
+  split = "development",
+) =>
+  buildSkillCatalog(skill)
+    .filter((task) => task.split === split)
+    .map((task) => ({
+      id: task.id,
+      family: task.family,
+      split,
+      publicClaim: {
+        taskId: task.id,
+        text: `Public task ${task.family}`,
+        publicManifestHash: "a".repeat(64),
+        workspaceHash: "b".repeat(64),
+      },
+    }));
