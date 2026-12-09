@@ -1,10 +1,12 @@
 ---
-title: kibi prove --expiring-within <hours> must select every test whose passing receipt will have…
+title: kibi prove --expiring-within selects receipts that expire soon
 status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-09T13:49:42.509Z'
+  ref: 'Maintainer decision, 2026-12-09, approving a scheduled job that re-proves proof receipts before they expire: "Yes, please."'
+  approved_by: maintainer
+  recorded_at: '2026-12-09T14:08:22.010Z'
 rationale: 'A proof receipt is current for seven days, so a test nobody touched turns the proof gate red once its receipt ages out, with no commit having changed anything. Selecting the receipts that expire soon lets them be re-proved before they do, without relaxing the age limit. Source: the maintainer''s approval of a scheduled receipt refresh, 2026-12-09.'
 semantic_text: kibi prove --expiring-within <hours> must select every test whose passing receipt will have expired that many hours from now.
 semantic_inventory_version: kibi.semantic-inventory.v1
