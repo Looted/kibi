@@ -6,6 +6,7 @@ import { openWorkspaceContradictions } from "./code-contradictions.js";
 import {
   codeChangedAfterRecord,
   codeHistoryBeforeRecord,
+  describeLastTouch,
   describeCodeChange,
   readRequirementDocument,
 } from "./code-drift.js";
@@ -251,7 +252,7 @@ export function firmStatementLines(
           ),
         );
         if (past !== undefined)
-          history = `  Code history: ${past.file}${past.span ? " (the edited lines)" : ""} last changed in ${past.commit} "${past.subject}" (${past.date}), before ${id} was recorded (${past.recordedDate}); no commit has changed the file since. So the code has not drifted from ${id}: its current behaviour predates the record and was made by ${past.commit}. Before any edit that changes that behaviour, ask the person first, naming ${past.commit} and what it does. The request that prompted this edit does not settle it: it was made without knowing about this conflict. A holds verdict here needs conflictQuestion (your question, naming ${past.commit}) and requestQuote (their reply to it).`;
+          history = `  Code history: ${past.file}${past.span ? " (the edited lines)" : ""} last changed in ${past.commit} "${past.subject}" (${past.date})${describeLastTouch(past)}, before ${id} was recorded (${past.recordedDate}); no commit has changed the file since. So the code has not drifted from ${id}: its current behaviour predates the record and was made by ${past.commit}. Before any edit that changes that behaviour, ask the person first, naming ${past.commit} and what it does. The request that prompted this edit does not settle it: it was made without knowing about this conflict. A holds verdict here needs conflictQuestion (your question, naming ${past.commit}) and requestQuote (their reply to it).`;
       }
     }
     if (doubt) doubted.push(id);

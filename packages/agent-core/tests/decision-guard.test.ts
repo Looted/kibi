@@ -980,6 +980,30 @@ describe("firmReviewInput", () => {
       expect(out.join("\n")).not.toContain("recorded ahead");
     });
 
+    test("cites the commit that introduced the behaviour and names a later formatting commit as the last touch", () => {
+      clearCodeChangeMemo();
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-guard-fmt-"));
+      dirs.push(root);
+      run(root, "2026-01-01T00:00:00Z", "init", "-q", "-b", "main");
+      write(root, "src/hook.ts", "export const follow = false;\n");
+      const codeSha = commitAll(
+        root,
+        "feat(webhooks): don't follow redirects",
+        "2026-01-01T00:00:00Z",
+      );
+      write(root, "src/hook.ts", "export const follow = false\n");
+      const fmtSha = commitAll(root, "style: format", "2026-01-15T00:00:00Z");
+      write(
+        root,
+        ".kb/requirements/REQ-a.md",
+        `---\nid: REQ-a\nstatus: active\nfirmness: firm\nsemantic_text: ${REDIRECT_STATEMENT}\n---\n\n${REDIRECT_STATEMENT}\n`,
+      );
+      commitAll(root, "chore(kb): record the rule", "2026-02-01T00:00:00Z");
+      expect(lines(root)[2]).toContain(
+        `last changed in ${codeSha} "feat(webhooks): don't follow redirects" (2026-01-01) (last touched by ${fmtSha} "style: format", formatting or another change), before REQ-a was recorded`,
+      );
+    });
+
     test("cites the commit that touched the edited lines, not the file's latest commit", () => {
       clearCodeChangeMemo();
       const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-guard-span-"));

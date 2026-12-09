@@ -86,9 +86,10 @@ function write(root: string, file: string, content: string): void {
  * recorded and nothing has touched it since (`history`), or where a later
  * commit changed it (`drifted`), or with no repository at all (`none`).
  */
-function workspace(mode: "history" | "drifted" | "none"): {
+function workspace(mode: "history" | "drifted" | "formatted" | "none"): {
   root: string;
   sha: string;
+  lastSha: string;
 } {
   const root = mkdtempSync(path.join(tmpdir(), "kibi-holds-history-"));
   roots.push(root);
@@ -99,6 +100,17 @@ function workspace(mode: "history" | "drifted" | "none"): {
     git(root, "add", "-A");
     git(root, "commit", "-q", "-m", "feat(keys): expire after 90 ms");
     sha = git(root, "rev-parse", "--short", "HEAD");
+  }
+  let lastSha = sha;
+  if (mode === "formatted") {
+    write(
+      root,
+      "src/keys.ts",
+      SOURCE.replace("now - at > 90;", "now - at > 90"),
+    );
+    git(root, "add", "-A");
+    git(root, "commit", "-q", "-m", "style: reformat keys");
+    lastSha = git(root, "rev-parse", "--short", "HEAD");
   }
   write(
     root,
@@ -114,7 +126,7 @@ function workspace(mode: "history" | "drifted" | "none"): {
     git(root, "add", "-A");
     git(root, "commit", "-q", "-m", "fix(keys): off by one");
   }
-  return { root, sha };
+  return { root, sha, lastSha };
 }
 
 const context = (root: string): OperationContext =>
@@ -380,5 +392,38 @@ describe("holds where the history condition does not apply", () => {
       deps,
     );
     expect(confirmedOf(root)?.quote).toBe("Ninety days stands.");
+  });
+});
+
+describe("holds where a formatting commit came after the code's behaviour commit", () => {
+  test("cites the behaviour commit and mentions the last one, and accepts a question naming either", async () => {
+    const { root, sha, lastSha } = workspace("formatted");
+    await recordContradiction(root);
+    const message = await refusal(
+      root,
+      holds({ requestQuote: "Ninety days stands." }),
+    );
+    expect(message).toContain(
+      `last changed in ${sha} "feat(keys): expire after 90 ms"`,
+    );
+    expect(message).toContain(
+      `(last touched by ${lastSha} "style: reformat keys", formatting or another change)`,
+    );
+    for (const named of [sha, lastSha]) {
+      await recordContradiction(root);
+      await executeReviewFirmEdit(
+        {
+          reviews: [
+            holds({
+              conflictQuestion: `${named} made keys expire after 90 ms; should ninety days win?`,
+              requestQuote: "Yes, ninety days.",
+            }),
+          ],
+        },
+        context(root),
+        deps,
+      );
+      expect(confirmedOf(root)?.quote).toBe("Yes, ninety days.");
+    }
   });
 });

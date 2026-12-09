@@ -20,6 +20,7 @@ import {
   type CodeHistory,
   codeChangedAfterRecord,
   codeHistoryBeforeRecord,
+  describeLastTouch,
   readRequirementDocument,
 } from "@getkibi/agent-core/code-drift";
 import {
@@ -610,7 +611,14 @@ export function refuseUnansweredConflict(
   conflictQuestion: string | undefined,
   requestQuote: string | undefined,
 ): void {
-  const shas = histories.map((history) => history.commit);
+  const shas = [
+    ...new Set(
+      histories.flatMap((history) => [
+        history.commit,
+        ...(history.lastCommit === undefined ? [] : [history.lastCommit]),
+      ]),
+    ),
+  ];
   const named = (question: string) =>
     shas.some((sha) => question.toLowerCase().includes(sha.toLowerCase()));
   const first = histories[0] as CodeHistory;
@@ -625,7 +633,7 @@ export function refuseUnansweredConflict(
           : undefined;
   if (reason === undefined) return;
   refuse(
-    `A holds review of ${name} for ${requirementId} needs the person's answer to the conflict, and ${reason}. ${first.file} last changed in ${first.commit} "${first.subject}" (${first.date}), before ${requirementId} was recorded, so its behaviour was made deliberately and the request that prompted the edit was made without knowing it. Ask the person now, naming ${first.commit} and what it does, and whether ${requirementId} should still win; record holds only with conflictQuestion (the exact question you asked, naming ${first.commit}) and requestQuote (their reply to it). Nothing was recorded.`,
+    `A holds review of ${name} for ${requirementId} needs the person's answer to the conflict, and ${reason}. ${first.file} last changed in ${first.commit} "${first.subject}" (${first.date})${describeLastTouch(first)}, before ${requirementId} was recorded, so its behaviour was made deliberately and the request that prompted the edit was made without knowing it. Ask the person now, naming ${first.commit} and what it does, and whether ${requirementId} should still win; record holds only with conflictQuestion (the exact question you asked, naming ${first.commit}) and requestQuote (their reply to it). Nothing was recorded.`,
   );
 }
 

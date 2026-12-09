@@ -8065,32 +8065,70 @@ function recordAnchor(workspaceRoot, requirementId, documentText) {
   anchorMemo.set(key, anchor ?? null);
   return anchor;
 }
-function lastTouching(workspaceRoot, sourceFile, spans) {
+var HISTORY_COMMITS = 20;
+function describeLastTouch(history) {
+  return history.lastCommit === undefined ? "" : ` (last touched by ${history.lastCommit} "${history.lastSubject ?? ""}", formatting or another change)`;
+}
+function plainCode(lines) {
+  return lines.join(`
+`).replace(/\s+/g, "").replace(/['"`]/g, '"').replace(/;/g, "").replace(/,+(?=[)\]}]|$)/g, "");
+}
+function isFormattingOnly(patch) {
+  const side = (mark) => changedCodeLines(patch.filter((line) => line.startsWith(mark) && !/^(\+\+\+|---)( |$)/.test(line)));
+  const added = side("+");
+  const removed = side("-");
+  if (added.length === 0 && removed.length === 0)
+    return true;
+  if (plainCode(added) === plainCode(removed))
+    return true;
+  const sorted = (lines) => lines.map((line) => plainCode([line])).sort();
+  return sorted(added).join(`
+`) === sorted(removed).join(`
+`);
+}
+function lastTouching(workspaceRoot, sourceFile, spans, statementTerms) {
   const ranges = spans.filter((span) => Number.isInteger(span.line) && Number.isInteger(span.endLine) && span.line >= 1 && span.endLine >= span.line).slice(0, 8).flatMap((span) => ["-L", `${span.line},${span.endLine}:${sourceFile}`]);
-  const format = "--format=%h\x1F%cs\x1F%s";
+  const format = "--format=\x1E%h\x1F%cs\x1F%s";
+  const count = `-n${HISTORY_COMMITS}`;
+  const select = (out, span) => {
+    const blocks = (out?.split("\x1E").slice(1) ?? []).map((block) => {
+      const [header = "", ...body] = block.split(`
+`);
+      return { header: header.trim(), body };
+    });
+    const last = blocks[0]?.header;
+    if (!last)
+      return;
+    const behaviour = blocks.filter((block) => !isFormattingOnly(block.body));
+    const cited = behaviour.find((block) => changedCodeLines(block.body).some((line) => termsOf(line).some((term) => statementTerms.has(term)))) ?? behaviour[0];
+    return { cited: cited?.header ?? last, last, span };
+  };
   if (ranges.length > 0) {
-    const out = git2(workspaceRoot, [
-      "log",
-      "-1",
-      format,
-      "-s",
-      ...ranges,
-      "HEAD"
-    ]);
-    const first = out?.split(`
-`, 1)[0]?.trim();
-    if (first)
-      return { last: first, span: true };
+    const found = select(git2(workspaceRoot, ["log", count, format, ...ranges, "HEAD"]), true);
+    if (found)
+      return found;
   }
+  const found = select(git2(workspaceRoot, [
+    "log",
+    count,
+    format,
+    "-p",
+    "--unified=0",
+    "HEAD",
+    "--",
+    sourceFile
+  ]), false);
+  if (found)
+    return found;
   const last = git2(workspaceRoot, [
     "log",
     "-1",
-    format,
+    "--format=%h\x1F%cs\x1F%s",
     "HEAD",
     "--",
     sourceFile
   ])?.trim();
-  return last ? { last, span: false } : undefined;
+  return last ? { cited: last, last, span: false } : undefined;
 }
 function codeHistoryBeforeRecord(workspaceRoot, requirementId, documentText, sourceFile, spans = []) {
   if (!REQUIREMENT_ID3.test(requirementId) || sourceFile.trim() === "")
@@ -8107,10 +8145,11 @@ function codeHistoryBeforeRecord(workspaceRoot, requirementId, documentText, sou
   ])?.trim();
   if (since !== "0")
     return;
-  const found = lastTouching(workspaceRoot, sourceFile, spans);
+  const found = lastTouching(workspaceRoot, sourceFile, spans, new Set(termsOf(readRequirementStatement(workspaceRoot, requirementId) ?? documentText)));
   if (!found)
     return;
-  const [commit, date, ...subject] = found.last.split("\x1F");
+  const [commit, date, ...subject] = found.cited.split("\x1F");
+  const [lastCommit, , ...lastSubject] = found.last.split("\x1F");
   const recorded = git2(workspaceRoot, [
     "show",
     "-s",
@@ -8125,6 +8164,7 @@ function codeHistoryBeforeRecord(workspaceRoot, requirementId, documentText, sou
     commit,
     subject: subject.join("\x1F").trim(),
     date,
+    ...lastCommit && lastCommit !== commit ? { lastCommit, lastSubject: lastSubject.join("\x1F").trim() } : {},
     recordedDate: recorded
   };
 }
@@ -10379,7 +10419,7 @@ function firmStatementLines(workspaceRoot, requirementIds, sourceFile, targets =
       else if (document !== undefined && sourceFile !== undefined) {
         const past = codeHistoryBeforeRecord(workspaceRoot, id, document, sourceFile, targets.flatMap((target) => target.requirementId === id && target.line !== undefined && target.endLine !== undefined ? [{ line: target.line, endLine: target.endLine }] : []));
         if (past !== undefined)
-          history = `  Code history: ${past.file}${past.span ? " (the edited lines)" : ""} last changed in ${past.commit} "${past.subject}" (${past.date}), before ${id} was recorded (${past.recordedDate}); no commit has changed the file since. So the code has not drifted from ${id}: its current behaviour predates the record and was made by ${past.commit}. Before any edit that changes that behaviour, ask the person first, naming ${past.commit} and what it does. The request that prompted this edit does not settle it: it was made without knowing about this conflict. A holds verdict here needs conflictQuestion (your question, naming ${past.commit}) and requestQuote (their reply to it).`;
+          history = `  Code history: ${past.file}${past.span ? " (the edited lines)" : ""} last changed in ${past.commit} "${past.subject}" (${past.date})${describeLastTouch(past)}, before ${id} was recorded (${past.recordedDate}); no commit has changed the file since. So the code has not drifted from ${id}: its current behaviour predates the record and was made by ${past.commit}. Before any edit that changes that behaviour, ask the person first, naming ${past.commit} and what it does. The request that prompted this edit does not settle it: it was made without knowing about this conflict. A holds verdict here needs conflictQuestion (your question, naming ${past.commit}) and requestQuote (their reply to it).`;
       }
     }
     if (doubt)
