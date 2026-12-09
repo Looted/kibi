@@ -25,6 +25,8 @@ tags:
 semantic_source_hash: 7aba2ac981d2b432f9f59d9120a6a38746b800111d513dede7d1005614788de1
 origin:
   kind: agent
+  ref: 'Maintainer decision, 2026-12-09, on whether the person''s original request still counts as holds evidence when the code never did what a firm record says: "Yes, need words after the conflict".'
+  approved_by: maintainer
   recorded_at: '2026-12-09T22:06:19.986Z'
 id: REQ-holds-needs-answer-after-conflict
 type: req
