@@ -23,8 +23,8 @@ import {
  * implements few requirements. Each requirement is one compact row, shown
  * at most once per session, within a small per-event and per-session
  * budget, so reading and searching never flood the context. Hooks never
- * search the store by text: only requirements linked to the code in view
- * are named.
+ * search the store by text: only requirements linked to the code in view,
+ * or to a symbol that code calls without defining, are named.
  */
 
 /** Rows per event when lines are in view. */
@@ -45,6 +45,11 @@ const MAX_SEARCH_FILE_BYTES = 1024 * 1024;
 const MAX_TITLE_SYMBOL = 60;
 /** Characters of the one-line id list for a busy whole file. */
 const MAX_BUSY_LINE = 600;
+/** Shortest identifier taken for the name of a symbol the code in view calls. */
+const MIN_CALLED_NAME = 4;
+/** Symbols a view names as called, and the characters of a row's reason. */
+const MAX_CALLED_SYMBOLS = 8;
+const MAX_CALLED_WHY = 160;
 
 const HEADER = "Kibi requirements linked to the code in view:";
 // A weak reader takes the rows for the task's rules, so the hint says they are the code's.
@@ -58,6 +63,19 @@ export type ReadView = {
   focus?: readonly LineRange[] | undefined;
   /** Lines a search matched; present only for a search. */
   matches?: readonly number[] | undefined;
+  /**
+   * Symbols with requirements that the lines in view call or reference
+   * without defining them in this file, most mentioned first.
+   */
+  called?: readonly CalledSymbol[] | undefined;
+};
+
+/** A symbol defined elsewhere that implements requirements. */
+export type CalledSymbol = {
+  name: string;
+  /** Workspace-relative file that defines it. */
+  relativePath: string;
+  implements: readonly string[];
 };
 
 export type ReadContextInput = {
@@ -88,6 +106,8 @@ type Candidate = {
   relativePath: string;
   /** A firm requirement of a symbol in view. */
   firmFocus: boolean;
+  /** The viewed file whose code calls the symbol, when it does. */
+  via?: string;
 };
 
 function truncate(text: string, limit: number): string {
@@ -199,6 +219,36 @@ function wholeFileCandidates(
     }));
 }
 
+/** Requirements of the symbols the lines in view call, in the order named. */
+function calledCandidates(view: ReadView, summarize: Summarize): Candidate[] {
+  const found: Candidate[] = [];
+  for (const called of view.called ?? [])
+    for (const id of [...called.implements].sort(
+      (left, right) =>
+        Number(isFirm(summarize, right)) - Number(isFirm(summarize, left)) ||
+        left.localeCompare(right),
+    )) {
+      if (!isCurrent(summarize, id)) continue;
+      found.push({
+        id,
+        symbol: called.name,
+        relativePath: called.relativePath,
+        firmFocus: false,
+        via: view.relativePath,
+      });
+    }
+  return found;
+}
+
+/** A recorded reason's first sentence, or undefined without one. */
+function firstSentence(summary: ReturnType<Summarize>): string | undefined {
+  if (!summary.why?.recorded) return undefined;
+  const text = summary.why.text.replace(/\s+/g, " ").trim();
+  const end = text.search(/[.!?](\s|$)/);
+  const sentence = (end === -1 ? text : text.slice(0, end)).trim();
+  return sentence === "" ? undefined : truncate(sentence, MAX_CALLED_WHY);
+}
+
 type Ledger = { rows: number; chars: number };
 
 function ledgerFile(stateDir: string, sessionKey: string | undefined): string {
@@ -269,6 +319,11 @@ function rowText(
   summarize: Summarize,
   withPath: boolean,
 ): string {
+  if (candidate.via) {
+    const summary = summarize(candidate.id);
+    const why = firstSentence(summary);
+    return `- ${describeEntity(summary)} — via ${truncate(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})${why === undefined ? "" : `; why: ${why}`}`;
+  }
   const where = withPath
     ? `${truncate(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})`
     : truncate(candidate.symbol, MAX_TITLE_SYMBOL);
@@ -279,6 +334,58 @@ function rowText(
 export function busyLine(view: ReadView, ids: readonly string[]): string {
   const line = `- ${view.relativePath} implements ${ids.length} requirements: ${ids.join(", ")}; reading a line range narrows them to the code in view.`;
   return truncate(line, MAX_BUSY_LINE);
+}
+
+/** What {@link appendCalledRows} reads and extends while an event's rows are built. */
+type CalledRowsState = {
+  summarize: Summarize;
+  stateDir: string | undefined;
+  sessionKey: string | undefined;
+  alreadyShown: ReadonlySet<string>;
+  ledger: Ledger;
+  /** Rows the event already holds. */
+  rowsShown: number;
+  perEvent: number;
+  eventChars: number;
+  withPath: boolean;
+  seen: Set<string>;
+  lines: string[];
+  ids: string[];
+  paths: Set<string>;
+};
+
+/**
+ * Adds the rows of requirements of code the lines in view call, after every
+ * row of the code in view, and returns how many it added. Unlike a row for
+ * code in view, a called row answers to the session's characters as well as
+ * the event's, and is skipped when the session already showed it.
+ */
+export function appendCalledRows(
+  called: readonly Candidate[],
+  state: CalledRowsState,
+): number {
+  let added = 0;
+  for (const candidate of called) {
+    const rows = state.rowsShown + added;
+    if (rows >= state.perEvent || state.ledger.rows + rows >= MAX_SESSION_ROWS)
+      break;
+    if (state.seen.has(candidate.id)) continue;
+    state.seen.add(candidate.id);
+    if (state.alreadyShown.has(candidate.id)) continue;
+    const row = rowText(candidate, state.summarize, state.withPath);
+    const length = state.lines.join("\n").length + row.length + 1;
+    if (
+      length > state.eventChars ||
+      state.ledger.chars + length > MAX_SESSION_CHARS ||
+      !claimSnippetSlot(state.stateDir, slotKey(state.sessionKey, candidate.id))
+    )
+      continue;
+    state.lines.push(row);
+    state.ids.push(candidate.id);
+    state.paths.add(candidate.via as string);
+    added++;
+  }
+  return added;
 }
 
 /**
@@ -305,6 +412,7 @@ export function readContext(input: ReadContextInput): ReadContext | undefined {
   const reads = input.views.filter((view) => view.matches === undefined);
   const candidates: Candidate[] = [];
   const busy: Array<{ view: ReadView; ids: string[] }> = [];
+  const called: Candidate[] = [];
   let wholeFile = false;
 
   if (search.length > 0) {
@@ -323,10 +431,14 @@ export function readContext(input: ReadContextInput): ReadContext | undefined {
         (left, right) => right.count - left.count || left.rank - right.rank,
       );
     const distinct = new Set(ranked.map((entry) => entry.candidate.id));
-    if (distinct.size <= MAX_SEARCH_REQUIREMENTS)
+    if (distinct.size <= MAX_SEARCH_REQUIREMENTS) {
       candidates.push(...ranked.map((entry) => entry.candidate));
+      for (const view of search)
+        called.push(...calledCandidates(view, summarize));
+    }
   }
   for (const view of reads) {
+    called.push(...calledCandidates(view, summarize));
     if (view.focus !== undefined) {
       candidates.push(...rankedCandidates(view, summarize));
       continue;
@@ -395,6 +507,21 @@ export function readContext(input: ReadContextInput): ReadContext | undefined {
     paths.add(view.relativePath);
     rows++;
   }
+  rows += appendCalledRows(called, {
+    summarize,
+    stateDir,
+    sessionKey,
+    alreadyShown,
+    ledger,
+    rowsShown: rows,
+    perEvent,
+    eventChars,
+    withPath,
+    seen,
+    lines,
+    ids,
+    paths,
+  });
   if (rows === 0) return undefined;
   // The hint goes only where it still fits; rows come first.
   const withHint = fixed((hint?.length ?? 0) + 1);
@@ -556,11 +683,91 @@ function relativeTo(root: string, absolute: string): string | undefined {
   return relative;
 }
 
+const IDENTIFIER = /[A-Za-z_$][\w$]*/g;
+
+type CalledIndex = Map<string, { file: string; implements: string[] } | null>;
+
+const calledIndexes = new WeakMap<object, CalledIndex>();
+
 /**
- * The views of linked workspace files that shell reads (or a search tool's
- * paths and pattern) put in view: a search becomes the lines it matches in
- * each linked file it covers, a ranged read its lines, anything else the
- * whole file. Files with no linked symbol are left out.
+ * Plain-named symbols that implement requirements, by name. A name defined
+ * in more than one file is ambiguous and stands for none of them.
+ */
+function calledIndex(
+  files: Readonly<Record<string, readonly IndexedSymbol[]>>,
+): CalledIndex {
+  const cached = calledIndexes.get(files);
+  if (cached) return cached;
+  const index: CalledIndex = new Map();
+  for (const [file, symbols] of Object.entries(files))
+    for (const symbol of symbols) {
+      if (
+        symbol.implements.length === 0 ||
+        symbol.title.length < MIN_CALLED_NAME ||
+        !/^[A-Za-z_$][\w$]*$/.test(symbol.title)
+      )
+        continue;
+      index.set(
+        symbol.title,
+        index.has(symbol.title)
+          ? null
+          : { file, implements: symbol.implements },
+      );
+    }
+  calledIndexes.set(files, index);
+  return index;
+}
+
+/**
+ * The symbols with requirements that the lines in view mention without
+ * defining them in this file, most mentioned first.
+ */
+function calledSymbols(
+  index: CalledIndex,
+  file: string,
+  symbols: readonly IndexedSymbol[],
+  content: string | undefined,
+  inView: (line: number) => boolean,
+): CalledSymbol[] {
+  if (content === undefined || index.size === 0) return [];
+  const own = new Set(symbols.map((symbol) => symbol.title));
+  const counts = new Map<string, number>();
+  for (const [position, line] of content.split("\n").entries()) {
+    if (line.length > MAX_SEARCH_LINE_CHARS || !inView(position + 1)) continue;
+    for (const name of line.match(IDENTIFIER) ?? []) {
+      const target = index.get(name);
+      if (!target || target.file === file || own.has(name)) continue;
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+  }
+  return [...counts.entries()]
+    .sort(([left, a], [right, b]) => b - a || left.localeCompare(right))
+    .slice(0, MAX_CALLED_SYMBOLS)
+    .map(([name]) => {
+      const target = index.get(name) as { file: string; implements: string[] };
+      return {
+        name,
+        relativePath: target.file,
+        implements: target.implements,
+      };
+    });
+}
+
+/** The source of a file a view reads, or undefined when it is too large. */
+function viewText(absolute: string): string | undefined {
+  const content = readText(absolute);
+  return content === undefined || content.length > MAX_SEARCH_FILE_BYTES
+    ? undefined
+    : content;
+}
+
+/**
+ * The views of workspace files that shell reads (or a search tool's paths
+ * and pattern) put in view: a search becomes the lines it matches in each
+ * file it covers, a ranged read its lines, anything else the whole file. A
+ * file is in view when a symbol in it implements a requirement or the lines
+ * in view call such a symbol of another file; other files are left out. A
+ * recursive search covers only the files with linked symbols.
  */
 export function resolveReadViews(
   reads: readonly ShellRead[],
@@ -568,6 +775,7 @@ export function resolveReadViews(
 ): ReadView[] {
   const views = new Map<string, ReadView>();
   const deadlineMs = Date.now() + MAX_SEARCH_TIME_MS;
+  const index = calledIndex(input.files);
   for (const read of reads) {
     const relative = relativeTo(input.workspaceRoot, read.absolute);
     if (relative === undefined) continue;
@@ -579,25 +787,53 @@ export function resolveReadViews(
         if (Date.now() > deadlineMs) break;
         if (!input.isSource(file) || !(input.admits?.(file) ?? true)) continue;
         const symbols = input.files[file] ?? [];
-        if (implementedRequirementIds(symbols).length === 0) continue;
+        const linked = implementedRequirementIds(symbols).length > 0;
+        if (!linked && index.size === 0) continue;
         const matches = matchingLines(
           path.join(input.workspaceRoot, file),
           read.grep,
           deadlineMs,
         );
         if (matches.length === 0) continue;
-        views.set(file, { relativePath: file, symbols, matches });
+        const hit = new Set(matches);
+        const called = calledSymbols(
+          index,
+          file,
+          symbols,
+          viewText(path.join(input.workspaceRoot, file)),
+          (line) => hit.has(line),
+        );
+        if (!linked && called.length === 0) continue;
+        views.set(file, {
+          relativePath: file,
+          symbols,
+          matches,
+          ...(called.length > 0 ? { called } : {}),
+        });
       }
       continue;
     }
     if (read.directory || !input.isSource(relative)) continue;
     const symbols = input.files[relative] ?? [];
-    if (implementedRequirementIds(symbols).length === 0) continue;
+    const linked = implementedRequirementIds(symbols).length > 0;
+    if (!linked && index.size === 0) continue;
     if (views.has(relative)) continue;
+    const focus = read.focus;
+    const called = calledSymbols(
+      index,
+      relative,
+      symbols,
+      viewText(path.join(input.workspaceRoot, relative)),
+      (line) =>
+        focus === undefined ||
+        focus.some((range) => range.start <= line && line <= range.end),
+    );
+    if (!linked && called.length === 0) continue;
     views.set(relative, {
       relativePath: relative,
       symbols,
-      ...(read.focus ? { focus: read.focus } : {}),
+      ...(focus ? { focus } : {}),
+      ...(called.length > 0 ? { called } : {}),
     });
   }
   return [...views.values()];

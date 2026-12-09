@@ -35,7 +35,7 @@ logic_claims:
   - CLAIM-F77119A757F2E113
 origin:
   kind: agent
-  recorded_at: '2026-12-09T22:31:22.598Z'
+  recorded_at: '2026-12-09T22:39:00.447Z'
 rationale: Symbol records are matched to code by name, so a rename that changed nothing else left every requirement linked to the old name and to nothing in the renamed code, and a reader of that code was no longer told the rule applies there.
 id: REQ-symbol-links-follow-rename
 type: req

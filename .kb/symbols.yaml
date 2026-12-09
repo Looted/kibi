@@ -50377,6 +50377,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-hooks-read-rows
+      - type: covered_by
+        target: TEST-hook-read-called-symbol-rows
+      - type: implements
+        target: REQ-hook-read-called-symbol-rows
       - type: implements
         target: REQ-hook-read-rows-in-view
   - id: SYM-bash-command-command-read-views
@@ -54803,3 +54807,36 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-09T22:33:59.515Z
+  - id: SYM-test-hook-read-called-symbol-rows
+    title: Rows for code the lines in view call suite
+    status: active
+    sourceFile: packages/agent-core/tests/read-context.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T22:35:19.221Z
+    relationships:
+      - type: executable_for
+        target: TEST-hook-read-called-symbol-rows
+  - id: SYM-read-context-called-symbol
+    title: CalledSymbol
+    status: active
+    sourceFile: packages/agent-core/src/read-context.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T22:35:31.340Z
+  - id: SYM-read-context-append-called-rows
+    title: appendCalledRows
+    sourceFile: packages/agent-core/src/read-context.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T22:36:50.151Z
+    relationships:
+      - type: covered_by
+        target: TEST-hook-read-called-symbol-rows
+      - type: implements
+        target: REQ-hook-read-called-symbol-rows

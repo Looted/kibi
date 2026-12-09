@@ -311,3 +311,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7f6ed861d61b
+  - type: verified_by
+    from: SCEN-NEG-hook-read-called-symbol-rows
+    to: TEST-hook-read-called-symbol-rows
+    created_at: 2026-12-09T22:35:23.490Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-64831a006252
+  - type: assumes
+    from: SCEN-NEG-hook-read-called-symbol-rows
+    to: FACT-NEG-hook-read-called-symbol-rows
+    created_at: 2026-12-09T22:35:23.539Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fea024029a13

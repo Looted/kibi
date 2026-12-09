@@ -489,3 +489,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f4cb961f872b
+  - type: specified_by
+    from: REQ-hook-read-called-symbol-rows
+    to: SCEN-hook-read-called-symbol-rows
+    created_at: 2026-12-09T22:35:26.284Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b9e4b8795037
+  - type: specified_by
+    from: REQ-hook-read-called-symbol-rows
+    to: SCEN-NEG-hook-read-called-symbol-rows
+    created_at: 2026-12-09T22:35:26.314Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-46ebd200b633
+  - type: verified_by
+    from: REQ-hook-read-called-symbol-rows
+    to: TEST-hook-read-called-symbol-rows
+    created_at: 2026-12-09T22:35:26.326Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f068f1e42b61
+  - type: constrains
+    from: REQ-hook-read-called-symbol-rows
+    to: FACT-SUBJECT-kibi-host-read-rows
+    created_at: 2026-12-09T22:35:26.335Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f33a950dd3cc
+  - type: requires_property
+    from: REQ-hook-read-called-symbol-rows
+    to: FACT-PROP-hook-read-called-symbol-rows
+    created_at: 2026-12-09T22:35:26.344Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fac3fec453a2

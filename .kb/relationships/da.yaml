@@ -761,8 +761,8 @@ relationships:
     id: rel-5279552f51db
   - type: assumes
     from: SCEN-NEG-symbol-links-follow-rename
-    to: FACT-NEG-symbol-links-follow-rename
-    created_at: 2026-12-09T22:30:12.742Z
+    to: FACT-NEG-symbol-links-follow-rename-count
+    created_at: 2026-12-09T22:38:48.856Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-100b450802c4
+    id: rel-02bef235ea41

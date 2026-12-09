@@ -512,15 +512,15 @@ relationships:
     id: rel-23dcf5af7c0c
   - type: requires_property
     from: REQ-symbol-links-follow-rename
-    to: FACT-PROP-symbol-links-follow-rename
-    created_at: 2026-12-09T22:31:23.415Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-50075db63ebb
-  - type: requires_property
-    from: REQ-symbol-links-follow-rename
     to: FACT-PROP-symbol-links-follow-rename-condition
     created_at: 2026-12-09T22:31:23.425Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e936d9a12b38
+  - type: requires_property
+    from: REQ-symbol-links-follow-rename
+    to: FACT-PROP-symbol-links-follow-rename-count
+    created_at: 2026-12-09T22:39:01.219Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-910dd1226ec0

@@ -309,8 +309,8 @@ relationships:
     id: rel-80238e423573
   - type: assumes
     from: SCEN-symbol-links-follow-rename
-    to: FACT-PROP-symbol-links-follow-rename
-    created_at: 2026-12-09T22:30:11.806Z
+    to: FACT-PROP-symbol-links-follow-rename-count
+    created_at: 2026-12-09T22:38:47.632Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-23527eb2d272
+    id: rel-404f5369d5f1

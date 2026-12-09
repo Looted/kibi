@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "The landing content now renders the hero heading from SITE_TAGLINE and keeps the comparison row; where and when the site is published, the report path, docs/ sourcing and the broken-link failure are unchanged.",
+  "note": "The edit adds one clause to the hook-rows sentence of the plugin page text; publishing at the root of project Pages, the report path, rendering from docs/ and the broken-link failure are untouched.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:b7fc8a605ba8172ca713bd139d19718f884026673d6e39200ff944756933f0f1",
+  "codeHash": "sha256:c4ac6d8ed5a64e06ff8ca013e594e1d9f78610b76f4c222b4d7c961eca88c661",
   "startLine": 1473,
   "endLine": 1888,
-  "recordedAt": "2026-12-09T14:24:38.471Z"
+  "recordedAt": "2026-12-09T22:44:01.403Z"
 }

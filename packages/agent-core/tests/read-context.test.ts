@@ -839,3 +839,284 @@ describe("ReDoS and time-budget safety", () => {
     ).toEqual([3]);
   });
 });
+
+describe("rows for code the lines in view call", () => {
+  const QUOTA: IndexedSymbol[] = [
+    symbol("assertDailyQuota", 1, 9, ["REQ-quota"]),
+    symbol("fmt", 20, 22, ["REQ-short"]),
+  ];
+  const files: Record<string, IndexedSymbol[]> = {
+    "src/quota.ts": QUOTA,
+    "src/orgs.ts": ORGS,
+  };
+  const calledSummaries: Record<string, EntitySummary> = {
+    "REQ-quota": {
+      id: "REQ-quota",
+      title: "Invitations per account are limited each day",
+      status: "open",
+      why: {
+        recorded: true,
+        text: "The limit bounds how much mail one account can make the server send. A later note follows.",
+        from: "rationale",
+      },
+    },
+    "REQ-closed": {
+      id: "REQ-closed",
+      title: "A closed rule",
+      status: "superseded",
+    },
+  };
+  const summarizeCalled = (id: string): EntitySummary =>
+    calledSummaries[id] ?? summarize(id);
+
+  const HANDLER = [
+    'import { assertDailyQuota } from "./quota";',
+    "export async function inviteHandler(user: string) {",
+    "  assertDailyQuota(user);",
+    "  return fmt(user);",
+    "}",
+    "",
+  ].join("\n");
+
+  function workspace(): string {
+    const root = tempDir();
+    write(root, "src/handler.ts", HANDLER);
+    write(root, "src/quota.ts", "export function assertDailyQuota() {}\n");
+    write(root, "src/orgs.ts", "createOrganization()\n");
+    return root;
+  }
+
+  function input(root: string, stateDir?: string, sessionKey = "s") {
+    return {
+      workspaceRoot: root,
+      files,
+      isSource: () => true,
+      summarize: summarizeCalled,
+      stateDir,
+      sessionKey,
+    };
+  }
+
+  const handlerRead = (
+    root: string,
+    focus?: { start: number; end: number }[],
+  ) => ({
+    absolute: path.join(root, "src/handler.ts"),
+    directory: false,
+    ...(focus ? { focus } : {}),
+  });
+
+  test("a whole read of a file that calls a linked function names its requirement and why", () => {
+    const root = workspace();
+    const context = hookReadRows([handlerRead(root)], input(root));
+    expect(context?.ids).toEqual(["REQ-quota"]);
+    expect(context?.text).toContain(
+      "- REQ-quota: Invitations per account are limited each day — via assertDailyQuota (src/quota.ts); why: The limit bounds how much mail one account can make the server send",
+    );
+    expect(context?.text).not.toContain("A later note follows");
+    // Short names (fmt) are not taken for a call.
+    expect(context?.text).not.toContain("REQ-short");
+    expect(context?.paths).toEqual(["src/handler.ts"]);
+  });
+
+  test("only the lines in view count, and a search counts its matched lines", () => {
+    const root = workspace();
+    expect(
+      hookReadRows([handlerRead(root, [{ start: 4, end: 5 }])], input(root)),
+    ).toBeUndefined();
+    expect(
+      hookReadRows([handlerRead(root, [{ start: 3, end: 3 }])], input(root))
+        ?.ids,
+    ).toEqual(["REQ-quota"]);
+    const search = {
+      absolute: path.join(root, "src/handler.ts"),
+      directory: false,
+      grep: {
+        pattern: "return",
+        ignoreCase: false,
+        fixed: false,
+        basic: false,
+        word: false,
+      },
+    };
+    expect(hookReadRows([search], input(root))).toBeUndefined();
+    expect(
+      hookReadRows(
+        [{ ...search, grep: { ...search.grep, pattern: "assert" } }],
+        input(root),
+      )?.ids,
+    ).toEqual(["REQ-quota"]);
+  });
+
+  test("a symbol the file defines, or one defined in several files, names nothing", () => {
+    const root = workspace();
+    const own = {
+      ...input(root),
+      files: {
+        ...files,
+        "src/handler.ts": [symbol("assertDailyQuota", 1, 3, ["REQ-own"])],
+      },
+    };
+    expect(hookReadRows([handlerRead(root)], own)?.ids).toEqual(["REQ-own"]);
+    const twice = {
+      ...input(root),
+      files: {
+        ...files,
+        "src/other.ts": [symbol("assertDailyQuota", 1, 3, ["REQ-other"])],
+      },
+    };
+    expect(hookReadRows([handlerRead(root)], twice)).toBeUndefined();
+  });
+
+  test("a retired requirement of a called symbol names nothing", () => {
+    const root = workspace();
+    const retired = {
+      ...input(root),
+      files: {
+        "src/quota.ts": [symbol("assertDailyQuota", 1, 9, ["REQ-closed"])],
+      },
+    };
+    expect(hookReadRows([handlerRead(root)], retired)).toBeUndefined();
+  });
+
+  test("rows of code in view come first, and called ones fill what is left of the event", () => {
+    const view: ReadView = {
+      relativePath: "src/orgs.ts",
+      symbols: ORGS,
+      focus: [{ start: 1, end: 20 }],
+      called: [
+        {
+          name: "assertDailyQuota",
+          relativePath: "src/quota.ts",
+          implements: ["REQ-quota"],
+        },
+      ],
+    };
+    const context = readContext({
+      views: [view],
+      summarize: summarizeCalled,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    // Two requirements of code in view, then the called one: three rows.
+    expect(context?.ids).toEqual(["REQ-cap", "REQ-name", "REQ-quota"]);
+    const full = readContext({
+      views: [
+        { ...view, symbols: [...ORGS, symbol("extra", 1, 20, ["REQ-extra"])] },
+      ],
+      summarize: summarizeCalled,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    expect(full?.ids).toEqual(["REQ-cap", "REQ-name", "REQ-extra"]);
+    expect(full?.text).not.toContain("via assertDailyQuota");
+  });
+
+  test("a called row is shown once per session and counts against the session rows", () => {
+    const root = workspace();
+    const stateDir = tempDir();
+    expect(
+      hookReadRows([handlerRead(root)], input(root, stateDir))?.ids,
+    ).toEqual(["REQ-quota"]);
+    expect(
+      hookReadRows([handlerRead(root)], input(root, stateDir)),
+    ).toBeUndefined();
+    const spent = tempDir();
+    const ledger = path.join(
+      spent,
+      "read-rows",
+      `${createHash("sha256").update("full").digest("hex").slice(0, 32)}.jsonl`,
+    );
+    fs.mkdirSync(path.dirname(ledger), { recursive: true });
+    fs.writeFileSync(
+      ledger,
+      `${JSON.stringify({ rows: MAX_SESSION_ROWS, chars: 0 })}\n`,
+    );
+    expect(
+      hookReadRows([handlerRead(root)], input(root, spent, "full")),
+    ).toBeUndefined();
+  });
+
+  test("a called row answers to the session's characters, unlike a row of code in view", () => {
+    const root = workspace();
+    const stateDir = tempDir();
+    const ledger = path.join(
+      stateDir,
+      "read-rows",
+      `${createHash("sha256").update("k").digest("hex").slice(0, 32)}.jsonl`,
+    );
+    fs.mkdirSync(path.dirname(ledger), { recursive: true });
+    fs.writeFileSync(
+      ledger,
+      `${JSON.stringify({ rows: 0, chars: MAX_SESSION_CHARS - 60 })}\n`,
+    );
+    expect(
+      hookReadRows([handlerRead(root)], input(root, stateDir, "k")),
+    ).toBeUndefined();
+    expect(
+      readContext({
+        views: [
+          { relativePath: "src/x.ts", symbols: [symbol("x", 1, 2, ["REQ-x"])] },
+        ],
+        summarize,
+        stateDir,
+        sessionKey: "k",
+      })?.ids,
+    ).toEqual(["REQ-x"]);
+  });
+
+  test("a called row too long for the event is dropped", () => {
+    const long = (id: string): EntitySummary => ({
+      id,
+      title: "x".repeat(79),
+      status: "open",
+      why: { recorded: true, text: "y".repeat(400), from: "rationale" },
+    });
+    const view = (names: string[]): ReadView => ({
+      relativePath: "src/h.ts",
+      symbols: [],
+      called: names.map((name) => ({
+        name,
+        relativePath: "src/q.ts",
+        implements: [`REQ-${name}`],
+      })),
+    });
+    const context = readContext({
+      views: [view(["aaaaa", "bbbbb", "ccccc", "ddddd", "eeeee"])],
+      summarize: long,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    expect(context?.ids.length).toBeGreaterThan(0);
+    expect(context?.ids.length).toBeLessThan(5);
+    expect(context?.text.length).toBeLessThanOrEqual(MAX_EVENT_CHARS);
+  });
+
+  test("a search that qualifies too many requirements names no called rows either", () => {
+    const many: IndexedSymbol[] = Array.from(
+      { length: MAX_SEARCH_REQUIREMENTS + 1 },
+      (_, index) =>
+        symbol(`s${index}`, index + 1, index + 1, [`REQ-m${index}`]),
+    );
+    const context = readContext({
+      views: [
+        {
+          relativePath: "src/m.ts",
+          symbols: many,
+          matches: many.map((_, index) => index + 1),
+          called: [
+            {
+              name: "assertDailyQuota",
+              relativePath: "src/quota.ts",
+              implements: ["REQ-quota"],
+            },
+          ],
+        },
+      ],
+      summarize: summarizeCalled,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    expect(context).toBeUndefined();
+  });
+});
