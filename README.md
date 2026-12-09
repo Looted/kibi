@@ -8,7 +8,7 @@
 [![Glama MCP server](https://glama.ai/mcp/servers/Looted/kibi/badges/score.svg)](https://glama.ai/mcp/servers/Looted/kibi)
 [![X @kibi_dev](https://img.shields.io/badge/%40kibi__dev-000000.svg?logo=x&logoColor=white)](https://x.com/kibi_dev)
 
-**Prompt the intent. Kibi makes the agent remember it—and prove the implementation.**
+**Say what the software should do. Your agent won't forget why.**
 
 <img src="assets/terminal-demo.svg" width="820" alt="Animated terminal: Kibi refuses a contradicting requirement, flags an impossible scenario, an unproven requirement and untraced code, answers a knowledge-base search, and reminds the agent of a requirement before an edit">
 
@@ -416,7 +416,7 @@ Install `@getkibi/core`, `@getkibi/cli`, and `@getkibi/mcp` in the project. Ever
 
 ## Documentation
 
-The guide and reference are published at **<https://getkibi.dev/>**. Language models can start from the [documentation index](https://getkibi.dev/llms.txt), or read every page at once in [llms-full.txt](https://getkibi.dev/llms-full.txt).
+The guide and reference are published at **<https://getkibi.dev/>**. Language models can start from the [documentation index](https://getkibi.dev/llms.txt), or read the guide in one file, [llms-full.txt](https://getkibi.dev/llms-full.txt), and the reference in [llms-reference.txt](https://getkibi.dev/llms-reference.txt).
 
 - Use cases: [keep every coding agent on the same requirements](https://getkibi.dev/guide/consistent-agents.html), [enforce the rules in AGENTS.md](https://getkibi.dev/guide/enforce-agents-md.html), and [prove that an agent's change meets a requirement](https://getkibi.dev/guide/prove-agent-changes.html)
 - [Installation](https://getkibi.dev/guide/install.html) — the bundled SWI-Prolog runtime, package managers, plugins, and verification

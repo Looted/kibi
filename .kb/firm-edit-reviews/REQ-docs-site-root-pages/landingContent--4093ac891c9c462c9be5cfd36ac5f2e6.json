@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "Only updated npm package install names from kibi-* to @getkibi/* in landing page content; Pages publishing from master, /kibi-report/, build-time docs/ rendering, and broken-link checks are unchanged.",
+  "note": "The change only renders the landing hero heading from SITE_TAGLINE; where the site is published, the report path, docs/ sourcing and the broken-link failure are untouched.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:3f3418171f011afd568286151a18318d21a02b3f24a3453d289a99f4c505e183",
-  "startLine": 1461,
-  "endLine": 1875,
-  "recordedAt": "2026-12-07T21:39:52.218Z"
+  "codeHash": "sha256:daeedbce4fe74a55e02498d6005745b750e4e1dbe012d61d4a1bb94a022ae6da",
+  "startLine": 1473,
+  "endLine": 1887,
+  "recordedAt": "2026-12-09T13:21:13.003Z"
 }

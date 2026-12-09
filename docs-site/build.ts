@@ -37,6 +37,7 @@ import {
   type DocSection,
   LLMS_FULL_PATH,
   LLMS_INDEX_PATH,
+  LLMS_REFERENCE_PATH,
   NOT_FOUND_PATH,
   OG_IMAGE,
   REPORT_PATH,
@@ -46,7 +47,11 @@ import {
   publishedPageHref,
   sitePagePath,
 } from "./catalog.js";
-import { renderLlmsFullTxt, renderLlmsTxt } from "./llms.js";
+import {
+  renderLlmsFullTxt,
+  renderLlmsReferenceTxt,
+  renderLlmsTxt,
+} from "./llms.js";
 import { notFoundContent } from "./not-found.js";
 import { isAuthoredPage, pageMeta } from "./page-meta.js";
 import {
@@ -711,9 +716,19 @@ function main(): void {
     path.join(outDir, LLMS_FULL_PATH),
     renderLlmsFullTxt(REPO_ROOT),
   );
+  writeFileSync(
+    path.join(outDir, LLMS_REFERENCE_PATH),
+    renderLlmsReferenceTxt(REPO_ROOT),
+  );
   writeFileSync(path.join(outDir, SITEMAP_PATH), renderSitemapXml());
   writeFileSync(path.join(outDir, ROBOTS_PATH), renderRobotsTxt());
-  written.push(LLMS_INDEX_PATH, LLMS_FULL_PATH, SITEMAP_PATH, ROBOTS_PATH);
+  written.push(
+    LLMS_INDEX_PATH,
+    LLMS_FULL_PATH,
+    LLMS_REFERENCE_PATH,
+    SITEMAP_PATH,
+    ROBOTS_PATH,
+  );
 
   const totalBytes = written.reduce(
     (sum, file) => sum + readFileSync(path.join(outDir, file)).length,

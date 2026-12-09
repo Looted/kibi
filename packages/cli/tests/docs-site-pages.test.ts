@@ -277,6 +277,10 @@ describe("documentation site pages", () => {
         ...DOCS.map((page) => `${PUBLISHED_SITE_ORIGIN}/${sitePagePath(page)}`),
         `${PUBLISHED_SITE_ORIGIN}/llms.txt`,
       ]);
+      // llms-full.txt and llms-reference.txt are reached from llms.txt, which
+      // the sitemap lists; they are companions, not pages of their own.
+      expect(sitemap).not.toContain("llms-full.txt");
+      expect(sitemap).not.toContain("llms-reference.txt");
       // Every listed page exists in the build.
       for (const loc of locs) {
         const rel = loc.slice(PUBLISHED_SITE_ORIGIN.length + 1) || "index.html";

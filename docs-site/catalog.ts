@@ -40,7 +40,7 @@ export const UMAMI_DOMAINS = new URL(PUBLISHED_SITE_ORIGIN).hostname;
  * read it, so the site cannot publish competing variants.
  */
 export const SITE_TAGLINE =
-  "Prompt the intent. Kibi makes the agent remember it—and prove the implementation.";
+  "Say what the software should do. Your agent won't forget why.";
 
 /**
  * The recommended install: a prompt the user pastes into their coding agent.
@@ -60,8 +60,15 @@ export const REPORT_PATH = "kibi-report/";
 
 export const LLMS_INDEX_PATH = "llms.txt";
 
-/** Full text of every catalog page, for language models. */
+/** Full text of every guide page, for language models. */
 export const LLMS_FULL_PATH = "llms-full.txt";
+
+/**
+ * Full text of every reference page, for language models. Kept apart from
+ * llms-full.txt so the guide stays small enough for fetchers that truncate
+ * large files.
+ */
+export const LLMS_REFERENCE_PATH = "llms-reference.txt";
 
 /** The page GitHub Pages serves for a URL the site does not publish. */
 export const NOT_FOUND_PATH = "404.html";
