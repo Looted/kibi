@@ -6,7 +6,8 @@
       "test",
       "--timeout",
       "180000",
-      "./packages/cli/tests/commands/sync/symbol-renames.test.ts"
+      "./packages/cli/tests/commands/sync/symbol-renames.test.ts",
+      "./packages/cli/tests/consumer/sync-rename-links.test.ts"
     ]
   ]
 }

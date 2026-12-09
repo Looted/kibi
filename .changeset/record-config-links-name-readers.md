@@ -1,4 +1,5 @@
 ---
+"@getkibi/agent-core": patch
 "@getkibi/cli": patch
 "@getkibi/runtime": patch
 ---
@@ -9,4 +10,4 @@
 
 A configuration file is one with `config`, `configuration` or `settings` as a word in its path or name (`src/config/db.ts`, `organizations.config.ts`, `appSettings.ts`) or an `.env`-style file. For each linked configuration symbol, the readers are the functions of non-configuration, non-test source files that mention its name or, for an object literal, a property key of at least six characters; up to five are listed with their files. A requirement that is also linked to a symbol outside configuration files gets nothing added. The note is advice, so the action is not required, and the MCP tool descriptions are unchanged.
 
-Technical summary: `configurationOnlyNote` in `operations/mutation/config-links.ts` reads the requirement's implementing records from the symbols manifest, scans the files Git tracks (or the files on disk without Git) under a two-second, 4000-file limit, and `executeUpsertRequest` appends its note through `noteActions`; `isConfigurationFile` and `isTestFile` are the one place the path predicates live.
+Technical summary: `configurationOnlyNote` in `operations/mutation/config-links.ts` reads the requirement's implementing records from the symbols manifest, scans the files Git tracks (or the files on disk without Git) under a two-second, 4000-file limit, and `executeUpsertRequest` appends its note through `noteActions`; `isConfigurationFile`, `isTestFile` and `settingKeys` live in `@getkibi/agent-core/config-settings`, shared with the read hooks.

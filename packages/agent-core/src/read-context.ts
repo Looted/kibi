@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { type ShellGrep, type ShellRead, readText } from "./bash-command.js";
+import { isConfigurationFile, settingKeys } from "./config-settings.js";
 import type { IndexedSymbol } from "./knowledge-index.js";
 import {
   type LineRange,
@@ -687,34 +688,41 @@ const IDENTIFIER = /[A-Za-z_$][\w$]*/g;
 
 type CalledIndex = Map<string, { file: string; implements: string[] } | null>;
 
-const calledIndexes = new WeakMap<object, CalledIndex>();
-
 /**
- * Plain-named symbols that implement requirements, by name. A name defined
- * in more than one file is ambiguous and stands for none of them.
+ * Plain-named symbols that implement requirements, by name, and the setting
+ * keys of the configuration symbols that do (a requirement often links only
+ * to the setting while the code that reads it applies the rule). A name
+ * defined in more than one file or symbol is ambiguous and stands for none
+ * of them.
  */
 function calledIndex(
   files: Readonly<Record<string, readonly IndexedSymbol[]>>,
+  workspaceRoot: string,
 ): CalledIndex {
-  const cached = calledIndexes.get(files);
-  if (cached) return cached;
   const index: CalledIndex = new Map();
-  for (const [file, symbols] of Object.entries(files))
+  const add = (name: string, file: string, ids: string[]) =>
+    index.set(name, index.has(name) ? null : { file, implements: ids });
+  for (const [file, symbols] of Object.entries(files)) {
+    const config = isConfigurationFile(file);
+    let content: string | undefined;
     for (const symbol of symbols) {
+      if (symbol.implements.length === 0) continue;
       if (
-        symbol.implements.length === 0 ||
-        symbol.title.length < MIN_CALLED_NAME ||
-        !/^[A-Za-z_$][\w$]*$/.test(symbol.title)
+        symbol.title.length >= MIN_CALLED_NAME &&
+        /^[A-Za-z_$][\w$]*$/.test(symbol.title)
       )
-        continue;
-      index.set(
-        symbol.title,
-        index.has(symbol.title)
-          ? null
-          : { file, implements: symbol.implements },
-      );
+        add(symbol.title, file, symbol.implements);
+      if (!config) continue;
+      content ??= viewText(path.join(workspaceRoot, file)) ?? "";
+      const lines = content.split("\n");
+      const first = Number(symbol.line);
+      const text = Number.isFinite(first)
+        ? lines.slice(first - 1, Number(symbol.endLine ?? first)).join("\n")
+        : content;
+      for (const key of settingKeys(text))
+        if (key !== symbol.title) add(key, file, symbol.implements);
     }
-  calledIndexes.set(files, index);
+  }
   return index;
 }
 
@@ -775,7 +783,7 @@ export function resolveReadViews(
 ): ReadView[] {
   const views = new Map<string, ReadView>();
   const deadlineMs = Date.now() + MAX_SEARCH_TIME_MS;
-  const index = calledIndex(input.files);
+  const index = calledIndex(input.files, input.workspaceRoot);
   for (const read of reads) {
     const relative = relativeTo(input.workspaceRoot, read.absolute);
     if (relative === undefined) continue;

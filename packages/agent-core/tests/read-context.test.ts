@@ -1119,4 +1119,108 @@ describe("rows for code the lines in view call", () => {
     });
     expect(context).toBeUndefined();
   });
+
+  describe("settings of configuration symbols", () => {
+    const CONFIG = [
+      "export const orderLimits = {",
+      "  maxRefundsPerDay: 5,",
+      "  nested: { maxRefundWindow: 3, tiny: 1 },",
+      "};",
+      "",
+    ].join("\n");
+    const configFiles: Record<string, IndexedSymbol[]> = {
+      "src/config/orders.ts": [symbol("orderLimits", 1, 4, ["REQ-quota"])],
+    };
+    const SERVICE = [
+      "export function refund(user: string) {",
+      "  const limit = config.orders.limits.maxRefundsPerDay;",
+      "  return limit - tiny(user);",
+      "}",
+      "",
+    ].join("\n");
+
+    function project() {
+      const root = tempDir();
+      write(root, "src/config/orders.ts", CONFIG);
+      write(root, "src/orders/deep/service.ts", SERVICE);
+      write(root, "src/orders/deep/other.ts", "export const x = 1;\n");
+      return root;
+    }
+    const input = (root: string, files = configFiles) => ({
+      workspaceRoot: root,
+      files,
+      isSource: () => true,
+      summarize: summarizeCalled,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    const read = (root: string, file: string) => ({
+      absolute: path.join(root, file),
+      directory: false,
+    });
+
+    test("a nested file reading a setting through a property chain gets the requirement via the key and config path", () => {
+      const root = project();
+      const context = hookReadRows(
+        [read(root, "src/orders/deep/service.ts")],
+        input(root),
+      );
+      expect(context?.ids).toEqual(["REQ-quota"]);
+      expect(context?.text).toContain(
+        "via maxRefundsPerDay (src/config/orders.ts)",
+      );
+      expect(
+        hookReadRows([read(root, "src/orders/deep/other.ts")], input(root)),
+      ).toBeUndefined();
+    });
+
+    test("keys of a symbol with no line range come from the whole file, and nested keys count", () => {
+      const root = project();
+      write(
+        root,
+        "src/orders/deep/window.ts",
+        "export const w = limits.maxRefundWindow;\n",
+      );
+      const whole = {
+        "src/config/orders.ts": [
+          {
+            id: "SYM-c",
+            title: "orderLimits",
+            implements: ["REQ-quota"],
+            coveredBy: [],
+            executableFor: [],
+          },
+        ],
+      };
+      expect(
+        hookReadRows(
+          [read(root, "src/orders/deep/window.ts")],
+          input(root, whole),
+        )?.text,
+      ).toContain("via maxRefundWindow (src/config/orders.ts)");
+    });
+
+    test("a key two configuration symbols define, or a key read in the configuration file itself, names nothing", () => {
+      const root = project();
+      const twice = {
+        ...configFiles,
+        "src/config/other.ts": [symbol("otherLimits", 1, 4, ["REQ-short"])],
+      };
+      write(
+        root,
+        "src/config/other.ts",
+        "export const otherLimits = {\n  maxRefundsPerDay: 9,\n};\n\n\n",
+      );
+      expect(
+        hookReadRows(
+          [read(root, "src/orders/deep/service.ts")],
+          input(root, twice),
+        ),
+      ).toBeUndefined();
+      // The configuration file's own row is the in-view one, never "via".
+      expect(
+        hookReadRows([read(root, "src/config/orders.ts")], input(root))?.text,
+      ).not.toContain("via ");
+    });
+  });
 });

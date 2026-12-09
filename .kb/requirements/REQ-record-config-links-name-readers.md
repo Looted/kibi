@@ -25,7 +25,7 @@ logic_claims:
   - CLAIM-029C48AA084647F5
 origin:
   kind: agent
-  recorded_at: '2026-12-09T22:46:10.618Z'
+  recorded_at: '2026-12-09T23:00:54.778Z'
 rationale: A requirement linked only to a settings object says what a limit is, not where it is applied, so the reader of the code that applies the setting is never told about the rule; naming the functions that read the settings lets the one that applies it be linked.
 id: REQ-record-config-links-name-readers
 type: req

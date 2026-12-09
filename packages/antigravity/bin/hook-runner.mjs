@@ -11436,6 +11436,52 @@ function readPackageVersion(packageJsonPath) {
 import { createHash as createHash7 } from "node:crypto";
 import fs13 from "node:fs";
 import path15 from "node:path";
+
+// ../agent-core/dist/config-settings.js
+var MIN_SETTING_KEY = 6;
+var TEST_WORDS = new Set([
+  "test",
+  "tests",
+  "spec",
+  "specs",
+  "e2e",
+  "fixture",
+  "fixtures",
+  "mock",
+  "mocks"
+]);
+var CONFIGURATION_WORDS = new Set([
+  "config",
+  "configs",
+  "configuration",
+  "configurations",
+  "settings",
+  "setting"
+]);
+function pathWords(segment) {
+  return segment.split(/[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])/).filter((word) => word !== "").map((word) => word.toLowerCase());
+}
+function pathSegments2(file) {
+  return file.replaceAll("\\", "/").split("/");
+}
+function isConfigurationFile(file) {
+  const segments = pathSegments2(file);
+  const name = segments.at(-1);
+  if (/^\.env(\.|$)/i.test(name) || /\.env$/i.test(name))
+    return true;
+  return segments.some((segment) => pathWords(segment).some((word) => CONFIGURATION_WORDS.has(word)));
+}
+function settingKeys(text) {
+  const keys = new Set;
+  for (const match of text.matchAll(/(?:^|[\s,{])([A-Za-z_$][\w$]*)\s*:/g)) {
+    const key = match[1];
+    if (key.length >= MIN_SETTING_KEY)
+      keys.add(key);
+  }
+  return [...keys];
+}
+
+// ../agent-core/dist/read-context.js
 var MAX_ROWS_PER_EVENT = 3;
 var MAX_WHOLE_FILE_ROWS = 5;
 var MAX_EVENT_CHARS = 700;
@@ -11841,19 +11887,30 @@ function relativeTo(root, absolute) {
   return relative;
 }
 var IDENTIFIER = /[A-Za-z_$][\w$]*/g;
-var calledIndexes = new WeakMap;
-function calledIndex(files) {
-  const cached = calledIndexes.get(files);
-  if (cached)
-    return cached;
+function calledIndex(files, workspaceRoot) {
   const index = new Map;
-  for (const [file, symbols] of Object.entries(files))
+  const add = (name, file, ids) => index.set(name, index.has(name) ? null : { file, implements: ids });
+  for (const [file, symbols] of Object.entries(files)) {
+    const config = isConfigurationFile(file);
+    let content;
     for (const symbol of symbols) {
-      if (symbol.implements.length === 0 || symbol.title.length < MIN_CALLED_NAME || !/^[A-Za-z_$][\w$]*$/.test(symbol.title))
+      if (symbol.implements.length === 0)
         continue;
-      index.set(symbol.title, index.has(symbol.title) ? null : { file, implements: symbol.implements });
+      if (symbol.title.length >= MIN_CALLED_NAME && /^[A-Za-z_$][\w$]*$/.test(symbol.title))
+        add(symbol.title, file, symbol.implements);
+      if (!config)
+        continue;
+      content ??= viewText(path15.join(workspaceRoot, file)) ?? "";
+      const lines = content.split(`
+`);
+      const first = Number(symbol.line);
+      const text = Number.isFinite(first) ? lines.slice(first - 1, Number(symbol.endLine ?? first)).join(`
+`) : content;
+      for (const key of settingKeys(text))
+        if (key !== symbol.title)
+          add(key, file, symbol.implements);
     }
-  calledIndexes.set(files, index);
+  }
   return index;
 }
 function calledSymbols(index, file, symbols, content, inView) {
@@ -11888,7 +11945,7 @@ function viewText(absolute) {
 function resolveReadViews(reads, input) {
   const views = new Map;
   const deadlineMs = Date.now() + MAX_SEARCH_TIME_MS;
-  const index = calledIndex(input.files);
+  const index = calledIndex(input.files, input.workspaceRoot);
   for (const read of reads) {
     const relative = relativeTo(input.workspaceRoot, read.absolute);
     if (relative === undefined)

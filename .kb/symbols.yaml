@@ -54867,12 +54867,46 @@ symbols:
         target: REQ-record-config-links-name-readers
   - id: SYM-config-links-is-configuration-file
     title: isConfigurationFile
-    sourceFile: packages/cli/src/operations/mutation/config-links.ts
+    sourceFile: packages/agent-core/src/config-settings.ts
     status: active
     symbol_role: behavioral
     origin:
       kind: agent
       recorded_at: 2026-12-09T22:46:13.623Z
+    relationships:
+      - type: covered_by
+        target: TEST-hook-read-called-symbol-rows
+      - type: covered_by
+        target: TEST-record-config-links-name-readers
+      - type: implements
+        target: REQ-hook-read-called-symbol-rows
+      - type: implements
+        target: REQ-record-config-links-name-readers
+  - id: SYM-config-settings-setting-keys
+    title: settingKeys
+    sourceFile: packages/agent-core/src/config-settings.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T23:00:47.207Z
+    relationships:
+      - type: covered_by
+        target: TEST-hook-read-called-symbol-rows
+      - type: covered_by
+        target: TEST-record-config-links-name-readers
+      - type: implements
+        target: REQ-hook-read-called-symbol-rows
+      - type: implements
+        target: REQ-record-config-links-name-readers
+  - id: SYM-config-settings-is-test-file
+    title: isTestFile
+    sourceFile: packages/agent-core/src/config-settings.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T23:00:59.039Z
     relationships:
       - type: covered_by
         target: TEST-record-config-links-name-readers

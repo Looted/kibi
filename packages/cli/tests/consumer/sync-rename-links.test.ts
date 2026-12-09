@@ -1,0 +1,91 @@
+import { afterEach, expect, test } from "bun:test";
+import {
+  type ConsumerWorkspace,
+  createConsumerWorkspace,
+} from "./workspace.js";
+
+/**
+ * A teammate renames a linked function everywhere with sed and commits. Plain
+ * `kibi sync` moves the symbol record to the new name before it looks for
+ * declarations, so the requirement stays linked and no second record appears.
+ */
+
+let workspace: ConsumerWorkspace | undefined;
+
+afterEach(() => {
+  workspace?.cleanup();
+  workspace = undefined;
+});
+
+test("a sed rename of a linked function keeps its one symbol record and its links through sync, check and commit", () => {
+  const ws = createConsumerWorkspace("kibi-sync-rename-links-");
+  workspace = ws;
+  ws.write("package.json", '{"name":"orders","version":"1.0.0"}\n');
+  ws.write(
+    "src/quota.ts",
+    "export function checkQuota(count: number): boolean {\n  return count < 10;\n}\n",
+  );
+  ws.write(
+    "src/handler.ts",
+    'import { checkQuota } from "./quota";\n\nconsole.log(checkQuota(2));\n',
+  );
+  ws.write(
+    "src/quota.test.ts",
+    'import { checkQuota } from "../src/quota";\n\nconsole.log(checkQuota(1));\n',
+  );
+  ws.git("add", "-A");
+  ws.git("commit", "-q", "-m", "init");
+  ws.json(["upsert"], {
+    type: "test",
+    id: "TEST-quota",
+    properties: { title: "Quota check test", status: "passing" },
+    document: {
+      body: "Checks that the quota check allows fewer than ten requests, by calling it with one request and reading the answer.\n",
+    },
+  });
+  ws.json(["record"], {
+    statement: "The quota check must allow fewer than 10 requests.",
+    why: "Reason not stated",
+    saidBy: "agent",
+    code: [{ file: "src/quota.ts", symbol: "checkQuota" }],
+    test: "TEST-quota",
+  });
+  ws.git("add", "-A");
+  ws.git("commit", "-q", "-m", "base");
+
+  for (const file of ["src/quota.ts", "src/handler.ts", "src/quota.test.ts"])
+    ws.write(file, ws.read(file).replaceAll("checkQuota", "assertWithinQuota"));
+  const sync = ws.kibi(["sync"]);
+  expect(sync.status).toBe(0);
+  expect(sync.stdout).toContain(
+    "checkQuota renamed to assertWithinQuota (links kept: ",
+  );
+
+  const manifest = ws.read(".kb/symbols.yaml");
+  expect(manifest.match(/^ {4}title: /gm)).toHaveLength(1);
+  expect(manifest).toContain("title: assertWithinQuota");
+  expect(manifest).not.toContain("checkQuota");
+  expect(manifest).toContain("target: REQ-quota-check-allow-fewer-than-10");
+
+  ws.git("add", "-A");
+  const check = ws.kibi(["check", "--staged"]);
+  expect(check.status).toBe(0);
+  expect(check.stdout).not.toContain("BLOCKS COMMIT");
+  ws.git("commit", "-q", "-m", "refactor: rename the quota check");
+
+  const rows = (
+    ws.json(["query"], { sourceFile: "src/quota.ts" }).data as {
+      entities: Array<{ id: string; type: string; title: string }>;
+    }
+  ).entities;
+  expect(rows.map((row) => row.id).sort()).toEqual([
+    "REQ-quota-check-allow-fewer-than-10",
+    "SYM-quota-check-quota",
+  ]);
+  expect(rows.find((row) => row.type === "symbol")?.title).toBe(
+    "assertWithinQuota",
+  );
+  expect(ws.text(["search", "quota"])).toContain(
+    "REQ-quota-check-allow-fewer-than-10",
+  );
+}, 120_000);

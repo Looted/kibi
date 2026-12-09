@@ -90,6 +90,10 @@
       "types": "./dist/hook-input.d.ts",
       "default": "./dist/hook-input.js"
     },
+    "./config-settings": {
+      "types": "./dist/config-settings.d.ts",
+      "default": "./dist/config-settings.js"
+    },
     "./read-context": {
       "types": "./dist/read-context.d.ts",
       "default": "./dist/read-context.js"

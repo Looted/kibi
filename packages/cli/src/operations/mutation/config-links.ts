@@ -1,5 +1,10 @@
 import { readFileSync, statSync } from "node:fs";
 import * as path from "node:path";
+import {
+  isConfigurationFile,
+  isTestFile,
+  settingKeys,
+} from "@getkibi/agent-core/config-settings";
 import fg from "fast-glob";
 import {
   type ManifestSymbolRecord,
@@ -22,64 +27,8 @@ const MAX_READERS = 5;
 const MAX_FILES = 4000;
 const MAX_FILE_BYTES = 1024 * 1024;
 const MAX_SCAN_MS = 2000;
-/** Shortest object key taken for the name of a setting. */
-const MIN_SETTING_KEY = 6;
 /** Shortest symbol name taken for the name of a setting. */
 const MIN_SETTING_NAME = 4;
-
-const CONFIGURATION_WORDS = new Set([
-  "config",
-  "configs",
-  "configuration",
-  "configurations",
-  "settings",
-  "setting",
-]);
-const TEST_WORDS = new Set([
-  "test",
-  "tests",
-  "spec",
-  "specs",
-  "e2e",
-  "fixture",
-  "fixtures",
-  "mock",
-  "mocks",
-]);
-
-/** The words of a path segment: split at punctuation and camel case. */
-function words(segment: string): string[] {
-  return segment
-    .split(/[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])/)
-    .filter((word) => word !== "")
-    .map((word) => word.toLowerCase());
-}
-
-function segmentsOf(file: string): string[] {
-  return file.replaceAll("\\", "/").split("/");
-}
-
-/**
- * Whether a file holds configuration: a path segment or the file name has
- * config, configuration or settings as a word (`config/`, `app.config.ts`,
- * `appSettings.ts`), or the file is an `.env`-style one (`.env`,
- * `.env.production`, `prod.env`).
- */
-export function isConfigurationFile(file: string): boolean {
-  const segments = segmentsOf(file);
-  const name = segments.at(-1) as string;
-  if (/^\.env(\.|$)/i.test(name) || /\.env$/i.test(name)) return true;
-  return segments.some((segment) =>
-    words(segment).some((word) => CONFIGURATION_WORDS.has(word)),
-  );
-}
-
-/** Whether a file is a test or test support file. */
-function isTestFile(file: string): boolean {
-  return segmentsOf(file).some((segment) =>
-    words(segment).some((word) => TEST_WORDS.has(word)),
-  );
-}
 
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -143,10 +92,7 @@ function settingNames(
     .split(/\r?\n/)
     .slice(declaration.startLine - 1, declaration.endLine)
     .join("\n");
-  for (const match of text.matchAll(/(?:^|[\s,{])([A-Za-z_$][\w$]*)\s*:/g)) {
-    const key = match[1] as string;
-    if (key.length >= MIN_SETTING_KEY) names.add(key);
-  }
+  for (const key of settingKeys(text)) names.add(key);
   return [...names];
 }
 

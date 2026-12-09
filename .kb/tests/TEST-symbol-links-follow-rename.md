@@ -21,17 +21,17 @@ id: TEST-symbol-links-follow-rename
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-502d43ab5ca53a5f1b07fd86
+    receipt_id: PR-4156fa39b37081a6406c8f39
     test_id: TEST-symbol-links-follow-rename
     scope: end_to_end
     outcome: passed
-    code_snapshot: e225aadc6145e3c79747958de9e3431c4de716bd1ff0b908d0124858554ae19d
+    code_snapshot: 28cf3b038385527f0b0ee0ded1d2fd716931c7a38fd8db7f778b9b6605f13ed7
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-09T22:37:28.145Z'
-    finished_at: '2026-12-09T22:37:29.056Z'
-    artifact_digest: 2e62e36cf7d9272f62805c3e7bd03d31a9d9b98c826a57f67f47bfef85a9da9a
+    started_at: '2026-12-09T23:01:13.740Z'
+    finished_at: '2026-12-09T23:01:20.767Z'
+    artifact_digest: 6d2c126c189c9b1a805ca31e38ef2d6d8ed32eb5c0f7bd8b00426476f6d873b2
     contract_hash: 2ceb2702dce77fc2c2dfb523db01f26f5f9fd9ea999d819cb60f462e8a946436
-    binding_hash: 7dddd6f27a4b8f7d31c0acf8af11a79e9b50c0a73017b54cce65acaf1a72d523
+    binding_hash: 910381e7784bf911573aedba818a16f2fc8c1a81a7d560d231b756b50ebc124a
     fingerprint: 35df5fb78b26e869ced4b41e992b75921d98d71851ad0cbd89bb9921f516a477
     fingerprint_components:
       contract: 2ceb2702dce77fc2c2dfb523db01f26f5f9fd9ea999d819cb60f462e8a946436
@@ -56,4 +56,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-Proves REQ-symbol-links-follow-rename in a temporary Git repository: a committed rename of a function and its helper, an uncommitted one and a rename with a file move each move the records and report them, while a changed definition, two matching candidates and a record without links leave the manifest as it was. A false pass would be a manifest rewritten with the old title still present.
+Proves REQ-symbol-links-follow-rename in a temporary Git repository: a committed rename of a function and its helper, an uncommitted one and a rename with a file move each move the records and report them, while a changed definition, two matching candidates and a record without links leave the manifest as it was. A false pass would be a manifest rewritten with the old title still present. The consumer test renames a linked function and its callers with sed, runs kibi sync, kibi check --staged and a commit, and expects one record with the new title, the requirement still listed for the file, and no second record.

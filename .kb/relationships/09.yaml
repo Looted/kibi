@@ -643,3 +643,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-43fb1c6b15d1
+  - type: implements
+    from: SYM-config-links-is-configuration-file
+    to: REQ-hook-read-called-symbol-rows
+    created_at: 2026-12-09T23:00:49.247Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c2f26b1c6d9d
+  - type: covered_by
+    from: SYM-config-links-is-configuration-file
+    to: TEST-hook-read-called-symbol-rows
+    created_at: 2026-12-09T23:00:49.261Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-23e64df8f62f

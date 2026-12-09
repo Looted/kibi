@@ -21,17 +21,17 @@ id: TEST-hook-read-called-symbol-rows
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-8ad0d174f9241667e43bec13
+    receipt_id: PR-03427f3ed85f675239ff969c
     test_id: TEST-hook-read-called-symbol-rows
     scope: end_to_end
     outcome: passed
-    code_snapshot: 47dfa873b2b56761179887a61c35baad348395b69b2a613699a16ed3a6b68564
+    code_snapshot: 28cf3b038385527f0b0ee0ded1d2fd716931c7a38fd8db7f778b9b6605f13ed7
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-09T22:41:55.089Z'
-    finished_at: '2026-12-09T22:41:55.169Z'
-    artifact_digest: 1acfd415043215c1aa4d6c26b07e855cb08f41cd337d062f347944e85cbc4be7
+    started_at: '2026-12-09T23:01:26.150Z'
+    finished_at: '2026-12-09T23:01:26.252Z'
+    artifact_digest: 18e331d021d327ce520edaef76ee9b39d6a27cdf44edd33305abbcfc16ee84d6
     contract_hash: 3ff1331739a3af0a26c54a168fc1ed2a317fe86c40af62262800823eb682e860
-    binding_hash: 44f098e8fd8da1f4bcd82c303144fc5a8a1417355205b367b77c27cc73ba98fe
+    binding_hash: 7c68f3d01237ff3e90ae3cf49d9be9980a6ff1799410972d4f218e7260de16b1
     fingerprint: 7f909b4fbce72a7d2d30b70c610d66b139c5c102927fb40b98839fabb6056159
     fingerprint_components:
       contract: 3ff1331739a3af0a26c54a168fc1ed2a317fe86c40af62262800823eb682e860
@@ -56,4 +56,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-Proves REQ-hook-read-called-symbol-rows: a whole read, a ranged read and a search of a handler show the row with its via symbol and file and the first sentence of its reason, rows of code defined in view come first, and the once-per-session, per-event, session row and session character limits drop what does not fit. A false pass would be a called row shown ahead of an in-view row.
+Proves REQ-hook-read-called-symbol-rows: a whole read, a ranged read and a search of a handler show the row with its via symbol and file and the first sentence of its reason, rows of code defined in view come first, and the once-per-session, per-event, session row and session character limits drop what does not fit. A false pass would be a called row shown ahead of an in-view row. Keys of configuration symbols are read as references to the symbol, including through property chains in nested paths, and a key two configuration symbols define names nothing.

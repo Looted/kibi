@@ -1,10 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import * as path from "node:path";
-import {
-  configurationOnlyNote,
-  isConfigurationFile,
-} from "../../../src/operations/mutation/config-links.js";
+import { configurationOnlyNote } from "../../../src/operations/mutation/config-links.js";
 import {
   type ImplementedByDeps,
   executeUpsertRequest,
@@ -69,29 +66,6 @@ beforeEach(() => {
 });
 
 afterEach(() => removeTempDir(root));
-
-describe("isConfigurationFile", () => {
-  test("a path segment or file name with config, configuration or settings as a word", () => {
-    for (const file of [
-      "src/config/db.ts",
-      "organizations.config.ts",
-      "src/appConfig.ts",
-      "app/settings.py",
-      "conf/configuration.yaml",
-      ".env",
-      ".env.production",
-      "deploy/prod.env",
-    ])
-      expect(isConfigurationFile(file)).toBe(true);
-    for (const file of [
-      "src/orders/service.ts",
-      "src/reconfigure.ts",
-      "src/environment.ts",
-      "src/envelope.ts",
-    ])
-      expect(isConfigurationFile(file)).toBe(false);
-  });
-});
 
 describe("configurationOnlyNote", () => {
   test("names the functions that read the settings of a config-only requirement", () => {
