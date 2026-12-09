@@ -54019,3 +54019,19 @@ symbols:
         target: TEST-check-changed-commit-verdict
       - type: implements
         target: REQ-check-changed-commit-verdict
+  - id: SYM-git-change-snapshot-pathspec-chars-per-call
+    title: PATHSPEC_CHARS_PER_CALL
+    status: active
+    sourceFile: packages/cli/src/traceability/git-change-snapshot.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T08:37:41.676Z
+  - id: SYM-git-change-snapshot-blob-bytes-per-call
+    title: BLOB_BYTES_PER_CALL
+    status: active
+    sourceFile: packages/cli/src/traceability/git-change-snapshot.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T08:37:45.380Z
