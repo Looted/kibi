@@ -531,10 +531,9 @@ describe("publish.yml CI workflow contract", () => {
       "bun run scripts/build-legacy-shims.ts --out-dir legacy-shims",
     );
     expect(block).not.toContain("--offline");
-    expect(block.indexOf("await waitReadable(spec)")).toBeLessThan(
-      block.indexOf('execFileSync("npm", ["deprecate"'),
+    expect(block.indexOf("await waitReadable(")).toBeLessThan(
+      block.indexOf("await deprecateVersion(shim, version)"),
     );
-    expect(block).toContain("already deprecated, skipping");
     expect(block).toContain("already published, skipping");
     // A relative path without ./ would be read by npm as GitHub user/repo
     // shorthand, so the tarball must be passed as an absolute local path.
@@ -552,6 +551,32 @@ describe("publish.yml CI workflow contract", () => {
     expect(extractJobBlock(workflowContent, "publish-mcp-registry")).toContain(
       "steps.registry.outputs.listed != 'true'",
     );
+  });
+
+  test("legacy-shims: deprecates version by version and keeps going past a failure", () => {
+    const block = extractJobBlock(workflowContent, "legacy-shims");
+    // A whole-package deprecate is one packument PUT the registry can reject
+    // with E422; each version is deprecated on its own instead.
+    expect(block).not.toContain(
+      '["deprecate", shim.legacyNpmName, shim.deprecationMessage',
+    );
+    expect(block).toContain('["deprecate", spec, shim.deprecationMessage');
+    expect(block).toContain('view(name, "versions", "--json")');
+    expect(block).toContain("versions.push(shim.version)");
+    // Versions already showing the message are skipped, and the deprecation
+    // is still checked to show after each call.
+    expect(block).toContain(
+      'if (view(spec, "deprecated") === shim.deprecationMessage) return;',
+    );
+    expect(block.match(/view\(spec, "deprecated"\)/g)?.length).toBe(2);
+    expect(block).toContain("attempt === 5");
+    // A failing package is collected, the loop continues, and the step fails
+    // at the end with the list.
+    expect(block).toContain("failures.push(");
+    expect(block.indexOf("failures.push(")).toBeLessThan(
+      block.indexOf("if (failures.length > 0)"),
+    );
+    expect(block).toContain("re-run from Run workflow");
   });
 
   test("publishes MCP Registry metadata only for a successfully released MCP package", () => {
