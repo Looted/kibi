@@ -100,6 +100,35 @@ describe("moveRenamedSymbolLinks", () => {
     ).toContain("assertWithinRefundQuota renamed to isWithinRefundQuota");
   });
 
+  test("a linked function whose body changed only because an unlinked helper it calls was renamed too keeps its links", () => {
+    write(
+      ".kb/symbols.yaml",
+      MANIFEST.slice(0, MANIFEST.indexOf("  - id: SYM-service-count")),
+    );
+    commit("only the first is linked");
+    write(
+      "src/service.ts",
+      SERVICE.replaceAll(
+        "assertWithinRefundQuota",
+        "isWithinRefundQuota",
+      ).replaceAll("countRefundsToday", "countRefundsSent"),
+    );
+    commit("rename both");
+
+    const moved = moveRenamedSymbolLinks(manifest, root);
+
+    expect(moved.map((row) => [row.id, row.from, row.to])).toEqual([
+      [
+        "SYM-service-check-limit",
+        "assertWithinRefundQuota",
+        "isWithinRefundQuota",
+      ],
+    ]);
+    expect(readFileSync(manifest, "utf8")).toContain(
+      "title: isWithinRefundQuota",
+    );
+  });
+
   test("an uncommitted rename is moved too, and a second run changes nothing", () => {
     write(
       "src/service.ts",

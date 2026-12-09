@@ -57,11 +57,12 @@ function ownText(source: DeclarationSource, symbol: AnalyzedSymbol): string {
 }
 
 /**
- * The renames between two versions of one file. `titles` are the names the
- * manifest records for the file; only those that `before` defines and `after`
- * does not are candidates, and a new name must be unrecorded. A rename of one
- * declaration changes the text of those that call it, so each rename found is
- * applied to the old texts before the rest are compared, until none is left.
+ * The renames between two versions of one file. Every declaration that
+ * `before` defines and `after` does not is a candidate, whether the manifest
+ * records it or not (`titles` are the recorded names), and a new name must be
+ * unrecorded. A rename of one declaration changes the text of those that call
+ * it, so each rename found is applied to the old texts before the rest are
+ * compared, until a round finds nothing new.
  */
 export function detectDeclarationRenames(
   before: DeclarationSource,
@@ -69,11 +70,18 @@ export function detectDeclarationRenames(
   titles: readonly string[],
 ): DeclarationRenameDetection {
   const recorded = new Set(titles);
-  const gone = [...recorded].filter(
-    (title) =>
-      before.analysis.symbols.some((symbol) => definesTitle(symbol, title)) &&
-      !after.analysis.symbols.some((symbol) => definesTitle(symbol, title)),
-  );
+  const definedAfter = (symbol: AnalyzedSymbol) =>
+    after.analysis.symbols.some(
+      (other) =>
+        declarationLocator(other) === declarationLocator(symbol) ||
+        other.name === symbol.name,
+    );
+  // Every declaration the old version had and the new one lacks is a
+  // candidate, linked or not: a helper nobody links still changes the text
+  // of the linked declarations that call it.
+  const gone = before.analysis.symbols
+    .filter((symbol) => !definedAfter(symbol))
+    .map((symbol) => declarationLocator(symbol));
   const fresh = after.analysis.symbols.filter(
     (symbol) =>
       !recorded.has(declarationLocator(symbol)) &&
@@ -133,6 +141,8 @@ export function detectDeclarationRenames(
   }
   return {
     renames,
-    ambiguous: [...ambiguous].filter((title) => pending.includes(title)),
+    ambiguous: [...ambiguous].filter(
+      (title) => pending.includes(title) && recorded.has(title),
+    ),
   };
 }
