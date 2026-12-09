@@ -8,9 +8,10 @@ tags:
   - capture
 origin:
   kind: agent
-  ref: Proposed from the Dec 8 2026 benchmark round's finding that caveats stated in a requirement's reason were lost when the reason was rewritten; awaiting maintainer approval of the statement.
-  recorded_at: '2026-12-09T00:14:04.620Z'
-rationale: A decision often leans on a caveat that only its reason records. When an update rewrites that reason without recording the caveat in rests_on, it leaves with the old wording and nothing shows that it ever held. This follows from the benchmark round's finding that such caveats were never recorded in rests_on, and is not a statement the maintainer approved.
+  ref: 'Proposed from the Dec 8 2026 benchmark round''s finding that caveats stated in a requirement''s reason were lost when the reason was rewritten. Statement approved as written on 2026-12-09: "Approve as written", "Approve".'
+  approved_by: maintainer
+  recorded_at: '2026-12-09T07:37:15.522Z'
+rationale: A decision often leans on a caveat that only its reason records. When an update rewrites that reason without recording the caveat in rests_on, it leaves with the old wording and nothing shows that it ever held. This follows from the benchmark round's finding that such caveats were never recorded in rests_on.
 semantic_text: When an update to a requirement with no rests_on rewrites its reason so that a stopgap sentence of the old reason is gone, kb_upsert must warn, quoting the dropped sentence, that it belongs in rests_on.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
@@ -39,4 +40,4 @@ Until it is copied into rests_on, a sentence in the reason is the only record of
 
 ## Source
 
-> Proposed from the Dec 8 2026 benchmark round's finding that caveats stated in a requirement's reason were lost when the reason was rewritten; awaiting maintainer approval of the statement.
+> Proposed from the Dec 8 2026 benchmark round's finding that caveats stated in a requirement's reason were lost when the reason was rewritten. Statement approved as written on 2026-12-09: "Approve as written", "Approve".
