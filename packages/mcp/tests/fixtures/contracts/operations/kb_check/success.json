@@ -46,7 +46,7 @@
         },
         "offset": {
           "default": 0,
-          "description": "With rules: the first finding to list; findings come in pages within the size budget.",
+          "description": "With rules or changed:true: the first finding to list; findings come in pages within the size budget.",
           "minimum": 0,
           "type": "integer"
         },

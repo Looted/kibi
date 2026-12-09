@@ -4,7 +4,7 @@
 % The lane covers modules with hermetic plunit files: the logic IR
 % interpreter, the numeric interval procedure, unit canonicalization, the
 % symbol classification tables, the CHR coverage pilot, the SPARQL client,
-% KB consistency findings, certificates, requirement edge cases, the rule
+% KB consistency findings, certificates, requirement edge cases, claim mutants, the rule
 % registry, status freshness, the entity and relationship schema, code
 % certificates and their independent checker, model checks, claim
 % obligations, semantic quality, discovery, the KB checks, the requirement proof ladder
@@ -22,6 +22,7 @@ mutate([
     "packages/core/src/kb_consistency.pl",
     "packages/core/src/certificates.pl",
     "packages/core/src/cases.pl",
+    "packages/core/src/claim_mutants.pl",
     "packages/core/src/rule_registry.pl",
     "packages/core/src/status.pl",
     "packages/core/schema/validation.pl",
@@ -47,6 +48,7 @@ tests([
     "packages/core/tests/kb_consistency.plt",
     "packages/core/tests/certificates.plt",
     "packages/core/tests/cases.plt",
+    "packages/core/tests/claim_mutants.plt",
     "packages/core/tests/rule_registry.plt",
     "packages/core/tests/status.plt",
     "packages/core/tests/entities.plt",

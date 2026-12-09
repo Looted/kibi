@@ -19,6 +19,7 @@
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { KbRejection } from "../cli-errors.js";
 import {
   EngineClient,
   acquireEnginePublicationLease,
@@ -310,7 +311,11 @@ export async function branchMigrateCommand(
   }
   const from = options.from;
   if (!from || !isValidBranchName(from)) {
-    throw new Error("branch migrate requires a valid --from branch name");
+    throw new KbRejection(
+      "INVALID_BRANCH_NAME",
+      "branch migrate requires a valid --from branch name",
+      [{ rule: "invalid_branch_name", field: "from" }],
+    );
   }
   const active = resolveActiveBranch(workspaceRoot);
   if ("error" in active) {
@@ -318,17 +323,22 @@ export async function branchMigrateCommand(
   }
   const to = options.to;
   if (!to || !isValidBranchName(to)) {
-    throw new Error(
+    throw new KbRejection(
+      "INVALID_BRANCH_NAME",
       "branch migrate requires an explicit valid --to branch name",
+      [{ rule: "invalid_branch_name", field: "to" }],
     );
   }
   if (active.branch !== to) {
-    throw new Error(
+    throw new KbRejection(
+      "BRANCH_IDENTITY_MISMATCH",
       `branch migrate --to '${to}' does not match the active Git branch '${active.branch}'`,
+      [{ rule: "active_branch_mismatch", field: "to" }],
     );
   }
   if (!isSupportedLegacyBranchMigration(from, to)) {
-    throw new Error(
+    throw new KbRejection(
+      "BRANCH_MIGRATION_UNSUPPORTED",
       "branch migrate only supports a same-identity literal-to-hashed migration; every cross-branch move is refused",
     );
   }
@@ -340,10 +350,16 @@ export async function branchMigrateCommand(
   const sourcePath = legacyBranchStorePath(workspaceRoot, from);
   const targetPath = branchStorePath(workspaceRoot, to);
   if (!fs.existsSync(sourcePath)) {
-    throw new Error(`Legacy source KB does not exist: ${sourcePath}`);
+    throw new KbRejection(
+      "BRANCH_STORE_NOT_FOUND",
+      `Legacy source KB does not exist: ${sourcePath}`,
+    );
   }
   if (fs.existsSync(targetPath)) {
-    throw new Error(`Target branch KB already exists: ${targetPath}`);
+    throw new KbRejection(
+      "BRANCH_STORE_EXISTS",
+      `Target branch KB already exists: ${targetPath}`,
+    );
   }
   const approvalHash = branchMigrationApprovalHash(
     from,
@@ -360,13 +376,17 @@ export async function branchMigrateCommand(
     return;
   }
   if (!options.approvalHash) {
-    throw new Error(
+    throw new KbRejection(
+      "BRANCH_MIGRATION_APPROVAL",
       `branch migrate requires --approval-hash from the preview (${approvalHash})`,
+      [{ rule: "required", field: "approvalHash" }],
     );
   }
   if (options.approvalHash !== approvalHash) {
-    throw new Error(
+    throw new KbRejection(
+      "BRANCH_MIGRATION_APPROVAL",
       `branch migrate approval hash mismatch; expected ${approvalHash}`,
+      [{ rule: "approval_hash_mismatch", field: "approvalHash" }],
     );
   }
   const publicationLease = acquireEnginePublicationLease(workspaceRoot, from);
@@ -569,6 +589,21 @@ export async function branchRecoverCommand(
   console.log(`Recovery audit: ${auditPath}`);
 }
 
+/** What `kibi gc` journals beside a quarantined store (`quarantine.json`). */
+type QuarantineMetadata = { branch?: unknown; sourcePath?: unknown };
+
+/** The journal of a quarantine entry, or null when it cannot be read. */
+function readQuarantineMetadata(entry: string): QuarantineMetadata | null {
+  try {
+    return JSON.parse(
+      fs.readFileSync(path.join(entry, "quarantine.json")).toString(),
+    );
+  } catch {
+    // Unreadable metadata names no branch.
+    return null;
+  }
+}
+
 /**
  * The newest quarantine entry whose metadata names the branch. Entries that
  * are not directories, or whose metadata cannot be read, never match.
@@ -582,43 +617,95 @@ function newestQuarantinedStore(
     .map((name) => path.join(keyRoot, name))
     .sort()
     .reverse()
-    .find((candidate) => {
-      let metadata: { branch?: unknown } | null = null;
-      try {
-        metadata = JSON.parse(
-          fs.readFileSync(path.join(candidate, "quarantine.json")).toString(),
-        );
-      } catch {
-        // Unreadable metadata names no branch.
-      }
-      return metadata?.branch === branch;
-    });
+    .find((candidate) => readQuarantineMetadata(candidate)?.branch === branch);
 }
 
-/** Restore the newest quarantined store for an exact branch identity. */
+/**
+ * Whether a quarantined store without an identity manifest came from the
+ * legacy literal path of `branch`. The proof is the source path `kibi gc`
+ * journaled when it quarantined the store; a store with no such record, or one
+ * recorded from any other path, is never assumed to be a legacy store.
+ */
+function quarantinedFromLegacyPath(
+  workspaceRoot: string,
+  entry: string,
+  branch: string,
+): boolean {
+  const recorded = readQuarantineMetadata(entry)?.sourcePath;
+  if (typeof recorded !== "string") return false;
+  // gc journals the path with the separators of the platform it ran on.
+  const resolved = path.resolve(workspaceRoot, ...recorded.split(/[\\/]/));
+  return (
+    resolved === path.resolve(legacyBranchStorePath(workspaceRoot, branch))
+  );
+}
+
+/** A branch name as one shell word, quoted only when it needs it. */
+function shellWord(value: string): string {
+  return /^[\w./@+-]+$/.test(value)
+    ? value
+    : `'${value.replaceAll("'", "'\\''")}'`;
+}
+
+/**
+ * Restore the newest quarantined store for a branch. A store with an identity
+ * manifest returns to its exact (hashed) path; a legacy store `kibi gc`
+ * quarantined from the literal-named layout returns to its legacy path, ready
+ * for `kibi branch migrate`.
+ */
 export async function branchRestoreCommand(
   options: BranchRestoreOptions = {},
 ): Promise<void> {
   const workspaceRoot = path.resolve(options.workspaceRoot ?? process.cwd());
   const branch = options.branch;
   if (!branch || !isValidBranchName(branch)) {
-    throw new Error("branch restore requires a valid --branch identity");
+    throw new KbRejection(
+      "INVALID_BRANCH_NAME",
+      "branch restore requires a valid --branch identity",
+      [{ rule: "invalid_branch_name", field: "branch" }],
+    );
   }
-  const targetPath = branchStorePath(workspaceRoot, branch);
-  if (fs.existsSync(targetPath)) {
-    throw new Error(`Target branch store already exists: ${targetPath}`);
+  const exactPath = branchStorePath(workspaceRoot, branch);
+  if (fs.existsSync(exactPath)) {
+    throw new KbRejection(
+      "BRANCH_STORE_EXISTS",
+      `Target branch store already exists: ${exactPath}`,
+    );
   }
   const keyRoot = path.join(
     workspaceRoot,
     ".kb",
     "quarantine",
     "branches",
-    path.basename(targetPath),
+    path.basename(exactPath),
   );
   const source = fs.existsSync(keyRoot)
     ? newestQuarantinedStore(keyRoot, branch)
     : undefined;
-  if (!source) throw new Error(`No quarantined store found for '${branch}'.`);
+  if (!source) {
+    throw new KbRejection(
+      "BRANCH_STORE_NOT_FOUND",
+      `No quarantined store found for '${branch}'.`,
+    );
+  }
+  // A legacy store never had a manifest file; any branch.json, even an invalid
+  // one, marks a store of the exact layout, checked when it is applied.
+  const legacy = !fs.existsSync(branchStoreManifestPath(source));
+  if (legacy && !quarantinedFromLegacyPath(workspaceRoot, source, branch)) {
+    throw new KbRejection(
+      "BRANCH_IDENTITY_MISMATCH",
+      `Quarantined store identity mismatch for '${branch}'. It has no identity manifest and no record that it came from the legacy path of '${branch}', so it is not restored.`,
+    );
+  }
+  const targetPath = legacy
+    ? legacyBranchStorePath(workspaceRoot, branch)
+    : exactPath;
+  if (legacy && fs.existsSync(targetPath)) {
+    throw new KbRejection(
+      "BRANCH_STORE_EXISTS",
+      `Target branch store already exists: ${targetPath}`,
+    );
+  }
   console.log(`Branch restore preview: ${branch}`);
   console.log(`Source: ${source}`);
   console.log(`Target: ${targetPath}`);
@@ -628,17 +715,31 @@ export async function branchRestoreCommand(
   }
   // Quarantine entries are named by time, so only the manifest itself (not
   // the directory name) carries the identity until the store is moved back.
-  const manifest = readBranchStoreManifest(source);
-  const expected = expectedBranchStoreManifest(branch);
-  if (
-    manifest === null ||
-    manifest.branch !== expected.branch ||
-    manifest.key !== expected.key
-  ) {
-    throw new Error(`Quarantined store identity mismatch for '${branch}'.`);
+  if (!legacy) {
+    const manifest = readBranchStoreManifest(source);
+    const expected = expectedBranchStoreManifest(branch);
+    if (
+      manifest === null ||
+      manifest.branch !== expected.branch ||
+      manifest.key !== expected.key
+    ) {
+      throw new KbRejection(
+        "BRANCH_IDENTITY_MISMATCH",
+        `Quarantined store identity mismatch for '${branch}'.`,
+      );
+    }
   }
   fs.mkdirSync(path.dirname(targetPath), { recursive: true });
   fs.renameSync(source, targetPath);
+  if (legacy) {
+    // The journal describes the quarantine, not the store it held.
+    fs.rmSync(path.join(targetPath, "quarantine.json"), { force: true });
+    console.log(`Restored legacy branch store for '${branch}'.`);
+    console.log(
+      `Next: kibi branch migrate --from ${shellWord(branch)} --to ${shellWord(branch)}`,
+    );
+    return;
+  }
   console.log(`Restored exact branch store for '${branch}'.`);
 }
 

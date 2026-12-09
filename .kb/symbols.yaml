@@ -12002,12 +12002,16 @@ symbols:
     status: active
     granularity_reason: legacy-link
     relationships:
-      - type: implements
-        target: REQ-kibi-proof-outcome-and-repair-guidance
       - type: covered_by
         target: TEST-e2e-coverage-proof-status
       - type: covered_by
+        target: TEST-kibi-claim-mutant-report
+      - type: covered_by
         target: TEST-kibi-conservative-requirement-proof
+      - type: implements
+        target: REQ-kibi-claim-mutant-report
+      - type: implements
+        target: REQ-kibi-proof-outcome-and-repair-guidance
   - id: SYM-reqcompiler-sync-cache-version
     title: SYNC_CACHE_VERSION
     sourceFile: packages/cli/src/commands/sync/cache.ts
@@ -53864,6 +53868,44 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-schema-21-rests-on
+  - id: SYM-core-claim-mutants
+    title: fact_mutants
+    status: active
+    sourceFile: packages/core/src/claim_mutants.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:16:14.375Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-claim-mutant-report
+      - type: implements
+        target: REQ-kibi-claim-mutant-report
+  - id: SYM-core-claim-mutant-report
+    title: claim_mutant_report
+    status: active
+    sourceFile: packages/core/src/requirement_proof.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:16:17.493Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-claim-mutant-report
+      - type: implements
+        target: REQ-kibi-claim-mutant-report
+  - id: SYM-kibi-claim-mutant-verifier
+    title: Claim mutant verifier
+    status: active
+    sourceFile: packages/cli/tests/consumer/claim-mutants.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:16:21.300Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-claim-mutant-report
   - id: SYM-build-legacy-shims-shim-version-for
     title: shimVersionFor
     sourceFile: scripts/build-legacy-shims.ts
@@ -54312,3 +54354,78 @@ symbols:
         target: REQ-rests-on-carried-on-supersede
       - type: implements
         target: REQ-stopgap-reason-rests-on-note
+  - id: SYM-cli-wrong-kind-relationship-error
+    title: wrongKindRelationshipError
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/relationships.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T08:24:40.153Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-operation-interface-parity
+      - type: implements
+        target: REQ-kibi-operation-interface-parity
+  - id: SYM-cli-usage-telemetry-noteclifailure
+    title: noteCliFailure
+    status: active
+    sourceFile: packages/cli/src/usage-telemetry.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T08:24:43.810Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-telemetry-expected-outcomes-cli
+      - type: implements
+        target: REQ-kibi-telemetry-expected-outcomes
+  - id: SYM-changed-check-changed-check-truncation
+    title: ChangedCheckTruncation
+    status: active
+    sourceFile: packages/cli/src/public/operations/changed-check.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T08:20:19.835Z
+  - id: SYM-changed-check-fit-changed-check-to-budget
+    title: fitChangedCheckToBudget
+    sourceFile: packages/cli/src/public/operations/changed-check.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T08:20:30.000Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-scoped-check-output
+      - type: implements
+        target: REQ-check-unscoped-budget
+  - id: SYM-git-change-snapshot-pathspec-chars-per-call
+    title: PATHSPEC_CHARS_PER_CALL
+    status: active
+    sourceFile: packages/cli/src/traceability/git-change-snapshot.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T08:37:41.676Z
+  - id: SYM-git-change-snapshot-blob-bytes-per-call
+    title: BLOB_BYTES_PER_CALL
+    status: active
+    sourceFile: packages/cli/src/traceability/git-change-snapshot.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T08:37:45.380Z
+  - id: SYM-test-changed-check-budget
+    title: changed check budget suite
+    status: active
+    sourceFile: packages/cli/tests/public-mutation/operations/changed-check.mutation.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T08:47:30.001Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-scoped-check-output

@@ -10482,6 +10482,9 @@ function isCurrent(summarize, id) {
 function isFirm(summarize, id) {
   return summarize(id).firmness === "firm";
 }
+function hasRestsOn(summarize, id) {
+  return (summarize(id).restsOn?.length ?? 0) > 0;
+}
 function matchedSymbols(symbols, lines) {
   return focusedSymbols(symbols, lines.map((line) => ({ start: line, end: line }))).map((symbol) => ({
     symbol,
@@ -10512,7 +10515,7 @@ function rankedCandidates(view, summarize) {
       });
     }
   }
-  return [...best.values()].sort((left, right) => right.weight - left.weight || Number(right.firmFocus) - Number(left.firmFocus) || left.id.localeCompare(right.id)).map(({ weight: _weight, ...candidate }) => candidate);
+  return [...best.values()].sort((left, right) => right.weight - left.weight || Number(right.firmFocus) - Number(left.firmFocus) || Number(hasRestsOn(summarize, right.id)) - Number(hasRestsOn(summarize, left.id)) || left.id.localeCompare(right.id)).map(({ weight: _weight, ...candidate }) => candidate);
 }
 function wholeFileCandidates(view, summarize) {
   const symbolsOf = new Map;
@@ -10522,7 +10525,7 @@ function wholeFileCandidates(view, summarize) {
         continue;
       symbolsOf.set(id, [...symbolsOf.get(id) ?? [], symbol.title]);
     }
-  return [...symbolsOf.entries()].sort(([leftId, left], [rightId, right]) => right.length - left.length || Number(isFirm(summarize, rightId)) - Number(isFirm(summarize, leftId)) || leftId.localeCompare(rightId)).map(([id, symbols]) => ({
+  return [...symbolsOf.entries()].sort(([leftId, left], [rightId, right]) => right.length - left.length || Number(isFirm(summarize, rightId)) - Number(isFirm(summarize, leftId)) || Number(hasRestsOn(summarize, rightId)) - Number(hasRestsOn(summarize, leftId)) || leftId.localeCompare(rightId)).map(([id, symbols]) => ({
     id,
     symbol: symbols[0],
     relativePath: view.relativePath,
@@ -10584,7 +10587,7 @@ function readContext(input) {
   const { summarize, stateDir, sessionKey } = input;
   const alreadyShown = input.alreadyShown ?? new Set;
   const ledger = readLedger(stateDir, sessionKey);
-  if (ledger.rows >= MAX_SESSION_ROWS || ledger.chars >= MAX_SESSION_CHARS)
+  if (ledger.rows >= MAX_SESSION_ROWS)
     return;
   const search = input.views.filter((view) => view.matches !== undefined);
   const reads = input.views.filter((view) => view.matches === undefined);
@@ -10635,7 +10638,7 @@ function readContext(input) {
       continue;
     const row = rowText(candidate, summarize, withPath);
     const length = fixed(row.length + 1);
-    if (length > eventChars || ledger.chars + length > MAX_SESSION_CHARS)
+    if (length > eventChars)
       continue;
     if (!claimSnippetSlot(stateDir, slotKey(sessionKey, candidate.id)))
       continue;

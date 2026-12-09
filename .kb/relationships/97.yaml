@@ -391,3 +391,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-02bb5d5119a5
+  - type: executable_for
+    from: SYM-kibi-claim-mutant-verifier
+    to: TEST-kibi-claim-mutant-report
+    created_at: 2026-12-08T18:16:22.282Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-671c0f6bed0e

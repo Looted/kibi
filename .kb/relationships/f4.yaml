@@ -440,6 +440,41 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-725f2ba0f50d
+  - type: requires_predicate
+    from: REQ-kibi-claim-mutant-report
+    to: FACT-PRED-kibi-claim-mutant-report
+    created_at: 2026-12-08T18:15:10.966Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-21b595b17a95
+  - type: requires_predicate
+    from: REQ-kibi-claim-mutant-report
+    to: FACT-PRED-kibi-claim-mutant-survivor
+    created_at: 2026-12-08T18:15:11.003Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-efec24f43b6b
+  - type: requires_predicate
+    from: REQ-kibi-claim-mutant-report
+    to: FACT-PRED-kibi-claim-mutant-report-only
+    created_at: 2026-12-08T18:15:11.032Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0d8164cdf67a
+  - type: specified_by
+    from: REQ-kibi-claim-mutant-report
+    to: SCEN-kibi-claim-mutant-report
+    created_at: 2026-12-08T18:15:45.269Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f0e9e025aff8
+  - type: specified_by
+    from: REQ-kibi-claim-mutant-report
+    to: SCEN-NEG-kibi-claim-mutant-report-SURVIVOR
+    created_at: 2026-12-08T18:18:05.434Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0226597297f1
   - type: verified_by
     from: REQ-each-pending-changeset-open-body-release
     to: TEST-kibi-release-version
