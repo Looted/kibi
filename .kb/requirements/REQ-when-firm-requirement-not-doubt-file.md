@@ -2,6 +2,7 @@
 title: The firm-edit note states a file's history when its requirement is not in doubt
 status: active
 firmness: default
+required_evidence: tested
 origin:
   kind: agent
   ref: 'Maintainer decision, 2026-12-09, approving recording the firm-edit note line that states the file history when a firm requirement is not in doubt: "Approve it".'
