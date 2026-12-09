@@ -81,6 +81,14 @@ export const NOT_FOUND_PATH = "404.html";
 export const SITE_DEFINITION =
   "Kibi is a requirements framework for AI coding agents. It records the reasoning behind your code as requirements in your repository, links them to code and tests, and makes every later agent respect them.";
 
+/**
+ * The landing page's meta description (also its link-preview text). Search
+ * results show about 160 characters, so this is shorter than SITE_DEFINITION,
+ * which llms.txt and the structured data keep in full.
+ */
+export const SITE_LANDING_DESCRIPTION =
+  "Kibi is a requirements framework for AI coding agents. It keeps the reasoning behind your code as requirements and makes every later agent respect them.";
+
 export const DOCS: readonly DocPage[] = [
   {
     slug: "welcome",

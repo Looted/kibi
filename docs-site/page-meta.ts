@@ -43,3 +43,29 @@ export function pageMeta(
     body: front.body,
   };
 }
+
+export const META_DESCRIPTION_MIN = 25;
+export const META_DESCRIPTION_MAX = 160;
+
+/**
+ * Throws when a page's meta description is outside the length search results
+ * and link previews accept. The length is counted after HTML-unescaping, as a
+ * crawler reads it.
+ */
+export function assertMetaDescription(page: string, description: string): void {
+  const text = description
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&rsquo;/g, "\u2019")
+    .replace(/&amp;/g, "&");
+  if (
+    text.length < META_DESCRIPTION_MIN ||
+    text.length > META_DESCRIPTION_MAX
+  ) {
+    throw new Error(
+      `Meta description of ${page} is ${text.length} characters; it must be ${META_DESCRIPTION_MIN} to ${META_DESCRIPTION_MAX}.`,
+    );
+  }
+}

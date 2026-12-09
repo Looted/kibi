@@ -20,6 +20,7 @@ type Catalog = {
   }>;
   PUBLISHED_SITE_ORIGIN: string;
   SITE_DEFINITION: string;
+  SITE_LANDING_DESCRIPTION: string;
   SITE_TAGLINE: string;
   sitePagePath: (page: { section: string; slug: string }) => string;
 };
@@ -66,13 +67,15 @@ afterAll(() => {
 
 describe("documentation site discovery", () => {
   test("the landing page describes Kibi as software, with its MCP server and its FAQ as structured data", () => {
-    const { PUBLISHED_SITE_ORIGIN, SITE_DEFINITION } = catalog;
+    const { PUBLISHED_SITE_ORIGIN, SITE_LANDING_DESCRIPTION } = catalog;
     const index = read("index.html");
     const description = /<meta name="description" content="([^"]*)">/.exec(
       index,
     )?.[1];
-    expect(description?.startsWith(SITE_DEFINITION)).toBe(true);
-    expect(description).toContain("MCP");
+    expect(description).toBe(SITE_LANDING_DESCRIPTION);
+    expect(description).toContain(
+      "requirements framework for AI coding agents",
+    );
 
     const graph = jsonLd(index);
     const software = graph.find(
@@ -232,6 +235,43 @@ describe("documentation site discovery", () => {
     expect(homeLinks.get("index.html")).toBe("./");
     expect(homeLinks.get("guide/welcome.html")).toBe("../");
     expect(homeLinks.get("404.html")).toBe("/");
+  });
+
+  test("every built page's meta, Open Graph and Twitter descriptions are 25 to 160 characters", () => {
+    const unescaped = (value: string) =>
+      value
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/&rsquo;/g, "\u2019")
+        .replace(/&amp;/g, "&");
+    const pages = (readdirSync(out, { recursive: true }) as string[]).filter(
+      (file) => file.endsWith(".html"),
+    );
+    expect(pages.length).toBeGreaterThan(20);
+    for (const file of pages) {
+      const html = read(file);
+      const found = [
+        /<meta name="description" content="([^"]*)"/,
+        /<meta property="og:description" content="([^"]*)"/,
+        /<meta name="twitter:description" content="([^"]*)"/,
+      ].map((pattern) => pattern.exec(html)?.[1]);
+      const [meta, og, twitter] = found;
+      expect(meta, `${file} meta description`).toBeDefined();
+      for (const value of found) {
+        if (value === undefined) continue;
+        const length = unescaped(value).length;
+        expect(length, `${file}: ${value}`).toBeGreaterThanOrEqual(25);
+        expect(length, `${file}: ${value}`).toBeLessThanOrEqual(160);
+      }
+      // The previews repeat the meta description (the 404 page has none).
+      if (og !== undefined) expect(og, file).toBe(meta);
+      if (twitter !== undefined) expect(twitter, file).toBe(meta);
+    }
+    expect(read("index.html")).toContain(
+      "Kibi is a requirements framework for AI coding agents.",
+    );
   });
 
   test("unknown addresses get a 404 page that search engines do not index", () => {

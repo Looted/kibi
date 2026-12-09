@@ -43,6 +43,7 @@ import {
   REPORT_PATH,
   SITE_DEFINITION,
   SITE_ICONS,
+  SITE_LANDING_DESCRIPTION,
   publishedLandingHref,
   publishedPageHref,
   sitePagePath,
@@ -53,7 +54,11 @@ import {
   renderLlmsTxt,
 } from "./llms.js";
 import { notFoundContent } from "./not-found.js";
-import { isAuthoredPage, pageMeta } from "./page-meta.js";
+import {
+  assertMetaDescription,
+  isAuthoredPage,
+  pageMeta,
+} from "./page-meta.js";
 import {
   ROBOTS_PATH,
   SITEMAP_PATH,
@@ -596,7 +601,8 @@ function main(): void {
 
   // Landing page
   // Link previews (LinkedIn) want a description of at least 100 characters.
-  const landingDescription = `${SITE_DEFINITION} It works with Claude Code, Cursor, Codex and any MCP client through the kibi-mcp server, editor hooks and a commit gate.`;
+  const landingDescription = SITE_LANDING_DESCRIPTION;
+  assertMetaDescription("the landing page", landingDescription);
   const landingHtml = landingContent({
     root: "",
     reportUrl,
@@ -648,6 +654,7 @@ function main(): void {
   );
 
   for (const page of pages.values()) {
+    assertMetaDescription(page.url, page.description || page.title);
     const shell: PageShell = {
       root: "../",
       title: `${page.title} · Kibi Docs`,
