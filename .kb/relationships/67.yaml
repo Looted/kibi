@@ -811,3 +811,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9d1815ff687f
+  - type: implements
+    from: SYM-assumptions-stopgap-note
+    to: REQ-stopgap-reason-rests-on-note
+    created_at: 2026-12-08T17:24:56.985Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-71e8d2a2bdb0
+  - type: covered_by
+    from: SYM-assumptions-stopgap-note
+    to: TEST-rests-on-carried-on-supersede
+    created_at: 2026-12-08T17:24:57.021Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a9ccaa2abaa5

@@ -1,0 +1,13 @@
+{
+  "test_id": "TEST-kibi-schema-21-rests-on",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "60000",
+      "./packages/cli/tests/utils/schema-version.test.ts",
+      "./packages/cli/tests/migrate-mutation.test.ts"
+    ]
+  ]
+}

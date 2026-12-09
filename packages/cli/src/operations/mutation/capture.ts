@@ -25,6 +25,7 @@ import type {
   PrologPort,
 } from "../../public/operations/runtime-types.js";
 import { readSubjectNeighbours } from "../../public/operations/subject-domain.js";
+import { getDefaultRules } from "../../utils/rule-registry.js";
 import {
   type ClaimSubjectGap,
   anchoredSubjects,
@@ -508,16 +509,18 @@ export function pairReviewFollowUp(
 
 /**
  * Unmodeled claims get a kb_model step at every level: a grounded claim is
- * what lets kb_check catch a contradiction. Below a proof floor at level
- * test, grounding is also what the floor needs first.
+ * what lets kb_check catch a contradiction. Below a proof floor at a level
+ * that enforces it, grounding is also what the floor needs first, and only
+ * then does kb_check block on it, so only then is the step required.
  */
 export function groundingStep(
   id: string,
   floor: string | undefined,
   claims: readonly string[],
   statement: string,
+  blocks: boolean,
 ): CaptureNextAction {
-  return required(
+  const step = required(
     "kb_model",
     floor === undefined ? "missing_logic_grounding" : "evidence-floor",
     { mode: "requirement", requirementId: id, text: statement },
@@ -525,6 +528,7 @@ export function groundingStep(
       ? `Each claim of ${id} (${claims.join(", ")}) is still unmodeled, so kb_check cannot tell when another requirement contradicts it: kb_model returns the facts to upsert.`
       : `${id} reaches ${floor} only when each claim (${claims.join(", ")}) is grounded by a fact: kb_model returns the facts to upsert. A grounded claim also needs the failure-side scenario below.`,
   );
+  return { ...step, required: blocks };
 }
 
 /**
@@ -713,7 +717,8 @@ export async function captureFollowUp(
   // Level remember asks for no scenario, test or proof: only the knowledge
   // steps above and the grounding below are listed, and a symbol's missing
   // test is neither a step nor a warning.
-  const verifies = readKibiLevel(context.workspaceRoot).level === "test";
+  const level = readKibiLevel(context.workspaceRoot).level;
+  const verifies = getDefaultRules(level).has("evidence-floor");
   const notCovered: string[] = [];
   for (const symbol of await reads.implementingSymbols(id))
     if (!(await reads.covered(symbol))) notCovered.push(symbol);
@@ -737,6 +742,7 @@ export async function captureFollowUp(
         !tested && needsProof ? floor : undefined,
         claims,
         text(entity.semantic_text) || head.title,
+        needsProof,
       ),
     );
   if (!tested && (needsProof || uncovered.length > 0)) {

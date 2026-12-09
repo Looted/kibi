@@ -1,0 +1,13 @@
+{
+  "test_id": "TEST-rests-on-carried-on-supersede",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/cli/tests/consumer/upsert-assumptions.test.ts",
+      "./packages/cli/tests/operations-mutation/mutation/record.test.ts"
+    ]
+  ]
+}

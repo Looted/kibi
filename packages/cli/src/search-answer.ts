@@ -169,6 +169,11 @@ export type SearchAnswerRequirement = SearchAnswerEntity &
      */
     statement?: string;
     why: SearchAnswerReason;
+    /**
+     * What the requirement rests on (`rests_on`), in the stater's words.
+     * Absent when it records none.
+     */
+    restsOn?: readonly string[];
     facts: readonly SearchAnswerFact[];
     /**
      * Linked facts the answer left out (over the per-requirement limit or
@@ -194,6 +199,7 @@ export type CompactSearchAnswerRequirement = SearchAnswerEntity &
     via: string;
     statement?: string;
     why: SearchAnswerReason;
+    restsOn?: readonly string[];
     facts?: readonly SearchAnswerFact[];
     moreFacts?: Readonly<{ count: number; ask: string }>;
     scenarios?: readonly SearchAnswerEntity[];
@@ -344,6 +350,7 @@ const ROW_KEYS = [
   "approved_by",
   "firmness",
   "rationale",
+  "rests_on",
   "semantic_text",
   "origin",
   "source",
@@ -729,7 +736,8 @@ export function markdownSections(body: string): MarkdownSections {
 
 /**
  * Markdown lines as plain prose: the opening whole sentences that fit in
- * `maxChars` characters, or the first sentence clipped. Undefined when the
+ * `maxChars` characters, with the closing sentence kept after an ellipsis
+ * when the text is cut, or the first sentence clipped. Undefined when the
  * lines hold no prose.
  */
 export function proseExcerpt(
@@ -757,7 +765,30 @@ export function proseExcerpt(
     if (excerpt !== "" && Array.from(next).length > maxChars) break;
     excerpt = next;
   }
-  return clip(excerpt, maxChars);
+  return excerpt === prose
+    ? clip(excerpt, maxChars)
+    : (withClosingSentence(sentences, maxChars) ?? clip(excerpt, maxChars));
+}
+
+/**
+ * The opening sentences and the closing one, joined by an ellipsis, in at
+ * most `maxChars` characters; undefined when not even one opening sentence
+ * fits beside the closing one. A reason often ends on what it rests on ("for
+ * now", "until"), so a cut keeps the end as well as the start.
+ */
+export function withClosingSentence(
+  sentences: readonly string[],
+  maxChars: number,
+): string | undefined {
+  if (sentences.length < 2) return undefined;
+  const last = sentences[sentences.length - 1] as string;
+  let head = "";
+  for (const sentence of sentences.slice(0, -1)) {
+    const next = `${head} ${sentence}`.trim();
+    if (Array.from(`${next} … ${last}`).length > maxChars) break;
+    head = next;
+  }
+  return head === "" ? undefined : `${head} … ${last}`;
 }
 
 /** The first non-empty section whose heading matches `pattern`. */
@@ -852,6 +883,16 @@ export function requirementReason(
   return adr === undefined
     ? { recorded: false }
     : { recorded: true, text: adr, from: "adr" };
+}
+
+/** A requirement's `rests_on` as stored: its non-blank strings, trimmed. */
+export function assumptionList(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value
+        .filter((entry): entry is string => typeof entry === "string")
+        .map((entry) => entry.trim())
+        .filter((entry) => entry !== "")
+    : [];
 }
 
 /** Origin kinds that name who a reason came from. */
@@ -1513,12 +1554,14 @@ export async function buildSearchAnswer(
       await Promise.all(adrRows.map(excerptOf)),
     );
     const statement = requirementStatementOf(req.entity, ownBody);
+    const restsOn = assumptionList(req.entity.rests_on);
     governing.push({
       ...brief(req.entity),
       score: req.score,
       via: req.via,
       ...(statement === undefined ? {} : { statement }),
       why,
+      ...(restsOn.length > 0 ? { restsOn } : {}),
       facts: rowsOf(plan.facts).map((fact) =>
         detailed({
           ...brief(fact),

@@ -720,3 +720,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-99cd57ae24f3
+  - type: assumes
+    from: SCEN-kibi-schema-21-rests-on
+    to: FACT-PROP-kibi-schema-21-rests-on
+    created_at: 2026-12-08T18:32:32.986Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f22067661367
+  - type: verified_by
+    from: SCEN-kibi-schema-21-rests-on
+    to: TEST-kibi-schema-21-rests-on
+    created_at: 2026-12-08T18:32:33.032Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3961f480a7f5

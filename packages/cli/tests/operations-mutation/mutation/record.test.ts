@@ -34,10 +34,11 @@ function refusal(run: () => unknown): KbRejection {
 }
 
 describe("kb_record input fields", () => {
-  test("its own fields are the six inputs and dryRun", () => {
+  test("its own fields are the seven inputs and dryRun", () => {
     expect(RECORD_FIELDS).toEqual([
       "statement",
       "why",
+      "restsOn",
       "saidBy",
       "quote",
       "code",
@@ -61,7 +62,7 @@ describe("kb_record input fields", () => {
     );
     expect(error.code).toBe("VALIDATION_FAILED");
     expect(error.message).toBe(
-      "kb_record does not take relationships, properties: it records a rule from its statement, why, saidBy, quote, code and test. Facts, relationships, proof contracts and other modeling go through kb_upsert.",
+      "kb_record does not take relationships, properties: it records a rule from its statement, why, restsOn, saidBy, quote, code and test. Facts, relationships, proof contracts and other modeling go through kb_upsert.",
     );
     expect(error.issues).toEqual([
       { rule: "record_field_unsupported", field: "relationships" },
@@ -201,6 +202,25 @@ describe("kb_record translates to one kb_upsert payload", () => {
       ref: "keep the quota page to twenty calls",
     });
     expect(payload.document).toEqual({ body: `${STATEMENT}\n` });
+  });
+
+  test("what the rule rests on is recorded as rests_on; an empty list records that it rests on nothing", () => {
+    expect(
+      recordUpsertPayload(
+        { ...BASE, restsOn: ["Nobody is in two organizations for now"] },
+        "REQ-x",
+      ).properties.rests_on,
+    ).toEqual(["Nobody is in two organizations for now"]);
+    expect(
+      recordUpsertPayload({ ...BASE, restsOn: [] }, "REQ-x").properties
+        .rests_on,
+    ).toEqual([]);
+    expect(recordUpsertPayload(BASE, "REQ-x").properties).not.toHaveProperty(
+      "rests_on",
+    );
+    expect(() =>
+      assertRecordFields({ ...BASE, restsOn: ["for now"] }),
+    ).not.toThrow();
   });
 
   test("a test is the verified_by link and every symbol's covered_by link", () => {

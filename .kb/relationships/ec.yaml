@@ -251,3 +251,59 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f7fdf8036e89
+  - type: specified_by
+    from: REQ-stopgap-reason-rests-on-note
+    to: SCEN-stopgap-reason-rests-on-note
+    created_at: 2026-12-08T17:24:49.608Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-02f9bbf52812
+  - type: verified_by
+    from: REQ-stopgap-reason-rests-on-note
+    to: TEST-rests-on-carried-on-supersede
+    created_at: 2026-12-08T17:24:49.625Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0b34fdccd473
+  - type: relates_to
+    from: REQ-stopgap-reason-rests-on-note
+    to: REQ-rests-on-shown-with-requirement
+    created_at: 2026-12-08T17:33:49.377Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-77bf36c90c33
+  - type: relates_to
+    from: REQ-stopgap-reason-rests-on-note
+    to: REQ-upsert-notes-missing-reason
+    created_at: 2026-12-08T17:33:49.398Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b3479530fe0a
+  - type: relates_to
+    from: REQ-stopgap-reason-rests-on-note
+    to: REQ-upsert-quotes-older-reason
+    created_at: 2026-12-08T17:33:49.412Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-81d31c6b12d1
+  - type: requires_property
+    from: REQ-stopgap-reason-rests-on-note
+    to: FACT-PROP-stopgap-reason-rests-on-note
+    created_at: 2026-12-08T17:44:46.849Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a5b5770fac93
+  - type: constrains
+    from: REQ-stopgap-reason-rests-on-note
+    to: FACT-SUBJ-kibi-requirement-rests-on
+    created_at: 2026-12-08T17:44:46.872Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5cb0fb7c6bdf
+  - type: specified_by
+    from: REQ-stopgap-reason-rests-on-note
+    to: SCEN-NEG-stopgap-reason-rests-on-note
+    created_at: 2026-12-08T18:12:14.187Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-870b8e365fae

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-requirement-code-changed-doubt",
+  "sourceFile": "packages/agent-core/src/snippets.ts",
+  "symbol": "describeEntity",
+  "verdict": "keeps",
+  "note": "The row still names the doubt and its commit; it only adds what the requirement rests on after the title.",
+  "statementHash": "sha256:c3dd4e9273ffc3bad7ce1d01a954b3693a1f6c251ce7170353342df0c1bc27c0",
+  "codeHash": "sha256:ee173ba98c3b55e5bddf0fbb3254794281441ad568ee6a782c9f63d8e7ef26d3",
+  "startLine": 158,
+  "endLine": 188,
+  "recordedAt": "2026-12-08T18:03:21.284Z"
+}

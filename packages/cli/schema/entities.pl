@@ -59,6 +59,10 @@ entity_property(req, failure_side_waiver_approved_by, string).
 % Why the requirement exists, in the words of whoever stated the intent.
 % Explanation only: it is never part of the checked meaning.
 entity_property(req, rationale, string).
+% What the decision rests on, in the words of whoever stated it (a stopgap
+% such as "only one warehouse ships orders for now"). Explanation
+% only, like rationale; carried to a requirement that supersedes it.
+entity_property(req, rests_on, list).
 % Claim keys of the exempted requirement an exception waives (all when absent).
 entity_property(req, exempts_claims, list).
 % How firmly a requirement or ADR was decided: firm, default or exploratory.
@@ -176,6 +180,7 @@ optional_property(req, failure_side_waiver_approved_by).
 optional_property(req, approved_by).
 optional_property(req, approval_ref).
 optional_property(req, rationale).
+optional_property(req, rests_on).
 optional_property(req, exempts_claims).
 optional_property(req, firmness).
 optional_property(adr, firmness).

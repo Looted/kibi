@@ -146,7 +146,7 @@ function formatList(items: readonly string[], limit: number): string {
 }
 
 /**
- * `ID (status) [firmness]: title`, with the status shown only when it is
+ * `ID (status) [firmness]: title (rests on: …)`, with the status shown only when it is
  * retired and the firmness only on a current decision: `[firm: ask before
  * changing]` says what a firm rule asks of the agent where it reads it (a
  * firm rule the agent recorded the code as contradicting is in doubt, and
@@ -179,9 +179,35 @@ export function describeEntity(
       : "";
   const notable = `${retired}${firmness}`;
   const title = displayTitle(summary);
+  // What a current decision rests on goes wherever the decision is shown: a
+  // stopgap that is easy to miss in its reason is what a later change breaks.
+  const restsOn = retired ? "" : describeAssumptions(summary.restsOn);
   return title
-    ? `${summary.id}${notable}: ${truncate(title, MAX_TITLE)}`
-    : `${summary.id}${notable}`;
+    ? `${summary.id}${notable}: ${truncate(title, MAX_TITLE)}${restsOn}`
+    : `${summary.id}${notable}${restsOn}`;
+}
+
+/** Assumptions a row names, and the characters each keeps. */
+const MAX_ROW_ASSUMPTIONS = 2;
+const MAX_ASSUMPTION_CHARS = 160;
+
+/**
+ * ` (rests on: "…"; "…")` for a decision that records what it rests on, or
+ * "" for one that records nothing.
+ */
+export function describeAssumptions(
+  restsOn: readonly string[] | undefined,
+): string {
+  if (restsOn === undefined || restsOn.length === 0) return "";
+  const shown = restsOn
+    .slice(0, MAX_ROW_ASSUMPTIONS)
+    .map((value) => JSON.stringify(truncate(value, MAX_ASSUMPTION_CHARS)))
+    .join("; ");
+  const more =
+    restsOn.length > MAX_ROW_ASSUMPTIONS
+      ? ` +${restsOn.length - MAX_ROW_ASSUMPTIONS} more`
+      : "";
+  return ` (rests on: ${shown}${more})`;
 }
 
 /**

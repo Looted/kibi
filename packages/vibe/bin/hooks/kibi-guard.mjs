@@ -8142,6 +8142,9 @@ function codeChangedAfterRecord(workspaceRoot, requirementId, documentText, link
     if (added)
       anchor = { commit: added, label: "added" };
   }
+  const restated = lastRestated(workspaceRoot, requirementId);
+  if (restated !== undefined && (anchor === undefined || commitTime(workspaceRoot, restated.commit) > commitTime(workspaceRoot, anchor.commit)))
+    anchor = restated;
   let result;
   if (anchor !== undefined) {
     const seen = new Map;
@@ -8166,6 +8169,35 @@ function codeChangedAfterRecord(workspaceRoot, requirementId, documentText, link
   }
   memo.set(key, result ?? null);
   return result;
+}
+var RESTATED_SCAN = 20;
+function commitTime(workspaceRoot, commit) {
+  return Number(git2(workspaceRoot, ["show", "-s", "--format=%ct", commit])?.trim() ?? 0);
+}
+function lastRestated(workspaceRoot, requirementId) {
+  const file = `.kb/requirements/${requirementId}.md`;
+  const commits = (git2(workspaceRoot, [
+    "log",
+    `-${RESTATED_SCAN}`,
+    "--format=%H",
+    "HEAD",
+    "--",
+    file
+  ]) ?? "").split(`
+`).map((line) => line.trim()).filter(Boolean);
+  const statementAt = (rev) => {
+    const text = git2(workspaceRoot, ["show", `${rev}:${file}`]);
+    return text === undefined ? undefined : requirementStatementFromDocument(text);
+  };
+  for (const commit of commits) {
+    const before = statementAt(`${commit}^`);
+    if (before === undefined)
+      return;
+    const after = statementAt(commit);
+    if (after !== undefined && firmEditStatementHash(after) !== firmEditStatementHash(before))
+      return { commit, label: `restated in ${commit.slice(0, 8)}` };
+  }
+  return;
 }
 function confirmedSince(workspaceRoot, requirementId, since) {
   const statement = readRequirementStatement(workspaceRoot, requirementId);
@@ -8221,6 +8253,9 @@ var SYMBOLS_MANIFEST = ".kb/symbols.yaml";
 var SYMBOL_COORDINATES = ".kb/symbol-coordinates.yaml";
 var INDEX_FORMAT = "kibi-agent-core.knowledge-index.v2";
 var CACHE_FILE = "knowledge-index.json";
+function flowMembers(inside) {
+  return (inside.match(/"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^,]+/g) ?? []).map((member) => unquote2(member.trim())).filter((member) => member !== "");
+}
 function unquote2(raw) {
   const value = raw.trim();
   if (value.startsWith('"') && value.endsWith('"') && value.length >= 2) {
@@ -8751,11 +8786,24 @@ function proseExcerpt(lines, maxChars) {
   if (!prose)
     return;
   let excerpt = "";
-  for (const sentence of prose.split(/(?<=[.!?]) /)) {
+  const sentences = prose.split(/(?<=[.!?]) /);
+  for (const sentence of sentences) {
     const next = `${excerpt} ${sentence}`.trim();
     if (excerpt !== "" && Array.from(next).length > maxChars)
       break;
     excerpt = next;
+  }
+  if (excerpt !== prose && sentences.length > 1) {
+    const last = sentences[sentences.length - 1];
+    let head = "";
+    for (const sentence of sentences.slice(0, -1)) {
+      const next = `${head} ${sentence}`.trim();
+      if (Array.from(`${next} … ${last}`).length > maxChars)
+        break;
+      head = next;
+    }
+    if (head !== "")
+      return `${head} … ${last}`;
   }
   const chars = Array.from(excerpt);
   return chars.length <= maxChars ? excerpt : `${chars.slice(0, maxChars - 1).join("")}…`;
@@ -8965,6 +9013,8 @@ function readSummaryHead(workspaceRoot, entityId, withShardLinks = true) {
   const values = [];
   let inLinks = false;
   let inValueSet = false;
+  let inAssumes = false;
+  const restsOn = [];
   let inOrigin = false;
   let originKind;
   const origin = {};
@@ -9011,6 +9061,16 @@ function readSummaryHead(workspaceRoot, entityId, withShardLinks = true) {
       const member = /^\s*-\s*(.+)/.exec(line);
       if (member)
         values.push(unquote2(member[1]));
+    }
+    const flowAssumes = /^rests_on:\s*\[(.*)\]\s*$/.exec(line);
+    if (flowAssumes !== null && flowAssumes[1].trim())
+      restsOn.push(...flowMembers(flowAssumes[1]));
+    if (/^\S/.test(line))
+      inAssumes = /^rests_on:\s*$/.test(line);
+    else if (inAssumes) {
+      const member = /^\s*-\s*(.+)/.exec(line);
+      if (member)
+        restsOn.push(unquote2(member[1]));
     }
     const flowOrigin = /^origin:\s*\{.*\bkind:\s*["']?([a-z]+)/.exec(line);
     if (flowOrigin)
@@ -9075,6 +9135,8 @@ function readSummaryHead(workspaceRoot, entityId, withShardLinks = true) {
     summary.links = links;
   if (values.length > 0)
     claim.values = values;
+  if (requirement && restsOn.length > 0)
+    summary.restsOn = restsOn.filter((value) => value.trim() !== "");
   if (Object.keys(claim).length > 0)
     summary.claim = claim;
   if (summary.statement === undefined && requirement && closed) {
@@ -9575,7 +9637,17 @@ function describeEntity(summary, supersededBy) {
   const firmness = !retired && (summary.firmness === "firm" || summary.firmness === "exploratory") ? summary.firmness === "firm" ? summary.contradicted ? " [firm, but the code contradicts it: ask the person which holds]" : summary.codeChanged ? ` [firm, but in doubt: ${describeCodeChange(summary.codeChanged)}. Check the code and that change before relying on it, and do not cite it as support for a change: ask the person which holds]` : " [firm: ask before changing]" : " [exploratory]" : "";
   const notable = `${retired}${firmness}`;
   const title = displayTitle(summary);
-  return title ? `${summary.id}${notable}: ${truncate(title, MAX_TITLE)}` : `${summary.id}${notable}`;
+  const restsOn = retired ? "" : describeAssumptions(summary.restsOn);
+  return title ? `${summary.id}${notable}: ${truncate(title, MAX_TITLE)}${restsOn}` : `${summary.id}${notable}${restsOn}`;
+}
+var MAX_ROW_ASSUMPTIONS = 2;
+var MAX_ASSUMPTION_CHARS = 160;
+function describeAssumptions(restsOn) {
+  if (restsOn === undefined || restsOn.length === 0)
+    return "";
+  const shown = restsOn.slice(0, MAX_ROW_ASSUMPTIONS).map((value) => JSON.stringify(truncate(value, MAX_ASSUMPTION_CHARS))).join("; ");
+  const more = restsOn.length > MAX_ROW_ASSUMPTIONS ? ` +${restsOn.length - MAX_ROW_ASSUMPTIONS} more` : "";
+  return ` (rests on: ${shown}${more})`;
 }
 function displayTitle(summary) {
   const { title, statement } = summary;
@@ -10398,8 +10470,8 @@ var MAX_SEARCH_FILES = 300;
 var MAX_SEARCH_FILE_BYTES = 1024 * 1024;
 var MAX_TITLE_SYMBOL = 60;
 var MAX_BUSY_LINE = 600;
-var HEADER = "Kibi requirements for the code in view:";
-var HINT = `kb_query({id:"<id>", includeBody:true}) gives a requirement's full text and why it exists.`;
+var HEADER = "Kibi requirements linked to the code in view:";
+var HINT = `These are the rules of the code in view, not every rule of the task: kb_search the task for the others. kb_query({id:"<id>", includeBody:true}) gives a requirement's full text and why it exists.`;
 function truncate2(text, limit) {
   return text.length <= limit ? text : `${text.slice(0, limit - 1)}…`;
 }
@@ -10409,6 +10481,9 @@ function isCurrent(summarize, id) {
 }
 function isFirm(summarize, id) {
   return summarize(id).firmness === "firm";
+}
+function hasRestsOn(summarize, id) {
+  return (summarize(id).restsOn?.length ?? 0) > 0;
 }
 function matchedSymbols(symbols, lines) {
   return focusedSymbols(symbols, lines.map((line) => ({ start: line, end: line }))).map((symbol) => ({
@@ -10440,7 +10515,7 @@ function rankedCandidates(view, summarize) {
       });
     }
   }
-  return [...best.values()].sort((left, right) => right.weight - left.weight || Number(right.firmFocus) - Number(left.firmFocus) || left.id.localeCompare(right.id)).map(({ weight: _weight, ...candidate }) => candidate);
+  return [...best.values()].sort((left, right) => right.weight - left.weight || Number(right.firmFocus) - Number(left.firmFocus) || Number(hasRestsOn(summarize, right.id)) - Number(hasRestsOn(summarize, left.id)) || left.id.localeCompare(right.id)).map(({ weight: _weight, ...candidate }) => candidate);
 }
 function wholeFileCandidates(view, summarize) {
   const symbolsOf = new Map;
@@ -10450,7 +10525,7 @@ function wholeFileCandidates(view, summarize) {
         continue;
       symbolsOf.set(id, [...symbolsOf.get(id) ?? [], symbol.title]);
     }
-  return [...symbolsOf.entries()].sort(([leftId, left], [rightId, right]) => right.length - left.length || Number(isFirm(summarize, rightId)) - Number(isFirm(summarize, leftId)) || leftId.localeCompare(rightId)).map(([id, symbols]) => ({
+  return [...symbolsOf.entries()].sort(([leftId, left], [rightId, right]) => right.length - left.length || Number(isFirm(summarize, rightId)) - Number(isFirm(summarize, leftId)) || Number(hasRestsOn(summarize, rightId)) - Number(hasRestsOn(summarize, leftId)) || leftId.localeCompare(rightId)).map(([id, symbols]) => ({
     id,
     symbol: symbols[0],
     relativePath: view.relativePath,
@@ -10512,7 +10587,7 @@ function readContext(input) {
   const { summarize, stateDir, sessionKey } = input;
   const alreadyShown = input.alreadyShown ?? new Set;
   const ledger = readLedger(stateDir, sessionKey);
-  if (ledger.rows >= MAX_SESSION_ROWS || ledger.chars >= MAX_SESSION_CHARS)
+  if (ledger.rows >= MAX_SESSION_ROWS)
     return;
   const search = input.views.filter((view) => view.matches !== undefined);
   const reads = input.views.filter((view) => view.matches === undefined);
@@ -10563,7 +10638,7 @@ function readContext(input) {
       continue;
     const row = rowText(candidate, summarize, withPath);
     const length = fixed(row.length + 1);
-    if (length > eventChars || ledger.chars + length > MAX_SESSION_CHARS)
+    if (length > eventChars)
       continue;
     if (!claimSnippetSlot(stateDir, slotKey(sessionKey, candidate.id)))
       continue;

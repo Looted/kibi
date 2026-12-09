@@ -398,3 +398,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0b88fba61082
+  - type: assumes
+    from: SCEN-NEG-cut-reason-keeps-closing-sentence
+    to: FACT-NEG-cut-reason-keeps-closing-sentence
+    created_at: 2026-12-08T18:12:31.543Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9eba3f7aa99f
+  - type: verified_by
+    from: SCEN-NEG-cut-reason-keeps-closing-sentence
+    to: TEST-cut-reason-keeps-closing-sentence
+    created_at: 2026-12-08T18:12:31.575Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c772ac772053
