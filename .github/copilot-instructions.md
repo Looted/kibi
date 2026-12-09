@@ -25,5 +25,5 @@ swipl -g "load_test_files([]),run_tests" -t halt packages/core/tests/kb.plt
 ## Reminders
 
 - Query Kibi (`kb_search`, then `kb_query`) before grepping, never edit `.kb/` directly, and run `kb_check` after KB mutations.
-- Conventional Commits; changes to npm packages need a changeset.
+- Conventional Commits; changes to npm packages need a changeset that opens with a release marker and a bold-titled notes entry (see `.changeset/README.md`).
 - Meaningful user-facing changes update `README.md` and the docs-site landing page in the same PR.
