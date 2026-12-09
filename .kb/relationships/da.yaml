@@ -752,3 +752,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4e80884ae188
+  - type: verified_by
+    from: SCEN-NEG-symbol-links-follow-rename
+    to: TEST-symbol-links-follow-rename
+    created_at: 2026-12-09T22:30:12.687Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5279552f51db
+  - type: assumes
+    from: SCEN-NEG-symbol-links-follow-rename
+    to: FACT-NEG-symbol-links-follow-rename
+    created_at: 2026-12-09T22:30:12.742Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-100b450802c4

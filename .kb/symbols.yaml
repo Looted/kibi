@@ -54728,3 +54728,78 @@ symbols:
         target: TEST-traceability-manifest-only-links
       - type: implements
         target: REQ-traceability-manifest-only-links
+  - id: SYM-test-symbol-links-follow-rename
+    title: Links follow a renamed declaration suite
+    status: active
+    sourceFile: packages/cli/tests/commands/sync/symbol-renames.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T22:30:09.152Z
+    relationships:
+      - type: executable_for
+        target: TEST-symbol-links-follow-rename
+  - id: SYM-symbol-renames-move-renamed-symbol-links
+    title: moveRenamedSymbolLinks
+    sourceFile: packages/cli/src/commands/sync/symbol-renames.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T22:31:24.767Z
+    relationships:
+      - type: covered_by
+        target: TEST-symbol-links-follow-rename
+      - type: implements
+        target: REQ-symbol-links-follow-rename
+  - id: SYM-symbol-renames-describe-moved-symbol-links
+    title: describeMovedSymbolLinks
+    sourceFile: packages/cli/src/commands/sync/symbol-renames.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T22:31:26.094Z
+    relationships:
+      - type: covered_by
+        target: TEST-symbol-links-follow-rename
+      - type: implements
+        target: REQ-symbol-links-follow-rename
+  - id: SYM-symbol-rename-detect-declaration-renames
+    title: detectDeclarationRenames
+    sourceFile: packages/cli/src/traceability/symbol-rename.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T22:31:27.376Z
+    relationships:
+      - type: covered_by
+        target: TEST-symbol-links-follow-rename
+      - type: implements
+        target: REQ-symbol-links-follow-rename
+  - id: SYM-symbol-renames-moved-symbol-links
+    title: MovedSymbolLinks
+    status: active
+    sourceFile: packages/cli/src/commands/sync/symbol-renames.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T22:33:53.668Z
+  - id: SYM-symbol-rename-declaration-rename
+    title: DeclarationRename
+    status: active
+    sourceFile: packages/cli/src/traceability/symbol-rename.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T22:33:56.780Z
+  - id: SYM-symbol-rename-declaration-rename-detection
+    title: DeclarationRenameDetection
+    status: active
+    sourceFile: packages/cli/src/traceability/symbol-rename.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T22:33:59.515Z

@@ -139,6 +139,10 @@ import {
   prepareStagingEnvironment,
 } from "./sync/staging.js";
 import {
+  describeMovedSymbolLinks,
+  moveRenamedSymbolLinks,
+} from "./sync/symbol-renames.js";
+import {
   adoptUpsertOnlySymbolManifest,
   findUntrackedDocumentMatches,
 } from "./sync/untracked-targets.js";
@@ -927,6 +931,16 @@ export async function syncCommand(
           recoveredPendingReceiptPaths,
         )
       : [];
+
+    // A linked declaration a commit renamed keeps its links: the symbol
+    // record takes the new name before anything reads or hashes the manifest.
+    if (!validateOnly && options.compileOnly !== true) {
+      for (const file of manifestFiles) {
+        for (const moved of moveRenamedSymbolLinks(file, workspaceRoot)) {
+          info(describeMovedSymbolLinks(moved, workspaceRoot, file));
+        }
+      }
+    }
 
     // A manifest an older writer left in flow layout is rewritten as block
     // YAML before anything hashes it, ahead of the no-op fast path below, so
