@@ -339,6 +339,12 @@ describe("subjectLayerWarnings", () => {
     expect(goals[1]).toContain(
       "kb:current_req('REQ-A'), findall(W, (member(W, ['REQ-FAR','REQ-NEAR','REQ-OFF']), W \\== 'REQ-A', kb:current_req(W), \\+ ( call(domain_subjects:requirement_subject_pair('REQ-A', W, _)) ; call(domain_subjects:requirement_subject_pair(W, 'REQ-A', _)) ; kb:kb_relationship(relates_to, 'REQ-A', W) ; kb:kb_relationship(relates_to, W, 'REQ-A') )), Found)",
     );
+    // Qualified: SWI-Prolog 9.0 resolves an unqualified json_write in `user`
+    // before the goal's use_module runs, and its toplevel then waits on a
+    // "correct to" prompt that never gets answered.
+    expect(goals[1]).toContain(
+      "json:json_write(current_output, Unpaired, [width(0)])",
+    );
     expect(warnings).toEqual([
       "related-requirement-unmodeled: a pair review on REQ-A names REQ-FAR, REQ-OFF, which share no subject with REQ-A (on it, a narrower or a broader one) and have no relates_to edge to it, so kibi check never pairs them with REQ-A and those reviews settle nothing. Check the id in its with field; if the requirements do interact, add a relates_to link between them (a verdict counts only while one links the pair), otherwise drop the review.",
       "related-requirement-unmodeled: a pair review on REQ-A names REQ-GONE, which is not a current requirement, so that review settles nothing. Check the id in its with field; a review of a superseded or removed requirement can be dropped.",
