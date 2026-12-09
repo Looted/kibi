@@ -53723,8 +53723,12 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-rests-on-carried-on-supersede
+      - type: covered_by
+        target: TEST-rests-on-drop-needs-cited-words
       - type: implements
         target: REQ-rests-on-carried-on-supersede
+      - type: implements
+        target: REQ-rests-on-drop-needs-cited-words
   - id: SYM-assumptions-stopgap-note
     status: active
     title: stopgapNote
@@ -54281,3 +54285,30 @@ symbols:
         target: TEST-ci-merge-train
       - type: implements
         target: REQ-ci-merge-train-direct-merge
+  - id: SYM-test-rests-on-drop-needs-cited-words
+    title: Dropping what a superseded requirement rested on needs cited words suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/upsert-assumptions.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T12:03:05.562Z
+    relationships:
+      - type: executable_for
+        target: TEST-rests-on-drop-needs-cited-words
+  - id: SYM-assumptions-note-actions
+    title: noteActions
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/assumptions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T12:03:46.379Z
+    relationships:
+      - type: covered_by
+        target: TEST-rests-on-carried-on-supersede
+      - type: implements
+        target: REQ-rests-on-carried-on-supersede
+      - type: implements
+        target: REQ-stopgap-reason-rests-on-note

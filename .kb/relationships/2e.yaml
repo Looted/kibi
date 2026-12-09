@@ -322,3 +322,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cd1074bd5b5a
+  - type: implements
+    from: SYM-assumptions-note-actions
+    to: REQ-rests-on-carried-on-supersede
+    created_at: 2026-12-09T12:03:47.359Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d230bacb04d0
+  - type: implements
+    from: SYM-assumptions-note-actions
+    to: REQ-stopgap-reason-rests-on-note
+    created_at: 2026-12-09T12:03:47.378Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7bca3ec2ac87
+  - type: covered_by
+    from: SYM-assumptions-note-actions
+    to: TEST-rests-on-carried-on-supersede
+    created_at: 2026-12-09T12:03:47.407Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2c7cb6e05d2f

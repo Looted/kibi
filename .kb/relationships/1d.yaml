@@ -517,3 +517,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c2df0507a435
+  - type: assumes
+    from: SCEN-rests-on-drop-needs-cited-words
+    to: FACT-PROP-rests-on-drop-needs-cited-words
+    created_at: 2026-12-09T12:02:45.600Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6df461e29c9e
+  - type: verified_by
+    from: SCEN-rests-on-drop-needs-cited-words
+    to: TEST-rests-on-drop-needs-cited-words
+    created_at: 2026-12-09T12:03:29.548Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2cdd894fc334

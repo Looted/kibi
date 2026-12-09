@@ -15,4 +15,4 @@ origin:
 id: FACT-NEG-rests-on-carried-on-supersede-count
 type: fact
 ---
-An agent supersedes a requirement that rests on an assumption, and the new requirement is stored without it and with no warning, so the condition the decision depended on is lost.
+An agent supersedes a requirement that rests on an assumption, or whose recorded reason holds a stopgap sentence, and the new requirement is stored without it and with no note, so the condition the decision depended on is lost.

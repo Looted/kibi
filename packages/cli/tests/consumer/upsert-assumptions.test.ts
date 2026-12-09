@@ -39,6 +39,31 @@ function upsert(input: Json): Json {
   return result.data;
 }
 
+function attempt(input: Json): {
+  status: unknown;
+  message: string;
+  data: Json;
+} {
+  const result = workspace.json(["upsert"], input) as {
+    status: unknown;
+    data?: Json;
+    error?: { message?: string };
+    nextActions?: Json[];
+  };
+  return {
+    status: result.status,
+    message: result.error?.message ?? "",
+    data: { ...(result.data ?? {}), envelopeNextActions: result.nextActions },
+  };
+}
+
+function reasons(data: Json): string[] {
+  const actions = (data.envelopeNextActions ??
+    data.nextActions ??
+    []) as Json[];
+  return actions.map((action) => String(action.reason));
+}
+
 function stored(id: string): Json | undefined {
   const result = workspace.json(["query"], { type: "req", id });
   return ((result.data as Json).entities as Json[])[0];
@@ -108,12 +133,15 @@ describe("kb_upsert keeps what a requirement rests on", () => {
     ]);
   }, 240_000);
 
-  test("a superseding write that sets its own assumptions is told what it left out", () => {
-    const data = upsert(
+  test("a superseding write that leaves an assumption out of its own rests_on is refused without cited words", () => {
+    const write = (origin: Record<string, unknown>) =>
       requirement(
         "REQ-invite-cap-30",
         "A user must send at most 30 invitations a day per organization.",
-        { rests_on: ["Invitations are sent by people, not scripts"] },
+        {
+          rests_on: ["Invitations are sent by people, not scripts"],
+          origin,
+        },
         [
           {
             type: "supersedes",
@@ -121,14 +149,166 @@ describe("kb_upsert keeps what a requirement rests on", () => {
             to: "REQ-invite-cap-25",
           },
         ],
-      ),
+      );
+    const refused = attempt(write({ kind: "agent" }));
+    expect(refused.status).not.toBe("success");
+    expect(refused.message).toContain(
+      `it leaves out what REQ-invite-cap-25 rested on: "${STOPGAP}".`,
+    );
+    expect(refused.message).toContain(
+      "Keep each in REQ-invite-cap-30's rests_on, or cite the person's words saying it no longer holds in origin.ref.",
+    );
+    expect(stored("REQ-invite-cap-30")).toBeUndefined();
+
+    const data = upsert(
+      write({
+        kind: "agent",
+        ref: 'Maintainer: "the cap now applies per user."',
+      }),
     );
     expect(stored("REQ-invite-cap-30")?.rests_on).toEqual([
       "Invitations are sent by people, not scripts",
     ]);
     expect(notes(data, "leaves out what")).toEqual([
-      `REQ-invite-cap-30 leaves out what REQ-invite-cap-25 rested on: "${STOPGAP}". Keep each in REQ-invite-cap-30's rests_on unless the person said it no longer holds; if they did, cite their words in origin.ref.`,
+      `REQ-invite-cap-30 leaves out what REQ-invite-cap-25 rested on: "${STOPGAP}", on the words cited in origin.ref. Those words are the only record that it no longer holds.`,
     ]);
+    expect(reasons(data)).toContain(notes(data, "leaves out what")[0]);
+  }, 240_000);
+
+  test("a stopgap sentence of the old reason is carried when the write sets no rests_on", () => {
+    const reason =
+      "Seats are billed per organization. Fine for now, since nobody on the pilot is in more than one org.";
+    upsert(
+      requirement(
+        "REQ-org-cap",
+        "A user must belong to at most 3 organizations.",
+        {},
+        [],
+        reason,
+      ),
+    );
+    const data = upsert(
+      requirement(
+        "REQ-org-cap-5",
+        "A user must belong to at most 5 organizations.",
+        {},
+        [{ type: "supersedes", from: "REQ-org-cap-5", to: "REQ-org-cap" }],
+      ),
+    );
+    const sentence =
+      "Fine for now, since nobody on the pilot is in more than one org.";
+    expect(stored("REQ-org-cap-5")?.rests_on).toEqual([sentence]);
+    const [note] = notes(data, "keeps what REQ-org-cap rested on");
+    expect(note).toContain(`"${sentence}"`);
+    expect(note).toContain(
+      "comes from the recorded reason of REQ-org-cap, not its rests_on",
+    );
+    expect(reasons(data)).toContain(note);
+  }, 240_000);
+
+  test("a stopgap sentence is carried when a later write adds the supersedes link", () => {
+    const sentence =
+      "Fine for now, since nobody on the pilot is in more than one org.";
+    upsert(
+      requirement(
+        "REQ-org-cap-7",
+        "A user must belong to at most 7 organizations.",
+        { rests_on: ["Orgs are created by staff"] },
+      ),
+    );
+    const data = upsert({
+      type: "req",
+      id: "REQ-org-cap-7",
+      properties: {
+        title: "A user must belong to at most 7 organizations",
+        status: "open",
+      },
+      relationships: [
+        { type: "supersedes", from: "REQ-org-cap-7", to: "REQ-org-cap" },
+      ],
+    });
+    expect(stored("REQ-org-cap-7")?.rests_on).toEqual([
+      "Orgs are created by staff",
+      sentence,
+    ]);
+    expect(notes(data, "keeps what REQ-org-cap rested on")).toHaveLength(1);
+  }, 240_000);
+
+  test("[] and a partial list are refused when they leave out a stopgap sentence", () => {
+    const sentence =
+      "Fine for now, since nobody on the pilot is in more than one org.";
+    const supersede = (id: string, restsOn: string[], origin: Json) =>
+      requirement(
+        id,
+        "A user must belong to at most 9 organizations.",
+        { rests_on: restsOn, origin },
+        [{ type: "supersedes", from: id, to: "REQ-org-cap" }],
+      );
+    const empty = attempt(supersede("REQ-org-cap-9", [], { kind: "agent" }));
+    expect(empty.status).not.toBe("success");
+    expect(empty.message).toContain(`"${sentence}"`);
+    expect(empty.message).toContain(
+      "comes from the recorded reason of REQ-org-cap",
+    );
+    const partial = attempt(
+      supersede("REQ-org-cap-9", ["Orgs are created by staff"], {
+        kind: "agent",
+      }),
+    );
+    expect(partial.status).not.toBe("success");
+    expect(stored("REQ-org-cap-9")).toBeUndefined();
+    // Keeping the sentence, even inside a longer entry, needs no citation.
+    upsert(
+      supersede("REQ-org-cap-9", [`Pilot only. ${sentence}`], {
+        kind: "agent",
+        ref: "Team chat",
+      }),
+    );
+    expect(stored("REQ-org-cap-9")).toBeDefined();
+  }, 240_000);
+
+  test("an unchanged origin.ref is not cited words", () => {
+    const again = attempt(
+      requirement(
+        "REQ-org-cap-9",
+        "A user must belong to at most 9 organizations.",
+        { rests_on: ["Orgs are created by staff"] },
+        [{ type: "supersedes", from: "REQ-org-cap-9", to: "REQ-org-cap" }],
+      ),
+    );
+    // The stored requirement already cites "Team chat": same ref, so refused.
+    expect(again.status).not.toBe("success");
+    expect(again.message).toContain("cite the person's words");
+  }, 240_000);
+
+  test("a dry run reports the refusal as invalid", () => {
+    const result = workspace.json(["upsert"], {
+      ...requirement(
+        "REQ-org-cap-11",
+        "A user must belong to at most 11 organizations.",
+        { rests_on: [], origin: { kind: "agent" } },
+        [{ type: "supersedes", from: "REQ-org-cap-11", to: "REQ-org-cap" }],
+      ),
+      dryRun: true,
+    }) as { status: unknown; data: Json };
+    expect(result.status).not.toBe("success");
+    expect(result.data.valid).toBe(false);
+    expect(stored("REQ-org-cap-11")).toBeUndefined();
+  }, 240_000);
+
+  test("the stopgap notes are also in nextActions", () => {
+    const data = upsert(
+      requirement(
+        "REQ-note-actions",
+        "A report must list at most 100 rows.",
+        {},
+        [],
+        "Reports are paged. It is fine for now since nobody exports more than that.",
+      ),
+    );
+    const [note] = notes(data, "rests on something that may not last");
+    expect(note).toBeDefined();
+    expect(reasons(data)).toContain(note);
   }, 240_000);
 
   test("a reason that reads like a stopgap, with nothing in rests_on, is pointed at rests_on", () => {
@@ -273,7 +453,7 @@ describe("kb_upsert keeps what a requirement rests on", () => {
     expect(notes(changed, "drops what it rested on")).toEqual([]);
   }, 240_000);
 
-  test("an empty rests_on on a superseding write drops the assumptions and is told what it left out", () => {
+  test("an empty rests_on on a superseding write is refused unless it cites the person's words", () => {
     upsert(
       requirement(
         "REQ-seat-cap",
@@ -281,22 +461,29 @@ describe("kb_upsert keeps what a requirement rests on", () => {
         { rests_on: [STOPGAP] },
       ),
     );
-    const data = upsert(
+    const write = (origin: Record<string, unknown>) =>
       requirement(
         "REQ-seat-cap-60",
         "An organization must have at most 60 seats.",
-        { rests_on: [] },
+        { rests_on: [], origin },
         [{ type: "supersedes", from: "REQ-seat-cap-60", to: "REQ-seat-cap" }],
-      ),
+      );
+    const refused = attempt(write({ kind: "agent" }));
+    expect(refused.status).not.toBe("success");
+    expect(refused.message).toContain(`"${STOPGAP}"`);
+    expect(stored("REQ-seat-cap-60")).toBeUndefined();
+    const data = upsert(
+      write({
+        kind: "agent",
+        ref: 'Maintainer: "no limit on warehouses now."',
+      }),
     );
     expect(stored("REQ-seat-cap-60")?.rests_on ?? []).toEqual([]);
     expect(workspace.read(".kb/requirements/REQ-seat-cap-60.md")).not.toContain(
       "rests_on",
     );
     expect(notes(data, "keeps what")).toEqual([]);
-    expect(notes(data, "leaves out what")).toEqual([
-      `REQ-seat-cap-60 leaves out what REQ-seat-cap rested on: "${STOPGAP}". Keep each in REQ-seat-cap-60's rests_on unless the person said it no longer holds; if they did, cite their words in origin.ref.`,
-    ]);
+    expect(notes(data, "leaves out what")).toHaveLength(1);
   }, 240_000);
 
   test("an empty rests_on on an update replaces the stored list instead of merging with it", () => {
