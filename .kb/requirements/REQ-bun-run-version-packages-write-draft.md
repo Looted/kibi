@@ -16,7 +16,7 @@ semantic_inventory:
   - claim_key: CLAIM-1321D43295B272FD
     claim_text: bun run version-packages must write draft release notes from the pending changesets to releases/notes/YYYY.M.N.md before it consumes them, and the kibi@YYYY.M.N GitHub release body must start with that file when it exists
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 221
@@ -38,6 +38,7 @@ pair_reviews:
       ref: 'Maintainer decision, 2026-12-08, on the proposal "changesets carry a category and a highlight flag, checked by CI, plus a user-facing line and any measured numbers, and the release script generates draft notes grouped into New, Performance, Behaviour changes and Fixes with highlights on top": "Yes, please."'
       approved_by: maintainer
 approval_ref: 'Maintainer decision, 2026-12-08, on the proposal "changesets carry a category and a highlight flag, checked by CI, plus a user-facing line and any measured numbers, and the release script generates draft notes grouped into New, Performance, Behaviour changes and Fixes with highlights on top": "Yes, please."'
+required_evidence: tested
 ---
 bun run version-packages must write draft release notes from the pending changesets to releases/notes/YYYY.M.N.md before it consumes them, and the kibi@YYYY.M.N GitHub release body must start with that file when it exists.
 
