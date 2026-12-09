@@ -10459,6 +10459,52 @@ function guardedChangeAfterNotice(change) {
 import { createHash as createHash5 } from "node:crypto";
 import fs11 from "node:fs";
 import path14 from "node:path";
+
+// ../agent-core/dist/config-settings.js
+var MIN_SETTING_KEY = 6;
+var TEST_WORDS = new Set([
+  "test",
+  "tests",
+  "spec",
+  "specs",
+  "e2e",
+  "fixture",
+  "fixtures",
+  "mock",
+  "mocks"
+]);
+var CONFIGURATION_WORDS = new Set([
+  "config",
+  "configs",
+  "configuration",
+  "configurations",
+  "settings",
+  "setting"
+]);
+function pathWords(segment) {
+  return segment.split(/[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])/).filter((word) => word !== "").map((word) => word.toLowerCase());
+}
+function pathSegments2(file) {
+  return file.replaceAll("\\", "/").split("/");
+}
+function isConfigurationFile(file) {
+  const segments = pathSegments2(file);
+  const name = segments.at(-1);
+  if (/^\.env(\.|$)/i.test(name) || /\.env$/i.test(name))
+    return true;
+  return segments.some((segment) => pathWords(segment).some((word) => CONFIGURATION_WORDS.has(word)));
+}
+function settingKeys(text) {
+  const keys = new Set;
+  for (const match of text.matchAll(/(?:^|[\s,{])([A-Za-z_$][\w$]*)\s*:/g)) {
+    const key = match[1];
+    if (key.length >= MIN_SETTING_KEY)
+      keys.add(key);
+  }
+  return [...keys];
+}
+
+// ../agent-core/dist/read-context.js
 var MAX_ROWS_PER_EVENT = 3;
 var MAX_WHOLE_FILE_ROWS = 5;
 var MAX_EVENT_CHARS = 700;
@@ -10470,6 +10516,9 @@ var MAX_SEARCH_FILES = 300;
 var MAX_SEARCH_FILE_BYTES = 1024 * 1024;
 var MAX_TITLE_SYMBOL = 60;
 var MAX_BUSY_LINE = 600;
+var MIN_CALLED_NAME = 4;
+var MAX_CALLED_SYMBOLS = 8;
+var MAX_CALLED_WHY = 160;
 var HEADER = "Kibi requirements linked to the code in view:";
 var HINT = `These are the rules of the code in view, not every rule of the task: kb_search the task for the others. kb_query({id:"<id>", includeBody:true}) gives a requirement's full text and why it exists.`;
 function truncate2(text, limit) {
@@ -10532,6 +10581,30 @@ function wholeFileCandidates(view, summarize) {
     firmFocus: false
   }));
 }
+function calledCandidates(view, summarize) {
+  const found = [];
+  for (const called of view.called ?? [])
+    for (const id of [...called.implements].sort((left, right) => Number(isFirm(summarize, right)) - Number(isFirm(summarize, left)) || left.localeCompare(right))) {
+      if (!isCurrent(summarize, id))
+        continue;
+      found.push({
+        id,
+        symbol: called.name,
+        relativePath: called.relativePath,
+        firmFocus: false,
+        via: view.relativePath
+      });
+    }
+  return found;
+}
+function firstSentence(summary) {
+  if (!summary.why?.recorded)
+    return;
+  const text = summary.why.text.replace(/\s+/g, " ").trim();
+  const end = text.search(/[.!?](\s|$)/);
+  const sentence = (end === -1 ? text : text.slice(0, end)).trim();
+  return sentence === "" ? undefined : truncate2(sentence, MAX_CALLED_WHY);
+}
 function ledgerFile(stateDir, sessionKey) {
   const key = createHash5("sha256").update(String(sessionKey)).digest("hex").slice(0, 32);
   return path14.join(stateDir, "read-rows", `${key}.jsonl`);
@@ -10576,12 +10649,40 @@ function slotTaken(stateDir, key) {
   return fs11.existsSync(marker);
 }
 function rowText(candidate, summarize, withPath) {
+  if (candidate.via) {
+    const summary = summarize(candidate.id);
+    const why = firstSentence(summary);
+    return `- ${describeEntity(summary)} — via ${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})${why === undefined ? "" : `; why: ${why}`}`;
+  }
   const where = withPath ? `${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})` : truncate2(candidate.symbol, MAX_TITLE_SYMBOL);
   return `- ${describeEntity(summarize(candidate.id))} — ${where}`;
 }
 function busyLine(view, ids) {
   const line = `- ${view.relativePath} implements ${ids.length} requirements: ${ids.join(", ")}; reading a line range narrows them to the code in view.`;
   return truncate2(line, MAX_BUSY_LINE);
+}
+function appendCalledRows(called, state) {
+  let added = 0;
+  for (const candidate of called) {
+    const rows = state.rowsShown + added;
+    if (rows >= state.perEvent || state.ledger.rows + rows >= MAX_SESSION_ROWS)
+      break;
+    if (state.seen.has(candidate.id))
+      continue;
+    state.seen.add(candidate.id);
+    if (state.alreadyShown.has(candidate.id))
+      continue;
+    const row = rowText(candidate, state.summarize, state.withPath);
+    const length = state.lines.join(`
+`).length + row.length + 1;
+    if (length > state.eventChars || state.ledger.chars + length > MAX_SESSION_CHARS || !claimSnippetSlot(state.stateDir, slotKey(state.sessionKey, candidate.id)))
+      continue;
+    state.lines.push(row);
+    state.ids.push(candidate.id);
+    state.paths.add(candidate.via);
+    added++;
+  }
+  return added;
 }
 function readContext(input) {
   const { summarize, stateDir, sessionKey } = input;
@@ -10593,6 +10694,7 @@ function readContext(input) {
   const reads = input.views.filter((view) => view.matches === undefined);
   const candidates = [];
   const busy = [];
+  const called = [];
   let wholeFile = false;
   if (search.length > 0) {
     const ranked = search.flatMap((view) => rankedCandidates(view, summarize).map((candidate, rank) => ({
@@ -10601,10 +10703,14 @@ function readContext(input) {
       rank
     }))).sort((left, right) => right.count - left.count || left.rank - right.rank);
     const distinct = new Set(ranked.map((entry) => entry.candidate.id));
-    if (distinct.size <= MAX_SEARCH_REQUIREMENTS)
+    if (distinct.size <= MAX_SEARCH_REQUIREMENTS) {
       candidates.push(...ranked.map((entry) => entry.candidate));
+      for (const view of search)
+        called.push(...calledCandidates(view, summarize));
+    }
   }
   for (const view of reads) {
+    called.push(...calledCandidates(view, summarize));
     if (view.focus !== undefined) {
       candidates.push(...rankedCandidates(view, summarize));
       continue;
@@ -10660,6 +10766,21 @@ function readContext(input) {
     paths.add(view.relativePath);
     rows++;
   }
+  rows += appendCalledRows(called, {
+    summarize,
+    stateDir,
+    sessionKey,
+    alreadyShown,
+    ledger,
+    rowsShown: rows,
+    perEvent,
+    eventChars,
+    withPath,
+    seen,
+    lines,
+    ids,
+    paths
+  });
   if (rows === 0)
     return;
   const withHint = fixed((hint?.length ?? 0) + 1);
@@ -10788,9 +10909,66 @@ function relativeTo(root, absolute) {
     return;
   return relative;
 }
+var IDENTIFIER = /[A-Za-z_$][\w$]*/g;
+function calledIndex(files, workspaceRoot) {
+  const index = new Map;
+  const add = (name, file, ids) => index.set(name, index.has(name) ? null : { file, implements: ids });
+  for (const [file, symbols] of Object.entries(files)) {
+    const config = isConfigurationFile(file);
+    let content;
+    for (const symbol of symbols) {
+      if (symbol.implements.length === 0)
+        continue;
+      if (symbol.title.length >= MIN_CALLED_NAME && /^[A-Za-z_$][\w$]*$/.test(symbol.title))
+        add(symbol.title, file, symbol.implements);
+      if (!config)
+        continue;
+      content ??= viewText(path14.join(workspaceRoot, file)) ?? "";
+      const lines = content.split(`
+`);
+      const first = Number(symbol.line);
+      const text = Number.isFinite(first) ? lines.slice(first - 1, Number(symbol.endLine ?? first)).join(`
+`) : content;
+      for (const key of settingKeys(text))
+        if (key !== symbol.title)
+          add(key, file, symbol.implements);
+    }
+  }
+  return index;
+}
+function calledSymbols(index, file, symbols, content, inView) {
+  if (content === undefined || index.size === 0)
+    return [];
+  const own = new Set(symbols.map((symbol) => symbol.title));
+  const counts = new Map;
+  for (const [position, line] of content.split(`
+`).entries()) {
+    if (line.length > MAX_SEARCH_LINE_CHARS || !inView(position + 1))
+      continue;
+    for (const name of line.match(IDENTIFIER) ?? []) {
+      const target = index.get(name);
+      if (!target || target.file === file || own.has(name))
+        continue;
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+  }
+  return [...counts.entries()].sort(([left, a], [right, b]) => b - a || left.localeCompare(right)).slice(0, MAX_CALLED_SYMBOLS).map(([name]) => {
+    const target = index.get(name);
+    return {
+      name,
+      relativePath: target.file,
+      implements: target.implements
+    };
+  });
+}
+function viewText(absolute) {
+  const content = readText(absolute);
+  return content === undefined || content.length > MAX_SEARCH_FILE_BYTES ? undefined : content;
+}
 function resolveReadViews(reads, input) {
   const views = new Map;
   const deadlineMs = Date.now() + MAX_SEARCH_TIME_MS;
+  const index = calledIndex(input.files, input.workspaceRoot);
   for (const read of reads) {
     const relative = relativeTo(input.workspaceRoot, read.absolute);
     if (relative === undefined)
@@ -10803,26 +10981,42 @@ function resolveReadViews(reads, input) {
         if (!input.isSource(file) || !(input.admits?.(file) ?? true))
           continue;
         const symbols = input.files[file] ?? [];
-        if (implementedRequirementIds(symbols).length === 0)
+        const linked = implementedRequirementIds(symbols).length > 0;
+        if (!linked && index.size === 0)
           continue;
         const matches = matchingLines(path14.join(input.workspaceRoot, file), read.grep, deadlineMs);
         if (matches.length === 0)
           continue;
-        views.set(file, { relativePath: file, symbols, matches });
+        const hit = new Set(matches);
+        const called = calledSymbols(index, file, symbols, viewText(path14.join(input.workspaceRoot, file)), (line) => hit.has(line));
+        if (!linked && called.length === 0)
+          continue;
+        views.set(file, {
+          relativePath: file,
+          symbols,
+          matches,
+          ...called.length > 0 ? { called } : {}
+        });
       }
       continue;
     }
     if (read.directory || !input.isSource(relative))
       continue;
     const symbols = input.files[relative] ?? [];
-    if (implementedRequirementIds(symbols).length === 0)
+    const linked = implementedRequirementIds(symbols).length > 0;
+    if (!linked && index.size === 0)
       continue;
     if (views.has(relative))
+      continue;
+    const focus = read.focus;
+    const called = calledSymbols(index, relative, symbols, viewText(path14.join(input.workspaceRoot, relative)), (line) => focus === undefined || focus.some((range) => range.start <= line && line <= range.end));
+    if (!linked && called.length === 0)
       continue;
     views.set(relative, {
       relativePath: relative,
       symbols,
-      ...read.focus ? { focus: read.focus } : {}
+      ...focus ? { focus } : {},
+      ...called.length > 0 ? { called } : {}
     });
   }
   return [...views.values()];
