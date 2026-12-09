@@ -1330,7 +1330,10 @@ describe("rows for code the lines in view call", () => {
       title: id === "REQ-aaaaa" ? "t".repeat(79) : "short",
       status: "open",
       ...(id === "REQ-aaaaa"
-        ? { firmness: "firm" as const, contradicted: true }
+        ? {
+            firmness: "firm" as const,
+            contradicted: { symbol: "s", sourceFile: "f", note: "n" },
+          }
         : {}),
     });
     const context = readContext({
