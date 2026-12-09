@@ -1,5 +1,9 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import {
+  droppedStopgapNote,
+  stopgapSentences,
+} from "../../src/operations/mutation/assumptions.js";
+import {
   type ConsumerWorkspace,
   type Json,
   createConsumerWorkspace,
@@ -15,7 +19,7 @@ import {
 
 let workspace: ConsumerWorkspace;
 
-const STOPGAP = "Nobody is in more than one organization for now";
+const STOPGAP = "Only one warehouse ships orders for now";
 
 beforeAll(() => {
   workspace = createConsumerWorkspace("kibi-upsert-assumptions-");
@@ -151,6 +155,122 @@ describe("kb_upsert keeps what a requirement rests on", () => {
       },
     });
     expect(notes(again, "rests on something that may not last")).toEqual([]);
+  }, 240_000);
+
+  test("the note quotes every stopgap sentence, strongest first, not an unrelated weak match", () => {
+    const data = upsert(
+      requirement(
+        "REQ-account-lock",
+        "An account must be locked after 5 failed sign-ins.",
+        {},
+        [],
+        "Accounts are locked until an admin reviews them. Fine for now, since nobody on the pilot is in more than one org.",
+      ),
+    );
+    expect(notes(data, "rests on something that may not last")).toEqual([
+      `REQ-account-lock's reason rests on something that may not last: "Fine for now, since nobody on the pilot is in more than one org."; "Accounts are locked until an admin reviews them.". If the person said it, record it in REQ-account-lock's rests_on in their words, so it stays with the decision when the decision is replaced.`,
+    ]);
+  }, 240_000);
+
+  test("the note quotes at most two stopgap sentences", () => {
+    expect(
+      stopgapSentences(
+        "Fine for now. It is temporary. Only at the moment. Until later.",
+      ),
+    ).toEqual(["Fine for now.", "It is temporary."]);
+    expect(stopgapSentences("Nothing here.")).toEqual([]);
+    expect(
+      stopgapSentences("Kept as long as it fits. Holds until then."),
+    ).toEqual(["Kept as long as it fits.", "Holds until then."]);
+  });
+
+  test("droppedStopgapNote needs an earlier reason, no rests_on, and a sentence that is gone", () => {
+    const before = { rationale: "Fine for now. Billing is monthly." };
+    expect(droppedStopgapNote("REQ-x", undefined, before)).toBeUndefined();
+    expect(
+      droppedStopgapNote("REQ-x", before, { rationale: "Billing is yearly." }),
+    ).toContain('drops what it rested on: "Fine for now."');
+    expect(
+      droppedStopgapNote("REQ-x", before, {
+        rationale: "Billing is yearly.",
+        rests_on: ["Only one warehouse ships orders"],
+      }),
+    ).toBeUndefined();
+    expect(
+      droppedStopgapNote("REQ-x", { rationale: "" }, { rationale: "New." }),
+    ).toBeUndefined();
+    expect(
+      droppedStopgapNote("REQ-x", { rationale: "Fine for now." }, {}),
+    ).toContain("Fine for now.");
+  });
+
+  test("a rewritten reason that drops a stopgap sentence is told which", () => {
+    upsert(
+      requirement(
+        "REQ-ship-cap",
+        "A shipment must hold at most 20 parcels.",
+        {},
+        [],
+        "Carriers bill per parcel. Fine for now since only one warehouse ships orders.",
+      ),
+    );
+    const data = upsert({
+      type: "req",
+      id: "REQ-ship-cap",
+      properties: {
+        title: "A shipment must hold at most 20 parcels",
+        status: "open",
+      },
+      why: "Carriers bill per parcel and cap the weight.",
+    });
+    expect(notes(data, "drops what it rested on")).toEqual([
+      `REQ-ship-cap's new reason drops what it rested on: "Fine for now since only one warehouse ships orders.". If it still holds, record it in REQ-ship-cap's rests_on; if the person said it no longer holds, cite their words in origin.ref.`,
+    ]);
+    // A reason that keeps the sentence, or a requirement with rests_on, is not told.
+    const kept = upsert({
+      type: "req",
+      id: "REQ-ship-cap",
+      properties: {
+        title: "A shipment must hold at most 20 parcels",
+        status: "open",
+      },
+      why: "Carriers bill per weight. Fine for now since only one warehouse ships orders.",
+    });
+    expect(notes(kept, "drops what it rested on")).toEqual([]);
+    const recorded = upsert({
+      type: "req",
+      id: "REQ-ship-cap",
+      properties: {
+        title: "A shipment must hold at most 20 parcels",
+        status: "open",
+        rests_on: ["Only one warehouse ships orders"],
+      },
+      why: "Carriers bill per weight.",
+    });
+    expect(notes(recorded, "drops what it rested on")).toEqual([]);
+  }, 240_000);
+
+  test("a new requirement, or a reason that never had a stopgap, is not told it dropped one", () => {
+    const created = upsert(
+      requirement(
+        "REQ-label-size",
+        "A label must be at most 10 cm wide.",
+        {},
+        [],
+        "Printers are 10 cm wide.",
+      ),
+    );
+    expect(notes(created, "drops what it rested on")).toEqual([]);
+    const changed = upsert({
+      type: "req",
+      id: "REQ-label-size",
+      properties: {
+        title: "A label must be at most 10 cm wide",
+        status: "open",
+      },
+      why: "Printers are 10 cm wide and ink is costly.",
+    });
+    expect(notes(changed, "drops what it rested on")).toEqual([]);
   }, 240_000);
 
   test("an empty rests_on on a superseding write drops the assumptions and is told what it left out", () => {

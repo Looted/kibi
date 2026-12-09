@@ -39,7 +39,11 @@ import {
   type SemanticAdvisorReceiptSummary,
   semanticAdvisorReceiptSummary,
 } from "../semantic-advisor/types.js";
-import { carrySupersededAssumptions, stopgapNote } from "./assumptions.js";
+import {
+  carrySupersededAssumptions,
+  droppedStopgapNote,
+  stopgapNote,
+} from "./assumptions.js";
 import {
   entityContextWarnings,
   upsertDocumentBody,
@@ -1255,6 +1259,11 @@ export async function executeUpsert(
         ...(input.type === "req"
           ? [
               stopgapNote(
+                input.id,
+                created === 1 ? undefined : (priorEntity ?? writtenEntity),
+                writtenEntity,
+              ),
+              droppedStopgapNote(
                 input.id,
                 created === 1 ? undefined : (priorEntity ?? writtenEntity),
                 writtenEntity,

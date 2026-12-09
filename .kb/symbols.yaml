@@ -54105,3 +54105,45 @@ symbols:
         target: TEST-kb-upsert-implemented-by
       - type: implements
         target: REQ-kb-upsert-implemented-by
+  - id: SYM-test-stopgap-reason-drop-warns
+    title: A rewritten reason that drops a stopgap sentence is warned suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/upsert-assumptions.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:33:34.418Z
+    relationships:
+      - type: executable_for
+        target: TEST-stopgap-reason-drop-warns
+  - id: SYM-assumptions-dropped-stopgap-note
+    title: droppedStopgapNote
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/assumptions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:33:37.789Z
+    relationships:
+      - type: covered_by
+        target: TEST-stopgap-reason-drop-warns
+      - type: implements
+        target: REQ-stopgap-reason-drop-warns
+  - id: SYM-assumptions-stopgap-sentences
+    title: stopgapSentences
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/assumptions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:33:41.094Z
+    relationships:
+      - type: covered_by
+        target: TEST-rests-on-carried-on-supersede
+      - type: covered_by
+        target: TEST-stopgap-reason-drop-warns
+      - type: implements
+        target: REQ-stopgap-reason-drop-warns
+      - type: implements
+        target: REQ-stopgap-reason-rests-on-note

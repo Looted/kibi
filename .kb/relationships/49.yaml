@@ -300,3 +300,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-136d2d512b2f
+  - type: validates
+    from: TEST-stopgap-reason-drop-warns
+    to: REQ-stopgap-reason-drop-warns
+    created_at: 2026-12-08T23:33:33.176Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a500febef2f5

@@ -18,15 +18,15 @@ id: TEST-e2e-skillopt-trust-boundaries
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-5285a330ae47c543b14d701a
+    receipt_id: PR-9bf468d32f68cbc9034c9952
     test_id: TEST-e2e-skillopt-trust-boundaries
     scope: end_to_end
     outcome: passed
-    code_snapshot: f916d4c98f109f6d623ed1a1b924c6fe0a409a03fe1dae7fb040cee35c56f480
+    code_snapshot: 830bb61f3c68e05573c6a2d16fc53c0e2a1874273a3ee8659af268f13956601c
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-08T21:22:39.765Z'
-    finished_at: '2026-12-08T21:22:42.569Z'
-    artifact_digest: e98c00c75901b72fbd67f867474011bbd713b4e2cfcd3bb3761231a5c0d96839
+    started_at: '2026-12-09T00:02:09.085Z'
+    finished_at: '2026-12-09T00:02:11.554Z'
+    artifact_digest: fdf0ff2e48a2b3ad28146995b20b4134f49c5d848848791e4c9b0c54daadf2ea
     contract_hash: 9020824a8e1d04d5bdf1177ebadc073b9c5a92e28cc227941f1dd81f3a509009
     binding_hash: db8913414a88ceee63950023dc2d9085d75802c791e083e7744b257128184856
     fingerprint: 88e534076ad7041d09154b93c898e71b247f6063a280809d0ee97a038a1bd02e

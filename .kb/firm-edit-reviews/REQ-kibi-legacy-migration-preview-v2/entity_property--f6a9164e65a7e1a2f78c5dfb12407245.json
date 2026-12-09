@@ -4,10 +4,10 @@
   "sourceFile": "packages/core/schema/entities.pl",
   "symbol": "entity_property",
   "verdict": "keeps",
-  "note": "Adds an optional rests_on list property on requirements; the migration preview, its batches and semantic_text handling are untouched.",
+  "note": "Only the example wording in a comment above the rests_on property changed; no predicate or clause changed, so the migration preview behavior is the same.",
   "statementHash": "sha256:9f7fa8b935289de178016ce86f4ebc73a9aba3d47074979fa2e66da45e7ea9e6",
-  "codeHash": "sha256:55052cbb389ed43cc873dfae6991338e7792e85f636cac0b17f2ed6d0b95f067",
+  "codeHash": "sha256:6282619af3c52c4779607d6097a2b5d9f1b39819506a124e745daf9ac1e78491",
   "startLine": 1,
   "endLine": 193,
-  "recordedAt": "2026-12-08T18:03:21.284Z"
+  "recordedAt": "2026-12-09T00:09:36.244Z"
 }

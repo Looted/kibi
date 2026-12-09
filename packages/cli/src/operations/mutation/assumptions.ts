@@ -19,7 +19,7 @@
 /**
  * What a requirement rests on (`rests_on`) outlives the requirement that first
  * stated it. A decision is often replaced for one reason while the stopgap it
- * rested on ("nobody is in more than one organization for now") still holds;
+ * rested on ("only one warehouse ships orders for now") still holds;
  * if the replacement drops it, a later session never learns the stopgap
  * exists. So a requirement write that adds a `supersedes` link and does not
  * set `rests_on` itself keeps the assumptions of every requirement it
@@ -133,13 +133,40 @@ export async function carrySupersededAssumptions(
   };
 }
 
-/** Words that mark a reason as resting on something that holds only for now. */
-const STOPGAP_CUE =
-  /\b(for now|for the time being|until\b|temporar(?:y|ily)|stopgap|as long as|since (?:no ?one|nobody)|nobody (?:is|has|uses)|no one (?:is|has|uses)|at the moment|currently only|simplest thing)\b/i;
+/** Words that say outright that what a reason rests on holds only for now. */
+const STRONG_STOPGAP_CUE =
+  /\b(for now|for the time being|temporar(?:y|ily)|stopgap|since (?:no ?one|nobody)|nobody (?:is|has|uses)|no one (?:is|has|uses)|at the moment|simplest thing)\b/i;
+
+/** Words that often mark a stopgap but just as often mean something else. */
+const WEAK_STOPGAP_CUE = /\b(until|as long as|currently only)\b/i;
+
+const MAX_STOPGAP_SENTENCES = 2;
+
+function sentencesOf(reason: string): string[] {
+  return reason
+    .split(/(?<=[.!?])\s+/)
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0);
+}
+
+/**
+ * The sentences of a reason that read like a stopgap, strongest cue first and
+ * in reading order within a strength, at most two. A weak cue such as "until"
+ * often matches an unrelated sentence, so every matching sentence is quoted
+ * rather than the first.
+ */
+export function stopgapSentences(reason: string): string[] {
+  const sentences = sentencesOf(reason);
+  const strong = sentences.filter((part) => STRONG_STOPGAP_CUE.test(part));
+  const weak = sentences.filter(
+    (part) => !STRONG_STOPGAP_CUE.test(part) && WEAK_STOPGAP_CUE.test(part),
+  );
+  return [...strong, ...weak].slice(0, MAX_STOPGAP_SENTENCES);
+}
 
 /**
  * A note when a requirement's reason reads like a stopgap but it records no
- * assumptions: the sentence that says so, and where it belongs. A reason is
+ * assumptions: the sentences that say so, and where they belong. A reason is
  * rewritten when the decision changes; an assumption is carried.
  */
 export function stopgapNote(
@@ -151,9 +178,30 @@ export function stopgapNote(
   if (reason === "" || assumptionsOf(after).length > 0) return undefined;
   if (before !== undefined && before.rationale === after.rationale)
     return undefined;
-  const sentence = reason
-    .split(/(?<=[.!?])\s+/)
-    .find((part) => STOPGAP_CUE.test(part));
-  if (sentence === undefined) return undefined;
-  return `${id}'s reason rests on something that may not last: "${sentence.trim()}". If the person said it, record it in ${id}'s rests_on in their words, so it stays with the decision when the decision is replaced.`;
+  const found = stopgapSentences(reason);
+  if (found.length === 0) return undefined;
+  return `${id}'s reason rests on something that may not last: ${quoted(found)}. If the person said it, record it in ${id}'s rests_on in their words, so it stays with the decision when the decision is replaced.`;
+}
+
+/**
+ * A note when an update rewrites a requirement's reason, records no
+ * assumptions, and the old reason had a stopgap sentence the new one no
+ * longer contains: the sentence that was dropped. Without it the stopgap
+ * leaves with the old wording and nothing records that it ever held.
+ */
+export function droppedStopgapNote(
+  id: string,
+  before: Entity | undefined,
+  after: Entity,
+): string | undefined {
+  if (before === undefined || assumptionsOf(after).length > 0) return undefined;
+  const old = typeof before.rationale === "string" ? before.rationale : "";
+  if (old === "" || before.rationale === after.rationale) return undefined;
+  const reason = typeof after.rationale === "string" ? after.rationale : "";
+  const remaining = sentencesOf(reason);
+  const dropped = stopgapSentences(old).filter(
+    (sentence) => !includes(remaining, sentence),
+  );
+  if (dropped.length === 0) return undefined;
+  return `${id}'s new reason drops what it rested on: ${quoted(dropped)}. If it still holds, record it in ${id}'s rests_on; if the person said it no longer holds, cite their words in origin.ref.`;
 }

@@ -60,7 +60,7 @@ entity_property(req, failure_side_waiver_approved_by, string).
 % Explanation only: it is never part of the checked meaning.
 entity_property(req, rationale, string).
 % What the decision rests on, in the words of whoever stated it (a stopgap
-% such as "nobody is in more than one organization for now"). Explanation
+% such as "only one warehouse ships orders for now"). Explanation
 % only, like rationale; carried to a requirement that supersedes it.
 entity_property(req, rests_on, list).
 % Claim keys of the exempted requirement an exception waives (all when absent).

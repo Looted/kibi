@@ -471,7 +471,7 @@ describe("formatCardLine", () => {
       [
         req("REQ-invite-cap", "A user sends at most 25 invitations a day", {
           rests_on: [
-            " Nobody is in more than one organization ",
+            " Only one warehouse ships orders ",
             "",
             7,
             "z".repeat(250),
@@ -487,12 +487,12 @@ describe("formatCardLine", () => {
       .cards[0];
     expect(card?.id).toBe("REQ-invite-cap");
     expect(card?.restsOn).toEqual([
-      "Nobody is in more than one organization",
+      "Only one warehouse ships orders",
       "z".repeat(250),
     ]);
     const line = formatCardLine(card as NonNullable<typeof card>);
     expect(line).toBe(
-      `REQ-invite-cap: A user sends at most 25 invitations a day\n  rests on: "Nobody is in more than one organization"; "${"z".repeat(199)}…"`,
+      `REQ-invite-cap: A user sends at most 25 invitations a day\n  rests on: "Only one warehouse ships orders"; "${"z".repeat(199)}…"`,
     );
     expect(
       retrieve(index, { text: "tags capped" }).cards.find(
