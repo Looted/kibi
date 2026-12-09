@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
@@ -8,6 +9,7 @@ import {
   codeContradictionPath,
   serializeCodeContradiction,
 } from "../src/code-contradictions";
+import { clearCodeChangeMemo } from "../src/code-drift";
 import {
   type DecisionSession,
   RECORD_FOLLOW_UP_LINE,
@@ -826,7 +828,7 @@ describe("firmReviewInput", () => {
       `- REQ-b [statement version ${firmEditStatementVersion(long)}]: ${long}`,
     );
     expect(lines[3]).toBe(
-      'If the code before this edit already says otherwise, the record may be stale (a later change may have replaced it on purpose: look for a changeset, changelog entry or test that says why) or the code may have drifted, and only the person can say which. Do not change the code to match the record or cite the record as support: record verdict "contradicted" for that symbol, then tell the person which part the code contradicts and what says otherwise, and ask which holds. If this edit makes part of it false, the verdict is "changes": tell the person and propose superseding the requirement.',
+      'If the code before this edit already says otherwise, the record may be stale (a later change may have replaced it on purpose: look for a changeset, changelog entry or test that says why) or the code may have drifted, and only the person can say which: calling it "drift" is the person\'s call, never yours. "keeps" is wrong whenever the code before this edit did not already do what the statement says, even if this edit makes it agree. Do not change the code to match the record or cite the record as support: record verdict "contradicted" for that symbol, then tell the person which part the code contradicts and what says otherwise, and ask which holds. If this edit makes part of it false, the verdict is "changes": tell the person and propose superseding the requirement.',
     );
     expect(lines[4]).toStartWith("kb_review_firm_edit input for this edit");
     expect(lines).toHaveLength(5);
@@ -867,6 +869,128 @@ describe("firmReviewInput", () => {
     expect(lines[2]).toBe(
       `- REQ-a [statement version ${firmEditStatementVersion(statement)}] (in doubt: recorded as contradicted by remove in src/a.ts: The config has no default.): ${statement}`,
     );
+  });
+
+  describe("code history of a requirement that is not in doubt", () => {
+    const REDIRECT_STATEMENT = "Webhook deliveries follow redirects.";
+    const gitEnv = (date: string) => ({
+      ...process.env,
+      GIT_AUTHOR_NAME: "t",
+      GIT_AUTHOR_EMAIL: "t@t",
+      GIT_COMMITTER_NAME: "t",
+      GIT_COMMITTER_EMAIL: "t@t",
+      GIT_AUTHOR_DATE: date,
+      GIT_COMMITTER_DATE: date,
+    });
+    function run(root: string, date: string, ...args: string[]): string {
+      return execFileSync("git", args, {
+        cwd: root,
+        encoding: "utf8",
+        env: gitEnv(date),
+      });
+    }
+    function write(root: string, file: string, text: string): void {
+      fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      fs.writeFileSync(path.join(root, file), text);
+    }
+    function commitAll(root: string, message: string, date: string): string {
+      run(root, date, "add", "-A");
+      run(root, date, "commit", "-q", "-m", message);
+      return run(root, date, "rev-parse", "--short", "HEAD").trim();
+    }
+    /** Code is committed first, then the firm requirement linked to it. */
+    function history(): { root: string; codeSha: string } {
+      clearCodeChangeMemo();
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-guard-git-"));
+      dirs.push(root);
+      run(root, "2026-01-01T00:00:00Z", "init", "-q", "-b", "main");
+      write(root, "src/hook.ts", "export const follow = false;\n");
+      const codeSha = commitAll(
+        root,
+        "feat(webhooks): don't follow redirects",
+        "2026-01-01T00:00:00Z",
+      );
+      write(
+        root,
+        ".kb/requirements/REQ-a.md",
+        `---\nid: REQ-a\nstatus: active\nfirmness: firm\nsemantic_text: ${REDIRECT_STATEMENT}\n---\n\n${REDIRECT_STATEMENT}\n`,
+      );
+      write(
+        root,
+        ".kb/symbols.yaml",
+        "symbols:\n  - id: SYM-hook\n    title: follow\n    sourceFile: src/hook.ts\n    relationships:\n      - type: implements\n        target: REQ-a\n",
+      );
+      write(
+        root,
+        ".kb/symbol-coordinates.yaml",
+        "coordinates:\n  SYM-hook:\n    sourceFile: src/hook.ts\n    sourceLine: 1\n    sourceEndLine: 1\n",
+      );
+      commitAll(
+        root,
+        "chore(kb): record the webhook rule",
+        "2026-02-01T00:00:00Z",
+      );
+      return { root, codeSha };
+    }
+    const lines = (root: string): string[] =>
+      (
+        firmReviewInput(
+          "src/hook.ts",
+          [{ requirementId: "REQ-a", symbol: "follow" }],
+          root,
+        ) as string
+      ).split("\n");
+
+    test("states when the file last changed, before the requirement was recorded", () => {
+      const { root, codeSha } = history();
+      const out = lines(root);
+      expect(out[0]).toStartWith("What the firm requirement says now.");
+      expect(out[2]).toBe(
+        `  Code history: src/hook.ts last changed in ${codeSha} "feat(webhooks): don't follow redirects" (2026-01-01), before REQ-a was recorded (2026-02-01); no commit has changed it since. So it has not drifted from REQ-a: if it does not already do what REQ-a says, REQ-a describes something this code never did (recorded ahead of the work, or wrong), and its current behaviour is the older one that ${codeSha} made. Tell the person before changing that behaviour.`,
+      );
+      expect(out[1]).toContain("- REQ-a [statement version");
+      expect(out[1]).not.toContain("in doubt");
+    });
+
+    test("keeps the in-doubt lead and omits the history when the code changed after the record", () => {
+      const { root } = history();
+      write(root, "src/hook.ts", "export const follow = true;\n");
+      commitAll(
+        root,
+        "fix(webhooks): follow redirects again",
+        "2026-03-01T00:00:00Z",
+      );
+      clearCodeChangeMemo();
+      const out = lines(root);
+      expect(out[0]).toStartWith("First: REQ-a is in doubt");
+      expect(out.join("\n")).toContain("(in doubt: its code changed");
+      expect(out.join("\n")).not.toContain("Code history:");
+    });
+
+    test("omits the history for a file with no commits", () => {
+      const { root } = history();
+      const out = firmReviewInput(
+        "src/untracked.ts",
+        [{ requirementId: "REQ-a", symbol: "follow" }],
+        root,
+      ) as string;
+      expect(out).not.toContain("Code history:");
+    });
+
+    test("omits the history without Git and does not throw", () => {
+      const root = requirementsRoot({ "REQ-a": REDIRECT_STATEMENT });
+      clearCodeChangeMemo();
+      let out = "";
+      expect(() => {
+        out = firmReviewInput(
+          "src/hook.ts",
+          [{ requirementId: "REQ-a", symbol: "follow" }],
+          root,
+        ) as string;
+      }).not.toThrow();
+      expect(out).toContain("- REQ-a [statement version");
+      expect(out).not.toContain("Code history:");
+    });
   });
 
   test("names one requirement in the singular and skips statements it cannot read", () => {

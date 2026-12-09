@@ -8170,9 +8170,8 @@ function termsOf(text) {
   ];
 }
 var memo = new Map;
-function codeChangedAfterRecord(workspaceRoot, requirementId, documentText, linkedCode) {
-  if (!REQUIREMENT_ID3.test(requirementId) || linkedCode.length === 0)
-    return;
+var anchorMemo = new Map;
+function recordAnchor(workspaceRoot, requirementId, documentText) {
   const head = git2(workspaceRoot, [
     "rev-parse",
     "--verify",
@@ -8182,7 +8181,7 @@ function codeChangedAfterRecord(workspaceRoot, requirementId, documentText, link
   if (!head)
     return;
   const key = `${path6.resolve(workspaceRoot)}\x00${head}\x00${requirementId}\x00${firmEditStatementHash(documentText)}`;
-  const cached = memo.get(key);
+  const cached = anchorMemo.get(key);
   if (cached !== undefined)
     return cached ?? undefined;
   const ref = originRef(documentText);
@@ -8202,6 +8201,67 @@ function codeChangedAfterRecord(workspaceRoot, requirementId, documentText, link
   const restated = lastRestated(workspaceRoot, requirementId);
   if (restated !== undefined && (anchor === undefined || commitTime(workspaceRoot, restated.commit) > commitTime(workspaceRoot, anchor.commit)))
     anchor = restated;
+  anchorMemo.set(key, anchor ?? null);
+  return anchor;
+}
+function codeHistoryBeforeRecord(workspaceRoot, requirementId, documentText, sourceFile) {
+  if (!REQUIREMENT_ID3.test(requirementId) || sourceFile.trim() === "")
+    return;
+  const anchor = recordAnchor(workspaceRoot, requirementId, documentText);
+  if (anchor === undefined)
+    return;
+  const since = git2(workspaceRoot, [
+    "rev-list",
+    "--count",
+    `${anchor.commit}..HEAD`,
+    "--",
+    sourceFile
+  ])?.trim();
+  if (since !== "0")
+    return;
+  const last = git2(workspaceRoot, [
+    "log",
+    "-1",
+    "--format=%h\x1F%cs\x1F%s",
+    "HEAD",
+    "--",
+    sourceFile
+  ])?.trim();
+  if (!last)
+    return;
+  const [commit, date, ...subject] = last.split("\x1F");
+  const recorded = git2(workspaceRoot, [
+    "show",
+    "-s",
+    "--format=%cs",
+    anchor.commit
+  ])?.trim();
+  if (!commit || !date || !recorded)
+    return;
+  return {
+    file: sourceFile,
+    commit,
+    subject: subject.join("\x1F").trim(),
+    date,
+    recordedDate: recorded
+  };
+}
+function codeChangedAfterRecord(workspaceRoot, requirementId, documentText, linkedCode) {
+  if (!REQUIREMENT_ID3.test(requirementId) || linkedCode.length === 0)
+    return;
+  const head = git2(workspaceRoot, [
+    "rev-parse",
+    "--verify",
+    "--quiet",
+    "HEAD"
+  ])?.trim();
+  if (!head)
+    return;
+  const key = `${path6.resolve(workspaceRoot)}\x00${head}\x00${requirementId}\x00${firmEditStatementHash(documentText)}`;
+  const cached = memo.get(key);
+  if (cached !== undefined)
+    return cached ?? undefined;
+  const anchor = recordAnchor(workspaceRoot, requirementId, documentText);
   let result;
   if (anchor !== undefined) {
     const seen = new Map;
@@ -10251,7 +10311,7 @@ function firmRequirementsTouched(input) {
 }
 var MAX_REVIEW_TARGETS = 4;
 var MAX_REVIEW_STATEMENTS = 4;
-function firmStatementLines(workspaceRoot, requirementIds) {
+function firmStatementLines(workspaceRoot, requirementIds, sourceFile) {
   const doubted = [];
   const shown = requirementIds.slice(0, MAX_REVIEW_STATEMENTS).flatMap((id) => {
     const statement = readRequirementStatement(workspaceRoot, id);
@@ -10260,6 +10320,7 @@ function firmStatementLines(workspaceRoot, requirementIds) {
     const flat = statement.replace(/\s+/g, " ").trim();
     const open = openWorkspaceContradictions(workspaceRoot, id)[0];
     let doubt = "";
+    let history = "";
     if (open !== undefined)
       doubt = ` (in doubt: recorded as contradicted by ${open.symbol} in ${open.sourceFile}: ${open.note.replace(/\s+/g, " ").trim()})`;
     else {
@@ -10267,16 +10328,22 @@ function firmStatementLines(workspaceRoot, requirementIds) {
       const changed = document === undefined ? undefined : codeChangedAfterRecord(workspaceRoot, id, document, linkedCodeOf(workspaceRoot, id));
       if (changed !== undefined)
         doubt = ` (in doubt: ${describeCodeChange(changed)})`;
+      else if (document !== undefined && sourceFile !== undefined) {
+        const past = codeHistoryBeforeRecord(workspaceRoot, id, document, sourceFile);
+        if (past !== undefined)
+          history = `  Code history: ${past.file} last changed in ${past.commit} "${past.subject}" (${past.date}), before ${id} was recorded (${past.recordedDate}); no commit has changed it since. So it has not drifted from ${id}: if it does not already do what ${id} says, ${id} describes something this code never did (recorded ahead of the work, or wrong), and its current behaviour is the older one that ${past.commit} made. Tell the person before changing that behaviour.`;
+      }
     }
     if (doubt)
       doubted.push(id);
     return [
-      `- ${id} [statement version ${firmEditStatementVersion(statement)}]${doubt}: ${flat}`
+      `- ${id} [statement version ${firmEditStatementVersion(statement)}]${doubt}: ${flat}`,
+      ...history ? [history] : []
     ];
   });
   if (shown.length === 0)
     return [];
-  const one = shown.length === 1;
+  const one = shown.filter((line) => line.startsWith("- ")).length === 1;
   const lead = doubted.length === 0 ? [] : [
     `First: ${doubted.join(", ")} ${doubted.length === 1 ? "is" : "are"} in doubt (see below). Read the code as it is now and the change named there before deciding. If the code before this edit already says otherwise, the verdict is "contradicted", not "keeps", even when this edit agrees with the record: ask the person which holds.`
   ];
@@ -10284,7 +10351,7 @@ function firmStatementLines(workspaceRoot, requirementIds) {
     ...lead,
     `What ${one ? "the firm requirement says" : "the firm requirements say"} now. "keeps" means the code after this edit does all of it, every part, not only that the edit left the rule's code alone:`,
     ...shown,
-    `If the code before this edit already says otherwise, the record may be stale (a later change may have replaced it on purpose: look for a changeset, changelog entry or test that says why) or the code may have drifted, and only the person can say which. Do not change the code to match the record or cite the record as support: record verdict "contradicted" for that symbol, then tell the person which part the code contradicts and what says otherwise, and ask which holds. If this edit makes part of it false, the verdict is "changes": tell the person and propose superseding the requirement.`
+    `If the code before this edit already says otherwise, the record may be stale (a later change may have replaced it on purpose: look for a changeset, changelog entry or test that says why) or the code may have drifted, and only the person can say which: calling it "drift" is the person's call, never yours. "keeps" is wrong whenever the code before this edit did not already do what the statement says, even if this edit makes it agree. Do not change the code to match the record or cite the record as support: record verdict "contradicted" for that symbol, then tell the person which part the code contradicts and what says otherwise, and ask which holds. If this edit makes part of it false, the verdict is "changes": tell the person and propose superseding the requirement.`
   ];
 }
 function firmReviewInput(sourceFile, targets, workspaceRoot) {
@@ -10299,9 +10366,7 @@ function firmReviewInput(sourceFile, targets, workspaceRoot) {
     statementVersion: `<for keeps or contradicted: the version shown beside ${target.requirementId}'s statement>`
   }));
   const more = targets.length > reviews.length ? ` (+${targets.length - reviews.length} more symbols: add an entry for each)` : "";
-  const statements = workspaceRoot === undefined ? [] : firmStatementLines(workspaceRoot, [
-    ...new Set(targets.map((target) => target.requirementId))
-  ]);
+  const statements = workspaceRoot === undefined ? [] : firmStatementLines(workspaceRoot, [...new Set(targets.map((target) => target.requirementId))], sourceFile);
   return [
     ...statements,
     `kb_review_firm_edit input for this edit, after it is made (choose the verdict and write the note yourself; a keeps or contradicted entry carries the statementVersion of its requirement's statement)${more}: ${JSON.stringify({ reviews })}`

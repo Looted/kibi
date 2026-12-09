@@ -248,6 +248,120 @@ function termsOf(text: string): string[] {
 
 const memo = new Map<string, CodeChangedAfter | null>();
 
+type RecordAnchor = { commit: string; label: string };
+
+const anchorMemo = new Map<string, RecordAnchor | null>();
+
+/**
+ * The change a requirement records: the one its origin cites, else the commit
+ * that added its document, unless its statement was restated in a newer one.
+ * Cached per HEAD, so the places that need it share one lookup.
+ */
+function recordAnchor(
+  workspaceRoot: string,
+  requirementId: string,
+  documentText: string,
+): RecordAnchor | undefined {
+  const head = git(workspaceRoot, [
+    "rev-parse",
+    "--verify",
+    "--quiet",
+    "HEAD",
+  ])?.trim();
+  if (!head) return undefined;
+  const key = `${path.resolve(workspaceRoot)}\0${head}\0${requirementId}\0${firmEditStatementHash(documentText)}`;
+  const cached = anchorMemo.get(key);
+  if (cached !== undefined) return cached ?? undefined;
+  const ref = originRef(documentText);
+  let anchor =
+    ref === undefined ? undefined : resolveAnchor(workspaceRoot, ref);
+  if (anchor === undefined) {
+    const added = git(workspaceRoot, [
+      "log",
+      "-1",
+      "--diff-filter=A",
+      "--format=%H",
+      "--",
+      `.kb/requirements/${requirementId}.md`,
+    ])?.trim();
+    if (added) anchor = { commit: added, label: "added" };
+  }
+  const restated = lastRestated(workspaceRoot, requirementId);
+  if (
+    restated !== undefined &&
+    (anchor === undefined ||
+      commitTime(workspaceRoot, restated.commit) >
+        commitTime(workspaceRoot, anchor.commit))
+  )
+    anchor = restated;
+  anchorMemo.set(key, anchor ?? null);
+  return anchor;
+}
+
+/** What the code's history says about a requirement that is not in doubt. */
+export type CodeHistory = {
+  file: string;
+  /** Abbreviated id, subject and committer date (day) of the last commit that touched the file. */
+  commit: string;
+  subject: string;
+  date: string;
+  /** Committer date (day) of the change the requirement records. */
+  recordedDate: string;
+};
+
+/**
+ * The last commit that touched `sourceFile`, when it came before the change
+ * the requirement records and nothing has touched the file since: the file
+ * cannot have drifted from the requirement, because the requirement was
+ * written after the file last changed. Undefined when the file has no
+ * history, the anchor is unknown, any commit changed the file after the
+ * anchor, or Git is unavailable. At most three `git` calls beyond the shared
+ * anchor lookup; never throws.
+ */
+export function codeHistoryBeforeRecord(
+  workspaceRoot: string,
+  requirementId: string,
+  documentText: string,
+  sourceFile: string,
+): CodeHistory | undefined {
+  if (!REQUIREMENT_ID.test(requirementId) || sourceFile.trim() === "")
+    return undefined;
+  const anchor = recordAnchor(workspaceRoot, requirementId, documentText);
+  if (anchor === undefined) return undefined;
+  const since = git(workspaceRoot, [
+    "rev-list",
+    "--count",
+    `${anchor.commit}..HEAD`,
+    "--",
+    sourceFile,
+  ])?.trim();
+  if (since !== "0") return undefined;
+  const last = git(workspaceRoot, [
+    "log",
+    "-1",
+    "--format=%h\x1f%cs\x1f%s",
+    "HEAD",
+    "--",
+    sourceFile,
+  ])?.trim();
+  if (!last) return undefined;
+  const [commit, date, ...subject] = last.split("\x1f");
+  const recorded = git(workspaceRoot, [
+    "show",
+    "-s",
+    "--format=%cs",
+    anchor.commit,
+  ])?.trim();
+  if (!commit || !date || !recorded) return undefined;
+  return {
+    file: sourceFile,
+    commit,
+    subject: subject.join("\x1f").trim(),
+    date,
+    recordedDate: recorded,
+  };
+}
+
 /**
  * The behaviour changes to the requirement's linked code after the change it
  * records, newest first; undefined when there are none, nothing is linked,
@@ -274,28 +388,7 @@ export function codeChangedAfterRecord(
   const cached = memo.get(key);
   if (cached !== undefined) return cached ?? undefined;
 
-  const ref = originRef(documentText);
-  let anchor =
-    ref === undefined ? undefined : resolveAnchor(workspaceRoot, ref);
-  if (anchor === undefined) {
-    const added = git(workspaceRoot, [
-      "log",
-      "-1",
-      "--diff-filter=A",
-      "--format=%H",
-      "--",
-      `.kb/requirements/${requirementId}.md`,
-    ])?.trim();
-    if (added) anchor = { commit: added, label: "added" };
-  }
-  const restated = lastRestated(workspaceRoot, requirementId);
-  if (
-    restated !== undefined &&
-    (anchor === undefined ||
-      commitTime(workspaceRoot, restated.commit) >
-        commitTime(workspaceRoot, anchor.commit))
-  )
-    anchor = restated;
+  const anchor = recordAnchor(workspaceRoot, requirementId, documentText);
   let result: CodeChangedAfter | undefined;
   if (anchor !== undefined) {
     const seen = new Map<string, CodeChange>();
@@ -434,6 +527,7 @@ export function describeCodeChange(change: CodeChangedAfter): string {
 /** For tests: forget computed results. */
 export function clearCodeChangeMemo(): void {
   memo.clear();
+  anchorMemo.clear();
 }
 
 /** The requirement document's text, or undefined. */
