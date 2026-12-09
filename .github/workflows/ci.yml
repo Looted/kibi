@@ -857,8 +857,10 @@ jobs:
       - name: Use the pipeline-built SWI-Prolog
         uses: ./.github/actions/use-bundled-swipl
 
-      - name: Build the CLI stack
-        run: bun run build:cli-stack
+      # Full build: the env suite loads the MCP server (which imports the
+      # runtime) and the convergence suite imports plugin-jev.
+      - name: Build all packages
+        run: bun run build
 
       - name: Run the consumer, convergence and env suites
         working-directory: packages/cli
