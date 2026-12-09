@@ -538,6 +538,34 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-508fa5063da2
+  - type: verified_by
+    from: SCEN-doubt-anchor-restated-statement
+    to: TEST-firm-requirement-code-changed-doubt
+    created_at: 2026-12-08T17:22:23.011Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4cee5f712eea
+  - type: assumes
+    from: SCEN-doubt-anchor-restated-statement
+    to: FACT-PROP-doubt-anchor-restated-statement
+    created_at: 2026-12-08T18:30:09.372Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-59d50162a3d8
+  - type: assumes
+    from: SCEN-NEG-kibi-schema-21-rests-on
+    to: FACT-NEG-kibi-schema-21-rests-on
+    created_at: 2026-12-08T18:32:35.040Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d0deb3000f73
+  - type: verified_by
+    from: SCEN-NEG-kibi-schema-21-rests-on
+    to: TEST-kibi-schema-21-rests-on
+    created_at: 2026-12-08T18:32:35.079Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cb73f3423c94
   - type: executable_for
     from: SYM-test-kibi-install-commands-package-manager
     to: TEST-kibi-install-commands-use-project-package-manager

@@ -40,6 +40,12 @@ import {
   semanticAdvisorReceiptSummary,
 } from "../semantic-advisor/types.js";
 import {
+  carrySupersededAssumptions,
+  droppedStopgapNote,
+  noteActions,
+  stopgapNote,
+} from "./assumptions.js";
+import {
   entityContextWarnings,
   upsertDocumentBody,
 } from "./context-warning.js";
@@ -801,11 +807,45 @@ async function dryRunUpsert(
   };
 }
 
+/** A dry run of a write Kibi refuses before validation: the preview that says so. */
+function refusedDryRun(error: KbRejection): OperationResult<UpsertPayload> {
+  return {
+    content: [
+      {
+        type: "text",
+        text: `kb_validate_upsert: payload is invalid. ${error.message}`,
+      },
+    ],
+    structuredContent: {
+      valid: false,
+      errors: [error.message],
+      warnings: [],
+      semanticAdvisor: null,
+      normalizedPreview: null,
+      errorCode: error.code,
+      rejection: { code: error.code, issues: error.issues },
+      dryRun: true,
+      skippedEffects: ["kb-write", "workspace-write"],
+    } as unknown as UpsertPayload,
+  };
+}
+
 export async function executeUpsert(
-  input: UpsertInput,
+  requested: UpsertInput,
   context: OperationContext,
   options: UpsertExecutionOptions = {},
 ): Promise<OperationResult<UpsertPayload>> {
+  // What a superseded requirement rests on stays with the one that replaces
+  // it, so the write is completed before it is validated or previewed.
+  let carried: Awaited<ReturnType<typeof carrySupersededAssumptions>>;
+  try {
+    carried = await carrySupersededAssumptions(requested, context.prolog);
+  } catch (error) {
+    if (requested.dryRun === true && error instanceof KbRejection)
+      return refusedDryRun(error);
+    throw error;
+  }
+  const input = carried.input;
   if (input.dryRun === true) return dryRunUpsert(input, context);
   if (input.plannedFacts !== undefined)
     throw new KbRejection(
@@ -1200,6 +1240,26 @@ export async function executeUpsert(
             workspaceRoot: context.workspaceRoot,
           })
         : [];
+    // What the requirement rests on: carried over, left out, or recorded only
+    // in its reason. Also in nextActions, for clients that drop warnings.
+    const assumptionNotes = [
+      ...carried.notes,
+      ...(input.type === "req"
+        ? [
+            stopgapNote(
+              input.id,
+              created === 1 ? undefined : (priorEntity ?? writtenEntity),
+              writtenEntity,
+            ),
+            droppedStopgapNote(
+              input.id,
+              created === 1 ? undefined : (priorEntity ?? writtenEntity),
+              writtenEntity,
+            ),
+          ].filter((note): note is string => note !== undefined)
+        : []),
+    ];
+    const assumptionActions = noteActions(assumptionNotes);
     const siblings = siblingRequirements({
       type: input.type,
       id: input.id,
@@ -1246,14 +1306,16 @@ export async function executeUpsert(
               workspaceRoot: context.workspaceRoot,
             })),
         ...requirementReasonNotes,
+        ...assumptionNotes,
         ...shardWarnings,
         ...coordinateWarnings,
       ],
       ...advisorReceipt(semantic.receipt),
       ...(inventoryApplied !== undefined ? { inventoryApplied } : {}),
       ...storedClaimKey(commitEntity ?? validated.entity),
-      ...(siblings.siblings.length > 0
-        ? { siblings: siblings.siblings, nextActions: siblings.nextActions }
+      ...(siblings.siblings.length > 0 ? { siblings: siblings.siblings } : {}),
+      ...(siblings.nextActions.length + assumptionActions.length > 0
+        ? { nextActions: [...siblings.nextActions, ...assumptionActions] }
         : {}),
       ...(shardWarnings.length > 0
         ? {
@@ -1265,6 +1327,7 @@ export async function executeUpsert(
             })),
             nextActions: [
               ...siblings.nextActions,
+              ...assumptionActions,
               {
                 operation: "kb_check",
                 reason:

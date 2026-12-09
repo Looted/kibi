@@ -384,3 +384,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4980f571bf3b
+  - type: specified_by
+    from: REQ-cut-reason-keeps-closing-sentence
+    to: SCEN-cut-reason-keeps-closing-sentence
+    created_at: 2026-12-08T17:25:22.915Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-46988dbae9ae
+  - type: verified_by
+    from: REQ-cut-reason-keeps-closing-sentence
+    to: TEST-cut-reason-keeps-closing-sentence
+    created_at: 2026-12-08T17:25:22.944Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d1fca2e4b3bd
+  - type: requires_property
+    from: REQ-cut-reason-keeps-closing-sentence
+    to: FACT-PROP-cut-reason-keeps-closing-sentence
+    created_at: 2026-12-08T17:46:56.202Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ce27ba937b9f
+  - type: constrains
+    from: REQ-cut-reason-keeps-closing-sentence
+    to: FACT-search-answer-reasons-subject
+    created_at: 2026-12-08T17:46:56.227Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c64a4743750e
+  - type: specified_by
+    from: REQ-cut-reason-keeps-closing-sentence
+    to: SCEN-NEG-cut-reason-keeps-closing-sentence
+    created_at: 2026-12-08T18:12:33.143Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-58677d5ddc35

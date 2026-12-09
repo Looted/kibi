@@ -333,6 +333,14 @@ const SCHEMA_MIGRATION_STEPS: readonly SchemaMigrationStep[] = [
     from: 19,
     to: 20,
   },
+  // Requirements record what they rest on (rests_on). A Kibi that predates
+  // the field would drop it on its next write, so the store says it needs
+  // this one; nothing is written and the note says what the field is for.
+  {
+    id: "assumptions-v21",
+    from: 20,
+    to: 21,
+  },
 ];
 
 /**
@@ -347,6 +355,14 @@ export function kibiLevelNote(workspaceRoot: string, dryRun: boolean): string {
       ? "this project sets no level, so it stays at test, as before"
       : `this project is at ${resolved.level} (${where})`;
   return `${dryRun ? "dry run: " : ""}Schema 20: Kibi levels. At test, Kibi asks for the scenarios and linked tests that show each requirement holds, and blocks commits that leave them out; at remember, it records requirements, links them to code and catches contradictions, but asks for no scenarios, tests or proofs. ${now[0]?.toUpperCase()}${now.slice(1)}. To choose remember, a person sets ${where} to "remember", or runs kibi init --level remember. Nothing is written.`;
+}
+
+/**
+ * What the schema 21 upgrade tells the person: requirements can now record
+ * what they rest on. Nothing is written.
+ */
+export function assumptionsNote(dryRun: boolean): string {
+  return `${dryRun ? "dry run: " : ""}Schema 21: a requirement can record what it rests on (rests_on), one entry per assumption in the words of whoever stated it, such as a stopgap that holds only for now. Search and the hooks show it beside the requirement, and a requirement that supersedes it keeps it unless the person says it no longer holds. Kibi releases before this schema would drop the field, so everyone on the project needs this release or later. Nothing is written.`;
 }
 
 function migrationStepsFor(
@@ -1194,10 +1210,11 @@ export async function migrateCommand(
   const quantityStep = migrationSteps.some(
     (step) => step.id === "quantity-duplicates-v19",
   );
-  const levelStep = migrationSteps.some(
-    // rationale: kibi-level-v20 is the last step, so every non-empty step list holds it and matching any step is the same until a later step exists.
+  const levelStep = migrationSteps.some((step) => step.id === "kibi-level-v20");
+  const assumptionsStep = migrationSteps.some(
+    // rationale: assumptions-v21 is the last step, so every non-empty step list holds it and matching any step is the same until a later step exists.
     // Stryker disable next-line ConditionalExpression
-    (step) => step.id === "kibi-level-v20",
+    (step) => step.id === "assumptions-v21",
   );
   const domainSubjectsStep = migrationSteps.some(
     (step) => step.id === "domain-subjects-v16",
@@ -1342,6 +1359,7 @@ export async function migrateCommand(
         console.log(quantityDuplicateNote(pairs.length, true));
     }
     if (levelStep) console.log(kibiLevelNote(cwd, true));
+    if (assumptionsStep) console.log(assumptionsNote(true));
     if (evidenceFloorStep) {
       const floors = planEvidenceFloorPins(cwd, ladderFloors, floorScope);
       if (floors.targets.length > 0)
@@ -1598,6 +1616,7 @@ export async function migrateCommand(
   if (quantityPairs.length > 0)
     console.log(quantityDuplicateNote(quantityPairs.length, false));
   if (levelStep) console.log(kibiLevelNote(cwd, false));
+  if (assumptionsStep) console.log(assumptionsNote(false));
   if (evidenceFloorsPinned > 0)
     console.log(
       `Recorded required_evidence: asserted on ${evidenceFloorsPinned} current firm or approved requirement(s) whose evidence is below tested; raise it to tested once the requirement has an end-to-end proof.`,

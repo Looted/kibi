@@ -466,6 +466,49 @@ describe("formatCardLine", () => {
     expect(prohibited).toContain("must never include payment card numbers");
   });
 
+  test("a current card names what its decision rests on on a line of its own", () => {
+    const index = buildRetrievalIndex(
+      [
+        req("REQ-invite-cap", "A user sends at most 25 invitations a day", {
+          rests_on: [
+            " Only one warehouse ships orders ",
+            "",
+            7,
+            "z".repeat(250),
+          ],
+        }),
+        req("REQ-other", "Tags are capped"),
+      ],
+      [],
+      { fileExists: () => false },
+    );
+    // The assumption is searchable: a question about it finds the decision.
+    const card = retrieve(index, { text: "users in two organizations" })
+      .cards[0];
+    expect(card?.id).toBe("REQ-invite-cap");
+    expect(card?.restsOn).toEqual([
+      "Only one warehouse ships orders",
+      "z".repeat(250),
+    ]);
+    const line = formatCardLine(card as NonNullable<typeof card>);
+    expect(line).toBe(
+      `REQ-invite-cap: A user sends at most 25 invitations a day\n  rests on: "Only one warehouse ships orders"; "${"z".repeat(199)}…"`,
+    );
+    expect(
+      retrieve(index, { text: "tags capped" }).cards.find(
+        (other) => other.id === "REQ-other",
+      )?.restsOn,
+    ).toBeUndefined();
+    for (const closed of [
+      { status: "retired" },
+      { status: "closed" },
+      { evidence: ["superseded"] },
+    ])
+      expect(
+        formatCardLine({ ...(card as NonNullable<typeof card>), ...closed }),
+      ).not.toContain("rests on");
+  });
+
   test("statementOf skips rationale sections and retrieve reports best card coverage", () => {
     const idx = buildRetrievalIndex(
       [

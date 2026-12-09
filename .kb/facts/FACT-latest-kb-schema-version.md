@@ -1,15 +1,15 @@
 ---
-title: The latest knowledge base schema version shall be 20
+title: The latest knowledge base schema version shall be 21
 status: active
 fact_kind: property_value
 subject_key: kibi.kb_schema.latest_version
-claim_key: CLAIM-A86B00C9168C511B
-claim_text: The latest knowledge base schema version shall be 20
+claim_key: CLAIM-0E6E3040E714EF10
+claim_text: The latest knowledge base schema version shall be 21
 text_ref: REQ-kibi-latest-kb-schema-version
 property_key: latest_schema_version
 operator: eq
 value_type: int
-value_int: 20
+value_int: 21
 origin:
   kind: agent
   recorded_at: '2026-10-29T10:58:02.880Z'

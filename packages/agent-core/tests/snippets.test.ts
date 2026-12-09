@@ -761,12 +761,13 @@ describe("the recorded reason on the Why line", () => {
     expect(reasonLine({ id: "REQ-x" })).toBeUndefined();
   });
 
-  test("the reason is cut to the line's characters at a sentence", () => {
+  test("the reason is cut to the line's characters at a sentence, keeping its closing sentence", () => {
     const text = `${"a".repeat(100)}. ${"b".repeat(100)}. ${"c".repeat(100)}.`;
     const why = reason({ recorded: true, text, from: "rationale" });
     expect(MAX_WHY_CHARS).toBe(240);
+    // The end of a reason is often what it rests on ("for now"), so a cut keeps it.
     expect(reasonLine(why)).toBe(
-      `Why: ${"a".repeat(100)}. ${"b".repeat(100)} (rationale).`,
+      `Why: ${"a".repeat(100)}. … ${"c".repeat(100)} (rationale).`,
     );
     expect(reasonLine(why, 50)).toBe(`Why: ${"a".repeat(49)}… (rationale).`);
   });

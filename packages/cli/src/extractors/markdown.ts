@@ -163,6 +163,7 @@ export interface ExtractedEntity {
   failure_side_waiver?: string;
   failure_side_waiver_approved_by?: string;
   rationale?: string;
+  rests_on?: string[];
   exempts_claims?: string[];
   expects?: "success" | "rejection" | "error";
   proof_contract?: ProofContract;
@@ -878,6 +879,27 @@ function extractFromMarkdownContent(
         );
       }
       entity.rationale = data.rationale;
+    }
+    // What the decision rests on, in the stater's words; search and the hooks
+    // show it beside the requirement, and a superseding write carries it.
+    if (type === "req" && data.rests_on !== undefined) {
+      if (
+        !Array.isArray(data.rests_on) ||
+        data.rests_on.length === 0 ||
+        data.rests_on.some(
+          (value: unknown) => typeof value !== "string" || value.trim() === "",
+        )
+      ) {
+        throw new FrontmatterError(
+          "Invalid rests_on; expected a non-empty list of non-empty strings",
+          filePath,
+          {
+            classification: "Invalid Rests On",
+            hint: "List each assumption the decision rests on as one string in the words of whoever stated it, or remove the field.",
+          },
+        );
+      }
+      entity.rests_on = data.rests_on as string[];
     }
     // How firmly a requirement or ADR was decided; when absent, readers derive
     // it from the origin (default for an agent's write, else firm).

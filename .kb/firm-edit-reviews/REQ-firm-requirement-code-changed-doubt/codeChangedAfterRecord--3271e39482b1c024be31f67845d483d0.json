@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-requirement-code-changed-doubt",
+  "sourceFile": "packages/agent-core/src/code-drift.ts",
+  "symbol": "codeChangedAfterRecord",
+  "verdict": "keeps",
+  "note": "Still shows a firm requirement in doubt after each qualifying code commit; a commit that restates the statement is now read as the change the requirement records, so only code commits after the restatement count.",
+  "statementHash": "sha256:c3dd4e9273ffc3bad7ce1d01a954b3693a1f6c251ce7170353342df0c1bc27c0",
+  "codeHash": "sha256:5f242daaa32d05be9863668b64c902923ff22dd61d72f81904e1c806aafff441",
+  "startLine": 241,
+  "endLine": 325,
+  "recordedAt": "2026-12-08T18:03:21.284Z"
+}

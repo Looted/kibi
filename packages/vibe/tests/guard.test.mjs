@@ -701,7 +701,7 @@ test("readRowsNote names the requirements of the code in view once per session",
         read(ws.root, "read_file", { path: "src/invoices.ts" }),
         ws.env,
       ) ?? "";
-    assert.match(first, /^Kibi requirements for the code in view:/);
+    assert.match(first, /^Kibi requirements linked to the code in view:/);
     assert.match(first, /REQ-keep-invoices \[firm: ask before changing\]/);
     assert.equal(
       readRowsNote(

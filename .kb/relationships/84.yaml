@@ -440,3 +440,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a95e54d69e52
+  - type: implements
+    from: SYM-agent-core-snippets-describe-assumptions
+    to: REQ-rests-on-shown-with-requirement
+    created_at: 2026-12-08T17:25:11.638Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f152d8b792a6
+  - type: covered_by
+    from: SYM-agent-core-snippets-describe-assumptions
+    to: TEST-rests-on-shown-with-requirement
+    created_at: 2026-12-08T17:25:11.662Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d812bb8707e6
+  - type: verified_by
+    from: SCEN-NEG-stopgap-reason-drop-warns
+    to: TEST-stopgap-reason-drop-warns
+    created_at: 2026-12-08T23:34:06.777Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3b5cd409bcdf
+  - type: assumes
+    from: SCEN-NEG-stopgap-reason-drop-warns
+    to: FACT-NEG-stopgap-reason-drop-warns
+    created_at: 2026-12-08T23:34:06.815Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6586456b94f7

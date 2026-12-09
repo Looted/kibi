@@ -44,7 +44,9 @@
 // subject or property keys (quantity-duplicate); the upgrade lists the pairs.
 // Schema 20 adds Kibi levels (kibi.level remember | test, test when unset):
 // the upgrade leaves the level as it is and says how to choose remember.
-export const LATEST_KB_SCHEMA_VERSION = 20;
+// Schema 21 adds what a requirement rests on (rests_on), carried to the
+// requirement that supersedes it; earlier releases would drop it.
+export const LATEST_KB_SCHEMA_VERSION = 21;
 
 export interface SchemaVersionStatus {
   status: "missing" | "invalid" | "older" | "current" | "newer";

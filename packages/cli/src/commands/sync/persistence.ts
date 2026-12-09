@@ -539,6 +539,11 @@ export async function persistEntities(
           `logic_claims=[${entity.logic_claims.map(toPrologAtom).join(",")}]`,
         );
       }
+      if (entity.type === "req" && entity.rests_on) {
+        props.push(
+          `rests_on=[${entity.rests_on.map(toPrologString).join(",")}]`,
+        );
+      }
       if (entity.type === "req" && entity.semantic_clauses) {
         props.push(
           `semantic_clauses=[${entity.semantic_clauses.map(toPrologString).join(",")}]`,
