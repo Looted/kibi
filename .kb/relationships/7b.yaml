@@ -398,3 +398,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-df4a4a14be45
+  - type: implements
+    from: SYM-merge-train-action
+    to: REQ-ci-merge-train-direct-merge
+    created_at: 2026-12-08T23:48:04.808Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a5313d14afa6
