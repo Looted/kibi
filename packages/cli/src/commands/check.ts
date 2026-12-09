@@ -109,8 +109,10 @@ import {
   judgedByCommit,
 } from "../traceability/staged-declaration-change.js";
 import {
+  type AmbiguousManifestEntry,
   type KibiImpactDiagnostic,
   collectStagedKibiDiagnostics,
+  createAmbiguousManifestEntryDiagnostics,
 } from "../traceability/staged-diagnostics.js";
 import { collectIntroducedEntityContextViolations } from "../traceability/staged-entity-context.js";
 import { createStagedEntityIdStyleDiagnostics } from "../traceability/staged-entity-id-style.js";
@@ -201,6 +203,7 @@ export function buildManifestLookup(
   manifestResults: ExtractionResult[];
   authoredSymbolResults: ExtractionResult[];
   stagedAuthoredSymbolResults: ExtractionResult[];
+  ambiguousManifestEntries: ReadonlyMap<string, AmbiguousManifestEntry>;
 } {
   const manifestLookup: ManifestLookup = new Map();
   const manifestResults: ExtractionResult[] = [];
@@ -240,7 +243,8 @@ export function buildManifestLookup(
     createManifestLookupSentinelKey(CANONICAL_ENTITY_PATHS.symbols),
     { id: CANONICAL_ENTITY_PATHS.symbols },
   );
-  const ambiguousLocators = new Set<string>();
+  const idsByLocator = new Map<string, string[]>();
+  const ambiguousManifestEntries = new Map<string, AmbiguousManifestEntry>();
   for (const entry of snapshotEntities.filter(
     (entry) => entry.entity.type === "symbol",
   )) {
@@ -248,10 +252,16 @@ export function buildManifestLookup(
     const sourceFile = entry.sourceFile || entry.entity.source;
     if (!sourceFile) continue;
     const key = `${sourceFile}:${entry.entity.title}`;
-    if (ambiguousLocators.has(key)) continue;
-    if (manifestLookup.has(key)) {
+    const ids = idsByLocator.get(key) ?? [];
+    ids.push(entry.entity.id);
+    idsByLocator.set(key, ids);
+    if (ids.length > 1) {
       manifestLookup.delete(key);
-      ambiguousLocators.add(key);
+      ambiguousManifestEntries.set(key, {
+        sourceFile,
+        title: entry.entity.title,
+        ids: [...ids].sort(),
+      });
       continue;
     }
     manifestLookup.set(key, {
@@ -306,6 +316,7 @@ export function buildManifestLookup(
     manifestResults,
     authoredSymbolResults,
     stagedAuthoredSymbolResults,
+    ambiguousManifestEntries,
   };
 }
 
@@ -1249,6 +1260,7 @@ export async function checkCommand(
           manifestResults,
           authoredSymbolResults,
           stagedAuthoredSymbolResults,
+          ambiguousManifestEntries,
         } = buildManifestLookup(stagedFiles, snapshotEntities);
         const symbolsManifestPath = KIBI_SYMBOLS_MANIFEST_PATH;
 
@@ -1511,6 +1523,11 @@ export async function checkCommand(
             symbolsByFile,
           }),
           ...createSemanticReviewDiagnostics({ symbolsByFile }),
+          ...createAmbiguousManifestEntryDiagnostics(
+            allSymbols,
+            ambiguousManifestEntries,
+            symbolsManifestPath,
+          ),
           ...createStagedEntityIdStyleDiagnostics(markdownFiles),
           ...createFirmEditGateDiagnostics(
             await stagedFirmEditGateOptions({
@@ -1657,6 +1674,9 @@ export async function checkCommand(
         // One block per declaration nothing owns stands for every finding
         // it caused; the JSON keeps those findings with their ids.
         const workingTree = workingTreeSymbolRecords(process.cwd());
+        // A declaration whose manifest entries collide has a record: the
+        // collision diagnostic names the fix, and an offer to write a record
+        // would only add a third entry.
         const ownerFindings = collectOwnerFindings({
           traceability: violationsRaw,
           diagnostics: stagedKibiDiagnostics,
@@ -1678,7 +1698,10 @@ export async function checkCommand(
             ...workingTree.map((record) => record.id),
           ],
           writtenRecords: workingTree,
-        });
+        }).filter(
+          (finding) =>
+            !ambiguousManifestEntries.has(`${finding.file}:${finding.symbol}`),
+        );
         const shown = withoutOwnedCauses(
           ownerFindings,
           stagedKibiDiagnostics,

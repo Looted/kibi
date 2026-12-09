@@ -620,6 +620,30 @@ describe("manifest lookup", () => {
     ]);
   });
 
+  test("entries sharing a source and title are reported, not indexed", () => {
+    const a = symbol("SYM-B", "rows", { sourceFile: "src/a.ts" });
+    const b = symbol("SYM-A", "rows", { sourceFile: "src/a.ts" });
+    const c = symbol("SYM-C", "rows", { sourceFile: "src/a.ts" });
+    const other = symbol("SYM-D", "rows", { sourceFile: "src/b.ts" });
+    const pair = buildManifestLookup([], [a, b, other]);
+    expect(pair.manifestLookup.has("src/a.ts:rows")).toBe(false);
+    expect(pair.manifestLookup.get("src/b.ts:rows")?.id).toBe("SYM-D");
+    expect([...pair.ambiguousManifestEntries]).toEqual([
+      [
+        "src/a.ts:rows",
+        { sourceFile: "src/a.ts", title: "rows", ids: ["SYM-A", "SYM-B"] },
+      ],
+    ]);
+    const triple = buildManifestLookup([], [a, b, c]);
+    expect(triple.manifestLookup.has("src/a.ts:rows")).toBe(false);
+    expect(triple.ambiguousManifestEntries.get("src/a.ts:rows")?.ids).toEqual([
+      "SYM-A",
+      "SYM-B",
+      "SYM-C",
+    ]);
+    expect(buildManifestLookup([], [a]).ambiguousManifestEntries.size).toBe(0);
+  });
+
   const MANIFEST = `symbols:
   - id: SYM-1
     title: one
