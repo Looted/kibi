@@ -474,9 +474,9 @@ jobs:
 
           const registry = "--registry=https://registry.npmjs.org";
           const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
-          const view = (spec, field) => {
+          const view = (spec, field, ...extra) => {
             try {
-              return execFileSync("npm", ["view", spec, field, registry, "--fetch-retries=0", "--fetch-timeout=10000"], {
+              return execFileSync("npm", ["view", spec, field, ...extra, registry, "--fetch-retries=0", "--fetch-timeout=10000"], {
                 encoding: "utf8",
                 stdio: ["ignore", "pipe", "ignore"],
               }).trim();
@@ -505,23 +505,70 @@ jobs:
             console.log(`Publishing transitional shim ${spec} -> ${shim.scopedNpmName}@${shim.scopedVersion}...`);
             execFileSync("npm", ["publish", path.resolve("legacy-shims", shim.tarball), "--provenance", "--access", "public"], { stdio: "inherit" });
           }
+          // One whole-package `npm deprecate <pkg> <message>` rewrites every
+          // version in a single packument PUT, which the registry can reject
+          // (E422) and which leaves the failing version unknown. Deprecating
+          // version by version keeps each request small, skips versions that
+          // already show the message, and names the version that fails.
+          const versionsOf = (name) => {
+            const raw = view(name, "versions", "--json");
+            if (raw === null) return null;
+            const parsed = JSON.parse(raw || "[]");
+            return Array.isArray(parsed) ? parsed : [parsed];
+          };
+          // The registry rejects a deprecate that changes nothing (E422), and
+          // `npm view` can lag behind a deprecate that did apply. So after
+          // every call, successful or not, poll the view for up to 2 minutes
+          // and count the version as done once the message shows; deprecate
+          // is only issued again when it never does.
+          const showsDeprecation = async (spec, message) => {
+            for (let poll = 1; poll <= 8; poll++) {
+              if (view(spec, "deprecated") === message) return true;
+              if (poll < 8) await sleep(15000);
+            }
+            return false;
+          };
+          const deprecateVersion = async (shim, version) => {
+            const spec = `${shim.legacyNpmName}@${version}`;
+            if (view(spec, "deprecated") === shim.deprecationMessage) return;
+            for (let attempt = 1; attempt <= 3; attempt++) {
+              try {
+                execFileSync("npm", ["deprecate", spec, shim.deprecationMessage, registry], { stdio: "inherit" });
+              } catch (error) {
+                console.log(`npm deprecate ${spec} failed (${attempt}/3): ${error.message}`);
+              }
+              if (await showsDeprecation(spec, shim.deprecationMessage)) return;
+              console.log(`${spec} shows no deprecation yet (${attempt}/3).`);
+            }
+            throw new Error(`${spec} still shows no deprecation after 3 attempts`);
+          };
+          const failures = [];
           for (const shim of shims) {
-            // Data-only packages (grammar packs, SWI-Prolog platform builds,
-            // the Prolog core) are deprecated without a forwarding release.
-            const spec = shim.publish ? `${shim.legacyNpmName}@${shim.version}` : shim.legacyNpmName;
-            if (shim.publish) await waitReadable(spec);
-            if (view(spec, "deprecated") === shim.deprecationMessage) {
-              console.log(`${spec} is already deprecated, skipping.`);
-              continue;
+            try {
+              // Data-only packages (grammar packs, SWI-Prolog platform builds,
+              // the Prolog core) are deprecated without a forwarding release.
+              if (shim.publish) await waitReadable(`${shim.legacyNpmName}@${shim.version}`);
+              const versions = versionsOf(shim.legacyNpmName);
+              if (versions === null) throw new Error(`cannot read the versions of ${shim.legacyNpmName}`);
+              if (shim.publish && !versions.includes(shim.version)) versions.push(shim.version);
+              console.log(`Deprecating ${shim.legacyNpmName} (${versions.length} versions)...`);
+              const failed = [];
+              for (const version of versions) {
+                try {
+                  await deprecateVersion(shim, version);
+                } catch (error) {
+                  console.log(`::warning::${shim.legacyNpmName}@${version}: ${error.message}`);
+                  failed.push(version);
+                }
+              }
+              if (failed.length > 0) throw new Error(`${failed.length} version(s) not deprecated: ${failed.join(", ")}`);
+            } catch (error) {
+              console.log(`::error::${shim.legacyNpmName}: ${error.message}`);
+              failures.push(`${shim.legacyNpmName}: ${error.message}`);
             }
-            console.log(`Deprecating ${shim.legacyNpmName}...`);
-            for (let attempt = 1; ; attempt++) {
-              execFileSync("npm", ["deprecate", shim.legacyNpmName, shim.deprecationMessage], { stdio: "inherit" });
-              if (view(spec, "deprecated") === shim.deprecationMessage) break;
-              if (attempt === 10) throw new Error(`${spec} still shows no deprecation after 10 attempts`);
-              console.log(`Waiting for the deprecation of ${spec} to show (${attempt}/10)...`);
-              await sleep(15000);
-            }
+          }
+          if (failures.length > 0) {
+            throw new Error(`Deprecation failed for ${failures.length} package(s); re-run from Run workflow:\n${failures.join("\n")}`);
           }
           NODE
         env:
