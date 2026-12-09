@@ -9,7 +9,8 @@
  */
 
 import { describe, expect, spyOn, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { KIBI_PROTOCOL_VERSION } from "../../packages/cli/src/public/operations/result-envelope.ts";
 import {
@@ -40,6 +41,7 @@ const NOV_4 = new Date("2026-11-04T05:00:00Z");
 function memoryRepo(
   versions: Record<string, string> = {},
   files: Record<string, string> = {},
+  unpublished: readonly string[] = [],
 ): RepoIo & { files: Map<string, string> } {
   const map = new Map<string, string>(Object.entries(files));
   for (const entry of PACKAGE_CATALOG) {
@@ -59,6 +61,7 @@ function memoryRepo(
     write: (p, content) => {
       map.set(p, content);
     },
+    isPublished: (release) => !unpublished.includes(release),
     list: (dir) =>
       [...map.keys()]
         .filter((p) => p.startsWith(`${dir}/`))
@@ -247,6 +250,106 @@ describe("writeRelease", () => {
   });
 });
 
+describe("an unpublished release", () => {
+  test("prepare names the manifest's release instead of the next one", () => {
+    const repo = memoryRepo(
+      {},
+      {
+        ...released(manifest()),
+        ".changeset/feature.md":
+          '---\n"@getkibi/cli": minor\n---\n\nFeature.\n',
+      },
+      ["2026.11.0"],
+    );
+    expect(prepareRelease(repo, NOV_4)).toStrictEqual({
+      action: "added-carrier",
+      release: "2026.11.0",
+    });
+  });
+
+  test("write keeps the number, refreshes the date and versions, and replaces its history entry", () => {
+    const older = manifest({ release: "2026.10.3", date: "2026-10-30" });
+    const unpublished = manifest();
+    const repo = memoryRepo(
+      { "@getkibi/core": "1.0.1", "@getkibi/cli": "1.1.0" },
+      released(unpublished, [unpublished, older]),
+      ["2026.11.0"],
+    );
+    const result = writeRelease(repo, NOV_4);
+    expect(result.action).toBe("released");
+    expect(result.manifest.release).toBe("2026.11.0");
+    expect(result.manifest.date).toBe("2026-11-04");
+    expect(result.manifest.packages["@getkibi/cli"]).toBe("1.1.0");
+    const history = JSON.parse(
+      repo.files.get(RELEASE_HISTORY_PATH) ?? "[]",
+    ) as ReleaseManifest[];
+    expect(history.map((entry) => entry.release)).toStrictEqual([
+      "2026.11.0",
+      "2026.10.3",
+    ]);
+    expect(history[0]?.packages["@getkibi/cli"]).toBe("1.1.0");
+    expect(checkRelease(repo)).toStrictEqual([]);
+  });
+
+  test("a published release still gets the next number", () => {
+    const repo = memoryRepo(
+      { "@getkibi/core": "1.0.1" },
+      released(manifest()),
+      ["2026.11.7"],
+    );
+    expect(writeRelease(repo, NOV_4).manifest.release).toBe("2026.11.1");
+  });
+});
+
+describe("fsRepo isPublished", () => {
+  function git(cwd: string, ...args: string[]) {
+    const result = Bun.spawnSync(["git", ...args], { cwd });
+    expect(result.exitCode).toBe(0);
+  }
+
+  test("is true only for a release with a kibi@ tag", () => {
+    const dir = mkdtempSync(join(tmpdir(), "kibi-release-tags-"));
+    try {
+      git(dir, "init", "-q");
+      git(
+        dir,
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@example.com",
+        "-c",
+        "commit.gpgsign=false",
+        "commit",
+        "-q",
+        "--allow-empty",
+        "-m",
+        "init",
+      );
+      git(dir, "tag", "kibi@2026.11.0");
+      const repo = fsRepo(dir);
+      expect(repo.isPublished("2026.11.0")).toBe(true);
+      expect(repo.isPublished("2026.11.1")).toBe(false);
+      expect(repo.isPublished("2026.11")).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("fails loudly when git cannot answer", () => {
+    const dir = mkdtempSync(join(tmpdir(), "kibi-release-nogit-"));
+    try {
+      expect(() => fsRepo(dir).isPublished("2026.11.0")).toThrow(
+        "Cannot tell whether Kibi 2026.11.0 was published",
+      );
+      expect(() =>
+        fsRepo(join(dir, "missing")).isPublished("2026.11.0"),
+      ).toThrow("Cannot tell whether Kibi 2026.11.0 was published");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("checkRelease", () => {
   test("reports a missing or unreadable manifest", () => {
     expect(checkRelease(memoryRepo())).toStrictEqual([
@@ -310,11 +413,15 @@ describe("checkRelease", () => {
         "packages/unnamed/package.json": "{}",
       },
     );
-    repo.files.set(".changeset/extra.md", '---\n"kibi-extra": minor\n---\n\nX.\n');
+    repo.files.set(
+      ".changeset/extra.md",
+      '---\n"kibi-extra": minor\n---\n\nX.\n',
+    );
     const listed = repo.list;
     const withDirs: RepoIo = {
       ...repo,
-      list: (dir) => (dir === "packages" ? ["extra", "unnamed", "missing"] : listed(dir)),
+      list: (dir) =>
+        dir === "packages" ? ["extra", "unnamed", "missing"] : listed(dir),
     };
     expect(checkRelease(withDirs)).toStrictEqual([
       ".changeset/old.md names kibi-cli, which is not a workspace package",
