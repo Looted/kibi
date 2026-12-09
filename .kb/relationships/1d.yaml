@@ -517,3 +517,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c2df0507a435
+  - type: executable_for
+    from: SYM-test-kibi-prove-expiring-within
+    to: TEST-kibi-prove-expiring-within
+    created_at: 2026-12-09T13:51:14.529Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-af7c1cd06d2f

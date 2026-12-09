@@ -538,3 +538,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f7a4dde9b72e
+  - type: implements
+    from: SYM-receipt-refresh-pull-request-body
+    to: REQ-receipt-refresh-workflow-re-prove-develop
+    created_at: 2026-12-09T13:54:40.364Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-211ba4de2f1f
+  - type: covered_by
+    from: SYM-receipt-refresh-pull-request-body
+    to: TEST-receipt-refresh-workflow
+    created_at: 2026-12-09T13:54:40.383Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c82b56d46f83

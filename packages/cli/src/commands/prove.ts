@@ -58,6 +58,12 @@ export type ProveCommandOptions = Readonly<{
   all?: boolean;
   /** Keep only selected tests without a current passing receipt. */
   stale?: boolean;
+  /**
+   * Implies `stale`, judged as if the clock were this many hours later: keeps
+   * selected tests that would lack a current passing receipt by then, so
+   * receipts about to age out are re-proved before they do.
+   */
+  expiringWithinHours?: number;
   /** Skip integrations an interrupted run already ingested at this snapshot. */
   resume?: boolean;
   /** Keep only the index-th (1-based) of count disjoint parts of the selection. */
@@ -86,6 +92,24 @@ export function parseProveShard(value: string): ProveShard {
       `prove: --shard must be K/N with 1 <= K <= N (got '${value}')`,
     );
   return { index, count };
+}
+
+/** Longest `--expiring-within` window, about a century, so the shifted clock stays a valid date. */
+const MAX_EXPIRING_WITHIN_HOURS = 1_000_000;
+
+/** Parse an `--expiring-within <hours>` value: a positive whole number. */
+export function parseProveExpiringWithin(value: string): number {
+  const hours = /^[1-9]\d*$/.test(value.trim()) ? Number(value) : 0;
+  if (hours < 1 || hours > MAX_EXPIRING_WITHIN_HOURS)
+    throw new Error(
+      `prove: --expiring-within must be a whole number of hours from 1 to ${MAX_EXPIRING_WITHIN_HOURS} (got '${value}')`,
+    );
+  return hours;
+}
+
+/** Whether the selection keeps only tests without a current passing receipt. */
+function selectsStale(options: ProveCommandOptions): boolean {
+  return Boolean(options.stale) || options.expiringWithinHours !== undefined;
 }
 
 /**
@@ -431,7 +455,13 @@ function markAggregateFailure(results: ProofResult[]): ProofResult[] {
  */
 export async function readTestReceiptStates(
   context: OperationContext,
+  expiringWithinHours = 0,
 ): Promise<ReadonlyMap<string, string>> {
+  // The receipt age limit is judged against this instant, so a later one
+  // reports the receipts that will have expired by then.
+  const asOf = new Date(
+    context.clock().getTime() + expiringWithinHours * 3_600_000,
+  );
   const snapshotEvidence = await readWorkspaceSnapshot(context);
   const snapshot = snapshotEvidence.available
     ? snapshotEvidence.snapshot.hash
@@ -444,7 +474,7 @@ export async function readTestReceiptStates(
   }>(
     context.prolog as never,
     "discovery.pl",
-    `discovery:test_receipt_states_json(${bindingMode}, ${bindingsDict ?? "_{}"}, ${toPrologAtom(snapshot)}, ${toPrologAtom(context.clock().toISOString())}, ${PROOF_RECEIPT_MAX_AGE_SECONDS}, JsonString)`,
+    `discovery:test_receipt_states_json(${bindingMode}, ${bindingsDict ?? "_{}"}, ${toPrologAtom(snapshot)}, ${toPrologAtom(asOf.toISOString())}, ${PROOF_RECEIPT_MAX_AGE_SECONDS}, JsonString)`,
     "prove --stale",
   );
   return new Map(Object.entries(payload.states ?? {}));
@@ -459,8 +489,11 @@ async function selectTests(
     options.shard === undefined
       ? bySelector
       : shardSelection(bySelector, options.shard);
-  if (!options.stale || selected.length === 0) return selected;
-  const states = await readTestReceiptStates(context);
+  if (!selectsStale(options) || selected.length === 0) return selected;
+  const states = await readTestReceiptStates(
+    context,
+    options.expiringWithinHours,
+  );
   return selected.filter(
     (entity) => states.get(String(entity.id)) !== "passed",
   );
@@ -630,7 +663,7 @@ export async function proveCommand(
     }
     if (selected.length === 0) {
       process.stdout.write(
-        `${JSON.stringify({ passed: 0, certified: 0, failed: 0, message: options.stale ? "every selected test already has a current passing receipt" : "no proof-bearing tests selected" })}\n`,
+        `${JSON.stringify({ passed: 0, certified: 0, failed: 0, message: selectsStale(options) ? "every selected test already has a current passing receipt" : "no proof-bearing tests selected" })}\n`,
       );
       completed = true;
       return { exitCode: 0 };
@@ -706,7 +739,7 @@ export async function proveCommand(
         `prove: resuming; skipping integrations already ingested at this snapshot: ${[...skipped].join(", ")}\n`,
       );
     const narrowSelection = Boolean(
-      options.testId || options.requirement || options.stale,
+      options.testId || options.requirement || selectsStale(options),
     );
     const pending = [...groups].filter(([id]) => !skipped.has(id));
 

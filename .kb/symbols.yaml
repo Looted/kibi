@@ -54154,3 +54154,229 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-scoped-check-output
+  - id: SYM-prove-read-test-receipt-states
+    title: readTestReceiptStates
+    sourceFile: packages/cli/src/commands/prove.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:49:44.023Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-prove-expiring-within
+      - type: implements
+        target: REQ-kibi-prove-expiring-within-hours-select
+  - id: SYM-prove-parse-prove-expiring-within
+    title: parseProveExpiringWithin
+    sourceFile: packages/cli/src/commands/prove.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:49:45.797Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-prove-expiring-within
+      - type: implements
+        target: REQ-kibi-prove-expiring-within-hours-select
+  - id: SYM-test-kibi-prove-expiring-within
+    title: kibi prove expiring-within suite
+    status: active
+    sourceFile: packages/cli/tests/commands-coverage/prove.test.ts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:51:13.431Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-prove-expiring-within
+  - id: SYM-receipt-refresh-classify-changes
+    title: classifyChanges
+    sourceFile: scripts/receipt-refresh.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:51:38.365Z
+    relationships:
+      - type: covered_by
+        target: TEST-receipt-refresh-workflow
+      - type: implements
+        target: REQ-receipt-refresh-workflow-re-prove-develop
+  - id: SYM-receipt-refresh-has-open-refresh-pull-request
+    title: hasOpenRefreshPullRequest
+    sourceFile: scripts/receipt-refresh.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:51:40.160Z
+    relationships:
+      - type: covered_by
+        target: TEST-receipt-refresh-workflow
+      - type: implements
+        target: REQ-receipt-refresh-workflow-re-prove-develop
+  - id: SYM-test-receipt-refresh-workflow
+    title: Receipt refresh workflow suite
+    status: active
+    sourceFile: scripts/tests/receipt-refresh.test.ts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:52:39.562Z
+    relationships:
+      - type: executable_for
+        target: TEST-receipt-refresh-workflow
+  - id: SYM-receipt-refresh-parse-porcelain-paths
+    title: parsePorcelainPaths
+    status: active
+    sourceFile: scripts/receipt-refresh.ts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:54:36.751Z
+    relationships:
+      - type: covered_by
+        target: TEST-receipt-refresh-workflow
+      - type: implements
+        target: REQ-receipt-refresh-workflow-re-prove-develop
+  - id: SYM-receipt-refresh-pull-request-body
+    title: pullRequestBody
+    status: active
+    sourceFile: scripts/receipt-refresh.ts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:54:39.253Z
+    relationships:
+      - type: covered_by
+        target: TEST-receipt-refresh-workflow
+      - type: implements
+        target: REQ-receipt-refresh-workflow-re-prove-develop
+  - id: SYM-receipt-refresh-commit-identity
+    title: commitIdentity
+    status: active
+    sourceFile: scripts/receipt-refresh.ts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:54:41.986Z
+    relationships:
+      - type: covered_by
+        target: TEST-receipt-refresh-workflow
+      - type: implements
+        target: REQ-receipt-refresh-workflow-re-prove-develop
+  - id: SYM-receipt-refresh-main
+    title: main
+    status: active
+    sourceFile: scripts/receipt-refresh.ts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:54:44.274Z
+    relationships:
+      - type: covered_by
+        target: TEST-receipt-refresh-workflow
+      - type: implements
+        target: REQ-receipt-refresh-workflow-re-prove-develop
+  - id: SYM-receipt-refresh-refresh-changes
+    title: RefreshChanges
+    status: active
+    sourceFile: scripts/receipt-refresh.ts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:54:46.537Z
+    relationships:
+      - type: covered_by
+        target: TEST-receipt-refresh-workflow
+      - type: implements
+        target: REQ-receipt-refresh-workflow-re-prove-develop
+  - id: SYM-receipt-refresh-run
+    title: Run
+    status: active
+    sourceFile: scripts/receipt-refresh.ts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:54:48.965Z
+    relationships:
+      - type: covered_by
+        target: TEST-receipt-refresh-workflow
+      - type: implements
+        target: REQ-receipt-refresh-workflow-re-prove-develop
+  - id: SYM-receipt-refresh-branch-prefix
+    title: BRANCH_PREFIX
+    status: active
+    sourceFile: scripts/receipt-refresh.ts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:54:51.468Z
+    relationships:
+      - type: covered_by
+        target: TEST-receipt-refresh-workflow
+      - type: implements
+        target: REQ-receipt-refresh-workflow-re-prove-develop
+  - id: SYM-prove-command-options
+    title: ProveCommandOptions
+    status: active
+    sourceFile: packages/cli/src/commands/prove.ts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:54:54.020Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-prove-expiring-within
+      - type: implements
+        target: REQ-kibi-prove-expiring-within-hours-select
+  - id: SYM-cli-register-proof-command
+    title: registerProofCommand
+    status: active
+    sourceFile: packages/cli/src/cli-register-proof.ts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:55:49.503Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-prove-expiring-within
+      - type: implements
+        target: REQ-kibi-prove-expiring-within-hours-select

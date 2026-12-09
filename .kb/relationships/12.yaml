@@ -468,3 +468,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7ff3c1cbbd81
+  - type: assumes
+    from: SCEN-kibi-prove-expiring-within-hours-select
+    to: FACT-kibi-prove-expiring-within-hours-select
+    created_at: 2026-12-09T13:51:10.288Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ffe3f3af5ba3
+  - type: verified_by
+    from: SCEN-kibi-prove-expiring-within-hours-select
+    to: TEST-kibi-prove-expiring-within
+    created_at: 2026-12-09T13:51:16.600Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5ddd98ee82c3

@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/commands/prove.ts",
   "symbol": "proveCommand",
   "verdict": "keeps",
-  "note": "The empty-selection branch and its summary are untouched; the change only adds notNarrowed and reports ingest refusals of later integrations.",
+  "note": "The change only widens the stale test to also cover --expiring-within through selectsStale; an empty selection still prints a JSON summary with a message and returns exit code 0, exactly as --stale did, and the no-selector wording is unchanged.",
   "statementHash": "sha256:697c97c03203c1b4665f357503316d29a67596c4fb180dc847a3d8d06b7cf83b",
-  "codeHash": "sha256:2f290e6bcebb6e8ac6599ecb8d44d24bd89d14ba173e243360ddbff91ec2d217",
-  "startLine": 595,
-  "endLine": 984,
-  "recordedAt": "2026-11-20T16:11:34.100Z"
+  "codeHash": "sha256:eb250752d205cce870342f9013cb65d8988ec9615457076058b028ecae8fb049",
+  "startLine": 640,
+  "endLine": 1029,
+  "recordedAt": "2026-12-09T14:01:55.072Z"
 }

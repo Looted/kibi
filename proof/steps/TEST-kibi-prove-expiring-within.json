@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-kibi-prove-expiring-within",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "./packages/cli/tests/commands-coverage/prove.test.ts",
+      "./packages/cli/tests/commands/prove-shard.test.ts",
+      "./packages/cli/tests/cli-register-proof.test.ts"
+    ]
+  ]
+}

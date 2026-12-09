@@ -306,6 +306,7 @@ kibi prove --integration web-e2e,api-tests
 kibi prove --all --integration-except heavy-suite
 kibi prove --stale
 kibi prove --requirement REQ-checkout --stale
+kibi prove --all --expiring-within 48
 kibi prove --all --resume
 kibi prove --all --shard 2/3
 kibi prove --all --list
@@ -315,6 +316,11 @@ Selectors: `--test`, `--requirement`, `--integration`, `--all` (default).
 `--stale` narrows the selection to tests without a current passing receipt
 (missing, stale, failed or contract-mismatched, judged as coverage judges
 them); when every selected test is current it runs nothing and says so.
+`--expiring-within <hours>` (a whole number from 1 to 1000000) is `--stale`
+judged as if the clock were that many hours later: it also selects the tests
+whose passing receipt will have aged out of the seven-day limit by then, so
+receipts can be refreshed before they expire. It works with every selector,
+`--shard` and `--list`.
 `--resume` skips integrations an interrupted run with the same selector
 already ingested at the current workspace snapshot (recorded in
 `.kb/proof/runs/prove-progress.json`); progress lines on stderr name each

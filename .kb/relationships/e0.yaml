@@ -479,3 +479,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3669acdebd69
+  - type: assumes
+    from: SCEN-NEG-receipt-refresh-workflow-re-prove-develop-VIOLATED
+    to: FACT-NEG-receipt-refresh-workflow-re-prove-develop-VIOLATED
+    created_at: 2026-12-09T13:52:37.190Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dedae3124e92
+  - type: verified_by
+    from: SCEN-NEG-receipt-refresh-workflow-re-prove-develop-VIOLATED
+    to: TEST-receipt-refresh-workflow
+    created_at: 2026-12-09T13:52:43.124Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-48b561a7ab2f
