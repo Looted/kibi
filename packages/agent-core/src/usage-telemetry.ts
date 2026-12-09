@@ -772,6 +772,16 @@ function sessionProperty(source: TelemetrySource, env: Env): string | null {
     : null;
 }
 
+/**
+ * Whether this run is internal usage (the maintainers' own, benchmark and
+ * agent runs): `KIBI_TELEMETRY_INTERNAL` set to a true value. It only labels
+ * events so usage figures can leave them out; it never changes whether an
+ * event is recorded.
+ */
+export function internalTelemetryUse(env: Env = process.env): boolean {
+  return flagValue(env.KIBI_TELEMETRY_INTERNAL) === true;
+}
+
 function baseProperties(
   source: TelemetrySource,
   env: Env,
@@ -791,6 +801,7 @@ function baseProperties(
       "unknown",
     remote: remoteEnvironment(env),
     channel: detectTelemetryChannel(env),
+    internal: internalTelemetryUse(env),
     session: sessionProperty(source, env),
     os: process.platform,
     arch: process.arch,

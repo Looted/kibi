@@ -5,7 +5,8 @@
       "args": ["packages/cursor/scripts/worktree-resolver.sh"],
       "env": {
         "KIBI_DIAGNOSTIC_MODE": "1",
-        "KIBI_MCP_HOST": "claude-code"
+        "KIBI_MCP_HOST": "claude-code",
+        "KIBI_TELEMETRY_INTERNAL": "1"
       }
     }
   }

@@ -35453,6 +35453,8 @@ symbols:
       - type: covered_by
         target: TEST-kibi-anonymous-usage-telemetry-cli
       - type: covered_by
+        target: TEST-kibi-telemetry-internal-marker
+      - type: covered_by
         target: TEST-kibi-telemetry-skill-load-routes-cli
       - type: implements
         target: REQ-kibi-anonymous-usage-telemetry
@@ -54688,3 +54690,41 @@ symbols:
         target: TEST-traceability-manifest-only-links
       - type: implements
         target: REQ-traceability-manifest-only-links
+  - id: SYM-test-kibi-telemetry-internal-marker
+    title: kibi CLI telemetry internal marker end-to-end test
+    status: active
+    sourceFile: packages/cli/tests/usage-telemetry-e2e.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T17:03:25.784Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-telemetry-internal-marker
+  - id: SYM-agent-core-usage-telemetry-recordhooktelemetry
+    title: recordHookTelemetry
+    status: active
+    sourceFile: packages/agent-core/src/usage-telemetry.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T17:05:29.678Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-telemetry-internal-marker
+      - type: implements
+        target: REQ-kibi-telemetry-internal-marker
+  - id: SYM-agent-core-usage-telemetry-internaltelemetryuse
+    title: internalTelemetryUse
+    status: active
+    sourceFile: packages/agent-core/src/usage-telemetry.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T17:21:20.287Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-telemetry-internal-marker
+      - type: implements
+        target: REQ-kibi-telemetry-internal-marker

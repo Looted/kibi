@@ -493,3 +493,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-48b561a7ab2f
+  - type: implements
+    from: SYM-agent-core-usage-telemetry-internaltelemetryuse
+    to: REQ-kibi-telemetry-internal-marker
+    created_at: 2026-12-09T17:21:21.568Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d10b36400cac
+  - type: covered_by
+    from: SYM-agent-core-usage-telemetry-internaltelemetryuse
+    to: TEST-kibi-telemetry-internal-marker
+    created_at: 2026-12-09T17:21:21.606Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ee1016f9559d
