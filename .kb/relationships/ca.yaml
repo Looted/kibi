@@ -505,15 +505,22 @@ relationships:
     id: rel-69319b689d94
   - type: implements
     from: SYM-staged-diagnostics-create-ambiguous-manifest-entry-diagnostics
-    to: REQ-cli-staged-impact-enforcement
-    created_at: 2026-12-09T17:06:19.402Z
+    to: REQ-traceability-manifest-only-links
+    created_at: 2026-12-09T17:13:07.213Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-d8847d6a4d9a
+    id: rel-78ef61e2d746
   - type: covered_by
     from: SYM-staged-diagnostics-create-ambiguous-manifest-entry-diagnostics
     to: TEST-cli-staged-impact-enforcement
-    created_at: 2026-12-09T17:06:19.429Z
+    created_at: 2026-12-09T17:13:07.233Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-42ffc4121a4e
+  - type: covered_by
+    from: SYM-staged-diagnostics-create-ambiguous-manifest-entry-diagnostics
+    to: TEST-traceability-manifest-only-links
+    created_at: 2026-12-09T17:14:45.690Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-24c848e46d16
