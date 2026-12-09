@@ -559,3 +559,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2dd40d33a44e
+  - type: implements
+    from: SYM-prove-parse-prove-expiring-within
+    to: REQ-kibi-prove-expiring-within-hours-select
+    created_at: 2026-12-09T13:49:46.830Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a333bebe3bc5
+  - type: covered_by
+    from: SYM-prove-parse-prove-expiring-within
+    to: TEST-kibi-prove-expiring-within
+    created_at: 2026-12-09T13:51:26.798Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9f7fd747c766

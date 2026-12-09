@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
@@ -6,6 +6,7 @@ import {
   proveCommand,
   shardSelection,
 } from "../../src/commands/prove.js";
+import * as prologJson from "../../src/public/operations/prolog-json.js";
 import type {
   OperationContext,
   OperationRuntime,
@@ -190,6 +191,51 @@ describe("kibi prove --list", () => {
     ).toStrictEqual({
       exitCode: 0,
       output: { tests: ["TEST-B"], shard: "2/2" },
+    });
+  });
+});
+
+describe("kibi prove --expiring-within with --list", () => {
+  function receiptStates(states: Record<string, string>): string[] {
+    const goals: string[] = [];
+    const spy = spyOn(prologJson, "runOperationJsonQuery").mockImplementation(
+      (async (_prolog: unknown, _file: string, goal: string) => {
+        goals.push(goal);
+        return { states };
+      }) as never,
+    );
+    restores.push(() => spy.mockRestore());
+    return goals;
+  }
+
+  test("lists the tests without a current receipt a window later, judged at the shifted clock", async () => {
+    const goals = receiptStates({ "TEST-A": "passed", "TEST-B": "stale" });
+    expect(
+      await listed({ all: true, list: true, expiringWithinHours: 24 }, [
+        "TEST-C",
+        "TEST-B",
+        "TEST-A",
+      ]),
+    ).toStrictEqual({ exitCode: 0, output: { tests: ["TEST-B", "TEST-C"] } });
+    expect(goals).toHaveLength(1);
+    expect(goals[0]).toContain("'2026-08-14T00:00:00.000Z'");
+  });
+
+  test("applies the window after --shard", async () => {
+    receiptStates({ "TEST-A": "passed" });
+    expect(
+      await listed(
+        {
+          all: true,
+          list: true,
+          expiringWithinHours: 24,
+          shard: { index: 1, count: 2 },
+        },
+        ["TEST-B", "TEST-A", "TEST-C"],
+      ),
+    ).toStrictEqual({
+      exitCode: 0,
+      output: { tests: ["TEST-C"], shard: "1/2" },
     });
   });
 });

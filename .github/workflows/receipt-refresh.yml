@@ -1,0 +1,211 @@
+name: Kibi receipt refresh
+
+# A proof receipt expires seven days after it was recorded, so a test nobody
+# touched turns the zero-findings gate red on develop, and on every pull
+# request and merge train, with no commit having changed anything. This
+# workflow re-proves develop's receipts before that happens. Each day it runs
+# `kibi prove --all --expiring-within 48`, which selects only the tests whose
+# passing receipt would be older than seven days two days from now, and opens
+# one pull request into develop with the refreshed receipt files. The age
+# limit and the gate are not relaxed: the new receipts are real proofs of
+# develop's tip.
+#
+# A failed proof fails the job and commits nothing, so a failing test is seen
+# instead of hidden. If no receipt is about to expire, or a refresh pull
+# request is still open, the run ends green without proving or pushing.
+# The branch and the pull request are made with KIBI_MERGE_TOKEN, because
+# pushes and pull requests made with the default GITHUB_TOKEN start no
+# workflows; the pull request carries the `train` label so the merge train
+# lands it once its checks pass (see merge-train.yml). The commit is made as
+# the owner of that token.
+
+concurrency:
+  group: kibi-receipt-refresh
+  cancel-in-progress: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  # Kibi's own CI never sends anonymous usage telemetry.
+  KIBI_TELEMETRY: "0"
+
+permissions:
+  contents: read
+
+on:
+  schedule:
+    - cron: "41 4 * * *"
+  workflow_dispatch:
+
+jobs:
+  # An open refresh pull request already carries fresh receipts for the next
+  # two days; another run would only stack a second one on it. This job ends
+  # the run before the SWI-Prolog bundle and the proof run.
+  preflight:
+    name: Is a receipt refresh already open?
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      exists: ${{ steps.pending.outputs.exists }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: develop
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: "1.4.4"
+
+      - name: Look for an open receipt-refresh pull request
+        id: pending
+        env:
+          GH_TOKEN: ${{ secrets.KIBI_MERGE_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          BASE: develop
+        run: bun scripts/receipt-refresh.ts pending
+
+  swipl-bundle:
+    name: Bundled SWI-Prolog
+    needs: [preflight]
+    if: ${{ needs.preflight.outputs.exists == 'false' }}
+    uses: ./.github/workflows/swipl-ci-bundle.yml
+
+  refresh:
+    name: Re-prove the receipts that expire within two days
+    needs: [preflight, swipl-bundle]
+    runs-on: ubuntu-latest
+    # One shard's worth of the full proof run is the ceiling: only the
+    # expiring tests run, but an unusual day can expire many at once.
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    env:
+      KIBI_CLI: ./packages/cli/bin/kibi
+      # The intervals differential must run its CLP(Q)/CLP(FD) oracle here.
+      KIBI_REQUIRE_ORACLE: "1"
+      KIBI_BRANCH: develop
+      KIBI_PROOF_STEP_CONCURRENCY: "3"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: develop
+          fetch-depth: 1
+          token: ${{ secrets.KIBI_MERGE_TOKEN }}
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: "1.4.4"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "26.7.0"
+
+      - name: Install dependencies for canonical snapshot
+        run: bun install --frozen-lockfile
+
+      - name: Bootstrap Ubuntu packages
+        run: bash scripts/ci-apt-bootstrap.sh bubblewrap z3 swi-prolog-nox
+
+      # The pipeline-built bundle (kibi-swipl-linux-x64-gnu's archive), so the
+      # proof runs on the same Prolog bytes that ship.
+      - name: Install SWI-Prolog
+        uses: ./.github/actions/use-bundled-swipl
+        with:
+          verify-resolver: 'true'
+
+      - name: Provision strict-proof host prerequisites
+        env:
+          UV_VERSION: "0.9.26"
+          CODEX_CLI_VERSION: "0.144.6"
+          # Same pnpm as ci.yml's packed MCP job; the newest pnpm fails the
+          # offline upgrade in mcp-pnpm-upgrade-stale-path.test.ts.
+          PNPM_VERSION: "10.24.0"
+          ELAN_VERSION: "v4.1.2"
+          ELAN_INIT_SHA256: "4bacca9502cb89736fe63d2685abc2947cfbf34dc87673504f1bb4c43eda9264"
+        run: |
+          curl --fail --silent --show-error --location \
+            "https://astral.sh/uv/${UV_VERSION}/install.sh" | sh
+          export PATH="$HOME/.local/bin:$PATH"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          npm install --global "@openai/codex@${CODEX_CLI_VERSION}"
+          npm install --global "pnpm@${PNPM_VERSION}"
+          # Lean for the intervals.pl proofs. The proof step runs `lake --dir
+          # proof/lean` from the repository root, where no lean-toolchain file
+          # applies, so proof/lean's toolchain is also the default.
+          curl --fail --silent --show-error --location --output elan-init.sh \
+            "https://raw.githubusercontent.com/leanprover/elan/${ELAN_VERSION}/elan-init.sh"
+          echo "${ELAN_INIT_SHA256}  elan-init.sh" | sha256sum --check
+          sh elan-init.sh -y --default-toolchain "$(cat proof/lean/lean-toolchain)"
+          rm elan-init.sh
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          uv --version
+          codex --version
+          test "$(pnpm --version)" = "$PNPM_VERSION"
+          bwrap --version
+          z3 --version
+          /usr/bin/swipl -g "use_module(library(clpq))" -t halt
+          lake --version
+          uv sync --project tools/skillopt --frozen
+          uv run --project tools/skillopt python tools/skillopt/verify_pin.py
+
+      - name: Install proof-only dependencies
+        run: cd .opencode && bun install --frozen-lockfile
+
+      - name: Build packages used by packed proof contracts
+        run: bun run build
+
+      - name: Reject generated manifest drift in committed snapshot
+        run: bun packages/cli/bin/kibi check-generated --staged
+
+      - name: Compile packed proof tests
+        run: bun run compile:e2e:packed
+
+      - name: Sync and validate integrity of the proof snapshot
+        id: integrity
+        run: |
+          bun packages/cli/bin/kibi sync --refresh-symbol-coordinates
+          if ! git diff --quiet -- .kb/symbols.yaml; then
+            echo '::error::Kibi rewrote .kb/symbols.yaml during sync. Run kibi sync --refresh-symbol-coordinates and commit the reviewed manifest changes.'
+            exit 1
+          fi
+          # A fresh load of the store must hold every triple once.
+          swipl scripts/check-store-snapshot.pl .kb/branches
+          bun packages/cli/bin/kibi check --format json --rules no-dangling-refs,source-relationship-parity,no-cycles,required-fields,deprecated-adr-no-successor,domain-contradictions,query-plan-safety,logic-coverage,strict-fact-shape,strict-req-fact-pairing,predicate-verifiability,rule-safety,rule-verifiability,semantic-completeness,symbol-traceability
+
+      # Receipts are rewritten in place; a failed or partial proof run stops
+      # the job here, before anything is staged or committed.
+      - name: Prove the tests whose receipts expire within 48 hours
+        run: bun packages/cli/bin/kibi prove --all --expiring-within 48
+
+      - name: List the refreshed receipts
+        id: collect
+        run: bun scripts/receipt-refresh.ts collect
+
+      - name: Commit the receipts as the token's owner and open the pull request
+        if: ${{ steps.collect.outputs.changed == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.KIBI_MERGE_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: receipt-refresh/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          bun scripts/receipt-refresh.ts identity
+          git switch -c "$BRANCH"
+          xargs -d '\n' git add -- < "$RUNNER_TEMP/receipt-refresh/files.txt"
+          git commit --quiet --message "Refresh proof receipts that expire within two days"
+          git push origin "$BRANCH"
+          pr=$(gh pr create \
+            --base develop \
+            --head "$BRANCH" \
+            --title "Refresh proof receipts that expire within two days" \
+            --body-file "$RUNNER_TEMP/receipt-refresh/body.md")
+          # The label starts the merge train.
+          gh pr edit "$pr" --add-label train
+          echo "Opened $pr"

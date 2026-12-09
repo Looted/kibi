@@ -286,3 +286,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fc8cb6796c63
+  - type: assumes
+    from: SCEN-NEG-kibi-prove-expiring-within-hours-select-VIOLATED
+    to: FACT-NEG-kibi-prove-expiring-within-hours-select-VIOLATED
+    created_at: 2026-12-09T13:51:11.257Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1388dad977b1
+  - type: verified_by
+    from: SCEN-NEG-kibi-prove-expiring-within-hours-select-VIOLATED
+    to: TEST-kibi-prove-expiring-within
+    created_at: 2026-12-09T13:51:17.770Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-508de931e20c
