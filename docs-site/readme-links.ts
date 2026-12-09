@@ -7,6 +7,7 @@
 import {
   LLMS_FULL_PATH,
   LLMS_INDEX_PATH,
+  LLMS_REFERENCE_PATH,
   PUBLISHED_SITE_ORIGIN,
   REPORT_PATH,
   pageForSitePath,
@@ -52,6 +53,7 @@ function problemsForHref(href: string): string[] {
     sitePath === "index.html" ||
     sitePath === LLMS_INDEX_PATH ||
     sitePath === LLMS_FULL_PATH ||
+    sitePath === LLMS_REFERENCE_PATH ||
     `${sitePath}/` === REPORT_PATH ||
     sitePath.startsWith(REPORT_PATH)
   ) {

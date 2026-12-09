@@ -59,7 +59,7 @@ Proof percentages are conservative: fully tested current requirements divided by
 
 Write in short, declarative, evidence-led sentences. Prefer “11 requirements are waiting on fresh evidence” to “Proof quality could potentially be improved.” State uncertainty and missing knowledge directly. Do not describe structural coverage, passing unit tests, or a pending receipt as proof.
 
-Canonical shorthand: **Prompt the intent. Kibi makes the agent remember it—and prove the implementation.**
+Canonical shorthand: **Say what the software should do. Your agent won't forget why.**
 
 ## Accessibility and delivery
 

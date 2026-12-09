@@ -1,6 +1,6 @@
 ---
 title: Prove that an agent's change meets a requirement
-description: Use Kibi to show that code an AI coding agent wrote still meets the requirement it implements, with fresh end-to-end evidence bound to the current code and a report anyone can read.
+description: Show that code an AI coding agent wrote still meets its requirement, with fresh end-to-end evidence bound to the current code and a readable report.
 ---
 
 An agent says "done" and the tests pass. That does not tell you which requirement the change was for, whether a test actually checks that behaviour, or whether the evidence is from this version of the code. Kibi answers those three questions for every requirement, in the repository and in a report you can publish.

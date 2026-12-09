@@ -1,5 +1,5 @@
 ---
-title: A published documentation page lacks its JSON-LD, or llms-full.txt or the noindex 404 page is missing
+title: A published documentation page lacks its JSON-LD, or llms-full.txt, llms-reference.txt or the noindex 404 page is missing
 status: active
 fact_kind: property_value
 subject_key: docs.site

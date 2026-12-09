@@ -171,3 +171,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ec5fc3563293
+  - type: implements
+    from: SYM-cli-register-proof-command
+    to: REQ-kibi-prove-expiring-within-hours-select
+    created_at: 2026-12-09T13:55:50.682Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0e1463c9baca
+  - type: covered_by
+    from: SYM-cli-register-proof-command
+    to: TEST-kibi-prove-expiring-within
+    created_at: 2026-12-09T13:55:50.694Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-321110df5b35

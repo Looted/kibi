@@ -4,6 +4,7 @@ import path from "node:path";
 import {
   PROVE_PROGRESS_FILE,
   attachCertificates,
+  parseProveExpiringWithin,
   proveCommand,
   readCertificateDir,
   readCommandAttribution,
@@ -335,6 +336,44 @@ describe("proveCommand selection and reporting", () => {
     });
   });
 
+  test("--expiring-within judges receipts as of the shifted clock", async () => {
+    const root = workspace([
+      {
+        id: "unit",
+        producer: "tap",
+        command: writeTap("results.tap", "1..1\nok 1 LoginTest::accepts\n"),
+        artifact: "results.tap",
+        description: "TAP",
+      },
+    ]);
+    spyOn(reporting, "perContractTestBindings").mockResolvedValue(null);
+    const real = prologJson.runOperationJsonQuery;
+    const goals: string[] = [];
+    spyOn(prologJson, "runOperationJsonQuery").mockImplementation((async (
+      ...args: Parameters<typeof real>
+    ) => {
+      if (args[3] !== "prove --stale") return real(...args);
+      goals.push(args[2]);
+      return { states: { "TEST-001": "passed" } };
+    }) as never);
+    const io = captureStreams();
+    const result = await proveCommand(
+      { all: true, expiringWithinHours: 48, workspaceRoot: root },
+      { runtime: runtimeFor(root, [testRow("TEST-001", "unit")]) },
+    );
+    mock.restore();
+    expect(result).toStrictEqual({ exitCode: 0 });
+    expect(goals[0]).toStartWith(
+      `discovery:test_receipt_states_json(per_contract, _{}, '${SNAPSHOT}', '2026-08-15T00:00:00.000Z', `,
+    );
+    expect(JSON.parse(io.stdout.join(""))).toStrictEqual({
+      passed: 0,
+      certified: 0,
+      failed: 0,
+      message: "every selected test already has a current passing receipt",
+    });
+  });
+
   test("--stale names an unknown snapshot and per-contract bindings", async () => {
     const root = workspace([
       {
@@ -501,5 +540,20 @@ describe("proveCommand selection and reporting", () => {
     );
     mock.restore();
     expect(JSON.stringify(artifacts)).toContain('"outcome":"failed"');
+  });
+});
+
+describe("parseProveExpiringWithin", () => {
+  test("reads a positive whole number of hours", () => {
+    expect(parseProveExpiringWithin("1")).toBe(1);
+    expect(parseProveExpiringWithin(" 48 ")).toBe(48);
+    expect(parseProveExpiringWithin("1000000")).toBe(1_000_000);
+  });
+
+  test("refuses anything else", () => {
+    for (const bad of ["0", "-2", "1.5", "1e3", "", "x", "1000001", "007"])
+      expect(() => parseProveExpiringWithin(bad)).toThrow(
+        `prove: --expiring-within must be a whole number of hours from 1 to 1000000 (got '${bad}')`,
+      );
   });
 });

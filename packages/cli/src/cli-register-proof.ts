@@ -26,6 +26,10 @@ export function registerProofCommand(program: Command): void {
       "Prove only the selected tests (all by default) without a current passing receipt",
     )
     .option(
+      "--expiring-within <hours>",
+      "Like --stale, judged as if the clock were <hours> (a positive whole number) later: also prove tests whose passing receipt will have aged out by then",
+    )
+    .option(
       "--resume",
       "Skip integrations an interrupted run with the same selector already ingested at this snapshot",
     )
@@ -46,6 +50,7 @@ export function registerProofCommand(program: Command): void {
           integrationExcept?: string;
           all?: boolean;
           stale?: boolean;
+          expiringWithin?: string;
           resume?: boolean;
           shard?: string;
           list?: boolean;
@@ -64,7 +69,13 @@ export function registerProofCommand(program: Command): void {
             throw new Error(
               "prove: --integration-except requires a selector such as --all",
             );
-          return await (await import("./commands/prove.js")).proveCommand({
+          const { proveCommand, parseProveExpiringWithin, parseProveShard } =
+            await import("./commands/prove.js");
+          const expiringWithinHours =
+            options.expiringWithin === undefined
+              ? undefined
+              : parseProveExpiringWithin(options.expiringWithin);
+          return await proveCommand({
             ...(options.test === undefined ? {} : { testId: options.test }),
             ...(options.requirement === undefined
               ? {}
@@ -77,13 +88,14 @@ export function registerProofCommand(program: Command): void {
               : { integrationExcept: options.integrationExcept }),
             all: mode === 0,
             ...(options.stale ? { stale: true } : {}),
+            ...(expiringWithinHours === undefined
+              ? {}
+              : { expiringWithinHours }),
             ...(options.resume ? { resume: true } : {}),
             ...(options.shard === undefined
               ? {}
               : {
-                  shard: (await import("./commands/prove.js")).parseProveShard(
-                    options.shard,
-                  ),
+                  shard: parseProveShard(options.shard),
                 }),
             ...(options.list ? { list: true } : {}),
           });

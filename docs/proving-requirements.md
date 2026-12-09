@@ -51,6 +51,7 @@ kibi prove --test TEST-mcp-search-discovery  # one test
 kibi prove --requirement REQ-cli-check
 kibi prove --integration self-proof
 kibi prove --stale          # only tests without a current passing receipt
+kibi prove --all --expiring-within 48  # also tests whose receipt expires within 48 hours
 kibi prove --all --resume   # continue an interrupted run
 kibi prove --all --shard 2/3  # the 2nd of 3 disjoint parts, for parallel CI
 ```
@@ -59,6 +60,14 @@ kibi prove --all --shard 2/3  # the 2nd of 3 disjoint parts, for parallel CI
 receipt is missing, stale, failed or bound to an older contract, judged the
 way coverage judges them, so re-proving after a change only reruns what the
 change invalidated.
+
+A passing receipt is current for seven days. `--expiring-within <hours>` is
+`--stale` judged that many hours ahead, so it also selects the tests whose
+receipt will have aged out by then. Running it on a schedule refreshes
+receipts before the age limit turns the proof gate red with no commit having
+changed anything; the repository's own `receipt-refresh` workflow does this
+daily with `--all --expiring-within 48` and opens a pull request with the
+refreshed receipt files.
 
 Receipts are written as each integration finishes, and `kibi prove` prints
 each integration it starts and ingests on stderr. When a long run is stopped,

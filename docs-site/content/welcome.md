@@ -1,6 +1,6 @@
 ---
 title: What is Kibi?
-description: Kibi is a requirements framework for AI coding agents. It records the reasoning behind your code as requirements in your repository, links them to code and tests, and makes every later agent respect them.
+description: Kibi is a requirements framework for AI coding agents: it records why your code is the way it is, links it to code and tests, and makes agents respect it.
 ---
 
 You say what the software should do. Your coding agent writes the code. Kibi keeps those two attached: the behavior you asked for, the code that is supposed to do it, and evidence that it still does.

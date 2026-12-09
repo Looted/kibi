@@ -35,4 +35,4 @@ The product deliberately combines complementary strengths. LLMs interpret natura
 
 This combination targets LLM weaknesses: memory loss, hallucination, context drift, and loss of the product-to-code mapping previously spread across product owners, ticket systems, requirements documents, and planning boards. Prolog proves only what has been encoded, so ambiguity, ontology gaps, incomplete grounding, and stale evidence must remain explicit rather than being treated as consistency or proof.
 
-Public shorthand: **Prompt the intent. Kibi makes the agent remember it—and prove the implementation.**
+Public shorthand: **Say what the software should do. Your agent won't forget why.**

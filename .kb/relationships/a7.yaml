@@ -325,3 +325,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-059c0f2a1ef3
+  - type: validates
+    from: TEST-receipt-refresh-workflow
+    to: REQ-receipt-refresh-workflow-re-prove-develop
+    created_at: 2026-12-09T13:52:38.007Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c2dee33ed1b1
+  - type: validates
+    from: TEST-receipt-refresh-workflow
+    to: SCEN-receipt-refresh-workflow-re-prove-develop
+    created_at: 2026-12-09T13:52:38.043Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2ea3022690cc
+  - type: validates
+    from: TEST-receipt-refresh-workflow
+    to: SCEN-NEG-receipt-refresh-workflow-re-prove-develop-VIOLATED
+    created_at: 2026-12-09T13:52:38.061Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-67082b28e42d
