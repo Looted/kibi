@@ -433,3 +433,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bb6493306cb1
+  - type: assumes
+    from: SCEN-NEG-kibi-claim-mutant-report-SURVIVOR
+    to: FACT-NEG-kibi-claim-mutant-report-SURVIVOR
+    created_at: 2026-12-08T18:18:04.261Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a4c0d20d76a9
+  - type: verified_by
+    from: SCEN-NEG-kibi-claim-mutant-report-SURVIVOR
+    to: TEST-kibi-claim-mutant-report
+    created_at: 2026-12-08T18:18:04.296Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-89f4a120ad37

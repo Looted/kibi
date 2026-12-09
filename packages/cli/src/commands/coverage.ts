@@ -79,9 +79,25 @@ type CaseRow = {
   assumption?: Record<string, unknown>;
 };
 
+type MutantRow = {
+  mutantId: string;
+  factId: string;
+  original: string;
+  mutation: string;
+  predicted?: string;
+  assumption?: Record<string, unknown>;
+};
+
+type MutantReport = {
+  summary?: Record<string, number>;
+  survivors?: MutantRow[];
+};
+
 // The edge cases of each returned requirement: one line per case with its
 // predicted outcome and coverage, and the assumption an uncovered rejection
-// case needs.  JSON keeps the requirement id with its cases stage.
+// case needs.  Then the claim mutants no linked scenario tells apart from
+// the claim, each with the assumption and expects a scenario would need.
+// JSON keeps the requirement id with its cases stage.
 function printCaseTable(
   format: "json" | "table" | undefined,
   structured: unknown,
@@ -95,6 +111,7 @@ function printCaseTable(
               status?: string;
               cases?: CaseRow[];
               summary?: Record<string, number>;
+              mutants?: MutantReport;
             }
           | undefined;
         return stage?.cases?.length
@@ -133,6 +150,22 @@ function printCaseTable(
       if (row.coverage === "uncovered" && row.predicted === "rejection")
         lines.push(`    assumes ${JSON.stringify(row.assumption ?? {})}`);
     }
+    lines.push(...mutantLines(stage.mutants));
   }
   console.log(lines.join("\n"));
+}
+
+function mutantLines(report: MutantReport | undefined): string[] {
+  const summary = report?.summary ?? {};
+  if (!summary.generated) return [];
+  const lines = [
+    `  mutants: ${summary.generated} generated, ${summary.equivalent ?? 0} equivalent, ${summary.killed ?? 0} killed, ${summary.survived ?? 0} survived`,
+  ];
+  for (const row of report?.survivors ?? []) {
+    lines.push(
+      `  ${row.mutantId} ${row.factId} ${row.original} -> ${row.mutation}: survived`,
+      `    assumes ${JSON.stringify(row.assumption ?? {})} expects ${row.predicted ?? "unknown"}`,
+    );
+  }
+  return lines;
 }
