@@ -17,7 +17,7 @@
     "why": "Reason not stated"
   },
   "tool": {
-    "description": "Record a rule as it is stated: statement, why, restsOn, saidBy, quote, code and an optional test. Kibi writes it as one kb_upsert payload and returns the commit gate's verdict (commitAllowed, findings with blocks) and the steps left as nextActions. dryRun:true returns the payload and writes nothing. Facts, links, updates and other modeling: kb_upsert.",
+    "description": "Record a rule as it is stated: statement, why, saidBy, quote, code and an optional test. Kibi writes it as one kb_upsert payload and returns the commit gate's verdict (commitAllowed, findings with blocks) and the steps left as nextActions. dryRun:true returns the payload and writes nothing. Facts, links, updates and other modeling: kb_upsert.",
     "inputSchema": {
       "properties": {
         "code": {
@@ -49,7 +49,7 @@
           "type": "string"
         },
         "restsOn": {
-          "description": "What it rests on, in their words; [] if none holds.",
+          "description": "Assumptions, in their words; [] clears.",
           "items": {
             "type": "string"
           },
