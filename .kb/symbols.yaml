@@ -53998,3 +53998,24 @@ symbols:
         target: TEST-kibi-telemetry-expected-outcomes-cli
       - type: implements
         target: REQ-kibi-telemetry-expected-outcomes
+  - id: SYM-changed-check-changed-check-truncation
+    title: ChangedCheckTruncation
+    status: active
+    sourceFile: packages/cli/src/public/operations/changed-check.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T08:20:19.835Z
+  - id: SYM-changed-check-fit-changed-check-to-budget
+    title: fitChangedCheckToBudget
+    sourceFile: packages/cli/src/public/operations/changed-check.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T08:20:30.000Z
+    relationships:
+      - type: covered_by
+        target: TEST-check-changed-commit-verdict
+      - type: implements
+        target: REQ-check-changed-commit-verdict
