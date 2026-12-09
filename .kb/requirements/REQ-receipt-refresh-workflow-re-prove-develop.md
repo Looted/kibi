@@ -26,6 +26,7 @@ logic_claims:
   - CLAIM-5238AAA2F43C4D84
 id: REQ-receipt-refresh-workflow-re-prove-develop
 type: req
+required_evidence: tested
 ---
 The receipt-refresh workflow must re-prove develop's tests whose receipts expire within 48 hours and propose only their refreshed receipt files in a pull request, without relaxing the receipt age limit.
 

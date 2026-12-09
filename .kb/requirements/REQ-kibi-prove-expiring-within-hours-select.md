@@ -26,6 +26,7 @@ logic_claims:
   - CLAIM-8EE7BB7675FFC578
 id: REQ-kibi-prove-expiring-within-hours-select
 type: req
+required_evidence: tested
 ---
 kibi prove --expiring-within <hours> must select every test whose passing receipt will have expired that many hours from now.
 
