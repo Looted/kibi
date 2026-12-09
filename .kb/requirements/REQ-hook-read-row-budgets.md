@@ -9,9 +9,9 @@ tags:
   - read-rows
 origin:
   kind: agent
-  ref: 'Maintainer approval of the read and search hook statements built on the Nov 25 cost analysis, statement 4 of 6: ''Approve all as worded''.'
-  approved_by: maintainer
+  ref: 'Maintainer approval of the read and search hook statements built on the Nov 25 cost analysis, statement 4 of 6: ''Approve all as worded''. Restated so a requirement of the code in view is shown when the session''s characters are spent. Statement approved as written on 2026-12-09: "Approve all as written".'
   recorded_at: '2026-11-25T14:29:06.242Z'
+  approved_by: maintainer
 semantic_text: A read or search hook must show at most 3 rows per event, or 5 for a whole file, and at most 10 rows per session, and must keep its busy-file line and hint within 2,300 characters per session. A read or search hook must show each requirement at most once per session, counting rows that a Kibi tool result already showed, except that it shows a firm requirement of the focused symbol once. A read or search hook must show a requirement that a symbol in view implements, if the session has not shown it, within the per-event limits even when the session's 2,300 characters are spent, listing one with rests_on before one without.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
@@ -64,4 +64,4 @@ Repeated and oversized context drives cost without improving success; the budget
 
 ## Source
 
-> Maintainer approval of the read and search hook statements built on the Nov 25 cost analysis, statement 4 of 6: 'Approve all as worded'.
+> Maintainer approval of the read and search hook statements built on the Nov 25 cost analysis, statement 4 of 6: 'Approve all as worded'. Restated so a requirement of the code in view is shown when the session's characters are spent. Statement approved as written on 2026-12-09: "Approve all as written".

@@ -9,7 +9,7 @@ tags:
 required_evidence: tested
 origin:
   kind: agent
-  ref: 'Maintainer decision, 2026-12-08, approving the proposed Kibi changes after the Qwen benchmark round: "Ok, let''s do the no-brainer ones." Statement approved as written on 2026-12-08: "Approve all as written".'
+  ref: 'Maintainer decision, 2026-12-08, approving the proposed Kibi changes: "Ok, let''s do the no-brainer ones." Restated statement covering stopgap sentences of the recorded reason. Statement approved as written on 2026-12-09: "Approve all as written".'
   recorded_at: '2026-12-08T17:20:57.077Z'
   approved_by: maintainer
 rationale: The invite-cap decision rested on 'nobody is in more than one organization'. The record that replaced it dropped that assumption, so no later session could see that the decision had stopped holding. The stopgap often lives only in a requirement's recorded reason, never in rests_on, so a replacement that carries only rests_on loses it too.
@@ -43,4 +43,4 @@ The invite-cap decision rested on 'nobody is in more than one organization'. The
 
 ## Source
 
-> Maintainer decision, 2026-12-08, approving the proposed Kibi changes after the Qwen benchmark round: "Ok, let's do the no-brainer ones." Statement approved as written on 2026-12-08: "Approve all as written".
+> Maintainer decision, 2026-12-08, approving the proposed Kibi changes: "Ok, let's do the no-brainer ones." Restated statement covering stopgap sentences of the recorded reason. Statement approved as written on 2026-12-09: "Approve all as written".

@@ -9,8 +9,9 @@ tags:
   - capture
 origin:
   kind: agent
-  ref: 'Observed in use: agents replaced a requirement with an empty rests_on and dropped a stopgap that only the old requirement''s reason recorded.'
+  ref: 'Observed in use: agents replaced a requirement with an empty rests_on and dropped a stopgap that only the old requirement''s reason recorded. Statement approved as written on 2026-12-09: "Approve all as written".'
   recorded_at: '2026-12-09T12:11:51.143Z'
+  approved_by: maintainer
 semantic_text: When a requirement that supersedes others is written with a rests_on that omits something they rested on, kb_upsert must refuse the write, quoting the omitted items, unless origin.ref cites words changed by that write.
 rationale: 'A warning did not stop agents from dropping a stopgap: some read only the status and nextActions of a result, and some sent an empty rests_on. Only the person can say an assumption no longer holds, so a write that drops one needs their words, cited in origin.ref, or it does not go through.'
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -41,4 +42,4 @@ A warning did not stop agents from dropping a stopgap: some read only the status
 
 ## Source
 
-> Observed in use: agents replaced a requirement with an empty rests_on and dropped a stopgap that only the old requirement's reason recorded.
+> Observed in use: agents replaced a requirement with an empty rests_on and dropped a stopgap that only the old requirement's reason recorded. Statement approved as written on 2026-12-09: "Approve all as written".
