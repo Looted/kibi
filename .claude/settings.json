@@ -3,6 +3,9 @@
   "enabledPlugins": {
     "kibi-claude@kibi": false
   },
+  "env": {
+    "KIBI_TELEMETRY_INTERNAL": "1"
+  },
   "permissions": {
     "allow": ["Bash(node packages/cli/bin/kibi:*)"]
   },

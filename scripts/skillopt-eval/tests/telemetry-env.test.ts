@@ -6,6 +6,8 @@ import path from "node:path";
 
 import { PassThrough } from "node:stream";
 
+import { claudeTargetEnv } from "../runtime/claude-code-host";
+import { isolatedCodexEnvironment } from "../runtime/codex-auth";
 import { fixtureCliEnv } from "../runtime/fixture-kb-setup";
 import { runMcpBroker } from "../runtime/mcp-broker-process";
 import { runBoundedProcess } from "../runtime/process";
@@ -41,7 +43,22 @@ describe("harness child environment", () => {
     expect(harnessChildEnv({ PATH: "/bin", KIBI_TELEMETRY: "1" })).toEqual({
       PATH: "/bin",
       KIBI_TELEMETRY: "0",
+      KIBI_TELEMETRY_INTERNAL: "1",
     });
+  });
+
+  test("the isolated Claude Code and Codex environments mark telemetry internal too", () => {
+    const claude = claudeTargetEnv({
+      env: { PATH: "/bin" },
+      claudeExecutable: "/bin/claude",
+      privateConfigDir: "/tmp/config",
+      sandboxHome: "/tmp/home",
+    });
+    expect(claude.KIBI_TELEMETRY).toBe("0");
+    expect(claude.KIBI_TELEMETRY_INTERNAL).toBe("1");
+    const codex = isolatedCodexEnvironment({ PATH: "/bin" }, "/tmp/codex");
+    expect(codex.KIBI_TELEMETRY).toBe("0");
+    expect(codex.KIBI_TELEMETRY_INTERNAL).toBe("1");
   });
 
   test("a Kibi CLI run in a fixture environment queues no telemetry (end to end)", async () => {
@@ -71,6 +88,7 @@ describe("harness child environment", () => {
       const state = temporaryDirectory("kibi-harness-state-");
       const env = fixtureCliEnv(workspace);
       expect(env.KIBI_TELEMETRY).toBe("0");
+      expect(env.KIBI_TELEMETRY_INTERNAL).toBe("1");
       expect(env.KIBI_WORKSPACE).toBe(workspace);
       run(env, state);
       expect(queued(state)).toBe(0);

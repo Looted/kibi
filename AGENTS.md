@@ -103,6 +103,7 @@ Applies to publishable packages (`@getkibi/core`, `@getkibi/cli`, `@getkibi/mcp`
 - **Proof:** run `bun run proof:prepush` on the clean, committed branch after refreshing Kibi. For changes to proof contracts, coverage links or proof tooling, also run `bun run proof:replay`. Passing tests alone do not establish the proof baseline.
 - **Self-review:** before committing or opening a PR, review the diff with `ocr delegate preview` (or the `open-code-review-delegate` skill) and fix or report every finding.
 - **Gates measure, they are not targets.** When a CI gate fails, fix what it measures. Never make it pass by lowering a threshold, editing or padding a gold or eval set, adding a new corpus version, adding baseline or allowlist entries, or recording approvals or waivers. A change to a gate's inputs (gold files, thresholds, baselines, the workflow step that runs it) needs the maintainer's explicit approval, quoted in the PR; without it, stop and report the numbers. Eval questions cover Kibi's behaviour and must not single out one agent host.
+- **Internal telemetry:** agents working on Kibi run with `KIBI_TELEMETRY_INTERNAL=1` in every process that runs Kibi (shell, MCP server, hooks), so their anonymous telemetry is marked internal and kept out of usage figures. The repository's own MCP and harness configs set it; export it in any other shell, harness or benchmark run.
 - **Clean tree:** delete session artifacts (`.playwright-mcp/`, ad hoc logs, scratch files) and review `git status` before staging; avoid `git add -A`.
 
 ## Quick References
