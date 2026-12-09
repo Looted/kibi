@@ -3628,7 +3628,7 @@
         "readOnlyHint": false,
         "title": "Record a stated rule"
       },
-      "description": "Record a rule as it is stated: statement, why, saidBy, quote, code and an optional test. Kibi writes it as one kb_upsert payload and returns the commit gate's verdict (commitAllowed, findings with blocks) and the steps left as nextActions. dryRun:true returns the payload and writes nothing. Facts, links, updates and other modeling: kb_upsert.",
+      "description": "Record a rule as it is stated: statement, why, restsOn, saidBy, quote, code and an optional test. Kibi writes it as one kb_upsert payload and returns the commit gate's verdict (commitAllowed, findings with blocks) and the steps left as nextActions. dryRun:true returns the payload and writes nothing. Facts, links, updates and other modeling: kb_upsert.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -3700,7 +3700,7 @@
             "type": "string"
           },
           "restsOn": {
-            "description": "Assumptions, in their words; [] clears.",
+            "description": "Assumptions as said; [] clears.",
             "items": {
               "type": "string"
             },

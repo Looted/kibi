@@ -10,7 +10,7 @@ export const recordSpec = {
   name: "kb_record",
   cliName: "record",
   description:
-    "Record a rule as it is stated: statement, why, saidBy, quote, code and an optional test. Kibi writes it as one kb_upsert payload and returns the commit gate's verdict (commitAllowed, findings with blocks) and the steps left as nextActions. dryRun:true returns the payload and writes nothing. Facts, links, updates and other modeling: kb_upsert.",
+    "Record a rule as it is stated: statement, why, restsOn, saidBy, quote, code and an optional test. Kibi writes it as one kb_upsert payload and returns the commit gate's verdict (commitAllowed, findings with blocks) and the steps left as nextActions. dryRun:true returns the payload and writes nothing. Facts, links, updates and other modeling: kb_upsert.",
   businessInputSchema: {
     type: "object",
     required: ["statement", "why", "saidBy", "code"],
@@ -30,7 +30,7 @@ export const recordSpec = {
       restsOn: {
         type: "array",
         items: { type: "string" },
-        description: "Assumptions, in their words; [] clears.",
+        description: "Assumptions as said; [] clears.",
       },
       saidBy: {
         type: "string",
