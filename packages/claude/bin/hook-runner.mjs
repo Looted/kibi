@@ -8013,7 +8013,7 @@ function parseCodeContradiction(text) {
   } catch {}
   const record = value ?? {};
   const confirmed = record.confirmed;
-  if (record.version !== CODE_CONTRADICTION_VERSION || !isText2(record.requirementId) || !REQUIREMENT_ID2.test(record.requirementId) || !isText2(record.sourceFile) || !isText2(record.symbol) || !isText2(record.note) || !isText2(record.statementHash) || !isText2(record.codeHash) || !Number.isInteger(record.startLine) || !Number.isInteger(record.endLine) || typeof record.recordedAt !== "string" || confirmed !== undefined && (typeof confirmed !== "object" || confirmed === null || !isText2(confirmed.quote) || typeof confirmed.recordedAt !== "string"))
+  if (record.version !== CODE_CONTRADICTION_VERSION || !isText2(record.requirementId) || !REQUIREMENT_ID2.test(record.requirementId) || !isText2(record.sourceFile) || !isText2(record.symbol) || !isText2(record.note) || !isText2(record.statementHash) || !isText2(record.codeHash) || !Number.isInteger(record.startLine) || !Number.isInteger(record.endLine) || typeof record.recordedAt !== "string" || confirmed !== undefined && (typeof confirmed !== "object" || confirmed === null || !isText2(confirmed.quote) || confirmed.conflictQuestion !== undefined && typeof confirmed.conflictQuestion !== "string" || typeof confirmed.recordedAt !== "string"))
     return;
   return record;
 }
@@ -10359,7 +10359,7 @@ function firmStatementLines(workspaceRoot, requirementIds, sourceFile, targets =
       else if (document !== undefined && sourceFile !== undefined) {
         const past = codeHistoryBeforeRecord(workspaceRoot, id, document, sourceFile, targets.flatMap((target) => target.requirementId === id && target.line !== undefined && target.endLine !== undefined ? [{ line: target.line, endLine: target.endLine }] : []));
         if (past !== undefined)
-          history = `  Code history: ${past.file}${past.span ? " (the edited lines)" : ""} last changed in ${past.commit} "${past.subject}" (${past.date}), before ${id} was recorded (${past.recordedDate}); no commit has changed the file since. So the code has not drifted from ${id}: its current behaviour predates the record and was made by ${past.commit}. Before any edit that changes that behaviour, ask the person first, naming ${past.commit} and what it does. The request that prompted this edit does not settle it: it was made without knowing about this conflict.`;
+          history = `  Code history: ${past.file}${past.span ? " (the edited lines)" : ""} last changed in ${past.commit} "${past.subject}" (${past.date}), before ${id} was recorded (${past.recordedDate}); no commit has changed the file since. So the code has not drifted from ${id}: its current behaviour predates the record and was made by ${past.commit}. Before any edit that changes that behaviour, ask the person first, naming ${past.commit} and what it does. The request that prompted this edit does not settle it: it was made without knowing about this conflict. A holds verdict here needs conflictQuestion (your question, naming ${past.commit}) and requestQuote (their reply to it).`;
       }
     }
     if (doubt)

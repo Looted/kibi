@@ -145,7 +145,7 @@ export const CLI_OPERATION_METADATA = [
     name: "kb_review_firm_edit",
     cliName: "review-firm-edit",
     description:
-      "Your verdict on an edit to code implementing a current firm requirement. keeps: the code after it does all it says; changes; contradicted: the code before it already said otherwise, blocking until the person decides; holds: their words in requestQuote. keeps and contradicted need statementVersion. A receipt is your judgment. staged:true reviews the Git index. Side effects: writes under .kb/; dryRun:true writes nothing.",
+      "Your verdict on an edit to code implementing a current firm requirement. keeps: the code after it does all it says; changes; contradicted: the code before it already said otherwise, blocking until the person decides; holds: their words in requestQuote; where the code predates the requirement, also conflictQuestion, the question you asked naming the commit, and requestQuote is their reply to it. keeps and contradicted need statementVersion. A receipt is your judgment. staged:true reviews the Git index. Side effects: writes under .kb/; dryRun:true writes nothing.",
   },
   {
     name: "kb_sparql_remote",

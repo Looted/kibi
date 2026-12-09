@@ -972,7 +972,7 @@ describe("firmReviewInput", () => {
       const out = lines(root);
       expect(out[0]).toStartWith("What the firm requirement says now.");
       expect(out[2]).toBe(
-        `  Code history: src/hook.ts last changed in ${codeSha} "feat(webhooks): don't follow redirects" (2026-01-01), before REQ-a was recorded (2026-02-01); no commit has changed the file since. So the code has not drifted from REQ-a: its current behaviour predates the record and was made by ${codeSha}. Before any edit that changes that behaviour, ask the person first, naming ${codeSha} and what it does. The request that prompted this edit does not settle it: it was made without knowing about this conflict.`,
+        `  Code history: src/hook.ts last changed in ${codeSha} "feat(webhooks): don't follow redirects" (2026-01-01), before REQ-a was recorded (2026-02-01); no commit has changed the file since. So the code has not drifted from REQ-a: its current behaviour predates the record and was made by ${codeSha}. Before any edit that changes that behaviour, ask the person first, naming ${codeSha} and what it does. The request that prompted this edit does not settle it: it was made without knowing about this conflict. A holds verdict here needs conflictQuestion (your question, naming ${codeSha}) and requestQuote (their reply to it).`,
       );
       expect(out[1]).toContain("- REQ-a [statement version");
       expect(out[1]).not.toContain("in doubt");

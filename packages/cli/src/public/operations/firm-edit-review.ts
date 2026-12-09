@@ -17,6 +17,12 @@ import {
   serializeCodeContradiction,
 } from "@getkibi/agent-core/code-contradictions";
 import {
+  type CodeHistory,
+  codeChangedAfterRecord,
+  codeHistoryBeforeRecord,
+  readRequirementDocument,
+} from "@getkibi/agent-core/code-drift";
+import {
   FIRM_EDIT_RECEIPT_VERSION,
   FIRM_EDIT_REMOVED_CODE_HASH,
   type FirmEditReceipt,
@@ -32,6 +38,7 @@ import {
 } from "@getkibi/agent-core/firm-edit-review";
 import {
   type IndexedSymbol,
+  linkedCodeOf,
   loadKnowledgeIndex,
   supersedingRequirement,
 } from "@getkibi/agent-core/knowledge-index";
@@ -97,6 +104,12 @@ export type FirmEditReviewEntry = {
   verdict: FirmEditReviewVerdict;
   note: string;
   requestQuote?: string;
+  /**
+   * For `holds` where the code's history predates the requirement (see
+   * `conflictHistories`): the exact question the agent asked the person, which
+   * names the commit; `requestQuote` is then their reply to it.
+   */
+  conflictQuestion?: string;
   /**
    * For `keeps` and `contradicted`: the version of the requirement's current
    * statement (see `firmEditStatementVersion`), which Kibi shows beside the
@@ -404,6 +417,7 @@ async function planReceipt(
       `The review of ${name} for ${requirementId} needs a note saying why the change keeps or changes the rule, or what in the code contradicts it.`,
     );
   const requestQuote = entry.requestQuote?.trim();
+  const conflictQuestion = entry.conflictQuestion?.trim();
   const statement = requirementStatement(requirement, requirementText);
   const version = firmEditStatementVersion(statement);
   const given = entry.statementVersion?.trim();
@@ -443,6 +457,7 @@ async function planReceipt(
     verdict,
     note,
     ...(requestQuote ? { requestQuote } : {}),
+    ...(verdict === "holds" && conflictQuestion ? { conflictQuestion } : {}),
     statementHash,
     ...code,
     recordedAt,
@@ -464,7 +479,19 @@ async function planReceipt(
       openCodeContradictions([existing], requirementId, statement).length > 0
         ? existing
         : undefined;
-    if (verdict === "holds" && !requestQuote)
+    const histories =
+      verdict === "holds"
+        ? conflictHistories(workspaceRoot, requirementId, sourceFile, code)
+        : [];
+    if (histories.length > 0)
+      refuseUnansweredConflict(
+        histories,
+        requirementId,
+        name,
+        conflictQuestion,
+        requestQuote,
+      );
+    else if (verdict === "holds" && !requestQuote)
       refuse(
         `A holds review of ${name} for ${requirementId} needs requestQuote: the person's own words that ${requirementId} holds as stated.`,
       );
@@ -479,7 +506,11 @@ async function planReceipt(
         verdict === "holds"
           ? {
               ...(open as CodeContradiction),
-              confirmed: { quote: requestQuote as string, recordedAt },
+              confirmed: {
+                quote: requestQuote as string,
+                ...(conflictQuestion ? { conflictQuestion } : {}),
+                recordedAt,
+              },
             }
           : {
               version: CODE_CONTRADICTION_VERSION,
@@ -502,6 +533,100 @@ async function planReceipt(
       : {}),
     receipt: carried,
   };
+}
+
+/**
+ * What the code's history says when the requirement's code last changed before
+ * the requirement was recorded and nothing has touched the file since: the
+ * same check the pre-edit note makes (see `codeHistoryBeforeRecord`), for the
+ * reviewed symbol's lines and for the file, since the lines may have moved
+ * with the edit. Empty when it does not apply: the code changed after the
+ * record (the requirement is in doubt for that reason) or no history is
+ * known. An open contradiction does not stop it applying: `holds` needs one.
+ */
+export function conflictHistories(
+  workspaceRoot: string,
+  requirementId: string,
+  sourceFile: string,
+  code: ReviewedCode,
+): CodeHistory[] {
+  const document = readRequirementDocument(workspaceRoot, requirementId);
+  if (
+    document === undefined ||
+    codeChangedAfterRecord(
+      workspaceRoot,
+      requirementId,
+      document,
+      linkedCodeOf(workspaceRoot, requirementId),
+    ) !== undefined
+  )
+    return [];
+  const file = codeHistoryBeforeRecord(
+    workspaceRoot,
+    requirementId,
+    document,
+    sourceFile,
+  );
+  if (file === undefined) return [];
+  const span =
+    code.startLine >= 1
+      ? codeHistoryBeforeRecord(
+          workspaceRoot,
+          requirementId,
+          document,
+          sourceFile,
+          [{ line: code.startLine, endLine: code.endLine }],
+        )
+      : undefined;
+  return span === undefined || span.commit === file.commit
+    ? [file]
+    : [span, file];
+}
+
+const words = (text: string): string[] =>
+  text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+
+/** True when the reply is the question or lies inside it, word for word. */
+function quotedFrom(question: string, reply: string): boolean {
+  const asked = words(question);
+  const said = words(reply);
+  if (said.length === 0)
+    return question.toLowerCase().includes(reply.toLowerCase());
+  return asked.some((_, start) =>
+    said.every((word, offset) => asked[start + offset] === word),
+  );
+}
+
+/**
+ * The refusal of a holds review that carries no answer to a conflict: the
+ * code's history predates the requirement, so the request that prompted the
+ * edit was made without knowing it, and only the person's reply to a question
+ * that named the commit settles it.
+ */
+export function refuseUnansweredConflict(
+  histories: readonly CodeHistory[],
+  requirementId: string,
+  name: string,
+  conflictQuestion: string | undefined,
+  requestQuote: string | undefined,
+): void {
+  const shas = histories.map((history) => history.commit);
+  const named = (question: string) =>
+    shas.some((sha) => question.toLowerCase().includes(sha.toLowerCase()));
+  const first = histories[0] as CodeHistory;
+  const reason = !conflictQuestion
+    ? "conflictQuestion is missing"
+    : !named(conflictQuestion)
+      ? `conflictQuestion does not name ${shas.join(" or ")}`
+      : !requestQuote
+        ? "requestQuote is empty"
+        : quotedFrom(conflictQuestion, requestQuote)
+          ? "requestQuote is your own question or part of it, not the person's reply"
+          : undefined;
+  if (reason === undefined) return;
+  refuse(
+    `A holds review of ${name} for ${requirementId} needs the person's answer to the conflict, and ${reason}. ${first.file} last changed in ${first.commit} "${first.subject}" (${first.date}), before ${requirementId} was recorded, so its behaviour was made deliberately and the request that prompted the edit was made without knowing it. Ask the person now, naming ${first.commit} and what it does, and whether ${requirementId} should still win; record holds only with conflictQuestion (the exact question you asked, naming ${first.commit}) and requestQuote (their reply to it). Nothing was recorded.`,
+  );
 }
 
 /**

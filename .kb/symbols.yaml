@@ -41414,6 +41414,8 @@ symbols:
       recorded_at: 2026-11-16T06:59:31.892Z
     relationships:
       - type: covered_by
+        target: TEST-firm-edit-holds-needs-answer
+      - type: covered_by
         target: TEST-firm-edit-keeps-attests-statement
       - type: covered_by
         target: TEST-firm-edit-review-carries-commit-gate-verdict
@@ -54743,3 +54745,41 @@ symbols:
         target: TEST-firm-edit-doubt-leads
       - type: implements
         target: REQ-when-firm-requirement-not-doubt-file
+  - id: SYM-test-firm-edit-holds-needs-answer
+    title: Holds after conflict review suite
+    status: active
+    sourceFile: packages/cli/tests/public-mutation/operations/firm-edit-review-history.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T22:06:55.358Z
+    relationships:
+      - type: executable_for
+        target: TEST-firm-edit-holds-needs-answer
+  - id: SYM-cli-refuse-unanswered-conflict
+    title: refuseUnansweredConflict
+    status: active
+    sourceFile: packages/cli/src/public/operations/firm-edit-review.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T22:11:44.921Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-holds-needs-answer
+      - type: implements
+        target: REQ-holds-needs-answer-after-conflict
+  - id: SYM-cli-conflict-histories
+    title: conflictHistories
+    status: active
+    sourceFile: packages/cli/src/public/operations/firm-edit-review.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T22:11:47.825Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-holds-needs-answer
+      - type: implements
+        target: REQ-holds-needs-answer-after-conflict

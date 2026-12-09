@@ -398,3 +398,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-664cffdaff16
+  - type: requires_property
+    from: REQ-holds-needs-answer-after-conflict
+    to: FACT-PROP-holds-needs-answer-after-conflict-c01
+    created_at: 2026-12-09T22:06:20.925Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-02c0a8734754
+  - type: specified_by
+    from: REQ-holds-needs-answer-after-conflict
+    to: SCEN-holds-needs-answer-after-conflict
+    created_at: 2026-12-09T22:06:20.960Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dd52628a095c
+  - type: specified_by
+    from: REQ-holds-needs-answer-after-conflict
+    to: SCEN-NEG-holds-needs-answer-after-conflict
+    created_at: 2026-12-09T22:06:20.984Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ca4cfae08f38
+  - type: constrains
+    from: REQ-holds-needs-answer-after-conflict
+    to: FACT-SUBJ-kibi-firm-edit-review
+    created_at: 2026-12-09T22:06:21.003Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6c0bc962ed2a
+  - type: verified_by
+    from: REQ-holds-needs-answer-after-conflict
+    to: TEST-firm-edit-holds-needs-answer
+    created_at: 2026-12-09T22:07:07.670Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-adcbd15ec6ae

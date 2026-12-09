@@ -102,6 +102,16 @@ describe("code contradiction records", () => {
     expect(
       parseCodeContradiction(serializeCodeContradiction(confirmed)),
     ).toEqual(confirmed);
+    const answered = record({
+      confirmed: {
+        quote: "Keep it.",
+        conflictQuestion: "abc1234 did this; should the rule win?",
+        recordedAt: "2026-12-03",
+      },
+    });
+    expect(
+      parseCodeContradiction(serializeCodeContradiction(answered)),
+    ).toEqual(answered);
   });
 
   test("anything that is not one parses as nothing", () => {
@@ -126,6 +136,10 @@ describe("code contradiction records", () => {
       { ...good, confirmed: null },
       { ...good, confirmed: { quote: "", recordedAt: "x" } },
       { ...good, confirmed: { quote: "q", recordedAt: 1 } },
+      {
+        ...good,
+        confirmed: { quote: "q", conflictQuestion: 1, recordedAt: "x" },
+      },
     ];
     for (const value of broken)
       expect(
