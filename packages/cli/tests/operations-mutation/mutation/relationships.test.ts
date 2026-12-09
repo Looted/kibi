@@ -9,6 +9,7 @@ import {
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { KbRejection } from "../../../src/cli-errors.js";
 import {
   RELATIONSHIP_TYPES,
   classifySupersedesHistory,
@@ -101,6 +102,15 @@ describe("RELATIONSHIP_TYPES", () => {
 });
 
 describe("wrongKindRelationshipError", () => {
+  test("is a non-retryable invalid-relationship rejection", () => {
+    const error = wrongKindRelationshipError("constrains", "F-1", "subject");
+    expect(error).toBeInstanceOf(KbRejection);
+    expect(error.code).toBe("INVALID_RELATIONSHIP");
+    expect(error.issues).toEqual([
+      { rule: "wrong_target_fact_kind", field: "relationships.*.to" },
+    ]);
+  });
+
   test("names the expected kind for each lane", () => {
     expect(
       wrongKindRelationshipError("constrains", "F-1", "property_value").message,
@@ -801,7 +811,7 @@ describe("validateStrictLanePairing", () => {
         ),
       ).toStrictEqual({
         name: "Error",
-        code: undefined,
+        code: "INVALID_RELATIONSHIP",
         message: wrongKindRelationshipError(type, "F-1", kind).message,
       });
       expect(refused.goals).toStrictEqual([kindGoal("F-1", kind)]);
@@ -819,7 +829,7 @@ describe("validateStrictLanePairing", () => {
         ),
       ).toStrictEqual({
         name: "Error",
-        code: undefined,
+        code: "INVALID_RELATIONSHIP",
         message: wrongKindRelationshipError(type, "F-1", kind).message,
       });
       await validateStrictLanePairing(

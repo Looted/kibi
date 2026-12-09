@@ -5,6 +5,7 @@ import { executeOperation } from "../public/operations/runtime-types.js";
 import { querySpec } from "../public/operations/specs/discovery.js";
 import relationshipSchema from "../public/schemas/relationship.js";
 import { createCliRuntime } from "../runtime/cli-runtime.js";
+import { noteCliErrorCategory, noteCliFailure } from "../usage-telemetry.js";
 import { withAttachedBranchProlog } from "./discovery-shared.js";
 
 const REL_TYPES = relationshipSchema.properties.type.enum;
@@ -32,12 +33,14 @@ export async function queryCommand(
   options: QueryOptions,
 ): Promise<{ exitCode: number }> {
   if (!type && !options.source && !options.relationships) {
+    noteCliErrorCategory("MISSING_INPUT");
     console.error(
       "Error: Must specify entity type, --source, or --relationships option",
     );
     return { exitCode: 1 };
   }
   if (type && !VALID_ENTITY_TYPES.some((candidate) => candidate === type)) {
+    noteCliErrorCategory("VALIDATION_FAILED");
     console.error(
       `Error: Invalid type '${type}'. Valid types: ${VALID_ENTITY_TYPES.join(", ")}`,
     );
@@ -74,6 +77,7 @@ export async function queryCommand(
     printEntities(result.structuredContent?.entities ?? [], options.format);
     return { exitCode: 0 };
   } catch (error) {
+    noteCliFailure(error);
     const message = error instanceof Error ? error.message : String(error);
     console.error(`Error: ${message}`);
     return { exitCode: 1 };

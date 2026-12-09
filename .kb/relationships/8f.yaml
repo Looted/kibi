@@ -209,3 +209,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-62d0e6b66117
+  - type: executable_for
+    from: SYM-test-changed-check-budget
+    to: TEST-kibi-scoped-check-output
+    created_at: 2026-12-09T08:47:31.039Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d7e80667a62a

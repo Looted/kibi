@@ -88,7 +88,14 @@ export interface CheckStructuredContent {
   readonly violationGroups?: readonly ViolationGroup[];
   /** Set when the result was cut to its size budget. */
   readonly truncated?: true;
-  readonly truncation?: Readonly<{ budgetChars: number; hint: string }>;
+  readonly truncation?: Readonly<{
+    budgetChars: number;
+    hint: string;
+    /** Impact lists cut to the budget: entries listed and the total. */
+    lists?: Readonly<
+      Record<string, Readonly<{ returned: number; total: number }>>
+    >;
+  }>;
   /**
    * Declarations without a symbol record in files that have at least one,
    * reported by a check with no rule or file scope as counts, listed per
@@ -256,6 +263,10 @@ export function fitScopedCheckToBudget(
     if (sizeOf(fitted) <= budget) return fitted;
   }
 
+  // What the check says about the edit is kept, within a share of the
+  // budget, so a change to many files cannot crowd out the findings.
+  fitted = fitImpactToBudget(fitted, budget);
+
   // List blocking findings in full while they fit, then by rule and id.
   // The grouped rest gets a fifth of the budget, and less detail when the
   // groups need more room.
@@ -266,6 +277,69 @@ export function fitScopedCheckToBudget(
   }
   return listed;
 }
+
+/** The lists describing the edit, in the order they are cut. */
+const IMPACT_LISTS = [
+  "impactDiagnostics",
+  "linkedEntities",
+  "extractedSymbols",
+  "nextActions",
+  "sourceFiles",
+] as const;
+
+/** The share of the budget the edit's impact lists may take together. */
+const IMPACT_SHARE = 0.4;
+
+/**
+ * The impact lists cut to a share of the budget: blocking impact
+ * diagnostics first, each list taking up to half of what is left. Entries
+ * left out are counted in `truncation.lists`.
+ */
+function fitImpactToBudget(
+  content: CheckStructuredContent,
+  budget: number,
+): CheckStructuredContent {
+  const present = IMPACT_LISTS.filter((key) => content[key] !== undefined);
+  const allowance = budget * IMPACT_SHARE;
+  if (sizeOf(present.map((key) => content[key])) <= allowance) return content;
+  let remaining = allowance;
+  const cut: Record<string, unknown[]> = {};
+  const counts: Record<string, { returned: number; total: number }> = {};
+  for (const key of present) {
+    const items = content[key] as readonly unknown[];
+    const ordered =
+      key === "impactDiagnostics"
+        ? [
+            ...items.filter((item) => isCommitBlocking(item)),
+            ...items.filter((item) => !isCommitBlocking(item)),
+          ]
+        : items;
+    let used = 0;
+    let count = 0;
+    for (const item of ordered) {
+      const cost = sizeOf(item) + 1;
+      if (used + cost > remaining / 2) break;
+      used += cost;
+      count += 1;
+    }
+    remaining -= used;
+    cut[key] = ordered.slice(0, count);
+    if (count < items.length)
+      counts[key] = { returned: count, total: items.length };
+  }
+  return {
+    ...content,
+    ...(cut as Partial<CheckStructuredContent>),
+    // The cut that brought the result here has marked it already.
+    truncation: {
+      ...(content.truncation as NonNullable<typeof content.truncation>),
+      lists: counts,
+    },
+  };
+}
+
+const isCommitBlocking = (item: unknown): boolean =>
+  (item as { blocks?: unknown }).blocks === "commit";
 
 function listBlockingFindings(
   content: CheckStructuredContent,

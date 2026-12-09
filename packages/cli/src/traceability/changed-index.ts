@@ -208,6 +208,7 @@ export function prepareChangedIndex(
   } catch (error) {
     throw new Error(
       `Could not build the index of the working tree's changes: ${(error as Error).message}`,
+      { cause: error },
     );
   }
 }
