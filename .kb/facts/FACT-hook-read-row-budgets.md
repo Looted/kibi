@@ -18,6 +18,6 @@ origin:
   recorded_at: '2026-11-25T14:28:12.976Z'
 id: FACT-hook-read-row-budgets
 type: fact
-claim_key: CLAIM-886415574118F48E
-claim_text: A read or search hook must show at most 3 rows per event, or 5 for a whole file, and at most 10 rows and 2,300 characters per session
+claim_key: CLAIM-CFADBAE27E378761
+claim_text: A read or search hook must show at most 3 rows per event, or 5 for a whole file, and at most 10 rows per session, and must keep its busy-file line and hint within 2,300 characters per session
 ---

@@ -103,6 +103,11 @@ function isFirm(summarize: Summarize, id: string): boolean {
   return summarize(id).firmness === "firm";
 }
 
+/** Whether a requirement records what it rests on. */
+function hasRestsOn(summarize: Summarize, id: string): boolean {
+  return (summarize(id).restsOn?.length ?? 0) > 0;
+}
+
 /** Symbols that hold at least one of the lines, with how many they hold. */
 function matchedSymbols(
   symbols: readonly IndexedSymbol[],
@@ -158,6 +163,8 @@ function rankedCandidates(view: ReadView, summarize: Summarize): Candidate[] {
       (left, right) =>
         right.weight - left.weight ||
         Number(right.firmFocus) - Number(left.firmFocus) ||
+        Number(hasRestsOn(summarize, right.id)) -
+          Number(hasRestsOn(summarize, left.id)) ||
         left.id.localeCompare(right.id),
     )
     .map(({ weight: _weight, ...candidate }) => candidate);
@@ -180,6 +187,8 @@ function wholeFileCandidates(
         right.length - left.length ||
         Number(isFirm(summarize, rightId)) -
           Number(isFirm(summarize, leftId)) ||
+        Number(hasRestsOn(summarize, rightId)) -
+          Number(hasRestsOn(summarize, leftId)) ||
         leftId.localeCompare(rightId),
     )
     .map(([id, symbols]) => ({
@@ -277,7 +286,8 @@ export function busyLine(view: ReadView, ids: readonly string[]): string {
  * is nothing new to say: no symbol in view implements a current
  * requirement, all of them were already shown this session, a search
  * qualifies more than {@link MAX_SEARCH_REQUIREMENTS} requirements, or the
- * session budget is spent.
+ * session's rows are spent. The session's characters limit only the busy
+ * line and the hint, never a requirement a symbol in view implements.
  *
  * A search (views with `matches`) is judged as a whole, across its files.
  * A whole-file read lists every requirement of a file that implements at
@@ -289,8 +299,7 @@ export function readContext(input: ReadContextInput): ReadContext | undefined {
   const { summarize, stateDir, sessionKey } = input;
   const alreadyShown = input.alreadyShown ?? new Set<string>();
   const ledger = readLedger(stateDir, sessionKey);
-  if (ledger.rows >= MAX_SESSION_ROWS || ledger.chars >= MAX_SESSION_CHARS)
-    return undefined;
+  if (ledger.rows >= MAX_SESSION_ROWS) return undefined;
 
   const search = input.views.filter((view) => view.matches !== undefined);
   const reads = input.views.filter((view) => view.matches === undefined);
@@ -355,8 +364,10 @@ export function readContext(input: ReadContextInput): ReadContext | undefined {
     if (alreadyShown.has(candidate.id) && !candidate.firmFocus) continue;
     const row = rowText(candidate, summarize, withPath);
     const length = fixed(row.length + 1);
-    if (length > eventChars || ledger.chars + length > MAX_SESSION_CHARS)
-      continue;
+    // A requirement a symbol in view implements, not shown yet, is shown
+    // whatever the session's characters spent: only the event's own cap
+    // applies, so earlier hooks never crowd out the rule that governs it.
+    if (length > eventChars) continue;
     if (!claimSnippetSlot(stateDir, slotKey(sessionKey, candidate.id)))
       continue;
     lines.push(row);

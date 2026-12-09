@@ -12,4 +12,4 @@ origin:
 id: SCEN-hook-read-row-budgets
 type: scenario
 ---
-Given a session that already saw a requirement's row or its kb_query result, when the agent reads code that implements it again, then the hook adds no row for it and never exceeds 3 rows per event or 10 rows and 2,300 characters per session.
+Given a session that already saw a requirement's row or its kb_query result, when the agent reads code that implements it again, then the hook adds no row for it and never exceeds 3 rows per event or 10 rows per session. Given a session whose 2,300 characters are spent, when the agent reads a whole file whose symbol implements two requirements not shown yet, one of them with rests_on, then both rows are shown within the event's limits, the one with rests_on first, without a hint or busy-file line. packages/agent-core/tests/read-context.test.ts exercises it.
