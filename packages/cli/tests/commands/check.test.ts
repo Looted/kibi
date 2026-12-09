@@ -3849,6 +3849,61 @@ export function wtFunction() {
     TEST_TIMEOUT_MS,
   );
   test(
+    "--staged names two manifest entries that share a source file and title",
+    async () => {
+      const docDir = path.join(tmpDir, ".kb");
+      const reqDocDir = path.join(docDir, "requirements");
+      const srcDir = path.join(tmpDir, "src");
+      mkdirSync(reqDocDir, { recursive: true });
+      mkdirSync(srcDir, { recursive: true });
+      execSync('git config user.email "test@example.com"', {
+        cwd: tmpDir,
+        stdio: "pipe",
+      });
+      execSync('git config user.name "Test User"', {
+        cwd: tmpDir,
+        stdio: "pipe",
+      });
+      for (const id of ["REQ-DEMO-A", "REQ-DEMO-B"]) {
+        writeFileSync(
+          path.join(reqDocDir, `${id}.md`),
+          `---\nid: ${id}\ntitle: ${id}\nstatus: open\npriority: must\ncreated_at: 2026-02-20T10:00:00.000Z\nupdated_at: 2026-02-20T10:00:00.000Z\nsource: .kb/requirements/${id}.md\n---\n`,
+        );
+      }
+      writeFileSync(
+        path.join(docDir, "symbols.yaml"),
+        "symbols:\n  - id: SYM-A\n    title: PANEL_ROWS\n    sourceFile: src/panel.ts\n    status: active\n    links:\n      - REQ-DEMO-A\n  - id: SYM-B\n    title: PANEL_ROWS\n    sourceFile: src/panel.ts\n    status: active\n    links:\n      - REQ-DEMO-B\n",
+      );
+      writeFileSync(
+        path.join(srcDir, "panel.ts"),
+        "export const PANEL_ROWS = [1];\n",
+      );
+      execSync("git add .", { cwd: tmpDir, stdio: "pipe" });
+      execSync('git commit -m "baseline" --no-verify', {
+        cwd: tmpDir,
+        stdio: "pipe",
+      });
+      writeFileSync(
+        path.join(srcDir, "panel.ts"),
+        "export const PANEL_ROWS = [1, 2];\n",
+      );
+      execSync("git add src/panel.ts", { cwd: tmpDir, stdio: "pipe" });
+
+      const result = runKibi(kibiBin, ["check", "--staged"], tmpDir);
+      const output = stdoutToString(result.stdout || result.stderr);
+
+      expect(result.status).not.toBe(0);
+      expect(output).toContain("duplicate_symbol_manifest_entries");
+      expect(output).toContain("SYM-A, SYM-B");
+      expect(output).toContain("PANEL_ROWS");
+      expect(output).toContain("src/panel.ts");
+      expect(output).toContain("Merge the entries");
+      expect(output).toContain("0 of 1 link(s)");
+      expect(output).not.toContain("is new and has no symbol record");
+    },
+    TEST_TIMEOUT_MS,
+  );
+  test(
     "passes symbol-coverage with complete scenario chain via typed links",
     async () => {
       const reqDir = path.join(tmpDir, ".kb/requirements");

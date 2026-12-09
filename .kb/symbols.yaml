@@ -54713,3 +54713,18 @@ symbols:
         target: TEST-kibi-telemetry-internal-marker
       - type: implements
         target: REQ-kibi-telemetry-internal-marker
+  - id: SYM-staged-diagnostics-create-ambiguous-manifest-entry-diagnostics
+    title: createAmbiguousManifestEntryDiagnostics
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-diagnostics.ts
+    granularity_reason: legacy-link
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T17:13:06.499Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-staged-impact-enforcement
+      - type: covered_by
+        target: TEST-traceability-manifest-only-links
+      - type: implements
+        target: REQ-traceability-manifest-only-links
