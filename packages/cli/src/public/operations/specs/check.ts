@@ -48,9 +48,9 @@ export const checkSpec = {
         minimum: 0,
         default: 0,
         description:
-          "With rules: the first finding to list. A rule selection lists its findings in pages that keep to the size budget, and a cut page names the next offset.",
+          "With rules or changed:true: the first finding to list. A rule selection or a changed check lists its findings in pages that keep to the size budget, and a cut page names the next offset.",
         [ADVERTISED_DESCRIPTION]:
-          "With rules: the first finding to list; findings come in pages within the size budget.",
+          "With rules or changed:true: the first finding to list; findings come in pages within the size budget.",
       },
       includeSymbolDebt: {
         type: "boolean",

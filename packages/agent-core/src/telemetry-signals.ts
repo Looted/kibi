@@ -140,7 +140,10 @@ export function telemetryField(value: string | undefined): string | null {
 
 const KIBI_SOURCE_PACKAGES =
   "agent-core|cli|mcp|core|runtime|claude|codex|cursor|opencode|zcode|vscode|plugin-[a-z0-9-]+|lang-[a-z0-9-]+";
-const INSTALLED_FRAME = /(?:^|\/)node_modules\/(kibi-[a-z0-9-]+)\/(.+)/;
+// Installed releases live under `node_modules/@getkibi/<name>/`; the unscoped
+// `node_modules/kibi-<name>/` paths are the legacy forwarding shims.
+const INSTALLED_FRAME =
+  /(?:^|\/)node_modules\/(?:@getkibi\/([a-z0-9-]+)|(kibi-[a-z0-9-]+))\/(.+)/;
 const SOURCE_FRAME = new RegExp(
   `(?:^|/)packages/(${KIBI_SOURCE_PACKAGES})/((?:src|dist|bin)/.+)$`,
 );
@@ -148,7 +151,12 @@ const SOURCE_FRAME = new RegExp(
 /** The Kibi package and the file inside it, or null outside Kibi. */
 function framePackage(location: string): [string, string] | null {
   const installed = INSTALLED_FRAME.exec(location);
-  if (installed) return [installed[1] as string, installed[2] as string];
+  if (installed) {
+    // A scoped package reports under the `kibi-<name>` label that source
+    // checkouts and the unscoped names use, so one crash keeps one fingerprint.
+    const label = installed[2] ?? `kibi-${installed[1]}`;
+    return [label, installed[3] as string];
+  }
   const source = SOURCE_FRAME.exec(location);
   return source ? [`kibi-${source[1]}`, source[2] as string] : null;
 }

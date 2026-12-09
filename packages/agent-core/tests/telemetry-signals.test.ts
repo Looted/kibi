@@ -122,6 +122,36 @@ describe("crash frames", () => {
     ).toEqual([]);
   });
 
+  test("report scoped installs under the same label as unscoped and source frames", () => {
+    const scoped = [
+      "Error: boom",
+      "    at run (/home/alice/p/node_modules/@getkibi/runtime/dist/index.js:5:1)",
+      "    at async main (file:///home/alice/p/node_modules/@getkibi/cli/dist/cli.js:9:3)",
+      "    at shim (/home/alice/p/node_modules/kibi-mcp/dist/index.js:2:2)",
+      "    at other (/home/alice/p/node_modules/@other/runtime/dist/index.js:2:2)",
+    ].join("\n");
+    expect(kibiStackFrames(scoped)).toEqual([
+      "kibi-runtime/dist/index#run",
+      "kibi-cli/dist/cli#main",
+      "kibi-mcp/dist/index#shim",
+    ]);
+    const windows = [
+      "Error: boom",
+      "    at run (C:\\Users\\alice\\p\\node_modules\\@getkibi\\runtime\\dist\\index.js:5:1)",
+    ].join("\n");
+    expect(kibiStackFrames(windows)).toEqual(["kibi-runtime/dist/index#run"]);
+    const source =
+      "Error: boom\n    at run (/r/packages/runtime/dist/index.js:5:1)";
+    expect(kibiStackFrames(source)).toEqual(
+      kibiStackFrames(scoped).slice(0, 1),
+    );
+    const fingerprint = (stack: string) =>
+      telemetryCrash({ stack }, "Error").fingerprint;
+    expect(fingerprint(scoped.split("\n").slice(0, 2).join("\n"))).toBe(
+      fingerprint(source),
+    );
+  });
+
   test("fingerprint a crash by its class and Kibi frames", () => {
     const error = Object.assign(new TypeError("boom /home/alice"), { stack });
     const crash = telemetryCrash(error, "TypeError");

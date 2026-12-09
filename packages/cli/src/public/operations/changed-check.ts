@@ -5,6 +5,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { type FindingBlocks, tagBlocks } from "./finding-blocks.js";
+import {
+  RESULT_BUDGET_CHARS,
+  type ResultTruncation,
+  cutRowToBudget,
+} from "./result-budget.js";
 import type { OperationResult } from "./types.js";
 
 /** What `kibi check --changed --format json` printed, and how it exited. */
@@ -39,7 +44,23 @@ export type ChangedCheckContent = Readonly<{
   staged?: unknown;
   ownerFindings?: unknown;
   operationalError?: string;
+  /** Set when the result was cut to its size budget. */
+  truncated?: true;
+  truncation?: ChangedCheckTruncation;
 }>;
+
+/**
+ * What a cut changed-check result left out. `omittedByRule` counts the
+ * blocking violations past the listed page, per rule, and `lists` gives
+ * the listed and total entries of every other list that was cut.
+ */
+export type ChangedCheckTruncation = ResultTruncation &
+  Readonly<{
+    omittedByRule?: Readonly<Record<string, number>>;
+    lists?: Readonly<
+      Record<string, Readonly<{ returned: number; total: number }>>
+    >;
+  }>;
 
 /**
  * A runner that starts `command` with `prefix` and then the `kibi check`
@@ -66,7 +87,13 @@ export function createChangedGateRunner(
           "--format",
           "json",
         ],
-        { cwd: workspaceRoot, stdio: ["ignore", "pipe", "pipe"] },
+        {
+          cwd: workspaceRoot,
+          stdio: ["ignore", "pipe", "pipe"],
+          // The caller records this run as one operation; the gate it
+          // starts must not record a second one for the same call.
+          env: { ...process.env, KIBI_TELEMETRY: "0" },
+        },
       );
       let stdout = "";
       let stderr = "";
@@ -231,19 +258,235 @@ export function changedCheckSummary(content: ChangedCheckContent): string {
     .join("\n");
 }
 
+const sizeOf = (value: unknown): number => JSON.stringify(value).length;
+
+/** The messages and operational error a cut result still carries. */
+const MESSAGES_SHOWN = 10;
+const MESSAGE_CHARS = 400;
+const OPERATIONAL_ERROR_CHARS = 2_000;
+
+/**
+ * The share of what is left of the budget each list may take, in the order
+ * the lists are cut: blocking violations first, then the quality
+ * diagnostics, the owner findings that repair them and the staged
+ * diagnostics. The staged file records are last and take whatever remains.
+ */
+const LIST_SHARE = 0.5;
+
+/** `findings` with the ones that refuse the commit first, in their order. */
+function blockingFirst<T extends { readonly blocks?: unknown }>(
+  findings: readonly T[],
+): T[] {
+  return [
+    ...findings.filter((finding) => finding.blocks === "commit"),
+    ...findings.filter((finding) => finding.blocks !== "commit"),
+  ];
+}
+
+function countByRule(violations: readonly Finding[]): Record<string, number> {
+  const byRule: Record<string, number> = {};
+  for (const violation of violations) {
+    // A staged finding names its symbol, not a rule.
+    const rule =
+      typeof violation.rule === "string" ? violation.rule : "(no rule)";
+    byRule[rule] = (byRule[rule] ?? 0) + 1;
+  }
+  return byRule;
+}
+
+const CHANGED_PAGE_HINT =
+  "The commit gate's findings were cut to the size budget: blocking violations come first, those past the page are counted by rule, and every other list is cut after its blocking entries (staged.diagnostics, which repeats diagnostics, is left out). Call again with offset for the next violations, or narrow with sourceFiles.";
+const CHANGED_LAST_PAGE_HINT =
+  "The commit gate's findings were cut to the size budget: blocking entries come first and truncation.lists names how many entries each list left out (staged.diagnostics, which repeats diagnostics, is left out). Narrow with sourceFiles to see the rest.";
+
+/**
+ * The commit gate's result cut to the size budget. The gate lists every
+ * finding, so a working tree with many changes returns more than a host can
+ * carry; the result keeps what refuses the commit first: its violations
+ * from `offset` (as many as the budget holds, at least one, with the offset
+ * that continues), then each other list's blocking entries. What is left
+ * out is counted, never silently dropped, and `count` keeps the full number
+ * of violations.
+ */
+export function fitChangedCheckToBudget(
+  content: ChangedCheckContent,
+  offset = 0,
+  budget: number = RESULT_BUDGET_CHARS,
+): ChangedCheckContent {
+  if (offset === 0 && sizeOf(content) <= budget) return content;
+  const violations = content.violations.slice(offset);
+  const ownerFindings = Array.isArray(content.ownerFindings)
+    ? (content.ownerFindings as unknown[])
+    : undefined;
+  const diagnostics = blockingFirst(content.diagnostics);
+  const qualityDiagnostics = blockingFirst(content.qualityDiagnostics);
+  const {
+    files: stagedFileRecords,
+    diagnostics: _repeated,
+    ...stagedRest
+  } = (content.staged ?? {}) as Record<string, unknown>;
+  const stagedFiles = Array.isArray(stagedFileRecords)
+    ? (stagedFileRecords as unknown[])
+    : undefined;
+  const messages = content.messages
+    .slice(0, MESSAGES_SHOWN)
+    .map((message) =>
+      message.length > MESSAGE_CHARS
+        ? `${message.slice(0, MESSAGE_CHARS)}…`
+        : message,
+    );
+  // The marker is counted up front at its largest, so what it marks fits.
+  const marker: ChangedCheckTruncation = {
+    budgetChars: budget,
+    returned: content.violations.length,
+    total: content.violations.length,
+    omitted: content.violations.length,
+    nextOffset: content.violations.length,
+    hint: CHANGED_PAGE_HINT,
+    omittedByRule: countByRule(violations),
+    lists: {
+      messages: { returned: 0, total: content.messages.length },
+      diagnostics: { returned: 0, total: diagnostics.length },
+      qualityDiagnostics: { returned: 0, total: qualityDiagnostics.length },
+      ownerFindings: { returned: 0, total: ownerFindings?.length ?? 0 },
+      stagedFiles: { returned: 0, total: stagedFiles?.length ?? 0 },
+    },
+  };
+  const stagedBase =
+    content.staged === undefined
+      ? {}
+      : {
+          staged: {
+            ...stagedRest,
+            ...(stagedFiles !== undefined
+              ? { files: [], filesOmitted: stagedFiles.length }
+              : {}),
+          },
+        };
+  const base: ChangedCheckContent = {
+    ...content,
+    violations: [],
+    diagnostics: [],
+    qualityDiagnostics: [],
+    messages,
+    ...(content.operationalError !== undefined
+      ? {
+          operationalError: content.operationalError.slice(
+            0,
+            OPERATIONAL_ERROR_CHARS,
+          ),
+        }
+      : {}),
+    ...(ownerFindings !== undefined ? { ownerFindings: [] } : {}),
+    ...stagedBase,
+    truncated: true,
+    truncation: marker,
+  };
+  let remaining = budget - sizeOf(base);
+  // The leading entries of `items` that fit in `share` of what is left. An
+  // entry larger than the allowance on its own is cut to it when `mustList`
+  // says it cannot be left out, so what refuses the commit stays visible.
+  const take = <T>(
+    items: readonly T[],
+    share: number,
+    mustList?: (first: T) => boolean,
+  ): T[] => {
+    const allowance = remaining * share;
+    const kept: T[] = [];
+    let used = 0;
+    for (const item of items) {
+      const cost = sizeOf(item) + 1;
+      if (used + cost > allowance) break;
+      used += cost;
+      kept.push(item);
+    }
+    if (kept.length === 0 && items.length > 0 && mustList?.(items[0] as T)) {
+      const cut = cutRowToBudget(items[0], Math.max(0, allowance - 1)) as T;
+      kept.push(cut);
+      used = sizeOf(cut) + 1;
+    }
+    remaining -= used;
+    return kept;
+  };
+  const refusesCommit = (finding: { readonly blocks?: unknown }) =>
+    finding.blocks === "commit";
+
+  // Every page lists a violation, so the offset moves on.
+  const listed = take(violations, LIST_SHARE, () => true);
+  const next = offset + listed.length;
+  const rest = content.violations.slice(next);
+  const quality = take(qualityDiagnostics, LIST_SHARE, refusesCommit);
+  const owner =
+    ownerFindings === undefined
+      ? []
+      : take(ownerFindings, LIST_SHARE, (finding) =>
+          refusesCommit(finding as { blocks?: unknown }),
+        );
+  const listedDiagnostics = take(diagnostics, LIST_SHARE, refusesCommit);
+  const listedFiles = stagedFiles === undefined ? [] : take(stagedFiles, 1);
+
+  const lists: Record<string, { returned: number; total: number }> = {};
+  const cutList = (name: string, returned: number, total: number) => {
+    if (returned < total) lists[name] = { returned, total };
+  };
+  cutList("messages", messages.length, content.messages.length);
+  cutList("diagnostics", listedDiagnostics.length, diagnostics.length);
+  cutList("qualityDiagnostics", quality.length, qualityDiagnostics.length);
+  cutList("ownerFindings", owner.length, ownerFindings?.length ?? 0);
+  cutList("stagedFiles", listedFiles.length, stagedFiles?.length ?? 0);
+  const truncation: ChangedCheckTruncation = {
+    budgetChars: budget,
+    returned: listed.length,
+    total: content.violations.length,
+    omitted: Math.max(0, content.violations.length - next),
+    ...(rest.length > 0 ? { nextOffset: next } : {}),
+    hint: rest.length > 0 ? CHANGED_PAGE_HINT : CHANGED_LAST_PAGE_HINT,
+    ...(rest.length > 0 ? { omittedByRule: countByRule(rest) } : {}),
+    ...(Object.keys(lists).length > 0 ? { lists } : {}),
+  };
+  return {
+    ...base,
+    violations: listed,
+    diagnostics: listedDiagnostics,
+    qualityDiagnostics: quality,
+    ...(ownerFindings !== undefined ? { ownerFindings: owner } : {}),
+    ...(stagedFiles !== undefined
+      ? {
+          staged: {
+            ...stagedRest,
+            files: listedFiles,
+            filesOmitted: stagedFiles.length - listedFiles.length,
+          },
+        }
+      : {}),
+    truncated: true,
+    truncation,
+  };
+}
+
 /**
  * Runs the commit gate's judgment over the working tree plus the index
  * (only `sourceFiles` and `.kb` when given) and returns its findings,
- * each tagged with what it stops.
+ * each tagged with what it stops, cut to the size budget.
  */
 export async function executeChangedCheck(
   workspaceRoot: string,
   sourceFiles: readonly string[] | undefined,
   runner: ChangedGateRunner = runChangedGate,
+  offset = 0,
 ): Promise<OperationResult<ChangedCheckContent>> {
   const content = changedCheckContent(await runner(workspaceRoot, sourceFiles));
+  const fitted = fitChangedCheckToBudget(content, offset);
   return {
-    content: [{ type: "text", text: changedCheckSummary(content) }],
-    structuredContent: content,
+    content: [
+      {
+        type: "text",
+        // The summary counts the whole verdict, before any list is cut.
+        text: [changedCheckSummary(content), fitted.truncation?.hint ?? ""]
+          .filter((line) => line !== "")
+          .join("\n"),
+      },
+    ],
+    structuredContent: fitted,
   };
 }

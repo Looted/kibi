@@ -13,6 +13,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { telemetryRootError } from "@getkibi/agent-core/usage-telemetry";
 import {
   prepareChangedIndex,
   withChangedIndex,
@@ -309,6 +310,20 @@ describe("prepareChangedIndex", () => {
       /^Could not build the index of the working tree's changes: add failed$/,
     );
     expect(files()).toStrictEqual(before);
+    // The wrapper keeps the failure underneath, so telemetry names its class
+    // and stack instead of the wrapper's.
+    const gitFailure = new RangeError("add failed");
+    let wrapped: unknown;
+    try {
+      prepareChangedIndex(root, undefined, (args, options) => {
+        if (args[0] === "add") throw gitFailure;
+        return execFileSync("git", [...args], { ...options, encoding: "utf8" });
+      });
+    } catch (error) {
+      wrapped = error;
+    }
+    expect((wrapped as Error).cause).toBe(gitFailure);
+    expect(telemetryRootError(wrapped)).toBe(gitFailure);
   });
 
   test.skipIf(!readOnlyEnforced)(

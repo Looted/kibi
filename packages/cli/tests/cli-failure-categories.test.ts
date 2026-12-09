@@ -12,7 +12,10 @@ import {
   missingInputMessage,
   registerJsonOnlyCommands,
 } from "../src/cli-register-json";
+import { branchRestoreCommand } from "../src/commands/branch";
+import { queryCommand } from "../src/commands/query";
 import { SyncError } from "../src/commands/sync/errors";
+import * as runtimeTypes from "../src/public/operations/runtime-types";
 import {
   finishCliTelemetry,
   noteCliErrorCategory,
@@ -216,6 +219,55 @@ describe("CLI failure categories", () => {
     );
     expect(queue).not.toContain("/home/alice");
     expect(queue).not.toContain("Cannot read");
+  });
+
+  test("kibi query reports refused input as a rejection and a crash with its class", async () => {
+    const env = telemetryEnv();
+    const errors = spyOn(console, "error").mockImplementation(() => {});
+    try {
+      for (const [type, options] of [
+        [undefined, {}],
+        ["widget", {}],
+      ] as const) {
+        const { exitCode } = await queryCommand(type, options);
+        expect(exitCode).toBe(1);
+        await finish(env, "query", exitCode);
+      }
+      const operation = spyOn(runtimeTypes, "executeOperation");
+      for (const failure of [
+        new KbRejection("ENTITY_NOT_FOUND", "No such entity"),
+        new TypeError("Cannot read properties of undefined"),
+        new Error("plain failure"),
+      ]) {
+        operation.mockRejectedValueOnce(failure);
+        const { exitCode } = await queryCommand("req", {});
+        expect(exitCode).toBe(1);
+        await finish(env, "query", exitCode);
+      }
+      operation.mockRestore();
+    } finally {
+      errors.mockRestore();
+    }
+    expect(queuedOutcomes(env)).toEqual([
+      ["rejected", "missing_input", null],
+      ["rejected", "validation_failed", null],
+      ["rejected", "entity_not_found", null],
+      ["error", "typeerror", "TypeError"],
+      ["error", "uncaught_error", null],
+    ]);
+  });
+
+  test("a refused branch command is a rejection with its code", async () => {
+    const env = telemetryEnv();
+    const error = await branchRestoreCommand({ branch: "bad..name" }).catch(
+      (thrown: unknown) => thrown,
+    );
+    expect(error).toBeInstanceOf(KbRejection);
+    noteCliThrownError(error);
+    await finish(env, "branch restore", 1, error);
+    expect(queuedOutcomes(env)).toEqual([
+      ["rejected", "invalid_branch_name", null],
+    ]);
   });
 
   test("only a closed output stream counts as a closed reader", () => {

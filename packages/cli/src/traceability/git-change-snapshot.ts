@@ -203,12 +203,118 @@ function readTreeEntry(
   return { mode, type, oid };
 }
 
-function readBlob(
+/**
+ * Characters of pathspec arguments one Git call takes: far under the 32,767
+ * characters a Windows command line holds, with room for the other arguments.
+ */
+export const PATHSPEC_CHARS_PER_CALL = 12_000;
+
+/** Bytes of blob content one `cat-file --batch` call returns. */
+export const BLOB_BYTES_PER_CALL = 16 * 1024 * 1024;
+
+/** Consecutive groups of `items` whose weights stay within `limit` each. */
+function chunkBy<T>(
+  items: readonly T[],
+  weight: (item: T) => number,
+  limit: number,
+): T[][] {
+  const chunks: T[][] = [];
+  let current: T[] = [];
+  let used = 0;
+  for (const item of items) {
+    const cost = weight(item);
+    if (current.length > 0 && used + cost > limit) {
+      chunks.push(current);
+      current = [];
+      used = 0;
+    }
+    current.push(item);
+    used += cost;
+  }
+  if (current.length > 0) chunks.push(current);
+  return chunks;
+}
+
+/** The tree entries of `paths`, one Git call per group of paths. */
+function readTreeEntries(
   root: string,
-  entry: TreeEntry | undefined,
-): Buffer | undefined {
-  if (!entry || entry.type !== "blob") return undefined;
-  return runGit(root, ["cat-file", "blob", entry.oid]);
+  tree: string,
+  paths: readonly string[],
+): Map<string, TreeEntry> {
+  const entries = new Map<string, TreeEntry>();
+  const unique = [...new Set(paths)];
+  for (const chunk of chunkBy(
+    unique,
+    (path) => path.length + 16,
+    PATHSPEC_CHARS_PER_CALL,
+  )) {
+    const output = runGit(root, [
+      "ls-tree",
+      "-r",
+      "-z",
+      tree,
+      "--",
+      ...chunk.map(literalPathspec),
+    ]).toString("utf8");
+    for (const record of output.split("\0")) {
+      if (record === "") continue;
+      const tab = record.indexOf("\t");
+      const [mode, type, oid] = record.slice(0, tab).split(" ") as [
+        string,
+        string,
+        string,
+      ];
+      entries.set(record.slice(tab + 1), { mode, type, oid });
+    }
+  }
+  return entries;
+}
+
+/** The size of each blob, from one `cat-file --batch-check` call. */
+function blobSizes(root: string, oids: readonly string[]): Map<string, number> {
+  const sizes = new Map<string, number>();
+  if (oids.length === 0) return sizes;
+  const output = execFileSync("git", ["cat-file", "--batch-check"], {
+    cwd: root,
+    input: `${oids.join("\n")}\n`,
+    maxBuffer: GIT_EXEC_MAX_BUFFER,
+    // rationale: only keeps git's stderr off the terminal.
+    // Stryker disable next-line ArrayDeclaration
+    stdio: ["pipe", "pipe", "pipe"],
+  }).toString("ascii");
+  for (const line of output.split("\n")) {
+    const [oid, , size] = line.split(" ") as [string, string, string];
+    if (oid !== "") sizes.set(oid, Number(size));
+  }
+  return sizes;
+}
+
+/**
+ * The decoded text of every blob entry, read in as few `cat-file --batch`
+ * calls as the output limit allows and decoded as each call returns, so no
+ * more than one call's content is held as bytes.
+ */
+function decodeBlobs(
+  root: string,
+  entries: readonly (TreeEntry | undefined)[],
+): Map<string, DecodedText> {
+  const oids = [
+    ...new Set(
+      entries.flatMap((entry) => (entry?.type === "blob" ? [entry.oid] : [])),
+    ),
+  ];
+  const sizes = blobSizes(root, oids);
+  const decoded = new Map<string, DecodedText>();
+  for (const chunk of chunkBy(
+    oids,
+    (oid) => (sizes.get(oid) as number) + 64,
+    BLOB_BYTES_PER_CALL,
+  )) {
+    for (const [oid, bytes] of readBlobs(root, chunk)) {
+      decoded.set(oid, decodeText(bytes));
+    }
+  }
+  return decoded;
 }
 
 function decodeText(buffer: Buffer): DecodedText {
@@ -281,27 +387,100 @@ function normalizeRanges(
   }
 }
 
+/**
+ * Options of every per-file diff. The prefixes are fixed so a user's
+ * `diff.noprefix` or `diff.mnemonicPrefix` cannot change the headers that
+ * tell one file's diff from the next.
+ */
+const FILE_DIFF_OPTIONS = [
+  "-c",
+  "core.quotePath=false",
+  "diff",
+  "--no-ext-diff",
+  "--no-color",
+  "--src-prefix=a/",
+  "--dst-prefix=b/",
+  "-U0",
+  "-M",
+  "-C",
+  "--find-copies-harder",
+] as const;
+
+function pathsOf(entry: NameStatusEntry): string[] {
+  return entry.oldPath === undefined
+    ? [entry.path]
+    : [entry.oldPath, entry.path];
+}
+
 function diffForPath(
   root: string,
   baseTree: string,
   headTree: string,
   entry: NameStatusEntry,
 ): string {
-  const paths =
-    entry.oldPath === undefined ? [entry.path] : [entry.oldPath, entry.path];
   return runGit(root, [
-    "diff",
-    "--no-ext-diff",
-    "--no-color",
-    "-U0",
-    "-M",
-    "-C",
-    "--find-copies-harder",
+    ...FILE_DIFF_OPTIONS,
     baseTree,
     headTree,
     "--",
-    ...paths.map(literalPathspec),
+    ...pathsOf(entry).map(literalPathspec),
   ]).toString("utf8");
+}
+
+/** The header line git writes for the diff of `entry`. */
+function diffHeader(entry: NameStatusEntry): string {
+  return `diff --git a/${entry.oldPath ?? entry.path} b/${entry.path}`;
+}
+
+/** One diff split into its per-file sections, keyed by header line. */
+function diffSections(text: string): Map<string, string> {
+  const starts = [...text.matchAll(/^diff --git /gm)].map(
+    (match) => match.index as number,
+  );
+  const sections = new Map<string, string>();
+  starts.forEach((start, at) => {
+    const end = starts[at + 1] ?? text.length;
+    const newline = text.indexOf("\n", start);
+    sections.set(text.slice(start, newline), text.slice(start, end));
+  });
+  return sections;
+}
+
+/**
+ * The diff of every row, one Git call per group of rows. A row's section is
+ * the one `git diff` writes under its header; a row whose header cannot be
+ * told apart (a name Git quotes) is diffed on its own.
+ */
+function diffTexts(
+  root: string,
+  baseTree: string,
+  headTree: string,
+  rows: readonly NameStatusEntry[],
+): Map<NameStatusEntry, string> {
+  const texts = new Map<NameStatusEntry, string>();
+  for (const chunk of chunkBy(
+    rows,
+    (row) => pathsOf(row).reduce((sum, path) => sum + path.length + 16, 0),
+    PATHSPEC_CHARS_PER_CALL,
+  )) {
+    const sections = diffSections(
+      runGit(root, [
+        ...FILE_DIFF_OPTIONS,
+        baseTree,
+        headTree,
+        "--",
+        ...[...new Set(chunk.flatMap(pathsOf))].map(literalPathspec),
+      ]).toString("utf8"),
+    );
+    for (const row of chunk) {
+      texts.set(
+        row,
+        sections.get(diffHeader(row)) ??
+          diffForPath(root, baseTree, headTree, row),
+      );
+    }
+  }
+  return texts;
 }
 
 function skipReasonForMode(mode: string | undefined): StagedPath["skipReason"] {
@@ -329,15 +508,33 @@ function buildInventory(
     ]),
   );
 
+  // Every Git call below serves many rows: one process per row made a change
+  // of thousands of files take minutes where processes start slowly.
+  const oldEntries = readTreeEntries(
+    root,
+    baseTree,
+    rows.map((row) => row.oldPath ?? row.path),
+  );
+  const newEntries = readTreeEntries(
+    root,
+    headTree,
+    rows.map((row) => row.path),
+  );
+  const decodedBlobs = decodeBlobs(root, [
+    ...rows.map((row) => oldEntries.get(row.oldPath ?? row.path)),
+    ...rows.map((row) => newEntries.get(row.path)),
+  ]);
+  const decodedOf = (entry: TreeEntry | undefined) =>
+    entry?.type === "blob" ? decodedBlobs.get(entry.oid) : undefined;
+  const diffs = diffTexts(root, baseTree, headTree, rows);
+
   return rows.map((row): StagedPath => {
     const previousPath = row.oldPath ?? row.path;
-    const oldEntry = readTreeEntry(root, baseTree, previousPath);
-    const newEntry = readTreeEntry(root, headTree, row.path);
-    const oldBlob = readBlob(root, oldEntry);
-    const newBlob = readBlob(root, newEntry);
-    const oldDecoded = oldBlob ? decodeText(oldBlob) : undefined;
-    const newDecoded = newBlob ? decodeText(newBlob) : undefined;
-    const diffText = diffForPath(root, baseTree, headTree, row);
+    const oldEntry = oldEntries.get(previousPath);
+    const newEntry = newEntries.get(row.path);
+    const oldDecoded = decodedOf(oldEntry);
+    const newDecoded = decodedOf(newEntry);
+    const diffText = diffs.get(row) as string;
     const { oldHunkRanges, hunkRanges } = parseHunkSides(diffText);
     const oldContent =
       oldDecoded && "content" in oldDecoded ? oldDecoded.content : undefined;

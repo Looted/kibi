@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { KbRejection } from "@getkibi/runtime";
 import {
   handleKbSkillsList,
   handleKbSkillsLoad,
@@ -61,6 +62,53 @@ describe("MCP skills tool handlers", () => {
     await expect(
       handleKbSkillsRead({ id: "   ", resource: "resources/workflows.md" }),
     ).rejects.toThrow("Skills read failed: id must be a non-empty string");
+  });
+
+  test("an unknown skill or resource is a typed, non-fault rejection", async () => {
+    const caught = async (call: Promise<unknown>): Promise<unknown> => {
+      try {
+        await call;
+      } catch (error) {
+        return error;
+      }
+      throw new Error("expected a refusal");
+    };
+    const unknownSkill = await caught(handleKbSkillsLoad({ id: "missing" }));
+    expect(unknownSkill).toBeInstanceOf(KbRejection);
+    expect((unknownSkill as KbRejection).code).toBe("SKILL_NOT_FOUND");
+    const unknownRead = await caught(
+      handleKbSkillsRead({ id: "missing", resource: "resources/a.md" }),
+    );
+    expect((unknownRead as KbRejection).code).toBe("SKILL_NOT_FOUND");
+    const unknownResource = await caught(
+      handleKbSkillsRead({
+        id: "kibi-usage",
+        resource: "resources/missing.md",
+      }),
+    );
+    expect(unknownResource).toBeInstanceOf(KbRejection);
+    expect((unknownResource as KbRejection).code).toBe(
+      "SKILL_RESOURCE_NOT_FOUND",
+    );
+    expect((unknownResource as Error).message).toContain(
+      "Declared resources: ",
+    );
+    const escaping = await caught(
+      handleKbSkillsRead({ id: "kibi-usage", resource: "../secrets.md" }),
+    );
+    expect((escaping as KbRejection).code).toBe("VALIDATION_FAILED");
+  });
+
+  test("a failure that is not a refusal keeps its cause", async () => {
+    const blank = (await handleKbSkillsRead({
+      id: "   ",
+      resource: "resources/workflows.md",
+    }).catch((error: unknown) => error)) as Error;
+    expect(blank).not.toBeInstanceOf(KbRejection);
+    expect(blank.cause).toBeInstanceOf(Error);
+    expect((blank.cause as Error).message).toBe(
+      "id must be a non-empty string",
+    );
   });
 
   test("wraps invalid skill resource errors", async () => {
