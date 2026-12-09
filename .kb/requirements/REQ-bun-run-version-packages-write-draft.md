@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-08T23:49:53.987Z'
+  ref: 'Maintainer decision, 2026-12-08, on the proposal "changesets carry a category and a highlight flag, checked by CI, plus a user-facing line and any measured numbers, and the release script generates draft notes grouped into New, Performance, Behaviour changes and Fixes with highlights on top": "Yes, please."'
+  approved_by: maintainer
+  recorded_at: '2026-12-09T00:01:07.245Z'
 rationale: The release pull request edits a generated draft instead of rebuilding the notes by hand, and the GitHub release becomes readable without pasting the notes into it.
 semantic_text: bun run version-packages must write draft release notes from the pending changesets to releases/notes/YYYY.M.N.md before it consumes them, and the kibi@YYYY.M.N GitHub release body must start with that file when it exists.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -33,6 +35,9 @@ pair_reviews:
       - claim_key: CLAIM-9D4E4B0D7DD2C8DA
     origin:
       kind: agent
+      ref: 'Maintainer decision, 2026-12-08, on the proposal "changesets carry a category and a highlight flag, checked by CI, plus a user-facing line and any measured numbers, and the release script generates draft notes grouped into New, Performance, Behaviour changes and Fixes with highlights on top": "Yes, please."'
+      approved_by: maintainer
+approval_ref: 'Maintainer decision, 2026-12-08, on the proposal "changesets carry a category and a highlight flag, checked by CI, plus a user-facing line and any measured numbers, and the release script generates draft notes grouped into New, Performance, Behaviour changes and Fixes with highlights on top": "Yes, please."'
 ---
 bun run version-packages must write draft release notes from the pending changesets to releases/notes/YYYY.M.N.md before it consumes them, and the kibi@YYYY.M.N GitHub release body must start with that file when it exists.
 
