@@ -53185,6 +53185,8 @@ symbols:
         target: TEST-firm-edit-doubt-leads
       - type: implements
         target: REQ-firm-edit-doubt-leads
+      - type: implements
+        target: REQ-when-firm-requirement-not-doubt-file
   - id: SYM-package-catalog-package-catalog-entry
     title: PackageCatalogEntry
     status: active
@@ -54728,3 +54730,16 @@ symbols:
         target: TEST-traceability-manifest-only-links
       - type: implements
         target: REQ-traceability-manifest-only-links
+  - id: SYM-code-drift-code-history-before-record
+    title: codeHistoryBeforeRecord
+    sourceFile: packages/agent-core/src/code-drift.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T19:28:57.124Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-doubt-leads
+      - type: implements
+        target: REQ-when-firm-requirement-not-doubt-file
