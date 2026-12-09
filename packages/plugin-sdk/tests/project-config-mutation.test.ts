@@ -55,7 +55,7 @@ describe("project kibi config: declined and generated lists", () => {
     expect(refusal({ declinedLanguagePacks: "kibi-lang-go" })).toEqual({
       code: "INVALID_PROJECT_CONFIG",
       message:
-        "kibi.declinedLanguagePacks must be an array of kibi-lang-* package names",
+        "kibi.declinedLanguagePacks must be an array of language pack names (@getkibi/lang-* or kibi-lang-*)",
     });
     expect(refusal({ declinedLanguagePacks: ["kibi-lang-go", 5] })).toEqual({
       code: "INVALID_PROJECT_CONFIG",

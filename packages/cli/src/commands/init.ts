@@ -53,7 +53,7 @@ import {
   hookManagerCoverage,
   hookManagerSnippet,
 } from "./hook-managers.js";
-import { syncPrepareScript } from "./hooks-install.js";
+import { installScriptName, syncPrepareScript } from "./hooks-install.js";
 import {
   MANAGED_HOOK_NAMES,
   copySchemaFiles,
@@ -139,21 +139,22 @@ function reconcilePrepareScript(
 ): void {
   if (managedByHookManager) return;
   const result = syncPrepareScript(projectRoot, enabled);
+  const script = installScriptName(projectRoot);
   switch (result) {
     case "added":
     case "appended":
       console.log(
-        "✓ Added Kibi's hook install to the package.json prepare script, so every install of this repository's dependencies installs the hooks",
+        `✓ Added Kibi's hook install to the package.json ${script} script, so every install of this repository's dependencies installs the hooks`,
       );
       return;
     case "updated":
       console.log(
-        "✓ Updated Kibi's hook install in the package.json prepare script so it finds @getkibi/cli or kibi-cli",
+        `✓ Updated Kibi's hook install in the package.json ${script} script so it finds @getkibi/cli or kibi-cli, also in a subfolder or workspace member`,
       );
       return;
     case "removed":
       console.log(
-        "✓ Removed Kibi's hook install from the package.json prepare script (prepareHooks: false)",
+        `✓ Removed Kibi's hook install from the package.json ${script} script (prepareHooks: false)`,
       );
       return;
     case "no-package-json":

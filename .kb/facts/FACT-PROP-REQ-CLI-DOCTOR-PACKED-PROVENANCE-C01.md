@@ -11,8 +11,8 @@ value_type: bool
 value_bool: true
 polarity: require
 canonical_key: req.req_cli_doctor_packed_provenance.reports_installed_mcp_version.eq.true
-claim_key: CLAIM-2F306D93E829A446
-claim_text: When kibi doctor runs with JSON output on an installed consumer workspace, it must report the installed kibi-mcp package version by resolving the package entrypoint whenever the package does not export its package.json subpath
+claim_key: CLAIM-6142695CE5DDEA05
+claim_text: When kibi doctor runs with JSON output on an installed consumer workspace, it must report the installed @getkibi/mcp package version by resolving the package entrypoint whenever the package does not export its package.json subpath
 id: FACT-PROP-REQ-CLI-DOCTOR-PACKED-PROVENANCE-C01
 type: fact
 origin:

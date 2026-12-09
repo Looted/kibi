@@ -565,7 +565,7 @@ describe("validateProjectKibiConfig", () => {
     expectFailure(
       () => validateProjectKibiConfig({ declinedLanguagePacks: {} }),
       "INVALID_PROJECT_CONFIG",
-      "kibi.declinedLanguagePacks must be an array of kibi-lang-* package names",
+      "kibi.declinedLanguagePacks must be an array of language pack names (@getkibi/lang-* or kibi-lang-*)",
     );
     expectFailure(
       () =>

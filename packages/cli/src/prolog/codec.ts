@@ -205,6 +205,17 @@ export function parseEntityFromList(data: string[]): Record<string, unknown> {
   return { ...props, id: normalizeEntityId(stripQuotes(id)), type };
 }
 
+/**
+ * Boolean entity fields. The store keeps them as the atoms true and false, so
+ * they read back as strings; an update that merges the stored entity must see
+ * the booleans the schema requires.
+ */
+const BOOLEAN_PROPERTY_KEYS = new Set([
+  "proof_exempt",
+  "value_bool",
+  "closed_world",
+]);
+
 export function parsePropertyList(propsStr: string): Record<string, unknown> {
   const props: Record<string, unknown> = {};
 
@@ -230,6 +241,12 @@ export function parsePropertyList(propsStr: string): Record<string, unknown> {
     }
 
     let parsed = parsePrologValue(value);
+    if (
+      BOOLEAN_PROPERTY_KEYS.has(key) &&
+      (parsed === "true" || parsed === "false")
+    ) {
+      parsed = parsed === "true";
+    }
     if (
       (key === "rule_ir" ||
         key === "argument_constants" ||

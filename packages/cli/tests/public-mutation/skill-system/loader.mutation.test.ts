@@ -85,9 +85,17 @@ function skillsDir(): string {
   return dir;
 }
 
+/** The packaged skill folders; the directory also holds a hash file. */
+function bundledSkillFolders(): string[] {
+  return readdirSync(BUNDLED_DIR, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+}
+
 describe("bundled skills directory", () => {
   test("defaults to the packaged skills", () => {
-    const expected = readdirSync(BUNDLED_DIR).sort();
+    const expected = bundledSkillFolders();
     expect(listBundledSkills().map((skill) => skill.id)).toStrictEqual(
       expected,
     );
@@ -107,7 +115,7 @@ describe("bundled skills directory", () => {
     expect(readBundledSkillResource("skill-b", "refs/note.md")).toBe("note é");
     resetBundledSkillsDir();
     expect(listBundledSkills().map((skill) => skill.id)).toStrictEqual(
-      readdirSync(BUNDLED_DIR).sort(),
+      bundledSkillFolders(),
     );
   });
 

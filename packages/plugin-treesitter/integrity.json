@@ -1,7 +1,7 @@
 {
   "schemaVersion": "kibi.package-integrity.v1",
   "package": "@getkibi/plugin-treesitter",
-  "version": "6.0.0",
+  "version": "6.0.1",
   "algorithm": "sha256",
   "selfHash": {
     "path": "integrity.json",
@@ -11,8 +11,8 @@
   "files": [
     {
       "path": "CHANGELOG.md",
-      "bytes": 47208,
-      "sha256": "04cf06c479db81f384df5c6b1ae4e5b1271f25a3fe5fd2d28d7510c0d082a517"
+      "bytes": 48414,
+      "sha256": "9169eea47d2e457923f637afbf8eb7321cb468b70a8cfcb6e60f96fc2d992ac2"
     },
     {
       "path": "LICENSE.md",
@@ -27,7 +27,7 @@
     {
       "path": "SBOM.spdx.json",
       "bytes": 3993,
-      "sha256": "29f350d06253cbd3b62eed410862a98bd022747f25b075c3d19e154544feb1ba"
+      "sha256": "1292090cec805c27057c6534d2b75f2e6edcf97ab12f74781d35ea76f0631f36"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -122,7 +122,7 @@
     {
       "path": "catalog.json",
       "bytes": 18555,
-      "sha256": "82bb48183b5dfbb10d0d2002b57934879557dcdba2bc14c9b28f20b2ff46362f"
+      "sha256": "2bdbf84c2e8504a72f120d3f0b111ea9320cd7951584018431ad4b5c98be7ecf"
     },
     {
       "path": "dist/analysis-worker.d.ts",
@@ -186,18 +186,18 @@
     },
     {
       "path": "dist/language-packs.d.ts",
-      "bytes": 2231,
-      "sha256": "8cb43d42165f76e782ee94591316eff6ee8d69361ad29004352b89cdec79a065"
+      "bytes": 2904,
+      "sha256": "72dc4cc27cbbc5ce9f12ea94710ae639d94a0c1ffa9f99ceab74f8f6ac14e445"
     },
     {
       "path": "dist/language-packs.d.ts.map",
-      "bytes": 1018,
-      "sha256": "6401d869d6684af564c2263d0d11f9b6163cc4325ea0abc24487e99796d001c3"
+      "bytes": 1181,
+      "sha256": "89ae5be7aa76ad65adba3548debcef9c554f17523b6c140c6d24dd1a6e7ef516"
     },
     {
       "path": "dist/language-packs.js",
-      "bytes": 6097,
-      "sha256": "61c3b1d1f096ea91c4b25addead9204175d7c7e2b3a74e2fcd51fab5c085cec7"
+      "bytes": 9239,
+      "sha256": "422b213d5dfc06e572a9763a4427b0bc9f16f7cf75cf3cef4ff1cad38833164c"
     },
     {
       "path": "dist/performance-timing.d.ts",
@@ -327,7 +327,7 @@
     {
       "path": "package.json",
       "bytes": 3099,
-      "sha256": "e737892325aea3967427406d43e712ba99a632ab4c7e939a62ae0676d75b2c4e"
+      "sha256": "befca0e3f44655684ec74b3cad42639bbab552e87e7ea1be97a58b97f248f7a1"
     }
   ]
 }

@@ -489,3 +489,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e6863f446295
+  - type: implements
+    from: SYM-package-manager-install-dependencies-command
+    to: REQ-kibi-install-commands-use-project-package-manager
+    created_at: 2026-12-08T18:30:15.739Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-052952adfc59
+  - type: covered_by
+    from: SYM-package-manager-install-dependencies-command
+    to: TEST-kibi-install-commands-use-project-package-manager
+    created_at: 2026-12-08T18:30:15.747Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dd0367f7270a

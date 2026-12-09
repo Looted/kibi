@@ -114,6 +114,17 @@ describe("code contradictions through the real CLI", () => {
     expect(data.receipts).toEqual([]);
     expect((data.contradictions as Json[])[0]?.path).toBe(MARK);
 
+    // A lookup by id says the requirement is in doubt.
+    const looked = workspace.json(["query"], {
+      type: "req",
+      id: "REQ-webhook-secret",
+    });
+    const [entity] = (looked.data as { entities: Json[] })
+      .entities;
+    expect(String(entity?.doubt)).toContain(
+      "in doubt: the code was recorded as contradicting it",
+    );
+
     // The commit gate blocks once the contradiction is in the change.
     workspace.git("add", MARK);
     const [finding, ...more] = gateFindings(workspace);

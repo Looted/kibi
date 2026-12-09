@@ -227,6 +227,19 @@ describe("parsePropertyList", () => {
     });
   });
 
+  test("reads stored boolean fields back as booleans", () => {
+    expect(
+      parsePropertyList(
+        "[proof_exempt=true,closed_world=false,value_bool=true,title=true]",
+      ),
+    ).toEqual({
+      proof_exempt: true,
+      closed_world: false,
+      value_bool: true,
+      title: "true",
+    });
+  });
+
   test("parses nested brackets in values", () => {
     expect(parsePropertyList("[items=[a,[b,c],d],raw='beta']")).toEqual({
       items: ["a", ["b", "c"], "d"],

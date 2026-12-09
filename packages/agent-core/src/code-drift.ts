@@ -219,13 +219,30 @@ const STOP_TERMS = new Set(
   ),
 );
 
-/** The terms of a line or statement: lowercased words of three or more characters, whole identifiers and quoted values kept whole. */
+/**
+ * The terms of a line or statement: lowercased words of three or more
+ * characters, whole identifiers and quoted values kept whole, the parts of an
+ * identifier split on case and underscores (`MAX_RETRIES` gives `max` and
+ * `retries`, `shouldRetry` gives `should` and `retry`), and every number, so
+ * a changed limit (`3` to `5`) counts for a statement that names the limit.
+ */
 function termsOf(text: string): string[] {
-  return (text.toLowerCase().match(/[a-z0-9_][a-z0-9_.-]*[a-z0-9_]/g) ?? [])
-    .flatMap((term) =>
-      term.includes(".") ? [term, ...term.split(".")] : [term],
-    )
-    .filter((term) => term.length >= 3 && !STOP_TERMS.has(term));
+  const identifiers =
+    text.match(/[A-Za-z0-9_][A-Za-z0-9_.-]*[A-Za-z0-9_]/g) ?? [];
+  const words = identifiers.flatMap((identifier) => {
+    const whole = identifier.toLowerCase();
+    const dotted = whole.includes(".") ? whole.split(".") : [];
+    const parts = identifier
+      .split(/_+|(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/)
+      .map((part) => part.toLowerCase());
+    return [whole, ...dotted, ...(parts.length > 1 ? parts : [])];
+  });
+  const numbers =
+    text.match(/(?<![A-Za-z0-9_.])\d+(?:\.\d+)?(?![A-Za-z0-9_])/g) ?? [];
+  return [
+    ...words.filter((term) => term.length >= 3 && !STOP_TERMS.has(term)),
+    ...numbers,
+  ];
 }
 
 const memo = new Map<string, CodeChangedAfter | null>();

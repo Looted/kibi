@@ -13919,8 +13919,12 @@ symbols:
         target: TEST-cursor-kibi-plugin-v1
       - type: covered_by
         target: TEST-kibi-consumer-local-plugin-launcher-ontology-v1
+      - type: covered_by
+        target: TEST-kibi-packages-published-under-getkibi-npm
       - type: implements
         target: REQ-kibi-consumer-local-plugin-launcher-ontology-v1
+      - type: implements
+        target: REQ-kibi-packages-published-under-getkibi-npm
   - id: SYM-cursor-packed-launcher-e2e
     title: packed Cursor plugin launcher E2E
     status: active
@@ -45387,6 +45391,8 @@ symbols:
       - type: covered_by
         target: TEST-ci-merge-train
       - type: implements
+        target: REQ-ci-merge-train-direct-merge
+      - type: implements
         target: REQ-ci-merge-train-train-checks
   - id: SYM-merge-train-read
     title: MergeTrain.read
@@ -45402,6 +45408,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-direct-merge
       - type: implements
         target: REQ-ci-merge-train-train-checks
   - id: SYM-merge-train-settings
@@ -45444,6 +45452,8 @@ symbols:
         target: TEST-ci-merge-train
       - type: implements
         target: REQ-ci-merge-train-checks-token
+      - type: implements
+        target: REQ-ci-merge-train-direct-merge
       - type: implements
         target: REQ-ci-merge-train-train-checks
   - id: SYM-ci-proof-reuse-tree-precheck
@@ -53216,6 +53226,11 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-07T21:53:00.835Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-packages-published-under-getkibi-npm
+      - type: implements
+        target: REQ-kibi-packages-published-under-getkibi-npm
   - id: SYM-code-languages-plugin-language-packs
     title: PLUGIN_LANGUAGE_PACKS
     status: active
@@ -53685,3 +53700,382 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-claim-mutant-report
+  - id: SYM-build-legacy-shims-shim-version-for
+    title: shimVersionFor
+    sourceFile: scripts/build-legacy-shims.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T17:39:12.920Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-packages-published-under-getkibi-npm
+      - type: implements
+        target: REQ-kibi-packages-published-under-getkibi-npm
+  - id: SYM-build-legacy-shims-build-all-legacy-shims
+    title: buildAllLegacyShims
+    sourceFile: scripts/build-legacy-shims.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T17:39:14.153Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-packages-published-under-getkibi-npm
+      - type: implements
+        target: REQ-kibi-packages-published-under-getkibi-npm
+  - id: SYM-test-kibi-getkibi-scope-move
+    title: Kibi @getkibi scope move suite
+    status: active
+    sourceFile: scripts/tests/build-legacy-shims.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:28:39.584Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-packages-published-under-getkibi-npm
+  - id: SYM-test-kibi-install-commands-package-manager
+    title: Install commands follow the project's package manager suite
+    status: active
+    sourceFile: packages/cli/tests/utils/package-manager.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:30:06.436Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-install-commands-use-project-package-manager
+  - id: SYM-package-manager-project-package-manager
+    title: projectPackageManager
+    sourceFile: packages/cli/src/utils/package-manager.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:30:11.285Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-install-commands-use-project-package-manager
+      - type: implements
+        target: REQ-kibi-install-commands-use-project-package-manager
+  - id: SYM-package-manager-dev-install-command
+    title: devInstallCommand
+    sourceFile: packages/cli/src/utils/package-manager.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:30:12.541Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-install-commands-use-project-package-manager
+      - type: implements
+        target: REQ-kibi-install-commands-use-project-package-manager
+  - id: SYM-package-manager-uninstall-command
+    title: uninstallCommand
+    sourceFile: packages/cli/src/utils/package-manager.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:30:13.713Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-install-commands-use-project-package-manager
+      - type: implements
+        target: REQ-kibi-install-commands-use-project-package-manager
+  - id: SYM-package-manager-install-dependencies-command
+    title: installDependenciesCommand
+    sourceFile: packages/cli/src/utils/package-manager.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:30:14.898Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-install-commands-use-project-package-manager
+      - type: implements
+        target: REQ-kibi-install-commands-use-project-package-manager
+  - id: SYM-plugin-install-check-plugin-install-problems
+    title: pluginInstallProblems
+    sourceFile: packages/cli/src/plugins/plugin-install-check.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:30:16.109Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-install-commands-use-project-package-manager
+      - type: implements
+        target: REQ-kibi-install-commands-use-project-package-manager
+  - id: SYM-package-manager-package-manager
+    title: PackageManager
+    status: active
+    sourceFile: packages/cli/src/utils/package-manager.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:30:18.475Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-install-commands-use-project-package-manager
+      - type: implements
+        target: REQ-kibi-install-commands-use-project-package-manager
+  - id: SYM-swipl-resolver-default-deps
+    title: defaultDeps
+    sourceFile: packages/cli/src/prolog/swipl-resolver.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:30:36.067Z
+    relationships:
+      - type: covered_by
+        target: TEST-prolog-bundled-runtime
+      - type: implements
+        target: REQ-prolog-bundle-verification
+  - id: SYM-swipl-resolver-resolve-swipl-with
+    title: resolveSwiplWith
+    sourceFile: packages/cli/src/prolog/swipl-resolver.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:30:37.491Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-install-commands-use-project-package-manager
+      - type: covered_by
+        target: TEST-prolog-bundled-runtime
+      - type: implements
+        target: REQ-kibi-install-commands-use-project-package-manager
+  - id: SYM-swipl-resolver-swipl-resolver-deps
+    title: SwiplResolverDeps
+    status: active
+    sourceFile: packages/cli/src/prolog/swipl-resolver.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:30:40.023Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-install-commands-use-project-package-manager
+      - type: covered_by
+        target: TEST-prolog-bundled-runtime
+      - type: implements
+        target: REQ-kibi-install-commands-use-project-package-manager
+  - id: SYM-language-packs-dev-install-line
+    title: devInstallLine
+    sourceFile: packages/plugin-treesitter/src/language-packs.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:30:44.375Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-tree-sitter-language-packs
+      - type: implements
+        target: REQ-kibi-tree-sitter-language-packs
+  - id: SYM-reference-language-suggestion-describe-reference-language-suggestion
+    title: describeReferenceLanguageSuggestion
+    sourceFile: packages/cli/src/plugins/reference-language-suggestion.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:30:45.724Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-tree-sitter-language-packs
+      - type: covered_by
+        target: TEST-kibi-tree-sitter-references
+      - type: implements
+        target: REQ-kibi-tree-sitter-language-packs
+  - id: SYM-hooks-install-has-earlier-kibi-prepare-step
+    title: hasEarlierKibiPrepareStep
+    sourceFile: packages/cli/src/commands/hooks-install.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:38:11.326Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-fresh-clone-setup
+      - type: implements
+        target: REQ-kibi-init-setup-choices
+  - id: SYM-init-helpers-hook-kibi-cli-route
+    title: hookKibiCliRoute
+    sourceFile: packages/cli/src/commands/init-helpers.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:38:15.294Z
+    relationships:
+      - type: covered_by
+        target: TEST-git-hook-effective-install
+      - type: implements
+        target: REQ-git-hook-effective-install
+  - id: SYM-implemented-by-plugin-declarations
+    title: PluginDeclarations
+    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:41:12.751Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-upsert-implemented-by
+      - type: implements
+        target: REQ-kb-upsert-implemented-by
+  - id: SYM-mutation-implemented-by-plugin-declarations
+    title: pluginDeclarations
+    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:42:25.638Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-upsert-implemented-by
+      - type: implements
+        target: REQ-kb-upsert-implemented-by
+  - id: SYM-kibi-release-changeset-release-problems
+    title: changesetReleaseProblems
+    sourceFile: scripts/kibi-release.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:49:20.620Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-release-version
+      - type: implements
+        target: REQ-each-pending-changeset-open-body-release
+  - id: SYM-kibi-release-parse-changeset-entry
+    title: parseChangesetEntry
+    sourceFile: scripts/kibi-release.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:49:22.328Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-release-version
+      - type: implements
+        target: REQ-each-pending-changeset-open-body-release
+  - id: SYM-kibi-release-build-draft-notes
+    title: buildDraftNotes
+    sourceFile: scripts/kibi-release.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:49:55.340Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-release-version
+      - type: implements
+        target: REQ-bun-run-version-packages-write-draft
+  - id: SYM-kibi-release-prepare-release
+    title: prepareRelease
+    sourceFile: scripts/kibi-release.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:49:56.908Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-release-version
+      - type: implements
+        target: REQ-bun-run-version-packages-write-draft
+  - id: SYM-kibi-release-release-notes
+    title: releaseNotes
+    sourceFile: scripts/kibi-release.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:49:58.319Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-release-version
+      - type: implements
+        target: REQ-bun-run-version-packages-write-draft
+  - id: SYM-ci-proof-reuse-direct-assess
+    title: assessDirectProofReuse
+    status: active
+    sourceFile: scripts/ci-proof-reuse.ts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:59:00.000Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-proof-reuse-direct-merge
+      - type: implements
+        target: REQ-ci-proof-reuse-direct-merge
+  - id: SYM-test-ci-proof-reuse-direct-merge
+    title: Direct pull request merge proof reuse suite
+    status: active
+    sourceFile: scripts/tests/ci-proof-reuse-main.coverage.test.ts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:59:00.000Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-ci-proof-reuse-direct-merge
+  - id: SYM-merge-train-merge-train-execute
+    title: MergeTrain.execute
+    status: active
+    sourceFile: actions/merge-train/merge-train.mts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:59:00.000Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-direct-merge
+  - id: SYM-merge-train-direct-merge
+    title: directMerge
+    status: active
+    sourceFile: actions/merge-train/merge-train.mts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:59:00.000Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-direct-merge

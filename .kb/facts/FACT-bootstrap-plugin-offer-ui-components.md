@@ -1,5 +1,5 @@
 ---
-title: The bootstrap plan must offer kibi-plugin-ui when production React or Angular component files exist
+title: The bootstrap plan must offer @getkibi/plugin-ui when production React or Angular component files exist
 status: active
 tags:
   - strict-modeling
@@ -13,8 +13,8 @@ property_key: offers_ui_plugin_for_components
 operator: eq
 value_type: bool
 value_bool: true
-claim_key: CLAIM-EF3FD57F9F7780C1
-claim_text: The bootstrap plan must offer kibi-plugin-ui when production React or Angular component files exist
+claim_key: CLAIM-2B8BE14167F37842
+claim_text: The bootstrap plan must offer @getkibi/plugin-ui when production React or Angular component files exist
 origin:
   kind: agent
   ref: 'Maintainer request, 2026-10-09: UI design plugin'

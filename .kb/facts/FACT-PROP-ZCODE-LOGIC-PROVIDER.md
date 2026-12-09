@@ -5,8 +5,8 @@ tags:
   - zcode
   - strict-modeling
 fact_kind: property_value
-claim_key: CLAIM-2F4AE37AAF7B6983
-claim_text: Project-local Kibi logic used through kibi-zcode must remain provided by kibi-core
+claim_key: CLAIM-FDBE13D6A04C2708
+claim_text: Project-local Kibi logic used through kibi-zcode must remain provided by @getkibi/core
 claim_span_start: 127
 claim_span_end: 209
 subject_key: zcode.kibi_adapter.local_operations

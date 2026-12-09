@@ -5,8 +5,8 @@ fact_kind: property_value
 subject_key: kibi.tree_sitter_language_packs
 property_key: refuses_missing_or_modified_pack
 operator: eq
-claim_key: CLAIM-A63DEEFB7D52A494
-claim_text: The kibi-plugin-treesitter plugin must refuse a source file whose kibi-lang pack is missing, another version or modified, and name the pack to install
+claim_key: CLAIM-BF3DCE8682A318CD
+claim_text: The kibi-plugin-treesitter plugin must refuse a source file whose language pack is missing, another version or modified, and name the pack to install
 value_type: bool
 value_bool: true
 tags:

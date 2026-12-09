@@ -721,6 +721,7 @@ repos:
           exit 1
         fi
         KIBI_BIN="$(command -v kibi 2>/dev/null || true)"
+        KIBI_YARN_DIR=""
         if [ -z "$KIBI_BIN" ]; then
           kibi_dir="$PWD"
           while [ -n "$kibi_dir" ] && [ "$kibi_dir" != "/" ]; do
@@ -736,11 +737,39 @@ repos:
           done
         fi
         if [ -z "$KIBI_BIN" ]; then
-          echo "kibi: cannot locate the kibi CLI (checked PATH and node_modules/.bin)." >&2
-          echo "Install kibi globally or as a project dependency, then re-run 'kibi init'." >&2
+          kibi_found="$(git ls-files -- package.json '*/package.json' 2>/dev/null | while IFS= read -r kibi_manifest; do
+            kibi_member="$PWD/\${kibi_manifest%package.json}"
+            grep -qE '"(@getkibi/cli|kibi-cli)"' "$kibi_manifest" 2>/dev/null || continue
+            if [ -x "\${kibi_member}node_modules/.bin/kibi" ]; then
+              printf 'bin:%s\\n' "\${kibi_member}node_modules/.bin/kibi"
+              break
+            fi
+            if [ -f "\${kibi_member}.pnp.cjs" ]; then
+              printf 'yarn:%s\\n' "\${kibi_member%/}"
+              break
+            fi
+          done)"
+          case "$kibi_found" in
+            bin:*) KIBI_BIN="\${kibi_found#bin:}" ;;
+            yarn:*) KIBI_YARN_DIR="\${kibi_found#yarn:}" ;;
+          esac
+        fi
+        if [ -n "$KIBI_YARN_DIR" ] && ! command -v yarn >/dev/null 2>&1; then
+          KIBI_YARN_DIR=""
+        fi
+        if [ -z "$KIBI_BIN" ] && [ -z "$KIBI_YARN_DIR" ]; then
+          echo "kibi: cannot locate the kibi CLI (checked PATH, node_modules/.bin up from the repository root, the folders of package.json files that declare @getkibi/cli, and Yarn Plug'n'Play)." >&2
+          echo "Install @getkibi/cli as a dependency of a package.json in this repository (or globally), then run 'kibi hooks install'." >&2
           exit 1
         fi
-        "$KIBI_BIN" sync
+        kibi_run() {
+          if [ -n "$KIBI_BIN" ]; then
+            "$KIBI_BIN" "$@"
+          else
+            (cd "$KIBI_YARN_DIR" && yarn kibi "$@")
+          fi
+        }
+        kibi_run sync
       fi
 
       # --- .husky/post-merge ---
@@ -872,6 +901,7 @@ repos:
         exit 1
       fi
       KIBI_BIN="$(command -v kibi 2>/dev/null || true)"
+      KIBI_YARN_DIR=""
       if [ -z "$KIBI_BIN" ]; then
         kibi_dir="$PWD"
         while [ -n "$kibi_dir" ] && [ "$kibi_dir" != "/" ]; do
@@ -887,11 +917,39 @@ repos:
         done
       fi
       if [ -z "$KIBI_BIN" ]; then
-        echo "kibi: cannot locate the kibi CLI (checked PATH and node_modules/.bin)." >&2
-        echo "Install kibi globally or as a project dependency, then re-run 'kibi init'." >&2
+        kibi_found="$(git ls-files -- package.json '*/package.json' 2>/dev/null | while IFS= read -r kibi_manifest; do
+          kibi_member="$PWD/\${kibi_manifest%package.json}"
+          grep -qE '"(@getkibi/cli|kibi-cli)"' "$kibi_manifest" 2>/dev/null || continue
+          if [ -x "\${kibi_member}node_modules/.bin/kibi" ]; then
+            printf 'bin:%s\\n' "\${kibi_member}node_modules/.bin/kibi"
+            break
+          fi
+          if [ -f "\${kibi_member}.pnp.cjs" ]; then
+            printf 'yarn:%s\\n' "\${kibi_member%/}"
+            break
+          fi
+        done)"
+        case "$kibi_found" in
+          bin:*) KIBI_BIN="\${kibi_found#bin:}" ;;
+          yarn:*) KIBI_YARN_DIR="\${kibi_found#yarn:}" ;;
+        esac
+      fi
+      if [ -n "$KIBI_YARN_DIR" ] && ! command -v yarn >/dev/null 2>&1; then
+        KIBI_YARN_DIR=""
+      fi
+      if [ -z "$KIBI_BIN" ] && [ -z "$KIBI_YARN_DIR" ]; then
+        echo "kibi: cannot locate the kibi CLI (checked PATH, node_modules/.bin up from the repository root, the folders of package.json files that declare @getkibi/cli, and Yarn Plug'n'Play)." >&2
+        echo "Install @getkibi/cli as a dependency of a package.json in this repository (or globally), then run 'kibi hooks install'." >&2
         exit 1
       fi
-      "$KIBI_BIN" sync
+      kibi_run() {
+        if [ -n "$KIBI_BIN" ]; then
+          "$KIBI_BIN" "$@"
+        else
+          (cd "$KIBI_YARN_DIR" && yarn kibi "$@")
+        fi
+      }
+      kibi_run sync
       "
     `);
     expect(
@@ -1025,6 +1083,7 @@ repos:
         exit 1
       fi
       KIBI_BIN="$(command -v kibi 2>/dev/null || true)"
+      KIBI_YARN_DIR=""
       if [ -z "$KIBI_BIN" ]; then
         kibi_dir="$PWD"
         while [ -n "$kibi_dir" ] && [ "$kibi_dir" != "/" ]; do
@@ -1040,11 +1099,39 @@ repos:
         done
       fi
       if [ -z "$KIBI_BIN" ]; then
-        echo "kibi: cannot locate the kibi CLI (checked PATH and node_modules/.bin)." >&2
-        echo "Install kibi globally or as a project dependency, then re-run 'kibi init'." >&2
+        kibi_found="$(git ls-files -- package.json '*/package.json' 2>/dev/null | while IFS= read -r kibi_manifest; do
+          kibi_member="$PWD/\${kibi_manifest%package.json}"
+          grep -qE '"(@getkibi/cli|kibi-cli)"' "$kibi_manifest" 2>/dev/null || continue
+          if [ -x "\${kibi_member}node_modules/.bin/kibi" ]; then
+            printf 'bin:%s\\n' "\${kibi_member}node_modules/.bin/kibi"
+            break
+          fi
+          if [ -f "\${kibi_member}.pnp.cjs" ]; then
+            printf 'yarn:%s\\n' "\${kibi_member%/}"
+            break
+          fi
+        done)"
+        case "$kibi_found" in
+          bin:*) KIBI_BIN="\${kibi_found#bin:}" ;;
+          yarn:*) KIBI_YARN_DIR="\${kibi_found#yarn:}" ;;
+        esac
+      fi
+      if [ -n "$KIBI_YARN_DIR" ] && ! command -v yarn >/dev/null 2>&1; then
+        KIBI_YARN_DIR=""
+      fi
+      if [ -z "$KIBI_BIN" ] && [ -z "$KIBI_YARN_DIR" ]; then
+        echo "kibi: cannot locate the kibi CLI (checked PATH, node_modules/.bin up from the repository root, the folders of package.json files that declare @getkibi/cli, and Yarn Plug'n'Play)." >&2
+        echo "Install @getkibi/cli as a dependency of a package.json in this repository (or globally), then run 'kibi hooks install'." >&2
         exit 1
       fi
-      "$KIBI_BIN" sync
+      kibi_run() {
+        if [ -n "$KIBI_BIN" ]; then
+          "$KIBI_BIN" "$@"
+        else
+          (cd "$KIBI_YARN_DIR" && yarn kibi "$@")
+        fi
+      }
+      kibi_run sync
 
       # Kibi post-rewrite delegation (printed by 'kibi init --print-hook post-rewrite').
       # Paste into your existing post-rewrite hook; it runs the same Kibi commands
@@ -1175,6 +1262,7 @@ repos:
           exit 1
         fi
         KIBI_BIN="$(command -v kibi 2>/dev/null || true)"
+        KIBI_YARN_DIR=""
         if [ -z "$KIBI_BIN" ]; then
           kibi_dir="$PWD"
           while [ -n "$kibi_dir" ] && [ "$kibi_dir" != "/" ]; do
@@ -1190,11 +1278,39 @@ repos:
           done
         fi
         if [ -z "$KIBI_BIN" ]; then
-          echo "kibi: cannot locate the kibi CLI (checked PATH and node_modules/.bin)." >&2
-          echo "Install kibi globally or as a project dependency, then re-run 'kibi init'." >&2
+          kibi_found="$(git ls-files -- package.json '*/package.json' 2>/dev/null | while IFS= read -r kibi_manifest; do
+            kibi_member="$PWD/\${kibi_manifest%package.json}"
+            grep -qE '"(@getkibi/cli|kibi-cli)"' "$kibi_manifest" 2>/dev/null || continue
+            if [ -x "\${kibi_member}node_modules/.bin/kibi" ]; then
+              printf 'bin:%s\\n' "\${kibi_member}node_modules/.bin/kibi"
+              break
+            fi
+            if [ -f "\${kibi_member}.pnp.cjs" ]; then
+              printf 'yarn:%s\\n' "\${kibi_member%/}"
+              break
+            fi
+          done)"
+          case "$kibi_found" in
+            bin:*) KIBI_BIN="\${kibi_found#bin:}" ;;
+            yarn:*) KIBI_YARN_DIR="\${kibi_found#yarn:}" ;;
+          esac
+        fi
+        if [ -n "$KIBI_YARN_DIR" ] && ! command -v yarn >/dev/null 2>&1; then
+          KIBI_YARN_DIR=""
+        fi
+        if [ -z "$KIBI_BIN" ] && [ -z "$KIBI_YARN_DIR" ]; then
+          echo "kibi: cannot locate the kibi CLI (checked PATH, node_modules/.bin up from the repository root, the folders of package.json files that declare @getkibi/cli, and Yarn Plug'n'Play)." >&2
+          echo "Install @getkibi/cli as a dependency of a package.json in this repository (or globally), then run 'kibi hooks install'." >&2
           exit 1
         fi
-        "$KIBI_BIN" sync
+        kibi_run() {
+          if [ -n "$KIBI_BIN" ]; then
+            "$KIBI_BIN" "$@"
+          else
+            (cd "$KIBI_YARN_DIR" && yarn kibi "$@")
+          fi
+        }
+        kibi_run sync
       fi
       "
     `);

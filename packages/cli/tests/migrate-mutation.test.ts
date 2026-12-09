@@ -499,7 +499,7 @@ describe("branch and lifecycle preconditions", () => {
     atVersion(LATEST + 1);
     expect(await yes()).toStrictEqual({ exitCode: 1 });
     expect(errors).toStrictEqual([
-      `Unsupported schemaVersion ${LATEST + 1}. Upgrade kibi-cli before migrating this KB.`,
+      `Unsupported schemaVersion ${LATEST + 1}. Upgrade @getkibi/cli before migrating this KB.`,
     ]);
     expect(logs).toContain(
       `Warning: ${(await import("../src/utils/schema-version.js")).getSchemaVersionStatus({ schemaVersion: LATEST + 1 }).warning}`,

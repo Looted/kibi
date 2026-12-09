@@ -30,7 +30,7 @@ import type { Command } from "commander";
 
 /**
  * The update-available notice: the CLI asks the npm registry for the latest
- * kibi-cli at most once a day, in a detached background process, caches the
+ * @getkibi/cli at most once a day, in a detached background process, caches the
  * answer, and prints one line on stderr when the cached latest version is
  * newer than the running one. The registry request sends nothing about the
  * user or the project. `kibi doctor` reports the same answer for every host,
@@ -39,7 +39,12 @@ import type { Command } from "commander";
 
 type Env = NodeJS.ProcessEnv;
 
-export const UPDATE_CACHE_FILE = "update-check.json";
+/**
+ * Earlier releases (the unscoped kibi-cli) kept the latest kibi-cli version
+ * in update-check.json; this release asks for @getkibi/cli and keeps its own
+ * file, so neither reads the other's answer.
+ */
+export const UPDATE_CACHE_FILE = "getkibi-update-check.json";
 export const UPDATE_CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 export const UPDATE_NOTICE_INTERVAL_MS = 24 * 60 * 60 * 1000;
 export const UPDATE_FETCH_TIMEOUT_MS = 5000;
@@ -52,7 +57,7 @@ const UNNOTIFIED_COMMANDS = new Set(["engine", "merge-driver", "telemetry"]);
 export interface UpdateCache {
   /** When the last registry check started (successful or not). */
   checkedAt?: string;
-  /** The latest kibi-cli version the registry reported. */
+  /** The latest @getkibi/cli version the registry reported. */
   latest?: string;
   /** The KB schema that latest version writes, when it declares one. */
   latestKbSchema?: number | undefined;
@@ -179,10 +184,17 @@ function existsFile(file: string): boolean {
   return fs.statSync(file, { throwIfNoEntry: false })?.isFile() === true;
 }
 
+/** The unscoped package name earlier releases were installed under. */
+const LEGACY_PACKAGE_NAME = "kibi-cli";
+
 /**
  * The command that updates this install: the project's own package manager
- * for a project dependency, `npx kibi-cli@latest` for an npx cache, and a
- * global install otherwise.
+ * for a project dependency, `npx @getkibi/cli@latest` for an npx cache, and a
+ * global install otherwise. An install reached through the unscoped kibi-cli
+ * forwarding package is told to remove it too: that package pins one
+ * @getkibi/cli version and, under pnpm or a global npm prefix, keeps the
+ * `kibi` bin, so adding @getkibi/cli alone would leave the old version
+ * running.
  */
 export function updateInstallCommand(
   moduleFile: string = MODULE_FILE,
@@ -190,30 +202,48 @@ export function updateInstallCommand(
   fileExists: (file: string) => boolean = existsFile,
 ): string {
   const target = `${PACKAGE_NAME}@latest`;
+  const legacy = LEGACY_PACKAGE_NAME;
   const file = moduleFile.replaceAll("\\", "/");
   if (file.includes("/_npx/")) return `npx ${target}`;
-  if (file.includes("/.bun/install/global/")) return `bun add -g ${target}`;
-  const project = /(.*)\/node_modules\/(?:@getkibi\/cli|kibi-cli)\//.exec(file);
+  const viaLegacyPath = file.includes(`/node_modules/${legacy}/`);
+  if (file.includes("/.bun/install/global/")) {
+    return viaLegacyPath
+      ? `bun remove -g ${legacy} && bun add -g ${target}`
+      : `bun add -g ${target}`;
+  }
+  // The first node_modules is the project (or global prefix); pnpm keeps the
+  // package itself under node_modules/.pnpm/<entry>/node_modules.
+  const project =
+    /^(.*?)\/node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?(?:@getkibi\/cli|kibi-cli)\//.exec(
+      file,
+    );
+  let viaLegacy = viaLegacyPath;
   if (project) {
     const projectRoot = project[1] as string;
+    viaLegacy ||= fileExists(
+      path.join(projectRoot, "node_modules", legacy, "package.json"),
+    );
     const here = cwd.replaceAll("\\", "/");
     const inProject =
       here === projectRoot || here.startsWith(`${projectRoot}/`);
     // A global prefix has no lockfile; only a project root has one.
-    const lockfiles: Array<[string, string]> = [
-      ["bun.lock", `bun add -d ${target}`],
-      ["bun.lockb", `bun add -d ${target}`],
-      ["pnpm-lock.yaml", `pnpm add -D ${target}`],
-      ["yarn.lock", `yarn add -D ${target}`],
-      ["package-lock.json", `npm install -D ${target}`],
+    const lockfiles: Array<[string, string, string]> = [
+      ["bun.lock", `bun add -d ${target}`, `bun remove ${legacy}`],
+      ["bun.lockb", `bun add -d ${target}`, `bun remove ${legacy}`],
+      ["pnpm-lock.yaml", `pnpm add -D ${target}`, `pnpm remove ${legacy}`],
+      ["yarn.lock", `yarn add -D ${target}`, `yarn remove ${legacy}`],
+      ["package-lock.json", `npm install -D ${target}`, `npm uninstall ${legacy}`],
     ];
     if (inProject) {
-      for (const [lockfile, command] of lockfiles) {
-        if (fileExists(path.join(projectRoot, lockfile))) return command;
+      for (const [lockfile, command, remove] of lockfiles) {
+        if (fileExists(path.join(projectRoot, lockfile)))
+          return viaLegacy ? `${remove} && ${command}` : command;
       }
     }
   }
-  return `npm install -g ${target}`;
+  return viaLegacy
+    ? `npm uninstall -g ${legacy} && npm install -g ${target}`
+    : `npm install -g ${target}`;
 }
 
 /** The KB schema the latest release writes, when it is newer than ours. */

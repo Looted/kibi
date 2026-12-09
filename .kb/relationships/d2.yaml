@@ -566,3 +566,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-718bd0bb5f2a
+  - type: verified_by
+    from: SCEN-kibi-release-notes-changesets-carry-release-entry
+    to: TEST-kibi-release-version
+    created_at: 2026-12-09T00:10:37.656Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6c456e0edde1

@@ -2,7 +2,9 @@ name: Kibi merge train
 description: >-
   Land labelled pull requests in batches: merge them into one train branch
   with kibi merge-driver, prove the train once as a pull request, and merge it
-  only when its required checks passed on the exact head it assembled.
+  only when its required checks passed on the exact head it assembled. A lone
+  pull request that already contains the base tip merges directly, without a
+  train.
 author: Kibi
 
 branding:
@@ -29,6 +31,14 @@ inputs:
       as a full proof that your workflows run only on train branches.
     required: false
     default: ""
+  direct-merge:
+    description: >-
+      Merge a lone admitted pull request into the base directly, without a
+      train, when its head already contains the base tip and no train-checks
+      are configured; its required checks already ran on the tree that lands.
+      "false" always assembles a train.
+    required: false
+    default: "true"
   label:
     description: Label that boards a pull request.
     required: false
@@ -87,6 +97,7 @@ runs:
         MERGE_TRAIN_TRAIN_CHECKS: ${{ inputs.train-checks }}
         MERGE_TRAIN_LABEL: ${{ inputs.label }}
         MERGE_TRAIN_MAX: ${{ inputs.max }}
+        MERGE_TRAIN_DIRECT: ${{ inputs.direct-merge }}
         MERGE_TRAIN_KIBI_INPUT: ${{ inputs.kibi }}
         MERGE_TRAIN_CHECK: ${{ inputs.check }}
         MERGE_TRAIN_PREFIX: ${{ inputs.prefix }}

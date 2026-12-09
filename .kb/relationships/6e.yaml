@@ -342,3 +342,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-79c5045fcaf8
+  - type: implements
+    from: SYM-kibi-release-build-draft-notes
+    to: REQ-bun-run-version-packages-write-draft
+    created_at: 2026-12-08T23:49:56.342Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9218e79b90cc
+  - type: covered_by
+    from: SYM-kibi-release-build-draft-notes
+    to: TEST-kibi-release-version
+    created_at: 2026-12-08T23:49:56.356Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-069532802029

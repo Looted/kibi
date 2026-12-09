@@ -17,8 +17,8 @@ predicate_args:
   - explicit_workspace_argument_then_workspace_folder_paths_then_kibi_workspace_then_cursor_workspace_then_validated_cwd
 canonical_key: plugin_launcher_contract(kibi_cursor_launcher,workspace_resolution_order,explicit_workspace_argument_then_workspace_folder_paths_then_kibi_workspace_then_cursor_workspace_then_validated_cwd)
 polarity: assert
-claim_key: CLAIM-4B9D0CF854836E8C
-claim_text: 'It must resolve the consumer workspace in deterministic order: explicit workspace argument, WORKSPACE_FOLDER_PATHS, KIBI_WORKSPACE, CURSOR_WORKSPACE, then cwd only when cwd demonstrably contains project-local kibi-mcp'
+claim_key: CLAIM-C22CE3217B9A1939
+claim_text: 'It must resolve the consumer workspace in deterministic order: explicit workspace argument, WORKSPACE_FOLDER_PATHS, KIBI_WORKSPACE, CURSOR_WORKSPACE, then cwd only when cwd demonstrably contains a project-local Kibi MCP package'
 id: FACT-PRED-FD73EABDF83A
 type: fact
 predicate_namespace: kibi.launcher

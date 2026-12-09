@@ -475,3 +475,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0226597297f1
+  - type: verified_by
+    from: REQ-each-pending-changeset-open-body-release
+    to: TEST-kibi-release-version
+    created_at: 2026-12-08T23:49:20.106Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0d5d050d7ccb
+  - type: constrains
+    from: REQ-each-pending-changeset-open-body-release
+    to: FACT-SUBJ-kibi-release-notes
+    created_at: 2026-12-09T00:10:49.742Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a5a414363e26
+  - type: requires_property
+    from: REQ-each-pending-changeset-open-body-release
+    to: FACT-kibi-release-notes-changesets-carry-release-entry
+    created_at: 2026-12-09T00:10:49.762Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-88ed335cfbba
+  - type: specified_by
+    from: REQ-each-pending-changeset-open-body-release
+    to: SCEN-kibi-release-notes-changesets-carry-release-entry
+    created_at: 2026-12-09T00:10:49.782Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f2e338621b33
+  - type: specified_by
+    from: REQ-each-pending-changeset-open-body-release
+    to: SCEN-NEG-kibi-release-notes-changesets-carry-release-entry
+    created_at: 2026-12-09T00:12:23.094Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0da5eb85c115

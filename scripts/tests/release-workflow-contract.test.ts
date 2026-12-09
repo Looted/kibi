@@ -140,6 +140,26 @@ describe("publish.yml CI workflow contract", () => {
     const repositoryRoot = join(import.meta.dir, "../..");
     const root = mkdtempSync(join(tmpdir(), "kibi-changesets-release-"));
     try {
+      // The seeded release counts as published only through its git tag.
+      for (const args of [
+        ["init", "-q"],
+        [
+          "-c",
+          "user.name=fixture",
+          "-c",
+          "user.email=fixture@example.com",
+          "-c",
+          "commit.gpgsign=false",
+          "commit",
+          "-q",
+          "--allow-empty",
+          "-m",
+          "seed",
+        ],
+        ["tag", "kibi@2026.11.0"],
+      ]) {
+        expect(spawnSync("git", args, { cwd: root }).status).toBe(0);
+      }
       mkdirSync(join(root, ".changeset"));
       mkdirSync(join(root, "scripts"));
       mkdirSync(join(root, "packages/mcp"), { recursive: true });
@@ -168,6 +188,10 @@ describe("publish.yml CI workflow contract", () => {
       writeFileSync(
         join(root, ".changeset/config.json"),
         JSON.stringify({ ...changesetConfig, fixed: [] }),
+      );
+      cpSync(
+        join(repositoryRoot, ".changeset/changelog.cjs"),
+        join(root, ".changeset/changelog.cjs"),
       );
       cpSync(
         join(repositoryRoot, "scripts/sync-plugin-manifest-versions.ts"),
@@ -276,11 +300,11 @@ describe("publish.yml CI workflow contract", () => {
       );
       writeFileSync(
         join(root, ".changeset/existing-mcp-fix.md"),
-        '---\n"@getkibi/mcp": patch\n"@getkibi/codex": patch\n---\n\nExisting MCP fix.\n',
+        '---\n"@getkibi/mcp": patch\n"@getkibi/codex": patch\n---\n\n<!-- release: fix -->\n\n**Existing MCP fix.** The server starts.\n',
       );
       writeFileSync(
         join(root, ".changeset/registry-namespace-fix.md"),
-        '---\n"@getkibi/mcp": patch\n---\n\nRegistry namespace fix.\n',
+        '---\n"@getkibi/mcp": patch\n---\n\n<!-- release: internal, highlight -->\n\n**Registry namespace fix.** The registry id matches.\n',
       );
       const prepared = spawnSync(
         process.execPath,
@@ -328,8 +352,13 @@ describe("publish.yml CI workflow contract", () => {
       );
       expect(changelog.match(/^## /gm)).toHaveLength(1);
       expect(changelog).toContain("## 2.1.2");
-      expect(changelog).toContain("Existing MCP fix.");
-      expect(changelog).toContain("Registry namespace fix.");
+      expect(changelog).toContain("**Existing MCP fix.** The server starts.");
+      expect(changelog).toContain(
+        "**Registry namespace fix.** The registry id matches.",
+      );
+      // The release marker feeds the notes only; the changelog stays clean.
+      expect(changelog).not.toContain("<!--");
+      expect(changelog).not.toContain("release:");
       expect(
         readFileSync(join(root, "packages/codex/CHANGELOG.md"), "utf8"),
       ).toContain(`## ${codex.version}`);
@@ -353,6 +382,19 @@ describe("publish.yml CI workflow contract", () => {
       expect(
         readFileSync(join(root, "packages/core/CHANGELOG.md"), "utf8"),
       ).toContain("Ships the release manifest for Kibi 2026.11.1.");
+      expect(
+        readFileSync(join(root, "packages/core/CHANGELOG.md"), "utf8"),
+      ).not.toContain("<!--");
+      const draft = readFileSync(
+        join(root, "releases/notes/2026.11.1.md"),
+        "utf8",
+      );
+      expect(draft).toContain("## Highlights");
+      expect(draft).toContain(
+        "- **Registry namespace fix.** The registry id matches.",
+      );
+      expect(draft).toContain("## Fixes");
+      expect(draft).not.toContain("Release manifest");
       // Re-running the normal command after consuming both Changesets is idempotent.
       const repeated = spawnSync(
         process.execPath,
@@ -492,10 +534,92 @@ describe("publish.yml CI workflow contract", () => {
     expect(workflowContent).toContain("workflow_dispatch:");
   });
 
+  test("publish: waits until npm serves each version before promoting it", () => {
+    const block = extractJobBlock(workflowContent, "publish");
+    expect(block).toContain('wait_readable "$pkg_spec"');
+    expect(block).toContain("seq 1 120");
+    expect(block.indexOf('wait_readable "$pkg_spec"')).toBeLessThan(
+      block.indexOf('npm dist-tag add "${pkg_spec}" latest'),
+    );
+    expect(block).not.toContain("npm deprecate");
+  });
+
+  test("legacy-shims: retryable from Run workflow, deprecates only versions npm already serves", () => {
+    const block = extractJobBlock(workflowContent, "legacy-shims");
+    expect(block).toContain("needs.publish.result == 'success'");
+    expect(block).toContain("github.event_name == 'workflow_dispatch'");
+    expect(block).toContain("release_action == 'NOOP'");
+    expect(block).toContain(
+      "bun run scripts/build-legacy-shims.ts --out-dir legacy-shims",
+    );
+    expect(block).not.toContain("--offline");
+    expect(block.indexOf("await waitReadable(")).toBeLessThan(
+      block.indexOf("await deprecateVersion(shim, version)"),
+    );
+    expect(block).toContain("already published, skipping");
+    // A relative path without ./ would be read by npm as GitHub user/repo
+    // shorthand, so the tarball must be passed as an absolute local path.
+    expect(block).toContain(
+      'path.resolve("legacy-shims", shim.tarball), "--provenance"',
+    );
+    expect(block).not.toContain('path.join("legacy-shims"');
+    const build = extractJobBlock(workflowContent, "build-and-check");
+    expect(build).toContain("--offline");
+    for (const job of ["publish-mcp-registry", "create-github-releases"]) {
+      expect(extractJobBlock(workflowContent, job)).toContain(
+        "github.event_name == 'workflow_dispatch'",
+      );
+    }
+    expect(extractJobBlock(workflowContent, "publish-mcp-registry")).toContain(
+      "steps.registry.outputs.listed != 'true'",
+    );
+  });
+
+  test("legacy-shims: deprecates version by version and keeps going past a failure", () => {
+    const block = extractJobBlock(workflowContent, "legacy-shims");
+    // A whole-package deprecate is one packument PUT the registry can reject
+    // with E422; each version is deprecated on its own instead.
+    expect(block).not.toContain(
+      '["deprecate", shim.legacyNpmName, shim.deprecationMessage',
+    );
+    expect(block).toContain('["deprecate", spec, shim.deprecationMessage');
+    expect(block).toContain('view(name, "versions", "--json")');
+    expect(block).toContain("versions.push(shim.version)");
+    // Versions already showing the message are skipped, and the deprecation
+    // is still checked to show after each call.
+    expect(block).toContain(
+      'if (view(spec, "deprecated") === shim.deprecationMessage) return;',
+    );
+    // A deprecate that fails (the registry answers E422 to one that changes
+    // nothing) or whose result npm view has not caught up with is judged by
+    // polling the view, never by re-issuing deprecate straight away.
+    expect(block).toContain("const showsDeprecation = async");
+    expect(block).toContain("poll <= 8");
+    expect(block).toContain("await sleep(15000)");
+    expect(block).toContain(
+      "if (await showsDeprecation(spec, shim.deprecationMessage)) return;",
+    );
+    const call = block.indexOf('execFileSync("npm", ["deprecate", spec');
+    const catchAt = block.indexOf("} catch (error) {", call);
+    const poll = block.indexOf("await showsDeprecation(spec", call);
+    expect(call).toBeGreaterThan(-1);
+    expect(catchAt).toBeGreaterThan(call);
+    expect(poll).toBeGreaterThan(catchAt);
+    expect(block).not.toContain("throw new Error(`${spec} still shows no deprecation`)");
+    expect(block).toContain("still shows no deprecation after 3 attempts");
+    // A failing package is collected, the loop continues, and the step fails
+    // at the end with the list.
+    expect(block).toContain("failures.push(");
+    expect(block.indexOf("failures.push(")).toBeLessThan(
+      block.indexOf("if (failures.length > 0)"),
+    );
+    expect(block).toContain("re-run from Run workflow");
+  });
+
   test("publishes MCP Registry metadata only for a successfully released MCP package", () => {
     const block = extractJobBlock(workflowContent, "publish-mcp-registry");
 
-    expect(block).toContain("needs: [build-and-check, publish]");
+    expect(block).toContain("needs: [check-release, build-and-check, publish]");
     expect(block).toContain(
       "contains(needs.build-and-check.outputs.toPublish, 'mcp=@getkibi/mcp')",
     );
@@ -533,10 +657,10 @@ describe("publish.yml CI workflow contract", () => {
     test("fails after a bounded wait with the final npm error", () => {
       const result = verifyPublishedMetadata(workflowContent, ["unavailable"]);
       expect(result.status).toBe(1);
-      expect(result.attempts).toBe(60);
-      expect(result.sleeps).toEqual(Array(59).fill("10"));
+      expect(result.attempts).toBe(180);
+      expect(result.sleeps).toEqual(Array(179).fill("10"));
       expect(result.output).toContain("npm error E404");
-      expect(result.output).toContain("not available after 60 attempts");
+      expect(result.output).toContain("not available after 180 attempts");
     });
 
     test.each([

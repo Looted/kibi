@@ -7,8 +7,8 @@ property_key: shown_in_doubt_after_behaviour_commit
 operator: eq
 value_type: bool
 value_bool: true
-claim_key: CLAIM-07FE22C95BDF56D0
-claim_text: While a commit after the change a current firm requirement records changes code lines, not only comments, in the code that implements it, those lines share a term with the requirement's statement, and its Conventional Commits type, if it has one, is not chore, style, refactor, ci, build, docs or test, kb_search, the hooks' requirement rows
+claim_key: CLAIM-FD7F46113D5C0BE4
+claim_text: While a commit after the change a current firm requirement records changes code lines, not only comments, in the code that implements it, those lines share a term with the requirement's statement (an identifier counts whole and split on case and underscores) or contain a number the statement also contains, and its Conventional Commits type, if it has one, is not chore, style, refactor, ci, build, docs or test, kb_search, the hooks' requirement rows
 text_ref: packages/agent-core/src/code-drift.ts
 tags:
   - firmness

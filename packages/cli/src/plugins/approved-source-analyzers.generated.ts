@@ -3,10 +3,10 @@
 export const qualifiedSourceAnalyzers = [
   {
     packageName: "@getkibi/plugin-treesitter",
-    version: "6.0.0",
+    version: "6.0.1",
     files: {
       "SBOM.spdx.json":
-        "29f350d06253cbd3b62eed410862a98bd022747f25b075c3d19e154544feb1ba",
+        "1292090cec805c27057c6534d2b75f2e6edcf97ab12f74781d35ea76f0631f36",
       "THIRD_PARTY_NOTICES.md":
         "a234e5ce74f59a117c0c3a16373cc391abc80355054c46a860137f427a5a9673",
       "assets/queries/bash.scm":
@@ -44,7 +44,7 @@ export const qualifiedSourceAnalyzers = [
       "assets/queries/terraform.scm":
         "8a6974a8eb48e13b5b8cd64e7c81262a825b4251df01ab383aee5cdda8151e7e",
       "catalog.json":
-        "82bb48183b5dfbb10d0d2002b57934879557dcdba2bc14c9b28f20b2ff46362f",
+        "2bdbf84c2e8504a72f120d3f0b111ea9320cd7951584018431ad4b5c98be7ecf",
       "dist/analysis-worker.js":
         "bbc1d6eecc5a041848b51f4f18585c659c2f1489509b758eb9d476d4543a06df",
       "dist/catalog.js":
@@ -54,7 +54,7 @@ export const qualifiedSourceAnalyzers = [
       "dist/index.js":
         "9dafd4a775602550be5022edbad10451a23ceb209568891f52bec9c9d9a5855e",
       "dist/language-packs.js":
-        "61c3b1d1f096ea91c4b25addead9204175d7c7e2b3a74e2fcd51fab5c085cec7",
+        "422b213d5dfc06e572a9763a4427b0bc9f16f7cf75cf3cef4ff1cad38833164c",
       "dist/performance-timing.js":
         "28f589c29e8759b566ee3fb741a91e30347efe1dfbad0f5b1c5b7d4f785369ff",
       "dist/preprocessor-idioms.js":
@@ -72,11 +72,11 @@ export const qualifiedSourceAnalyzers = [
       "dist/references.js":
         "5e892bde4b5adc08eaabae58b56059a9b3e8340a459408fceb7c39558d8ba05f",
       "integrity.json":
-        "efe30cadb73523ab598fe2f04447b73fbc212e72488f52415dd2522d40536342",
+        "412d7b41e400e84d544176dee2eb9e1ff77b4e7ee2f30d65cde49b6abd613bd9",
       "licenses/web-tree-sitter-MIT.txt":
         "c5cfb43042b6b72045f4ba997834d0a7786d2793d91680868b5815b39f14fc78",
       "package.json":
-        "e737892325aea3967427406d43e712ba99a632ab4c7e939a62ae0676d75b2c4e",
+        "befca0e3f44655684ec74b3cad42639bbab552e87e7ea1be97a58b97f248f7a1",
     },
     dependencies: [
       {

@@ -9,22 +9,28 @@
  */
 
 import { describe, expect, spyOn, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { KIBI_PROTOCOL_VERSION } from "../../packages/cli/src/public/operations/result-envelope.ts";
 import {
+  type ChangesetEntry,
   OPERATION_PROTOCOL_VERSION,
   RELEASE_HISTORY_PATH,
   RELEASE_MANIFEST_PATH,
   type ReleaseManifest,
   type RepoIo,
+  buildDraftNotes,
+  changesetReleaseProblems,
   checkRelease,
   currentCompatibility,
   fsRepo,
   isReleaseVersion,
   main,
   nextReleaseVersion,
+  parseChangesetEntry,
   parseReleaseManifest,
+  pendingDraftNotes,
   prepareRelease,
   releaseDate,
   releaseNotes,
@@ -40,6 +46,7 @@ const NOV_4 = new Date("2026-11-04T05:00:00Z");
 function memoryRepo(
   versions: Record<string, string> = {},
   files: Record<string, string> = {},
+  unpublished: readonly string[] = [],
 ): RepoIo & { files: Map<string, string> } {
   const map = new Map<string, string>(Object.entries(files));
   for (const entry of PACKAGE_CATALOG) {
@@ -59,12 +66,23 @@ function memoryRepo(
     write: (p, content) => {
       map.set(p, content);
     },
+    isPublished: (release) => !unpublished.includes(release),
     list: (dir) =>
       [...map.keys()]
         .filter((p) => p.startsWith(`${dir}/`))
         .map((p) => p.slice(dir.length + 1))
         .filter((p) => !p.includes("/")),
   };
+}
+
+/** A changeset that bumps `pkg` and carries a valid release entry. */
+function changeset(
+  marker = "fix",
+  title = "Fixed thing.",
+  text = "What users notice.",
+  pkg = "@getkibi/cli",
+): string {
+  return `---\n"${pkg}": patch\n---\n\n<!-- release: ${marker} -->\n\n**${title}** ${text}\n\nTechnical summary.\n`;
 }
 
 function allPackages(version = "1.0.0"): Record<string, string> {
@@ -176,27 +194,36 @@ describe("prepareRelease", () => {
       {},
       {
         ...released(manifest()),
-        ".changeset/feature.md":
-          '---\n"@getkibi/cli": minor\n---\n\nFeature.\n',
+        ".changeset/feature.md": changeset("new"),
       },
     );
     expect(prepareRelease(repo, NOV_4)).toStrictEqual({
       action: "added-carrier",
       release: "2026.11.1",
+      draft: "releases/notes/2026.11.1.md",
     });
     expect(repo.files.get(".changeset/kibi-release-manifest.md")).toBe(
-      '---\n"@getkibi/core": patch\n---\n\nShips the release manifest for Kibi 2026.11.1.\n',
+      '---\n"@getkibi/core": patch\n---\n\n<!-- release: internal -->\n\n**Release manifest.** Ships the release manifest for Kibi 2026.11.1.\n',
     );
+    expect(changesetReleaseProblems(repo)).toStrictEqual([]);
   });
 
   test("leaves an existing @getkibi/core bump alone", () => {
     const repo = memoryRepo(
       {},
-      { ".changeset/core.md": '---\n"@getkibi/core": minor\n---\n\nCore.\n' },
+      {
+        ".changeset/core.md": changeset(
+          "fix",
+          "Core.",
+          "Fixed.",
+          "@getkibi/core",
+        ),
+      },
     );
     expect(prepareRelease(repo, NOV_4)).toStrictEqual({
       action: "already-carried",
       release: "2026.11.0",
+      draft: "releases/notes/2026.11.0.md",
     });
     expect(repo.files.has(".changeset/kibi-release-manifest.md")).toBe(false);
   });
@@ -247,6 +274,106 @@ describe("writeRelease", () => {
   });
 });
 
+describe("an unpublished release", () => {
+  test("prepare names the manifest's release instead of the next one", () => {
+    const repo = memoryRepo(
+      {},
+      {
+        ...released(manifest()),
+        ".changeset/feature.md": changeset("new"),
+      },
+      ["2026.11.0"],
+    );
+    expect(prepareRelease(repo, NOV_4)).toStrictEqual({
+      action: "added-carrier",
+      release: "2026.11.0",
+      draft: "releases/notes/2026.11.0.md",
+    });
+  });
+
+  test("write keeps the number, refreshes the date and versions, and replaces its history entry", () => {
+    const older = manifest({ release: "2026.10.3", date: "2026-10-30" });
+    const unpublished = manifest();
+    const repo = memoryRepo(
+      { "@getkibi/core": "1.0.1", "@getkibi/cli": "1.1.0" },
+      released(unpublished, [unpublished, older]),
+      ["2026.11.0"],
+    );
+    const result = writeRelease(repo, NOV_4);
+    expect(result.action).toBe("released");
+    expect(result.manifest.release).toBe("2026.11.0");
+    expect(result.manifest.date).toBe("2026-11-04");
+    expect(result.manifest.packages["@getkibi/cli"]).toBe("1.1.0");
+    const history = JSON.parse(
+      repo.files.get(RELEASE_HISTORY_PATH) ?? "[]",
+    ) as ReleaseManifest[];
+    expect(history.map((entry) => entry.release)).toStrictEqual([
+      "2026.11.0",
+      "2026.10.3",
+    ]);
+    expect(history[0]?.packages["@getkibi/cli"]).toBe("1.1.0");
+    expect(checkRelease(repo)).toStrictEqual([]);
+  });
+
+  test("a published release still gets the next number", () => {
+    const repo = memoryRepo(
+      { "@getkibi/core": "1.0.1" },
+      released(manifest()),
+      ["2026.11.7"],
+    );
+    expect(writeRelease(repo, NOV_4).manifest.release).toBe("2026.11.1");
+  });
+});
+
+describe("fsRepo isPublished", () => {
+  function git(cwd: string, ...args: string[]) {
+    const result = Bun.spawnSync(["git", ...args], { cwd });
+    expect(result.exitCode).toBe(0);
+  }
+
+  test("is true only for a release with a kibi@ tag", () => {
+    const dir = mkdtempSync(join(tmpdir(), "kibi-release-tags-"));
+    try {
+      git(dir, "init", "-q");
+      git(
+        dir,
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@example.com",
+        "-c",
+        "commit.gpgsign=false",
+        "commit",
+        "-q",
+        "--allow-empty",
+        "-m",
+        "init",
+      );
+      git(dir, "tag", "kibi@2026.11.0");
+      const repo = fsRepo(dir);
+      expect(repo.isPublished("2026.11.0")).toBe(true);
+      expect(repo.isPublished("2026.11.1")).toBe(false);
+      expect(repo.isPublished("2026.11")).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("fails loudly when git cannot answer", () => {
+    const dir = mkdtempSync(join(tmpdir(), "kibi-release-nogit-"));
+    try {
+      expect(() => fsRepo(dir).isPublished("2026.11.0")).toThrow(
+        "Cannot tell whether Kibi 2026.11.0 was published",
+      );
+      expect(() =>
+        fsRepo(join(dir, "missing")).isPublished("2026.11.0"),
+      ).toThrow("Cannot tell whether Kibi 2026.11.0 was published");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("checkRelease", () => {
   test("reports a missing or unreadable manifest", () => {
     expect(checkRelease(memoryRepo())).toStrictEqual([
@@ -293,6 +420,34 @@ describe("checkRelease", () => {
     expect(checkRelease(broken)).toStrictEqual([
       `${RELEASE_HISTORY_PATH} must hold a JSON array`,
       `${RELEASE_HISTORY_PATH} must start with the entry in ${RELEASE_MANIFEST_PATH}`,
+    ]);
+  });
+
+  test("reports a pending changeset that names a package outside the workspace", () => {
+    const m = manifest();
+    const repo = memoryRepo(
+      {},
+      {
+        ...released(m),
+        ".changeset/README.md": "# Changesets\n",
+        ".changeset/ok.md": changeset(),
+        ".changeset/old.md": changeset().replace("@getkibi/cli", "kibi-cli"),
+        "packages/extra/package.json": JSON.stringify({ name: "kibi-extra" }),
+        "packages/unnamed/package.json": "{}",
+      },
+    );
+    repo.files.set(
+      ".changeset/extra.md",
+      changeset().replace("@getkibi/cli", "kibi-extra"),
+    );
+    const listed = repo.list;
+    const withDirs: RepoIo = {
+      ...repo,
+      list: (dir) =>
+        dir === "packages" ? ["extra", "unnamed", "missing"] : listed(dir),
+    };
+    expect(checkRelease(withDirs)).toStrictEqual([
+      ".changeset/old.md names kibi-cli, which is not a workspace package",
     ]);
   });
 
@@ -361,15 +516,16 @@ describe("main", () => {
       {},
       {
         ...released(manifest()),
-        ".changeset/feature.md":
-          '---\n"@getkibi/cli": minor\n---\n\nFeature.\n',
+        ".changeset/feature.md": changeset("new"),
       },
     );
+    const draftLine =
+      "Kibi 2026.11.1: wrote draft release notes to releases/notes/2026.11.1.md; edit them in the release pull request.";
     expect(run(["prepare"], repo).out).toBe(
-      "Kibi 2026.11.1: added .changeset/kibi-release-manifest.md so @getkibi/core ships the release manifest.",
+      `Kibi 2026.11.1: added .changeset/kibi-release-manifest.md so @getkibi/core ships the release manifest.\n${draftLine}`,
     );
     expect(run(["prepare"], repo).out).toBe(
-      "Kibi 2026.11.1: @getkibi/core is already bumped.",
+      `Kibi 2026.11.1: @getkibi/core is already bumped.\n${draftLine}`,
     );
     // What `changeset version` does to the package versions.
     const bumped = memoryRepo(
@@ -389,6 +545,32 @@ describe("main", () => {
     });
     expect(run(["version"], bumped).out).toBe("2026.11.1");
     expect(run(["notes"], bumped).out).toContain("| `@getkibi/cli` | 1.1.0 |");
+    // The edited draft leads the GitHub release body.
+    bumped.files.set(
+      "releases/notes/2026.11.1.md",
+      "<!-- Draft. -->\n\n## New\n\n- **Thing.** Works.\n",
+    );
+    expect(run(["notes"], bumped).out).toStartWith(
+      "## New\n\n- **Thing.** Works.\n\nKibi 2026.11.1 (",
+    );
+  });
+
+  test("draft-notes prints the draft, or the problems that stop it", () => {
+    const ok = memoryRepo(
+      {},
+      { ".changeset/a.md": changeset("new", "Added.", "Yes.") },
+    );
+    expect(run(["draft-notes"], ok)).toMatchObject({
+      code: 0,
+      out: "## New\n\n- **Added.** Yes.\n",
+    });
+    const bad = memoryRepo(
+      {},
+      { ".changeset/a.md": '---\n"@getkibi/cli": patch\n---\n\nNo marker.\n' },
+    );
+    const result = run(["draft-notes"], bad);
+    expect(result.code).toBe(1);
+    expect(result.err).toContain("✗ .changeset/a.md has no release marker");
   });
 
   test("reports problems and usage", () => {
@@ -409,5 +591,360 @@ describe("main", () => {
     expect(run(["bogus"], repo)).toMatchObject({ code: 2 });
     expect(() => run(["notes"], memoryRepo())).toThrow("is missing");
     expect(() => run(["version"], memoryRepo())).toThrow("is missing");
+  });
+});
+
+function entry(overrides: Partial<ChangesetEntry> = {}): ChangesetEntry {
+  return {
+    file: "a.md",
+    category: "fix",
+    highlight: false,
+    title: "A fix.",
+    text: "It works.",
+    ...overrides,
+  };
+}
+
+describe("parseChangesetEntry", () => {
+  test("reads the category, the highlight flag, the title and the first paragraph", () => {
+    const markdown =
+      '---\n"@getkibi/cli": patch\n---\n\n<!--release:  performance , highlight -->\n\n**Smaller answers.** 22 to 35%\nsmaller (benchmark, 27 runs).\n\nTechnical summary.\n';
+    expect(parseChangesetEntry("a.md", markdown)).toStrictEqual({
+      problems: [],
+      entry: {
+        file: "a.md",
+        category: "performance",
+        highlight: true,
+        title: "Smaller answers.",
+        text: "22 to 35% smaller (benchmark, 27 runs).",
+      },
+    });
+  });
+
+  test("accepts every category, CRLF line ends and a title with no text", () => {
+    for (const category of ["new", "behaviour", "fix", "internal"]) {
+      const parsed = parseChangesetEntry(
+        "a.md",
+        `---\r\n"@getkibi/cli": patch\r\n---\r\n<!-- release: ${category} -->\r\n\r\n**Title.**\r\n`,
+      );
+      expect(parsed.problems).toStrictEqual([]);
+      expect(parsed.entry).toMatchObject({
+        category,
+        title: "Title.",
+        text: "",
+      });
+    }
+  });
+
+  test("reports a missing marker", () => {
+    for (const body of ["", "**Title.** Text.\n", "\n\n"]) {
+      expect(
+        parseChangesetEntry(
+          "a.md",
+          `---\n"@getkibi/cli": patch\n---\n\n${body}`,
+        ).problems,
+      ).toStrictEqual([
+        ".changeset/a.md has no release marker on the first line of its body; expected <!-- release: <category>[, highlight] -->",
+      ]);
+    }
+  });
+
+  test("reports a malformed marker", () => {
+    for (const marker of [
+      "<!-- release fix -->",
+      "<!-- release: fix",
+      "<!-- note -->",
+    ]) {
+      expect(
+        parseChangesetEntry(
+          "a.md",
+          `---\n"@getkibi/cli": patch\n---\n\n${marker}\n\n**T.** x\n`,
+        ).problems,
+      ).toStrictEqual([
+        `.changeset/a.md has a malformed release marker '${marker}'; expected <!-- release: <category>[, highlight] -->`,
+      ]);
+    }
+  });
+
+  test("reports an unknown category and an unknown flag", () => {
+    const parsed = parseChangesetEntry(
+      "a.md",
+      '---\n"@getkibi/cli": patch\n---\n\n<!-- release: feature, loud -->\n\n**T.** x\n',
+    );
+    expect(parsed.entry).toBeUndefined();
+    expect(parsed.problems).toStrictEqual([
+      ".changeset/a.md has release category 'feature'; use one of new, performance, behaviour, fix, internal",
+      ".changeset/a.md has release flag 'loud'; the only flag is highlight",
+    ]);
+    expect(
+      parseChangesetEntry("a.md", "<!-- release: -->\n\n**T.** x\n")
+        .problems[0],
+    ).toContain("release category ''");
+  });
+
+  test("reports a first paragraph without a bold title ending in a period", () => {
+    for (const paragraph of [
+      "Plain sentence.",
+      "**No period** text.",
+      "**Title.**text",
+      "Text first. **Title.** later",
+      "",
+    ]) {
+      const problems = parseChangesetEntry(
+        "a.md",
+        `---\n"@getkibi/cli": patch\n---\n\n<!-- release: fix -->\n\n${paragraph}\n`,
+      ).problems;
+      expect(problems).toHaveLength(1);
+      expect(problems[0]).toStartWith(
+        ".changeset/a.md must follow its release marker with a paragraph that opens with a bold title ending in a period",
+      );
+    }
+  });
+
+  test("a performance entry needs a measured number in its first paragraph", () => {
+    const performance = (paragraph: string) =>
+      parseChangesetEntry(
+        "a.md",
+        `<!-- release: performance -->\n\n${paragraph}\n\nSee 12 runs below.\n`,
+      );
+    expect(performance("**Faster 2x.** Much faster.").problems).toStrictEqual([
+      ".changeset/a.md is a performance entry without a measured number; state at least one in its first paragraph, with what it was measured on, such as '22 to 35% smaller (benchmark, 27 runs)'",
+    ]);
+    expect(
+      performance("**Faster.** 11% fewer turns (27 runs).").problems,
+    ).toStrictEqual([]);
+  });
+});
+
+describe("changesetReleaseProblems", () => {
+  test("checks every pending changeset but the README, in file-name order", () => {
+    const repo = memoryRepo(
+      {},
+      {
+        ".changeset/README.md": "# Changesets\n",
+        ".changeset/b.md": '---\n"@getkibi/cli": patch\n---\n\nNo marker.\n',
+        ".changeset/a.md": changeset("nope"),
+        ".changeset/c.md": changeset(),
+      },
+    );
+    expect(changesetReleaseProblems(repo)).toStrictEqual([
+      ".changeset/a.md has release category 'nope'; use one of new, performance, behaviour, fix, internal",
+      ".changeset/b.md has no release marker on the first line of its body; expected <!-- release: <category>[, highlight] -->",
+    ]);
+  });
+
+  test("release:check fails on them and names the file", () => {
+    const repo = memoryRepo(
+      {},
+      {
+        ...released(manifest()),
+        ".changeset/b.md": '---\n"@getkibi/cli": patch\n---\n\nNo marker.\n',
+      },
+    );
+    expect(checkRelease(repo)).toStrictEqual([
+      ".changeset/b.md has no release marker on the first line of its body; expected <!-- release: <category>[, highlight] -->",
+    ]);
+  });
+});
+
+describe("buildDraftNotes", () => {
+  test("groups entries into sections in a fixed order and file-name order", () => {
+    const notes = buildDraftNotes([
+      entry({ file: "z.md", category: "fix", title: "Last fix.", text: "Z." }),
+      entry({
+        file: "b.md",
+        category: "behaviour",
+        title: "Changed.",
+        text: "B.",
+      }),
+      entry({ file: "a.md", category: "fix", title: "First fix.", text: "A." }),
+      entry({
+        file: "d.md",
+        category: "performance",
+        title: "Faster.",
+        text: "3x.",
+      }),
+      entry({ file: "c.md", category: "new", title: "Added.", text: "C." }),
+    ]);
+    expect(notes).toBe(
+      [
+        "## New",
+        "",
+        "- **Added.** C.",
+        "",
+        "## Performance",
+        "",
+        "- **Faster.** 3x.",
+        "",
+        "## Behaviour changes",
+        "",
+        "- **Changed.** B.",
+        "",
+        "## Fixes",
+        "",
+        "- **First fix.** A.",
+        "- **Last fix.** Z.",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  test("puts highlighted entries of any category first and only there", () => {
+    const notes = buildDraftNotes([
+      entry({ file: "a.md", category: "fix", title: "Plain fix." }),
+      entry({
+        file: "b.md",
+        category: "new",
+        highlight: true,
+        title: "Big.",
+        text: "B.",
+      }),
+      entry({
+        file: "c.md",
+        category: "internal",
+        highlight: true,
+        title: "Rebuilt.",
+        text: "C.",
+      }),
+    ]);
+    expect(notes).toBe(
+      [
+        "## Highlights",
+        "",
+        "- **Big.** B.",
+        "- **Rebuilt.** C.",
+        "",
+        "## Fixes",
+        "",
+        "- **Plain fix.** It works.",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  test("folds internal entries into one closing line and omits empty sections", () => {
+    const notes = buildDraftNotes([
+      entry({
+        file: "a.md",
+        category: "internal",
+        title: "Package pages describe each package.",
+      }),
+      entry({ file: "b.md", category: "internal", title: "Tests run faster." }),
+      entry({ file: "c.md", category: "new", title: "Added.", text: "" }),
+    ]);
+    expect(notes).toBe(
+      "## New\n\n- **Added.**\n\nAlso in this release: Package pages describe each package, Tests run faster.\n",
+    );
+    expect(notes).not.toContain("## Fixes");
+  });
+
+  test("is empty when there is nothing to say", () => {
+    expect(buildDraftNotes([])).toBe("");
+  });
+});
+
+describe("draft release notes", () => {
+  test("prepare writes the draft, headed as a draft, from the pending changesets", () => {
+    const repo = memoryRepo(
+      {},
+      {
+        ...released(manifest()),
+        ".changeset/b.md": changeset("new", "Second.", "Two."),
+        ".changeset/a.md": changeset("fix", "First.", "One."),
+      },
+    );
+    prepareRelease(repo, NOV_4);
+    const draft = repo.files.get("releases/notes/2026.11.1.md") ?? "";
+    expect(draft).toStartWith("<!-- Draft release notes for Kibi 2026.11.1");
+    expect(draft).toContain("Edit this file in the release pull request");
+    expect(draft).toContain(
+      "## New\n\n- **Second.** Two.\n\n## Fixes\n\n- **First.** One.\n",
+    );
+    // The carrier changeset is not a release note.
+    expect(draft).not.toContain("Release manifest");
+    prepareRelease(repo, NOV_4);
+    expect(repo.files.get("releases/notes/2026.11.1.md")).toBe(draft);
+  });
+
+  test("prepare refuses changesets without a valid entry and writes nothing", () => {
+    const repo = memoryRepo(
+      {},
+      {
+        ...released(manifest()),
+        ".changeset/a.md": '---\n"@getkibi/cli": patch\n---\n\nNo marker.\n',
+      },
+    );
+    expect(() => prepareRelease(repo, NOV_4)).toThrow(
+      "Cannot build release notes:\n.changeset/a.md has no release marker",
+    );
+    expect(repo.files.has("releases/notes/2026.11.1.md")).toBe(false);
+    expect(repo.files.has(".changeset/kibi-release-manifest.md")).toBe(false);
+  });
+
+  test("fsRepo writes the draft into a folder that does not exist yet", () => {
+    const root = mkdtempSync(join(tmpdir(), "kibi-release-notes-"));
+    try {
+      const repo = fsRepo(root);
+      repo.write("releases/notes/2026.11.1.md", "Draft.\n");
+      expect(repo.read("releases/notes/2026.11.1.md")).toBe("Draft.\n");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("draft-notes prints the pending changesets, or their problems", () => {
+    const repo = memoryRepo(
+      {},
+      { ".changeset/a.md": changeset("new", "Added.", "Yes.") },
+    );
+    expect(pendingDraftNotes(repo)).toBe("## New\n\n- **Added.** Yes.\n");
+    expect(pendingDraftNotes(memoryRepo())).toBe("");
+  });
+});
+
+describe("the changelog generator", () => {
+  const generator = require("../../.changeset/changelog.cjs") as {
+    default: {
+      getReleaseLine: (
+        changeset: { summary: string; id: string; releases: unknown[] },
+        type: string,
+        options: unknown,
+      ) => Promise<string>;
+      getDependencyReleaseLine: (...args: unknown[]) => Promise<string>;
+    };
+    stripReleaseMarker: (summary: string) => string;
+  };
+  const markdown = changeset("new", "Added.", "Yes.");
+
+  test("leaves the release marker out of the changelog entry", async () => {
+    const summary = markdown.replace(/^---[\s\S]*?---\n\n/, "").trim();
+    const line = await generator.default.getReleaseLine(
+      { summary, id: "a", releases: [] },
+      "patch",
+      null,
+    );
+    expect(line).toContain("- **Added.** Yes.");
+    expect(line).toContain("Technical summary.");
+    expect(line).not.toContain("<!--");
+  });
+
+  test("strips exactly the marker that the release script reads", () => {
+    for (const marker of ["new", "performance, highlight", "internal"]) {
+      const body = `<!-- release: ${marker} -->\n\n**T.** 5 x`;
+      expect(parseChangesetEntry("a.md", body).entry).toBeDefined();
+      expect(generator.stripReleaseMarker(body)).toBe("**T.** 5 x");
+    }
+    expect(generator.stripReleaseMarker("Plain summary.")).toBe(
+      "Plain summary.",
+    );
+  });
+
+  test("passes dependency lines through unchanged", async () => {
+    const line = await generator.default.getDependencyReleaseLine(
+      [],
+      [{ name: "@getkibi/core", newVersion: "1.0.1" }],
+      null,
+    );
+    expect(typeof line).toBe("string");
   });
 });
