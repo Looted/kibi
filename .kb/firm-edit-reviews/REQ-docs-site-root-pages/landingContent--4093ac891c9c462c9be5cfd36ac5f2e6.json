@@ -4,10 +4,10 @@
   "sourceFile": "docs-site/theme.ts",
   "symbol": "landingContent",
   "verdict": "keeps",
-  "note": "The change only renders the landing hero heading from SITE_TAGLINE; where the site is published, the report path, docs/ sourcing and the broken-link failure are untouched.",
+  "note": "The landing content now renders the hero heading from SITE_TAGLINE and keeps the comparison row; where and when the site is published, the report path, docs/ sourcing and the broken-link failure are unchanged.",
   "statementHash": "sha256:bbb72da0341ce2d0d55f3550a2328be8eb13b67264e7eb399fd382270840d469",
-  "codeHash": "sha256:daeedbce4fe74a55e02498d6005745b750e4e1dbe012d61d4a1bb94a022ae6da",
+  "codeHash": "sha256:b7fc8a605ba8172ca713bd139d19718f884026673d6e39200ff944756933f0f1",
   "startLine": 1473,
-  "endLine": 1887,
-  "recordedAt": "2026-12-09T13:21:13.003Z"
+  "endLine": 1888,
+  "recordedAt": "2026-12-09T14:24:38.471Z"
 }

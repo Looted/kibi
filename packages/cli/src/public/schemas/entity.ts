@@ -440,6 +440,13 @@ const entitySchema: Record<string, unknown> = {
       description:
         "Requirement-only. Why the requirement exists, in one or two sentences from whoever stated the intent. Explanation only: it is not part of the checked meaning.",
     },
+    rests_on: {
+      type: "array",
+      uniqueItems: true,
+      items: { type: "string", minLength: 1, pattern: "\\S" },
+      description:
+        "Requirement-only. What the decision rests on, one entry per assumption in the words of whoever stated it, for example a stopgap: 'only one warehouse ships orders for now'. Explanation only: it is not part of the checked meaning. A requirement that supersedes this one keeps these unless its own write sets rests_on; drop one only when the person says it no longer holds, and send [] when they say none of them holds any more.",
+    },
     exempts_claims: {
       type: "array",
       minItems: 1,
@@ -915,6 +922,7 @@ const entitySchema: Record<string, unknown> = {
             { required: ["failure_side_waiver"] },
             { required: ["failure_side_waiver_approved_by"] },
             { required: ["rationale"] },
+            { required: ["rests_on"] },
             { required: ["exempts_claims"] },
             { required: ["required_evidence"] },
           ],

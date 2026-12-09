@@ -447,3 +447,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-02a0feb67eec
+  - type: verified_by
+    from: SCEN-cut-reason-keeps-closing-sentence
+    to: TEST-cut-reason-keeps-closing-sentence
+    created_at: 2026-12-08T17:25:27.323Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7164e8de8314
+  - type: assumes
+    from: SCEN-cut-reason-keeps-closing-sentence
+    to: FACT-PROP-cut-reason-keeps-closing-sentence
+    created_at: 2026-12-08T18:30:07.926Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b6513af1ae45
+  - type: assumes
+    from: SCEN-NEG-hook-read-row-budgets-IN-VIEW-DROPPED
+    to: FACT-NEG-hook-read-row-budgets-IN-VIEW-DROPPED
+    created_at: 2026-12-09T12:27:56.122Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-07f30aeb589f
+  - type: verified_by
+    from: SCEN-NEG-hook-read-row-budgets-IN-VIEW-DROPPED
+    to: TEST-agent-hooks-read-rows
+    created_at: 2026-12-09T12:27:56.158Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3b6139d39cba

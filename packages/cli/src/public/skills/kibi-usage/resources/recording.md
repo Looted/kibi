@@ -86,7 +86,12 @@ than they said.
 An exception (a requirement that `exempts` another) exempts nothing until a
 human sets `approved_by`; `kb_check` flags approvals an agent recorded without
 corroboration. Never fill in an approval yourself. Record why a requirement
-exists in `rationale`, or link the ADR that explains it.
+exists in `rationale`, or link the ADR that explains it. Record what it rests
+on in `rests_on` (`restsOn` in `kb_record`), one entry per assumption in the
+person's words, such as a stopgap ("only one warehouse ships orders
+for now"): a requirement that supersedes it keeps them, so the next change
+can see when the decision stops holding. Drop one only when the person says
+it no longer holds; send `[]` when they say none of them holds any more.
 
 An approval covers what the person was shown. A general request ("clean up
 the KB", "get the check to zero") approves no statement, reason, retirement

@@ -594,8 +594,13 @@ export async function executeUpsertRequest(
     structuredContent: {
       ...payload,
       warnings: followUp.warnings,
-      ...(followUp.nextActions.length > 0
-        ? { nextActions: followUp.nextActions }
+      ...(followUp.nextActions.length + (payload.nextActions?.length ?? 0) > 0
+        ? {
+            nextActions: [
+              ...(payload.nextActions ?? []),
+              ...followUp.nextActions,
+            ],
+          }
         : {}),
       ...(followUp.approvalsNeeded.length > 0
         ? { approvalsNeeded: followUp.approvalsNeeded }

@@ -125,6 +125,8 @@ export type Requirement = BaseEntity & {
   failure_side_waiver_approved_by?: string;
   /** Why the requirement exists; explanation, not checked meaning. */
   rationale?: string;
+  /** What the decision rests on, in the stater's words; carried to a requirement that supersedes it. */
+  rests_on?: string[];
   /** How firmly it was decided; absent reads as `default` when an agent wrote it, else `firm`. */
   firmness?: "firm" | "default" | "exploratory";
   /** Weakest evidence level it accepts; absent reads as `tested` when firm, else `unverified`. */

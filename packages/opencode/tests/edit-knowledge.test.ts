@@ -99,14 +99,14 @@ describe("edit guidance grounding", () => {
     assert.ok(wordCount(prompt) <= 120, `${wordCount(prompt)} words`);
   });
 
-  test("a long reason is cut to 120 characters inside the word budget", () => {
+  test("a long reason is cut to 120 characters, keeping its closing sentence, inside the word budget", () => {
     const sentence = "Finance reconciles every order to the cent before payout";
     const prompt = editPrompt(
       linkedWorkspace("open", `${sentence}. ${sentence}. ${sentence}.`),
     );
     assert.ok(
       prompt.includes(
-        `Why: ${sentence}. ${sentence} (REQ-checkout-rounding rationale). Decision:`,
+        `Why: ${sentence}. … ${sentence} (REQ-checkout-rounding rationale). Decision:`,
       ),
       prompt,
     );

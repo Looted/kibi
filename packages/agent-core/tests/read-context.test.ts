@@ -84,9 +84,9 @@ const ORGS: IndexedSymbol[] = [
   symbol("renameOrganization", 30, 40, ["REQ-name", "REQ-old"]),
 ];
 
-const HEADER = "Kibi requirements for the code in view:";
+const HEADER = "Kibi requirements linked to the code in view:";
 const HINT =
-  'kb_query({id:"<id>", includeBody:true}) gives a requirement\'s full text and why it exists.';
+  'These are the rules of the code in view, not every rule of the task: kb_search the task for the others. kb_query({id:"<id>", includeBody:true}) gives a requirement\'s full text and why it exists.';
 
 function rows(
   views: ReadView[],
@@ -375,7 +375,7 @@ describe("session memory and budget", () => {
     );
   }
 
-  test("the session character budget stops rows and busy lines", () => {
+  test("the session character budget stops busy lines and the hint, not rows", () => {
     const stateDir = tempDir();
     const key = "spent";
     spend(stateDir, key, MAX_SESSION_CHARS - 150);
@@ -400,18 +400,89 @@ describe("session memory and budget", () => {
       paths: ["src/x.ts"],
     });
     spend(stateDir, key, 1000);
+    // Spent entirely: a requirement not shown yet still is, without the hint.
+    expect(rows([view(35)], { stateDir, sessionKey: key })?.text).toBe(
+      `${HEADER}\n- REQ-name: Names are trimmed — renameOrganization`,
+    );
     expect(rows([view(35)], { stateDir, sessionKey: key })).toBeUndefined();
   });
 
-  test("an event whose rows exceed the session character budget drops them", () => {
+  test("a requirement in view is shown when the session characters are spent", () => {
     const stateDir = tempDir();
     spend(stateDir, "k", MAX_SESSION_CHARS - 60);
+    const context = rows(
+      [{ relativePath: "src/x.ts", symbols: [symbol("x", 1, 2, ["REQ-x"])] }],
+      { stateDir, sessionKey: "k" },
+    );
+    expect(context?.ids).toEqual(["REQ-x"]);
+    expect(context?.text).not.toContain(HINT);
+  });
+
+  test("a whole-file read after a spent session shows both requirements, the one with rests_on first", () => {
+    const stateDir = tempDir();
+    spend(stateDir, "spent", MAX_SESSION_CHARS - 10);
+    const config = [
+      symbol("loadConfig", 1, 20, ["REQ-a-plain", "REQ-b-governing"]),
+    ];
+    const withRestsOn = (id: string): EntitySummary => ({
+      id,
+      title: `Rule ${id}`,
+      status: "open",
+      firmness: "firm",
+      ...(id === "REQ-b-governing"
+        ? { restsOn: ["Only one warehouse ships orders for now"] }
+        : {}),
+    });
+    const context = readContext({
+      views: [{ relativePath: "src/config.ts", symbols: config }],
+      summarize: withRestsOn,
+      stateDir,
+      sessionKey: "spent",
+    });
+    expect(context?.ids).toEqual(["REQ-b-governing", "REQ-a-plain"]);
+    // Shown once: the same read later adds nothing.
     expect(
-      rows(
-        [{ relativePath: "src/x.ts", symbols: [symbol("x", 1, 2, ["REQ-x"])] }],
-        { stateDir, sessionKey: "k" },
-      ),
+      readContext({
+        views: [{ relativePath: "src/config.ts", symbols: config }],
+        summarize: withRestsOn,
+        stateDir,
+        sessionKey: "spent",
+      }),
     ).toBeUndefined();
+  });
+
+  test("a read range orders requirements with rests_on before those without, firmness aside", () => {
+    const config = [
+      symbol("loadConfig", 1, 20, ["REQ-a-plain", "REQ-b-governing"]),
+    ];
+    const context = readContext({
+      views: [
+        {
+          relativePath: "src/config.ts",
+          symbols: config,
+          focus: [{ start: 5, end: 5 }],
+        },
+      ],
+      summarize: (id) => ({
+        id,
+        title: `Rule ${id}`,
+        status: "open",
+        ...(id === "REQ-b-governing" ? { restsOn: ["For now"] } : {}),
+      }),
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    expect(context?.ids).toEqual(["REQ-b-governing", "REQ-a-plain"]);
+  });
+
+  test("a session far over its characters still shows a requirement not shown yet", () => {
+    const stateDir = tempDir();
+    spend(stateDir, "full", MAX_SESSION_CHARS * 2);
+    const first = rows(
+      [{ relativePath: "src/y.ts", symbols: [symbol("y", 1, 2, ["REQ-y"])] }],
+      { stateDir, sessionKey: "full" },
+    );
+    expect(first?.ids).toEqual(["REQ-y"]);
   });
 
   test("an unwritable state directory stays quiet rather than repeat rows", () => {

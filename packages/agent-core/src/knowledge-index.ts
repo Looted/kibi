@@ -80,6 +80,13 @@ export type KnowledgeIndex = {
 
 type RawRecord = Record<string, unknown>;
 
+/** The members of a flow sequence's inside, quoted members kept whole. */
+function flowMembers(inside: string): string[] {
+  return (inside.match(/"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^,]+/g) ?? [])
+    .map((member) => unquote(member.trim()))
+    .filter((member) => member !== "");
+}
+
 function unquote(raw: string): string {
   const value = raw.trim();
   if (value.startsWith('"') && value.endsWith('"') && value.length >= 2) {
@@ -738,6 +745,11 @@ export type EntitySummary = {
    * entities and when the document could not be read whole.
    */
   why?: EntityReason;
+  /**
+   * What a requirement rests on (`rests_on`), in the stater's words. Absent
+   * when it records none.
+   */
+  restsOn?: string[];
   /** The claim a fact models, from its typed front matter fields. */
   claim?: FactClaim;
   /**
@@ -900,7 +912,8 @@ function readScalar(
 
 /**
  * Markdown prose as plain text: the opening whole sentences that fit in
- * `maxChars` characters, or the first sentence clipped with an ellipsis.
+ * `maxChars` characters (with the closing sentence after an ellipsis when
+ * the text is cut), or the first sentence clipped with an ellipsis.
  * Undefined when the text holds no prose.
  */
 export function proseExcerpt(
@@ -922,10 +935,24 @@ export function proseExcerpt(
     .trim();
   if (!prose) return undefined;
   let excerpt = "";
-  for (const sentence of prose.split(/(?<=[.!?]) /)) {
+  const sentences = prose.split(/(?<=[.!?]) /);
+  for (const sentence of sentences) {
     const next = `${excerpt} ${sentence}`.trim();
     if (excerpt !== "" && Array.from(next).length > maxChars) break;
     excerpt = next;
+  }
+  // A reason often ends on what it rests on ("for now", "until"), so a cut
+  // keeps the closing sentence after an ellipsis when one opening sentence
+  // fits beside it.
+  if (excerpt !== prose && sentences.length > 1) {
+    const last = sentences[sentences.length - 1] as string;
+    let head = "";
+    for (const sentence of sentences.slice(0, -1)) {
+      const next = `${head} ${sentence}`.trim();
+      if (Array.from(`${next} … ${last}`).length > maxChars) break;
+      head = next;
+    }
+    if (head !== "") return `${head} … ${last}`;
   }
   const chars = Array.from(excerpt);
   return chars.length <= maxChars
@@ -1285,6 +1312,8 @@ function readSummaryHead(
   const values: string[] = [];
   let inLinks = false;
   let inValueSet = false;
+  let inAssumes = false;
+  const restsOn: string[] = [];
   let inOrigin = false;
   let originKind: string | undefined;
   const origin: { approved_by?: string; recorded_at?: string } = {};
@@ -1331,6 +1360,14 @@ function readSummaryHead(
     else if (inValueSet) {
       const member = /^\s*-\s*(.+)/.exec(line);
       if (member) values.push(unquote(member[1] as string));
+    }
+    const flowAssumes = /^rests_on:\s*\[(.*)\]\s*$/.exec(line);
+    if (flowAssumes !== null && (flowAssumes[1] as string).trim())
+      restsOn.push(...flowMembers(flowAssumes[1] as string));
+    if (/^\S/.test(line)) inAssumes = /^rests_on:\s*$/.test(line);
+    else if (inAssumes) {
+      const member = /^\s*-\s*(.+)/.exec(line);
+      if (member) restsOn.push(unquote(member[1] as string));
     }
     const flowOrigin = /^origin:\s*\{.*\bkind:\s*["']?([a-z]+)/.exec(line);
     if (flowOrigin) originKind = flowOrigin[1];
@@ -1397,6 +1434,8 @@ function readSummaryHead(
   }
   if (links.length > 0) summary.links = links;
   if (values.length > 0) claim.values = values;
+  if (requirement && restsOn.length > 0)
+    summary.restsOn = restsOn.filter((value) => value.trim() !== "");
   if (Object.keys(claim).length > 0) summary.claim = claim;
   if (summary.statement === undefined && requirement && closed) {
     const paragraph = firstParagraph(lines.slice(bodyStart));

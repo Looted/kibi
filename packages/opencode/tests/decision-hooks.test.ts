@@ -256,7 +256,7 @@ describe("OpenCode read, grep and bash rows", () => {
     const { decisions } = hooks(root);
     const read = { filePath: "src/checkout.ts" };
     const note = decisions.afterTool("read", "s1", read) ?? "";
-    expect(note).toStartWith("Kibi requirements for the code in view:");
+    expect(note).toStartWith("Kibi requirements linked to the code in view:");
     expect(note).toContain("REQ-checkout-rounding");
     expect(decisions.afterTool("read", "s1", read)).toBeUndefined();
     expect(decisions.afterTool("read", "s2", read)).toContain(

@@ -531,3 +531,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b73322a6f4a7
+  - type: implements
+    from: SYM-cli-search-answer-assumption-list
+    to: REQ-rests-on-shown-with-requirement
+    created_at: 2026-12-08T17:25:15.870Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cf136b73c4cc
+  - type: covered_by
+    from: SYM-cli-search-answer-assumption-list
+    to: TEST-rests-on-shown-with-requirement
+    created_at: 2026-12-08T17:25:15.900Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fd6d9ef5c340

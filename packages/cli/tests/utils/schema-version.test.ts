@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { assumptionsNote } from "../../src/commands/migrate.js";
 import {
   LATEST_KB_SCHEMA_VERSION,
   getSchemaVersionStatus,
@@ -21,8 +22,16 @@ const INVALID = {
 };
 
 describe("schema version status", () => {
-  test("the latest schema is 20", () => {
-    expect(LATEST_KB_SCHEMA_VERSION).toBe(20);
+  test("the latest schema is 21", () => {
+    expect(LATEST_KB_SCHEMA_VERSION).toBe(21);
+  });
+
+  test("the schema 21 upgrade writes nothing and says what rests_on is for", () => {
+    expect(assumptionsNote(false)).toStartWith(
+      "Schema 21: a requirement can record what it rests on (rests_on)",
+    );
+    expect(assumptionsNote(false)).toEndWith("Nothing is written.");
+    expect(assumptionsNote(true)).toBe(`dry run: ${assumptionsNote(false)}`);
   });
 
   test("normalizes integers and integer strings only", () => {

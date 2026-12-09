@@ -272,3 +272,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fefb0d9a0bce
+  - type: specified_by
+    from: REQ-rests-on-carried-on-supersede
+    to: SCEN-rests-on-carried-on-supersede
+    created_at: 2026-12-08T17:24:34.694Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c48c5e48c2be
+  - type: verified_by
+    from: REQ-rests-on-carried-on-supersede
+    to: TEST-rests-on-carried-on-supersede
+    created_at: 2026-12-08T17:24:34.710Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a203822b8b69
+  - type: relates_to
+    from: REQ-rests-on-carried-on-supersede
+    to: REQ-rests-on-shown-with-requirement
+    created_at: 2026-12-08T17:31:40.329Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d048d342f0ba
+  - type: relates_to
+    from: REQ-rests-on-carried-on-supersede
+    to: REQ-stopgap-reason-rests-on-note
+    created_at: 2026-12-08T17:31:40.351Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ffead6497571
+  - type: constrains
+    from: REQ-rests-on-carried-on-supersede
+    to: FACT-SUBJ-kibi-requirement-rests-on
+    created_at: 2026-12-08T17:42:37.331Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b79eb4b36d50
+  - type: specified_by
+    from: REQ-rests-on-carried-on-supersede
+    to: SCEN-NEG-rests-on-carried-on-supersede
+    created_at: 2026-12-08T18:12:04.831Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b984e409f312
+  - type: requires_property
+    from: REQ-rests-on-carried-on-supersede
+    to: FACT-PROP-rests-on-carried-on-supersede-count
+    created_at: 2026-12-08T18:16:56.484Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0698c01423cd
