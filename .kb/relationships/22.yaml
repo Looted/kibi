@@ -762,3 +762,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4fbb2d726668
+  - type: implements
+    from: SYM-core-claim-mutants
+    to: REQ-kibi-claim-mutant-report
+    created_at: 2026-12-08T18:16:15.360Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5a5afaab4b3e
+  - type: covered_by
+    from: SYM-core-claim-mutants
+    to: TEST-kibi-claim-mutant-report
+    created_at: 2026-12-08T18:16:15.415Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ace80df1778c

@@ -1717,6 +1717,15 @@ rqp_golden(
         [ cases - dict(
             [ cases-[],
               limitReached-false,
+              mutants-dict(
+                [ summary-dict(
+                    [ equivalent-0,
+                      generated-0,
+                      killed-0,
+                      survived-0
+                    ]),
+                  survivors-[]
+                ]),
               pendingReproofClaims-[],
               status-not_required,
               summary-dict(
@@ -2903,6 +2912,21 @@ rqp_case_view(Stage, view(Status, Rows, Uncovered, Waived, Summary, Limit, Pendi
     get_dict(limitReached, Stage, Limit),
     get_dict(pendingReproofClaims, Stage, Pending).
 
+%% rqp_mutant_view(+Stage, -View)
+% The stage's mutant report as its summary and each survivor as
+% FactId-Mutation-Predicted-Witness.
+rqp_mutant_view(Stage, Summary-Survivors) :-
+    get_dict(mutants, Stage, Report),
+    rqp_canon(Report.summary, Summary),
+    findall(FactId-Mutation-Predicted-Witness,
+        (   member(Row, Report.survivors),
+            get_dict(factId, Row, FactId),
+            get_dict(mutation, Row, Mutation),
+            get_dict(predicted, Row, Predicted),
+            get_dict(value, Row.assumption, Witness)
+        ),
+        Survivors).
+
 rqp_case_row(Row, Constraint-Predicted-Coverage-Scenarios-Waiver) :-
     get_dict(constraint, Row, Constraint),
     get_dict(predicted, Row, Predicted),
@@ -2935,7 +2959,18 @@ test(cases_list_each_row_and_summarize_the_coverage) :-
                       "eq 1"-success-uncovered-[]-none],
                      [], [],
                      dict([covered-1, generated-6, uncovered-3, unspecified-1, waived-1]),
-                     false, [])
+                     false, []),
+        % S-SIX at 6 files kills the mutants that accept 6 files; csv alone
+        % or with another format tells the rest of F-I's apart.
+        rqp_mutant_view(Stage, Mutants),
+        Mutants == dict([equivalent-0, generated-10, killed-4, survived-6])-[
+            'F-I'-"eq [csv]"-success-['<a value outside the set>', csv],
+            'F-I'-"subset_of [csv]"-rejection-[],
+            'F-I'-"excludes [csv]"-rejection-[],
+            'F-I'-"includes []"-rejection-[],
+            'F-U'-"eq 5"-success-4,
+            'F-U'-"lt 5"-success-5
+        ]
     )).
 
 test(uncovered_rejection_cases_wait_on_stale_certificates) :-
@@ -2981,7 +3016,28 @@ test(a_certified_claim_drops_only_its_own_cases) :-
         once(requirement_proof:cases_stage('REQ-C', _{scenarios: []}, _{tests: ['T-CERT']}, C, Stage)),
         findall(K-Constraint, (member(Row, Stage.cases), get_dict(claimKey, Row, K),
                                get_dict(constraint, Row, Constraint)), Rows),
-        Rows == ['CLAIM-U'-"eq 5", 'CLAIM-U'-"gt 5", 'CLAIM-U'-"eq 0", 'CLAIM-U'-"eq 1"]
+        Rows == ['CLAIM-U'-"eq 5", 'CLAIM-U'-"gt 5", 'CLAIM-U'-"eq 0", 'CLAIM-U'-"eq 1"],
+        % K-SET is certified: only CLAIM-U is mutated.
+        rqp_mutant_view(Stage, Summary-_),
+        Summary == dict([equivalent-0, generated-6, killed-0, survived-6])
+    )).
+
+% x lte 0 admits the same counts as x eq 0: counted, never a survivor.
+test(an_equivalent_mutant_is_counted_but_never_a_survivor) :-
+    rqp_kb((
+        pf_entity(req, 'REQ-Z', [status=open]),
+        pf_entity(fact, 'F-Z', [fact_kind=property_value, subject_key="upload.queue", property_key="failed",
+            operator=eq, value_type=int, value_int=0, claim_key="CLAIM-Z",
+            claim_text="No upload fails"]),
+        pf_raw_rel(requires_property, 'REQ-Z', 'F-Z'),
+        rqp_stage_context(C),
+        once(requirement_proof:cases_stage('REQ-Z', _{scenarios: []}, _{tests: []}, C, Stage)),
+        rqp_mutant_view(Stage, Mutants),
+        Mutants == dict([equivalent-1, generated-4, killed-0, survived-3])-[
+            'F-Z'-"neq 0"-success-0,
+            'F-Z'-"gte 0"-rejection-1,
+            'F-Z'-"eq 1"-success-0
+        ]
     )).
 
 :- end_tests(requirement_proof_case_stage).
