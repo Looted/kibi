@@ -54016,9 +54016,9 @@ symbols:
       recorded_at: 2026-12-09T08:20:30.000Z
     relationships:
       - type: covered_by
-        target: TEST-check-changed-commit-verdict
+        target: TEST-kibi-scoped-check-output
       - type: implements
-        target: REQ-check-changed-commit-verdict
+        target: REQ-check-unscoped-budget
   - id: SYM-git-change-snapshot-pathspec-chars-per-call
     title: PATHSPEC_CHARS_PER_CALL
     status: active
@@ -54035,3 +54035,15 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-09T08:37:45.380Z
+  - id: SYM-test-changed-check-budget
+    title: changed check budget suite
+    status: active
+    sourceFile: packages/cli/tests/public-mutation/operations/changed-check.mutation.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T08:47:30.001Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-scoped-check-output
