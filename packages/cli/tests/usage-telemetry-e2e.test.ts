@@ -125,6 +125,39 @@ describe("kibi CLI anonymous usage telemetry (end to end)", () => {
     }
   });
 
+  test("KIBI_TELEMETRY_INTERNAL marks the queued event as internal usage and nothing else changes", async () => {
+    const workspace = temporaryDirectory("kibi-telem-internal-repo-");
+    const queuedProperties = async (
+      extra: Record<string, string>,
+    ): Promise<Record<string, unknown>> => {
+      const state = temporaryDirectory("kibi-telem-internal-state-");
+      await runKibi(["status"], workspace, {
+        KIBI_TELEMETRY: "1",
+        KIBI_TELEMETRY_DIR: state,
+        KIBI_TELEMETRY_HOST: "http://127.0.0.1:9",
+        ...extra,
+      });
+      const lines = fs
+        .readFileSync(path.join(state, "telemetry-queue.jsonl"), "utf8")
+        .split("\n")
+        .filter(Boolean);
+      expect(lines).toHaveLength(1);
+      return JSON.parse(lines[0] as string).properties;
+    };
+
+    const internal = await queuedProperties({ KIBI_TELEMETRY_INTERNAL: "1" });
+    const ordinary = await queuedProperties({});
+    const off = await queuedProperties({ KIBI_TELEMETRY_INTERNAL: "0" });
+    expect(internal.internal).toBe(true);
+    expect(ordinary.internal).toBe(false);
+    expect(off.internal).toBe(false);
+    expect(internal).toMatchObject({
+      package: "kibi-cli",
+      interface: "cli",
+      operation: "status",
+    });
+  }, 60_000);
+
   test("an engine that fails to start is sent with its fixed reason, never its message", async () => {
     const workspace = temporaryDirectory("kibi-telem-engine-");
     const state = temporaryDirectory("kibi-telem-engine-state-");

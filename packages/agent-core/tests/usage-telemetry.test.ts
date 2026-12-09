@@ -538,6 +538,7 @@ describe("anonymous usage telemetry events", () => {
         "exit_code",
         "host",
         "interface",
+        "internal",
         "operation",
         "os",
         "package",

@@ -343,3 +343,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2c7cb6e05d2f
+  - type: executable_for
+    from: SYM-test-kibi-telemetry-internal-marker
+    to: TEST-kibi-telemetry-internal-marker
+    created_at: 2026-12-09T17:03:55.258Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e351afbf4903
