@@ -301,7 +301,9 @@ function recordAnchor(
 /** What the code's history says about a requirement that is not in doubt. */
 export type CodeHistory = {
   file: string;
-  /** Abbreviated id, subject and committer date (day) of the last commit that touched the file. */
+  /** True when `commit` is the last one that touched the edited lines, false when it is the last one that touched the file. */
+  span: boolean;
+  /** Abbreviated id, subject and committer date (day) of the last commit that touched the edited lines, or the file when their lines are unknown. */
   commit: string;
   subject: string;
   date: string;
@@ -309,20 +311,72 @@ export type CodeHistory = {
   recordedDate: string;
 };
 
+/** A line range (1-based, inclusive) of `sourceFile` at HEAD. */
+export type LineSpan = { line: number; endLine: number };
+
 /**
- * The last commit that touched `sourceFile`, when it came before the change
- * the requirement records and nothing has touched the file since: the file
- * cannot have drifted from the requirement, because the requirement was
- * written after the file last changed. Undefined when the file has no
- * history, the anchor is unknown, any commit changed the file after the
- * anchor, or Git is unavailable. At most three `git` calls beyond the shared
- * anchor lookup; never throws.
+ * The last commit that touched `spans` (line ranges of `sourceFile` at HEAD),
+ * as `%h\x1f%cs\x1f%s`; the file's last commit when no valid span is given or
+ * Git cannot follow the ranges (past the end of the file, a file that is
+ * not at HEAD). `span` says which one answered.
+ */
+function lastTouching(
+  workspaceRoot: string,
+  sourceFile: string,
+  spans: readonly LineSpan[],
+): { last: string; span: boolean } | undefined {
+  const ranges = spans
+    .filter(
+      (span) =>
+        Number.isInteger(span.line) &&
+        Number.isInteger(span.endLine) &&
+        span.line >= 1 &&
+        span.endLine >= span.line,
+    )
+    .slice(0, 8)
+    .flatMap((span) => ["-L", `${span.line},${span.endLine}:${sourceFile}`]);
+  const format = "--format=%h\x1f%cs\x1f%s";
+  if (ranges.length > 0) {
+    // `-L` follows the ranges back through the file's history from HEAD and
+    // prints a diff after the format line, so only the first line is read.
+    const out = git(workspaceRoot, [
+      "log",
+      "-1",
+      format,
+      "-s",
+      ...ranges,
+      "HEAD",
+    ]);
+    const first = out?.split("\n", 1)[0]?.trim();
+    if (first) return { last: first, span: true };
+  }
+  const last = git(workspaceRoot, [
+    "log",
+    "-1",
+    format,
+    "HEAD",
+    "--",
+    sourceFile,
+  ])?.trim();
+  return last ? { last, span: false } : undefined;
+}
+
+/**
+ * The last commit that touched `spans` (the edited code's lines in
+ * `sourceFile`; the whole file when none are given or they cannot be
+ * followed), when the file has not changed since the change the requirement
+ * records: the code cannot have drifted from the requirement, because the
+ * requirement was written after the code last changed. Undefined when the
+ * file has no history, the anchor is unknown, any commit changed the file
+ * after the anchor, or Git is unavailable. At most four `git` calls beyond
+ * the shared anchor lookup; never throws.
  */
 export function codeHistoryBeforeRecord(
   workspaceRoot: string,
   requirementId: string,
   documentText: string,
   sourceFile: string,
+  spans: readonly LineSpan[] = [],
 ): CodeHistory | undefined {
   if (!REQUIREMENT_ID.test(requirementId) || sourceFile.trim() === "")
     return undefined;
@@ -336,16 +390,9 @@ export function codeHistoryBeforeRecord(
     sourceFile,
   ])?.trim();
   if (since !== "0") return undefined;
-  const last = git(workspaceRoot, [
-    "log",
-    "-1",
-    "--format=%h\x1f%cs\x1f%s",
-    "HEAD",
-    "--",
-    sourceFile,
-  ])?.trim();
-  if (!last) return undefined;
-  const [commit, date, ...subject] = last.split("\x1f");
+  const found = lastTouching(workspaceRoot, sourceFile, spans);
+  if (!found) return undefined;
+  const [commit, date, ...subject] = found.last.split("\x1f");
   const recorded = git(workspaceRoot, [
     "show",
     "-s",
@@ -355,6 +402,7 @@ export function codeHistoryBeforeRecord(
   if (!commit || !date || !recorded) return undefined;
   return {
     file: sourceFile,
+    span: found.span,
     commit,
     subject: subject.join("\x1f").trim(),
     date,

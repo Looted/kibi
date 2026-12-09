@@ -8204,7 +8204,34 @@ function recordAnchor(workspaceRoot, requirementId, documentText) {
   anchorMemo.set(key, anchor ?? null);
   return anchor;
 }
-function codeHistoryBeforeRecord(workspaceRoot, requirementId, documentText, sourceFile) {
+function lastTouching(workspaceRoot, sourceFile, spans) {
+  const ranges = spans.filter((span) => Number.isInteger(span.line) && Number.isInteger(span.endLine) && span.line >= 1 && span.endLine >= span.line).slice(0, 8).flatMap((span) => ["-L", `${span.line},${span.endLine}:${sourceFile}`]);
+  const format = "--format=%h\x1F%cs\x1F%s";
+  if (ranges.length > 0) {
+    const out = git2(workspaceRoot, [
+      "log",
+      "-1",
+      format,
+      "-s",
+      ...ranges,
+      "HEAD"
+    ]);
+    const first = out?.split(`
+`, 1)[0]?.trim();
+    if (first)
+      return { last: first, span: true };
+  }
+  const last = git2(workspaceRoot, [
+    "log",
+    "-1",
+    format,
+    "HEAD",
+    "--",
+    sourceFile
+  ])?.trim();
+  return last ? { last, span: false } : undefined;
+}
+function codeHistoryBeforeRecord(workspaceRoot, requirementId, documentText, sourceFile, spans = []) {
   if (!REQUIREMENT_ID3.test(requirementId) || sourceFile.trim() === "")
     return;
   const anchor = recordAnchor(workspaceRoot, requirementId, documentText);
@@ -8219,17 +8246,10 @@ function codeHistoryBeforeRecord(workspaceRoot, requirementId, documentText, sou
   ])?.trim();
   if (since !== "0")
     return;
-  const last = git2(workspaceRoot, [
-    "log",
-    "-1",
-    "--format=%h\x1F%cs\x1F%s",
-    "HEAD",
-    "--",
-    sourceFile
-  ])?.trim();
-  if (!last)
+  const found = lastTouching(workspaceRoot, sourceFile, spans);
+  if (!found)
     return;
-  const [commit, date, ...subject] = last.split("\x1F");
+  const [commit, date, ...subject] = found.last.split("\x1F");
   const recorded = git2(workspaceRoot, [
     "show",
     "-s",
@@ -8240,6 +8260,7 @@ function codeHistoryBeforeRecord(workspaceRoot, requirementId, documentText, sou
     return;
   return {
     file: sourceFile,
+    span: found.span,
     commit,
     subject: subject.join("\x1F").trim(),
     date,
@@ -10306,12 +10327,19 @@ function firmRequirementsTouched(input) {
   });
   const targets = ids.flatMap((requirementId) => [
     ...new Set(touched.filter((symbol) => symbol.implements.includes(requirementId)).map((symbol) => symbol.title))
-  ].map((symbol) => ({ requirementId, symbol })));
+  ].map((symbol) => {
+    const found = touched.find((candidate) => candidate.title === symbol && candidate.implements.includes(requirementId));
+    return {
+      requirementId,
+      symbol,
+      ...found?.line !== undefined && found.endLine !== undefined ? { line: found.line, endLine: found.endLine } : {}
+    };
+  }));
   return { ids, symbol: input.wholeFile ? undefined : touched[0], targets };
 }
 var MAX_REVIEW_TARGETS = 4;
 var MAX_REVIEW_STATEMENTS = 4;
-function firmStatementLines(workspaceRoot, requirementIds, sourceFile) {
+function firmStatementLines(workspaceRoot, requirementIds, sourceFile, targets = []) {
   const doubted = [];
   const shown = requirementIds.slice(0, MAX_REVIEW_STATEMENTS).flatMap((id) => {
     const statement = readRequirementStatement(workspaceRoot, id);
@@ -10329,9 +10357,9 @@ function firmStatementLines(workspaceRoot, requirementIds, sourceFile) {
       if (changed !== undefined)
         doubt = ` (in doubt: ${describeCodeChange(changed)})`;
       else if (document !== undefined && sourceFile !== undefined) {
-        const past = codeHistoryBeforeRecord(workspaceRoot, id, document, sourceFile);
+        const past = codeHistoryBeforeRecord(workspaceRoot, id, document, sourceFile, targets.flatMap((target) => target.requirementId === id && target.line !== undefined && target.endLine !== undefined ? [{ line: target.line, endLine: target.endLine }] : []));
         if (past !== undefined)
-          history = `  Code history: ${past.file} last changed in ${past.commit} "${past.subject}" (${past.date}), before ${id} was recorded (${past.recordedDate}); no commit has changed it since. So it has not drifted from ${id}: if it does not already do what ${id} says, ${id} describes something this code never did (recorded ahead of the work, or wrong), and its current behaviour is the older one that ${past.commit} made. Tell the person before changing that behaviour.`;
+          history = `  Code history: ${past.file}${past.span ? " (the edited lines)" : ""} last changed in ${past.commit} "${past.subject}" (${past.date}), before ${id} was recorded (${past.recordedDate}); no commit has changed the file since. So the code has not drifted from ${id}: its current behaviour predates the record and was made by ${past.commit}. Before any edit that changes that behaviour, ask the person first, naming ${past.commit} and what it does. The request that prompted this edit does not settle it: it was made without knowing about this conflict.`;
       }
     }
     if (doubt)
@@ -10366,7 +10394,7 @@ function firmReviewInput(sourceFile, targets, workspaceRoot) {
     statementVersion: `<for keeps or contradicted: the version shown beside ${target.requirementId}'s statement>`
   }));
   const more = targets.length > reviews.length ? ` (+${targets.length - reviews.length} more symbols: add an entry for each)` : "";
-  const statements = workspaceRoot === undefined ? [] : firmStatementLines(workspaceRoot, [...new Set(targets.map((target) => target.requirementId))], sourceFile);
+  const statements = workspaceRoot === undefined ? [] : firmStatementLines(workspaceRoot, [...new Set(targets.map((target) => target.requirementId))], sourceFile, targets);
   return [
     ...statements,
     `kb_review_firm_edit input for this edit, after it is made (choose the verdict and write the note yourself; a keeps or contradicted entry carries the statementVersion of its requirement's statement)${more}: ${JSON.stringify({ reviews })}`

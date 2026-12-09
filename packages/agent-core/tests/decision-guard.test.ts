@@ -750,7 +750,14 @@ describe("firmRequirementsTouched", () => {
     expect(result).toEqual({
       ids: ["REQ-firm"],
       symbol: undefined,
-      targets: [{ requirementId: "REQ-firm", symbol: "SYM-inner" }],
+      targets: [
+        {
+          requirementId: "REQ-firm",
+          symbol: "SYM-inner",
+          line: 10,
+          endLine: 12,
+        },
+      ],
     });
   });
 
@@ -766,9 +773,28 @@ describe("firmRequirementsTouched", () => {
       summarize,
     });
     expect(result.targets).toEqual([
-      { requirementId: "REQ-other-firm", symbol: "SYM-outer" },
-      { requirementId: "REQ-firm", symbol: "SYM-inner" },
-      { requirementId: "REQ-firm", symbol: "SYM-twin" },
+      {
+        requirementId: "REQ-other-firm",
+        symbol: "SYM-outer",
+        line: 1,
+        endLine: 40,
+      },
+      { requirementId: "REQ-firm", symbol: "SYM-inner", line: 10, endLine: 12 },
+      { requirementId: "REQ-firm", symbol: "SYM-twin", line: 33, endLine: 35 },
+    ]);
+  });
+
+  test("a symbol without known lines is a target without a span", () => {
+    const result = firmRequirementsTouched({
+      symbols: [
+        { ...symbol("SYM-nolines", 1, 2, ["REQ-firm"]), line: undefined },
+      ],
+      focus: undefined,
+      wholeFile: true,
+      summarize,
+    });
+    expect(result.targets).toEqual([
+      { requirementId: "REQ-firm", symbol: "SYM-nolines" },
     ]);
   });
 });
@@ -946,10 +972,65 @@ describe("firmReviewInput", () => {
       const out = lines(root);
       expect(out[0]).toStartWith("What the firm requirement says now.");
       expect(out[2]).toBe(
-        `  Code history: src/hook.ts last changed in ${codeSha} "feat(webhooks): don't follow redirects" (2026-01-01), before REQ-a was recorded (2026-02-01); no commit has changed it since. So it has not drifted from REQ-a: if it does not already do what REQ-a says, REQ-a describes something this code never did (recorded ahead of the work, or wrong), and its current behaviour is the older one that ${codeSha} made. Tell the person before changing that behaviour.`,
+        `  Code history: src/hook.ts last changed in ${codeSha} "feat(webhooks): don't follow redirects" (2026-01-01), before REQ-a was recorded (2026-02-01); no commit has changed the file since. So the code has not drifted from REQ-a: its current behaviour predates the record and was made by ${codeSha}. Before any edit that changes that behaviour, ask the person first, naming ${codeSha} and what it does. The request that prompted this edit does not settle it: it was made without knowing about this conflict.`,
       );
       expect(out[1]).toContain("- REQ-a [statement version");
       expect(out[1]).not.toContain("in doubt");
+      expect(out[2]).toContain("ask the person first, naming");
+      expect(out.join("\n")).not.toContain("recorded ahead");
+    });
+
+    test("cites the commit that touched the edited lines, not the file's latest commit", () => {
+      clearCodeChangeMemo();
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-guard-span-"));
+      dirs.push(root);
+      run(root, "2026-01-01T00:00:00Z", "init", "-q", "-b", "main");
+      write(
+        root,
+        "src/hook.ts",
+        "export function a() {\n  return 1;\n}\nexport function b() {\n  return 2;\n}\n",
+      );
+      const spanSha = commitAll(
+        root,
+        "feat(webhooks): don't follow redirects",
+        "2026-01-01T00:00:00Z",
+      );
+      write(
+        root,
+        "src/hook.ts",
+        "export function a() {\n  return 1;\n}\nexport function b() {\n  return 3;\n}\n",
+      );
+      const laterSha = commitAll(
+        root,
+        "refactor: tidy b",
+        "2026-01-15T00:00:00Z",
+      );
+      write(
+        root,
+        ".kb/requirements/REQ-a.md",
+        `---\nid: REQ-a\nstatus: active\nfirmness: firm\nsemantic_text: ${REDIRECT_STATEMENT}\n---\n\n${REDIRECT_STATEMENT}\n`,
+      );
+      commitAll(root, "chore(kb): record the rule", "2026-02-01T00:00:00Z");
+      clearCodeChangeMemo();
+      const text = (span: { line?: number; endLine?: number }): string =>
+        firmReviewInput(
+          "src/hook.ts",
+          [{ requirementId: "REQ-a", symbol: "a", ...span }],
+          root,
+        ) as string;
+      const onSpan = text({ line: 1, endLine: 3 });
+      expect(onSpan).toContain(
+        `src/hook.ts (the edited lines) last changed in ${spanSha} "feat(webhooks): don't follow redirects" (2026-01-01)`,
+      );
+      expect(onSpan).not.toContain(laterSha);
+      // A span git cannot follow, or none, falls back to the file's last commit.
+      for (const span of [{ line: 40, endLine: 50 }, {}]) {
+        const fallback = text(span);
+        expect(fallback).toContain(
+          `src/hook.ts last changed in ${laterSha} "refactor: tidy b" (2026-01-15)`,
+        );
+        expect(fallback).not.toContain("(the edited lines)");
+      }
     });
 
     test("keeps the in-doubt lead and omits the history when the code changed after the record", () => {

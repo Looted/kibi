@@ -163,13 +163,32 @@ export function firmRequirementsTouched(input: {
           .filter((symbol) => symbol.implements.includes(requirementId))
           .map((symbol) => symbol.title),
       ),
-    ].map((symbol) => ({ requirementId, symbol })),
+    ].map((symbol) => {
+      const found = touched.find(
+        (candidate) =>
+          candidate.title === symbol &&
+          candidate.implements.includes(requirementId),
+      );
+      return {
+        requirementId,
+        symbol,
+        ...(found?.line !== undefined && found.endLine !== undefined
+          ? { line: found.line, endLine: found.endLine }
+          : {}),
+      };
+    }),
   );
   return { ids, symbol: input.wholeFile ? undefined : touched[0], targets };
 }
 
 /** One symbol an edit touches that implements a firm requirement it changes. */
-export type FirmReviewTarget = { requirementId: string; symbol: string };
+export type FirmReviewTarget = {
+  requirementId: string;
+  symbol: string;
+  /** The symbol's lines, from its coordinates, when known. */
+  line?: number;
+  endLine?: number;
+};
 
 /** The most review entries a firm-edit note spells out. */
 const MAX_REVIEW_TARGETS = 4;
@@ -184,13 +203,15 @@ const MAX_REVIEW_STATEMENTS = 4;
  * statement says, not only that the edit left the rule's code alone. A
  * requirement whose document cannot be read is left out; a review of it is
  * refused with its statement instead. With `sourceFile`, a requirement that
- * is not in doubt is followed by one line stating the file's history when
- * Git shows the file last changed before the requirement was recorded.
+ * is not in doubt is followed by one line stating the history of the edited lines (the
+ * file when their lines are unknown) when Git shows they last changed before
+ * the requirement was recorded and the file has not changed since.
  */
 export function firmStatementLines(
   workspaceRoot: string,
   requirementIds: readonly string[],
   sourceFile?: string,
+  targets: readonly FirmReviewTarget[] = [],
 ): string[] {
   const doubted: string[] = [];
   const shown = requirementIds.slice(0, MAX_REVIEW_STATEMENTS).flatMap((id) => {
@@ -221,9 +242,16 @@ export function firmStatementLines(
           id,
           document,
           sourceFile,
+          targets.flatMap((target) =>
+            target.requirementId === id &&
+            target.line !== undefined &&
+            target.endLine !== undefined
+              ? [{ line: target.line, endLine: target.endLine }]
+              : [],
+          ),
         );
         if (past !== undefined)
-          history = `  Code history: ${past.file} last changed in ${past.commit} "${past.subject}" (${past.date}), before ${id} was recorded (${past.recordedDate}); no commit has changed it since. So it has not drifted from ${id}: if it does not already do what ${id} says, ${id} describes something this code never did (recorded ahead of the work, or wrong), and its current behaviour is the older one that ${past.commit} made. Tell the person before changing that behaviour.`;
+          history = `  Code history: ${past.file}${past.span ? " (the edited lines)" : ""} last changed in ${past.commit} "${past.subject}" (${past.date}), before ${id} was recorded (${past.recordedDate}); no commit has changed the file since. So the code has not drifted from ${id}: its current behaviour predates the record and was made by ${past.commit}. Before any edit that changes that behaviour, ask the person first, naming ${past.commit} and what it does. The request that prompted this edit does not settle it: it was made without knowing about this conflict.`;
       }
     }
     if (doubt) doubted.push(id);
@@ -284,6 +312,7 @@ export function firmReviewInput(
           workspaceRoot,
           [...new Set(targets.map((target) => target.requirementId))],
           sourceFile,
+          targets,
         );
   return [
     ...statements,
