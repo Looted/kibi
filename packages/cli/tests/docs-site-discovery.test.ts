@@ -266,8 +266,8 @@ describe("documentation site discovery", () => {
         expect(length, `${file}: ${value}`).toBeLessThanOrEqual(160);
       }
       // The previews repeat the meta description (the 404 page has none).
-      if (og !== undefined) expect(og, file).toBe(meta);
-      if (twitter !== undefined) expect(twitter, file).toBe(meta);
+      if (og !== undefined) expect(og, file).toBe(meta ?? "");
+      if (twitter !== undefined) expect(twitter, file).toBe(meta ?? "");
     }
     expect(read("index.html")).toContain(
       "Kibi is a requirements framework for AI coding agents.",
