@@ -538,3 +538,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d4f60259d15a
+  - type: executable_for
+    from: SYM-test-record-config-links-name-readers
+    to: TEST-record-config-links-name-readers
+    created_at: 2026-12-09T22:46:06.597Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-799f2c427f03

@@ -26,6 +26,7 @@ import {
   normalizeRepoRelativePath,
   resolveWorkspaceSourceAbsolute,
 } from "../../utils/repo-relative-path.js";
+import { noteActions } from "./assumptions.js";
 import {
   type CaptureReads,
   captureFollowUp,
@@ -33,6 +34,7 @@ import {
   relatedCurrentRequirements,
   withRequirementCapture,
 } from "./capture.js";
+import { configurationOnlyNote } from "./config-links.js";
 import { quantityWarnings } from "./quantity-warnings.js";
 import type {
   ImplementedByInput,
@@ -548,6 +550,11 @@ export async function executeUpsertRequest(
     approvalsNeeded: [],
   }));
   const related = await relatedCurrentRequirements(captured, context, reads);
+  // Linked only to settings: the code that reads them is named, so the one
+  // that applies the rule gets linked too.
+  const configNote = configurationOnlyNote(context.workspaceRoot, captured.id);
+  const configActions =
+    configNote === undefined ? [] : noteActions([configNote]);
   return {
     ...result,
     content: [
@@ -593,12 +600,19 @@ export async function executeUpsertRequest(
     ],
     structuredContent: {
       ...payload,
-      warnings: followUp.warnings,
-      ...(followUp.nextActions.length + (payload.nextActions?.length ?? 0) > 0
+      warnings: [
+        ...followUp.warnings,
+        ...(configNote === undefined ? [] : [configNote]),
+      ],
+      ...(followUp.nextActions.length +
+        (payload.nextActions?.length ?? 0) +
+        configActions.length >
+      0
         ? {
             nextActions: [
               ...(payload.nextActions ?? []),
               ...followUp.nextActions,
+              ...configActions,
             ],
           }
         : {}),

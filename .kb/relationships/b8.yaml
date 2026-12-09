@@ -573,3 +573,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d54b8f7063fa
+  - type: verified_by
+    from: SCEN-NEG-record-config-links-name-readers
+    to: TEST-record-config-links-name-readers
+    created_at: 2026-12-09T22:46:08.652Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0117f01f4677
+  - type: assumes
+    from: SCEN-NEG-record-config-links-name-readers
+    to: FACT-NEG-record-config-links-name-readers
+    created_at: 2026-12-09T22:46:08.700Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-117ffa059f72

@@ -54840,3 +54840,41 @@ symbols:
         target: TEST-hook-read-called-symbol-rows
       - type: implements
         target: REQ-hook-read-called-symbol-rows
+  - id: SYM-test-record-config-links-name-readers
+    title: Configuration-only links name their readers suite
+    status: active
+    sourceFile: packages/cli/tests/operations-mutation/mutation/config-links.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T22:46:05.868Z
+    relationships:
+      - type: executable_for
+        target: TEST-record-config-links-name-readers
+  - id: SYM-config-links-configuration-only-note
+    title: configurationOnlyNote
+    sourceFile: packages/cli/src/operations/mutation/config-links.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T22:46:12.443Z
+    relationships:
+      - type: covered_by
+        target: TEST-record-config-links-name-readers
+      - type: implements
+        target: REQ-record-config-links-name-readers
+  - id: SYM-config-links-is-configuration-file
+    title: isConfigurationFile
+    sourceFile: packages/cli/src/operations/mutation/config-links.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T22:46:13.623Z
+    relationships:
+      - type: covered_by
+        target: TEST-record-config-links-name-readers
+      - type: implements
+        target: REQ-record-config-links-name-readers
