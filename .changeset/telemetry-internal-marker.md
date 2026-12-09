@@ -12,4 +12,4 @@
 
 <!-- release: internal -->
 
-**Telemetry events say whether they come from internal use.** Anonymous telemetry events carry an `internal` flag, set from the `KIBI_TELEMETRY_INTERNAL` environment variable (`1`, `true` or `yes`; anything else, or unset, sends `false`), so maintainer and benchmark runs can be filtered out of usage figures. Whether events are recorded, the channel and every other field are unchanged.
+**Telemetry events say whether they come from internal use.** Anonymous telemetry events carry an `internal` flag, so maintainer and benchmark runs can be filtered out of usage figures. Whether events are recorded, the channel and every other field are unchanged.
