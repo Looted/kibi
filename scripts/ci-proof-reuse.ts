@@ -383,6 +383,134 @@ export function assessTrainProofReuse(input: TrainReuseInput): ReuseDecision {
   };
 }
 
+type DirectReuseInput = {
+  repository: string;
+  mergeSha: string;
+  checkoutSha: string;
+  /** Parents of the develop commit: the develop tip before, then the pull request head. */
+  parents: string[];
+  /** Git tree oid of the develop commit. */
+  tree: string;
+  snapshot: Snapshot;
+  runs: ProofRun[];
+  attestation: unknown;
+};
+
+/**
+ * The trust decision for a develop push that merged a pull request directly,
+ * without a train. The pull request's own proof run attested the tree and the
+ * canonical snapshot it proved; a develop merge commit whose second parent is
+ * that head and whose tree and snapshot equal the attested ones holds exactly
+ * the proven files, so it reuses that proof.
+ */
+export function assessDirectProofReuse(input: DirectReuseInput): ReuseDecision {
+  const mergeSnapshot = input.snapshot.hash;
+  const [, head] = input.parents;
+  if (
+    input.parents.length !== 2 ||
+    !input.parents.every((sha) => SHA.test(sha)) ||
+    !SHA.test(input.mergeSha) ||
+    !SHA.test(input.tree) ||
+    input.checkoutSha !== input.mergeSha
+  )
+    return execute("develop commit is not a merge of a pull request", {
+      mergeSnapshot,
+    });
+  if (
+    input.snapshot.version !== "kibi.workspace-snapshot.v2" ||
+    !HASH.test(mergeSnapshot) ||
+    input.snapshot.dirty
+  )
+    return execute(
+      "develop workspace snapshot is unavailable, incompatible, or dirty",
+      { mergeSnapshot },
+    );
+  const run = input.runs[0];
+  if (input.runs.length !== 1 || !run)
+    return execute(
+      "no unique successful pull request proof run for the merged head",
+      { mergeSnapshot },
+    );
+  if (
+    !isRecord(run) ||
+    !Number.isSafeInteger(run.id) ||
+    run.id <= 0 ||
+    !Number.isSafeInteger(run.run_attempt) ||
+    run.run_attempt <= 0 ||
+    run.head_sha !== head ||
+    typeof run.head_branch !== "string" ||
+    run.head_branch === "" ||
+    run.head_branch.startsWith(TRAIN_PREFIX) ||
+    run.event !== "pull_request" ||
+    run.status !== "completed" ||
+    run.conclusion !== "success" ||
+    run.path !== WORKFLOW_PATH ||
+    run.head_repository?.full_name?.toLowerCase() !==
+      input.repository.toLowerCase() ||
+    run.html_url !==
+      `https://github.com/${input.repository}/actions/runs/${run.id}`
+  )
+    return execute("pull request proof run provenance is invalid", {
+      mergeSnapshot,
+    });
+  const value = input.attestation;
+  if (
+    !isRecord(value) ||
+    !isRecord(value.snapshot) ||
+    !isRecord(value.source) ||
+    !isRecord(value.run) ||
+    typeof value.source.repository !== "string"
+  )
+    return execute("pull request proof attestation is missing or malformed", {
+      mergeSnapshot,
+    });
+  const attestation = value as Attestation;
+  if (
+    attestation.version !== ATTESTATION_VERSION ||
+    attestation.outcome !== "passed" ||
+    attestation.snapshot.version !== input.snapshot.version ||
+    attestation.source.repository.toLowerCase() !==
+      input.repository.toLowerCase() ||
+    attestation.source.branch !== run.head_branch ||
+    attestation.source.sha !== head ||
+    attestation.source.event !== "pull_request" ||
+    attestation.source.base !== undefined ||
+    attestation.run.id !== run.id ||
+    attestation.run.attempt !== run.run_attempt ||
+    attestation.run.workflow !== WORKFLOW_PATH ||
+    attestation.run.url !== run.html_url ||
+    attestation.artifact !== ARTIFACT_NAME
+  )
+    return execute(
+      "pull request proof attestation does not match the merged head",
+      { mergeSnapshot, developSnapshot: attestation.snapshot.hash },
+    );
+  if (attestation.tree !== input.tree)
+    return execute(
+      "the develop commit's tree differs from the tree the pull request proved",
+      {
+        mergeSnapshot,
+        developSnapshot: attestation.snapshot.hash,
+        sourceRun: run.html_url,
+      },
+    );
+  if (attestation.snapshot.hash !== mergeSnapshot)
+    return execute("canonical Kibi snapshots differ", {
+      mergeSnapshot,
+      developSnapshot: attestation.snapshot.hash,
+      sourceRun: run.html_url,
+    });
+  return {
+    version: DECISION_VERSION,
+    mode: "reused",
+    reason:
+      "the develop commit has the proven tree of the directly merged pull request",
+    mergeSnapshot,
+    developSnapshot: attestation.snapshot.hash,
+    sourceRun: run.html_url,
+  };
+}
+
 function requiredEnv(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(`${name} is required`);
@@ -819,7 +947,7 @@ async function report(
     );
 }
 
-async function findTrainProofRuns(
+async function findPullRequestProofRuns(
   repository: string,
   sha: string,
 ): Promise<ProofRun[]> {
@@ -841,11 +969,15 @@ async function findTrainProofRuns(
   return response.workflow_runs as ProofRun[];
 }
 
-/** A develop push decides whether it merged a train whose proof it can reuse. */
+/**
+ * A develop push decides whether it merged a train, or a pull request
+ * directly, whose proof it can reuse.
+ */
 async function decideTrain(outputPath: string): Promise<void> {
   let decision: ReuseDecision;
   let sourceRunId = "";
   let reportRunId = "";
+  let direct = false;
   try {
     const repository = requiredEnv("GITHUB_REPOSITORY");
     if (
@@ -870,7 +1002,7 @@ async function decideTrain(outputPath: string): Promise<void> {
     const head = parents[1];
     const runs =
       parents.length === 2 && head !== undefined && SHA.test(head)
-        ? await findTrainProofRuns(repository, head)
+        ? await findPullRequestProofRuns(repository, head)
         : [];
     const trainRuns = runs.filter(
       (run) =>
@@ -878,19 +1010,36 @@ async function decideTrain(outputPath: string): Promise<void> {
         typeof run.head_branch === "string" &&
         run.head_branch.startsWith(TRAIN_PREFIX),
     );
-    const onlyRun = trainRuns.length === 1 ? trainRuns[0] : undefined;
+    // Only a head no train proved can be a directly merged pull request.
+    const pullRuns = runs.filter(
+      (run) => isRecord(run) && !trainRuns.includes(run),
+    );
+    direct = trainRuns.length === 0 && pullRuns.length > 0;
+    const candidates = direct ? pullRuns : trainRuns;
+    const onlyRun = candidates.length === 1 ? candidates[0] : undefined;
     const attestation = onlyRun
       ? await downloadAttestation(repository, onlyRun)
       : null;
-    decision = assessTrainProofReuse({
-      repository,
-      mergeSha: requiredEnv("GITHUB_SHA"),
-      checkoutSha,
-      parents,
-      snapshot,
-      runs: trainRuns,
-      attestation,
-    });
+    decision = direct
+      ? assessDirectProofReuse({
+          repository,
+          mergeSha: requiredEnv("GITHUB_SHA"),
+          checkoutSha,
+          parents,
+          tree: await git("rev-parse", "HEAD^{tree}"),
+          snapshot,
+          runs: pullRuns,
+          attestation,
+        })
+      : assessTrainProofReuse({
+          repository,
+          mergeSha: requiredEnv("GITHUB_SHA"),
+          checkoutSha,
+          parents,
+          snapshot,
+          runs: trainRuns,
+          attestation,
+        });
     if (decision.mode === "reused" && onlyRun) {
       const candidateReportRunId = reportRunIdFromAttestation(
         repository,
@@ -908,7 +1057,7 @@ async function decideTrain(outputPath: string): Promise<void> {
       }
       if (resolvedReportRunId === null) {
         decision = execute(
-          "reused train proof run has no kibi-requirement-proof artifact",
+          `reused ${direct ? "pull request" : "train"} proof run has no kibi-requirement-proof artifact`,
           {
             mergeSnapshot: decision.mergeSnapshot,
             developSnapshot: decision.developSnapshot,
@@ -928,7 +1077,7 @@ async function decideTrain(outputPath: string): Promise<void> {
   await report(
     outputPath,
     decision,
-    "train proof snapshot",
+    direct ? "pull request proof snapshot" : "train proof snapshot",
     "develop snapshot",
   );
   if (process.env.GITHUB_OUTPUT)

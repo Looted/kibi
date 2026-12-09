@@ -9,7 +9,11 @@ name: Kibi merge train
 # run on it once, and merges it only when ci-required and proof-required
 # passed on the exact head it assembled. A failed train re-runs its failed
 # jobs once, then proves each half separately; only a train of one that fails
-# twice ejects its pull request.
+# twice ejects its pull request. A lone boarded pull request whose head already
+# contains the develop tip needs no train, since ci-required and proof-required
+# already passed on the tree that lands; the action merges it directly (the
+# action's direct-merge input, on by default) and the develop push reuses that
+# pull request's proof.
 #
 # Each run takes one step and exits; it runs when a check workflow finishes,
 # when the label is added or a labelled draft becomes ready for review, when

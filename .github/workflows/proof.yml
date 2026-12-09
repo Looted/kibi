@@ -37,9 +37,10 @@ jobs:
 
   # Decides once, before any runner provisions, whether this run can reuse a
   # proof of the same snapshot: a PR reuses develop's, a develop push that
-  # merged a merge train reuses the train's, and a train of one pull request
-  # reuses that pull request's proof when the git tree is identical. Every
-  # proof job below reads it.
+  # merged a merge train reuses the train's, a develop push that merged a pull
+  # request directly reuses that pull request's, and a train of one pull
+  # request reuses that pull request's proof when the git tree is identical.
+  # Every proof job below reads it.
   reuse:
     name: Decide whether the PR can reuse develop proof
     runs-on: ubuntu-latest
@@ -92,6 +93,9 @@ jobs:
       # A merge train lands as a merge commit of a train head that its pull
       # request run proved in full, merged into the commit it was assembled
       # on; such a develop commit has the proven tree and reuses that proof.
+      # A pull request the merge train merged directly leaves a merge commit
+      # with the pull request's tree, so it reuses the pull request's proof
+      # when the attested tree and snapshot equal this commit's.
       - name: Check whether the develop push can reuse the train's proof
         id: train
         if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' }}

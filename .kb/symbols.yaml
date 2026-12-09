@@ -45399,6 +45399,8 @@ symbols:
       - type: covered_by
         target: TEST-ci-merge-train
       - type: implements
+        target: REQ-ci-merge-train-direct-merge
+      - type: implements
         target: REQ-ci-merge-train-train-checks
   - id: SYM-merge-train-read
     title: MergeTrain.read
@@ -45414,6 +45416,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-direct-merge
       - type: implements
         target: REQ-ci-merge-train-train-checks
   - id: SYM-merge-train-settings
@@ -45456,6 +45460,8 @@ symbols:
         target: TEST-ci-merge-train
       - type: implements
         target: REQ-ci-merge-train-checks-token
+      - type: implements
+        target: REQ-ci-merge-train-direct-merge
       - type: implements
         target: REQ-ci-merge-train-train-checks
   - id: SYM-ci-proof-reuse-tree-precheck
@@ -54147,3 +54153,66 @@ symbols:
         target: REQ-stopgap-reason-drop-warns
       - type: implements
         target: REQ-stopgap-reason-rests-on-note
+  - id: SYM-ci-proof-reuse-direct-assess
+    title: assessDirectProofReuse
+    status: active
+    sourceFile: scripts/ci-proof-reuse.ts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:59:00.000Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-proof-reuse-direct-merge
+      - type: implements
+        target: REQ-ci-proof-reuse-direct-merge
+  - id: SYM-test-ci-proof-reuse-direct-merge
+    title: Direct pull request merge proof reuse suite
+    status: active
+    sourceFile: scripts/tests/ci-proof-reuse-main.coverage.test.ts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:59:00.000Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-ci-proof-reuse-direct-merge
+  - id: SYM-merge-train-merge-train-execute
+    title: MergeTrain.execute
+    status: active
+    sourceFile: actions/merge-train/merge-train.mts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:59:00.000Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-direct-merge
+  - id: SYM-merge-train-direct-merge
+    title: directMerge
+    status: active
+    sourceFile: actions/merge-train/merge-train.mts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:59:00.000Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-direct-merge
