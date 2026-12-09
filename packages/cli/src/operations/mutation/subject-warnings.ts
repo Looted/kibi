@@ -331,8 +331,11 @@ async function readUnpairedReviewPartners(
     path.join(path.dirname(resolveKbPlPath()), "domain_subjects.pl"),
   );
   const req = toPrologAtom(reqId);
+  // json_write is module-qualified: SWI-Prolog 9.0 resolves it in `user` before
+  // the use_module runs, and its toplevel then waits on a "correct to
+  // json:json_write?" prompt instead of answering.
   const result = await prolog.query(
-    `(use_module(library(http/json)), ${loadGoal}, kb:current_req(${req}), findall(W, (member(W, [${withIds.map(toPrologAtom).join(",")}]), W \\== ${req}, kb:current_req(W), \\+ ( call(domain_subjects:requirement_subject_pair(${req}, W, _)) ; call(domain_subjects:requirement_subject_pair(W, ${req}, _)) ; kb:kb_relationship(relates_to, ${req}, W) ; kb:kb_relationship(relates_to, W, ${req}) )), Found), sort(Found, Unpaired), with_output_to(string(Json), json_write(current_output, Unpaired, [width(0)])))`,
+    `(use_module(library(http/json)), ${loadGoal}, kb:current_req(${req}), findall(W, (member(W, [${withIds.map(toPrologAtom).join(",")}]), W \\== ${req}, kb:current_req(W), \\+ ( call(domain_subjects:requirement_subject_pair(${req}, W, _)) ; call(domain_subjects:requirement_subject_pair(W, ${req}, _)) ; kb:kb_relationship(relates_to, ${req}, W) ; kb:kb_relationship(relates_to, W, ${req}) )), Found), sort(Found, Unpaired), with_output_to(string(Json), json:json_write(current_output, Unpaired, [width(0)])))`,
   );
   if (!result.success) return [];
   let parsed: unknown = result.bindings.Json;

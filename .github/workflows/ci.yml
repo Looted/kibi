@@ -825,6 +825,47 @@ jobs:
           --require-oracle
           --cases 200000
 
+  # The subprocess suites: tests that spawn the built `kibi` binary (or
+  # drive the harness through child processes), so their lines never reach the
+  # in-process coverage run and scripts/run-unit-coverage.ts leaves them out.
+  # Some proof steps run single files from consumer/ and env/; this job runs
+  # every file, so a regression in a route no proof names still fails CI.
+  ci-subprocess-suites:
+    needs: [reuse, swipl-bundle]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && !inputs.skip_tests && needs.swipl-bundle.result == 'success' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: '1.4.4'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - name: Install JS deps
+        run: bun install --frozen-lockfile
+
+      - name: Use the pipeline-built SWI-Prolog
+        uses: ./.github/actions/use-bundled-swipl
+
+      # Full build: the env suite loads the MCP server (which imports the
+      # runtime) and the convergence suite imports plugin-jev.
+      - name: Build all packages
+        run: bun run build
+
+      - name: Run the consumer, convergence and env suites
+        working-directory: packages/cli
+        run: bun test --timeout 120000 tests/consumer tests/convergence tests/env
+
   # The one CI check a ruleset requires. It needs every other job, runs even
   # when one fails or is skipped, and passes only when all of them succeeded.
   # The one exception is a recorded reuse: the reuse job proved this checkout's
@@ -833,7 +874,7 @@ jobs:
   ci-required:
     name: ci-required
     if: ${{ always() && github.actor != 'nektos/act' }}
-    needs: [reuse, ci-typecheck-build, swipl-bundle, ci-unit-coverage, ci-unit-coverage-merge, ci-integration, ci-package-contract, packed-e2e-cli-regression, packed-e2e-mcp-regression, packed-e2e-tarball-verify, packed-e2e-branch-workflow, packed-e2e-windows-system-swipl, prolog-unit-coverage, lean-intervals-proof]
+    needs: [reuse, ci-typecheck-build, swipl-bundle, ci-unit-coverage, ci-unit-coverage-merge, ci-integration, ci-package-contract, packed-e2e-cli-regression, packed-e2e-mcp-regression, packed-e2e-tarball-verify, packed-e2e-branch-workflow, packed-e2e-windows-system-swipl, prolog-unit-coverage, lean-intervals-proof, ci-subprocess-suites]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
