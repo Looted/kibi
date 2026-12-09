@@ -39,7 +39,12 @@ import {
 // biome-ignore lint/suspicious/noExplicitAny: loose JSON and YAML in test fakes
 type Loose = Record<string, any>;
 
-const config: Config = { label: "train", max: 3 };
+const config: Config = {
+  label: "train",
+  max: 3,
+  direct: false,
+  trainChecks: false,
+};
 const BASE = "b".repeat(40);
 
 function pull(number: number, extra: Partial<Pull> = {}): Pull {
@@ -51,6 +56,7 @@ function pull(number: number, extra: Partial<Pull> = {}): Pull {
     sameRepo: true,
     labels: ["train"],
     checks: "success",
+    containsBase: false,
     ...extra,
   };
 }
@@ -130,6 +136,62 @@ describe("plan", () => {
         config,
       }),
     ).toEqual([]);
+  });
+
+  test("a lone admitted pull request that contains the base tip merges directly", () => {
+    const direct: Config = { ...config, direct: true };
+    const up = pull(4, { containsBase: true });
+    const state = { base: BASE, trains: [], pulls: [up] };
+    expect(plan({ ...state, config: direct })).toEqual([
+      {
+        kind: "merge",
+        pull: 4,
+        branch: "feature/4",
+        sha: up.headSha,
+        base: BASE,
+      },
+    ]);
+    // Behind the base: a train.
+    expect(
+      plan({
+        ...state,
+        pulls: [pull(4)],
+        config: direct,
+      }),
+    ).toEqual([{ kind: "assemble", prs: [4], reason: "new train" }]);
+    // Two admitted pull requests, even when both contain the base: one train.
+    expect(
+      plan({
+        ...state,
+        pulls: [up, pull(5, { containsBase: true })],
+        config: direct,
+      }),
+    ).toEqual([{ kind: "assemble", prs: [4, 5], reason: "new train" }]);
+    // Refused pull requests do not count as admitted.
+    expect(
+      plan({
+        ...state,
+        pulls: [up, pull(5, { containsBase: true, draft: true })],
+        config: direct,
+      }),
+    ).toEqual([expect.objectContaining({ kind: "merge", pull: 4 })]);
+    // Disabled, or train checks configured: a train.
+    for (const off of [
+      { ...direct, direct: false },
+      { ...direct, trainChecks: true },
+    ])
+      expect(plan({ ...state, config: off })).toEqual([
+        { kind: "assemble", prs: [4], reason: "new train" },
+      ]);
+    // An open train blocks it: the train is stepped and nothing merges directly.
+    expect(
+      plan({
+        base: BASE,
+        trains: [train(10, [1])],
+        pulls: [pull(1), up],
+        config: direct,
+      }).map((action) => action.kind),
+    ).toEqual(["wait"]);
   });
 
   test("lands a train only when its checks passed on the assembled head and base", () => {
@@ -350,6 +412,7 @@ describe("settings", () => {
       base: "develop",
       checks: ["ci-required", "proof-required"],
       trainChecks: [],
+      direct: true,
       kibi: "kibi",
       check: "make gate",
       label: "train",
@@ -366,6 +429,7 @@ describe("settings", () => {
       MERGE_TRAIN_TRAIN_CHECKS: "slow-proof\n all \n e2e",
       MERGE_TRAIN_LABEL: "ship",
       MERGE_TRAIN_MAX: "2",
+      MERGE_TRAIN_DIRECT: " False ",
       MERGE_TRAIN_PREFIX: "trains/",
       MERGE_TRAIN_REMOTE: "up",
       MERGE_TRAIN_COMMITTER_NAME: "bot",
@@ -374,6 +438,7 @@ describe("settings", () => {
     expect(custom).toMatchObject({
       checks: ["all"],
       trainChecks: ["slow-proof", "e2e"],
+      direct: false,
       kibi: "",
       check: "",
       label: "ship",
@@ -401,6 +466,15 @@ describe("settings", () => {
           MERGE_TRAIN_MAX: "0",
         },
         "MERGE_TRAIN_MAX must be a positive integer",
+      ],
+      [
+        {
+          MERGE_TRAIN_BASE: "d",
+          GH_REPO: "o/r",
+          MERGE_TRAIN_CHECKS: "c",
+          MERGE_TRAIN_DIRECT: "maybe",
+        },
+        "MERGE_TRAIN_DIRECT must be true or false",
       ],
     ] as const)
       expect(() => settingsFromEnv(env)).toThrow(message);
@@ -613,6 +687,28 @@ class World {
         (m) => ({ check_runs: this.checks.get(m[1] as string) ?? [] }),
       ],
       [
+        "GET",
+        /^repos\/o\/r\/compare\/(\w+)\.\.\.(\w+)\?per_page=1$/,
+        (m) => {
+          const [, base, head] = m as unknown as [string, string, string];
+          const contains =
+            spawnSync("git", ["merge-base", "--is-ancestor", base, head], {
+              cwd: this.remote,
+            }).status === 0;
+          return contains
+            ? {
+                status: base === head ? "identical" : "ahead",
+                behind_by: 0,
+              }
+            : { status: "diverged", behind_by: 1 };
+        },
+      ],
+      [
+        "GET",
+        /^repos\/o\/r\/branches\/(.+)$/,
+        (m) => ({ commit: { sha: this.tip(m[1] as string) } }),
+      ],
+      [
         "POST",
         /^repos\/o\/r\/issues\/(\d+)\/comments$/,
         (m, body) => {
@@ -728,6 +824,7 @@ class World {
       base: "develop",
       checks: ["ci-required", "proof-required"],
       trainChecks: [],
+      direct: false,
       kibi: this.kibi,
       check: "test -f README.md && ! test -f CHECK_FAILS",
       label: "train",
@@ -803,6 +900,135 @@ describe("merge train step", () => {
         { cwd: w.remote },
       ).status,
     ).not.toBe(0);
+  });
+
+  test("a lone pull request that contains the base tip merges directly, without a train", () => {
+    const w = new World();
+    const pr = w.open(1, { "one.txt": "1\n" });
+    const before = w.tip("develop");
+
+    const { train, actions } = w.step({ direct: true });
+    expect(kinds(actions)).toEqual(["merge"]);
+    expect(pr.state).toBe("merged");
+    const merged = w.tip("develop");
+    // A merge commit of the old tip and the head that passed, with its tree.
+    expect(git(w.remote, "rev-list", "--parents", "-n1", merged)).toBe(
+      `${merged} ${before} ${pr.head.sha}`,
+    );
+    expect(git(w.remote, "rev-parse", `${merged}^{tree}`)).toBe(
+      git(w.remote, "rev-parse", `${pr.head.sha}^{tree}`),
+    );
+    expect(git(w.remote, "log", "-1", "--format=%s", merged)).toBe(
+      "Merge pull request #1 from o/r:feature/1",
+    );
+    // No train branch, no train pull request, and the author's branch stays.
+    expect(w.calls).not.toContain("POST repos/o/r/pulls");
+    expect(w.calls.some((call) => call.startsWith("DELETE"))).toBe(false);
+    expect(
+      spawnSync(
+        "git",
+        ["rev-parse", "-q", "--verify", "refs/heads/feature/1"],
+        { cwd: w.remote },
+      ).status,
+    ).toBe(0);
+    expect(train.summary.join("\n")).toContain(
+      "#1: merged directly into develop without a train",
+    );
+  });
+
+  test("a train is still assembled when the pull request is behind, several are admitted, or direct merging is off", () => {
+    const behind = new World();
+    behind.open(1, { "one.txt": "1\n" });
+    behind.commit("develop", { "moved.txt": "x\n" });
+    expect(kinds(behind.step({ direct: true }).actions)).toEqual([
+      "assemble 1",
+    ]);
+
+    const two = new World();
+    two.open(1, { "one.txt": "1\n" });
+    two.open(2, { "two.txt": "2\n" });
+    expect(kinds(two.step({ direct: true }).actions)).toEqual(["assemble 1,2"]);
+
+    const off = new World();
+    off.open(1, { "one.txt": "1\n" });
+    expect(kinds(off.step().actions)).toEqual(["assemble 1"]);
+    expect(off.calls.some((call) => call.includes("/compare/"))).toBe(false);
+
+    const checks = new World();
+    checks.open(1, { "one.txt": "1\n" });
+    expect(
+      kinds(checks.step({ direct: true, trainChecks: ["slow"] }).actions),
+    ).toEqual(["assemble 1"]);
+  });
+
+  test("an open train is stepped and nothing merges directly beside it", () => {
+    const w = new World();
+    w.open(1, { "one.txt": "1\n" });
+    w.open(2, { "two.txt": "2\n" });
+    expect(kinds(w.step().actions)).toEqual(["assemble 1,2"]);
+    w.open(3, { "three.txt": "3\n" });
+    expect(kinds(w.step({ direct: true }).actions)).toEqual(["wait"]);
+    expect(w.pulls.find((pr) => pr.number === 3)?.state).toBe("open");
+  });
+
+  test("read compares only pull requests whose checks passed, against one base tip", () => {
+    const w = new World();
+    const ready = w.open(1, { "one.txt": "1\n" });
+    const pending = w.open(2, { "two.txt": "2\n" });
+    w.checks.delete(pending.head.sha);
+    const stale = w.open(3, { "three.txt": "3\n" });
+    w.commit("develop", { "moved.txt": "x\n" });
+    const read = new MergeTrain(
+      w.settings({ direct: true }),
+      w.runner(),
+    ).read();
+    expect(read.base).toBe(w.tip("develop"));
+    expect(
+      Object.fromEntries(read.pulls.map((p) => [p.number, p.containsBase])),
+    ).toEqual({ 1: false, 2: false, 3: false });
+    // Two compares: the pending pull request was never compared.
+    expect(w.calls.filter((call) => call.includes("/compare/")).length).toBe(2);
+    expect(ready.head.sha).not.toBe(stale.head.sha);
+    // Rebased onto the new tip, the head contains it.
+    w.pulls = w.pulls.filter((pr) => pr.number === 1);
+    git(w.seed, "fetch", "-q", "origin");
+    git(w.seed, "checkout", "-q", "-B", "feature/1", "origin/develop");
+    git(w.seed, "push", "-q", "-f", "origin", "HEAD:refs/heads/feature/1");
+    ready.head.sha = git(w.seed, "rev-parse", "HEAD");
+    w.pass(ready.head.sha);
+    const after = new MergeTrain(w.settings({ direct: true }), w.runner());
+    expect(after.read().pulls[0]?.containsBase).toBe(true);
+  });
+
+  test("a direct merge is left for the next run when the base moved or the head moved", () => {
+    const w = new World();
+    const pr = w.open(1, { "one.txt": "1\n" });
+    const planned = w.tip("develop");
+    const train = new MergeTrain(w.settings({ direct: true }), w.runner());
+    const action: Action = {
+      kind: "merge",
+      pull: 1,
+      branch: pr.head.ref,
+      sha: pr.head.sha,
+      base: planned,
+    };
+    // The base moved after the plan: nothing is merged, nothing fails.
+    w.commit("develop", { "moved.txt": "x\n" });
+    train.execute([action], []);
+    expect(pr.state).toBe("open");
+    expect(train.summary.join("\n")).toContain(
+      "#1: not merged, develop moved to",
+    );
+    expect(w.calls.some((call) => call.startsWith("PUT"))).toBe(false);
+    // The head moved after the plan: GitHub refuses and the run fails loudly.
+    const fresh = new MergeTrain(w.settings({ direct: true }), w.runner());
+    expect(() =>
+      fresh.execute(
+        [{ ...action, base: w.tip("develop"), sha: "0".repeat(40) }],
+        [],
+      ),
+    ).toThrow("head moved");
+    expect(pr.state).toBe("open");
   });
 
   test("ejects a pull request that conflicts or fails the check while assembling, and keeps the rest", () => {
@@ -991,6 +1217,7 @@ describe("merge train step", () => {
         GH_REPO: "o/r",
         MERGE_TRAIN_CHECKS: "ci-required,proof-required",
         MERGE_TRAIN_KIBI: w.kibi,
+        MERGE_TRAIN_DIRECT: "false",
         GITHUB_STEP_SUMMARY: summary,
         RUNNER_TEMP: w.root,
       };
@@ -1210,6 +1437,10 @@ describe("merge train workflow and action", () => {
     expect(action.inputs["train-checks"].default).toBe("");
     expect(action.runs.steps[0].env.MERGE_TRAIN_TRAIN_CHECKS).toBe(
       "${{ inputs.train-checks }}",
+    );
+    expect(action.inputs["direct-merge"].default).toBe("true");
+    expect(action.runs.steps[0].env.MERGE_TRAIN_DIRECT).toBe(
+      "${{ inputs.direct-merge }}",
     );
     const example = yaml("docs", "examples", "github", "kibi-merge-train.yml");
     expect(example.jobs.train.steps.at(-1).uses).toBe(

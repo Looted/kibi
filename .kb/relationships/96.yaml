@@ -720,3 +720,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1d11fa598087
+  - type: assumes
+    from: SCEN-NEG-ci-merge-train-direct-merge-VIOLATED
+    to: FACT-NEG-ci-merge-train-direct-merge-VIOLATED
+    created_at: 2026-12-08T23:46:58.682Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9e21c6a08685
+  - type: verified_by
+    from: SCEN-NEG-ci-merge-train-direct-merge-VIOLATED
+    to: TEST-ci-merge-train
+    created_at: 2026-12-08T23:48:58.061Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-313e84e1cc96
