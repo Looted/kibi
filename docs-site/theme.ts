@@ -1987,7 +1987,7 @@ ${analyticsId ? `<script defer src="${UMAMI_SCRIPT_SRC}" data-website-id="${anal
   <button type="button" class="nav-toggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="sidebar">
     <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M2 4.5h14M2 9h14M2 13.5h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
   </button>
-  <a class="brand" href="${root}index.html" aria-label="Kibi documentation home">
+  <a class="brand" href="${root || "./"}" aria-label="Kibi documentation home">
     ${logoSvg}
     ${wordmarkSvg}
     <span class="brand-docs">Docs</span>

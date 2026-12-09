@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -207,6 +207,31 @@ describe("documentation site discovery", () => {
       expect(body, file).toContain(`**${SITE_TAGLINE}**`);
       expect(body, file).not.toContain("Prompt the intent");
     }
+  });
+
+  test("no built page links to index.html: the home link is the site root", () => {
+    const pages = (readdirSync(out, { recursive: true }) as string[]).filter(
+      (file) => file.endsWith(".html"),
+    );
+    expect(pages).toContain("index.html");
+    const homeLinks = new Map<string, string>();
+    for (const file of pages) {
+      const html = read(file);
+      const hrefs = [...html.matchAll(/\bhref="([^"]*)"/g)].map((m) => m[1]);
+      for (const href of hrefs) {
+        expect(href, `${file} links index.html`).not.toMatch(
+          /(^|\/)index\.html([?#]|$)/,
+        );
+        expect(href, `${file} has an empty href`).not.toBe("");
+      }
+      const brand = /<a class="brand" href="([^"]*)"/.exec(html)?.[1];
+      expect(brand, `${file} brand link`).toBeDefined();
+      homeLinks.set(file, brand ?? "");
+    }
+    // Relative pages climb to the root directory; the landing page uses "./".
+    expect(homeLinks.get("index.html")).toBe("./");
+    expect(homeLinks.get("guide/welcome.html")).toBe("../");
+    expect(homeLinks.get("404.html")).toBe("/");
   });
 
   test("unknown addresses get a 404 page that search engines do not index", () => {
