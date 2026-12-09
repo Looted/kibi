@@ -190,6 +190,10 @@ describe("publish.yml CI workflow contract", () => {
         JSON.stringify({ ...changesetConfig, fixed: [] }),
       );
       cpSync(
+        join(repositoryRoot, ".changeset/changelog.cjs"),
+        join(root, ".changeset/changelog.cjs"),
+      );
+      cpSync(
         join(repositoryRoot, "scripts/sync-plugin-manifest-versions.ts"),
         join(root, "scripts/sync-plugin-manifest-versions.ts"),
       );
@@ -296,11 +300,11 @@ describe("publish.yml CI workflow contract", () => {
       );
       writeFileSync(
         join(root, ".changeset/existing-mcp-fix.md"),
-        '---\n"@getkibi/mcp": patch\n"@getkibi/codex": patch\n---\n\nExisting MCP fix.\n',
+        '---\n"@getkibi/mcp": patch\n"@getkibi/codex": patch\n---\n\n<!-- release: fix -->\n\n**Existing MCP fix.** The server starts.\n',
       );
       writeFileSync(
         join(root, ".changeset/registry-namespace-fix.md"),
-        '---\n"@getkibi/mcp": patch\n---\n\nRegistry namespace fix.\n',
+        '---\n"@getkibi/mcp": patch\n---\n\n<!-- release: internal, highlight -->\n\n**Registry namespace fix.** The registry id matches.\n',
       );
       const prepared = spawnSync(
         process.execPath,
@@ -348,8 +352,13 @@ describe("publish.yml CI workflow contract", () => {
       );
       expect(changelog.match(/^## /gm)).toHaveLength(1);
       expect(changelog).toContain("## 2.1.2");
-      expect(changelog).toContain("Existing MCP fix.");
-      expect(changelog).toContain("Registry namespace fix.");
+      expect(changelog).toContain("**Existing MCP fix.** The server starts.");
+      expect(changelog).toContain(
+        "**Registry namespace fix.** The registry id matches.",
+      );
+      // The release marker feeds the notes only; the changelog stays clean.
+      expect(changelog).not.toContain("<!--");
+      expect(changelog).not.toContain("release:");
       expect(
         readFileSync(join(root, "packages/codex/CHANGELOG.md"), "utf8"),
       ).toContain(`## ${codex.version}`);
@@ -373,6 +382,19 @@ describe("publish.yml CI workflow contract", () => {
       expect(
         readFileSync(join(root, "packages/core/CHANGELOG.md"), "utf8"),
       ).toContain("Ships the release manifest for Kibi 2026.11.1.");
+      expect(
+        readFileSync(join(root, "packages/core/CHANGELOG.md"), "utf8"),
+      ).not.toContain("<!--");
+      const draft = readFileSync(
+        join(root, "releases/notes/2026.11.1.md"),
+        "utf8",
+      );
+      expect(draft).toContain("## Highlights");
+      expect(draft).toContain(
+        "- **Registry namespace fix.** The registry id matches.",
+      );
+      expect(draft).toContain("## Fixes");
+      expect(draft).not.toContain("Release manifest");
       // Re-running the normal command after consuming both Changesets is idempotent.
       const repeated = spawnSync(
         process.execPath,
