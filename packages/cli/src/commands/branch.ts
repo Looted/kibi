@@ -19,6 +19,7 @@
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { KbRejection } from "../cli-errors.js";
 import {
   EngineClient,
   acquireEnginePublicationLease,
@@ -310,7 +311,11 @@ export async function branchMigrateCommand(
   }
   const from = options.from;
   if (!from || !isValidBranchName(from)) {
-    throw new Error("branch migrate requires a valid --from branch name");
+    throw new KbRejection(
+      "INVALID_BRANCH_NAME",
+      "branch migrate requires a valid --from branch name",
+      [{ rule: "invalid_branch_name", field: "from" }],
+    );
   }
   const active = resolveActiveBranch(workspaceRoot);
   if ("error" in active) {
@@ -318,17 +323,22 @@ export async function branchMigrateCommand(
   }
   const to = options.to;
   if (!to || !isValidBranchName(to)) {
-    throw new Error(
+    throw new KbRejection(
+      "INVALID_BRANCH_NAME",
       "branch migrate requires an explicit valid --to branch name",
+      [{ rule: "invalid_branch_name", field: "to" }],
     );
   }
   if (active.branch !== to) {
-    throw new Error(
+    throw new KbRejection(
+      "BRANCH_IDENTITY_MISMATCH",
       `branch migrate --to '${to}' does not match the active Git branch '${active.branch}'`,
+      [{ rule: "active_branch_mismatch", field: "to" }],
     );
   }
   if (!isSupportedLegacyBranchMigration(from, to)) {
-    throw new Error(
+    throw new KbRejection(
+      "BRANCH_MIGRATION_UNSUPPORTED",
       "branch migrate only supports a same-identity literal-to-hashed migration; every cross-branch move is refused",
     );
   }
@@ -340,10 +350,16 @@ export async function branchMigrateCommand(
   const sourcePath = legacyBranchStorePath(workspaceRoot, from);
   const targetPath = branchStorePath(workspaceRoot, to);
   if (!fs.existsSync(sourcePath)) {
-    throw new Error(`Legacy source KB does not exist: ${sourcePath}`);
+    throw new KbRejection(
+      "BRANCH_STORE_NOT_FOUND",
+      `Legacy source KB does not exist: ${sourcePath}`,
+    );
   }
   if (fs.existsSync(targetPath)) {
-    throw new Error(`Target branch KB already exists: ${targetPath}`);
+    throw new KbRejection(
+      "BRANCH_STORE_EXISTS",
+      `Target branch KB already exists: ${targetPath}`,
+    );
   }
   const approvalHash = branchMigrationApprovalHash(
     from,
@@ -360,13 +376,17 @@ export async function branchMigrateCommand(
     return;
   }
   if (!options.approvalHash) {
-    throw new Error(
+    throw new KbRejection(
+      "BRANCH_MIGRATION_APPROVAL",
       `branch migrate requires --approval-hash from the preview (${approvalHash})`,
+      [{ rule: "required", field: "approvalHash" }],
     );
   }
   if (options.approvalHash !== approvalHash) {
-    throw new Error(
+    throw new KbRejection(
+      "BRANCH_MIGRATION_APPROVAL",
       `branch migrate approval hash mismatch; expected ${approvalHash}`,
+      [{ rule: "approval_hash_mismatch", field: "approvalHash" }],
     );
   }
   const publicationLease = acquireEnginePublicationLease(workspaceRoot, from);
@@ -602,11 +622,18 @@ export async function branchRestoreCommand(
   const workspaceRoot = path.resolve(options.workspaceRoot ?? process.cwd());
   const branch = options.branch;
   if (!branch || !isValidBranchName(branch)) {
-    throw new Error("branch restore requires a valid --branch identity");
+    throw new KbRejection(
+      "INVALID_BRANCH_NAME",
+      "branch restore requires a valid --branch identity",
+      [{ rule: "invalid_branch_name", field: "branch" }],
+    );
   }
   const targetPath = branchStorePath(workspaceRoot, branch);
   if (fs.existsSync(targetPath)) {
-    throw new Error(`Target branch store already exists: ${targetPath}`);
+    throw new KbRejection(
+      "BRANCH_STORE_EXISTS",
+      `Target branch store already exists: ${targetPath}`,
+    );
   }
   const keyRoot = path.join(
     workspaceRoot,
@@ -618,7 +645,12 @@ export async function branchRestoreCommand(
   const source = fs.existsSync(keyRoot)
     ? newestQuarantinedStore(keyRoot, branch)
     : undefined;
-  if (!source) throw new Error(`No quarantined store found for '${branch}'.`);
+  if (!source) {
+    throw new KbRejection(
+      "BRANCH_STORE_NOT_FOUND",
+      `No quarantined store found for '${branch}'.`,
+    );
+  }
   console.log(`Branch restore preview: ${branch}`);
   console.log(`Source: ${source}`);
   console.log(`Target: ${targetPath}`);
@@ -635,7 +667,10 @@ export async function branchRestoreCommand(
     manifest.branch !== expected.branch ||
     manifest.key !== expected.key
   ) {
-    throw new Error(`Quarantined store identity mismatch for '${branch}'.`);
+    throw new KbRejection(
+      "BRANCH_IDENTITY_MISMATCH",
+      `Quarantined store identity mismatch for '${branch}'.`,
+    );
   }
   fs.mkdirSync(path.dirname(targetPath), { recursive: true });
   fs.renameSync(source, targetPath);

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { KbRejection } from "../../../src/cli-errors.js";
 import {
   estimateNormativeSignalConfidence,
   extractRequirementClaim,
@@ -47,6 +48,59 @@ describe("estimateNormativeSignalConfidence", () => {
     expect(estimateNormativeSignalConfidence("Logs should be kept.", "")).toBe(
       0.78,
     );
+  });
+});
+
+function refusal(call: () => unknown): KbRejection {
+  try {
+    call();
+  } catch (error) {
+    if (error instanceof KbRejection) return error;
+    throw error;
+  }
+  throw new Error("expected a refusal");
+}
+
+describe("extractRequirementClaim refusals are typed rejections", () => {
+  const base = {
+    text: "x",
+    source: "s",
+    subjectKey: "a.b",
+    propertyKey: "c",
+    operator: "eq" as const,
+    value: 1,
+  };
+
+  test("a missing source is a validation rejection that names the field", () => {
+    const error = refusal(() => extractRequirementClaim({ text: "x" }));
+    expect(error.code).toBe("VALIDATION_FAILED");
+    expect(error.issues).toEqual([{ rule: "required", field: "source" }]);
+    expect(error.message).toBe(
+      "Requirement modeling failed: provide source or at least one sourceFiles entry",
+    );
+  });
+
+  test("a partial claim is a validation rejection", () => {
+    const error = refusal(() =>
+      extractRequirementClaim({ ...base, subjectKey: undefined }),
+    );
+    expect(error.code).toBe("VALIDATION_FAILED");
+    expect(error.issues).toEqual([
+      { rule: "incomplete_claim", field: "subjectKey" },
+    ]);
+  });
+
+  test("an operator that does not fit its value is a validation rejection", () => {
+    for (const args of [
+      { ...base, operator: "includes" as const, value: "a" },
+      { ...base, operator: "gte" as const, value: ["a"] },
+    ]) {
+      const error = refusal(() => extractRequirementClaim(args));
+      expect(error.code).toBe("VALIDATION_FAILED");
+      expect(error.issues).toEqual([
+        { rule: "operator_value_mismatch", field: "operator" },
+      ]);
+    }
   });
 });
 
