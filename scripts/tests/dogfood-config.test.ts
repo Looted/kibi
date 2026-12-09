@@ -167,3 +167,35 @@ describe("Claude Code dogfood", () => {
     expectFile(WORKTREE_RESOLVER);
   });
 });
+
+describe("internal telemetry marker", () => {
+  // Every process of an agent working on this repository marks its anonymous
+  // telemetry as internal, so it stays out of usage figures.
+  test("the repository's MCP and harness configs set KIBI_TELEMETRY_INTERNAL=1", () => {
+    const servers = [
+      readJson<{
+        mcpServers: Record<string, { env?: Record<string, string> }>;
+      }>(".mcp.json").mcpServers.kibi,
+      readJson<{
+        mcpServers: Record<string, { env?: Record<string, string> }>;
+      }>(".cursor/mcp.json").mcpServers.kibi,
+      readJson<{ servers: Record<string, { env?: Record<string, string> }> }>(
+        ".vscode/mcp.json",
+      ).servers.kibi,
+      readJson<{
+        mcp: Record<string, { environment?: Record<string, string> }>;
+      }>("opencode.json").mcp.kibi,
+    ];
+    for (const server of servers) {
+      const env =
+        server?.env ?? (server as { environment?: object })?.environment;
+      expect(env).toMatchObject({ KIBI_TELEMETRY_INTERNAL: "1" });
+    }
+    expect(
+      readJson<{ env?: Record<string, string> }>(".claude/settings.json").env,
+    ).toEqual({ KIBI_TELEMETRY_INTERNAL: "1" });
+    expect(readFileSync(join(ROOT, ".codex", "config.toml"), "utf8")).toMatch(
+      /\[mcp_servers\.kibi\.env\]\s+KIBI_TELEMETRY_INTERNAL = "1"/,
+    );
+  });
+});

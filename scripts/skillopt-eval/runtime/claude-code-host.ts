@@ -147,6 +147,7 @@ export function claudeTargetEnv(
     KIBI_BRANCH: SKILLOPT_EVALUATION_BRANCH,
     // Eval cells are not real usage: keep them out of anonymous telemetry.
     KIBI_TELEMETRY: "0",
+    KIBI_TELEMETRY_INTERNAL: "1",
   };
 }
 

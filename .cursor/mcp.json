@@ -4,7 +4,8 @@
       "command": "sh",
       "args": ["packages/cursor/scripts/worktree-resolver.sh"],
       "env": {
-        "KIBI_DIAGNOSTIC_MODE": "1"
+        "KIBI_DIAGNOSTIC_MODE": "1",
+        "KIBI_TELEMETRY_INTERNAL": "1"
       }
     }
   }

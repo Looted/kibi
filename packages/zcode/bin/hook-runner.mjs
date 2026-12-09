@@ -11202,6 +11202,9 @@ function sessionProperty(source, env) {
     return hashTelemetryId(sessionId);
   return source.workspaceRoot ? workspaceSessionHash(source.workspaceRoot, env) ?? null : null;
 }
+function internalTelemetryUse(env = process.env) {
+  return flagValue(env.KIBI_TELEMETRY_INTERNAL) === true;
+}
 function baseProperties(source, env) {
   return {
     distinct_id: installId(env),
@@ -11214,6 +11217,7 @@ function baseProperties(source, env) {
     host: source.host && hostKey(source.host) || detectTelemetryHost(env) || "unknown",
     remote: remoteEnvironment(env),
     channel: detectTelemetryChannel(env),
+    internal: internalTelemetryUse(env),
     session: sessionProperty(source, env),
     os: process.platform,
     arch: process.arch,
