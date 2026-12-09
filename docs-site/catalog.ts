@@ -40,7 +40,7 @@ export const UMAMI_DOMAINS = new URL(PUBLISHED_SITE_ORIGIN).hostname;
  * read it, so the site cannot publish competing variants.
  */
 export const SITE_TAGLINE =
-  "Prompt the intent. Kibi makes the agent remember it—and prove the implementation.";
+  "Say what the software should do. Your agent won't forget why.";
 
 /**
  * The recommended install: a prompt the user pastes into their coding agent.
@@ -60,8 +60,15 @@ export const REPORT_PATH = "kibi-report/";
 
 export const LLMS_INDEX_PATH = "llms.txt";
 
-/** Full text of every catalog page, for language models. */
+/** Full text of every guide page, for language models. */
 export const LLMS_FULL_PATH = "llms-full.txt";
+
+/**
+ * Full text of every reference page, for language models. Kept apart from
+ * llms-full.txt so the guide stays small enough for fetchers that truncate
+ * large files.
+ */
+export const LLMS_REFERENCE_PATH = "llms-reference.txt";
 
 /** The page GitHub Pages serves for a URL the site does not publish. */
 export const NOT_FOUND_PATH = "404.html";
@@ -73,6 +80,14 @@ export const NOT_FOUND_PATH = "404.html";
  */
 export const SITE_DEFINITION =
   "Kibi is a requirements framework for AI coding agents. It records the reasoning behind your code as requirements in your repository, links them to code and tests, and makes every later agent respect them.";
+
+/**
+ * The landing page's meta description (also its link-preview text). Search
+ * results show about 160 characters, so this is shorter than SITE_DEFINITION,
+ * which llms.txt and the structured data keep in full.
+ */
+export const SITE_LANDING_DESCRIPTION =
+  "Kibi is a requirements framework for AI coding agents. It keeps the reasoning behind your code as requirements and makes every later agent respect them.";
 
 export const DOCS: readonly DocPage[] = [
   {

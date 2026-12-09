@@ -1,6 +1,6 @@
 ---
 title: Enforce the rules in AGENTS.md
-description: Turn the rules you keep in AGENTS.md, CLAUDE.md or Cursor rules into requirements that Kibi links to the code, shows before every edit and checks before every commit.
+description: Turn rules in AGENTS.md, CLAUDE.md or Cursor rules into requirements Kibi links to code, shows before every edit and checks before every commit.
 ---
 
 `AGENTS.md` and its relatives (`CLAUDE.md`, `.cursor/rules`, `GEMINI.md`) are a good place to tell an agent how to work. They are a weak place to keep product rules. The file is prose that the agent may or may not read, it grows until the important line is lost, and nothing checks that the code still does what it says.

@@ -54429,3 +54429,69 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-scoped-check-output
+  - id: SYM-catalog-site-tagline
+    title: SITE_TAGLINE
+    status: active
+    sourceFile: docs-site/catalog.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:22:12.999Z
+  - id: SYM-catalog-llms-reference-path
+    title: LLMS_REFERENCE_PATH
+    status: active
+    sourceFile: docs-site/catalog.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:22:16.340Z
+  - id: SYM-llms-render-llms-reference-txt
+    title: renderLlmsReferenceTxt
+    sourceFile: docs-site/llms.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:22:23.759Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-site-build-publish-json-ld
+  - id: SYM-catalog-site-landing-description
+    title: SITE_LANDING_DESCRIPTION
+    status: active
+    sourceFile: docs-site/catalog.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:49:51.776Z
+  - id: SYM-page-meta-description-min
+    title: META_DESCRIPTION_MIN
+    status: active
+    sourceFile: docs-site/page-meta.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:49:54.875Z
+  - id: SYM-page-meta-description-max
+    title: META_DESCRIPTION_MAX
+    status: active
+    sourceFile: docs-site/page-meta.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:49:58.131Z
+  - id: SYM-page-meta-assert-meta-description
+    title: assertMetaDescription
+    sourceFile: docs-site/page-meta.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:50:04.023Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-docs-site-link-preview

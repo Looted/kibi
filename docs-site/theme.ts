@@ -56,6 +56,18 @@ export type PageShell = {
   analyticsId: string | null;
 };
 
+/**
+ * The hero heading is SITE_TAGLINE: its first sentence, then its second one
+ * in the accent span, so the heading and the tagline cannot drift apart.
+ */
+function heroTitleHtml(): string {
+  const [, first, second] = /^(.+?\.)\s+(.+)$/.exec(SITE_TAGLINE) ?? [];
+  if (!first || !second) return escapeHtml(SITE_TAGLINE);
+  const typeset = (text: string) =>
+    escapeHtml(text).replace(/&#39;/g, "&rsquo;");
+  return `${typeset(first)} <span class="hero-title-2">${typeset(second)}</span>`;
+}
+
 export function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
@@ -1541,7 +1553,7 @@ export function landingContent(args: {
   <div class="hero-stage" data-railfield aria-hidden="true"><canvas></canvas></div>
   <div class="hero-text">
     <p class="eyebrow">Open source &middot; runs in your repository</p>
-    <h1 class="hero-title">Say what the software should do. <span class="hero-title-2">Your agent won&rsquo;t forget why.</span></h1>
+    <h1 class="hero-title">${heroTitleHtml()}</h1>
     <p class="hero-sub"><strong>Kibi is a requirements framework for AI coding agents.</strong> It records the reasoning behind your code (the intent, assumptions and trade-offs you agreed in the chat) as requirements in your repository, links them to the code and tests, and makes every later agent respect them.</p>
     <ul class="hero-points">
       <li>Keeps the why behind each change, not just the what</li>
@@ -1976,7 +1988,7 @@ ${analyticsId ? `<script defer src="${UMAMI_SCRIPT_SRC}" data-website-id="${anal
   <button type="button" class="nav-toggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="sidebar">
     <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M2 4.5h14M2 9h14M2 13.5h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
   </button>
-  <a class="brand" href="${root}index.html" aria-label="Kibi documentation home">
+  <a class="brand" href="${root || "./"}" aria-label="Kibi documentation home">
     ${logoSvg}
     ${wordmarkSvg}
     <span class="brand-docs">Docs</span>
