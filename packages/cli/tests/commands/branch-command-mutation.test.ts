@@ -21,6 +21,7 @@ import {
   completeBranchJournalPaths,
   isSupportedLegacyBranchMigration,
 } from "../../src/commands/branch.js";
+import { gcCommand } from "../../src/commands/gc.js";
 import * as syncModule from "../../src/commands/sync.js";
 import {
   EngineClient,
@@ -31,12 +32,15 @@ import * as locator from "../../src/utils/branch-store-locator.js";
 import {
   branchStorePath,
   expectedBranchStoreManifest,
+  legacyBranchStorePath,
 } from "../../src/utils/branch-store-locator.js";
 import {
   createGitWorkspace,
   createTempDir,
+  git,
   isolateKibiEnv,
   removeTempDir,
+  withCwd,
 } from "../helpers/in-process-workspace.js";
 
 // Branch store commands against real temporary Git workspaces; the engine
@@ -977,5 +981,178 @@ describe("branch restore", () => {
       branchRestoreCommand({ workspaceRoot: cwd, branch: "main", apply: true }),
     ).rejects.toThrow("Quarantined store identity mismatch for 'main'.");
     expect(existsSync(entry)).toBe(true);
+  });
+
+  describe("legacy stores quarantined by kibi gc", () => {
+    /** A legacy store `kibi gc` journaled the way it does at quarantine. */
+    function legacyQuarantine(
+      cwd: string,
+      branch: string,
+      sourcePath: unknown,
+      name = "2026-01",
+    ): string {
+      const entry = path.join(
+        cwd,
+        ".kb",
+        "quarantine",
+        "branches",
+        locator.branchStoreKey(branch),
+        name,
+      );
+      mkdirSync(entry, { recursive: true });
+      writeFileSync(path.join(entry, "kb.rdf"), "legacy\n");
+      writeFileSync(
+        path.join(entry, "quarantine.json"),
+        JSON.stringify({ version: 1, branch, sourcePath }),
+      );
+      return entry;
+    }
+
+    test("runs gc, restore and migrate end to end", async () => {
+      const cwd = workspace("main");
+      const stale = legacyStore(cwd, "feature/old");
+      writeFileSync(path.join(stale, "storage.json"), "{}\n");
+      await withCwd(cwd, () => gcCommand({ force: true }));
+      expect(existsSync(stale)).toBe(false);
+      logs.length = 0;
+
+      git(cwd, "checkout -q -b feature/old");
+      const options = { workspaceRoot: cwd, branch: "feature/old" };
+      await branchRestoreCommand(options);
+      const entry = logs[1]?.replace("Source: ", "") ?? "";
+      expect(logs).toEqual([
+        "Branch restore preview: feature/old",
+        `Source: ${entry}`,
+        `Target: ${legacyBranchStorePath(cwd, "feature/old")}`,
+        "Preview only. Re-run with --apply to restore the store.",
+      ]);
+      expect(existsSync(entry)).toBe(true);
+
+      logs.length = 0;
+      await branchRestoreCommand({ ...options, apply: true });
+      expect(existsSync(entry)).toBe(false);
+      expect(existsSync(path.join(stale, "kb.rdf"))).toBe(true);
+      expect(existsSync(path.join(stale, "quarantine.json"))).toBe(false);
+      expect(logs.slice(-2)).toEqual([
+        "Restored legacy branch store for 'feature/old'.",
+        "Next: kibi branch migrate --from feature/old --to feature/old",
+      ]);
+
+      engineSpiesForMigration();
+      await branchMigrateCommand({
+        workspaceRoot: cwd,
+        from: "feature/old",
+        to: "feature/old",
+      });
+      const hash = logs
+        .find((line) => line.startsWith("Approval hash: "))
+        ?.replace("Approval hash: ", "");
+      await branchMigrateCommand({
+        workspaceRoot: cwd,
+        from: "feature/old",
+        to: "feature/old",
+        apply: true,
+        approvalHash: hash,
+      });
+      expect(
+        readJson(path.join(branchStorePath(cwd, "feature/old"), "branch.json")),
+      ).toEqual(expectedBranchStoreManifest("feature/old"));
+      expect(
+        readFileSync(
+          path.join(branchStorePath(cwd, "feature/old"), "nested", "facts.pl"),
+        ).toString(),
+      ).toBe("fact.\n");
+    });
+
+    function engineSpiesForMigration(): void {
+      spy(EngineClient.prototype, "isRunning").mockReturnValue(false);
+      spy(EngineClient.prototype, "terminate").mockResolvedValue(undefined);
+    }
+
+    test("accepts a journal written with Windows separators", async () => {
+      const cwd = workspace();
+      legacyQuarantine(cwd, "feature/old", ".kb\\branches\\feature\\old");
+      await branchRestoreCommand({
+        workspaceRoot: cwd,
+        branch: "feature/old",
+        apply: true,
+      });
+      expect(
+        existsSync(
+          path.join(legacyBranchStorePath(cwd, "feature/old"), "kb.rdf"),
+        ),
+      ).toBe(true);
+    });
+
+    test("quotes a branch name that needs it in the next command", async () => {
+      const cwd = workspace();
+      legacyQuarantine(cwd, "it's", path.join(".kb", "branches", "it's"));
+      await branchRestoreCommand({
+        workspaceRoot: cwd,
+        branch: "it's",
+        apply: true,
+      });
+      expect(logs.at(-1)).toBe(
+        "Next: kibi branch migrate --from 'it'\\''s' --to 'it'\\''s'",
+      );
+    });
+
+    test.each([
+      ["records no source path", undefined],
+      ["records a non-text source path", 7],
+      ["records another branch's path", path.join(".kb", "branches", "other")],
+      ["records the hashed path", path.join(".kb", "branches", "abc")],
+    ])("refuses a legacy store that %s", async (_name, sourcePath) => {
+      const cwd = workspace();
+      const entry = legacyQuarantine(cwd, "feature/old", sourcePath);
+      const call = () =>
+        branchRestoreCommand({
+          workspaceRoot: cwd,
+          branch: "feature/old",
+          apply: true,
+        });
+      await expect(call()).rejects.toThrow(
+        "Quarantined store identity mismatch for 'feature/old'.",
+      );
+      expect(await refusalCode(call())).toBe("BRANCH_IDENTITY_MISMATCH");
+      expect(existsSync(entry)).toBe(true);
+      expect(existsSync(legacyBranchStorePath(cwd, "feature/old"))).toBe(false);
+    });
+
+    test("treats a store with an invalid manifest as the exact layout", async () => {
+      const cwd = workspace();
+      const entry = legacyQuarantine(
+        cwd,
+        "feature/old",
+        path.join(".kb", "branches", "feature", "old"),
+      );
+      writeFileSync(path.join(entry, "branch.json"), "{broken");
+      const options = { workspaceRoot: cwd, branch: "feature/old" };
+      await branchRestoreCommand(options);
+      expect(logs[2]).toBe(`Target: ${branchStorePath(cwd, "feature/old")}`);
+      expect(
+        await refusalCode(branchRestoreCommand({ ...options, apply: true })),
+      ).toBe("BRANCH_IDENTITY_MISMATCH");
+      expect(existsSync(entry)).toBe(true);
+    });
+
+    test("refuses when the legacy path is occupied, in preview too", async () => {
+      const cwd = workspace();
+      const entry = legacyQuarantine(
+        cwd,
+        "feature/old",
+        path.join(".kb", "branches", "feature", "old"),
+      );
+      legacyStore(cwd, "feature/old");
+      for (const apply of [false, true]) {
+        const call = branchRestoreCommand({
+          workspaceRoot: cwd,
+          branch: "feature/old",
+          apply,
+        });
+        expect(await refusalCode(call)).toBe("BRANCH_STORE_EXISTS");
+      }
+      expect(existsSync(entry)).toBe(true);
+    });
   });
 });

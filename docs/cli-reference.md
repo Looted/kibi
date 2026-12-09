@@ -1441,7 +1441,7 @@ kibi branch restore --branch <branch> [--apply]
 - `ensure` - Ensure the active branch has a branch-local KB snapshot
 - `migrate` - Preview (or, with `--apply`, atomically move) a legacy branch KB into the exact active Git branch namespace
 - `recover` - Preview (or, with `--apply`, rebuild) an incomplete or unreadable exact branch store from authored sources while preserving the original bytes
-- `restore` - Preview (or, with `--apply`, restore) the newest quarantined exact branch store within its retention window
+- `restore` - Preview (or, with `--apply`, restore) the newest quarantined store for `--branch` within its retention window: an exact store returns to its exact path, and a legacy literal-named store that `kibi gc` quarantined returns to its legacy path, ready for `kibi branch migrate`
 
 **Flags:**
 - `--to <active-branch>` - Explicit exact Git identity receiving a legacy-store migration; it must match the active branch
