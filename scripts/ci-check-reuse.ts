@@ -303,6 +303,15 @@ async function ensureCommit(sha: string): Promise<void> {
   }
 }
 
+/**
+ * Make `sha` and its parents readable whatever the checkout depth. A shallow
+ * checkout holds its boundary commits without their parents, so the object
+ * existing says nothing about `%P`; depth 2 always deepens that boundary.
+ */
+async function ensureCommitWithParents(sha: string): Promise<void> {
+  await git("fetch", "--no-tags", "--depth=2", "origin", sha);
+}
+
 function runsFromResponse(response: unknown, label: string): CheckRunInfo[] {
   if (
     !isRecord(response) ||
@@ -446,7 +455,7 @@ export async function collectMemberReuseInput(): Promise<CheckReuseInput> {
   const headRepo = isRecord(head.repo) ? head.repo : {};
   const trainHeadSha =
     typeof head.sha === "string" ? head.sha : requiredEnv("PR_HEAD_SHA");
-  await ensureCommit(trainHeadSha);
+  await ensureCommitWithParents(trainHeadSha);
   const trainParents = (await git("show", "-s", "--format=%P", trainHeadSha))
     .split(" ")
     .filter(Boolean);
