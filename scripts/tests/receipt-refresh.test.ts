@@ -4,8 +4,6 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
-  BRANCH_PREFIX,
-  type Run,
   classifyChanges,
   commitIdentity,
   hasOpenRefreshPullRequest,
@@ -13,6 +11,8 @@ import {
   parsePorcelainPaths,
   pullRequestBody,
 } from "../receipt-refresh.ts";
+
+type Run = Parameters<typeof main>[2] & {};
 
 const dirs: string[] = [];
 const restores: Array<() => void> = [];
@@ -57,7 +57,7 @@ describe("hasOpenRefreshPullRequest", () => {
     expect(
       hasOpenRefreshPullRequest([
         pull("feature/x"),
-        pull(`${BRANCH_PREFIX}123`),
+        pull("receipt-refresh/123"),
       ]),
     ).toBe(true);
   });

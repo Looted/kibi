@@ -41,7 +41,7 @@ import { promisify } from "node:util";
 const execFileAsync = promisify(execFile);
 
 /** Branch prefix of the pull requests this workflow opens. */
-export const BRANCH_PREFIX = "receipt-refresh/";
+const BRANCH_PREFIX = "receipt-refresh/";
 
 const RECEIPT_FILE = /^\.kb\/tests\/([^/]+)\.md$/;
 
@@ -76,7 +76,7 @@ export function parsePorcelainPaths(stdout: string): string[] {
   return paths.sort();
 }
 
-export type RefreshChanges = Readonly<{
+type RefreshChanges = Readonly<{
   /** Receipt files of tests, repository-relative. */
   files: string[];
   /** The tests those receipt files belong to. */
@@ -135,7 +135,7 @@ export function commitIdentity(user: unknown): {
   return { name, email: `${id}+${login}@users.noreply.github.com` };
 }
 
-export type Run = (command: string, args: readonly string[]) => Promise<string>;
+type Run = (command: string, args: readonly string[]) => Promise<string>;
 
 async function run(command: string, args: readonly string[]): Promise<string> {
   const { stdout } = await execFileAsync(command, [...args], {
