@@ -395,3 +395,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f8738bdbf017
+  - type: implements
+    from: SYM-assumptions-stopgap-sentences
+    to: REQ-stopgap-reason-drop-warns
+    created_at: 2026-12-08T23:33:42.187Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a648d0dce9c1
+  - type: implements
+    from: SYM-assumptions-stopgap-sentences
+    to: REQ-stopgap-reason-rests-on-note
+    created_at: 2026-12-08T23:33:42.213Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eacad103b408
+  - type: covered_by
+    from: SYM-assumptions-stopgap-sentences
+    to: TEST-stopgap-reason-drop-warns
+    created_at: 2026-12-08T23:33:42.235Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-996a0635e433
+  - type: covered_by
+    from: SYM-assumptions-stopgap-sentences
+    to: TEST-rests-on-carried-on-supersede
+    created_at: 2026-12-08T23:34:53.713Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b74736b20fb0

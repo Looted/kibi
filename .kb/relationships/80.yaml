@@ -342,3 +342,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cb863254f003
+  - type: implements
+    from: SYM-migrate-assumptions-note
+    to: REQ-kibi-schema-21-rests-on
+    created_at: 2026-12-08T18:32:40.577Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3edc492d0065
+  - type: covered_by
+    from: SYM-migrate-assumptions-note
+    to: TEST-kibi-schema-21-rests-on
+    created_at: 2026-12-08T18:32:40.600Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1ab7f52d482a

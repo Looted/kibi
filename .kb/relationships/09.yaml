@@ -622,3 +622,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8f56fc801f16
+  - type: validates
+    from: TEST-rests-on-drop-needs-cited-words
+    to: REQ-rests-on-drop-needs-cited-words
+    created_at: 2026-12-09T12:03:32.342Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-673f97d700ce

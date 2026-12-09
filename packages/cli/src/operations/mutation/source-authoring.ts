@@ -469,6 +469,7 @@ function patchFrontmatter(
   raw: string,
   loaded: Readonly<Record<string, unknown>>,
   updates: Readonly<Record<string, unknown>>,
+  removals: readonly string[] = [],
 ): string | undefined {
   const doc = parseDocument(raw);
   if (doc.errors.length > 0) return undefined;
@@ -523,6 +524,24 @@ function patchFrontmatter(
     // comment a comment instead of gluing it onto the new value.
     edits.push({ start, end, text: raw[end] === "#" ? `${text} ` : text });
   }
+  for (const key of removals) {
+    const pair = pairs?.find(
+      (candidate) =>
+        isScalar(candidate.key) && String(candidate.key.value) === key,
+    );
+    if (pair === undefined) continue;
+    const start = ((pair.key as Scalar).range as Range)[0];
+    const lineStart = raw.lastIndexOf("\n", start - 1) + 1;
+    if (raw.slice(lineStart, start).trim() !== "") return undefined;
+    let end = ((pair.value as Node).range as Range)[1];
+    while (/[\r\n]/.test(raw.charAt(end - 1))) end -= 1;
+    const lineEnd = raw.indexOf("\n", end);
+    edits.push({
+      start: lineStart,
+      end: lineEnd === -1 ? raw.length : lineEnd + 1,
+      text: "",
+    });
+  }
   let patched = raw;
   for (const edit of edits.sort((left, right) => right.start - left.start)) {
     patched = `${patched.slice(0, edit.start)}${edit.text}${patched.slice(edit.end)}`;
@@ -565,6 +584,15 @@ function bodyForStatement(
   })}`;
 }
 
+function withoutKeys(
+  values: Readonly<Record<string, unknown>>,
+  keys: readonly string[],
+): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(values).filter(([key]) => !keys.includes(key)),
+  );
+}
+
 function renderEntityDocument(
   input: UpsertInput,
   entity: Readonly<Record<string, unknown>>,
@@ -598,7 +626,18 @@ function renderEntityDocument(
         : input.type === "req"
           ? `${String(entity.semantic_text ?? "").trim()}\n`
           : "";
-  const updates = entityFrontmatterUpdates(entity, existing.frontmatter, body);
+  const requested = entityFrontmatterUpdates(
+    entity,
+    existing.frontmatter,
+    body,
+  );
+  // An empty rests_on says the requirement rests on nothing: the stored list
+  // is removed, not replaced by an empty one a source file cannot hold.
+  const removals =
+    Array.isArray(requested.rests_on) && requested.rests_on.length === 0
+      ? ["rests_on"]
+      : [];
+  const updates = withoutKeys(requested, removals);
   // A created_at the caller states is authored: it is written so the source
   // says what the store holds, and sync and the approval clock read it back.
   if (input.properties.created_at !== undefined)
@@ -611,12 +650,20 @@ function renderEntityDocument(
       ? frontmatterBlock(existingContent)
       : undefined;
   if (block !== undefined) {
-    const patched = patchFrontmatter(block.raw, existing.frontmatter, updates);
+    const patched = patchFrontmatter(
+      block.raw,
+      existing.frontmatter,
+      updates,
+      removals,
+    );
     if (patched !== undefined) {
       return `${block.opening}${patched}\n---${bodySuffix}`;
     }
   }
-  const frontmatter = { ...existing.frontmatter, ...updates };
+  const frontmatter = withoutKeys(
+    { ...existing.frontmatter, ...updates },
+    removals,
+  );
   return `---\n${dumpYaml(frontmatter, { noRefs: true, lineWidth: -1, sortKeys: false })}---${bodySuffix}`;
 }
 

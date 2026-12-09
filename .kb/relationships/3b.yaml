@@ -482,3 +482,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5c3fc940b736
+  - type: constrains
+    from: REQ-rests-on-drop-needs-cited-words
+    to: FACT-SUBJ-kibi-requirement-rests-on
+    created_at: 2026-12-09T12:03:19.554Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c41ea1813908
+  - type: requires_property
+    from: REQ-rests-on-drop-needs-cited-words
+    to: FACT-PROP-rests-on-drop-needs-cited-words
+    created_at: 2026-12-09T12:03:19.605Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e89d5d53517b
+  - type: specified_by
+    from: REQ-rests-on-drop-needs-cited-words
+    to: SCEN-rests-on-drop-needs-cited-words
+    created_at: 2026-12-09T12:03:19.625Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b72ce94e1434
+  - type: specified_by
+    from: REQ-rests-on-drop-needs-cited-words
+    to: SCEN-NEG-rests-on-drop-needs-cited-words
+    created_at: 2026-12-09T12:03:19.643Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2199230784e1
+  - type: verified_by
+    from: REQ-rests-on-drop-needs-cited-words
+    to: TEST-rests-on-drop-needs-cited-words
+    created_at: 2026-12-09T12:03:19.656Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d50cc9065f1f
+  - type: relates_to
+    from: REQ-rests-on-drop-needs-cited-words
+    to: REQ-rests-on-carried-on-supersede
+    created_at: 2026-12-09T12:03:19.674Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8afac3ea175a
+  - type: relates_to
+    from: REQ-rests-on-drop-needs-cited-words
+    to: REQ-stopgap-reason-drop-warns
+    created_at: 2026-12-09T12:03:19.687Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-560450426ba2

@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-rests-on-drop-needs-cited-words",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/cli/tests/consumer/upsert-assumptions.test.ts"
+    ]
+  ]
+}

@@ -9,7 +9,6 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { kibiLevelNote } from "../../src/commands/migrate.js";
-import { LATEST_KB_SCHEMA_VERSION } from "../../src/utils/schema-version.js";
 import {
   atLevel,
   cleanupLevelWorkspaces,
@@ -22,10 +21,6 @@ const LEVELS =
   "Schema 20: Kibi levels. At test, Kibi asks for the scenarios and linked tests that show each requirement holds, and blocks commits that leave them out; at remember, it records requirements, links them to code and catches contradictions, but asks for no scenarios, tests or proofs.";
 
 describe("the schema 20 upgrade", () => {
-  test("schema 20 is the latest", () => {
-    expect(LATEST_KB_SCHEMA_VERSION).toBe(20);
-  });
-
   test("a project that sets no level stays at test, and the note says how to choose remember", () => {
     const root = levelWorkspace({ "package.json": '{"name":"app"}' });
     expect(kibiLevelNote(root, false)).toBe(

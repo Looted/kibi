@@ -314,3 +314,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0cb1108fb59e
+  - type: implements
+    from: SYM-cli-search-answer-with-closing-sentence
+    to: REQ-cut-reason-keeps-closing-sentence
+    created_at: 2026-12-08T17:25:30.586Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b237201f042d
+  - type: covered_by
+    from: SYM-cli-search-answer-with-closing-sentence
+    to: TEST-cut-reason-keeps-closing-sentence
+    created_at: 2026-12-08T17:25:30.619Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-03be92c665eb
