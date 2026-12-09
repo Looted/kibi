@@ -405,3 +405,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9cedc4bc5443
+  - type: verified_by
+    from: SCEN-kibi-release-notes-version-packages-writes-draft-notes
+    to: TEST-kibi-release-version
+    created_at: 2026-12-09T00:10:42.035Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-79990e93a8a1
