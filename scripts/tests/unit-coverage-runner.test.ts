@@ -185,8 +185,9 @@ describe("unit coverage runner contract", () => {
 
   test("every in-process CLI unit test file belongs to a coverage shard", () => {
     // Directories whose tests drive the CLI or MCP through child processes,
-    // so their lines never reach Bun's in-process coverage. They run in the
-    // root unit suite and proof instead.
+    // so their lines never reach Bun's in-process coverage. The
+    // ci-subprocess-suites job in .github/workflows/ci.yml runs them all, and
+    // some proof steps run single files from them.
     const subprocessOnly = [
       "./packages/cli/tests/consumer/",
       "./packages/cli/tests/convergence/",

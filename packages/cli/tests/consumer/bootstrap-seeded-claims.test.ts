@@ -164,8 +164,11 @@ describe("bootstrap on a seeded knowledge base", () => {
     ).toBe(true);
 
     apply(planned);
-    const after = (workspace().json(["query"], { type: "req" }).data as Json)
-      .entities as Json[];
+    // Listed rows are summaries by default; text_ref needs the full entity.
+    const after = (
+      workspace().json(["query"], { type: "req", fields: "full" })
+        .data as Json
+    ).entities as Json[];
     expect(after.map((row) => row.text_ref).sort()).toEqual([
       "handover:H-1",
       "handover:H-2",
