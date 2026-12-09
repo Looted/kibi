@@ -568,8 +568,23 @@ describe("publish.yml CI workflow contract", () => {
     expect(block).toContain(
       'if (view(spec, "deprecated") === shim.deprecationMessage) return;',
     );
-    expect(block.match(/view\(spec, "deprecated"\)/g)?.length).toBe(2);
-    expect(block).toContain("attempt === 5");
+    // A deprecate that fails (the registry answers E422 to one that changes
+    // nothing) or whose result npm view has not caught up with is judged by
+    // polling the view, never by re-issuing deprecate straight away.
+    expect(block).toContain("const showsDeprecation = async");
+    expect(block).toContain("poll <= 8");
+    expect(block).toContain("await sleep(15000)");
+    expect(block).toContain(
+      "if (await showsDeprecation(spec, shim.deprecationMessage)) return;",
+    );
+    const call = block.indexOf('execFileSync("npm", ["deprecate", spec');
+    const catchAt = block.indexOf("} catch (error) {", call);
+    const poll = block.indexOf("await showsDeprecation(spec", call);
+    expect(call).toBeGreaterThan(-1);
+    expect(catchAt).toBeGreaterThan(call);
+    expect(poll).toBeGreaterThan(catchAt);
+    expect(block).not.toContain("throw new Error(`${spec} still shows no deprecation`)");
+    expect(block).toContain("still shows no deprecation after 3 attempts");
     // A failing package is collected, the loop continues, and the step fails
     // at the end with the list.
     expect(block).toContain("failures.push(");
