@@ -54912,3 +54912,29 @@ symbols:
         target: TEST-record-config-links-name-readers
       - type: implements
         target: REQ-record-config-links-name-readers
+  - id: SYM-read-context-order-called
+    title: orderCalled
+    status: active
+    sourceFile: packages/agent-core/src/read-context.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T23:37:36.498Z
+    relationships:
+      - type: covered_by
+        target: TEST-hook-read-called-symbol-rows
+      - type: implements
+        target: REQ-hook-read-called-symbol-rows
+  - id: SYM-snippets-display-title
+    title: displayTitle
+    status: active
+    sourceFile: packages/agent-core/src/snippets.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T23:37:38.885Z
+    relationships:
+      - type: covered_by
+        target: TEST-hook-read-called-symbol-rows
+      - type: implements
+        target: REQ-hook-read-called-symbol-rows

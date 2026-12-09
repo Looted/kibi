@@ -214,7 +214,7 @@ export function describeAssumptions(
  * The title, completed from the statement when an older title was cut at a
  * dot inside a name ("...call console" for "...call console.log").
  */
-function displayTitle(summary: EntitySummary): string | undefined {
+export function displayTitle(summary: EntitySummary): string | undefined {
   const { title, statement } = summary;
   if (!title || !statement?.startsWith(title)) return title;
   const rest = statement.slice(title.length);

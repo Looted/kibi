@@ -15,6 +15,7 @@ import {
   grepRegExp,
   hookReadRows,
   matchingLines,
+  orderCalled,
   readContext,
   resolveReadViews,
   searchToolRead,
@@ -1232,5 +1233,130 @@ describe("rows for code the lines in view call", () => {
         hookReadRows([read(root, "src/config/orders.ts")], input(root))?.text,
       ).not.toContain("via ");
     });
+
+    test("a long in-doubt called row and a setting-reached row both fit the event", () => {
+      const root = project();
+      write(
+        root,
+        "src/orders/deep/route.ts",
+        [
+          "export function route(user: string) {",
+          "  assertWithinRefundQuota(user);",
+          "  return config.orders.maxRefundsPerDay;",
+          "}",
+          "",
+        ].join("\n"),
+      );
+      const files = {
+        "src/quota.ts": [
+          symbol("assertWithinRefundQuota", 1, 9, ["REQ-doubt"]),
+        ],
+        "src/config/orders.ts": [symbol("orderLimits", 1, 4, ["REQ-quota"])],
+      };
+      const summaries: Record<string, EntitySummary> = {
+        "REQ-doubt": {
+          id: "REQ-doubt",
+          title: "Refund amounts are validated before any payout is created",
+          status: "open",
+          firmness: "firm",
+          codeChanged: {
+            anchor: "added",
+            changes: [
+              {
+                lines: ["x".repeat(200), "y".repeat(200)],
+                notes: ["NOTE-1", "NOTE-2"],
+              },
+            ],
+          },
+          why: {
+            recorded: true,
+            text: "A payout that skips validation moves money out of an account with no check at all, which cannot be taken back.",
+            from: "rationale",
+          },
+        } as EntitySummary,
+        "REQ-quota": summarizeCalled("REQ-quota"),
+      };
+      const context = hookReadRows([read(root, "src/orders/deep/route.ts")], {
+        ...input(root, files),
+        summarize: (id) => summaries[id] ?? summarize(id),
+      });
+      expect(context?.ids).toEqual(["REQ-doubt", "REQ-quota"]);
+      expect(context?.text).toContain("[firm, in doubt]");
+      expect(context?.text).not.toContain("changed:");
+      expect(context?.text).toContain(
+        "via maxRefundsPerDay (src/config/orders.ts)",
+      );
+      expect(context?.text.length).toBeLessThanOrEqual(MAX_EVENT_CHARS);
+    });
+  });
+
+  test("called rows are tried firm first, then lines in view before a whole file, then the more specific symbol, then id", () => {
+    const firm = (id: string): EntitySummary => ({
+      id,
+      title: id,
+      status: "open",
+      ...(id === "REQ-f" ? { firmness: "firm" as const } : {}),
+    });
+    const entry = (
+      id: string,
+      shared: number,
+      whole: boolean,
+    ): ReturnType<typeof orderCalled>[number] => ({
+      id,
+      symbol: "s",
+      relativePath: "p",
+      firmFocus: false,
+      via: "v",
+      shared,
+      whole,
+    });
+    expect(
+      orderCalled(
+        [
+          entry("REQ-b", 1, true),
+          entry("REQ-a", 3, false),
+          entry("REQ-c", 1, false),
+          entry("REQ-d", 1, false),
+          entry("REQ-f", 5, true),
+        ],
+        firm,
+      ).map((candidate) => candidate.id),
+    ).toEqual(["REQ-f", "REQ-c", "REQ-d", "REQ-a", "REQ-b"]);
+  });
+
+  test("a row too long for what is left is skipped and the next candidate is tried", () => {
+    const summaries = (id: string): EntitySummary => ({
+      id,
+      title: id === "REQ-aaaaa" ? "t".repeat(79) : "short",
+      status: "open",
+      ...(id === "REQ-aaaaa"
+        ? { firmness: "firm" as const, contradicted: true }
+        : {}),
+    });
+    const context = readContext({
+      views: [
+        {
+          relativePath: "src/h.ts",
+          symbols: [],
+          called: [
+            {
+              name: "aaaaa",
+              relativePath: "src/q.ts",
+              implements: ["REQ-aaaaa"],
+            },
+            {
+              name: "bbbbb",
+              relativePath: "src/q.ts",
+              implements: ["REQ-bbbbb"],
+            },
+          ],
+        },
+      ],
+      summarize: summaries,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    expect(context?.ids).toEqual(["REQ-aaaaa", "REQ-bbbbb"]);
+    expect(context?.text).toContain("[firm, contradicted]");
   });
 });

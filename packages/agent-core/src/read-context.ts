@@ -10,6 +10,7 @@ import {
   type Summarize,
   claimSnippetSlot,
   describeEntity,
+  displayTitle,
   focusedSymbols,
   implementedRequirementIds,
   isRetiredStatus,
@@ -51,6 +52,11 @@ const MIN_CALLED_NAME = 4;
 /** Symbols a view names as called, and the characters of a row's reason. */
 const MAX_CALLED_SYMBOLS = 8;
 const MAX_CALLED_WHY = 160;
+/** The characters a called row may use at least, and the title it keeps. */
+const MIN_CALLED_ROW = 140;
+const MAX_CALLED_TITLE = 70;
+/** A why shorter than this is left out of a called row. */
+const MIN_CALLED_WHY = 30;
 
 const HEADER = "Kibi requirements linked to the code in view:";
 // A weak reader takes the rows for the task's rules, so the hint says they are the code's.
@@ -109,6 +115,10 @@ type Candidate = {
   firmFocus: boolean;
   /** The viewed file whose code calls the symbol, when it does. */
   via?: string;
+  /** How many requirements the called symbol implements. */
+  shared?: number;
+  /** The reference is from a whole-file read, not from lines in view. */
+  whole?: boolean;
 };
 
 function truncate(text: string, limit: number): string {
@@ -236,6 +246,8 @@ function calledCandidates(view: ReadView, summarize: Summarize): Candidate[] {
         relativePath: called.relativePath,
         firmFocus: false,
         via: view.relativePath,
+        shared: called.implements.length,
+        whole: view.focus === undefined && view.matches === undefined,
       });
     }
   return found;
@@ -315,16 +327,61 @@ function slotTaken(stateDir: string | undefined, key: string): boolean {
   return fs.existsSync(marker);
 }
 
+/**
+ * A called row in compact form: the firmness marker without the long
+ * doubt or contradiction detail (that stays on the rows of code in view
+ * and in kb_query), a short title, and the reason cut to `whyRoom`.
+ */
+function calledRowText(
+  candidate: Candidate,
+  summarize: Summarize,
+  whyRoom: (base: number) => number,
+): string {
+  const summary = summarize(candidate.id);
+  const marker =
+    summary.firmness === "firm"
+      ? summary.contradicted
+        ? " [firm, contradicted]"
+        : summary.codeChanged
+          ? " [firm, in doubt]"
+          : " [firm: ask before changing]"
+      : summary.firmness === "exploratory"
+        ? " [exploratory]"
+        : "";
+  const title = displayTitle(summary);
+  const head = `- ${summary.id}${marker}${title ? `: ${truncate(title, MAX_CALLED_TITLE)}` : ""} — via ${truncate(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})`;
+  const why = firstSentence(summary);
+  if (why === undefined) return head;
+  const room = whyRoom(head.length) - "; why: ".length;
+  return room < MIN_CALLED_WHY
+    ? head
+    : `${head}; why: ${truncate(why, Math.min(room, MAX_CALLED_WHY))}`;
+}
+
+/**
+ * Called candidates in the order their rows are tried: firm first, then
+ * those a symbol on the lines in view reaches before a whole-file reading,
+ * then the more specific (fewer requirements sharing the symbol), then id.
+ */
+export function orderCalled(
+  called: readonly Candidate[],
+  summarize: Summarize,
+): Candidate[] {
+  return [...called].sort(
+    (left, right) =>
+      Number(isFirm(summarize, right.id)) -
+        Number(isFirm(summarize, left.id)) ||
+      Number(left.whole === true) - Number(right.whole === true) ||
+      (left.shared ?? 0) - (right.shared ?? 0) ||
+      left.id.localeCompare(right.id),
+  );
+}
+
 function rowText(
   candidate: Candidate,
   summarize: Summarize,
   withPath: boolean,
 ): string {
-  if (candidate.via) {
-    const summary = summarize(candidate.id);
-    const why = firstSentence(summary);
-    return `- ${describeEntity(summary)} — via ${truncate(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})${why === undefined ? "" : `; why: ${why}`}`;
-  }
   const where = withPath
     ? `${truncate(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})`
     : truncate(candidate.symbol, MAX_TITLE_SYMBOL);
@@ -366,6 +423,15 @@ export function appendCalledRows(
   state: CalledRowsState,
 ): number {
   let added = 0;
+  const pool = new Set(
+    called
+      .filter(
+        (candidate) =>
+          !state.seen.has(candidate.id) &&
+          !state.alreadyShown.has(candidate.id),
+      )
+      .map((candidate) => candidate.id),
+  );
   for (const candidate of called) {
     const rows = state.rowsShown + added;
     if (rows >= state.perEvent || state.ledger.rows + rows >= MAX_SESSION_ROWS)
@@ -373,8 +439,28 @@ export function appendCalledRows(
     if (state.seen.has(candidate.id)) continue;
     state.seen.add(candidate.id);
     if (state.alreadyShown.has(candidate.id)) continue;
-    const row = rowText(candidate, state.summarize, state.withPath);
-    const length = state.lines.join("\n").length + row.length + 1;
+    // The remaining characters are shared evenly among the rows still to come.
+    const slots = Math.max(
+      1,
+      Math.min(
+        pool.size,
+        state.perEvent - rows,
+        MAX_SESSION_ROWS - state.ledger.rows - rows,
+      ),
+    );
+    pool.delete(candidate.id);
+    const used = state.lines.join("\n").length + 1;
+    const room = state.eventChars - used;
+    const share = Math.min(
+      room,
+      Math.max(MIN_CALLED_ROW, Math.floor(room / slots)),
+    );
+    const row = calledRowText(
+      candidate,
+      state.summarize,
+      (base) => share - base,
+    );
+    const length = used + row.length;
     if (
       length > state.eventChars ||
       state.ledger.chars + length > MAX_SESSION_CHARS ||
@@ -508,7 +594,7 @@ export function readContext(input: ReadContextInput): ReadContext | undefined {
     paths.add(view.relativePath);
     rows++;
   }
-  rows += appendCalledRows(called, {
+  rows += appendCalledRows(orderCalled(called, summarize), {
     summarize,
     stateDir,
     sessionKey,

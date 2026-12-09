@@ -12218,6 +12218,9 @@ var MAX_BUSY_LINE = 600;
 var MIN_CALLED_NAME = 4;
 var MAX_CALLED_SYMBOLS = 8;
 var MAX_CALLED_WHY = 160;
+var MIN_CALLED_ROW = 140;
+var MAX_CALLED_TITLE = 70;
+var MIN_CALLED_WHY = 30;
 var HEADER = "Kibi requirements linked to the code in view:";
 var HINT = `These are the rules of the code in view, not every rule of the task: kb_search the task for the others. kb_query({id:"<id>", includeBody:true}) gives a requirement's full text and why it exists.`;
 function truncate2(text, limit) {
@@ -12291,7 +12294,9 @@ function calledCandidates(view, summarize) {
         symbol: called.name,
         relativePath: called.relativePath,
         firmFocus: false,
-        via: view.relativePath
+        via: view.relativePath,
+        shared: called.implements.length,
+        whole: view.focus === undefined && view.matches === undefined
       });
     }
   return found;
@@ -12347,12 +12352,21 @@ function slotTaken(stateDir, key) {
   const marker = path17.join(stateDir, "shown-snippets", createHash7("sha256").update(key).digest("hex").slice(0, 32));
   return fs14.existsSync(marker);
 }
+function calledRowText(candidate, summarize, whyRoom) {
+  const summary = summarize(candidate.id);
+  const marker = summary.firmness === "firm" ? summary.contradicted ? " [firm, contradicted]" : summary.codeChanged ? " [firm, in doubt]" : " [firm: ask before changing]" : summary.firmness === "exploratory" ? " [exploratory]" : "";
+  const title = displayTitle(summary);
+  const head = `- ${summary.id}${marker}${title ? `: ${truncate2(title, MAX_CALLED_TITLE)}` : ""} — via ${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})`;
+  const why = firstSentence(summary);
+  if (why === undefined)
+    return head;
+  const room = whyRoom(head.length) - "; why: ".length;
+  return room < MIN_CALLED_WHY ? head : `${head}; why: ${truncate2(why, Math.min(room, MAX_CALLED_WHY))}`;
+}
+function orderCalled(called, summarize) {
+  return [...called].sort((left, right) => Number(isFirm(summarize, right.id)) - Number(isFirm(summarize, left.id)) || Number(left.whole === true) - Number(right.whole === true) || (left.shared ?? 0) - (right.shared ?? 0) || left.id.localeCompare(right.id));
+}
 function rowText(candidate, summarize, withPath) {
-  if (candidate.via) {
-    const summary = summarize(candidate.id);
-    const why = firstSentence(summary);
-    return `- ${describeEntity(summary)} — via ${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})${why === undefined ? "" : `; why: ${why}`}`;
-  }
   const where = withPath ? `${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})` : truncate2(candidate.symbol, MAX_TITLE_SYMBOL);
   return `- ${describeEntity(summarize(candidate.id))} — ${where}`;
 }
@@ -12362,6 +12376,7 @@ function busyLine(view, ids) {
 }
 function appendCalledRows(called, state) {
   let added = 0;
+  const pool = new Set(called.filter((candidate) => !state.seen.has(candidate.id) && !state.alreadyShown.has(candidate.id)).map((candidate) => candidate.id));
   for (const candidate of called) {
     const rows = state.rowsShown + added;
     if (rows >= state.perEvent || state.ledger.rows + rows >= MAX_SESSION_ROWS)
@@ -12371,9 +12386,14 @@ function appendCalledRows(called, state) {
     state.seen.add(candidate.id);
     if (state.alreadyShown.has(candidate.id))
       continue;
-    const row = rowText(candidate, state.summarize, state.withPath);
-    const length = state.lines.join(`
-`).length + row.length + 1;
+    const slots = Math.max(1, Math.min(pool.size, state.perEvent - rows, MAX_SESSION_ROWS - state.ledger.rows - rows));
+    pool.delete(candidate.id);
+    const used = state.lines.join(`
+`).length + 1;
+    const room = state.eventChars - used;
+    const share = Math.min(room, Math.max(MIN_CALLED_ROW, Math.floor(room / slots)));
+    const row = calledRowText(candidate, state.summarize, (base) => share - base);
+    const length = used + row.length;
     if (length > state.eventChars || state.ledger.chars + length > MAX_SESSION_CHARS || !claimSnippetSlot(state.stateDir, slotKey(state.sessionKey, candidate.id)))
       continue;
     state.lines.push(row);
@@ -12465,7 +12485,7 @@ function readContext(input) {
     paths.add(view.relativePath);
     rows++;
   }
-  rows += appendCalledRows(called, {
+  rows += appendCalledRows(orderCalled(called, summarize), {
     summarize,
     stateDir,
     sessionKey,
