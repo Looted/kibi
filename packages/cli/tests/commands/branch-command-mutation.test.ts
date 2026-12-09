@@ -11,6 +11,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import * as path from "node:path";
+import { KbRejection } from "../../src/cli-errors.js";
 import {
   branchEnsureCommand,
   branchMigrateCommand,
@@ -40,6 +41,16 @@ import {
 
 // Branch store commands against real temporary Git workspaces; the engine
 // and sync are replaced through prototype and namespace spies.
+
+/** The code of the KbRejection a refused branch command throws. */
+async function refusalCode(call: Promise<unknown>): Promise<unknown> {
+  try {
+    await call;
+  } catch (error) {
+    return error instanceof KbRejection ? error.code : String(error);
+  }
+  return "not refused";
+}
 
 let roots: string[];
 let restores: Array<() => void>;
@@ -230,32 +241,46 @@ describe("branch ensure", () => {
 
 describe("branch migrate", () => {
   test.each([
-    [{}, "branch migrate requires a valid --from branch name"],
+    [
+      {},
+      "branch migrate requires a valid --from branch name",
+      "INVALID_BRANCH_NAME",
+    ],
     [
       { from: "bad..name" },
       "branch migrate requires a valid --from branch name",
+      "INVALID_BRANCH_NAME",
     ],
     [
       { from: "main" },
       "branch migrate requires an explicit valid --to branch name",
+      "INVALID_BRANCH_NAME",
     ],
     [
       { from: "main", to: "bad..name" },
       "branch migrate requires an explicit valid --to branch name",
+      "INVALID_BRANCH_NAME",
     ],
     [
       { from: "main", to: "dev" },
       "branch migrate --to 'dev' does not match the active Git branch 'main'",
+      "BRANCH_IDENTITY_MISMATCH",
     ],
     [
       { from: "dev", to: "main" },
       "branch migrate only supports a same-identity literal-to-hashed migration; every cross-branch move is refused",
+      "BRANCH_MIGRATION_UNSUPPORTED",
     ],
-  ])("refuses %p", async (options, message) => {
+  ])("refuses %p", async (options, message, code) => {
     const cwd = workspace();
     await expect(
       branchMigrateCommand({ workspaceRoot: cwd, ...options }),
     ).rejects.toThrow(message);
+    expect(
+      await refusalCode(
+        branchMigrateCommand({ workspaceRoot: cwd, ...options }),
+      ),
+    ).toBe(code);
   });
 
   test("previews with the approval hash", async () => {
@@ -289,6 +314,14 @@ describe("branch migrate", () => {
     await expect(branchMigrateCommand(base)).rejects.toThrow(
       `branch migrate requires --approval-hash from the preview (${hash})`,
     );
+    expect(await refusalCode(branchMigrateCommand(base))).toBe(
+      "BRANCH_MIGRATION_APPROVAL",
+    );
+    expect(
+      await refusalCode(
+        branchMigrateCommand({ ...base, approvalHash: "0".repeat(64) }),
+      ),
+    ).toBe("BRANCH_MIGRATION_APPROVAL");
     await expect(
       branchMigrateCommand({ ...base, approvalHash: "0".repeat(64) }),
     ).rejects.toThrow(
@@ -778,6 +811,11 @@ describe("branch restore", () => {
     await expect(
       branchRestoreCommand({ workspaceRoot: cwd, branch: "bad..name" }),
     ).rejects.toThrow("branch restore requires a valid --branch identity");
+    expect(
+      await refusalCode(
+        branchRestoreCommand({ workspaceRoot: cwd, branch: "bad..name" }),
+      ),
+    ).toBe("INVALID_BRANCH_NAME");
   });
 
   test("refuses an existing target", async () => {
@@ -788,6 +826,11 @@ describe("branch restore", () => {
     ).rejects.toThrow(
       `Target branch store already exists: ${branchStorePath(cwd, "main")}`,
     );
+    expect(
+      await refusalCode(
+        branchRestoreCommand({ workspaceRoot: cwd, branch: "main" }),
+      ),
+    ).toBe("BRANCH_STORE_EXISTS");
   });
 
   test("picks the newest entry that names the branch", async () => {
@@ -870,6 +913,15 @@ describe("branch restore", () => {
     await expect(
       branchRestoreCommand({ workspaceRoot: cwd, branch: "main", apply: true }),
     ).rejects.toThrow("Quarantined store identity mismatch for 'main'.");
+    expect(
+      await refusalCode(
+        branchRestoreCommand({
+          workspaceRoot: cwd,
+          branch: "main",
+          apply: true,
+        }),
+      ),
+    ).toBe("BRANCH_IDENTITY_MISMATCH");
   });
 
   test("refuses a manifest naming another branch under the same key", async () => {

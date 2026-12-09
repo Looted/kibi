@@ -3,6 +3,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import { handleKbSkillsLoad, handleKbSkillsRead } from "../src/tools/skills.js";
 import { recordMcpToolTelemetry } from "../src/usage-telemetry";
 import { restoreProcessEnv } from "./helpers/process-env.js";
 
@@ -172,6 +173,43 @@ describe("MCP anonymous usage telemetry", () => {
     ]);
     expect(text).not.toContain("/home/me");
     expect(text).not.toContain("REQ-secret");
+  });
+
+  test("an unknown skill or resource is rejected with its code, not an error", async () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-mcp-telem-"));
+    temporaryRoots.push(directory);
+    process.env.KIBI_TELEMETRY = "1";
+    process.env.KIBI_TELEMETRY_DIR = directory;
+    const refused = async (operation: string, call: Promise<unknown>) => {
+      const error = await call.catch((thrown: unknown) => thrown);
+      recordMcpToolTelemetry({
+        operation,
+        startedAt: new Date(),
+        status: "error",
+        error,
+      });
+    };
+    await refused(
+      "kb_skills_load",
+      handleKbSkillsLoad({ id: "unknown-skill" }),
+    );
+    await refused(
+      "kb_skills_read",
+      handleKbSkillsRead({ id: "kibi-usage", resource: "resources/none.md" }),
+    );
+    const outcomes = fs
+      .readFileSync(path.join(directory, "telemetry-queue.jsonl"), "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => {
+        const { status, error_category, error_class } =
+          JSON.parse(line).properties;
+        return [status, error_category, error_class];
+      });
+    expect(outcomes).toEqual([
+      ["rejected", "skill_not_found", null],
+      ["rejected", "skill_resource_not_found", null],
+    ]);
   });
 
   test("a thrown error's own code counts only when the classifier names nothing and it is a non-empty string on an object", () => {

@@ -1,3 +1,4 @@
+import { KbRejection } from "../../cli-errors.js";
 import type { SemanticClaim } from "../../public/check-types.js";
 import { detectStrictSuggestion } from "../semantic-advisor/strict-rules.js";
 import type { SemanticStrictPropertyClaim } from "../semantic-advisor/types.js";
@@ -61,8 +62,10 @@ export function extractRequirementClaim(
   const sourceFiles = normalizeSourceFiles(args.sourceFiles);
   const source = normalizeOptionalString(args.source) ?? sourceFiles[0];
   if (!source) {
-    throw new Error(
+    throw new KbRejection(
+      "VALIDATION_FAILED",
       "Requirement modeling failed: provide source or at least one sourceFiles entry",
+      [{ rule: "required", field: "source" }],
     );
   }
   const provenance = normalizeOptionalString(args.provenance);
@@ -77,19 +80,25 @@ export function extractRequirementClaim(
       args.operator === undefined ||
       args.value === undefined
     ) {
-      throw new Error(
+      throw new KbRejection(
+        "VALIDATION_FAILED",
         "Requirement modeling failed: subjectKey, propertyKey, operator, and value must all be provided when any extracted claim field is supplied",
+        [{ rule: "incomplete_claim", field: "subjectKey" }],
       );
     }
     const value = normalizeClaimValue(args.value);
     const setOperator = SET_OPERATORS.has(args.operator);
     if (setOperator && !Array.isArray(value))
-      throw new Error(
+      throw new KbRejection(
+        "VALIDATION_FAILED",
         `Requirement modeling failed: operator ${args.operator} takes a set value (a list of strings)`,
+        [{ rule: "operator_value_mismatch", field: "operator" }],
       );
     if (Array.isArray(value) && !setOperator && args.operator !== "eq")
-      throw new Error(
+      throw new KbRejection(
+        "VALIDATION_FAILED",
         `Requirement modeling failed: a set value takes operator eq, includes, subset_of or excludes, not ${args.operator}`,
+        [{ rule: "operator_value_mismatch", field: "operator" }],
       );
     const claim: SemanticClaim = {
       source,

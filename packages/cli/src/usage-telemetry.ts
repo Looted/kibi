@@ -70,6 +70,17 @@ export function noteCliThrownError(error: unknown): void {
 }
 
 /**
+ * Note a failure a command caught and reported itself, so the event recorded
+ * at exit carries what failed instead of no category: the error's code or
+ * class name (see noteCliThrownError), `uncaught_error` for a plain `Error`.
+ * Never its message.
+ */
+export function noteCliFailure(error: unknown): void {
+  noteCliThrownError(error);
+  noteCliErrorCategory(thrownErrorCategory(error));
+}
+
+/**
  * Note the Kibi operation a command ran, with its input and result, so the
  * event recorded at exit carries its struggle signals (see
  * telemetry-details.ts). Only fixed vocabulary and counts are derived.

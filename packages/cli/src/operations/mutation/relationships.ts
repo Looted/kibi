@@ -33,10 +33,12 @@ export function wrongKindRelationshipError(
   type: string,
   target: string,
   wrongKind: string,
-): Error {
+): KbRejection {
   const expected = type === "constrains" ? "subject" : "property_value";
-  return new Error(
+  return new KbRejection(
+    "INVALID_RELATIONSHIP",
     `Relationship '${type}' requires target '${target}' to be a ${expected}, observation, or meta fact. ${wrongKind[0]?.toUpperCase()}${wrongKind.slice(1)} facts cannot be direct targets of ${type} relationships.`,
+    [{ rule: "wrong_target_fact_kind", field: "relationships.*.to" }],
   );
 }
 

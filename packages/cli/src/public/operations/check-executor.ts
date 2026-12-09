@@ -118,7 +118,7 @@ export type CheckInput = {
   readonly includeMigrationPlan?: boolean;
   /** An unscoped check lists its symbol debt per file, not only as counts. */
   readonly includeSymbolDebt?: boolean;
-  /** With rules: the first finding of the page to list. */
+  /** With rules or `changed`: the first finding of the page to list. */
   readonly offset?: number;
 };
 
@@ -343,6 +343,7 @@ export async function executeCheck(
         workspaceRoot,
         args.sourceFiles,
         options.changedGateRunner,
+        args.offset,
       )) as unknown as OperationResult<CheckPayload>;
     const prolog = requireProlog(context);
     const snapshotEvidence = await readWorkspaceSnapshot(context);

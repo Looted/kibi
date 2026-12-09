@@ -54037,3 +54037,78 @@ symbols:
         target: TEST-ci-merge-train
       - type: implements
         target: REQ-ci-merge-train-direct-merge
+  - id: SYM-cli-wrong-kind-relationship-error
+    title: wrongKindRelationshipError
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/relationships.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T08:24:40.153Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-operation-interface-parity
+      - type: implements
+        target: REQ-kibi-operation-interface-parity
+  - id: SYM-cli-usage-telemetry-noteclifailure
+    title: noteCliFailure
+    status: active
+    sourceFile: packages/cli/src/usage-telemetry.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T08:24:43.810Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-telemetry-expected-outcomes-cli
+      - type: implements
+        target: REQ-kibi-telemetry-expected-outcomes
+  - id: SYM-changed-check-changed-check-truncation
+    title: ChangedCheckTruncation
+    status: active
+    sourceFile: packages/cli/src/public/operations/changed-check.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T08:20:19.835Z
+  - id: SYM-changed-check-fit-changed-check-to-budget
+    title: fitChangedCheckToBudget
+    sourceFile: packages/cli/src/public/operations/changed-check.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T08:20:30.000Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-scoped-check-output
+      - type: implements
+        target: REQ-check-unscoped-budget
+  - id: SYM-git-change-snapshot-pathspec-chars-per-call
+    title: PATHSPEC_CHARS_PER_CALL
+    status: active
+    sourceFile: packages/cli/src/traceability/git-change-snapshot.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T08:37:41.676Z
+  - id: SYM-git-change-snapshot-blob-bytes-per-call
+    title: BLOB_BYTES_PER_CALL
+    status: active
+    sourceFile: packages/cli/src/traceability/git-change-snapshot.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T08:37:45.380Z
+  - id: SYM-test-changed-check-budget
+    title: changed check budget suite
+    status: active
+    sourceFile: packages/cli/tests/public-mutation/operations/changed-check.mutation.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T08:47:30.001Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-scoped-check-output
