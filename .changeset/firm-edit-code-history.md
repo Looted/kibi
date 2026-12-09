@@ -5,6 +5,7 @@
 "@getkibi/cursor": patch
 "kibi-zcode": patch
 "kibi-antigravity": patch
+"kibi-vibe": patch
 ---
 
 <!-- release: behaviour -->
