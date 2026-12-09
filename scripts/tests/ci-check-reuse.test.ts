@@ -1,8 +1,19 @@
 import { describe, expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import {
   CHECK_ATTESTATION_VERSION,
   type CheckReuseInput,
   assessMemberCheckReuse,
+  collectMemberReuseInput,
   metaFromBody,
 } from "../ci-check-reuse";
 
@@ -270,5 +281,125 @@ describe("train meta comment", () => {
         }),
       ),
     ).toBeNull();
+  });
+});
+
+describe("collectMemberReuseInput", () => {
+  function run(cwd: string, ...args: string[]): string {
+    return execFileSync("git", args, {
+      cwd,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        GIT_AUTHOR_NAME: "t",
+        GIT_AUTHOR_EMAIL: "t@example.com",
+        GIT_COMMITTER_NAME: "t",
+        GIT_COMMITTER_EMAIL: "t@example.com",
+      },
+    }).trim();
+  }
+
+  test("reads the train's parents from a depth-2 checkout of the pull request merge", async () => {
+    const root = mkdtempSync(path.join(tmpdir(), "kibi-reuse-"));
+    const names = [
+      "GITHUB_REPOSITORY",
+      "KIBI_REUSE_WORKFLOW",
+      "KIBI_REUSE_ARTIFACT",
+      "GITHUB_EVENT_NAME",
+      "GITHUB_EVENT_PATH",
+      "PATH",
+    ];
+    const saved = names.map((name) => [name, process.env[name]] as const);
+    const cwd = process.cwd();
+    try {
+      const source = path.join(root, "source");
+      mkdirSync(source);
+      run(source, "init", "-q", "-b", "develop");
+      writeFileSync(path.join(source, "a.txt"), "base\n");
+      run(source, "add", ".");
+      run(source, "commit", "-q", "-m", "base");
+      const base = run(source, "rev-parse", "HEAD");
+      run(source, "checkout", "-q", "-b", "feature");
+      writeFileSync(path.join(source, "b.txt"), "member\n");
+      run(source, "add", ".");
+      run(source, "commit", "-q", "-m", "member");
+      const member = run(source, "rev-parse", "HEAD");
+      run(source, "checkout", "-q", "-b", "merge-train/1", base);
+      run(
+        source,
+        "merge",
+        "--no-ff",
+        "-q",
+        "-m",
+        "Merge pull request #7 from Looted/kibi:feature",
+        member,
+      );
+      const train = run(source, "rev-parse", "HEAD");
+      const trainTree = run(source, "rev-parse", "HEAD^{tree}");
+      run(source, "checkout", "-q", "-b", "pr-merge", base);
+      run(source, "merge", "--no-ff", "-q", "-m", "synthetic merge", train);
+      const synthetic = run(source, "rev-parse", "HEAD");
+      run(source, "checkout", "-q", "develop");
+
+      const checkout = path.join(root, "checkout");
+      run(
+        root,
+        "clone",
+        "-q",
+        "--depth=2",
+        "--branch=pr-merge",
+        `file://${source}`,
+        checkout,
+      );
+      expect(run(checkout, "rev-parse", "HEAD")).toBe(synthetic);
+      // The shallow boundary: the train head exists but its parents do not.
+      expect(run(checkout, "show", "-s", "--format=%P", train)).toBe("");
+
+      const bin = path.join(root, "bin");
+      mkdirSync(bin);
+      const gh = path.join(bin, "gh");
+      writeFileSync(
+        gh,
+        '#!/bin/sh\necho \'{"total_count":0,"workflow_runs":[]}\'\n',
+      );
+      chmodSync(gh, 0o755);
+      const eventPath = path.join(root, "event.json");
+      writeFileSync(
+        eventPath,
+        JSON.stringify({
+          pull_request: {
+            head: {
+              sha: train,
+              ref: "merge-train/1",
+              repo: { full_name: "Looted/kibi" },
+            },
+            base: { ref: "develop", sha: base },
+          },
+        }),
+      );
+      process.env.GITHUB_REPOSITORY = "Looted/kibi";
+      process.env.KIBI_REUSE_WORKFLOW = ".github/workflows/ci.yml";
+      process.env.KIBI_REUSE_ARTIFACT = "attestation";
+      process.env.GITHUB_EVENT_NAME = "pull_request";
+      process.env.GITHUB_EVENT_PATH = eventPath;
+      process.env.PATH = `${bin}${path.delimiter}${process.env.PATH ?? ""}`;
+      process.chdir(checkout);
+
+      const collected = await collectMemberReuseInput();
+      expect(collected.trainParents).toEqual([base, member]);
+      expect(collected.trainTree).toBe(trainTree);
+      expect(collected.checkoutParents).toEqual([base, train]);
+      expect(collected.memberTree).toBe(
+        run(source, "rev-parse", `${member}^{tree}`),
+      );
+      expect(collected.listingComplete).toBe(true);
+    } finally {
+      process.chdir(cwd);
+      for (const [name, value] of saved) {
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      }
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

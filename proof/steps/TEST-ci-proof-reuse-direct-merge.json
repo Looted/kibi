@@ -1,0 +1,14 @@
+{
+  "test_id": "TEST-ci-proof-reuse-direct-merge",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "60000",
+      "./scripts/tests/ci-proof-reuse-main.coverage.test.ts",
+      "-t",
+      "develop push of a directly merged pull request"
+    ]
+  ]
+}

@@ -167,3 +167,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-790dfa9fc7d7
+  - type: validates
+    from: TEST-ci-proof-reuse-direct-merge
+    to: REQ-ci-proof-reuse-direct-merge
+    created_at: 2026-12-08T23:47:42.564Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-361c618ee787
+  - type: validates
+    from: TEST-ci-proof-reuse-direct-merge
+    to: SCEN-ci-proof-reuse-direct-merge
+    created_at: 2026-12-08T23:47:42.580Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7f08b1d16ef6
+  - type: validates
+    from: TEST-ci-proof-reuse-direct-merge
+    to: SCEN-NEG-ci-proof-reuse-direct-merge-VIOLATED
+    created_at: 2026-12-08T23:47:42.589Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1cde482a3cf8

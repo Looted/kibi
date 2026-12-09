@@ -363,3 +363,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cb555c3aedb1
+  - type: implements
+    from: SYM-merge-train-read
+    to: REQ-ci-merge-train-direct-merge
+    created_at: 2026-12-08T23:47:58.891Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eab9b55e5295

@@ -45387,6 +45387,8 @@ symbols:
       - type: covered_by
         target: TEST-ci-merge-train
       - type: implements
+        target: REQ-ci-merge-train-direct-merge
+      - type: implements
         target: REQ-ci-merge-train-train-checks
   - id: SYM-merge-train-read
     title: MergeTrain.read
@@ -45402,6 +45404,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-direct-merge
       - type: implements
         target: REQ-ci-merge-train-train-checks
   - id: SYM-merge-train-settings
@@ -45444,6 +45448,8 @@ symbols:
         target: TEST-ci-merge-train
       - type: implements
         target: REQ-ci-merge-train-checks-token
+      - type: implements
+        target: REQ-ci-merge-train-direct-merge
       - type: implements
         target: REQ-ci-merge-train-train-checks
   - id: SYM-ci-proof-reuse-tree-precheck
@@ -53903,3 +53909,131 @@ symbols:
         target: TEST-kb-upsert-implemented-by
       - type: implements
         target: REQ-kb-upsert-implemented-by
+  - id: SYM-kibi-release-changeset-release-problems
+    title: changesetReleaseProblems
+    sourceFile: scripts/kibi-release.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:49:20.620Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-release-version
+      - type: implements
+        target: REQ-each-pending-changeset-open-body-release
+  - id: SYM-kibi-release-parse-changeset-entry
+    title: parseChangesetEntry
+    sourceFile: scripts/kibi-release.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:49:22.328Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-release-version
+      - type: implements
+        target: REQ-each-pending-changeset-open-body-release
+  - id: SYM-kibi-release-build-draft-notes
+    title: buildDraftNotes
+    sourceFile: scripts/kibi-release.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:49:55.340Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-release-version
+      - type: implements
+        target: REQ-bun-run-version-packages-write-draft
+  - id: SYM-kibi-release-prepare-release
+    title: prepareRelease
+    sourceFile: scripts/kibi-release.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:49:56.908Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-release-version
+      - type: implements
+        target: REQ-bun-run-version-packages-write-draft
+  - id: SYM-kibi-release-release-notes
+    title: releaseNotes
+    sourceFile: scripts/kibi-release.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:49:58.319Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-release-version
+      - type: implements
+        target: REQ-bun-run-version-packages-write-draft
+  - id: SYM-ci-proof-reuse-direct-assess
+    title: assessDirectProofReuse
+    status: active
+    sourceFile: scripts/ci-proof-reuse.ts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:59:00.000Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-proof-reuse-direct-merge
+      - type: implements
+        target: REQ-ci-proof-reuse-direct-merge
+  - id: SYM-test-ci-proof-reuse-direct-merge
+    title: Direct pull request merge proof reuse suite
+    status: active
+    sourceFile: scripts/tests/ci-proof-reuse-main.coverage.test.ts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:59:00.000Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-ci-proof-reuse-direct-merge
+  - id: SYM-merge-train-merge-train-execute
+    title: MergeTrain.execute
+    status: active
+    sourceFile: actions/merge-train/merge-train.mts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:59:00.000Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-direct-merge
+  - id: SYM-merge-train-direct-merge
+    title: directMerge
+    status: active
+    sourceFile: actions/merge-train/merge-train.mts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:59:00.000Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-direct-merge

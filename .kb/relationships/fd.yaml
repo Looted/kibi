@@ -531,3 +531,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-300dc1fe134c
+  - type: verified_by
+    from: SCEN-NEG-kibi-release-notes-changesets-carry-release-entry
+    to: TEST-kibi-release-version
+    created_at: 2026-12-09T00:12:21.619Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-85cbe5c5835b
+  - type: assumes
+    from: SCEN-NEG-kibi-release-notes-changesets-carry-release-entry
+    to: FACT-NEG-kibi-release-notes-changesets-carry-release-entry
+    created_at: 2026-12-09T00:12:21.660Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e12502db20e5

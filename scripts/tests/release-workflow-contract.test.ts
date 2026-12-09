@@ -190,6 +190,10 @@ describe("publish.yml CI workflow contract", () => {
         JSON.stringify({ ...changesetConfig, fixed: [] }),
       );
       cpSync(
+        join(repositoryRoot, ".changeset/changelog.cjs"),
+        join(root, ".changeset/changelog.cjs"),
+      );
+      cpSync(
         join(repositoryRoot, "scripts/sync-plugin-manifest-versions.ts"),
         join(root, "scripts/sync-plugin-manifest-versions.ts"),
       );
@@ -296,11 +300,11 @@ describe("publish.yml CI workflow contract", () => {
       );
       writeFileSync(
         join(root, ".changeset/existing-mcp-fix.md"),
-        '---\n"@getkibi/mcp": patch\n"@getkibi/codex": patch\n---\n\nExisting MCP fix.\n',
+        '---\n"@getkibi/mcp": patch\n"@getkibi/codex": patch\n---\n\n<!-- release: fix -->\n\n**Existing MCP fix.** The server starts.\n',
       );
       writeFileSync(
         join(root, ".changeset/registry-namespace-fix.md"),
-        '---\n"@getkibi/mcp": patch\n---\n\nRegistry namespace fix.\n',
+        '---\n"@getkibi/mcp": patch\n---\n\n<!-- release: internal, highlight -->\n\n**Registry namespace fix.** The registry id matches.\n',
       );
       const prepared = spawnSync(
         process.execPath,
@@ -348,8 +352,13 @@ describe("publish.yml CI workflow contract", () => {
       );
       expect(changelog.match(/^## /gm)).toHaveLength(1);
       expect(changelog).toContain("## 2.1.2");
-      expect(changelog).toContain("Existing MCP fix.");
-      expect(changelog).toContain("Registry namespace fix.");
+      expect(changelog).toContain("**Existing MCP fix.** The server starts.");
+      expect(changelog).toContain(
+        "**Registry namespace fix.** The registry id matches.",
+      );
+      // The release marker feeds the notes only; the changelog stays clean.
+      expect(changelog).not.toContain("<!--");
+      expect(changelog).not.toContain("release:");
       expect(
         readFileSync(join(root, "packages/codex/CHANGELOG.md"), "utf8"),
       ).toContain(`## ${codex.version}`);
@@ -373,6 +382,19 @@ describe("publish.yml CI workflow contract", () => {
       expect(
         readFileSync(join(root, "packages/core/CHANGELOG.md"), "utf8"),
       ).toContain("Ships the release manifest for Kibi 2026.11.1.");
+      expect(
+        readFileSync(join(root, "packages/core/CHANGELOG.md"), "utf8"),
+      ).not.toContain("<!--");
+      const draft = readFileSync(
+        join(root, "releases/notes/2026.11.1.md"),
+        "utf8",
+      );
+      expect(draft).toContain("## Highlights");
+      expect(draft).toContain(
+        "- **Registry namespace fix.** The registry id matches.",
+      );
+      expect(draft).toContain("## Fixes");
+      expect(draft).not.toContain("Release manifest");
       // Re-running the normal command after consuming both Changesets is idempotent.
       const repeated = spawnSync(
         process.execPath,
@@ -531,10 +553,9 @@ describe("publish.yml CI workflow contract", () => {
       "bun run scripts/build-legacy-shims.ts --out-dir legacy-shims",
     );
     expect(block).not.toContain("--offline");
-    expect(block.indexOf("await waitReadable(spec)")).toBeLessThan(
-      block.indexOf('execFileSync("npm", ["deprecate"'),
+    expect(block.indexOf("await waitReadable(")).toBeLessThan(
+      block.indexOf("await deprecateVersion(shim, version)"),
     );
-    expect(block).toContain("already deprecated, skipping");
     expect(block).toContain("already published, skipping");
     // A relative path without ./ would be read by npm as GitHub user/repo
     // shorthand, so the tarball must be passed as an absolute local path.
@@ -552,6 +573,47 @@ describe("publish.yml CI workflow contract", () => {
     expect(extractJobBlock(workflowContent, "publish-mcp-registry")).toContain(
       "steps.registry.outputs.listed != 'true'",
     );
+  });
+
+  test("legacy-shims: deprecates version by version and keeps going past a failure", () => {
+    const block = extractJobBlock(workflowContent, "legacy-shims");
+    // A whole-package deprecate is one packument PUT the registry can reject
+    // with E422; each version is deprecated on its own instead.
+    expect(block).not.toContain(
+      '["deprecate", shim.legacyNpmName, shim.deprecationMessage',
+    );
+    expect(block).toContain('["deprecate", spec, shim.deprecationMessage');
+    expect(block).toContain('view(name, "versions", "--json")');
+    expect(block).toContain("versions.push(shim.version)");
+    // Versions already showing the message are skipped, and the deprecation
+    // is still checked to show after each call.
+    expect(block).toContain(
+      'if (view(spec, "deprecated") === shim.deprecationMessage) return;',
+    );
+    // A deprecate that fails (the registry answers E422 to one that changes
+    // nothing) or whose result npm view has not caught up with is judged by
+    // polling the view, never by re-issuing deprecate straight away.
+    expect(block).toContain("const showsDeprecation = async");
+    expect(block).toContain("poll <= 8");
+    expect(block).toContain("await sleep(15000)");
+    expect(block).toContain(
+      "if (await showsDeprecation(spec, shim.deprecationMessage)) return;",
+    );
+    const call = block.indexOf('execFileSync("npm", ["deprecate", spec');
+    const catchAt = block.indexOf("} catch (error) {", call);
+    const poll = block.indexOf("await showsDeprecation(spec", call);
+    expect(call).toBeGreaterThan(-1);
+    expect(catchAt).toBeGreaterThan(call);
+    expect(poll).toBeGreaterThan(catchAt);
+    expect(block).not.toContain("throw new Error(`${spec} still shows no deprecation`)");
+    expect(block).toContain("still shows no deprecation after 3 attempts");
+    // A failing package is collected, the loop continues, and the step fails
+    // at the end with the list.
+    expect(block).toContain("failures.push(");
+    expect(block.indexOf("failures.push(")).toBeLessThan(
+      block.indexOf("if (failures.length > 0)"),
+    );
+    expect(block).toContain("re-run from Run workflow");
   });
 
   test("publishes MCP Registry metadata only for a successfully released MCP package", () => {

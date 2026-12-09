@@ -601,3 +601,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b32a0d648ee9
+  - type: validates
+    from: TEST-ci-merge-train
+    to: REQ-ci-merge-train-direct-merge
+    created_at: 2026-12-08T23:47:50.418Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1390539b8152
+  - type: validates
+    from: TEST-ci-merge-train
+    to: SCEN-ci-merge-train-direct-merge
+    created_at: 2026-12-08T23:47:50.453Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c7195632e574
+  - type: validates
+    from: TEST-ci-merge-train
+    to: SCEN-NEG-ci-merge-train-direct-merge-VIOLATED
+    created_at: 2026-12-08T23:47:50.485Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3bfe7d1bf7df
