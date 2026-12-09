@@ -20,12 +20,21 @@ export type KibiImpactDiagnosticId =
   | "firm_requirement_contradicted"
   | "multi_requirement_symbol_review"
   | "duplicate_symbol_coordinate_review"
+  | "duplicate_symbol_manifest_entries"
   | "component_mixed_purpose_review"
   | "broad_requirement_review"
   | "requirement_status_review"
   | "strict_fact_modeling_review"
   | "logical_coverage_review"
   | "entity_id_style_review";
+
+/** Manifest symbol entries that share one source file and title. */
+export interface AmbiguousManifestEntry {
+  sourceFile: string;
+  title: string;
+  /** Every colliding entity id, sorted. */
+  ids: readonly string[];
+}
 
 export interface KibiImpactDiagnostic extends QualityDiagnostic {
   /** Stable staged-enforcement diagnostic identifier. */
@@ -234,5 +243,46 @@ export function collectStagedKibiDiagnostics(
     );
   }
 
+  return diagnostics;
+}
+
+/**
+ * Blocking diagnostics for changed symbols whose source file and title match
+ * several manifest entries: the entries cannot be told apart, so none of their
+ * links reach the symbol.
+ */
+export function createAmbiguousManifestEntryDiagnostics(
+  changedSymbols: readonly {
+    name: string;
+    location: { file: string };
+  }[],
+  ambiguous: ReadonlyMap<string, AmbiguousManifestEntry>,
+  symbolsManifestPath: string,
+): KibiImpactDiagnostic[] {
+  const reported = new Set<string>();
+  const diagnostics: KibiImpactDiagnostic[] = [];
+  for (const symbol of changedSymbols) {
+    const key = `${symbol.location.file}:${symbol.name}`;
+    const entry = ambiguous.get(key);
+    if (!entry || reported.has(key)) continue;
+    reported.add(key);
+    diagnostics.push({
+      id: "duplicate_symbol_manifest_entries",
+      severity: "error",
+      blocking: true,
+      category: "symbol",
+      entityId: entry.ids[0] as string,
+      source: symbolsManifestPath,
+      files: [symbolsManifestPath, entry.sourceFile],
+      docs: ["docs/symbol-traceability-taxonomy.md"],
+      message: `Manifest entries ${entry.ids.join(", ")} share title ${entry.title} and source ${entry.sourceFile}, so none of their links can be attached to the changed symbol.`,
+      suggestion: `Merge the entries into one (keep every link on it) or give each a distinct title in ${symbolsManifestPath}, then stage the manifest with the code.`,
+      evidence: {
+        candidateIds: [...entry.ids],
+        title: entry.title,
+        sourceFile: entry.sourceFile,
+      },
+    });
+  }
   return diagnostics;
 }

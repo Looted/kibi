@@ -54673,3 +54673,16 @@ symbols:
         target: TEST-kibi-prove-expiring-within
       - type: implements
         target: REQ-kibi-prove-expiring-within-hours-select
+  - id: SYM-staged-diagnostics-create-ambiguous-manifest-entry-diagnostics
+    title: createAmbiguousManifestEntryDiagnostics
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-diagnostics.ts
+    granularity_reason: legacy-link
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T17:06:18.438Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-staged-impact-enforcement
+      - type: implements
+        target: REQ-cli-staged-impact-enforcement

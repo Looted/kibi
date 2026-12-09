@@ -160,7 +160,7 @@ describe("duplicate coordinates", () => {
         message:
           "Symbols SYM-a, SYM-b share title run and source src/a.ts without distinct coordinate evidence.",
         suggestion:
-          "Refresh symbol coordinates or rename member-level manifest entries so duplicate modeled symbols are distinguishable after parsing.",
+          "Merge entries that describe the same declaration into one, or give each a distinct title (for example a member-level name). Refreshing coordinates only helps when the entries differ in coordinates.",
         evidence: {
           candidateIds: ["SYM-a", "SYM-b"],
           title: "run",
