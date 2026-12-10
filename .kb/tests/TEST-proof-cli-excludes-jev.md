@@ -29,20 +29,20 @@ id: TEST-proof-cli-excludes-jev
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-3dd98e134998184b464c3f27
+    receipt_id: PR-fbd68c4e571dc25e6f530bed
     test_id: TEST-proof-cli-excludes-jev
     scope: unit
     outcome: passed
-    code_snapshot: c8eb1d23283f58b865363262f3431160f7e6f378d63fca3f89c3dca61a4cf659
+    code_snapshot: 2bc97b12e9d01a44e918c311f070f56100e363a559878c842137f11289060215
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-11-20T07:56:44.843Z'
-    finished_at: '2026-11-20T08:30:48.727Z'
-    artifact_digest: a61dd1ad2002c8afb89c31fa8f15d0e615ffba59e8970ba0e97f7d06dbed27be
-    contract_hash: aafe31d87ccd148dc3ae0d98cdb0a4e1c45aea5f7827144276bcd8a5097241ea
-    binding_hash: 8504031d867e767d5db949834f73a71e9c5ed75d4d1336ed08cebadd15e41a28
-    fingerprint: 55b4b84217a9274d82bb159cab419a6f1b0be797150c1fb228c07f9acbe5f129
+    started_at: '2026-12-10T04:49:59.434Z'
+    finished_at: '2026-12-10T05:07:52.455Z'
+    artifact_digest: 5eca9aedb1d7af2ba2ff2ed42272ed9507895dccc59c0960e67b8123ed463651
+    contract_hash: 2ac795212fe8355394918861df1a3d7fc97405695c6245157487c4c862f88270
+    binding_hash: 198aa050554af739873e319cd476ae20d067daae587ae44b18d18e17b5a5a4c4
+    fingerprint: 8fa1850185e8b1e31f9c67a835d2dd4515fc9494494b8a995209708e348e9bb2
     fingerprint_components:
-      contract: aafe31d87ccd148dc3ae0d98cdb0a4e1c45aea5f7827144276bcd8a5097241ea
+      contract: 2ac795212fe8355394918861df1a3d7fc97405695c6245157487c4c862f88270
       integration: 41d3ed0ab7afab1838edccfd3c24450bd77214cd1a41cdc82378e69a99b2e84f
       command: 7c365191a875641a88c83d96feedbb95a8c54007a2602b1eaa2e7742d2ae0e24
       bindings: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
@@ -74,6 +74,12 @@ proof_receipts:
         select: keys
       model:
         members:
+          - '@getkibi/agent-core'
+          - '@getkibi/core'
+          - '@getkibi/plugin-builtin'
+          - '@getkibi/plugin-sdk'
+          - '@getkibi/plugin-search-hints'
+          - '@getkibi/swipl'
           - ajv
           - cli-table3
           - commander
@@ -81,16 +87,11 @@ proof_receipts:
           - gray-matter
           - ignore
           - js-yaml
-          - kibi-agent-core
-          - kibi-core
-          - kibi-plugin-builtin
-          - kibi-plugin-sdk
-          - kibi-swipl
           - saxes
           - yaml
-    certificate_digest: 46e9241eb3e0c7e779b6eaccf62f1f46a9b86911428bfbbd7539dbc4f9525848
+    certificate_digest: b4ae7649853912bac99c64d11747312588aa95ea323710ef6697dfe965429e27
     claim_bindings:
-      - claim_key: CLAIM-5D1C017C0416B115
+      - claim_key: CLAIM-D632C7147C224AEF
         requirement_id: REQ-capability-plugin-jev-optional-dependency
         fact_id: FACT-cli-excludes-jev
         binding: derived
@@ -98,6 +99,7 @@ proof_receipts:
         obligation:
           kind: set_relation
           members:
+            - '@getkibi/plugin-jev'
             - kibi-plugin-jev
           operator: excludes
 ---

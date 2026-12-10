@@ -28,17 +28,17 @@ origin:
   recorded_at: '2026-10-04T01:17:15.284Z'
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-e061bdb8e1768c663fff0b4a
+    receipt_id: PR-907a2f9e989e94b8a9050bc8
     test_id: TEST-prolog-library-adoption-mcp
     scope: unit
     outcome: passed
-    code_snapshot: c8eb1d23283f58b865363262f3431160f7e6f378d63fca3f89c3dca61a4cf659
+    code_snapshot: 2bc97b12e9d01a44e918c311f070f56100e363a559878c842137f11289060215
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-11-20T07:56:37.912Z'
-    finished_at: '2026-11-20T08:21:18.271Z'
-    artifact_digest: a21c8e10c136bbb6ea0a33dab6b5b26a2fed4728ae082d25627e9361ceb2003c
+    started_at: '2026-12-10T04:49:59.434Z'
+    finished_at: '2026-12-10T05:07:52.455Z'
+    artifact_digest: 5eca9aedb1d7af2ba2ff2ed42272ed9507895dccc59c0960e67b8123ed463651
     contract_hash: 5985c323d9921120505a728904b7fc1c507150c5661ff2cfad5330e524323efb
-    binding_hash: 34a80b57d153b3badb860cd767f2ae0ae8f4c63d9d6c8d1f1d86cd415beec3d1
+    binding_hash: 9d14b998b2909f093a2ab644244df48e45616a665ae00229fc392383e9c0ea30
     fingerprint: c9ef417ac71d7728cf592ce304f85973b805a1c10eb0fc64a7384d2e91c08708
     fingerprint_components:
       contract: 5985c323d9921120505a728904b7fc1c507150c5661ff2cfad5330e524323efb

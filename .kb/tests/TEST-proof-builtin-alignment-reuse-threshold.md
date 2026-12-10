@@ -26,17 +26,17 @@ id: TEST-proof-builtin-alignment-reuse-threshold
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-bb9d2cd86d6df28627cd1996
+    receipt_id: PR-005ba700e956b6231295b535
     test_id: TEST-proof-builtin-alignment-reuse-threshold
     scope: unit
     outcome: passed
-    code_snapshot: c8eb1d23283f58b865363262f3431160f7e6f378d63fca3f89c3dca61a4cf659
+    code_snapshot: 2bc97b12e9d01a44e918c311f070f56100e363a559878c842137f11289060215
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-11-20T07:56:44.843Z'
-    finished_at: '2026-11-20T08:30:48.727Z'
-    artifact_digest: a61dd1ad2002c8afb89c31fa8f15d0e615ffba59e8970ba0e97f7d06dbed27be
+    started_at: '2026-12-10T04:49:59.434Z'
+    finished_at: '2026-12-10T05:07:52.455Z'
+    artifact_digest: 5eca9aedb1d7af2ba2ff2ed42272ed9507895dccc59c0960e67b8123ed463651
     contract_hash: fa74556934cdadcad26874f97d00cd642c5cde2ba1d737187f81f0341a9709bb
-    binding_hash: e5fca44d3b737f69ac754933536fe5da92b2c2f17da91b6f9c42216b956ba09d
+    binding_hash: cf625951e16a32cc078c5e808dd6e23cff8f68b89ff18fbd1389aab5f9101583
     fingerprint: cb214c91d29c106afeb10e45ed19cec54ed3079328a739735feda79e0ff27ce4
     fingerprint_components:
       contract: fa74556934cdadcad26874f97d00cd642c5cde2ba1d737187f81f0341a9709bb
