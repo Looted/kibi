@@ -26,6 +26,8 @@ logic_claims:
 origin:
   kind: agent
   recorded_at: '2026-12-09T23:00:54.778Z'
+  ref: 'Statement approved as written on 2026-12-10: "Approve all as written".'
+  approved_by: maintainer
 rationale: A requirement linked only to a settings object says what a limit is, not where it is applied, so the reader of the code that applies the setting is never told about the rule; naming the functions that read the settings lets the one that applies it be linked.
 id: REQ-record-config-links-name-readers
 type: req

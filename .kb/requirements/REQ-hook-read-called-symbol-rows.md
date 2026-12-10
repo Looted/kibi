@@ -26,6 +26,8 @@ logic_claims:
 origin:
   kind: agent
   recorded_at: '2026-12-09T23:00:42.646Z'
+  ref: 'Statement approved as written on 2026-12-10: "Approve all as written".'
+  approved_by: maintainer
 rationale: The hook named requirements only for symbols defined in the lines in view, so a handler that called a function a requirement was linked to showed nothing about it, and the rule never reached the reader of the calling code.
 id: REQ-hook-read-called-symbol-rows
 type: req

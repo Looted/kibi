@@ -36,6 +36,8 @@ logic_claims:
 origin:
   kind: agent
   recorded_at: '2026-12-09T22:39:00.447Z'
+  ref: 'Statement approved as written on 2026-12-10: "Approve all as written".'
+  approved_by: maintainer
 rationale: Symbol records are matched to code by name, so a rename that changed nothing else left every requirement linked to the old name and to nothing in the renamed code, and a reader of that code was no longer told the rule applies there.
 id: REQ-symbol-links-follow-rename
 type: req
