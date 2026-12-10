@@ -28,10 +28,16 @@
  * person's words. Only the person can say an assumption no longer holds.
  */
 
+import {
+  sentencesOf,
+  stopgapSentences,
+} from "@getkibi/agent-core/assumption-text";
 import { KbRejection } from "../../cli-errors.js";
 import { loadEntities } from "../../public/operations/discovery-entities.js";
 import type { PrologPort } from "../../public/operations/runtime-types.js";
 import type { UpsertInput } from "./types.js";
+
+export { stopgapSentences };
 
 type Entity = Readonly<Record<string, unknown>>;
 
@@ -192,37 +198,6 @@ export async function carrySupersededAssumptions(
       `${input.id} keeps what ${names(added)} rested on: ${quoted(added.map((row) => row.assumption))}.${reasonClause(added)} A replaced decision does not end its assumptions; remove one from ${input.id}'s rests_on only when the person says it no longer holds.`,
     ],
   };
-}
-
-/** Words that say outright that what a reason rests on holds only for now. */
-const STRONG_STOPGAP_CUE =
-  /\b(for now|for the time being|temporar(?:y|ily)|stopgap|since (?:no ?one|nobody)|nobody (?:is|has|uses)|no one (?:is|has|uses)|at the moment|simplest thing)\b/i;
-
-/** Words that often mark a stopgap but just as often mean something else. */
-const WEAK_STOPGAP_CUE = /\b(until|as long as|currently only)\b/i;
-
-const MAX_STOPGAP_SENTENCES = 2;
-
-function sentencesOf(reason: string): string[] {
-  return reason
-    .split(/(?<=[.!?])\s+/)
-    .map((part) => part.trim())
-    .filter((part) => part.length > 0);
-}
-
-/**
- * The sentences of a reason that read like a stopgap, strongest cue first and
- * in reading order within a strength, at most two. A weak cue such as "until"
- * often matches an unrelated sentence, so every matching sentence is quoted
- * rather than the first.
- */
-export function stopgapSentences(reason: string): string[] {
-  const sentences = sentencesOf(reason);
-  const strong = sentences.filter((part) => STRONG_STOPGAP_CUE.test(part));
-  const weak = sentences.filter(
-    (part) => !STRONG_STOPGAP_CUE.test(part) && WEAK_STOPGAP_CUE.test(part),
-  );
-  return [...strong, ...weak].slice(0, MAX_STOPGAP_SENTENCES);
 }
 
 /**

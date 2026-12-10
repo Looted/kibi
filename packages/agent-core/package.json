@@ -22,6 +22,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./assumption-text": {
+      "types": "./dist/assumption-text.d.ts",
+      "default": "./dist/assumption-text.js"
+    },
     "./bash-command": {
       "types": "./dist/bash-command.d.ts",
       "default": "./dist/bash-command.js"

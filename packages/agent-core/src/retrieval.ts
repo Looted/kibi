@@ -30,6 +30,7 @@
  *    differ in polarity.
  */
 
+import { chooseAssumptions } from "./assumption-text.js";
 import { isStopToken, signalTokens, words } from "./retrieval-tokens.js";
 
 export type RetrievalEntity = Readonly<Record<string, unknown>> & {
@@ -877,17 +878,13 @@ export function formatCardLine(card: DecisionCard): string {
     card.status !== "closed" &&
     !card.evidence.includes("superseded");
   if (restsOn.length === 0 || !current) return line;
-  return `${line}\n  rests on: ${restsOn.map((value) => JSON.stringify(clipAssumption(value))).join("; ")}`;
+  const chosen = chooseAssumptions(restsOn, { maxItems: CARD_ASSUMPTIONS });
+  const more = chosen.more > 0 ? ` +${chosen.more} more` : "";
+  return `${line}\n  rests on: ${chosen.items.map((value) => JSON.stringify(value)).join("; ")}${more}`;
 }
 
-/** Characters of one assumption a card line keeps. */
-const CARD_ASSUMPTION_CHARS = 200;
-
-function clipAssumption(value: string): string {
-  return value.length <= CARD_ASSUMPTION_CHARS
-    ? value
-    : `${value.slice(0, CARD_ASSUMPTION_CHARS - 1)}…`;
-}
+/** Assumptions a card line shows before `+N more`. */
+const CARD_ASSUMPTIONS = 3;
 
 /** The assumptions a decision records, trimmed, without blanks. */
 function assumptionsOf(entity: RetrievalEntity): string[] {

@@ -201,7 +201,7 @@ describe("rows for the code in view", () => {
     ).toEqual(["REQ-1", "REQ-2", "REQ-3"]);
   });
 
-  test("an event over its character budget drops the rows, then the hint, that do not fit", () => {
+  test("an event over its character budget gives up the paths, then the hint, before a row", () => {
     const deep = (name: string) => `src/${"nested/".repeat(55)}${name}.ts`;
     const context = rows([
       {
@@ -220,7 +220,9 @@ describe("rows for the code in view", () => {
         focus: [{ start: 2, end: 2 }],
       },
     ]);
-    expect(context?.ids).toEqual(["REQ-1", "REQ-2"]);
+    expect(context?.ids).toEqual(["REQ-1", "REQ-2", "REQ-3"]);
+    expect(context?.text).toContain(deep("a"));
+    expect(context?.text).not.toContain(deep("c"));
     expect(context?.text).not.toContain("kb_query");
     expect(context?.text.length).toBeLessThanOrEqual(MAX_EVENT_CHARS);
   });
@@ -1567,7 +1569,7 @@ describe("reasons and the row cap with called rows", () => {
     expect(context?.text.length).toBeLessThanOrEqual(MAX_EVENT_CHARS);
   });
 
-  test("a reason is cut on a word boundary near 120 characters and a title near 60", () => {
+  test("a reason is kept to at least 120 characters, cut on a word boundary when it has no clause, and a title near 60", () => {
     const context = readContext({
       views: [
         {
@@ -1584,7 +1586,8 @@ describe("reasons and the row cap with called rows", () => {
       .split("\n")
       .find((line) => line.includes("REQ-long")) as string;
     const why = long.slice(long.indexOf("; why: ") + 7);
-    expect(why.length).toBeLessThanOrEqual(120);
+    expect(why.length).toBeGreaterThanOrEqual(120);
+    expect(why.length).toBeLessThanOrEqual(160);
     expect(why.endsWith("word…")).toBe(true);
     const titled = (context?.text ?? "")
       .split("\n")
@@ -1949,5 +1952,83 @@ describe("a doubt on a read row names the newest commit and a few changed names"
       sessionKey: "s",
     });
     expect(context?.text).toContain("[firm, contradicted]");
+  });
+});
+
+describe("a row's reason keeps its room", () => {
+  const WHY =
+    "The limit exists to bound how much money one account can move out in a day so that a single burst of refunds cannot drain the float that pays every other customer and it is checked on every refund";
+  const CONDITION =
+    "Counting per account across all stores was kept for now, since no account uses more than one store, and the limit is revisited when that changes";
+  const STORY =
+    "Last quarter a burst of refunds from one account drained the float and the bank flagged us, which is why the limit exists at all.";
+  const summaries = (id: string): EntitySummary => ({
+    id,
+    title: `Refunds per account per day are capped for ${id}`,
+    status: "open",
+    firmness: "firm",
+    why: { recorded: true, text: WHY, from: "rationale" },
+    restsOn: [STORY, CONDITION],
+  });
+  const read = (ids: string[]) =>
+    readContext({
+      views: [
+        {
+          relativePath: "src/refunds.ts",
+          symbols: [symbol("refund", 1, 9, ids)],
+          focus: [{ start: 2, end: 2 }],
+        },
+      ],
+      summarize: summaries,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+  const whyOf = (text: string, id: string): string => {
+    const line = text.split("\n").find((l) => l.includes(`- ${id}`)) as string;
+    return line.slice(line.indexOf("; why: ") + 7);
+  };
+
+  test("the third row is dropped before the first row's reason is cut", () => {
+    const context = read(["REQ-1", "REQ-2", "REQ-3"]);
+    expect(context?.ids).toEqual(["REQ-1", "REQ-2"]);
+    expect(context?.text.length).toBeLessThanOrEqual(MAX_EVENT_CHARS);
+    for (const id of ["REQ-1", "REQ-2"]) {
+      const why = whyOf(context?.text ?? "", id);
+      expect(why.length).toBeGreaterThanOrEqual(120);
+    }
+  });
+
+  test("a row shows the condition it rests on whole, not the story", () => {
+    const text = read(["REQ-1"])?.text ?? "";
+    expect(read(["REQ-1", "REQ-2", "REQ-3"])?.text).toContain("kept for now");
+    expect(text).toContain(JSON.stringify(CONDITION));
+    expect(text).not.toContain("Last quarter");
+  });
+
+  test("a short purpose sentence is kept whole", () => {
+    const context = readContext({
+      views: [
+        {
+          relativePath: "src/refunds.ts",
+          symbols: [symbol("refund", 1, 9, ["REQ-1"])],
+          focus: [{ start: 2, end: 2 }],
+        },
+      ],
+      summarize: (id) => ({
+        id,
+        title: "Refunds are capped",
+        status: "open",
+        why: {
+          recorded: true,
+          text: "Keeps a burst from draining the float.",
+          from: "rationale",
+        },
+      }),
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    expect(context?.text).toContain(
+      "; why: Keeps a burst from draining the float",
+    );
   });
 });
