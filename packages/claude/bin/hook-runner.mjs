@@ -11545,16 +11545,21 @@ function nameOverlap(name, title) {
 var MIN_SETTING_OVERLAP = 2;
 function calledCandidates(view, summarize) {
   const found = [];
-  const whole = view.focus === undefined && view.matches === undefined;
+  const scoredOf = (called) => called.implements.filter((id) => isCurrent(summarize, id)).map((id) => ({
+    id,
+    overlap: nameOverlap(called.name, displayTitle(summarize(id)))
+  }));
+  const bestForRequirement = new Map;
+  for (const called of view.called ?? [])
+    if (called.kind === "setting")
+      for (const { id, overlap } of scoredOf(called))
+        bestForRequirement.set(id, Math.max(bestForRequirement.get(id) ?? 0, overlap));
   for (const called of view.called ?? []) {
     const setting = called.kind === "setting";
-    const scored = called.implements.filter((id) => isCurrent(summarize, id)).map((id) => ({
-      id,
-      overlap: nameOverlap(called.name, displayTitle(summarize(id)))
-    }));
+    const scored = scoredOf(called);
     const best = Math.max(0, ...scored.map((entry) => entry.overlap));
     for (const { id, overlap } of scored) {
-      if (setting && (best < MIN_SETTING_OVERLAP || overlap < best))
+      if (setting && (best < MIN_SETTING_OVERLAP || overlap < best || overlap < (bestForRequirement.get(id) ?? 0)))
         continue;
       found.push({
         id,
@@ -11563,7 +11568,6 @@ function calledCandidates(view, summarize) {
         firmFocus: false,
         via: view.relativePath,
         shared: called.implements.length,
-        whole,
         setting,
         overlap
       });
@@ -11578,13 +11582,13 @@ function cutWords(text, limit) {
   const space = head.lastIndexOf(" ");
   return `${(space > limit / 2 ? head.slice(0, space) : head).trimEnd()}…`;
 }
+var PURPOSE_CUES = /\b(is there to|exists? to|so that|in order to|the (point|purpose) (is|of)|to (bound|limit|cap|prevent|protect|keep|stop|avoid|ensure))\b/i;
+function purposeSentence(reason) {
+  const sentences = reason.replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+/).map((sentence) => sentence.replace(/[.!?]+$/, "").trim()).filter((sentence) => sentence !== "");
+  return sentences.find((sentence) => PURPOSE_CUES.test(sentence)) ?? sentences[0];
+}
 function firstSentence(summary) {
-  if (!summary.why?.recorded)
-    return;
-  const text = summary.why.text.replace(/\s+/g, " ").trim();
-  const end = text.search(/[.!?](\s|$)/);
-  const sentence = (end === -1 ? text : text.slice(0, end)).trim();
-  return sentence === "" ? undefined : sentence;
+  return summary.why?.recorded ? purposeSentence(summary.why.text) : undefined;
 }
 function ledgerFile(stateDir, sessionKey) {
   const key = createHash5("sha256").update(String(sessionKey)).digest("hex").slice(0, 32);
@@ -11651,16 +11655,16 @@ function rowText(candidate, summarize, withPath, room) {
   return space < MIN_ROW_WHY ? head : `${head}; why: ${cutWords(why, space)}`;
 }
 function orderCalled(called, summarize) {
-  const group = (candidate) => candidate.whole === true ? 2 : candidate.setting === true ? 0 : 1;
+  const group = (candidate) => candidate.setting === true ? 0 : 1;
   return [...called].sort((left, right) => group(left) - group(right) || Number(isFirm(summarize, right.id)) - Number(isFirm(summarize, left.id)) || (right.overlap ?? 0) - (left.overlap ?? 0) || (left.shared ?? 0) - (right.shared ?? 0) || left.id.localeCompare(right.id));
 }
 function busyLine(view, ids) {
   const line = `- ${view.relativePath} implements ${ids.length} requirements: ${ids.join(", ")}; reading a line range narrows them to the code in view.`;
   return truncate2(line, MAX_BUSY_LINE);
 }
-function appendRows(candidates, state, ahead = []) {
+function appendRows(candidates, state) {
   let added = 0;
-  const pool = new Set([...candidates, ...ahead].filter((candidate) => !state.seen.has(candidate.id) && (!state.alreadyShown.has(candidate.id) || candidate.firmFocus)).map((candidate) => candidate.id));
+  const pool = new Set(candidates.filter((candidate) => !state.seen.has(candidate.id) && (!state.alreadyShown.has(candidate.id) || candidate.firmFocus)).map((candidate) => candidate.id));
   for (const candidate of candidates) {
     const rows = state.rowsShown + added;
     if (rows >= state.perEvent || state.ledger.rows + rows >= MAX_SESSION_ROWS)
@@ -11753,16 +11757,14 @@ function readContext(input) {
   };
   const inView = new Set(candidates.map((candidate) => candidate.id));
   const ordered = orderCalled(called.filter((candidate) => !inView.has(candidate.id)), summarize);
-  const reachedInView = ordered.filter((candidate) => candidate.whole !== true);
   const firmFirst = search.length === 0;
   const first = [
     ...candidates.filter((candidate) => firmFirst && candidate.firmFocus),
-    ...reachedInView.filter((candidate) => candidate.setting === true),
-    ...reachedInView.filter((candidate) => candidate.setting !== true),
+    ...ordered.filter((candidate) => candidate.setting === true),
+    ...ordered.filter((candidate) => candidate.setting !== true),
     ...candidates.filter((candidate) => !(firmFirst && candidate.firmFocus))
   ];
-  const wholeFileRefs = ordered.filter((candidate) => candidate.whole === true);
-  let rows = appendRows(first, state, wholeFileRefs);
+  let rows = appendRows(first, state);
   for (const { view, ids: busyIds } of busy) {
     if (ledger.rows + rows >= MAX_SESSION_ROWS)
       break;
@@ -11776,8 +11778,6 @@ function readContext(input) {
     paths.add(view.relativePath);
     rows++;
   }
-  state.rowsShown = rows;
-  rows += appendRows(wholeFileRefs, state);
   if (rows === 0)
     return;
   const withHint = fixed((hint?.length ?? 0) + 1);

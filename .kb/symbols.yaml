@@ -55003,3 +55003,16 @@ symbols:
         target: TEST-symbol-links-follow-rename
       - type: implements
         target: REQ-symbol-links-follow-rename
+  - id: SYM-read-context-purpose-sentence
+    title: purposeSentence
+    status: active
+    sourceFile: packages/agent-core/src/read-context.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-10T05:54:04.669Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-hooks-read-rows
+      - type: implements
+        target: REQ-hook-read-row-budgets

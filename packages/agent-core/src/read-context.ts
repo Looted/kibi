@@ -125,8 +125,6 @@ type Candidate = {
   setting?: boolean;
   /** Words the requirement's title shares with the called name. */
   overlap?: number;
-  /** The reference is from a whole-file read, not from lines in view. */
-  whole?: boolean;
 };
 
 function truncate(text: string, limit: number): string {
@@ -293,24 +291,41 @@ const MIN_SETTING_OVERLAP = 2;
 
 /**
  * Requirements of the symbols the lines in view call, in the order named. A
- * setting key names only the requirements whose title shares the most words
- * with it (at least two; ties all stay), since the configuration object
- * that defines the key usually implements several unrelated ones.
+ * configuration object usually implements several unrelated requirements,
+ * so a setting key is attached to a requirement only when the two are each
+ * other's best match by words shared with the key's name (at least two;
+ * ties stay): the key's best requirement, and the requirement's best of the
+ * keys read in view.
  */
 function calledCandidates(view: ReadView, summarize: Summarize): Candidate[] {
   const found: Candidate[] = [];
-  const whole = view.focus === undefined && view.matches === undefined;
-  for (const called of view.called ?? []) {
-    const setting = called.kind === "setting";
-    const scored = called.implements
+  const scoredOf = (called: CalledSymbol) =>
+    called.implements
       .filter((id) => isCurrent(summarize, id))
       .map((id) => ({
         id,
         overlap: nameOverlap(called.name, displayTitle(summarize(id))),
       }));
+  const bestForRequirement = new Map<string, number>();
+  for (const called of view.called ?? [])
+    if (called.kind === "setting")
+      for (const { id, overlap } of scoredOf(called))
+        bestForRequirement.set(
+          id,
+          Math.max(bestForRequirement.get(id) ?? 0, overlap),
+        );
+  for (const called of view.called ?? []) {
+    const setting = called.kind === "setting";
+    const scored = scoredOf(called);
     const best = Math.max(0, ...scored.map((entry) => entry.overlap));
     for (const { id, overlap } of scored) {
-      if (setting && (best < MIN_SETTING_OVERLAP || overlap < best)) continue;
+      if (
+        setting &&
+        (best < MIN_SETTING_OVERLAP ||
+          overlap < best ||
+          overlap < (bestForRequirement.get(id) ?? 0))
+      )
+        continue;
       found.push({
         id,
         symbol: called.name,
@@ -318,7 +333,6 @@ function calledCandidates(view: ReadView, summarize: Summarize): Candidate[] {
         firmFocus: false,
         via: view.relativePath,
         shared: called.implements.length,
-        whole,
         setting,
         overlap,
       });
@@ -335,13 +349,29 @@ function cutWords(text: string, limit: number): string {
   return `${(space > limit / 2 ? head.slice(0, space) : head).trimEnd()}…`;
 }
 
-/** A recorded reason's first sentence, or undefined without one. */
+/** Words that say what a rule is for, as opposed to how it came about. */
+const PURPOSE_CUES =
+  /\b(is there to|exists? to|so that|in order to|the (point|purpose) (is|of)|to (bound|limit|cap|prevent|protect|keep|stop|avoid|ensure))\b/i;
+
+/**
+ * The sentence of a reason that states its purpose: the first one that
+ * matches a purpose cue, else the first sentence. Undefined for no text.
+ */
+export function purposeSentence(reason: string): string | undefined {
+  const sentences = reason
+    .replace(/\s+/g, " ")
+    .trim()
+    .split(/(?<=[.!?])\s+/)
+    .map((sentence) => sentence.replace(/[.!?]+$/, "").trim())
+    .filter((sentence) => sentence !== "");
+  return (
+    sentences.find((sentence) => PURPOSE_CUES.test(sentence)) ?? sentences[0]
+  );
+}
+
+/** A recorded reason's purpose sentence, or undefined without one. */
 function firstSentence(summary: ReturnType<Summarize>): string | undefined {
-  if (!summary.why?.recorded) return undefined;
-  const text = summary.why.text.replace(/\s+/g, " ").trim();
-  const end = text.search(/[.!?](\s|$)/);
-  const sentence = (end === -1 ? text : text.slice(0, end)).trim();
-  return sentence === "" ? undefined : sentence;
+  return summary.why?.recorded ? purposeSentence(summary.why.text) : undefined;
 }
 
 type Ledger = { rows: number; chars: number };
@@ -452,7 +482,7 @@ function rowText(
 
 /**
  * Called candidates in the order their rows are tried: setting keys the
- * lines in view read, then functions they call, then whole-file references;
+ * lines in view read (all lines of a whole file), then functions they call;
  * within a group firm first, then more name words shared with the title,
  * then the symbol shared by fewer requirements, then id.
  */
@@ -460,8 +490,7 @@ export function orderCalled(
   called: readonly Candidate[],
   summarize: Summarize,
 ): Candidate[] {
-  const group = (candidate: Candidate) =>
-    candidate.whole === true ? 2 : candidate.setting === true ? 0 : 1;
+  const group = (candidate: Candidate) => (candidate.setting === true ? 0 : 1);
   return [...called].sort(
     (left, right) =>
       group(left) - group(right) ||
@@ -505,16 +534,15 @@ type RowsState = {
  * rule that governs the code now in view. The event's characters left are
  * shared evenly among the rows still to come, which sets how much of each
  * reason is kept; a row too long for what is left is skipped and the next
- * is tried. `ahead` are later candidates that also take a share.
+ * is tried.
  */
 export function appendRows(
   candidates: readonly Candidate[],
   state: RowsState,
-  ahead: readonly Candidate[] = [],
 ): number {
   let added = 0;
   const pool = new Set(
-    [...candidates, ...ahead]
+    candidates
       .filter(
         (candidate) =>
           !state.seen.has(candidate.id) &&
@@ -660,20 +688,18 @@ export function readContext(input: ReadContextInput): ReadContext | undefined {
     called.filter((candidate) => !inView.has(candidate.id)),
     summarize,
   );
-  const reachedInView = ordered.filter((candidate) => candidate.whole !== true);
   // Firm rows of the focused symbol, then the settings the lines in view
   // read, then the functions they call, then the other rows of the code in
-  // view, then the whole-file references.
+  // view. A whole file has all its lines in view, so the order is the same.
   // A search keeps its own order, by the lines each requirement matches.
   const firmFirst = search.length === 0;
   const first = [
     ...candidates.filter((candidate) => firmFirst && candidate.firmFocus),
-    ...reachedInView.filter((candidate) => candidate.setting === true),
-    ...reachedInView.filter((candidate) => candidate.setting !== true),
+    ...ordered.filter((candidate) => candidate.setting === true),
+    ...ordered.filter((candidate) => candidate.setting !== true),
     ...candidates.filter((candidate) => !(firmFirst && candidate.firmFocus)),
   ];
-  const wholeFileRefs = ordered.filter((candidate) => candidate.whole === true);
-  let rows = appendRows(first, state, wholeFileRefs);
+  let rows = appendRows(first, state);
   for (const { view, ids: busyIds } of busy) {
     if (ledger.rows + rows >= MAX_SESSION_ROWS) break;
     const line = busyLine(view, busyIds);
@@ -694,8 +720,6 @@ export function readContext(input: ReadContextInput): ReadContext | undefined {
     paths.add(view.relativePath);
     rows++;
   }
-  state.rowsShown = rows;
-  rows += appendRows(wholeFileRefs, state);
   if (rows === 0) return undefined;
   // The hint goes only where it still fits; rows come first.
   const withHint = fixed((hint?.length ?? 0) + 1);

@@ -16,6 +16,7 @@ import {
   hookReadRows,
   matchingLines,
   orderCalled,
+  purposeSentence,
   readContext,
   resolveReadViews,
   searchToolRead,
@@ -1277,7 +1278,7 @@ describe("rows for code the lines in view call", () => {
         ...input(root, files),
         summarize: (id) => summaries[id] ?? summarize(id),
       });
-      expect(context?.ids).toEqual(["REQ-doubt", "REQ-quota"]);
+      expect(context?.ids).toEqual(["REQ-quota", "REQ-doubt"]);
       expect(context?.text).toContain("[firm, in doubt]");
       expect(context?.text).not.toContain("changed:");
       expect(context?.text).toContain("via maxRefundsPerDay (orders.ts)");
@@ -1285,7 +1286,7 @@ describe("rows for code the lines in view call", () => {
     });
   });
 
-  test("called rows are tried setting keys in view, then calls in view, then whole-file references, firm first inside a group, then by shared words, fewer sharing requirements, id", () => {
+  test("called rows are tried setting keys first, then calls, firm first inside a group, then by shared words, fewer sharing requirements, id", () => {
     const firm = (id: string): EntitySummary => ({
       id,
       title: id,
@@ -1295,7 +1296,6 @@ describe("rows for code the lines in view call", () => {
     const entry = (
       id: string,
       shared: number,
-      whole: boolean,
       setting = false,
       overlap = 0,
     ): ReturnType<typeof orderCalled>[number] => ({
@@ -1305,33 +1305,32 @@ describe("rows for code the lines in view call", () => {
       firmFocus: false,
       via: "v",
       shared,
-      whole,
       setting,
       overlap,
     });
     expect(
       orderCalled(
         [
-          entry("REQ-b", 1, true),
-          entry("REQ-a", 3, false),
-          entry("REQ-c", 1, false),
-          entry("REQ-d", 1, false),
-          entry("REQ-f", 5, false),
-          entry("REQ-w", 4, false, true),
-          entry("REQ-o", 4, false, false, 2),
-          entry("REQ-g", 9, true, true),
+          entry("REQ-b", 1),
+          entry("REQ-a", 3),
+          entry("REQ-c", 1),
+          entry("REQ-d", 1),
+          entry("REQ-f", 5),
+          entry("REQ-w", 4, true),
+          entry("REQ-o", 4, false, 2),
+          entry("REQ-g", 9, true),
         ],
         firm,
       ).map((candidate) => candidate.id),
     ).toEqual([
       "REQ-w",
+      "REQ-g",
       "REQ-f",
       "REQ-o",
+      "REQ-b",
       "REQ-c",
       "REQ-d",
       "REQ-a",
-      "REQ-b",
-      "REQ-g",
     ]);
   });
 
@@ -1587,7 +1586,7 @@ describe("reasons and the row cap with called rows", () => {
     expect(titled).not.toContain("account while it is pending");
   });
 
-  test("a whole file takes at most five rows, called ones included", () => {
+  test("a whole file takes at most five rows, called ones included, the reached ones first", () => {
     const many: IndexedSymbol[] = ["a", "b", "c"].map((name, index) =>
       symbol(name, index * 3 + 1, index * 3 + 3, [`REQ-own-${name}`]),
     );
@@ -1609,11 +1608,117 @@ describe("reasons and the row cap with called rows", () => {
       sessionKey: "s",
     });
     expect(context?.ids).toHaveLength(5);
-    expect(context?.ids.slice(0, 3)).toEqual([
-      "REQ-own-a",
-      "REQ-own-b",
-      "REQ-own-c",
-    ]);
+    expect(
+      context?.ids.slice(0, 4).every((id) => id.startsWith("REQ-call-")),
+    ).toBe(true);
+  });
+
+  test("a whole-file read of a handler that implements two firm requirements lists the setting it reads first, with its reason", () => {
+    const context = readContext({
+      views: [
+        {
+          relativePath: "src/route.ts",
+          symbols: route,
+          called: [reached("maxRefundsPerDay", "setting")],
+        },
+      ],
+      summarize: summarizeReasons,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    expect(context?.ids).toEqual(["REQ-cap", "REQ-route-a", "REQ-route-b"]);
+    expect(context?.text).toContain("; why: The limit bounds how much money");
+  });
+
+  test("a reason's purpose sentence is chosen over its backstory, else the first sentence", () => {
+    expect(
+      purposeSentence(
+        "Last month somebody got into a customer's account and sent mail. The daily limit is there to bound how much money a single account can move out. Later notes follow.",
+      ),
+    ).toBe(
+      "The daily limit is there to bound how much money a single account can move out",
+    );
+    expect(purposeSentence("First thing. Second thing.")).toBe("First thing");
+    expect(purposeSentence("   ")).toBeUndefined();
+    expect(purposeSentence("Needed so that totals match.")).toBe(
+      "Needed so that totals match",
+    );
+  });
+
+  test("a row's reason is the purpose sentence, not the backstory", () => {
+    const context = readContext({
+      views: [
+        {
+          relativePath: "src/x.ts",
+          symbols: [symbol("x", 1, 9, ["REQ-purpose"])],
+          focus: [{ start: 2, end: 2 }],
+        },
+      ],
+      summarize: (id) => ({
+        id,
+        title: "Refunds are capped",
+        status: "open",
+        why: {
+          recorded: true,
+          text: "Last month somebody got into a customer's account and moved money out. The cap exists to bound what one account can move in a day.",
+          from: "rationale",
+        },
+      }),
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    expect(context?.text).toContain(
+      "; why: The cap exists to bound what one account can move in a day",
+    );
+    expect(context?.text).not.toContain("Last month");
+  });
+
+  test("each setting key is attached to the requirement it matches best, and each requirement to its own key", () => {
+    const summaries2: Record<string, EntitySummary> = {
+      "REQ-day": {
+        id: "REQ-day",
+        title: "Refunds per account are limited each day",
+        status: "open",
+      },
+      "REQ-window": {
+        id: "REQ-window",
+        title: "A refund can be requested within 7 days",
+        status: "open",
+      },
+    };
+    const both = ["REQ-day", "REQ-window"];
+    const context = readContext({
+      views: [
+        {
+          relativePath: "src/route.ts",
+          symbols: [],
+          focus: [{ start: 1, end: 5 }],
+          called: [
+            {
+              name: "maxRefundsPerDay",
+              kind: "setting",
+              relativePath: "src/config/billing.ts",
+              implements: both,
+            },
+            {
+              name: "refundWindowDays",
+              kind: "setting",
+              relativePath: "src/config/billing.ts",
+              implements: both,
+            },
+          ],
+        },
+      ],
+      summarize: (id) => summaries2[id] as EntitySummary,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    const rowFor = (id: string) =>
+      (context?.text ?? "")
+        .split("\n")
+        .find((line) => line.includes(id)) as string;
+    expect(rowFor("REQ-day")).toContain("via maxRefundsPerDay");
+    expect(rowFor("REQ-window")).toContain("via refundWindowDays");
   });
 
   test("a setting or call the lines in view reach is shown when the session's characters are spent, and an unseen one only once", () => {
