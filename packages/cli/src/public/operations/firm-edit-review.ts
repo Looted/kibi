@@ -482,7 +482,20 @@ async function planReceipt(
         : undefined;
     const histories =
       verdict === "holds"
-        ? conflictHistories(workspaceRoot, requirementId, sourceFile, code)
+        ? conflictHistories(
+            workspaceRoot,
+            requirementId,
+            sourceFile,
+            await headLines({
+              requirementId,
+              sourceFile,
+              name,
+              content,
+              code,
+              deps,
+              workspaceRoot,
+            }),
+          )
         : [];
     if (histories.length > 0)
       refuseUnansweredConflict(
@@ -537,11 +550,52 @@ async function planReceipt(
 }
 
 /**
+ * The reviewed symbol's lines as HEAD has them, which are the lines Git's
+ * history of the symbol reads (`git log -L` follows lines of HEAD, not of the
+ * working tree, so an edit that adds or removes lines above or inside the
+ * symbol would point it at other code). The workspace's own lines when HEAD
+ * cannot be read or has the same text; no lines (0) when HEAD does not declare
+ * the symbol, so its history is the file's.
+ */
+async function headLines(input: {
+  workspaceRoot: string;
+  requirementId: string;
+  sourceFile: string;
+  name: string;
+  content: string | undefined;
+  code: ReviewedCode;
+  deps: ReviewFirmEditDeps;
+}): Promise<Pick<ReviewedCode, "startLine" | "endLine">> {
+  const { workspaceRoot, requirementId, sourceFile, name, content, code } =
+    input;
+  const { startLine, endLine } = code;
+  const head = input.deps.readHead(workspaceRoot, sourceFile);
+  if (head === undefined || head === content || startLine < 1)
+    return { startLine, endLine };
+  const declared = (
+    await input.deps.symbolsOf(workspaceRoot, sourceFile, head)
+  ).filter((candidate) => candidate.name === name);
+  const symbol =
+    declared.find((candidate) =>
+      implementedRequirementIds(candidate).includes(requirementId),
+    ) ?? declared[0];
+  if (symbol !== undefined)
+    return {
+      startLine: symbol.location.startLine,
+      endLine: symbol.location.endLine,
+    };
+  // A record no declaration matches stands for the whole file.
+  return startLine === 1 && endLine === content?.split(/\r?\n/).length
+    ? { startLine: 1, endLine: head.split(/\r?\n/).length }
+    : { startLine: 0, endLine: 0 };
+}
+
+/**
  * What the code's history says when the requirement's code last changed before
  * the requirement was recorded and nothing has touched the file since: the
  * same check the pre-edit note makes (see `codeHistoryBeforeRecord`), for the
- * reviewed symbol's lines and for the file, since the lines may have moved
- * with the edit. Empty when it does not apply: the code changed after the
+ * reviewed symbol's lines at HEAD (`code`) and for the file, since the lines
+ * may have moved with the edit. Empty when it does not apply: the code changed after the
  * record (the requirement is in doubt for that reason) or no history is
  * known. An open contradiction does not stop it applying: `holds` needs one.
  */
@@ -549,7 +603,7 @@ export function conflictHistories(
   workspaceRoot: string,
   requirementId: string,
   sourceFile: string,
-  code: ReviewedCode,
+  code: Pick<ReviewedCode, "startLine" | "endLine">,
 ): CodeHistory[] {
   const document = readRequirementDocument(workspaceRoot, requirementId);
   if (

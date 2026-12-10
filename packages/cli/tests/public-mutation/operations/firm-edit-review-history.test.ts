@@ -427,3 +427,192 @@ describe("holds where a formatting commit came after the code's behaviour commit
     }
   });
 });
+
+describe("holds when the edit moved the symbol's lines", () => {
+  const BEHAVIOUR = [
+    "export const unit = 1;",
+    "",
+    "function expireKey(at: number, now: number): boolean {",
+    "  return now - at > 90;",
+    "}",
+    "",
+  ].join("\n");
+
+  const head = (root: string, file: string): string | undefined => {
+    try {
+      return git(root, "show", `HEAD:${file}`);
+    } catch {
+      return undefined;
+    }
+  };
+
+  /** The function named expireKey in a file, by its first and closing lines. */
+  const symbolsOf: ReviewFirmEditDeps["symbolsOf"] = async (
+    _root,
+    file,
+    content,
+  ) => {
+    const lines = content.split("\n");
+    const start = lines.findIndex((line) =>
+      line.startsWith("function expireKey"),
+    );
+    if (start < 0) return [];
+    const end = lines.findIndex((line, i) => i > start && line === "}");
+    return [
+      {
+        id: "SYM-expireKey",
+        name: "expireKey",
+        kind: "function",
+        role: "behavioral",
+        location: { file, startLine: start + 1, endLine: end + 1 },
+        hunkRanges: [],
+        reqLinks: ["REQ-key-expiry"],
+      },
+    ];
+  };
+
+  function moved(): {
+    root: string;
+    spanSha: string;
+    lastSha: string;
+    fileSha: string;
+  } {
+    const root = mkdtempSync(path.join(tmpdir(), "kibi-holds-moved-"));
+    roots.push(root);
+    git(root, "init", "-q");
+    const commit = (message: string, content: string) => {
+      write(root, "src/keys.ts", content);
+      git(root, "add", "-A");
+      git(root, "commit", "-q", "-m", message);
+      return git(root, "rev-parse", "--short", "HEAD");
+    };
+    const spanSha = commit("feat(keys): expire after 90 ms", BEHAVIOUR);
+    const lastSha = commit(
+      "style: reformat keys",
+      BEHAVIOUR.replace("now - at > 90", "now - at > 90;"),
+    );
+    const fileSha = commit(
+      "chore(keys): name the expiry unit",
+      BEHAVIOUR.replace("now - at > 90", "now - at > 90;").replace(
+        "unit = 1",
+        "expireUnit = 1",
+      ),
+    );
+    write(
+      root,
+      ".kb/requirements/REQ-key-expiry.md",
+      `---\nid: REQ-key-expiry\ntitle: API keys expire\nstatus: open\nsemantic_text: ${STATEMENT}\n---\n\n${STATEMENT}\n`,
+    );
+    git(root, "add", "-A");
+    git(root, "commit", "-q", "-m", "kb: record key expiry");
+    // The edit under review: the constant moves out of the file and the
+    // function gains a line, so its lines no longer sit where HEAD has them.
+    write(
+      root,
+      "src/keys.ts",
+      [
+        "function expireKey(at: number, now: number): boolean {",
+        "  const days = (now - at) / DAY;",
+        "  return days > 90;",
+        "}",
+        "",
+      ].join("\n"),
+    );
+    return { root, spanSha, lastSha, fileSha };
+  }
+
+  const movedDeps: ReviewFirmEditDeps = {
+    ...deps,
+    symbolsOf,
+  };
+
+  const run = async (
+    root: string,
+    review: FirmEditReviewEntry,
+    overrides: Partial<ReviewFirmEditDeps> = {},
+  ) => {
+    const withHead = {
+      ...movedDeps,
+      ...overrides,
+      readHead: (workspaceRoot: string, file: string) =>
+        head(workspaceRoot, file),
+    };
+    await executeReviewFirmEdit(
+      { reviews: [contradicted()] },
+      context(root),
+      withHead,
+    );
+    try {
+      await executeReviewFirmEdit(
+        { reviews: [review] },
+        context(root),
+        withHead,
+      );
+    } catch (error) {
+      return (error as KbRejection).message;
+    }
+    return undefined;
+  };
+
+  test("cites the commit that made the symbol's behaviour first, then the last touch and the file's", async () => {
+    const { root, spanSha, lastSha, fileSha } = moved();
+    const message = await run(
+      root,
+      holds({ requestQuote: "Ninety days stands." }),
+    );
+    expect(message).toContain(
+      `src/keys.ts last changed in ${spanSha} "feat(keys): expire after 90 ms"`,
+    );
+    expect(message).toContain(`(last touched by ${lastSha} `);
+    expect(message).not.toContain(`last changed in ${fileSha}`);
+  });
+
+  test("accepts a question naming the span's commit, its last touch or the file's", async () => {
+    for (const named of ["spanSha", "lastSha", "fileSha"] as const) {
+      const found = moved();
+      const message = await run(
+        found.root,
+        holds({
+          conflictQuestion: `${found[named]} made keys expire after 90 ms; should ninety days win?`,
+          requestQuote: "Yes, ninety days.",
+        }),
+      );
+      expect(message).toBeUndefined();
+      expect(confirmedOf(found.root)?.quote).toBe("Yes, ninety days.");
+    }
+  });
+
+  test("a symbol HEAD does not declare is judged by the file's history", async () => {
+    const { root, fileSha } = moved();
+    const message = await run(
+      root,
+      holds({ requestQuote: "Ninety days stands." }),
+      {
+        symbolsOf: async (workspaceRoot, file, content) =>
+          content.includes("DAY")
+            ? symbolsOf(workspaceRoot, file, content)
+            : [],
+      },
+    );
+    expect(message).toContain(`last changed in ${fileSha} `);
+  });
+
+  test("a whole-file record is judged by the whole file at HEAD", async () => {
+    const { root, fileSha } = moved();
+    const message = await run(
+      root,
+      holds({ requestQuote: "Ninety days stands." }),
+      {
+        symbolsOf: async () => [],
+        indexedSymbols: () => [
+          {
+            id: "SYM-expireKey",
+            title: "expireKey",
+            implements: ["REQ-key-expiry"],
+          } as never,
+        ],
+      },
+    );
+    expect(message).toContain(`last changed in ${fileSha} `);
+  });
+});
