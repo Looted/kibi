@@ -21,18 +21,18 @@ origin:
 id: TEST-model-predicates-plan-roundtrip
 type: test
 proof_receipts:
-  - version: kibi.proof-receipt.v1
-    receipt_id: PR-a11956a40b119e204936b0c5
+  - version: kibi.proof-receipt.v2
+    receipt_id: PR-3ac8ae78ee8c4933cbac6e4d
     test_id: TEST-model-predicates-plan-roundtrip
     scope: end_to_end
     outcome: passed
-    code_snapshot: 958d97d1ca714d740f6d17315006a0e8f256102a370d9ee44f2b88223fb57c12
-    environment_hash: 70794eb189f6bb0bd59b638fedca584356a0b61f01329f6f9f4e9f53a3b5be53
-    started_at: '2026-10-08T09:34:03.191Z'
-    finished_at: '2026-10-08T09:34:06.924Z'
-    artifact_digest: ae8795ffdfb7dfd20f648c8664cc5e8e5d4f3ca9a19e79eeee4e1dbaf0580ab8
+    code_snapshot: 2bc97b12e9d01a44e918c311f070f56100e363a559878c842137f11289060215
+    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
+    started_at: '2026-12-10T04:49:59.434Z'
+    finished_at: '2026-12-10T05:07:52.455Z'
+    artifact_digest: 5eca9aedb1d7af2ba2ff2ed42272ed9507895dccc59c0960e67b8123ed463651
     contract_hash: d3360762e3c0bfe0a82c7395c2205d59d28bcd94c8896c753322f0afb124261f
-    binding_hash: ef8754f22e61532bef3dfe249bd78b8545552fc707a1b33e63fa897d2695cfe5
+    binding_hash: e4515d18da3b1ae3120c701480bec099eb14b7dbf1caa35f7b87bfe50d50f6e4
     fingerprint: c8f6ea434312c49ed9a623d1e7888a99da5226e383d88cabd365fa95e3d0dc21
     fingerprint_components:
       contract: d3360762e3c0bfe0a82c7395c2205d59d28bcd94c8896c753322f0afb124261f
@@ -54,5 +54,7 @@ proof_receipts:
         binding: aggregate_run
         attempts:
           status: unavailable
+    kind: e2e
+    evidence_level: tested
 ---
 Runs `packages/mcp/tests/predicate-plan-roundtrip.test.ts`, which starts the real kibi-mcp server over stdio in a fresh workspace, grounds two requirements through the strict lane, and applies the `record_ontology_gap` observation and the `replace_grounding` steps from `kb_model` mode `predicates` with `kb_upsert` and `kb_delete` exactly as returned, checking `kb_check` after every step; and `packages/cli/tests/operations/review-observation-plans.test.ts` and `packages/cli/tests/operations/suggest-predicates-existing-grounding.test.ts`, which check the plan shapes.

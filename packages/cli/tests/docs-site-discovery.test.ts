@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -20,6 +20,8 @@ type Catalog = {
   }>;
   PUBLISHED_SITE_ORIGIN: string;
   SITE_DEFINITION: string;
+  SITE_LANDING_DESCRIPTION: string;
+  SITE_TAGLINE: string;
   sitePagePath: (page: { section: string; slug: string }) => string;
 };
 
@@ -65,13 +67,15 @@ afterAll(() => {
 
 describe("documentation site discovery", () => {
   test("the landing page describes Kibi as software, with its MCP server and its FAQ as structured data", () => {
-    const { PUBLISHED_SITE_ORIGIN, SITE_DEFINITION } = catalog;
+    const { PUBLISHED_SITE_ORIGIN, SITE_LANDING_DESCRIPTION } = catalog;
     const index = read("index.html");
     const description = /<meta name="description" content="([^"]*)">/.exec(
       index,
     )?.[1];
-    expect(description?.startsWith(SITE_DEFINITION)).toBe(true);
-    expect(description).toContain("MCP");
+    expect(description).toBe(SITE_LANDING_DESCRIPTION);
+    expect(description).toContain(
+      "requirements framework for AI coding agents",
+    );
 
     const graph = jsonLd(index);
     const software = graph.find(
@@ -144,32 +148,130 @@ describe("documentation site discovery", () => {
     }
   });
 
-  test("llms.txt points at llms-full.txt, which holds the text of every page", () => {
+  test("llms.txt points at llms-full.txt (guide pages) and llms-reference.txt (reference pages)", () => {
     const { DOCS, PUBLISHED_SITE_ORIGIN, SITE_DEFINITION, sitePagePath } =
       catalog;
-    expect(read("llms.txt")).toContain(
-      `${PUBLISHED_SITE_ORIGIN}/llms-full.txt`,
-    );
-    expect(read("llms.txt")).toContain(SITE_DEFINITION);
-    const full = read("llms-full.txt");
-    expect(full.startsWith("# Kibi documentation\n")).toBe(true);
-    let previous = -1;
+    const index = read("llms.txt");
+    expect(index).toContain(`${PUBLISHED_SITE_ORIGIN}/llms-full.txt`);
+    expect(index).toContain(`${PUBLISHED_SITE_ORIGIN}/llms-reference.txt`);
+    expect(index).toContain(SITE_DEFINITION);
+    const files: Record<string, string> = {
+      guide: read("llms-full.txt"),
+      reference: read("llms-reference.txt"),
+    };
+    for (const text of Object.values(files)) {
+      expect(text.startsWith("# Kibi documentation\n")).toBe(true);
+    }
+    expect(files.guide).toContain("guide pages");
+    expect(files.reference).toContain("reference pages");
+    const previous: Record<string, number> = { guide: -1, reference: -1 };
     for (const page of DOCS) {
-      const at = full.indexOf(
-        `URL: ${PUBLISHED_SITE_ORIGIN}/${sitePagePath(page)}\n`,
+      const own = files[page.section];
+      const other = files[page.section === "guide" ? "reference" : "guide"];
+      const marker = `URL: ${PUBLISHED_SITE_ORIGIN}/${sitePagePath(page)}\n`;
+      const at = own.indexOf(marker);
+      // Each section's pages are in its own file, in catalog order.
+      expect(at, page.slug).toBeGreaterThan(previous[page.section] ?? -1);
+      previous[page.section] = at;
+      expect(other.includes(marker), `${page.slug} in the other file`).toBe(
+        false,
       );
-      expect(at, page.slug).toBeGreaterThan(previous);
-      previous = at;
       // The page's own text is in the file, without its front matter.
       const source = readFileSync(path.join(repoRoot, page.source), "utf8")
         .replace(/^---\n[\s\S]*?\n---\n/, "")
         .trim();
       const lastLine = source.split("\n").at(-1) ?? "";
-      expect(full, page.slug).toContain(lastLine);
+      expect(own, page.slug).toContain(lastLine);
     }
+    expect(DOCS.some((page) => page.section === "reference")).toBe(true);
     // Authored pages lose their front matter; the title heads the page instead.
-    expect(full).not.toContain("title: What is Kibi?");
-    expect(full).toContain("\n# What is Kibi?\n");
+    expect(files.guide).not.toContain("title: What is Kibi?");
+    expect(files.guide).toContain("\n# What is Kibi?\n");
+    // Small enough for fetchers that cut a large response off.
+    expect(Buffer.byteLength(files.guide)).toBeLessThan(400 * 1024);
+  });
+
+  test("one opening line: the hero heading, llms.txt, README, AGENTS.md and the brand guide all say SITE_TAGLINE", () => {
+    const { SITE_TAGLINE } = catalog;
+    expect(SITE_TAGLINE).toBe(
+      "Say what the software should do. Your agent won't forget why.",
+    );
+    // The hero heading is the tagline's two sentences; it is the h1 text.
+    const heading = /<h1 class="hero-title">([\s\S]*?)<\/h1>/.exec(
+      read("index.html"),
+    )?.[1];
+    const text = (heading ?? "")
+      .replace(/<[^>]+>/g, "")
+      .replace(/&rsquo;/g, "'");
+    expect(text).toBe(SITE_TAGLINE);
+    expect(read("llms.txt")).toContain(`> ${SITE_TAGLINE}\n`);
+    for (const file of ["README.md", "AGENTS.md", "docs/brand-guide.md"]) {
+      const body = readFileSync(path.join(repoRoot, file), "utf8");
+      expect(body, file).toContain(`**${SITE_TAGLINE}**`);
+      expect(body, file).not.toContain("Prompt the intent");
+    }
+  });
+
+  test("no built page links to index.html: the home link is the site root", () => {
+    const pages = (readdirSync(out, { recursive: true }) as string[]).filter(
+      (file) => file.endsWith(".html"),
+    );
+    expect(pages).toContain("index.html");
+    const homeLinks = new Map<string, string>();
+    for (const file of pages) {
+      const html = read(file);
+      const hrefs = [...html.matchAll(/\bhref="([^"]*)"/g)].map((m) => m[1]);
+      for (const href of hrefs) {
+        expect(href, `${file} links index.html`).not.toMatch(
+          /(^|\/)index\.html([?#]|$)/,
+        );
+        expect(href, `${file} has an empty href`).not.toBe("");
+      }
+      const brand = /<a class="brand" href="([^"]*)"/.exec(html)?.[1];
+      expect(brand, `${file} brand link`).toBeDefined();
+      homeLinks.set(file, brand ?? "");
+    }
+    // Relative pages climb to the root directory; the landing page uses "./".
+    expect(homeLinks.get("index.html")).toBe("./");
+    expect(homeLinks.get("guide/welcome.html")).toBe("../");
+    expect(homeLinks.get("404.html")).toBe("/");
+  });
+
+  test("every built page's meta, Open Graph and Twitter descriptions are 25 to 160 characters", () => {
+    const unescaped = (value: string) =>
+      value
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/&rsquo;/g, "\u2019")
+        .replace(/&amp;/g, "&");
+    const pages = (readdirSync(out, { recursive: true }) as string[]).filter(
+      (file) => file.endsWith(".html"),
+    );
+    expect(pages.length).toBeGreaterThan(20);
+    for (const file of pages) {
+      const html = read(file);
+      const found = [
+        /<meta name="description" content="([^"]*)"/,
+        /<meta property="og:description" content="([^"]*)"/,
+        /<meta name="twitter:description" content="([^"]*)"/,
+      ].map((pattern) => pattern.exec(html)?.[1]);
+      const [meta, og, twitter] = found;
+      expect(meta, `${file} meta description`).toBeDefined();
+      for (const value of found) {
+        if (value === undefined) continue;
+        const length = unescaped(value).length;
+        expect(length, `${file}: ${value}`).toBeGreaterThanOrEqual(25);
+        expect(length, `${file}: ${value}`).toBeLessThanOrEqual(160);
+      }
+      // The previews repeat the meta description (the 404 page has none).
+      if (og !== undefined) expect(og, file).toBe(meta ?? "");
+      if (twitter !== undefined) expect(twitter, file).toBe(meta ?? "");
+    }
+    expect(read("index.html")).toContain(
+      "Kibi is a requirements framework for AI coding agents.",
+    );
   });
 
   test("unknown addresses get a 404 page that search engines do not index", () => {

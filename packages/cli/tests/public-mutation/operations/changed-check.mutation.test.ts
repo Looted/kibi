@@ -10,13 +10,21 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import {
+  type ChangedCheckContent,
   type ChangedGateRun,
   changedCheckContent,
   changedCheckSummary,
   createChangedGateRunner,
   executeChangedCheck,
+  fitChangedCheckToBudget,
   runChangedGate,
 } from "../../../src/public/operations/changed-check.js";
+import {
+  RESULT_BUDGET_CHARS,
+  RESULT_CEILING_CHARS,
+  RESULT_TRUNCATED,
+  fitOperationResult,
+} from "../../../src/public/operations/result-budget.js";
 
 const gateJson = (structuredContent: Record<string, unknown>) =>
   `${JSON.stringify({ structuredContent })}\n`;
@@ -202,6 +210,7 @@ process.stdin.on("end", () => {
   process.stderr.write(mode === "long" ? "x".repeat(3000) : "  boom  ");
   if (mode === "silent" || mode === "long") process.exit(3);
   if (mode === "blank") { process.stdout.write("  \\n"); process.exit(0); }
+  if (mode === "env") { process.stdout.write(JSON.stringify({ telemetry: process.env.KIBI_TELEMETRY }) + "\\n"); process.exit(0); }
   process.stdout.write("noise\\n" + JSON.stringify({ args, cwd: process.cwd() }) + "\\n");
   if (mode === "killed") process.kill(process.pid, "SIGKILL");
   process.exit(1);
@@ -244,6 +253,18 @@ process.stdin.resume();
         JSON.parse(all.stdout.trim().split("\n")[1] as string).args,
       ).toStrictEqual(["check", "--changed", "--format", "json"]);
       expect((await runner("killed")(dir, undefined)).exitCode).toBe(1);
+      // The caller records the operation once: the gate it starts is silent.
+      const previous = process.env.KIBI_TELEMETRY;
+      process.env.KIBI_TELEMETRY = "1";
+      try {
+        const env = await runner("env")(dir, undefined);
+        expect(JSON.parse(env.stdout.trim())).toStrictEqual({ telemetry: "0" });
+        expect(process.env.KIBI_TELEMETRY).toBe("1");
+      } finally {
+        if (previous === undefined)
+          Reflect.deleteProperty(process.env, "KIBI_TELEMETRY");
+        else process.env.KIBI_TELEMETRY = previous;
+      }
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -424,4 +445,312 @@ describe("runChangedGate finds the kibi CLI", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   }, 120_000);
+});
+
+/** A commit gate result for a working tree with `n` findings per list. */
+function bigGate(n: number, extra: Record<string, unknown> = {}) {
+  const pad = (c: string, k: number) => c.repeat(k);
+  return {
+    violations: Array.from({ length: n }, (_, i) => ({
+      rule: i % 3 === 0 ? "symbol-coverage" : "symbol-traceability",
+      entityId: `SYM-${i}`,
+      description: pad("d", 150),
+      suggestion: pad("s", 200),
+      source: `src/f${i}.ts`,
+    })),
+    count: n,
+    diagnostics: Array.from({ length: n }, (_, i) => ({
+      id: "staged_file_ownership_missing",
+      severity: i % 2 === 0 ? "warning" : "error",
+      blocking: i % 2 !== 0,
+      path: `src/f${i}.ts`,
+      message: pad("m", 120),
+    })),
+    qualityDiagnostics: Array.from({ length: n }, (_, i) => ({
+      id: "symbols_manifest_stale",
+      severity: "error",
+      blocking: i % 2 === 0,
+      message: pad("q", 100),
+    })),
+    staged: {
+      version: "v1",
+      files: Array.from({ length: n }, (_, i) => ({
+        path: `src/f${i}.ts`,
+        requirementIds: [],
+      })),
+      diagnostics: [{ repeated: true }],
+    },
+    ownerFindings: Array.from({ length: n }, (_, i) => ({
+      symbol: `s${i}`,
+      payloads: [{ pad: pad("p", 300) }],
+    })),
+    messages: ["Staged files"],
+    ...extra,
+  };
+}
+
+const bigRun = (n: number, extra: Record<string, unknown> = {}) => ({
+  exitCode: 1,
+  stdout: gateJson(bigGate(n, extra)),
+});
+
+const kbCheck = { name: "kb_check", effects: ["kb-read"] as const };
+
+describe("a changed check on a working tree with many findings", () => {
+  test("is fitted to the budget instead of refused over the ceiling", async () => {
+    const result = await executeChangedCheck("/repo", undefined, async () =>
+      bigRun(600),
+    );
+    const raw = JSON.stringify(changedCheckContent(bigRun(600))).length;
+    // What the gate returned is far over what a tool result may carry.
+    expect(raw).toBeGreaterThan(RESULT_CEILING_CHARS);
+    const fitted = fitOperationResult(kbCheck, { changed: true }, result);
+    const data = fitted.result.structuredContent as ChangedCheckContent;
+    expect(JSON.stringify(data).length).toBeLessThanOrEqual(
+      RESULT_BUDGET_CHARS,
+    );
+    expect(data.count).toBe(600);
+    expect(data.commitAllowed).toBe(false);
+    expect(fitted.diagnostics.map((d) => d.code)).toStrictEqual([
+      RESULT_TRUNCATED,
+    ]);
+    const next = data.truncation?.nextOffset as number;
+    expect(next).toBe(data.violations.length);
+    expect(fitted.nextActions).toStrictEqual([
+      {
+        operation: "kb_check",
+        input: { changed: true, offset: next },
+        reason: `Read the rows after the first ${next}.`,
+        required: false,
+      },
+    ]);
+    // The text still states the whole verdict, then how the cut was made.
+    expect(result.content[0]?.text).toContain(
+      changedCheckSummary(changedCheckContent(bigRun(600))),
+    );
+    expect(result.content[0]?.text).toContain("1500 findings block the commit");
+    expect(result.content[0]?.text).toContain(data.truncation?.hint);
+  });
+
+  test("lists blocking findings before advice and counts what it leaves out", () => {
+    // The quality diagnostics that block come last in the gate's output.
+    const content = changedCheckContent(
+      bigRun(600, {
+        qualityDiagnostics: Array.from({ length: 600 }, (_, i) => ({
+          id: "symbols_manifest_stale",
+          severity: "error",
+          blocking: i >= 590,
+          message: "q".repeat(100),
+        })),
+      }),
+    );
+    const fitted = fitChangedCheckToBudget(content);
+    const truncation = fitted.truncation;
+    expect(fitted.truncated).toBe(true);
+    expect(truncation?.total).toBe(600);
+    expect(truncation?.returned).toBe(fitted.violations.length);
+    expect(truncation?.omitted).toBe(600 - fitted.violations.length);
+    // Violations past the page are counted by rule.
+    expect(
+      Object.values(truncation?.omittedByRule ?? {}).reduce((a, b) => a + b, 0),
+    ).toBe(600 - fitted.violations.length);
+    expect(Object.keys(truncation?.omittedByRule ?? {}).sort()).toStrictEqual([
+      "symbol-coverage",
+      "symbol-traceability",
+    ]);
+    // Every list that was cut says by how much.
+    expect(Object.keys(truncation?.lists ?? {}).sort()).toStrictEqual([
+      "diagnostics",
+      "ownerFindings",
+      "qualityDiagnostics",
+      "stagedFiles",
+    ]);
+    // Blocking entries come before the advice in a cut list.
+    const blocks = fitted.qualityDiagnostics.map((d) => d.blocks);
+    expect(blocks.length).toBeGreaterThan(0);
+    expect(blocks.length).toBeLessThan(600);
+    expect(blocks).toStrictEqual(Array(blocks.length).fill("commit"));
+    const staged = fitted.staged as Record<string, unknown>;
+    expect(staged.diagnostics).toBeUndefined();
+    expect(staged.version).toBe("v1");
+    expect(staged.filesOmitted).toBe(600 - (staged.files as unknown[]).length);
+  });
+
+  test("pages through every violation with offset", () => {
+    const content = changedCheckContent(bigRun(300));
+    const seen: string[] = [];
+    let offset = 0;
+    for (let pages = 0; pages < 100; pages += 1) {
+      const page = fitChangedCheckToBudget(content, offset);
+      expect(JSON.stringify(page).length).toBeLessThanOrEqual(
+        RESULT_BUDGET_CHARS,
+      );
+      seen.push(...page.violations.map((v) => String(v.entityId)));
+      const next = page.truncation?.nextOffset;
+      if (next === undefined) {
+        expect(page.truncation?.hint).toContain("Narrow with sourceFiles");
+        expect(page.truncation?.omittedByRule).toBeUndefined();
+        break;
+      }
+      expect(next).toBe(offset + page.violations.length);
+      offset = next;
+    }
+    expect(seen).toStrictEqual(
+      content.violations.map((v) => String(v.entityId)),
+    );
+  });
+
+  test("an offset past the last violation lists none and ends the paging", () => {
+    const content = changedCheckContent(bigRun(5));
+    const page = fitChangedCheckToBudget(content, 99);
+    expect(page.violations).toStrictEqual([]);
+    expect(page.truncation?.nextOffset).toBeUndefined();
+    expect(page.truncation?.omitted).toBe(0);
+    expect(page.count).toBe(5);
+  });
+
+  test("staged violations that name no rule are counted together", () => {
+    const gate = bigGate(400);
+    gate.violations = gate.violations.map(
+      ({ rule: _rule, ...staged }) => staged,
+    ) as never;
+    const page = fitChangedCheckToBudget(
+      changedCheckContent({ exitCode: 1, stdout: gateJson(gate) }),
+    );
+    expect(page.truncation?.omittedByRule).toStrictEqual({
+      "(no rule)": 400 - page.violations.length,
+    });
+  });
+
+  test("a blocking diagnostic larger than its share is cut, advice that large is left out", () => {
+    const files = Array.from({ length: 3000 }, (_, i) => `src/f${i}.ts`);
+    const gate = {
+      violations: [{ rule: "r", entityId: "SYM-a" }],
+      qualityDiagnostics: [
+        {
+          id: "symbols_manifest_stale",
+          severity: "error",
+          blocking: true,
+          files,
+        },
+        { id: "symbol_semantic_review_needed", severity: "warning", files },
+      ],
+      diagnostics: [{ id: "advice", severity: "warning", files }],
+    };
+    const page = fitChangedCheckToBudget(
+      changedCheckContent({ exitCode: 1, stdout: gateJson(gate) }),
+    );
+    expect(page.qualityDiagnostics).toHaveLength(1);
+    expect(page.qualityDiagnostics[0]).toMatchObject({
+      id: "symbols_manifest_stale",
+      blocks: "commit",
+      omittedFields: ["files"],
+    });
+    expect(page.diagnostics).toStrictEqual([]);
+    expect(page.truncation?.lists).toStrictEqual({
+      qualityDiagnostics: { returned: 1, total: 2 },
+      diagnostics: { returned: 0, total: 1 },
+    });
+    // An owner finding is cut the same way, since it refuses the commit.
+    const owned = fitChangedCheckToBudget(
+      changedCheckContent({
+        exitCode: 1,
+        stdout: gateJson({
+          ...gate,
+          qualityDiagnostics: [],
+          ownerFindings: [
+            { blocks: "commit", symbol: "a", payloads: [{ files }] },
+          ],
+        }),
+      }),
+    );
+    expect(owned.ownerFindings).toHaveLength(1);
+    expect(owned.ownerFindings).toMatchObject([
+      { blocks: "commit", symbol: "a", omittedFields: ["payloads.0.files"] },
+    ]);
+    expect(JSON.stringify(page).length).toBeLessThanOrEqual(
+      RESULT_BUDGET_CHARS,
+    );
+  });
+
+  test("a result within the budget is returned as it is", () => {
+    const content = changedCheckContent(bigRun(2));
+    expect(fitChangedCheckToBudget(content)).toBe(content);
+    const passing = changedCheckContent({
+      exitCode: 0,
+      stdout: gateJson({ messages: ["ok"] }),
+    });
+    expect(fitChangedCheckToBudget(passing)).toBe(passing);
+  });
+
+  test("a violation larger than its share is cut so the page still moves on", () => {
+    const huge = bigGate(3);
+    huge.violations[0] = {
+      ...huge.violations[0],
+      evidence: { items: Array.from({ length: 4000 }, (_, i) => `e${i}`) },
+    } as never;
+    const page = fitChangedCheckToBudget(
+      changedCheckContent({ exitCode: 1, stdout: gateJson(huge) }),
+    );
+    expect(page.violations).toHaveLength(1);
+    expect(page.violations[0]?.entityId).toBe("SYM-0");
+    expect(
+      (page.violations[0] as { omittedFields?: string[] }).omittedFields,
+    ).toStrictEqual(["evidence.items"]);
+    expect(page.truncation?.nextOffset).toBe(1);
+    expect(JSON.stringify(page).length).toBeLessThanOrEqual(
+      RESULT_BUDGET_CHARS,
+    );
+  });
+
+  test("keeps the scalars, a few messages and a short operational error", () => {
+    const run = {
+      exitCode: 1,
+      stdout: gateJson({
+        ...bigGate(400),
+        messages: Array.from(
+          { length: 30 },
+          (_, i) => `${i}${"m".repeat(900)}`,
+        ),
+        operationalError: "e".repeat(10_000),
+      }),
+    };
+    const page = fitChangedCheckToBudget(changedCheckContent(run));
+    expect(page.changed).toBe(true);
+    expect(page.commitAllowed).toBe(false);
+    expect(page.messages).toHaveLength(10);
+    expect(page.messages[0]).toBe(`0${"m".repeat(399)}…`);
+    expect(page.operationalError).toBe("e".repeat(2000));
+    expect(page.truncation?.lists?.messages).toStrictEqual({
+      returned: 10,
+      total: 30,
+    });
+    expect(JSON.stringify(page).length).toBeLessThanOrEqual(
+      RESULT_BUDGET_CHARS,
+    );
+  });
+
+  test("copes with a gate that has no staged records, owner findings or violations", () => {
+    const only = bigGate(500);
+    const content = changedCheckContent({
+      exitCode: 0,
+      stdout: gateJson({
+        diagnostics: only.diagnostics,
+        staged: { note: "no file list", files: "none" },
+      }),
+    });
+    const page = fitChangedCheckToBudget(content);
+    expect(page.violations).toStrictEqual([]);
+    expect(page.ownerFindings).toBeUndefined();
+    expect(page.staged).toStrictEqual({ note: "no file list" });
+    expect(page.truncation?.nextOffset).toBeUndefined();
+    expect(page.truncation?.lists).toStrictEqual({
+      diagnostics: { returned: page.diagnostics.length, total: 500 },
+    });
+    const bare = changedCheckContent({
+      exitCode: 0,
+      stdout: gateJson({ diagnostics: only.diagnostics }),
+    });
+    expect(fitChangedCheckToBudget(bare).staged).toBeUndefined();
+  });
 });

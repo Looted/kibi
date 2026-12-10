@@ -150,6 +150,11 @@ export const TELEMETRY_EVENT_VERSION = 2;
  */
 const REJECTED_CATEGORIES: ReadonlySet<string> = new Set([
   "bootstrap_plan_rejected",
+  "branch_identity_mismatch",
+  "branch_migration_approval",
+  "branch_migration_unsupported",
+  "branch_store_exists",
+  "branch_store_not_found",
   "branch_unresolved",
   "check_violations",
   "coarse_symbol_linkage",
@@ -166,16 +171,22 @@ const REJECTED_CATEGORIES: ReadonlySet<string> = new Set([
   "incomplete_propositions",
   "input_read_failed",
   "integration_failed",
-  "inventory_ingestion_failed",
+  "invalid_branch_name",
   "invalid_project_config",
   "invalid_relationship",
+  "inventory_ingestion_failed",
   "legacy_branch_storage",
+  "level_does_not_check_evidence",
   "migration_plan_refused",
   "missing_input",
   "query_limit_exceeded",
+  "relationship_endpoint_missing",
+  "relationship_self_reference",
   "relationship_source_mismatch",
   "relationship_validation_failed",
   "semantic_contradiction",
+  "skill_not_found",
+  "skill_resource_not_found",
   "symbol_granularity_violation",
   "tests_failed",
   "uncompiled_source",
@@ -761,6 +772,16 @@ function sessionProperty(source: TelemetrySource, env: Env): string | null {
     : null;
 }
 
+/**
+ * Whether this run is internal usage (the maintainers' own, benchmark and
+ * agent runs): `KIBI_TELEMETRY_INTERNAL` set to a true value. It only labels
+ * events so usage figures can leave them out; it never changes whether an
+ * event is recorded.
+ */
+export function internalTelemetryUse(env: Env = process.env): boolean {
+  return flagValue(env.KIBI_TELEMETRY_INTERNAL) === true;
+}
+
 function baseProperties(
   source: TelemetrySource,
   env: Env,
@@ -780,6 +801,7 @@ function baseProperties(
       "unknown",
     remote: remoteEnvironment(env),
     channel: detectTelemetryChannel(env),
+    internal: internalTelemetryUse(env),
     session: sessionProperty(source, env),
     os: process.platform,
     arch: process.arch,

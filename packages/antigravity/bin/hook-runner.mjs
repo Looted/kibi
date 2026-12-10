@@ -10827,6 +10827,11 @@ var DEFAULT_FLUSH_TIMEOUT_MS = 1500;
 var TELEMETRY_EVENT_VERSION = 2;
 var REJECTED_CATEGORIES = new Set([
   "bootstrap_plan_rejected",
+  "branch_identity_mismatch",
+  "branch_migration_approval",
+  "branch_migration_unsupported",
+  "branch_store_exists",
+  "branch_store_not_found",
   "branch_unresolved",
   "check_violations",
   "coarse_symbol_linkage",
@@ -10843,16 +10848,22 @@ var REJECTED_CATEGORIES = new Set([
   "incomplete_propositions",
   "input_read_failed",
   "integration_failed",
-  "inventory_ingestion_failed",
+  "invalid_branch_name",
   "invalid_project_config",
   "invalid_relationship",
+  "inventory_ingestion_failed",
   "legacy_branch_storage",
+  "level_does_not_check_evidence",
   "migration_plan_refused",
   "missing_input",
   "query_limit_exceeded",
+  "relationship_endpoint_missing",
+  "relationship_self_reference",
   "relationship_source_mismatch",
   "relationship_validation_failed",
   "semantic_contradiction",
+  "skill_not_found",
+  "skill_resource_not_found",
   "symbol_granularity_violation",
   "tests_failed",
   "uncompiled_source",
@@ -11158,6 +11169,9 @@ function sessionProperty(source, env) {
     return hashTelemetryId(sessionId);
   return source.workspaceRoot ? workspaceSessionHash(source.workspaceRoot, env) ?? null : null;
 }
+function internalTelemetryUse(env = process.env) {
+  return flagValue(env.KIBI_TELEMETRY_INTERNAL) === true;
+}
 function baseProperties(source, env) {
   return {
     distinct_id: installId(env),
@@ -11170,6 +11184,7 @@ function baseProperties(source, env) {
     host: source.host && hostKey(source.host) || detectTelemetryHost(env) || "unknown",
     remote: remoteEnvironment(env),
     channel: detectTelemetryChannel(env),
+    internal: internalTelemetryUse(env),
     session: sessionProperty(source, env),
     os: process.platform,
     arch: process.arch,
@@ -11444,6 +11459,9 @@ function isCurrent(summarize, id) {
 function isFirm(summarize, id) {
   return summarize(id).firmness === "firm";
 }
+function hasRestsOn(summarize, id) {
+  return (summarize(id).restsOn?.length ?? 0) > 0;
+}
 function matchedSymbols(symbols, lines) {
   return focusedSymbols(symbols, lines.map((line) => ({ start: line, end: line }))).map((symbol) => ({
     symbol,
@@ -11474,7 +11492,7 @@ function rankedCandidates(view, summarize) {
       });
     }
   }
-  return [...best.values()].sort((left, right) => right.weight - left.weight || Number(right.firmFocus) - Number(left.firmFocus) || left.id.localeCompare(right.id)).map(({ weight: _weight, ...candidate }) => candidate);
+  return [...best.values()].sort((left, right) => right.weight - left.weight || Number(right.firmFocus) - Number(left.firmFocus) || Number(hasRestsOn(summarize, right.id)) - Number(hasRestsOn(summarize, left.id)) || left.id.localeCompare(right.id)).map(({ weight: _weight, ...candidate }) => candidate);
 }
 function wholeFileCandidates(view, summarize) {
   const symbolsOf = new Map;
@@ -11484,7 +11502,7 @@ function wholeFileCandidates(view, summarize) {
         continue;
       symbolsOf.set(id, [...symbolsOf.get(id) ?? [], symbol.title]);
     }
-  return [...symbolsOf.entries()].sort(([leftId, left], [rightId, right]) => right.length - left.length || Number(isFirm(summarize, rightId)) - Number(isFirm(summarize, leftId)) || leftId.localeCompare(rightId)).map(([id, symbols]) => ({
+  return [...symbolsOf.entries()].sort(([leftId, left], [rightId, right]) => right.length - left.length || Number(isFirm(summarize, rightId)) - Number(isFirm(summarize, leftId)) || Number(hasRestsOn(summarize, rightId)) - Number(hasRestsOn(summarize, leftId)) || leftId.localeCompare(rightId)).map(([id, symbols]) => ({
     id,
     symbol: symbols[0],
     relativePath: view.relativePath,
@@ -11546,7 +11564,7 @@ function readContext(input) {
   const { summarize, stateDir, sessionKey } = input;
   const alreadyShown = input.alreadyShown ?? new Set;
   const ledger = readLedger(stateDir, sessionKey);
-  if (ledger.rows >= MAX_SESSION_ROWS || ledger.chars >= MAX_SESSION_CHARS)
+  if (ledger.rows >= MAX_SESSION_ROWS)
     return;
   const search = input.views.filter((view) => view.matches !== undefined);
   const reads = input.views.filter((view) => view.matches === undefined);
@@ -11597,7 +11615,7 @@ function readContext(input) {
       continue;
     const row = rowText(candidate, summarize, withPath);
     const length = fixed(row.length + 1);
-    if (length > eventChars || ledger.chars + length > MAX_SESSION_CHARS)
+    if (length > eventChars)
       continue;
     if (!claimSnippetSlot(stateDir, slotKey(sessionKey, candidate.id)))
       continue;

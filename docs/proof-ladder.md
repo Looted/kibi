@@ -256,6 +256,29 @@ and `kibi proof explain` prints the assumption each uncovered case needs.
 `kb_semantic_advisor` previews the cases of each strict-property suggestion
 in `casesPreview`, so the scenario debt shows before the fact is written.
 
+The stage also reports the claim's mutants in `mutants`, without changing its
+status. A mutant is the claim as a slightly wrong requirement would read it:
+another comparison operator on the same bound, the bound moved down or up by
+one, another set operator, or one member dropped. Kibi decides each one
+exactly over the values that separate the claims:
+
+- `equivalent`: no value tells it apart from the claim (`eq 0` and `lte 0`
+  on a count).
+- `killed`: a linked scenario, other than a draft, assumes values the claim
+  decides one way and the mutant does not, and expects the outcome the claim
+  predicts.
+- `survived`: no scenario tells it apart. The row carries `assumption`, the
+  nearest value on which the two disagree as an `eq` property fact, and
+  `predicted`, the outcome the claim gives it: the scenario that would kill
+  it.
+
+A mutation no value satisfies (`lt 0` on a count) is left out, and so is one
+that no value tells apart from an earlier mutation. `mutants.summary` counts
+generated, equivalent, killed and survived mutants, and `mutants.survivors`
+lists the survivors; `kibi coverage --cases` prints both under the cases.
+Numeric (`int`, `number`) and set claims are mutated; a claim a fresh
+certificate proves at code scope is left out, like its cases.
+
 ### 6. Passing E2E tests
 
 **Checks:** every linked scenario has at least one end-to-end test, and every

@@ -43,6 +43,12 @@
         "mandatory": false
       },
       {
+        "flags": "--expiring-within <hours>",
+        "description": "Like --stale, judged as if the clock were <hours> (a positive whole number) later: also prove tests whose passing receipt will have aged out by then",
+        "default": null,
+        "mandatory": false
+      },
+      {
         "flags": "--resume",
         "description": "Skip integrations an interrupted run with the same selector already ingested at this snapshot",
         "default": null,

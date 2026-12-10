@@ -419,3 +419,59 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-575def9f1a72
+  - type: relates_to
+    from: REQ-stopgap-reason-drop-warns
+    to: REQ-stopgap-reason-rests-on-note
+    created_at: 2026-12-08T23:32:27.383Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4fa9594914f5
+  - type: specified_by
+    from: REQ-stopgap-reason-drop-warns
+    to: SCEN-stopgap-reason-drop-warns
+    created_at: 2026-12-08T23:33:55.425Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9ea4b7b0967f
+  - type: specified_by
+    from: REQ-stopgap-reason-drop-warns
+    to: SCEN-NEG-stopgap-reason-drop-warns
+    created_at: 2026-12-08T23:33:55.449Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a507b6d6038f
+  - type: verified_by
+    from: REQ-stopgap-reason-drop-warns
+    to: TEST-stopgap-reason-drop-warns
+    created_at: 2026-12-08T23:33:55.474Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d5085eaa50d9
+  - type: requires_property
+    from: REQ-stopgap-reason-drop-warns
+    to: FACT-PROP-stopgap-reason-drop-warns
+    created_at: 2026-12-08T23:33:55.490Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d4bec62cd6a0
+  - type: constrains
+    from: REQ-stopgap-reason-drop-warns
+    to: FACT-SUBJ-kibi-requirement-rests-on
+    created_at: 2026-12-08T23:33:55.509Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e60181258e06
+  - type: verified_by
+    from: SCEN-NEG-kibi-release-notes-version-packages-writes-draft-notes
+    to: TEST-kibi-release-version
+    created_at: 2026-12-09T00:12:28.674Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8c38b16c6d21
+  - type: assumes
+    from: SCEN-NEG-kibi-release-notes-version-packages-writes-draft-notes
+    to: FACT-NEG-kibi-release-notes-version-packages-writes-draft-notes
+    created_at: 2026-12-09T00:12:28.710Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b983d3ba8b85

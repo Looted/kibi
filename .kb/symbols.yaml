@@ -12002,12 +12002,16 @@ symbols:
     status: active
     granularity_reason: legacy-link
     relationships:
-      - type: implements
-        target: REQ-kibi-proof-outcome-and-repair-guidance
       - type: covered_by
         target: TEST-e2e-coverage-proof-status
       - type: covered_by
+        target: TEST-kibi-claim-mutant-report
+      - type: covered_by
         target: TEST-kibi-conservative-requirement-proof
+      - type: implements
+        target: REQ-kibi-claim-mutant-report
+      - type: implements
+        target: REQ-kibi-proof-outcome-and-repair-guidance
   - id: SYM-reqcompiler-sync-cache-version
     title: SYNC_CACHE_VERSION
     sourceFile: packages/cli/src/commands/sync/cache.ts
@@ -35449,6 +35453,8 @@ symbols:
       - type: covered_by
         target: TEST-kibi-anonymous-usage-telemetry-cli
       - type: covered_by
+        target: TEST-kibi-telemetry-internal-marker
+      - type: covered_by
         target: TEST-kibi-telemetry-skill-load-routes-cli
       - type: implements
         target: REQ-kibi-anonymous-usage-telemetry
@@ -45399,6 +45405,8 @@ symbols:
       - type: covered_by
         target: TEST-ci-merge-train
       - type: implements
+        target: REQ-ci-merge-train-direct-merge
+      - type: implements
         target: REQ-ci-merge-train-train-checks
   - id: SYM-merge-train-read
     title: MergeTrain.read
@@ -45414,6 +45422,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-direct-merge
       - type: implements
         target: REQ-ci-merge-train-train-checks
   - id: SYM-merge-train-settings
@@ -45456,6 +45466,8 @@ symbols:
         target: TEST-ci-merge-train
       - type: implements
         target: REQ-ci-merge-train-checks-token
+      - type: implements
+        target: REQ-ci-merge-train-direct-merge
       - type: implements
         target: REQ-ci-merge-train-train-checks
   - id: SYM-ci-proof-reuse-tree-precheck
@@ -53895,8 +53907,12 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-rests-on-carried-on-supersede
+      - type: covered_by
+        target: TEST-rests-on-drop-needs-cited-words
       - type: implements
         target: REQ-rests-on-carried-on-supersede
+      - type: implements
+        target: REQ-rests-on-drop-needs-cited-words
   - id: SYM-assumptions-stopgap-note
     status: active
     title: stopgapNote
@@ -54032,6 +54048,44 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-schema-21-rests-on
+  - id: SYM-core-claim-mutants
+    title: fact_mutants
+    status: active
+    sourceFile: packages/core/src/claim_mutants.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:16:14.375Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-claim-mutant-report
+      - type: implements
+        target: REQ-kibi-claim-mutant-report
+  - id: SYM-core-claim-mutant-report
+    title: claim_mutant_report
+    status: active
+    sourceFile: packages/core/src/requirement_proof.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:16:17.493Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-claim-mutant-report
+      - type: implements
+        target: REQ-kibi-claim-mutant-report
+  - id: SYM-kibi-claim-mutant-verifier
+    title: Claim mutant verifier
+    status: active
+    sourceFile: packages/cli/tests/consumer/claim-mutants.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T18:16:21.300Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-claim-mutant-report
   - id: SYM-build-legacy-shims-shim-version-for
     title: shimVersionFor
     sourceFile: scripts/build-legacy-shims.ts
@@ -54283,3 +54337,572 @@ symbols:
         target: TEST-kb-upsert-implemented-by
       - type: implements
         target: REQ-kb-upsert-implemented-by
+  - id: SYM-test-stopgap-reason-drop-warns
+    title: A rewritten reason that drops a stopgap sentence is warned suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/upsert-assumptions.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:33:34.418Z
+    relationships:
+      - type: executable_for
+        target: TEST-stopgap-reason-drop-warns
+  - id: SYM-assumptions-dropped-stopgap-note
+    title: droppedStopgapNote
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/assumptions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:33:37.789Z
+    relationships:
+      - type: covered_by
+        target: TEST-stopgap-reason-drop-warns
+      - type: implements
+        target: REQ-stopgap-reason-drop-warns
+  - id: SYM-assumptions-stopgap-sentences
+    title: stopgapSentences
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/assumptions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:33:41.094Z
+    relationships:
+      - type: covered_by
+        target: TEST-rests-on-carried-on-supersede
+      - type: covered_by
+        target: TEST-stopgap-reason-drop-warns
+      - type: implements
+        target: REQ-stopgap-reason-drop-warns
+      - type: implements
+        target: REQ-stopgap-reason-rests-on-note
+  - id: SYM-kibi-release-changeset-release-problems
+    title: changesetReleaseProblems
+    sourceFile: scripts/kibi-release.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:49:20.620Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-release-version
+      - type: implements
+        target: REQ-each-pending-changeset-open-body-release
+  - id: SYM-kibi-release-parse-changeset-entry
+    title: parseChangesetEntry
+    sourceFile: scripts/kibi-release.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:49:22.328Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-release-version
+      - type: implements
+        target: REQ-each-pending-changeset-open-body-release
+  - id: SYM-kibi-release-build-draft-notes
+    title: buildDraftNotes
+    sourceFile: scripts/kibi-release.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:49:55.340Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-release-version
+      - type: implements
+        target: REQ-bun-run-version-packages-write-draft
+  - id: SYM-kibi-release-prepare-release
+    title: prepareRelease
+    sourceFile: scripts/kibi-release.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:49:56.908Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-release-version
+      - type: implements
+        target: REQ-bun-run-version-packages-write-draft
+  - id: SYM-kibi-release-release-notes
+    title: releaseNotes
+    sourceFile: scripts/kibi-release.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:49:58.319Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-release-version
+      - type: implements
+        target: REQ-bun-run-version-packages-write-draft
+  - id: SYM-ci-proof-reuse-direct-assess
+    title: assessDirectProofReuse
+    status: active
+    sourceFile: scripts/ci-proof-reuse.ts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:59:00.000Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-proof-reuse-direct-merge
+      - type: implements
+        target: REQ-ci-proof-reuse-direct-merge
+  - id: SYM-test-ci-proof-reuse-direct-merge
+    title: Direct pull request merge proof reuse suite
+    status: active
+    sourceFile: scripts/tests/ci-proof-reuse-main.coverage.test.ts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:59:00.000Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-ci-proof-reuse-direct-merge
+  - id: SYM-merge-train-merge-train-execute
+    title: MergeTrain.execute
+    status: active
+    sourceFile: actions/merge-train/merge-train.mts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:59:00.000Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-direct-merge
+  - id: SYM-merge-train-direct-merge
+    title: directMerge
+    status: active
+    sourceFile: actions/merge-train/merge-train.mts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T23:59:00.000Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-direct-merge
+  - id: SYM-test-rests-on-drop-needs-cited-words
+    title: Dropping what a superseded requirement rested on needs cited words suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/upsert-assumptions.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T12:03:05.562Z
+    relationships:
+      - type: executable_for
+        target: TEST-rests-on-drop-needs-cited-words
+  - id: SYM-assumptions-note-actions
+    title: noteActions
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/assumptions.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T12:03:46.379Z
+    relationships:
+      - type: covered_by
+        target: TEST-rests-on-carried-on-supersede
+      - type: implements
+        target: REQ-rests-on-carried-on-supersede
+      - type: implements
+        target: REQ-stopgap-reason-rests-on-note
+  - id: SYM-cli-wrong-kind-relationship-error
+    title: wrongKindRelationshipError
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/relationships.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T08:24:40.153Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-operation-interface-parity
+      - type: implements
+        target: REQ-kibi-operation-interface-parity
+  - id: SYM-cli-usage-telemetry-noteclifailure
+    title: noteCliFailure
+    status: active
+    sourceFile: packages/cli/src/usage-telemetry.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T08:24:43.810Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-telemetry-expected-outcomes-cli
+      - type: implements
+        target: REQ-kibi-telemetry-expected-outcomes
+  - id: SYM-changed-check-changed-check-truncation
+    title: ChangedCheckTruncation
+    status: active
+    sourceFile: packages/cli/src/public/operations/changed-check.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T08:20:19.835Z
+  - id: SYM-changed-check-fit-changed-check-to-budget
+    title: fitChangedCheckToBudget
+    sourceFile: packages/cli/src/public/operations/changed-check.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T08:20:30.000Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-scoped-check-output
+      - type: implements
+        target: REQ-check-unscoped-budget
+  - id: SYM-git-change-snapshot-pathspec-chars-per-call
+    title: PATHSPEC_CHARS_PER_CALL
+    status: active
+    sourceFile: packages/cli/src/traceability/git-change-snapshot.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T08:37:41.676Z
+  - id: SYM-git-change-snapshot-blob-bytes-per-call
+    title: BLOB_BYTES_PER_CALL
+    status: active
+    sourceFile: packages/cli/src/traceability/git-change-snapshot.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T08:37:45.380Z
+  - id: SYM-test-changed-check-budget
+    title: changed check budget suite
+    status: active
+    sourceFile: packages/cli/tests/public-mutation/operations/changed-check.mutation.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T08:47:30.001Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-scoped-check-output
+  - id: SYM-catalog-site-tagline
+    title: SITE_TAGLINE
+    status: active
+    sourceFile: docs-site/catalog.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:22:12.999Z
+  - id: SYM-catalog-llms-reference-path
+    title: LLMS_REFERENCE_PATH
+    status: active
+    sourceFile: docs-site/catalog.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:22:16.340Z
+  - id: SYM-llms-render-llms-reference-txt
+    title: renderLlmsReferenceTxt
+    sourceFile: docs-site/llms.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:22:23.759Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-documentation-site-build-publish-json-ld
+  - id: SYM-catalog-site-landing-description
+    title: SITE_LANDING_DESCRIPTION
+    status: active
+    sourceFile: docs-site/catalog.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:49:51.776Z
+  - id: SYM-page-meta-description-min
+    title: META_DESCRIPTION_MIN
+    status: active
+    sourceFile: docs-site/page-meta.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:49:54.875Z
+  - id: SYM-page-meta-description-max
+    title: META_DESCRIPTION_MAX
+    status: active
+    sourceFile: docs-site/page-meta.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:49:58.131Z
+  - id: SYM-page-meta-assert-meta-description
+    title: assertMetaDescription
+    sourceFile: docs-site/page-meta.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:50:04.023Z
+    relationships:
+      - type: covered_by
+        target: TEST-docs-site-pages
+      - type: implements
+        target: REQ-docs-site-link-preview
+  - id: SYM-prove-read-test-receipt-states
+    title: readTestReceiptStates
+    sourceFile: packages/cli/src/commands/prove.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:49:44.023Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-prove-expiring-within
+      - type: implements
+        target: REQ-kibi-prove-expiring-within-hours-select
+  - id: SYM-prove-parse-prove-expiring-within
+    title: parseProveExpiringWithin
+    sourceFile: packages/cli/src/commands/prove.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:49:45.797Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-prove-expiring-within
+      - type: implements
+        target: REQ-kibi-prove-expiring-within-hours-select
+  - id: SYM-test-kibi-prove-expiring-within
+    title: kibi prove expiring-within suite
+    status: active
+    sourceFile: packages/cli/tests/commands-coverage/prove.test.ts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:51:13.431Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-prove-expiring-within
+  - id: SYM-receipt-refresh-classify-changes
+    title: classifyChanges
+    sourceFile: scripts/receipt-refresh.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:51:38.365Z
+    relationships:
+      - type: covered_by
+        target: TEST-receipt-refresh-workflow
+      - type: implements
+        target: REQ-receipt-refresh-workflow-re-prove-develop
+  - id: SYM-receipt-refresh-has-open-refresh-pull-request
+    title: hasOpenRefreshPullRequest
+    sourceFile: scripts/receipt-refresh.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:51:40.160Z
+    relationships:
+      - type: covered_by
+        target: TEST-receipt-refresh-workflow
+      - type: implements
+        target: REQ-receipt-refresh-workflow-re-prove-develop
+  - id: SYM-test-receipt-refresh-workflow
+    title: Receipt refresh workflow suite
+    status: active
+    sourceFile: scripts/tests/receipt-refresh.test.ts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:52:39.562Z
+    relationships:
+      - type: executable_for
+        target: TEST-receipt-refresh-workflow
+  - id: SYM-receipt-refresh-parse-porcelain-paths
+    title: parsePorcelainPaths
+    status: active
+    sourceFile: scripts/receipt-refresh.ts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:54:36.751Z
+    relationships:
+      - type: covered_by
+        target: TEST-receipt-refresh-workflow
+      - type: implements
+        target: REQ-receipt-refresh-workflow-re-prove-develop
+  - id: SYM-receipt-refresh-pull-request-body
+    title: pullRequestBody
+    status: active
+    sourceFile: scripts/receipt-refresh.ts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:54:39.253Z
+    relationships:
+      - type: covered_by
+        target: TEST-receipt-refresh-workflow
+      - type: implements
+        target: REQ-receipt-refresh-workflow-re-prove-develop
+  - id: SYM-receipt-refresh-commit-identity
+    title: commitIdentity
+    status: active
+    sourceFile: scripts/receipt-refresh.ts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:54:41.986Z
+    relationships:
+      - type: covered_by
+        target: TEST-receipt-refresh-workflow
+      - type: implements
+        target: REQ-receipt-refresh-workflow-re-prove-develop
+  - id: SYM-receipt-refresh-main
+    title: main
+    status: active
+    sourceFile: scripts/receipt-refresh.ts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:54:44.274Z
+    relationships:
+      - type: covered_by
+        target: TEST-receipt-refresh-workflow
+      - type: implements
+        target: REQ-receipt-refresh-workflow-re-prove-develop
+  - id: SYM-prove-command-options
+    title: ProveCommandOptions
+    status: active
+    sourceFile: packages/cli/src/commands/prove.ts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:54:54.020Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-prove-expiring-within
+      - type: implements
+        target: REQ-kibi-prove-expiring-within-hours-select
+  - id: SYM-cli-register-proof-command
+    title: registerProofCommand
+    status: active
+    sourceFile: packages/cli/src/cli-register-proof.ts
+    symbol_role: behavioral
+    tags:
+      - ci
+      - proof
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T13:55:49.503Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-prove-expiring-within
+      - type: implements
+        target: REQ-kibi-prove-expiring-within-hours-select
+  - id: SYM-test-kibi-telemetry-internal-marker
+    title: kibi CLI telemetry internal marker end-to-end test
+    status: active
+    sourceFile: packages/cli/tests/usage-telemetry-e2e.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T17:03:25.784Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-telemetry-internal-marker
+  - id: SYM-agent-core-usage-telemetry-recordhooktelemetry
+    title: recordHookTelemetry
+    status: active
+    sourceFile: packages/agent-core/src/usage-telemetry.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T17:05:29.678Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-telemetry-internal-marker
+      - type: implements
+        target: REQ-kibi-telemetry-internal-marker
+  - id: SYM-agent-core-usage-telemetry-internaltelemetryuse
+    title: internalTelemetryUse
+    status: active
+    sourceFile: packages/agent-core/src/usage-telemetry.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T17:21:20.287Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-telemetry-internal-marker
+      - type: implements
+        target: REQ-kibi-telemetry-internal-marker
+  - id: SYM-staged-diagnostics-create-ambiguous-manifest-entry-diagnostics
+    title: createAmbiguousManifestEntryDiagnostics
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-diagnostics.ts
+    granularity_reason: legacy-link
+    origin:
+      kind: agent
+      recorded_at: 2026-12-09T17:13:06.499Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-staged-impact-enforcement
+      - type: covered_by
+        target: TEST-traceability-manifest-only-links
+      - type: implements
+        target: REQ-traceability-manifest-only-links

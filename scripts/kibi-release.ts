@@ -24,10 +24,25 @@
  *   bun run scripts/kibi-release.ts write    # after `changeset version`
  *   bun run scripts/kibi-release.ts check    # CI: manifest matches package.json files
  *   bun run scripts/kibi-release.ts notes    # Markdown body for the GitHub release
+ *   bun run scripts/kibi-release.ts draft-notes  # draft release notes from pending changesets
+ *
+ * Each changeset carries what the release notes need: its body opens with a
+ * `<!-- release: <category>[, highlight] -->` marker, and the first paragraph
+ * after it is the notes entry (a bold title ending in a period, then the
+ * text). `prepare` turns the pending entries into a draft at
+ * `releases/notes/<release>.md`, which the release pull request edits, and
+ * `notes` puts that file in front of the package table.
  */
 
-import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, join } from "node:path";
 import { LATEST_KB_SCHEMA_VERSION } from "../packages/cli/src/utils/schema-version.js";
 import { KIBI_PLUGIN_API_VERSION } from "../packages/plugin-sdk/src/protocol.js";
 import { parseChangesetPackages } from "./check-release-bumps";
@@ -45,6 +60,7 @@ export const OLDEST_MIGRATABLE_KB_SCHEMA = 1;
 
 export const RELEASE_MANIFEST_PATH = "packages/core/release.json";
 export const RELEASE_HISTORY_PATH = "releases/history.json";
+export const RELEASE_NOTES_DIR = "releases/notes";
 const CARRIER_CHANGESET = "kibi-release-manifest.md";
 const CARRIER_PACKAGE = "@getkibi/core";
 
@@ -152,6 +168,13 @@ export type RepoIo = Readonly<{
   read: (relativePath: string) => string | undefined;
   write: (relativePath: string, content: string) => void;
   list: (relativeDir: string) => readonly string[];
+  /**
+   * Whether `release` was published, that is whether its `kibi@<release>`
+   * git tag exists (the publish workflow creates the tag with the GitHub
+   * release). Fetch tags first (`git fetch --tags`) or a published release
+   * looks unpublished.
+   */
+  isPublished: (release: string) => boolean;
 }>;
 
 export function fsRepo(root: string): RepoIo {
@@ -161,11 +184,26 @@ export function fsRepo(root: string): RepoIo {
       const file = join(root, relativePath);
       return existsSync(file) ? readFileSync(file, "utf8") : undefined;
     },
-    write: (relativePath, content) =>
-      writeFileSync(join(root, relativePath), content),
+    write: (relativePath, content) => {
+      const file = join(root, relativePath);
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, content);
+    },
     list: (relativeDir) => {
       const dir = join(root, relativeDir);
       return existsSync(dir) ? readdirSync(dir) : [];
+    },
+    isPublished: (release) => {
+      const result = spawnSync("git", ["tag", "-l", `kibi@${release}`], {
+        cwd: root,
+        encoding: "utf8",
+      });
+      if (result.status !== 0) {
+        throw new Error(
+          `Cannot tell whether Kibi ${release} was published: git tag -l failed (${result.stderr?.trim() || result.error?.message})`,
+        );
+      }
+      return result.stdout.trim() === `kibi@${release}`;
     },
   };
 }
@@ -219,32 +257,61 @@ function samePackages(
   );
 }
 
+/**
+ * The release version a run assigns. A release that is in the manifest but
+ * was never published keeps its number (the run only refreshes its date and
+ * package versions); otherwise it is the next version after the manifest's.
+ */
+function assignReleaseVersion(
+  repo: RepoIo,
+  previous: ReleaseManifest | undefined,
+  date: Date,
+): string {
+  if (previous && !repo.isPublished(previous.release)) return previous.release;
+  return nextReleaseVersion(previous?.release, date);
+}
+
 export type PrepareResult = Readonly<{
   action: "none" | "already-carried" | "added-carrier";
   release?: string;
+  /** Where the draft release notes were written. */
+  draft?: string;
 }>;
 
+/** Pending changeset file names (every `.changeset/*.md` but the README). */
+function pendingChangesets(repo: RepoIo): string[] {
+  return repo
+    .list(".changeset")
+    .filter((file) => file.endsWith(".md") && file !== "README.md")
+    .sort(compareText);
+}
+
 /**
- * Before `changeset version`: when changesets are pending and none bumps
- * kibi-core, add one that patch-bumps it, so the release manifest ships.
+ * Before `changeset version`: when changesets are pending, assign the release
+ * number, write the draft release notes from them, and, when none bumps
+ * kibi-core, add one that patch-bumps it so the release manifest ships.
  */
 export function prepareRelease(repo: RepoIo, date: Date): PrepareResult {
-  const pending = repo
-    .list(".changeset")
-    .filter((file) => file.endsWith(".md") && file !== "README.md");
+  const pending = pendingChangesets(repo);
   if (pending.length === 0) return { action: "none" };
-  const release = nextReleaseVersion(readManifest(repo)?.release, date);
+  const release = assignReleaseVersion(repo, readManifest(repo), date);
+  const entries = readChangesetEntries(
+    repo,
+    pending.filter((file) => file !== CARRIER_CHANGESET),
+  );
+  const draft = `${RELEASE_NOTES_DIR}/${release}.md`;
+  repo.write(draft, draftNotesFile(release, entries));
   const carried = pending.some((file) =>
     parseChangesetPackages(repo.read(`.changeset/${file}`) ?? "").includes(
       CARRIER_PACKAGE,
     ),
   );
-  if (carried) return { action: "already-carried", release };
+  if (carried) return { action: "already-carried", release, draft };
   repo.write(
     `.changeset/${CARRIER_CHANGESET}`,
-    `---\n"${CARRIER_PACKAGE}": patch\n---\n\nShips the release manifest for Kibi ${release}.\n`,
+    `---\n"${CARRIER_PACKAGE}": patch\n---\n\n<!-- release: internal -->\n\n**Release manifest.** Ships the release manifest for Kibi ${release}.\n`,
   );
-  return { action: "added-carrier", release };
+  return { action: "added-carrier", release, draft };
 }
 
 export type WriteResult = Readonly<{
@@ -254,7 +321,8 @@ export type WriteResult = Readonly<{
 
 /**
  * After `changeset version`: when any publishable package version moved,
- * assign the next release version, write the manifest and prepend it to the
+ * assign the release version (the next one, or the manifest's own when that
+ * release was never published), write the manifest and put it first in the
  * release history.
  */
 export function writeRelease(
@@ -276,13 +344,16 @@ export function writeRelease(
     );
   }
   const manifest: ReleaseManifest = {
-    release: nextReleaseVersion(previous?.release, date),
+    release: assignReleaseVersion(repo, previous, date),
     date: date.toISOString().slice(0, 10),
     packages,
     compatibility,
   };
   repo.write(RELEASE_MANIFEST_PATH, serializeManifest(manifest));
-  const history = readHistory(repo);
+  // An unpublished release being reassigned replaces its own history entry.
+  const history = readHistory(repo).filter(
+    (entry) => entry.release !== manifest.release,
+  );
   repo.write(
     RELEASE_HISTORY_PATH,
     `${JSON.stringify([manifest, ...history], null, 2)}\n`,
@@ -307,9 +378,7 @@ function workspacePackageNames(repo: RepoIo): Set<string> {
  * version` refuses them, so the next version bump would fail.
  */
 export function changesetNameProblems(repo: RepoIo): string[] {
-  const pending = repo
-    .list(".changeset")
-    .filter((file) => file.endsWith(".md") && file !== "README.md");
+  const pending = pendingChangesets(repo);
   if (pending.length === 0) return [];
   const names = workspacePackageNames(repo);
   const problems: string[] = [];
@@ -325,6 +394,197 @@ export function changesetNameProblems(repo: RepoIo): string[] {
     }
   }
   return problems;
+}
+
+export const RELEASE_CATEGORIES = [
+  "new",
+  "performance",
+  "behaviour",
+  "fix",
+  "internal",
+] as const;
+export type ReleaseCategory = (typeof RELEASE_CATEGORIES)[number];
+
+const RELEASE_FLAGS = ["highlight"] as const;
+const MARKER_SHAPE = "<!-- release: <category>[, highlight] -->";
+const MARKER_LINE = /^<!--\s*release:([^>]*?)\s*-->$/;
+const TITLE = /^\*\*([^*]+\.)\*\*(?:\s+([\s\S]*))?$/;
+
+/** One release-notes entry, read from a changeset body. */
+export type ChangesetEntry = Readonly<{
+  file: string;
+  category: ReleaseCategory;
+  highlight: boolean;
+  /** Bold title, with its closing period. */
+  title: string;
+  /** The rest of the first paragraph. */
+  text: string;
+}>;
+
+function compareText(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/** The body of a changeset: everything after its front matter. */
+function changesetBody(markdown: string): string {
+  return markdown.replace(/^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/, "");
+}
+
+/**
+ * Reads the release marker and notes entry of one changeset. Every problem
+ * names the file and says how to fix it.
+ */
+export function parseChangesetEntry(
+  file: string,
+  markdown: string,
+): { entry?: ChangesetEntry; problems: string[] } {
+  const where = `.changeset/${file}`;
+  const lines = changesetBody(markdown).split(/\r?\n/);
+  const markerAt = lines.findIndex((line) => line.trim() !== "");
+  const marker = markerAt === -1 ? "" : lines[markerAt].trim();
+  const match = MARKER_LINE.exec(marker);
+  if (!match) {
+    const problem = marker.startsWith("<!--")
+      ? `${where} has a malformed release marker '${marker}'`
+      : `${where} has no release marker on the first line of its body`;
+    return { problems: [`${problem}; expected ${MARKER_SHAPE}`] };
+  }
+  const problems: string[] = [];
+  const [category = "", ...flags] = match[1].split(",").map((p) => p.trim());
+  if (!(RELEASE_CATEGORIES as readonly string[]).includes(category)) {
+    problems.push(
+      `${where} has release category '${category}'; use one of ${RELEASE_CATEGORIES.join(", ")}`,
+    );
+  }
+  for (const flag of flags) {
+    if (!(RELEASE_FLAGS as readonly string[]).includes(flag)) {
+      problems.push(
+        `${where} has release flag '${flag}'; the only flag is ${RELEASE_FLAGS.join(", ")}`,
+      );
+    }
+  }
+  const paragraph: string[] = [];
+  for (const line of lines.slice(markerAt + 1)) {
+    if (line.trim() === "") {
+      if (paragraph.length > 0) break;
+      continue;
+    }
+    paragraph.push(line.trim());
+  }
+  const title = TITLE.exec(paragraph.join(" "));
+  if (!title) {
+    problems.push(
+      `${where} must follow its release marker with a paragraph that opens with a bold title ending in a period, such as '**Smaller search answers.** What the user notices.'`,
+    );
+  }
+  const text = title?.[2]?.trim() ?? "";
+  if (category === "performance" && title && !/\d/.test(text)) {
+    problems.push(
+      `${where} is a performance entry without a measured number; state at least one in its first paragraph, with what it was measured on, such as '22 to 35% smaller (benchmark, 27 runs)'`,
+    );
+  }
+  if (problems.length > 0 || !title) return { problems };
+  return {
+    problems,
+    entry: {
+      file,
+      category: category as ReleaseCategory,
+      highlight: flags.includes("highlight"),
+      title: title[1],
+      text,
+    },
+  };
+}
+
+/** Marker and entry problems of every pending changeset. */
+export function changesetReleaseProblems(repo: RepoIo): string[] {
+  return pendingChangesets(repo).flatMap(
+    (file) =>
+      parseChangesetEntry(file, repo.read(`.changeset/${file}`) ?? "").problems,
+  );
+}
+
+/** The entries of `files`, in file-name order; throws on any problem. */
+function readChangesetEntries(
+  repo: RepoIo,
+  files: readonly string[],
+): ChangesetEntry[] {
+  const entries: ChangesetEntry[] = [];
+  const problems: string[] = [];
+  for (const file of files) {
+    const parsed = parseChangesetEntry(
+      file,
+      repo.read(`.changeset/${file}`) ?? "",
+    );
+    problems.push(...parsed.problems);
+    if (parsed.entry) entries.push(parsed.entry);
+  }
+  if (problems.length > 0) {
+    throw new Error(`Cannot build release notes:\n${problems.join("\n")}`);
+  }
+  return entries;
+}
+
+const NOTE_SECTIONS: readonly (readonly [ReleaseCategory, string])[] = [
+  ["new", "New"],
+  ["performance", "Performance"],
+  ["behaviour", "Behaviour changes"],
+  ["fix", "Fixes"],
+];
+
+function bullet(entry: ChangesetEntry): string {
+  return `- **${entry.title}**${entry.text ? ` ${entry.text}` : ""}`;
+}
+
+/**
+ * Draft release notes: highlighted entries first, then New, Performance,
+ * Behaviour changes and Fixes, then one line naming the internal entries.
+ * Empty sections are left out; entries follow file-name order.
+ */
+export function buildDraftNotes(entries: readonly ChangesetEntry[]): string {
+  const sorted = [...entries].sort((a, b) => compareText(a.file, b.file));
+  const blocks: string[] = [];
+  const section = (heading: string, items: readonly ChangesetEntry[]) => {
+    if (items.length > 0) {
+      blocks.push(`## ${heading}\n\n${items.map(bullet).join("\n")}`);
+    }
+  };
+  section(
+    "Highlights",
+    sorted.filter((entry) => entry.highlight),
+  );
+  for (const [category, heading] of NOTE_SECTIONS) {
+    section(
+      heading,
+      sorted.filter((e) => !e.highlight && e.category === category),
+    );
+  }
+  const internal = sorted.filter(
+    (e) => !e.highlight && e.category === "internal",
+  );
+  if (internal.length > 0) {
+    const titles = internal.map((e) => e.title.replace(/\.$/, ""));
+    blocks.push(`Also in this release: ${titles.join(", ")}.`);
+  }
+  return blocks.length > 0 ? `${blocks.join("\n\n")}\n` : "";
+}
+
+/** The file `prepare` commits: the draft under a note that it is one. */
+function draftNotesFile(
+  release: string,
+  entries: readonly ChangesetEntry[],
+): string {
+  return `<!-- Draft release notes for Kibi ${release}, generated from the pending changesets by 'bun run version-packages'. Edit this file in the release pull request: it is the start of the kibi@${release} GitHub release. -->\n\n${buildDraftNotes(entries)}`;
+}
+
+/** Draft notes from the pending changesets, for `draft-notes`. */
+export function pendingDraftNotes(repo: RepoIo): string {
+  return buildDraftNotes(
+    readChangesetEntries(
+      repo,
+      pendingChangesets(repo).filter((file) => file !== CARRIER_CHANGESET),
+    ),
+  );
 }
 
 /** Problems that make the committed manifest disagree with the tree. */
@@ -358,6 +618,7 @@ export function checkRelease(repo: RepoIo): string[] {
     }
   }
   problems.push(...changesetNameProblems(repo));
+  problems.push(...changesetReleaseProblems(repo));
   let history: ReleaseManifest[] = [];
   try {
     history = readHistory(repo);
@@ -385,8 +646,20 @@ export function checkRelease(repo: RepoIo): string[] {
   return problems;
 }
 
-/** Markdown body for the `kibi@<release>` GitHub release. */
-export function releaseNotes(manifest: ReleaseManifest): string {
+/**
+ * Markdown body for the `kibi@<release>` GitHub release: the edited notes in
+ * `releases/notes/<release>.md` when the release has them, then the exact
+ * package set.
+ */
+export function releaseNotes(
+  manifest: ReleaseManifest,
+  written?: string,
+): string {
+  const head = written?.replace(/^\s*<!--[\s\S]*?-->\s*/, "").trim();
+  return `${head ? `${head}\n\n` : ""}${packageTable(manifest)}`;
+}
+
+function packageTable(manifest: ReleaseManifest): string {
   const rows = Object.entries(manifest.packages).map(
     ([name, version]) => `| \`${name}\` | ${version} |`,
   );
@@ -439,6 +712,11 @@ export function main(
           `Kibi ${result.release}: ${CARRIER_PACKAGE} is already bumped.`,
         );
       }
+      if (result.draft) {
+        console.log(
+          `Kibi ${result.release}: wrote draft release notes to ${result.draft}; edit them in the release pull request.`,
+        );
+      }
       return 0;
     }
     case "write": {
@@ -467,7 +745,21 @@ export function main(
     case "notes": {
       const manifest = readManifest(repo);
       if (!manifest) throw new Error(`${RELEASE_MANIFEST_PATH} is missing`);
-      process.stdout.write(releaseNotes(manifest));
+      process.stdout.write(
+        releaseNotes(
+          manifest,
+          repo.read(`${RELEASE_NOTES_DIR}/${manifest.release}.md`),
+        ),
+      );
+      return 0;
+    }
+    case "draft-notes": {
+      const problems = changesetReleaseProblems(repo);
+      if (problems.length > 0) {
+        for (const problem of problems) console.error(`✗ ${problem}`);
+        return 1;
+      }
+      process.stdout.write(pendingDraftNotes(repo));
       return 0;
     }
     case "version": {
@@ -478,7 +770,7 @@ export function main(
     }
     default:
       console.error(
-        "Usage: bun run scripts/kibi-release.ts <prepare|write|check|notes|version>",
+        "Usage: bun run scripts/kibi-release.ts <prepare|write|check|notes|draft-notes|version>",
       );
       return 2;
   }

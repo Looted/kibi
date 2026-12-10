@@ -15,6 +15,7 @@ import {
   detectTelemetrySession,
   flushTelemetry,
   hashTelemetryId,
+  internalTelemetryUse,
   moduleFileFromUrl,
   readTelemetryConfig,
   recordHookTelemetry,
@@ -359,6 +360,40 @@ describe("host, session and channel", () => {
     const gitpod = env({ GITPOD_WORKSPACE_ID: "w" });
     recordOperationTelemetry(SOURCE, OP, gitpod);
     expect(props(gitpod).remote).toBe(true);
+  });
+
+  test("internal usage: true for a true KIBI_TELEMETRY_INTERNAL, false otherwise", () => {
+    const internal = (extra: NodeJS.ProcessEnv) => {
+      const e = env(extra);
+      recordOperationTelemetry(SOURCE, OP, e);
+      recordHookTelemetry(SOURCE, { hookEvent: "e", hookAction: "a" }, e);
+      const [operation, hook] = queued(e).map((line) => line.properties) as [
+        Record<string, unknown>,
+        Record<string, unknown>,
+      ];
+      expect(hook.internal).toBe(operation.internal);
+      expect(internalTelemetryUse(e)).toBe(operation.internal as boolean);
+      return operation.internal;
+    };
+    for (const value of ["1", "true", "TRUE", "yes", " Yes "]) {
+      expect(internal({ KIBI_TELEMETRY_INTERNAL: value })).toBe(true);
+    }
+    for (const value of ["0", "false", "no", "", "  ", "maybe", "2"]) {
+      expect(internal({ KIBI_TELEMETRY_INTERNAL: value })).toBe(false);
+    }
+    expect(internal({})).toBe(false);
+    expect(typeof internalTelemetryUse()).toBe("boolean");
+  });
+
+  test("internal usage does not depend on the host or on whether telemetry is sent", () => {
+    for (const host of ["cursor", "codex", "claude-code", "opencode"]) {
+      const e = env({ KIBI_TELEMETRY_INTERNAL: "1", KIBI_HOST: host });
+      recordOperationTelemetry(SOURCE, OP, e);
+      expect(props(e)).toMatchObject({ host, internal: true });
+    }
+    const off = env({ KIBI_TELEMETRY_INTERNAL: "1", KIBI_TELEMETRY: "0" });
+    recordOperationTelemetry(SOURCE, OP, off);
+    expect(queued(off)).toHaveLength(0);
   });
 
   test("a blank session id falls back to the environment's", () => {

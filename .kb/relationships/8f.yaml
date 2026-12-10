@@ -209,3 +209,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-62d0e6b66117
+  - type: executable_for
+    from: SYM-test-changed-check-budget
+    to: TEST-kibi-scoped-check-output
+    created_at: 2026-12-09T08:47:31.039Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d7e80667a62a
+  - type: assumes
+    from: SCEN-receipt-refresh-workflow-re-prove-develop
+    to: FACT-receipt-refresh-workflow-re-prove-develop
+    created_at: 2026-12-09T13:52:36.223Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a626072ef7a5
+  - type: verified_by
+    from: SCEN-receipt-refresh-workflow-re-prove-develop
+    to: TEST-receipt-refresh-workflow
+    created_at: 2026-12-09T13:52:42.252Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e4bebf5307bb

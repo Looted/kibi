@@ -29,17 +29,17 @@ proof_contract:
     - CLAIM-E598B71811986145
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-2904084d66242a5fa89b6448
+    receipt_id: PR-d57b8964222228156216a443
     test_id: TEST-proof-cursor-agent-plugin-published
     scope: unit
     outcome: passed
-    code_snapshot: c8eb1d23283f58b865363262f3431160f7e6f378d63fca3f89c3dca61a4cf659
+    code_snapshot: 2bc97b12e9d01a44e918c311f070f56100e363a559878c842137f11289060215
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-11-20T07:56:37.912Z'
-    finished_at: '2026-11-20T08:21:18.271Z'
-    artifact_digest: a21c8e10c136bbb6ea0a33dab6b5b26a2fed4728ae082d25627e9361ceb2003c
+    started_at: '2026-12-10T04:49:59.434Z'
+    finished_at: '2026-12-10T05:07:52.455Z'
+    artifact_digest: 5eca9aedb1d7af2ba2ff2ed42272ed9507895dccc59c0960e67b8123ed463651
     contract_hash: 2ebb4160c0d882beef962ea8657282d898936f2be0e65c483d05fedf60838e3b
-    binding_hash: 0724fc9218c370995ae40506909cccb5c24220cc0e754f5de4a80cb7c33ca33c
+    binding_hash: accc2d7f18fd6ec22fb8714414d6d2554772bf151e871c15e0724c6e97ae379a
     fingerprint: b058fbdc092aeb52683bac781954be5166e7e3803e1d5a9bd8ae6b3c750bc8a9
     fingerprint_components:
       contract: 2ebb4160c0d882beef962ea8657282d898936f2be0e65c483d05fedf60838e3b
@@ -76,7 +76,9 @@ proof_receipts:
         members:
           - .cursor-plugin
           - CHANGELOG.md
+          - LICENSE
           - agent-plugin
+          - assets
           - bin
           - commands
           - dist
@@ -86,6 +88,7 @@ proof_receipts:
           - skills
         sequence:
           - .cursor-plugin
+          - assets
           - mcp.json
           - bin
           - hooks
@@ -95,7 +98,8 @@ proof_receipts:
           - agent-plugin
           - dist
           - CHANGELOG.md
-    certificate_digest: bc0d639c3d9b55a45b7fa3e552cac3383216bd561167328964b84d8acc0a3ae0
+          - LICENSE
+    certificate_digest: fe2153758875c73b1d29b9c9ca1d8003b580bb7852d68f40b920c578bf56ccda
     claim_bindings:
       - claim_key: CLAIM-E598B71811986145
         requirement_id: REQ-cursor-agent-plugin-package

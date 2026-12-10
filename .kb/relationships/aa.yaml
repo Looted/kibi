@@ -437,3 +437,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2522ff128548
+  - type: assumes
+    from: SCEN-NEG-kibi-telemetry-internal-marker-unset-sent-internal
+    to: FACT-NEG-telemetry-internal-marker-unset-sent-internal
+    created_at: 2026-12-09T17:03:50.934Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f41a20a9c83c
+  - type: verified_by
+    from: SCEN-NEG-kibi-telemetry-internal-marker-unset-sent-internal
+    to: TEST-kibi-telemetry-internal-marker
+    created_at: 2026-12-09T17:03:50.963Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-93f9d332a40b
+  - type: assumes
+    from: SCEN-NEG-kibi-telemetry-internal-marker-unset-sent-internal
+    to: FACT-NEG-telemetry-internal-marker-true-value-sent-unmarked
+    created_at: 2026-12-09T17:07:40.358Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1686028f81bb

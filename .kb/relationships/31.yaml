@@ -668,3 +668,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-84ed98d47864
+  - type: implements
+    from: SYM-reqcompiler-coverage-command
+    to: REQ-kibi-proof-outcome-and-repair-guidance
+    created_at: 2026-12-08T18:16:31.531Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5e0a368e3a46
+  - type: implements
+    from: SYM-reqcompiler-coverage-command
+    to: REQ-kibi-claim-mutant-report
+    created_at: 2026-12-08T18:16:31.576Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-919075b36979
+  - type: covered_by
+    from: SYM-reqcompiler-coverage-command
+    to: TEST-kibi-claim-mutant-report
+    created_at: 2026-12-08T18:16:31.597Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-78e21765dd22
+  - type: relates_to
+    from: ADR-kibi-release-order
+    to: REQ-kibi-release-versioning-on-develop
+    created_at: 2026-12-08T21:17:06.117Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-45941251106f
+  - type: relates_to
+    from: ADR-kibi-release-order
+    to: REQ-kibi-release-master-publishes-only
+    created_at: 2026-12-08T21:17:06.161Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5950b1ae1344
+  - type: relates_to
+    from: ADR-kibi-release-order
+    to: REQ-kibi-release-version
+    created_at: 2026-12-08T21:17:06.178Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-de802dd943b4

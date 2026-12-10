@@ -56,6 +56,18 @@ export type PageShell = {
   analyticsId: string | null;
 };
 
+/**
+ * The hero heading is SITE_TAGLINE: its first sentence, then its second one
+ * in the accent span, so the heading and the tagline cannot drift apart.
+ */
+function heroTitleHtml(): string {
+  const [, first, second] = /^(.+?\.)\s+(.+)$/.exec(SITE_TAGLINE) ?? [];
+  if (!first || !second) return escapeHtml(SITE_TAGLINE);
+  const typeset = (text: string) =>
+    escapeHtml(text).replace(/&#39;/g, "&rsquo;");
+  return `${typeset(first)} <span class="hero-title-2">${typeset(second)}</span>`;
+}
+
 export function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
@@ -1541,7 +1553,7 @@ export function landingContent(args: {
   <div class="hero-stage" data-railfield aria-hidden="true"><canvas></canvas></div>
   <div class="hero-text">
     <p class="eyebrow">Open source &middot; runs in your repository</p>
-    <h1 class="hero-title">Say what the software should do. <span class="hero-title-2">Your agent won&rsquo;t forget why.</span></h1>
+    <h1 class="hero-title">${heroTitleHtml()}</h1>
     <p class="hero-sub"><strong>Kibi is a requirements framework for AI coding agents.</strong> It records the reasoning behind your code (the intent, assumptions and trade-offs you agreed in the chat) as requirements in your repository, links them to the code and tests, and makes every later agent respect them.</p>
     <ul class="hero-points">
       <li>Keeps the why behind each change, not just the what</li>
@@ -1852,7 +1864,7 @@ export function landingContent(args: {
     </details>
     <details>
       <summary>What counts as tested, and what as proved?</summary>
-      <p>A requirement is tested only when a test that claims to verify it has fresh end-to-end evidence for the current code. A passing unit test, a coverage percentage, or an old receipt does not count. The one exception is a requirement that only names a UI pattern, such as "this list is a line-and-dots timeline in both views": an isolated component test with a fresh receipt covers it, because rendering the component shows everything the requirement says. Freshness is computed from repository-relative paths and file contents, so CI and your own checkout of the same commit agree on what is tested. Tests sample cases, so tested is not proved: Kibi reserves proved for a claim a checker established for every case, with a certificate a second program can re-check. Certificate proof kinds cover enumerated domains, type-level checks, arithmetic and solver constraints, rules, state machines (including states that can never be reached and states every path must pass through), patterns, and the project's own routes, database schemas, configuration and code references, which Kibi reads itself. A requirement no current test checks is asserted when a person stands behind it and unverified when only an agent does.</p>
+      <p>A requirement is tested only when a test that claims to verify it has fresh end-to-end evidence for the current code. A passing unit test, a coverage percentage, or an old receipt does not count. The one exception is a requirement that only names a UI pattern, such as "this list is a line-and-dots timeline in both views": an isolated component test with a fresh receipt covers it, because rendering the component shows everything the requirement says. Freshness is computed from repository-relative paths and file contents, so CI and your own checkout of the same commit agree on what is tested. Tested also reaches the edges of a typed claim: a requirement that bounds a count is not tested until a scenario assumes the value past the bound and expects it refused, and <code>kibi coverage --cases</code> reports, without blocking, each slight misreading of the claim (at most 5 read as fewer than 5) that no scenario tells apart, with the input and outcome a scenario would need. Tests sample cases, so tested is not proved: Kibi reserves proved for a claim a checker established for every case, with a certificate a second program can re-check. Certificate proof kinds cover enumerated domains, type-level checks, arithmetic and solver constraints, rules, state machines (including states that can never be reached and states every path must pass through), patterns, and the project's own routes, database schemas, configuration and code references, which Kibi reads itself. A requirement no current test checks is asserted when a person stands behind it and unverified when only an agent does.</p>
     </details>
     <details>
       <summary>Will Kibi decide the product for me?</summary>
@@ -1976,7 +1988,7 @@ ${analyticsId ? `<script defer src="${UMAMI_SCRIPT_SRC}" data-website-id="${anal
   <button type="button" class="nav-toggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="sidebar">
     <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M2 4.5h14M2 9h14M2 13.5h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
   </button>
-  <a class="brand" href="${root}index.html" aria-label="Kibi documentation home">
+  <a class="brand" href="${root || "./"}" aria-label="Kibi documentation home">
     ${logoSvg}
     ${wordmarkSvg}
     <span class="brand-docs">Docs</span>

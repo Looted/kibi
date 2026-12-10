@@ -384,3 +384,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cd84be16ec91
+  - type: covered_by
+    from: SYM-ci-proof-reuse-direct-assess
+    to: TEST-ci-proof-reuse-direct-merge
+    created_at: 2026-12-08T23:47:44.955Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bcc66bfa142f
+  - type: implements
+    from: SYM-ci-proof-reuse-direct-assess
+    to: REQ-ci-proof-reuse-direct-merge
+    created_at: 2026-12-08T23:47:44.976Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bb0bf6bbc8d1

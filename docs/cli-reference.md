@@ -306,6 +306,7 @@ kibi prove --integration web-e2e,api-tests
 kibi prove --all --integration-except heavy-suite
 kibi prove --stale
 kibi prove --requirement REQ-checkout --stale
+kibi prove --all --expiring-within 48
 kibi prove --all --resume
 kibi prove --all --shard 2/3
 kibi prove --all --list
@@ -315,6 +316,11 @@ Selectors: `--test`, `--requirement`, `--integration`, `--all` (default).
 `--stale` narrows the selection to tests without a current passing receipt
 (missing, stale, failed or contract-mismatched, judged as coverage judges
 them); when every selected test is current it runs nothing and says so.
+`--expiring-within <hours>` (a whole number from 1 to 1000000) is `--stale`
+judged as if the clock were that many hours later: it also selects the tests
+whose passing receipt will have aged out of the seven-day limit by then, so
+receipts can be refreshed before they expire. It works with every selector,
+`--shard` and `--list`.
 `--resume` skips integrations an interrupted run with the same selector
 already ingested at the current workspace snapshot (recorded in
 `.kb/proof/runs/prove-progress.json`); progress lines on stderr name each
@@ -1442,7 +1448,7 @@ kibi branch restore --branch <branch> [--apply]
 - `ensure` - Ensure the active branch has a branch-local KB snapshot
 - `migrate` - Preview (or, with `--apply`, atomically move) a legacy branch KB into the exact active Git branch namespace
 - `recover` - Preview (or, with `--apply`, rebuild) an incomplete or unreadable exact branch store from authored sources while preserving the original bytes
-- `restore` - Preview (or, with `--apply`, restore) the newest quarantined exact branch store within its retention window
+- `restore` - Preview (or, with `--apply`, restore) the newest quarantined store for `--branch` within its retention window: an exact store returns to its exact path, and a legacy literal-named store that `kibi gc` quarantined returns to its legacy path, ready for `kibi branch migrate`
 
 **Flags:**
 - `--to <active-branch>` - Explicit exact Git identity receiving a legacy-store migration; it must match the active branch

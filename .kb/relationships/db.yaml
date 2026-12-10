@@ -503,3 +503,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e42c0009fb5d
+  - type: verified_by
+    from: REQ-bun-run-version-packages-write-draft
+    to: TEST-kibi-release-version
+    created_at: 2026-12-08T23:49:54.002Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-413f182d3532
+  - type: relates_to
+    from: REQ-bun-run-version-packages-write-draft
+    to: REQ-each-pending-changeset-open-body-release
+    created_at: 2026-12-08T23:55:40.038Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0d7876355453
+  - type: constrains
+    from: REQ-bun-run-version-packages-write-draft
+    to: FACT-SUBJ-kibi-release-notes
+    created_at: 2026-12-09T00:10:53.624Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c245afe9e8cd
+  - type: requires_property
+    from: REQ-bun-run-version-packages-write-draft
+    to: FACT-kibi-release-notes-version-packages-writes-draft-notes
+    created_at: 2026-12-09T00:10:53.648Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2918639e2055
+  - type: specified_by
+    from: REQ-bun-run-version-packages-write-draft
+    to: SCEN-kibi-release-notes-version-packages-writes-draft-notes
+    created_at: 2026-12-09T00:10:53.671Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e671cec3df42
+  - type: specified_by
+    from: REQ-bun-run-version-packages-write-draft
+    to: SCEN-NEG-kibi-release-notes-version-packages-writes-draft-notes
+    created_at: 2026-12-09T00:12:30.003Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c1f28b55f9f1
+  - type: executable_for
+    from: SYM-test-receipt-refresh-workflow
+    to: TEST-receipt-refresh-workflow
+    created_at: 2026-12-09T13:52:40.448Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ec1a53292494

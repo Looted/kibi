@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-stopgap-reason-drop-warns",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/cli/tests/consumer/upsert-assumptions.test.ts"
+    ]
+  ]
+}

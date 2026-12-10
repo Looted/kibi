@@ -461,3 +461,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1d7dbcc58190
+  - type: constrains
+    from: REQ-ci-proof-reuse-direct-merge
+    to: FACT-SUBJECT-kibi-ci-merge-train
+    created_at: 2026-12-08T23:47:38.606Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-93528315f8b4
+  - type: requires_property
+    from: REQ-ci-proof-reuse-direct-merge
+    to: FACT-ci-proof-reuse-direct-merge
+    created_at: 2026-12-08T23:47:38.645Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bf89a0a65932
+  - type: specified_by
+    from: REQ-ci-proof-reuse-direct-merge
+    to: SCEN-ci-proof-reuse-direct-merge
+    created_at: 2026-12-08T23:47:38.672Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7cc96b763103
+  - type: specified_by
+    from: REQ-ci-proof-reuse-direct-merge
+    to: SCEN-NEG-ci-proof-reuse-direct-merge-VIOLATED
+    created_at: 2026-12-08T23:47:38.693Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f9930a15bb81

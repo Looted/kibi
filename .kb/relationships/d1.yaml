@@ -692,3 +692,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-494da5997df2
+  - type: implements
+    from: SYM-kibi-release-parse-changeset-entry
+    to: REQ-each-pending-changeset-open-body-release
+    created_at: 2026-12-08T23:49:23.097Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-de3b42e3056d
+  - type: covered_by
+    from: SYM-kibi-release-parse-changeset-entry
+    to: TEST-kibi-release-version
+    created_at: 2026-12-08T23:49:23.109Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-62a883951171

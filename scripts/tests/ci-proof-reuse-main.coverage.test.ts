@@ -22,6 +22,7 @@ import path from "node:path";
 
 import { nodeGit } from "../../packages/cli/src/public/operations/node-ports.js";
 import {
+  assessDirectProofReuse,
   assessProofReuse,
   assessTrainProofReuse,
   main,
@@ -1025,6 +1026,257 @@ describe("merge train proof attestation and develop reuse", () => {
     expect(
       reason({
         attestation: trainAttestation(repo, {
+          snapshot: { version: SNAPSHOT_VERSION, hash: "e".repeat(64) },
+        }),
+      }),
+    ).toBe("canonical Kibi snapshots differ");
+  });
+});
+
+describe("develop push of a directly merged pull request", () => {
+  const prUrl = `https://github.com/${repository}/actions/runs/789`;
+  const treeOf = (repo: Repo) => git(repo.root, "rev-parse", "HEAD^{tree}");
+
+  function pullRun(sha: string, overrides: Record<string, unknown> = {}) {
+    return proofRun(sha, {
+      id: 789,
+      head_branch: "feature/fast",
+      event: "pull_request",
+      html_url: prUrl,
+      head_repository: { full_name: repository },
+      ...overrides,
+    });
+  }
+
+  function pullAttestation(
+    repo: Repo,
+    overrides: Record<string, unknown> = {},
+  ) {
+    return {
+      ...attestationFor(repo.head),
+      tree: treeOf(repo),
+      source: {
+        repository,
+        branch: "feature/fast",
+        sha: repo.head,
+        event: "pull_request",
+      },
+      run: {
+        id: 789,
+        attempt: 1,
+        workflow: ".github/workflows/proof.yml",
+        url: prUrl,
+      },
+      ...overrides,
+    };
+  }
+
+  function pullFixture(repo: Repo): Fixture {
+    const fixture = makeFixture(repo.head);
+    writeJson(fixture.dir, "runs-success", {
+      total_count: 1,
+      workflow_runs: [pullRun(repo.head)],
+    });
+    writeJson(fixture.dir, "attestation", pullAttestation(repo));
+    return fixture;
+  }
+
+  async function decideDirect(repo: Repo, fixture: Fixture) {
+    resetCounters(fixture);
+    const githubOutput = path.join(fixture.dir, "github-output");
+    writeFileSync(githubOutput, "");
+    setEnv({
+      PATH: `${fixture.bin}:${savedEnv.PATH}`,
+      KIBI_GH_FIXTURE: fixture.dir,
+      GITHUB_EVENT_NAME: "push",
+      GITHUB_REF: "refs/heads/develop",
+      GITHUB_REPOSITORY: repository,
+      GITHUB_SHA: repo.merge,
+      GITHUB_OUTPUT: githubOutput,
+    });
+    const output = path.join(fixture.dir, "decision.json");
+    await main(["decide-train", output]);
+    return {
+      decision: JSON.parse(readFileSync(output, "utf8")) as {
+        mode: string;
+        reason: string;
+        sourceRun?: string;
+      },
+      outputs: readFileSync(githubOutput, "utf8"),
+    };
+  }
+
+  test("reuses the pull request's proof and its report when the tree and snapshot match", async () => {
+    const repo = makeRepo();
+    process.chdir(repo.root);
+    const { decision, outputs } = await decideDirect(repo, pullFixture(repo));
+    expect(decision).toMatchObject({
+      mode: "reused",
+      reason:
+        "the develop commit has the proven tree of the directly merged pull request",
+      sourceRun: prUrl,
+    });
+    // The report is downloaded from the pull request's own run.
+    expect(outputs).toBe(
+      `reuse=true\nsource_run_id=789\nreport_run_id=789\nsource_run_url=${prUrl}\n`,
+    );
+    expect(logSpy.mock.calls.flat().join("\n")).toContain(
+      `full proof skipped; reusing successful pull request proof ${prUrl}`,
+    );
+  });
+
+  test("runs the full proof when the pull request's evidence does not hold", async () => {
+    const repo = makeRepo();
+    process.chdir(repo.root);
+    const fixture = pullFixture(repo);
+    const reasonOf = async () => (await decideDirect(repo, fixture)).decision;
+
+    writeJson(
+      fixture.dir,
+      "attestation",
+      pullAttestation(repo, { tree: "f".repeat(40) }),
+    );
+    expect(await reasonOf()).toMatchObject({
+      mode: "execute",
+      reason:
+        "the develop commit's tree differs from the tree the pull request proved",
+    });
+
+    writeJson(
+      fixture.dir,
+      "attestation",
+      pullAttestation(repo, {
+        snapshot: { version: SNAPSHOT_VERSION, hash: "e".repeat(64) },
+      }),
+    );
+    expect((await reasonOf()).reason).toBe("canonical Kibi snapshots differ");
+
+    writeJson(fixture.dir, "attestation", pullAttestation(repo));
+    writeJson(fixture.dir, "runs-success", {
+      total_count: 2,
+      workflow_runs: [
+        pullRun(repo.head),
+        pullRun(repo.head, { id: 790, html_url: `${prUrl}0` }),
+      ],
+    });
+    expect((await reasonOf()).reason).toBe(
+      "no unique successful pull request proof run for the merged head",
+    );
+
+    writeJson(fixture.dir, "runs-success", {
+      total_count: 1,
+      workflow_runs: [pullRun(repo.head)],
+    });
+    writeJson(fixture.dir, "artifacts", {
+      total_count: 1,
+      artifacts: [
+        { name: "kibi-proof-attestation", expired: false, size_in_bytes: 1024 },
+      ],
+    });
+    expect(await reasonOf()).toMatchObject({
+      mode: "execute",
+      reason:
+        "reused pull request proof run has no kibi-requirement-proof artifact",
+    });
+  });
+
+  test("a train run for the same head keeps the train path", async () => {
+    const repo = makeRepo();
+    process.chdir(repo.root);
+    const fixture = pullFixture(repo);
+    writeJson(fixture.dir, "runs-success", {
+      total_count: 2,
+      workflow_runs: [
+        pullRun(repo.head),
+        pullRun(repo.head, { id: 456, head_branch: "merge-train/1" }),
+      ],
+    });
+    // The pull request's run is never consulted once a train proved the head.
+    expect((await decideDirect(repo, fixture)).decision.reason).toBe(
+      "train proof run provenance is invalid",
+    );
+  });
+
+  test("assessDirectProofReuse refuses every mismatch", () => {
+    const repo = {
+      root: "",
+      base: "a".repeat(40),
+      head: "b".repeat(40),
+      merge: "c".repeat(40),
+    };
+    const tree = "9".repeat(40);
+    const snapshot = {
+      version: SNAPSHOT_VERSION,
+      hash: snapshotHash,
+      dirty: false,
+    };
+    const attest = (overrides: Record<string, unknown> = {}) => ({
+      ...pullAttestation(repo, { tree }),
+      ...overrides,
+    });
+    const input = {
+      repository,
+      mergeSha: repo.merge,
+      checkoutSha: repo.merge,
+      parents: [repo.base, repo.head],
+      tree,
+      snapshot,
+      runs: [pullRun(repo.head)] as never[],
+      attestation: attest() as unknown,
+    };
+    const reason = (overrides: Partial<typeof input>) =>
+      assessDirectProofReuse({ ...input, ...overrides }).reason;
+    expect(assessDirectProofReuse(input).mode).toBe("reused");
+    const notMerge = "develop commit is not a merge of a pull request";
+    expect(reason({ parents: [repo.head] })).toBe(notMerge);
+    expect(reason({ parents: [repo.base, "x"] })).toBe(notMerge);
+    expect(reason({ checkoutSha: repo.base })).toBe(notMerge);
+    expect(reason({ tree: "tree" })).toBe(notMerge);
+    expect(reason({ snapshot: { ...snapshot, dirty: true } })).toBe(
+      "develop workspace snapshot is unavailable, incompatible, or dirty",
+    );
+    expect(reason({ runs: [] })).toBe(
+      "no unique successful pull request proof run for the merged head",
+    );
+    for (const run of [
+      { head_sha: repo.base },
+      { head_branch: "merge-train/1" },
+      { head_branch: "" },
+      { head_branch: 7 },
+      { event: "push" },
+      { status: "queued" },
+      { conclusion: "failure" },
+      { path: ".github/workflows/other.yml" },
+      { head_repository: { full_name: "someone/fork" } },
+      { head_repository: null },
+      { html_url: "https://example.com" },
+      { id: 0 },
+      { run_attempt: 0 },
+    ])
+      expect(reason({ runs: [pullRun(repo.head, run)] as never[] })).toBe(
+        "pull request proof run provenance is invalid",
+      );
+    expect(reason({ attestation: null })).toBe(
+      "pull request proof attestation is missing or malformed",
+    );
+    for (const overrides of [
+      { outcome: "failed" },
+      { source: { ...attest().source, base: repo.base } },
+      { source: { ...attest().source, branch: "feature/other" } },
+      { source: { ...attest().source, sha: repo.base } },
+      { source: { ...attest().source, event: "push" } },
+      { run: { ...attest().run, attempt: 2 } },
+      { artifact: "other" },
+    ])
+      expect(reason({ attestation: attest(overrides) })).toBe(
+        "pull request proof attestation does not match the merged head",
+      );
+    expect(reason({ attestation: attest({ tree: undefined }) })).toBe(
+      "the develop commit's tree differs from the tree the pull request proved",
+    );
+    expect(
+      reason({
+        attestation: attest({
           snapshot: { version: SNAPSHOT_VERSION, hash: "e".repeat(64) },
         }),
       }),

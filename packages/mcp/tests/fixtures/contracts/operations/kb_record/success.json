@@ -72,7 +72,7 @@
           "type": "string"
         },
         "restsOn": {
-          "description": "What it rests on, in their words; [] if none holds.",
+          "description": "Assumptions as said; [] clears.",
           "items": {
             "type": "string"
           },

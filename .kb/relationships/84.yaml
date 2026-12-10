@@ -454,3 +454,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d812bb8707e6
+  - type: verified_by
+    from: SCEN-NEG-stopgap-reason-drop-warns
+    to: TEST-stopgap-reason-drop-warns
+    created_at: 2026-12-08T23:34:06.777Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3b5cd409bcdf
+  - type: assumes
+    from: SCEN-NEG-stopgap-reason-drop-warns
+    to: FACT-NEG-stopgap-reason-drop-warns
+    created_at: 2026-12-08T23:34:06.815Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6586456b94f7

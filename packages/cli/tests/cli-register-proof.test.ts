@@ -72,6 +72,7 @@ describe("kibi prove", () => {
     await run("prove", "--integration", "unit");
     await run("prove", "--all", "--integration-except", "e2e");
     await run("prove", "--all", "--shard", "2/3", "--list");
+    await run("prove", "--all", "--expiring-within", "48", "--list");
     expect(plainCalls(spy)).toStrictEqual([
       [{ all: true }],
       [{ testId: "TEST-1", all: false }],
@@ -79,8 +80,20 @@ describe("kibi prove", () => {
       [{ integration: "unit", all: false }],
       [{ integrationExcept: "e2e", all: false }],
       [{ all: false, shard: { index: 2, count: 3 }, list: true }],
+      [{ all: false, expiringWithinHours: 48, list: true }],
     ]);
     expect(process.exitCode).toBe(3);
+  });
+
+  test("refuses an --expiring-within that is not a positive whole number", async () => {
+    const spy = stub(prove, "proveCommand");
+    for (const bad of ["0", "-1", "1.5", "two", "", "1000001"])
+      await expect(
+        run("prove", "--all", "--expiring-within", bad),
+      ).rejects.toThrow(
+        `prove: --expiring-within must be a whole number of hours from 1 to 1000000 (got '${bad}')`,
+      );
+    expect(spy.mock.calls.length).toBe(0);
   });
 
   test("refuses two selectors or an exception without a selector", async () => {

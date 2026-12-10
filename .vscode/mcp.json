@@ -8,7 +8,8 @@
         "--diagnostic-mode"
       ],
       "env": {
-        "KB_PATH": "${workspaceFolder}/.kb"
+        "KB_PATH": "${workspaceFolder}/.kb",
+        "KIBI_TELEMETRY_INTERNAL": "1"
       }
     }
   }

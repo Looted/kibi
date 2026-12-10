@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { KbRejection } from "../../src/cli-errors.js";
 import {
   branchEnsureCommand,
   branchMigrateCommand,
@@ -33,6 +34,16 @@ afterEach(() => {
     removeTempDir(root);
   }
 });
+
+/** The code of the KbRejection a refused branch command throws. */
+async function refusalCode(call: Promise<unknown>): Promise<unknown> {
+  try {
+    await call;
+  } catch (error) {
+    return error instanceof KbRejection ? error.code : String(error);
+  }
+  return "not refused";
+}
 
 describe("branch commands", () => {
   test("legacy migration only allows a same-identity move", () => {
@@ -214,9 +225,17 @@ describe("branch commands", () => {
     await expect(branchRestoreCommand({ workspaceRoot: cwd })).rejects.toThrow(
       "requires a valid --branch",
     );
+    expect(
+      await refusalCode(branchRestoreCommand({ workspaceRoot: cwd })),
+    ).toBe("INVALID_BRANCH_NAME");
     await expect(
       branchRestoreCommand({ workspaceRoot: cwd, branch: "main" }),
     ).rejects.toThrow("No quarantined store found");
+    expect(
+      await refusalCode(
+        branchRestoreCommand({ workspaceRoot: cwd, branch: "main" }),
+      ),
+    ).toBe("BRANCH_STORE_NOT_FOUND");
 
     const hashed = path.basename(branchStorePath(cwd, "main"));
     const keyRoot = path.join(cwd, ".kb", "quarantine", "branches", hashed);
@@ -278,6 +297,11 @@ describe("branch commands", () => {
         to: "main",
       }),
     ).rejects.toThrow("Legacy source KB does not exist");
+    expect(
+      await refusalCode(
+        branchMigrateCommand({ workspaceRoot: cwd, from: "main", to: "main" }),
+      ),
+    ).toBe("BRANCH_STORE_NOT_FOUND");
 
     const source = path.join(cwd, ".kb", "branches", "main");
     mkdirSync(source, { recursive: true });
@@ -290,6 +314,11 @@ describe("branch commands", () => {
         to: "main",
       }),
     ).rejects.toThrow("Target branch KB already exists");
+    expect(
+      await refusalCode(
+        branchMigrateCommand({ workspaceRoot: cwd, from: "main", to: "main" }),
+      ),
+    ).toBe("BRANCH_STORE_EXISTS");
 
     await expect(
       branchMigrateCommand({

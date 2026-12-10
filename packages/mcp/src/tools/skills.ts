@@ -1,4 +1,5 @@
 import {
+  KbRejection,
   type OperationContext,
   skillsListSpec,
   skillsLoadSpec,
@@ -36,14 +37,36 @@ function runtimeContext(): OperationContext {
   };
 }
 
+/** The refusal code for a skill lookup error, matched by name because the
+ * runtime bundles its own copy of the error classes. */
+type RejectionCode = ConstructorParameters<typeof KbRejection>[0];
+
+const SKILL_REFUSALS: Readonly<Record<string, RejectionCode>> = {
+  SkillNotFoundError: "SKILL_NOT_FOUND",
+  SkillResourceNotFoundError: "SKILL_RESOURCE_NOT_FOUND",
+  SkillResourceOutOfBoundsError: "VALIDATION_FAILED",
+};
+
+/**
+ * Wrap a skill failure in `prefix`. An unknown skill or resource is a typed
+ * rejection (the caller named something that does not exist); any other
+ * failure stays a plain error that keeps the original as its `cause`.
+ */
+function skillFailure(prefix: string, error: unknown, hint = ""): Error {
+  const message = `${prefix}${error instanceof Error ? error.message : String(error)}${hint}`;
+  const code = error instanceof Error ? SKILL_REFUSALS[error.name] : undefined;
+  return code === undefined
+    ? new Error(message, { cause: error })
+    : new KbRejection(code, message);
+}
+
 export async function handleKbSkillsList(
   _args: SkillsListArgs,
 ): Promise<SkillsListResult> {
   try {
     return await skillsListSpec.execute({}, runtimeContext());
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`Skills list failed: ${message}`);
+    throw skillFailure("Skills list failed: ", error);
   }
 }
 
@@ -53,8 +76,7 @@ export async function handleKbSkillsLoad(
   try {
     return await skillsLoadSpec.execute(args, runtimeContext());
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`Skills load failed: ${message}`);
+    throw skillFailure("Skills load failed: ", error);
   }
 }
 
@@ -64,9 +86,10 @@ export async function handleKbSkillsRead(
   try {
     return await skillsReadSpec.execute(args, runtimeContext());
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    throw new Error(
-      `Skills read failed: ${message}${resourceListHint(args.id)}`,
+    throw skillFailure(
+      "Skills read failed: ",
+      error,
+      resourceListHint(args.id),
     );
   }
 }

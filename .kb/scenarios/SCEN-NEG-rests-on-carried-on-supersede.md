@@ -10,4 +10,4 @@ origin:
 id: SCEN-NEG-rests-on-carried-on-supersede
 type: scenario
 ---
-Given REQ-invite-cap resting on 'Nobody is in more than one organization for now', when a superseding write would store REQ-invite-cap-25 without that assumption, or REQ-invite-cap-30 leaves it out of its own rests_on silently, then Kibi refuses that outcome: the assumption is kept, or the write warns and names it. packages/cli/tests/consumer/upsert-assumptions.test.ts exercises it.
+Given REQ-org-cap with a stopgap sentence in its recorded reason and no rests_on, when a superseding write would store REQ-org-cap-5 without that sentence and without rests_on, then Kibi refuses that outcome: the sentence is carried into rests_on and the write says it came from the reason. packages/cli/tests/consumer/upsert-assumptions.test.ts exercises it.

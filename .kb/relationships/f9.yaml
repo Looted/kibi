@@ -542,3 +542,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3c1248af1364
+  - type: constrains
+    from: REQ-ci-merge-train-direct-merge
+    to: FACT-SUBJECT-kibi-ci-merge-train
+    created_at: 2026-12-08T23:47:00.789Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c2ce6e9d0008
+  - type: requires_property
+    from: REQ-ci-merge-train-direct-merge
+    to: FACT-ci-merge-train-direct-merge
+    created_at: 2026-12-08T23:47:00.831Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e852e935d0db
+  - type: specified_by
+    from: REQ-ci-merge-train-direct-merge
+    to: SCEN-ci-merge-train-direct-merge
+    created_at: 2026-12-08T23:47:00.856Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dc730f2767e4
+  - type: specified_by
+    from: REQ-ci-merge-train-direct-merge
+    to: SCEN-NEG-ci-merge-train-direct-merge-VIOLATED
+    created_at: 2026-12-08T23:47:00.875Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3c21593f4e53

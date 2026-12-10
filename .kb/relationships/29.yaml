@@ -356,3 +356,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-17926729fd3a
+  - type: implements
+    from: SYM-receipt-refresh-commit-identity
+    to: REQ-receipt-refresh-workflow-re-prove-develop
+    created_at: 2026-12-09T13:54:42.828Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-24b8a9afc2f0
+  - type: covered_by
+    from: SYM-receipt-refresh-commit-identity
+    to: TEST-receipt-refresh-workflow
+    created_at: 2026-12-09T13:54:42.845Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d1bed6e339df

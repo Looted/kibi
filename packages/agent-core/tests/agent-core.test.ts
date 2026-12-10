@@ -396,7 +396,7 @@ describe("agent-core knowledge index", () => {
     write(
       root,
       ".kb/requirements/REQ-invite-cap.md",
-      "---\nid: REQ-invite-cap\ntitle: A user sends at most 25 invitations a day\nstatus: open\nfirmness: firm\nrests_on:\n  - Nobody is in more than one organization for now\n  - 'Invitations are sent by people, not scripts'\n---\n",
+      "---\nid: REQ-invite-cap\ntitle: A user sends at most 25 invitations a day\nstatus: open\nfirmness: firm\nrests_on:\n  - Only one warehouse ships orders for now\n  - 'Invitations are sent by people, not scripts'\n---\n",
     );
     write(
       root,
@@ -406,15 +406,15 @@ describe("agent-core knowledge index", () => {
     write(
       root,
       ".kb/requirements/REQ-old-cap.md",
-      "---\nid: REQ-old-cap\ntitle: Old cap\nstatus: retired\nretired_reason: gone\nrests_on:\n  - Nobody is in more than one organization for now\n---\n",
+      "---\nid: REQ-old-cap\ntitle: Old cap\nstatus: retired\nretired_reason: gone\nrests_on:\n  - Only one warehouse ships orders for now\n---\n",
     );
     const summary = readEntitySummary(root, "REQ-invite-cap");
     expect(summary.restsOn).toEqual([
-      "Nobody is in more than one organization for now",
+      "Only one warehouse ships orders for now",
       "Invitations are sent by people, not scripts",
     ]);
     expect(describeEntity(summary)).toBe(
-      'REQ-invite-cap [firm: ask before changing]: A user sends at most 25 invitations a day (rests on: "Nobody is in more than one organization for now"; "Invitations are sent by people, not scripts")',
+      'REQ-invite-cap [firm: ask before changing]: A user sends at most 25 invitations a day (rests on: "Only one warehouse ships orders for now"; "Invitations are sent by people, not scripts")',
     );
     expect(readEntitySummary(root, "REQ-flow-rests-on").restsOn).toEqual([
       "One region, for now",

@@ -89,7 +89,7 @@ function createDuplicateCoordinateDiagnostics(
         docs: ["docs/symbol-traceability-taxonomy.md"],
         message: `Symbols ${candidateIds.join(", ")} share title ${first.title} and source ${first.sourceFile} without distinct coordinate evidence.`,
         suggestion:
-          "Refresh symbol coordinates or rename member-level manifest entries so duplicate modeled symbols are distinguishable after parsing.",
+          "Merge entries that describe the same declaration into one, or give each a distinct title (for example a member-level name). Refreshing coordinates only helps when the entries differ in coordinates.",
         evidence: {
           candidateIds,
           title: first.title,

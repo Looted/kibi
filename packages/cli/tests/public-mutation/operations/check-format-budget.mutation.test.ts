@@ -7,6 +7,7 @@ import {
   formatViolationText,
   pageCheckFindings,
 } from "../../../src/public/operations/check-format-shared.js";
+import { RESULT_CEILING_CHARS } from "../../../src/public/operations/result-budget.js";
 import type { Violation } from "../../../src/utils/rule-registry.js";
 
 const HINT =
@@ -261,6 +262,63 @@ describe("fitScopedCheckToBudget", () => {
     expect(fitted.diagnostics).toStrictEqual([]);
     const group = fitted.violationGroups?.[0] as object;
     expect(Object.hasOwn(group, "suggestion")).toBe(false);
+  });
+});
+
+describe("fitScopedCheckToBudget on a change touching many files", () => {
+  const impactDiagnostic = (index: number, blocks: "commit" | "none") => ({
+    id: "requirement_statement_unverified",
+    severity: blocks === "commit" ? "error" : "info",
+    blocks,
+    message: `impact ${index} ${"i".repeat(200)}`,
+  });
+  const impactful = () =>
+    ({
+      ...content(30),
+      // The blocking impact diagnostics come last in the analyzer's output.
+      impactDiagnostics: Array.from({ length: 600 }, (_, i) =>
+        impactDiagnostic(i, i >= 590 ? "commit" : "none"),
+      ),
+      sourceFiles: Array.from({ length: 600 }, (_, i) => `src/f${i}.ts`),
+      linkedEntities: Array.from({ length: 5 }, (_, i) => ({ id: `REQ-${i}` })),
+      nextActions: [],
+    }) as unknown as CheckStructuredContent;
+
+  test("keeps the impact lists to a share of the budget, blocking diagnostics first", () => {
+    const input = impactful();
+    expect(size(input)).toBeGreaterThan(RESULT_CEILING_CHARS);
+    const fitted = fitScopedCheckToBudget(input, 24_000, true);
+    expect(size(fitted)).toBeLessThanOrEqual(24_000);
+    const listed = (fitted.impactDiagnostics ?? []) as unknown as {
+      blocks: string;
+    }[];
+    expect(listed.length).toBeGreaterThan(0);
+    expect(listed.length).toBeLessThan(600);
+    expect(listed[0]?.blocks).toBe("commit");
+    expect(listed.filter((d) => d.blocks === "commit")).toHaveLength(10);
+    // Lists that fit stay whole; each cut list says what it left out.
+    expect(fitted.linkedEntities).toStrictEqual(input.linkedEntities);
+    expect(fitted.nextActions).toStrictEqual([]);
+    expect(fitted.truncation?.lists).toStrictEqual({
+      impactDiagnostics: { returned: listed.length, total: 600 },
+      sourceFiles: {
+        returned: (fitted.sourceFiles ?? []).length,
+        total: 600,
+      },
+    });
+    // The blocking findings still list after the impact lists.
+    expect(fitted.violations.length).toBeGreaterThan(0);
+    expect(fitted.count).toBe(30);
+  });
+
+  test("impact lists within their share are left whole and uncounted", () => {
+    const input = {
+      ...content(300),
+      impactDiagnostics: [impactDiagnostic(0, "commit")],
+    } as unknown as CheckStructuredContent;
+    const fitted = fitScopedCheckToBudget(input, 24_000, true);
+    expect(fitted.impactDiagnostics).toStrictEqual(input.impactDiagnostics);
+    expect(fitted.truncation?.lists).toBeUndefined();
   });
 });
 

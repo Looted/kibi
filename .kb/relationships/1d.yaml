@@ -517,3 +517,59 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c2df0507a435
+  - type: executable_for
+    from: SYM-test-kibi-prove-expiring-within
+    to: TEST-kibi-prove-expiring-within
+    created_at: 2026-12-09T13:51:14.529Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-af7c1cd06d2f
+  - type: assumes
+    from: SCEN-rests-on-drop-needs-cited-words
+    to: FACT-PROP-rests-on-drop-needs-cited-words
+    created_at: 2026-12-09T12:02:45.600Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6df461e29c9e
+  - type: verified_by
+    from: SCEN-rests-on-drop-needs-cited-words
+    to: TEST-rests-on-drop-needs-cited-words
+    created_at: 2026-12-09T12:03:29.548Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2cdd894fc334
+  - type: requires_predicate
+    from: REQ-kibi-telemetry-internal-marker
+    to: FACT-PRED-telemetry-internal-true-when-env-true
+    created_at: 2026-12-09T17:05:16.084Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-36bacc22d1dd
+  - type: requires_predicate
+    from: REQ-kibi-telemetry-internal-marker
+    to: FACT-PRED-telemetry-internal-false-otherwise
+    created_at: 2026-12-09T17:05:16.139Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-024b60bdd5d6
+  - type: specified_by
+    from: REQ-kibi-telemetry-internal-marker
+    to: SCEN-kibi-telemetry-internal-marker
+    created_at: 2026-12-09T17:05:16.187Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fefa06d30de0
+  - type: specified_by
+    from: REQ-kibi-telemetry-internal-marker
+    to: SCEN-NEG-kibi-telemetry-internal-marker-unset-sent-internal
+    created_at: 2026-12-09T17:05:16.233Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-acd4f67c4057
+  - type: verified_by
+    from: REQ-kibi-telemetry-internal-marker
+    to: TEST-kibi-telemetry-internal-marker
+    created_at: 2026-12-09T17:05:16.270Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d16ecf731a92
