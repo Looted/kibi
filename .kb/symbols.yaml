@@ -54947,6 +54947,8 @@ symbols:
       kind: agent
       recorded_at: 2026-12-10T00:27:34.009Z
     relationships:
+      - type: covered_by
+        target: TEST-hook-read-called-symbol-rows
       - type: implements
         target: REQ-hook-read-called-symbol-rows
   - id: SYM-declaration-names-name-rename
@@ -54958,6 +54960,8 @@ symbols:
       kind: agent
       recorded_at: 2026-12-10T00:27:36.615Z
     relationships:
+      - type: covered_by
+        target: TEST-symbol-links-follow-rename
       - type: implements
         target: REQ-symbol-links-follow-rename
   - id: SYM-declaration-names-declaredBlocks
