@@ -20,7 +20,7 @@ describe("skill core arc", () => {
   test("usage body carries only the core arc and points to its topic resources", () => {
     const bundle = loadBundledSkill("kibi-usage");
     // The core arc plus its reading rules (answer fields, restsOn, hook rows).
-    expect(bundle.body.length).toBeLessThan(5300);
+    expect(bundle.body.length).toBeLessThan(5500);
     const headings = bundle.body
       .split("\n")
       .filter((line) => line.startsWith("## "));

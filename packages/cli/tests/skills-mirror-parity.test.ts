@@ -35,7 +35,7 @@ describe("bundled skill parity", () => {
         readBundledSkillResourceFrom(runtimeRoot, "kibi-usage", resource),
       ).toBe(readBundledSkillResource("kibi-usage", resource));
     }
-    expect(canonical.manifest.version).toBe("3.3.0");
+    expect(canonical.manifest.version).toBe("3.3.1");
   });
 
   test("every bundled skill file matches the runtime source byte for byte", () => {
