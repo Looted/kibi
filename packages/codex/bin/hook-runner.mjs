@@ -13042,7 +13042,7 @@ var SESSION_BRIEF_LINES = [
   "- Before changing behaviour, kb_search for the recorded intent and kb_query the requirement that governs it.",
   "- Record a rule the person states with kb_record in the same turn, with their reason; it needs no permission.",
   "- Before your final message, run the tests linked to the code you changed, then kb_check with changed: true.",
-  "- A request that would make a recorded requirement or decision false (narrowing it or adding an exception counts; touching its code does not) is a question, not a task: name the rule and ask."
+  "- A request that would make a recorded requirement or decision false, or defeat its why, is a question, not a task: name the rule and ask. A rule holds what the person said or its test checks, no more: a change its why allows that only goes past words nobody said (a list the person left open, an operation its test does not cover) is a task; make it and correct the record's wording. Touching a rule's code is not a conflict."
 ];
 var SESSION_BRIEF = SESSION_BRIEF_LINES.join(`
 `);

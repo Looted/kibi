@@ -163,8 +163,11 @@ Search answers, `kb_query` rows and hook snippets show it (snippets label only
 
 **A request that conflicts with a recorded rule is a question, whatever the
 rule's firmness.** A conflict means the request would make the rule's
-statement false, including narrowing it or adding an exception; touching the
-same code is not a conflict, and when you cannot tell, ask. The request is not
+statement false or defeat its why. A rule holds what the person said or its
+test checks, no more: a change its why allows that only goes past words nobody
+said (a list the person left open, an operation its test does not cover) is a
+task; make it and correct the record's wording. Touching the same code is not
+a conflict, and when you cannot tell whether the why allows it, ask. The request is not
 evidence against the rule: it is the conflict a person has to decide. Name the rule (id and what it requires) and
 ask whether to change it; do not implement the request and do not supersede
 the rule. Go ahead only when the person has said to change that rule, in this

@@ -28,11 +28,13 @@ describe("session brief", () => {
     );
     expect(check).toContain("kb_check with changed: true");
     expect(conflict).toContain(
-      "would make a recorded requirement or decision false",
+      "would make a recorded requirement or decision false, or defeat its why, is a question, not a task: name the rule and ask.",
     );
-    expect(conflict).toEndWith(
-      "is a question, not a task: name the rule and ask.",
+    expect(conflict).toContain(
+      "a change its why allows that only goes past words nobody said (a list the person left open, an operation its test does not cover) is a task; make it and correct the record's wording.",
     );
+    expect(conflict).toEndWith("Touching a rule's code is not a conflict.");
+    expect(conflict).not.toContain("exception");
   });
 
   test("is one block of its lines, short enough for every host's context", () => {
@@ -40,7 +42,7 @@ describe("session brief", () => {
     expect(SESSION_BRIEF.split("\n")).toStrictEqual([...SESSION_BRIEF_LINES]);
     // Claude Code caps hook context near 1,200 characters; the brief leaves
     // room for the host's own lines.
-    expect(SESSION_BRIEF.length).toBeLessThanOrEqual(600);
+    expect(SESSION_BRIEF.length).toBeLessThanOrEqual(900);
   });
 
   test("puts host lines after the brief and drops empty ones", () => {

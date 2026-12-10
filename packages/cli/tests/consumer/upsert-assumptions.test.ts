@@ -527,3 +527,26 @@ describe("kb_upsert keeps what a requirement rests on", () => {
     expect(result.status).not.toBe("success");
   }, 240_000);
 });
+
+describe("kb_upsert notes a statement that closes a list the person's words left open", () => {
+  test("the note is in the warnings and in nextActions, and the write succeeds", () => {
+    const data = upsert(
+      requirement(
+        "REQ-hook-payload",
+        "The webhook payload must carry only ids, names and dates.",
+        {
+          origin: {
+            kind: "human",
+            ref: "Names, ids and dates are fine to send.",
+          },
+        },
+      ),
+    );
+    const [note] = notes(data, "the person's words do not");
+    expect(note).toStartWith(
+      `REQ-hook-payload's statement says "only", and the person's words do not: "Names, ids and dates are fine to send."`,
+    );
+    expect(reasons(data)).toContain(note);
+    expect(stored("REQ-hook-payload")).toBeDefined();
+  }, 240_000);
+});
