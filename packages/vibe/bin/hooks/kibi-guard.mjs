@@ -7990,6 +7990,152 @@ function openWorkspaceContradictions(workspaceRoot, requirementId) {
   return statement === undefined ? [] : openCodeContradictions(records, requirementId, statement);
 }
 
+// ../agent-core/dist/declaration-names.js
+var NAME = "[A-Za-z_$][\\w$]*";
+var NAME_CHAR = "\\p{L}\\p{N}_$";
+var PLACEHOLDER = "\x01";
+var MIN_NAME = 3;
+var KEYWORDS = new Set([
+  "if",
+  "for",
+  "while",
+  "switch",
+  "catch",
+  "function",
+  "return",
+  "with",
+  "else",
+  "do",
+  "try",
+  "new",
+  "typeof",
+  "await",
+  "constructor"
+]);
+var PATTERNS = [
+  new RegExp(`^[ \\t]*(?:export\\s+)?(?:default\\s+)?(?:async\\s+)?function\\*?\\s+(${NAME})`, "gm"),
+  new RegExp(`^[ \\t]*(?:export\\s+)?(?:const|let|var)\\s+(${NAME})`, "gm"),
+  new RegExp(`^[ \\t]*(?:export\\s+)?(?:default\\s+)?(?:abstract\\s+)?class\\s+(${NAME})`, "gm"),
+  new RegExp(`^[ \\t]*(?:(?:public|private|protected|static|readonly|override|async|get|set)\\s+)*\\*?(${NAME})\\s*(?:<[^>\\n]*>)?\\([^)\\n]*\\)\\s*(?::\\s*[^{;=\\n]+)?\\{`, "gm"),
+  new RegExp(`^[ \\t]*(${NAME})\\s*:\\s*(?:async\\s*)?(?:function\\b|\\([^)\\n]*\\)\\s*=>|${NAME}\\s*=>)`, "gm")
+];
+var OPENERS = "([{";
+var CLOSERS = ")]}";
+var CONTINUES = "=>(,+&|?:.";
+function blockFrom(text, start) {
+  let depth = 0;
+  let braces = false;
+  let quote = null;
+  for (let index = start;index < text.length; index++) {
+    const char = text[index];
+    if (quote !== null) {
+      if (char === "\\")
+        index++;
+      else if (char === quote)
+        quote = null;
+      continue;
+    }
+    if (char === '"' || char === "'" || char === "`")
+      quote = char;
+    else if (OPENERS.includes(char)) {
+      depth++;
+      if (char === "{")
+        braces = true;
+    } else if (CLOSERS.includes(char)) {
+      depth--;
+      if (depth <= 0 && char === "}" && braces)
+        return text.slice(start, index + 1);
+    } else if (depth === 0 && (char === ";" || char === `
+`)) {
+      const before = text.slice(start, index).trimEnd();
+      const next = text.slice(index + 1).trimStart()[0] ?? "";
+      if (char === ";" || before === "" || !CONTINUES.includes(before[before.length - 1]) && !".?:".includes(next || "x"))
+        return text.slice(start, index);
+    }
+  }
+  return text.slice(start);
+}
+function declaredBlocks(text) {
+  const found = new Map;
+  for (const pattern of PATTERNS)
+    for (const match of text.matchAll(pattern)) {
+      const name = match[1];
+      if (name.length < MIN_NAME || KEYWORDS.has(name))
+        continue;
+      const start = match.index + match[0].search(/\S/);
+      found.set(name, [...found.get(name) ?? [], blockFrom(text, start)]);
+    }
+  return found;
+}
+function escapeRegExp(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function renameWord(text, from, to) {
+  return text.replace(new RegExp(`(?<![${NAME_CHAR}])${escapeRegExp(from)}(?![${NAME_CHAR}])`, "gu"), () => to);
+}
+function renameWords(text, renames) {
+  if (renames.length === 0)
+    return text;
+  const to = new Map(renames.map((rename) => [rename.from, rename.to]));
+  const names = [...to.keys()].sort((a, b) => b.length - a.length).map(escapeRegExp).join("|");
+  return text.replace(new RegExp(`(?<![${NAME_CHAR}])(?:${names})(?![${NAME_CHAR}])`, "gu"), (name) => to.get(name) ?? name);
+}
+function single(texts) {
+  const all = new Map;
+  for (const text of texts)
+    for (const [name, blocks] of declaredBlocks(text))
+      all.set(name, [...all.get(name) ?? [], ...blocks]);
+  const once = new Map;
+  for (const [name, blocks] of all)
+    if (blocks.length === 1)
+      once.set(name, blocks[0]);
+  return once;
+}
+function detectNameRenames(before, after) {
+  const old = single(before);
+  const fresh = single(after);
+  const declaredBefore = new Set;
+  for (const text of before)
+    for (const name of declaredBlocks(text).keys())
+      declaredBefore.add(name);
+  const declaredAfter = new Set;
+  for (const text of after)
+    for (const name of declaredBlocks(text).keys())
+      declaredAfter.add(name);
+  let pending = [...old.keys()].filter((name) => !declaredAfter.has(name));
+  const candidates = [...fresh.keys()].filter((name) => !declaredBefore.has(name));
+  const renames = [];
+  const claimed = new Set;
+  for (let progress = true;progress && pending.length > 0; ) {
+    progress = false;
+    const matches = new Map;
+    for (const name of pending) {
+      let text = old.get(name);
+      for (const rename of renames)
+        text = renameWord(text, rename.from, rename.to);
+      const expected = renameWord(text, name, PLACEHOLDER);
+      matches.set(name, candidates.filter((candidate) => !claimed.has(candidate) && expected.includes(PLACEHOLDER) && renameWord(fresh.get(candidate), candidate, PLACEHOLDER) === expected));
+    }
+    const wanted = new Map;
+    for (const found of matches.values())
+      for (const candidate of found)
+        wanted.set(candidate, (wanted.get(candidate) ?? 0) + 1);
+    const unresolved = [];
+    for (const name of pending) {
+      const found = matches.get(name);
+      const only = found[0];
+      if (found.length === 1 && only !== undefined && wanted.get(only) === 1) {
+        renames.push({ from: name, to: only });
+        claimed.add(only);
+        progress = true;
+      } else
+        unresolved.push(name);
+    }
+    pending = unresolved;
+  }
+  return renames;
+}
+
 // ../agent-core/dist/code-drift.js
 var MAX_CHANGES = 3;
 var GIT_TIMEOUT_MS = 3000;
@@ -8082,6 +8228,8 @@ function changesSince(workspaceRoot, anchor, code, statementTerms) {
     if (!commit || !date || NO_BEHAVIOUR.test(subject))
       continue;
     const lines = changedCodeLines(body);
+    if (onlyRenamesIdentifiers(workspaceRoot, commit, body))
+      continue;
     if (!lines.some((line) => termsOf(line).some((term) => statementTerms.has(term))))
       continue;
     changes.push({
@@ -8093,6 +8241,48 @@ function changesSince(workspaceRoot, anchor, code, statementTerms) {
     });
   }
   return changes;
+}
+var RENAME_FILES = 20;
+function commitFileTexts(workspaceRoot, commit) {
+  const listed = git2(workspaceRoot, [
+    "show",
+    "--name-status",
+    "--format=",
+    "-M",
+    commit
+  ]);
+  if (listed === undefined)
+    return;
+  const before = [];
+  const after = [];
+  for (const row of listed.split(`
+`).filter((line) => line.trim() !== "").slice(0, RENAME_FILES)) {
+    const [status = "", from = "", to = from] = row.split("\t");
+    const old = status.startsWith("A") ? "" : git2(workspaceRoot, ["show", `${commit}^:${from}`]);
+    const now = status.startsWith("D") ? "" : git2(workspaceRoot, ["show", `${commit}:${to}`]);
+    if (old === undefined || now === undefined)
+      return;
+    before.push(old);
+    after.push(now);
+  }
+  return { before, after };
+}
+function onlyRenamesIdentifiers(workspaceRoot, commit, patch) {
+  const { added, removed } = patchSides(patch);
+  if (added.length === 0 || removed.length === 0)
+    return false;
+  const texts = commitFileTexts(workspaceRoot, commit);
+  if (texts === undefined)
+    return false;
+  const renames = detectNameRenames(texts.before, texts.after);
+  if (renames.length === 0)
+    return false;
+  const mapped = removed.map((line) => renameWords(line, renames));
+  return plainCode(mapped) !== plainCode(removed) && plainCode(mapped) === plainCode(added);
+}
+function patchSides(patch) {
+  const side = (mark) => changedCodeLines(patch.filter((line) => line.startsWith(mark) && !/^(\+\+\+|---)( |$)/.test(line)));
+  return { added: side("+"), removed: side("-") };
 }
 function changedCodeLines(patch) {
   return patch.filter((line) => /^[+-]/.test(line) && !/^(\+\+\+|---)( |$)/.test(line)).map((line) => line.slice(1).trim()).filter((line) => line.length > 0 && !/^(\/\/|\/\*|\*|#|<!--)/.test(line));
@@ -8156,9 +8346,7 @@ function plainCode(lines) {
 `).replace(/\s+/g, "").replace(/['"`]/g, '"').replace(/;/g, "").replace(/,+(?=[)\]}]|$)/g, "");
 }
 function isFormattingOnly(patch) {
-  const side = (mark) => changedCodeLines(patch.filter((line) => line.startsWith(mark) && !/^(\+\+\+|---)( |$)/.test(line)));
-  const added = side("+");
-  const removed = side("-");
+  const { added, removed } = patchSides(patch);
   if (added.length === 0 && removed.length === 0)
     return true;
   if (plainCode(added) === plainCode(removed))
@@ -8873,7 +9061,7 @@ var ENTITY_LANES = [
 ];
 var SAFE_ENTITY_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 var linkedIndexMemo = new Map;
-function linkedCodeOf(workspaceRoot, requirementId) {
+function workspaceKnowledgeIndex(workspaceRoot) {
   const manifestPath = path7.join(workspaceRoot, SYMBOLS_MANIFEST);
   const coordinatesPath = path7.join(workspaceRoot, SYMBOL_COORDINATES);
   const stamp = (file) => {
@@ -8891,7 +9079,7 @@ function linkedCodeOf(workspaceRoot, requirementId) {
     try {
       manifest = fs6.readFileSync(manifestPath, "utf8");
     } catch {
-      return [];
+      return;
     }
     let coordinates = {};
     try {
@@ -8901,6 +9089,12 @@ function linkedCodeOf(workspaceRoot, requirementId) {
     linkedIndexMemo.clear();
     linkedIndexMemo.set(key, index);
   }
+  return index;
+}
+function linkedCodeOf(workspaceRoot, requirementId) {
+  const index = workspaceKnowledgeIndex(workspaceRoot);
+  if (index === undefined)
+    return [];
   const linked = [];
   for (const [sourceFile, symbols] of Object.entries(index.files)) {
     for (const symbol of symbols) {
@@ -9144,14 +9338,14 @@ function flushLink(links, pending) {
     links.push({ type: "relates_to", target: pending.bare });
   }
 }
-function readEntitySummary(workspaceRoot, entityId) {
+function readEntitySummary(workspaceRoot, entityId, options = {}) {
   const summary = readSummaryHead(workspaceRoot, entityId);
   if (summary.status === "closed" && entityId.startsWith("REQ-")) {
     const successor = supersedingRequirement(workspaceRoot, entityId);
     if (successor !== undefined)
       summary.supersededBy = successor;
   }
-  if (entityId.startsWith("REQ-") && isCurrentFirmSummary(summary)) {
+  if (options.doubt !== false && entityId.startsWith("REQ-") && isCurrentFirmSummary(summary)) {
     const open = openWorkspaceContradictions(workspaceRoot, entityId)[0];
     if (open !== undefined)
       summary.contradicted = {
