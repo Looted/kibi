@@ -268,6 +268,87 @@ describe("codex-cell-runner remaining rejection and assembly paths", () => {
     ).toBe(HAPPY_STDOUT);
   });
 
+  test("a host that confirms its MCP connection keeps its asks beside the receipt", async () => {
+    const publicFixture = await fixture();
+    const artifactRoot = await mkdtemp(
+      join(tmpdir(), "skillopt-cell-confirmed-"),
+    );
+    roots.push(artifactRoot);
+    const deps = dependencies({
+      stageBroker: async (workspace) => {
+        const broker = fakeBroker(workspace);
+        await writeFile(broker.tracePath, '{"kind":"tools/call"}\n');
+        return broker;
+      },
+    });
+    const codex = skillOptHostImplementation("codex").targetHost(deps);
+    let seen: { cwd: string; argv: readonly string[] } | undefined;
+    const confirming: TargetHost = {
+      ...codex,
+      confirmMcpReady: async ({ argv, cwd }) => {
+        seen = { argv, cwd };
+        return { ready: true, attempts: [{ attempt: 1, status: "connected" }] };
+      },
+    };
+    const completed = await runCodexCell(
+      cellOptions(publicFixture, artifactRoot),
+      { ...deps, targetHost: confirming },
+    );
+    expect(completed.receipt.result.status).toBe("completed");
+    expect(seen?.argv[0]).toBe(process.execPath);
+    expect(
+      JSON.parse(
+        await readFile(
+          join(completed.artifactDirectory, "codex-mcp-readiness.json"),
+          "utf8",
+        ),
+      ),
+    ).toEqual({
+      ready: true,
+      attempts: [{ attempt: 1, status: "connected" }],
+    });
+  });
+
+  test("a host that never reports Kibi connected is an infrastructure failure, not an agent run", async () => {
+    const publicFixture = await fixture();
+    const artifactRoot = await mkdtemp(
+      join(tmpdir(), "skillopt-cell-unconfirmed-"),
+    );
+    roots.push(artifactRoot);
+    let hostRuns = 0;
+    const deps = dependencies({
+      run: async () => {
+        hostRuns += 1;
+        throw new TypeError("host_must_not_run");
+      },
+    });
+    const codex = skillOptHostImplementation("codex").targetHost(deps);
+    const failing: TargetHost = {
+      ...codex,
+      confirmMcpReady: async () => ({
+        ready: false,
+        attempts: [
+          { attempt: 1, status: "absent" },
+          { attempt: 2, status: "failed" },
+        ],
+      }),
+    };
+    const completed = await runCodexCell(
+      cellOptions(publicFixture, artifactRoot),
+      { ...deps, targetHost: failing },
+    );
+    expect(hostRuns).toBe(0);
+    expect(completed.receipt.result.status).toBe("infrastructure-failure");
+    const readiness = JSON.parse(
+      await readFile(
+        join(completed.artifactDirectory, "codex-mcp-readiness.json"),
+        "utf8",
+      ),
+    );
+    expect(readiness.ready).toBe(false);
+    expect(readiness.attempts).toHaveLength(2);
+  });
+
   test("dispatches each fixtureSetup mode through the staged CLI", async () => {
     const source = await mkdtemp(join(tmpdir(), "skillopt-cell-setup-src-"));
     roots.push(source);

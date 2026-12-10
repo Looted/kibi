@@ -2,7 +2,7 @@
 id: kibi-decisions
 name: kibi-decisions
 description: "Use when the person states a rule or decision (must, never, always, from now on, we decided), when a Kibi hook asks to confirm or warns about an edit to code that implements a firm requirement, when the Stop hook says source files changed but nothing was recorded, when kb_check quotes requirement_statement_unverified, or when a request conflicts with a recorded requirement or ADR. Covers reading firmness and origin, recording a person's rule as firm with origin.ref, superseding with a Why this changed section, the kb_compile_intent unresolved/reviewCandidates/conflictReviews loop, asking before overriding a firm rule, putting decisions to the person as one numbered kibi signoff --questions view, and getting a batch of statement changes, splits, reasons or retirements approved during a knowledge base cleanup."
-version: 1.17.0
+version: 1.17.1
 kibiCompatibility: ">=1.0.0"
 tags:
   - kibi
@@ -140,8 +140,12 @@ name the missing capability. Never read or edit `.kb/` files directly.
   `quote` with their words, and the `code` that enforces it. When their
   words make the rule depend on a condition ("for now", "until ...", "since
   nobody ...", "simplest thing for the moment"), add it to `restsOn` in that
-  same call, one entry per condition in their words; never only in `why` or
-  in a side fact. That one call
+  same call. Those phrases only help you spot a condition; `restsOn` holds
+  the condition itself, what must stay true for the rule to hold, in their
+  words and one entry per condition (for "keep the sync batch at 50 rows for
+  now, since every customer has under 200 records", write "every customer
+  has under 200 records", not "for now"). Never put it only in `why` or in
+  a side fact. That one call
   writes a firm requirement with their words as `origin.ref`, their reason
   as its `why`, and the `implements` links. Their words are their sign-off:
   do not ask them to confirm your statement unless it says more, less or

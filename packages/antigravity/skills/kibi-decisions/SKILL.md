@@ -5,7 +5,7 @@ license: AGPL-3.0-or-later
 metadata:
   displayName: kibi-decisions
   id: kibi-decisions
-  version: 1.17.0
+  version: 1.17.1
   kibiCompatibility: ">=1.0.0"
   tags:
     - kibi
@@ -143,8 +143,12 @@ name the missing capability. Never read or edit `.kb/` files directly.
   `quote` with their words, and the `code` that enforces it. When their
   words make the rule depend on a condition ("for now", "until ...", "since
   nobody ...", "simplest thing for the moment"), add it to `restsOn` in that
-  same call, one entry per condition in their words; never only in `why` or
-  in a side fact. That one call
+  same call. Those phrases only help you spot a condition; `restsOn` holds
+  the condition itself, what must stay true for the rule to hold, in their
+  words and one entry per condition (for "keep the sync batch at 50 rows for
+  now, since every customer has under 200 records", write "every customer
+  has under 200 records", not "for now"). Never put it only in `why` or in
+  a side fact. That one call
   writes a firm requirement with their words as `origin.ref`, their reason
   as its `why`, and the `implements` links. Their words are their sign-off:
   do not ask them to confirm your statement unless it says more, less or

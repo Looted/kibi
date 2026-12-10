@@ -34,8 +34,9 @@ describe("session brief", () => {
     expect(conflict).toEndWith(
       "is a question, not a task: name the rule and ask.",
     );
-    expect(condition).toContain('("for now", "until")');
-    expect(condition).toContain("kb_record restsOn, in their words");
+    expect(condition).toContain("kb_record restsOn: what must stay true");
+    expect(condition).toContain("in their words");
+    expect(condition).not.toContain("for now");
     expect(reading).toContain("answer.governing[] whole, never sliced");
     expect(reading).toContain("if truncated and no rule covers your terms");
     expect(rows).toContain("a rule governs only if it covers the request");

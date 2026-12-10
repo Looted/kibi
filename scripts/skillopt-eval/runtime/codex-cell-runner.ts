@@ -321,6 +321,27 @@ export async function runCodexCell(
         let launched = false;
         try {
           await dependencies.probeMcp({ ...broker, env: cellEnv });
+          if (host.confirmMcpReady !== undefined) {
+            // The host's own connect check, bounded, before the prompt. A
+            // host that never reports Kibi connected ran no agent: the cell
+            // is an infrastructure failure and every ask is kept.
+            const readiness = await host.confirmMcpReady({
+              argv: launch.argv,
+              cwd: workspace.target,
+              env: cellEnv,
+              timeoutMs: options.timeoutMs,
+              run: dependencies.run,
+            });
+            await writeFile(
+              join(artifactDirectory, `${host.id}-mcp-readiness.json`),
+              `${JSON.stringify(readiness)}\n`,
+              { mode: 0o600 },
+            );
+            if (!readiness.ready)
+              throw new RequiredMcpStartupError(
+                `${host.id}_mcp_not_connected:${readiness.attempts.length}`,
+              );
+          }
           launched = true;
           const result = await dependencies.run(
             launch.argv,

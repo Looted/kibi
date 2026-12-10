@@ -77,6 +77,16 @@ export type TargetHostLaunch = Readonly<{
   normalizeTranscript?: (stdout: string) => string;
 }>;
 
+/**
+ * What a host's own check found before the prompt was sent: whether the host
+ * itself reports the Kibi MCP server connected, and every attempt it made.
+ * The attempts are kept in the cell's artifacts.
+ */
+export type TargetHostReadiness = Readonly<{
+  ready: boolean;
+  attempts: readonly Readonly<Record<string, unknown>>[];
+}>;
+
 /** The agent host that executes target cells (Codex by default). */
 export type TargetHost = Readonly<{
   id: SkillOptHost;
@@ -95,6 +105,19 @@ export type TargetHost = Readonly<{
     readonly outputSchemaPath: string;
     readonly session: TargetHostSession;
   }) => Promise<TargetHostLaunch>;
+  /**
+   * Confirms, before the prompt is sent, that the host itself has the Kibi MCP
+   * server connected. A host with a connect race implements it; a cell whose
+   * host never reports the server connected is an infrastructure failure, not
+   * an agent run.
+   */
+  confirmMcpReady?: (input: {
+    readonly argv: readonly [string, ...string[]];
+    readonly cwd: string;
+    readonly env: NodeJS.ProcessEnv;
+    readonly timeoutMs: number;
+    readonly run: CanaryRunner;
+  }) => Promise<TargetHostReadiness>;
 }>;
 
 export type CodexCellDependencies = Readonly<{

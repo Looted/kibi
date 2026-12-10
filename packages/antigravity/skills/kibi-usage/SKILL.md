@@ -5,7 +5,7 @@ license: AGPL-3.0-or-later
 metadata:
   displayName: Kibi Usage
   id: kibi-usage
-  version: 3.3.0
+  version: 3.3.1
   kibiCompatibility: ">=1.0.0"
   tags:
     - kibi
@@ -93,9 +93,11 @@ Recording what a change adds is part of it, in the same turn, and needs no
 permission. Record a rule with one `kb_record` (CLI: `kibi record --input -`):
 `statement` (one `must` sentence), `why` (the giver's reason, else "Reason
 not stated"), `saidBy` (`user`, `maintainer`, `agent`), their `quote`, the
-`code`, and an existing `test`. A condition in their words ("for now",
-"until ...", "since nobody ...") goes in `restsOn` on this same call, in
-their words, never in a side fact. Their words approve it: confirm your
+`code`, and an existing `test`. When they make a rule conditional ("for
+now", "until ...", "since ..."), `restsOn` on this same call holds the
+condition itself, what must stay true for the rule to hold, in their words
+("every customer has under 200 records"), never the cue words and never only
+a side fact. Their words approve it: confirm your
 wording only if it says more, less or other than theirs. The result has the gate's
 verdict (`commitAllowed`, findings with `blocks`), the steps left
 (`nextActions`) and what only the person settles (`approvalsNeeded`). Send

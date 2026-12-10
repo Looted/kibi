@@ -14,6 +14,7 @@ import type { McpServerLaunch } from "./canary-runtime";
 import type {
   TargetHost,
   TargetHostLaunch,
+  TargetHostReadiness,
   TargetHostSession,
 } from "./codex-cell-types";
 import type { CodexRuntimeLease } from "./codex-runtime";
@@ -482,6 +483,83 @@ export async function preloadedSkillInstructions(
   return `The ${skill} skill applies to this task. Follow it.\n\n${markdown}`;
 }
 
+/** How many times a cell asks OpenCode whether Kibi is connected. */
+export const OPENCODE_MCP_CONFIRM_ATTEMPTS = 3;
+/** Pause between two asks, so a slow connect has time to finish. */
+export const OPENCODE_MCP_CONFIRM_BACKOFF_MS = 2_000;
+const OPENCODE_MCP_LIST_TIMEOUT_MS = 60_000;
+
+export type OpencodeMcpStatus = "connected" | "failed" | "absent";
+
+const ANSI_ESCAPE = new RegExp(
+  `${String.fromCharCode(27)}\\[[0-9;]*[A-Za-z]`,
+  "g",
+);
+
+/**
+ * What `opencode mcp list` says about the Kibi server: `connected` when its
+ * line reads connected, `failed` when the line says anything else (failed,
+ * disabled, needs auth, disconnected), `absent` when no line names it.
+ */
+export function opencodeMcpStatus(output: string): OpencodeMcpStatus {
+  const line = output
+    .replace(ANSI_ESCAPE, "")
+    .split("\n")
+    .find((row) => new RegExp(`\\b${KIBI_MCP_SERVER}\\b`).test(row));
+  if (line === undefined) return "absent";
+  return /\bconnected\b/i.test(line) &&
+    !/\b(?:dis|not\s)connected\b/i.test(line)
+    ? "connected"
+    : "failed";
+}
+
+/**
+ * Asks OpenCode itself, with the cell's own config and environment, whether
+ * the Kibi MCP server connects, before the prompt is sent. OpenCode builds
+ * the model's tool list from the servers it has connected when a turn starts,
+ * so a cell whose server was not connected yet can run without any `kb_*`
+ * tool. Asks up to `attempts` times, pausing between asks, and keeps every
+ * ask for the cell's artifacts.
+ */
+export async function confirmOpencodeMcp(
+  input: Readonly<{
+    executable: string;
+    cwd: string;
+    env: NodeJS.ProcessEnv;
+    run: CanaryRunner;
+    attempts?: number;
+    backoffMs?: number;
+    sleep?: (ms: number) => Promise<void>;
+  }>,
+): Promise<TargetHostReadiness> {
+  const attempts = input.attempts ?? OPENCODE_MCP_CONFIRM_ATTEMPTS;
+  const backoffMs = input.backoffMs ?? OPENCODE_MCP_CONFIRM_BACKOFF_MS;
+  const sleep =
+    input.sleep ??
+    ((ms: number) => new Promise((done) => setTimeout(done, ms)));
+  const log: Array<Readonly<Record<string, unknown>>> = [];
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    let status: OpencodeMcpStatus = "failed";
+    let detail = "";
+    try {
+      const result = await input.run(
+        [input.executable, "mcp", "list"],
+        input.cwd,
+        input.env,
+        OPENCODE_MCP_LIST_TIMEOUT_MS,
+      );
+      status = opencodeMcpStatus(`${result.stdout}\n${result.stderr}`);
+      detail = `exit:${result.exitCode}`;
+    } catch (error) {
+      detail = error instanceof Error ? error.message : String(error);
+    }
+    log.push({ attempt, status, detail });
+    if (status === "connected") return { ready: true, attempts: log };
+    if (attempt < attempts) await sleep(backoffMs);
+  }
+  return { ready: false, attempts: log };
+}
+
 export function opencodeTargetHost(): TargetHost {
   return {
     id: "opencode",
@@ -493,6 +571,8 @@ export function opencodeTargetHost(): TargetHost {
         privateConfigDir: workspace.codexHome,
         sandboxHome: workspace.sandboxHome,
       }),
+    confirmMcpReady: ({ argv, cwd, env, run }) =>
+      confirmOpencodeMcp({ executable: argv[0], cwd, env, run }),
     prepareLaunch: async ({
       options,
       workspace,

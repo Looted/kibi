@@ -12700,7 +12700,7 @@ var SESSION_BRIEF_LINES = [
   "- Record a rule the person states with kb_record in the same turn, with their reason; it needs no permission.",
   "- Before your final message, run the tests linked to the code you changed, then kb_check with changed: true.",
   "- A request that would make a recorded requirement or decision false (narrowing it or adding an exception counts; touching its code does not) is a question, not a task: name the rule and ask.",
-  '- Put a condition they set on a rule ("for now", "until") in kb_record restsOn, in their words.',
+  '- kb_record restsOn: what must stay true for their rule, in their words ("prices are all in euros").',
   "- Read answer.governing[] whole, never sliced; if truncated and no rule covers your terms, search again.",
   "- Hook rows are the code's rules, not the task's: a rule governs only if it covers the request."
 ];

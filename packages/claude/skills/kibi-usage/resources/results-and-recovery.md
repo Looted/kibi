@@ -30,7 +30,8 @@ Read the answer whole, over MCP and the CLI alike. A host that calls Kibi
 from a code wrapper chooses what reaches you: print `data.answer.governing`,
 `data.count`, `data.returned` and `data.truncated` in full, never cut the
 result to a length and never keep only `data.results` (titles). A governing
-rule's `restsOn` is what it was recorded on (a stopgap such as "for now"):
+rule's `restsOn` is the condition it was recorded on (a stopgap such as
+"every customer has under 200 records"):
 when the task touches that condition, raise it before changing code.
 `data.count` above `data.returned` with `data.truncated: true` means more
 cards exist: when none of the returned rules covers the task's own terms,
