@@ -545,3 +545,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-799f2c427f03
+  - type: implements
+    from: SYM-declaration-names-name-rename
+    to: REQ-symbol-links-follow-rename
+    created_at: 2026-12-10T00:27:37.425Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-07572b2b1010

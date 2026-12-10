@@ -62,12 +62,14 @@ function ownText(source: DeclarationSource, symbol: AnalyzedSymbol): string {
  * records it or not (`titles` are the recorded names), and a new name must be
  * unrecorded. A rename of one declaration changes the text of those that call
  * it, so each rename found is applied to the old texts before the rest are
- * compared, until a round finds nothing new.
+ * compared, until a round finds nothing new. `elsewhere` are renames found
+ * outside the declarations compared, such as a helper in another file.
  */
 export function detectDeclarationRenames(
   before: DeclarationSource,
   after: DeclarationSource,
   titles: readonly string[],
+  elsewhere: readonly DeclarationRename[] = [],
 ): DeclarationRenameDetection {
   const recorded = new Set(titles);
   const definedAfter = (symbol: AnalyzedSymbol) =>
@@ -90,6 +92,10 @@ export function detectDeclarationRenames(
         (old) => declarationLocator(old) === declarationLocator(symbol),
       ),
   );
+  // Names the change renamed in other places (a helper in another file, a
+  // nested one) are written into every old text, except the declarations
+  // compared here, whose own names the comparison pairs.
+  const seed = elsewhere.filter((rename) => !gone.includes(rename.from));
   const renames: DeclarationRename[] = [];
   const ambiguous = new Set<string>();
   const claimed = new Set<AnalyzedSymbol>();
@@ -102,7 +108,7 @@ export function detectDeclarationRenames(
         definesTitle(symbol, title),
       ) as AnalyzedSymbol;
       let oldText = ownText(before, old);
-      for (const rename of renames)
+      for (const rename of [...seed, ...renames])
         oldText = renameIdentifier(oldText, rename.from, rename.to);
       const expected = renameIdentifier(oldText, old.name, PLACEHOLDER);
       matches.set(

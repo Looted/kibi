@@ -3,6 +3,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import * as path from "node:path";
 import { isMap, isSeq, parseDocument } from "yaml";
 import { analyzeSourceText } from "../../extractors/symbols-coordinator.js";
+import { detectNameRenames } from "../../traceability/declaration-names.js";
 import {
   type DeclarationSource,
   declarationLocator,
@@ -62,23 +63,66 @@ function movedTo(cwd: string, file: string): string | null {
   return null;
 }
 
+/** How many files a change may touch for its names to be compared. */
+const MAX_CHANGED_FILES = 200;
+const SOURCE_FILE = /\.[cm]?[jt]sx?$/;
+
+/**
+ * The texts of every source file a change touched since `revision`, as they
+ * were then and as they are now (working tree included), with a moved file's
+ * old text paired to its new one.
+ */
+function changedTexts(
+  cwd: string,
+  revision: string,
+): { before: string[]; after: string[] } {
+  const before: string[] = [];
+  const after: string[] = [];
+  const lines = (
+    git(cwd, ["diff", "--relative", "-M", "--name-status", revision]) ?? ""
+  )
+    .split("\n")
+    .filter((line) => line !== "")
+    .slice(0, MAX_CHANGED_FILES);
+  for (const line of lines) {
+    const [status, from, to] = line.split("\t");
+    const oldPath = from as string;
+    const newPath = status?.startsWith("R") ? (to as string) : oldPath;
+    if (!SOURCE_FILE.test(oldPath) && !SOURCE_FILE.test(newPath)) continue;
+    if (status !== "A") {
+      const text = git(cwd, ["show", `${revision}:${oldPath}`]);
+      if (text !== null) before.push(text);
+    }
+    if (status !== "D") {
+      const target = resolveWorkspaceSourceAbsolute(cwd, newPath);
+      const text = target === null ? null : readText(target);
+      if (text !== null) after.push(text);
+    }
+  }
+  return { before, after };
+}
+
 /** The earlier versions of `file`, newest first, one per distinct content. */
-function earlierVersions(cwd: string, file: string): string[] {
+function earlierVersions(
+  cwd: string,
+  file: string,
+): Array<{ revision: string; content: string }> {
   const revisions = (
     git(cwd, ["log", "--format=%H", `-n${HISTORY_COMMITS}`, "--", file]) ?? ""
   )
     .split("\n")
     .filter((revision) => revision !== "");
-  const versions: string[] = [];
-  for (const spec of [
-    `HEAD:${file}`,
-    ...revisions.flatMap((revision) => [
-      `${revision}:${file}`,
-      `${revision}^:${file}`,
-    ]),
+  const versions: Array<{ revision: string; content: string }> = [];
+  for (const revision of [
+    "HEAD",
+    ...revisions.flatMap((entry) => [entry, `${entry}^`]),
   ]) {
-    const content = git(cwd, ["show", spec]);
-    if (content !== null && !versions.includes(content)) versions.push(content);
+    const content = git(cwd, ["show", `${revision}:${file}`]);
+    if (
+      content !== null &&
+      !versions.some((version) => version.content === content)
+    )
+      versions.push({ revision, content });
   }
   return versions;
 }
@@ -170,9 +214,15 @@ export function moveRenamedSymbolLinks(
 
     let renames: Array<{ from: string; to: string }> = [];
     if (stale.length > 0) {
-      for (const text of earlierVersions(workspaceRoot, file)) {
-        const before = source(file, text);
-        const found = detectDeclarationRenames(before, after, titles);
+      for (const version of earlierVersions(workspaceRoot, file)) {
+        const before = source(file, version.content);
+        const changed = changedTexts(workspaceRoot, version.revision);
+        const found = detectDeclarationRenames(
+          before,
+          after,
+          titles,
+          detectNameRenames(changed.before, changed.after),
+        );
         if (found.renames.length > 0 || found.ambiguous.length > 0) {
           renames = found.renames;
           break;

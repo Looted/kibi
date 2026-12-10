@@ -156,3 +156,71 @@ for (const flags of [[], ["--refresh-symbol-coordinates"]]) {
     expect(manifest).not.toContain("checkRefundsToday");
   }, 120_000);
 }
+
+test("a rename whose helper is a nested, unexported function of a factory in another file keeps the links of the caller (kibi sync --refresh-symbol-coordinates)", () => {
+  const ws = createConsumerWorkspace("kibi-sync-rename-factory-");
+  workspace = ws;
+  ws.write("package.json", '{"name":"refunds","version":"1.0.0"}\n');
+  ws.write(
+    "src/repo.ts",
+    [
+      "export function createRepo() {",
+      "  async function countRefundsToday(account: string): Promise<number> {",
+      "    return account.length;",
+      "  }",
+      "  return { countRefundsToday };",
+      "}",
+      "",
+    ].join("\n"),
+  );
+  ws.write(
+    "src/refund-cases.ts",
+    [
+      'import { createRepo } from "./repo";',
+      "",
+      "const repo = createRepo();",
+      "",
+      "export async function checkRefundsToday(account: string): Promise<boolean> {",
+      "  return (await repo.countRefundsToday(account)) < 5;",
+      "}",
+      "",
+    ].join("\n"),
+  );
+  ws.git("add", "-A");
+  ws.git("commit", "-q", "-m", "init");
+  ws.json(["upsert"], {
+    type: "test",
+    id: "TEST-refund-cases",
+    properties: { title: "Refund cases test", status: "passing" },
+    document: {
+      body: "Checks that the refund limit allows fewer than five refunds a day, by calling it with one account and reading the answer.\n",
+    },
+  });
+  ws.json(["record"], {
+    statement: "Refunds per account are limited each day.",
+    why: "The limit bounds how much money one account can move out in a day.",
+    saidBy: "agent",
+    code: [{ file: "src/refund-cases.ts", symbol: "checkRefundsToday" }],
+    test: "TEST-refund-cases",
+  });
+  ws.git("add", "-A");
+  ws.git("commit", "-q", "-m", "base");
+
+  for (const file of ["src/repo.ts", "src/refund-cases.ts"])
+    ws.write(
+      file,
+      ws
+        .read(file)
+        .replaceAll("checkRefundsToday", "assertWithinRefundQuota")
+        .replaceAll("countRefundsToday", "countRefundsSent"),
+    );
+  const sync = ws.kibi(["sync", "--refresh-symbol-coordinates"]);
+  expect(sync.status).toBe(0);
+  expect(sync.stdout).toContain(
+    "checkRefundsToday renamed to assertWithinRefundQuota (links kept: ",
+  );
+  expect(`${sync.stdout}${sync.stderr}`).not.toContain("no unique declaration");
+  const manifest = ws.read(".kb/symbols.yaml");
+  expect(manifest.match(/^ {4}title: /gm)).toHaveLength(1);
+  expect(manifest).toContain("title: assertWithinRefundQuota");
+}, 120_000);

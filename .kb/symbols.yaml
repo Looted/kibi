@@ -54938,3 +54938,64 @@ symbols:
         target: TEST-hook-read-called-symbol-rows
       - type: implements
         target: REQ-hook-read-called-symbol-rows
+  - id: SYM-knowledge-index-indexed-symbol
+    title: IndexedSymbol
+    status: active
+    sourceFile: packages/agent-core/src/knowledge-index.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-10T00:27:34.009Z
+    relationships:
+      - type: implements
+        target: REQ-hook-read-called-symbol-rows
+  - id: SYM-declaration-names-name-rename
+    title: NameRename
+    status: active
+    sourceFile: packages/cli/src/traceability/declaration-names.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-10T00:27:36.615Z
+    relationships:
+      - type: implements
+        target: REQ-symbol-links-follow-rename
+  - id: SYM-declaration-names-declaredBlocks
+    title: declaredBlocks
+    status: active
+    sourceFile: packages/cli/src/traceability/declaration-names.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-10T00:27:38.996Z
+    relationships:
+      - type: covered_by
+        target: TEST-symbol-links-follow-rename
+      - type: implements
+        target: REQ-symbol-links-follow-rename
+  - id: SYM-declaration-names-renameWord
+    title: renameWord
+    status: active
+    sourceFile: packages/cli/src/traceability/declaration-names.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-10T00:27:41.277Z
+    relationships:
+      - type: covered_by
+        target: TEST-symbol-links-follow-rename
+      - type: implements
+        target: REQ-symbol-links-follow-rename
+  - id: SYM-declaration-names-detectNameRenames
+    title: detectNameRenames
+    status: active
+    sourceFile: packages/cli/src/traceability/declaration-names.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-10T00:27:43.709Z
+    relationships:
+      - type: covered_by
+        target: TEST-symbol-links-follow-rename
+      - type: implements
+        target: REQ-symbol-links-follow-rename
