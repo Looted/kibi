@@ -615,3 +615,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2c83eba1c91c
+  - type: implements
+    from: SYM-read-context-append-called-rows
+    to: REQ-hook-read-called-symbol-rows
+    created_at: 2026-12-09T22:36:51.131Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-03e3376f1b75
+  - type: covered_by
+    from: SYM-read-context-append-called-rows
+    to: TEST-hook-read-called-symbol-rows
+    created_at: 2026-12-09T22:36:51.143Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cb42b474e3a4

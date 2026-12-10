@@ -545,3 +545,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e12502db20e5
+  - type: specified_by
+    from: REQ-record-config-links-name-readers
+    to: SCEN-record-config-links-name-readers
+    created_at: 2026-12-09T22:46:11.210Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ef458581de45
+  - type: specified_by
+    from: REQ-record-config-links-name-readers
+    to: SCEN-NEG-record-config-links-name-readers
+    created_at: 2026-12-09T22:46:11.245Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-deb5ff5f1b8d
+  - type: verified_by
+    from: REQ-record-config-links-name-readers
+    to: TEST-record-config-links-name-readers
+    created_at: 2026-12-09T22:46:11.256Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d906f7670fd3
+  - type: constrains
+    from: REQ-record-config-links-name-readers
+    to: FACT-SUBJ-kibi-requirement-code-links
+    created_at: 2026-12-09T22:46:11.267Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7dee84e883f1
+  - type: requires_property
+    from: REQ-record-config-links-name-readers
+    to: FACT-PROP-record-config-links-name-readers
+    created_at: 2026-12-09T22:46:11.277Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e81c2bf83fb9

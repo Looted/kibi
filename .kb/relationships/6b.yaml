@@ -482,3 +482,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7ba22e623191
+  - type: implements
+    from: SYM-read-context-purpose-sentence
+    to: REQ-hook-read-row-budgets
+    created_at: 2026-12-10T05:54:05.838Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a9c926f44e46
+  - type: covered_by
+    from: SYM-read-context-purpose-sentence
+    to: TEST-agent-hooks-read-rows
+    created_at: 2026-12-10T05:54:05.859Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6c2ffffe75e2

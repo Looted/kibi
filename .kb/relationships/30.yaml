@@ -692,3 +692,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-99120e285033
+  - type: implements
+    from: SYM-snippets-display-title
+    to: REQ-hook-read-called-symbol-rows
+    created_at: 2026-12-09T23:37:39.728Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-65fa1c5daf53
+  - type: covered_by
+    from: SYM-snippets-display-title
+    to: TEST-hook-read-called-symbol-rows
+    created_at: 2026-12-09T23:37:39.747Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b400f49206e8

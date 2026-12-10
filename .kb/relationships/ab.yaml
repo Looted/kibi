@@ -577,3 +577,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-14feba1f0f50
+  - type: implements
+    from: SYM-declaration-names-detectNameRenames
+    to: REQ-symbol-links-follow-rename
+    created_at: 2026-12-10T00:27:44.629Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3dcd83221575
+  - type: covered_by
+    from: SYM-declaration-names-detectNameRenames
+    to: TEST-symbol-links-follow-rename
+    created_at: 2026-12-10T00:27:44.653Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d110099a9719
