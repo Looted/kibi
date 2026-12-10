@@ -533,9 +533,9 @@ describe("holds when the edit moved the symbol's lines", () => {
   ) => {
     const withHead = {
       ...movedDeps,
-      ...overrides,
       readHead: (workspaceRoot: string, file: string) =>
         head(workspaceRoot, file),
+      ...overrides,
     };
     await executeReviewFirmEdit(
       { reviews: [contradicted()] },
@@ -582,12 +582,17 @@ describe("holds when the edit moved the symbol's lines", () => {
     }
   });
 
+  /** HEAD's text with the function renamed, so HEAD has no such declaration. */
+  const undeclaredAtHead = (workspaceRoot: string, file: string) =>
+    head(workspaceRoot, file)?.replace("function expireKey", "function other");
+
   test("a symbol HEAD does not declare is judged by the file's history", async () => {
     const { root, fileSha } = moved();
     const message = await run(
       root,
       holds({ requestQuote: "Ninety days stands." }),
       {
+        readHead: undeclaredAtHead,
         symbolsOf: async (workspaceRoot, file, content) =>
           content.includes("DAY")
             ? symbolsOf(workspaceRoot, file, content)
@@ -603,6 +608,7 @@ describe("holds when the edit moved the symbol's lines", () => {
       root,
       holds({ requestQuote: "Ninety days stands." }),
       {
+        readHead: undeclaredAtHead,
         symbolsOf: async () => [],
         indexedSymbols: () => [
           {
@@ -614,5 +620,68 @@ describe("holds when the edit moved the symbol's lines", () => {
       },
     );
     expect(message).toContain(`last changed in ${fileSha} `);
+  });
+
+  test("a module-private function is judged by its own lines at HEAD", async () => {
+    const { root, spanSha, lastSha, fileSha } = moved();
+    const message = await run(
+      root,
+      holds({ requestQuote: "Ninety days stands." }),
+      {
+        // The extractor lists exported declarations only.
+        symbolsOf: async (_root, file, content) =>
+          content.includes("DAY")
+            ? []
+            : [
+                {
+                  id: "SYM-unit",
+                  name: "unit",
+                  kind: "variable",
+                  role: "behavioral",
+                  location: { file, startLine: 1, endLine: 1 },
+                  hunkRanges: [],
+                  reqLinks: [],
+                },
+              ],
+        indexedSymbols: () => [
+          {
+            id: "SYM-expireKey",
+            title: "expireKey",
+            implements: ["REQ-key-expiry"],
+          } as never,
+        ],
+      },
+    );
+    expect(message).toContain(`last changed in ${spanSha} `);
+    expect(message).toContain(`(last touched by ${lastSha} `);
+    expect(message).not.toContain(`last changed in ${fileSha}`);
+  });
+
+  test("a symbol the text scan misses is judged by the span the index stores", async () => {
+    const { root, spanSha, fileSha } = moved();
+    const run2 = (stored: object) =>
+      run(root, holds({ requestQuote: "Ninety days stands." }), {
+        readHead: (workspaceRoot, file) =>
+          head(workspaceRoot, file)?.replace(
+            "function expireKey",
+            "var expireKey = function",
+          ),
+        symbolsOf: async () => [],
+        indexedSymbols: () => [
+          {
+            id: "SYM-expireKey",
+            title: "expireKey",
+            implements: ["REQ-key-expiry"],
+            ...stored,
+          } as never,
+        ],
+      });
+    expect(await run2({ line: 3, endLine: 5 })).toContain(
+      `last changed in ${spanSha} `,
+    );
+    // A span outside the file is no span: the file's history stands.
+    expect(await run2({ line: 3, endLine: 50 })).toContain(
+      `last changed in ${fileSha} `,
+    );
   });
 });

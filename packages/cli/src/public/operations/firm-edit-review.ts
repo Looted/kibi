@@ -554,8 +554,9 @@ async function planReceipt(
  * history of the symbol reads (`git log -L` follows lines of HEAD, not of the
  * working tree, so an edit that adds or removes lines above or inside the
  * symbol would point it at other code). The workspace's own lines when HEAD
- * cannot be read or has the same text; no lines (0) when HEAD does not declare
- * the symbol, so its history is the file's.
+ * cannot be read or has the same text; the symbol's lines in HEAD when it is
+ * declared there (exported or not) or the knowledge index stores its span; no
+ * lines (0) otherwise, so its history is the file's.
  */
 async function headLines(input: {
   workspaceRoot: string;
@@ -584,10 +585,66 @@ async function headLines(input: {
       startLine: symbol.location.startLine,
       endLine: symbol.location.endLine,
     };
+  // A declaration the extractor does not list (it keeps exported ones) is
+  // found in HEAD's text; failing that, the span the knowledge index stores
+  // for the symbol, which is what the pre-edit note reads.
+  const privately = privateDeclarationLines(head, name);
+  if (privately !== undefined) return privately;
+  const headLength = head.split(/\r?\n/).length;
+  const stored = input.deps
+    .indexedSymbols(workspaceRoot, sourceFile)
+    .find(
+      (candidate) =>
+        candidate.title === name &&
+        candidate.implements.includes(requirementId) &&
+        candidate.line !== undefined &&
+        candidate.endLine !== undefined &&
+        candidate.line >= 1 &&
+        candidate.endLine >= candidate.line &&
+        candidate.endLine <= headLength,
+    );
+  if (stored !== undefined)
+    return {
+      startLine: stored.line as number,
+      endLine: stored.endLine as number,
+    };
   // A record no declaration matches stands for the whole file.
   return startLine === 1 && endLine === content?.split(/\r?\n/).length
     ? { startLine: 1, endLine: head.split(/\r?\n/).length }
     : { startLine: 0, endLine: 0 };
+}
+
+const escapeRegExp = (text: string): string =>
+  text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * The lines of a module-private top-level function, class or `const`/`let`
+ * binding called `name` in `text`: from its declaration at the start of a
+ * line to the closing bracket at the start of a later line (the declaration's
+ * own line when the next top-level line follows it). Undefined when the text
+ * has none.
+ */
+function privateDeclarationLines(
+  text: string,
+  name: string,
+): { startLine: number; endLine: number } | undefined {
+  const lines = text.split(/\r?\n/);
+  const declaration = new RegExp(
+    `^(?:(?:async\\s+)?function\\s*\\*?\\s*|abstract\\s+class\\s+|class\\s+|(?:const|let)\\s+)${escapeRegExp(name)}(?![\\w$])`,
+  );
+  const first = lines.findIndex((line) => declaration.test(line));
+  if (first < 0) return undefined;
+  let last = first;
+  for (let index = first + 1; index < lines.length; index += 1) {
+    const line = lines[index] as string;
+    if (/^[})\]]/.test(line)) {
+      last = index;
+      break;
+    }
+    if (/^\S/.test(line)) break;
+    if (line.trim() !== "") last = index;
+  }
+  return { startLine: first + 1, endLine: last + 1 };
 }
 
 /**
