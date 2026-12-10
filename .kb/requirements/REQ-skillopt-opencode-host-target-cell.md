@@ -12,8 +12,9 @@ semantic_text: An OpenCode target cell must expose only the evaluator broker as 
 rationale: An OpenCode cell runs the model under evaluation, so a shell, a web tool or a readable private root would let it reach the answers or the operator's machine; the revise optimizer only reads a prompt, so it gets no tool and no Kibi server. The operator asked for both to be confined.
 origin:
   kind: agent
-  ref: 'Operator request 2026-12-08: OpenCode as a third SkillOpt host. Split from REQ-skillopt-opencode-host by behavior after the broad-fanout review diagnostic on that requirement.'
-  recorded_at: '2026-12-10T19:53:23.356Z'
+  ref: 'Operator request 2026-12-08: OpenCode as a third SkillOpt host. Split from REQ-skillopt-opencode-host by behavior after the broad-fanout review diagnostic on that requirement. Statement approved as written on 2026-12-10: "Approve all three".'
+  approved_by: maintainer
+  recorded_at: '2026-12-10T20:29:46.712Z'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
 semantic_source_hash: 95972615b8ea311c43db18e7d67919d2c35730179dd8d7722bb0cf59a4b8c4d3
@@ -66,4 +67,4 @@ The parent mixed what the OpenCode host exposes to a model (the target cell's br
 
 ## Source
 
-> Operator request 2026-12-08: OpenCode as a third SkillOpt host. Split from REQ-skillopt-opencode-host by behavior after the broad-fanout review diagnostic on that requirement.
+> Operator request 2026-12-08: OpenCode as a third SkillOpt host. Split from REQ-skillopt-opencode-host by behavior after the broad-fanout review diagnostic on that requirement. Statement approved as written on 2026-12-10: "Approve all three".
