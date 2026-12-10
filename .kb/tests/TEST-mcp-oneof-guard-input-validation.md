@@ -20,18 +20,18 @@ origin:
 id: TEST-mcp-oneof-guard-input-validation
 type: test
 proof_receipts:
-  - version: kibi.proof-receipt.v1
-    receipt_id: PR-dc3eaa4c00d632a1ff8e7cc7
+  - version: kibi.proof-receipt.v2
+    receipt_id: PR-cd9f1af83e3e587e26a31d75
     test_id: TEST-mcp-oneof-guard-input-validation
     scope: end_to_end
     outcome: passed
-    code_snapshot: 5bcd0d322a2e6c7d354ab67006c2435d002496d92294aa2d93965813f4aabe00
-    environment_hash: 70794eb189f6bb0bd59b638fedca584356a0b61f01329f6f9f4e9f53a3b5be53
-    started_at: '2026-10-07T19:05:14.216Z'
-    finished_at: '2026-10-07T19:05:14.554Z'
-    artifact_digest: 29dac29191795fdbb6d925d9b54cb5f0966d86a12c67fb71585dce79c95bee6f
+    code_snapshot: 2bc97b12e9d01a44e918c311f070f56100e363a559878c842137f11289060215
+    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
+    started_at: '2026-12-10T04:49:59.434Z'
+    finished_at: '2026-12-10T05:07:52.455Z'
+    artifact_digest: 5eca9aedb1d7af2ba2ff2ed42272ed9507895dccc59c0960e67b8123ed463651
     contract_hash: d0ad699f272df4631593d432fd4f9244275cb1009108809192dc326aa42a5796
-    binding_hash: 97c7c0e223b9782736ea490fa837249df70d7c015dc4771c5a28c41239eb3ac0
+    binding_hash: 2c612a1313d59ac9b61c661547ddb0a6bece02e0e46b9abed65927292b5daac6
     fingerprint: f90cc95b09205b463bd6b60c4efe1c3d304f4c293740a984c4d70a521df4929e
     fingerprint_components:
       contract: d0ad699f272df4631593d432fd4f9244275cb1009108809192dc326aa42a5796
@@ -53,5 +53,7 @@ proof_receipts:
         binding: aggregate_run
         attempts:
           status: unavailable
+    kind: e2e
+    evidence_level: tested
 ---
 Runs `packages/mcp/tests/server/oneof-guard-input-validation.test.ts`, which converts the published `kb_apply_plan` and `kb_delete` input schemas with the MCP converter and checks that no-match and multiple-match inputs are rejected while each single-branch input passes.
