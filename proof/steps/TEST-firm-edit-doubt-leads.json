@@ -6,7 +6,8 @@
       "test",
       "--timeout",
       "180000",
-      "./packages/agent-core/tests/decision-guard.test.ts"
+      "./packages/agent-core/tests/decision-guard.test.ts",
+      "./packages/agent-core/tests/code-drift.test.ts"
     ],
     [
       "node",

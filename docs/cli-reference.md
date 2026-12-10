@@ -870,7 +870,7 @@ file and symbol filled and the note left empty.
 kibi review-firm-edit --input <path|->
 ```
 
-**Input:** `{"reviews":[{"requirementId", "sourceFile", "symbol", "verdict": "keeps"|"changes", "note", "requestQuote"?}], "dryRun"?, "staged"?}`.
+**Input:** `{"reviews":[{"requirementId", "sourceFile", "symbol", "verdict": "keeps"|"changes", "note", "requestQuote"?, "conflictQuestion"?}], "dryRun"?, "staged"?}`.
 `symbol` is the name `kibi check` gives (`expireKey`, `KeyStore.rotate`, or
 a coarse `.kb/symbols.yaml` title such as `boot module`, bound to its source
 coordinates) and must carry an `implements` link to the requirement; a symbol

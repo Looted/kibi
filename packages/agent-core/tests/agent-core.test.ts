@@ -429,7 +429,7 @@ describe("agent-core knowledge index", () => {
         id: "REQ-many",
         restsOn: ["a".repeat(200), "b", "c", "d"],
       }),
-    ).toBe(`REQ-many (rests on: "${"a".repeat(159)}…"; "b" +2 more)`);
+    ).toBe(`REQ-many (rests on: "${"a".repeat(200)}"; "b" +2 more)`);
   });
 
   test("entity summaries carry firmness, from the origin when unauthored, and snippets label firm and exploratory decisions", () => {

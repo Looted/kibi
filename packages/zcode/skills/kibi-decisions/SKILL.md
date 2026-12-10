@@ -131,7 +131,11 @@ name the missing capability. Never read or edit `.kb/` files directly.
   settles it, and `firm-requirement-contradicted` blocks the commit. If the
   code holds, supersede the rule citing their words; if the rule holds,
   record `holds` with their words in `requestQuote`, then make the code do
-  what it says.
+  what it says. When the edit note says the code's history predates the rule
+  (a commit made the behaviour before the rule was recorded), the request that
+  prompted the edit is not their answer: ask them naming that commit, then
+  record `holds` with `conflictQuestion` (your exact question, naming the
+  commit) and `requestQuote` (their reply to it).
 - **Edit confirmation allowed:** if the change still keeps the rule, carry on.
   If it changes what the rule says, update the rule in this same change, citing
   the person's words. Clicking allow is not a stated rule: when their request

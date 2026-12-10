@@ -4,10 +4,10 @@
   "sourceFile": "packages/agent-core/src/snippets.ts",
   "symbol": "describeEntity",
   "verdict": "keeps",
-  "note": "The row still names the doubt and its commit; it only adds what the requirement rests on after the title.",
-  "statementHash": "sha256:c3dd4e9273ffc3bad7ce1d01a954b3693a1f6c251ce7170353342df0c1bc27c0",
-  "codeHash": "sha256:ee173ba98c3b55e5bddf0fbb3254794281441ad568ee6a782c9f63d8e7ef26d3",
+  "note": "With the short flag a read row reads in doubt with the newest commit and changed names; without it the full note is unchanged for kb_search, kb_query and the firm-edit review.",
+  "statementHash": "sha256:aea4925cdc3533c71b6c0602b7e542febe4c3f0fd83f14756a021dbcef0adebe",
+  "codeHash": "sha256:0f40a1eecd69baf077c9f776cd3cc51cc299b932b7c44af2f9c033d5f05d6d6b",
   "startLine": 158,
-  "endLine": 188,
-  "recordedAt": "2026-12-08T18:03:21.284Z"
+  "endLine": 194,
+  "recordedAt": "2026-12-10T09:01:22.824Z"
 }

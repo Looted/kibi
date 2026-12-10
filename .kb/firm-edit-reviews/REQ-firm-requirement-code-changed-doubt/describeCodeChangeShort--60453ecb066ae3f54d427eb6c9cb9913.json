@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-requirement-code-changed-doubt",
+  "sourceFile": "packages/agent-core/src/code-drift.ts",
+  "symbol": "describeCodeChangeShort",
+  "verdict": "keeps",
+  "note": "The short form names the newest commit and up to three names from its changed lines, so a hook row still shows the requirement as in doubt with the commit and what changed; the full note stays in kb_search and the firm-edit review.",
+  "statementHash": "sha256:aea4925cdc3533c71b6c0602b7e542febe4c3f0fd83f14756a021dbcef0adebe",
+  "codeHash": "sha256:7eecd931d5a2acaa74df1f163b4366feab731e85f1ca99efb99398bd2e5ee96e",
+  "startLine": 495,
+  "endLine": 508,
+  "recordedAt": "2026-12-10T09:01:22.824Z"
+}

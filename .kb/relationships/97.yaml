@@ -398,3 +398,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-671c0f6bed0e
+  - type: implements
+    from: SYM-symbol-rename-detect-declaration-renames
+    to: REQ-symbol-links-follow-rename
+    created_at: 2026-12-09T22:31:28.093Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-388d36c22011
+  - type: covered_by
+    from: SYM-symbol-rename-detect-declaration-renames
+    to: TEST-symbol-links-follow-rename
+    created_at: 2026-12-09T22:31:28.100Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d5b979a3b834

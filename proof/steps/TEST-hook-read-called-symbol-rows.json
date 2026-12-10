@@ -1,0 +1,13 @@
+{
+  "test_id": "TEST-hook-read-called-symbol-rows",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/agent-core/tests/read-context.test.ts",
+      "./packages/agent-core/tests/config-settings.test.ts"
+    ]
+  ]
+}

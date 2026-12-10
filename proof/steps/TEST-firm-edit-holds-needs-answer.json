@@ -1,0 +1,14 @@
+{
+  "test_id": "TEST-firm-edit-holds-needs-answer",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/cli/tests/public-mutation/operations/firm-edit-review-history.test.ts",
+      "./packages/cli/tests/public-mutation/operations/firm-edit-review.mutation.test.ts",
+      "./packages/agent-core/tests/code-contradiction.test.ts"
+    ]
+  ]
+}
