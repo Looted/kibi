@@ -531,3 +531,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-803dd3271df1
+  - type: assumes
+    from: SCEN-firm-requirement-code-changed-doubt-rename
+    to: FACT-PROP-firm-requirement-code-changed-doubt-c03
+    created_at: 2026-12-10T16:23:20.026Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e91387737fd7
+  - type: verified_by
+    from: SCEN-firm-requirement-code-changed-doubt-rename
+    to: TEST-firm-requirement-code-changed-doubt
+    created_at: 2026-12-10T16:23:20.083Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0dad23a09785

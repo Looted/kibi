@@ -54954,7 +54954,7 @@ symbols:
   - id: SYM-declaration-names-name-rename
     title: NameRename
     status: active
-    sourceFile: packages/cli/src/traceability/declaration-names.ts
+    sourceFile: packages/agent-core/src/declaration-names.ts
     symbol_role: type-shape
     origin:
       kind: agent
@@ -54967,7 +54967,7 @@ symbols:
   - id: SYM-declaration-names-declaredBlocks
     title: declaredBlocks
     status: active
-    sourceFile: packages/cli/src/traceability/declaration-names.ts
+    sourceFile: packages/agent-core/src/declaration-names.ts
     symbol_role: behavioral
     origin:
       kind: agent
@@ -54980,7 +54980,7 @@ symbols:
   - id: SYM-declaration-names-renameWord
     title: renameWord
     status: active
-    sourceFile: packages/cli/src/traceability/declaration-names.ts
+    sourceFile: packages/agent-core/src/declaration-names.ts
     symbol_role: behavioral
     origin:
       kind: agent
@@ -54993,14 +54993,18 @@ symbols:
   - id: SYM-declaration-names-detectNameRenames
     title: detectNameRenames
     status: active
-    sourceFile: packages/cli/src/traceability/declaration-names.ts
+    sourceFile: packages/agent-core/src/declaration-names.ts
     symbol_role: behavioral
     origin:
       kind: agent
       recorded_at: 2026-12-10T00:27:43.709Z
     relationships:
       - type: covered_by
+        target: TEST-firm-requirement-code-changed-doubt
+      - type: covered_by
         target: TEST-symbol-links-follow-rename
+      - type: implements
+        target: REQ-firm-requirement-code-changed-doubt
       - type: implements
         target: REQ-symbol-links-follow-rename
   - id: SYM-read-context-purpose-sentence
@@ -55093,3 +55097,16 @@ symbols:
         target: TEST-firm-edit-holds-needs-answer
       - type: implements
         target: REQ-holds-needs-answer-after-conflict
+  - id: SYM-declaration-names-renameWords
+    title: renameWords
+    status: active
+    sourceFile: packages/agent-core/src/declaration-names.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-10T16:23:40.560Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-code-changed-doubt
+      - type: implements
+        target: REQ-firm-requirement-code-changed-doubt
