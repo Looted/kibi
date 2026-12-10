@@ -8642,7 +8642,8 @@ function buildKnowledgeIndex(records, coordinates = {}, options = {}, manifest =
       title: typeof record.title === "string" ? record.title : id,
       implements: [],
       coveredBy: [],
-      executableFor: []
+      executableFor: [],
+      ...typeof record.symbol_role === "string" ? { role: record.symbol_role } : {}
     };
     const relate = (type, target) => {
       if (type === "implements")
@@ -12432,11 +12433,57 @@ function wholeFileCandidates(view, summarize) {
     firmFocus: false
   }));
 }
+var STOPWORDS = new Set([
+  "get",
+  "set",
+  "is",
+  "the",
+  "an",
+  "of",
+  "to",
+  "and",
+  "or",
+  "for",
+  "in",
+  "on",
+  "at",
+  "by",
+  "with",
+  "each",
+  "every",
+  "can",
+  "are",
+  "be"
+]);
+function stem(word) {
+  if (word.endsWith("ily"))
+    return `${word.slice(0, -3)}y`;
+  return word.length > 3 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word;
+}
+function nameWords(text) {
+  return new Set(text.replace(/([a-z0-9])([A-Z])/g, "$1 $2").split(/[^A-Za-z0-9]+/).map((word) => word.toLowerCase()).filter((word) => word !== "" && !STOPWORDS.has(word)).map(stem));
+}
+function nameOverlap(name, title) {
+  const words = nameWords(name);
+  let shared = 0;
+  for (const word of nameWords(title ?? ""))
+    if (words.has(word))
+      shared++;
+  return shared;
+}
+var MIN_SETTING_OVERLAP = 2;
 function calledCandidates(view, summarize) {
   const found = [];
-  for (const called of view.called ?? [])
-    for (const id of [...called.implements].sort((left, right) => Number(isFirm(summarize, right)) - Number(isFirm(summarize, left)) || left.localeCompare(right))) {
-      if (!isCurrent(summarize, id))
+  const whole = view.focus === undefined && view.matches === undefined;
+  for (const called of view.called ?? []) {
+    const setting = called.kind === "setting";
+    const scored = called.implements.filter((id) => isCurrent(summarize, id)).map((id) => ({
+      id,
+      overlap: nameOverlap(called.name, displayTitle(summarize(id)))
+    }));
+    const best = Math.max(0, ...scored.map((entry) => entry.overlap));
+    for (const { id, overlap } of scored) {
+      if (setting && (best < MIN_SETTING_OVERLAP || overlap < best))
         continue;
       found.push({
         id,
@@ -12445,9 +12492,12 @@ function calledCandidates(view, summarize) {
         firmFocus: false,
         via: view.relativePath,
         shared: called.implements.length,
-        whole: view.focus === undefined && view.matches === undefined
+        whole,
+        setting,
+        overlap
       });
     }
+  }
   return found;
 }
 function firstSentence(summary) {
@@ -12513,7 +12563,8 @@ function calledRowText(candidate, summarize, whyRoom) {
   return room < MIN_CALLED_WHY ? head : `${head}; why: ${truncate2(why, Math.min(room, MAX_CALLED_WHY))}`;
 }
 function orderCalled(called, summarize) {
-  return [...called].sort((left, right) => Number(isFirm(summarize, right.id)) - Number(isFirm(summarize, left.id)) || Number(left.whole === true) - Number(right.whole === true) || (left.shared ?? 0) - (right.shared ?? 0) || left.id.localeCompare(right.id));
+  const group = (candidate) => candidate.whole === true ? 2 : candidate.setting === true ? 0 : 1;
+  return [...called].sort((left, right) => group(left) - group(right) || Number(isFirm(summarize, right.id)) - Number(isFirm(summarize, left.id)) || (right.overlap ?? 0) - (left.overlap ?? 0) || (left.shared ?? 0) - (right.shared ?? 0) || left.id.localeCompare(right.id));
 }
 function rowText(candidate, summarize, withPath) {
   const where = withPath ? `${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})` : truncate2(candidate.symbol, MAX_TITLE_SYMBOL);
@@ -12778,17 +12829,18 @@ function relativeTo(root, absolute) {
   return relative;
 }
 var IDENTIFIER = /[A-Za-z_$][\w$]*/g;
+var SHAPE_NAME = /(?:Schema|Type|Props|Dto)$/;
 function calledIndex(files, workspaceRoot) {
   const index = new Map;
-  const add = (name, file, ids) => index.set(name, index.has(name) ? null : { file, implements: ids });
+  const add = (name, file, ids, kind) => index.set(name, index.has(name) ? null : { file, implements: ids, kind });
   for (const [file, symbols] of Object.entries(files)) {
     const config = isConfigurationFile(file);
     let content;
     for (const symbol of symbols) {
       if (symbol.implements.length === 0)
         continue;
-      if (symbol.title.length >= MIN_CALLED_NAME && /^[A-Za-z_$][\w$]*$/.test(symbol.title))
-        add(symbol.title, file, symbol.implements);
+      if (symbol.title.length >= MIN_CALLED_NAME && /^[A-Za-z_$][\w$]*$/.test(symbol.title) && symbol.role !== "type-shape" && !SHAPE_NAME.test(symbol.title))
+        add(symbol.title, file, symbol.implements, "call");
       if (!config)
         continue;
       content ??= viewText(path17.join(workspaceRoot, file)) ?? "";
@@ -12799,7 +12851,7 @@ function calledIndex(files, workspaceRoot) {
 `) : content;
       for (const key of settingKeys(text))
         if (key !== symbol.title)
-          add(key, file, symbol.implements);
+          add(key, file, symbol.implements, "setting");
     }
   }
   return index;
@@ -12813,9 +12865,12 @@ function calledSymbols(index, file, symbols, content, inView) {
 `).entries()) {
     if (line.length > MAX_SEARCH_LINE_CHARS || !inView(position + 1))
       continue;
-    for (const name of line.match(IDENTIFIER) ?? []) {
+    for (const match of line.matchAll(IDENTIFIER)) {
+      const name = match[0];
       const target = index.get(name);
       if (!target || target.file === file || own.has(name))
+        continue;
+      if (target.kind === "call" && !/^\s*\(/.test(line.slice(match.index + name.length)))
         continue;
       counts.set(name, (counts.get(name) ?? 0) + 1);
     }
@@ -12824,6 +12879,7 @@ function calledSymbols(index, file, symbols, content, inView) {
     const target = index.get(name);
     return {
       name,
+      kind: target.kind,
       relativePath: target.file,
       implements: target.implements
     };

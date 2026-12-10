@@ -49,6 +49,8 @@ export type IndexedSymbol = {
   implements: string[];
   coveredBy: string[];
   executableFor: string[];
+  /** The record's `symbol_role`, when it has one. */
+  role?: string;
 };
 
 /**
@@ -559,6 +561,9 @@ export function buildKnowledgeIndex(
       implements: [],
       coveredBy: [],
       executableFor: [],
+      ...(typeof record.symbol_role === "string"
+        ? { role: record.symbol_role }
+        : {}),
     };
 
     // Any other type, string or not, relates nothing.

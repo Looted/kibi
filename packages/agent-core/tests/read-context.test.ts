@@ -1135,7 +1135,7 @@ describe("rows for code the lines in view call", () => {
     const CONFIG = [
       "export const orderLimits = {",
       "  maxRefundsPerDay: 5,",
-      "  nested: { maxRefundWindow: 3, tiny: 1 },",
+      "  nested: { refundsPerDayWindow: 3, tiny: 1 },",
       "};",
       "",
     ].join("\n");
@@ -1190,7 +1190,7 @@ describe("rows for code the lines in view call", () => {
       write(
         root,
         "src/orders/deep/window.ts",
-        "export const w = limits.maxRefundWindow;\n",
+        "export const w = limits.refundsPerDayWindow;\n",
       );
       const whole = {
         "src/config/orders.ts": [
@@ -1208,7 +1208,7 @@ describe("rows for code the lines in view call", () => {
           [read(root, "src/orders/deep/window.ts")],
           input(root, whole),
         )?.text,
-      ).toContain("via maxRefundWindow (src/config/orders.ts)");
+      ).toContain("via refundsPerDayWindow (src/config/orders.ts)");
     });
 
     test("a key two configuration symbols define, or a key read in the configuration file itself, names nothing", () => {
@@ -1290,7 +1290,7 @@ describe("rows for code the lines in view call", () => {
     });
   });
 
-  test("called rows are tried firm first, then lines in view before a whole file, then the more specific symbol, then id", () => {
+  test("called rows are tried setting keys in view, then calls in view, then whole-file references, firm first inside a group, then by shared words, fewer sharing requirements, id", () => {
     const firm = (id: string): EntitySummary => ({
       id,
       title: id,
@@ -1301,6 +1301,8 @@ describe("rows for code the lines in view call", () => {
       id: string,
       shared: number,
       whole: boolean,
+      setting = false,
+      overlap = 0,
     ): ReturnType<typeof orderCalled>[number] => ({
       id,
       symbol: "s",
@@ -1309,6 +1311,8 @@ describe("rows for code the lines in view call", () => {
       via: "v",
       shared,
       whole,
+      setting,
+      overlap,
     });
     expect(
       orderCalled(
@@ -1317,11 +1321,121 @@ describe("rows for code the lines in view call", () => {
           entry("REQ-a", 3, false),
           entry("REQ-c", 1, false),
           entry("REQ-d", 1, false),
-          entry("REQ-f", 5, true),
+          entry("REQ-f", 5, false),
+          entry("REQ-w", 4, false, true),
+          entry("REQ-o", 4, false, false, 2),
+          entry("REQ-g", 9, true, true),
         ],
         firm,
       ).map((candidate) => candidate.id),
-    ).toEqual(["REQ-f", "REQ-c", "REQ-d", "REQ-a", "REQ-b"]);
+    ).toEqual([
+      "REQ-w",
+      "REQ-f",
+      "REQ-o",
+      "REQ-c",
+      "REQ-d",
+      "REQ-a",
+      "REQ-b",
+      "REQ-g",
+    ]);
+  });
+
+  describe("noise in called rows", () => {
+    const CONFIG = [
+      "export const billingLimits = {",
+      "  maxRefundsPerDay: 5,",
+      "  softDeleteRefunds: true,",
+      "  refundWindowDays: 7,",
+      "};",
+      "",
+    ].join("\n");
+    const ROUTE = [
+      "export async function route(user: string) {",
+      "  const account = await getUser(user);",
+      "  refundIdSchema.parse(user);",
+      "  sendRefundEmail(account);",
+      "  return config.billing.maxRefundsPerDay;",
+      "}",
+      "",
+    ].join("\n");
+    const files: Record<string, IndexedSymbol[]> = {
+      "src/config/billing.ts": [
+        symbol("billingLimits", 1, 5, ["REQ-cap", "REQ-soft", "REQ-window"]),
+      ],
+      "src/users.ts": [symbol("getUser", 1, 5, ["REQ-admin"])],
+      "src/schemas.ts": [
+        {
+          ...symbol("refundIdSchema", 1, 2, ["REQ-schema"]),
+          role: "type-shape",
+        },
+        symbol("paramsDto", 3, 4, ["REQ-dto"]),
+      ],
+      "src/mail.ts": [symbol("sendRefundEmail", 1, 5, ["REQ-mail"])],
+    };
+    const titles: Record<string, string> = {
+      "REQ-cap": "Refunds per account are limited each day",
+      "REQ-soft": "Deleted refund records are kept as soft deletes",
+      "REQ-window": "A refund can be requested within 7 days",
+      "REQ-admin": "The first registered user becomes an admin",
+      "REQ-schema": "Identifiers are validated by a schema",
+      "REQ-dto": "Parameters are typed",
+      "REQ-mail": "A refund email is sent when a refund is issued",
+    };
+    const summarizeTitles = (id: string): EntitySummary => ({
+      id,
+      title: titles[id] ?? id,
+      status: "open",
+    });
+    function project() {
+      const root = tempDir();
+      write(root, "src/route.ts", ROUTE);
+      write(root, "src/config/billing.ts", CONFIG);
+      return root;
+    }
+    const read = (root: string) => ({
+      absolute: path.join(root, "src/route.ts"),
+      directory: false,
+    });
+    const input = (root: string) => ({
+      workspaceRoot: root,
+      files,
+      isSource: () => true,
+      summarize: summarizeTitles,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+
+    test("the setting the handler reads comes first; schemas and mere references name nothing; an unrelated requirement of the key is left out", () => {
+      const root = project();
+      const context = hookReadRows([read(root)], input(root));
+      expect(context?.ids).toEqual(["REQ-cap", "REQ-mail", "REQ-admin"]);
+      expect(context?.text).toContain(
+        "via maxRefundsPerDay (src/config/billing.ts)",
+      );
+      for (const left of ["REQ-schema", "REQ-dto", "REQ-soft", "REQ-window"])
+        expect(context?.text).not.toContain(left);
+    });
+
+    test("a function only mentioned, not called, on the lines in view names nothing", () => {
+      const root = project();
+      write(root, "src/route.ts", "export const handlers = [getUser];\n");
+      expect(hookReadRows([read(root)], input(root))).toBeUndefined();
+    });
+
+    test("a requirement already shown for code in view is not repeated as a called row", () => {
+      const root = project();
+      const own = {
+        ...input(root),
+        files: {
+          ...files,
+          "src/route.ts": [symbol("route", 1, 6, ["REQ-cap"])],
+        },
+      };
+      const context = hookReadRows([read(root)], own);
+      expect(
+        context?.text.split("\n").filter((line) => line.includes("REQ-cap")),
+      ).toHaveLength(1);
+    });
   });
 
   test("a row too long for what is left is skipped and the next candidate is tried", () => {

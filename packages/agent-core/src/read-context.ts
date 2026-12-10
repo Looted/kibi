@@ -80,6 +80,11 @@ export type ReadView = {
 /** A symbol defined elsewhere that implements requirements. */
 export type CalledSymbol = {
   name: string;
+  /**
+   * A function the lines call (the default), or a setting key they read
+   * from a configuration symbol.
+   */
+  kind?: "call" | "setting" | undefined;
   /** Workspace-relative file that defines it. */
   relativePath: string;
   implements: readonly string[];
@@ -117,6 +122,10 @@ type Candidate = {
   via?: string;
   /** How many requirements the called symbol implements. */
   shared?: number;
+  /** The row is reached through a setting key, not a call. */
+  setting?: boolean;
+  /** Words the requirement's title shares with the called name. */
+  overlap?: number;
   /** The reference is from a whole-file read, not from lines in view. */
   whole?: boolean;
 };
@@ -230,16 +239,79 @@ function wholeFileCandidates(
     }));
 }
 
-/** Requirements of the symbols the lines in view call, in the order named. */
+const STOPWORDS = new Set([
+  "get",
+  "set",
+  "is",
+  "the",
+  "an",
+  "of",
+  "to",
+  "and",
+  "or",
+  "for",
+  "in",
+  "on",
+  "at",
+  "by",
+  "with",
+  "each",
+  "every",
+  "can",
+  "are",
+  "be",
+]);
+
+function stem(word: string): string {
+  if (word.endsWith("ily")) return `${word.slice(0, -3)}y`;
+  return word.length > 3 && word.endsWith("s") && !word.endsWith("ss")
+    ? word.slice(0, -1)
+    : word;
+}
+
+/** Lowercase words of a name or title: camelCase and snake_case split, plurals made singular. */
+function nameWords(text: string): Set<string> {
+  return new Set(
+    text
+      .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+      .split(/[^A-Za-z0-9]+/)
+      .map((word) => word.toLowerCase())
+      .filter((word) => word !== "" && !STOPWORDS.has(word))
+      .map(stem),
+  );
+}
+
+/** How many words the name and the requirement's title share. */
+function nameOverlap(name: string, title: string | undefined): number {
+  const words = nameWords(name);
+  let shared = 0;
+  for (const word of nameWords(title ?? "")) if (words.has(word)) shared++;
+  return shared;
+}
+
+/** The fewest words a setting key must share with a requirement's title. */
+const MIN_SETTING_OVERLAP = 2;
+
+/**
+ * Requirements of the symbols the lines in view call, in the order named. A
+ * setting key names only the requirements whose title shares the most words
+ * with it (at least two; ties all stay), since the configuration object
+ * that defines the key usually implements several unrelated ones.
+ */
 function calledCandidates(view: ReadView, summarize: Summarize): Candidate[] {
   const found: Candidate[] = [];
-  for (const called of view.called ?? [])
-    for (const id of [...called.implements].sort(
-      (left, right) =>
-        Number(isFirm(summarize, right)) - Number(isFirm(summarize, left)) ||
-        left.localeCompare(right),
-    )) {
-      if (!isCurrent(summarize, id)) continue;
+  const whole = view.focus === undefined && view.matches === undefined;
+  for (const called of view.called ?? []) {
+    const setting = called.kind === "setting";
+    const scored = called.implements
+      .filter((id) => isCurrent(summarize, id))
+      .map((id) => ({
+        id,
+        overlap: nameOverlap(called.name, displayTitle(summarize(id))),
+      }));
+    const best = Math.max(0, ...scored.map((entry) => entry.overlap));
+    for (const { id, overlap } of scored) {
+      if (setting && (best < MIN_SETTING_OVERLAP || overlap < best)) continue;
       found.push({
         id,
         symbol: called.name,
@@ -247,9 +319,12 @@ function calledCandidates(view: ReadView, summarize: Summarize): Candidate[] {
         firmFocus: false,
         via: view.relativePath,
         shared: called.implements.length,
-        whole: view.focus === undefined && view.matches === undefined,
+        whole,
+        setting,
+        overlap,
       });
     }
+  }
   return found;
 }
 
@@ -359,19 +434,23 @@ function calledRowText(
 }
 
 /**
- * Called candidates in the order their rows are tried: firm first, then
- * those a symbol on the lines in view reaches before a whole-file reading,
- * then the more specific (fewer requirements sharing the symbol), then id.
+ * Called candidates in the order their rows are tried: setting keys the
+ * lines in view read, then functions they call, then whole-file references;
+ * within a group firm first, then more name words shared with the title,
+ * then the symbol shared by fewer requirements, then id.
  */
 export function orderCalled(
   called: readonly Candidate[],
   summarize: Summarize,
 ): Candidate[] {
+  const group = (candidate: Candidate) =>
+    candidate.whole === true ? 2 : candidate.setting === true ? 0 : 1;
   return [...called].sort(
     (left, right) =>
+      group(left) - group(right) ||
       Number(isFirm(summarize, right.id)) -
         Number(isFirm(summarize, left.id)) ||
-      Number(left.whole === true) - Number(right.whole === true) ||
+      (right.overlap ?? 0) - (left.overlap ?? 0) ||
       (left.shared ?? 0) - (right.shared ?? 0) ||
       left.id.localeCompare(right.id),
   );
@@ -772,7 +851,12 @@ function relativeTo(root: string, absolute: string): string | undefined {
 
 const IDENTIFIER = /[A-Za-z_$][\w$]*/g;
 
-type CalledIndex = Map<string, { file: string; implements: string[] } | null>;
+type CalledIndex = Map<
+  string,
+  { file: string; implements: string[]; kind: "call" | "setting" } | null
+>;
+/** Names of constants and shapes that are data, not behaviour, when called. */
+const SHAPE_NAME = /(?:Schema|Type|Props|Dto)$/;
 
 /**
  * Plain-named symbols that implement requirements, by name, and the setting
@@ -786,8 +870,13 @@ function calledIndex(
   workspaceRoot: string,
 ): CalledIndex {
   const index: CalledIndex = new Map();
-  const add = (name: string, file: string, ids: string[]) =>
-    index.set(name, index.has(name) ? null : { file, implements: ids });
+  const add = (
+    name: string,
+    file: string,
+    ids: string[],
+    kind: "call" | "setting",
+  ) =>
+    index.set(name, index.has(name) ? null : { file, implements: ids, kind });
   for (const [file, symbols] of Object.entries(files)) {
     const config = isConfigurationFile(file);
     let content: string | undefined;
@@ -795,9 +884,11 @@ function calledIndex(
       if (symbol.implements.length === 0) continue;
       if (
         symbol.title.length >= MIN_CALLED_NAME &&
-        /^[A-Za-z_$][\w$]*$/.test(symbol.title)
+        /^[A-Za-z_$][\w$]*$/.test(symbol.title) &&
+        symbol.role !== "type-shape" &&
+        !SHAPE_NAME.test(symbol.title)
       )
-        add(symbol.title, file, symbol.implements);
+        add(symbol.title, file, symbol.implements, "call");
       if (!config) continue;
       content ??= viewText(path.join(workspaceRoot, file)) ?? "";
       const lines = content.split("\n");
@@ -806,7 +897,7 @@ function calledIndex(
         ? lines.slice(first - 1, Number(symbol.endLine ?? first)).join("\n")
         : content;
       for (const key of settingKeys(text))
-        if (key !== symbol.title) add(key, file, symbol.implements);
+        if (key !== symbol.title) add(key, file, symbol.implements, "setting");
     }
   }
   return index;
@@ -828,9 +919,16 @@ function calledSymbols(
   const counts = new Map<string, number>();
   for (const [position, line] of content.split("\n").entries()) {
     if (line.length > MAX_SEARCH_LINE_CHARS || !inView(position + 1)) continue;
-    for (const name of line.match(IDENTIFIER) ?? []) {
+    for (const match of line.matchAll(IDENTIFIER)) {
+      const name = match[0];
       const target = index.get(name);
       if (!target || target.file === file || own.has(name)) continue;
+      // A function counts when the lines call it, not when they mention it.
+      if (
+        target.kind === "call" &&
+        !/^\s*\(/.test(line.slice((match.index as number) + name.length))
+      )
+        continue;
       counts.set(name, (counts.get(name) ?? 0) + 1);
     }
   }
@@ -838,9 +936,12 @@ function calledSymbols(
     .sort(([left, a], [right, b]) => b - a || left.localeCompare(right))
     .slice(0, MAX_CALLED_SYMBOLS)
     .map(([name]) => {
-      const target = index.get(name) as { file: string; implements: string[] };
+      const target = index.get(name) as NonNullable<
+        ReturnType<CalledIndex["get"]>
+      >;
       return {
         name,
+        kind: target.kind,
         relativePath: target.file,
         implements: target.implements,
       };
