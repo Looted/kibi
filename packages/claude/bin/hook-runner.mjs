@@ -8887,8 +8887,11 @@ function readScalar(lines, index, raw) {
   const joined = parts.join(" ");
   return { value: block ? joined : unquote2(joined), last };
 }
+function plainProse(lines) {
+  return lines.map((line) => line.replace(/^\s*(?:[-*+]|\d+[.)])\s/, "").replace(/^\s*>\s?/, "").replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*\*|__|`/g, "").trim()).filter((line) => !line.startsWith("|")).join(" ").replace(/\s+/g, " ").trim();
+}
 function proseExcerpt(lines, maxChars) {
-  const prose = lines.map((line) => line.replace(/^\s*(?:[-*+]|\d+[.)])\s/, "").replace(/^\s*>\s?/, "").replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*\*|__|`/g, "").trim()).filter((line) => !line.startsWith("|")).join(" ").replace(/\s+/g, " ").trim();
+  const prose = plainProse(lines);
   if (!prose)
     return;
   let excerpt = "";
@@ -8914,6 +8917,11 @@ function proseExcerpt(lines, maxChars) {
   const chars = Array.from(excerpt);
   return chars.length <= maxChars ? excerpt : `${chars.slice(0, maxChars - 1).join("")}…`;
 }
+var PURPOSE_CUES = /\b(is there to|exists? to|so that|in order to|the (point|purpose) (is|of)|to (bound|limit|cap|prevent|protect|keep|stop|avoid|ensure))\b/i;
+function purposeSentence(reason) {
+  const sentences = reason.replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+/).map((sentence) => sentence.replace(/[.!?]+$/, "").trim()).filter((sentence) => sentence !== "");
+  return sentences.find((sentence) => PURPOSE_CUES.test(sentence)) ?? sentences[0];
+}
 var NO_REASON_STATED = /^reason not stated\b/i;
 var REASON_SECTIONS = [
   [/^(?:rationale|why(?! this changed)|context)\b/, "section"],
@@ -8923,10 +8931,15 @@ var CHANGE_NOTE = /^(?:[-*+>]\s*)?(?:split from|superseded by|supersedes|replace
 function withoutChangeNotes(lines) {
   return lines.filter((line) => !CHANGE_NOTE.test(line.trim()));
 }
+function withPurpose(reason, lines) {
+  const prose = plainProse(lines);
+  const purpose = purposeSentence(prose);
+  return purpose === undefined || purpose === purposeSentence(reason.text) || purpose === purposeSentence(prose.split(/(?<=[.!?])\s+/)[0]) ? reason : { ...reason, purpose };
+}
 function recordedReason(rationale, body) {
   const field = proseExcerpt(withoutChangeNotes([rationale ?? ""]), MAX_REASON_CHARS);
   if (field && !NO_REASON_STATED.test(field))
-    return { text: field, from: "rationale" };
+    return withPurpose({ text: field, from: "rationale" }, withoutChangeNotes([rationale ?? ""]));
   const sections = [];
   let current;
   let fenced = false;
@@ -8946,9 +8959,12 @@ function recordedReason(rationale, body) {
     current?.push(line);
   }
   for (const [pattern, from] of REASON_SECTIONS) {
-    const text = sections.filter(([name]) => pattern.test(name)).map(([, content]) => proseExcerpt(withoutChangeNotes(content), MAX_REASON_CHARS)).find((prose) => prose !== undefined && !NO_REASON_STATED.test(prose));
-    if (text)
-      return { text, from };
+    const found = sections.filter(([name]) => pattern.test(name)).map(([, content]) => ({
+      content: withoutChangeNotes(content),
+      text: proseExcerpt(withoutChangeNotes(content), MAX_REASON_CHARS)
+    })).find(({ text }) => text !== undefined && !NO_REASON_STATED.test(text));
+    if (found)
+      return withPurpose({ text: found.text, from }, found.content);
   }
   return;
 }
@@ -11545,18 +11561,19 @@ function nameOverlap(name, title) {
 var MIN_SETTING_OVERLAP = 2;
 function calledCandidates(view, summarize) {
   const found = [];
-  const scoredOf = (called) => called.implements.filter((id) => isCurrent(summarize, id)).map((id) => ({
+  const scoredOf = (name, implemented) => implemented.filter((id) => isCurrent(summarize, id)).map((id) => ({
     id,
-    overlap: nameOverlap(called.name, displayTitle(summarize(id)))
+    overlap: nameOverlap(name, displayTitle(summarize(id)))
   }));
   const bestForRequirement = new Map;
   for (const called of view.called ?? [])
     if (called.kind === "setting")
-      for (const { id, overlap } of scoredOf(called))
-        bestForRequirement.set(id, Math.max(bestForRequirement.get(id) ?? 0, overlap));
+      for (const key of called.siblings ?? [called.name])
+        for (const { id, overlap } of scoredOf(key, called.implements))
+          bestForRequirement.set(id, Math.max(bestForRequirement.get(id) ?? 0, overlap));
   for (const called of view.called ?? []) {
     const setting = called.kind === "setting";
-    const scored = scoredOf(called);
+    const scored = scoredOf(called.name, called.implements);
     const best = Math.max(0, ...scored.map((entry) => entry.overlap));
     for (const { id, overlap } of scored) {
       if (setting && (best < MIN_SETTING_OVERLAP || overlap < best || overlap < (bestForRequirement.get(id) ?? 0)))
@@ -11582,13 +11599,8 @@ function cutWords(text, limit) {
   const space = head.lastIndexOf(" ");
   return `${(space > limit / 2 ? head.slice(0, space) : head).trimEnd()}…`;
 }
-var PURPOSE_CUES = /\b(is there to|exists? to|so that|in order to|the (point|purpose) (is|of)|to (bound|limit|cap|prevent|protect|keep|stop|avoid|ensure))\b/i;
-function purposeSentence(reason) {
-  const sentences = reason.replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+/).map((sentence) => sentence.replace(/[.!?]+$/, "").trim()).filter((sentence) => sentence !== "");
-  return sentences.find((sentence) => PURPOSE_CUES.test(sentence)) ?? sentences[0];
-}
 function firstSentence(summary) {
-  return summary.why?.recorded ? purposeSentence(summary.why.text) : undefined;
+  return summary.why?.recorded ? summary.why.purpose ?? purposeSentence(summary.why.text) : undefined;
 }
 function ledgerFile(stateDir, sessionKey) {
   const key = createHash5("sha256").update(String(sessionKey)).digest("hex").slice(0, 32);
@@ -11910,7 +11922,7 @@ var IDENTIFIER = /[A-Za-z_$][\w$]*/g;
 var SHAPE_NAME = /(?:Schema|Type|Props|Dto)$/;
 function calledIndex(files, workspaceRoot) {
   const index = new Map;
-  const add = (name, file, ids, kind) => index.set(name, index.has(name) ? null : { file, implements: ids, kind });
+  const add = (name, file, ids, kind, siblings) => index.set(name, index.has(name) ? null : { file, implements: ids, kind, ...siblings ? { siblings } : {} });
   for (const [file, symbols] of Object.entries(files)) {
     const config = isConfigurationFile(file);
     let content;
@@ -11927,9 +11939,9 @@ function calledIndex(files, workspaceRoot) {
       const first = Number(symbol.line);
       const text = Number.isFinite(first) ? lines.slice(first - 1, Number(symbol.endLine ?? first)).join(`
 `) : content;
-      for (const key of settingKeys(text))
-        if (key !== symbol.title)
-          add(key, file, symbol.implements, "setting");
+      const keys = settingKeys(text).filter((key) => key !== symbol.title);
+      for (const key of keys)
+        add(key, file, symbol.implements, "setting", keys);
     }
   }
   return index;
@@ -11958,6 +11970,7 @@ function calledSymbols(index, file, symbols, content, inView) {
     return {
       name,
       kind: target.kind,
+      ...target.siblings ? { siblings: target.siblings } : {},
       relativePath: target.file,
       implements: target.implements
     };

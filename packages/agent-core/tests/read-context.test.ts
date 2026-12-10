@@ -1673,6 +1673,100 @@ describe("reasons and the row cap with called rows", () => {
     expect(context?.text).not.toContain("Last month");
   });
 
+  test("a search that matches only one key of a configuration object attributes each requirement to its own key", () => {
+    const root = tempDir();
+    write(
+      root,
+      "src/config/billing.ts",
+      [
+        "export const billingLimits = {",
+        "  maxRefundsPerDay: 5,",
+        "  refundWindowDays: 7,",
+        "};",
+        "",
+      ].join("\n"),
+    );
+    write(
+      root,
+      "src/route.ts",
+      "export const window = config.billing.refundWindowDays;\n",
+    );
+    const titles: Record<string, string> = {
+      "REQ-day": "Refunds per account are limited each day",
+      "REQ-window": "A refund can be requested within 7 days",
+    };
+    const options = {
+      workspaceRoot: root,
+      files: {
+        "src/config/billing.ts": [
+          symbol("billingLimits", 1, 4, ["REQ-day", "REQ-window"]),
+        ],
+      },
+      isSource: () => true,
+      summarize: (id: string): EntitySummary => ({
+        id,
+        title: titles[id] ?? id,
+        status: "open",
+      }),
+      stateDir: undefined,
+      sessionKey: "s",
+    };
+    const grep = (pattern: string) => ({
+      absolute: path.join(root, "src/route.ts"),
+      directory: false,
+      grep: {
+        pattern,
+        ignoreCase: false,
+        fixed: false,
+        basic: false,
+        word: false,
+      },
+    });
+    const searched = hookReadRows([grep("refundWindow")], options);
+    expect(searched?.ids).toEqual(["REQ-window"]);
+    expect(searched?.text).toContain("via refundWindowDays");
+    expect(searched?.text).not.toContain("REQ-day");
+    const ranged = hookReadRows(
+      [
+        {
+          absolute: path.join(root, "src/route.ts"),
+          directory: false,
+          focus: [{ start: 1, end: 1 }],
+        },
+      ],
+      options,
+    );
+    expect(ranged?.ids).toEqual(["REQ-window"]);
+  });
+
+  test("a row uses the purpose the summary carries when the cut reason lost it", () => {
+    const context = readContext({
+      views: [
+        {
+          relativePath: "src/x.ts",
+          symbols: [symbol("x", 1, 9, ["REQ-p"])],
+          focus: [{ start: 2, end: 2 }],
+        },
+      ],
+      summarize: (id) => ({
+        id,
+        title: "Refunds are capped",
+        status: "open",
+        why: {
+          recorded: true,
+          text: "Last month somebody got into a customer's account and moved money out of it before anyone noticed.",
+          purpose: "The cap exists to bound what one account can move in a day",
+          from: "rationale",
+        },
+      }),
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    expect(context?.text).toContain(
+      "; why: The cap exists to bound what one account can move in a day",
+    );
+  });
+
   test("each setting key is attached to the requirement it matches best, and each requirement to its own key", () => {
     const summaries2: Record<string, EntitySummary> = {
       "REQ-day": {

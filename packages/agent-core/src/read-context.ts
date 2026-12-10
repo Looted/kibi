@@ -4,7 +4,9 @@ import path from "node:path";
 
 import { type ShellGrep, type ShellRead, readText } from "./bash-command.js";
 import { isConfigurationFile, settingKeys } from "./config-settings.js";
-import type { IndexedSymbol } from "./knowledge-index.js";
+import { type IndexedSymbol, purposeSentence } from "./knowledge-index.js";
+
+export { purposeSentence };
 import {
   type LineRange,
   type Summarize,
@@ -84,6 +86,8 @@ export type CalledSymbol = {
    * from a configuration symbol.
    */
   kind?: "call" | "setting" | undefined;
+  /** For a setting: every key of the configuration symbol it belongs to. */
+  siblings?: readonly string[] | undefined;
   /** Workspace-relative file that defines it. */
   relativePath: string;
   implements: readonly string[];
@@ -294,29 +298,31 @@ const MIN_SETTING_OVERLAP = 2;
  * configuration object usually implements several unrelated requirements,
  * so a setting key is attached to a requirement only when the two are each
  * other's best match by words shared with the key's name (at least two;
- * ties stay): the key's best requirement, and the requirement's best of the
- * keys read in view.
+ * ties stay): the key's best requirement, and the requirement's best of
+ * all the keys of its configuration symbol, read in view or not. One code
+ * path serves ranged reads, whole files and search matches.
  */
 function calledCandidates(view: ReadView, summarize: Summarize): Candidate[] {
   const found: Candidate[] = [];
-  const scoredOf = (called: CalledSymbol) =>
-    called.implements
+  const scoredOf = (name: string, implemented: readonly string[]) =>
+    implemented
       .filter((id) => isCurrent(summarize, id))
       .map((id) => ({
         id,
-        overlap: nameOverlap(called.name, displayTitle(summarize(id))),
+        overlap: nameOverlap(name, displayTitle(summarize(id))),
       }));
   const bestForRequirement = new Map<string, number>();
   for (const called of view.called ?? [])
     if (called.kind === "setting")
-      for (const { id, overlap } of scoredOf(called))
-        bestForRequirement.set(
-          id,
-          Math.max(bestForRequirement.get(id) ?? 0, overlap),
-        );
+      for (const key of called.siblings ?? [called.name])
+        for (const { id, overlap } of scoredOf(key, called.implements))
+          bestForRequirement.set(
+            id,
+            Math.max(bestForRequirement.get(id) ?? 0, overlap),
+          );
   for (const called of view.called ?? []) {
     const setting = called.kind === "setting";
-    const scored = scoredOf(called);
+    const scored = scoredOf(called.name, called.implements);
     const best = Math.max(0, ...scored.map((entry) => entry.overlap));
     for (const { id, overlap } of scored) {
       if (
@@ -349,29 +355,11 @@ function cutWords(text: string, limit: number): string {
   return `${(space > limit / 2 ? head.slice(0, space) : head).trimEnd()}…`;
 }
 
-/** Words that say what a rule is for, as opposed to how it came about. */
-const PURPOSE_CUES =
-  /\b(is there to|exists? to|so that|in order to|the (point|purpose) (is|of)|to (bound|limit|cap|prevent|protect|keep|stop|avoid|ensure))\b/i;
-
-/**
- * The sentence of a reason that states its purpose: the first one that
- * matches a purpose cue, else the first sentence. Undefined for no text.
- */
-export function purposeSentence(reason: string): string | undefined {
-  const sentences = reason
-    .replace(/\s+/g, " ")
-    .trim()
-    .split(/(?<=[.!?])\s+/)
-    .map((sentence) => sentence.replace(/[.!?]+$/, "").trim())
-    .filter((sentence) => sentence !== "");
-  return (
-    sentences.find((sentence) => PURPOSE_CUES.test(sentence)) ?? sentences[0]
-  );
-}
-
 /** A recorded reason's purpose sentence, or undefined without one. */
 function firstSentence(summary: ReturnType<Summarize>): string | undefined {
-  return summary.why?.recorded ? purposeSentence(summary.why.text) : undefined;
+  return summary.why?.recorded
+    ? (summary.why.purpose ?? purposeSentence(summary.why.text))
+    : undefined;
 }
 
 type Ledger = { rows: number; chars: number };
@@ -885,7 +873,12 @@ const IDENTIFIER = /[A-Za-z_$][\w$]*/g;
 
 type CalledIndex = Map<
   string,
-  { file: string; implements: string[]; kind: "call" | "setting" } | null
+  {
+    file: string;
+    implements: string[];
+    kind: "call" | "setting";
+    siblings?: string[];
+  } | null
 >;
 /** Names of constants and shapes that are data, not behaviour, when called. */
 const SHAPE_NAME = /(?:Schema|Type|Props|Dto)$/;
@@ -907,8 +900,14 @@ function calledIndex(
     file: string,
     ids: string[],
     kind: "call" | "setting",
+    siblings?: string[],
   ) =>
-    index.set(name, index.has(name) ? null : { file, implements: ids, kind });
+    index.set(
+      name,
+      index.has(name)
+        ? null
+        : { file, implements: ids, kind, ...(siblings ? { siblings } : {}) },
+    );
   for (const [file, symbols] of Object.entries(files)) {
     const config = isConfigurationFile(file);
     let content: string | undefined;
@@ -928,8 +927,9 @@ function calledIndex(
       const text = Number.isFinite(first)
         ? lines.slice(first - 1, Number(symbol.endLine ?? first)).join("\n")
         : content;
-      for (const key of settingKeys(text))
-        if (key !== symbol.title) add(key, file, symbol.implements, "setting");
+      const keys = settingKeys(text).filter((key) => key !== symbol.title);
+      for (const key of keys)
+        add(key, file, symbol.implements, "setting", keys);
     }
   }
   return index;
@@ -974,6 +974,7 @@ function calledSymbols(
       return {
         name,
         kind: target.kind,
+        ...(target.siblings ? { siblings: target.siblings } : {}),
         relativePath: target.file,
         implements: target.implements,
       };
