@@ -54191,7 +54191,7 @@ symbols:
   - id: SYM-assumptions-stopgap-sentences
     title: stopgapSentences
     status: active
-    sourceFile: packages/cli/src/operations/mutation/assumptions.ts
+    sourceFile: packages/agent-core/src/assumption-text.ts
     symbol_role: behavioral
     origin:
       kind: agent
@@ -55236,3 +55236,54 @@ symbols:
         target: TEST-firm-requirement-other-rules
       - type: implements
         target: REQ-firm-requirement-other-rules-on-code-path
+  - id: SYM-agent-core-assumption-text-choose-assumptions
+    title: chooseAssumptions
+    status: active
+    sourceFile: packages/agent-core/src/assumption-text.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-10T14:54:55.169Z
+    relationships:
+      - type: covered_by
+        target: TEST-rests-on-shown-with-requirement
+      - type: implements
+        target: REQ-rests-on-shown-with-requirement
+  - id: SYM-agent-core-assumption-text-clip-clause
+    title: clipClause
+    status: active
+    sourceFile: packages/agent-core/src/assumption-text.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-10T14:54:58.002Z
+    relationships:
+      - type: covered_by
+        target: TEST-rests-on-shown-with-requirement
+      - type: implements
+        target: REQ-rests-on-shown-with-requirement
+  - id: SYM-agent-core-assumption-text-clip-clause-at-least
+    title: clipClauseAtLeast
+    status: active
+    sourceFile: packages/agent-core/src/assumption-text.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-10T14:55:00.943Z
+    relationships:
+      - type: covered_by
+        target: TEST-rests-on-shown-with-requirement
+      - type: implements
+        target: REQ-rests-on-shown-with-requirement
+  - id: SYM-test-assumption-text-choice
+    title: Assumptions are chosen by condition and cut at a clause suite
+    status: active
+    sourceFile: packages/agent-core/tests/assumption-text.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-10T14:56:21.733Z
+    relationships:
+      - type: executable_for
+        target: TEST-rests-on-shown-with-requirement

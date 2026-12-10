@@ -10094,6 +10094,113 @@ function restatedRequirement(workspaceRoot, sentence) {
 import { createHash as createHash3 } from "node:crypto";
 import fs8 from "node:fs";
 import path10 from "node:path";
+
+// ../agent-core/dist/assumption-text.js
+var STRONG_STOPGAP_CUE = /\b(for now|for the time being|temporar(?:y|ily)|stopgap|since (?:no ?one|nobody)|nobody (?:is|has|uses)|no one (?:is|has|uses)|at the moment|simplest thing)\b/i;
+var WEAK_STOPGAP_CUE = /\b(until|as long as|currently only)\b/i;
+var MAX_STOPGAP_SENTENCES = 2;
+var CUE_ANY = new RegExp(`${STRONG_STOPGAP_CUE.source}|${WEAK_STOPGAP_CUE.source}`, "i");
+function sentencesOf(reason) {
+  return reason.split(/(?<=[.!?])\s+/).map((part) => part.trim()).filter((part) => part.length > 0);
+}
+function stopgapSentences(reason) {
+  const sentences = sentencesOf(reason);
+  const strong = sentences.filter((part) => STRONG_STOPGAP_CUE.test(part));
+  const weak = sentences.filter((part) => !STRONG_STOPGAP_CUE.test(part) && WEAK_STOPGAP_CUE.test(part));
+  return [...strong, ...weak].slice(0, MAX_STOPGAP_SENTENCES);
+}
+var WHOLE_ASSUMPTION_CHARS = 220;
+var MAX_SHOWN_ASSUMPTIONS = 2;
+var BOUNDARY = /[.!?](?=\s)|[,;](?=\s)|\s[—–]\s|\s-{1,2}\s/g;
+function clipClause(text, limit) {
+  if (text.length <= limit)
+    return text;
+  const floor = Math.min(40, Math.floor(limit / 3));
+  let best;
+  for (const match of text.slice(0, limit).matchAll(BOUNDARY)) {
+    const sentenceEnd = /^[.!?]$/.test(match[0]);
+    const end = match.index + (sentenceEnd ? 1 : 0);
+    if (end + (sentenceEnd ? 0 : 1) > limit || end < floor)
+      continue;
+    best = `${text.slice(0, end).trimEnd()}${sentenceEnd ? "" : "…"}`;
+  }
+  if (best !== undefined)
+    return best;
+  const head = text.slice(0, Math.max(limit - 1, 1));
+  const space = head.lastIndexOf(" ");
+  return `${(space > limit / 2 ? head.slice(0, space) : head).trimEnd()}…`;
+}
+function clipClauseAtLeast(text, min, max) {
+  if (text.length <= max)
+    return text;
+  for (const match of text.slice(0, max).matchAll(BOUNDARY)) {
+    const sentenceEnd = /^[.!?]$/.test(match[0]);
+    const end = match.index + (sentenceEnd ? 1 : 0);
+    if (end >= min && end + (sentenceEnd ? 0 : 1) <= max)
+      return `${text.slice(0, end).trimEnd()}${sentenceEnd ? "" : "…"}`;
+  }
+  return clipClause(text, max);
+}
+function normalized(text) {
+  return text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+function cueRank(text) {
+  if (STRONG_STOPGAP_CUE.test(text))
+    return 0;
+  return WEAK_STOPGAP_CUE.test(text) ? 1 : 2;
+}
+function shownForm(text, limit) {
+  if (text.length <= limit)
+    return { text, whole: true };
+  const cue = stopgapSentences(text);
+  const core = cue.length > 0 ? cue.join(" ") : sentencesOf(text)[0] ?? text;
+  if (core.length <= limit || cue.length === 0)
+    return { text: clipClause(core, limit), whole: core.length <= limit };
+  const first = cue[0];
+  const lead = [
+    ...first.slice(0, first.search(CUE_ANY)).matchAll(/[,;](?=\s)|\s[—–]\s/g)
+  ].pop();
+  const clause = lead === undefined ? first : first.slice(lead.index + lead[0].length).trim();
+  const trimmed = [clause, ...cue.slice(1)].join(" ");
+  return {
+    text: `${lead === undefined ? "" : "…"}${clipClause(trimmed, limit - (lead === undefined ? 0 : 1))}`,
+    whole: false
+  };
+}
+function chooseAssumptions(restsOn, options = {}) {
+  const all = [
+    ...new Set((restsOn ?? []).map((value) => value.trim()).filter(Boolean))
+  ];
+  if (all.length === 0)
+    return { items: [], more: 0 };
+  const why = options.why === undefined ? "" : normalized(options.why);
+  const fresh = all.filter((value) => {
+    const own = normalized(value);
+    return why === "" || own.length < 20 || !why.includes(own);
+  });
+  const pool = fresh.length > 0 ? fresh : all;
+  const ranked = pool.map((value, index) => ({ value, index, rank: cueRank(value) })).sort((a, b) => a.rank - b.rank || a.index - b.index);
+  const best = ranked[0]?.rank ?? 2;
+  const candidates = ranked.filter((entry) => !options.cuedOnly || entry.rank < 2 || best === 2).map((entry) => entry.value);
+  const maxItems = options.maxItems ?? MAX_SHOWN_ASSUMPTIONS;
+  const items = [];
+  let used = 0;
+  for (const value of candidates.slice(0, maxItems)) {
+    const separator = items.length > 0 ? 2 : 0;
+    const left = options.maxChars === undefined ? Number.POSITIVE_INFINITY : options.maxChars - used - separator - 2;
+    const form = shownForm(value, Math.max(1, Math.min(WHOLE_ASSUMPTION_CHARS, left)));
+    if (items.length > 0 && !form.whole)
+      break;
+    const cost = JSON.stringify(form.text).length + separator;
+    if (items.length > 0 && used + cost > (options.maxChars ?? Number.POSITIVE_INFINITY))
+      break;
+    items.push(form.text);
+    used += cost;
+  }
+  return { items, more: all.length - items.length };
+}
+
+// ../agent-core/dist/snippets.js
 var MAX_REQUIREMENTS = 4;
 var MAX_SYMBOLS_PER_REQUIREMENT = 3;
 var MAX_TESTS = 3;
@@ -10162,18 +10269,31 @@ function describeEntity(summary, supersededBy, maxTitle = MAX_TITLE, shortDoubt 
   const firmness = !retired && (summary.firmness === "firm" || summary.firmness === "exploratory") ? summary.firmness === "firm" ? summary.contradicted ? shortDoubt ? " [firm, contradicted]" : " [firm, but the code contradicts it: ask the person which holds]" : summary.codeChanged && shortDoubt ? ` [firm, in doubt: ${describeCodeChangeShort(summary.codeChanged)}]` : summary.codeChanged ? ` [firm, but in doubt: ${describeCodeChange(summary.codeChanged)}. Check the code and that change before relying on it, and do not cite it as support for a change: ask the person which holds]` : " [firm: ask before changing]" : " [exploratory]" : "";
   const notable = `${retired}${firmness}`;
   const title = displayTitle(summary);
-  const restsOn = retired ? "" : describeAssumptions(summary.restsOn);
+  const restsOn = retired ? "" : describeAssumptions(summary.restsOn, whyOption(summary));
   return title ? `${summary.id}${notable}: ${truncate(title, maxTitle)}${restsOn}` : `${summary.id}${notable}${restsOn}`;
 }
-var MAX_ROW_ASSUMPTIONS = 2;
-var MAX_ASSUMPTION_CHARS = 160;
-function describeAssumptions(restsOn) {
-  if (restsOn === undefined || restsOn.length === 0)
+function whyOption(summary) {
+  const text = summary.why?.recorded ? summary.why.text : undefined;
+  return text === undefined ? {} : { why: text };
+}
+function describeAssumptions(restsOn, options = {}) {
+  const overhead = " (rests on: )".length;
+  const { why, maxChars, cuedOnly } = options;
+  if (maxChars !== undefined && maxChars < MIN_ASSUMPTION_ROOM)
     return "";
-  const shown = restsOn.slice(0, MAX_ROW_ASSUMPTIONS).map((value) => JSON.stringify(truncate(value, MAX_ASSUMPTION_CHARS))).join("; ");
-  const more = restsOn.length > MAX_ROW_ASSUMPTIONS ? ` +${restsOn.length - MAX_ROW_ASSUMPTIONS} more` : "";
+  const chosen = chooseAssumptions(restsOn, {
+    ...cuedOnly ? { cuedOnly } : {},
+    ...why !== undefined ? { why } : {},
+    ...maxChars !== undefined ? { maxChars: maxChars - overhead - MORE_CHARS } : {}
+  });
+  if (chosen.items.length === 0)
+    return "";
+  const shown = chosen.items.map((value) => JSON.stringify(value)).join("; ");
+  const more = chosen.more > 0 ? ` +${chosen.more} more` : "";
   return ` (rests on: ${shown}${more})`;
 }
+var MIN_ASSUMPTION_ROOM = 40;
+var MORE_CHARS = " +99 more".length;
 function displayTitle(summary) {
   const { title, statement } = summary;
   if (!title || !statement?.startsWith(title))
@@ -11838,9 +11958,7 @@ var MAX_TITLE_SYMBOL = 60;
 var MAX_BUSY_LINE = 600;
 var MIN_CALLED_NAME = 4;
 var MAX_CALLED_SYMBOLS = 8;
-var MAX_ROW_WHY = 120;
 var MAX_ROW_TITLE = 60;
-var MIN_ROW_WHY = 30;
 var HEADER = "Kibi requirements linked to the code in view:";
 var HINT = `These are the rules of the code in view, not every rule of the task: kb_search the task for the others. kb_query({id:"<id>", includeBody:true}) gives a requirement's full text and why it exists.`;
 function truncate2(text, limit) {
@@ -11975,13 +12093,6 @@ function calledCandidates(view, summarize) {
   }
   return found;
 }
-function cutWords(text, limit) {
-  if (text.length <= limit)
-    return text;
-  const head = text.slice(0, limit - 1);
-  const space = head.lastIndexOf(" ");
-  return `${(space > limit / 2 ? head.slice(0, space) : head).trimEnd()}…`;
-}
 function firstSentence(summary) {
   return summary.why?.recorded ? summary.why.purpose ?? purposeSentence(summary.why.text) : undefined;
 }
@@ -12033,21 +12144,53 @@ function calledMarker(summary) {
     return summary.contradicted ? " [firm, contradicted]" : summary.codeChanged ? ` [firm, in doubt: ${describeCodeChangeShort(summary.codeChanged)}]` : " [firm: ask before changing]";
   return summary.firmness === "exploratory" ? " [exploratory]" : "";
 }
-function rowText(candidate, summarize, withPath, room) {
-  const summary = summarize(candidate.id);
-  let head;
+var MIN_ROW_WHY = 120;
+var MAX_ROW_WHY = 160;
+var MIN_ROW_ASSUMPTIONS = 100;
+var COMPACT_ROW_TITLE = 30;
+function withoutAssumptions(summary) {
+  const { restsOn: _restsOn, ...rest } = summary;
+  return rest;
+}
+function rowHead(candidate, summary, withPath, maxTitle) {
   if (candidate.via) {
     const title = displayTitle(summary);
-    head = `- ${summary.id}${calledMarker(summary)}${title ? `: ${truncate2(title, MAX_ROW_TITLE)}` : ""} — via ${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${path14.basename(candidate.relativePath)})`;
-  } else {
-    const where = withPath ? `${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})` : truncate2(candidate.symbol, MAX_TITLE_SYMBOL);
-    head = `- ${describeEntity(summary, undefined, MAX_ROW_TITLE, true)} — ${where}`;
+    return `- ${summary.id}${calledMarker(summary)}${title ? `: ${truncate2(title, maxTitle)}` : ""} — via ${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${path14.basename(candidate.relativePath)})`;
   }
+  const where = withPath ? `${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})` : truncate2(candidate.symbol, MAX_TITLE_SYMBOL);
+  return `- ${describeEntity(withoutAssumptions(summary), undefined, maxTitle, true)} — ${where}`;
+}
+function rowText(candidate, summarize, withPath, room, hard) {
+  const summary = summarize(candidate.id);
   const why = firstSentence(summary);
-  if (why === undefined)
-    return head;
-  const space = Math.min(MAX_ROW_WHY, room - head.length - "; why: ".length);
-  return space < MIN_ROW_WHY ? head : `${head}; why: ${cutWords(why, space)}`;
+  const restsOn = isRetiredStatus(summary.status) || summary.supersededBy !== undefined ? undefined : summary.restsOn;
+  const hasWhy = why !== undefined;
+  const floor = hasWhy ? clipClauseAtLeast(why, MIN_ROW_WHY, MAX_ROW_WHY) : "";
+  const whyCost = hasWhy ? "; why: ".length : 0;
+  const heads = [
+    rowHead(candidate, summary, withPath, MAX_ROW_TITLE),
+    rowHead(candidate, summary, false, COMPACT_ROW_TITLE)
+  ];
+  for (const head of heads) {
+    const base = head.length + whyCost + floor.length;
+    if (base > hard)
+      continue;
+    const wanted = restsOn !== undefined && restsOn.length > 0;
+    if (wanted && hard - base < MIN_ROW_ASSUMPTIONS)
+      continue;
+    const assumptions = wanted ? describeAssumptions(restsOn, {
+      cuedOnly: true,
+      ...why !== undefined ? { why } : {},
+      maxChars: Math.min(hard - base, Math.max(room - base, MIN_ROW_ASSUMPTIONS))
+    }) : "";
+    if (wanted && assumptions === "")
+      continue;
+    const spare = Math.min(room, hard) - base - assumptions.length;
+    const wider = hasWhy && spare > 0 ? clipClause(why, Math.min(MAX_ROW_WHY, floor.length + spare)) : floor;
+    const reason = hasWhy ? `; why: ${wider.length > floor.length ? wider : floor}` : "";
+    return `${head}${assumptions}${reason}`;
+  }
+  return;
 }
 function orderCalled(called, summarize) {
   const group = (candidate) => candidate.setting === true ? 0 : 1;
@@ -12074,8 +12217,8 @@ function appendRows(candidates, state) {
     const used = state.lines.join(`
 `).length + 1;
     const room = state.eventChars - used;
-    const row = rowText(candidate, state.summarize, state.withPath, Math.floor(room / slots));
-    if (used + row.length > state.eventChars)
+    const row = rowText(candidate, state.summarize, state.withPath, Math.floor(room / slots), room);
+    if (row === undefined || used + row.length > state.eventChars)
       continue;
     if (!claimSnippetSlot(state.stateDir, slotKey(state.sessionKey, candidate.id)))
       continue;
