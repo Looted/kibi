@@ -7,7 +7,7 @@ import {
 } from "../src/config-settings";
 
 describe("isConfigurationFile", () => {
-  test("a path segment or file name with config, configuration or settings as a word", () => {
+  test("the last word of the name, or a directory named config, configs, configuration or settings", () => {
     for (const file of [
       "src/config/db.ts",
       "billing.config.ts",
@@ -18,6 +18,11 @@ describe("isConfigurationFile", () => {
       ".env.production",
       "deploy/prod.env",
       "src\\config\\db.ts",
+      "src/config.ts",
+      "packages/x/organizations.config.ts",
+      "src/db-config.ts",
+      "src/settings/panel.tsx",
+      "src/configs/a.ts",
     ])
       expect(isConfigurationFile(file)).toBe(true);
     for (const file of [
@@ -25,6 +30,11 @@ describe("isConfigurationFile", () => {
       "src/reconfigure.ts",
       "src/environment.ts",
       "src/envelope.ts",
+      "packages/cli/src/operations/mutation/config-links.ts",
+      "src/configParser.ts",
+      "src/settings-panel.tsx",
+      "src/config-loader/index.ts",
+      "src/configurator/a.ts",
     ])
       expect(isConfigurationFile(file)).toBe(false);
   });

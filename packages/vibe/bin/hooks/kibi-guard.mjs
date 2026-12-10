@@ -10490,13 +10490,18 @@ var TEST_WORDS = new Set([
   "mock",
   "mocks"
 ]);
-var CONFIGURATION_WORDS = new Set([
+var CONFIGURATION_NAME_WORDS = new Set([
   "config",
   "configs",
   "configuration",
-  "configurations",
   "settings",
-  "setting"
+  "conf"
+]);
+var CONFIGURATION_DIRECTORIES = new Set([
+  "config",
+  "configs",
+  "configuration",
+  "settings"
 ]);
 function pathWords(segment) {
   return segment.split(/[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])/).filter((word) => word !== "").map((word) => word.toLowerCase());
@@ -10509,7 +10514,10 @@ function isConfigurationFile(file) {
   const name = segments.at(-1);
   if (/^\.env(\.|$)/i.test(name) || /\.env$/i.test(name))
     return true;
-  return segments.some((segment) => pathWords(segment).some((word) => CONFIGURATION_WORDS.has(word)));
+  if (segments.slice(0, -1).some((segment) => CONFIGURATION_DIRECTORIES.has(segment.toLowerCase())))
+    return true;
+  const last = pathWords(name.replace(/\.[^.]*$/, "")).at(-1);
+  return last !== undefined && CONFIGURATION_NAME_WORDS.has(last);
 }
 function settingKeys(text) {
   const keys = new Set;

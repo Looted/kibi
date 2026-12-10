@@ -20,13 +20,21 @@ const TEST_WORDS = new Set([
   "mocks",
 ]);
 
-const CONFIGURATION_WORDS = new Set([
+/** The last word of a file's name says what it is: these name configuration. */
+const CONFIGURATION_NAME_WORDS = new Set([
   "config",
   "configs",
   "configuration",
-  "configurations",
   "settings",
-  "setting",
+  "conf",
+]);
+
+/** Directory names that hold configuration. */
+const CONFIGURATION_DIRECTORIES = new Set([
+  "config",
+  "configs",
+  "configuration",
+  "settings",
 ]);
 
 /** The words of a path segment: split at punctuation and camel case. */
@@ -43,18 +51,27 @@ function pathSegments(file: string): string[] {
 }
 
 /**
- * Whether a file holds configuration: a path segment or the file name has
- * config, configuration or settings as a word (`config/`, `app.config.ts`,
- * `appSettings.ts`), or the file is an `.env`-style one (`.env`,
- * `.env.production`, `prod.env`).
+ * Whether a file holds configuration: the last word of its name (split at
+ * punctuation and camel case, extension dropped) is config, configuration,
+ * settings or conf (`config.ts`, `billing.config.ts`, `db-config.ts`,
+ * `appSettings.ts`), a directory in its path is named exactly config,
+ * configs, configuration or settings, or it is an `.env`-style file (`.env`,
+ * `.env.production`, `prod.env`). A name that only starts with the word
+ * (`config-links.ts`, `configParser.ts`) is code about configuration, not
+ * configuration.
  */
 export function isConfigurationFile(file: string): boolean {
   const segments = pathSegments(file);
   const name = segments.at(-1) as string;
   if (/^\.env(\.|$)/i.test(name) || /\.env$/i.test(name)) return true;
-  return segments.some((segment) =>
-    pathWords(segment).some((word) => CONFIGURATION_WORDS.has(word)),
-  );
+  if (
+    segments
+      .slice(0, -1)
+      .some((segment) => CONFIGURATION_DIRECTORIES.has(segment.toLowerCase()))
+  )
+    return true;
+  const last = pathWords(name.replace(/\.[^.]*$/, "")).at(-1);
+  return last !== undefined && CONFIGURATION_NAME_WORDS.has(last);
 }
 
 /** Whether a file is a test or test support file. */
