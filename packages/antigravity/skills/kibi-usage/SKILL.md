@@ -44,8 +44,8 @@ metadata:
 
 Kibi records what the code must do and why. These steps expand the brief
 every Kibi surface opens with. Ask the person only for a decision: a
-conflict with a recorded rule, a choice between behaviours, an exception,
-or wording of a rule that says more or less than theirs. Do the steps a
+request that would make a recorded rule false or defeat its why, a choice
+between behaviours, or wording of a rule that says more or less than theirs. Do the steps a
 Kibi result lists without asking, then report them.
 
 ## Interface Selection
@@ -76,14 +76,10 @@ never supply one. A file with no linked symbols can still be governed.
 
 Hook snippets name the requirements a file implements, what they must keep
 true, and their tests (`resources/hook-snippets.md`). A request that would
-make a recorded requirement or ADR false, or defeat its why, is a question,
-not a task: name the rule and ask; change the code or the rule only when the
-person says so. A rule holds what the person said or its test checks, no
-more: a change its why allows that only goes past words nobody said (a list
-the person left open, an operation its test does not cover) is a task; make
-it and correct the record's wording. Touching a rule's code is not a
-conflict. Load
-`kibi-decisions` when a request conflicts with a rule.
+make a recorded rule false or defeat its why is a question, not a task:
+name the rule and ask. A rule holds only what the person said or its test checks; a change its
+why allows past their words is a task: make it, correct the record.
+Touching its code is fine.
 
 ## 3. Record
 
