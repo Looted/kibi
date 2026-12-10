@@ -554,7 +554,7 @@ async function planReceipt(
  * history of the symbol reads (`git log -L` follows lines of HEAD, not of the
  * working tree, so an edit that adds or removes lines above or inside the
  * symbol would point it at other code). The workspace's own lines when HEAD
- * cannot be read or has the same text; the symbol's lines in HEAD when it is
+ * cannot be read; the symbol's lines in HEAD when it is
  * declared there (exported or not) or the knowledge index stores its span; no
  * lines (0) otherwise, so its history is the file's.
  */
@@ -571,8 +571,7 @@ async function headLines(input: {
     input;
   const { startLine, endLine } = code;
   const head = input.deps.readHead(workspaceRoot, sourceFile);
-  if (head === undefined || head === content || startLine < 1)
-    return { startLine, endLine };
+  if (head === undefined) return { startLine, endLine };
   const declared = (
     await input.deps.symbolsOf(workspaceRoot, sourceFile, head)
   ).filter((candidate) => candidate.name === name);

@@ -24,3 +24,5 @@ That commit is chosen among the newest twenty that touched the lines: commits th
 `kb_review_firm_edit` looks the edited symbol up in HEAD before it reads that history: the lines of the working tree are not the lines Git follows, so an edit that added or removed lines above or inside the symbol made the check read other code, and it named a different commit from the note. A `holds` question that names the commit the note cited is accepted again; the refusal names the commits of the symbol's lines first.
 
 That lookup also finds a module-private top-level function, class or `const`/`let` binding in HEAD's text, and failing that uses the span the knowledge index stores for the symbol, so a symbol that is not exported no longer falls back to the file's commits.
+
+The same lookup runs when the review is sent before any edit, so a module-private function whose file equals HEAD is judged by its own lines too.

@@ -657,6 +657,56 @@ describe("holds when the edit moved the symbol's lines", () => {
     expect(message).not.toContain(`last changed in ${fileSha}`);
   });
 
+  test("a module-private function reviewed before any edit is judged by its own lines", async () => {
+    const { root, spanSha, lastSha, fileSha } = moved();
+    // No uncommitted edit: the file is what HEAD has.
+    git(root, "checkout", "--", "src/keys.ts");
+    const unreviewed: Partial<ReviewFirmEditDeps> = {
+      // HEAD's text exactly, which the unedited file equals.
+      readHead: (workspaceRoot, file) =>
+        execFileSync("git", ["show", `HEAD:${file}`], {
+          cwd: workspaceRoot,
+          encoding: "utf8",
+        }),
+      // The extractor lists exported declarations only.
+      symbolsOf: async (_root, file) => [
+        {
+          id: "SYM-unit",
+          name: "expireUnit",
+          kind: "variable",
+          role: "behavioral",
+          location: { file, startLine: 1, endLine: 1 },
+          hunkRanges: [],
+          reqLinks: [],
+        },
+      ],
+      indexedSymbols: () => [
+        {
+          id: "SYM-expireKey",
+          title: "expireKey",
+          implements: ["REQ-key-expiry"],
+        } as never,
+      ],
+    };
+    const message = await run(
+      root,
+      holds({ requestQuote: "Ninety days stands." }),
+      unreviewed,
+    );
+    expect(message).toContain(`last changed in ${spanSha} `);
+    expect(message).toContain(`(last touched by ${lastSha} `);
+    expect(message).not.toContain(`last changed in ${fileSha}`);
+    const accepted = await run(
+      root,
+      holds({
+        conflictQuestion: `${spanSha} made keys expire after 90 ms; should ninety days win?`,
+        requestQuote: "Yes, ninety days.",
+      }),
+      unreviewed,
+    );
+    expect(accepted).toBeUndefined();
+  });
+
   test("a symbol the text scan misses is judged by the span the index stores", async () => {
     const { root, spanSha, fileSha } = moved();
     const run2 = (stored: object) =>
