@@ -7,7 +7,7 @@
 
 /** Words that say outright that what a reason rests on holds only for now. */
 export const STRONG_STOPGAP_CUE =
-  /\b(for now|for the time being|temporar(?:y|ily)|stopgap|since (?:no ?one|nobody)|nobody (?:is|has|uses)|no one (?:is|has|uses)|at the moment|simplest thing)\b/i;
+  /\b(for now|for the time being|temporar(?:y|ily)|stopgap|since (?:no ?one|nobody)|nobody|no one|at the moment|simplest thing)\b/i;
 
 /** Words that often mark a stopgap but just as often mean something else. */
 export const WEAK_STOPGAP_CUE = /\b(until|as long as|currently only)\b/i;
@@ -106,10 +106,64 @@ function cueRank(text: string): number {
   return WEAK_STOPGAP_CUE.test(text) ? 1 : 2;
 }
 
+/** Words that make a clause carry the condition an assumption rests on. */
+const CONDITION_CUE = new RegExp(
+  `${CUE_ANY.source}|\\b(?:only|assum(?:e|es|ed|ing|ption)|while|unless|so far|for the moment|right now)\\b`,
+  "i",
+);
+
+/** The clauses of a sentence, each with the comma, semicolon or dash that ended it. */
+function clausesOf(sentence: string): string[] {
+  return sentence
+    .split(/(?<=[,;])\s+|\s(?=[—–]\s)/)
+    .map((clause) => clause.trim())
+    .filter((clause) => clause !== "");
+}
+
+/** A clause as it stands before an ellipsis: no trailing comma, semicolon or dash. */
+function bare(clause: string): string {
+  return clause.replace(/\s*[,;—–-]+$/, "");
+}
+
+/**
+ * The clauses of `sentence` that carry a condition, joined in reading order
+ * with an ellipsis where clauses between or around them were left out, when
+ * that fits `limit`; otherwise the shortest single one that does; otherwise
+ * the first one cut at a word. Undefined when no clause carries a cue.
+ */
+function conditionClauses(sentence: string, limit: number): string | undefined {
+  const clauses = clausesOf(sentence);
+  const cued = clauses.flatMap((clause, index) =>
+    CONDITION_CUE.test(clause) ? [index] : [],
+  );
+  if (cued.length === 0) return undefined;
+  const render = (kept: readonly number[]): string => {
+    const pieces = kept.map((index, position) => {
+      const clause = clauses[index] as string;
+      const next = kept[position + 1];
+      const gap =
+        next === undefined ? index < clauses.length - 1 : next !== index + 1;
+      return gap ? `${bare(clause)}…` : clause;
+    });
+    return `${(kept[0] as number) > 0 ? "…" : ""}${pieces.join(" ")}`;
+  };
+  const all = render(cued);
+  if (all.length <= limit) return all;
+  const single = [...cued]
+    .map((index) => render([index]))
+    .sort((left, right) => left.length - right.length);
+  const fits = single.find((text) => text.length <= limit);
+  if (fits !== undefined) return fits;
+  const first = clauses[cued[0] as number] as string;
+  return `${cued[0] === 0 ? "" : "…"}${clipClause(bare(first), limit - (cued[0] === 0 ? 0 : 1))}`;
+}
+
 /**
  * One assumption as shown: whole when it fits, else the sentences that carry
- * a condition (the first sentence when none does), cut at a clause boundary
- * only when even those do not fit.
+ * a condition (the first sentence when none does); when even those do not
+ * fit, the clauses of them that carry the cue, with an ellipsis only where
+ * clauses were left out, and a cut at a word only when one such clause alone
+ * does not fit.
  */
 function shownForm(
   text: string,
@@ -120,21 +174,26 @@ function shownForm(
   const core = cue.length > 0 ? cue.join(" ") : (sentencesOf(text)[0] ?? text);
   if (core.length <= limit || cue.length === 0)
     return { text: clipClause(core, limit), whole: core.length <= limit };
-  // Too long: start at the clause that holds the cue, so a long run-up does not
-  // take the room the condition needs.
-  const first = cue[0] as string;
-  const lead = [
-    ...first.slice(0, first.search(CUE_ANY)).matchAll(/[,;](?=\s)|\s[—–]\s/g),
-  ].pop();
-  const clause =
-    lead === undefined
-      ? first
-      : first.slice(lead.index + lead[0].length).trim();
-  const trimmed = [clause, ...cue.slice(1)].join(" ");
+  const kept = conditionClauses(core, limit);
   return {
-    text: `${lead === undefined ? "" : "…"}${clipClause(trimmed, limit - (lead === undefined ? 0 : 1))}`,
+    text: kept ?? clipClause(core, limit),
     whole: false,
   };
+}
+
+/**
+ * The room the first assumption a row would show needs to be read as its
+ * condition (its quoted text and the ` (rests on: )` around it), or 0 for
+ * none.
+ */
+export function conditionRoom(
+  restsOn: readonly string[] | undefined,
+  options: Pick<AssumptionOptions, "why" | "cuedOnly"> = {},
+): number {
+  const [first] = chooseAssumptions(restsOn, { ...options, maxItems: 1 }).items;
+  return first === undefined
+    ? 0
+    : JSON.stringify(first).length + " (rests on: )".length;
 }
 
 export type ShownAssumptions = {

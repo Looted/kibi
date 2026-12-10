@@ -220,21 +220,21 @@ export function describeAssumptions(
   const chosen = chooseAssumptions(restsOn, {
     ...(cuedOnly ? { cuedOnly } : {}),
     ...(why !== undefined ? { why } : {}),
-    ...(maxChars !== undefined
-      ? { maxChars: maxChars - overhead - MORE_CHARS }
-      : {}),
+    ...(maxChars !== undefined ? { maxChars: maxChars - overhead } : {}),
   });
   if (chosen.items.length === 0) return "";
   const shown = chosen.items.map((value) => JSON.stringify(value)).join("; ");
   const more = chosen.more > 0 ? ` +${chosen.more} more` : "";
-  return ` (rests on: ${shown}${more})`;
+  // The condition comes before the count: a budget that has no room for
+  // both drops `+N more`, not a clause.
+  const withMore = ` (rests on: ${shown}${more})`;
+  return maxChars === undefined || withMore.length <= maxChars
+    ? withMore
+    : ` (rests on: ${shown})`;
 }
 
 /** The least room a row's assumptions are shown in. */
 const MIN_ASSUMPTION_ROOM = 40;
-
-/** Room kept for ` +N more` when a budget limits the assumptions. */
-const MORE_CHARS = " +99 more".length;
 
 /**
  * The title, completed from the statement when an older title was cut at a

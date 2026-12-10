@@ -499,6 +499,45 @@ describe("code changed after the change a requirement records", () => {
       ).toBeUndefined();
     });
 
+    test("an exported function that calls two renamed helpers is renamed along with them", () => {
+      const source = (outer: string, helper: string, failure: string) =>
+        `export class ${failure} extends Error {\n  constructor() {\n    super("refund too large");\n  }\n}\n\nexport function ${outer}(order: Order, asked: number) {\n  const ${helper} = (value: number) => Math.max(value, 0);\n  if (asked > ${helper}(order.paid)) throw new ${failure}();\n  return asked;\n}\n`;
+      expect(
+        renamed(
+          {
+            "src/refund.ts": source(
+              "refundLimit",
+              "trimPaid",
+              "RefundTooLarge",
+            ),
+          },
+          {
+            "src/refund.ts": source("refundCap", "floorPaid", "RefundOverCap"),
+          },
+          [{ title: "refundCap", file: "src/refund.ts" }],
+        ),
+      ).toBeUndefined();
+      expect(
+        renamed(
+          {
+            "src/refund.ts": source(
+              "refundLimit",
+              "trimPaid",
+              "RefundTooLarge",
+            ),
+          },
+          {
+            "src/refund.ts": source(
+              "refundCap",
+              "floorPaid",
+              "RefundOverCap",
+            ).replace("return asked;", "return asked * 2;"),
+          },
+          [{ title: "refundCap", file: "src/refund.ts" }],
+        )?.changes[0]?.subject,
+      ).toBe("feat: rework the cap");
+    });
+
     test("still counts when the commit changes anything else too", () => {
       const found = renamed(
         { "src/refund.ts": CAP("refundLimit") },

@@ -186,9 +186,7 @@ export function detectNameRenames(
     progress = false;
     const matches = new Map<string, string[]>();
     for (const name of pending) {
-      let text = old.get(name) as string;
-      for (const rename of renames)
-        text = renameWord(text, rename.from, rename.to);
+      const text = renameWords(old.get(name) as string, renames);
       const expected = renameWord(text, name, PLACEHOLDER);
       matches.set(
         name,

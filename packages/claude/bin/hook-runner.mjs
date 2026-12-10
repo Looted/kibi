@@ -8169,9 +8169,7 @@ function detectNameRenames(before, after) {
     progress = false;
     const matches = new Map;
     for (const name of pending) {
-      let text = old.get(name);
-      for (const rename of renames)
-        text = renameWord(text, rename.from, rename.to);
+      const text = renameWords(old.get(name), renames);
       const expected = renameWord(text, name, PLACEHOLDER);
       matches.set(name, candidates.filter((candidate) => !claimed.has(candidate) && expected.includes(PLACEHOLDER) && renameWord(fresh.get(candidate), candidate, PLACEHOLDER) === expected));
     }
@@ -10096,7 +10094,7 @@ import fs8 from "node:fs";
 import path10 from "node:path";
 
 // ../agent-core/dist/assumption-text.js
-var STRONG_STOPGAP_CUE = /\b(for now|for the time being|temporar(?:y|ily)|stopgap|since (?:no ?one|nobody)|nobody (?:is|has|uses)|no one (?:is|has|uses)|at the moment|simplest thing)\b/i;
+var STRONG_STOPGAP_CUE = /\b(for now|for the time being|temporar(?:y|ily)|stopgap|since (?:no ?one|nobody)|nobody|no one|at the moment|simplest thing)\b/i;
 var WEAK_STOPGAP_CUE = /\b(until|as long as|currently only)\b/i;
 var MAX_STOPGAP_SENTENCES = 2;
 var CUE_ANY = new RegExp(`${STRONG_STOPGAP_CUE.source}|${WEAK_STOPGAP_CUE.source}`, "i");
@@ -10149,6 +10147,37 @@ function cueRank(text) {
     return 0;
   return WEAK_STOPGAP_CUE.test(text) ? 1 : 2;
 }
+var CONDITION_CUE = new RegExp(`${CUE_ANY.source}|\\b(?:only|assum(?:e|es|ed|ing|ption)|while|unless|so far|for the moment|right now)\\b`, "i");
+function clausesOf(sentence) {
+  return sentence.split(/(?<=[,;])\s+|\s(?=[—–]\s)/).map((clause) => clause.trim()).filter((clause) => clause !== "");
+}
+function bare(clause) {
+  return clause.replace(/\s*[,;—–-]+$/, "");
+}
+function conditionClauses(sentence, limit) {
+  const clauses = clausesOf(sentence);
+  const cued = clauses.flatMap((clause, index) => CONDITION_CUE.test(clause) ? [index] : []);
+  if (cued.length === 0)
+    return;
+  const render = (kept) => {
+    const pieces = kept.map((index, position) => {
+      const clause = clauses[index];
+      const next = kept[position + 1];
+      const gap = next === undefined ? index < clauses.length - 1 : next !== index + 1;
+      return gap ? `${bare(clause)}…` : clause;
+    });
+    return `${kept[0] > 0 ? "…" : ""}${pieces.join(" ")}`;
+  };
+  const all = render(cued);
+  if (all.length <= limit)
+    return all;
+  const single = [...cued].map((index) => render([index])).sort((left, right) => left.length - right.length);
+  const fits = single.find((text) => text.length <= limit);
+  if (fits !== undefined)
+    return fits;
+  const first = clauses[cued[0]];
+  return `${cued[0] === 0 ? "" : "…"}${clipClause(bare(first), limit - (cued[0] === 0 ? 0 : 1))}`;
+}
 function shownForm(text, limit) {
   if (text.length <= limit)
     return { text, whole: true };
@@ -10156,16 +10185,15 @@ function shownForm(text, limit) {
   const core = cue.length > 0 ? cue.join(" ") : sentencesOf(text)[0] ?? text;
   if (core.length <= limit || cue.length === 0)
     return { text: clipClause(core, limit), whole: core.length <= limit };
-  const first = cue[0];
-  const lead = [
-    ...first.slice(0, first.search(CUE_ANY)).matchAll(/[,;](?=\s)|\s[—–]\s/g)
-  ].pop();
-  const clause = lead === undefined ? first : first.slice(lead.index + lead[0].length).trim();
-  const trimmed = [clause, ...cue.slice(1)].join(" ");
+  const kept = conditionClauses(core, limit);
   return {
-    text: `${lead === undefined ? "" : "…"}${clipClause(trimmed, limit - (lead === undefined ? 0 : 1))}`,
+    text: kept ?? clipClause(core, limit),
     whole: false
   };
+}
+function conditionRoom(restsOn, options = {}) {
+  const [first] = chooseAssumptions(restsOn, { ...options, maxItems: 1 }).items;
+  return first === undefined ? 0 : JSON.stringify(first).length + " (rests on: )".length;
 }
 function chooseAssumptions(restsOn, options = {}) {
   const all = [
@@ -10284,16 +10312,16 @@ function describeAssumptions(restsOn, options = {}) {
   const chosen = chooseAssumptions(restsOn, {
     ...cuedOnly ? { cuedOnly } : {},
     ...why !== undefined ? { why } : {},
-    ...maxChars !== undefined ? { maxChars: maxChars - overhead - MORE_CHARS } : {}
+    ...maxChars !== undefined ? { maxChars: maxChars - overhead } : {}
   });
   if (chosen.items.length === 0)
     return "";
   const shown = chosen.items.map((value) => JSON.stringify(value)).join("; ");
   const more = chosen.more > 0 ? ` +${chosen.more} more` : "";
-  return ` (rests on: ${shown}${more})`;
+  const withMore = ` (rests on: ${shown}${more})`;
+  return maxChars === undefined || withMore.length <= maxChars ? withMore : ` (rests on: ${shown})`;
 }
 var MIN_ASSUMPTION_ROOM = 40;
-var MORE_CHARS = " +99 more".length;
 function displayTitle(summary) {
   const { title, statement } = summary;
   if (!title || !statement?.startsWith(title))
@@ -12146,6 +12174,7 @@ function calledMarker(summary) {
 }
 var MIN_ROW_WHY = 120;
 var MAX_ROW_WHY = 160;
+var SHORT_ROW_WHY = 60;
 var MIN_ROW_ASSUMPTIONS = 100;
 var COMPACT_ROW_TITLE = 30;
 function withoutAssumptions(summary) {
@@ -12166,29 +12195,39 @@ function rowText(candidate, summarize, withPath, room, hard) {
   const restsOn = isRetiredStatus(summary.status) || summary.supersededBy !== undefined ? undefined : summary.restsOn;
   const hasWhy = why !== undefined;
   const floor = hasWhy ? clipClauseAtLeast(why, MIN_ROW_WHY, MAX_ROW_WHY) : "";
+  const shortFloor = hasWhy ? clipClause(why, SHORT_ROW_WHY) : "";
+  const floors = shortFloor.length < floor.length ? [floor, shortFloor] : [floor];
   const whyCost = hasWhy ? "; why: ".length : 0;
   const heads = [
     rowHead(candidate, summary, withPath, MAX_ROW_TITLE),
     rowHead(candidate, summary, false, COMPACT_ROW_TITLE)
   ];
+  const wanted = restsOn !== undefined && restsOn.length > 0;
+  const needed = wanted ? conditionRoom(restsOn, {
+    cuedOnly: true,
+    ...why !== undefined ? { why } : {}
+  }) : 0;
   for (const head of heads) {
-    const base = head.length + whyCost + floor.length;
-    if (base > hard)
-      continue;
-    const wanted = restsOn !== undefined && restsOn.length > 0;
-    if (wanted && hard - base < MIN_ROW_ASSUMPTIONS)
-      continue;
-    const assumptions = wanted ? describeAssumptions(restsOn, {
-      cuedOnly: true,
-      ...why !== undefined ? { why } : {},
-      maxChars: Math.min(hard - base, Math.max(room - base, MIN_ROW_ASSUMPTIONS))
-    }) : "";
-    if (wanted && assumptions === "")
-      continue;
-    const spare = Math.min(room, hard) - base - assumptions.length;
-    const wider = hasWhy && spare > 0 ? clipClause(why, Math.min(MAX_ROW_WHY, floor.length + spare)) : floor;
-    const reason = hasWhy ? `; why: ${wider.length > floor.length ? wider : floor}` : "";
-    return `${head}${assumptions}${reason}`;
+    for (const [attempt, floorText] of floors.entries()) {
+      const base = head.length + whyCost + floorText.length;
+      if (base > hard)
+        continue;
+      if (wanted && hard - base < MIN_ROW_ASSUMPTIONS)
+        continue;
+      if (wanted && hard - base < needed && attempt < floors.length - 1)
+        continue;
+      const assumptions = wanted ? describeAssumptions(restsOn, {
+        cuedOnly: true,
+        ...why !== undefined ? { why } : {},
+        maxChars: Math.min(hard - base, Math.max(room - base, MIN_ROW_ASSUMPTIONS, needed))
+      }) : "";
+      if (wanted && assumptions === "")
+        continue;
+      const spare = Math.min(room, hard) - base - assumptions.length;
+      const wider = hasWhy && spare > 0 ? clipClause(why, Math.min(MAX_ROW_WHY, floorText.length + spare)) : floorText;
+      const reason = hasWhy ? `; why: ${wider.length > floorText.length ? wider : floorText}` : "";
+      return `${head}${assumptions}${reason}`;
+    }
   }
   return;
 }

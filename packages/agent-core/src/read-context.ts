@@ -2,7 +2,11 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-import { clipClause, clipClauseAtLeast } from "./assumption-text.js";
+import {
+  clipClause,
+  clipClauseAtLeast,
+  conditionRoom,
+} from "./assumption-text.js";
 import { type ShellGrep, type ShellRead, readText } from "./bash-command.js";
 import { describeCodeChangeShort } from "./code-drift.js";
 import { isConfigurationFile, settingKeys } from "./config-settings.js";
@@ -433,6 +437,8 @@ function calledMarker(summary: ReturnType<Summarize>): string {
 /** The reason a row keeps before anything optional, and the most it shows. */
 const MIN_ROW_WHY = 120;
 const MAX_ROW_WHY = 160;
+/** The reason a row falls back to when its assumption needs the room. */
+const SHORT_ROW_WHY = 60;
 /** Room a row gives its assumptions at least, when it has any. */
 const MIN_ROW_ASSUMPTIONS = 100;
 /** The title a row keeps when its room is short. */
@@ -489,38 +495,53 @@ function rowText(
       : summary.restsOn;
   const hasWhy = why !== undefined;
   const floor = hasWhy ? clipClauseAtLeast(why, MIN_ROW_WHY, MAX_ROW_WHY) : "";
+  // What a row rests on is worth more than the reason's length: when the
+  // condition does not fit beside the whole floor, a shorter floor is tried.
+  const shortFloor = hasWhy ? clipClause(why, SHORT_ROW_WHY) : "";
+  const floors =
+    shortFloor.length < floor.length ? [floor, shortFloor] : [floor];
   const whyCost = hasWhy ? "; why: ".length : 0;
   const heads = [
     rowHead(candidate, summary, withPath, MAX_ROW_TITLE),
     rowHead(candidate, summary, false, COMPACT_ROW_TITLE),
   ];
+  const wanted = restsOn !== undefined && restsOn.length > 0;
+  const needed = wanted
+    ? conditionRoom(restsOn, {
+        cuedOnly: true,
+        ...(why !== undefined ? { why } : {}),
+      })
+    : 0;
   for (const head of heads) {
-    const base = head.length + whyCost + floor.length;
-    if (base > hard) continue;
-    const wanted = restsOn !== undefined && restsOn.length > 0;
-    // What a row rests on needs room for a clause, not a stub.
-    if (wanted && hard - base < MIN_ROW_ASSUMPTIONS) continue;
-    const assumptions = wanted
-      ? describeAssumptions(restsOn, {
-          cuedOnly: true,
-          ...(why !== undefined ? { why } : {}),
-          maxChars: Math.min(
-            hard - base,
-            Math.max(room - base, MIN_ROW_ASSUMPTIONS),
-          ),
-        })
-      : "";
-    // A row that cannot show what it rests on is left to a roomier event.
-    if (wanted && assumptions === "") continue;
-    const spare = Math.min(room, hard) - base - assumptions.length;
-    const wider =
-      hasWhy && spare > 0
-        ? clipClause(why, Math.min(MAX_ROW_WHY, floor.length + spare))
-        : floor;
-    const reason = hasWhy
-      ? `; why: ${wider.length > floor.length ? wider : floor}`
-      : "";
-    return `${head}${assumptions}${reason}`;
+    for (const [attempt, floorText] of floors.entries()) {
+      const base = head.length + whyCost + floorText.length;
+      if (base > hard) continue;
+      // What a row rests on needs room for a clause, not a stub.
+      if (wanted && hard - base < MIN_ROW_ASSUMPTIONS) continue;
+      if (wanted && hard - base < needed && attempt < floors.length - 1)
+        continue;
+      const assumptions = wanted
+        ? describeAssumptions(restsOn, {
+            cuedOnly: true,
+            ...(why !== undefined ? { why } : {}),
+            maxChars: Math.min(
+              hard - base,
+              Math.max(room - base, MIN_ROW_ASSUMPTIONS, needed),
+            ),
+          })
+        : "";
+      // A row that cannot show what it rests on is left to a roomier event.
+      if (wanted && assumptions === "") continue;
+      const spare = Math.min(room, hard) - base - assumptions.length;
+      const wider =
+        hasWhy && spare > 0
+          ? clipClause(why, Math.min(MAX_ROW_WHY, floorText.length + spare))
+          : floorText;
+      const reason = hasWhy
+        ? `; why: ${wider.length > floorText.length ? wider : floorText}`
+        : "";
+      return `${head}${assumptions}${reason}`;
+    }
   }
   return undefined;
 }
@@ -1306,13 +1327,18 @@ function ownLines(
  * implemented by symbols in the same files as the firm requirements' symbols
  * (ranked as the rows of a whole file are: most symbols, firm, then what the
  * requirement rests on), then those the firm requirements' code calls or
- * reads settings for (ranked as the rows of called symbols are). A row that
+ * reads settings for (ranked as the rows of called symbols are). A setting the
+ * firm requirement's own symbols read comes before the rest of the file, and
+ * one that other code of the same files reads comes last. A row that
  * does not fit loses its reason, then the listing ends.
  */
 export function otherRulesOnCodePath(input: OtherRulesInput): OtherRule[] {
   const own = new Set(input.requirementIds);
   const sameFile: Candidate[] = [];
   const called: Candidate[] = [];
+  // Settings read by code of these files outside the firm requirements' own
+  // symbols: a requirement linked only to the setting is still on the path.
+  const elsewhere: Candidate[] = [];
   const index = calledIndex(input.files, input.workspaceRoot);
   for (const [file, symbols] of Object.entries(input.files)) {
     if (!symbols.some((symbol) => symbol.implements.some((id) => own.has(id))))
@@ -1323,11 +1349,12 @@ export function otherRulesOnCodePath(input: OtherRulesInput): OtherRule[] {
         input.summarize,
       ).filter((candidate) => !own.has(candidate.id)),
     );
+    const content = viewText(path.join(input.workspaceRoot, file));
     const calls = calledSymbols(
       index,
       file,
       symbols,
-      viewText(path.join(input.workspaceRoot, file)),
+      content,
       ownLines(symbols, own),
     );
     called.push(
@@ -1336,12 +1363,33 @@ export function otherRulesOnCodePath(input: OtherRulesInput): OtherRule[] {
         input.summarize,
       ).filter((candidate) => !own.has(candidate.id)),
     );
+    const everywhere = calledSymbols(
+      index,
+      file,
+      symbols,
+      content,
+      () => true,
+    ).filter(
+      (reached) =>
+        reached.kind === "setting" &&
+        !calls.some((own) => own.name === reached.name),
+    );
+    elsewhere.push(
+      ...calledCandidates(
+        { relativePath: file, symbols, called: everywhere },
+        input.summarize,
+      ).filter((candidate) => !own.has(candidate.id)),
+    );
   }
+  const ordered = orderCalled(called, input.summarize);
   const rules: OtherRule[] = [];
   let used = 0;
   for (const candidate of [
+    // A setting read by the firm requirement's own code is the surest link.
+    ...ordered.filter((candidate) => candidate.setting === true),
     ...sameFile,
-    ...orderCalled(called, input.summarize),
+    ...ordered.filter((candidate) => candidate.setting !== true),
+    ...orderCalled(elsewhere, input.summarize),
   ]) {
     if (rules.length >= MAX_OTHER_RULES) break;
     if (rules.some((rule) => rule.id === candidate.id)) continue;

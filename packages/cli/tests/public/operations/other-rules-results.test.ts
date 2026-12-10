@@ -190,6 +190,53 @@ describe("kb_query beside a firm requirement", () => {
   });
 });
 
+describe("kb_query beside a firm requirement whose code reads a setting", () => {
+  test("lists a requirement linked only to the setting, with source setting, ahead of unrelated rules of the file", async () => {
+    const root = workspace(["REQ-refund-audit"]);
+    requirement(
+      root,
+      "REQ-export-rows",
+      "An export holds at most the maximum number of rows.",
+      { firm: false, why: "Large exports time out the worker." },
+    );
+    write(
+      root,
+      "src/refund.ts",
+      "export function capRefund(order) {\n  return order.paid;\n}\nexport function auditRefund(rows) {\n  return rows.slice(0, config.maxExportRows);\n}\n",
+    );
+    write(
+      root,
+      "src/exports.config.ts",
+      "export const exportLimits = {\n  maxExportRows: 1000,\n};\n",
+    );
+    write(
+      root,
+      ".kb/symbols.yaml",
+      [
+        "symbols:",
+        "  - id: SYM-capRefund\n    title: capRefund\n    sourceFile: src/refund.ts\n    sourceLine: 1\n    sourceEndLine: 3\n    relationships:\n      - type: implements\n        target: REQ-refund-cap",
+        "  - id: SYM-rule0\n    title: rule0\n    sourceFile: src/refund.ts\n    sourceLine: 4\n    sourceEndLine: 6\n    relationships:\n      - type: implements\n        target: REQ-refund-audit",
+        "  - id: SYM-exportLimits\n    title: exportLimits\n    sourceFile: src/exports.config.ts\n    sourceLine: 1\n    sourceEndLine: 3\n    relationships:\n      - type: implements\n        target: REQ-export-rows",
+        "",
+      ].join("\n"),
+    );
+    const found = await lookup(root, "REQ-refund-cap");
+    const rules = found.data.otherRules as unknown as Array<{
+      id: string;
+      via: { kind: string; symbol: string };
+    }>;
+    expect(rules.map((rule) => rule.id)).toEqual([
+      "REQ-refund-audit",
+      "REQ-export-rows",
+    ]);
+    expect(rules[1]?.via).toMatchObject({
+      kind: "setting",
+      symbol: "maxExportRows",
+    });
+    expect(found.text).toContain("setting read: maxExportRows");
+  });
+});
+
 describe("kb_search beside a firm first result", () => {
   test("lists the other requirements on its code path and asks one question", async () => {
     const root = workspace(["REQ-refund-audit"]);

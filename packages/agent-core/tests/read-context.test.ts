@@ -2005,6 +2005,44 @@ describe("a row's reason keeps its room", () => {
     expect(text).not.toContain("Last quarter");
   });
 
+  test("the condition clause of an assumption is never clipped away, however many rows share the event", () => {
+    const WORKSPACES =
+      "Nobody on the team is in more than one workspace, so counting per user across all their workspaces is fine for now.";
+    const LONGER = `${WORKSPACES.slice(0, -1)}, and teams that share one account would be counted once, which is why the count is per user.`;
+    const run = (ids: string[], condition: string) =>
+      readContext({
+        views: [
+          {
+            relativePath: "src/exports.ts",
+            symbols: [symbol("exportRows", 1, 9, ids)],
+            focus: [{ start: 2, end: 2 }],
+          },
+        ],
+        summarize: (id) => ({
+          id,
+          title: `Exports are counted per user and never per account or per workspace, for ${id}, which is the rule that billing relies on`,
+          status: "open",
+          firmness: "firm",
+          why: { recorded: true, text: WHY, from: "rationale" },
+          restsOn: [condition, "Billing runs nightly after the exports."],
+        }),
+        stateDir: undefined,
+        sessionKey: "s",
+      });
+    for (const condition of [WORKSPACES, LONGER])
+      for (const ids of [
+        ["REQ-1"],
+        ["REQ-1", "REQ-2"],
+        ["REQ-1", "REQ-2", "REQ-3"],
+      ]) {
+        const text = run(ids, condition)?.text ?? "";
+        for (const row of text
+          .split("\n")
+          .filter((l) => l.startsWith("- REQ-")))
+          expect(row).toContain(JSON.stringify(condition));
+      }
+  });
+
   test("a short purpose sentence is kept whole", () => {
     const context = readContext({
       views: [

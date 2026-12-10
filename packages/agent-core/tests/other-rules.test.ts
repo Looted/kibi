@@ -68,6 +68,18 @@ const RECORDS: Record<string, EntitySummary> = {
     status: "open",
     statement: "Exports are written as CSV.",
   },
+  "REQ-refund-window": {
+    id: "REQ-refund-window",
+    title: "Refund window in days",
+    status: "open",
+    statement: "A refund is accepted only within the refund window in days.",
+  },
+  "REQ-export-rows": {
+    id: "REQ-export-rows",
+    title: "Export rows are limited",
+    status: "open",
+    statement: "An export holds at most the maximum number of rows.",
+  },
   "REQ-old": { id: "REQ-old", title: "Old rule", status: "superseded" },
   "REQ-replaced": {
     id: "REQ-replaced",
@@ -258,5 +270,83 @@ describe("otherRulesOnCodePath", () => {
     });
     expect(rule?.reason).toBeUndefined();
     expect(otherRuleLine(rule as never)).toContain("why: no reason recorded");
+  });
+
+  describe("through a setting the code reads", () => {
+    const USE_CASE = [
+      "export function capRefund(order) {",
+      "  return Math.min(order.paid, order.asked) && order.age <= config.refundWindowDays;",
+      "}",
+      "export function auditRefund(order) {}",
+      "export function buildExport(rows) {",
+      "  return rows.slice(0, config.maxExportRows);",
+      "}",
+      "",
+    ].join("\n");
+    const files = {
+      "src/refunds.ts": [
+        symbol("capRefund", ["REQ-refund-cap"], { line: 1, endLine: 3 }),
+        symbol("auditRefund", ["REQ-refund-audit"], { line: 4, endLine: 4 }),
+        symbol("buildExport", ["REQ-export-format"], { line: 5, endLine: 7 }),
+      ],
+      "src/refunds.config.ts": [
+        symbol("refundLimits", ["REQ-refund-window"], { line: 1, endLine: 3 }),
+      ],
+      "src/exports.config.ts": [
+        symbol("exportLimits", ["REQ-export-rows"], { line: 1, endLine: 3 }),
+      ],
+    };
+    const root = () =>
+      workspace({
+        "src/refunds.ts": USE_CASE,
+        "src/refunds.config.ts":
+          "export const refundLimits = {\n  refundWindowDays: 30,\n};\n",
+        "src/exports.config.ts":
+          "export const exportLimits = {\n  maxExportRows: 1000,\n};\n",
+      });
+
+    test("lists a requirement linked only to a setting, ranked before unrelated rules of the file when the firm requirement's own function reads it", () => {
+      const rules = otherRulesOnCodePath({
+        workspaceRoot: root(),
+        requirementIds: ["REQ-refund-cap"],
+        files,
+        summarize,
+      });
+      expect(rules.map((rule) => rule.id)).toEqual([
+        "REQ-refund-window",
+        "REQ-export-format",
+        "REQ-refund-audit",
+        "REQ-export-rows",
+      ]);
+      expect(rules[0]?.via).toEqual({
+        kind: "setting",
+        symbol: "refundWindowDays",
+        file: "src/refunds.config.ts",
+      });
+      // Read by another function of the same file: still on the path, but last.
+      expect(rules[3]?.via).toEqual({
+        kind: "setting",
+        symbol: "maxExportRows",
+        file: "src/exports.config.ts",
+      });
+      expect(otherRuleLine(rules[3] as never)).toContain("setting read");
+    });
+
+    test("keeps the cap of five", () => {
+      const extra = Array.from({ length: 6 }, (_, i) =>
+        symbol(`rule${i}`, [`REQ-extra-${i}`]),
+      );
+      const rules = otherRulesOnCodePath({
+        workspaceRoot: root(),
+        requirementIds: ["REQ-refund-cap"],
+        files: {
+          ...files,
+          "src/refunds.ts": [...files["src/refunds.ts"], ...extra],
+        },
+        summarize,
+      });
+      expect(rules).toHaveLength(MAX_OTHER_RULES);
+      expect(rules[0]?.id).toBe("REQ-refund-window");
+    });
   });
 });
