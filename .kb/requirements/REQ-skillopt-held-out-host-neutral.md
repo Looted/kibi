@@ -12,8 +12,9 @@ semantic_text: With any registered SkillOpt host selected, the held-out command 
 rationale: The held-out check ran only through the Codex route, so a candidate could not be gated on claude-code or opencode. The route now dispatches its cells through the host registry and keeps the legacy guards, so every host gets the check the Codex route always had.
 origin:
   kind: agent
-  ref: 'Held-out check on every SkillOpt host: the held-out cohort ran only through the Codex route, so a claude-code or opencode run could not be gated.'
-  recorded_at: '2026-12-10T19:54:40.730Z'
+  ref: 'Held-out check on every SkillOpt host: the held-out cohort ran only through the Codex route, so a claude-code or opencode run could not be gated. Statement approved as written on 2026-12-10: "Approve both as written".'
+  approved_by: maintainer
+  recorded_at: '2026-12-10T21:11:02.943Z'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
 semantic_source_hash: ba86b03114630381ad8785e0f16b5f282823a271ea106f09b46621ce24592840
@@ -54,4 +55,4 @@ The held-out check ran only through the Codex route, so a candidate could not be
 
 ## Source
 
-> Held-out check on every SkillOpt host: the held-out cohort ran only through the Codex route, so a claude-code or opencode run could not be gated.
+> Held-out check on every SkillOpt host: the held-out cohort ran only through the Codex route, so a claude-code or opencode run could not be gated. Statement approved as written on 2026-12-10: "Approve both as written".
