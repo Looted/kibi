@@ -78,13 +78,17 @@ export type TargetHostLaunch = Readonly<{
 }>;
 
 /**
- * What a host's own check found before the prompt was sent: whether the host
- * itself reports the Kibi MCP server connected, and every attempt it made.
- * The attempts are kept in the cell's artifacts.
+ * What a finished host run says about its Kibi MCP connection. `status` is
+ * what the host's own log reported for the server; `retryable` is true when
+ * the model ran no tool, so launching the cell again repeats nothing.
+ * `log` is the host's log lines and `stderr` the rest of its stderr.
  */
-export type TargetHostReadiness = Readonly<{
-  ready: boolean;
-  attempts: readonly Readonly<Record<string, unknown>>[];
+export type TargetHostRunAssessment = Readonly<{
+  status: "connected" | "failed" | "absent";
+  connected: boolean;
+  retryable: boolean;
+  log: string;
+  stderr: string;
 }>;
 
 /** The agent host that executes target cells (Codex by default). */
@@ -106,18 +110,16 @@ export type TargetHost = Readonly<{
     readonly session: TargetHostSession;
   }) => Promise<TargetHostLaunch>;
   /**
-   * Confirms, before the prompt is sent, that the host itself has the Kibi MCP
-   * server connected. A host with a connect race implements it; a cell whose
-   * host never reports the server connected is an infrastructure failure, not
-   * an agent run.
+   * Reads a finished run for the host's own report of the Kibi MCP
+   * connection. A host with a connect race implements it: a cell whose run
+   * shows no connected server and no MCP `tools/call` in the broker trace is
+   * relaunched (bounded) while nothing ran, then an infrastructure failure,
+   * never an agent run.
    */
-  confirmMcpReady?: (input: {
-    readonly argv: readonly [string, ...string[]];
-    readonly cwd: string;
-    readonly env: NodeJS.ProcessEnv;
-    readonly timeoutMs: number;
-    readonly run: CanaryRunner;
-  }) => Promise<TargetHostReadiness>;
+  assessRun?: (input: {
+    readonly stdout: string;
+    readonly stderr: string;
+  }) => TargetHostRunAssessment;
 }>;
 
 export type CodexCellDependencies = Readonly<{

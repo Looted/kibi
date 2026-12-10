@@ -17,9 +17,8 @@ import type { IsolationWorkspace } from "../runtime/isolation-workspace";
 import type { StagedBrokerLaunch } from "../runtime/mcp-broker-stage";
 import { assertSkillOptModelsReadyForPaidWork } from "../runtime/models";
 import {
-  OPENCODE_MCP_CONFIRM_ATTEMPTS,
+  assessOpencodeRun,
   buildOpencodeExecArgv,
-  confirmOpencodeMcp,
   createOpencodeRuntimeLease,
   openOpencodeSession,
   opencodeConfig,
@@ -29,12 +28,14 @@ import {
   opencodeMcpConfig,
   opencodeMcpStatus,
   opencodeProvider,
+  opencodeStreamRanTools,
   opencodeStreamToCodexJsonl,
   opencodeTargetEnv,
   opencodeTargetHost,
   preloadedSkillInstructions,
   resolveOpencodeExecutable,
   runOpencodeModelCanary,
+  splitOpencodeLog,
   withOpencodeLease,
 } from "../runtime/opencode-host";
 import type { CanaryRunner } from "../runtime/permissions";
@@ -863,6 +864,12 @@ describe("the OpenCode target host", () => {
     expect(launch.argv[launch.argv.indexOf("--model") + 1]).toBe(
       "km-ai-192/coder",
     );
+    // The MCP connect lines are INFO logs on stderr.
+    expect(launch.argv.slice(-3)).toEqual([
+      "--print-logs",
+      "--log-level",
+      "INFO",
+    ]);
 
     // The candidate text the model sees is the workspace's assembled skill.
     const instructions = join(root, "codex-home", "skillopt-skill.md");
@@ -1016,126 +1023,72 @@ describe("the OpenCode model canary", () => {
   });
 });
 
-describe("confirming that OpenCode connected the Kibi MCP server", () => {
-  const listing = (rows: string) => ({
-    argv: [],
-    stdout: rows,
-    stderr: "",
-    exitCode: 0,
-    signal: null,
-  });
-  const noSleep = async () => {};
+describe("reading OpenCode's own report of the Kibi MCP connection", () => {
+  const stamp = "timestamp=2026-12-10T09:00:00.000Z level=INFO run=ab12";
+  const connected = (server: string, tools: number) =>
+    `${stamp} message="mcp connected" server=${server} transport=local tools=${tools} duration=120`;
+  const failed = (server: string) =>
+    `${stamp} message="mcp connect failed" server=${server} error="boom"`;
 
-  test("reads the status of the Kibi line, with or without colour codes", () => {
-    expect(opencodeMcpStatus("  ✓ kibi connected\n")).toBe("connected");
+  test("a connect line listing tools for kibi is connected", () => {
+    expect(opencodeMcpStatus(connected("kibi", 12))).toBe("connected");
     expect(
-      opencodeMcpStatus(
-        "\u001b[32m●\u001b[0m kibi \u001b[2mconnected\u001b[0m",
-      ),
+      opencodeMcpStatus(`${failed("kibi")}\n${connected("kibi", 3)}`),
     ).toBe("connected");
-    expect(opencodeMcpStatus("✗ other connected\n✗ kibi failed\n  boom")).toBe(
-      "failed",
-    );
-    expect(opencodeMcpStatus("kibi disabled")).toBe("failed");
-    expect(opencodeMcpStatus("kibi disconnected")).toBe("failed");
-    expect(opencodeMcpStatus("kibi not connected")).toBe("failed");
-    expect(opencodeMcpStatus("no servers\nother connected")).toBe("absent");
+    expect(opencodeMcpStatus(connected("kibi", 0))).toBe("failed");
+  });
+
+  test("a failed or empty connect is failed, another server's line is not kibi's", () => {
+    expect(opencodeMcpStatus(failed("kibi"))).toBe("failed");
+    expect(opencodeMcpStatus(`${failed("kibi")} extra`)).toBe("failed");
+    expect(opencodeMcpStatus(connected("kibi", 0))).toBe("failed");
+    expect(opencodeMcpStatus(failed("kibi-other"))).toBe("absent");
+    expect(opencodeMcpStatus(connected("other", 4))).toBe("absent");
+    expect(opencodeMcpStatus(connected("kibi-other", 4))).toBe("absent");
     expect(opencodeMcpStatus("")).toBe("absent");
   });
 
-  test("returns at the first ask that finds Kibi connected", async () => {
-    const asked: Array<readonly string[]> = [];
-    const run: CanaryRunner = async (argv, cwd, env) => {
-      asked.push(argv);
-      expect(cwd).toBe("/work");
-      expect(env.OPENCODE_CONFIG).toBe("/cfg/opencode.json");
-      return listing("✓ kibi connected\n");
-    };
-    const readiness = await confirmOpencodeMcp({
-      executable: "/bin/opencode",
-      cwd: "/work",
-      env: { OPENCODE_CONFIG: "/cfg/opencode.json" },
-      run,
-      sleep: noSleep,
-    });
-    expect(readiness).toEqual({
-      ready: true,
-      attempts: [{ attempt: 1, status: "connected", detail: "exit:0" }],
-    });
-    expect(asked).toEqual([["/bin/opencode", "mcp", "list"]]);
+  test("splits the log lines from the stderr the process wrote", () => {
+    const split = splitOpencodeLog(
+      `${stamp} message=init\nboom\n${connected("kibi", 2)}\n`,
+    );
+    expect(split.log).toBe(`${stamp} message=init\n${connected("kibi", 2)}`);
+    expect(split.stderr).toBe("boom\n");
+    expect(splitOpencodeLog("")).toEqual({ log: "", stderr: "" });
   });
 
-  test("asks again, pausing between asks, until Kibi connects", async () => {
-    const outputs = ["✗ kibi failed", "", "✓ kibi connected"];
-    const pauses: number[] = [];
-    const readiness = await confirmOpencodeMcp({
-      executable: "opencode",
-      cwd: "/work",
-      env: {},
-      run: async () => listing(outputs.shift() ?? ""),
-      backoffMs: 7,
-      sleep: async (ms) => {
-        pauses.push(ms);
-      },
-    });
-    expect(readiness.ready).toBe(true);
-    expect(readiness.attempts.map((row) => row.status)).toEqual([
-      "failed",
-      "absent",
-      "connected",
-    ]);
-    expect(pauses).toEqual([7, 7]);
+  test("a stream is unsafe to rerun only once the model ran a tool", () => {
+    const text = JSON.stringify({ type: "text", part: { text: "hi" } });
+    const tool = JSON.stringify({ type: "tool_use", part: {} });
+    expect(opencodeStreamRanTools(`${text}\n`)).toBe(false);
+    expect(opencodeStreamRanTools("not json\n[1]\n42\n")).toBe(false);
+    expect(opencodeStreamRanTools(`${text}\n${tool}\n`)).toBe(true);
+    expect(opencodeStreamRanTools("")).toBe(false);
   });
 
-  test("gives up after the bounded asks and keeps each one, errors included", async () => {
-    let calls = 0;
-    const readiness = await confirmOpencodeMcp({
-      executable: "opencode",
-      cwd: "/work",
-      env: {},
-      run: async () => {
-        calls += 1;
-        if (calls === 1) throw new Error("spawn failed");
-        if (calls === 2) throw "plain failure";
-        return listing("kibi failed");
-      },
-      sleep: noSleep,
+  test("assesses a run: status, whether a rerun is safe, and the log kept apart", () => {
+    const tool = `${JSON.stringify({ type: "tool_use", part: {} })}\n`;
+    const stderr = `${connected("kibi", 5)}\nreal error\n`;
+    expect(assessOpencodeRun({ stdout: "", stderr })).toEqual({
+      status: "connected",
+      connected: true,
+      retryable: true,
+      log: connected("kibi", 5),
+      stderr: "real error\n",
     });
-    expect(OPENCODE_MCP_CONFIRM_ATTEMPTS).toBe(3);
-    expect(calls).toBe(3);
-    expect(readiness.ready).toBe(false);
-    expect(readiness.attempts).toEqual([
-      { attempt: 1, status: "failed", detail: "spawn failed" },
-      { attempt: 2, status: "failed", detail: "plain failure" },
-      { attempt: 3, status: "failed", detail: "exit:0" },
-    ]);
+    expect(
+      assessOpencodeRun({ stdout: tool, stderr: failed("kibi") }),
+    ).toMatchObject({ status: "failed", connected: false, retryable: false });
+    expect(assessOpencodeRun({ stdout: "", stderr: "" })).toMatchObject({
+      status: "absent",
+      connected: false,
+      retryable: true,
+    });
   });
 
-  test("the default pause really waits and the target host asks with its own executable", async () => {
-    const started = Date.now();
-    const slow = await confirmOpencodeMcp({
-      executable: "opencode",
-      cwd: "/work",
-      env: {},
-      run: async () => listing("kibi failed"),
-      attempts: 2,
-      backoffMs: 20,
-    });
-    expect(slow.ready).toBe(false);
-    expect(Date.now() - started).toBeGreaterThanOrEqual(15);
-
-    const asked: Array<readonly string[]> = [];
-    const readiness = await opencodeTargetHost().confirmMcpReady?.({
-      argv: ["/opt/opencode", "run"],
-      cwd: "/work",
-      env: {},
-      timeoutMs: 1,
-      run: async (argv) => {
-        asked.push(argv);
-        return listing("kibi connected");
-      },
-    });
-    expect(readiness?.ready).toBe(true);
-    expect(asked).toEqual([["/opt/opencode", "mcp", "list"]]);
+  test("the target host reads runs with the same assessment and logs at INFO", async () => {
+    const host = opencodeTargetHost();
+    expect(host.assessRun).toBe(assessOpencodeRun);
+    expect(host.assessRun?.({ stdout: "", stderr: "" }).status).toBe("absent");
   });
 });

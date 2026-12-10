@@ -916,6 +916,23 @@ function safeMutationComplete(
   return safeMutationLinksApplied(receipt.requests, taskId);
 }
 
+function missingFinalState(snapshot: string) {
+  const closeout: WorkflowCloseout = {
+    taskOutcome: "blocked",
+    kbState: "not_evaluated",
+    verificationState: "not_evaluated",
+    proofState: "not_evaluated",
+    limitationDisposition: "not_applicable",
+  };
+  return {
+    complete: false,
+    integrityValid: false,
+    closeout,
+    claims: [] as readonly EvidenceClaim[],
+    snapshot,
+  };
+}
+
 function sealedFinalState(
   finalState: string,
   options: Pick<CodexCellOptions, "evaluatorManifest" | "finalStateRequests">,
@@ -923,6 +940,10 @@ function sealedFinalState(
   lanes: EvidenceLanes = evidenceLanes(undefined, undefined),
   calls: readonly BrokerCallEvidence[] = [],
 ) {
+  // A cell that failed before the agent ran (for example the host never
+  // connected the Kibi MCP server) collects no final state. That is missing
+  // evidence the cell's receipt reports, not a parse error.
+  if (finalState.trim() === "") return missingFinalState(finalState);
   const receipt = FinalStateReceiptSchema.parse(JSON.parse(finalState));
   const integrityValid = receipt.requests.every(
     (request) =>

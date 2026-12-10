@@ -70,6 +70,26 @@ export const EPISODE_OUTPUT_SCHEMA = {
   },
 } as const;
 
+/** How many times a host that can miss its MCP connect is launched. */
+export const HOST_LAUNCH_ATTEMPTS = 3;
+
+/** True when the broker trace holds an MCP `tools/call` request. */
+function brokerSawToolCall(trace: string): boolean {
+  return trace.split("\n").some((line) => {
+    try {
+      const receipt: unknown = JSON.parse(line);
+      return (
+        typeof receipt === "object" &&
+        receipt !== null &&
+        "method" in receipt &&
+        receipt.method === "tools/call"
+      );
+    } catch {
+      return false;
+    }
+  });
+}
+
 const WORKSPACE_SOURCE_ROOT = "src";
 const MAX_WORKSPACE_SOURCE_FILES = 64;
 const MAX_WORKSPACE_SOURCE_BYTES = 256 * 1024;
@@ -321,38 +341,65 @@ export async function runCodexCell(
         let launched = false;
         try {
           await dependencies.probeMcp({ ...broker, env: cellEnv });
-          if (host.confirmMcpReady !== undefined) {
-            // The host's own connect check, bounded, before the prompt. A
-            // host that never reports Kibi connected ran no agent: the cell
-            // is an infrastructure failure and every ask is kept.
-            const readiness = await host.confirmMcpReady({
-              argv: launch.argv,
-              cwd: workspace.target,
-              env: cellEnv,
-              timeoutMs: options.timeoutMs,
-              run: dependencies.run,
+          const attempts: Array<Readonly<Record<string, unknown>>> = [];
+          for (let attempt = 1; ; attempt += 1) {
+            launched = true;
+            const result = await dependencies.run(
+              launch.argv,
+              workspace.target,
+              cellEnv,
+              options.timeoutMs,
+              request.prompt,
+            );
+            rawHostTranscript = result.stdout;
+            stderr = result.stderr;
+            exitCode = result.exitCode;
+            if (host.assessRun === undefined) break;
+            // The host's own log of the Kibi MCP connection, read after the
+            // run. A cell whose server never connected and whose broker saw
+            // no `tools/call` ran no Kibi agent: it is relaunched while the
+            // model ran nothing, then recorded as an infrastructure failure.
+            const assessment = host.assessRun(result);
+            stderr = assessment.stderr;
+            const trace = await readOptionalArtifact(broker.tracePath);
+            const brokerCalls = brokerSawToolCall(trace);
+            const usable = assessment.connected || brokerCalls;
+            attempts.push({
+              attempt,
+              status: assessment.status,
+              brokerToolCalls: brokerCalls,
+              retryable: assessment.retryable,
+              exitCode: result.exitCode,
             });
             await writeFile(
-              join(artifactDirectory, `${host.id}-mcp-readiness.json`),
-              `${JSON.stringify(readiness)}\n`,
+              join(artifactDirectory, `${host.id}-log-attempt-${attempt}.txt`),
+              `${assessment.log}\n`,
               { mode: 0o600 },
             );
-            if (!readiness.ready)
+            const giveUp =
+              !assessment.retryable || attempt >= HOST_LAUNCH_ATTEMPTS;
+            await writeFile(
+              join(artifactDirectory, `${host.id}-mcp-connect.json`),
+              `${JSON.stringify({ ready: usable, attempts })}\n`,
+              { mode: 0o600 },
+            );
+            if (usable) break;
+            if (giveUp) {
+              // The agent never had Kibi: no final state is collected.
+              launched = false;
               throw new RequiredMcpStartupError(
-                `${host.id}_mcp_not_connected:${readiness.attempts.length}`,
+                `${host.id}_mcp_not_connected:${attempts.length}`,
               );
+            }
+            // Nothing ran: keep the failed launch's broker trace beside the
+            // artifacts and start the next one from an empty chain.
+            await writeFile(
+              join(artifactDirectory, `broker-trace-attempt-${attempt}.jsonl`),
+              trace,
+              { mode: 0o600 },
+            );
+            await rm(broker.tracePath, { force: true });
           }
-          launched = true;
-          const result = await dependencies.run(
-            launch.argv,
-            workspace.target,
-            cellEnv,
-            options.timeoutMs,
-            request.prompt,
-          );
-          rawHostTranscript = result.stdout;
-          stderr = result.stderr;
-          exitCode = result.exitCode;
         } catch (error) {
           if (error instanceof ProcessControlError) {
             rawHostTranscript = error.result.stdout;

@@ -14,7 +14,7 @@ import type { McpServerLaunch } from "./canary-runtime";
 import type {
   TargetHost,
   TargetHostLaunch,
-  TargetHostReadiness,
+  TargetHostRunAssessment,
   TargetHostSession,
 } from "./codex-cell-types";
 import type { CodexRuntimeLease } from "./codex-runtime";
@@ -483,81 +483,77 @@ export async function preloadedSkillInstructions(
   return `The ${skill} skill applies to this task. Follow it.\n\n${markdown}`;
 }
 
-/** How many times a cell asks OpenCode whether Kibi is connected. */
-export const OPENCODE_MCP_CONFIRM_ATTEMPTS = 3;
-/** Pause between two asks, so a slow connect has time to finish. */
-export const OPENCODE_MCP_CONFIRM_BACKOFF_MS = 2_000;
-const OPENCODE_MCP_LIST_TIMEOUT_MS = 60_000;
+/** OpenCode's own log: `timestamp=... level=INFO ... message="..." k=v`. */
+const OPENCODE_LOG_LINE = /^timestamp=\S+ level=[A-Z]+ /;
 
 export type OpencodeMcpStatus = "connected" | "failed" | "absent";
 
-const ANSI_ESCAPE = new RegExp(
-  `${String.fromCharCode(27)}\\[[0-9;]*[A-Za-z]`,
-  "g",
-);
-
-/**
- * What `opencode mcp list` says about the Kibi server: `connected` when its
- * line reads connected, `failed` when the line says anything else (failed,
- * disabled, needs auth, disconnected), `absent` when no line names it.
- */
-export function opencodeMcpStatus(output: string): OpencodeMcpStatus {
-  const line = output
-    .replace(ANSI_ESCAPE, "")
-    .split("\n")
-    .find((row) => new RegExp(`\\b${KIBI_MCP_SERVER}\\b`).test(row));
-  if (line === undefined) return "absent";
-  return /\bconnected\b/i.test(line) &&
-    !/\b(?:dis|not\s)connected\b/i.test(line)
-    ? "connected"
-    : "failed";
+/** Splits `--print-logs` output from the stderr the process wrote itself. */
+export function splitOpencodeLog(stderr: string): {
+  log: string;
+  stderr: string;
+} {
+  const log: string[] = [];
+  const rest: string[] = [];
+  for (const line of stderr.split("\n")) {
+    (OPENCODE_LOG_LINE.test(line) ? log : rest).push(line);
+  }
+  return { log: log.join("\n"), stderr: rest.join("\n") };
 }
 
 /**
- * Asks OpenCode itself, with the cell's own config and environment, whether
- * the Kibi MCP server connects, before the prompt is sent. OpenCode builds
- * the model's tool list from the servers it has connected when a turn starts,
- * so a cell whose server was not connected yet can run without any `kb_*`
- * tool. Asks up to `attempts` times, pausing between asks, and keeps every
- * ask for the cell's artifacts.
+ * How the Kibi server's connect ended in OpenCode's log. `connected` is a
+ * `message="mcp connected" ... server=kibi ... tools=N` line with N above 0
+ * (the model's tool list is built from the tools a connected server lists);
+ * `failed` is a `message="mcp connect failed"` line for it, or a connect that
+ * listed no tools and none that did; `absent` is no line at all.
  */
-export async function confirmOpencodeMcp(
-  input: Readonly<{
-    executable: string;
-    cwd: string;
-    env: NodeJS.ProcessEnv;
-    run: CanaryRunner;
-    attempts?: number;
-    backoffMs?: number;
-    sleep?: (ms: number) => Promise<void>;
-  }>,
-): Promise<TargetHostReadiness> {
-  const attempts = input.attempts ?? OPENCODE_MCP_CONFIRM_ATTEMPTS;
-  const backoffMs = input.backoffMs ?? OPENCODE_MCP_CONFIRM_BACKOFF_MS;
-  const sleep =
-    input.sleep ??
-    ((ms: number) => new Promise((done) => setTimeout(done, ms)));
-  const log: Array<Readonly<Record<string, unknown>>> = [];
-  for (let attempt = 1; attempt <= attempts; attempt += 1) {
-    let status: OpencodeMcpStatus = "failed";
-    let detail = "";
-    try {
-      const result = await input.run(
-        [input.executable, "mcp", "list"],
-        input.cwd,
-        input.env,
-        OPENCODE_MCP_LIST_TIMEOUT_MS,
-      );
-      status = opencodeMcpStatus(`${result.stdout}\n${result.stderr}`);
-      detail = `exit:${result.exitCode}`;
-    } catch (error) {
-      detail = error instanceof Error ? error.message : String(error);
-    }
-    log.push({ attempt, status, detail });
-    if (status === "connected") return { ready: true, attempts: log };
-    if (attempt < attempts) await sleep(backoffMs);
+export function opencodeMcpStatus(log: string): OpencodeMcpStatus {
+  const server = `server=${KIBI_MCP_SERVER}(?=\\s|$)`;
+  const connected = new RegExp(
+    `message="mcp connected"[^\\n]*\\b${server}[^\\n]*\\btools=(\\d+)`,
+    "g",
+  );
+  let empty = false;
+  for (const match of log.matchAll(connected)) {
+    if (Number(match[1]) > 0) return "connected";
+    empty = true;
   }
-  return { ready: false, attempts: log };
+  return empty ||
+    new RegExp(`message="mcp connect failed"[^\\n]*\\b${server}`).test(log)
+    ? "failed"
+    : "absent";
+}
+
+/** True when the stream shows the model ran any tool (so a rerun is unsafe). */
+export function opencodeStreamRanTools(stdout: string): boolean {
+  return stdout.split("\n").some((line) => {
+    try {
+      const event: unknown = JSON.parse(line);
+      return isRecord(event) && event.type === "tool_use";
+    } catch {
+      return false;
+    }
+  });
+}
+
+/**
+ * What a finished `opencode run` says about the Kibi MCP connection. The log
+ * is kept apart from the stderr the receipt scans, because it names the
+ * config and workspace paths.
+ */
+export function assessOpencodeRun(
+  input: Readonly<{ stdout: string; stderr: string }>,
+): TargetHostRunAssessment {
+  const { log, stderr } = splitOpencodeLog(input.stderr);
+  const status = opencodeMcpStatus(log);
+  return {
+    status,
+    connected: status === "connected",
+    retryable: !opencodeStreamRanTools(input.stdout),
+    log,
+    stderr,
+  };
 }
 
 export function opencodeTargetHost(): TargetHost {
@@ -571,8 +567,7 @@ export function opencodeTargetHost(): TargetHost {
         privateConfigDir: workspace.codexHome,
         sandboxHome: workspace.sandboxHome,
       }),
-    confirmMcpReady: ({ argv, cwd, env, run }) =>
-      confirmOpencodeMcp({ executable: argv[0], cwd, env, run }),
+    assessRun: assessOpencodeRun,
     prepareLaunch: async ({
       options,
       workspace,
@@ -614,11 +609,18 @@ export function opencodeTargetHost(): TargetHost {
         { mode: 0o600 },
       );
       return {
-        argv: buildOpencodeExecArgv({
-          opencodeExecutable: options.codexExecutable,
-          role: "target",
-          env: options.env,
-        }),
+        argv: [
+          ...buildOpencodeExecArgv({
+            opencodeExecutable: options.codexExecutable,
+            role: "target",
+            env: options.env,
+          }),
+          // The MCP connect lines (`mcp connected` / `mcp connect failed`)
+          // are INFO logs; `assessRun` reads them from stderr after the run.
+          "--print-logs",
+          "--log-level",
+          "INFO",
+        ],
         normalizeTranscript: (stdout) =>
           opencodeStreamToCodexJsonl(stdout, {
             model: `${opencodeProvider("target", options.env).id}/${modelForRole("target", resolveSkillOptModelConfig(options.env))}`,
