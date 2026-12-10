@@ -14,6 +14,7 @@ import {
   codeChangedAfterRecord,
   codeHistoryBeforeRecord,
   describeCodeChange,
+  describeCodeChangeShort,
   describeLastTouch,
   originRef,
 } from "../src/code-drift";
@@ -583,5 +584,34 @@ describe("the commit cited for the code's current behaviour", () => {
   test("a file with no history has none", () => {
     const { root } = served([{ message: "feat: serve", text: INLINE }]);
     expect(history(root, [], "src/missing.ts")).toBeUndefined();
+  });
+});
+
+describe("describeCodeChangeShort", () => {
+  const change = (lines: string[]) => ({
+    anchor: "added",
+    changes: [
+      { commit: "947338e9", subject: "s", date: "d", notes: [], lines },
+    ],
+  });
+
+  test("names the newest commit and up to three changed names, skipping filler words", () => {
+    expect(
+      describeCodeChangeShort(
+        change([
+          "+  return countRefundsSent(account) < limit;",
+          "-  const limit = maxRefundsPerDay;",
+        ]),
+      ),
+    ).toBe("947338e9 changed countRefundsSent, account, limit");
+  });
+
+  test("stays within 70 characters and is the commit alone without names", () => {
+    const short = describeCodeChangeShort(
+      change([`+ ${"a".repeat(40)} ${"b".repeat(40)}`]),
+    );
+    expect(short.length).toBeLessThanOrEqual(70);
+    expect(short).toBe(`947338e9 changed ${"a".repeat(40)}`);
+    expect(describeCodeChangeShort(change(["+ }"]))).toBe("947338e9");
   });
 });

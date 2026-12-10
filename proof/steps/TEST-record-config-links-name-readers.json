@@ -1,0 +1,13 @@
+{
+  "test_id": "TEST-record-config-links-name-readers",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/cli/tests/operations-mutation/mutation/config-links.test.ts",
+      "./packages/agent-core/tests/config-settings.test.ts"
+    ]
+  ]
+}

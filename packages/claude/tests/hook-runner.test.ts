@@ -189,7 +189,7 @@ describe("pre-read snippets", () => {
     expect(text).toBe(
       [
         "Kibi requirements linked to the code in view:",
-        "- REQ-checkout-rounding [firm: ask before changing]: Checkout totals round to cents — computeTotal",
+        "- REQ-checkout-rounding [firm: ask before changing]: Checkout totals round to cents — computeTotal; why: Finance reconciles every order to the cent",
         'These are the rules of the code in view, not every rule of the task: kb_search the task for the others. kb_query({id:"<id>", includeBody:true}) gives a requirement\'s full text and why it exists.',
       ].join("\n"),
     );
@@ -216,7 +216,7 @@ describe("pre-read snippets", () => {
       limit: 2,
     });
     expect(text?.split("\n")[1]).toBe(
-      "- REQ-checkout-rounding [firm: ask before changing]: Checkout totals round to cents — computeTotal",
+      "- REQ-checkout-rounding [firm: ask before changing]: Checkout totals round to cents — computeTotal; why: Finance reconciles every order to the cent",
     );
   });
 
@@ -258,7 +258,7 @@ describe("pre-read snippets", () => {
 
 describe("search and shell read rows", () => {
   const ROW =
-    "- REQ-checkout-rounding [firm: ask before changing]: Checkout totals round to cents — computeTotal";
+    "- REQ-checkout-rounding [firm: ask before changing]: Checkout totals round to cents — computeTotal; why: Finance reconciles every order to the cent";
 
   test("a Grep whose matches fall in a linked symbol names its requirement and skips the tip", async () => {
     const fixture = createKibiWorkspace();

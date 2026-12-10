@@ -8264,6 +8264,52 @@ function readRequirementDocument(workspaceRoot, requirementId) {
     return;
   }
 }
+var CODE_FILLER = new Set([
+  "return",
+  "const",
+  "let",
+  "var",
+  "function",
+  "export",
+  "async",
+  "await",
+  "import",
+  "from",
+  "if",
+  "else",
+  "new",
+  "this",
+  "true",
+  "false",
+  "null",
+  "undefined",
+  "class",
+  "type",
+  "interface",
+  "default",
+  "throw",
+  "for",
+  "while",
+  "case",
+  "break"
+]);
+var MAX_SHORT_CHANGE = 70;
+function describeCodeChangeShort(change) {
+  const newest = change.changes[0];
+  const terms = [];
+  for (const line of newest.lines)
+    for (const word of line.match(/[A-Za-z_$][\w$]{2,}/g) ?? [])
+      if (!CODE_FILLER.has(word) && !terms.includes(word))
+        terms.push(word);
+  let text = newest.commit;
+  for (const term of terms.slice(0, 3)) {
+    const next = `${text}${text === newest.commit ? " changed " : ", "}${term}`;
+    if (next.length > MAX_SHORT_CHANGE)
+      break;
+    text = next;
+  }
+  return text;
+}
 
 // ../agent-core/dist/kb-mcp-tools.js
 function isRecord(value) {
@@ -8763,7 +8809,8 @@ function buildKnowledgeIndex(records, coordinates = {}, options = {}, manifest =
       title: typeof record.title === "string" ? record.title : id,
       implements: [],
       coveredBy: [],
-      executableFor: []
+      executableFor: [],
+      ...typeof record.symbol_role === "string" ? { role: record.symbol_role } : {}
     };
     const relate = (type, target) => {
       if (type === "implements")
@@ -8948,8 +8995,11 @@ function readScalar(lines, index, raw) {
   const joined = parts.join(" ");
   return { value: block ? joined : unquote2(joined), last };
 }
+function plainProse(lines) {
+  return lines.map((line) => line.replace(/^\s*(?:[-*+]|\d+[.)])\s/, "").replace(/^\s*>\s?/, "").replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*\*|__|`/g, "").trim()).filter((line) => !line.startsWith("|")).join(" ").replace(/\s+/g, " ").trim();
+}
 function proseExcerpt(lines, maxChars) {
-  const prose = lines.map((line) => line.replace(/^\s*(?:[-*+]|\d+[.)])\s/, "").replace(/^\s*>\s?/, "").replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*\*|__|`/g, "").trim()).filter((line) => !line.startsWith("|")).join(" ").replace(/\s+/g, " ").trim();
+  const prose = plainProse(lines);
   if (!prose)
     return;
   let excerpt = "";
@@ -8975,6 +9025,11 @@ function proseExcerpt(lines, maxChars) {
   const chars = Array.from(excerpt);
   return chars.length <= maxChars ? excerpt : `${chars.slice(0, maxChars - 1).join("")}…`;
 }
+var PURPOSE_CUES = /\b(is there to|exists? to|so that|in order to|the (point|purpose) (is|of)|to (bound|limit|cap|prevent|protect|keep|stop|avoid|ensure))\b/i;
+function purposeSentence(reason) {
+  const sentences = reason.replace(/\s+/g, " ").trim().split(/(?<=[.!?])\s+/).map((sentence) => sentence.replace(/[.!?]+$/, "").trim()).filter((sentence) => sentence !== "");
+  return sentences.find((sentence) => PURPOSE_CUES.test(sentence)) ?? sentences[0];
+}
 var NO_REASON_STATED = /^reason not stated\b/i;
 var REASON_SECTIONS = [
   [/^(?:rationale|why(?! this changed)|context)\b/, "section"],
@@ -8984,10 +9039,15 @@ var CHANGE_NOTE = /^(?:[-*+>]\s*)?(?:split from|superseded by|supersedes|replace
 function withoutChangeNotes(lines) {
   return lines.filter((line) => !CHANGE_NOTE.test(line.trim()));
 }
+function withPurpose(reason, lines) {
+  const prose = plainProse(lines);
+  const purpose = purposeSentence(prose);
+  return purpose === undefined || purpose === purposeSentence(reason.text) || purpose === purposeSentence(prose.split(/(?<=[.!?])\s+/)[0]) ? reason : { ...reason, purpose };
+}
 function recordedReason(rationale, body) {
   const field = proseExcerpt(withoutChangeNotes([rationale ?? ""]), MAX_REASON_CHARS);
   if (field && !NO_REASON_STATED.test(field))
-    return { text: field, from: "rationale" };
+    return withPurpose({ text: field, from: "rationale" }, withoutChangeNotes([rationale ?? ""]));
   const sections = [];
   let current;
   let fenced = false;
@@ -9007,9 +9067,12 @@ function recordedReason(rationale, body) {
     current?.push(line);
   }
   for (const [pattern, from] of REASON_SECTIONS) {
-    const text = sections.filter(([name]) => pattern.test(name)).map(([, content]) => proseExcerpt(withoutChangeNotes(content), MAX_REASON_CHARS)).find((prose) => prose !== undefined && !NO_REASON_STATED.test(prose));
-    if (text)
-      return { text, from };
+    const found = sections.filter(([name]) => pattern.test(name)).map(([, content]) => ({
+      content: withoutChangeNotes(content),
+      text: proseExcerpt(withoutChangeNotes(content), MAX_REASON_CHARS)
+    })).find(({ text }) => text !== undefined && !NO_REASON_STATED.test(text));
+    if (found)
+      return withPurpose({ text: found.text, from }, found.content);
   }
   return;
 }
@@ -9862,14 +9925,14 @@ function formatList(items, limit) {
   const shown = items.slice(0, limit).join(", ");
   return items.length > limit ? `${shown} +${items.length - limit}` : shown;
 }
-function describeEntity(summary, supersededBy) {
+function describeEntity(summary, supersededBy, maxTitle = MAX_TITLE, shortDoubt = false) {
   const successor = supersededBy ?? summary.supersededBy;
   const retired = successor ? ` (${summary.status ?? "closed"}, superseded by ${successor})` : isRetiredStatus(summary.status) ? ` (${summary.status})` : "";
-  const firmness = !retired && (summary.firmness === "firm" || summary.firmness === "exploratory") ? summary.firmness === "firm" ? summary.contradicted ? " [firm, but the code contradicts it: ask the person which holds]" : summary.codeChanged ? ` [firm, but in doubt: ${describeCodeChange(summary.codeChanged)}. Check the code and that change before relying on it, and do not cite it as support for a change: ask the person which holds]` : " [firm: ask before changing]" : " [exploratory]" : "";
+  const firmness = !retired && (summary.firmness === "firm" || summary.firmness === "exploratory") ? summary.firmness === "firm" ? summary.contradicted ? shortDoubt ? " [firm, contradicted]" : " [firm, but the code contradicts it: ask the person which holds]" : summary.codeChanged && shortDoubt ? ` [firm, in doubt: ${describeCodeChangeShort(summary.codeChanged)}]` : summary.codeChanged ? ` [firm, but in doubt: ${describeCodeChange(summary.codeChanged)}. Check the code and that change before relying on it, and do not cite it as support for a change: ask the person which holds]` : " [firm: ask before changing]" : " [exploratory]" : "";
   const notable = `${retired}${firmness}`;
   const title = displayTitle(summary);
   const restsOn = retired ? "" : describeAssumptions(summary.restsOn);
-  return title ? `${summary.id}${notable}: ${truncate(title, MAX_TITLE)}${restsOn}` : `${summary.id}${notable}${restsOn}`;
+  return title ? `${summary.id}${notable}: ${truncate(title, maxTitle)}${restsOn}` : `${summary.id}${notable}${restsOn}`;
 }
 var MAX_ROW_ASSUMPTIONS = 2;
 var MAX_ASSUMPTION_CHARS = 160;
@@ -12273,10 +12336,64 @@ function guardedChangeNotice(change) {
 import { createHash as createHash7 } from "node:crypto";
 import fs14 from "node:fs";
 import path17 from "node:path";
+
+// ../agent-core/dist/config-settings.js
+var MIN_SETTING_KEY = 6;
+var TEST_WORDS = new Set([
+  "test",
+  "tests",
+  "spec",
+  "specs",
+  "e2e",
+  "fixture",
+  "fixtures",
+  "mock",
+  "mocks"
+]);
+var CONFIGURATION_NAME_WORDS = new Set([
+  "config",
+  "configs",
+  "configuration",
+  "settings",
+  "conf"
+]);
+var CONFIGURATION_DIRECTORIES = new Set([
+  "config",
+  "configs",
+  "configuration",
+  "settings"
+]);
+function pathWords(segment) {
+  return segment.split(/[^A-Za-z0-9]+|(?<=[a-z0-9])(?=[A-Z])/).filter((word) => word !== "").map((word) => word.toLowerCase());
+}
+function pathSegments2(file) {
+  return file.replaceAll("\\", "/").split("/");
+}
+function isConfigurationFile(file) {
+  const segments = pathSegments2(file);
+  const name = segments.at(-1);
+  if (/^\.env(\.|$)/i.test(name) || /\.env$/i.test(name))
+    return true;
+  if (segments.slice(0, -1).some((segment) => CONFIGURATION_DIRECTORIES.has(segment.toLowerCase())))
+    return true;
+  const last = pathWords(name.replace(/\.[^.]*$/, "")).at(-1);
+  return last !== undefined && CONFIGURATION_NAME_WORDS.has(last);
+}
+function settingKeys(text) {
+  const keys = new Set;
+  for (const match of text.matchAll(/(?:^|[\s,{])([A-Za-z_$][\w$]*)\s*:/g)) {
+    const key = match[1];
+    if (key.length >= MIN_SETTING_KEY)
+      keys.add(key);
+  }
+  return [...keys];
+}
+
+// ../agent-core/dist/read-context.js
 var MAX_ROWS_PER_EVENT = 3;
 var MAX_WHOLE_FILE_ROWS = 5;
-var MAX_EVENT_CHARS = 700;
-var MAX_WHOLE_FILE_EVENT_CHARS = 1100;
+var MAX_EVENT_CHARS = 1000;
+var MAX_WHOLE_FILE_EVENT_CHARS = 1500;
 var MAX_SESSION_ROWS = 10;
 var MAX_SESSION_CHARS = 2300;
 var MAX_SEARCH_REQUIREMENTS = 6;
@@ -12284,6 +12401,11 @@ var MAX_SEARCH_FILES = 300;
 var MAX_SEARCH_FILE_BYTES = 1024 * 1024;
 var MAX_TITLE_SYMBOL = 60;
 var MAX_BUSY_LINE = 600;
+var MIN_CALLED_NAME = 4;
+var MAX_CALLED_SYMBOLS = 8;
+var MAX_ROW_WHY = 120;
+var MAX_ROW_TITLE = 60;
+var MIN_ROW_WHY = 30;
 var HEADER = "Kibi requirements linked to the code in view:";
 var HINT = `These are the rules of the code in view, not every rule of the task: kb_search the task for the others. kb_query({id:"<id>", includeBody:true}) gives a requirement's full text and why it exists.`;
 function truncate2(text, limit) {
@@ -12346,6 +12468,88 @@ function wholeFileCandidates(view, summarize) {
     firmFocus: false
   }));
 }
+var STOPWORDS = new Set([
+  "get",
+  "set",
+  "is",
+  "the",
+  "an",
+  "of",
+  "to",
+  "and",
+  "or",
+  "for",
+  "in",
+  "on",
+  "at",
+  "by",
+  "with",
+  "each",
+  "every",
+  "can",
+  "are",
+  "be"
+]);
+function stem(word) {
+  if (word.endsWith("ily"))
+    return `${word.slice(0, -3)}y`;
+  return word.length > 3 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word;
+}
+function nameWords(text) {
+  return new Set(text.replace(/([a-z0-9])([A-Z])/g, "$1 $2").split(/[^A-Za-z0-9]+/).map((word) => word.toLowerCase()).filter((word) => word !== "" && !STOPWORDS.has(word)).map(stem));
+}
+function nameOverlap(name, title) {
+  const words = nameWords(name);
+  let shared = 0;
+  for (const word of nameWords(title ?? ""))
+    if (words.has(word))
+      shared++;
+  return shared;
+}
+var MIN_SETTING_OVERLAP = 2;
+function calledCandidates(view, summarize) {
+  const found = [];
+  const scoredOf = (name, implemented) => implemented.filter((id) => isCurrent(summarize, id)).map((id) => ({
+    id,
+    overlap: nameOverlap(name, displayTitle(summarize(id)))
+  }));
+  const bestForRequirement = new Map;
+  for (const called of view.called ?? [])
+    if (called.kind === "setting")
+      for (const key of called.siblings ?? [called.name])
+        for (const { id, overlap } of scoredOf(key, called.implements))
+          bestForRequirement.set(id, Math.max(bestForRequirement.get(id) ?? 0, overlap));
+  for (const called of view.called ?? []) {
+    const setting = called.kind === "setting";
+    const scored = scoredOf(called.name, called.implements);
+    const best = Math.max(0, ...scored.map((entry) => entry.overlap));
+    for (const { id, overlap } of scored) {
+      if (setting && (best < MIN_SETTING_OVERLAP || overlap < best || overlap < (bestForRequirement.get(id) ?? 0)))
+        continue;
+      found.push({
+        id,
+        symbol: called.name,
+        relativePath: called.relativePath,
+        firmFocus: false,
+        via: view.relativePath,
+        shared: called.implements.length,
+        setting,
+        overlap
+      });
+    }
+  }
+  return found;
+}
+function cutWords(text, limit) {
+  if (text.length <= limit)
+    return text;
+  const head = text.slice(0, limit - 1);
+  const space = head.lastIndexOf(" ");
+  return `${(space > limit / 2 ? head.slice(0, space) : head).trimEnd()}…`;
+}
+function firstSentence(summary) {
+  return summary.why?.recorded ? summary.why.purpose ?? purposeSentence(summary.why.text) : undefined;
+}
 function ledgerFile(stateDir, sessionKey) {
   const key = createHash7("sha256").update(String(sessionKey)).digest("hex").slice(0, 32);
   return path17.join(stateDir, "read-rows", `${key}.jsonl`);
@@ -12389,13 +12593,63 @@ function slotTaken(stateDir, key) {
   const marker = path17.join(stateDir, "shown-snippets", createHash7("sha256").update(key).digest("hex").slice(0, 32));
   return fs14.existsSync(marker);
 }
-function rowText(candidate, summarize, withPath) {
-  const where = withPath ? `${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})` : truncate2(candidate.symbol, MAX_TITLE_SYMBOL);
-  return `- ${describeEntity(summarize(candidate.id))} — ${where}`;
+function calledMarker(summary) {
+  if (summary.firmness === "firm")
+    return summary.contradicted ? " [firm, contradicted]" : summary.codeChanged ? ` [firm, in doubt: ${describeCodeChangeShort(summary.codeChanged)}]` : " [firm: ask before changing]";
+  return summary.firmness === "exploratory" ? " [exploratory]" : "";
+}
+function rowText(candidate, summarize, withPath, room) {
+  const summary = summarize(candidate.id);
+  let head;
+  if (candidate.via) {
+    const title = displayTitle(summary);
+    head = `- ${summary.id}${calledMarker(summary)}${title ? `: ${truncate2(title, MAX_ROW_TITLE)}` : ""} — via ${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${path17.basename(candidate.relativePath)})`;
+  } else {
+    const where = withPath ? `${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})` : truncate2(candidate.symbol, MAX_TITLE_SYMBOL);
+    head = `- ${describeEntity(summary, undefined, MAX_ROW_TITLE, true)} — ${where}`;
+  }
+  const why = firstSentence(summary);
+  if (why === undefined)
+    return head;
+  const space = Math.min(MAX_ROW_WHY, room - head.length - "; why: ".length);
+  return space < MIN_ROW_WHY ? head : `${head}; why: ${cutWords(why, space)}`;
+}
+function orderCalled(called, summarize) {
+  const group = (candidate) => candidate.setting === true ? 0 : 1;
+  return [...called].sort((left, right) => group(left) - group(right) || Number(isFirm(summarize, right.id)) - Number(isFirm(summarize, left.id)) || (right.overlap ?? 0) - (left.overlap ?? 0) || (left.shared ?? 0) - (right.shared ?? 0) || left.id.localeCompare(right.id));
 }
 function busyLine(view, ids) {
   const line = `- ${view.relativePath} implements ${ids.length} requirements: ${ids.join(", ")}; reading a line range narrows them to the code in view.`;
   return truncate2(line, MAX_BUSY_LINE);
+}
+function appendRows(candidates, state) {
+  let added = 0;
+  const pool = new Set(candidates.filter((candidate) => !state.seen.has(candidate.id) && (!state.alreadyShown.has(candidate.id) || candidate.firmFocus)).map((candidate) => candidate.id));
+  for (const candidate of candidates) {
+    const rows = state.rowsShown + added;
+    if (rows >= state.perEvent || state.ledger.rows + rows >= MAX_SESSION_ROWS)
+      break;
+    if (state.seen.has(candidate.id))
+      continue;
+    state.seen.add(candidate.id);
+    if (state.alreadyShown.has(candidate.id) && !candidate.firmFocus)
+      continue;
+    const slots = Math.max(1, Math.min(pool.size, state.perEvent - rows, MAX_SESSION_ROWS - state.ledger.rows - rows));
+    pool.delete(candidate.id);
+    const used = state.lines.join(`
+`).length + 1;
+    const room = state.eventChars - used;
+    const row = rowText(candidate, state.summarize, state.withPath, Math.floor(room / slots));
+    if (used + row.length > state.eventChars)
+      continue;
+    if (!claimSnippetSlot(state.stateDir, slotKey(state.sessionKey, candidate.id)))
+      continue;
+    state.lines.push(row);
+    state.ids.push(candidate.id);
+    state.paths.add(candidate.via ?? candidate.relativePath);
+    added++;
+  }
+  return added;
 }
 function readContext(input) {
   const { summarize, stateDir, sessionKey } = input;
@@ -12407,6 +12661,7 @@ function readContext(input) {
   const reads = input.views.filter((view) => view.matches === undefined);
   const candidates = [];
   const busy = [];
+  const called = [];
   let wholeFile = false;
   if (search.length > 0) {
     const ranked = search.flatMap((view) => rankedCandidates(view, summarize).map((candidate, rank) => ({
@@ -12415,10 +12670,14 @@ function readContext(input) {
       rank
     }))).sort((left, right) => right.count - left.count || left.rank - right.rank);
     const distinct = new Set(ranked.map((entry) => entry.candidate.id));
-    if (distinct.size <= MAX_SEARCH_REQUIREMENTS)
+    if (distinct.size <= MAX_SEARCH_REQUIREMENTS) {
       candidates.push(...ranked.map((entry) => entry.candidate));
+      for (const view of search)
+        called.push(...calledCandidates(view, summarize));
+    }
   }
   for (const view of reads) {
+    called.push(...calledCandidates(view, summarize));
     if (view.focus !== undefined) {
       candidates.push(...rankedCandidates(view, summarize));
       continue;
@@ -12441,26 +12700,31 @@ function readContext(input) {
   const seen = new Set;
   const fixed = (extra) => lines.join(`
 `).length + extra;
-  let rows = 0;
-  for (const candidate of candidates) {
-    if (rows >= perEvent || ledger.rows + rows >= MAX_SESSION_ROWS)
-      break;
-    if (seen.has(candidate.id))
-      continue;
-    seen.add(candidate.id);
-    if (alreadyShown.has(candidate.id) && !candidate.firmFocus)
-      continue;
-    const row = rowText(candidate, summarize, withPath);
-    const length = fixed(row.length + 1);
-    if (length > eventChars)
-      continue;
-    if (!claimSnippetSlot(stateDir, slotKey(sessionKey, candidate.id)))
-      continue;
-    lines.push(row);
-    ids.push(candidate.id);
-    paths.add(candidate.relativePath);
-    rows++;
-  }
+  const state = {
+    summarize,
+    stateDir,
+    sessionKey,
+    alreadyShown,
+    ledger,
+    rowsShown: 0,
+    perEvent,
+    eventChars,
+    withPath,
+    seen,
+    lines,
+    ids,
+    paths
+  };
+  const inView = new Set(candidates.map((candidate) => candidate.id));
+  const ordered = orderCalled(called.filter((candidate) => !inView.has(candidate.id)), summarize);
+  const firmFirst = search.length === 0;
+  const first = [
+    ...candidates.filter((candidate) => firmFirst && candidate.firmFocus),
+    ...ordered.filter((candidate) => candidate.setting === true),
+    ...ordered.filter((candidate) => candidate.setting !== true),
+    ...candidates.filter((candidate) => !(firmFirst && candidate.firmFocus))
+  ];
+  let rows = appendRows(first, state);
   for (const { view, ids: busyIds } of busy) {
     if (ledger.rows + rows >= MAX_SESSION_ROWS)
       break;
@@ -12602,9 +12866,72 @@ function relativeTo(root, absolute) {
     return;
   return relative;
 }
+var IDENTIFIER = /[A-Za-z_$][\w$]*/g;
+var SHAPE_NAME = /(?:Schema|Type|Props|Dto)$/;
+function calledIndex(files, workspaceRoot) {
+  const index = new Map;
+  const add = (name, file, ids, kind, siblings) => index.set(name, index.has(name) ? null : { file, implements: ids, kind, ...siblings ? { siblings } : {} });
+  for (const [file, symbols] of Object.entries(files)) {
+    const config = isConfigurationFile(file);
+    let content;
+    for (const symbol of symbols) {
+      if (symbol.implements.length === 0)
+        continue;
+      if (symbol.title.length >= MIN_CALLED_NAME && /^[A-Za-z_$][\w$]*$/.test(symbol.title) && symbol.role !== "type-shape" && !SHAPE_NAME.test(symbol.title))
+        add(symbol.title, file, symbol.implements, "call");
+      if (!config)
+        continue;
+      content ??= viewText(path17.join(workspaceRoot, file)) ?? "";
+      const lines = content.split(`
+`);
+      const first = Number(symbol.line);
+      const text = Number.isFinite(first) ? lines.slice(first - 1, Number(symbol.endLine ?? first)).join(`
+`) : content;
+      const keys = settingKeys(text).filter((key) => key !== symbol.title);
+      for (const key of keys)
+        add(key, file, symbol.implements, "setting", keys);
+    }
+  }
+  return index;
+}
+function calledSymbols(index, file, symbols, content, inView) {
+  if (content === undefined || index.size === 0)
+    return [];
+  const own = new Set(symbols.map((symbol) => symbol.title));
+  const counts = new Map;
+  for (const [position, line] of content.split(`
+`).entries()) {
+    if (line.length > MAX_SEARCH_LINE_CHARS || !inView(position + 1))
+      continue;
+    for (const match of line.matchAll(IDENTIFIER)) {
+      const name = match[0];
+      const target = index.get(name);
+      if (!target || target.file === file || own.has(name))
+        continue;
+      if (target.kind === "call" && !/^\s*\(/.test(line.slice(match.index + name.length)))
+        continue;
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+  }
+  return [...counts.entries()].sort(([left, a], [right, b]) => b - a || left.localeCompare(right)).slice(0, MAX_CALLED_SYMBOLS).map(([name]) => {
+    const target = index.get(name);
+    return {
+      name,
+      kind: target.kind,
+      ...target.siblings ? { siblings: target.siblings } : {},
+      relativePath: target.file,
+      implements: target.implements
+    };
+  });
+}
+function viewText(absolute) {
+  const content = readText(absolute);
+  return content === undefined || content.length > MAX_SEARCH_FILE_BYTES ? undefined : content;
+}
 function resolveReadViews(reads, input) {
   const views = new Map;
   const deadlineMs = Date.now() + MAX_SEARCH_TIME_MS;
+  const index = calledIndex(input.files, input.workspaceRoot);
   for (const read of reads) {
     const relative = relativeTo(input.workspaceRoot, read.absolute);
     if (relative === undefined)
@@ -12617,26 +12944,42 @@ function resolveReadViews(reads, input) {
         if (!input.isSource(file) || !(input.admits?.(file) ?? true))
           continue;
         const symbols = input.files[file] ?? [];
-        if (implementedRequirementIds(symbols).length === 0)
+        const linked = implementedRequirementIds(symbols).length > 0;
+        if (!linked && index.size === 0)
           continue;
         const matches = matchingLines(path17.join(input.workspaceRoot, file), read.grep, deadlineMs);
         if (matches.length === 0)
           continue;
-        views.set(file, { relativePath: file, symbols, matches });
+        const hit = new Set(matches);
+        const called = calledSymbols(index, file, symbols, viewText(path17.join(input.workspaceRoot, file)), (line) => hit.has(line));
+        if (!linked && called.length === 0)
+          continue;
+        views.set(file, {
+          relativePath: file,
+          symbols,
+          matches,
+          ...called.length > 0 ? { called } : {}
+        });
       }
       continue;
     }
     if (read.directory || !input.isSource(relative))
       continue;
     const symbols = input.files[relative] ?? [];
-    if (implementedRequirementIds(symbols).length === 0)
+    const linked = implementedRequirementIds(symbols).length > 0;
+    if (!linked && index.size === 0)
       continue;
     if (views.has(relative))
+      continue;
+    const focus = read.focus;
+    const called = calledSymbols(index, relative, symbols, viewText(path17.join(input.workspaceRoot, relative)), (line) => focus === undefined || focus.some((range) => range.start <= line && line <= range.end));
+    if (!linked && called.length === 0)
       continue;
     views.set(relative, {
       relativePath: relative,
       symbols,
-      ...read.focus ? { focus: read.focus } : {}
+      ...focus ? { focus } : {},
+      ...called.length > 0 ? { called } : {}
     });
   }
   return [...views.values()];

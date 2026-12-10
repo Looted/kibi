@@ -14,7 +14,7 @@ import {
 } from "./knowledge-index.js";
 
 export { isCurrentFirmSummary, isRetiredStatus };
-import { describeCodeChange } from "./code-drift.js";
+import { describeCodeChange, describeCodeChangeShort } from "./code-drift.js";
 import type { RequirementHead } from "./requirement-candidates.js";
 
 /**
@@ -158,6 +158,8 @@ function formatList(items: readonly string[], limit: number): string {
 export function describeEntity(
   summary: EntitySummary,
   supersededBy?: string,
+  maxTitle: number = MAX_TITLE,
+  shortDoubt = false,
 ): string {
   const successor = supersededBy ?? summary.supersededBy;
   const retired = successor
@@ -171,10 +173,14 @@ export function describeEntity(
     (summary.firmness === "firm" || summary.firmness === "exploratory")
       ? summary.firmness === "firm"
         ? summary.contradicted
-          ? " [firm, but the code contradicts it: ask the person which holds]"
-          : summary.codeChanged
-            ? ` [firm, but in doubt: ${describeCodeChange(summary.codeChanged)}. Check the code and that change before relying on it, and do not cite it as support for a change: ask the person which holds]`
-            : " [firm: ask before changing]"
+          ? shortDoubt
+            ? " [firm, contradicted]"
+            : " [firm, but the code contradicts it: ask the person which holds]"
+          : summary.codeChanged && shortDoubt
+            ? ` [firm, in doubt: ${describeCodeChangeShort(summary.codeChanged)}]`
+            : summary.codeChanged
+              ? ` [firm, but in doubt: ${describeCodeChange(summary.codeChanged)}. Check the code and that change before relying on it, and do not cite it as support for a change: ask the person which holds]`
+              : " [firm: ask before changing]"
         : " [exploratory]"
       : "";
   const notable = `${retired}${firmness}`;
@@ -183,7 +189,7 @@ export function describeEntity(
   // stopgap that is easy to miss in its reason is what a later change breaks.
   const restsOn = retired ? "" : describeAssumptions(summary.restsOn);
   return title
-    ? `${summary.id}${notable}: ${truncate(title, MAX_TITLE)}${restsOn}`
+    ? `${summary.id}${notable}: ${truncate(title, maxTitle)}${restsOn}`
     : `${summary.id}${notable}${restsOn}`;
 }
 
@@ -214,7 +220,7 @@ export function describeAssumptions(
  * The title, completed from the statement when an older title was cut at a
  * dot inside a name ("...call console" for "...call console.log").
  */
-function displayTitle(summary: EntitySummary): string | undefined {
+export function displayTitle(summary: EntitySummary): string | undefined {
   const { title, statement } = summary;
   if (!title || !statement?.startsWith(title)) return title;
   const rest = statement.slice(title.length);

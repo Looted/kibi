@@ -573,3 +573,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d16ecf731a92
+  - type: implements
+    from: SYM-config-settings-is-test-file
+    to: REQ-record-config-links-name-readers
+    created_at: 2026-12-09T23:00:59.784Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5787f754252a
+  - type: covered_by
+    from: SYM-config-settings-is-test-file
+    to: TEST-record-config-links-name-readers
+    created_at: 2026-12-09T23:00:59.794Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2c20cb3ea37e
