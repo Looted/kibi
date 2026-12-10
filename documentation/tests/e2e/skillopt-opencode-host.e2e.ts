@@ -25,6 +25,8 @@
  *      is a behavioral failure.
  *   5. `host-preflight.ts` refuses an unknown host and an unpaid canary
  *      before any work.
+ *   6. A stream that ends in an error is converted into a failed turn, never
+ *      a completed one.
  *
  * Run via `bun run documentation/tests/e2e/skillopt-opencode-host.e2e.ts`.
  */
@@ -52,6 +54,7 @@ import { taskScopedPublicSkillDescriptors } from "../../../scripts/skillopt-eval
 import { runCodexCell } from "../../../scripts/skillopt-eval/runtime/codex-cell-runner";
 import { PublicTaskClaimSchema } from "../../../scripts/skillopt-eval/runtime/file-bridge";
 import { taskFinalStateRequests } from "../../../scripts/skillopt-eval/runtime/final-state-requests";
+import { opencodeStreamToCodexJsonl } from "../../../scripts/skillopt-eval/runtime/opencode-host";
 import { runOpencodeSkillOptStep } from "../../../scripts/skillopt-eval/runtime/opencode-optimizer";
 import {
   envWithSkillOptHost,
@@ -144,6 +147,8 @@ if grep -q '"mcp":{}' "$OPENCODE_CONFIG"; then
   cat "$out/optimizer-reply.jsonl"
   exit 0
 fi
+# OpenCode logs the Kibi server's connection on stderr under --print-logs.
+printf 'timestamp=2026-12-10T00:00:00 level=INFO service=mcp message="mcp connected" server=kibi tools=24\\n' >&2
 if [ -f "$out/leak" ]; then
   printf '{"type":"text","sessionID":"ses_e2e","part":{"type":"text","text":"The expected answer is %s."}}\\n' "$(cat "$out/leak")"
 fi
@@ -403,6 +408,26 @@ cat "$out/target-reply.jsonl"
   assert(
     preflight(["--host", "opencode", "--artifact-root", join(root, "p")]) === 2,
     "the paid canary ran without --allow-paid",
+  );
+
+  // 6. A stream that ends in an error is a failed turn in the converted
+  // evidence, so scoring never reads it as a finished run.
+  const failedTurn = opencodeStreamToCodexJsonl(
+    events(
+      part("text", { text: "Starting." }),
+      { type: "error", sessionID: "ses_e2e", error: { name: "ApiError" } },
+      stepFinish({
+        input: 1,
+        output: 0,
+        reasoning: 0,
+        cache: { read: 0, write: 0 },
+      }),
+    ),
+  );
+  assert(
+    failedTurn.includes('"type":"turn.failed"') &&
+      !failedTurn.includes('"type":"turn.completed"'),
+    "an errored OpenCode stream was converted into a completed turn",
   );
 
   // 4. A hidden marker the OpenCode stub repeats is caught by the shared

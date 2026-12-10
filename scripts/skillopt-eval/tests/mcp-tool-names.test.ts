@@ -10,7 +10,7 @@ describe("broker tool list", () => {
   test("advertises exactly the MCP server's default full tool list, in its order", () => {
     const serverTools = buildBaseTools(new Set()).map(({ name }) => name);
 
-    expect([...REQUIRED_KIBI_TOOLS]).toEqual(serverTools);
+    expect<readonly string[]>([...REQUIRED_KIBI_TOOLS]).toEqual(serverTools);
   });
 
   test("includes the tools the skills teach for recording and firm-edit receipts", () => {

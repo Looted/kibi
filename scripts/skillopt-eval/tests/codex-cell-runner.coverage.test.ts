@@ -19,6 +19,7 @@ import {
 } from "../runtime/codex-cell-runner";
 import {
   CallerScoreInjectionError,
+  type SealedCellEvidenceContext,
   type TargetHost,
 } from "../runtime/codex-cell-types";
 import { FixtureSetupError } from "../runtime/fixture-kb-setup";
@@ -385,9 +386,7 @@ describe("codex-cell-runner remaining rejection and assembly paths", () => {
       },
       // The real sealing path must tolerate a cell that never collected a
       // final state (it used to crash on the empty receipt).
-      evaluateSealedEvidence: async (
-        context: Parameters<typeof base.evaluateSealedEvidence>[0],
-      ) => {
+      evaluateSealedEvidence: async (context: SealedCellEvidenceContext) => {
         expect(context.finalState).toBe("");
         return sealDefaultCellEvidence(options, context);
       },

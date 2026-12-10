@@ -1,6 +1,6 @@
 ---
 title: SkillOpt campaigns may run on the OpenCode CLI against an OpenAI-compatible endpoint as an opt-in host
-status: open
+status: closed
 priority: should
 required_evidence: tested
 tags:

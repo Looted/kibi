@@ -10,6 +10,7 @@ describe("host transcript tool output", () => {
       {
         content: [{ text: "alpha" }, { type: "image", data: "x" }],
       },
+      false,
     ) as { aggregated_output?: string };
     expect(item.aggregated_output).toBe(
       `alpha\n${JSON.stringify({ type: "image", data: "x" })}`,

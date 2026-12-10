@@ -657,13 +657,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fd61d17e94d4
-  - type: implements
-    from: SYM-opencode-host-opencode-stream-to-codex-jsonl
-    to: REQ-skillopt-opencode-host
-    created_at: 2026-12-08T21:34:57.512Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-ac51ff88c836
   - type: covered_by
     from: SYM-opencode-host-opencode-stream-to-codex-jsonl
     to: TEST-skillopt-opencode-host
@@ -720,3 +713,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cb42b474e3a4
+  - type: implements
+    from: SYM-opencode-host-opencode-stream-to-codex-jsonl
+    to: REQ-skillopt-opencode-host-event-conversion
+    created_at: 2026-12-10T18:31:16.775Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c65bfb518707

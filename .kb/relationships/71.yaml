@@ -580,13 +580,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2d8fd8f2161e
-  - type: implements
-    from: SYM-host-preflight-host-preflight-main
-    to: REQ-skillopt-opencode-host
-    created_at: 2026-12-08T21:35:03.830Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-31660c18afd6
   - type: covered_by
     from: SYM-host-preflight-host-preflight-main
     to: TEST-skillopt-opencode-host
@@ -601,3 +594,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a4273d35f278
+  - type: implements
+    from: SYM-host-preflight-host-preflight-main
+    to: REQ-skillopt-opencode-host-routing
+    created_at: 2026-12-10T18:30:57.115Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e060c62dfb38

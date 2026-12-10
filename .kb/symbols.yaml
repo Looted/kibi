@@ -53728,7 +53728,7 @@ symbols:
       - type: covered_by
         target: TEST-skillopt-opencode-host
       - type: implements
-        target: REQ-skillopt-opencode-host
+        target: REQ-skillopt-opencode-host-target-cell
   - id: SYM-opencode-host-opencode-config
     title: opencodeConfig
     sourceFile: scripts/skillopt-eval/runtime/opencode-host.ts
@@ -53743,7 +53743,7 @@ symbols:
       - type: covered_by
         target: TEST-skillopt-opencode-host
       - type: implements
-        target: REQ-skillopt-opencode-host
+        target: REQ-skillopt-opencode-host-target-cell
   - id: SYM-opencode-host-opencode-permissions
     title: opencodePermissions
     sourceFile: scripts/skillopt-eval/runtime/opencode-host.ts
@@ -53758,7 +53758,7 @@ symbols:
       - type: covered_by
         target: TEST-skillopt-opencode-host
       - type: implements
-        target: REQ-skillopt-opencode-host
+        target: REQ-skillopt-opencode-host-target-cell
   - id: SYM-opencode-host-opencode-target-env
     title: opencodeTargetEnv
     sourceFile: scripts/skillopt-eval/runtime/opencode-host.ts
@@ -53773,7 +53773,7 @@ symbols:
       - type: covered_by
         target: TEST-skillopt-opencode-host
       - type: implements
-        target: REQ-skillopt-opencode-host
+        target: REQ-skillopt-opencode-host-target-cell
   - id: SYM-opencode-host-opencode-stream-to-codex-jsonl
     title: opencodeStreamToCodexJsonl
     sourceFile: scripts/skillopt-eval/runtime/opencode-host.ts
@@ -53788,7 +53788,7 @@ symbols:
       - type: covered_by
         target: TEST-skillopt-opencode-host
       - type: implements
-        target: REQ-skillopt-opencode-host
+        target: REQ-skillopt-opencode-host-event-conversion
   - id: SYM-opencode-host-open-opencode-session
     title: openOpencodeSession
     sourceFile: scripts/skillopt-eval/runtime/opencode-host.ts
@@ -53803,7 +53803,7 @@ symbols:
       - type: covered_by
         target: TEST-skillopt-opencode-host
       - type: implements
-        target: REQ-skillopt-opencode-host
+        target: REQ-skillopt-opencode-host-target-cell
   - id: SYM-opencode-host-run-opencode-model-canary
     title: runOpencodeModelCanary
     sourceFile: scripts/skillopt-eval/runtime/opencode-host.ts
@@ -53818,7 +53818,7 @@ symbols:
       - type: covered_by
         target: TEST-skillopt-opencode-host
       - type: implements
-        target: REQ-skillopt-opencode-host
+        target: REQ-skillopt-opencode-host-routing
   - id: SYM-opencode-optimizer-run-opencode-skill-opt-step
     title: runOpencodeSkillOptStep
     sourceFile: scripts/skillopt-eval/runtime/opencode-optimizer.ts
@@ -53833,7 +53833,7 @@ symbols:
       - type: covered_by
         target: TEST-skillopt-opencode-host
       - type: implements
-        target: REQ-skillopt-opencode-host
+        target: REQ-skillopt-opencode-host-target-cell
   - id: SYM-opencode-campaign-opencode-campaign-dependencies
     title: opencodeCampaignDependencies
     sourceFile: scripts/skillopt-eval/opencode-campaign.ts
@@ -53848,7 +53848,7 @@ symbols:
       - type: covered_by
         target: TEST-skillopt-opencode-host
       - type: implements
-        target: REQ-skillopt-opencode-host
+        target: REQ-skillopt-opencode-host-routing
   - id: SYM-host-preflight-host-preflight-main
     title: hostPreflightMain
     sourceFile: scripts/skillopt-eval/host-preflight.ts
@@ -53863,7 +53863,7 @@ symbols:
       - type: covered_by
         target: TEST-skillopt-opencode-host
       - type: implements
-        target: REQ-skillopt-opencode-host
+        target: REQ-skillopt-opencode-host-routing
   - id: SYM-test-rests-on-carried-on-supersede
     title: A replacing requirement keeps what the old one rested on; a stopgap reason is pointed at rests_on suite
     status: active

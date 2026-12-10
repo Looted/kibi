@@ -363,13 +363,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9abb0632afef
-  - type: implements
-    from: SYM-opencode-host-open-opencode-session
-    to: REQ-skillopt-opencode-host
-    created_at: 2026-12-08T21:34:58.742Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-fe7c69c15dcd
   - type: covered_by
     from: SYM-opencode-host-open-opencode-session
     to: TEST-skillopt-opencode-host
@@ -398,3 +391,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bb0bf6bbc8d1
+  - type: implements
+    from: SYM-opencode-host-open-opencode-session
+    to: REQ-skillopt-opencode-host-target-cell
+    created_at: 2026-12-10T18:31:09.810Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8e793497373f

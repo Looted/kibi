@@ -426,3 +426,66 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1888e1b0fde0
+  - type: constrains
+    from: REQ-skillopt-opencode-host-target-cell
+    to: FACT-subject-skillopt-opencode-host
+    created_at: 2026-12-10T18:30:39.287Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-62b007872c6c
+  - type: supersedes
+    from: REQ-skillopt-opencode-host-target-cell
+    to: REQ-skillopt-opencode-host
+    created_at: 2026-12-10T18:30:39.317Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-46fa52cf15f3
+  - type: requires_property
+    from: REQ-skillopt-opencode-host-target-cell
+    to: FACT-prop-skillopt-opencode-host-c03
+    created_at: 2026-12-10T18:30:39.329Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aa3c298dc79c
+  - type: requires_property
+    from: REQ-skillopt-opencode-host-target-cell
+    to: FACT-prop-skillopt-opencode-host-c04
+    created_at: 2026-12-10T18:30:39.337Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-961e6134be5b
+  - type: requires_property
+    from: REQ-skillopt-opencode-host-target-cell
+    to: FACT-prop-skillopt-opencode-host-c05
+    created_at: 2026-12-10T18:30:39.349Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-19cc34957098
+  - type: specified_by
+    from: REQ-skillopt-opencode-host-target-cell
+    to: SCEN-skillopt-opencode-host
+    created_at: 2026-12-10T18:30:39.360Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-175dafc0b1bf
+  - type: specified_by
+    from: REQ-skillopt-opencode-host-target-cell
+    to: SCEN-skillopt-opencode-host-tool-leak
+    created_at: 2026-12-10T18:30:39.369Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-90266d757b33
+  - type: requires_property
+    from: REQ-skillopt-opencode-host-target-cell
+    to: FACT-prop-skillopt-opencode-host-c06
+    created_at: 2026-12-10T18:36:15.021Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bc6d82eff28a
+  - type: supersedes
+    from: REQ-skillopt-opencode-host-target-cell
+    to: REQ-skillopt-opencode-host-revise-step
+    created_at: 2026-12-10T18:36:46.036Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4f10ca590f6f
