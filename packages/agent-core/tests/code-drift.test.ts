@@ -547,6 +547,54 @@ describe("code changed after the change a requirement records", () => {
       expect(found?.changes[0]?.subject).toBe("feat: rework the cap");
     });
 
+    describe("an exported function with same-named wrappers and stubs", () => {
+      const tree = (
+        limit: string,
+        count: string,
+        failure: string,
+        extra = "",
+      ) => ({
+        "src/refunds.usecases.ts": `export function ${limit}(userId: string) {\n  if (repo.${count}(userId) > 5) throw ${failure}(userId);${extra}\n}\n`,
+        "src/repo.ts": `export function createRepo() {\n  async function ${count}(userId: string) {\n    return userId.length;\n  }\n  return { ${count} };\n}\n`,
+        "src/errors.ts": `export const ${failure} = (userId: string) => new Error(userId);\n`,
+        "src/routes-a.ts": `const deps = {\n  ${limit}: async ({ userId, now }) => ${limit}({ userId, now }),\n};\n`,
+        "src/routes-b.ts": `const wired = {\n  ${limit}: async ({ userId, now }) => ${limit}({ userId, now }),\n};\n`,
+        "src/refunds.usecases.test.ts": Array.from({ length: 14 }, (_, i) =>
+          i < 10
+            ? `const stub${i} = {\n  ${limit}: async () => {},\n};\n`
+            : `const stub${i} = {\n  ${limit}: async () => ${i},\n};\n`,
+        ).join(""),
+      });
+      const linked = [
+        { title: "assertRefundLimit", file: "src/refunds.usecases.ts" },
+      ];
+      const old = tree("checkRefundLimit", "countSentToday", "makeLimitError");
+
+      test("a commit that only renames the three is not a change to the code", () => {
+        expect(
+          renamed(
+            old,
+            tree("assertRefundLimit", "countSent", "makeRefundLimitError"),
+            linked,
+          ),
+        ).toBeUndefined();
+      });
+
+      test("the same commit that also changes behaviour still counts", () => {
+        const found = renamed(
+          old,
+          tree(
+            "assertRefundLimit",
+            "countSent",
+            "makeRefundLimitError",
+            "\n  audit(userId);",
+          ),
+          linked,
+        );
+        expect(found?.changes[0]?.subject).toBe("feat: rework the cap");
+      });
+    });
+
     test("an earlier behaviour change is still named after a later rename", () => {
       const root = fs.mkdtempSync(
         path.join(os.tmpdir(), "kibi-code-drift-rename-later-"),

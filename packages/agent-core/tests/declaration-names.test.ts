@@ -109,6 +109,65 @@ describe("detectNameRenames", () => {
   });
 });
 
+describe("detectNameRenames with wrappers and stubs that carry the name", () => {
+  const files = (limit: string, count: string, failure: string) => ({
+    usecases: `export function ${limit}(userId: string) {\n  if (repo.${count}(userId) > 5) throw ${failure}(userId);\n}\n`,
+    repo: `export function createRepo() {\n  async function ${count}(userId: string) {\n    return userId.length;\n  }\n  return { ${count} };\n}\n`,
+    errors: `export const ${failure} = (userId: string) => new Error(userId);\n`,
+    routeA: `const deps = {\n  ${limit}: async ({ userId, now }) => ${limit}({ userId, now }),\n};\n`,
+    routeB: `const wired = {\n  ${limit}: async ({ userId, now }) => ${limit}({ userId, now }),\n};\n`,
+    stubs: `${Array.from({ length: 6 }, (_, i) => (i < 4 ? `const a${i} = {\n  ${limit}: async () => {},\n};\n` : `const a${i} = {\n  ${limit}: async () => ${i},\n};\n`)).join("")}`,
+  });
+  const before = Object.values(
+    files("checkRefundLimit", "countSentToday", "makeLimitError"),
+  );
+  const after = Object.values(
+    files("assertRefundLimit", "countSent", "makeRefundLimitError"),
+  );
+
+  test("a function declared once pairs although same-named wrappers and stubs are everywhere", () => {
+    const found = detectNameRenames(before, after);
+    expect(found).toContainEqual({
+      from: "checkRefundLimit",
+      to: "assertRefundLimit",
+    });
+    expect(found).toContainEqual({ from: "countSentToday", to: "countSent" });
+    expect(found).toContainEqual({
+      from: "makeLimitError",
+      to: "makeRefundLimitError",
+    });
+    expect(found).toHaveLength(3);
+  });
+
+  test("a name with no declaration but identical stubs pairs as a multiset, a changed stub does not", () => {
+    const stub = (name: string, extra = "") => [
+      `const a = {\n  ${name}: async () => {},\n};\n`,
+      `const b = {\n  ${name}: async () => {},\n};\n`,
+      `const c = {\n  ${name}: async () => ${extra || "1"},\n};\n`,
+    ];
+    expect(detectNameRenames(stub("sendRefund"), stub("mailRefund"))).toEqual([
+      { from: "sendRefund", to: "mailRefund" },
+    ]);
+    expect(
+      detectNameRenames(stub("sendRefund"), stub("mailRefund", "2")),
+    ).toEqual([]);
+    expect(
+      detectNameRenames(stub("sendRefund"), stub("mailRefund").slice(1)),
+    ).toEqual([]);
+  });
+
+  test("two old names that fit one new name are still refused", () => {
+    const one = (name: string) =>
+      `const a = {\n  ${name}: async () => {},\n};\nconst b = {\n  ${name}: async () => {},\n};\n`;
+    expect(
+      detectNameRenames(
+        [one("sendRefund"), one("sendPayout")],
+        [one("mailRefund")],
+      ),
+    ).toEqual([]);
+  });
+});
+
 describe("renameWords", () => {
   test("writes every rename at once, so a swap or a chain is not applied twice", () => {
     expect(
