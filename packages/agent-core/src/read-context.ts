@@ -1350,7 +1350,7 @@ export function otherRulesOnCodePath(input: OtherRulesInput): OtherRule[] {
     const rule: OtherRule = {
       id: candidate.id,
       ...(summary.firmness === undefined ? {} : { firmness: summary.firmness }),
-      statement: cutWords(
+      statement: clipClause(
         (summary.statement ?? displayTitle(summary) ?? candidate.id)
           .replace(/\s+/g, " ")
           .trim(),
@@ -1358,7 +1358,7 @@ export function otherRulesOnCodePath(input: OtherRulesInput): OtherRule[] {
       ),
       ...(reason === undefined
         ? {}
-        : { reason: cutWords(reason, MAX_OTHER_REASON) }),
+        : { reason: clipClause(reason, MAX_OTHER_REASON) }),
       via: {
         kind:
           candidate.via === undefined
