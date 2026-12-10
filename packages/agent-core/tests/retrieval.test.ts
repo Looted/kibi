@@ -492,7 +492,7 @@ describe("formatCardLine", () => {
     ]);
     const line = formatCardLine(card as NonNullable<typeof card>);
     expect(line).toBe(
-      `REQ-invite-cap: A user sends at most 25 invitations a day\n  rests on: "Only one warehouse ships orders"; "${"z".repeat(199)}…"`,
+      `REQ-invite-cap: A user sends at most 25 invitations a day\n  rests on: "Only one warehouse ships orders" +1 more`,
     );
     expect(
       retrieve(index, { text: "tags capped" }).cards.find(
