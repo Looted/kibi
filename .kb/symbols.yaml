@@ -55336,7 +55336,7 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      ref: "Held-out check on every SkillOpt host: the held-out cohort ran only through the Codex route, so a claude-code or opencode run could not be gated."
+      ref: 'Held-out check on every SkillOpt host: the held-out cohort ran only through the Codex route, so a claude-code or opencode run could not be gated.'
       recorded_at: 2026-12-10T19:55:14.582Z
     relationships:
       - type: executable_for
