@@ -121,6 +121,32 @@ describe("held-out evaluation runs on the selected host", () => {
     ).toEqual(new Set(["skillopt"]));
   });
 
+  test("a skill with no predicate cells is eligible once its skill cells pass the skill gate", async () => {
+    const { root, fixtureRun, corpus } = setup();
+    const module = await import("../held-out-evaluation");
+    expect(module.heldOutCellPlan("kibi-decisions").predicate).toBe(0);
+    const result = await module.defaultEvaluateHeldOut({
+      skill: "kibi-decisions",
+      variants: variants("kibi-decisions"),
+      runtime: {
+        fixtureRunRoot: fixtureRun.roots.runRoot,
+        codexExecutable: "/staged/opencode",
+        bwrapExecutable: "unavailable:opencode-permission-rules",
+      },
+      sourceWorktree: process.cwd(),
+      artifactRoot: path.join(root, "evaluation"),
+      runId: RUN_ID,
+      roots: corpus.roots,
+      env: { KIBI_SKILLOPT_HOST: "opencode" },
+      cellRunner: async ({ request }) => ({
+        receipt: receipt(request, request.variant === "skillopt"),
+        artifactDirectory: "/tmp/held-out-cell",
+        receiptPath: "/tmp/held-out-cell/episode-receipt.json",
+      }),
+    });
+    expect(result.eligibility).toBe("eligible");
+  });
+
   test("an explicit host overrides the environment's selection", async () => {
     const { root, fixtureRun, corpus } = setup();
     const module = await import("../held-out-evaluation");

@@ -40,7 +40,16 @@ function isHardPassingHeldOutCell(cell: HeldOutPredicateGateCell): boolean {
 
 export function evaluateHeldOutPredicateGate(
   cells: readonly HeldOutPredicateGateCell[],
+  expectedPredicateCells?: number,
 ): HeldOutPredicateGateVerdict {
+  // A plan with no predicate cells (a skill the predicate does not govern)
+  // is vacuously eligible, and any predicate cell present stays ineligible.
+  if (expectedPredicateCells === 0) {
+    return {
+      eligibility:
+        cells.length === 0 ? "eligible" : "HELD_OUT_MATRIX_INELIGIBLE",
+    };
+  }
   const variants: readonly PredicateVariant[] = [
     "baseline",
     "one-shot",
