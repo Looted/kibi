@@ -52,6 +52,15 @@ export interface V2SessionContextHookInput {
   [key: string]: unknown;
 }
 
+export type V2ToolExecuteBeforeInput = {
+  readonly tool: string;
+  readonly sessionID: string;
+  readonly agent?: string;
+  readonly messageID?: string;
+  readonly id?: string;
+  readonly input: unknown;
+};
+
 export type V2ToolExecuteAfterInput = {
   readonly tool: string;
   readonly sessionID: string;
@@ -108,6 +117,10 @@ export interface V2PluginContext {
     }): Promise<unknown>;
   };
   readonly tool?: {
+    hook(
+      name: "execute.before",
+      callback: (input: V2ToolExecuteBeforeInput) => Promise<void> | void,
+    ): Promise<V2Registration>;
     hook(
       name: "execute.after",
       callback: (input: V2ToolExecuteAfterInput) => Promise<void> | void,
@@ -303,6 +316,24 @@ export function legacyToolOutput(
     : { status: "error", error: input.error };
 }
 
+async function registerToolBeforeBridge(
+  context: V2PluginContext,
+  beforeHook: NonNullable<Hooks["tool.execute.before"]>,
+): Promise<V2Registration | undefined> {
+  if (!context.tool) return undefined;
+  return context.tool.hook("execute.before", async (execution) => {
+    // Let intentional firm-edit / guarded-change throws propagate so OpenCode
+    // holds the edit once before it touches governed source code.
+    await beforeHook(
+      {
+        tool: execution.tool,
+        sessionID: execution.sessionID,
+      },
+      { args: execution.input },
+    );
+  });
+}
+
 async function registerToolBridge(
   context: V2PluginContext,
   hooks: Pick<Hooks, "event" | "tool.execute.after">,
@@ -434,6 +465,12 @@ export function createV2Setup(
     if (systemTransform) {
       await attempt("session.context", () =>
         registerSystemTransform(context, systemTransform),
+      );
+    }
+    const beforeTool = hooks["tool.execute.before"];
+    if (beforeTool) {
+      await attempt("tool.execute.before", () =>
+        registerToolBeforeBridge(context, beforeTool),
       );
     }
     if (hooks.event || hooks["tool.execute.after"]) {
