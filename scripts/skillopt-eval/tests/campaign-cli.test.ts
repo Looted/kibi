@@ -10,6 +10,7 @@ import {
   actualCandidateManifest,
   defaultCellDependencies,
   dependencies,
+  gates,
   splitAwareTasks,
 } from "./fixtures/campaign-workflow-fixtures";
 
@@ -28,7 +29,7 @@ describe("campaign CLI", () => {
       err.mockRestore();
     }
     expect(stderr.join("")).toContain(
-      "Usage: campaign.ts <revise|compose|evaluate|confirm|package>",
+      "Usage: campaign.ts <revise|compose|evaluate|confirm|held-out|package>",
     );
   });
 
@@ -326,7 +327,7 @@ describe("campaign cohort and timeout options", () => {
       ],
       [
         ["compose", ...common, "--cell-timeout-ms", "1000"],
-        "--cell-timeout-ms applies to evaluate and confirm only",
+        "--cell-timeout-ms applies to evaluate, confirm and held-out only",
       ],
       [
         ["confirm", ...common, "--split", "train"],
@@ -335,6 +336,26 @@ describe("campaign cohort and timeout options", () => {
       [
         ["package", ...common, "--family", "discovery-exact-lookup"],
         "--split and --family apply to evaluate only",
+      ],
+      [
+        ["held-out", ...common, "--split", "held-out"],
+        "--split and --family apply to evaluate only",
+      ],
+      [
+        ["evaluate", ...common, "--one-shot-manifest", "one-shot.json"],
+        "--one-shot-manifest applies to held-out only",
+      ],
+      [
+        ["held-out", ...common, "--repeats", "1"],
+        "--repeats and --noise-floor do not apply to held-out",
+      ],
+      [
+        ["held-out", ...common, "--noise-floor", "floor.json"],
+        "--repeats and --noise-floor do not apply to held-out",
+      ],
+      [
+        ["held-out", ...common, "--cell-timeout-ms", "0"],
+        "--cell-timeout-ms must be an integer from 1 to 3600000",
       ],
     ];
     for (const [args, message] of cases) {
@@ -470,6 +491,130 @@ describe("campaign cohort and timeout options", () => {
         split: "development",
         cellTimeoutMs: 600_000,
       });
+    } finally {
+      await rm(parent, { recursive: true, force: true });
+    }
+  });
+  test("held-out takes exactly one candidate manifest and reports the host and verdict", async () => {
+    const parent = await mkdtemp(join(tmpdir(), "campaign-cli-held-out-"));
+    try {
+      const manifest = await actualCandidateManifest();
+      const manifestPath = join(parent, "candidate.json");
+      await writeFile(manifestPath, `${JSON.stringify(manifest)}\n`, "utf8");
+      const common = [
+        "--artifact-root",
+        join(parent, "held-out"),
+        "--skill",
+        "kibi-usage",
+        "--max-target-episodes",
+        "63",
+        "--allow-paid",
+      ];
+      const two = await run([
+        "held-out",
+        ...common,
+        "--candidate-manifest",
+        manifestPath,
+        "--candidate-manifest",
+        manifestPath,
+      ]);
+      expect(two.code).toBe(2);
+      expect(two.stderr).toContain(
+        "held-out takes exactly one --candidate-manifest",
+      );
+
+      const fake = dependencies();
+      const evaluated: unknown[] = [];
+      const deps = {
+        ...fake.deps,
+        surface,
+        runPreflight: async () =>
+          ({ ...gates(), codexVersion: "opencode 1.19.6" }) as never,
+        materializeHeldOutFixtures: async ({ runRoot }: { runRoot: string }) =>
+          runRoot,
+        evaluateHeldOut: async (input: { host?: string }) => {
+          evaluated.push(input.host);
+          return {
+            eligibility: "HELD_OUT_MATRIX_INELIGIBLE" as const,
+            cellCount: 63,
+          };
+        },
+      };
+      const ineligible = await run(
+        [
+          "held-out",
+          ...common,
+          "--host",
+          "opencode",
+          "--candidate-manifest",
+          manifestPath,
+          "--cell-timeout-ms",
+          "120000",
+        ],
+        deps,
+      );
+      expect(ineligible.stderr).toBe("");
+      expect(ineligible.code).toBe(1);
+      expect(JSON.parse(ineligible.stdout)).toMatchObject({
+        command: "held-out",
+        status: "complete",
+        host: { id: "opencode", cliVersion: "opencode 1.19.6" },
+        eligibility: "HELD_OUT_MATRIX_INELIGIBLE",
+        cellCount: 63,
+        cellTimeoutMs: 120_000,
+      });
+      expect(evaluated).toEqual(["opencode"]);
+
+      // A comparator manifest is read from its own flag; an eligible matrix
+      // exits 0, and the candidate may not stand in as its own comparator.
+      const comparatorPath = join(parent, "comparator.json");
+      await writeFile(
+        comparatorPath,
+        `${JSON.stringify(
+          composeCampaignManifest({
+            skill: "kibi-usage",
+            surface: await surface(process.cwd(), "kibi-usage"),
+            insertions: [
+              {
+                headingAnchor: "## Interface Selection",
+                paragraph: "Name the interface before the first call.",
+              },
+            ],
+            provenance: { kind: "host-composed", modelSource: "none" },
+          }),
+        )}\n`,
+        "utf8",
+      );
+      const withComparator = (root: string, one: string) => [
+        "held-out",
+        "--artifact-root",
+        join(parent, root),
+        "--skill",
+        "kibi-usage",
+        "--max-target-episodes",
+        "63",
+        "--allow-paid",
+        "--host",
+        "opencode",
+        "--candidate-manifest",
+        manifestPath,
+        "--one-shot-manifest",
+        one,
+      ];
+      const eligible = await run(withComparator("eligible", comparatorPath), {
+        ...deps,
+        evaluateHeldOut: async () => ({
+          eligibility: "eligible" as const,
+          cellCount: 63,
+          productionAdoption: "external-verdict-required" as const,
+        }),
+      });
+      expect(eligible.stderr).toBe("");
+      expect(eligible.code).toBe(0);
+      expect(JSON.parse(eligible.stdout).eligibility).toBe("eligible");
+      const self = await run(withComparator("self", manifestPath), deps);
+      expect(self.code).toBe(1);
+      expect(self.stderr).toContain("candidate_equals_comparator");
     } finally {
       await rm(parent, { recursive: true, force: true });
     }

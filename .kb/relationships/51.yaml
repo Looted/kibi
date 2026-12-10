@@ -468,3 +468,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b39db45f6a30
+  - type: constrains
+    from: REQ-skillopt-held-out-isolation
+    to: FACT-subject-skillopt-held-out-isolation
+    created_at: 2026-12-10T19:54:43.626Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7197bc08bb4c
+  - type: requires_property
+    from: REQ-skillopt-held-out-isolation
+    to: FACT-prop-skillopt-held-out-isolation-c01
+    created_at: 2026-12-10T19:54:43.660Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-60cc3d3c5f72
+  - type: requires_property
+    from: REQ-skillopt-held-out-isolation
+    to: FACT-prop-skillopt-held-out-isolation-c02
+    created_at: 2026-12-10T19:54:43.675Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-de5cd9156a9e
+  - type: specified_by
+    from: REQ-skillopt-held-out-isolation
+    to: SCEN-skillopt-held-out-isolation
+    created_at: 2026-12-10T19:55:18.596Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-54a4ceba5ebb

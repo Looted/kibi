@@ -580,3 +580,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0165d5a3189c
+  - type: assumes
+    from: SCEN-skillopt-held-out-unrecorded-cells
+    to: FACT-NEG-skillopt-held-out-host-c02
+    created_at: 2026-12-10T20:20:45.100Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0a84f1206758
+  - type: verified_by
+    from: SCEN-skillopt-held-out-unrecorded-cells
+    to: TEST-e2e-skillopt-held-out
+    created_at: 2026-12-10T20:20:45.143Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-361cb0544a04

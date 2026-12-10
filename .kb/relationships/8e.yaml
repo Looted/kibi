@@ -531,3 +531,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0e48f8547a5d
+  - type: assumes
+    from: SCEN-skillopt-held-out-isolation
+    to: FACT-NEG-skillopt-held-out-isolation-c01
+    created_at: 2026-12-10T20:20:45.981Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2fcef8712986
+  - type: assumes
+    from: SCEN-skillopt-held-out-isolation
+    to: FACT-NEG-skillopt-held-out-isolation-c02
+    created_at: 2026-12-10T20:20:46.012Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a7fa88bddd08
+  - type: verified_by
+    from: SCEN-skillopt-held-out-isolation
+    to: TEST-e2e-skillopt-held-out
+    created_at: 2026-12-10T20:20:46.024Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-939fe1b7232f

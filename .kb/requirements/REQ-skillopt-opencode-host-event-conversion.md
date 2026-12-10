@@ -12,8 +12,8 @@ semantic_text: Its event stream, including host tool output and token usage, mus
 rationale: Evidence replay, leak scans and scoring read Codex-shaped events, so the OpenCode host's stream is converted instead of teaching them a second format. In this sentence, as in the parent, 'Its' is the OpenCode host's.
 origin:
   kind: agent
-  ref: 'Operator request 2026-12-08: OpenCode as a third SkillOpt host. Maintainer request 2026-12-10: split REQ-skillopt-opencode-host by behavior to clear its broad-fanout finding.'
-  recorded_at: '2026-12-10T18:32:23.755Z'
+  ref: 'Operator request 2026-12-08: OpenCode as a third SkillOpt host. Split from REQ-skillopt-opencode-host by behavior after the broad-fanout review diagnostic on that requirement.'
+  recorded_at: '2026-12-10T19:53:25.024Z'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
 semantic_source_hash: 35409882353e992f04b73ec8e4fe72f39ada250e7408aea44fa5647963867f8a
@@ -42,4 +42,4 @@ The parent mixed event conversion with host routing, target-cell isolation and t
 
 ## Source
 
-> Operator request 2026-12-08: OpenCode as a third SkillOpt host
+> Operator request 2026-12-08: OpenCode as a third SkillOpt host. Split from REQ-skillopt-opencode-host by behavior after the broad-fanout review diagnostic on that requirement.

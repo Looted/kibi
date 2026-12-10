@@ -6,6 +6,7 @@ import {
   readCampaignManifest,
   readPublicFeedback,
 } from "./campaign-artifacts";
+import { runHeldOutCampaign } from "./campaign-held-out";
 import {
   type CampaignDependencies,
   readCompleteCampaignEvaluation,
@@ -35,6 +36,7 @@ const COMMANDS = new Set([
   "compose",
   "evaluate",
   "confirm",
+  "held-out",
   "package",
 ]);
 const VALUE_FLAGS = new Set([
@@ -48,6 +50,7 @@ const VALUE_FLAGS = new Set([
   "--body-file",
   "--description-file",
   "--candidate-manifest",
+  "--one-shot-manifest",
   "--previous-evaluation",
   "--evaluation",
   "--repeats",
@@ -76,13 +79,15 @@ export class CampaignCliError extends Error {
 
 function usage(): string {
   return [
-    "Usage: campaign.ts <revise|compose|evaluate|confirm|package> --artifact-root PATH [options]",
+    "Usage: campaign.ts <revise|compose|evaluate|confirm|held-out|package> --artifact-root PATH [options]",
     `Common: --source-root PATH --host ${SKILLOPT_HOSTS.join("|")} (default: KIBI_SKILLOPT_HOST, else codex)`,
     "revise: --skill SKILL --objective-file FILE --heading HEADING --allow-paid [--feedback FILE]",
     "compose: --skill SKILL (--body-file FILE [--description-file FILE] | --insertion-file FILE [--insertion-file FILE ...])",
     "evaluate: --skill SKILL --candidate-manifest FILE [1..3] --max-target-episodes N --repeats 1..3 --allow-paid [--noise-floor FILE] [--cell-timeout-ms MS] [--split development|train] [--family NAME ...]",
     "confirm: --previous-evaluation FILE --max-target-episodes N --repeats 1..3 --allow-paid [--noise-floor FILE] [--cell-timeout-ms MS]",
+    "held-out: --skill SKILL --candidate-manifest FILE [--one-shot-manifest FILE] --max-target-episodes N --allow-paid [--cell-timeout-ms MS]",
     "--cell-timeout-ms: per-cell wall-clock limit, 1..3600000 (default 300000); confirm must match the previous evaluation.",
+    "held-out: runs the skill's held-out cohort on the selected host and compares the candidate with the baseline and the one-shot comparator (the baseline again when no --one-shot-manifest is given); the artifact root is bound to one host and CLI version. It needs max-target-episodes of at least the cohort's cell count (63 for kibi-usage, 48 for every other skill).",
     "--split/--family: evaluate on the train split or on chosen families only; such evaluations are never development-cohort evidence and cannot be confirmed. Held-out is not reachable here.",
     "package: --candidate-manifest FILE [1..4] [--evaluation FILE]",
   ].join("\n");
@@ -126,10 +131,21 @@ function parseArgs(args: readonly string[]): ParsedArgs {
   if (
     command !== "evaluate" &&
     command !== "confirm" &&
+    command !== "held-out" &&
     values.has("--cell-timeout-ms")
   )
     throw new CampaignCliError(
-      "--cell-timeout-ms applies to evaluate and confirm only",
+      "--cell-timeout-ms applies to evaluate, confirm and held-out only",
+    );
+  if (command !== "held-out" && values.has("--one-shot-manifest"))
+    throw new CampaignCliError("--one-shot-manifest applies to held-out only");
+  // The held-out matrix fixes its own replicates and has no noise floor.
+  if (
+    command === "held-out" &&
+    (values.has("--repeats") || values.has("--noise-floor"))
+  )
+    throw new CampaignCliError(
+      "--repeats and --noise-floor do not apply to held-out",
     );
   // Confirm repeats the previous development cohort, so it takes no cohort.
   if (
@@ -375,6 +391,39 @@ export async function campaignMain(
         `${JSON.stringify({ command: args.command, status: evaluation.status, runId: evaluation.runId, noRegression: evaluation.aggregate.noRegression, contentHash: evaluation.contentHash, split: evaluation.context.split, families: evaluation.context.families, cellTimeoutMs: evaluation.context.cellTimeoutMs })}\n`,
       );
       return 0;
+    }
+    if (args.command === "held-out") {
+      const timeout = cellTimeoutMs(args);
+      const [manifest, ...extra] = await manifests(args);
+      if (manifest === undefined || extra.length > 0)
+        throw new CampaignCliError(
+          "held-out takes exactly one --candidate-manifest",
+        );
+      const comparatorPath = optionalValue(args, "--one-shot-manifest");
+      const run = await runHeldOutCampaign({
+        ...(timeout === undefined ? {} : { cellTimeoutMs: timeout }),
+        sourceRoot: source,
+        artifactRoot: artifact,
+        skill: skill(value(args, "--skill")),
+        manifest,
+        ...(comparatorPath === undefined
+          ? {}
+          : { comparator: await readCampaignManifest(comparatorPath) }),
+        maxTargetEpisodes: boundedInteger(
+          args,
+          "--max-target-episodes",
+          1,
+          256,
+        ),
+        allowPaid: args.allowPaid,
+        env,
+        host,
+        dependencies,
+      });
+      process.stdout.write(
+        `${JSON.stringify({ command: args.command, status: run.status, runId: run.runId, host: run.host, eligibility: run.eligibility, cellCount: run.cellCount, cellTimeoutMs: run.cellTimeoutMs })}\n`,
+      );
+      return run.eligibility === "eligible" ? 0 : 1;
     }
     if (args.command === "confirm") {
       const timeout = cellTimeoutMs(args);

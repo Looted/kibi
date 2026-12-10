@@ -12,8 +12,8 @@ semantic_text: When the operator selects the opencode host, SkillOpt preflight, 
 rationale: The operator asked to run SkillOpt target cells and the revise step on OpenCode against a self-hosted Qwen model, while Codex stays the default host.
 origin:
   kind: agent
-  ref: 'Operator request 2026-12-08: OpenCode as a third SkillOpt host. Maintainer request 2026-12-10: split REQ-skillopt-opencode-host by behavior to clear its broad-fanout finding.'
-  recorded_at: '2026-12-10T18:30:35.967Z'
+  ref: 'Operator request 2026-12-08: OpenCode as a third SkillOpt host. Split from REQ-skillopt-opencode-host by behavior after the broad-fanout review diagnostic on that requirement.'
+  recorded_at: '2026-12-10T19:53:22.261Z'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
 semantic_source_hash: e6ffa0efa0fd001d76c4d01bad666b33608f23248b8d52a53fd4073c854b1337
@@ -50,4 +50,4 @@ The parent mixed host routing, target-cell isolation, the revise step and event 
 
 ## Source
 
-> Operator request 2026-12-08: OpenCode as a third SkillOpt host
+> Operator request 2026-12-08: OpenCode as a third SkillOpt host. Split from REQ-skillopt-opencode-host by behavior after the broad-fanout review diagnostic on that requirement.

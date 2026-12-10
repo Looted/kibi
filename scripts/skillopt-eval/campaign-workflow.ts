@@ -48,6 +48,10 @@ import {
 import { probeFixtureReadiness } from "./fixture-readiness";
 import { materializeFixtureRun } from "./fixtures/materialize";
 import {
+  defaultEvaluateHeldOut,
+  heldOutTaskSpecs,
+} from "./held-out-evaluation";
+import {
   runCapabilityCanary,
   runPreflight,
   sourceWorktreeIsClean,
@@ -133,7 +137,7 @@ const CampaignHostRecordSchema = z
   })
   .strict();
 
-function campaignHost(
+export function campaignHost(
   host: SkillOptHost | undefined,
   env: NodeJS.ProcessEnv | undefined,
 ): CampaignHostRecord {
@@ -143,7 +147,7 @@ function campaignHost(
   };
 }
 
-function withCliVersion(
+export function withCliVersion(
   host: CampaignHostRecord,
   preflight: Readonly<{ codexVersion?: string | null }>,
 ): CampaignHostRecord {
@@ -157,12 +161,13 @@ function withCliVersion(
   };
 }
 
-type CampaignCommand =
+export type CampaignCommand =
   | "revise"
   | "compose"
   | "evaluate"
   | "confirm"
-  | "package";
+  | "package"
+  | "held-out";
 type EvaluationCommand = "evaluate" | "confirm";
 
 export type CampaignCell = Readonly<{
@@ -395,6 +400,17 @@ export type CampaignDependencies = Readonly<{
     sourceRoot: string;
     skill: CanonicalSkill;
   }) => Promise<string>;
+  /**
+   * Materializes the skill's held-out tasks, and nothing public, into a fresh
+   * fixture root. Only the held-out command calls it.
+   */
+  materializeHeldOutFixtures: (input: {
+    runRoot: string;
+    sourceRoot: string;
+    skill: CanonicalSkill;
+  }) => Promise<string>;
+  /** The held-out matrix: reservation, cells, completeness and receipt. */
+  evaluateHeldOut: typeof defaultEvaluateHeldOut;
   initializeBudget: typeof initializeTargetEpisodeBudget;
   createRuntimeLease: typeof createCodexRuntimeLease;
   /** Public task descriptors of one split; development unless told otherwise. */
@@ -584,7 +600,7 @@ function assertNoPaidFlag(): never {
   throw new CampaignArtifactError("allow_paid_required");
 }
 
-function sameFence(left: SourceFence, right: SourceFence): boolean {
+export function sameFence(left: SourceFence, right: SourceFence): boolean {
   return (
     left.head === right.head &&
     left.treeHash === right.treeHash &&
@@ -1423,6 +1439,15 @@ export const defaultCampaignDependencies: CampaignDependencies = {
       heldOutTasks: [],
     }).roots.runRoot;
   },
+  materializeHeldOutFixtures: async ({ runRoot, sourceRoot, skill }) => {
+    return materializeFixtureRun({
+      runRoot,
+      canonicalSkillRoot: join(sourceRoot, "packages/cli/src/public/skills"),
+      publicTasks: [],
+      heldOutTasks: heldOutTaskSpecs(skill),
+    }).roots.runRoot;
+  },
+  evaluateHeldOut: defaultEvaluateHeldOut,
   initializeBudget: initializeTargetEpisodeBudget,
   createRuntimeLease: createCodexRuntimeLease,
   developmentTasks: (fixtureRunRoot, skill, split = "development") =>
@@ -1445,7 +1470,7 @@ export const defaultCampaignDependencies: CampaignDependencies = {
   assemble: assembleCanonicalSkills,
 };
 
-function requirePaid(allowPaid: boolean): void {
+export function requirePaid(allowPaid: boolean): void {
   if (!allowPaid) assertNoPaidFlag();
   assertSkillOptModelsReadyForPaidWork();
 }
@@ -1490,7 +1515,7 @@ function validateCohortTasks(
   }
 }
 
-async function paidPreparation(
+export async function paidPreparation(
   input: Readonly<{
     store: CampaignArtifactStore;
     sourceRoot: string;
@@ -1621,7 +1646,7 @@ async function paidPreparation(
   };
 }
 
-async function openRunningStore(
+export async function openRunningStore(
   command: CampaignCommand,
   runId: string,
   sourceRoot: string,
@@ -1642,7 +1667,7 @@ async function openRunningStore(
   return store;
 }
 
-async function persistFailure(
+export async function persistFailure(
   store: CampaignArtifactStore,
   command: CampaignCommand,
   runId: string,
@@ -2141,7 +2166,7 @@ async function verifyPriorCampaignBeforeCanary(
   assertDerivedEvaluationConsistent(input.prior);
 }
 
-function assertSameCandidateSurface(
+export function assertSameCandidateSurface(
   manifests: readonly CampaignManifest[],
   skill: CanonicalSkill,
 ): void {
