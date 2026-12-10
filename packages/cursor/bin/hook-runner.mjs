@@ -7976,16 +7976,28 @@ function blockFrom(text, start) {
   }
   return text.slice(start);
 }
-function declaredBlocks(text) {
-  const found = new Map;
-  for (const pattern of PATTERNS)
+var REAL_PATTERNS = 3;
+function declarations(text) {
+  const found = [];
+  PATTERNS.forEach((pattern, index) => {
     for (const match of text.matchAll(pattern)) {
       const name = match[1];
       if (name.length < MIN_NAME || KEYWORDS.has(name))
         continue;
       const start = match.index + match[0].search(/\S/);
-      found.set(name, [...found.get(name) ?? [], blockFrom(text, start)]);
+      found.push({
+        name,
+        block: blockFrom(text, start),
+        real: index < REAL_PATTERNS
+      });
     }
+  });
+  return found;
+}
+function declaredBlocks(text) {
+  const found = new Map;
+  for (const { name, block } of declarations(text))
+    found.set(name, [...found.get(name) ?? [], block]);
   return found;
 }
 function escapeRegExp(text) {
@@ -8001,20 +8013,22 @@ function renameWords(text, renames) {
   const names = [...to.keys()].sort((a, b) => b.length - a.length).map(escapeRegExp).join("|");
   return text.replace(new RegExp(`(?<![${NAME_CHAR}])(?:${names})(?![${NAME_CHAR}])`, "gu"), (name) => to.get(name) ?? name);
 }
-function single(texts) {
+function gather(texts) {
   const all = new Map;
   for (const text of texts)
-    for (const [name, blocks] of declaredBlocks(text))
-      all.set(name, [...all.get(name) ?? [], ...blocks]);
-  const once = new Map;
-  for (const [name, blocks] of all)
-    if (blocks.length === 1)
-      once.set(name, blocks[0]);
-  return once;
+    for (const { name, block, real } of declarations(text)) {
+      const kinds = all.get(name) ?? { real: [], other: [] };
+      (real ? kinds.real : kinds.other).push(block);
+      all.set(name, kinds);
+    }
+  const blocks = new Map;
+  for (const [name, kinds] of all)
+    blocks.set(name, kinds.real.length > 0 ? kinds.real : kinds.other);
+  return blocks;
 }
 function detectNameRenames(before, after) {
-  const old = single(before);
-  const fresh = single(after);
+  const old = gather(before);
+  const fresh = gather(after);
   const declaredBefore = new Set;
   for (const text of before)
     for (const name of declaredBlocks(text).keys())
@@ -8031,9 +8045,9 @@ function detectNameRenames(before, after) {
     progress = false;
     const matches = new Map;
     for (const name of pending) {
-      const text = renameWords(old.get(name), renames);
-      const expected = renameWord(text, name, PLACEHOLDER);
-      matches.set(name, candidates.filter((candidate) => !claimed.has(candidate) && expected.includes(PLACEHOLDER) && renameWord(fresh.get(candidate), candidate, PLACEHOLDER) === expected));
+      const expected = old.get(name).map((block) => renameWord(renameWords(block, renames), name, PLACEHOLDER));
+      const key = [...expected].sort().join("\x02");
+      matches.set(name, candidates.filter((candidate) => !claimed.has(candidate) && expected.every((block) => block.includes(PLACEHOLDER)) && fresh.get(candidate).length === expected.length && fresh.get(candidate).map((block) => renameWord(block, candidate, PLACEHOLDER)).sort().join("\x02") === key));
     }
     const wanted = new Map;
     for (const found of matches.values())
