@@ -22,15 +22,15 @@ id: TEST-mcp-conditional-input-validation
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-a059665cf2bb7743dcf08e8b
+    receipt_id: PR-70cee9e1b81a49a56664b5ee
     test_id: TEST-mcp-conditional-input-validation
     scope: end_to_end
     outcome: passed
-    code_snapshot: df84fc91d0f807889519f20a576fcd787807fc96a14d6cb59f83a53eb62a9ce7
+    code_snapshot: 2bc97b12e9d01a44e918c311f070f56100e363a559878c842137f11289060215
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-11-17T07:51:06.675Z'
-    finished_at: '2026-11-17T07:51:06.923Z'
-    artifact_digest: df4a3670382a11cc1346f58fa45b0bf0952f8ea6c4c1f5cbf6a14dfa78e1ec61
+    started_at: '2026-12-10T04:49:59.434Z'
+    finished_at: '2026-12-10T05:07:52.455Z'
+    artifact_digest: 5eca9aedb1d7af2ba2ff2ed42272ed9507895dccc59c0960e67b8123ed463651
     contract_hash: 5936fd5180e00a78f915f92902ea8b609f574c90156203cb039533e695442c15
     binding_hash: 8a4fd43b75e6118624380784158244b180d04db203670b5cf08c911df4638659
     fingerprint: 4456179b364efd933a87b8d664061df1e6c607c6c415a8d1b8e6ec0563411d5b
