@@ -83,7 +83,10 @@ name the missing capability. Never read or edit `.kb/` files directly.
 - **Request conflicts with a recorded rule (any firmness):** the request would
   make the rule's statement false, including narrowing it or adding an
   exception (touching the same code is not a conflict; when you cannot tell,
-  ask). Name the rule (id and what it requires) and ask whether to change it. Do not implement the
+  ask). Name the rule (id and what it requires) and ask whether to change it;
+  when the change touches several recorded rules (the other requirements that
+  `kb_query`, `kb_search` and `kb_review_firm_edit` list beside a firm rule),
+  one question names every one. Do not implement the
   request and do not supersede the rule until the person says to change that
   rule.
 - **Edit confirmation declined by the person:** the requirement stands. Say

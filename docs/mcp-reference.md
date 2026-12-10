@@ -443,6 +443,8 @@ Retrieve entities by `type`, `id`, `tags`, or `sourceFile`, or ask typed questio
 - `fields` (optional, default `summary`): without `id`, rows carry the summary fields (id, type, title, status, source and the like, plus `firmness`); `full` returns every front matter field. A query with `id` always returns the full entity.
 - `includeBody` (optional, default `false`): with `id` only, also return the entity's authored Markdown body
 
+When the page shows one to five firm current requirements, the result also carries `otherRules`: up to five other current requirements linked to the same code path, each with `id`, `firmness`, a one-line `statement`, its `reason` (the purpose sentence of its recorded reason; absent when none is recorded) and `via` (`same_file`, `call` or `setting`, with the symbol and file). The same code path is the file the firm requirement's symbols are in, plus the symbols its code calls and the settings it reads. The listing stays within 1,500 characters, is ranked as the read hooks rank their rows, and is left out when there are no others. `nextActions` then holds one `ask_person` entry: ask the person one question that names every requirement in the list the change touches. `kb_search` adds the same `otherRules` and `ask_person` entry when its first result is a firm requirement, and `kb_review_firm_edit` when it records a review of one.
+
 **Returns:**
 Array of matching entities (`entities`) with deterministic ordering and the total `count`, cut to the [result size budget](#result-size-budget).
 

@@ -441,6 +441,7 @@ const BASE_DATA_SCHEMAS: Readonly<
       body: recordValue,
       truncated: booleanValue,
       truncation: recordValue,
+      otherRules: recordArray,
     },
     ["entities", "count"],
   ),
@@ -457,6 +458,7 @@ const BASE_DATA_SCHEMAS: Readonly<
       branchStore: recordValue,
       meta: recordValue,
       truncation: recordValue,
+      otherRules: recordArray,
     },
     ["results", "count"],
   ),
@@ -960,6 +962,7 @@ const BASE_DATA_SCHEMAS: Readonly<
       ...stringValue,
       description: "Why that verdict could not be computed.",
     },
+    otherRules: recordArray,
   }),
   kb_ingest_proof: objectData({
     artifactDigest: stringValue,

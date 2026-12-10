@@ -80,6 +80,13 @@
       "truncation": {
         "type": "object",
         "additionalProperties": true
+      },
+      "otherRules": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": true
+        }
       }
     }
   },
@@ -129,6 +136,13 @@
       "truncation": {
         "type": "object",
         "additionalProperties": true
+      },
+      "otherRules": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": true
+        }
       }
     }
   },
@@ -3228,6 +3242,13 @@
       "checkError": {
         "type": "string",
         "description": "Why that verdict could not be computed."
+      },
+      "otherRules": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": true
+        }
       }
     }
   },

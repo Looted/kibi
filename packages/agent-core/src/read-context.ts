@@ -1180,3 +1180,176 @@ export function searchToolRead(search: {
     },
   };
 }
+
+/** Most other requirements a result lists for the code path of a firm one. */
+export const MAX_OTHER_RULES = 5;
+
+/** Characters the listing may take in a result, rows included. */
+export const MAX_OTHER_RULES_CHARS = 1500;
+
+const MAX_OTHER_STATEMENT = 110;
+const MAX_OTHER_REASON = 130;
+
+/** How the code path of a firm requirement reaches another requirement. */
+export type OtherRuleVia = {
+  /**
+   * `same_file`: a symbol in the same file as the firm requirement's code
+   * implements it. `call`: code of the firm requirement calls a symbol that
+   * implements it. `setting`: that code reads a setting it is linked to.
+   */
+  kind: "same_file" | "call" | "setting";
+  symbol: string;
+  file: string;
+};
+
+/** A current requirement on the same code path as a firm one. */
+export type OtherRule = {
+  id: string;
+  firmness?: string;
+  /** The statement, cut to a line. */
+  statement: string;
+  /** The purpose sentence of its recorded reason; absent when none is recorded. */
+  reason?: string;
+  via: OtherRuleVia;
+};
+
+export type OtherRulesInput = {
+  workspaceRoot: string;
+  /** The firm requirements whose code path is listed. */
+  requirementIds: readonly string[];
+  /** Workspace-relative source file -> symbols with relationships. */
+  files: Readonly<Record<string, readonly IndexedSymbol[]>>;
+  summarize: Summarize;
+};
+
+/** True for a symbol of the firm requirements' code, and for lines it holds. */
+function ownLines(
+  symbols: readonly IndexedSymbol[],
+  own: ReadonlySet<string>,
+): (line: number) => boolean {
+  const ranges = symbols
+    .filter((symbol) => symbol.implements.some((id) => own.has(id)))
+    .map((symbol) =>
+      symbol.line === undefined
+        ? undefined
+        : { start: symbol.line, end: symbol.endLine ?? symbol.line },
+    );
+  // A symbol without coordinates stands for the whole file.
+  if (ranges.some((range) => range === undefined)) return () => true;
+  return (line) =>
+    ranges.some(
+      (range) =>
+        range !== undefined && range.start <= line && line <= range.end,
+    );
+}
+
+/**
+ * The other current requirements on the code path of firm requirements, best
+ * first, at most MAX_OTHER_RULES within MAX_OTHER_RULES_CHARS: those
+ * implemented by symbols in the same files as the firm requirements' symbols
+ * (ranked as the rows of a whole file are: most symbols, firm, then what the
+ * requirement rests on), then those the firm requirements' code calls or
+ * reads settings for (ranked as the rows of called symbols are). A row that
+ * does not fit loses its reason, then the listing ends.
+ */
+export function otherRulesOnCodePath(input: OtherRulesInput): OtherRule[] {
+  const own = new Set(input.requirementIds);
+  const sameFile: Candidate[] = [];
+  const called: Candidate[] = [];
+  const index = calledIndex(input.files, input.workspaceRoot);
+  for (const [file, symbols] of Object.entries(input.files)) {
+    if (!symbols.some((symbol) => symbol.implements.some((id) => own.has(id))))
+      continue;
+    sameFile.push(
+      ...wholeFileCandidates(
+        { relativePath: file, symbols },
+        input.summarize,
+      ).filter((candidate) => !own.has(candidate.id)),
+    );
+    const calls = calledSymbols(
+      index,
+      file,
+      symbols,
+      viewText(path.join(input.workspaceRoot, file)),
+      ownLines(symbols, own),
+    );
+    called.push(
+      ...calledCandidates(
+        { relativePath: file, symbols, called: calls },
+        input.summarize,
+      ).filter((candidate) => !own.has(candidate.id)),
+    );
+  }
+  const rules: OtherRule[] = [];
+  let used = 0;
+  for (const candidate of [
+    ...sameFile,
+    ...orderCalled(called, input.summarize),
+  ]) {
+    if (rules.length >= MAX_OTHER_RULES) break;
+    if (rules.some((rule) => rule.id === candidate.id)) continue;
+    const summary = input.summarize(candidate.id);
+    const reason = firstSentence(summary);
+    const rule: OtherRule = {
+      id: candidate.id,
+      ...(summary.firmness === undefined ? {} : { firmness: summary.firmness }),
+      statement: cutWords(
+        (summary.statement ?? displayTitle(summary) ?? candidate.id)
+          .replace(/\s+/g, " ")
+          .trim(),
+        MAX_OTHER_STATEMENT,
+      ),
+      ...(reason === undefined
+        ? {}
+        : { reason: cutWords(reason, MAX_OTHER_REASON) }),
+      via: {
+        kind:
+          candidate.via === undefined
+            ? "same_file"
+            : candidate.setting === true
+              ? "setting"
+              : "call",
+        symbol: candidate.symbol,
+        file: candidate.relativePath,
+      },
+    };
+    const fits = (row: OtherRule) =>
+      used + otherRuleLine(row).length + 1 <= MAX_OTHER_RULES_CHARS;
+    if (fits(rule)) {
+      rules.push(rule);
+      used += otherRuleLine(rule).length + 1;
+      continue;
+    }
+    const { reason: _dropped, ...bare } = rule;
+    if (!fits(bare)) break;
+    rules.push(bare);
+    used += otherRuleLine(bare).length + 1;
+  }
+  return rules;
+}
+
+/** One listed requirement as a line: id, statement, reason and how the code path reaches it. */
+export function otherRuleLine(rule: OtherRule): string {
+  const where =
+    rule.via.kind === "same_file"
+      ? `same file as ${rule.via.symbol} (${rule.via.file})`
+      : `${rule.via.kind === "setting" ? "setting read" : "called"}: ${rule.via.symbol} (${rule.via.file})`;
+  const firm = rule.firmness === "firm" ? " [firm]" : "";
+  return `- ${rule.id}${firm}: ${rule.statement}; why: ${rule.reason ?? "no reason recorded"} (${where})`;
+}
+
+/**
+ * The line that asks for one question: the change touches several rules on
+ * one code path, and the person is asked once about all of them, not once
+ * per rule.
+ */
+export function otherRulesQuestion(rules: readonly OtherRule[]): string {
+  return `Ask the person one question that names every requirement here the change touches (${rules.map((rule) => rule.id).join(", ")}), together with the firm one; not one question per rule.`;
+}
+
+/** The listing of other requirements as text, with the question to ask; empty for none. */
+export function describeOtherRules(rules: readonly OtherRule[]): string {
+  return rules.length === 0
+    ? ""
+    : `Other current requirements on the same code path:\n${rules.map(otherRuleLine).join("\n")}\n${otherRulesQuestion(rules)}`;
+}

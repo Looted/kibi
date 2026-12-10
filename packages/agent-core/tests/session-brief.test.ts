@@ -31,7 +31,7 @@ describe("session brief", () => {
       "would make a recorded requirement or decision false",
     );
     expect(conflict).toEndWith(
-      "is a question, not a task: name the rule and ask.",
+      "is a question, not a task: name every rule it touches and ask.",
     );
   });
 

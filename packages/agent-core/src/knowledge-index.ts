@@ -780,11 +780,13 @@ export type EntitySummary = {
 /** The last index `linkedCodeOf` built, by manifest and coordinates file state. */
 const linkedIndexMemo = new Map<string, KnowledgeIndex>();
 
-/** The code of the symbols that implement a requirement, with line ranges when the coordinates know them. */
-export function linkedCodeOf(
+/**
+ * The index of the workspace's symbol manifest, read once while the manifest
+ * and the coordinates keep their size and mtime; undefined without a manifest.
+ */
+export function workspaceKnowledgeIndex(
   workspaceRoot: string,
-  requirementId: string,
-): LinkedCode[] {
+): KnowledgeIndex | undefined {
   const manifestPath = path.join(workspaceRoot, SYMBOLS_MANIFEST);
   const coordinatesPath = path.join(workspaceRoot, SYMBOL_COORDINATES);
   const stamp = (file: string) => {
@@ -802,7 +804,7 @@ export function linkedCodeOf(
     try {
       manifest = fs.readFileSync(manifestPath, "utf8");
     } catch {
-      return [];
+      return undefined;
     }
     let coordinates: Coordinates = {};
     try {
@@ -816,6 +818,16 @@ export function linkedCodeOf(
     linkedIndexMemo.clear();
     linkedIndexMemo.set(key, index);
   }
+  return index;
+}
+
+/** The code of the symbols that implement a requirement, with line ranges when the coordinates know them. */
+export function linkedCodeOf(
+  workspaceRoot: string,
+  requirementId: string,
+): LinkedCode[] {
+  const index = workspaceKnowledgeIndex(workspaceRoot);
+  if (index === undefined) return [];
   const linked: LinkedCode[] = [];
   for (const [sourceFile, symbols] of Object.entries(index.files)) {
     for (const symbol of symbols) {
@@ -1300,6 +1312,7 @@ function flushLink(links: EntityLink[], pending: PendingLink | undefined) {
 export function readEntitySummary(
   workspaceRoot: string,
   entityId: string,
+  options: { doubt?: boolean } = {},
 ): EntitySummary {
   const summary = readSummaryHead(workspaceRoot, entityId);
   // Only a closed requirement can be a replaced one (an open one is flagged
@@ -1308,7 +1321,12 @@ export function readEntitySummary(
     const successor = supersedingRequirement(workspaceRoot, entityId);
     if (successor !== undefined) summary.supersededBy = successor;
   }
-  if (entityId.startsWith("REQ-") && isCurrentFirmSummary(summary)) {
+  // `doubt: false` skips the Git history and contradiction reads that decide whether a firm requirement is in doubt.
+  if (
+    options.doubt !== false &&
+    entityId.startsWith("REQ-") &&
+    isCurrentFirmSummary(summary)
+  ) {
     const open = openWorkspaceContradictions(workspaceRoot, entityId)[0];
     if (open !== undefined)
       summary.contradicted = {

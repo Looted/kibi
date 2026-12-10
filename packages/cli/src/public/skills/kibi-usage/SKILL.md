@@ -74,8 +74,8 @@ never supply one. A file with no linked symbols can still be governed.
 Hook snippets name the requirements a file implements, what they must keep
 true, and their tests (`resources/hook-snippets.md`). A request that would
 make a recorded requirement or ADR false (narrowing it or adding an exception
-counts; touching its code does not) is a question, not a task: name the rule
-and ask; change the code or the rule only when the person says so. Load
+counts; touching code does not) is a question, not a task: name every rule it
+touches and ask; change code or rule only when the person says so. Load
 `kibi-decisions` when a request conflicts with a rule.
 
 ## 3. Record

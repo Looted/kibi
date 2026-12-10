@@ -378,16 +378,28 @@ export function toKibiResult<T>(
   };
 }
 
+/** Operations whose payload names its next steps in `nextActions`, which the envelope lifts. */
+const LIFTS_NEXT_ACTIONS: ReadonlySet<string> = new Set([
+  "kb_search",
+  "kb_query",
+  "kb_review_firm_edit",
+]);
+
 /**
- * A kb_search payload names its next calls in `nextActions`, and the envelope
- * lifts them to its own top-level field. The copy in the data would show the
- * same calls twice to a host that reads the whole result, so it is dropped.
+ * A kb_search, kb_query or kb_review_firm_edit payload names its next steps
+ * in `nextActions`, and the envelope lifts them to its own top-level field.
+ * The copy in the data would show the same steps twice to a host that reads
+ * the whole result, so it is dropped.
  */
 function withoutLiftedNextActions<T>(
   spec: { readonly name: string },
   data: T,
 ): T {
-  if (spec.name !== "kb_search" || !record(data) || !("nextActions" in data))
+  if (
+    !LIFTS_NEXT_ACTIONS.has(spec.name) ||
+    !record(data) ||
+    !("nextActions" in data)
+  )
     return data;
   const { nextActions: _lifted, ...rest } = data;
   return rest as T;
