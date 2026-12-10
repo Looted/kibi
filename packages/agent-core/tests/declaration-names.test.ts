@@ -3,7 +3,8 @@ import {
   declaredBlocks,
   detectNameRenames,
   renameWord,
-} from "../../src/traceability/declaration-names.js";
+  renameWords,
+} from "../src/declaration-names";
 
 describe("declaredBlocks", () => {
   test("reads functions, constants, classes, methods and function properties, nested or not", () => {
@@ -105,5 +106,24 @@ describe("detectNameRenames", () => {
         ["function countRefundsSent(a: string) {\n  return a.length + 1;\n}\n"],
       ),
     ).toEqual([]);
+  });
+});
+
+describe("renameWords", () => {
+  test("writes every rename at once, so a swap or a chain is not applied twice", () => {
+    expect(
+      renameWords("first(second(third))", [
+        { from: "first", to: "second" },
+        { from: "second", to: "first" },
+        { from: "third", to: "first" },
+      ]),
+    ).toBe("second(first(first))");
+  });
+
+  test("leaves a longer name that contains the old one alone, and does nothing without renames", () => {
+    expect(
+      renameWords("countRefunds(count)", [{ from: "count", to: "n" }]),
+    ).toBe("countRefunds(n)");
+    expect(renameWords("count(count)", [])).toBe("count(count)");
   });
 });

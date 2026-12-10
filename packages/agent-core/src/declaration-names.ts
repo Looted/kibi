@@ -124,6 +124,26 @@ export function renameWord(text: string, from: string, to: string): string {
   );
 }
 
+/**
+ * `text` with every whole identifier a rename names written as its new name,
+ * all at once, so a swap or a chain of renames is not applied twice.
+ */
+export function renameWords(
+  text: string,
+  renames: readonly NameRename[],
+): string {
+  if (renames.length === 0) return text;
+  const to = new Map(renames.map((rename) => [rename.from, rename.to]));
+  const names = [...to.keys()]
+    .sort((a, b) => b.length - a.length)
+    .map(escapeRegExp)
+    .join("|");
+  return text.replace(
+    new RegExp(`(?<![${NAME_CHAR}])(?:${names})(?![${NAME_CHAR}])`, "gu"),
+    (name) => to.get(name) ?? name,
+  );
+}
+
 /** The one block of each name that is declared exactly once. */
 function single(texts: readonly string[]): Map<string, string> {
   const all = new Map<string, string[]>();

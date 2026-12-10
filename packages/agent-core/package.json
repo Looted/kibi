@@ -66,6 +66,10 @@
       "types": "./dist/code-contradictions.d.ts",
       "default": "./dist/code-contradictions.js"
     },
+    "./declaration-names": {
+      "types": "./dist/declaration-names.d.ts",
+      "default": "./dist/declaration-names.js"
+    },
     "./code-drift": {
       "types": "./dist/code-drift.d.ts",
       "default": "./dist/code-drift.js"

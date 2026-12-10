@@ -419,6 +419,135 @@ describe("code changed after the change a requirement records", () => {
     ).toBeUndefined();
   });
 
+  describe("a commit that only renames identifiers", () => {
+    const REFUND_RULE =
+      "A refund must not exceed the amount paid for the order.";
+
+    /** A repository whose requirement records #10 and whose later commit rewrites `after` over `before`. */
+    function renamed(
+      before: Record<string, string>,
+      after: Record<string, string>,
+      linked: { title: string; file: string }[],
+    ): ReturnType<typeof changed> {
+      const root = fs.mkdtempSync(
+        path.join(os.tmpdir(), "kibi-code-drift-rename-"),
+      );
+      dirs.push(root);
+      git(root, "init", "-q", "-b", "main");
+      for (const [file, text] of Object.entries(before))
+        write(root, file, text);
+      commit(root, "feat: cap refunds (#10)", "2026-01-01T00:00:00Z");
+      write(
+        root,
+        ".kb/requirements/REQ-refund.md",
+        `---\nid: REQ-refund\ntitle: Refund cap\nstatus: active\nfirmness: firm\nsemantic_text: ${REFUND_RULE}\norigin:\n  kind: import\n  ref: 'merged pull requests: #10'\n---\n\n${REFUND_RULE}\n`,
+      );
+      write(
+        root,
+        ".kb/symbols.yaml",
+        `symbols:\n${linked
+          .map(
+            (symbol, index) =>
+              `  - id: SYM-refund-${index}\n    title: ${symbol.title}\n    sourceFile: ${symbol.file}\n    relationships:\n      - type: implements\n        target: REQ-refund\n`,
+          )
+          .join("")}`,
+      );
+      commit(root, "chore(kb): onboard", "2026-01-02T00:00:00Z");
+      for (const [file, text] of Object.entries(after)) write(root, file, text);
+      commit(root, "feat: rework the cap", "2026-02-01T00:00:00Z");
+      clearCodeChangeMemo();
+      const document = fs.readFileSync(
+        path.join(root, ".kb/requirements/REQ-refund.md"),
+        "utf8",
+      );
+      return codeChangedAfterRecord(
+        root,
+        "REQ-refund",
+        document,
+        linkedCodeOf(root, "REQ-refund"),
+      );
+    }
+
+    const CAP = (name: string, extra = "") =>
+      `export function ${name}(order: Order) {\n  return order.paid${extra};\n}\n`;
+
+    test("is not a change to the code", () => {
+      expect(
+        renamed(
+          { "src/refund.ts": CAP("refundLimit") },
+          { "src/refund.ts": CAP("refundCap") },
+          [{ title: "refundCap", file: "src/refund.ts" }],
+        ),
+      ).toBeUndefined();
+    });
+
+    test("covers several names, nested helpers and callers in other files", () => {
+      const before = {
+        "src/refund.ts":
+          "import { paidOf } from './order';\nexport function refundLimit(order: Order) {\n  const trimmedPaid = (value: number) => Math.max(value, 0);\n  return trimmedPaid(paidOf(order));\n}\n",
+        "src/order.ts":
+          "export function paidOf(order: Order) {\n  return order.paid;\n}\n",
+      };
+      const after = {
+        "src/refund.ts":
+          "import { amountPaid } from './order';\nexport function refundCap(order: Order) {\n  const floorAtZero = (value: number) => Math.max(value, 0);\n  return floorAtZero(amountPaid(order));\n}\n",
+        "src/order.ts":
+          "export function amountPaid(order: Order) {\n  return order.paid;\n}\n",
+      };
+      expect(
+        renamed(before, after, [{ title: "refundCap", file: "src/refund.ts" }]),
+      ).toBeUndefined();
+    });
+
+    test("still counts when the commit changes anything else too", () => {
+      const found = renamed(
+        { "src/refund.ts": CAP("refundLimit") },
+        { "src/refund.ts": CAP("refundCap", " * 2") },
+        [{ title: "refundCap", file: "src/refund.ts" }],
+      );
+      expect(found?.changes[0]?.subject).toBe("feat: rework the cap");
+    });
+
+    test("an earlier behaviour change is still named after a later rename", () => {
+      const root = fs.mkdtempSync(
+        path.join(os.tmpdir(), "kibi-code-drift-rename-later-"),
+      );
+      dirs.push(root);
+      git(root, "init", "-q", "-b", "main");
+      write(root, "src/refund.ts", CAP("refundLimit"));
+      commit(root, "feat: cap refunds (#10)", "2026-01-01T00:00:00Z");
+      write(
+        root,
+        ".kb/requirements/REQ-refund.md",
+        `---\nid: REQ-refund\ntitle: Refund cap\nstatus: active\nfirmness: firm\nsemantic_text: ${REFUND_RULE}\norigin:\n  kind: import\n  ref: 'merged pull requests: #10'\n---\n\n${REFUND_RULE}\n`,
+      );
+      write(
+        root,
+        ".kb/symbols.yaml",
+        "symbols:\n  - id: SYM-refund\n    title: refundCap\n    sourceFile: src/refund.ts\n    relationships:\n      - type: implements\n        target: REQ-refund\n",
+      );
+      commit(root, "chore(kb): onboard", "2026-01-02T00:00:00Z");
+      write(root, "src/refund.ts", CAP("refundLimit", " * 2"));
+      commit(root, "feat: double the cap", "2026-02-01T00:00:00Z");
+      write(root, "src/refund.ts", CAP("refundCap", " * 2"));
+      commit(root, "feat: rename the cap", "2026-03-01T00:00:00Z");
+      clearCodeChangeMemo();
+      const document = fs.readFileSync(
+        path.join(root, ".kb/requirements/REQ-refund.md"),
+        "utf8",
+      );
+      const found = codeChangedAfterRecord(
+        root,
+        "REQ-refund",
+        document,
+        linkedCodeOf(root, "REQ-refund"),
+      );
+      expect(found?.changes.map((change) => change.subject)).toEqual([
+        "feat: double the cap",
+      ]);
+    });
+  });
+
   test("outside a Git repository nothing is known", () => {
     const root = fs.mkdtempSync(
       path.join(os.tmpdir(), "kibi-code-drift-nogit-"),
