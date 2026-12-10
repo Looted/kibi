@@ -650,8 +650,8 @@ function privateDeclarationLines(
  * What the code's history says when the requirement's code last changed before
  * the requirement was recorded and nothing has touched the file since: the
  * same check the pre-edit note makes (see `codeHistoryBeforeRecord`), for the
- * reviewed symbol's lines at HEAD (`code`) and for the file, since the lines
- * may have moved with the edit. Empty when it does not apply: the code changed after the
+ * reviewed symbol's lines at HEAD (`code`), or for the file when those lines
+ * have no history. Empty when it does not apply: the code changed after the
  * record (the requirement is in doubt for that reason) or no history is
  * known. An open contradiction does not stop it applying: `holds` needs one.
  */
@@ -672,13 +672,6 @@ export function conflictHistories(
     ) !== undefined
   )
     return [];
-  const file = codeHistoryBeforeRecord(
-    workspaceRoot,
-    requirementId,
-    document,
-    sourceFile,
-  );
-  if (file === undefined) return [];
   const span =
     code.startLine >= 1
       ? codeHistoryBeforeRecord(
@@ -689,9 +682,10 @@ export function conflictHistories(
           [{ line: code.startLine, endLine: code.endLine }],
         )
       : undefined;
-  return span === undefined || span.commit === file.commit
-    ? [file]
-    : [span, file];
+  const found =
+    span ??
+    codeHistoryBeforeRecord(workspaceRoot, requirementId, document, sourceFile);
+  return found === undefined ? [] : [found];
 }
 
 const words = (text: string): string[] =>

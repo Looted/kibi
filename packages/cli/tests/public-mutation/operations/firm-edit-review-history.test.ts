@@ -326,28 +326,43 @@ describe("holds when the lines and the file last changed in different commits", 
     return { root, spanSha, fileSha };
   }
 
-  test("a question naming either commit is accepted", async () => {
-    for (const which of ["spanSha", "fileSha"] as const) {
-      const found = twoCommits();
-      await recordContradiction(found.root);
-      expect(found.spanSha).not.toBe(found.fileSha);
-      await executeReviewFirmEdit(
-        {
-          reviews: [
-            holds({
-              conflictQuestion: `${found[which]} made keys expire after 90 ms; should ninety days win?`,
-              requestQuote: "Yes, ninety days.",
-            }),
-          ],
-        },
-        context(found.root),
-        deps,
-      );
-      expect(confirmedOf(found.root)?.quote).toBe("Yes, ninety days.");
-    }
+  test("a question naming the symbol's commit is accepted", async () => {
+    const found = twoCommits();
+    await recordContradiction(found.root);
+    expect(found.spanSha).not.toBe(found.fileSha);
+    await executeReviewFirmEdit(
+      {
+        reviews: [
+          holds({
+            conflictQuestion: `${found.spanSha} made keys expire after 90 ms; should ninety days win?`,
+            requestQuote: "Yes, ninety days.",
+          }),
+        ],
+      },
+      context(found.root),
+      deps,
+    );
+    expect(confirmedOf(found.root)?.quote).toBe("Yes, ninety days.");
   });
 
-  test("a question naming neither is refused, listing both", async () => {
+  test("a question naming only the file's commit is refused, and the refusal names the symbol's commit", async () => {
+    const found = twoCommits();
+    await recordContradiction(found.root);
+    const message = await refusal(
+      found.root,
+      holds({
+        conflictQuestion: `${found.fileSha} exported the unit; should ninety days win?`,
+        requestQuote: "Yes, ninety days.",
+      }),
+    );
+    expect(message).toContain(
+      `conflictQuestion does not name ${found.spanSha}`,
+    );
+    expect(message).not.toContain(found.fileSha);
+    expect(confirmedOf(found.root)?.quote).toBeUndefined();
+  });
+
+  test("a question naming neither is refused, naming the symbol's commit", async () => {
     const found = twoCommits();
     await recordContradiction(found.root);
     expect(
@@ -358,9 +373,7 @@ describe("holds when the lines and the file last changed in different commits", 
           requestQuote: "Yes.",
         }),
       ),
-    ).toContain(
-      `conflictQuestion does not name ${found.spanSha} or ${found.fileSha}`,
-    );
+    ).toContain(`conflictQuestion does not name ${found.spanSha}.`);
   });
 });
 
@@ -567,8 +580,8 @@ describe("holds when the edit moved the symbol's lines", () => {
     expect(message).not.toContain(`last changed in ${fileSha}`);
   });
 
-  test("accepts a question naming the span's commit, its last touch or the file's", async () => {
-    for (const named of ["spanSha", "lastSha", "fileSha"] as const) {
+  test("accepts a question naming the span's commit or its last touch, and refuses the file's", async () => {
+    for (const named of ["spanSha", "lastSha"] as const) {
       const found = moved();
       const message = await run(
         found.root,
@@ -580,6 +593,16 @@ describe("holds when the edit moved the symbol's lines", () => {
       expect(message).toBeUndefined();
       expect(confirmedOf(found.root)?.quote).toBe("Yes, ninety days.");
     }
+    const found = moved();
+    const message = await run(
+      found.root,
+      holds({
+        conflictQuestion: `${found.fileSha} renamed the unit; should ninety days win?`,
+        requestQuote: "Yes, ninety days.",
+      }),
+    );
+    expect(message).toContain("conflictQuestion does not name");
+    expect(message).not.toContain(found.fileSha);
   });
 
   /** HEAD's text with the function renamed, so HEAD has no such declaration. */
