@@ -433,3 +433,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6b4cef0890ef
+  - type: implements
+    from: SYM-declaration-names-renameWord
+    to: REQ-symbol-links-follow-rename
+    created_at: 2026-12-10T00:27:42.134Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a1e65e750e1e
+  - type: covered_by
+    from: SYM-declaration-names-renameWord
+    to: TEST-symbol-links-follow-rename
+    created_at: 2026-12-10T00:27:42.151Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4e51a3beb941

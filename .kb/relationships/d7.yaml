@@ -475,3 +475,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-aa785a889a56
+  - type: executable_for
+    from: SYM-test-symbol-links-follow-rename
+    to: TEST-symbol-links-follow-rename
+    created_at: 2026-12-09T22:30:10.349Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b651d0265deb

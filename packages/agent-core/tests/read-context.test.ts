@@ -15,6 +15,8 @@ import {
   grepRegExp,
   hookReadRows,
   matchingLines,
+  orderCalled,
+  purposeSentence,
   readContext,
   resolveReadViews,
   searchToolRead,
@@ -200,7 +202,7 @@ describe("rows for the code in view", () => {
   });
 
   test("an event over its character budget drops the rows, then the hint, that do not fit", () => {
-    const deep = (name: string) => `src/${"nested/".repeat(40)}${name}.ts`;
+    const deep = (name: string) => `src/${"nested/".repeat(55)}${name}.ts`;
     const context = rows([
       {
         relativePath: deep("a"),
@@ -837,5 +839,1009 @@ describe("ReDoS and time-budget safety", () => {
         word: false,
       }),
     ).toEqual([3]);
+  });
+});
+
+describe("rows for code the lines in view call", () => {
+  const QUOTA: IndexedSymbol[] = [
+    symbol("assertWithinRefundQuota", 1, 9, ["REQ-quota"]),
+    symbol("fmt", 20, 22, ["REQ-short"]),
+  ];
+  const files: Record<string, IndexedSymbol[]> = {
+    "src/quota.ts": QUOTA,
+    "src/orgs.ts": ORGS,
+  };
+  const calledSummaries: Record<string, EntitySummary> = {
+    "REQ-quota": {
+      id: "REQ-quota",
+      title: "Refunds per account are limited each day",
+      status: "open",
+      why: {
+        recorded: true,
+        text: "The limit bounds how much money one account can move out in a day. A later note follows.",
+        from: "rationale",
+      },
+    },
+    "REQ-closed": {
+      id: "REQ-closed",
+      title: "A closed rule",
+      status: "superseded",
+    },
+  };
+  const summarizeCalled = (id: string): EntitySummary =>
+    calledSummaries[id] ?? summarize(id);
+
+  const HANDLER = [
+    'import { assertWithinRefundQuota } from "./quota";',
+    "export async function refundHandler(user: string) {",
+    "  assertWithinRefundQuota(user);",
+    "  return fmt(user);",
+    "}",
+    "",
+  ].join("\n");
+
+  function workspace(): string {
+    const root = tempDir();
+    write(root, "src/handler.ts", HANDLER);
+    write(
+      root,
+      "src/quota.ts",
+      "export function assertWithinRefundQuota() {}\n",
+    );
+    write(root, "src/ledger.ts", "createLedger()\n");
+    return root;
+  }
+
+  function input(root: string, stateDir?: string, sessionKey = "s") {
+    return {
+      workspaceRoot: root,
+      files,
+      isSource: () => true,
+      summarize: summarizeCalled,
+      stateDir,
+      sessionKey,
+    };
+  }
+
+  const handlerRead = (
+    root: string,
+    focus?: { start: number; end: number }[],
+  ) => ({
+    absolute: path.join(root, "src/handler.ts"),
+    directory: false,
+    ...(focus ? { focus } : {}),
+  });
+
+  test("a whole read of a file that calls a linked function names its requirement and why", () => {
+    const root = workspace();
+    const context = hookReadRows([handlerRead(root)], input(root));
+    expect(context?.ids).toEqual(["REQ-quota"]);
+    expect(context?.text).toContain(
+      "- REQ-quota: Refunds per account are limited each day — via assertWithinRefundQuota (quota.ts); why: The limit bounds how much money one account can move out in a day",
+    );
+    expect(context?.text).not.toContain("A later note follows");
+    // Short names (fmt) are not taken for a call.
+    expect(context?.text).not.toContain("REQ-short");
+    expect(context?.paths).toEqual(["src/handler.ts"]);
+  });
+
+  test("only the lines in view count, and a search counts its matched lines", () => {
+    const root = workspace();
+    expect(
+      hookReadRows([handlerRead(root, [{ start: 4, end: 5 }])], input(root)),
+    ).toBeUndefined();
+    expect(
+      hookReadRows([handlerRead(root, [{ start: 3, end: 3 }])], input(root))
+        ?.ids,
+    ).toEqual(["REQ-quota"]);
+    const search = {
+      absolute: path.join(root, "src/handler.ts"),
+      directory: false,
+      grep: {
+        pattern: "return",
+        ignoreCase: false,
+        fixed: false,
+        basic: false,
+        word: false,
+      },
+    };
+    expect(hookReadRows([search], input(root))).toBeUndefined();
+    expect(
+      hookReadRows(
+        [{ ...search, grep: { ...search.grep, pattern: "assert" } }],
+        input(root),
+      )?.ids,
+    ).toEqual(["REQ-quota"]);
+  });
+
+  test("a symbol the file defines, or one defined in several files, names nothing", () => {
+    const root = workspace();
+    const own = {
+      ...input(root),
+      files: {
+        ...files,
+        "src/handler.ts": [
+          symbol("assertWithinRefundQuota", 1, 3, ["REQ-own"]),
+        ],
+      },
+    };
+    expect(hookReadRows([handlerRead(root)], own)?.ids).toEqual(["REQ-own"]);
+    const twice = {
+      ...input(root),
+      files: {
+        ...files,
+        "src/other.ts": [
+          symbol("assertWithinRefundQuota", 1, 3, ["REQ-other"]),
+        ],
+      },
+    };
+    expect(hookReadRows([handlerRead(root)], twice)).toBeUndefined();
+  });
+
+  test("a retired requirement of a called symbol names nothing", () => {
+    const root = workspace();
+    const retired = {
+      ...input(root),
+      files: {
+        "src/quota.ts": [
+          symbol("assertWithinRefundQuota", 1, 9, ["REQ-closed"]),
+        ],
+      },
+    };
+    expect(hookReadRows([handlerRead(root)], retired)).toBeUndefined();
+  });
+
+  test("a firm row of the focused symbol comes first, then the called one, then the other rows of code in view, three rows in all", () => {
+    const view: ReadView = {
+      relativePath: "src/orgs.ts",
+      symbols: ORGS,
+      focus: [{ start: 1, end: 20 }],
+      called: [
+        {
+          name: "assertWithinRefundQuota",
+          relativePath: "src/quota.ts",
+          implements: ["REQ-quota"],
+        },
+      ],
+    };
+    const context = readContext({
+      views: [view],
+      summarize: summarizeCalled,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    expect(context?.ids).toEqual(["REQ-cap", "REQ-quota", "REQ-name"]);
+    const full = readContext({
+      views: [
+        { ...view, symbols: [...ORGS, symbol("extra", 1, 20, ["REQ-extra"])] },
+      ],
+      summarize: summarizeCalled,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    expect(full?.ids).toHaveLength(3);
+    expect(full?.ids.slice(0, 2)).toEqual(["REQ-cap", "REQ-quota"]);
+  });
+
+  test("a called row is shown once per session and counts against the session rows", () => {
+    const root = workspace();
+    const stateDir = tempDir();
+    expect(
+      hookReadRows([handlerRead(root)], input(root, stateDir))?.ids,
+    ).toEqual(["REQ-quota"]);
+    expect(
+      hookReadRows([handlerRead(root)], input(root, stateDir)),
+    ).toBeUndefined();
+    const spent = tempDir();
+    const ledger = path.join(
+      spent,
+      "read-rows",
+      `${createHash("sha256").update("full").digest("hex").slice(0, 32)}.jsonl`,
+    );
+    fs.mkdirSync(path.dirname(ledger), { recursive: true });
+    fs.writeFileSync(
+      ledger,
+      `${JSON.stringify({ rows: MAX_SESSION_ROWS, chars: 0 })}\n`,
+    );
+    expect(
+      hookReadRows([handlerRead(root)], input(root, spent, "full")),
+    ).toBeUndefined();
+  });
+
+  test("a row the lines in view reach is shown within the event limits even when the session's characters are spent", () => {
+    const root = workspace();
+    const stateDir = tempDir();
+    const ledger = path.join(
+      stateDir,
+      "read-rows",
+      `${createHash("sha256").update("k").digest("hex").slice(0, 32)}.jsonl`,
+    );
+    fs.mkdirSync(path.dirname(ledger), { recursive: true });
+    fs.writeFileSync(
+      ledger,
+      `${JSON.stringify({ rows: 0, chars: MAX_SESSION_CHARS - 60 })}\n`,
+    );
+    expect(
+      hookReadRows([handlerRead(root)], input(root, stateDir, "k"))?.ids,
+    ).toEqual(["REQ-quota"]);
+    expect(
+      readContext({
+        views: [
+          { relativePath: "src/x.ts", symbols: [symbol("x", 1, 2, ["REQ-x"])] },
+        ],
+        summarize,
+        stateDir,
+        sessionKey: "k",
+      })?.ids,
+    ).toEqual(["REQ-x"]);
+  });
+
+  test("a called row too long for the event is dropped", () => {
+    const long = (id: string): EntitySummary => ({
+      id,
+      title: "x".repeat(79),
+      status: "open",
+      why: { recorded: true, text: "y".repeat(400), from: "rationale" },
+    });
+    const view = (names: string[]): ReadView => ({
+      relativePath: "src/h.ts",
+      symbols: [],
+      called: names.map((name) => ({
+        name,
+        relativePath: "src/q.ts",
+        implements: [`REQ-${name}`],
+      })),
+    });
+    const context = readContext({
+      views: [view(["aaaaa", "bbbbb", "ccccc", "ddddd", "eeeee"])],
+      summarize: long,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    expect(context?.ids.length).toBeGreaterThan(0);
+    expect(context?.ids.length).toBeLessThan(5);
+    expect(context?.text.length).toBeLessThanOrEqual(MAX_EVENT_CHARS);
+  });
+
+  test("a search that qualifies too many requirements names no called rows either", () => {
+    const many: IndexedSymbol[] = Array.from(
+      { length: MAX_SEARCH_REQUIREMENTS + 1 },
+      (_, index) =>
+        symbol(`s${index}`, index + 1, index + 1, [`REQ-m${index}`]),
+    );
+    const context = readContext({
+      views: [
+        {
+          relativePath: "src/m.ts",
+          symbols: many,
+          matches: many.map((_, index) => index + 1),
+          called: [
+            {
+              name: "assertWithinRefundQuota",
+              relativePath: "src/quota.ts",
+              implements: ["REQ-quota"],
+            },
+          ],
+        },
+      ],
+      summarize: summarizeCalled,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    expect(context).toBeUndefined();
+  });
+
+  describe("settings of configuration symbols", () => {
+    const CONFIG = [
+      "export const orderLimits = {",
+      "  maxRefundsPerDay: 5,",
+      "  nested: { refundsPerDayWindow: 3, tiny: 1 },",
+      "};",
+      "",
+    ].join("\n");
+    const configFiles: Record<string, IndexedSymbol[]> = {
+      "src/config/orders.ts": [symbol("orderLimits", 1, 4, ["REQ-quota"])],
+    };
+    const SERVICE = [
+      "export function refund(user: string) {",
+      "  const limit = config.orders.limits.maxRefundsPerDay;",
+      "  return limit - tiny(user);",
+      "}",
+      "",
+    ].join("\n");
+
+    function project() {
+      const root = tempDir();
+      write(root, "src/config/orders.ts", CONFIG);
+      write(root, "src/orders/deep/service.ts", SERVICE);
+      write(root, "src/orders/deep/other.ts", "export const x = 1;\n");
+      return root;
+    }
+    const input = (root: string, files = configFiles) => ({
+      workspaceRoot: root,
+      files,
+      isSource: () => true,
+      summarize: summarizeCalled,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    const read = (root: string, file: string) => ({
+      absolute: path.join(root, file),
+      directory: false,
+    });
+
+    test("a nested file reading a setting through a property chain gets the requirement via the key and config path", () => {
+      const root = project();
+      const context = hookReadRows(
+        [read(root, "src/orders/deep/service.ts")],
+        input(root),
+      );
+      expect(context?.ids).toEqual(["REQ-quota"]);
+      expect(context?.text).toContain("via maxRefundsPerDay (orders.ts)");
+      expect(
+        hookReadRows([read(root, "src/orders/deep/other.ts")], input(root)),
+      ).toBeUndefined();
+    });
+
+    test("keys of a symbol with no line range come from the whole file, and nested keys count", () => {
+      const root = project();
+      write(
+        root,
+        "src/orders/deep/window.ts",
+        "export const w = limits.refundsPerDayWindow;\n",
+      );
+      const whole = {
+        "src/config/orders.ts": [
+          {
+            id: "SYM-c",
+            title: "orderLimits",
+            implements: ["REQ-quota"],
+            coveredBy: [],
+            executableFor: [],
+          },
+        ],
+      };
+      expect(
+        hookReadRows(
+          [read(root, "src/orders/deep/window.ts")],
+          input(root, whole),
+        )?.text,
+      ).toContain("via refundsPerDayWindow (orders.ts)");
+    });
+
+    test("a key two configuration symbols define, or a key read in the configuration file itself, names nothing", () => {
+      const root = project();
+      const twice = {
+        ...configFiles,
+        "src/config/other.ts": [symbol("otherLimits", 1, 4, ["REQ-short"])],
+      };
+      write(
+        root,
+        "src/config/other.ts",
+        "export const otherLimits = {\n  maxRefundsPerDay: 9,\n};\n\n\n",
+      );
+      expect(
+        hookReadRows(
+          [read(root, "src/orders/deep/service.ts")],
+          input(root, twice),
+        ),
+      ).toBeUndefined();
+      // The configuration file's own row is the in-view one, never "via".
+      expect(
+        hookReadRows([read(root, "src/config/orders.ts")], input(root))?.text,
+      ).not.toContain("via ");
+    });
+
+    test("a long in-doubt called row and a setting-reached row both fit the event", () => {
+      const root = project();
+      write(
+        root,
+        "src/orders/deep/route.ts",
+        [
+          "export function route(user: string) {",
+          "  assertWithinRefundQuota(user);",
+          "  return config.orders.maxRefundsPerDay;",
+          "}",
+          "",
+        ].join("\n"),
+      );
+      const files = {
+        "src/quota.ts": [
+          symbol("assertWithinRefundQuota", 1, 9, ["REQ-doubt"]),
+        ],
+        "src/config/orders.ts": [symbol("orderLimits", 1, 4, ["REQ-quota"])],
+      };
+      const summaries: Record<string, EntitySummary> = {
+        "REQ-doubt": {
+          id: "REQ-doubt",
+          title: "Refund amounts are validated before any payout is created",
+          status: "open",
+          firmness: "firm",
+          codeChanged: {
+            anchor: "added",
+            changes: [
+              {
+                lines: ["x".repeat(200), "y".repeat(200)],
+                notes: ["NOTE-1", "NOTE-2"],
+              },
+            ],
+          },
+          why: {
+            recorded: true,
+            text: "A payout that skips validation moves money out of an account with no check at all, which cannot be taken back.",
+            from: "rationale",
+          },
+        } as EntitySummary,
+        "REQ-quota": summarizeCalled("REQ-quota"),
+      };
+      const context = hookReadRows([read(root, "src/orders/deep/route.ts")], {
+        ...input(root, files),
+        summarize: (id) => summaries[id] ?? summarize(id),
+      });
+      expect(context?.ids).toEqual(["REQ-quota", "REQ-doubt"]);
+      expect(context?.text).toContain("[firm, in doubt]");
+      expect(context?.text).not.toContain("changed:");
+      expect(context?.text).toContain("via maxRefundsPerDay (orders.ts)");
+      expect(context?.text.length).toBeLessThanOrEqual(MAX_EVENT_CHARS);
+    });
+  });
+
+  test("called rows are tried setting keys first, then calls, firm first inside a group, then by shared words, fewer sharing requirements, id", () => {
+    const firm = (id: string): EntitySummary => ({
+      id,
+      title: id,
+      status: "open",
+      ...(id === "REQ-f" ? { firmness: "firm" as const } : {}),
+    });
+    const entry = (
+      id: string,
+      shared: number,
+      setting = false,
+      overlap = 0,
+    ): ReturnType<typeof orderCalled>[number] => ({
+      id,
+      symbol: "s",
+      relativePath: "p",
+      firmFocus: false,
+      via: "v",
+      shared,
+      setting,
+      overlap,
+    });
+    expect(
+      orderCalled(
+        [
+          entry("REQ-b", 1),
+          entry("REQ-a", 3),
+          entry("REQ-c", 1),
+          entry("REQ-d", 1),
+          entry("REQ-f", 5),
+          entry("REQ-w", 4, true),
+          entry("REQ-o", 4, false, 2),
+          entry("REQ-g", 9, true),
+        ],
+        firm,
+      ).map((candidate) => candidate.id),
+    ).toEqual([
+      "REQ-w",
+      "REQ-g",
+      "REQ-f",
+      "REQ-o",
+      "REQ-b",
+      "REQ-c",
+      "REQ-d",
+      "REQ-a",
+    ]);
+  });
+
+  describe("noise in called rows", () => {
+    const CONFIG = [
+      "export const billingLimits = {",
+      "  maxRefundsPerDay: 5,",
+      "  softDeleteRefunds: true,",
+      "  refundWindowDays: 7,",
+      "};",
+      "",
+    ].join("\n");
+    const ROUTE = [
+      "export async function route(user: string) {",
+      "  const account = await getUser(user);",
+      "  refundIdSchema.parse(user);",
+      "  sendRefundEmail(account);",
+      "  return config.billing.maxRefundsPerDay;",
+      "}",
+      "",
+    ].join("\n");
+    const files: Record<string, IndexedSymbol[]> = {
+      "src/config/billing.ts": [
+        symbol("billingLimits", 1, 5, ["REQ-cap", "REQ-soft", "REQ-window"]),
+      ],
+      "src/users.ts": [symbol("getUser", 1, 5, ["REQ-admin"])],
+      "src/schemas.ts": [
+        {
+          ...symbol("refundIdSchema", 1, 2, ["REQ-schema"]),
+          role: "type-shape",
+        },
+        symbol("paramsDto", 3, 4, ["REQ-dto"]),
+      ],
+      "src/mail.ts": [symbol("sendRefundEmail", 1, 5, ["REQ-mail"])],
+    };
+    const titles: Record<string, string> = {
+      "REQ-cap": "Refunds per account are limited each day",
+      "REQ-soft": "Deleted refund records are kept as soft deletes",
+      "REQ-window": "A refund can be requested within 7 days",
+      "REQ-admin": "The first registered user becomes an admin",
+      "REQ-schema": "Identifiers are validated by a schema",
+      "REQ-dto": "Parameters are typed",
+      "REQ-mail": "A refund email is sent when a refund is issued",
+    };
+    const summarizeTitles = (id: string): EntitySummary => ({
+      id,
+      title: titles[id] ?? id,
+      status: "open",
+    });
+    function project() {
+      const root = tempDir();
+      write(root, "src/route.ts", ROUTE);
+      write(root, "src/config/billing.ts", CONFIG);
+      return root;
+    }
+    const read = (root: string) => ({
+      absolute: path.join(root, "src/route.ts"),
+      directory: false,
+    });
+    const input = (root: string) => ({
+      workspaceRoot: root,
+      files,
+      isSource: () => true,
+      summarize: summarizeTitles,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+
+    test("the setting the handler reads comes first; schemas and mere references name nothing; an unrelated requirement of the key is left out", () => {
+      const root = project();
+      const context = hookReadRows([read(root)], input(root));
+      expect(context?.ids).toEqual(["REQ-cap", "REQ-mail", "REQ-admin"]);
+      expect(context?.text).toContain("via maxRefundsPerDay (billing.ts)");
+      for (const left of ["REQ-schema", "REQ-dto", "REQ-soft", "REQ-window"])
+        expect(context?.text).not.toContain(left);
+    });
+
+    test("a function only mentioned, not called, on the lines in view names nothing", () => {
+      const root = project();
+      write(root, "src/route.ts", "export const handlers = [getUser];\n");
+      expect(hookReadRows([read(root)], input(root))).toBeUndefined();
+    });
+
+    test("a requirement already shown for code in view is not repeated as a called row", () => {
+      const root = project();
+      const own = {
+        ...input(root),
+        files: {
+          ...files,
+          "src/route.ts": [symbol("route", 1, 6, ["REQ-cap"])],
+        },
+      };
+      const context = hookReadRows([read(root)], own);
+      expect(
+        context?.text.split("\n").filter((line) => line.includes("REQ-cap")),
+      ).toHaveLength(1);
+    });
+  });
+
+  test("a row too long for what is left is skipped and the next candidate is tried", () => {
+    const summaries = (id: string): EntitySummary => ({
+      id,
+      title: id === "REQ-aaaaa" ? "t".repeat(79) : "short",
+      status: "open",
+      ...(id === "REQ-aaaaa"
+        ? {
+            firmness: "firm" as const,
+            contradicted: { symbol: "s", sourceFile: "f", note: "n" },
+          }
+        : {}),
+    });
+    const context = readContext({
+      views: [
+        {
+          relativePath: "src/h.ts",
+          symbols: [],
+          called: [
+            {
+              name: "aaaaa",
+              relativePath: "src/q.ts",
+              implements: ["REQ-aaaaa"],
+            },
+            {
+              name: "bbbbb",
+              relativePath: "src/q.ts",
+              implements: ["REQ-bbbbb"],
+            },
+          ],
+        },
+      ],
+      summarize: summaries,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    expect(context?.ids).toEqual(["REQ-aaaaa", "REQ-bbbbb"]);
+    expect(context?.text).toContain("[firm, contradicted]");
+  });
+});
+
+describe("reasons and the row cap with called rows", () => {
+  const LONG_WHY =
+    "The limit bounds how much money one account can move out in a day. A later note follows that is not shown.";
+  const summaries: Record<string, EntitySummary> = {
+    "REQ-route-a": {
+      id: "REQ-route-a",
+      title:
+        "A refund can be cancelled by a privileged member of the account while it is pending",
+      status: "open",
+      firmness: "firm",
+      why: {
+        recorded: true,
+        text: "Cancelling is how a mistaken refund is stopped before the money leaves.",
+        from: "rationale",
+      },
+    },
+    "REQ-route-b": {
+      id: "REQ-route-b",
+      title:
+        "A refund can be resent only when it is expired, cancelled or rejected",
+      status: "open",
+      firmness: "firm",
+    },
+    "REQ-cap": {
+      id: "REQ-cap",
+      title: "The default of the daily per-account refund cap",
+      status: "open",
+      firmness: "firm",
+      why: { recorded: true, text: LONG_WHY, from: "rationale" },
+    },
+    "REQ-long": {
+      id: "REQ-long",
+      title: "Refunds per day are bounded",
+      status: "open",
+      why: {
+        recorded: true,
+        text: `${"word ".repeat(60)}end.`,
+        from: "rationale",
+      },
+    },
+  };
+  const summarizeReasons = (id: string): EntitySummary =>
+    summaries[id] ?? { id, title: id, status: "open" };
+  const route: IndexedSymbol[] = [
+    symbol("registerRoutes", 1, 20, ["REQ-route-a", "REQ-route-b"]),
+  ];
+  const reached = (name: string, kind: "call" | "setting") => ({
+    name,
+    kind,
+    relativePath: "apps/server/src/modules/billing/billing.config.ts",
+    implements: ["REQ-cap"],
+  });
+
+  test("two firm rows in view and a setting-reached cap make exactly three rows, the cap with its reason, within the event limit", () => {
+    const context = readContext({
+      views: [
+        {
+          relativePath: "src/route.ts",
+          symbols: route,
+          focus: [{ start: 1, end: 20 }],
+          called: [reached("maxRefundsPerDay", "setting")],
+        },
+      ],
+      summarize: summarizeReasons,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    const rowLines = (context?.text ?? "")
+      .split("\n")
+      .filter((line) => line.startsWith("- REQ-"));
+    expect(rowLines).toHaveLength(3);
+    const cap = rowLines.find((line) => line.includes("REQ-cap")) as string;
+    expect(cap).toContain("via maxRefundsPerDay (billing.config.ts)");
+    expect(cap).toContain(
+      "; why: The limit bounds how much money one account can move out in a day",
+    );
+    expect(cap).not.toContain("A later note");
+    expect(cap).not.toContain("apps/server");
+    // A row with a recorded reason ends with it; one without has none.
+    expect(rowLines.find((line) => line.includes("REQ-route-a"))).toContain(
+      "; why: Cancelling is how a mistaken refund is stopped",
+    );
+    expect(rowLines.find((line) => line.includes("REQ-route-b"))).not.toContain(
+      "why:",
+    );
+    expect(context?.text.length).toBeLessThanOrEqual(MAX_EVENT_CHARS);
+  });
+
+  test("a reason is cut on a word boundary near 120 characters and a title near 60", () => {
+    const context = readContext({
+      views: [
+        {
+          relativePath: "src/x.ts",
+          symbols: [symbol("x", 1, 9, ["REQ-long", "REQ-route-a"])],
+          focus: [{ start: 2, end: 2 }],
+        },
+      ],
+      summarize: summarizeReasons,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    const long = (context?.text ?? "")
+      .split("\n")
+      .find((line) => line.includes("REQ-long")) as string;
+    const why = long.slice(long.indexOf("; why: ") + 7);
+    expect(why.length).toBeLessThanOrEqual(120);
+    expect(why.endsWith("word…")).toBe(true);
+    const titled = (context?.text ?? "")
+      .split("\n")
+      .find((line) => line.includes("REQ-route-a")) as string;
+    expect(titled).toContain(
+      "A refund can be cancelled by a privileged member of the",
+    );
+    expect(titled).not.toContain("account while it is pending");
+  });
+
+  test("a whole file takes at most five rows, called ones included, the reached ones first", () => {
+    const many: IndexedSymbol[] = ["a", "b", "c"].map((name, index) =>
+      symbol(name, index * 3 + 1, index * 3 + 3, [`REQ-own-${name}`]),
+    );
+    const context = readContext({
+      views: [
+        {
+          relativePath: "src/route.ts",
+          symbols: many,
+          called: ["one", "two", "three", "four"].map((name) => ({
+            name: `${name}Call`,
+            kind: "call" as const,
+            relativePath: "src/lib.ts",
+            implements: [`REQ-call-${name}`],
+          })),
+        },
+      ],
+      summarize: summarizeReasons,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    expect(context?.ids).toHaveLength(5);
+    expect(
+      context?.ids.slice(0, 4).every((id) => id.startsWith("REQ-call-")),
+    ).toBe(true);
+  });
+
+  test("a whole-file read of a handler that implements two firm requirements lists the setting it reads first, with its reason", () => {
+    const context = readContext({
+      views: [
+        {
+          relativePath: "src/route.ts",
+          symbols: route,
+          called: [reached("maxRefundsPerDay", "setting")],
+        },
+      ],
+      summarize: summarizeReasons,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    expect(context?.ids).toEqual(["REQ-cap", "REQ-route-a", "REQ-route-b"]);
+    expect(context?.text).toContain("; why: The limit bounds how much money");
+  });
+
+  test("a reason's purpose sentence is chosen over its backstory, else the first sentence", () => {
+    expect(
+      purposeSentence(
+        "Last month somebody got into a customer's account and sent mail. The daily limit is there to bound how much money a single account can move out. Later notes follow.",
+      ),
+    ).toBe(
+      "The daily limit is there to bound how much money a single account can move out",
+    );
+    expect(purposeSentence("First thing. Second thing.")).toBe("First thing");
+    expect(purposeSentence("   ")).toBeUndefined();
+    expect(purposeSentence("Needed so that totals match.")).toBe(
+      "Needed so that totals match",
+    );
+  });
+
+  test("a row's reason is the purpose sentence, not the backstory", () => {
+    const context = readContext({
+      views: [
+        {
+          relativePath: "src/x.ts",
+          symbols: [symbol("x", 1, 9, ["REQ-purpose"])],
+          focus: [{ start: 2, end: 2 }],
+        },
+      ],
+      summarize: (id) => ({
+        id,
+        title: "Refunds are capped",
+        status: "open",
+        why: {
+          recorded: true,
+          text: "Last month somebody got into a customer's account and moved money out. The cap exists to bound what one account can move in a day.",
+          from: "rationale",
+        },
+      }),
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    expect(context?.text).toContain(
+      "; why: The cap exists to bound what one account can move in a day",
+    );
+    expect(context?.text).not.toContain("Last month");
+  });
+
+  test("a search that matches only one key of a configuration object attributes each requirement to its own key", () => {
+    const root = tempDir();
+    write(
+      root,
+      "src/config/billing.ts",
+      [
+        "export const billingLimits = {",
+        "  maxRefundsPerDay: 5,",
+        "  refundWindowDays: 7,",
+        "};",
+        "",
+      ].join("\n"),
+    );
+    write(
+      root,
+      "src/route.ts",
+      "export const window = config.billing.refundWindowDays;\n",
+    );
+    const titles: Record<string, string> = {
+      "REQ-day": "Refunds per account are limited each day",
+      "REQ-window": "A refund can be requested within 7 days",
+    };
+    const options = {
+      workspaceRoot: root,
+      files: {
+        "src/config/billing.ts": [
+          symbol("billingLimits", 1, 4, ["REQ-day", "REQ-window"]),
+        ],
+      },
+      isSource: () => true,
+      summarize: (id: string): EntitySummary => ({
+        id,
+        title: titles[id] ?? id,
+        status: "open",
+      }),
+      stateDir: undefined,
+      sessionKey: "s",
+    };
+    const grep = (pattern: string) => ({
+      absolute: path.join(root, "src/route.ts"),
+      directory: false,
+      grep: {
+        pattern,
+        ignoreCase: false,
+        fixed: false,
+        basic: false,
+        word: false,
+      },
+    });
+    const searched = hookReadRows([grep("refundWindow")], options);
+    expect(searched?.ids).toEqual(["REQ-window"]);
+    expect(searched?.text).toContain("via refundWindowDays");
+    expect(searched?.text).not.toContain("REQ-day");
+    const ranged = hookReadRows(
+      [
+        {
+          absolute: path.join(root, "src/route.ts"),
+          directory: false,
+          focus: [{ start: 1, end: 1 }],
+        },
+      ],
+      options,
+    );
+    expect(ranged?.ids).toEqual(["REQ-window"]);
+  });
+
+  test("a row uses the purpose the summary carries when the cut reason lost it", () => {
+    const context = readContext({
+      views: [
+        {
+          relativePath: "src/x.ts",
+          symbols: [symbol("x", 1, 9, ["REQ-p"])],
+          focus: [{ start: 2, end: 2 }],
+        },
+      ],
+      summarize: (id) => ({
+        id,
+        title: "Refunds are capped",
+        status: "open",
+        why: {
+          recorded: true,
+          text: "Last month somebody got into a customer's account and moved money out of it before anyone noticed.",
+          purpose: "The cap exists to bound what one account can move in a day",
+          from: "rationale",
+        },
+      }),
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    expect(context?.text).toContain(
+      "; why: The cap exists to bound what one account can move in a day",
+    );
+  });
+
+  test("each setting key is attached to the requirement it matches best, and each requirement to its own key", () => {
+    const summaries2: Record<string, EntitySummary> = {
+      "REQ-day": {
+        id: "REQ-day",
+        title: "Refunds per account are limited each day",
+        status: "open",
+      },
+      "REQ-window": {
+        id: "REQ-window",
+        title: "A refund can be requested within 7 days",
+        status: "open",
+      },
+    };
+    const both = ["REQ-day", "REQ-window"];
+    const context = readContext({
+      views: [
+        {
+          relativePath: "src/route.ts",
+          symbols: [],
+          focus: [{ start: 1, end: 5 }],
+          called: [
+            {
+              name: "maxRefundsPerDay",
+              kind: "setting",
+              relativePath: "src/config/billing.ts",
+              implements: both,
+            },
+            {
+              name: "refundWindowDays",
+              kind: "setting",
+              relativePath: "src/config/billing.ts",
+              implements: both,
+            },
+          ],
+        },
+      ],
+      summarize: (id) => summaries2[id] as EntitySummary,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    const rowFor = (id: string) =>
+      (context?.text ?? "")
+        .split("\n")
+        .find((line) => line.includes(id)) as string;
+    expect(rowFor("REQ-day")).toContain("via maxRefundsPerDay");
+    expect(rowFor("REQ-window")).toContain("via refundWindowDays");
+  });
+
+  test("a setting or call the lines in view reach is shown when the session's characters are spent, and an unseen one only once", () => {
+    const stateDir = tempDir();
+    const ledger = path.join(
+      stateDir,
+      "read-rows",
+      `${createHash("sha256").update("k").digest("hex").slice(0, 32)}.jsonl`,
+    );
+    fs.mkdirSync(path.dirname(ledger), { recursive: true });
+    fs.writeFileSync(
+      ledger,
+      `${JSON.stringify({ rows: 2, chars: MAX_SESSION_CHARS })}\n`,
+    );
+    const call = () =>
+      readContext({
+        views: [
+          {
+            relativePath: "src/route.ts",
+            symbols: [],
+            focus: [{ start: 1, end: 5 }],
+            called: [reached("maxRefundsPerDay", "setting")],
+          },
+        ],
+        summarize: summarizeReasons,
+        stateDir,
+        sessionKey: "k",
+      });
+    expect(call()?.ids).toEqual(["REQ-cap"]);
+    expect(call()).toBeUndefined();
   });
 });

@@ -49,6 +49,8 @@ export type IndexedSymbol = {
   implements: string[];
   coveredBy: string[];
   executableFor: string[];
+  /** The record's `symbol_role`, when it has one. */
+  role?: string;
 };
 
 /**
@@ -559,6 +561,9 @@ export function buildKnowledgeIndex(
       implements: [],
       coveredBy: [],
       executableFor: [],
+      ...(typeof record.symbol_role === "string"
+        ? { role: record.symbol_role }
+        : {}),
     };
 
     // Any other type, string or not, relates nothing.
@@ -842,6 +847,12 @@ export type EntityReason =
       from: "rationale" | "why_this_changed" | "section";
       by?: string;
       on?: string;
+      /**
+       * The sentence that states the purpose, taken from the whole reason
+       * before it is cut to `text`; present only when `text` would not
+       * give it (a long backstory first).
+       */
+      purpose?: string;
     }
   | { recorded: false };
 
@@ -910,17 +921,9 @@ function readScalar(
   return { value: block ? joined : unquote(joined), last };
 }
 
-/**
- * Markdown prose as plain text: the opening whole sentences that fit in
- * `maxChars` characters (with the closing sentence after an ellipsis when
- * the text is cut), or the first sentence clipped with an ellipsis.
- * Undefined when the text holds no prose.
- */
-export function proseExcerpt(
-  lines: readonly string[],
-  maxChars: number,
-): string | undefined {
-  const prose = lines
+/** Markdown lines as one line of plain prose: list, quote, link and emphasis marks removed, tables skipped. */
+export function plainProse(lines: readonly string[]): string {
+  return lines
     .map((line) =>
       line
         .replace(/^\s*(?:[-*+]|\d+[.)])\s/, "")
@@ -933,6 +936,19 @@ export function proseExcerpt(
     .join(" ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/**
+ * Markdown prose as plain text: the opening whole sentences that fit in
+ * `maxChars` characters (with the closing sentence after an ellipsis when
+ * the text is cut), or the first sentence clipped with an ellipsis.
+ * Undefined when the text holds no prose.
+ */
+export function proseExcerpt(
+  lines: readonly string[],
+  maxChars: number,
+): string | undefined {
+  const prose = plainProse(lines);
   if (!prose) return undefined;
   let excerpt = "";
   const sentences = prose.split(/(?<=[.!?]) /);
@@ -960,6 +976,26 @@ export function proseExcerpt(
     : `${chars.slice(0, maxChars - 1).join("")}…`;
 }
 
+/** Words that say what a rule is for, as opposed to how it came about. */
+const PURPOSE_CUES =
+  /\b(is there to|exists? to|so that|in order to|the (point|purpose) (is|of)|to (bound|limit|cap|prevent|protect|keep|stop|avoid|ensure))\b/i;
+
+/**
+ * The sentence of a reason that states its purpose: the first one that
+ * matches a purpose cue, else the first sentence. Undefined for no text.
+ */
+export function purposeSentence(reason: string): string | undefined {
+  const sentences = reason
+    .replace(/\s+/g, " ")
+    .trim()
+    .split(/(?<=[.!?])\s+/)
+    .map((sentence) => sentence.replace(/[.!?]+$/, "").trim())
+    .filter((sentence) => sentence !== "");
+  return (
+    sentences.find((sentence) => PURPOSE_CUES.test(sentence)) ?? sentences[0]
+  );
+}
+
 /** A section saying the person gave no reason records none. */
 const NO_REASON_STATED = /^reason not stated\b/i;
 
@@ -982,6 +1018,21 @@ export function withoutChangeNotes(lines: readonly string[]): string[] {
   return lines.filter((line) => !CHANGE_NOTE.test(line.trim()));
 }
 
+/** `reason` with its purpose sentence, read from the whole `lines` before the cut, when `text` would not give it. */
+function withPurpose<T extends { text: string }>(
+  reason: T,
+  lines: readonly string[],
+): T & { purpose?: string } {
+  const prose = plainProse(lines);
+  const purpose = purposeSentence(prose);
+  // The first sentence is what `text` already opens with.
+  return purpose === undefined ||
+    purpose === purposeSentence(reason.text) ||
+    purpose === purposeSentence(prose.split(/(?<=[.!?])\s+/)[0] as string)
+    ? reason
+    : { ...reason, purpose };
+}
+
 /**
  * A requirement's recorded reason from its `rationale` field, else the first
  * reason section of its body (fenced code skipped) that holds prose besides
@@ -991,7 +1042,11 @@ function recordedReason(
   rationale: string | undefined,
   body: readonly string[],
 ):
-  | { text: string; from: "rationale" | "why_this_changed" | "section" }
+  | {
+      text: string;
+      from: "rationale" | "why_this_changed" | "section";
+      purpose?: string;
+    }
   | undefined {
   const field = proseExcerpt(
     withoutChangeNotes([rationale ?? ""]),
@@ -1000,7 +1055,10 @@ function recordedReason(
   // "Reason not stated" in the field is the placeholder `why` writes when the
   // person gave none, not a reason.
   if (field && !NO_REASON_STATED.test(field))
-    return { text: field, from: "rationale" };
+    return withPurpose(
+      { text: field, from: "rationale" as const },
+      withoutChangeNotes([rationale ?? ""]),
+    );
   // rationale: a placeholder entry in place of the empty list is a string,
   // whose one-character name matches no reason heading.
   // Stryker disable next-line ArrayDeclaration
@@ -1022,13 +1080,15 @@ function recordedReason(
     current?.push(line);
   }
   for (const [pattern, from] of REASON_SECTIONS) {
-    const text = sections
+    const found = sections
       .filter(([name]) => pattern.test(name))
-      .map(([, content]) =>
-        proseExcerpt(withoutChangeNotes(content), MAX_REASON_CHARS),
-      )
-      .find((prose) => prose !== undefined && !NO_REASON_STATED.test(prose));
-    if (text) return { text, from };
+      .map(([, content]) => ({
+        content: withoutChangeNotes(content),
+        text: proseExcerpt(withoutChangeNotes(content), MAX_REASON_CHARS),
+      }))
+      .find(({ text }) => text !== undefined && !NO_REASON_STATED.test(text));
+    if (found)
+      return withPurpose({ text: found.text as string, from }, found.content);
   }
   return undefined;
 }

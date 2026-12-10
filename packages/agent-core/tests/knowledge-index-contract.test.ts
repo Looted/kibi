@@ -2261,6 +2261,26 @@ describe("a requirement summary's recorded reason", () => {
     });
   });
 
+  test("a reason whose backstory fills the excerpt still carries its purpose sentence", () => {
+    const backstory =
+      `Last month somebody got into a customer's account and moved money out of it before anyone noticed, ${"and the refunds that followed were hard to reverse ".repeat(2)}`.trim();
+    const reason = `${backstory}. The daily refund limit is there to bound how much money one account can move out in a day.`;
+    const found = why(`rationale: ${reason}\n`);
+    expect(found).toMatchObject({ recorded: true, from: "rationale" });
+    expect((found as { text: string }).text).toBe(`${backstory}.`);
+    expect((found as { purpose?: string }).purpose).toBe(
+      "The daily refund limit is there to bound how much money one account can move out in a day",
+    );
+    // A purpose that the cut text already gives adds nothing.
+    expect(
+      (
+        why(
+          "rationale: Short backstory. The cap exists to bound refunds.\n",
+        ) as { purpose?: string }
+      ).purpose,
+    ).toBeUndefined();
+  });
+
   test("a heading or fence starts its line; headings name the section exactly", () => {
     const section = (body: string) => why("", `S.\n\n${body}`);
     // Neither a fence marker nor a hash inside a line opens anything.

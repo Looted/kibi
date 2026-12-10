@@ -3,12 +3,16 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { type ShellGrep, type ShellRead, readText } from "./bash-command.js";
-import type { IndexedSymbol } from "./knowledge-index.js";
+import { isConfigurationFile, settingKeys } from "./config-settings.js";
+import { type IndexedSymbol, purposeSentence } from "./knowledge-index.js";
+
+export { purposeSentence };
 import {
   type LineRange,
   type Summarize,
   claimSnippetSlot,
   describeEntity,
+  displayTitle,
   focusedSymbols,
   implementedRequirementIds,
   isRetiredStatus,
@@ -23,8 +27,8 @@ import {
  * implements few requirements. Each requirement is one compact row, shown
  * at most once per session, within a small per-event and per-session
  * budget, so reading and searching never flood the context. Hooks never
- * search the store by text: only requirements linked to the code in view
- * are named.
+ * search the store by text: only requirements linked to the code in view,
+ * or to a symbol that code calls without defining, are named.
  */
 
 /** Rows per event when lines are in view. */
@@ -32,8 +36,8 @@ export const MAX_ROWS_PER_EVENT = 3;
 /** Rows for a whole file read that implements few requirements. */
 export const MAX_WHOLE_FILE_ROWS = 5;
 /** Characters per event, and for the whole-file case. */
-export const MAX_EVENT_CHARS = 700;
-export const MAX_WHOLE_FILE_EVENT_CHARS = 1100;
+export const MAX_EVENT_CHARS = 1000;
+export const MAX_WHOLE_FILE_EVENT_CHARS = 1500;
 /** Rows and characters the read and search hooks add per session. */
 export const MAX_SESSION_ROWS = 10;
 export const MAX_SESSION_CHARS = 2300;
@@ -45,6 +49,15 @@ const MAX_SEARCH_FILE_BYTES = 1024 * 1024;
 const MAX_TITLE_SYMBOL = 60;
 /** Characters of the one-line id list for a busy whole file. */
 const MAX_BUSY_LINE = 600;
+/** Shortest identifier taken for the name of a symbol the code in view calls. */
+const MIN_CALLED_NAME = 4;
+/** Symbols a view names as called, and the characters of a row's reason. */
+const MAX_CALLED_SYMBOLS = 8;
+/** The characters of a row's reason, and the title a row keeps. */
+const MAX_ROW_WHY = 120;
+const MAX_ROW_TITLE = 60;
+/** A reason with less room than this is left out of a row. */
+const MIN_ROW_WHY = 30;
 
 const HEADER = "Kibi requirements linked to the code in view:";
 // A weak reader takes the rows for the task's rules, so the hint says they are the code's.
@@ -58,6 +71,26 @@ export type ReadView = {
   focus?: readonly LineRange[] | undefined;
   /** Lines a search matched; present only for a search. */
   matches?: readonly number[] | undefined;
+  /**
+   * Symbols with requirements that the lines in view call or reference
+   * without defining them in this file, most mentioned first.
+   */
+  called?: readonly CalledSymbol[] | undefined;
+};
+
+/** A symbol defined elsewhere that implements requirements. */
+export type CalledSymbol = {
+  name: string;
+  /**
+   * A function the lines call (the default), or a setting key they read
+   * from a configuration symbol.
+   */
+  kind?: "call" | "setting" | undefined;
+  /** For a setting: every key of the configuration symbol it belongs to. */
+  siblings?: readonly string[] | undefined;
+  /** Workspace-relative file that defines it. */
+  relativePath: string;
+  implements: readonly string[];
 };
 
 export type ReadContextInput = {
@@ -88,6 +121,14 @@ type Candidate = {
   relativePath: string;
   /** A firm requirement of a symbol in view. */
   firmFocus: boolean;
+  /** The viewed file whose code calls the symbol, when it does. */
+  via?: string;
+  /** How many requirements the called symbol implements. */
+  shared?: number;
+  /** The row is reached through a setting key, not a call. */
+  setting?: boolean;
+  /** Words the requirement's title shares with the called name. */
+  overlap?: number;
 };
 
 function truncate(text: string, limit: number): string {
@@ -199,6 +240,128 @@ function wholeFileCandidates(
     }));
 }
 
+const STOPWORDS = new Set([
+  "get",
+  "set",
+  "is",
+  "the",
+  "an",
+  "of",
+  "to",
+  "and",
+  "or",
+  "for",
+  "in",
+  "on",
+  "at",
+  "by",
+  "with",
+  "each",
+  "every",
+  "can",
+  "are",
+  "be",
+]);
+
+function stem(word: string): string {
+  if (word.endsWith("ily")) return `${word.slice(0, -3)}y`;
+  return word.length > 3 && word.endsWith("s") && !word.endsWith("ss")
+    ? word.slice(0, -1)
+    : word;
+}
+
+/** Lowercase words of a name or title: camelCase and snake_case split, plurals made singular. */
+function nameWords(text: string): Set<string> {
+  return new Set(
+    text
+      .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+      .split(/[^A-Za-z0-9]+/)
+      .map((word) => word.toLowerCase())
+      .filter((word) => word !== "" && !STOPWORDS.has(word))
+      .map(stem),
+  );
+}
+
+/** How many words the name and the requirement's title share. */
+function nameOverlap(name: string, title: string | undefined): number {
+  const words = nameWords(name);
+  let shared = 0;
+  for (const word of nameWords(title ?? "")) if (words.has(word)) shared++;
+  return shared;
+}
+
+/** The fewest words a setting key must share with a requirement's title. */
+const MIN_SETTING_OVERLAP = 2;
+
+/**
+ * Requirements of the symbols the lines in view call, in the order named. A
+ * configuration object usually implements several unrelated requirements,
+ * so a setting key is attached to a requirement only when the two are each
+ * other's best match by words shared with the key's name (at least two;
+ * ties stay): the key's best requirement, and the requirement's best of
+ * all the keys of its configuration symbol, read in view or not. One code
+ * path serves ranged reads, whole files and search matches.
+ */
+function calledCandidates(view: ReadView, summarize: Summarize): Candidate[] {
+  const found: Candidate[] = [];
+  const scoredOf = (name: string, implemented: readonly string[]) =>
+    implemented
+      .filter((id) => isCurrent(summarize, id))
+      .map((id) => ({
+        id,
+        overlap: nameOverlap(name, displayTitle(summarize(id))),
+      }));
+  const bestForRequirement = new Map<string, number>();
+  for (const called of view.called ?? [])
+    if (called.kind === "setting")
+      for (const key of called.siblings ?? [called.name])
+        for (const { id, overlap } of scoredOf(key, called.implements))
+          bestForRequirement.set(
+            id,
+            Math.max(bestForRequirement.get(id) ?? 0, overlap),
+          );
+  for (const called of view.called ?? []) {
+    const setting = called.kind === "setting";
+    const scored = scoredOf(called.name, called.implements);
+    const best = Math.max(0, ...scored.map((entry) => entry.overlap));
+    for (const { id, overlap } of scored) {
+      if (
+        setting &&
+        (best < MIN_SETTING_OVERLAP ||
+          overlap < best ||
+          overlap < (bestForRequirement.get(id) ?? 0))
+      )
+        continue;
+      found.push({
+        id,
+        symbol: called.name,
+        relativePath: called.relativePath,
+        firmFocus: false,
+        via: view.relativePath,
+        shared: called.implements.length,
+        setting,
+        overlap,
+      });
+    }
+  }
+  return found;
+}
+
+/** `text` cut on a word boundary to at most `limit` characters, with an ellipsis. */
+function cutWords(text: string, limit: number): string {
+  if (text.length <= limit) return text;
+  const head = text.slice(0, limit - 1);
+  const space = head.lastIndexOf(" ");
+  return `${(space > limit / 2 ? head.slice(0, space) : head).trimEnd()}…`;
+}
+
+/** A recorded reason's purpose sentence, or undefined without one. */
+function firstSentence(summary: ReturnType<Summarize>): string | undefined {
+  return summary.why?.recorded
+    ? (summary.why.purpose ?? purposeSentence(summary.why.text))
+    : undefined;
+}
+
 type Ledger = { rows: number; chars: number };
 
 function ledgerFile(stateDir: string, sessionKey: string | undefined): string {
@@ -264,21 +427,152 @@ function slotTaken(stateDir: string | undefined, key: string): boolean {
   return fs.existsSync(marker);
 }
 
+/** The firmness marker of a called row, without the doubt detail the rows of code in view keep. */
+function calledMarker(summary: ReturnType<Summarize>): string {
+  if (summary.firmness === "firm")
+    return summary.contradicted
+      ? " [firm, contradicted]"
+      : summary.codeChanged
+        ? " [firm, in doubt]"
+        : " [firm: ask before changing]";
+  return summary.firmness === "exploratory" ? " [exploratory]" : "";
+}
+
+/**
+ * A row: what the requirement says, where it comes from, and its recorded
+ * reason's first sentence cut on a word boundary to what `room` allows (a
+ * row without a recorded reason has none). A row of code in view keeps the
+ * full firmness detail; a called one is compact and reads `via <name>
+ * (<file>)`.
+ */
 function rowText(
   candidate: Candidate,
   summarize: Summarize,
   withPath: boolean,
+  room: number,
 ): string {
-  const where = withPath
-    ? `${truncate(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})`
-    : truncate(candidate.symbol, MAX_TITLE_SYMBOL);
-  return `- ${describeEntity(summarize(candidate.id))} — ${where}`;
+  const summary = summarize(candidate.id);
+  let head: string;
+  if (candidate.via) {
+    const title = displayTitle(summary);
+    head = `- ${summary.id}${calledMarker(summary)}${title ? `: ${truncate(title, MAX_ROW_TITLE)}` : ""} — via ${truncate(candidate.symbol, MAX_TITLE_SYMBOL)} (${path.basename(candidate.relativePath)})`;
+  } else {
+    const where = withPath
+      ? `${truncate(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})`
+      : truncate(candidate.symbol, MAX_TITLE_SYMBOL);
+    head = `- ${describeEntity(summary, undefined, MAX_ROW_TITLE)} — ${where}`;
+  }
+  const why = firstSentence(summary);
+  if (why === undefined) return head;
+  const space = Math.min(MAX_ROW_WHY, room - head.length - "; why: ".length);
+  return space < MIN_ROW_WHY ? head : `${head}; why: ${cutWords(why, space)}`;
+}
+
+/**
+ * Called candidates in the order their rows are tried: setting keys the
+ * lines in view read (all lines of a whole file), then functions they call;
+ * within a group firm first, then more name words shared with the title,
+ * then the symbol shared by fewer requirements, then id.
+ */
+export function orderCalled(
+  called: readonly Candidate[],
+  summarize: Summarize,
+): Candidate[] {
+  const group = (candidate: Candidate) => (candidate.setting === true ? 0 : 1);
+  return [...called].sort(
+    (left, right) =>
+      group(left) - group(right) ||
+      Number(isFirm(summarize, right.id)) -
+        Number(isFirm(summarize, left.id)) ||
+      (right.overlap ?? 0) - (left.overlap ?? 0) ||
+      (left.shared ?? 0) - (right.shared ?? 0) ||
+      left.id.localeCompare(right.id),
+  );
 }
 
 /** The one-line id list a busy whole file gets in place of its rows. */
 export function busyLine(view: ReadView, ids: readonly string[]): string {
   const line = `- ${view.relativePath} implements ${ids.length} requirements: ${ids.join(", ")}; reading a line range narrows them to the code in view.`;
   return truncate(line, MAX_BUSY_LINE);
+}
+
+/** What {@link appendRows} reads and extends while an event's rows are built. */
+type RowsState = {
+  summarize: Summarize;
+  stateDir: string | undefined;
+  sessionKey: string | undefined;
+  alreadyShown: ReadonlySet<string>;
+  ledger: Ledger;
+  /** Rows the event already holds. */
+  rowsShown: number;
+  perEvent: number;
+  eventChars: number;
+  withPath: boolean;
+  seen: Set<string>;
+  lines: string[];
+  ids: string[];
+  paths: Set<string>;
+};
+
+/**
+ * Adds rows in the order given, for the code in view and for code the lines
+ * in view call or read a setting of, and returns how many it added. Every
+ * row answers to the event's rows and characters and the session's rows,
+ * never to the session's characters, so earlier hooks do not crowd out the
+ * rule that governs the code now in view. The event's characters left are
+ * shared evenly among the rows still to come, which sets how much of each
+ * reason is kept; a row too long for what is left is skipped and the next
+ * is tried.
+ */
+export function appendRows(
+  candidates: readonly Candidate[],
+  state: RowsState,
+): number {
+  let added = 0;
+  const pool = new Set(
+    candidates
+      .filter(
+        (candidate) =>
+          !state.seen.has(candidate.id) &&
+          (!state.alreadyShown.has(candidate.id) || candidate.firmFocus),
+      )
+      .map((candidate) => candidate.id),
+  );
+  for (const candidate of candidates) {
+    const rows = state.rowsShown + added;
+    if (rows >= state.perEvent || state.ledger.rows + rows >= MAX_SESSION_ROWS)
+      break;
+    if (state.seen.has(candidate.id)) continue;
+    state.seen.add(candidate.id);
+    if (state.alreadyShown.has(candidate.id) && !candidate.firmFocus) continue;
+    const slots = Math.max(
+      1,
+      Math.min(
+        pool.size,
+        state.perEvent - rows,
+        MAX_SESSION_ROWS - state.ledger.rows - rows,
+      ),
+    );
+    pool.delete(candidate.id);
+    const used = state.lines.join("\n").length + 1;
+    const room = state.eventChars - used;
+    const row = rowText(
+      candidate,
+      state.summarize,
+      state.withPath,
+      Math.floor(room / slots),
+    );
+    if (used + row.length > state.eventChars) continue;
+    if (
+      !claimSnippetSlot(state.stateDir, slotKey(state.sessionKey, candidate.id))
+    )
+      continue;
+    state.lines.push(row);
+    state.ids.push(candidate.id);
+    state.paths.add(candidate.via ?? candidate.relativePath);
+    added++;
+  }
+  return added;
 }
 
 /**
@@ -305,6 +599,7 @@ export function readContext(input: ReadContextInput): ReadContext | undefined {
   const reads = input.views.filter((view) => view.matches === undefined);
   const candidates: Candidate[] = [];
   const busy: Array<{ view: ReadView; ids: string[] }> = [];
+  const called: Candidate[] = [];
   let wholeFile = false;
 
   if (search.length > 0) {
@@ -323,10 +618,14 @@ export function readContext(input: ReadContextInput): ReadContext | undefined {
         (left, right) => right.count - left.count || left.rank - right.rank,
       );
     const distinct = new Set(ranked.map((entry) => entry.candidate.id));
-    if (distinct.size <= MAX_SEARCH_REQUIREMENTS)
+    if (distinct.size <= MAX_SEARCH_REQUIREMENTS) {
       candidates.push(...ranked.map((entry) => entry.candidate));
+      for (const view of search)
+        called.push(...calledCandidates(view, summarize));
+    }
   }
   for (const view of reads) {
+    called.push(...calledCandidates(view, summarize));
     if (view.focus !== undefined) {
       candidates.push(...rankedCandidates(view, summarize));
       continue;
@@ -356,25 +655,39 @@ export function readContext(input: ReadContextInput): ReadContext | undefined {
   const paths = new Set<string>();
   const seen = new Set<string>();
   const fixed = (extra: number) => lines.join("\n").length + extra;
-  let rows = 0;
-  for (const candidate of candidates) {
-    if (rows >= perEvent || ledger.rows + rows >= MAX_SESSION_ROWS) break;
-    if (seen.has(candidate.id)) continue;
-    seen.add(candidate.id);
-    if (alreadyShown.has(candidate.id) && !candidate.firmFocus) continue;
-    const row = rowText(candidate, summarize, withPath);
-    const length = fixed(row.length + 1);
-    // A requirement a symbol in view implements, not shown yet, is shown
-    // whatever the session's characters spent: only the event's own cap
-    // applies, so earlier hooks never crowd out the rule that governs it.
-    if (length > eventChars) continue;
-    if (!claimSnippetSlot(stateDir, slotKey(sessionKey, candidate.id)))
-      continue;
-    lines.push(row);
-    ids.push(candidate.id);
-    paths.add(candidate.relativePath);
-    rows++;
-  }
+  const state: RowsState = {
+    summarize,
+    stateDir,
+    sessionKey,
+    alreadyShown,
+    ledger,
+    rowsShown: 0,
+    perEvent,
+    eventChars,
+    withPath,
+    seen,
+    lines,
+    ids,
+    paths,
+  };
+  // A requirement shown for code in view is not shown again as a called one.
+  const inView = new Set(candidates.map((candidate) => candidate.id));
+  const ordered = orderCalled(
+    called.filter((candidate) => !inView.has(candidate.id)),
+    summarize,
+  );
+  // Firm rows of the focused symbol, then the settings the lines in view
+  // read, then the functions they call, then the other rows of the code in
+  // view. A whole file has all its lines in view, so the order is the same.
+  // A search keeps its own order, by the lines each requirement matches.
+  const firmFirst = search.length === 0;
+  const first = [
+    ...candidates.filter((candidate) => firmFirst && candidate.firmFocus),
+    ...ordered.filter((candidate) => candidate.setting === true),
+    ...ordered.filter((candidate) => candidate.setting !== true),
+    ...candidates.filter((candidate) => !(firmFirst && candidate.firmFocus)),
+  ];
+  let rows = appendRows(first, state);
   for (const { view, ids: busyIds } of busy) {
     if (ledger.rows + rows >= MAX_SESSION_ROWS) break;
     const line = busyLine(view, busyIds);
@@ -556,11 +869,133 @@ function relativeTo(root: string, absolute: string): string | undefined {
   return relative;
 }
 
+const IDENTIFIER = /[A-Za-z_$][\w$]*/g;
+
+type CalledIndex = Map<
+  string,
+  {
+    file: string;
+    implements: string[];
+    kind: "call" | "setting";
+    siblings?: string[];
+  } | null
+>;
+/** Names of constants and shapes that are data, not behaviour, when called. */
+const SHAPE_NAME = /(?:Schema|Type|Props|Dto)$/;
+
 /**
- * The views of linked workspace files that shell reads (or a search tool's
- * paths and pattern) put in view: a search becomes the lines it matches in
- * each linked file it covers, a ranged read its lines, anything else the
- * whole file. Files with no linked symbol are left out.
+ * Plain-named symbols that implement requirements, by name, and the setting
+ * keys of the configuration symbols that do (a requirement often links only
+ * to the setting while the code that reads it applies the rule). A name
+ * defined in more than one file or symbol is ambiguous and stands for none
+ * of them.
+ */
+function calledIndex(
+  files: Readonly<Record<string, readonly IndexedSymbol[]>>,
+  workspaceRoot: string,
+): CalledIndex {
+  const index: CalledIndex = new Map();
+  const add = (
+    name: string,
+    file: string,
+    ids: string[],
+    kind: "call" | "setting",
+    siblings?: string[],
+  ) =>
+    index.set(
+      name,
+      index.has(name)
+        ? null
+        : { file, implements: ids, kind, ...(siblings ? { siblings } : {}) },
+    );
+  for (const [file, symbols] of Object.entries(files)) {
+    const config = isConfigurationFile(file);
+    let content: string | undefined;
+    for (const symbol of symbols) {
+      if (symbol.implements.length === 0) continue;
+      if (
+        symbol.title.length >= MIN_CALLED_NAME &&
+        /^[A-Za-z_$][\w$]*$/.test(symbol.title) &&
+        symbol.role !== "type-shape" &&
+        !SHAPE_NAME.test(symbol.title)
+      )
+        add(symbol.title, file, symbol.implements, "call");
+      if (!config) continue;
+      content ??= viewText(path.join(workspaceRoot, file)) ?? "";
+      const lines = content.split("\n");
+      const first = Number(symbol.line);
+      const text = Number.isFinite(first)
+        ? lines.slice(first - 1, Number(symbol.endLine ?? first)).join("\n")
+        : content;
+      const keys = settingKeys(text).filter((key) => key !== symbol.title);
+      for (const key of keys)
+        add(key, file, symbol.implements, "setting", keys);
+    }
+  }
+  return index;
+}
+
+/**
+ * The symbols with requirements that the lines in view mention without
+ * defining them in this file, most mentioned first.
+ */
+function calledSymbols(
+  index: CalledIndex,
+  file: string,
+  symbols: readonly IndexedSymbol[],
+  content: string | undefined,
+  inView: (line: number) => boolean,
+): CalledSymbol[] {
+  if (content === undefined || index.size === 0) return [];
+  const own = new Set(symbols.map((symbol) => symbol.title));
+  const counts = new Map<string, number>();
+  for (const [position, line] of content.split("\n").entries()) {
+    if (line.length > MAX_SEARCH_LINE_CHARS || !inView(position + 1)) continue;
+    for (const match of line.matchAll(IDENTIFIER)) {
+      const name = match[0];
+      const target = index.get(name);
+      if (!target || target.file === file || own.has(name)) continue;
+      // A function counts when the lines call it, not when they mention it.
+      if (
+        target.kind === "call" &&
+        !/^\s*\(/.test(line.slice((match.index as number) + name.length))
+      )
+        continue;
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+  }
+  return [...counts.entries()]
+    .sort(([left, a], [right, b]) => b - a || left.localeCompare(right))
+    .slice(0, MAX_CALLED_SYMBOLS)
+    .map(([name]) => {
+      const target = index.get(name) as NonNullable<
+        ReturnType<CalledIndex["get"]>
+      >;
+      return {
+        name,
+        kind: target.kind,
+        ...(target.siblings ? { siblings: target.siblings } : {}),
+        relativePath: target.file,
+        implements: target.implements,
+      };
+    });
+}
+
+/** The source of a file a view reads, or undefined when it is too large. */
+function viewText(absolute: string): string | undefined {
+  const content = readText(absolute);
+  return content === undefined || content.length > MAX_SEARCH_FILE_BYTES
+    ? undefined
+    : content;
+}
+
+/**
+ * The views of workspace files that shell reads (or a search tool's paths
+ * and pattern) put in view: a search becomes the lines it matches in each
+ * file it covers, a ranged read its lines, anything else the whole file. A
+ * file is in view when a symbol in it implements a requirement or the lines
+ * in view call such a symbol of another file; other files are left out. A
+ * recursive search covers only the files with linked symbols.
  */
 export function resolveReadViews(
   reads: readonly ShellRead[],
@@ -568,6 +1003,7 @@ export function resolveReadViews(
 ): ReadView[] {
   const views = new Map<string, ReadView>();
   const deadlineMs = Date.now() + MAX_SEARCH_TIME_MS;
+  const index = calledIndex(input.files, input.workspaceRoot);
   for (const read of reads) {
     const relative = relativeTo(input.workspaceRoot, read.absolute);
     if (relative === undefined) continue;
@@ -579,25 +1015,53 @@ export function resolveReadViews(
         if (Date.now() > deadlineMs) break;
         if (!input.isSource(file) || !(input.admits?.(file) ?? true)) continue;
         const symbols = input.files[file] ?? [];
-        if (implementedRequirementIds(symbols).length === 0) continue;
+        const linked = implementedRequirementIds(symbols).length > 0;
+        if (!linked && index.size === 0) continue;
         const matches = matchingLines(
           path.join(input.workspaceRoot, file),
           read.grep,
           deadlineMs,
         );
         if (matches.length === 0) continue;
-        views.set(file, { relativePath: file, symbols, matches });
+        const hit = new Set(matches);
+        const called = calledSymbols(
+          index,
+          file,
+          symbols,
+          viewText(path.join(input.workspaceRoot, file)),
+          (line) => hit.has(line),
+        );
+        if (!linked && called.length === 0) continue;
+        views.set(file, {
+          relativePath: file,
+          symbols,
+          matches,
+          ...(called.length > 0 ? { called } : {}),
+        });
       }
       continue;
     }
     if (read.directory || !input.isSource(relative)) continue;
     const symbols = input.files[relative] ?? [];
-    if (implementedRequirementIds(symbols).length === 0) continue;
+    const linked = implementedRequirementIds(symbols).length > 0;
+    if (!linked && index.size === 0) continue;
     if (views.has(relative)) continue;
+    const focus = read.focus;
+    const called = calledSymbols(
+      index,
+      relative,
+      symbols,
+      viewText(path.join(input.workspaceRoot, relative)),
+      (line) =>
+        focus === undefined ||
+        focus.some((range) => range.start <= line && line <= range.end),
+    );
+    if (!linked && called.length === 0) continue;
     views.set(relative, {
       relativePath: relative,
       symbols,
-      ...(read.focus ? { focus: read.focus } : {}),
+      ...(focus ? { focus } : {}),
+      ...(called.length > 0 ? { called } : {}),
     });
   }
   return [...views.values()];

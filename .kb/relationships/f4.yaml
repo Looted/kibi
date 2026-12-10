@@ -510,3 +510,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0da5eb85c115
+  - type: implements
+    from: SYM-read-context-order-called
+    to: REQ-hook-read-called-symbol-rows
+    created_at: 2026-12-09T23:37:37.339Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4b728e913f78
+  - type: covered_by
+    from: SYM-read-context-order-called
+    to: TEST-hook-read-called-symbol-rows
+    created_at: 2026-12-09T23:37:37.355Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4077be739ee6
