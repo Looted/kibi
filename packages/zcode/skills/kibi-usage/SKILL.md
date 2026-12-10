@@ -4,7 +4,7 @@ description: "Load before changing code in a repository that has a `.kb/` folder
 license: AGPL-3.0-or-later
 metadata:
   id: kibi-usage
-  version: 3.3.1
+  version: 3.3.2
   kibiCompatibility: ">=1.0.0"
   tags:
     - kibi
@@ -69,16 +69,17 @@ Before changing behaviour, `kb_search` the question, then `kb_query({id})`
 the governing requirement; if the answer is weak, add the file in
 `sourceLocations`. The rule is in `data.answer.governing[]` (`id`,
 `statement`, `why.text`, `restsOn`): read those fields whole, never a slice
-of the result (a code wrapper must print them). If `data.truncated` and no
+of the result. If `data.truncated` and no
 returned rule covers the task's own terms, search again with them
 (`results-and-recovery.md`). A governing rule that shows `restsOn` and a task
-that touches that condition: raise it before changing code. Answer a "why"
-question from its recorded `why`, or say none is recorded; never supply one. A file with no linked symbols can still be governed.
+that touches that condition: raise it before changing code, unless the
+person's message changes that rule. Answer a "why"
+question from its recorded `why`, or say none is; never supply one. A file without linked symbols can be governed.
 
 ## 2. Edit
 
-Hook snippets name the requirements a file implements, what they must keep
-true, and their tests (`resources/hook-snippets.md`). Their rows are the
+Hook snippets (`resources/hook-snippets.md`) name the requirements a file
+implements, what they keep true, and their tests. Their rows are the
 rules of the code in view, not of the task: a rule governs only if its
 statement covers the request; name what differs when you ask. A request that
 would make a recorded requirement or ADR false (narrowing it or adding an
@@ -88,8 +89,8 @@ Load `kibi-decisions` when a request conflicts with a rule.
 
 ## 3. Record
 
-Recording what a change adds is part of it, in the same turn, and needs no
-permission. Record a rule with one `kb_record` (CLI: `kibi record --input -`):
+Recording what a change adds is part of it, in the same turn, without
+asking. Record a rule with one `kb_record` (CLI: `kibi record --input -`):
 `statement` (one `must` sentence), `why` (the giver's reason, else "Reason
 not stated"), `saidBy` (`user`, `maintainer`, `agent`), their `quote`, the
 `code`, and an existing `test`. When they make a rule conditional ("for
@@ -101,7 +102,7 @@ wording only if it says more, less or other than theirs. The result has the gate
 verdict (`commitAllowed`, findings with `blocks`), the steps left
 (`nextActions`) and what only the person settles (`approvalsNeeded`). Send
 each next action's `input` as returned, in order; never rebuild it from
-`kb_model` output or resend a firm requirement's title; call `kb_model` only
+`kb_model` output; call `kb_model` only
 when `nextActions` lists it as `required`. A changed rule has its recipe in `kibi-decisions`.
 After two refusals of a write, read `recording.md` "After kb_record". Facts,
 decisions and proof contracts go through `kb_upsert`, endpoints before links. On
@@ -112,16 +113,18 @@ by hand.
 
 Before your final message, run the tests linked to the code you changed
 (the snippet's "Covered by" lines or the TEST ids `kb_check` names) and
-update any that pin the old behaviour. Then run one `kb_check` with
+update any that pin the old behaviour. Then run `kb_check` with
 `changed: true` and `sourceFiles` (CLI: `kibi check --changed <files>`) after
-your last write, and fix what it reports about your change. Say first if
-tests could not run.
+your last write (`kb_check` with `rules` is a probe, not the closing check).
+Fix every blocking finding on what you wrote, including ones your own write
+introduced, and re-run until `commitAllowed` is true. Say if tests could
+not run.
 At level `remember` (`kb_status`) Kibi asks for no scenarios or proofs; at
 `test`, follow `nextActions` (`resources/proof-first.md`).
 
 ## 5. Commit
 
-When you commit: Kibi writes `.kb` files but never Git-stages or commits
+Kibi writes `.kb` files but never Git-stages or commits
 them, so stage them with the code (`git add .kb`). When
 `kibi check --staged` or the pre-commit hook refuses, load
 `kibi-commit-review`.

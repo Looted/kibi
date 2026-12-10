@@ -79,31 +79,27 @@ This recipe ran against a scratch knowledge base (`kibi init`, then each call
 through `kibi record|upsert|check --input -`); the old rule is
 `REQ-invitation-daily-cap-25`, the new one is `REQ-invitation-daily-cap-50`.
 
-1. `kb_record` the new rule, in their words. It writes a firm requirement,
-   and its result lists the steps left (the subject step, at level `test` the
-   scenario and test steps):
+1. One `kb_upsert` creates the new requirement (a fresh id) with the
+   `supersedes` link (new -> old), the section that says why, and their words
+   as `origin.ref`. Do not start with `kb_record`: it writes the new
+   requirement as a firm decision, and a later `kb_upsert` that adds the link
+   and `## Why this changed` changes that firm source and is refused unless
+   it cites new words. Leave `semantic_inventory` out (Kibi derives it from
+   the prose; its subject step comes back in `nextActions`):
 
    ```json
-   {"statement":"The invitation daily cap must be 50 per inviting user.","why":"Organizers hit 25 during the launch week","saidBy":"user","quote":"raise the daily invite cap to 50, launch week showed 25 is too low","code":[{"file":"src/cap.ts","symbol":"dailyCap"}]}
-   ```
-
-2. One `kb_upsert` of the new requirement carries the `supersedes` link
-   (new -> old), the section that says why, and the subject step
-   (`claim_key` and `subjects` as `kb_record` returned them). `title` is the
-   one stored in step 1; `origin.ref` repeats their words, which is what
-   lets a firm requirement's body change:
-
-   ```json
-   {"type":"req","id":"REQ-invitation-daily-cap-50","properties":{"title":"The invitation daily cap must be 50 per inviting user","status":"open","origin":{"kind":"human","ref":"raise the daily invite cap to 50, launch week showed 25 is too low"},"semantic_inventory":[{"claim_key":"CLAIM-5987AFF1D817EA4C","status":"missing","subjects":["invitation.daily_cap"]}]},"relationships":[{"type":"supersedes","from":"REQ-invitation-daily-cap-50","to":"REQ-invitation-daily-cap-25"}],"document":{"body":"The invitation daily cap must be 50 per inviting user.\n\n## Context\n\nOrganizers hit 25 during the launch week.\n\n## Why this changed\n\nThe person asked to raise the cap from 25 to 50 per inviting user because the launch week showed that 25 was too low for organizers.\n\n## Source\n\n> raise the daily invite cap to 50, launch week showed 25 is too low\n"}}
+   {"type":"req","id":"REQ-invitation-daily-cap-50","properties":{"title":"The invitation daily cap must be 50 per inviting user","status":"open","firmness":"firm","origin":{"kind":"human","ref":"raise the daily invite cap to 50, launch week showed 25 is too low"}},"why":"Organizers hit 25 during the launch week","relationships":[{"type":"supersedes","from":"REQ-invitation-daily-cap-50","to":"REQ-invitation-daily-cap-25"}],"document":{"body":"The invitation daily cap must be 50 per inviting user.\n\n## Context\n\nOrganizers hit 25 during the launch week.\n\n## Why this changed\n\nThe person asked to raise the cap from 25 to 50 per inviting user because the launch week showed that 25 was too low for organizers.\n\n## Source\n\n> raise the daily invite cap to 50, launch week showed 25 is too low\n"}}
    ```
 
    `## Why this changed` needs at least 12 words naming their instruction and
-   answering the old reasoning. Without `origin.ref` the same write fails
-   with `Entity validation failed: REQ-invitation-daily-cap-50 is a firm
-   decision, so kb_upsert does not change its source in place` and writes
-   nothing; the same error names `title` when only the title differs. The
+   answering the old reasoning. Link the code that now enforces it with a
+   `kb_upsert` of its symbol (`implements`, symbol -> requirement). The
    write's warnings say which assumptions of the old rule the new one keeps
-   (`rests_on`).
+   (`rests_on`). Editing an existing firm requirement without `origin.ref`
+   fails with `Entity validation failed: <ID> is a firm decision, so
+   kb_upsert does not change its source in place` and writes nothing.
+2. Send the steps the write's `nextActions` lists (the subject step, at level
+   `test` the scenario and test steps).
 3. Close the old requirement: its stored `title` and the new status (status
    and links stay editable on a firm decision). `{"properties":{"status":
    "closed"}}` alone fails validation: `title` is required.
@@ -113,12 +109,12 @@ through `kibi record|upsert|check --input -`); the old rule is
    ```
 
 4. Re-point or close the old scenario, and move `implements` links to the new
-   requirement when the code now enforces it. Run one `kb_check` without
-   `changed` (the changed-files check can miss a missing `## Why this
-   changed`).
+   requirement when the code now enforces it. Run `kb_check` with `changed:
+   true`, fix every blocking finding on what you wrote, and re-run until
+   `commitAllowed` is true.
 
 When the person says an assumption of the old rule no longer holds, send
-`rests_on` in step 2 with the assumptions that still hold, in their words, or
+`rests_on` in step 1 with the assumptions that still hold, in their words, or
 `[]` when they say none of them holds any more (an empty list clears it);
 otherwise leave it out and the old ones are carried. The supersede warning
 names what was dropped.

@@ -5,7 +5,7 @@ license: AGPL-3.0-or-later
 metadata:
   displayName: kibi-decisions
   id: kibi-decisions
-  version: 1.17.1
+  version: 1.17.2
   kibiCompatibility: ">=1.0.0"
   tags:
     - kibi
@@ -68,7 +68,9 @@ name the missing capability. Never read or edit `.kb/` files directly.
 3. Compare the request with the statement. A request is not evidence against
    a rule. A rule that shows `restsOn` (what it was recorded on, such as "for
    now ...") and a request that touches that condition: say so to the person
-   before changing code. Hook rows are the rules of the code in view, not of
+   before changing code, unless their message is the one changing that rule
+   (it states the new rule): that message is the decision, so supersede and
+   quote their reason; do not ask again. Hook rows are the rules of the code in view, not of
    the task: a rule governs the request only if its statement covers the
    behaviour asked for; when you ask about one that differs, name what
    differs.
@@ -96,7 +98,8 @@ name the missing capability. Never read or edit `.kb/` files directly.
   exception (touching the same code is not a conflict; when you cannot tell,
   ask). Name the rule (id and what it requires) and ask whether to change it. Do not implement the
   request and do not supersede the rule until the person says to change that
-  rule.
+  rule. A message in which they say they are changing it is that decision:
+  supersede, do not ask again.
 - **Edit confirmation declined by the person:** the requirement stands. Say
   which rule blocked it and ask how to proceed; never reach the same change
   another way (another tool, a shell write, another file).
@@ -166,7 +169,11 @@ name the missing capability. Never read or edit `.kb/` files directly.
     are written and `kb_check` passes. Do not add scenarios, proof contracts
     or evidence floors, and do not ask whether to. Send only the steps
     `nextActions` lists (its subject step; `kb_model` only when it is listed
-    with `required: true`, never ahead of the record), each once, then one `kb_check` at the end.
+    with `required: true`, never ahead of the record), each once. Then run
+    `kb_check` with `changed: true` and fix every blocking finding on what you
+    wrote, including ones your own write introduced (a new `must` requirement
+    needs a success scenario that assumes a fact on its subject), re-running
+    until `commitAllowed` is true.
   - `test`: send the result's `nextActions` in order (scenario, test,
     proof). A firm rule needs `tested` evidence, so `evidence-floor` fails
     until an end-to-end test proves its scenario; the short path is
@@ -179,15 +186,20 @@ name the missing capability. Never read or edit `.kb/` files directly.
     kinds in kibi-usage `resources/proof.md`.
 - **The person changes a rule:** supersede it (recipe payloads in
   `resources/decision-records.md`, "Supersede a rule"):
-  1. `kb_record` the new rule with their words as `quote`.
-  2. One `kb_upsert` of the new requirement: its stored `title`, `origin`
-     with the same words in `ref`, the `supersedes` link new -> old, and a
-     `document.body` holding `## Why this changed` (at least 12 words naming
-     their instruction and answering the old reasoning), plus the subject
-     step `kb_record` listed.
-  3. `kb_upsert` the old requirement: its stored `title`, `status: "closed"`.
-  4. One `kb_check` without `changed` (the changed-files check can miss a
-     missing `## Why this changed`).
+  1. Do not start with `kb_record`: it writes the new requirement as a firm
+     decision, and the `kb_upsert` that then adds the `supersedes` link and
+     `## Why this changed` changes that firm source and is refused unless it
+     cites new words. One `kb_upsert` creates the new requirement (a fresh
+     id): `title`, `firmness: "firm"`, `origin` with their words in `ref`,
+     `why`, the `supersedes` link new -> old, and a `document.body` holding
+     `## Why this changed` (at least 12 words naming their instruction and
+     answering the old reasoning); link the code that now enforces it
+     (`implements`, symbol -> requirement).
+  2. `kb_upsert` the old requirement: its stored `title`, `status: "closed"`.
+  3. Send the steps the first write's `nextActions` lists (its subject
+     step, at level `test` the scenario and test), then run `kb_check` with
+     `changed: true` and fix every blocking finding on what you wrote until
+     `commitAllowed` is true.
 
   A `kb_upsert` of a firm requirement's title, statement or body without
   `origin.ref` fails with `<ID> is a firm decision, so kb_upsert does not
@@ -297,10 +309,11 @@ Validation is not completion:
 
 ## Report
 
-End with one `kb_check` with `changed: true` (without `changed` after a
-supersede; a close-out reminder after
+End with `kb_check` with `changed: true` (a close-out reminder after
 `kb_review_firm_edit` or `kb_record` needs only that same check, not a
-second one) and say:
+second one), fix every blocking finding on what you wrote until
+`commitAllowed` is true (`kb_check` with `rules` is a probe, not the closing
+check), and say:
 
 - which rules you followed, asked about, recorded or changed (ids, firmness,
   evidence level);
