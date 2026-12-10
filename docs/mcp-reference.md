@@ -1043,7 +1043,7 @@ current `keeps` receipt, and the finding names this tool with the exact input
 to send. Listed in every tool profile. CLI: `kibi review-firm-edit --input -`.
 
 **Parameters:**
-- `reviews`: `[{ requirementId, sourceFile, symbol, verdict, note, requestQuote? }]`.
+- `reviews`: `[{ requirementId, sourceFile, symbol, verdict, note, requestQuote?, conflictQuestion? }]`.
   `verdict` is `keeps` (the change still does what the rule says) or `changes`
   (it does not); `note` says why in one line.
 - `dryRun` (optional): validate every entry and write nothing.

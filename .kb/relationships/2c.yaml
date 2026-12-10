@@ -419,3 +419,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a1367222cfbe
+  - type: assumes
+    from: SCEN-NEG-firm-edit-history-not-in-doubt
+    to: FACT-NEG-firm-edit-history-not-in-doubt-omitted
+    created_at: 2026-12-09T20:18:50.945Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8905538dea98
+  - type: verified_by
+    from: SCEN-NEG-firm-edit-history-not-in-doubt
+    to: TEST-firm-edit-doubt-leads
+    created_at: 2026-12-09T20:18:50.979Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-428958ea863d

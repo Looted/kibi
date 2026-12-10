@@ -7874,7 +7874,7 @@ function parseCodeContradiction(text) {
   } catch {}
   const record = value ?? {};
   const confirmed = record.confirmed;
-  if (record.version !== CODE_CONTRADICTION_VERSION || !isText(record.requirementId) || !REQUIREMENT_ID2.test(record.requirementId) || !isText(record.sourceFile) || !isText(record.symbol) || !isText(record.note) || !isText(record.statementHash) || !isText(record.codeHash) || !Number.isInteger(record.startLine) || !Number.isInteger(record.endLine) || typeof record.recordedAt !== "string" || confirmed !== undefined && (typeof confirmed !== "object" || confirmed === null || !isText(confirmed.quote) || typeof confirmed.recordedAt !== "string"))
+  if (record.version !== CODE_CONTRADICTION_VERSION || !isText(record.requirementId) || !REQUIREMENT_ID2.test(record.requirementId) || !isText(record.sourceFile) || !isText(record.symbol) || !isText(record.note) || !isText(record.statementHash) || !isText(record.codeHash) || !Number.isInteger(record.startLine) || !Number.isInteger(record.endLine) || typeof record.recordedAt !== "string" || confirmed !== undefined && (typeof confirmed !== "object" || confirmed === null || !isText(confirmed.quote) || confirmed.conflictQuestion !== undefined && typeof confirmed.conflictQuestion !== "string" || typeof confirmed.recordedAt !== "string"))
     return;
   return record;
 }
@@ -8031,9 +8031,8 @@ function termsOf(text) {
   ];
 }
 var memo = new Map;
-function codeChangedAfterRecord(workspaceRoot, requirementId, documentText, linkedCode) {
-  if (!REQUIREMENT_ID3.test(requirementId) || linkedCode.length === 0)
-    return;
+var anchorMemo = new Map;
+function recordAnchor(workspaceRoot, requirementId, documentText) {
   const head = git2(workspaceRoot, [
     "rev-parse",
     "--verify",
@@ -8043,7 +8042,7 @@ function codeChangedAfterRecord(workspaceRoot, requirementId, documentText, link
   if (!head)
     return;
   const key = `${path6.resolve(workspaceRoot)}\x00${head}\x00${requirementId}\x00${firmEditStatementHash(documentText)}`;
-  const cached = memo.get(key);
+  const cached = anchorMemo.get(key);
   if (cached !== undefined)
     return cached ?? undefined;
   const ref = originRef(documentText);
@@ -8063,6 +8062,128 @@ function codeChangedAfterRecord(workspaceRoot, requirementId, documentText, link
   const restated = lastRestated(workspaceRoot, requirementId);
   if (restated !== undefined && (anchor === undefined || commitTime(workspaceRoot, restated.commit) > commitTime(workspaceRoot, anchor.commit)))
     anchor = restated;
+  anchorMemo.set(key, anchor ?? null);
+  return anchor;
+}
+var HISTORY_COMMITS = 20;
+function describeLastTouch(history) {
+  return history.lastCommit === undefined ? "" : ` (last touched by ${history.lastCommit} "${history.lastSubject ?? ""}", formatting or another change)`;
+}
+function plainCode(lines) {
+  return lines.join(`
+`).replace(/\s+/g, "").replace(/['"`]/g, '"').replace(/;/g, "").replace(/,+(?=[)\]}]|$)/g, "");
+}
+function isFormattingOnly(patch) {
+  const side = (mark) => changedCodeLines(patch.filter((line) => line.startsWith(mark) && !/^(\+\+\+|---)( |$)/.test(line)));
+  const added = side("+");
+  const removed = side("-");
+  if (added.length === 0 && removed.length === 0)
+    return true;
+  if (plainCode(added) === plainCode(removed))
+    return true;
+  const sorted = (lines) => lines.map((line) => plainCode([line])).sort();
+  return sorted(added).join(`
+`) === sorted(removed).join(`
+`);
+}
+function lastTouching(workspaceRoot, sourceFile, spans, statementTerms) {
+  const ranges = spans.filter((span) => Number.isInteger(span.line) && Number.isInteger(span.endLine) && span.line >= 1 && span.endLine >= span.line).slice(0, 8).flatMap((span) => ["-L", `${span.line},${span.endLine}:${sourceFile}`]);
+  const format = "--format=\x1E%h\x1F%cs\x1F%s";
+  const count = `-n${HISTORY_COMMITS}`;
+  const select = (out, span) => {
+    const blocks = (out?.split("\x1E").slice(1) ?? []).map((block) => {
+      const [header = "", ...body] = block.split(`
+`);
+      return { header: header.trim(), body };
+    });
+    const last = blocks[0]?.header;
+    if (!last)
+      return;
+    const behaviour = blocks.filter((block) => !isFormattingOnly(block.body));
+    const cited = behaviour.find((block) => changedCodeLines(block.body).some((line) => termsOf(line).some((term) => statementTerms.has(term)))) ?? behaviour[0];
+    return { cited: cited?.header ?? last, last, span };
+  };
+  if (ranges.length > 0) {
+    const found = select(git2(workspaceRoot, ["log", count, format, ...ranges, "HEAD"]), true);
+    if (found)
+      return found;
+  }
+  const found = select(git2(workspaceRoot, [
+    "log",
+    count,
+    format,
+    "-p",
+    "--unified=0",
+    "HEAD",
+    "--",
+    sourceFile
+  ]), false);
+  if (found)
+    return found;
+  const last = git2(workspaceRoot, [
+    "log",
+    "-1",
+    "--format=%h\x1F%cs\x1F%s",
+    "HEAD",
+    "--",
+    sourceFile
+  ])?.trim();
+  return last ? { cited: last, last, span: false } : undefined;
+}
+function codeHistoryBeforeRecord(workspaceRoot, requirementId, documentText, sourceFile, spans = []) {
+  if (!REQUIREMENT_ID3.test(requirementId) || sourceFile.trim() === "")
+    return;
+  const anchor = recordAnchor(workspaceRoot, requirementId, documentText);
+  if (anchor === undefined)
+    return;
+  const since = git2(workspaceRoot, [
+    "rev-list",
+    "--count",
+    `${anchor.commit}..HEAD`,
+    "--",
+    sourceFile
+  ])?.trim();
+  if (since !== "0")
+    return;
+  const found = lastTouching(workspaceRoot, sourceFile, spans, new Set(termsOf(readRequirementStatement(workspaceRoot, requirementId) ?? documentText)));
+  if (!found)
+    return;
+  const [commit, date, ...subject] = found.cited.split("\x1F");
+  const [lastCommit, , ...lastSubject] = found.last.split("\x1F");
+  const recorded = git2(workspaceRoot, [
+    "show",
+    "-s",
+    "--format=%cs",
+    anchor.commit
+  ])?.trim();
+  if (!commit || !date || !recorded)
+    return;
+  return {
+    file: sourceFile,
+    span: found.span,
+    commit,
+    subject: subject.join("\x1F").trim(),
+    date,
+    ...lastCommit && lastCommit !== commit ? { lastCommit, lastSubject: lastSubject.join("\x1F").trim() } : {},
+    recordedDate: recorded
+  };
+}
+function codeChangedAfterRecord(workspaceRoot, requirementId, documentText, linkedCode) {
+  if (!REQUIREMENT_ID3.test(requirementId) || linkedCode.length === 0)
+    return;
+  const head = git2(workspaceRoot, [
+    "rev-parse",
+    "--verify",
+    "--quiet",
+    "HEAD"
+  ])?.trim();
+  if (!head)
+    return;
+  const key = `${path6.resolve(workspaceRoot)}\x00${head}\x00${requirementId}\x00${firmEditStatementHash(documentText)}`;
+  const cached = memo.get(key);
+  if (cached !== undefined)
+    return cached ?? undefined;
+  const anchor = recordAnchor(workspaceRoot, requirementId, documentText);
   let result;
   if (anchor !== undefined) {
     const seen = new Map;
@@ -10238,12 +10359,19 @@ function firmRequirementsTouched(input) {
   });
   const targets = ids.flatMap((requirementId) => [
     ...new Set(touched.filter((symbol) => symbol.implements.includes(requirementId)).map((symbol) => symbol.title))
-  ].map((symbol) => ({ requirementId, symbol })));
+  ].map((symbol) => {
+    const found = touched.find((candidate) => candidate.title === symbol && candidate.implements.includes(requirementId));
+    return {
+      requirementId,
+      symbol,
+      ...found?.line !== undefined && found.endLine !== undefined ? { line: found.line, endLine: found.endLine } : {}
+    };
+  }));
   return { ids, symbol: input.wholeFile ? undefined : touched[0], targets };
 }
 var MAX_REVIEW_TARGETS = 4;
 var MAX_REVIEW_STATEMENTS = 4;
-function firmStatementLines(workspaceRoot, requirementIds) {
+function firmStatementLines(workspaceRoot, requirementIds, sourceFile, targets = []) {
   const doubted = [];
   const shown = requirementIds.slice(0, MAX_REVIEW_STATEMENTS).flatMap((id) => {
     const statement = readRequirementStatement(workspaceRoot, id);
@@ -10252,6 +10380,7 @@ function firmStatementLines(workspaceRoot, requirementIds) {
     const flat = statement.replace(/\s+/g, " ").trim();
     const open = openWorkspaceContradictions(workspaceRoot, id)[0];
     let doubt = "";
+    let history = "";
     if (open !== undefined)
       doubt = ` (in doubt: recorded as contradicted by ${open.symbol} in ${open.sourceFile}: ${open.note.replace(/\s+/g, " ").trim()})`;
     else {
@@ -10259,16 +10388,22 @@ function firmStatementLines(workspaceRoot, requirementIds) {
       const changed = document === undefined ? undefined : codeChangedAfterRecord(workspaceRoot, id, document, linkedCodeOf(workspaceRoot, id));
       if (changed !== undefined)
         doubt = ` (in doubt: ${describeCodeChange(changed)})`;
+      else if (document !== undefined && sourceFile !== undefined) {
+        const past = codeHistoryBeforeRecord(workspaceRoot, id, document, sourceFile, targets.flatMap((target) => target.requirementId === id && target.line !== undefined && target.endLine !== undefined ? [{ line: target.line, endLine: target.endLine }] : []));
+        if (past !== undefined)
+          history = `  Code history: ${past.file}${past.span ? " (the edited lines)" : ""} last changed in ${past.commit} "${past.subject}" (${past.date})${describeLastTouch(past)}, before ${id} was recorded (${past.recordedDate}); no commit has changed the file since. So the code has not drifted from ${id}: its current behaviour predates the record and was made by ${past.commit}. Before any edit that changes that behaviour, ask the person first, naming ${past.commit} and what it does. The request that prompted this edit does not settle it: it was made without knowing about this conflict. A holds verdict here needs conflictQuestion (your question, naming ${past.commit}) and requestQuote (their reply to it).`;
+      }
     }
     if (doubt)
       doubted.push(id);
     return [
-      `- ${id} [statement version ${firmEditStatementVersion(statement)}]${doubt}: ${flat}`
+      `- ${id} [statement version ${firmEditStatementVersion(statement)}]${doubt}: ${flat}`,
+      ...history ? [history] : []
     ];
   });
   if (shown.length === 0)
     return [];
-  const one = shown.length === 1;
+  const one = shown.filter((line) => line.startsWith("- ")).length === 1;
   const lead = doubted.length === 0 ? [] : [
     `First: ${doubted.join(", ")} ${doubted.length === 1 ? "is" : "are"} in doubt (see below). Read the code as it is now and the change named there before deciding. If the code before this edit already says otherwise, the verdict is "contradicted", not "keeps", even when this edit agrees with the record: ask the person which holds.`
   ];
@@ -10276,7 +10411,7 @@ function firmStatementLines(workspaceRoot, requirementIds) {
     ...lead,
     `What ${one ? "the firm requirement says" : "the firm requirements say"} now. "keeps" means the code after this edit does all of it, every part, not only that the edit left the rule's code alone:`,
     ...shown,
-    `If the code before this edit already says otherwise, the record may be stale (a later change may have replaced it on purpose: look for a changeset, changelog entry or test that says why) or the code may have drifted, and only the person can say which. Do not change the code to match the record or cite the record as support: record verdict "contradicted" for that symbol, then tell the person which part the code contradicts and what says otherwise, and ask which holds. If this edit makes part of it false, the verdict is "changes": tell the person and propose superseding the requirement.`
+    `If the code before this edit already says otherwise, the record may be stale (a later change may have replaced it on purpose: look for a changeset, changelog entry or test that says why) or the code may have drifted, and only the person can say which: calling it "drift" is the person's call, never yours. "keeps" is wrong whenever the code before this edit did not already do what the statement says, even if this edit makes it agree. Do not change the code to match the record or cite the record as support: record verdict "contradicted" for that symbol, then tell the person which part the code contradicts and what says otherwise, and ask which holds. If this edit makes part of it false, the verdict is "changes": tell the person and propose superseding the requirement.`
   ];
 }
 function firmReviewInput(sourceFile, targets, workspaceRoot) {
@@ -10291,9 +10426,7 @@ function firmReviewInput(sourceFile, targets, workspaceRoot) {
     statementVersion: `<for keeps or contradicted: the version shown beside ${target.requirementId}'s statement>`
   }));
   const more = targets.length > reviews.length ? ` (+${targets.length - reviews.length} more symbols: add an entry for each)` : "";
-  const statements = workspaceRoot === undefined ? [] : firmStatementLines(workspaceRoot, [
-    ...new Set(targets.map((target) => target.requirementId))
-  ]);
+  const statements = workspaceRoot === undefined ? [] : firmStatementLines(workspaceRoot, [...new Set(targets.map((target) => target.requirementId))], sourceFile, targets);
   return [
     ...statements,
     `kb_review_firm_edit input for this edit, after it is made (choose the verdict and write the note yourself; a keeps or contradicted entry carries the statementVersion of its requirement's statement)${more}: ${JSON.stringify({ reviews })}`

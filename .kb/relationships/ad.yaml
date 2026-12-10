@@ -402,3 +402,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4c47af065f11
+  - type: verified_by
+    from: SCEN-firm-edit-history-not-in-doubt
+    to: TEST-firm-edit-doubt-leads
+    created_at: 2026-12-09T19:30:58.547Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7dac27a5e37e
+  - type: assumes
+    from: SCEN-firm-edit-history-not-in-doubt
+    to: FACT-PROP-firm-edit-history-not-in-doubt-c01
+    created_at: 2026-12-09T19:30:58.588Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b744933bc46f

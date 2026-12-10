@@ -248,6 +248,260 @@ function termsOf(text: string): string[] {
 
 const memo = new Map<string, CodeChangedAfter | null>();
 
+type RecordAnchor = { commit: string; label: string };
+
+const anchorMemo = new Map<string, RecordAnchor | null>();
+
+/**
+ * The change a requirement records: the one its origin cites, else the commit
+ * that added its document, unless its statement was restated in a newer one.
+ * Cached per HEAD, so the places that need it share one lookup.
+ */
+function recordAnchor(
+  workspaceRoot: string,
+  requirementId: string,
+  documentText: string,
+): RecordAnchor | undefined {
+  const head = git(workspaceRoot, [
+    "rev-parse",
+    "--verify",
+    "--quiet",
+    "HEAD",
+  ])?.trim();
+  if (!head) return undefined;
+  const key = `${path.resolve(workspaceRoot)}\0${head}\0${requirementId}\0${firmEditStatementHash(documentText)}`;
+  const cached = anchorMemo.get(key);
+  if (cached !== undefined) return cached ?? undefined;
+  const ref = originRef(documentText);
+  let anchor =
+    ref === undefined ? undefined : resolveAnchor(workspaceRoot, ref);
+  if (anchor === undefined) {
+    const added = git(workspaceRoot, [
+      "log",
+      "-1",
+      "--diff-filter=A",
+      "--format=%H",
+      "--",
+      `.kb/requirements/${requirementId}.md`,
+    ])?.trim();
+    if (added) anchor = { commit: added, label: "added" };
+  }
+  const restated = lastRestated(workspaceRoot, requirementId);
+  if (
+    restated !== undefined &&
+    (anchor === undefined ||
+      commitTime(workspaceRoot, restated.commit) >
+        commitTime(workspaceRoot, anchor.commit))
+  )
+    anchor = restated;
+  anchorMemo.set(key, anchor ?? null);
+  return anchor;
+}
+
+/** What the code's history says about a requirement that is not in doubt. */
+export type CodeHistory = {
+  file: string;
+  /** True when `commit` was chosen among the commits that touched the edited lines, false when among those that touched the file. */
+  span: boolean;
+  /** Abbreviated id, subject and committer date (day) of the commit that introduced the current behaviour of the edited lines (the file when their lines are unknown): the newest one whose change is more than formatting, preferring one whose changed lines share a term with the requirement. */
+  commit: string;
+  subject: string;
+  date: string;
+  /** The last commit that touched the same lines, set only when it is not `commit`. */
+  lastCommit?: string;
+  lastSubject?: string;
+  /** Committer date (day) of the change the requirement records. */
+  recordedDate: string;
+};
+
+/** A line range (1-based, inclusive) of `sourceFile` at HEAD. */
+export type LineSpan = { line: number; endLine: number };
+
+/** The most commits `lastTouching` reads, newest first. */
+const HISTORY_COMMITS = 20;
+
+/** The note's remark that the last commit touching the code is not the cited one; empty when it is. */
+export function describeLastTouch(history: CodeHistory): string {
+  return history.lastCommit === undefined
+    ? ""
+    : ` (last touched by ${history.lastCommit} "${history.lastSubject ?? ""}", formatting or another change)`;
+}
+
+/** A patch line's code with whitespace, quote style, trailing commas and semicolons removed. */
+function plainCode(lines: readonly string[]): string {
+  return lines
+    .join("\n")
+    .replace(/\s+/g, "")
+    .replace(/['"`]/g, '"')
+    .replace(/;/g, "")
+    .replace(/,+(?=[)\]}]|$)/g, "");
+}
+
+/**
+ * True when a commit's patch changes no code: its added and removed lines are
+ * the same once whitespace, quote style, trailing commas and semicolons are
+ * ignored, or the same lines in another order, or only comments and blank lines.
+ */
+function isFormattingOnly(patch: readonly string[]): boolean {
+  const side = (mark: string) =>
+    changedCodeLines(
+      patch.filter(
+        (line) => line.startsWith(mark) && !/^(\+\+\+|---)( |$)/.test(line),
+      ),
+    );
+  const added = side("+");
+  const removed = side("-");
+  if (added.length === 0 && removed.length === 0) return true;
+  if (plainCode(added) === plainCode(removed)) return true;
+  const sorted = (lines: readonly string[]) =>
+    lines.map((line) => plainCode([line])).sort();
+  return sorted(added).join("\n") === sorted(removed).join("\n");
+}
+
+/**
+ * The commit that introduced the current behaviour of `spans` (line ranges of
+ * `sourceFile` at HEAD) and the last commit that touched them, each as
+ * `%h\x1f%cs\x1f%s`; the same for the file when no valid span is given or Git
+ * cannot follow the ranges (past the end of the file, a file that is not at
+ * HEAD). `span` says which one answered.
+ *
+ * Reads the newest `HISTORY_COMMITS` commits with their patches, skips those
+ * that only reformat, and takes the newest remaining one whose changed lines
+ * share a term with `statementTerms`, else the newest remaining one, else (all
+ * are formatting) the last commit. At most three `git` calls (the ranges, the
+ * file, and the last commit alone when the file's patches are too large).
+ */
+function lastTouching(
+  workspaceRoot: string,
+  sourceFile: string,
+  spans: readonly LineSpan[],
+  statementTerms: ReadonlySet<string>,
+): { cited: string; last: string; span: boolean } | undefined {
+  const ranges = spans
+    .filter(
+      (span) =>
+        Number.isInteger(span.line) &&
+        Number.isInteger(span.endLine) &&
+        span.line >= 1 &&
+        span.endLine >= span.line,
+    )
+    .slice(0, 8)
+    .flatMap((span) => ["-L", `${span.line},${span.endLine}:${sourceFile}`]);
+  // Each commit's header line starts with a record separator, so its patch lines can be told apart.
+  const format = "--format=\x1e%h\x1f%cs\x1f%s";
+  const count = `-n${HISTORY_COMMITS}`;
+  const select = (out: string | undefined, span: boolean) => {
+    const blocks = (out?.split("\x1e").slice(1) ?? []).map((block) => {
+      const [header = "", ...body] = block.split("\n");
+      return { header: header.trim(), body };
+    });
+    const last = blocks[0]?.header;
+    if (!last) return undefined;
+    const behaviour = blocks.filter((block) => !isFormattingOnly(block.body));
+    const cited =
+      behaviour.find((block) =>
+        changedCodeLines(block.body).some((line) =>
+          termsOf(line).some((term) => statementTerms.has(term)),
+        ),
+      ) ?? behaviour[0];
+    return { cited: cited?.header ?? last, last, span };
+  };
+  if (ranges.length > 0) {
+    // `-L` follows the ranges back through the file's history from HEAD and prints each commit's diff of them.
+    const found = select(
+      git(workspaceRoot, ["log", count, format, ...ranges, "HEAD"]),
+      true,
+    );
+    if (found) return found;
+  }
+  const found = select(
+    git(workspaceRoot, [
+      "log",
+      count,
+      format,
+      "-p",
+      "--unified=0",
+      "HEAD",
+      "--",
+      sourceFile,
+    ]),
+    false,
+  );
+  if (found) return found;
+  const last = git(workspaceRoot, [
+    "log",
+    "-1",
+    "--format=%h\x1f%cs\x1f%s",
+    "HEAD",
+    "--",
+    sourceFile,
+  ])?.trim();
+  return last ? { cited: last, last, span: false } : undefined;
+}
+
+/**
+ * The commit that introduced the current behaviour of `spans` (the edited
+ * code's lines in `sourceFile`; the whole file when none are given or they
+ * cannot be followed; see `lastTouching`), when the file has not changed since
+ * the change the requirement records: the code cannot have drifted from the
+ * requirement, because the requirement was written after the code last
+ * changed. The last commit that touched them is carried too when it differs.
+ * Undefined when the file has no history, the anchor is unknown, any commit
+ * changed the file after the anchor, or Git is unavailable. At most five `git`
+ * calls beyond the shared anchor lookup; never throws.
+ */
+export function codeHistoryBeforeRecord(
+  workspaceRoot: string,
+  requirementId: string,
+  documentText: string,
+  sourceFile: string,
+  spans: readonly LineSpan[] = [],
+): CodeHistory | undefined {
+  if (!REQUIREMENT_ID.test(requirementId) || sourceFile.trim() === "")
+    return undefined;
+  const anchor = recordAnchor(workspaceRoot, requirementId, documentText);
+  if (anchor === undefined) return undefined;
+  const since = git(workspaceRoot, [
+    "rev-list",
+    "--count",
+    `${anchor.commit}..HEAD`,
+    "--",
+    sourceFile,
+  ])?.trim();
+  if (since !== "0") return undefined;
+  const found = lastTouching(
+    workspaceRoot,
+    sourceFile,
+    spans,
+    new Set(
+      termsOf(
+        readRequirementStatement(workspaceRoot, requirementId) ?? documentText,
+      ),
+    ),
+  );
+  if (!found) return undefined;
+  const [commit, date, ...subject] = found.cited.split("\x1f");
+  const [lastCommit, , ...lastSubject] = found.last.split("\x1f");
+  const recorded = git(workspaceRoot, [
+    "show",
+    "-s",
+    "--format=%cs",
+    anchor.commit,
+  ])?.trim();
+  if (!commit || !date || !recorded) return undefined;
+  return {
+    file: sourceFile,
+    span: found.span,
+    commit,
+    subject: subject.join("\x1f").trim(),
+    date,
+    ...(lastCommit && lastCommit !== commit
+      ? { lastCommit, lastSubject: lastSubject.join("\x1f").trim() }
+      : {}),
+    recordedDate: recorded,
+  };
+}
+
 /**
  * The behaviour changes to the requirement's linked code after the change it
  * records, newest first; undefined when there are none, nothing is linked,
@@ -274,28 +528,7 @@ export function codeChangedAfterRecord(
   const cached = memo.get(key);
   if (cached !== undefined) return cached ?? undefined;
 
-  const ref = originRef(documentText);
-  let anchor =
-    ref === undefined ? undefined : resolveAnchor(workspaceRoot, ref);
-  if (anchor === undefined) {
-    const added = git(workspaceRoot, [
-      "log",
-      "-1",
-      "--diff-filter=A",
-      "--format=%H",
-      "--",
-      `.kb/requirements/${requirementId}.md`,
-    ])?.trim();
-    if (added) anchor = { commit: added, label: "added" };
-  }
-  const restated = lastRestated(workspaceRoot, requirementId);
-  if (
-    restated !== undefined &&
-    (anchor === undefined ||
-      commitTime(workspaceRoot, restated.commit) >
-        commitTime(workspaceRoot, anchor.commit))
-  )
-    anchor = restated;
+  const anchor = recordAnchor(workspaceRoot, requirementId, documentText);
   let result: CodeChangedAfter | undefined;
   if (anchor !== undefined) {
     const seen = new Map<string, CodeChange>();
@@ -434,6 +667,7 @@ export function describeCodeChange(change: CodeChangedAfter): string {
 /** For tests: forget computed results. */
 export function clearCodeChangeMemo(): void {
   memo.clear();
+  anchorMemo.clear();
 }
 
 /** The requirement document's text, or undefined. */

@@ -12,8 +12,10 @@ import {
 import {
   clearCodeChangeMemo,
   codeChangedAfterRecord,
+  codeHistoryBeforeRecord,
   describeCodeChange,
   describeCodeChangeShort,
+  describeLastTouch,
   originRef,
 } from "../src/code-drift";
 import { firmEditStatementHash } from "../src/firm-edit-review";
@@ -430,6 +432,158 @@ describe("code changed after the change a requirement records", () => {
         [{ sourceFile: "src/config.ts" }],
       ),
     ).toBeUndefined();
+  });
+});
+
+describe("the commit cited for the code's current behaviour", () => {
+  const RULE = "Downloads are served as an attachment, never inline.";
+  const doc = `---\nid: REQ-a\nstatus: active\nfirmness: firm\nsemantic_text: ${RULE}\n---\n\n${RULE}\n`;
+  const sha = (root: string): string =>
+    git(root, "rev-parse", "--short", "HEAD").trim();
+
+  /** Commits `steps` to src/serve.ts in order, then records the requirement; returns the root and each step's sha. */
+  function served(
+    steps: { message: string; text: string }[],
+    file = "src/serve.ts",
+  ): { root: string; shas: string[] } {
+    clearCodeChangeMemo();
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-history-"));
+    dirs.push(root);
+    git(root, "init", "-q", "-b", "main");
+    const shas = steps.map((step, index) => {
+      write(root, file, step.text);
+      commit(
+        root,
+        step.message,
+        `2026-01-${String(index + 1).padStart(2, "0")}T00:00:00Z`,
+      );
+      return sha(root);
+    });
+    write(root, ".kb/requirements/REQ-a.md", doc);
+    commit(root, "chore(kb): record the rule", "2026-02-01T00:00:00Z");
+    return { root, shas };
+  }
+  const history = (
+    root: string,
+    spans: { line: number; endLine: number }[] = [],
+    file = "src/serve.ts",
+  ) => codeHistoryBeforeRecord(root, "REQ-a", doc, file, spans);
+
+  const INLINE =
+    "export function serve(name) {\n  return { disposition: 'inline', name };\n}\n";
+  const ATTACHMENT =
+    "export function serve(name) {\n  return { disposition: 'attachment', name };\n}\n";
+  const REFORMATTED =
+    'export function serve(name) {\n  return {\n    disposition: "attachment",\n    name,\n  };\n}\n';
+
+  test("cites the behaviour commit when a reformat came after it, and carries the last", () => {
+    const { root, shas } = served([
+      { message: "feat: serve inline", text: INLINE },
+      { message: "fix: serve as attachment to stop XSS", text: ATTACHMENT },
+      { message: "style: replace eslint with oxlint", text: REFORMATTED },
+    ]);
+    for (const spans of [[{ line: 1, endLine: 6 }], []]) {
+      const found = history(root, spans);
+      expect(found?.commit).toBe(shas[1] as string);
+      expect(found?.subject).toBe("fix: serve as attachment to stop XSS");
+      expect(found?.lastCommit).toBe(shas[2] as string);
+      expect(found?.lastSubject).toBe("style: replace eslint with oxlint");
+      expect(found?.span).toBe(spans.length > 0);
+      expect(describeLastTouch(found as never)).toBe(
+        ` (last touched by ${shas[2]} "style: replace eslint with oxlint", formatting or another change)`,
+      );
+    }
+  });
+
+  test("skips an unrelated change with no term of the statement, preferring a commit that shares one", () => {
+    const body = (disposition: string, extra: string) =>
+      `export function serve(name) {\n${extra}  return { disposition: '${disposition}', name };\n}\n`;
+    const { root, shas } = served([
+      {
+        message: "feat: serve inline",
+        text: body("inline", "  const t = 1;\n"),
+      },
+      {
+        message: "fix: serve as attachment",
+        text: body("attachment", "  const t = 1;\n"),
+      },
+      {
+        message: "build: drop the unused constant",
+        text: body("attachment", ""),
+      },
+    ]);
+    const found = history(root, [{ line: 1, endLine: 3 }]);
+    expect(found?.commit).toBe(shas[1] as string);
+    expect(found?.lastCommit).toBe(shas[2] as string);
+    expect(found?.span).toBe(true);
+  });
+
+  test("takes the newest non-formatting commit when none shares a term", () => {
+    const { root, shas } = served([
+      { message: "feat: first", text: "export const limit = 1;\n" },
+      { message: "feat: raise", text: "export const limit = 2;\n" },
+      { message: "style: format", text: "export const limit = 2\n" },
+    ]);
+    const found = history(root);
+    expect(found?.commit).toBe(shas[1] as string);
+    expect(found?.lastCommit).toBe(shas[2] as string);
+    expect(found?.span).toBe(false);
+  });
+
+  test("falls back to the last commit when every commit is formatting, and carries no last commit", () => {
+    const { root, shas } = served([
+      { message: "feat: add", text: "export const a = { b: 1, c: 2 };\n" },
+      {
+        message: "style: wrap",
+        text: "export const a = {\n  b: 1,\n  c: 2,\n};\n",
+      },
+    ]);
+    const found = history(root);
+    // The commit that added the file is not formatting; the wrap after it is.
+    expect(found?.commit).toBe(shas[0] as string);
+    const only = served([{ message: "style: touch", text: "\n" }]);
+    expect(history(only.root)?.commit).toBe(only.shas[0] as string);
+    expect(history(only.root)?.lastCommit).toBeUndefined();
+    expect(describeLastTouch(history(only.root) as never)).toBe("");
+  });
+
+  test("treats a pure reordering or a comment-only change as formatting", () => {
+    const { root, shas } = served([
+      {
+        message: "feat: serve",
+        text: "import a from 'a';\nimport b from 'b';\nexport const x = 1;\n",
+      },
+      {
+        message: "refactor: order",
+        text: "import b from 'b';\nimport a from 'a';\nexport const x = 1;\n",
+      },
+      {
+        message: "docs: comment",
+        text: "import b from 'b';\nimport a from 'a';\n// note\nexport const x = 1;\n",
+      },
+    ]);
+    const found = history(root);
+    expect(found?.commit).toBe(shas[0] as string);
+    expect(found?.lastCommit).toBe(shas[2] as string);
+  });
+
+  test("reads at most the newest twenty commits", () => {
+    const steps = [
+      { message: "feat: serve as attachment", text: "export const v = 0;\n" },
+    ];
+    for (let i = 1; i <= 21; i++)
+      steps.push({
+        message: `style: ${i}`,
+        text: `export const v = 0${" ".repeat(i)};\n`,
+      });
+    const { root, shas } = served(steps);
+    // Every commit within reach is formatting, so the last one answers.
+    expect(history(root)?.commit).toBe(shas[21] as string);
+  });
+
+  test("a file with no history has none", () => {
+    const { root } = served([{ message: "feat: serve", text: INLINE }]);
+    expect(history(root, [], "src/missing.ts")).toBeUndefined();
   });
 });
 

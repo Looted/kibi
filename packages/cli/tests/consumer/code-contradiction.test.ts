@@ -119,8 +119,7 @@ describe("code contradictions through the real CLI", () => {
       type: "req",
       id: "REQ-webhook-secret",
     });
-    const [entity] = (looked.data as { entities: Json[] })
-      .entities;
+    const [entity] = (looked.data as { entities: Json[] }).entities;
     expect(String(entity?.doubt)).toContain(
       "in doubt: the code was recorded as contradicting it",
     );
@@ -156,23 +155,44 @@ describe("code contradictions through the real CLI", () => {
     expect(kept.status).toBe("error");
     expect(errorMessage(kept)).toContain("REQ-webhook-secret is in doubt");
 
-    // holds needs the person's words.
+    // The file was committed with the requirement, so its behaviour predates
+    // the record: holds needs the question that named the commit and the
+    // person's reply to it, and the request that prompted the edit is not it.
+    const sha = workspace.git("rev-parse", "--short", "HEAD").trim();
     const unquoted = review(workspace, {
       verdict: "holds",
       note: "The person says the default stays.",
     });
     expect(unquoted.status).toBe("error");
-    expect(errorMessage(unquoted)).toContain("needs requestQuote");
+    expect(errorMessage(unquoted)).toContain("conflictQuestion is missing");
+    expect(errorMessage(unquoted)).toContain(`naming ${sha} and what it does`);
+    const conflictQuestion = `${sha} removed the default for security; should the requirement still win?`;
+    const echoed = review(workspace, {
+      verdict: "holds",
+      note: "The person says the default stays.",
+      conflictQuestion,
+      requestQuote: "should the requirement still win?",
+    });
+    expect(echoed.status).toBe("error");
+    expect(errorMessage(echoed)).toContain("not the person's reply");
+    const empty = review(workspace, {
+      verdict: "holds",
+      note: "The person says the default stays.",
+      conflictQuestion,
+    });
+    expect(errorMessage(empty)).toContain("requestQuote is empty");
 
     const held = review(workspace, {
       verdict: "holds",
       note: "The person says the default stays.",
+      conflictQuestion,
       requestQuote: "Yes, keep the default; restore it.",
     });
     expect(held.status, JSON.stringify(held)).toBe("success");
-    expect(JSON.parse(workspace.read(MARK)).confirmed.quote).toBe(
-      "Yes, keep the default; restore it.",
-    );
+    expect(JSON.parse(workspace.read(MARK)).confirmed).toMatchObject({
+      quote: "Yes, keep the default; restore it.",
+      conflictQuestion,
+    });
     workspace.git("add", MARK);
     expect(gateFindings(workspace)).toEqual([]);
     expect(checkViolations(workspace, "firm-requirement-contradicted")).toEqual(
@@ -183,6 +203,7 @@ describe("code contradictions through the real CLI", () => {
     const again = review(workspace, {
       verdict: "holds",
       note: "Again.",
+      conflictQuestion,
       requestQuote: "Keep it.",
     });
     expect(errorMessage(again)).toContain("No open contradiction");

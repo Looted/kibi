@@ -507,3 +507,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ee1016f9559d
+  - type: validates
+    from: TEST-firm-edit-holds-needs-answer
+    to: SCEN-holds-needs-answer-after-conflict
+    created_at: 2026-12-09T22:06:54.109Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0c3550a555fa
+  - type: validates
+    from: TEST-firm-edit-holds-needs-answer
+    to: SCEN-NEG-holds-needs-answer-after-conflict
+    created_at: 2026-12-09T22:06:54.140Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1368202c42c5

@@ -55,8 +55,12 @@ export type CodeContradiction = {
   startLine: number;
   endLine: number;
   recordedAt: string;
-  /** The person's words that the requirement holds as stated, and when. */
-  confirmed?: { quote: string; recordedAt: string };
+  /**
+   * The person's words that the requirement holds as stated, and when; with
+   * the question they answered when the code's history predates the
+   * requirement.
+   */
+  confirmed?: { quote: string; conflictQuestion?: string; recordedAt: string };
 };
 
 /** Where the contradiction for one requirement and symbol lives, relative to the workspace. */
@@ -101,6 +105,8 @@ export function parseCodeContradiction(
       (typeof confirmed !== "object" ||
         confirmed === null ||
         !isText(confirmed.quote) ||
+        (confirmed.conflictQuestion !== undefined &&
+          typeof confirmed.conflictQuestion !== "string") ||
         typeof confirmed.recordedAt !== "string"))
   )
     return undefined;
