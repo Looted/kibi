@@ -868,7 +868,7 @@ describe("the OpenCode target host", () => {
     expect(launch.argv.slice(-3)).toEqual([
       "--print-logs",
       "--log-level",
-      "INFO",
+      "info",
     ]);
 
     // The candidate text the model sees is the workspace's assembled skill.

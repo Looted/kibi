@@ -619,7 +619,7 @@ export function opencodeTargetHost(): TargetHost {
           // are INFO logs; `assessRun` reads them from stderr after the run.
           "--print-logs",
           "--log-level",
-          "INFO",
+          "info",
         ],
         normalizeTranscript: (stdout) =>
           opencodeStreamToCodexJsonl(stdout, {
