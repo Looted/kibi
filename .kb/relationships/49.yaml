@@ -321,3 +321,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-956ee2f74265
+  - type: executable_for
+    from: SYM-test-firm-requirement-other-rules-ranking
+    to: TEST-firm-requirement-other-rules
+    created_at: 2026-12-10T16:28:03.139Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-45f698287c75

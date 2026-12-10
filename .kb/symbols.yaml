@@ -55004,8 +55004,6 @@ symbols:
       - type: covered_by
         target: TEST-symbol-links-follow-rename
       - type: implements
-        target: REQ-firm-requirement-code-changed-doubt
-      - type: implements
         target: REQ-symbol-links-follow-rename
   - id: SYM-read-context-purpose-sentence
     title: purposeSentence
@@ -55107,6 +55105,134 @@ symbols:
       recorded_at: 2026-12-10T16:23:40.560Z
     relationships:
       - type: covered_by
-        target: TEST-firm-requirement-code-changed-doubt
+        target: TEST-symbol-links-follow-rename
       - type: implements
-        target: REQ-firm-requirement-code-changed-doubt
+        target: REQ-symbol-links-follow-rename
+  - id: SYM-test-firm-requirement-other-rules
+    title: Other requirements on a firm requirement's code path in kb_query, kb_search and kb_review_firm_edit suite
+    status: active
+    sourceFile: packages/cli/tests/public/operations/other-rules-results.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-10T16:27:58.715Z
+    relationships:
+      - type: executable_for
+        target: TEST-firm-requirement-other-rules
+  - id: SYM-test-firm-requirement-other-rules-ranking
+    title: Other requirements on a code path ranking suite
+    status: active
+    sourceFile: packages/agent-core/tests/other-rules.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-10T16:28:02.025Z
+    relationships:
+      - type: executable_for
+        target: TEST-firm-requirement-other-rules
+  - id: SYM-read-context-other-rules-on-code-path
+    title: otherRulesOnCodePath
+    status: active
+    sourceFile: packages/agent-core/src/read-context.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-10T16:28:35.012Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-other-rules
+      - type: implements
+        target: REQ-firm-requirement-other-rules-on-code-path
+  - id: SYM-read-context-other-rule-line
+    title: otherRuleLine
+    status: active
+    sourceFile: packages/agent-core/src/read-context.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-10T16:28:38.163Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-other-rules
+      - type: implements
+        target: REQ-firm-requirement-other-rules-on-code-path
+  - id: SYM-read-context-other-rules-question
+    title: otherRulesQuestion
+    status: active
+    sourceFile: packages/agent-core/src/read-context.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-10T16:28:41.242Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-other-rules
+      - type: implements
+        target: REQ-firm-requirement-other-rules-on-code-path
+  - id: SYM-read-context-describe-other-rules
+    title: describeOtherRules
+    status: active
+    sourceFile: packages/agent-core/src/read-context.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-10T16:28:44.407Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-other-rules
+      - type: implements
+        target: REQ-firm-requirement-other-rules-on-code-path
+  - id: SYM-read-context-other-rule
+    title: OtherRule
+    status: active
+    sourceFile: packages/agent-core/src/read-context.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-10T16:28:48.160Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-other-rules
+      - type: implements
+        target: REQ-firm-requirement-other-rules-on-code-path
+  - id: SYM-knowledge-index-workspace-knowledge-index
+    title: workspaceKnowledgeIndex
+    status: active
+    sourceFile: packages/agent-core/src/knowledge-index.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-10T16:28:59.820Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-other-rules
+      - type: implements
+        target: REQ-firm-requirement-other-rules-on-code-path
+  - id: SYM-cli-other-rules-of
+    title: otherRulesOf
+    status: active
+    sourceFile: packages/cli/src/public/operations/other-rules.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-10T16:29:03.178Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-other-rules
+      - type: implements
+        target: REQ-firm-requirement-other-rules-on-code-path
+  - id: SYM-cli-other-rules
+    title: OtherRules
+    status: active
+    sourceFile: packages/cli/src/public/operations/other-rules.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-10T16:29:06.292Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-other-rules
+      - type: implements
+        target: REQ-firm-requirement-other-rules-on-code-path

@@ -643,3 +643,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a2413d48be5c
+  - type: assumes
+    from: SCEN-firm-requirement-other-rules-on-code-path
+    to: FACT-PROP-firm-requirement-other-rules-c01
+    created_at: 2026-12-10T16:27:56.502Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d8d18de77f41
+  - type: verified_by
+    from: SCEN-firm-requirement-other-rules-on-code-path
+    to: TEST-firm-requirement-other-rules
+    created_at: 2026-12-10T16:27:56.564Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9d981d127048

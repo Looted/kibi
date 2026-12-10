@@ -594,3 +594,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-329183750735
+  - type: implements
+    from: SYM-read-context-other-rule-line
+    to: REQ-firm-requirement-other-rules-on-code-path
+    created_at: 2026-12-10T16:28:39.230Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e6a60c0f08ab
+  - type: covered_by
+    from: SYM-read-context-other-rule-line
+    to: TEST-firm-requirement-other-rules
+    created_at: 2026-12-10T16:28:39.254Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a5e3d4f5a39a

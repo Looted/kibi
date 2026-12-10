@@ -636,3 +636,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e184d131fa4d
+  - type: implements
+    from: SYM-read-context-describe-other-rules
+    to: REQ-firm-requirement-other-rules-on-code-path
+    created_at: 2026-12-10T16:28:45.547Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-676c1236fe1f
+  - type: covered_by
+    from: SYM-read-context-describe-other-rules
+    to: TEST-firm-requirement-other-rules
+    created_at: 2026-12-10T16:28:45.571Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ffb6eee4c2cf
