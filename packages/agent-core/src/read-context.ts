@@ -34,8 +34,8 @@ export const MAX_ROWS_PER_EVENT = 3;
 /** Rows for a whole file read that implements few requirements. */
 export const MAX_WHOLE_FILE_ROWS = 5;
 /** Characters per event, and for the whole-file case. */
-export const MAX_EVENT_CHARS = 700;
-export const MAX_WHOLE_FILE_EVENT_CHARS = 1100;
+export const MAX_EVENT_CHARS = 1000;
+export const MAX_WHOLE_FILE_EVENT_CHARS = 1500;
 /** Rows and characters the read and search hooks add per session. */
 export const MAX_SESSION_ROWS = 10;
 export const MAX_SESSION_CHARS = 2300;
@@ -51,12 +51,11 @@ const MAX_BUSY_LINE = 600;
 const MIN_CALLED_NAME = 4;
 /** Symbols a view names as called, and the characters of a row's reason. */
 const MAX_CALLED_SYMBOLS = 8;
-const MAX_CALLED_WHY = 160;
-/** The characters a called row may use at least, and the title it keeps. */
-const MIN_CALLED_ROW = 140;
-const MAX_CALLED_TITLE = 70;
-/** A why shorter than this is left out of a called row. */
-const MIN_CALLED_WHY = 30;
+/** The characters of a row's reason, and the title a row keeps. */
+const MAX_ROW_WHY = 120;
+const MAX_ROW_TITLE = 60;
+/** A reason with less room than this is left out of a row. */
+const MIN_ROW_WHY = 30;
 
 const HEADER = "Kibi requirements linked to the code in view:";
 // A weak reader takes the rows for the task's rules, so the hint says they are the code's.
@@ -328,13 +327,21 @@ function calledCandidates(view: ReadView, summarize: Summarize): Candidate[] {
   return found;
 }
 
+/** `text` cut on a word boundary to at most `limit` characters, with an ellipsis. */
+function cutWords(text: string, limit: number): string {
+  if (text.length <= limit) return text;
+  const head = text.slice(0, limit - 1);
+  const space = head.lastIndexOf(" ");
+  return `${(space > limit / 2 ? head.slice(0, space) : head).trimEnd()}…`;
+}
+
 /** A recorded reason's first sentence, or undefined without one. */
 function firstSentence(summary: ReturnType<Summarize>): string | undefined {
   if (!summary.why?.recorded) return undefined;
   const text = summary.why.text.replace(/\s+/g, " ").trim();
   const end = text.search(/[.!?](\s|$)/);
   const sentence = (end === -1 ? text : text.slice(0, end)).trim();
-  return sentence === "" ? undefined : truncate(sentence, MAX_CALLED_WHY);
+  return sentence === "" ? undefined : sentence;
 }
 
 type Ledger = { rows: number; chars: number };
@@ -402,35 +409,45 @@ function slotTaken(stateDir: string | undefined, key: string): boolean {
   return fs.existsSync(marker);
 }
 
+/** The firmness marker of a called row, without the doubt detail the rows of code in view keep. */
+function calledMarker(summary: ReturnType<Summarize>): string {
+  if (summary.firmness === "firm")
+    return summary.contradicted
+      ? " [firm, contradicted]"
+      : summary.codeChanged
+        ? " [firm, in doubt]"
+        : " [firm: ask before changing]";
+  return summary.firmness === "exploratory" ? " [exploratory]" : "";
+}
+
 /**
- * A called row in compact form: the firmness marker without the long
- * doubt or contradiction detail (that stays on the rows of code in view
- * and in kb_query), a short title, and the reason cut to `whyRoom`.
+ * A row: what the requirement says, where it comes from, and its recorded
+ * reason's first sentence cut on a word boundary to what `room` allows (a
+ * row without a recorded reason has none). A row of code in view keeps the
+ * full firmness detail; a called one is compact and reads `via <name>
+ * (<file>)`.
  */
-function calledRowText(
+function rowText(
   candidate: Candidate,
   summarize: Summarize,
-  whyRoom: (base: number) => number,
+  withPath: boolean,
+  room: number,
 ): string {
   const summary = summarize(candidate.id);
-  const marker =
-    summary.firmness === "firm"
-      ? summary.contradicted
-        ? " [firm, contradicted]"
-        : summary.codeChanged
-          ? " [firm, in doubt]"
-          : " [firm: ask before changing]"
-      : summary.firmness === "exploratory"
-        ? " [exploratory]"
-        : "";
-  const title = displayTitle(summary);
-  const head = `- ${summary.id}${marker}${title ? `: ${truncate(title, MAX_CALLED_TITLE)}` : ""} — via ${truncate(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})`;
+  let head: string;
+  if (candidate.via) {
+    const title = displayTitle(summary);
+    head = `- ${summary.id}${calledMarker(summary)}${title ? `: ${truncate(title, MAX_ROW_TITLE)}` : ""} — via ${truncate(candidate.symbol, MAX_TITLE_SYMBOL)} (${path.basename(candidate.relativePath)})`;
+  } else {
+    const where = withPath
+      ? `${truncate(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})`
+      : truncate(candidate.symbol, MAX_TITLE_SYMBOL);
+    head = `- ${describeEntity(summary, undefined, MAX_ROW_TITLE)} — ${where}`;
+  }
   const why = firstSentence(summary);
   if (why === undefined) return head;
-  const room = whyRoom(head.length) - "; why: ".length;
-  return room < MIN_CALLED_WHY
-    ? head
-    : `${head}; why: ${truncate(why, Math.min(room, MAX_CALLED_WHY))}`;
+  const space = Math.min(MAX_ROW_WHY, room - head.length - "; why: ".length);
+  return space < MIN_ROW_WHY ? head : `${head}; why: ${cutWords(why, space)}`;
 }
 
 /**
@@ -456,25 +473,14 @@ export function orderCalled(
   );
 }
 
-function rowText(
-  candidate: Candidate,
-  summarize: Summarize,
-  withPath: boolean,
-): string {
-  const where = withPath
-    ? `${truncate(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})`
-    : truncate(candidate.symbol, MAX_TITLE_SYMBOL);
-  return `- ${describeEntity(summarize(candidate.id))} — ${where}`;
-}
-
 /** The one-line id list a busy whole file gets in place of its rows. */
 export function busyLine(view: ReadView, ids: readonly string[]): string {
   const line = `- ${view.relativePath} implements ${ids.length} requirements: ${ids.join(", ")}; reading a line range narrows them to the code in view.`;
   return truncate(line, MAX_BUSY_LINE);
 }
 
-/** What {@link appendCalledRows} reads and extends while an event's rows are built. */
-type CalledRowsState = {
+/** What {@link appendRows} reads and extends while an event's rows are built. */
+type RowsState = {
   summarize: Summarize;
   stateDir: string | undefined;
   sessionKey: string | undefined;
@@ -492,33 +498,37 @@ type CalledRowsState = {
 };
 
 /**
- * Adds the rows of requirements of code the lines in view call, after every
- * row of the code in view, and returns how many it added. Unlike a row for
- * code in view, a called row answers to the session's characters as well as
- * the event's, and is skipped when the session already showed it.
+ * Adds rows in the order given, for the code in view and for code the lines
+ * in view call or read a setting of, and returns how many it added. Every
+ * row answers to the event's rows and characters and the session's rows,
+ * never to the session's characters, so earlier hooks do not crowd out the
+ * rule that governs the code now in view. The event's characters left are
+ * shared evenly among the rows still to come, which sets how much of each
+ * reason is kept; a row too long for what is left is skipped and the next
+ * is tried. `ahead` are later candidates that also take a share.
  */
-export function appendCalledRows(
-  called: readonly Candidate[],
-  state: CalledRowsState,
+export function appendRows(
+  candidates: readonly Candidate[],
+  state: RowsState,
+  ahead: readonly Candidate[] = [],
 ): number {
   let added = 0;
   const pool = new Set(
-    called
+    [...candidates, ...ahead]
       .filter(
         (candidate) =>
           !state.seen.has(candidate.id) &&
-          !state.alreadyShown.has(candidate.id),
+          (!state.alreadyShown.has(candidate.id) || candidate.firmFocus),
       )
       .map((candidate) => candidate.id),
   );
-  for (const candidate of called) {
+  for (const candidate of candidates) {
     const rows = state.rowsShown + added;
     if (rows >= state.perEvent || state.ledger.rows + rows >= MAX_SESSION_ROWS)
       break;
     if (state.seen.has(candidate.id)) continue;
     state.seen.add(candidate.id);
-    if (state.alreadyShown.has(candidate.id)) continue;
-    // The remaining characters are shared evenly among the rows still to come.
+    if (state.alreadyShown.has(candidate.id) && !candidate.firmFocus) continue;
     const slots = Math.max(
       1,
       Math.min(
@@ -530,25 +540,20 @@ export function appendCalledRows(
     pool.delete(candidate.id);
     const used = state.lines.join("\n").length + 1;
     const room = state.eventChars - used;
-    const share = Math.min(
-      room,
-      Math.max(MIN_CALLED_ROW, Math.floor(room / slots)),
-    );
-    const row = calledRowText(
+    const row = rowText(
       candidate,
       state.summarize,
-      (base) => share - base,
+      state.withPath,
+      Math.floor(room / slots),
     );
-    const length = used + row.length;
+    if (used + row.length > state.eventChars) continue;
     if (
-      length > state.eventChars ||
-      state.ledger.chars + length > MAX_SESSION_CHARS ||
       !claimSnippetSlot(state.stateDir, slotKey(state.sessionKey, candidate.id))
     )
       continue;
     state.lines.push(row);
     state.ids.push(candidate.id);
-    state.paths.add(candidate.via as string);
+    state.paths.add(candidate.via ?? candidate.relativePath);
     added++;
   }
   return added;
@@ -634,25 +639,41 @@ export function readContext(input: ReadContextInput): ReadContext | undefined {
   const paths = new Set<string>();
   const seen = new Set<string>();
   const fixed = (extra: number) => lines.join("\n").length + extra;
-  let rows = 0;
-  for (const candidate of candidates) {
-    if (rows >= perEvent || ledger.rows + rows >= MAX_SESSION_ROWS) break;
-    if (seen.has(candidate.id)) continue;
-    seen.add(candidate.id);
-    if (alreadyShown.has(candidate.id) && !candidate.firmFocus) continue;
-    const row = rowText(candidate, summarize, withPath);
-    const length = fixed(row.length + 1);
-    // A requirement a symbol in view implements, not shown yet, is shown
-    // whatever the session's characters spent: only the event's own cap
-    // applies, so earlier hooks never crowd out the rule that governs it.
-    if (length > eventChars) continue;
-    if (!claimSnippetSlot(stateDir, slotKey(sessionKey, candidate.id)))
-      continue;
-    lines.push(row);
-    ids.push(candidate.id);
-    paths.add(candidate.relativePath);
-    rows++;
-  }
+  const state: RowsState = {
+    summarize,
+    stateDir,
+    sessionKey,
+    alreadyShown,
+    ledger,
+    rowsShown: 0,
+    perEvent,
+    eventChars,
+    withPath,
+    seen,
+    lines,
+    ids,
+    paths,
+  };
+  // A requirement shown for code in view is not shown again as a called one.
+  const inView = new Set(candidates.map((candidate) => candidate.id));
+  const ordered = orderCalled(
+    called.filter((candidate) => !inView.has(candidate.id)),
+    summarize,
+  );
+  const reachedInView = ordered.filter((candidate) => candidate.whole !== true);
+  // Firm rows of the focused symbol, then the settings the lines in view
+  // read, then the functions they call, then the other rows of the code in
+  // view, then the whole-file references.
+  // A search keeps its own order, by the lines each requirement matches.
+  const firmFirst = search.length === 0;
+  const first = [
+    ...candidates.filter((candidate) => firmFirst && candidate.firmFocus),
+    ...reachedInView.filter((candidate) => candidate.setting === true),
+    ...reachedInView.filter((candidate) => candidate.setting !== true),
+    ...candidates.filter((candidate) => !(firmFirst && candidate.firmFocus)),
+  ];
+  const wholeFileRefs = ordered.filter((candidate) => candidate.whole === true);
+  let rows = appendRows(first, state, wholeFileRefs);
   for (const { view, ids: busyIds } of busy) {
     if (ledger.rows + rows >= MAX_SESSION_ROWS) break;
     const line = busyLine(view, busyIds);
@@ -673,21 +694,8 @@ export function readContext(input: ReadContextInput): ReadContext | undefined {
     paths.add(view.relativePath);
     rows++;
   }
-  rows += appendCalledRows(orderCalled(called, summarize), {
-    summarize,
-    stateDir,
-    sessionKey,
-    alreadyShown,
-    ledger,
-    rowsShown: rows,
-    perEvent,
-    eventChars,
-    withPath,
-    seen,
-    lines,
-    ids,
-    paths,
-  });
+  state.rowsShown = rows;
+  rows += appendRows(wholeFileRefs, state);
   if (rows === 0) return undefined;
   // The hint goes only where it still fits; rows come first.
   const withHint = fixed((hint?.length ?? 0) + 1);

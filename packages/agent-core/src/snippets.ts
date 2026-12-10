@@ -158,6 +158,7 @@ function formatList(items: readonly string[], limit: number): string {
 export function describeEntity(
   summary: EntitySummary,
   supersededBy?: string,
+  maxTitle: number = MAX_TITLE,
 ): string {
   const successor = supersededBy ?? summary.supersededBy;
   const retired = successor
@@ -183,7 +184,7 @@ export function describeEntity(
   // stopgap that is easy to miss in its reason is what a later change breaks.
   const restsOn = retired ? "" : describeAssumptions(summary.restsOn);
   return title
-    ? `${summary.id}${notable}: ${truncate(title, MAX_TITLE)}${restsOn}`
+    ? `${summary.id}${notable}: ${truncate(title, maxTitle)}${restsOn}`
     : `${summary.id}${notable}${restsOn}`;
 }
 

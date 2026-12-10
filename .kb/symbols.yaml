@@ -54828,7 +54828,7 @@ symbols:
       kind: agent
       recorded_at: 2026-12-09T22:35:31.340Z
   - id: SYM-read-context-append-called-rows
-    title: appendCalledRows
+    title: appendRows
     sourceFile: packages/agent-core/src/read-context.ts
     status: active
     symbol_role: behavioral

@@ -9742,14 +9742,14 @@ function formatList(items, limit) {
   const shown = items.slice(0, limit).join(", ");
   return items.length > limit ? `${shown} +${items.length - limit}` : shown;
 }
-function describeEntity(summary, supersededBy) {
+function describeEntity(summary, supersededBy, maxTitle = MAX_TITLE) {
   const successor = supersededBy ?? summary.supersededBy;
   const retired = successor ? ` (${summary.status ?? "closed"}, superseded by ${successor})` : isRetiredStatus(summary.status) ? ` (${summary.status})` : "";
   const firmness = !retired && (summary.firmness === "firm" || summary.firmness === "exploratory") ? summary.firmness === "firm" ? summary.contradicted ? " [firm, but the code contradicts it: ask the person which holds]" : summary.codeChanged ? ` [firm, but in doubt: ${describeCodeChange(summary.codeChanged)}. Check the code and that change before relying on it, and do not cite it as support for a change: ask the person which holds]` : " [firm: ask before changing]" : " [exploratory]" : "";
   const notable = `${retired}${firmness}`;
   const title = displayTitle(summary);
   const restsOn = retired ? "" : describeAssumptions(summary.restsOn);
-  return title ? `${summary.id}${notable}: ${truncate(title, MAX_TITLE)}${restsOn}` : `${summary.id}${notable}${restsOn}`;
+  return title ? `${summary.id}${notable}: ${truncate(title, maxTitle)}${restsOn}` : `${summary.id}${notable}${restsOn}`;
 }
 var MAX_ROW_ASSUMPTIONS = 2;
 var MAX_ASSUMPTION_CHARS = 160;
@@ -12189,8 +12189,8 @@ function settingKeys(text) {
 // ../agent-core/dist/read-context.js
 var MAX_ROWS_PER_EVENT = 3;
 var MAX_WHOLE_FILE_ROWS = 5;
-var MAX_EVENT_CHARS = 700;
-var MAX_WHOLE_FILE_EVENT_CHARS = 1100;
+var MAX_EVENT_CHARS = 1000;
+var MAX_WHOLE_FILE_EVENT_CHARS = 1500;
 var MAX_SESSION_ROWS = 10;
 var MAX_SESSION_CHARS = 2300;
 var MAX_SEARCH_REQUIREMENTS = 6;
@@ -12200,10 +12200,9 @@ var MAX_TITLE_SYMBOL = 60;
 var MAX_BUSY_LINE = 600;
 var MIN_CALLED_NAME = 4;
 var MAX_CALLED_SYMBOLS = 8;
-var MAX_CALLED_WHY = 160;
-var MIN_CALLED_ROW = 140;
-var MAX_CALLED_TITLE = 70;
-var MIN_CALLED_WHY = 30;
+var MAX_ROW_WHY = 120;
+var MAX_ROW_TITLE = 60;
+var MIN_ROW_WHY = 30;
 var HEADER = "Kibi requirements linked to the code in view:";
 var HINT = `These are the rules of the code in view, not every rule of the task: kb_search the task for the others. kb_query({id:"<id>", includeBody:true}) gives a requirement's full text and why it exists.`;
 function truncate2(text, limit) {
@@ -12333,13 +12332,20 @@ function calledCandidates(view, summarize) {
   }
   return found;
 }
+function cutWords(text, limit) {
+  if (text.length <= limit)
+    return text;
+  const head = text.slice(0, limit - 1);
+  const space = head.lastIndexOf(" ");
+  return `${(space > limit / 2 ? head.slice(0, space) : head).trimEnd()}…`;
+}
 function firstSentence(summary) {
   if (!summary.why?.recorded)
     return;
   const text = summary.why.text.replace(/\s+/g, " ").trim();
   const end = text.search(/[.!?](\s|$)/);
   const sentence = (end === -1 ? text : text.slice(0, end)).trim();
-  return sentence === "" ? undefined : truncate2(sentence, MAX_CALLED_WHY);
+  return sentence === "" ? undefined : sentence;
 }
 function ledgerFile(stateDir, sessionKey) {
   const key = createHash7("sha256").update(String(sessionKey)).digest("hex").slice(0, 32);
@@ -12384,54 +12390,60 @@ function slotTaken(stateDir, key) {
   const marker = path17.join(stateDir, "shown-snippets", createHash7("sha256").update(key).digest("hex").slice(0, 32));
   return fs14.existsSync(marker);
 }
-function calledRowText(candidate, summarize, whyRoom) {
+function calledMarker(summary) {
+  if (summary.firmness === "firm")
+    return summary.contradicted ? " [firm, contradicted]" : summary.codeChanged ? " [firm, in doubt]" : " [firm: ask before changing]";
+  return summary.firmness === "exploratory" ? " [exploratory]" : "";
+}
+function rowText(candidate, summarize, withPath, room) {
   const summary = summarize(candidate.id);
-  const marker = summary.firmness === "firm" ? summary.contradicted ? " [firm, contradicted]" : summary.codeChanged ? " [firm, in doubt]" : " [firm: ask before changing]" : summary.firmness === "exploratory" ? " [exploratory]" : "";
-  const title = displayTitle(summary);
-  const head = `- ${summary.id}${marker}${title ? `: ${truncate2(title, MAX_CALLED_TITLE)}` : ""} — via ${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})`;
+  let head;
+  if (candidate.via) {
+    const title = displayTitle(summary);
+    head = `- ${summary.id}${calledMarker(summary)}${title ? `: ${truncate2(title, MAX_ROW_TITLE)}` : ""} — via ${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${path17.basename(candidate.relativePath)})`;
+  } else {
+    const where = withPath ? `${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})` : truncate2(candidate.symbol, MAX_TITLE_SYMBOL);
+    head = `- ${describeEntity(summary, undefined, MAX_ROW_TITLE)} — ${where}`;
+  }
   const why = firstSentence(summary);
   if (why === undefined)
     return head;
-  const room = whyRoom(head.length) - "; why: ".length;
-  return room < MIN_CALLED_WHY ? head : `${head}; why: ${truncate2(why, Math.min(room, MAX_CALLED_WHY))}`;
+  const space = Math.min(MAX_ROW_WHY, room - head.length - "; why: ".length);
+  return space < MIN_ROW_WHY ? head : `${head}; why: ${cutWords(why, space)}`;
 }
 function orderCalled(called, summarize) {
   const group = (candidate) => candidate.whole === true ? 2 : candidate.setting === true ? 0 : 1;
   return [...called].sort((left, right) => group(left) - group(right) || Number(isFirm(summarize, right.id)) - Number(isFirm(summarize, left.id)) || (right.overlap ?? 0) - (left.overlap ?? 0) || (left.shared ?? 0) - (right.shared ?? 0) || left.id.localeCompare(right.id));
 }
-function rowText(candidate, summarize, withPath) {
-  const where = withPath ? `${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})` : truncate2(candidate.symbol, MAX_TITLE_SYMBOL);
-  return `- ${describeEntity(summarize(candidate.id))} — ${where}`;
-}
 function busyLine(view, ids) {
   const line = `- ${view.relativePath} implements ${ids.length} requirements: ${ids.join(", ")}; reading a line range narrows them to the code in view.`;
   return truncate2(line, MAX_BUSY_LINE);
 }
-function appendCalledRows(called, state) {
+function appendRows(candidates, state, ahead = []) {
   let added = 0;
-  const pool = new Set(called.filter((candidate) => !state.seen.has(candidate.id) && !state.alreadyShown.has(candidate.id)).map((candidate) => candidate.id));
-  for (const candidate of called) {
+  const pool = new Set([...candidates, ...ahead].filter((candidate) => !state.seen.has(candidate.id) && (!state.alreadyShown.has(candidate.id) || candidate.firmFocus)).map((candidate) => candidate.id));
+  for (const candidate of candidates) {
     const rows = state.rowsShown + added;
     if (rows >= state.perEvent || state.ledger.rows + rows >= MAX_SESSION_ROWS)
       break;
     if (state.seen.has(candidate.id))
       continue;
     state.seen.add(candidate.id);
-    if (state.alreadyShown.has(candidate.id))
+    if (state.alreadyShown.has(candidate.id) && !candidate.firmFocus)
       continue;
     const slots = Math.max(1, Math.min(pool.size, state.perEvent - rows, MAX_SESSION_ROWS - state.ledger.rows - rows));
     pool.delete(candidate.id);
     const used = state.lines.join(`
 `).length + 1;
     const room = state.eventChars - used;
-    const share = Math.min(room, Math.max(MIN_CALLED_ROW, Math.floor(room / slots)));
-    const row = calledRowText(candidate, state.summarize, (base) => share - base);
-    const length = used + row.length;
-    if (length > state.eventChars || state.ledger.chars + length > MAX_SESSION_CHARS || !claimSnippetSlot(state.stateDir, slotKey(state.sessionKey, candidate.id)))
+    const row = rowText(candidate, state.summarize, state.withPath, Math.floor(room / slots));
+    if (used + row.length > state.eventChars)
+      continue;
+    if (!claimSnippetSlot(state.stateDir, slotKey(state.sessionKey, candidate.id)))
       continue;
     state.lines.push(row);
     state.ids.push(candidate.id);
-    state.paths.add(candidate.via);
+    state.paths.add(candidate.via ?? candidate.relativePath);
     added++;
   }
   return added;
@@ -12485,26 +12497,33 @@ function readContext(input) {
   const seen = new Set;
   const fixed = (extra) => lines.join(`
 `).length + extra;
-  let rows = 0;
-  for (const candidate of candidates) {
-    if (rows >= perEvent || ledger.rows + rows >= MAX_SESSION_ROWS)
-      break;
-    if (seen.has(candidate.id))
-      continue;
-    seen.add(candidate.id);
-    if (alreadyShown.has(candidate.id) && !candidate.firmFocus)
-      continue;
-    const row = rowText(candidate, summarize, withPath);
-    const length = fixed(row.length + 1);
-    if (length > eventChars)
-      continue;
-    if (!claimSnippetSlot(stateDir, slotKey(sessionKey, candidate.id)))
-      continue;
-    lines.push(row);
-    ids.push(candidate.id);
-    paths.add(candidate.relativePath);
-    rows++;
-  }
+  const state = {
+    summarize,
+    stateDir,
+    sessionKey,
+    alreadyShown,
+    ledger,
+    rowsShown: 0,
+    perEvent,
+    eventChars,
+    withPath,
+    seen,
+    lines,
+    ids,
+    paths
+  };
+  const inView = new Set(candidates.map((candidate) => candidate.id));
+  const ordered = orderCalled(called.filter((candidate) => !inView.has(candidate.id)), summarize);
+  const reachedInView = ordered.filter((candidate) => candidate.whole !== true);
+  const firmFirst = search.length === 0;
+  const first = [
+    ...candidates.filter((candidate) => firmFirst && candidate.firmFocus),
+    ...reachedInView.filter((candidate) => candidate.setting === true),
+    ...reachedInView.filter((candidate) => candidate.setting !== true),
+    ...candidates.filter((candidate) => !(firmFirst && candidate.firmFocus))
+  ];
+  const wholeFileRefs = ordered.filter((candidate) => candidate.whole === true);
+  let rows = appendRows(first, state, wholeFileRefs);
   for (const { view, ids: busyIds } of busy) {
     if (ledger.rows + rows >= MAX_SESSION_ROWS)
       break;
@@ -12518,21 +12537,8 @@ function readContext(input) {
     paths.add(view.relativePath);
     rows++;
   }
-  rows += appendCalledRows(orderCalled(called, summarize), {
-    summarize,
-    stateDir,
-    sessionKey,
-    alreadyShown,
-    ledger,
-    rowsShown: rows,
-    perEvent,
-    eventChars,
-    withPath,
-    seen,
-    lines,
-    ids,
-    paths
-  });
+  state.rowsShown = rows;
+  rows += appendRows(wholeFileRefs, state);
   if (rows === 0)
     return;
   const withHint = fixed((hint?.length ?? 0) + 1);

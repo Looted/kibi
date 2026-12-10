@@ -201,7 +201,7 @@ describe("rows for the code in view", () => {
   });
 
   test("an event over its character budget drops the rows, then the hint, that do not fit", () => {
-    const deep = (name: string) => `src/${"nested/".repeat(40)}${name}.ts`;
+    const deep = (name: string) => `src/${"nested/".repeat(55)}${name}.ts`;
     const context = rows([
       {
         relativePath: deep("a"),
@@ -916,7 +916,7 @@ describe("rows for code the lines in view call", () => {
     const context = hookReadRows([handlerRead(root)], input(root));
     expect(context?.ids).toEqual(["REQ-quota"]);
     expect(context?.text).toContain(
-      "- REQ-quota: Refunds per account are limited each day — via assertWithinRefundQuota (src/quota.ts); why: The limit bounds how much money one account can move out in a day",
+      "- REQ-quota: Refunds per account are limited each day — via assertWithinRefundQuota (quota.ts); why: The limit bounds how much money one account can move out in a day",
     );
     expect(context?.text).not.toContain("A later note follows");
     // Short names (fmt) are not taken for a call.
@@ -990,7 +990,7 @@ describe("rows for code the lines in view call", () => {
     expect(hookReadRows([handlerRead(root)], retired)).toBeUndefined();
   });
 
-  test("rows of code in view come first, and called ones fill what is left of the event", () => {
+  test("a firm row of the focused symbol comes first, then the called one, then the other rows of code in view, three rows in all", () => {
     const view: ReadView = {
       relativePath: "src/orgs.ts",
       symbols: ORGS,
@@ -1009,8 +1009,7 @@ describe("rows for code the lines in view call", () => {
       stateDir: undefined,
       sessionKey: "s",
     });
-    // Two requirements of code in view, then the called one: three rows.
-    expect(context?.ids).toEqual(["REQ-cap", "REQ-name", "REQ-quota"]);
+    expect(context?.ids).toEqual(["REQ-cap", "REQ-quota", "REQ-name"]);
     const full = readContext({
       views: [
         { ...view, symbols: [...ORGS, symbol("extra", 1, 20, ["REQ-extra"])] },
@@ -1019,8 +1018,8 @@ describe("rows for code the lines in view call", () => {
       stateDir: undefined,
       sessionKey: "s",
     });
-    expect(full?.ids).toEqual(["REQ-cap", "REQ-name", "REQ-extra"]);
-    expect(full?.text).not.toContain("via assertWithinRefundQuota");
+    expect(full?.ids).toHaveLength(3);
+    expect(full?.ids.slice(0, 2)).toEqual(["REQ-cap", "REQ-quota"]);
   });
 
   test("a called row is shown once per session and counts against the session rows", () => {
@@ -1048,7 +1047,7 @@ describe("rows for code the lines in view call", () => {
     ).toBeUndefined();
   });
 
-  test("a called row answers to the session's characters, unlike a row of code in view", () => {
+  test("a row the lines in view reach is shown within the event limits even when the session's characters are spent", () => {
     const root = workspace();
     const stateDir = tempDir();
     const ledger = path.join(
@@ -1062,8 +1061,8 @@ describe("rows for code the lines in view call", () => {
       `${JSON.stringify({ rows: 0, chars: MAX_SESSION_CHARS - 60 })}\n`,
     );
     expect(
-      hookReadRows([handlerRead(root)], input(root, stateDir, "k")),
-    ).toBeUndefined();
+      hookReadRows([handlerRead(root)], input(root, stateDir, "k"))?.ids,
+    ).toEqual(["REQ-quota"]);
     expect(
       readContext({
         views: [
@@ -1177,9 +1176,7 @@ describe("rows for code the lines in view call", () => {
         input(root),
       );
       expect(context?.ids).toEqual(["REQ-quota"]);
-      expect(context?.text).toContain(
-        "via maxRefundsPerDay (src/config/orders.ts)",
-      );
+      expect(context?.text).toContain("via maxRefundsPerDay (orders.ts)");
       expect(
         hookReadRows([read(root, "src/orders/deep/other.ts")], input(root)),
       ).toBeUndefined();
@@ -1208,7 +1205,7 @@ describe("rows for code the lines in view call", () => {
           [read(root, "src/orders/deep/window.ts")],
           input(root, whole),
         )?.text,
-      ).toContain("via refundsPerDayWindow (src/config/orders.ts)");
+      ).toContain("via refundsPerDayWindow (orders.ts)");
     });
 
     test("a key two configuration symbols define, or a key read in the configuration file itself, names nothing", () => {
@@ -1283,9 +1280,7 @@ describe("rows for code the lines in view call", () => {
       expect(context?.ids).toEqual(["REQ-doubt", "REQ-quota"]);
       expect(context?.text).toContain("[firm, in doubt]");
       expect(context?.text).not.toContain("changed:");
-      expect(context?.text).toContain(
-        "via maxRefundsPerDay (src/config/orders.ts)",
-      );
+      expect(context?.text).toContain("via maxRefundsPerDay (orders.ts)");
       expect(context?.text.length).toBeLessThanOrEqual(MAX_EVENT_CHARS);
     });
   });
@@ -1409,9 +1404,7 @@ describe("rows for code the lines in view call", () => {
       const root = project();
       const context = hookReadRows([read(root)], input(root));
       expect(context?.ids).toEqual(["REQ-cap", "REQ-mail", "REQ-admin"]);
-      expect(context?.text).toContain(
-        "via maxRefundsPerDay (src/config/billing.ts)",
-      );
+      expect(context?.text).toContain("via maxRefundsPerDay (billing.ts)");
       for (const left of ["REQ-schema", "REQ-dto", "REQ-soft", "REQ-window"])
         expect(context?.text).not.toContain(left);
     });
@@ -1475,5 +1468,181 @@ describe("rows for code the lines in view call", () => {
     });
     expect(context?.ids).toEqual(["REQ-aaaaa", "REQ-bbbbb"]);
     expect(context?.text).toContain("[firm, contradicted]");
+  });
+});
+
+describe("reasons and the row cap with called rows", () => {
+  const LONG_WHY =
+    "The limit bounds how much money one account can move out in a day. A later note follows that is not shown.";
+  const summaries: Record<string, EntitySummary> = {
+    "REQ-route-a": {
+      id: "REQ-route-a",
+      title:
+        "A refund can be cancelled by a privileged member of the account while it is pending",
+      status: "open",
+      firmness: "firm",
+      why: {
+        recorded: true,
+        text: "Cancelling is how a mistaken refund is stopped before the money leaves.",
+        from: "rationale",
+      },
+    },
+    "REQ-route-b": {
+      id: "REQ-route-b",
+      title:
+        "A refund can be resent only when it is expired, cancelled or rejected",
+      status: "open",
+      firmness: "firm",
+    },
+    "REQ-cap": {
+      id: "REQ-cap",
+      title: "The default of the daily per-account refund cap",
+      status: "open",
+      firmness: "firm",
+      why: { recorded: true, text: LONG_WHY, from: "rationale" },
+    },
+    "REQ-long": {
+      id: "REQ-long",
+      title: "Refunds per day are bounded",
+      status: "open",
+      why: {
+        recorded: true,
+        text: `${"word ".repeat(60)}end.`,
+        from: "rationale",
+      },
+    },
+  };
+  const summarizeReasons = (id: string): EntitySummary =>
+    summaries[id] ?? { id, title: id, status: "open" };
+  const route: IndexedSymbol[] = [
+    symbol("registerRoutes", 1, 20, ["REQ-route-a", "REQ-route-b"]),
+  ];
+  const reached = (name: string, kind: "call" | "setting") => ({
+    name,
+    kind,
+    relativePath: "apps/server/src/modules/billing/billing.config.ts",
+    implements: ["REQ-cap"],
+  });
+
+  test("two firm rows in view and a setting-reached cap make exactly three rows, the cap with its reason, within the event limit", () => {
+    const context = readContext({
+      views: [
+        {
+          relativePath: "src/route.ts",
+          symbols: route,
+          focus: [{ start: 1, end: 20 }],
+          called: [reached("maxRefundsPerDay", "setting")],
+        },
+      ],
+      summarize: summarizeReasons,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    const rowLines = (context?.text ?? "")
+      .split("\n")
+      .filter((line) => line.startsWith("- REQ-"));
+    expect(rowLines).toHaveLength(3);
+    const cap = rowLines.find((line) => line.includes("REQ-cap")) as string;
+    expect(cap).toContain("via maxRefundsPerDay (billing.config.ts)");
+    expect(cap).toContain(
+      "; why: The limit bounds how much money one account can move out in a day",
+    );
+    expect(cap).not.toContain("A later note");
+    expect(cap).not.toContain("apps/server");
+    // A row with a recorded reason ends with it; one without has none.
+    expect(rowLines.find((line) => line.includes("REQ-route-a"))).toContain(
+      "; why: Cancelling is how a mistaken refund is stopped",
+    );
+    expect(rowLines.find((line) => line.includes("REQ-route-b"))).not.toContain(
+      "why:",
+    );
+    expect(context?.text.length).toBeLessThanOrEqual(MAX_EVENT_CHARS);
+  });
+
+  test("a reason is cut on a word boundary near 120 characters and a title near 60", () => {
+    const context = readContext({
+      views: [
+        {
+          relativePath: "src/x.ts",
+          symbols: [symbol("x", 1, 9, ["REQ-long", "REQ-route-a"])],
+          focus: [{ start: 2, end: 2 }],
+        },
+      ],
+      summarize: summarizeReasons,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    const long = (context?.text ?? "")
+      .split("\n")
+      .find((line) => line.includes("REQ-long")) as string;
+    const why = long.slice(long.indexOf("; why: ") + 7);
+    expect(why.length).toBeLessThanOrEqual(120);
+    expect(why.endsWith("word…")).toBe(true);
+    const titled = (context?.text ?? "")
+      .split("\n")
+      .find((line) => line.includes("REQ-route-a")) as string;
+    expect(titled).toContain(
+      "A refund can be cancelled by a privileged member of the",
+    );
+    expect(titled).not.toContain("account while it is pending");
+  });
+
+  test("a whole file takes at most five rows, called ones included", () => {
+    const many: IndexedSymbol[] = ["a", "b", "c"].map((name, index) =>
+      symbol(name, index * 3 + 1, index * 3 + 3, [`REQ-own-${name}`]),
+    );
+    const context = readContext({
+      views: [
+        {
+          relativePath: "src/route.ts",
+          symbols: many,
+          called: ["one", "two", "three", "four"].map((name) => ({
+            name: `${name}Call`,
+            kind: "call" as const,
+            relativePath: "src/lib.ts",
+            implements: [`REQ-call-${name}`],
+          })),
+        },
+      ],
+      summarize: summarizeReasons,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    expect(context?.ids).toHaveLength(5);
+    expect(context?.ids.slice(0, 3)).toEqual([
+      "REQ-own-a",
+      "REQ-own-b",
+      "REQ-own-c",
+    ]);
+  });
+
+  test("a setting or call the lines in view reach is shown when the session's characters are spent, and an unseen one only once", () => {
+    const stateDir = tempDir();
+    const ledger = path.join(
+      stateDir,
+      "read-rows",
+      `${createHash("sha256").update("k").digest("hex").slice(0, 32)}.jsonl`,
+    );
+    fs.mkdirSync(path.dirname(ledger), { recursive: true });
+    fs.writeFileSync(
+      ledger,
+      `${JSON.stringify({ rows: 2, chars: MAX_SESSION_CHARS })}\n`,
+    );
+    const call = () =>
+      readContext({
+        views: [
+          {
+            relativePath: "src/route.ts",
+            symbols: [],
+            focus: [{ start: 1, end: 5 }],
+            called: [reached("maxRefundsPerDay", "setting")],
+          },
+        ],
+        summarize: summarizeReasons,
+        stateDir,
+        sessionKey: "k",
+      });
+    expect(call()?.ids).toEqual(["REQ-cap"]);
+    expect(call()).toBeUndefined();
   });
 });
