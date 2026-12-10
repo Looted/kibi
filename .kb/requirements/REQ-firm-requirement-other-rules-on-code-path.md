@@ -25,6 +25,8 @@ logic_claims:
 origin:
   kind: agent
   recorded_at: '2026-12-10T16:28:27.508Z'
+  ref: 'Statement approved as written on 2026-12-10: "Approve both as written".'
+  approved_by: maintainer
 id: REQ-firm-requirement-other-rules-on-code-path
 type: req
 ---

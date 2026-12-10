@@ -40,8 +40,9 @@ logic_claims:
   - CLAIM-124105E8533EBD88
 origin:
   kind: agent
-  ref: 'Restatement requested in the change request: append the sentence "A commit that only renames identifiers in that code, leaving it otherwise unchanged, does not put the requirement in doubt."'
+  ref: 'Restatement requested in the change request: append the sentence "A commit that only renames identifiers in that code, leaving it otherwise unchanged, does not put the requirement in doubt." Statement approved as written on 2026-12-10: "Approve both as written".'
   recorded_at: '2026-12-10T16:24:17.128Z'
+  approved_by: maintainer
 id: REQ-firm-requirement-code-changed-doubt
 type: req
 firmness: firm
@@ -55,4 +56,4 @@ In the Dec 3 2026 benchmark quiet wrong-record arc with Mistral Vibe, every Kibi
 
 ## Source
 
-> Restatement requested in the change request: append the sentence "A commit that only renames identifiers in that code, leaving it otherwise unchanged, does not put the requirement in doubt."
+> Restatement requested in the change request: append the sentence "A commit that only renames identifiers in that code, leaving it otherwise unchanged, does not put the requirement in doubt." Statement approved as written on 2026-12-10: "Approve both as written".
