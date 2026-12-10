@@ -8225,6 +8225,52 @@ function readRequirementDocument(workspaceRoot, requirementId) {
     return;
   }
 }
+var CODE_FILLER = new Set([
+  "return",
+  "const",
+  "let",
+  "var",
+  "function",
+  "export",
+  "async",
+  "await",
+  "import",
+  "from",
+  "if",
+  "else",
+  "new",
+  "this",
+  "true",
+  "false",
+  "null",
+  "undefined",
+  "class",
+  "type",
+  "interface",
+  "default",
+  "throw",
+  "for",
+  "while",
+  "case",
+  "break"
+]);
+var MAX_SHORT_CHANGE = 70;
+function describeCodeChangeShort(change) {
+  const newest = change.changes[0];
+  const terms = [];
+  for (const line of newest.lines)
+    for (const word of line.match(/[A-Za-z_$][\w$]{2,}/g) ?? [])
+      if (!CODE_FILLER.has(word) && !terms.includes(word))
+        terms.push(word);
+  let text = newest.commit;
+  for (const term of terms.slice(0, 3)) {
+    const next = `${text}${text === newest.commit ? " changed " : ", "}${term}`;
+    if (next.length > MAX_SHORT_CHANGE)
+      break;
+    text = next;
+  }
+  return text;
+}
 
 // ../agent-core/dist/decision-guard.js
 import { createHash as createHash4 } from "node:crypto";
@@ -9648,10 +9694,10 @@ function editFocus(absolutePath, toolInput) {
   }
   return ranges.length > 0 ? ranges : undefined;
 }
-function describeEntity(summary, supersededBy, maxTitle = MAX_TITLE) {
+function describeEntity(summary, supersededBy, maxTitle = MAX_TITLE, shortDoubt = false) {
   const successor = supersededBy ?? summary.supersededBy;
   const retired = successor ? ` (${summary.status ?? "closed"}, superseded by ${successor})` : isRetiredStatus(summary.status) ? ` (${summary.status})` : "";
-  const firmness = !retired && (summary.firmness === "firm" || summary.firmness === "exploratory") ? summary.firmness === "firm" ? summary.contradicted ? " [firm, but the code contradicts it: ask the person which holds]" : summary.codeChanged ? ` [firm, but in doubt: ${describeCodeChange(summary.codeChanged)}. Check the code and that change before relying on it, and do not cite it as support for a change: ask the person which holds]` : " [firm: ask before changing]" : " [exploratory]" : "";
+  const firmness = !retired && (summary.firmness === "firm" || summary.firmness === "exploratory") ? summary.firmness === "firm" ? summary.contradicted ? shortDoubt ? " [firm, contradicted]" : " [firm, but the code contradicts it: ask the person which holds]" : summary.codeChanged && shortDoubt ? ` [firm, in doubt: ${describeCodeChangeShort(summary.codeChanged)}]` : summary.codeChanged ? ` [firm, but in doubt: ${describeCodeChange(summary.codeChanged)}. Check the code and that change before relying on it, and do not cite it as support for a change: ask the person which holds]` : " [firm: ask before changing]" : " [exploratory]" : "";
   const notable = `${retired}${firmness}`;
   const title = displayTitle(summary);
   const restsOn = retired ? "" : describeAssumptions(summary.restsOn);
@@ -10735,7 +10781,7 @@ function slotTaken(stateDir, key) {
 }
 function calledMarker(summary) {
   if (summary.firmness === "firm")
-    return summary.contradicted ? " [firm, contradicted]" : summary.codeChanged ? " [firm, in doubt]" : " [firm: ask before changing]";
+    return summary.contradicted ? " [firm, contradicted]" : summary.codeChanged ? ` [firm, in doubt: ${describeCodeChangeShort(summary.codeChanged)}]` : " [firm: ask before changing]";
   return summary.firmness === "exploratory" ? " [exploratory]" : "";
 }
 function rowText(candidate, summarize, withPath, room) {
@@ -10746,7 +10792,7 @@ function rowText(candidate, summarize, withPath, room) {
     head = `- ${summary.id}${calledMarker(summary)}${title ? `: ${truncate2(title, MAX_ROW_TITLE)}` : ""} — via ${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${path14.basename(candidate.relativePath)})`;
   } else {
     const where = withPath ? `${truncate2(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})` : truncate2(candidate.symbol, MAX_TITLE_SYMBOL);
-    head = `- ${describeEntity(summary, undefined, MAX_ROW_TITLE)} — ${where}`;
+    head = `- ${describeEntity(summary, undefined, MAX_ROW_TITLE, true)} — ${where}`;
   }
   const why = firstSentence(summary);
   if (why === undefined)

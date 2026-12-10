@@ -55029,3 +55029,16 @@ symbols:
         target: TEST-agent-hooks-read-rows
       - type: implements
         target: REQ-hook-read-row-budgets
+  - id: SYM-code-drift-describe-code-change-short
+    title: describeCodeChangeShort
+    status: active
+    sourceFile: packages/agent-core/src/code-drift.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-10T08:50:48.040Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-requirement-code-changed-doubt
+      - type: implements
+        target: REQ-firm-requirement-code-changed-doubt

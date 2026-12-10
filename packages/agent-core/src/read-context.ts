@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { type ShellGrep, type ShellRead, readText } from "./bash-command.js";
+import { describeCodeChangeShort } from "./code-drift.js";
 import { isConfigurationFile, settingKeys } from "./config-settings.js";
 import { type IndexedSymbol, purposeSentence } from "./knowledge-index.js";
 
@@ -427,13 +428,13 @@ function slotTaken(stateDir: string | undefined, key: string): boolean {
   return fs.existsSync(marker);
 }
 
-/** The firmness marker of a called row, without the doubt detail the rows of code in view keep. */
+/** The firmness marker of a called row: a doubt names only the newest commit and a few changed names. */
 function calledMarker(summary: ReturnType<Summarize>): string {
   if (summary.firmness === "firm")
     return summary.contradicted
       ? " [firm, contradicted]"
       : summary.codeChanged
-        ? " [firm, in doubt]"
+        ? ` [firm, in doubt: ${describeCodeChangeShort(summary.codeChanged)}]`
         : " [firm: ask before changing]";
   return summary.firmness === "exploratory" ? " [exploratory]" : "";
 }
@@ -460,7 +461,7 @@ function rowText(
     const where = withPath
       ? `${truncate(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})`
       : truncate(candidate.symbol, MAX_TITLE_SYMBOL);
-    head = `- ${describeEntity(summary, undefined, MAX_ROW_TITLE)} — ${where}`;
+    head = `- ${describeEntity(summary, undefined, MAX_ROW_TITLE, true)} — ${where}`;
   }
   const why = firstSentence(summary);
   if (why === undefined) return head;

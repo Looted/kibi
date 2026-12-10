@@ -1261,7 +1261,13 @@ describe("rows for code the lines in view call", () => {
             anchor: "added",
             changes: [
               {
-                lines: ["x".repeat(200), "y".repeat(200)],
+                commit: "947338e9",
+                subject: "Rename the daily check to assertWithinRefundQuota",
+                date: "2026-12-01T00:00:00Z",
+                lines: [
+                  "-  return countRefundsToday(account) < 5;",
+                  `+  return countRefundsSent(account) < ${"x".repeat(200)};`,
+                ],
                 notes: ["NOTE-1", "NOTE-2"],
               },
             ],
@@ -1279,8 +1285,11 @@ describe("rows for code the lines in view call", () => {
         summarize: (id) => summaries[id] ?? summarize(id),
       });
       expect(context?.ids).toEqual(["REQ-quota", "REQ-doubt"]);
-      expect(context?.text).toContain("[firm, in doubt]");
+      expect(context?.text).toContain(
+        "[firm, in doubt: 947338e9 changed countRefundsToday, account, countRefundsSent]",
+      );
       expect(context?.text).not.toContain("changed:");
+      expect(context?.text).not.toContain("NOTE-1");
       expect(context?.text).toContain("via maxRefundsPerDay (orders.ts)");
       expect(context?.text.length).toBeLessThanOrEqual(MAX_EVENT_CHARS);
     });
@@ -1843,5 +1852,102 @@ describe("reasons and the row cap with called rows", () => {
       });
     expect(call()?.ids).toEqual(["REQ-cap"]);
     expect(call()).toBeUndefined();
+  });
+});
+
+describe("a doubt on a read row names the newest commit and a few changed names", () => {
+  const doubted = (id: string): EntitySummary => ({
+    id,
+    title: "Refunds per account are limited each day",
+    status: "open",
+    firmness: "firm",
+    codeChanged: {
+      anchor: "added",
+      changes: [
+        {
+          commit: "947338e9",
+          subject: "Rename the daily check to assertWithinRefundQuota",
+          date: "2026-12-01T00:00:00Z",
+          notes: [],
+          lines: [
+            "+export function assertWithinRefundQuota(count) {",
+            "+  return countRefundsSent(count) < limit;",
+          ],
+        },
+      ],
+    },
+    why: {
+      recorded: true,
+      text: "The limit bounds how much money one account can move out in a day.",
+      from: "rationale",
+    },
+  });
+
+  test("a row of code in view shows the short doubt and still carries its reason", () => {
+    const context = readContext({
+      views: [
+        {
+          relativePath: "src/refunds.ts",
+          symbols: [symbol("assertWithinRefundQuota", 1, 9, ["REQ-limit"])],
+          focus: [{ start: 2, end: 2 }],
+        },
+      ],
+      summarize: doubted,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    const row = (context?.text ?? "")
+      .split("\n")
+      .find((line) => line.includes("REQ-limit")) as string;
+    expect(row).toContain(
+      "[firm, in doubt: 947338e9 changed assertWithinRefundQuota, count, countRefundsSent]",
+    );
+    expect(row).not.toContain("Check the code");
+    expect(row).toContain("; why: The limit bounds how much money");
+  });
+
+  test("a called row shows the same short doubt", () => {
+    const context = readContext({
+      views: [
+        {
+          relativePath: "src/route.ts",
+          symbols: [],
+          focus: [{ start: 1, end: 3 }],
+          called: [
+            {
+              name: "assertWithinRefundQuota",
+              relativePath: "src/refunds.ts",
+              implements: ["REQ-limit"],
+            },
+          ],
+        },
+      ],
+      summarize: doubted,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    expect(context?.text).toContain(
+      "[firm, in doubt: 947338e9 changed assertWithinRefundQuota, count, countRefundsSent]",
+    );
+    expect(context?.text).toContain("; why: The limit bounds");
+  });
+
+  test("a contradicted requirement is marked contradicted on a row", () => {
+    const context = readContext({
+      views: [
+        {
+          relativePath: "src/refunds.ts",
+          symbols: [symbol("assertWithinRefundQuota", 1, 9, ["REQ-limit"])],
+          focus: [{ start: 2, end: 2 }],
+        },
+      ],
+      summarize: (id) => ({
+        ...doubted(id),
+        contradicted: { symbol: "s", sourceFile: "f", note: "n" },
+      }),
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    expect(context?.text).toContain("[firm, contradicted]");
   });
 });

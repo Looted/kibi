@@ -451,3 +451,58 @@ export function readRequirementDocument(
     return undefined;
   }
 }
+
+/** Words that start or fill a line of code without naming what changed. */
+const CODE_FILLER = new Set([
+  "return",
+  "const",
+  "let",
+  "var",
+  "function",
+  "export",
+  "async",
+  "await",
+  "import",
+  "from",
+  "if",
+  "else",
+  "new",
+  "this",
+  "true",
+  "false",
+  "null",
+  "undefined",
+  "class",
+  "type",
+  "interface",
+  "default",
+  "throw",
+  "for",
+  "while",
+  "case",
+  "break",
+]);
+
+/** Longest the short form of a code change may be. */
+const MAX_SHORT_CHANGE = 70;
+
+/**
+ * The short form of a code change for a row with little room: the newest
+ * commit's abbreviated id and up to three names its changed lines mention,
+ * `947338e9 changed countRefunds, assertQuota`, within MAX_SHORT_CHANGE
+ * characters.
+ */
+export function describeCodeChangeShort(change: CodeChangedAfter): string {
+  const newest = change.changes[0] as CodeChange;
+  const terms: string[] = [];
+  for (const line of newest.lines)
+    for (const word of line.match(/[A-Za-z_$][\w$]{2,}/g) ?? [])
+      if (!CODE_FILLER.has(word) && !terms.includes(word)) terms.push(word);
+  let text = newest.commit;
+  for (const term of terms.slice(0, 3)) {
+    const next = `${text}${text === newest.commit ? " changed " : ", "}${term}`;
+    if (next.length > MAX_SHORT_CHANGE) break;
+    text = next;
+  }
+  return text;
+}

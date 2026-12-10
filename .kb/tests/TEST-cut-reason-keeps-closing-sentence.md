@@ -20,15 +20,15 @@ id: TEST-cut-reason-keeps-closing-sentence
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-652675e205e16701d601d267
+    receipt_id: PR-69568bff0e291983a511e747
     test_id: TEST-cut-reason-keeps-closing-sentence
     scope: end_to_end
     outcome: passed
-    code_snapshot: baf38ab63a5a2c2a845d0e4f7ca88fc2f392d7328db834837b5e830fe3fc29bf
+    code_snapshot: fbfc6db1aa19d6b5ce69fc4880e3f181df09271c1c8fb8153db487f79a22020d
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-10T08:08:14.763Z'
-    finished_at: '2026-12-10T08:08:15.174Z'
-    artifact_digest: 250a525dd9e28926fe9ef15695175695de29c32c462964a3e5b7075d81807110
+    started_at: '2026-12-10T08:58:38.965Z'
+    finished_at: '2026-12-10T08:58:39.343Z'
+    artifact_digest: 5f7d002a2bbc6adf8b9f7da71f2a10087881e7bd24d77182a64210aa78ed632b
     contract_hash: 94c5a90ee782dc8b573e0a960f441e57743b521e720b722c7c6ec25afb3ea8c9
     binding_hash: 5f76186b3073d61ff031fcbd45081a142005b6e5db6ff7f6c84d670659e5ffe9
     fingerprint: 1483c082216eae857211362e736225f46a82ece41a7a8491b1c5215d214526ec
