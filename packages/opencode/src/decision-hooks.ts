@@ -132,7 +132,7 @@ export function guardedChangeStop(
   args: unknown,
 ): string | undefined {
   const kbTool = kibiToolName(tool);
-  const shellCommand = shellToolCommand(tool, args);
+  const shellCommand = shellToolCommand(tool === "shell" ? "Bash" : tool, args);
   let change: GuardedChange | undefined;
   if (kbTool !== undefined)
     change = guardedChangeOf({
@@ -186,7 +186,11 @@ function editedRelativePaths(
 ): string[] {
   const raw = EDIT_TOOLS.has(tool)
     ? extractEditedPaths(args)
-    : shellToolEditPaths(tool === "bash" ? "Bash" : tool, args, workspaceRoot);
+    : shellToolEditPaths(
+        tool === "bash" || tool === "shell" ? "Bash" : tool,
+        args,
+        workspaceRoot,
+      );
   return [
     ...new Set(
       raw
@@ -219,7 +223,13 @@ export function toolReads(
     args !== null && typeof args === "object" ? args : {}
   ) as Record<string, unknown>;
   if (tool === "read") {
-    if (typeof fields.filePath !== "string") return { reads: [] };
+    const filePath =
+      typeof fields.filePath === "string"
+        ? fields.filePath
+        : typeof fields.path === "string"
+          ? fields.path
+          : undefined;
+    if (filePath === undefined) return { reads: [] };
     const offset =
       typeof fields.offset === "number" ? fields.offset : undefined;
     const limit = typeof fields.limit === "number" ? fields.limit : undefined;
@@ -231,7 +241,7 @@ export function toolReads(
     return {
       reads: [
         {
-          absolute: path.resolve(workspaceRoot, fields.filePath),
+          absolute: path.resolve(workspaceRoot, filePath),
           directory: false,
           ...(focus ? { focus } : {}),
         },
@@ -251,7 +261,7 @@ export function toolReads(
       ...(include ? { admits: globFilter(include) } : {}),
     };
   }
-  if (tool === "bash") {
+  if (tool === "bash" || tool === "shell") {
     return { reads: shellToolReadViews("Bash", args, workspaceRoot) };
   }
   return { reads: [] };
