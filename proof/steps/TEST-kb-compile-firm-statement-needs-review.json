@@ -7,6 +7,18 @@
       "--timeout",
       "120000",
       "./packages/cli/tests/operations-mutation/planning/compile-intent.test.ts"
+    ],
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "120000",
+      "./packages/cli/tests/consumer/apply-plan-firm-statement.test.ts"
+    ],
+    [
+      "node",
+      "scripts/run-proof-packed-e2e.mjs",
+      "documentation/tests/e2e/packed/plan-handle-by-hash.test.ts"
     ]
   ]
 }

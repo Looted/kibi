@@ -4,13 +4,15 @@ status: passing
 priority: should
 tags:
   - planning
-verification_scope: unit
+verification_scope: end_to_end
 verification_perspective: internal
 proof_contract:
   version: kibi.proof-contract.v1
   integration: self-proof
   required_proofs:
     - symbol_id: SYM-test-apply-plan-handle-unit
+      target: default
+    - symbol_id: SYM-test-packed-plan-handle-by-hash
       target: default
   success_policy: all_required_first_attempt
 origin:
@@ -20,20 +22,20 @@ id: TEST-kb-apply-plan-by-hash
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-5c6fd65b87cb81928af641d6
+    receipt_id: PR-0537e7f098783ce64931280d
     test_id: TEST-kb-apply-plan-by-hash
-    scope: unit
+    scope: end_to_end
     outcome: passed
-    code_snapshot: 3c4e4707c582ae40b25f847f38473f0b7123e28f7971e852cae7d294923c1fa9
+    code_snapshot: e9a6e3b2eb7873910d23074ae8193252ad625942c71ad0173b3ba179ce1cfcd6
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-11T16:19:58.287Z'
-    finished_at: '2026-12-11T16:19:58.829Z'
-    artifact_digest: 8b60c2d711825e7a51ff64b17b4de948a9d0c6b5fdac87a0a6d26e3ae98f8895
-    contract_hash: 80519518c43742ef0757217e64ff4d196339646920b1e8e84c50c3e1ef878e6c
-    binding_hash: 339c0fd526fd6b3eaf232b1efea427442cf2bb7b421a97e6cfb9bf562708499a
-    fingerprint: fb679df020c0a2a6b921c401611177f68ce5ae9fd8afbdece81ed8b408f31da0
+    started_at: '2026-12-11T18:07:59.607Z'
+    finished_at: '2026-12-11T18:09:33.615Z'
+    artifact_digest: 4d79c3a51895bffb213eaa7e1bd1cbdfe627ce8658551f3304a5f4c038da6b60
+    contract_hash: aa2b363231d0d09500c25445170ff7a41136e4024915fd6d7104b0e9d28f7d34
+    binding_hash: 2a29fac144b598cb0cd03134ec3791155e46316cc196b76142a7d8d16112547f
+    fingerprint: 061ab27534be55a09fd95ff32c48f63f74f7cc2887ee65ecdca7d7994a6c4eed
     fingerprint_components:
-      contract: 80519518c43742ef0757217e64ff4d196339646920b1e8e84c50c3e1ef878e6c
+      contract: aa2b363231d0d09500c25445170ff7a41136e4024915fd6d7104b0e9d28f7d34
       integration: 41d3ed0ab7afab1838edccfd3c24450bd77214cd1a41cdc82378e69a99b2e84f
       command: 7c365191a875641a88c83d96feedbb95a8c54007a2602b1eaa2e7742d2ae0e24
       bindings: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
@@ -47,6 +49,12 @@ proof_receipts:
     run_outcome: passed
     proof_results:
       - symbol_id: SYM-test-apply-plan-handle-unit
+        target: default
+        outcome: passed
+        binding: aggregate_run
+        attempts:
+          status: unavailable
+      - symbol_id: SYM-test-packed-plan-handle-by-hash
         target: default
         outcome: passed
         binding: aggregate_run

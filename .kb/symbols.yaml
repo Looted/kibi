@@ -55648,3 +55648,17 @@ symbols:
         target: TEST-kb-compile-firm-statement-needs-review
       - type: implements
         target: REQ-kb-compile-firm-statement-needs-review
+  - id: SYM-test-packed-plan-handle-by-hash
+    title: plan-handle-by-hash.test.ts
+    status: active
+    sourceFile: documentation/tests/e2e/packed/plan-handle-by-hash.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-11T18:02:34.209Z
+    relationships:
+      - type: executable_for
+        target: TEST-kb-apply-plan-by-hash
+      - type: executable_for
+        target: TEST-kb-compile-firm-statement-needs-review
