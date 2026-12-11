@@ -475,3 +475,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b983d3ba8b85
+  - type: implements
+    from: SYM-knowledge-index-workspace-knowledge-index
+    to: REQ-firm-requirement-other-rules-on-code-path
+    created_at: 2026-12-10T16:29:01.141Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d7120fbd9395
+  - type: covered_by
+    from: SYM-knowledge-index-workspace-knowledge-index
+    to: TEST-firm-requirement-other-rules
+    created_at: 2026-12-10T16:29:01.167Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-281dc9972adf

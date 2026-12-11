@@ -591,3 +591,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d110099a9719
+  - type: covered_by
+    from: SYM-declaration-names-detectNameRenames
+    to: TEST-firm-requirement-code-changed-doubt
+    created_at: 2026-12-10T16:23:45.391Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5a8caa1e728b

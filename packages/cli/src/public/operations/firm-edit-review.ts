@@ -71,6 +71,7 @@ import {
   executeChangedCheck,
   runChangedGate,
 } from "./changed-check.js";
+import { otherRulesOf } from "./other-rules.js";
 import type { OperationContext, OperationResult } from "./types.js";
 
 /**
@@ -903,6 +904,11 @@ export async function executeReviewFirmEdit(
   const check = dryRun
     ? undefined
     : await reviewedFilesCheck(planned, workspaceRoot, deps);
+  // The other current requirements on the reviewed code path, so the question
+  // to the person can name every one the change touches.
+  const others = otherRulesOf(workspaceRoot, [
+    ...new Set(planned.map((entry) => entry.receipt.requirementId)),
+  ]);
   return {
     content: [
       {
@@ -925,6 +931,7 @@ export async function executeReviewFirmEdit(
                 `A "changes" verdict keeps kibi check --staged blocked until the requirement is superseded with the person's words: ask them about ${[...new Set(changes.map((entry) => entry.receipt.requirementId))].join(", ")}.`,
               ]
             : []),
+          ...(others === undefined ? [] : [others.text]),
           ...(check === undefined ? [] : [check.text]),
         ].join("\n"),
       },
@@ -947,6 +954,9 @@ export async function executeReviewFirmEdit(
           }
         : {}),
       ...(check === undefined ? {} : check.fields),
+      ...(others === undefined
+        ? {}
+        : { otherRules: others.rules, nextActions: [others.nextAction] }),
     },
   };
 }

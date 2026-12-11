@@ -16,6 +16,8 @@ const recordArray: OperationJsonSchema = {
   type: "array",
   items: recordValue,
 };
+/** The other requirements on a firm requirement's code path; each row is an `OtherRule`. */
+const otherRulesValue: OperationJsonSchema = anyValue;
 const valueArray: OperationJsonSchema = {
   type: "array",
   items: anyValue,
@@ -441,6 +443,7 @@ const BASE_DATA_SCHEMAS: Readonly<
       body: recordValue,
       truncated: booleanValue,
       truncation: recordValue,
+      otherRules: otherRulesValue,
     },
     ["entities", "count"],
   ),
@@ -457,6 +460,7 @@ const BASE_DATA_SCHEMAS: Readonly<
       branchStore: recordValue,
       meta: recordValue,
       truncation: recordValue,
+      otherRules: otherRulesValue,
     },
     ["results", "count"],
   ),
@@ -960,6 +964,7 @@ const BASE_DATA_SCHEMAS: Readonly<
       ...stringValue,
       description: "Why that verdict could not be computed.",
     },
+    otherRules: otherRulesValue,
   }),
   kb_ingest_proof: objectData({
     artifactDigest: stringValue,

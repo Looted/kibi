@@ -4,6 +4,7 @@ import {
   WHOLE_ASSUMPTION_CHARS,
   chooseAssumptions,
   clipClause,
+  conditionRoom,
   stopgapSentences,
 } from "../src/assumption-text";
 import { describeAssumptions } from "../src/snippets";
@@ -125,5 +126,54 @@ describe("stopgapSentences", () => {
     expect(
       stopgapSentences("Held until a review. Kept for now. Plain."),
     ).toEqual(["Kept for now.", "Held until a review."]);
+  });
+});
+
+describe("the condition clause of a long assumption", () => {
+  const WORKSPACES =
+    "Nobody on the team is in more than one workspace, so counting per user across all their workspaces is fine for now.";
+
+  test("shows every clause that carries a cue, whole, when they fit", () => {
+    const long = `Per-user counts were chosen after a long review of the exports, ${WORKSPACES.charAt(0).toLowerCase()}${WORKSPACES.slice(1)}`;
+    const shown = chooseAssumptions([long], { maxChars: 160 }).items[0];
+    expect(shown).toBe(
+      "…nobody on the team is in more than one workspace, so counting per user across all their workspaces is fine for now.",
+    );
+  });
+
+  test("marks clauses left out between two that are kept", () => {
+    const text =
+      "Nobody has more than one workspace, which the sign-up flow enforces by design, so counting per user is fine for now.";
+    expect(chooseAssumptions([text], { maxChars: 100 }).items[0]).toBe(
+      "Nobody has more than one workspace… so counting per user is fine for now.",
+    );
+  });
+
+  test("keeps the shortest cue clause that fits, then cuts at a word", () => {
+    expect(chooseAssumptions([WORKSPACES], { maxChars: 62 }).items[0]).toBe(
+      "Nobody on the team is in more than one workspace…",
+    );
+    const shown = chooseAssumptions([WORKSPACES], { maxChars: 30 }).items[0];
+    expect(shown?.startsWith("Nobody on the team")).toBe(true);
+    expect(shown?.endsWith("…")).toBe(true);
+    const head = (shown as string).slice(0, -1);
+    expect(WORKSPACES.startsWith(head)).toBe(true);
+    expect(WORKSPACES[head.length]).toBe(" ");
+  });
+
+  test("a clause that is not the first is cut after a leading ellipsis", () => {
+    const text =
+      "The counting was settled in a long review with the whole team, so exports are counted per user as long as every user belongs to one workspace only.";
+    const shown = chooseAssumptions([text], { maxChars: 45 })
+      .items[0] as string;
+    expect(shown.startsWith("…so exports")).toBe(true);
+    expect(shown.length).toBeLessThanOrEqual(45);
+  });
+
+  test("conditionRoom is the room the first condition needs, zero for none", () => {
+    expect(conditionRoom([WORKSPACES])).toBe(
+      JSON.stringify(WORKSPACES).length + " (rests on: )".length,
+    );
+    expect(conditionRoom(undefined)).toBe(0);
   });
 });

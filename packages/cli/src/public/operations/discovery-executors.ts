@@ -3,8 +3,10 @@ import path from "node:path";
 import { describeCodeChange } from "@getkibi/agent-core/code-drift";
 import {
   type EntitySummary,
+  isRetiredStatus,
   readEntitySummary,
 } from "@getkibi/agent-core/knowledge-index";
+import type { OtherRule } from "@getkibi/agent-core/read-context";
 import {
   type DecisionCard,
   formatCardLine,
@@ -89,6 +91,7 @@ import {
   buildActionsFromStatus,
   readMigrationConfigStatus,
 } from "./migration-plan.js";
+import { type OtherRulesAction, otherRulesOf } from "./other-rules.js";
 import {
   OperationJsonDecodeError,
   runOperationJsonQuery,
@@ -168,6 +171,13 @@ export type QueryPayload = {
   readonly meta?: Readonly<Record<string, unknown>>;
   /** Present when `includeBody` was requested for an `id`. */
   readonly body?: QueryBody;
+  /**
+   * Present when the page shows a firm requirement: the other current
+   * requirements on its code path (see `otherRulesOnCodePath`).
+   */
+  readonly otherRules?: readonly OtherRule[];
+  /** The one question to the person that names every rule listed. */
+  readonly nextActions?: readonly OtherRulesAction[];
 };
 
 /**
@@ -265,6 +275,11 @@ export type SearchPayload = {
   readonly nextActions?: readonly SearchNextAction[];
   /** Sentences the text digest holds that the structured result must hold too. */
   readonly notes?: readonly string[];
+  /**
+   * Present when the first result is a firm requirement: the other current
+   * requirements on its code path (see `otherRulesOnCodePath`).
+   */
+  readonly otherRules?: readonly OtherRule[];
   /** The Kibi branch whose store was searched, when the runtime attached one. */
   readonly branch?: string | null;
   /** Present when the searched store was never compiled for this branch. */
@@ -312,7 +327,7 @@ export type DecisionSearchAnalysis = {
 };
 
 export type SearchNextAction = {
-  readonly operation: "kb_query" | "kb_search" | "kb_check";
+  readonly operation: "kb_query" | "kb_search" | "kb_check" | "ask_person";
   readonly input: Record<string, unknown>;
   readonly reason: string;
   readonly required: false;
@@ -1228,6 +1243,9 @@ async function executeSubjectDomainQuery(
   };
 }
 
+/** A page with more firm requirements than this is a listing, which lists no other rules. */
+const MAX_FIRM_ON_PAGE = 5;
+
 export async function executeQuery(
   input: QueryInput,
   context: OperationContext,
@@ -1309,6 +1327,20 @@ export async function executeQuery(
               return `${entityId} (${String(entity.title ?? "")}, status=${String(entity.status ?? "")})`;
             })
             .join(", ")}`;
+    // A page that shows firm requirements also lists the other current
+    // requirements on their code path; a listing of many is a title list.
+    const firmShown = paginated
+      .filter(
+        (entity) =>
+          entity.type === "req" &&
+          entity.firmness === "firm" &&
+          !isRetiredStatus(String(entity.status ?? "")),
+      )
+      .map((entity) => String(entity.id ?? ""));
+    const others =
+      firmShown.length > 0 && firmShown.length <= MAX_FIRM_ON_PAGE
+        ? otherRulesOf(context.workspaceRoot, firmShown)
+        : undefined;
     const doubtText =
       doubt === undefined ? baseText : `${baseText} ${id} is ${doubt.reason}.`;
     const staleText =
@@ -1333,13 +1365,20 @@ export async function executeQuery(
             context,
           )
         : undefined;
+    const bodyText = body ? `${text}\n${queryBodyText(body)}` : text;
     return {
       content: [
-        { type: "text", text: body ? `${text}\n${queryBodyText(body)}` : text },
+        {
+          type: "text",
+          text: others ? `${bodyText}\n${others.text}` : bodyText,
+        },
       ],
       structuredContent: {
         entities: paginated,
         count: indexedPage.count,
+        ...(others
+          ? { otherRules: others.rules, nextActions: [others.nextAction] }
+          : {}),
         ...(storeNotice ? { branchStore: storeNotice } : {}),
         ...(freshness?.state === "stale" ? { meta: freshness.meta } : {}),
         ...(body ? { body } : {}),
@@ -1928,6 +1967,17 @@ async function executeDecisionSearch(
     sourceLocations,
   });
   const doubts = contradictedCards(context.workspaceRoot, found.cards);
+  // When the first result is a firm requirement, the others on its code path
+  // follow it, so the change is not weighed against that one rule alone.
+  const first = found.cards[0];
+  const others =
+    offset === 0 &&
+    first !== undefined &&
+    first.type === "req" &&
+    first.firm &&
+    !isRetiredStatus(first.status)
+      ? otherRulesOf(context.workspaceRoot, [first.id])
+      : undefined;
   // A governing requirement in doubt says so in the answer too, not only in
   // its card's reasons.
   const answerWithDoubts =
@@ -1987,7 +2037,7 @@ async function executeDecisionSearch(
     hints: compactHints,
     offset,
     ambiguous,
-  })}${questionPathHint(unlocatedPaths)}${CONTRADICTION_QUESTION.test(query) ? CONTRADICTION_HINT : ""}${doubtNote}${staleOrStoreNote}`;
+  })}${questionPathHint(unlocatedPaths)}${CONTRADICTION_QUESTION.test(query) ? CONTRADICTION_HINT : ""}${doubtNote}${others ? `\n${others.text}` : ""}${staleOrStoreNote}`;
   const analysis: DecisionSearchAnalysis = summaryMode
     ? {
         rankingMode: "intent-v1",
@@ -2049,7 +2099,15 @@ async function executeDecisionSearch(
           : analysis,
       ...(answerWithDoubts ? { answer: answerWithDoubts } : {}),
       ...(weakNotes ? { notes: weakNotes } : {}),
-      ...(nextActions.length > 0 ? { nextActions } : {}),
+      ...(others ? { otherRules: others.rules } : {}),
+      ...(nextActions.length > 0 || others
+        ? {
+            nextActions: [
+              ...nextActions,
+              ...(others ? [others.nextAction] : []),
+            ],
+          }
+        : {}),
       ...shared.branchFields,
       ...(staleMeta !== undefined ? { meta: staleMeta } : {}),
     },

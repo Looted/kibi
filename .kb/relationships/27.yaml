@@ -426,6 +426,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c772ac772053
+  - type: implements
+    from: SYM-read-context-other-rule
+    to: REQ-firm-requirement-other-rules-on-code-path
+    created_at: 2026-12-10T16:28:49.866Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ae4090e4de29
+  - type: covered_by
+    from: SYM-read-context-other-rule
+    to: TEST-firm-requirement-other-rules
+    created_at: 2026-12-10T16:28:49.893Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-78e6e03893eb
   - type: validates
     from: TEST-e2e-skillopt-opencode-host
     to: SCEN-skillopt-opencode-host-unknown-harness

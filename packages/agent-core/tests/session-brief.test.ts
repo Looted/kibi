@@ -29,7 +29,7 @@ describe("session brief", () => {
     );
     expect(check).toContain("kb_check with changed: true");
     expect(conflict).toContain(
-      "makes a recorded rule false or defeats its why is a question, not a task: name the rule and ask.",
+      "makes a recorded rule false or defeats its why is a question, not a task: name every rule and ask.",
     );
     expect(conflict).toEndWith(
       "Work its why allows past what was said or tested is a task: fix the record.",

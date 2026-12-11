@@ -482,6 +482,48 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-53aaa0706e3d
+  - type: constrains
+    from: REQ-firm-requirement-other-rules-on-code-path
+    to: FACT-SUBJ-kibi-firm-requirement-result
+    created_at: 2026-12-10T16:28:28.431Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-25efd119a11d
+  - type: specified_by
+    from: REQ-firm-requirement-other-rules-on-code-path
+    to: SCEN-firm-requirement-other-rules-on-code-path
+    created_at: 2026-12-10T16:28:28.495Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-70890a877053
+  - type: specified_by
+    from: REQ-firm-requirement-other-rules-on-code-path
+    to: SCEN-NEG-firm-requirement-other-rules-none
+    created_at: 2026-12-10T16:28:28.514Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a55ebb7dfd64
+  - type: verified_by
+    from: REQ-firm-requirement-other-rules-on-code-path
+    to: TEST-firm-requirement-other-rules
+    created_at: 2026-12-10T16:28:28.529Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e901ded8271f
+  - type: requires_property
+    from: REQ-firm-requirement-other-rules-on-code-path
+    to: FACT-PROP-firm-requirement-other-rules-c01
+    created_at: 2026-12-10T16:34:32.471Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5a78e4184b49
+  - type: specified_by
+    from: REQ-firm-requirement-other-rules-on-code-path
+    to: SCEN-NEG-firm-requirement-other-rules-extra-field
+    created_at: 2026-12-10T16:41:33.133Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a5b29ea6b84c
   - type: covered_by
     from: SYM-agent-core-assumption-text-clip-clause
     to: TEST-rests-on-shown-with-requirement

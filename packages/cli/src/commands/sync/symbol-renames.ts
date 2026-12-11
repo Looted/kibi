@@ -1,9 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import * as path from "node:path";
+import { detectNameRenames } from "@getkibi/agent-core/declaration-names";
 import { isMap, isSeq, parseDocument } from "yaml";
 import { analyzeSourceText } from "../../extractors/symbols-coordinator.js";
-import { detectNameRenames } from "../../traceability/declaration-names.js";
 import {
   type DeclarationSource,
   declarationLocator,

@@ -657,3 +657,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-23e64df8f62f
+  - type: assumes
+    from: SCEN-NEG-firm-requirement-other-rules-extra-field
+    to: FACT-NEG-firm-requirement-other-rules-field-outside
+    created_at: 2026-12-10T16:41:31.827Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e92e1dc88398
+  - type: verified_by
+    from: SCEN-NEG-firm-requirement-other-rules-extra-field
+    to: TEST-firm-requirement-other-rules
+    created_at: 2026-12-10T16:41:31.906Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-683378562530

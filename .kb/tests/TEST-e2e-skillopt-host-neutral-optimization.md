@@ -27,17 +27,17 @@ id: TEST-e2e-skillopt-host-neutral-optimization
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-f0d5ab3081729aab8fcdb9c2
+    receipt_id: PR-bde67e8c12de4f9d0d949858
     test_id: TEST-e2e-skillopt-host-neutral-optimization
     scope: end_to_end
     outcome: passed
-    code_snapshot: 4e72f98829089461a2cc449ed4281deec3a2f2b443849122c22b97f01f69290e
+    code_snapshot: c9012fb2748a3b6a066972df275e3e78def51ff547bd0f9616ba82e0a6b4db24
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-10T18:39:11.609Z'
-    finished_at: '2026-12-10T18:39:13.537Z'
-    artifact_digest: 34606069912b1107b49aa66974a5fb8bebc0eb0ce5ef9f1d2b7d92074ce68e3b
+    started_at: '2026-12-11T09:14:02.828Z'
+    finished_at: '2026-12-11T09:18:39.611Z'
+    artifact_digest: 59a4a4ad5edfa9635734521165a04ca1d0bb7e99e0ede3635c0c87514e8baced
     contract_hash: 1bc25d543c310912861344269cf3fb3d4846d2c66e768ac37caecd78fe2ae27e
-    binding_hash: fbc2a4dbb036230d769a756390f9993c6c8b08893fe1c0e8b2bda8b08d888ccc
+    binding_hash: 1af50d3f8e738a3e5b693938cbdec478552408469e28b82e9c6e073aeba68000
     fingerprint: f84c42c68452ba022d0a414bf14cb5a2ed43baa9abbfb3530ea09a428a59cdba
     fingerprint_components:
       contract: 1bc25d543c310912861344269cf3fb3d4846d2c66e768ac37caecd78fe2ae27e

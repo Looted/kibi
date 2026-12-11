@@ -96,16 +96,38 @@ function blockFrom(text: string, start: number): string {
   return text.slice(start);
 }
 
-/** Every declaration of a text by name; a name declared twice has two blocks. */
-export function declaredBlocks(text: string): Map<string, string[]> {
-  const found = new Map<string, string[]>();
-  for (const pattern of PATTERNS)
+/** A declaration read from a text; `real` is a function, constant or class declaration, not a method or function-valued property. */
+interface Declared {
+  name: string;
+  block: string;
+  real: boolean;
+}
+
+/** Patterns 0 to 2 (function, constant, class) are real declarations; methods and function-valued properties are not. */
+const REAL_PATTERNS = 3;
+
+function declarations(text: string): Declared[] {
+  const found: Declared[] = [];
+  PATTERNS.forEach((pattern, index) => {
     for (const match of text.matchAll(pattern)) {
       const name = match[1] as string;
       if (name.length < MIN_NAME || KEYWORDS.has(name)) continue;
       const start = (match.index as number) + match[0].search(/\S/);
-      found.set(name, [...(found.get(name) ?? []), blockFrom(text, start)]);
+      found.push({
+        name,
+        block: blockFrom(text, start),
+        real: index < REAL_PATTERNS,
+      });
     }
+  });
+  return found;
+}
+
+/** Every declaration of a text by name; a name declared twice has two blocks. */
+export function declaredBlocks(text: string): Map<string, string[]> {
+  const found = new Map<string, string[]>();
+  for (const { name, block } of declarations(text))
+    found.set(name, [...(found.get(name) ?? []), block]);
   return found;
 }
 
@@ -124,16 +146,44 @@ export function renameWord(text: string, from: string, to: string): string {
   );
 }
 
-/** The one block of each name that is declared exactly once. */
-function single(texts: readonly string[]): Map<string, string> {
-  const all = new Map<string, string[]>();
+/**
+ * `text` with every whole identifier a rename names written as its new name,
+ * all at once, so a swap or a chain of renames is not applied twice.
+ */
+export function renameWords(
+  text: string,
+  renames: readonly NameRename[],
+): string {
+  if (renames.length === 0) return text;
+  const to = new Map(renames.map((rename) => [rename.from, rename.to]));
+  const names = [...to.keys()]
+    .sort((a, b) => b.length - a.length)
+    .map(escapeRegExp)
+    .join("|");
+  return text.replace(
+    new RegExp(`(?<![${NAME_CHAR}])(?:${names})(?![${NAME_CHAR}])`, "gu"),
+    (name) => to.get(name) ?? name,
+  );
+}
+
+/**
+ * The blocks of each name across the texts. A name with a real declaration
+ * (function, constant or class) keeps only those: a dependency-injection
+ * property or a test stub that carries the same name is not another
+ * declaration of it.
+ */
+function gather(texts: readonly string[]): Map<string, string[]> {
+  const all = new Map<string, { real: string[]; other: string[] }>();
   for (const text of texts)
-    for (const [name, blocks] of declaredBlocks(text))
-      all.set(name, [...(all.get(name) ?? []), ...blocks]);
-  const once = new Map<string, string>();
-  for (const [name, blocks] of all)
-    if (blocks.length === 1) once.set(name, blocks[0] as string);
-  return once;
+    for (const { name, block, real } of declarations(text)) {
+      const kinds = all.get(name) ?? { real: [], other: [] };
+      (real ? kinds.real : kinds.other).push(block);
+      all.set(name, kinds);
+    }
+  const blocks = new Map<string, string[]>();
+  for (const [name, kinds] of all)
+    blocks.set(name, kinds.real.length > 0 ? kinds.real : kinds.other);
+  return blocks;
 }
 
 /**
@@ -141,15 +191,16 @@ function single(texts: readonly string[]): Map<string, string> {
  * new ones: an old name the new texts no longer declare and a new name the
  * old ones did not declare whose blocks are equal once each rename found so
  * far is written into the old block and the two names are made the same.
- * Rounds repeat until one finds nothing new; a name that two names fit is
+ * A name declared several times (stubs, wrappers) pairs when its blocks equal
+ * the new name's as a multiset. Rounds repeat until one finds nothing new; a name that two names fit is
  * left out.
  */
 export function detectNameRenames(
   before: readonly string[],
   after: readonly string[],
 ): NameRename[] {
-  const old = single(before);
-  const fresh = single(after);
+  const old = gather(before);
+  const fresh = gather(after);
   const declaredBefore = new Set<string>();
   for (const text of before)
     for (const name of declaredBlocks(text).keys()) declaredBefore.add(name);
@@ -166,21 +217,21 @@ export function detectNameRenames(
     progress = false;
     const matches = new Map<string, string[]>();
     for (const name of pending) {
-      let text = old.get(name) as string;
-      for (const rename of renames)
-        text = renameWord(text, rename.from, rename.to);
-      const expected = renameWord(text, name, PLACEHOLDER);
+      const expected = (old.get(name) as string[]).map((block) =>
+        renameWord(renameWords(block, renames), name, PLACEHOLDER),
+      );
+      const key = [...expected].sort().join("\u0002");
       matches.set(
         name,
         candidates.filter(
           (candidate) =>
             !claimed.has(candidate) &&
-            expected.includes(PLACEHOLDER) &&
-            renameWord(
-              fresh.get(candidate) as string,
-              candidate,
-              PLACEHOLDER,
-            ) === expected,
+            expected.every((block) => block.includes(PLACEHOLDER)) &&
+            (fresh.get(candidate) as string[]).length === expected.length &&
+            (fresh.get(candidate) as string[])
+              .map((block) => renameWord(block, candidate, PLACEHOLDER))
+              .sort()
+              .join("\u0002") === key,
         ),
       );
     }
