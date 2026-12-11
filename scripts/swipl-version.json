@@ -1,6 +1,6 @@
 {
-  "version": "10.0.2",
-  "sha256": "e42cc098f7b8a6051c4f79a99b55162d467098aba60f69649bdc7583f0734b57",
+  "version": "11.0.2",
+  "sha256": "3b5cb671c550fafedf6df32e5d93239084ca7d528e12b3fd9e1f6c1b23e25907",
   "dependencies": {
     "openssl": {
       "version": "3.5.9",
@@ -20,20 +20,20 @@
   },
   "patches": [
     {
-      "path": "scripts/patches/swipl-10.0.2-darwin-mtime.patch",
-      "sha256": "d3eb94b758e787e0a4ace7e6a22ea7de691ae6910e105359c68b28a73e017d38",
+      "path": "scripts/patches/swipl-11.0.2-darwin-mtime.patch",
+      "sha256": "806c4e85cceab1b40710910eb8e2f47dba64f3742f3e90f9fad423293b9fb823",
       "files": {
         "cmake/Config.cmake": {
-          "original": "3480a0fe9646e0acc516a453cd9705d8d8beff0413b7f862e8159dcf72afe920",
-          "patched": "5bfae0a532120982ff720815cc8b98ba19c71693183d41f483f46cc26ee2555f"
+          "original": "79fdd353c9fa53b3caa85bef87ce8497d140c0c1d00e50f6c56a371c58668217",
+          "patched": "4d970d4fd952fc0bc25ca4e6cfe7826c736bd74a7f610e72d81cd151a5007608"
         },
         "src/config.h.cmake": {
-          "original": "13abde45cf3d09ec7ff3fcbaa31d970ac15deea551a9941d5e98123b8e067ecd",
-          "patched": "88062ce73483fffb8a7921432161847a6c60477e91b78a2504d0cfd9598e6485"
+          "original": "18db2837681dcb800387d8b8cce0cdeb44d5e9c398b64a28166305682cc3b8a7",
+          "patched": "2ac987d5317c21679e5ab5be92ee48255cccb133ee72e070179fd8325fcc225f"
         },
         "src/os/pl-files.c": {
-          "original": "c7662100241b618c90b9f123cb643a42da1406f888005a2fd9acb1d73b920bda",
-          "patched": "04549adb10196a3b43bf605fa41f74dbb232afd90a3167016643308e9814f488"
+          "original": "2e4455755134471f5bedde2f2dad7598c1dfd586b30e09f2d1606a9dd2ef9dea",
+          "patched": "63bde9f2c5b82204fb3c6db4ae74651f040f6b0e7e6d60dcce4e84934b37a29a"
         }
       }
     }
@@ -41,8 +41,8 @@
   "prebuilt": {
     "win32-x64": {
       "installer": {
-        "url": "https://www.swi-prolog.org/download/stable/bin/swipl-10.0.2-1.x64.exe",
-        "sha256": "2ec1f25be0eafb92e559004782b130774c12573fb4b7e8a917e534754a641ad6"
+        "url": "https://www.swi-prolog.org/download/stable/bin/swipl-11.0.2-1.x64.exe",
+        "sha256": "f06a9497f306fa3b1f4d440538c6419bbaba59787808d228e041c823edd9f65c"
       },
       "licenseSources": {
         "gmp": {
@@ -72,13 +72,19 @@
           "swipl.rc",
           "bin/SDL3.dll",
           "bin/SDL3_image.dll",
-          "bin/icudata76.dll",
-          "bin/icuuc76.dll",
+          "bin/SDL3_sound.dll",
+          "bin/bdb4pl.dll",
+          "bin/graphviz4pl.dll",
+          "bin/icudata78.dll",
+          "bin/icuuc78.dll",
           "bin/janus.dll",
           "bin/jpl.dll",
           "bin/libcairo-2.dll",
           "bin/libcairo-gobject-2.dll",
           "bin/libcairo-script-interpreter-2.dll",
+          "bin/libcdt-6.dll",
+          "bin/libcgraph-10.dll",
+          "bin/libdb-6.1.dll",
           "bin/libfontconfig-1.dll",
           "bin/libfreetype-6.dll",
           "bin/libfribidi-0.dll",
@@ -86,18 +92,26 @@
           "bin/libglib-2.0-0.dll",
           "bin/libgmodule-2.0-0.dll",
           "bin/libgobject-2.0-0.dll",
+          "bin/libgvc-7.dll",
+          "bin/libgvplugin_dot_layout-8.dll",
+          "bin/libgvplugin_neato_layout-8.dll",
           "bin/libharfbuzz-0.dll",
           "bin/libharfbuzz-cairo-0.dll",
           "bin/libharfbuzz-gobject-0.dll",
+          "bin/libharfbuzz-gpu-0.dll",
           "bin/libharfbuzz-icu-0.dll",
+          "bin/libharfbuzz-raster-0.dll",
           "bin/libharfbuzz-subset-0.dll",
+          "bin/libharfbuzz-vector-0.dll",
           "bin/libpango-1.0-0.dll",
           "bin/libpangocairo-1.0-0.dll",
           "bin/libpangoft2-1.0-0.dll",
           "bin/libpangowin32-1.0-0.dll",
+          "bin/libpathplan-4.dll",
           "bin/libpng16-16.dll",
           "bin/libswipl.dll.a",
           "bin/libswipl.lib",
+          "bin/libxdot-5.dll",
           "bin/odbc4pl.dll",
           "bin/pdt_console.dll",
           "bin/pl2xpce.dll",

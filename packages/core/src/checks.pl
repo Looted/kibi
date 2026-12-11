@@ -3090,15 +3090,7 @@ what_if_analysis(Entries, Analysis) :-
     with_kb_mutex(
         call_cleanup(
             (   checks:what_if_witnesses(BeforeContradictions, BeforeInfeasible),
-                catch(
-                    rdf_transaction((
-                        checks:what_if_stage(Entries),
-                        checks:what_if_witnesses(StagedContradictions, StagedInfeasible),
-                        throw(kibi_what_if_result(StagedContradictions, StagedInfeasible))
-                    )),
-                    kibi_what_if_result(AfterContradictions, AfterInfeasible),
-                    true
-                )
+                checks:what_if_staged_witnesses(Entries, AfterContradictions, AfterInfeasible)
             ),
             forall(member(Id, Ids), kb:kb_refresh_entity_index(Id))
         )
@@ -3116,6 +3108,41 @@ what_if_analysis(Entries, Analysis) :-
         removed: Removed,
         unchanged: Unchanged
     }.
+
+%% what_if_staged_witnesses(+Entries, -Contradictions, -Infeasible)
+% Witnesses of the KB with Entries staged, computed in an rdf_transaction that
+% is rolled back by failing, never by throwing.  Throwing out of
+% rdf_transaction/1 made SWI-Prolog 11 abort with "API error: invalid term_t
+% ... (out of range)" while the transaction was discarded: semweb's
+% do_broadcast() (rdf_db.c) reads an exception term_t after PL_cut_query()
+% closed its frame, which validate_api rejects (10.0.2 has the same misuse and
+% only escapes by stack layout).  The results leave the transaction through a
+% non-backtrackable global, which failure does not undo; an error raised while
+% staging is carried out the same way and rethrown outside.
+what_if_staged_witnesses(Entries, Contradictions, Infeasible) :-
+    Key = kibi_what_if_staged,
+    nb_setval(Key, none),
+    (   rdf_transaction((
+            catch(
+                (   checks:what_if_stage(Entries),
+                    checks:what_if_witnesses(StagedContradictions, StagedInfeasible),
+                    nb_setval(Key, staged(StagedContradictions, StagedInfeasible))
+                ),
+                Error,
+                nb_setval(Key, raised(Error))
+            ),
+            fail
+        ))
+    ->  true
+    ;   true
+    ),
+    nb_getval(Key, Result),
+    nb_setval(Key, none),
+    what_if_staged_result(Result, Contradictions, Infeasible).
+
+what_if_staged_result(staged(Contradictions, Infeasible), Contradictions, Infeasible).
+what_if_staged_result(raised(Error), _, _) :-
+    throw(Error).
 
 what_if_analysis_json(Entries, JsonString) :-
     what_if_analysis(Entries, Analysis),

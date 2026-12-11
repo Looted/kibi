@@ -152,7 +152,7 @@ describe("PrologProcess", () => {
     prolog = new PrologProcess({ oneShot: false });
     await prolog.start();
     expect((await prolog.query("X = 7")).bindings.X).toBe("7");
-    const overflow = await prolog.query("format('~*c', [9437184, 120])");
+    const overflow = await prolog.query("forall(between(1, 9216, _), format('~*c', [1024, 120]))");
     expect(overflow.success).toBe(false);
     expect(overflow.error).toContain("ENOBUFS");
     expect(prolog.isRunning()).toBe(false);

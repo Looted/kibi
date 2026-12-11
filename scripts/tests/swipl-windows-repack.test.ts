@@ -105,9 +105,9 @@ describe("repack pin validation", () => {
     expect(r.status).toBe(0);
     const out = JSON.parse(r.stdout);
     expect(out.target).toBe("win32-x64");
-    expect(out.version).toBe("10.0.2");
+    expect(out.version).toBe("11.0.2");
     expect(out.trimDirs).toBe(9);
-    expect(out.trimFiles).toBe(40);
+    expect(out.trimFiles).toBe(54);
     expect(out.requiredLibraries).toContain("semweb/rdf_persistency");
   });
 
@@ -255,7 +255,7 @@ describe("trim and archive", () => {
         `m.write_archive(__import__("pathlib").Path(${JSON.stringify(prefix)}), ${JSON.stringify(PINS_JSON)}, __import__("pathlib").Path(${JSON.stringify(dir)})).name`,
       );
       const archive = path.join(dir, archiveName);
-      expect(archiveName).toBe("swipl-10.0.2-win32-x64.tar.gz");
+      expect(archiveName).toBe("swipl-11.0.2-win32-x64.tar.gz");
       const sidecar = readFileSync(`${archive}.sha256`, "utf8");
       expect(sidecar).toBe(
         `${createHash("sha256").update(readFileSync(archive)).digest("hex")}  ${archiveName}\n`,
@@ -285,17 +285,17 @@ describe("trim and archive", () => {
   test("verify_archive_files rejects a wrong name, sidecar or hash", () => {
     const dir = mkdtempSync(path.join(tmpdir(), "repack-ver-"));
     try {
-      const good = path.join(dir, "swipl-10.0.2-win32-x64.tar.gz");
+      const good = path.join(dir, "swipl-11.0.2-win32-x64.tar.gz");
       writeFileSync(good, "payload");
       const hash = createHash("sha256").update("payload").digest("hex");
       const sidecar = path.join(dir, "good.sha256");
-      writeFileSync(sidecar, `${hash}  swipl-10.0.2-win32-x64.tar.gz\n`);
+      writeFileSync(sidecar, `${hash}  swipl-11.0.2-win32-x64.tar.gz\n`);
       expect(
         py(
           `(lambda: (m.verify_archive_files(__import__("pathlib").Path(${JSON.stringify(good)}), __import__("pathlib").Path(${JSON.stringify(sidecar)}), ${JSON.stringify(PINS_JSON)}), "ok"))()[1]`,
         ),
       ).toBe("ok");
-      const badName = path.join(dir, "swipl-10.0.2-linux-x64-gnu.tar.gz");
+      const badName = path.join(dir, "swipl-11.0.2-linux-x64-gnu.tar.gz");
       writeFileSync(badName, "payload");
       expect(
         pyError(
@@ -305,7 +305,7 @@ describe("trim and archive", () => {
       const badHash = path.join(dir, "bad.sha256");
       writeFileSync(
         badHash,
-        `${"0".repeat(64)}  swipl-10.0.2-win32-x64.tar.gz\n`,
+        `${"0".repeat(64)}  swipl-11.0.2-win32-x64.tar.gz\n`,
       );
       expect(
         pyError(

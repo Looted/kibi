@@ -1,9 +1,9 @@
 {
   "schema": "kibi.swipl-build.v1",
   "target": "win32-x64",
-  "swiplVersion": "10.0.2",
+  "swiplVersion": "11.0.2",
   "prebuilt": {
-    "url": "https://www.swi-prolog.org/download/stable/bin/swipl-10.0.2-1.x64.exe",
+    "url": "https://www.swi-prolog.org/download/stable/bin/swipl-11.0.2-1.x64.exe",
     "sha256": "<sha256 of the pinned upstream NSIS installer, 64 lowercase hex digits>"
   },
   "sourceCommit": "<GITHUB_SHA of the producing workflow run>",
