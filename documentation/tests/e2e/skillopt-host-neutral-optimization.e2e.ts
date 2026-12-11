@@ -46,6 +46,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { runEvaluateCampaign } from "../../../scripts/skillopt-eval/campaign-workflow";
+import { buildSkillCatalog } from "../../../scripts/skillopt-eval/catalog";
 import {
   JsonValueSchema,
   OFFLINE_CONTRACT_SCHEMA_VERSION,
@@ -105,7 +106,12 @@ try {
     skill: "kibi-usage",
     manifests: [candidateManifest()],
     repeats: 1,
-    maxTargetEpisodes: 20,
+    // One manifest plus the baseline, one repeat, over every development task.
+    maxTargetEpisodes:
+      2 *
+      buildSkillCatalog("kibi-usage").filter(
+        (task) => task.split === "development",
+      ).length,
     allowPaid: true,
     runId: "00000000-0000-4000-8000-0000000000e2",
     host: "codex",

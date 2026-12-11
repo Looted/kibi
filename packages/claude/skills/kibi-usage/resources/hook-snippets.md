@@ -20,7 +20,12 @@ to the lines in view:
   range narrows them to the code in view.`
 - `These are the rules of the code in view, not every rule of the task:
   kb_search the task for the others. kb_query({id:"<id>", includeBody:true})
-  gives a requirement's full text and why it exists.`
+  gives a requirement's full text and why it exists.` A row governs your
+  request only if its statement covers the behaviour asked for; a neighbour
+  that sounds close (a rule on resending when you were asked to remind) is not
+  the rule. When you ask the person about one, name what differs.
+- A row ending `(rests on: "…")` shows what that rule was recorded on. When
+  the task touches that condition, raise it before changing code.
 
 ## Edit snippets
 

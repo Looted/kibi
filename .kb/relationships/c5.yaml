@@ -377,3 +377,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b85d27bf6afe
+  - type: constrains
+    from: REQ-skillopt-opencode-host-revise-step
+    to: FACT-subject-skillopt-opencode-host
+    created_at: 2026-12-10T18:36:48.547Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7d4994f4986b
+  - type: requires_property
+    from: REQ-skillopt-opencode-host-revise-step
+    to: FACT-prop-skillopt-opencode-host-c06
+    created_at: 2026-12-10T18:36:48.569Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ab258b830439

@@ -311,4 +311,19 @@ describe("held-out predicate matrix gate", () => {
     // Then
     expect(verdict).toEqual({ eligibility: "HELD_OUT_MATRIX_INELIGIBLE" });
   });
+
+  test("a plan that expects no predicate cells is vacuously eligible only when none ran", () => {
+    expect(evaluateHeldOutPredicateGate([], 0)).toEqual({
+      eligibility: "eligible",
+    });
+    expect(evaluateHeldOutPredicateGate(allPredicateReplicates(), 0)).toEqual({
+      eligibility: "HELD_OUT_MATRIX_INELIGIBLE",
+    });
+    expect(evaluateHeldOutPredicateGate([])).toEqual({
+      eligibility: "HELD_OUT_MATRIX_INELIGIBLE",
+    });
+    expect(evaluateHeldOutPredicateGate([], 36)).toEqual({
+      eligibility: "HELD_OUT_MATRIX_INELIGIBLE",
+    });
+  });
 });

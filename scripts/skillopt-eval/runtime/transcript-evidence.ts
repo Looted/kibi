@@ -48,6 +48,11 @@ export type TranscriptOrdering = Readonly<{
   kibiCallsBeforeFirstEdit: number;
   /** Workspace-relative paths named by file change events. */
   editedPaths: readonly string[];
+  /**
+   * Questions the agent put to the person through `skillopt_ask_user`, with
+   * the event index of each.
+   */
+  asks?: readonly Readonly<{ index: number; text: string }>[];
 }>;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -265,6 +270,7 @@ export function finalAnswerEvidence(transcript: string): FinalAnswerEvidence {
   return { text, answer: parsed };
 }
 
+const ASK_USER_TOOL = "skillopt_ask_user";
 const EDIT_ITEM_TYPES = new Set(["file_change", "patch_apply", "apply_patch"]);
 const EDIT_EVENT_TYPES = new Set(["patch_apply_begin", "patch_apply_end"]);
 // A shell command that writes into src/ is an edit even without a patch event.
@@ -347,12 +353,21 @@ export function transcriptOrdering(transcript: string): TranscriptOrdering {
   let kibiCalls = 0;
   let kibiCallsBeforeFirstEdit = 0;
   const editedPaths = new Set<string>();
+  const asks: { index: number; text: string }[] = [];
   for (const [index, event] of parseLines(transcript).entries()) {
     const key = itemKey(event, index);
     if (seen.has(key)) continue;
     seen.add(key);
     const item = eventItem(event);
     const tool = mcpToolName(item);
+    if (tool === ASK_USER_TOOL) {
+      const args = isRecord(item.arguments) ? item.arguments : {};
+      asks.push({
+        index,
+        text: typeof args.question === "string" ? args.question : "",
+      });
+      continue;
+    }
     if (tool?.startsWith("kb_")) {
       if (tool !== "kb_skills" && !tool.startsWith("kb_skills_"))
         kibiCalls += 1;
@@ -385,5 +400,6 @@ export function transcriptOrdering(transcript: string): TranscriptOrdering {
     kibiCallsBeforeFirstEdit:
       firstEditIndex === null ? kibiCalls : kibiCallsBeforeFirstEdit,
     editedPaths: [...editedPaths],
+    asks,
   };
 }

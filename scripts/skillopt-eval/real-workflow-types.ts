@@ -3,6 +3,7 @@ import { z } from "zod";
 import { CANONICAL_SKILLS, type CanonicalSkill } from "./catalog";
 import { JsonValueSchema, contractHash } from "./contracts/common";
 import type { runCodexCell } from "./runtime/codex-cell-runner";
+import type { SkillOptHost } from "./runtime/skillopt-host";
 import type { TargetEpisodeBudgetReport } from "./target-episode-budget";
 import type { FrozenVariant } from "./variants";
 
@@ -166,6 +167,21 @@ export type ResolvedCodexCellRuntime = CodexCellRuntime &
   }>;
 export type HeldOutCellRunner = typeof runCodexCell;
 
+/** One finished held-out cell, handed to the run's evidence recorder. */
+export type HeldOutCellRecord = Readonly<{
+  kind: "predicate" | "skill";
+  taskId: string;
+  family: string;
+  variant: string;
+  replicate?: 1 | 2 | 3;
+  episodeId: string;
+  receiptStatus: string;
+  hardPass: boolean;
+  score: number;
+  receiptPath: string;
+  artifactDirectory: string;
+}>;
+
 export class CodexRuntimeError extends Error {
   readonly name = "CodexRuntimeError";
 
@@ -252,6 +268,10 @@ export type RealOptimizationDependencies = Readonly<{
       roots: CorpusRoots;
       env: NodeJS.ProcessEnv;
       cellRunner?: HeldOutCellRunner;
+      /** The harness the cells run on; the environment's selection when absent. */
+      host?: SkillOptHost;
+      /** Called once per finished cell, before the next cell starts. */
+      recordCell?: (cell: HeldOutCellRecord) => Promise<void>;
     }>,
   ) => Promise<HeldOutEvaluation>;
   oneShot: (input: TrainingInput) => Promise<FrozenVariant>;
@@ -261,7 +281,10 @@ export function canonicalHash(value: unknown): string {
   return contractHash(JsonValueSchema.parse(value));
 }
 // covered_by TEST-skillopt-codex-optimization
-export function requireRuntime(runtime: unknown): ResolvedCodexCellRuntime {
+export function requireRuntime(
+  runtime: unknown,
+  sandbox: "bwrap" | "permission-rules" = "bwrap",
+): ResolvedCodexCellRuntime {
   if (runtime === undefined)
     throw new CodexRuntimeError("codex_cell_runtime_required");
   const parsed = CodexCellRuntimeSchema.safeParse(runtime);
@@ -273,11 +296,17 @@ export function requireRuntime(runtime: unknown): ResolvedCodexCellRuntime {
   ) {
     throw new CodexRuntimeError("codex_cell_runtime_unstaged");
   }
+  // A host that confines cells with permission rules stages no `bwrap`; its
+  // lease names that with an `unavailable:` marker instead of a path.
+  const sandboxStaged =
+    sandbox === "bwrap"
+      ? isAbsolute(parsed.data.bwrapExecutable) &&
+        parsed.data.bwrapExecutable !== "/usr/bin/bwrap"
+      : parsed.data.bwrapExecutable.startsWith("unavailable:");
   if (
     !isAbsolute(parsed.data.codexExecutable) ||
-    !isAbsolute(parsed.data.bwrapExecutable) ||
-    parsed.data.codexExecutable === "codex" ||
-    parsed.data.bwrapExecutable === "/usr/bin/bwrap"
+    !sandboxStaged ||
+    parsed.data.codexExecutable === "codex"
   ) {
     throw new CodexRuntimeError("codex_cell_runtime_invalid");
   }

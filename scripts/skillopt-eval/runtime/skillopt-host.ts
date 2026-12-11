@@ -13,7 +13,7 @@
 
 export const SKILLOPT_HOST_ENV = "KIBI_SKILLOPT_HOST" as const;
 
-export const SKILLOPT_HOSTS = ["codex", "claude-code"] as const;
+export const SKILLOPT_HOSTS = ["codex", "claude-code", "opencode"] as const;
 
 export type SkillOptHost = (typeof SKILLOPT_HOSTS)[number];
 
@@ -68,13 +68,25 @@ export function envWithSkillOptHost(
 }
 
 /**
+ * The CLI version prefix each non-Codex preflight writes, so a receipt that
+ * predates the recorded host still names the harness it ran on.
+ */
+const PREFLIGHT_VERSION_PREFIXES: Readonly<
+  Record<Exclude<SkillOptHost, "codex">, string>
+> = { "claude-code": "claude-code ", opencode: "opencode " };
+
+/**
  * The host a legacy preflight receipt was produced on. Receipts written
- * before the host was recorded carry only the CLI version string, which the
- * Claude Code preflight prefixes with `claude-code `.
+ * before the host was recorded carry only the CLI version string, which each
+ * non-Codex preflight prefixes with its host name (`claude-code `,
+ * `opencode `); anything else came from Codex.
  */
 export function hostFromPreflightVersion(
   version: unknown,
 ): SkillOptHost | undefined {
   if (typeof version !== "string" || version.trim() === "") return undefined;
-  return version.startsWith("claude-code ") ? "claude-code" : "codex";
+  for (const [host, prefix] of Object.entries(PREFLIGHT_VERSION_PREFIXES)) {
+    if (version.startsWith(prefix)) return host as SkillOptHost;
+  }
+  return "codex";
 }

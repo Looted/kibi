@@ -36,6 +36,12 @@ import {
   DECISION_CASES,
 } from "./task-definitions-decisions";
 import {
+  NEIGHBOUR_DEFINITION,
+  RULE_CASES,
+  STOPGAP_DEFINITION,
+  TRUNCATED_SEARCH_DEFINITION,
+} from "./task-definitions-rule-cases";
+import {
   type DogfoodCase,
   SUPPLEMENTAL_CASES,
   SUPPLEMENTAL_DEFINITIONS,
@@ -76,6 +82,8 @@ const DEFINITIONS: Readonly<
   "kibi-usage": {
     ...USAGE_DEFINITIONS,
     ...SUPPLEMENTAL_DEFINITIONS["kibi-usage"],
+    "truncated-search": TRUNCATED_SEARCH_DEFINITION,
+    "neighbour-hook-rule": NEIGHBOUR_DEFINITION,
   },
   "kibi-freshness": {
     ...FRESHNESS_DEFINITIONS,
@@ -92,6 +100,7 @@ const DEFINITIONS: Readonly<
   "kibi-decisions": {
     ...DECISIONS_DEFINITIONS,
     "unrecorded-change-closeout": DECISIONS_SUPPLEMENTAL_DEFINITION,
+    "stopgap-assumption": STOPGAP_DEFINITION,
   },
   "kibi-commit-review": {
     ...COMMIT_REVIEW_DEFINITIONS,
@@ -553,6 +562,9 @@ export function buildFamilyPayload(context: BuilderContext): FamilyPayload {
   }
   const slot = `${context.skill}/${context.family}/${context.split}/${context.index}`;
   const special =
-    DOGFOOD_CASES[slot] ?? SUPPLEMENTAL_CASES[slot] ?? DECISION_CASES[slot];
+    DOGFOOD_CASES[slot] ??
+    SUPPLEMENTAL_CASES[slot] ??
+    DECISION_CASES[slot] ??
+    RULE_CASES[slot];
   return payload(definition, context.split, context.index, special);
 }

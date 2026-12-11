@@ -5,7 +5,8 @@
 Start with `kb_search`, then exact-filter with `kb_query`. Use `kb_status`
 when branch or freshness confidence matters. `kb_search` defaults to intent
 ranking, so you can ask it a question ("what governs checkout rounding?"); its
-`data.answer` layer lists the current governing requirements with linked
+`data.answer` layer lists the current governing requirements (`governing[]`:
+`id`, `statement`, `why.text`, `restsOn`, `firmness`) with linked
 facts, scenarios, tests, and ADRs, separates superseded requirements, and
 labels observations as notes. Each governing requirement also carries a
 `verdict` (`contradiction`, `infeasible`, `unknown`, or `none`, which is not
@@ -24,6 +25,18 @@ governing requirement and lists the words no card holds in
 call in `nextActions` (list the requirement titles, then search in the KB's own
 words): a missing match does not mean nothing is recorded. See
 `resources/workflows.md` for the mode recipe.
+
+Read the answer whole, over MCP and the CLI alike. A host that calls Kibi
+from a code wrapper chooses what reaches you: print `data.answer.governing`,
+`data.count`, `data.returned` and `data.truncated` in full, never cut the
+result to a length and never keep only `data.results` (titles). A governing
+rule's `restsOn` is the condition it was recorded on (a stopgap such as
+"every customer has under 200 records"):
+when the task touches that condition, raise it before changing code.
+`data.count` above `data.returned` with `data.truncated: true` means more
+cards exist: when none of the returned rules covers the task's own terms,
+search again with those terms, or raise `limit` or pass `offset` (later pages
+return rows without the answer layer), before concluding no rule governs.
 
 ## Typed results and recovery
 

@@ -314,3 +314,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e2122d83442b
+  - type: implements
+    from: SYM-held-out-evaluation-held-out-task-specs
+    to: REQ-skillopt-held-out-isolation
+    created_at: 2026-12-10T19:56:07.001Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b78748514978
+  - type: covered_by
+    from: SYM-held-out-evaluation-held-out-task-specs
+    to: TEST-skillopt-held-out-unit
+    created_at: 2026-12-10T19:56:07.007Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8ad442abfada
+  - type: covered_by
+    from: SYM-held-out-evaluation-held-out-task-specs
+    to: TEST-e2e-skillopt-held-out
+    created_at: 2026-12-10T19:56:07.012Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d17e4128106c

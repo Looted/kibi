@@ -9,6 +9,7 @@ import type { IsolationWorkspace } from "./isolation-workspace";
 import type { StagedBrokerLaunch } from "./mcp-broker-stage";
 import type { CanaryRunner } from "./permissions";
 import type { SkillCandidateSurface } from "./skill-assembly";
+import type { SkillOptHost } from "./skillopt-host";
 
 export type PreparedLogin = Readonly<{
   mode: "file" | "keyring";
@@ -76,9 +77,23 @@ export type TargetHostLaunch = Readonly<{
   normalizeTranscript?: (stdout: string) => string;
 }>;
 
+/**
+ * What a finished host run says about its Kibi MCP connection. `status` is
+ * what the host's own log reported for the server; `retryable` is true when
+ * the model ran no tool, so launching the cell again repeats nothing.
+ * `log` is the host's log lines and `stderr` the rest of its stderr.
+ */
+export type TargetHostRunAssessment = Readonly<{
+  status: "connected" | "failed" | "absent";
+  connected: boolean;
+  retryable: boolean;
+  log: string;
+  stderr: string;
+}>;
+
 /** The agent host that executes target cells (Codex by default). */
 export type TargetHost = Readonly<{
-  id: "codex" | "claude-code";
+  id: SkillOptHost;
   withLease: <T>(
     env: NodeJS.ProcessEnv,
     operation: () => Promise<T>,
@@ -94,6 +109,17 @@ export type TargetHost = Readonly<{
     readonly outputSchemaPath: string;
     readonly session: TargetHostSession;
   }) => Promise<TargetHostLaunch>;
+  /**
+   * Reads a finished run for the host's own report of the Kibi MCP
+   * connection. A host with a connect race implements it: a cell whose run
+   * shows no connected server and no MCP `tools/call` in the broker trace is
+   * relaunched (bounded) while nothing ran, then an infrastructure failure,
+   * never an agent run.
+   */
+  assessRun?: (input: {
+    readonly stdout: string;
+    readonly stderr: string;
+  }) => TargetHostRunAssessment;
 }>;
 
 export type CodexCellDependencies = Readonly<{

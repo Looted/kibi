@@ -664,3 +664,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2336449d1424
+  - type: constrains
+    from: REQ-skillopt-opencode-host-event-conversion
+    to: FACT-subject-skillopt-opencode-host
+    created_at: 2026-12-10T18:30:44.491Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-823055497d4c
+  - type: supersedes
+    from: REQ-skillopt-opencode-host-event-conversion
+    to: REQ-skillopt-opencode-host
+    created_at: 2026-12-10T18:30:44.528Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3acac94ee166
+  - type: specified_by
+    from: REQ-skillopt-opencode-host-event-conversion
+    to: SCEN-skillopt-opencode-host
+    created_at: 2026-12-10T18:30:44.559Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-302db17585c9
+  - type: requires_property
+    from: REQ-skillopt-opencode-host-event-conversion
+    to: FACT-prop-skillopt-opencode-host-c07
+    created_at: 2026-12-10T18:32:24.425Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6edc2f5b2d86
+  - type: specified_by
+    from: REQ-skillopt-opencode-host-event-conversion
+    to: SCEN-skillopt-opencode-host-errored-stream
+    created_at: 2026-12-10T18:37:35.307Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-654efad643b6
