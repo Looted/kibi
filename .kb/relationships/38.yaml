@@ -305,6 +305,13 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-b37b55138f5d
   - type: executable_for
+    from: SYM-skillopt-opencode-host-tests
+    to: TEST-skillopt-opencode-host
+    created_at: 2026-12-08T21:34:43.194Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e50774ca18a3
+  - type: executable_for
     from: SYM-test-rests-on-carried-on-supersede
     to: TEST-rests-on-carried-on-supersede
     created_at: 2026-12-08T17:24:11.957Z

@@ -363,6 +363,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cfda46ed5197
+  - type: covered_by
+    from: SYM-opencode-host-opencode-permissions
+    to: TEST-skillopt-opencode-host
+    created_at: 2026-12-08T21:34:54.947Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ac8747d7dac5
+  - type: covered_by
+    from: SYM-opencode-host-opencode-permissions
+    to: TEST-e2e-skillopt-opencode-host
+    created_at: 2026-12-08T21:34:54.954Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c87fcc9a4d75
   - type: implements
     from: SYM-changed-check-fit-changed-check-to-budget
     to: REQ-check-unscoped-budget
@@ -377,3 +391,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-337f1ec8772e
+  - type: implements
+    from: SYM-opencode-host-opencode-permissions
+    to: REQ-skillopt-opencode-host-target-cell
+    created_at: 2026-12-10T18:31:05.038Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f83ac0d93080

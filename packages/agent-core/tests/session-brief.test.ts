@@ -11,8 +11,9 @@ import {
 
 describe("session brief", () => {
   test("names the three steps of a change, when to take them, and the conflict rule", () => {
-    expect(SESSION_BRIEF_LINES).toHaveLength(5);
-    const [lead, search, record, check, conflict] = SESSION_BRIEF_LINES;
+    expect(SESSION_BRIEF_LINES).toHaveLength(8);
+    const [lead, search, record, check, conflict, condition, reading, rows] =
+      SESSION_BRIEF_LINES;
     expect(lead).toBe(
       "Kibi records this repository's requirements and decisions with their reasons.",
     );
@@ -33,6 +34,12 @@ describe("session brief", () => {
     expect(conflict).toEndWith(
       "is a question, not a task: name the rule and ask.",
     );
+    expect(condition).toContain("kb_record restsOn: what must stay true");
+    expect(condition).toContain("in their words");
+    expect(condition).not.toContain("for now");
+    expect(reading).toContain("answer.governing[] whole, never sliced");
+    expect(reading).toContain("if truncated and no rule covers your terms");
+    expect(rows).toContain("a rule governs only if it covers the request");
   });
 
   test("is one block of its lines, short enough for every host's context", () => {
@@ -40,7 +47,7 @@ describe("session brief", () => {
     expect(SESSION_BRIEF.split("\n")).toStrictEqual([...SESSION_BRIEF_LINES]);
     // Claude Code caps hook context near 1,200 characters; the brief leaves
     // room for the host's own lines.
-    expect(SESSION_BRIEF.length).toBeLessThanOrEqual(600);
+    expect(SESSION_BRIEF.length).toBeLessThanOrEqual(900);
   });
 
   test("puts host lines after the brief and drops empty ones", () => {

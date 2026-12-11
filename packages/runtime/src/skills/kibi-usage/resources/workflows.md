@@ -3,8 +3,11 @@
 ## Finishing a change
 
 Before your final message: run the tests linked to the code you changed,
-then one `kb_check` with `changed: true` and the `sourceFiles` (CLI:
-`kibi check --changed <files>`), and fix what it reports about your change.
+then `kb_check` with `changed: true` and the `sourceFiles` (CLI:
+`kibi check --changed <files>`); fix every blocking finding on what you
+wrote, including ones your own write introduced, and re-run until
+`commitAllowed` is true (`kb_check` with `rules` is a probe, not the closing
+check).
 Report what you recorded and changed, which tests ran, and anything left
 for the person (a conflict, a choice, an approval only they can give).
 Maintenance and migration work also reports, per quality diagnostic, its

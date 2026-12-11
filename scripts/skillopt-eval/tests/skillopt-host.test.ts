@@ -62,7 +62,7 @@ describe("SkillOpt harness selection", () => {
       SkillOptHostSelectionError,
     );
     expect(() => resolveSkillOptHost({ requested: "cursor", env: {} })).toThrow(
-      "--host must be one of codex|claude-code",
+      "--host must be one of codex|claude-code|opencode",
     );
     expect(
       envWithSkillOptHost({ [SKILLOPT_HOST_ENV]: "claude-code" }, "codex")[
@@ -105,6 +105,23 @@ describe("SkillOpt harness selection", () => {
     expect(hostFromPreflightVersion("claude-code 2.1.0 (Claude Code)")).toBe(
       "claude-code",
     );
+    expect(hostFromPreflightVersion("opencode 1.19.6")).toBe("opencode");
+    expect(
+      Object.keys(
+        skillOptHostImplementation("opencode").campaignDependencies({}),
+      ).sort(),
+    ).toEqual(
+      [
+        "createRuntimeLease",
+        "optimizerModelSource",
+        "runCanary",
+        "runOptimizerStep",
+        "runPreflight",
+      ].sort(),
+    );
+    expect(
+      resolveSkillOptHost({ env: { [SKILLOPT_HOST_ENV]: "opencode" } }),
+    ).toBe("opencode");
     expect(hostFromPreflightVersion("codex-cli 0.130.0")).toBe("codex");
     expect(hostFromPreflightVersion(null)).toBeUndefined();
   });
@@ -168,7 +185,9 @@ describe("SkillOpt harness selection", () => {
     );
     expect(() =>
       extractHostOption(["optimize", "--host", "bogus"], {}),
-    ).toThrow(new CliUsageError("--host must be one of codex|claude-code"));
+    ).toThrow(
+      new CliUsageError("--host must be one of codex|claude-code|opencode"),
+    );
     let called = false;
     const dependencies = {
       runPreflight: async () => {

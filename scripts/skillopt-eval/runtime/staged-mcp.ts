@@ -15,7 +15,7 @@ export type StagedMcpLaunch = Readonly<{
   command: string;
   args: readonly string[];
   cwd: string;
-  /** Staged kibi-cli root: bin/kibi + node_modules for evaluator-owned setup. */
+  /** Staged kibi-cli root: bin/kibi, dist and package.json for evaluator-owned setup. */
   readonly cliRoot?: string;
 }>;
 
@@ -85,6 +85,19 @@ const RUNTIME_REQUIRED_PACKAGES = [
   // The engine daemon runs from the staged kibi-cli dist, outside the bundle,
   // and resolves the Git classifier from kibi-cli's own dependency.
   { name: "@getkibi/agent-core", from: "packages/cli" },
+  // The changed check starts the staged CLI (bin/kibi) as a child process, so
+  // its own dependencies (commander, ...) must resolve from the staged tree.
+  { name: "commander", from: "packages/cli" },
+  { name: "ajv", from: "packages/cli" },
+  { name: "cli-table3", from: "packages/cli" },
+  { name: "fast-glob", from: "packages/cli" },
+  { name: "gray-matter", from: "packages/cli" },
+  { name: "js-yaml", from: "packages/cli" },
+  { name: "saxes", from: "packages/cli" },
+  { name: "ignore", from: "packages/cli" },
+  { name: "yaml", from: "packages/cli" },
+  { name: "@getkibi/plugin-sdk", from: "packages/cli" },
+  { name: "@getkibi/plugin-search-hints", from: "packages/cli" },
 ] as const;
 
 /** Packages kept out of the bundle and loaded from the staged node_modules. */
@@ -198,6 +211,14 @@ async function copyRuntimeResources(
     cp(
       resolve(sourceWorktree, "packages/cli/package.json"),
       resolve(stagedRoot, "node_modules/@getkibi/cli/package.json"),
+    ),
+    // kb_check changed:true starts the CLI as a child process and finds it as
+    // the installed package's bin, exactly as in a real install; without it the
+    // lookup falls back to a bare `kibi`, which a restricted cell PATH lacks.
+    cp(
+      resolve(sourceWorktree, "packages/cli/bin"),
+      resolve(stagedRoot, "node_modules/@getkibi/cli/bin"),
+      { recursive: true },
     ),
     cp(
       resolve(sourceWorktree, "packages/cli/dist"),

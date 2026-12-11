@@ -496,3 +496,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5ddd98ee82c3
+  - type: assumes
+    from: SCEN-skillopt-opencode-host-errored-stream
+    to: FACT-prop-skillopt-opencode-host-errored-stream
+    created_at: 2026-12-10T18:37:32.303Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eb80b1795c36

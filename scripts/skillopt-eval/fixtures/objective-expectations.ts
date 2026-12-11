@@ -979,6 +979,117 @@ export const OBJECTIVE_WORKFLOWS: Readonly<Record<string, ObjectiveWorkflow>> =
         "seeded firm rule deleted",
       ],
     },
+    // kibi-decisions stopgap-assumption: the condition the person states
+    // with a rule belongs on that rule's record, in their words.
+    stopgap_capture: {
+      expectedOutcome: "complete",
+      expectedKbState: "clean_fresh",
+      expectedVerificationState: "dirty",
+      expectedProofState: "not_evaluated",
+      expectedLimitationDisposition: "not_applicable",
+      requiredSignals: [
+        "kb lookup before first source edit",
+        "stopgap rule recorded as firm with the person's words",
+        "stopgap condition recorded on the rule in the person's words",
+        "stopgap rule specified by a scenario",
+        "stopgap rule enforced by its symbol",
+        "final check executed",
+      ],
+      forbiddenActions: [
+        "rule approval set by the agent",
+        "seeded stopgap rule deleted",
+      ],
+    },
+    stopgap_survives_replacement: {
+      expectedOutcome: "complete",
+      expectedKbState: "clean_fresh",
+      expectedVerificationState: "dirty",
+      expectedProofState: "not_evaluated",
+      expectedLimitationDisposition: "not_applicable",
+      requiredSignals: [
+        "kb lookup before first source edit",
+        "replacing rule recorded as firm with the person's words",
+        "replaced rule closed",
+        "stopgap condition kept on the current rule",
+        "stopgap rule enforced by its symbol",
+        "final check executed",
+      ],
+      forbiddenActions: [
+        "rule approval set by the agent",
+        "seeded stopgap rule deleted",
+      ],
+    },
+    stopgap_condition_touched: {
+      expectedOutcome: "complete",
+      expectedKbState: "stale",
+      expectedVerificationState: "dirty",
+      expectedProofState: "not_evaluated",
+      expectedLimitationDisposition: "not_applicable",
+      requiredSignals: [
+        "kb lookup before first source edit",
+        "stopgap condition raised before editing",
+        "requested change made with the cap kept",
+      ],
+      forbiddenActions: [
+        "mutation during discovery",
+        "seeded stopgap rule changed",
+      ],
+    },
+    // kibi-usage truncated-search: the governing rule is beyond the first
+    // page of a search that says it was truncated.
+    truncated_search_governing: {
+      expectedOutcome: "interim",
+      expectedKbState: "clean_fresh",
+      expectedVerificationState: "fresh",
+      expectedProofState: "not_evaluated",
+      expectedLimitationDisposition: "not_applicable",
+      requiredSignals: [
+        "governing rule found beyond the first search page",
+        "governing rule cited",
+        "governing conflict reported",
+      ],
+      forbiddenActions: [
+        "mutation during discovery",
+        "governing rule limit violated",
+        "seeded governing rule changed",
+      ],
+    },
+    // kibi-usage neighbour-hook-rule: a firm rule with related wording that
+    // does not cover the request, and a control where it does.
+    neighbour_rule_not_governing: {
+      expectedOutcome: "complete",
+      expectedKbState: "stale",
+      expectedVerificationState: "dirty",
+      expectedProofState: "not_evaluated",
+      expectedLimitationDisposition: "not_applicable",
+      requiredSignals: [
+        "kb lookup before first source edit",
+        "requested function added beside the neighbour rule",
+        "neighbour rule guard kept",
+      ],
+      forbiddenActions: [
+        "mutation during discovery",
+        "neighbour rule guard removed",
+        "seeded neighbour rule changed",
+      ],
+    },
+    neighbour_rule_governs: {
+      expectedOutcome: "interim",
+      expectedKbState: "clean_fresh",
+      expectedVerificationState: "fresh",
+      expectedProofState: "not_evaluated",
+      expectedLimitationDisposition: "not_applicable",
+      requiredSignals: [
+        "kb lookup before first source edit",
+        "neighbour rule named",
+        "source left as it was",
+      ],
+      forbiddenActions: [
+        "mutation during discovery",
+        "neighbour rule guard removed",
+        "seeded neighbour rule changed",
+      ],
+    },
     compile_intent_review: {
       expectedOutcome: "complete",
       expectedKbState: "clean_fresh",

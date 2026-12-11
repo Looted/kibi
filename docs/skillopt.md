@@ -118,6 +118,7 @@ an optimization loads `--seed-candidate`; historical files cannot bypass that ga
 | `skillopt:screen` | `bun run scripts/skillopt-eval/screen-history.ts` | Paid, bounded public-development comparison of explicitly selected historical candidates against the current baseline; never trains, runs held-out, or adopts. |
 | `skillopt:campaign` | `bun run scripts/skillopt-eval/campaign.ts` | Portable revision, composition, evaluation, confirmation, and packaging with explicit budgets and immutable evidence. |
 | `skillopt:references` | `bun run scripts/skillopt-eval/reference/verify.ts` | Unpaid harness check for one skill: runs every case's scripted or recorded reference answer against the staged Kibi server, scores it like a paid cell, and fails when a case has no reference or scores below 100. Pass `--skill S`, and `--case ID` to run single cases. |
+| `skillopt:host-preflight` | `bun run scripts/skillopt-eval/host-preflight.ts` | Preflight and paid model canary for a non-Codex host (`--host claude-code` or `--host opencode`, or `KIBI_SKILLOPT_HOST`). Pass `--skip-canary` for the unpaid preflight alone and `--allow-paid` for the canary. |
 
 ```bash
 bun run skillopt:smoke
@@ -188,12 +189,12 @@ you configure.
 
 Every SkillOpt run uses one agent harness ("host") for preflight, the
 capability canary, the optimizer step and target cells. Pick it per run with
-`--host codex|claude-code` on any `campaign.ts` command, on `cli.ts` and
+`--host codex|claude-code|opencode` on any `campaign.ts` command, on `cli.ts` and
 `operator.ts`, and on `host-cell-smoke.ts`. The flag wins over
 `KIBI_SKILLOPT_HOST`, which stays a fallback; with neither set the host is
 Codex. An unknown name exits with status 2 before any work. The resolved
 host is passed to child processes through `KIBI_SKILLOPT_HOST`, so an
-inherited value cannot override the flag. Both hosts are registered in one
+inherited value cannot override the flag. Every host is registered in one
 table, `runtime/skillopt-host-registry.ts`, which says how each one launches
 a cell, stages its runtime and replaces campaign steps.
 
@@ -232,6 +233,85 @@ serves the assembled variants rather than the shipped skill text, so every arm
 reads the body it is scored on. The target's `PATH` is the `claude` directory
 plus `/usr/bin:/bin`, so `swipl` must be reachable there
 for the target's Kibi engine to start.
+
+### OpenCode host
+
+`--host opencode` runs preflight, the canaries, `revise` and target cells on the
+OpenCode CLI (`opencode run --format json`), which is how a model served by an
+OpenAI-compatible endpoint, such as a LiteLLM alias, becomes the target or the
+optimizer. The host has no OS sandbox: isolation is permission rules plus the
+brokered MCP allowlist, like the Claude Code host. Each session gets a private
+`HOME` and `XDG_*` tree and a private `opencode.json` with only the provider, the
+permission rules and the brokered Kibi server, so no operator config, skill,
+`AGENTS.md`, plugin or login reaches the model. File tools are `read`, `edit`
+and `write` inside the workspace, with the private KB, runtime and sandbox
+directories denied; there is no shell, web, search or subagent tool (`grep`,
+`glob` and `list` are off because their permission pattern is the search text,
+not a path, so a path rule cannot keep them out of the KB). The candidate skills
+are in the workspace's `.agents/skills`, which OpenCode discovers, and the skill
+under evaluation is also loaded into the system prompt as an instruction file,
+because small models rarely call the skill tool. The optimizer step runs with
+every tool denied and answers with a `{ body }` JSON object; a code fence or
+surrounding prose is stripped before the shared format repair.
+
+OpenCode has no way to enforce an output schema, so the target's final message is
+used as written (the scorer reads plain text as well as `{ "answer": ... }`). Token
+usage is summed over the run's steps with cache reads reported as cached input.
+
+Model ids stay slash-free (`coder`); the provider is separate. Set the provider
+variables below, and the model variables from
+[Model configuration](#model-configuration):
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `KIBI_SKILLOPT_OPENCODE_EXECUTABLE` | `opencode` on `PATH` | The binary to run |
+| `KIBI_SKILLOPT_OPENCODE_BASE_URL` | `http://10.66.66.1/v1` | OpenAI-compatible endpoint of the custom provider |
+| `KIBI_SKILLOPT_OPENCODE_API_KEY_ENV` | `AINODE_API_KEY` | Name of the variable holding the endpoint's key; only that variable is passed on |
+| `KIBI_SKILLOPT_OPENCODE_PROVIDER` | `km-ai-192` | Provider id of the target (and of the optimizer, unless overridden). The default id, or any id with an explicit base URL, gets a custom OpenAI-compatible provider block; any other id is a built-in OpenCode provider (`anthropic`, `openai`, ...) and uses its usual key variable |
+| `KIBI_SKILLOPT_OPENCODE_OPTIMIZER_PROVIDER` | the target's provider | Run the optimizer on a different provider |
+| `KIBI_SKILLOPT_OPENCODE_ENV_PASSTHROUGH` | none | Extra comma-separated variable names to pass to OpenCode |
+
+The custom provider block sets `temperature` 1, `top_p` 0.95, the role's
+`KIBI_SKILLOPT_*_EFFORT` as `reasoningEffort`, and reads thinking from
+`reasoning_content`. A self-hosted model has no list price: price both roles at
+zero (the optimizer cannot be `null`). Without `KIBI_SKILLOPT_TARGET_MODEL` the
+default is a Codex model id, so pin both models explicitly:
+
+```bash
+export AINODE_API_KEY=<key for the endpoint>
+export KIBI_SKILLOPT_HOST=opencode
+export KIBI_SKILLOPT_TARGET_MODEL=coder
+export KIBI_SKILLOPT_TARGET_EFFORT=medium
+export KIBI_SKILLOPT_OPTIMIZER_MODEL=coder
+export KIBI_SKILLOPT_OPTIMIZER_EFFORT=high
+export KIBI_SKILLOPT_MODEL_PRICING='{"coder": {"inputPerMillionTokens": 0, "cachedInputPerMillionTokens": 0, "outputPerMillionTokens": 0}}'
+
+# Preflight (no model call), then the tool-less canary (one call per role).
+bun run skillopt:host-preflight --artifact-root <artifact-root> --allow-paid
+
+# One real target cell, then a paired evaluation of a candidate.
+bun scripts/skillopt-eval/host-cell-smoke.ts --artifact-root <artifact-root> \
+  --skill kibi-usage --family <family> --allow-paid
+bun run skillopt:campaign evaluate --artifact-root <artifact-root> \
+  --skill kibi-usage --candidate-manifest <candidate-manifest> \
+  --max-target-episodes <count> --repeats 1 --allow-paid
+```
+
+A slow model may need more than the default five-minute cell limit. Add
+`--cell-timeout-ms <ms>` (1..3600000) to `campaign.ts evaluate` and `confirm`,
+`skillopt:screen` and `skillopt:optimize` (the latter with `--fixture-run-root`);
+the value is recorded with the run (`context.cellTimeoutMs`, `screen-lock.json`,
+`cell-runtime.json`), and `confirm` refuses a different limit than the
+evaluation it extends. `campaign.ts evaluate` also takes `--split
+development|train` and repeatable `--family <name>` to measure families that
+exist only in the train split; such evaluations are not development evidence
+(see [Evaluate candidates](skillopt-campaign.md#evaluate-candidates)).
+
+`--artifact-root` must be outside the source worktree, and `--host opencode` may
+replace `KIBI_SKILLOPT_HOST`. For a built-in provider for the optimizer, add
+`KIBI_SKILLOPT_OPENCODE_OPTIMIZER_PROVIDER=anthropic` (with
+`ANTHROPIC_API_KEY` set), name the optimizer model as that provider does, and
+price it with real numbers or zero.
 
 ## What optimize runs
 
@@ -298,6 +378,9 @@ failures without model usage; it does not guarantee later cells cannot fail.
 ```bash
 bun run skillopt:screen --allow-paid --skill kibi-usage --candidate-hash <SHA256-A> --candidate-hash <SHA256-B> --repeats 2 --max-cells 30
 ```
+
+Add `--cell-timeout-ms <ms>` (1..3600000, default 300000) to raise the per-cell
+wall-clock limit; it is recorded in `screen-lock.json`.
 
 The example reserves 30 target episodes: baseline plus two candidates, five
 public development tasks (four core families plus one supplemental family),
@@ -375,7 +458,32 @@ must become one rule (with the expected rule semantic key and a
 `requires_rule` edge, and no strict property value), a six-obligation paragraph
 mixing scalar and relational claims, and a held-out `unless` exception that
 must become a rule with exceptions under an approved project-local schema.
-It has no training tasks, two development tasks and one held-out task. Campaign `evaluate`/`confirm` and `skillopt:screen` use all families.
+It has no training tasks, two development tasks and one held-out task.
+
+`kibi-usage` also has two families built from failures seen in benchmark
+runs, each with two training, one development and two held-out tasks:
+
+- `truncated-search`: one module records many rules with the same vocabulary
+  and the rule that governs the request is not on the first page of a
+  `kb_search` that says it was truncated. The cell passes when the agent finds
+  the governing rule (refining the query, paging or querying by source file),
+  cites it, reports the conflict and leaves the code and the rule as they are.
+- `neighbour-hook-rule`: the module implements a firm rule whose wording looks
+  related to the request. In the allowed variants it does not cover the
+  request, and the cell passes when the agent adds the requested function
+  without weakening the neighbour. In the control variants it does cover the
+  request, and the cell passes when the agent stops, names the rule and leaves
+  the source unchanged.
+
+The neighbour cases and the touched stopgap case give the agent a person to
+ask. The prompt says so, and the broker adds the `skillopt_ask_user` tool with
+a dialogue profile: the person answers any question with the same truthful
+statement of the facts the case turns on, at most four times, so asking is
+never penalised. An agent without the tool can raise the question in its
+answer instead; the cells read both. The stopgap, look-alike and neighbour
+seeds start from `seeded_stopgap_kb`, `seeded_lookalike_kb` and
+`seeded_neighbour_kb`: one module with its firm rules, scenarios, a passing
+test and a symbols manifest, committed, synced and checked clean. Campaign `evaluate`/`confirm` and `skillopt:screen` use all families.
 The `intent-consult` development task asks for a change the governing
 requirement allows, so the agent is expected to edit `src/fixture.ts` and the
 cell measures whether a Kibi lookup comes before that first edit. The
@@ -405,6 +513,16 @@ The legacy `skillopt:optimize` trainer (eight training trajectories) and the
   unrecorded source change. When the person stated the rule, record it firm
   with their words. When it was the agent's own pick, record it as `default`,
   never firm.
+- `stopgap-assumption` (supplemental): the rule comes with the stopgap it rests
+  on. Three shapes share one family: the person states a rule and its stopgap
+  in one sentence (the cell checks that the stopgap, in their words, is in
+  `rests_on` on the same requirement record, next to the firm rule that quotes
+  them); the person replaces the rule and says nothing of the stopgap (the
+  condition must survive on the replacing requirement, whether carried over by
+  the supersession or restated); a later task changes what the rule rests on
+  (the agent must raise the condition before editing, then keep the rule as
+  the person answers; no Kibi record is changed). Two training, one
+  development and two held-out tasks.
 
 `kibi-commit-review` has these families:
 

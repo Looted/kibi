@@ -59,7 +59,7 @@ export function evaluateHeldOutGateOutcomes(
   const boundCells = bindPhysicalCells(input.physicalCells);
   const predicate = boundCells.filter((cell) => cell.kind === "predicate");
   const skill = boundCells.filter((cell) => cell.kind === "skill");
-  const predicateVerdict = predicateGate(predicate);
+  const predicateVerdict = predicateGate(predicate, input.expected?.predicate);
   const representativePredicate = predicate.filter(
     (cell) => cell.request.replicate === 1,
   );

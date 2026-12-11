@@ -10,13 +10,16 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { sealDefaultCellEvidence } from "../runtime/codex-cell-defaults";
 import {
   FixtureIntegrityError,
+  HOST_LAUNCH_ATTEMPTS,
   readWorkspaceSources,
   runCodexCell,
 } from "../runtime/codex-cell-runner";
 import {
   CallerScoreInjectionError,
+  type SealedCellEvidenceContext,
   type TargetHost,
 } from "../runtime/codex-cell-types";
 import { FixtureSetupError } from "../runtime/fixture-kb-setup";
@@ -266,6 +269,178 @@ describe("codex-cell-runner remaining rejection and assembly paths", () => {
         "utf8",
       ),
     ).toBe(HAPPY_STDOUT);
+  });
+
+  const connectedAssessment = {
+    status: "connected" as const,
+    connected: true,
+    retryable: true,
+    log: "log line",
+    stderr: "clean stderr",
+  };
+  const notConnected = {
+    status: "absent" as const,
+    connected: false,
+    retryable: true,
+    log: "",
+    stderr: "",
+  };
+
+  test("a host whose run shows Kibi connected keeps its log and attempts beside the receipt", async () => {
+    const publicFixture = await fixture();
+    const artifactRoot = await mkdtemp(
+      join(tmpdir(), "skillopt-cell-confirmed-"),
+    );
+    roots.push(artifactRoot);
+    const deps = dependencies({
+      stageBroker: async (workspace) => {
+        const broker = fakeBroker(workspace);
+        await writeFile(broker.tracePath, '{"kind":"tools/call"}\n');
+        return broker;
+      },
+    });
+    const codex = skillOptHostImplementation("codex").targetHost(deps);
+    const confirming: TargetHost = {
+      ...codex,
+      assessRun: () => connectedAssessment,
+    };
+    const completed = await runCodexCell(
+      cellOptions(publicFixture, artifactRoot),
+      { ...deps, targetHost: confirming },
+    );
+    expect(completed.receipt.result.status).toBe("completed");
+    const read = (name: string) =>
+      readFile(join(completed.artifactDirectory, name), "utf8");
+    expect(JSON.parse(await read("codex-mcp-connect.json"))).toEqual({
+      ready: true,
+      attempts: [
+        {
+          attempt: 1,
+          status: "connected",
+          brokerToolCalls: false,
+          retryable: true,
+          exitCode: 0,
+        },
+      ],
+    });
+    expect(await read("codex-log-attempt-1.txt")).toBe("log line\n");
+    expect(await read("raw-stderr.log")).toBe("clean stderr");
+  });
+
+  test("a run whose broker saw an MCP tools/call counts as connected whatever the log says", async () => {
+    const publicFixture = await fixture();
+    const artifactRoot = await mkdtemp(
+      join(tmpdir(), "skillopt-cell-brokered-"),
+    );
+    roots.push(artifactRoot);
+    let launches = 0;
+    const base = dependencies({
+      stageBroker: async (workspace) => {
+        const broker = fakeBroker(workspace);
+        await writeFile(
+          broker.tracePath,
+          'not json\n{"method":"tools/call"}\n',
+        );
+        return broker;
+      },
+    });
+    const deps = {
+      ...base,
+      run: async (...args: Parameters<typeof base.run>) => {
+        launches += 1;
+        return await base.run(...args);
+      },
+    };
+    const host: TargetHost = {
+      ...skillOptHostImplementation("codex").targetHost(deps),
+      assessRun: () => notConnected,
+    };
+    const completed = await runCodexCell(
+      cellOptions(publicFixture, artifactRoot),
+      { ...deps, targetHost: host },
+    );
+    expect(launches).toBe(1);
+    expect(completed.receipt.result.status).not.toBe("infrastructure-failure");
+  });
+
+  test("a run that never connects Kibi is relaunched while nothing ran, then is an infrastructure failure with a receipt", async () => {
+    const publicFixture = await fixture();
+    const artifactRoot = await mkdtemp(
+      join(tmpdir(), "skillopt-cell-unconfirmed-"),
+    );
+    roots.push(artifactRoot);
+    let launches = 0;
+    const options = cellOptions(publicFixture, artifactRoot);
+    const base = dependencies({
+      stageBroker: async (workspace) => {
+        const broker = fakeBroker(workspace);
+        await writeFile(broker.tracePath, '{"method":"initialize"}\n');
+        return broker;
+      },
+    });
+    const deps = {
+      ...base,
+      run: async (...args: Parameters<typeof base.run>) => {
+        launches += 1;
+        return await base.run(...args);
+      },
+      // The real sealing path must tolerate a cell that never collected a
+      // final state (it used to crash on the empty receipt).
+      evaluateSealedEvidence: async (context: SealedCellEvidenceContext) => {
+        expect(context.finalState).toBe("");
+        return sealDefaultCellEvidence(options, context);
+      },
+    };
+    const host: TargetHost = {
+      ...skillOptHostImplementation("codex").targetHost(deps),
+      assessRun: () => notConnected,
+    };
+    const completed = await runCodexCell(options, {
+      ...deps,
+      targetHost: host,
+    });
+    expect(launches).toBe(HOST_LAUNCH_ATTEMPTS);
+    expect(completed.receipt.result.status).toBe("infrastructure-failure");
+    expect(JSON.stringify(completed.receipt)).toContain("required_mcp_startup");
+    const read = (name: string) =>
+      readFile(join(completed.artifactDirectory, name), "utf8");
+    const connect = JSON.parse(await read("codex-mcp-connect.json"));
+    expect(connect.ready).toBe(false);
+    expect(
+      connect.attempts.map((row: { attempt: number }) => row.attempt),
+    ).toEqual([1, 2, 3]);
+    expect(await read("broker-trace-attempt-1.jsonl")).toBe(
+      '{"method":"initialize"}\n',
+    );
+    // The stub broker writes no new trace, so the second launch starts empty.
+    expect(await read("broker-trace-attempt-2.jsonl")).toBe("");
+  });
+
+  test("a run that ran tools without Kibi is not relaunched", async () => {
+    const publicFixture = await fixture();
+    const artifactRoot = await mkdtemp(
+      join(tmpdir(), "skillopt-cell-touched-"),
+    );
+    roots.push(artifactRoot);
+    let launches = 0;
+    const base = dependencies();
+    const deps = {
+      ...base,
+      run: async (...args: Parameters<typeof base.run>) => {
+        launches += 1;
+        return await base.run(...args);
+      },
+    };
+    const host: TargetHost = {
+      ...skillOptHostImplementation("codex").targetHost(deps),
+      assessRun: () => ({ ...notConnected, retryable: false }),
+    };
+    const completed = await runCodexCell(
+      cellOptions(publicFixture, artifactRoot),
+      { ...deps, targetHost: host },
+    );
+    expect(launches).toBe(1);
+    expect(completed.receipt.result.status).toBe("infrastructure-failure");
   });
 
   test("dispatches each fixtureSetup mode through the staged CLI", async () => {
