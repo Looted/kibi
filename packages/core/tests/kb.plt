@@ -11915,7 +11915,9 @@ ks_predicate_req(Req, Polarity, Claim) :-
 % snapshot on detach and compacted when the client queue drains.
 ks_large_journal :-
     kb:kb_graph(Graph),
-    format(string(Text), '~`xt~*|', [16777216]),
+    length(Codes, 16777216),
+    maplist(=(0'x), Codes),
+    string_codes(Text, Codes),
     kb:kb_run_journaled_mutation(
         rdf_assert('urn:kibi:test:large', 'urn:kibi:test:text',
                    Text^^'http://www.w3.org/2001/XMLSchema#string', Graph)).
