@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-kb-compile-firm-statement-needs-review",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "120000",
+      "./packages/cli/tests/operations-mutation/planning/compile-intent.test.ts"
+    ]
+  ]
+}

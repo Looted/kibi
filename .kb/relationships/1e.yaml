@@ -454,3 +454,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b652873c4520
+  - type: constrains
+    from: REQ-kb-compile-firm-statement-needs-review
+    to: FACT-compile-firm-statement-guard-subject
+    created_at: 2026-12-11T15:47:34.819Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1a52e1403c66
+  - type: requires_property
+    from: REQ-kb-compile-firm-statement-needs-review
+    to: FACT-compile-firm-statement-needs-review
+    created_at: 2026-12-11T15:47:34.853Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7ee2ee996626
+  - type: specified_by
+    from: REQ-kb-compile-firm-statement-needs-review
+    to: SCEN-kb-compile-firm-statement-needs-review
+    created_at: 2026-12-11T15:47:34.869Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4fbdf1403dc2
+  - type: specified_by
+    from: REQ-kb-compile-firm-statement-needs-review
+    to: SCEN-NEG-kb-compile-firm-statement-needs-review-READY-PLAN
+    created_at: 2026-12-11T15:47:34.881Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7eb8effcb889

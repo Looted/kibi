@@ -608,3 +608,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4148ff5b0e6c
+  - type: covered_by
+    from: SYM-plan-store-with-stored-plan
+    to: TEST-kb-apply-plan-by-hash
+    created_at: 2026-12-11T15:47:50.869Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c55c901446d1
+  - type: implements
+    from: SYM-plan-store-with-stored-plan
+    to: REQ-kb-apply-plan-by-hash
+    created_at: 2026-12-11T15:47:50.892Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3e0d1ee54ca3

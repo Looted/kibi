@@ -356,3 +356,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-86b0687e29f3
+  - type: verified_by
+    from: SCEN-kb-compile-firm-statement-needs-review
+    to: TEST-kb-compile-firm-statement-needs-review
+    created_at: 2026-12-11T15:47:26.585Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5435469b8b73
+  - type: assumes
+    from: SCEN-kb-compile-firm-statement-needs-review
+    to: FACT-compile-firm-statement-needs-review
+    created_at: 2026-12-11T15:47:26.642Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b097c79cebb9

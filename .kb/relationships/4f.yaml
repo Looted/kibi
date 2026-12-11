@@ -556,3 +556,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0c1b0001bed9
+  - type: verified_by
+    from: SCEN-NEG-kb-apply-plan-by-hash-UNKNOWN-HASH
+    to: TEST-kb-apply-plan-by-hash
+    created_at: 2026-12-11T15:47:24.826Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7f563f4a5e45
