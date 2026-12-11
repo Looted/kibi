@@ -20,17 +20,17 @@ id: TEST-rests-on-drop-needs-cited-words
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-30ab1185e4a78542733843db
+    receipt_id: PR-35e741a7c8168b3a21c4539f
     test_id: TEST-rests-on-drop-needs-cited-words
     scope: end_to_end
     outcome: passed
-    code_snapshot: 900bf71821ee3e54bf7430d02dad09e7ff292f2151a2a8096be64c5459d0ddad
+    code_snapshot: 563cd67c0fdb629843b7199f44b3be739f95d0da30125674154d55ed77d3e464
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-11T07:50:41.016Z'
-    finished_at: '2026-12-11T07:51:12.011Z'
-    artifact_digest: 907d12f84496e437bd3f9a6f8ce3a3b38aeb1efe31a1bbbb16a32f0edd15d364
+    started_at: '2026-12-11T08:14:50.552Z'
+    finished_at: '2026-12-11T08:15:22.789Z'
+    artifact_digest: 15fa4bfd82e3cb170458cbcdca8c070e94517e241648e4a529aae47832a3ea49
     contract_hash: f81075b8db8e6c16ea2336b192f093822c60d2f087b5ae85619e24a30828ed7d
-    binding_hash: 5743dc40e498c1731ec20dacd8eafe57d524284be5ff1db18e1bd66dd7e14e00
+    binding_hash: 9b7e391b3c714fcf176fdb7ac16c61184498042f5190a29572ce5f808a65cfe0
     fingerprint: 92fcbab76e967baaef8cde87a256b6c189ee92f92c31153b450204e006c1ca84
     fingerprint_components:
       contract: f81075b8db8e6c16ea2336b192f093822c60d2f087b5ae85619e24a30828ed7d
