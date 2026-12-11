@@ -107,7 +107,7 @@ describe("repack pin validation", () => {
     expect(out.target).toBe("win32-x64");
     expect(out.version).toBe("11.0.2");
     expect(out.trimDirs).toBe(9);
-    expect(out.trimFiles).toBe(40);
+    expect(out.trimFiles).toBe(54);
     expect(out.requiredLibraries).toContain("semweb/rdf_persistency");
   });
 
