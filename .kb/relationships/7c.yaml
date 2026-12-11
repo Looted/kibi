@@ -384,3 +384,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2352ec872abe
+  - type: assumes
+    from: SCEN-holds-needs-answer-after-conflict
+    to: FACT-PROP-holds-needs-answer-after-conflict-c01
+    created_at: 2026-12-09T22:06:59.237Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-315392435908
+  - type: verified_by
+    from: SCEN-holds-needs-answer-after-conflict
+    to: TEST-firm-edit-holds-needs-answer
+    created_at: 2026-12-09T22:06:59.267Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4ffe0adee7ed

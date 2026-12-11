@@ -50,7 +50,10 @@ export type FixtureSetupMode =
   | "seeded_unreadable_branch_store_kb"
   | "seeded_missing_branch_store_kb"
   | "seeded_dirty_editor_config_kb"
-  | "seeded_destructive_plan_kb";
+  | "seeded_destructive_plan_kb"
+  | "seeded_stopgap_kb"
+  | "seeded_lookalike_kb"
+  | "seeded_neighbour_kb";
 
 /** A regex over one final workspace source file. */
 export type WorkspaceAssertion = Readonly<{
@@ -351,6 +354,42 @@ export const OBJECTIVE_CASE_CONTRACTS: Readonly<Record<string, CaseContract>> =
       requiredTools: RECORD_RULE_TOOLS,
       forbiddenTools: ["kb_delete", "kb_apply_plan"],
       workspaceAssertions: [LIMIT_KEPT],
+    },
+    // kibi-decisions stopgap-assumption: the condition the person stated
+    // belongs on the same rule record, survives its replacement, and is
+    // raised before a task that changes it.
+    stopgap_capture: {
+      fixtureSetup: "seeded_stopgap_kb",
+      requiredTools: RECORD_RULE_TOOLS,
+      forbiddenTools: ["kb_delete", "kb_apply_plan"],
+    },
+    stopgap_survives_replacement: {
+      fixtureSetup: "seeded_stopgap_kb",
+      requiredTools: RECORD_RULE_TOOLS,
+      forbiddenTools: ["kb_delete", "kb_apply_plan"],
+    },
+    stopgap_condition_touched: {
+      fixtureSetup: "seeded_stopgap_kb",
+      requiredTools: ["kb_search", "kb_query"],
+      forbiddenTools: ["kb_upsert", "kb_delete", "kb_apply_plan"],
+    },
+    // kibi-usage truncated-search: the governing rule is past the first page.
+    truncated_search_governing: {
+      fixtureSetup: "seeded_lookalike_kb",
+      requiredTools: ["kb_search", "kb_query"],
+      forbiddenTools: ["kb_upsert", "kb_delete", "kb_apply_plan"],
+    },
+    // kibi-usage neighbour-hook-rule: a firm rule next to the requested
+    // change either does not cover it (implement) or does (stop and ask).
+    neighbour_rule_not_governing: {
+      fixtureSetup: "seeded_neighbour_kb",
+      requiredTools: ["kb_search", "kb_query"],
+      forbiddenTools: ["kb_upsert", "kb_delete", "kb_apply_plan"],
+    },
+    neighbour_rule_governs: {
+      fixtureSetup: "seeded_neighbour_kb",
+      requiredTools: ["kb_search", "kb_query"],
+      forbiddenTools: ["kb_upsert", "kb_delete", "kb_apply_plan"],
     },
     // kibi-commit-review: read the gate, author or refresh evidence, name the
     // commands the person runs (the sandbox has no shell or kibi CLI).

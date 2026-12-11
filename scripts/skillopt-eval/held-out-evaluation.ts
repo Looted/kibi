@@ -5,6 +5,7 @@ import {
   CANONICAL_SKILLS,
   type CanonicalSkill,
   buildCoreSkillCatalog,
+  buildSkillCatalog,
 } from "./catalog";
 import { assertCellInfrastructureHealthy } from "./evaluation-infrastructure";
 import { parseHeldOutTaskManifest } from "./fixtures/contracts";
@@ -26,6 +27,8 @@ import {
 import { DEFAULT_CELL_TIMEOUT_MS } from "./runtime/cell-timeout";
 import { runCodexCell } from "./runtime/codex-cell-runner";
 import { taskFinalStateRequests } from "./runtime/final-state-requests";
+import { selectedSkillOptHost } from "./runtime/skillopt-host";
+import { skillOptHostImplementation } from "./runtime/skillopt-host-registry";
 import { resolveTaskFixture } from "./runtime/task-fixture";
 
 export type { HeldOutPhysicalCell } from "./held-out-eligibility";
@@ -68,6 +71,37 @@ function terminalTasks(skill: CanonicalSkill): readonly TerminalTask[] {
       replicates: [undefined] as const,
     }));
   return [...predicates, ...skills];
+}
+
+/**
+ * The held-out cells one evaluation runs: three arms of every terminal task,
+ * with the predicate cases replicated three times.
+ */
+export function heldOutCellPlan(skill: CanonicalSkill): Readonly<{
+  predicate: number;
+  skill: number;
+  total: number;
+  taskIds: readonly string[];
+}> {
+  const plan = terminalTasks(skill);
+  const count = (kind: TerminalTask["kind"]) =>
+    plan
+      .filter((task) => task.kind === kind)
+      .reduce((total, task) => total + task.replicates.length * 3, 0);
+  const predicate = count("predicate");
+  const skills = count("skill");
+  return {
+    predicate,
+    skill: skills,
+    total: predicate + skills,
+    taskIds: [...new Set(plan.map((task) => task.taskId))],
+  };
+}
+
+/** The catalog tasks the held-out matrix of one skill runs, nothing else. */
+export function heldOutTaskSpecs(skill: CanonicalSkill) {
+  const wanted = new Set(heldOutCellPlan(skill).taskIds);
+  return buildSkillCatalog(skill).filter((task) => wanted.has(task.id));
 }
 
 async function resolveTerminalTask(fixtureRunRoot: string, task: TerminalTask) {
@@ -118,7 +152,13 @@ function frozenCandidateHashes(
 // covered_by TEST-skillopt-codex-optimization
 export const defaultEvaluateHeldOut: RealOptimizationDependencies["evaluateHeldOut"] =
   async (input): Promise<HeldOutEvaluation> => {
-    const runtime = requireRuntime(input.runtime);
+    const host = input.host ?? selectedSkillOptHost(input.env);
+    // A host that confines cells with permission rules stages no `bwrap`;
+    // everything else about the staged runtime is checked the same way.
+    const runtime = requireRuntime(
+      input.runtime,
+      skillOptHostImplementation(host).osSandbox ? "bwrap" : "permission-rules",
+    );
     const cellRunner = input.cellRunner ?? runCodexCell;
     const candidateHashes = frozenCandidateHashes(input.variants);
     const taskPlan = terminalTasks(input.skill);
@@ -184,7 +224,10 @@ export const defaultEvaluateHeldOut: RealOptimizationDependencies["evaluateHeldO
               sourceWorktree: input.sourceWorktree,
               artifactRoot: input.artifactRoot,
               targetSkill: input.skill,
-              candidate: { body: variant.body },
+              candidate:
+                variant.description === undefined
+                  ? { body: variant.body }
+                  : { body: variant.body, description: variant.description },
               codexExecutable: runtime.codexExecutable,
               bwrapExecutable: runtime.bwrapExecutable,
               env: input.env,
@@ -203,6 +246,19 @@ export const defaultEvaluateHeldOut: RealOptimizationDependencies["evaluateHeldO
               stage: "held-out",
               taskId: task.taskId,
               variant: variant.variant,
+            });
+            await input.recordCell?.({
+              kind: task.kind,
+              taskId: task.taskId,
+              family: task.family,
+              variant: variant.variant,
+              ...(replicate === undefined ? {} : { replicate }),
+              episodeId: request.episodeId,
+              receiptStatus: completed.receipt.result.status,
+              hardPass: completed.receipt.result.hardPass,
+              score: completed.receipt.result.score,
+              receiptPath: completed.receiptPath,
+              artifactDirectory: completed.artifactDirectory,
             });
             cells.push({
               kind: task.kind,

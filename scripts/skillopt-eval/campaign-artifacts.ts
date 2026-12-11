@@ -42,6 +42,7 @@ const CampaignInsertionSchema = z
 const OptimizerModelSourceSchema = z.enum([
   "runCodexSkillOptStep",
   "runClaudeSkillOptStep",
+  "runOpencodeSkillOptStep",
 ]);
 
 export type CampaignOptimizerModelSource = z.infer<

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
+import { clipClause, clipClauseAtLeast } from "./assumption-text.js";
 import { type ShellGrep, type ShellRead, readText } from "./bash-command.js";
 import { describeCodeChangeShort } from "./code-drift.js";
 import { isConfigurationFile, settingKeys } from "./config-settings.js";
@@ -12,6 +13,7 @@ import {
   type LineRange,
   type Summarize,
   claimSnippetSlot,
+  describeAssumptions,
   describeEntity,
   displayTitle,
   focusedSymbols,
@@ -54,11 +56,8 @@ const MAX_BUSY_LINE = 600;
 const MIN_CALLED_NAME = 4;
 /** Symbols a view names as called, and the characters of a row's reason. */
 const MAX_CALLED_SYMBOLS = 8;
-/** The characters of a row's reason, and the title a row keeps. */
-const MAX_ROW_WHY = 120;
+/** The title a row keeps. */
 const MAX_ROW_TITLE = 60;
-/** A reason with less room than this is left out of a row. */
-const MIN_ROW_WHY = 30;
 
 const HEADER = "Kibi requirements linked to the code in view:";
 // A weak reader takes the rows for the task's rules, so the hint says they are the code's.
@@ -348,14 +347,6 @@ function calledCandidates(view: ReadView, summarize: Summarize): Candidate[] {
   return found;
 }
 
-/** `text` cut on a word boundary to at most `limit` characters, with an ellipsis. */
-function cutWords(text: string, limit: number): string {
-  if (text.length <= limit) return text;
-  const head = text.slice(0, limit - 1);
-  const space = head.lastIndexOf(" ");
-  return `${(space > limit / 2 ? head.slice(0, space) : head).trimEnd()}…`;
-}
-
 /** A recorded reason's purpose sentence, or undefined without one. */
 function firstSentence(summary: ReturnType<Summarize>): string | undefined {
   return summary.why?.recorded
@@ -439,34 +430,99 @@ function calledMarker(summary: ReturnType<Summarize>): string {
   return summary.firmness === "exploratory" ? " [exploratory]" : "";
 }
 
+/** The reason a row keeps before anything optional, and the most it shows. */
+const MIN_ROW_WHY = 120;
+const MAX_ROW_WHY = 160;
+/** Room a row gives its assumptions at least, when it has any. */
+const MIN_ROW_ASSUMPTIONS = 100;
+/** The title a row keeps when its room is short. */
+const COMPACT_ROW_TITLE = 30;
+
+/** The summary without its assumptions, which a row places itself. */
+function withoutAssumptions(
+  summary: ReturnType<Summarize>,
+): ReturnType<Summarize> {
+  const { restsOn: _restsOn, ...rest } = summary;
+  return rest;
+}
+
+/** The row's identity part: what the requirement says and where it comes from. */
+function rowHead(
+  candidate: Candidate,
+  summary: ReturnType<Summarize>,
+  withPath: boolean,
+  maxTitle: number,
+): string {
+  if (candidate.via) {
+    const title = displayTitle(summary);
+    return `- ${summary.id}${calledMarker(summary)}${title ? `: ${truncate(title, maxTitle)}` : ""} — via ${truncate(candidate.symbol, MAX_TITLE_SYMBOL)} (${path.basename(candidate.relativePath)})`;
+  }
+  const where = withPath
+    ? `${truncate(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})`
+    : truncate(candidate.symbol, MAX_TITLE_SYMBOL);
+  return `- ${describeEntity(withoutAssumptions(summary), undefined, maxTitle, true)} — ${where}`;
+}
+
 /**
- * A row: what the requirement says, where it comes from, and its recorded
- * reason's first sentence cut on a word boundary to what `room` allows (a
- * row without a recorded reason has none). A row of code in view keeps the
- * full firmness detail; a called one is compact and reads `via <name>
- * (<file>)`.
+ * A row: what the requirement says, where it comes from, what it rests on,
+ * and its recorded reason's purpose sentence. The reason comes before every
+ * optional part: it keeps at least {@link MIN_ROW_WHY} characters, or all of
+ * a shorter sentence, cut only at a clause boundary, and a long title or the
+ * file path gives way first. `room` is the row's even share of what is left
+ * and `hard` all that is left in the event; a row whose reason cannot fit in
+ * `hard` is not shown (undefined), so the rows ranked above it keep theirs.
+ * A row of code in view keeps the full firmness detail; a called one is
+ * compact and reads `via <name> (<file>)`.
  */
 function rowText(
   candidate: Candidate,
   summarize: Summarize,
   withPath: boolean,
   room: number,
-): string {
+  hard: number,
+): string | undefined {
   const summary = summarize(candidate.id);
-  let head: string;
-  if (candidate.via) {
-    const title = displayTitle(summary);
-    head = `- ${summary.id}${calledMarker(summary)}${title ? `: ${truncate(title, MAX_ROW_TITLE)}` : ""} — via ${truncate(candidate.symbol, MAX_TITLE_SYMBOL)} (${path.basename(candidate.relativePath)})`;
-  } else {
-    const where = withPath
-      ? `${truncate(candidate.symbol, MAX_TITLE_SYMBOL)} (${candidate.relativePath})`
-      : truncate(candidate.symbol, MAX_TITLE_SYMBOL);
-    head = `- ${describeEntity(summary, undefined, MAX_ROW_TITLE, true)} — ${where}`;
-  }
   const why = firstSentence(summary);
-  if (why === undefined) return head;
-  const space = Math.min(MAX_ROW_WHY, room - head.length - "; why: ".length);
-  return space < MIN_ROW_WHY ? head : `${head}; why: ${cutWords(why, space)}`;
+  const restsOn =
+    isRetiredStatus(summary.status) || summary.supersededBy !== undefined
+      ? undefined
+      : summary.restsOn;
+  const hasWhy = why !== undefined;
+  const floor = hasWhy ? clipClauseAtLeast(why, MIN_ROW_WHY, MAX_ROW_WHY) : "";
+  const whyCost = hasWhy ? "; why: ".length : 0;
+  const heads = [
+    rowHead(candidate, summary, withPath, MAX_ROW_TITLE),
+    rowHead(candidate, summary, false, COMPACT_ROW_TITLE),
+  ];
+  for (const head of heads) {
+    const base = head.length + whyCost + floor.length;
+    if (base > hard) continue;
+    const wanted = restsOn !== undefined && restsOn.length > 0;
+    // What a row rests on needs room for a clause, not a stub.
+    if (wanted && hard - base < MIN_ROW_ASSUMPTIONS) continue;
+    const assumptions = wanted
+      ? describeAssumptions(restsOn, {
+          cuedOnly: true,
+          ...(why !== undefined ? { why } : {}),
+          maxChars: Math.min(
+            hard - base,
+            Math.max(room - base, MIN_ROW_ASSUMPTIONS),
+          ),
+        })
+      : "";
+    // A row that cannot show what it rests on is left to a roomier event.
+    if (wanted && assumptions === "") continue;
+    const spare = Math.min(room, hard) - base - assumptions.length;
+    const wider =
+      hasWhy && spare > 0
+        ? clipClause(why, Math.min(MAX_ROW_WHY, floor.length + spare))
+        : floor;
+    const reason = hasWhy
+      ? `; why: ${wider.length > floor.length ? wider : floor}`
+      : "";
+    return `${head}${assumptions}${reason}`;
+  }
+  return undefined;
 }
 
 /**
@@ -562,8 +618,9 @@ export function appendRows(
       state.summarize,
       state.withPath,
       Math.floor(room / slots),
+      room,
     );
-    if (used + row.length > state.eventChars) continue;
+    if (row === undefined || used + row.length > state.eventChars) continue;
     if (
       !claimSnippetSlot(state.stateDir, slotKey(state.sessionKey, candidate.id))
     )

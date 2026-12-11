@@ -419,3 +419,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b420ab92ae3f
+  - type: covered_by
+    from: SYM-opencode-campaign-opencode-campaign-dependencies
+    to: TEST-skillopt-opencode-host
+    created_at: 2026-12-08T21:35:02.500Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8e23294d9068
+  - type: covered_by
+    from: SYM-opencode-campaign-opencode-campaign-dependencies
+    to: TEST-e2e-skillopt-opencode-host
+    created_at: 2026-12-08T21:35:02.507Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-186e85879bfa
+  - type: implements
+    from: SYM-code-drift-code-history-before-record
+    to: REQ-when-firm-requirement-not-doubt-file
+    created_at: 2026-12-09T19:28:57.874Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f07fc4cdfeda
+  - type: covered_by
+    from: SYM-code-drift-code-history-before-record
+    to: TEST-firm-edit-doubt-leads
+    created_at: 2026-12-09T19:28:57.882Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-122f20ea51f4
+  - type: implements
+    from: SYM-opencode-campaign-opencode-campaign-dependencies
+    to: REQ-skillopt-opencode-host-routing
+    created_at: 2026-12-10T18:30:54.835Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-17a2955e6b55

@@ -377,3 +377,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-30aa2aae72ab
+  - type: covered_by
+    from: SYM-agent-core-assumption-text-clip-clause-at-least
+    to: TEST-rests-on-shown-with-requirement
+    created_at: 2026-12-10T14:55:01.916Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b1b02cbf7238
+  - type: implements
+    from: SYM-agent-core-assumption-text-clip-clause-at-least
+    to: REQ-rests-on-shown-with-requirement
+    created_at: 2026-12-10T14:55:01.935Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dc9d7b7eff9d

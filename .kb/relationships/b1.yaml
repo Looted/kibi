@@ -482,3 +482,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-53aaa0706e3d
+  - type: covered_by
+    from: SYM-agent-core-assumption-text-clip-clause
+    to: TEST-rests-on-shown-with-requirement
+    created_at: 2026-12-10T14:54:59.058Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b8d76ae9fdcf
+  - type: implements
+    from: SYM-agent-core-assumption-text-clip-clause
+    to: REQ-rests-on-shown-with-requirement
+    created_at: 2026-12-10T14:54:59.079Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-16a175394403

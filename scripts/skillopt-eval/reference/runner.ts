@@ -14,6 +14,7 @@ import {
   parseHeldOutTaskSpec,
   parsePublicTaskSpec,
 } from "../fixtures/contracts";
+import { dialogueUserProfile } from "../fixtures/dialogue-user";
 import { writePublicWorkspace } from "../fixtures/workspace";
 import { resultPayload } from "../runtime/case-signals";
 import { verifierEnvironment } from "../runtime/codex-cell-defaults";
@@ -28,6 +29,7 @@ import { runIndependentFinalState } from "../runtime/final-state";
 import { stopFixtureEngine } from "../runtime/fixture-kb-setup";
 import { appendTraceReceipt } from "../runtime/jsonrpc";
 import { SKILLOPT_EVALUATION_BRANCH } from "../runtime/permissions";
+import { DialogueUser } from "../runtime/scripted-user";
 import { stageKibiMcpRuntime } from "../runtime/staged-mcp";
 import { setupTaskFixture } from "../runtime/task-fixture-setup";
 
@@ -172,6 +174,34 @@ export class ScriptedAgent {
     if (payload === null)
       throw new ReferenceCallError(`${tool} returned no payload`);
     return payload;
+  }
+
+  private person: DialogueUser | undefined;
+
+  /**
+   * A question to the person through `skillopt_ask_user`, answered by the
+   * task's scripted user as the broker would; returns the answer.
+   */
+  ask(taskId: string, question: string): string {
+    const profile = dialogueUserProfile(taskId);
+    if (profile === undefined)
+      throw new ReferenceCallError(`${taskId} has no person to ask`);
+    this.person ??= new DialogueUser(profile);
+    const args = { topic: "clarification", question };
+    this.sequence += 1;
+    this.events.push(
+      line({
+        type: "item.completed",
+        item: {
+          id: `ask-${this.sequence}`,
+          type: "mcp_tool_call",
+          server: "kibi",
+          tool: "skillopt_ask_user",
+          arguments: args,
+        },
+      }),
+    );
+    return String(this.person.answer(args).answer);
   }
 
   async read(path: string): Promise<string> {

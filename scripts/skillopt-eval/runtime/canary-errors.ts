@@ -3,6 +3,7 @@ const PREREQUISITE_REASONS = {
   missing_bwrap: "missing_isolation:bwrap",
   missing_codex_executable: "missing_isolation:codex_executable",
   missing_claude_executable: "missing_isolation:claude_executable",
+  missing_opencode_executable: "missing_isolation:opencode_executable",
   missing_code_mode_host: "missing_isolation:code_mode_host",
   missing_node_executable: "missing_isolation:node_executable",
   missing_runtime_package: "required_mcp_startup:missing_runtime_package",

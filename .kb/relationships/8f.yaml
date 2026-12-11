@@ -230,3 +230,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e4bebf5307bb
+  - type: assumes
+    from: SCEN-skillopt-opencode-host-unknown-harness
+    to: FACT-prop-skillopt-opencode-host-unknown-harness
+    created_at: 2026-12-10T18:37:31.494Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-79a56deb16f6

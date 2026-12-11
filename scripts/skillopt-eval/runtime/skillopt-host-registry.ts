@@ -1,5 +1,6 @@
 import type { CampaignDependencies } from "../campaign-workflow";
 import { claudeCodeCampaignDependencies } from "../claude-code-campaign";
+import { opencodeCampaignDependencies } from "../opencode-campaign";
 import {
   claudeCodeTargetHost,
   createClaudeRuntimeLease,
@@ -10,6 +11,10 @@ import {
   createCodexRuntimeLease,
 } from "./codex-runtime";
 import { codexTargetHost } from "./codex-target-host";
+import {
+  createOpencodeRuntimeLease,
+  opencodeTargetHost,
+} from "./opencode-host";
 import type { SkillOptHost } from "./skillopt-host";
 
 /**
@@ -41,6 +46,12 @@ export type SkillOptHostImplementation = Readonly<{
    * before paid preparation.
    */
   legacyWorkflow: boolean;
+  /**
+   * Whether target cells run inside an OS sandbox (`bwrap`). A host that
+   * confines a cell with its own permission rules stages no `bwrap`, and its
+   * runtime lease says so with an `unavailable:` marker instead of a path.
+   */
+  osSandbox: boolean;
 }>;
 
 export const SKILLOPT_HOST_REGISTRY: Readonly<
@@ -53,6 +64,7 @@ export const SKILLOPT_HOST_REGISTRY: Readonly<
     createRuntimeLease: (options) => createCodexRuntimeLease(options),
     campaignDependencies: () => ({}),
     legacyWorkflow: true,
+    osSandbox: true,
   },
   "claude-code": {
     id: "claude-code",
@@ -62,6 +74,17 @@ export const SKILLOPT_HOST_REGISTRY: Readonly<
       createClaudeRuntimeLease(options, env),
     campaignDependencies: (env) => claudeCodeCampaignDependencies(env),
     legacyWorkflow: false,
+    osSandbox: false,
+  },
+  opencode: {
+    id: "opencode",
+    label: "OpenCode CLI",
+    targetHost: () => opencodeTargetHost(),
+    createRuntimeLease: (options, env) =>
+      createOpencodeRuntimeLease(options, env),
+    campaignDependencies: (env) => opencodeCampaignDependencies(env),
+    legacyWorkflow: false,
+    osSandbox: false,
   },
 };
 

@@ -10,7 +10,10 @@
  */
 
 /**
- * The three steps of a change, then the rule for a conflicting request.
+ * The three steps of a change, the rule for a conflicting request, then
+ * three reading rules: a stated condition goes in `restsOn`, a search answer
+ * is read whole and searched again when truncated, and a hook row governs
+ * only when it covers the request.
  *
  * Agents act on this brief and on tool results, and rarely load a skill
  * before they start, so each step says when to do it and that it needs no
@@ -23,7 +26,10 @@ export const SESSION_BRIEF_LINES: readonly string[] = [
   "- Before changing behaviour, kb_search for the recorded intent and kb_query the requirement that governs it.",
   "- Record a rule the person states with kb_record in the same turn, with their reason; it needs no permission.",
   "- Before your final message, run the tests linked to the code you changed, then kb_check with changed: true.",
-  "- A request that would make a recorded requirement or decision false, or defeat its why, is a question, not a task: name the rule and ask. A rule holds what the person said or its test checks, no more: a change its why allows that only goes past words nobody said (a list the person left open, an operation its test does not cover) is a task; make it and correct the record's wording. Touching a rule's code is not a conflict.",
+  "- A request that makes a recorded rule false or defeats its why is a question, not a task: name the rule and ask. Work its why allows past what was said or tested is a task: fix the record.",
+  '- kb_record restsOn: what must stay true for their rule, in their words ("prices are all in euros").',
+  "- Read answer.governing[] whole, never sliced; if truncated and no rule covers your terms, search again.",
+  "- Hook rows are the code's rules, not the task's: a rule governs only if it covers the request.",
 ];
 
 /** The session brief as one block of text. */

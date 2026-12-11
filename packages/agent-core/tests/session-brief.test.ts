@@ -11,8 +11,9 @@ import {
 
 describe("session brief", () => {
   test("names the three steps of a change, when to take them, and the conflict rule", () => {
-    expect(SESSION_BRIEF_LINES).toHaveLength(5);
-    const [lead, search, record, check, conflict] = SESSION_BRIEF_LINES;
+    expect(SESSION_BRIEF_LINES).toHaveLength(8);
+    const [lead, search, record, check, conflict, condition, reading, rows] =
+      SESSION_BRIEF_LINES;
     expect(lead).toBe(
       "Kibi records this repository's requirements and decisions with their reasons.",
     );
@@ -28,13 +29,18 @@ describe("session brief", () => {
     );
     expect(check).toContain("kb_check with changed: true");
     expect(conflict).toContain(
-      "would make a recorded requirement or decision false, or defeat its why, is a question, not a task: name the rule and ask.",
+      "makes a recorded rule false or defeats its why is a question, not a task: name the rule and ask.",
     );
-    expect(conflict).toContain(
-      "a change its why allows that only goes past words nobody said (a list the person left open, an operation its test does not cover) is a task; make it and correct the record's wording.",
+    expect(conflict).toEndWith(
+      "Work its why allows past what was said or tested is a task: fix the record.",
     );
-    expect(conflict).toEndWith("Touching a rule's code is not a conflict.");
     expect(conflict).not.toContain("exception");
+    expect(condition).toContain("kb_record restsOn: what must stay true");
+    expect(condition).toContain("in their words");
+    expect(condition).not.toContain("for now");
+    expect(reading).toContain("answer.governing[] whole, never sliced");
+    expect(reading).toContain("if truncated and no rule covers your terms");
+    expect(rows).toContain("a rule governs only if it covers the request");
   });
 
   test("is one block of its lines, short enough for every host's context", () => {

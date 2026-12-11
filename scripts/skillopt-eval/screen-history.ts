@@ -26,6 +26,10 @@ import {
 import { surface } from "./real-workflow";
 import { taskScopedPublicSkillDescriptors } from "./real-workflow-setup";
 import { canonicalHash } from "./real-workflow-types";
+import {
+  DEFAULT_CELL_TIMEOUT_MS,
+  parseCellTimeoutMs,
+} from "./runtime/cell-timeout";
 import { runCodexCell } from "./runtime/codex-cell-runner";
 import { createCodexRuntimeLease } from "./runtime/codex-runtime";
 import { assertSkillOptModelsReadyForPaidWork } from "./runtime/models";
@@ -41,6 +45,7 @@ export function parseScreenArgs(args: readonly string[]) {
   let repeats = 2;
   let maxCells: number | undefined;
   let historyRoot: string | undefined;
+  let cellTimeoutMs = DEFAULT_CELL_TIMEOUT_MS;
   const seen = new Set<string>();
   for (let index = 0; index < args.length; index += 1) {
     const flag = args[index];
@@ -56,6 +61,7 @@ export function parseScreenArgs(args: readonly string[]) {
         "--repeats",
         "--max-cells",
         "--history-root",
+        "--cell-timeout-ms",
       ].includes(flag) ||
       (flag !== "--candidate-hash" && seen.has(flag))
     )
@@ -74,7 +80,11 @@ export function parseScreenArgs(args: readonly string[]) {
       skill = value as CanonicalSkill;
     } else if (flag === "--repeats") repeats = Number(value);
     else if (flag === "--max-cells") maxCells = Number(value);
-    else historyRoot = resolve(value);
+    else if (flag === "--cell-timeout-ms") {
+      const parsed = parseCellTimeoutMs(value);
+      if (parsed === undefined) throw new Error("screen_cell_timeout_invalid");
+      cellTimeoutMs = parsed;
+    } else historyRoot = resolve(value);
   }
   if (!allowPaid) throw new Error("screen_requires_allow_paid");
   if (
@@ -89,13 +99,13 @@ export function parseScreenArgs(args: readonly string[]) {
     maxCells > 48
   )
     throw new Error("screen_budget_invalid");
-  return { hashes, skill, repeats, maxCells, historyRoot };
+  return { hashes, skill, repeats, maxCells, historyRoot, cellTimeoutMs };
 }
 
 export async function main(args: readonly string[]): Promise<number> {
   if (args.length === 1 && args[0] === "--help") {
     process.stdout.write(
-      "Usage: screen-history.ts --allow-paid --candidate-hash SHA256 [--candidate-hash SHA256] --max-cells N [--repeats 1..3] [--skill ID] [--history-root PATH]\nDevelopment screening only; fresh canary adds at most two model invocations.\n",
+      "Usage: screen-history.ts --allow-paid --candidate-hash SHA256 [--candidate-hash SHA256] --max-cells N [--repeats 1..3] [--skill ID] [--history-root PATH] [--cell-timeout-ms 1..3600000]\nDevelopment screening only; fresh canary adds at most two model invocations.\n",
     );
     return 0;
   }
@@ -200,6 +210,7 @@ export async function main(args: readonly string[]): Promise<number> {
       skill: options.skill,
       repeats: options.repeats,
       maxCells: options.maxCells,
+      cellTimeoutMs: options.cellTimeoutMs,
       ...(campaignBudget === undefined ? {} : { campaignBudget }),
       targetModel: models.targetModel,
       targetEffort: models.targetReasoningEffort,
@@ -324,7 +335,7 @@ export async function main(args: readonly string[]): Promise<number> {
               fixtureRunRoot,
               codexExecutable: runtime.codexExecutable,
               bwrapExecutable: runtime.bwrapExecutable,
-              timeoutMs: 300000,
+              timeoutMs: options.cellTimeoutMs,
             },
             cellRunner: async (input) => {
               const cell = await runCodexCell({

@@ -5,7 +5,7 @@ license: AGPL-3.0-or-later
 metadata:
   displayName: Kibi Usage
   id: kibi-usage
-  version: 3.2.1
+  version: 3.3.2
   kibiCompatibility: ">=1.0.0"
   tags:
     - kibi
@@ -59,7 +59,7 @@ global or installing runner. Elsewhere, pass `workspaceRoot`. Shapes agents
 guess wrong (more in `resources/interfaces.md`, `operation-access.md`):
 
 - `kb_search {"query"}`; `kb_query {"id"}` or `{"sourceFile"}`
-- `kb_record {"statement", "why", "saidBy", "quote", "code": [{"file", "symbol"}]}`:
+- `kb_record {"statement", "why", "restsOn", "saidBy", "quote", "code": [{"file", "symbol"}]}`:
   `symbol` is the exported or top-level declaration holding the behaviour
 - `kb_review_firm_edit {"reviews": [{"requirementId", "sourceFile", "symbol", "verdict", "note", "statementVersion"}]}`
   for the symbols the hook or finding names
@@ -68,33 +68,44 @@ guess wrong (more in `resources/interfaces.md`, `operation-access.md`):
 
 Before changing behaviour, `kb_search` the question, then `kb_query({id})`
 the governing requirement; if the answer is weak, add the file in
-`sourceLocations`. The requirement's statement and `why` are the rule.
-Answer a "why" question from its recorded `why`, or say none is recorded;
-never supply one. A file with no linked symbols can still be governed.
+`sourceLocations`. The rule is in `data.answer.governing[]` (`id`,
+`statement`, `why.text`, `restsOn`): read those fields whole, never a slice
+of the result. If `data.truncated` and no
+returned rule covers the task's own terms, search again with them
+(`results-and-recovery.md`). A governing rule that shows `restsOn` and a task
+that touches that condition: raise it before changing code, unless the
+person's message changes that rule. Answer a "why"
+question from its recorded `why`, or say none is; never supply one. A file without linked symbols can be governed.
 
 ## 2. Edit
 
-Hook snippets name the requirements a file implements, what they must keep
-true, and their tests (`resources/hook-snippets.md`). A request that would
-make a recorded rule false or defeat its why is a question, not a task:
-name the rule and ask. A rule holds only what the person said or its test checks; a change its
-why allows past their words is a task: make it, correct the record.
-Touching its code is fine.
+Hook snippets (`resources/hook-snippets.md`) name the requirements a file
+implements, what they keep true, and their tests. Their rows are the
+rules of the code in view, not of the task: a rule governs only if its
+statement covers the request; name what differs when you ask. A request that
+would make a recorded rule false or defeat its why is a question, not a task:
+name the rule and ask. A change its why allows past what the person said or
+its test checks is a task: make it, correct the record. Load `kibi-decisions` when a request conflicts with a rule.
 
 ## 3. Record
 
-Recording what a change adds is part of it, in the same turn, and needs no
-permission. Record a rule with one `kb_record` (CLI: `kibi record --input -`):
+Recording what a change adds is part of it, in the same turn, without
+asking. Record a rule with one `kb_record` (CLI: `kibi record --input -`):
 `statement` (one `must` sentence), `why` (the giver's reason, else "Reason
 not stated"), `saidBy` (`user`, `maintainer`, `agent`), their `quote`, the
-`code`, and an existing `test`. Their words approve it: confirm your wording
-only if it says more, less or other than theirs. The result has the gate's
+`code`, and an existing `test`. When they make a rule conditional ("for
+now", "until ...", "since ..."), `restsOn` on this same call holds the
+condition itself, what must stay true for the rule to hold, in their words
+("every customer has under 200 records"), never the cue words and never only
+a side fact. Their words approve it: confirm your
+wording only if it says more, less or other than theirs. The result has the gate's
 verdict (`commitAllowed`, findings with `blocks`), the steps left
 (`nextActions`) and what only the person settles (`approvalsNeeded`). Send
 each next action's `input` as returned, in order; never rebuild it from
-`kb_model` output or resend a firm requirement's title. After two refusals
-of a write, read `recording.md` "After kb_record". Facts, decisions and
-proof contracts go through `kb_upsert`, endpoints before links. On
+`kb_model` output; call `kb_model` only
+when `nextActions` lists it as `required`. A changed rule has its recipe in `kibi-decisions`.
+After two refusals of a write, read `recording.md` "After kb_record". Facts,
+decisions and proof contracts go through `kb_upsert`, endpoints before links. On
 `committed_with_repairs` run the repairs; never resend. Never edit `.kb/`
 by hand.
 
@@ -102,15 +113,18 @@ by hand.
 
 Before your final message, run the tests linked to the code you changed
 (the snippet's "Covered by" lines or the TEST ids `kb_check` names) and
-update any that pin the old behaviour. Then run one `kb_check` with
-`changed: true` and `sourceFiles` (CLI: `kibi check --changed <files>`) and
-fix what it reports about your change. Say first if tests could not run.
+update any that pin the old behaviour. Then run `kb_check` with
+`changed: true` and `sourceFiles` (CLI: `kibi check --changed <files>`) after
+your last write (`kb_check` with `rules` is a probe, not the closing check).
+Fix every blocking finding on what you wrote, including ones your own write
+introduced, and re-run until `commitAllowed` is true. Say if tests could
+not run.
 At level `remember` (`kb_status`) Kibi asks for no scenarios or proofs; at
 `test`, follow `nextActions` (`resources/proof-first.md`).
 
 ## 5. Commit
 
-When you commit: Kibi writes `.kb` files but never Git-stages or commits
+Kibi writes `.kb` files but never Git-stages or commits
 them, so stage them with the code (`git add .kb`). When
 `kibi check --staged` or the pre-commit hook refuses, load
 `kibi-commit-review`.

@@ -14,6 +14,7 @@ import {
 } from "./knowledge-index.js";
 
 export { isCurrentFirmSummary, isRetiredStatus };
+import { chooseAssumptions } from "./assumption-text.js";
 import { describeCodeChange, describeCodeChangeShort } from "./code-drift.js";
 import type { RequirementHead } from "./requirement-candidates.js";
 
@@ -187,34 +188,53 @@ export function describeEntity(
   const title = displayTitle(summary);
   // What a current decision rests on goes wherever the decision is shown: a
   // stopgap that is easy to miss in its reason is what a later change breaks.
-  const restsOn = retired ? "" : describeAssumptions(summary.restsOn);
+  const restsOn = retired
+    ? ""
+    : describeAssumptions(summary.restsOn, whyOption(summary));
   return title
     ? `${summary.id}${notable}: ${truncate(title, maxTitle)}${restsOn}`
     : `${summary.id}${notable}${restsOn}`;
 }
 
-/** Assumptions a row names, and the characters each keeps. */
-const MAX_ROW_ASSUMPTIONS = 2;
-const MAX_ASSUMPTION_CHARS = 160;
+/** The reason an assumption of `summary` must not repeat, when it records one. */
+function whyOption(summary: EntitySummary): { why?: string } {
+  const text = summary.why?.recorded ? summary.why.text : undefined;
+  return text === undefined ? {} : { why: text };
+}
 
 /**
  * ` (rests on: "…"; "…")` for a decision that records what it rests on, or
- * "" for one that records nothing.
+ * "" for one that records nothing. Assumptions that carry a condition come
+ * first and none is cut mid-clause ({@link chooseAssumptions}); `why` is the
+ * reason an assumption must not merely repeat, and `maxChars` the room the
+ * whole parenthesis may take.
  */
 export function describeAssumptions(
   restsOn: readonly string[] | undefined,
+  options: { why?: string; maxChars?: number; cuedOnly?: boolean } = {},
 ): string {
-  if (restsOn === undefined || restsOn.length === 0) return "";
-  const shown = restsOn
-    .slice(0, MAX_ROW_ASSUMPTIONS)
-    .map((value) => JSON.stringify(truncate(value, MAX_ASSUMPTION_CHARS)))
-    .join("; ");
-  const more =
-    restsOn.length > MAX_ROW_ASSUMPTIONS
-      ? ` +${restsOn.length - MAX_ROW_ASSUMPTIONS} more`
-      : "";
+  const overhead = " (rests on: )".length;
+  const { why, maxChars, cuedOnly } = options;
+  // Less room than one short condition needs shows none rather than a stub.
+  if (maxChars !== undefined && maxChars < MIN_ASSUMPTION_ROOM) return "";
+  const chosen = chooseAssumptions(restsOn, {
+    ...(cuedOnly ? { cuedOnly } : {}),
+    ...(why !== undefined ? { why } : {}),
+    ...(maxChars !== undefined
+      ? { maxChars: maxChars - overhead - MORE_CHARS }
+      : {}),
+  });
+  if (chosen.items.length === 0) return "";
+  const shown = chosen.items.map((value) => JSON.stringify(value)).join("; ");
+  const more = chosen.more > 0 ? ` +${chosen.more} more` : "";
   return ` (rests on: ${shown}${more})`;
 }
+
+/** The least room a row's assumptions are shown in. */
+const MIN_ASSUMPTION_ROOM = 40;
+
+/** Room kept for ` +N more` when a budget limits the assumptions. */
+const MORE_CHARS = " +99 more".length;
 
 /**
  * The title, completed from the statement when an older title was cut at a

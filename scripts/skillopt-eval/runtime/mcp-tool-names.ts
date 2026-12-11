@@ -36,6 +36,33 @@ export function routedOperationName(
   return toolName;
 }
 
+/**
+ * The operation name a protocol rubric scores a call under. Rubrics, signals
+ * and contracts name `kb_upsert` for "record this rule", and a committed
+ * `kb_record` is the same write: Kibi builds one `kb_upsert` payload from the
+ * stated rule and runs it, then `kb_check` over the change. The skills teach
+ * `kb_record` as the way to record a stated rule, so a call that records the
+ * rule that way satisfies every step that asks for the write, and is refused
+ * everywhere a `kb_upsert` is forbidden (read-only cases, before discovery,
+ * unapproved bootstrap writes). The equivalence is one-directional and
+ * narrow:
+ * - it does not change what the final state must contain, which is read from
+ *   the knowledge base, not from the call;
+ * - `kb_record` with `dryRun: true` writes nothing and stays `kb_record`;
+ * - `kb_review_firm_edit` stays itself: it writes a review receipt, not the
+ *   knowledge base, so it is neither a `kb_upsert` nor a mutation during
+ *   discovery, and no protocol forbids it.
+ * The usage-receipt reconciliation keeps `routedOperationName`, because the
+ * server's usage log records `kb_record` under its own name.
+ */
+export function scoredOperationName(
+  toolName: string,
+  args: Readonly<Record<string, unknown>>,
+): string {
+  const routed = routedOperationName(toolName, args);
+  return routed === "kb_record" && args.dryRun !== true ? "kb_upsert" : routed;
+}
+
 /** Arguments of a JSON-RPC `tools/call` request payload, or `{}`. */
 export function toolCallArguments(payload: unknown): Record<string, unknown> {
   if (!isRecord(payload) || !isRecord(payload.params)) return {};

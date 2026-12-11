@@ -545,3 +545,59 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7a2a90730a47
+  - type: constrains
+    from: REQ-skillopt-held-out-host-neutral
+    to: FACT-subject-skillopt-held-out-host
+    created_at: 2026-12-10T19:54:41.320Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-985f7aefa75b
+  - type: requires_property
+    from: REQ-skillopt-held-out-host-neutral
+    to: FACT-prop-skillopt-held-out-host-c01
+    created_at: 2026-12-10T19:54:41.360Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-13bd66524070
+  - type: requires_property
+    from: REQ-skillopt-held-out-host-neutral
+    to: FACT-prop-skillopt-held-out-host-c02
+    created_at: 2026-12-10T19:54:41.372Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aec17d984f93
+  - type: requires_property
+    from: REQ-skillopt-held-out-host-neutral
+    to: FACT-prop-skillopt-held-out-host-c03
+    created_at: 2026-12-10T19:54:41.384Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c54e4fe2b5b0
+  - type: specified_by
+    from: REQ-skillopt-held-out-host-neutral
+    to: SCEN-skillopt-held-out-host-neutral
+    created_at: 2026-12-10T19:55:16.941Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e2ec879fd645
+  - type: specified_by
+    from: REQ-skillopt-held-out-host-neutral
+    to: SCEN-skillopt-held-out-host-mismatch
+    created_at: 2026-12-10T19:55:16.969Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1c960a31b92f
+  - type: specified_by
+    from: REQ-skillopt-held-out-host-neutral
+    to: SCEN-skillopt-held-out-unsolved-matrix
+    created_at: 2026-12-10T20:20:46.794Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a35a569a382e
+  - type: specified_by
+    from: REQ-skillopt-held-out-host-neutral
+    to: SCEN-skillopt-held-out-unrecorded-cells
+    created_at: 2026-12-10T20:20:46.824Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bb449b40f6c7

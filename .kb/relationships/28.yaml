@@ -458,3 +458,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-760e4d566a43
+  - type: covered_by
+    from: SYM-cli-execute-review-firm-edit
+    to: TEST-firm-edit-holds-needs-answer
+    created_at: 2026-12-09T22:07:12.106Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-32b788d31f2c

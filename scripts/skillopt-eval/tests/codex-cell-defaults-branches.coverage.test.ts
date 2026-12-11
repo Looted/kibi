@@ -171,6 +171,26 @@ async function brokerTrace(
 }
 
 describe("sealDefaultCellEvidence remaining closeout and broker branches", () => {
+  test("a cell that never collected a final state seals as incomplete instead of throwing", () => {
+    const sealed = sealDefaultCellEvidence(
+      { evaluatorManifest: completeManifest(), finalStateRequests: requests() },
+      { finalState: "", brokerTrace: "", diagnosticReceipt: "" },
+    );
+    expect(sealed.finalState).toMatchObject({
+      complete: false,
+      integrityValid: false,
+      claims: [],
+      snapshot: "",
+      closeout: {
+        taskOutcome: "blocked",
+        kbState: "not_evaluated",
+        verificationState: "not_evaluated",
+        proofState: "not_evaluated",
+        limitationDisposition: "not_applicable",
+      },
+    });
+  });
+
   test("covers underscore envelopes, failed checks, and unresolved rows", async () => {
     const sealed = sealDefaultCellEvidence(
       { evaluatorManifest: completeManifest(), finalStateRequests: requests() },

@@ -17,9 +17,9 @@ import {
 } from "./mcp-broker";
 import { toolCallArguments } from "./mcp-tool-names";
 import {
+  type FixtureUser,
   SCRIPTED_USER_TOOL,
-  ScriptedUser,
-  ScriptedUserProfileSchema,
+  fixtureUserFromProfile,
 } from "./scripted-user";
 import { harnessChildEnv } from "./telemetry-env";
 
@@ -76,12 +76,12 @@ export async function runMcpBroker(
     error: process.stderr,
   },
 ): Promise<void> {
-  let user: ScriptedUser | undefined;
+  let user: FixtureUser | undefined;
   if (options.scriptedUserPath !== undefined) {
     const profile: unknown = JSON.parse(
       await readFile(options.scriptedUserPath, "utf8"),
     );
-    user = new ScriptedUser(ScriptedUserProfileSchema.parse(profile));
+    user = fixtureUserFromProfile(profile);
   }
   const ownsGroup = process.env.KIBI_SKILLOPT_PROCESS_GROUP !== "python_bridge";
   const child = spawn(

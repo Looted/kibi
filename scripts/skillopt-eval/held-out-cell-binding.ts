@@ -100,8 +100,12 @@ export function bindPhysicalCells(
 
 export function predicateGate(
   cells: readonly BoundPhysicalCell[],
+  expectedPredicateCells?: number,
 ): ReturnType<typeof evaluateHeldOutPredicateGate> {
-  return evaluateHeldOutPredicateGate(cells.map(predicateGateCell));
+  return evaluateHeldOutPredicateGate(
+    cells.map(predicateGateCell),
+    expectedPredicateCells,
+  );
 }
 
 export function skillGate(
