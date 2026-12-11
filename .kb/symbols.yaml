@@ -3787,8 +3787,6 @@ symbols:
       - type: implements
         target: REQ-kibi-operation-interface-parity
       - type: implements
-        target: REQ-record-notes-closing-word-not-said
-      - type: implements
         target: REQ-rests-on-carried-on-supersede
   - id: SYM-executeValidateUpsert
     title: executeValidateUpsert

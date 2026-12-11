@@ -615,13 +615,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6639ee05966e
-  - type: implements
-    from: SYM-executeUpsert
-    to: REQ-record-notes-closing-word-not-said
-    created_at: 2026-12-11T07:35:34.579Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-3e785a9c6e7b
   - type: covered_by
     from: SYM-executeUpsert
     to: TEST-record-notes-closing-word
