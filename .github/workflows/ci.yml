@@ -367,7 +367,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/kibi-swipl-prefix
-          key: swipl-src-10.0.2-${{ runner.os }}-e42cc098f7b8
+          key: swipl-src-11.0.2-${{ runner.os }}-3b5cb671c550
 
       - name: Install system SWI-Prolog
         env:

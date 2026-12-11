@@ -1,7 +1,7 @@
 {
   "name": "@getkibi/swipl-darwin-x64",
   "version": "1.2.0",
-  "description": "Relocatable SWI-Prolog 10.0.2 runtime for Kibi on macOS on Intel (macOS 12 or newer)",
+  "description": "Relocatable SWI-Prolog 11.0.2 runtime for Kibi on macOS on Intel (macOS 12 or newer)",
   "os": ["darwin"],
   "cpu": ["x64"],
   "preferUnplugged": true,
@@ -24,7 +24,7 @@
     "access": "public"
   },
   "kibi": {
-    "swiplVersion": "10.0.2",
+    "swiplVersion": "11.0.2",
     "target": "darwin-x64"
   }
 }

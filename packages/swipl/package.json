@@ -34,7 +34,7 @@
     "access": "public"
   },
   "kibi": {
-    "swiplVersion": "10.0.2"
+    "swiplVersion": "11.0.2"
   },
   "optionalDependencies": {
     "@getkibi/swipl-linux-x64-gnu": "1.2.0",

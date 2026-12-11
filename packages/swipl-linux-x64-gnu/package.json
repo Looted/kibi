@@ -1,7 +1,7 @@
 {
   "name": "@getkibi/swipl-linux-x64-gnu",
   "version": "1.2.0",
-  "description": "Relocatable SWI-Prolog 10.0.2 runtime for Kibi on Linux x64 (glibc 2.28 or newer)",
+  "description": "Relocatable SWI-Prolog 11.0.2 runtime for Kibi on Linux x64 (glibc 2.28 or newer)",
   "os": ["linux"],
   "cpu": ["x64"],
   "libc": ["glibc"],
@@ -25,7 +25,7 @@
     "access": "public"
   },
   "kibi": {
-    "swiplVersion": "10.0.2",
+    "swiplVersion": "11.0.2",
     "target": "linux-x64-gnu"
   }
 }
