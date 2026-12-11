@@ -482,3 +482,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e8c027ef9550
+  - type: executable_for
+    from: SYM-test-hook-downstream-firm-rows
+    to: TEST-hook-downstream-firm-rows
+    created_at: 2026-12-11T17:53:16.520Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-01e57c3e61f4
