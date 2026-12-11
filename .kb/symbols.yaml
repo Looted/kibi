@@ -55662,3 +55662,67 @@ symbols:
         target: TEST-kb-apply-plan-by-hash
       - type: executable_for
         target: TEST-kb-compile-firm-statement-needs-review
+  - id: SYM-test-hook-downstream-firm-rows
+    title: Downstream firm requirement rows suite
+    status: active
+    sourceFile: packages/agent-core/tests/downstream-consumers.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-11T17:53:07.608Z
+    relationships:
+      - type: executable_for
+        target: TEST-hook-downstream-firm-rows
+  - id: SYM-downstream-consumers-downstream-firm-requirements
+    title: downstreamFirmRequirements
+    sourceFile: packages/agent-core/src/downstream-consumers.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-11T17:54:10.231Z
+    relationships:
+      - type: covered_by
+        target: TEST-hook-downstream-firm-rows
+      - type: implements
+        target: REQ-hook-downstream-firm-rows
+  - id: SYM-snippets-downstream-edit-note
+    title: downstreamEditNote
+    sourceFile: packages/agent-core/src/snippets.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-11T17:54:12.876Z
+    relationships:
+      - type: covered_by
+        target: TEST-hook-downstream-firm-rows
+      - type: implements
+        target: REQ-hook-downstream-firm-rows
+  - id: SYM-snippets-claim-downstream-note
+    title: claimDownstreamNote
+    sourceFile: packages/agent-core/src/snippets.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-11T17:54:14.113Z
+    relationships:
+      - type: covered_by
+        target: TEST-hook-downstream-firm-rows
+      - type: implements
+        target: REQ-hook-downstream-firm-rows
+  - id: SYM-read-context-read-downstream
+    title: ReadDownstream
+    status: active
+    sourceFile: packages/agent-core/src/read-context.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-11T17:58:03.182Z
+    relationships:
+      - type: covered_by
+        target: TEST-hook-downstream-firm-rows
+      - type: implements
+        target: REQ-hook-downstream-firm-rows

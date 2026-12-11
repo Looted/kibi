@@ -270,6 +270,62 @@ describe("kibi-antigravity hook-runner lifecycle", () => {
     expect(preInv2).toEqual({});
   });
 
+  test("an edit queues the firm requirements of code that imports the edited file, once", async () => {
+    const { root, pluginData } = createKibiWorkspace();
+    const env = { KIBI_TELEMETRY: "0" };
+    fs.writeFileSync(
+      path.join(root, "src", "orders.ts"),
+      'import { version } from "./unowned.js";\nexport const order = version;\n',
+    );
+    fs.appendFileSync(
+      path.join(root, ".kb", "symbols.yaml"),
+      "\n  - id: SYM-orders\n    title: order\n    sourceFile: src/orders.ts\n    status: active\n    relationships:\n      - type: implements\n        target: REQ-order-version\n",
+    );
+    fs.writeFileSync(
+      path.join(root, ".kb", "requirements", "REQ-order-version.md"),
+      "---\nid: REQ-order-version\ntype: req\ntitle: Orders carry the version\nstatus: open\nfirmness: firm\norigin:\n  kind: user\n  ref: User stated\n---\n\nOrders carry the version.\n",
+    );
+    const edit = (id: string) =>
+      runHook(
+        {
+          hookEventName: "PreToolUse",
+          conversationId: "conv-down",
+          cwd: root,
+          workspacePaths: [root],
+          toolCall: {
+            id,
+            name: "edit_file",
+            args: {
+              Path: path.join(root, "src", "unowned.ts"),
+              Target: "version = 1",
+              Replacement: "version = 2",
+            },
+          },
+        },
+        { pluginData, env },
+      );
+    const drain = (invocationNum: number) =>
+      runHook(
+        {
+          hookEventName: "PreInvocation",
+          conversationId: "conv-down",
+          cwd: root,
+          workspacePaths: [root],
+          invocationNum,
+          lastUserInput: "bump the version",
+        },
+        { pluginData, env },
+      );
+    expect(await edit("d1")).toEqual({ decision: "allow" });
+    const injected =
+      (await drain(2)).injectSteps?.[0]?.systemMessage.systemMessage ?? "";
+    expect(injected).toContain(
+      "Downstream consumers with firm requirements:\n- REQ-order-version [firm: ask before changing]: Orders carry the version — used by order (src/orders.ts)",
+    );
+    await edit("d2");
+    expect(JSON.stringify(await drain(3))).not.toContain("REQ-order-version");
+  });
+
   test("asks before editing code that implements a firm requirement, and stops asking after approval", async () => {
     const { root, pluginData } = createKibiWorkspace({ firmRequirement: true });
     const env = { KIBI_TELEMETRY: "0" };

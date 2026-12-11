@@ -151,6 +151,35 @@ describe("OpenCode decision hooks", () => {
     expect(() => off.beforeTool("write", "s1", args)).not.toThrow();
   });
 
+  test("a stopped firm-rule edit also names the firm requirements of code that imports the file, once", () => {
+    const root = linkedWorkspace();
+    write(
+      root,
+      "src/report.ts",
+      'import { computeTotal } from "./checkout.js";\nexport const report = computeTotal;\n',
+    );
+    write(
+      root,
+      ".kb/symbols.yaml",
+      `${fs.readFileSync(path.join(root, ".kb/symbols.yaml"), "utf8")}  - id: SYM-report\n    title: report\n    sourceFile: src/report.ts\n    relationships:\n      - type: implements\n        target: REQ-report-totals\n`,
+    );
+    write(
+      root,
+      ".kb/requirements/REQ-report-totals.md",
+      "---\nid: REQ-report-totals\ntitle: Reports show checkout totals unchanged\nstatus: open\norigin:\n  kind: human\n  recorded_at: '2026-10-01T00:00:00Z'\n---\n",
+    );
+    const { decisions } = hooks(root);
+    const args = { filePath: path.join(root, "src/checkout.ts") };
+    expect(() => decisions.beforeTool("write", "s1", args)).toThrow(
+      "Downstream consumers with firm requirements:\n- REQ-report-totals [firm: ask before changing]: Reports show checkout totals unchanged — used by report (src/report.ts)",
+    );
+    // A later firm stop in the session does not name it again.
+    expect(() => decisions.beforeTool("write", "s2", args)).toThrow(
+      "Downstream consumers",
+    );
+    expect(() => decisions.beforeTool("write", "s1", args)).not.toThrow();
+  });
+
   test("a shell call that writes firm code in place is stopped once with the notice", () => {
     const root = linkedWorkspace();
     const { decisions } = hooks(root);

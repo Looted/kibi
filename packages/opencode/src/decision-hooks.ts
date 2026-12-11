@@ -55,6 +55,7 @@ import {
 } from "@getkibi/agent-core/read-context";
 import {
   createEntitySummarizer,
+  downstreamEditText,
   editFocus,
 } from "@getkibi/agent-core/snippets";
 
@@ -371,12 +372,24 @@ export function createDecisionHooks(
         settleFirmRequirements(session, ids);
         // Thrown, the notice stops this edit and reaches the agent as the
         // tool's result; the same edit tried again goes through.
+        const downstream = downstreamEditText({
+          relativePath: relative,
+          summarize,
+          workspaceRoot,
+          files: index.files,
+          focus,
+          stateDir,
+          sessionKey: sessionId ?? "",
+        });
         throw new Error(
-          firmEditNotice(
-            symbol ? `${symbol.title} in ${relative}` : relative,
-            ids.map(summarize),
-            firmReviewInput(relative, targets, workspaceRoot),
-          ),
+          [
+            firmEditNotice(
+              symbol ? `${symbol.title} in ${relative}` : relative,
+              ids.map(summarize),
+              firmReviewInput(relative, targets, workspaceRoot),
+            ),
+            ...(downstream === undefined ? [] : [downstream]),
+          ].join("\n"),
         );
       }
     },

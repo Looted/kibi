@@ -337,6 +337,71 @@ describe("pre-edit snippets", () => {
     );
   });
 
+  /** A second source file that imports the checkout module and owns a firm rule. */
+  function addCheckoutConsumer(fixture: Fixture) {
+    write(
+      fixture.root,
+      "src/report.ts",
+      'import { computeTotal } from "./checkout.js";\nexport const report = computeTotal;\n',
+    );
+    write(
+      fixture.root,
+      ".kb/symbols.yaml",
+      `${fs.readFileSync(path.join(fixture.root, ".kb/symbols.yaml"), "utf8")}  - id: SYM-report
+    title: report
+    sourceFile: src/report.ts
+    relationships:
+      - type: implements
+        target: REQ-report-totals
+`,
+    );
+    write(
+      fixture.root,
+      ".kb/requirements/REQ-report-totals.md",
+      "---\nid: REQ-report-totals\ntitle: Reports show checkout totals unchanged\nstatus: open\n---\n\nReports repeat the checkout total.\n",
+    );
+  }
+
+  test("a first edit also names the firm requirements of code that imports the file, once", async () => {
+    const fixture = createKibiWorkspace();
+    addCheckoutConsumer(fixture);
+    const { pre, call } = session(fixture);
+    const edit = {
+      file_path: path.join(fixture.root, "src/checkout.ts"),
+      old_string: "  return Math.round(total * 100) / 100;",
+      new_string: "  return total;",
+    };
+    const text = await pre("Edit", edit);
+    expect(text).toContain(
+      "Downstream consumers with firm requirements:\n- REQ-report-totals [firm: ask before changing]: Reports show checkout totals unchanged — used by report (src/report.ts)",
+    );
+    // A second edit of the same file does not repeat the row.
+    const again = await call({
+      hook_event_name: "PreToolUse",
+      tool_name: "Edit",
+      tool_input: { ...edit, old_string: "  let total = 0;" },
+    });
+    expect(JSON.stringify(again)).not.toContain("REQ-report-totals");
+  });
+
+  test("a read of the file names the same consumer row, and the edit then leaves it out", async () => {
+    const fixture = createKibiWorkspace();
+    addCheckoutConsumer(fixture);
+    const { pre } = session(fixture);
+    const rows = await pre("Read", {
+      file_path: path.join(fixture.root, "src/checkout.ts"),
+    });
+    expect(rows).toContain(
+      "- REQ-report-totals [firm: ask before changing]: Reports show checkout totals unchanged — used by report (report.ts)",
+    );
+    const text = await pre("Edit", {
+      file_path: path.join(fixture.root, "src/checkout.ts"),
+      old_string: "  return Math.round(total * 100) / 100;",
+      new_string: "  return total;",
+    });
+    expect(text).not.toContain("REQ-report-totals");
+  });
+
   test("a first edit names what the owning requirement must keep true and why", async () => {
     const fixture = createKibiWorkspace();
     const text = await session(fixture).pre("Edit", {
