@@ -573,3 +573,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6c456e0edde1
+  - type: verified_by
+    from: SCEN-NEG-session-brief-asks-when-why-is-defeated-ANY-ADDITION
+    to: TEST-session-brief
+    created_at: 2026-12-11T07:41:13.402Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b5c2760d73dd
+  - type: assumes
+    from: SCEN-NEG-session-brief-asks-when-why-is-defeated-ANY-ADDITION
+    to: FACT-NEG-session-brief-asks-when-why-is-defeated
+    created_at: 2026-12-11T07:42:00.792Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-03a729c5d956

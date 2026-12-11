@@ -349,3 +349,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3acc1ea36a19
+  - type: implements
+    from: SYM-agent-core-sessionBriefWith
+    to: REQ-session-brief-asks-when-why-is-defeated
+    created_at: 2026-12-11T07:35:32.045Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2f1cc616f1b2
