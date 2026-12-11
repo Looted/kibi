@@ -5,7 +5,7 @@ license: AGPL-3.0-or-later
 metadata:
   displayName: kibi-decisions
   id: kibi-decisions
-  version: 1.17.2
+  version: 1.17.3
   kibiCompatibility: ">=1.0.0"
   tags:
     - kibi
@@ -50,12 +50,11 @@ name the missing capability. Never read or edit `.kb/` files directly.
 
 ## Read the rule first
 
-1. `kb_search` the topic (or `sourceLocations` for the file you are changing),
-   then `kb_query({id})` each governing requirement or ADR. Add
-   `includeBody: true` to read its prose and context. In a search result the
-   rules are `data.answer.governing[]` (`id`, `statement`, `why.text`,
-   `restsOn`, `firmness`): read every field whole, never a slice of the
-   result. When `data.truncated` is true and no rule returned covers the
+1. `kb_search` the topic with `sourceLocations` for the file you are
+   changing. The rules are `data.answer.governing[]` (`id`, `statement`,
+   `why.text`, `restsOn`, `firmness`): read every field whole, never a slice
+   of the result, and `kb_query({id})` an id only for a field the card lacks
+   (`includeBody: true` reads its prose and context). When `data.truncated` is true and no rule returned covers the
    task's own terms, search again with them (or raise `limit`, pass
    `offset`) before concluding no rule governs.
 2. Read `firmness` (always shown, even when inferred) and `origin`:

@@ -5,7 +5,7 @@ license: AGPL-3.0-or-later
 metadata:
   displayName: Kibi Usage
   id: kibi-usage
-  version: 3.3.2
+  version: 3.3.3
   kibiCompatibility: ">=1.0.0"
   tags:
     - kibi
@@ -66,13 +66,12 @@ guess wrong (more in `resources/interfaces.md`, `operation-access.md`):
 
 ## 1. Search for prior intent
 
-Before changing behaviour, `kb_search` the question, then `kb_query({id})`
-the governing requirement; if the answer is weak, add the file in
-`sourceLocations`. The rule is in `data.answer.governing[]` (`id`,
-`statement`, `why.text`, `restsOn`): read those fields whole, never a slice
-of the result. If `data.truncated` and no
-returned rule covers the task's own terms, search again with them
-(`results-and-recovery.md`). A governing rule that shows `restsOn` and a task
+Before changing behaviour, make one `kb_search` with the task and
+`sourceLocations` for every file you will edit. `data.answer.governing[]`
+(`id`, `statement`, `why.text`, `restsOn`) is the answer: read it whole,
+never a slice; do not re-query an id it shows, `kb_query({id})` only for a
+field the card lacks. If `data.truncated` and no rule covers the task's own
+terms, search again with them (`results-and-recovery.md`). A governing rule that shows `restsOn` and a task
 that touches that condition: raise it before changing code, unless the
 person's message changes that rule. Answer a "why"
 question from its recorded `why`, or say none is; never supply one. A file without linked symbols can be governed.
