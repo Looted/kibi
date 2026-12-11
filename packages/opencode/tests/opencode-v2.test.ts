@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { createDecisionHooks } from "../src/decision-hooks";
 import pluginDefinition from "../src/index";
 import { _setConsoleError } from "../src/logger";
 import {
@@ -8,6 +11,7 @@ import {
   type V2PluginContext,
   type V2SessionContextHookInput,
   type V2ToolExecuteAfterInput,
+  type V2ToolExecuteBeforeInput,
   commandText,
   createPluginDefinition,
   createV2Setup,
@@ -20,6 +24,7 @@ import type { Hooks, PluginInput } from "../src/plugin";
 
 type Registered = {
   context?: (input: V2SessionContextHookInput) => Promise<void> | void;
+  toolBefore?: (input: V2ToolExecuteBeforeInput) => Promise<void> | void;
   tool?: (input: V2ToolExecuteAfterInput) => Promise<void> | void;
   commands: V2CommandDefinition[];
   disposed: string[];
@@ -45,10 +50,16 @@ function fakeContext(directory = "/repo/app", project = "/repo") {
       },
     },
     tool: {
-      hook: async (_name, callback) => {
-        registered.tool = callback;
+      hook: (async (name: string, callback: unknown) => {
+        if (name === "execute.before") {
+          registered.toolBefore = callback as Registered["toolBefore"];
+          return {
+            dispose: () => void registered.disposed.push("tool.before"),
+          };
+        }
+        registered.tool = callback as Registered["tool"];
         return { dispose: () => void registered.disposed.push("tool") };
-      },
+      }) as NonNullable<V2PluginContext["tool"]>["hook"],
     },
     command: {
       transform: async (callback) => {
@@ -293,6 +304,81 @@ describe("createV2Setup", () => {
       "tool.execute.after",
       "file.edited",
     ]);
+  });
+
+  test("bridges tool.execute.before and lets hold errors propagate", async () => {
+    const beforeCalls: unknown[] = [];
+    const hooks: Hooks = {
+      "tool.execute.before": async (input, output) => {
+        beforeCalls.push({ input, output });
+        throw new Error("firm requirement hold");
+      },
+    };
+    const { context, registered } = fakeContext();
+    await createV2Setup(async () => hooks)(context);
+    await expect(
+      registered.toolBefore?.({
+        tool: "edit",
+        sessionID: "ses_1",
+        id: "call_1",
+        input: { path: "src/a.ts" },
+      }),
+    ).rejects.toThrow("firm requirement hold");
+    expect(beforeCalls).toEqual([
+      {
+        input: { tool: "edit", sessionID: "ses_1" },
+        output: { args: { path: "src/a.ts" } },
+      },
+    ]);
+  });
+
+  test("v2 tool.execute.before runs the firm-requirement guard and surfaces its notice", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-opencode-v2-"));
+    try {
+      const put = (relative: string, content: string) => {
+        const target = path.join(root, relative);
+        fs.mkdirSync(path.dirname(target), { recursive: true });
+        fs.writeFileSync(target, content);
+      };
+      put(".kb/manifest.json", "{}\n");
+      put(
+        ".kb/symbols.yaml",
+        "symbols:\n  - id: SYM-computeTotal\n    title: computeTotal\n    sourceFile: src/checkout.ts\n    relationships:\n      - type: implements\n        target: REQ-checkout-rounding\n",
+      );
+      put(
+        ".kb/requirements/REQ-checkout-rounding.md",
+        "---\nid: REQ-checkout-rounding\ntitle: Checkout totals round to cents\nstatus: open\norigin:\n  kind: human\n  recorded_at: '2026-10-01T00:00:00Z'\n---\n",
+      );
+      put("src/checkout.ts", "export const computeTotal = 1;\n");
+      const decisions = createDecisionHooks({
+        workspaceRoot: root,
+        stateRoot: path.join(root, ".state"),
+        env: {},
+      });
+      const hooks: Hooks = {
+        "tool.execute.before": async (toolCall, output) => {
+          decisions.beforeTool(
+            toolCall?.tool,
+            toolCall?.sessionID,
+            output?.args,
+          );
+        },
+      };
+      const { context, registered } = fakeContext();
+      await createV2Setup(async () => hooks)(context);
+      const edit = {
+        tool: "edit",
+        sessionID: "ses_1",
+        id: "call_1",
+        input: { filePath: path.join(root, "src/checkout.ts") },
+      };
+      await expect(registered.toolBefore?.(edit)).rejects.toThrow(
+        "implements a firm requirement",
+      );
+      await expect(registered.toolBefore?.(edit)).resolves.toBeUndefined();
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 
   test("registers config-provided commands through command.transform", async () => {
