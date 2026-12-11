@@ -1408,20 +1408,41 @@ kb_preview_upsert_contradiction(Type, Props, Relationships, SkipContradiction) :
     memberchk(SkipContradiction, [true, false]),
     with_kb_mutex(
         call_cleanup(
-            catch(
-                rdf_transaction((
-                    kb_stage(rdf_mutation),
-                    kb_stage_upsert_mutation(Type, Id, Props, Relationships, SkipContradiction),
-                    throw(kibi_preview_rolled_back)
-                )),
-                Caught,
-                (   Caught == kibi_preview_rolled_back
-                ->  true
-                ;   throw(Caught)
-                )
-            ),
+            kb_preview_rolled_back(Type, Id, Props, Relationships, SkipContradiction),
             kb_refresh_entity_index(Id)
         )
+    ).
+
+%% kb_preview_rolled_back(+Type, +Id, +Props, +Relationships, +SkipContradiction)
+% Stage an upsert in an rdf_transaction that is always rolled back, so the
+% staging checks (validation, contradictions) run without writing.  The
+% rollback is a failure, not a throw: throwing out of rdf_transaction/1 made
+% SWI-Prolog 11 abort with "invalid term_t ... (out of range)" while semweb
+% discarded the transaction (see what_if_staged_witnesses/3 in checks.pl).  An
+% error the staging itself raises is carried out in a global and rethrown
+% outside; staging that fails makes this fail, as before.
+kb_preview_rolled_back(Type, Id, Props, Relationships, SkipContradiction) :-
+    Key = kibi_preview_error,
+    nb_setval(Key, none),
+    (   rdf_transaction((
+            catch(
+                (   kb_stage(rdf_mutation),
+                    kb_stage_upsert_mutation(Type, Id, Props, Relationships, SkipContradiction),
+                    nb_setval(Key, staged)
+                ),
+                Error,
+                nb_setval(Key, raised(Error))
+            ),
+            fail
+        ))
+    ->  true
+    ;   true
+    ),
+    nb_getval(Key, Result),
+    nb_setval(Key, none),
+    (   Result = raised(Caught)
+    ->  throw(Caught)
+    ;   Result == staged
     ).
 
 %% kb_stage_upserts(+Entries, -ChangeKinds)
