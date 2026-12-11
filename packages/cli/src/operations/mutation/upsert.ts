@@ -1237,6 +1237,10 @@ export async function executeUpsert(
             id: input.id,
             before: created === 1 ? undefined : priorEntity,
             after: writtenEntity,
+            supersededIds: validated.relationships
+              .filter((r) => r.type === "supersedes")
+              .map((r) => r.to)
+              .filter((t): t is string => typeof t === "string"),
             prolog: requireProlog(context),
             workspaceRoot: context.workspaceRoot,
           })

@@ -203,4 +203,49 @@ describe("kb_upsert notes on a requirement's reason", () => {
     expect(result.status, JSON.stringify(result)).toBe("success");
     expect(reasonNotes(result)).toEqual([]);
   }, 300_000);
+
+  test("updating a requirement with a recorded rationale in place quotes its previous rationale/assumptions", () => {
+    const result = upsert({
+      type: "req",
+      id: "REQ-quota-ceiling",
+      properties: {
+        title: "A client has at most 750 calls",
+        status: "open",
+        rationale: "New dedicated gateway tier raised headroom.",
+      },
+    });
+    expect(result.status, JSON.stringify(result)).toBe("success");
+    const warnings = (result.data.warnings ?? []) as string[];
+    const note = warnings.find((w) =>
+      w.includes("was updated in place; its previous rationale/assumptions were"),
+    );
+    expect(note).toBeDefined();
+    expect(note).toContain(RECORDED_REASON);
+  }, 300_000);
+
+  test("superseding a requirement quotes the superseded requirement's rationale/assumptions", () => {
+    const result = upsert({
+      type: "req",
+      id: "REQ-quota-ceiling-v2",
+      properties: {
+        title: "A client has at most 1000 calls",
+        status: "open",
+        origin: { kind: "agent" },
+        rationale: "Enterprise tier needs higher burst.",
+      },
+      relationships: [
+        {
+          type: "supersedes",
+          from: "REQ-quota-ceiling-v2",
+          to: "REQ-quota-ceiling",
+        },
+      ],
+    });
+    expect(result.status, JSON.stringify(result)).toBe("success");
+    const warnings = (result.data.warnings ?? []) as string[];
+    const note = warnings.find((w) =>
+      w.includes("REQ-quota-ceiling-v2 supersedes REQ-quota-ceiling"),
+    );
+    expect(note).toBeDefined();
+  }, 300_000);
 });
