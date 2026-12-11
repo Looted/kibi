@@ -38,7 +38,9 @@ logic_claims:
   - CLAIM-CD06F6A8D9ECB89F
 origin:
   kind: agent
-  recorded_at: '2026-12-11T14:26:06.124Z'
+  ref: 'Statement approved as written on 2026-12-11: "Approve both as written".'
+  approved_by: maintainer
+  recorded_at: '2026-12-11T14:51:22.329Z'
 id: REQ-kb-search-anchors-on-named-code
 type: req
 ---

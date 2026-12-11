@@ -17,7 +17,9 @@ logic_claims:
   - CLAIM-F505479B2175DAB2
 origin:
   kind: agent
-  recorded_at: '2026-12-11T14:25:49.122Z'
+  ref: 'Statement approved as written on 2026-12-11: "Approve both as written".'
+  approved_by: maintainer
+  recorded_at: '2026-12-11T14:51:25.433Z'
 id: REQ-kb-search-weak-names-code-file
 type: req
 priority: should
