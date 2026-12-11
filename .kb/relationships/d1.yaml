@@ -706,3 +706,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-62a883951171
+  - type: constrains
+    from: REQ-kb-search-anchors-on-named-code
+    to: FACT-search-anchor-subject
+    created_at: 2026-12-11T14:26:07.108Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1aa4f77b42af
+  - type: requires_property
+    from: REQ-kb-search-anchors-on-named-code
+    to: FACT-search-anchor-searches-named-files
+    created_at: 2026-12-11T14:26:07.167Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2d8eff1efd46
+  - type: requires_property
+    from: REQ-kb-search-anchors-on-named-code
+    to: FACT-search-anchor-ambiguous-symbol
+    created_at: 2026-12-11T14:26:07.202Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d40f4b111708
+  - type: requires_property
+    from: REQ-kb-search-anchors-on-named-code
+    to: FACT-search-anchor-lists-files
+    created_at: 2026-12-11T14:26:07.229Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2c005dcb673e
+  - type: specified_by
+    from: REQ-kb-search-anchors-on-named-code
+    to: SCEN-kb-search-anchors-on-named-code
+    created_at: 2026-12-11T14:26:07.256Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-36db79d5dc98
+  - type: specified_by
+    from: REQ-kb-search-anchors-on-named-code
+    to: SCEN-kb-search-anchors-ambiguous-symbol
+    created_at: 2026-12-11T14:26:07.283Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-14a00ec38e36
+  - type: specified_by
+    from: REQ-kb-search-anchors-on-named-code
+    to: SCEN-NEG-kb-search-anchors-NO-FILE-FROM-NAMED-CODE
+    created_at: 2026-12-11T14:26:07.311Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e2396dd95c6f

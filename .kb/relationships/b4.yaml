@@ -538,3 +538,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-be103fccaf40
+  - type: verified_by
+    from: SCEN-kb-search-weak-names-code-file
+    to: TEST-kb-search-anchors-on-named-code
+    created_at: 2026-12-11T14:26:26.020Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1e77a5c56931
+  - type: assumes
+    from: SCEN-kb-search-weak-names-code-file
+    to: FACT-search-next-step-code-file
+    created_at: 2026-12-11T14:26:26.071Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2aebf4c17046

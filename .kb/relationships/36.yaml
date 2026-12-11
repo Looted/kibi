@@ -734,3 +734,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3961f480a7f5
+  - type: verified_by
+    from: SCEN-kb-search-anchors-ambiguous-symbol
+    to: TEST-kb-search-anchors-on-named-code
+    created_at: 2026-12-11T14:26:23.133Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-36d6b6923518
+  - type: assumes
+    from: SCEN-kb-search-anchors-ambiguous-symbol
+    to: FACT-search-anchor-ambiguous-symbol
+    created_at: 2026-12-11T14:26:23.223Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4016bddfaf69

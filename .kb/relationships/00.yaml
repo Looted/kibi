@@ -363,3 +363,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ebb95ba7c3e9
+  - type: constrains
+    from: REQ-kb-search-weak-names-code-file
+    to: FACT-search-next-step-subject
+    created_at: 2026-12-11T14:26:10.915Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-353938914645
+  - type: requires_property
+    from: REQ-kb-search-weak-names-code-file
+    to: FACT-search-next-step-code-file
+    created_at: 2026-12-11T14:26:10.942Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9a88fbfe87aa
+  - type: specified_by
+    from: REQ-kb-search-weak-names-code-file
+    to: SCEN-kb-search-weak-names-code-file
+    created_at: 2026-12-11T14:26:10.956Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a09459f7ffc4
+  - type: specified_by
+    from: REQ-kb-search-weak-names-code-file
+    to: SCEN-NEG-kb-search-weak-names-code-file-TITLES-BEFORE-NAMED-CODE
+    created_at: 2026-12-11T14:26:10.970Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e6e63403b5bf
