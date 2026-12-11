@@ -1,7 +1,7 @@
 {
   "schema": "kibi.swipl-build.v1",
   "target": "darwin-arm64",
-  "swiplVersion": "10.0.2",
+  "swiplVersion": "11.0.2",
   "sourceArchiveSha256": "<sha256 of the upstream SWI-Prolog source archive>",
   "dependencies": "<pinned openssl, pcre2, zlib versions from scripts/swipl-version.json>",
   "sourcePatches": "<pinned source patches from scripts/swipl-version.json>",
