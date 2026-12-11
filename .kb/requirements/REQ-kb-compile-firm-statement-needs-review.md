@@ -7,7 +7,9 @@ tags:
   - planning
 origin:
   kind: agent
-  recorded_at: '2026-12-11T15:47:34.090Z'
+  ref: 'Statement approved as written on 2026-12-11: "Approve both as written".'
+  approved_by: maintainer
+  recorded_at: '2026-12-11T17:52:55.922Z'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
 semantic_source_hash: 376c659ff8a138e8e1fdc3fe6c8646e555bd129a553f3ac98ab9e8258d5e34cc
