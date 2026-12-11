@@ -89,6 +89,19 @@ export function focusedSymbols(
 }
 
 /**
+ * Names of the symbols a read or edit has in view: those the focus touches,
+ * else every symbol of the file (a whole-file view, or a focus no symbol
+ * covers).
+ */
+export function symbolNamesInView(
+  symbols: readonly IndexedSymbol[],
+  focus: readonly LineRange[] | undefined,
+): string[] {
+  const focused = focusedSymbols(symbols, focus);
+  return (focused.length > 0 ? focused : symbols).map((symbol) => symbol.title);
+}
+
+/**
  * Lines an edit will replace, located in the current file content from the
  * edit's `old_string`/`oldString` (single edits and `edits` lists).
  */
@@ -707,6 +720,8 @@ export type DownstreamEditInput = {
   sessionKey: string | undefined;
   /** Most characters the note may take; defaults to {@link MAX_SNIPPET_CHARS}. */
   maxChars?: number | undefined;
+  /** Lines the edit targets; the symbols they touch rank the rows. Whole file when absent. */
+  focus?: readonly LineRange[] | undefined;
 };
 
 /** Firm requirements of the code that imports an edited file, ready to show. */
@@ -742,6 +757,11 @@ export function downstreamEditNote(
     files: input.files,
     summarize: input.summarize,
     maxResults: MAX_DOWNSTREAM_EDIT_ROWS,
+    inView: symbolNamesInView(
+      input.files[input.relativePath] ?? [],
+      input.focus,
+    ),
+    contextTerms: [path.posix.basename(input.relativePath)],
   })) {
     if (snippetSlotTaken(input.stateDir, readRowSlot(input.sessionKey, hit.id)))
       continue;
@@ -1002,6 +1022,7 @@ export function editKnowledgeContext(
             summarize: input.summarize,
             workspaceRoot: input.workspaceRoot,
             files: input.files,
+            focus: input.focusFor?.(relativePath),
             ...slots,
             maxChars,
           })

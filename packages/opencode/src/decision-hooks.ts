@@ -377,6 +377,7 @@ export function createDecisionHooks(
           summarize,
           workspaceRoot,
           files: index.files,
+          focus,
           stateDir,
           sessionKey: sessionId ?? "",
         });

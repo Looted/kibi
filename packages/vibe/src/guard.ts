@@ -634,6 +634,7 @@ export function firmEditBeforeReason(
       summarize,
       workspaceRoot,
       files,
+      focus,
       stateDir: decision.stateDir,
       sessionKey: input.sessionId ?? "",
     });

@@ -637,6 +637,7 @@ export async function runHook(
           summarize: createEntitySummarizer(cwd),
           workspaceRoot: cwd,
           files: linkedFiles(cwd, stateDir),
+          focus,
           stateDir,
           sessionKey: input.conversationId,
         });

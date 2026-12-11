@@ -5,6 +5,7 @@ import path from "node:path";
 
 import {
   downstreamFirmRequirements,
+  meaningfulTerms,
   resolvedRelativeImports,
 } from "../src/downstream-consumers.js";
 import type { EntitySummary, IndexedSymbol } from "../src/knowledge-index.js";
@@ -481,5 +482,153 @@ describe("downstreamFirmRequirements", () => {
     const full = read(own, "k2");
     expect(full?.ids).toEqual(own);
     expect(full?.text).not.toContain("used by");
+  });
+});
+
+describe("downstream ranking by relevance", () => {
+  const importer = (root: string, rel: string, extra = "") =>
+    writeFile(
+      root,
+      rel,
+      `import { trashDocument } from "../documents/documents.usecases.js";\n${extra}`,
+    );
+
+  function trashFixture() {
+    const root = makeTempDir();
+    importer(root, "src/files/ingestion-folders.ts");
+    importer(root, "src/share-links/share-links.usecases.ts");
+    const files = {
+      "src/files/ingestion-folders.ts": [
+        sym("ignoreFile", ["REQ-files-ignore"]),
+      ],
+      "src/share-links/share-links.usecases.ts": [
+        sym("getShareLink", ["REQ-papra-share-link-410"]),
+      ],
+      "src/documents/documents.usecases.ts": [sym("trashDocument", [])],
+    };
+    const summarize = makeSummarizer({
+      "REQ-files-ignore": {
+        title: "Ingestion folder ignore patterns",
+        statement: "Files matching an ignore pattern are never ingested.",
+      },
+      "REQ-papra-share-link-410": {
+        title: "Share link of a trashed document",
+        statement:
+          "A public share link answers 410 Gone when its document is in the trash. The link itself is never deleted on trash.",
+      },
+    });
+    return { root, files, summarize };
+  }
+
+  test("a requirement sharing words with the edited symbol beats one that sorts first by id", () => {
+    const { root, files, summarize } = trashFixture();
+    const base = {
+      workspaceRoot: root,
+      relativePath: "src/documents/documents.usecases.ts",
+      files,
+      summarize,
+      maxResults: 1,
+    };
+    expect(downstreamFirmRequirements(base).map((hit) => hit.id)).toEqual([
+      "REQ-files-ignore",
+    ]);
+    expect(
+      downstreamFirmRequirements({
+        ...base,
+        inView: ["trashDocument"],
+        contextTerms: ["documents.usecases"],
+      }).map((hit) => hit.id),
+    ).toEqual(["REQ-papra-share-link-410"]);
+  });
+
+  test("the edit note and the read rows rank by the symbols in view", () => {
+    const { root, files, summarize } = trashFixture();
+    const note = downstreamEditNote({
+      relativePath: "src/documents/documents.usecases.ts",
+      summarize,
+      workspaceRoot: root,
+      files,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    expect(note?.ids[0]).toBe("REQ-papra-share-link-410");
+  });
+
+  test("splits camelCase and snake_case, drops stopwords and short words, stems plurals", () => {
+    expect(
+      [...meaningfulTerms("trashDocuments of the user_links")].sort(),
+    ).toEqual(["document", "link", "trash", "user"]);
+    expect([...meaningfulTerms("HTTPServer entries classes")].sort()).toEqual([
+      "class",
+      "entry",
+      "http",
+      "server",
+    ]);
+    expect(meaningfulTerms("is of a to").size).toBe(0);
+  });
+
+  test("equal relevance falls back to direct tier, then a referenced symbol, then id", () => {
+    const root = makeTempDir();
+    writeFile(
+      root,
+      "src/documents/a.ts",
+      `import { other } from "./target.js";\n`,
+    );
+    writeFile(
+      root,
+      "src/documents/b.ts",
+      `import { wanted } from "./target.js";\nwanted();\n`,
+    );
+    writeFile(
+      root,
+      "src/billing/m.ts",
+      `import { x } from "../documents/z.js";\n`,
+    );
+    const files = {
+      "src/documents/a.ts": [sym("a", ["REQ-a"])],
+      "src/documents/b.ts": [sym("b", ["REQ-b"])],
+      "src/billing/m.ts": [sym("m", ["REQ-0-module"])],
+      "src/documents/target.ts": [sym("wanted", [])],
+    };
+    const hits = downstreamFirmRequirements({
+      workspaceRoot: root,
+      relativePath: "src/documents/target.ts",
+      files,
+      summarize: makeSummarizer(),
+      maxResults: 5,
+      inView: ["wanted"],
+    });
+    expect(hits.map((hit) => hit.id)).toEqual([
+      "REQ-b",
+      "REQ-a",
+      "REQ-0-module",
+    ]);
+    expect(hits.map((hit) => hit.tier)).toEqual(["direct", "direct", "module"]);
+  });
+
+  test("a 1,300-entry index cannot hide the relevant importer", () => {
+    const root = makeTempDir();
+    const files: Record<string, IndexedSymbol[]> = {};
+    for (let i = 0; i < 1299; i++) {
+      const rel = `src/noise/n${String(i).padStart(4, "0")}.ts`;
+      writeFile(root, rel, `import { x } from "../elsewhere/x.js";\n`);
+      files[rel] = [sym(`n${i}`, [`REQ-000-noise-${i}`])];
+    }
+    writeFile(
+      root,
+      "src/share-links/late.ts",
+      `import { trashDocument } from "../documents/documents.usecases.js";\n`,
+    );
+    files["src/share-links/late.ts"] = [sym("late", ["REQ-zzz-share-link"])];
+    const hits = downstreamFirmRequirements({
+      workspaceRoot: root,
+      relativePath: "src/documents/documents.usecases.ts",
+      files,
+      summarize: makeSummarizer({
+        "REQ-zzz-share-link": { title: "Share link of a trashed document" },
+      }),
+      inView: ["trashDocument"],
+    });
+    expect(hits.map((hit) => hit.id)).toEqual(["REQ-zzz-share-link"]);
   });
 });

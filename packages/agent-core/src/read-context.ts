@@ -27,6 +27,7 @@ import {
   focusedSymbols,
   implementedRequirementIds,
   isRetiredStatus,
+  symbolNamesInView,
 } from "./snippets.js";
 
 /**
@@ -1280,6 +1281,7 @@ function downstreamForReads(
       files: input.files,
       summarize: input.summarize,
       maxResults: MAX_DOWNSTREAM_ROWS,
+      inView: symbolNamesInView(input.files[relative] ?? [], read.focus),
     })) {
       if (seen.has(hit.id)) continue;
       seen.add(hit.id);

@@ -607,6 +607,7 @@ function queueEditPreToolUse(
     summarize: workspace.summarize,
     workspaceRoot: workspace.root,
     files: workspace.index().files,
+    focus,
     ...slots,
   });
   const say = (text: string, action: string) =>

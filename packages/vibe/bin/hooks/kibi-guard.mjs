@@ -10111,7 +10111,8 @@ function chooseAssumptions(restsOn, options = {}) {
 // ../agent-core/dist/downstream-consumers.js
 import fs8 from "node:fs";
 import path10 from "node:path";
-var MAX_SCAN_FILES = 300;
+var MAX_SCAN_FILES = 1500;
+var MAX_SCAN_MS = 120;
 var MAX_HEADER_BYTES = 12 * 1024;
 var MAX_DIRECT_FAN_IN = 6;
 var MAX_MODULE_FAN_IN = 4;
@@ -10142,6 +10143,128 @@ var GENERIC_DIR = new Set([
 ]);
 var EXT_RE = /\.(?:[cm]?[jt]sx?|d\.ts)$/i;
 var IMPORT_SPEC_RE = /(?:\b(?:import|export)\b[^"'`\n;]*?\bfrom\s*["']([^"']+)["']|\b(?:require|import)\s*\(\s*["']([^"']+)["']\s*\))/g;
+var STOPWORDS = new Set([
+  "the",
+  "and",
+  "for",
+  "are",
+  "was",
+  "were",
+  "not",
+  "but",
+  "with",
+  "that",
+  "this",
+  "these",
+  "those",
+  "from",
+  "into",
+  "onto",
+  "its",
+  "has",
+  "have",
+  "had",
+  "can",
+  "will",
+  "shall",
+  "must",
+  "should",
+  "may",
+  "when",
+  "then",
+  "than",
+  "any",
+  "all",
+  "each",
+  "every",
+  "one",
+  "two",
+  "who",
+  "what",
+  "which",
+  "where",
+  "while",
+  "also",
+  "only",
+  "never",
+  "always",
+  "does",
+  "did",
+  "done",
+  "been",
+  "being",
+  "their",
+  "there",
+  "they",
+  "them",
+  "his",
+  "her",
+  "our",
+  "your",
+  "use",
+  "used",
+  "uses",
+  "via",
+  "per",
+  "out",
+  "off",
+  "own",
+  "such",
+  "same",
+  "more",
+  "most",
+  "less",
+  "else",
+  "after",
+  "before",
+  "about",
+  "over",
+  "under",
+  "both",
+  "either",
+  "whose"
+]);
+function stemPlural(word) {
+  if (word.length > 4 && word.endsWith("ies"))
+    return `${word.slice(0, -3)}y`;
+  if (word.length > 5 && word.endsWith("sses"))
+    return word.slice(0, -2);
+  if (word.length > 3 && word.endsWith("s") && !/(?:ss|us|is)$/.test(word))
+    return word.slice(0, -1);
+  return word;
+}
+function meaningfulTerms(text) {
+  const terms = new Set;
+  const spaced = text.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2");
+  for (const raw of spaced.split(/[^A-Za-z0-9]+/)) {
+    const lower = raw.toLowerCase();
+    if (lower.length < 3 || STOPWORDS.has(lower))
+      continue;
+    const word = stemPlural(lower);
+    if (word.length < 3 || STOPWORDS.has(word))
+      continue;
+    terms.add(word);
+  }
+  return terms;
+}
+function sharedTerms(a, b) {
+  let count = 0;
+  for (const term of a)
+    if (b.has(term))
+      count++;
+  return count;
+}
+function escapeRegExp2(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+function referencedNames(inView) {
+  const names = new Set;
+  for (const name of inView)
+    for (const part of name.split(/[^\w$]+/))
+      if (part.length >= 3)
+        names.add(part);
+  return [...names];
+}
 function toPosix(filePath) {
   return filePath.replaceAll("\\", "/").replace(/^\.\//, "");
 }
@@ -10214,20 +10337,43 @@ function downstreamFirmRequirements(input) {
     for (const id of sym.implements)
       ownIds.add(id);
   }
-  const directFiles = new Set;
-  const moduleDirs = new Set;
-  const directHits = [];
-  const moduleHits = [];
-  let scanned = 0;
+  const inView = input.inView ?? [];
+  const viewTerms = meaningfulTerms([...inView, ...input.contextTerms ?? []].join(" "));
+  const viewNames = referencedNames(inView);
+  const scores = new Map;
+  const scoreOf = (id) => {
+    let score = scores.get(id);
+    if (score === undefined) {
+      const summary = input.summarize(id);
+      score = viewTerms.size === 0 ? 0 : sharedTerms(meaningfulTerms(`${summary.title ?? ""} ${summary.statement ?? ""}`), viewTerms);
+      scores.set(id, score);
+    }
+    return score;
+  };
+  const candidates = [];
   for (const [rawPath, symbols] of Object.entries(input.files)) {
-    if (scanned >= MAX_SCAN_FILES)
-      break;
     const candidatePath = toPosix(rawPath);
     if (candidatePath === targetPath || TEST_FILE.test(candidatePath))
       continue;
     const firm = currentFirmRequirements(symbols, input.summarize, ownIds);
     if (firm.length === 0)
       continue;
+    candidates.push({
+      candidatePath,
+      firm,
+      best: Math.max(...firm.map((item) => scoreOf(item.id)))
+    });
+  }
+  candidates.sort((a, b) => b.best - a.best || a.candidatePath.localeCompare(b.candidatePath));
+  const directFiles = new Set;
+  const moduleDirs = new Set;
+  const directHits = [];
+  const moduleHits = [];
+  const deadline = Date.now() + MAX_SCAN_MS;
+  let scanned = 0;
+  for (const { candidatePath, firm } of candidates) {
+    if (scanned >= MAX_SCAN_FILES || Date.now() > deadline)
+      break;
     scanned++;
     const header = readHeader(path10.join(input.workspaceRoot, candidatePath));
     if (!header)
@@ -10236,50 +10382,44 @@ function downstreamFirmRequirements(input) {
     if (imports.length === 0)
       continue;
     const isDirect = imports.some((stem) => stem === targetStem || stem === targetDir);
-    if (isDirect) {
+    const importsTargetModule = !isDirect && allowModuleTier && path10.posix.dirname(candidatePath) !== targetDir && imports.some((stem) => path10.posix.dirname(stem) === targetDir);
+    if (!isDirect && !importsTargetModule)
+      continue;
+    const references = viewNames.some((name) => new RegExp(`(?<![\\w$])${escapeRegExp2(name)}(?![\\w$])`).test(header));
+    const hits = isDirect ? directHits : moduleHits;
+    if (isDirect)
       directFiles.add(candidatePath);
-      for (const item of firm) {
-        directHits.push({
-          id: item.id,
-          symbol: item.symbol,
-          relativePath: candidatePath,
-          tier: "direct"
-        });
-      }
-      continue;
-    }
-    if (!allowModuleTier)
-      continue;
-    const candidateDir = path10.posix.dirname(candidatePath);
-    if (candidateDir === targetDir)
-      continue;
-    const importsTargetModule = imports.some((stem) => path10.posix.dirname(stem) === targetDir);
-    if (importsTargetModule) {
-      moduleDirs.add(candidateDir);
-      for (const item of firm) {
-        moduleHits.push({
-          id: item.id,
-          symbol: item.symbol,
-          relativePath: candidatePath,
-          tier: "module"
-        });
-      }
+    else
+      moduleDirs.add(path10.posix.dirname(candidatePath));
+    for (const item of firm) {
+      hits.push({
+        id: item.id,
+        symbol: item.symbol,
+        relativePath: candidatePath,
+        tier: isDirect ? "direct" : "module",
+        score: scoreOf(item.id),
+        references
+      });
     }
   }
   const ordered = [];
-  if (directFiles.size <= MAX_DIRECT_FAN_IN) {
-    ordered.push(...directHits.sort((a, b) => a.id.localeCompare(b.id) || a.relativePath.localeCompare(b.relativePath)));
-  }
-  if (moduleDirs.size <= MAX_MODULE_FAN_IN) {
-    ordered.push(...moduleHits.sort((a, b) => a.id.localeCompare(b.id) || a.relativePath.localeCompare(b.relativePath)));
-  }
+  if (directFiles.size <= MAX_DIRECT_FAN_IN)
+    ordered.push(...directHits);
+  if (moduleDirs.size <= MAX_MODULE_FAN_IN)
+    ordered.push(...moduleHits);
+  ordered.sort((a, b) => b.score - a.score || (a.tier === b.tier ? 0 : a.tier === "direct" ? -1 : 1) || Number(b.references) - Number(a.references) || a.id.localeCompare(b.id) || a.relativePath.localeCompare(b.relativePath));
   const seenIds = new Set;
   const results = [];
   for (const hit of ordered) {
     if (seenIds.has(hit.id))
       continue;
     seenIds.add(hit.id);
-    results.push(hit);
+    results.push({
+      id: hit.id,
+      symbol: hit.symbol,
+      relativePath: hit.relativePath,
+      tier: hit.tier
+    });
     if (results.length >= maxResults)
       break;
   }
@@ -10304,6 +10444,10 @@ function focusedSymbols(symbols, focus) {
   if (!focus)
     return [];
   return symbols.filter((symbol) => focus.some((range) => overlaps(symbol, range))).sort((left, right) => span(left) - span(right));
+}
+function symbolNamesInView(symbols, focus) {
+  const focused = focusedSymbols(symbols, focus);
+  return (focused.length > 0 ? focused : symbols).map((symbol) => symbol.title);
 }
 function editFocus(absolutePath, toolInput) {
   const input = toolInput ?? {};
@@ -10408,7 +10552,9 @@ function downstreamEditNote(input) {
     relativePath: input.relativePath,
     files: input.files,
     summarize: input.summarize,
-    maxResults: MAX_DOWNSTREAM_EDIT_ROWS
+    maxResults: MAX_DOWNSTREAM_EDIT_ROWS,
+    inView: symbolNamesInView(input.files[input.relativePath] ?? [], input.focus),
+    contextTerms: [path11.posix.basename(input.relativePath)]
   })) {
     if (snippetSlotTaken(input.stateDir, readRowSlot(input.sessionKey, hit.id)))
       continue;
@@ -11366,7 +11512,7 @@ function wholeFileCandidates(view, summarize) {
     firmFocus: false
   }));
 }
-var STOPWORDS = new Set([
+var STOPWORDS2 = new Set([
   "get",
   "set",
   "is",
@@ -11394,7 +11540,7 @@ function stem(word) {
   return word.length > 3 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word;
 }
 function nameWords(text) {
-  return new Set(text.replace(/([a-z0-9])([A-Z])/g, "$1 $2").split(/[^A-Za-z0-9]+/).map((word) => word.toLowerCase()).filter((word) => word !== "" && !STOPWORDS.has(word)).map(stem));
+  return new Set(text.replace(/([a-z0-9])([A-Z])/g, "$1 $2").split(/[^A-Za-z0-9]+/).map((word) => word.toLowerCase()).filter((word) => word !== "" && !STOPWORDS2.has(word)).map(stem));
 }
 function nameOverlap(name, title) {
   const words = nameWords(name);
@@ -11968,7 +12114,8 @@ function downstreamForReads(reads, input) {
       relativePath: relative,
       files: input.files,
       summarize: input.summarize,
-      maxResults: MAX_DOWNSTREAM_ROWS
+      maxResults: MAX_DOWNSTREAM_ROWS,
+      inView: symbolNamesInView(input.files[relative] ?? [], read.focus)
     })) {
       if (seen.has(hit.id))
         continue;
@@ -12362,6 +12509,7 @@ function firmEditBeforeReason(workspaceRoot, payload, env = process.env) {
       summarize,
       workspaceRoot,
       files,
+      focus,
       stateDir: decision.stateDir,
       sessionKey: input.sessionId ?? ""
     });
