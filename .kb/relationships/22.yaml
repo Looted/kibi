@@ -776,3 +776,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ace80df1778c
+  - type: executable_for
+    from: SYM-test-record-closing-word-e2e
+    to: TEST-record-notes-closing-word
+    created_at: 2026-12-11T07:34:45.001Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9958688c572d

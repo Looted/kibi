@@ -43,8 +43,8 @@ metadata:
 
 Kibi records what the code must do and why. These steps expand the brief
 every Kibi surface opens with. Ask the person only for a decision: a
-conflict with a recorded rule, a choice between behaviours, an exception,
-or wording of a rule that says more or less than theirs. Do the steps a
+request that would make a recorded rule false or defeat its why, a choice
+between behaviours, or wording of a rule that says more or less than theirs. Do the steps a
 Kibi result lists without asking, then report them.
 
 ## Interface Selection
@@ -82,10 +82,9 @@ Hook snippets (`resources/hook-snippets.md`) name the requirements a file
 implements, what they keep true, and their tests. Their rows are the
 rules of the code in view, not of the task: a rule governs only if its
 statement covers the request; name what differs when you ask. A request that
-would make a recorded requirement or ADR false (narrowing it or adding an
-exception counts; touching its code does not) is a question, not a task: name
-every rule it touches and ask; change code or rule only when the
-person says so. Load `kibi-decisions` when a request conflicts with a rule.
+would make a recorded rule false or defeat its why is a question, not a task:
+name the rule and ask. A change its why allows past what the person said or
+its test checks is a task: make it, correct the record. Load `kibi-decisions` when a request conflicts with a rule.
 
 ## 3. Record
 

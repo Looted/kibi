@@ -91,12 +91,12 @@ name the missing capability. Never read or edit `.kb/` files directly.
 ## Decide
 
 - **Request conflicts with a recorded rule (any firmness):** the request would
-  make the rule's statement false, including narrowing it or adding an
-  exception (touching the same code is not a conflict; when you cannot tell,
-  ask). Name the rule (id and what it requires) and ask whether to change it;
-  when the change touches several recorded rules (the other requirements that
-  `kb_query`, `kb_search` and `kb_review_firm_edit` list beside a firm rule),
-  one question names every one. Do not implement the
+  make the rule's statement false or defeat its why. A rule holds what the
+  person said or its test checks, no more: a change its why allows that only
+  goes past words nobody said (a list the person left open, an operation its
+  test does not cover) is a task; make it and correct the record's wording.
+  Touching the same code is not a conflict; when you cannot tell, ask.
+  Name the rule (id and what it requires) and ask whether to change it. Do not implement the
   request and do not supersede the rule until the person says to change that
   rule. A message in which they say they are changing it is that decision:
   supersede, do not ask again.

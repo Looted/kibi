@@ -517,3 +517,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1993b36d4205
+  - type: verified_by
+    from: SCEN-record-notes-closing-word-not-said
+    to: TEST-record-notes-closing-word
+    created_at: 2026-12-11T07:35:51.109Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cba30ae4cc52
+  - type: assumes
+    from: SCEN-record-notes-closing-word-not-said
+    to: FACT-record-notes-closing-word-not-said
+    created_at: 2026-12-11T07:38:47.625Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c186dc0bc417
+  - type: assumes
+    from: SCEN-record-notes-closing-word-not-said
+    to: FACT-record-closing-word-note-write-succeeds
+    created_at: 2026-12-11T07:38:47.657Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e98f47ddc54a

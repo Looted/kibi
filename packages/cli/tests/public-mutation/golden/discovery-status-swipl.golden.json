@@ -19,7 +19,6 @@
     }
   ],
   "staleReasonCount": 1,
-  "staleReasonsTruncated": false,
   "branchAttachment": {
     "gitBranch": "main",
     "kbBranch": "kb-main",
@@ -30,13 +29,14 @@
     "state": "healthy",
     "path": "/ws/.kb/branches/kb-main"
   },
-  "sessionBrief": "Kibi records this repository's requirements and decisions with their reasons.\n- Before changing behaviour, kb_search the recorded intent, kb_query the requirement that governs it.\n- Record a rule the person states with kb_record in the same turn, with their reason; it needs no permission.\n- Before your final message, run the tests linked to the code you changed, then kb_check with changed: true.\n- A request that would make a recorded requirement or decision false (narrowing it or adding an exception counts; touching code does not) is a question, not a task: name every rule touched and ask.\n- kb_record restsOn: what must stay true for their rule, in their words (\"prices are all in euros\").\n- Read answer.governing[] whole, never sliced; if truncated and no rule covers your terms, search again.\n- Hook rows are the code's rules, not the task's: a rule governs only if it covers the request.",
+  "sessionBrief": "Kibi records this repository's requirements and decisions with their reasons.\n- Before changing behaviour, kb_search for the recorded intent and kb_query the requirement that governs it.\n- Record a rule the person states with kb_record in the same turn, with their reason; it needs no permission.\n- Before your final message, run the tests linked to the code you changed, then kb_check with changed: true.\n- A request that makes a recorded rule false or defeats its why is a question, not a task: name every rule and ask. Work its why allows past what was said or tested is a task: fix the record.\n- kb_record restsOn: what must stay true for their rule, in their words (\"prices are all in euros\").\n- Read answer.governing[] whole, never sliced; if truncated and no rule covers your terms, search again.\n- Hook rows are the code's rules, not the task's: a rule governs only if it covers the request.",
   "engineStatus": {
     "state": "unavailable",
     "errorCode": "swipl_not_found",
     "detail": "no swipl",
     "recoveryRequired": false
   },
+  "staleReasonsTruncated": false,
   "proofSnapshot": "ws-hash",
   "proofSnapshotAvailable": true,
   "proofSnapshotDirty": true,

@@ -461,3 +461,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f9d5b90fb489
+  - type: specified_by
+    from: REQ-session-brief-asks-when-why-is-defeated
+    to: SCEN-session-brief-asks-when-why-is-defeated
+    created_at: 2026-12-11T07:35:14.281Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f90dfcf969de
+  - type: specified_by
+    from: REQ-session-brief-asks-when-why-is-defeated
+    to: SCEN-NEG-session-brief-asks-when-why-is-defeated-ANY-ADDITION
+    created_at: 2026-12-11T07:35:14.313Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3befca2ec975
+  - type: constrains
+    from: REQ-session-brief-asks-when-why-is-defeated
+    to: FACT-SUBJECT-kibi-session-brief
+    created_at: 2026-12-11T07:35:14.338Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-182ef5226e31
+  - type: requires_property
+    from: REQ-session-brief-asks-when-why-is-defeated
+    to: FACT-session-brief-asks-when-why-defeated
+    created_at: 2026-12-11T07:35:14.354Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b06df59bf85d
+  - type: verified_by
+    from: REQ-session-brief-asks-when-why-is-defeated
+    to: TEST-session-brief
+    created_at: 2026-12-11T07:35:14.366Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-05f8aa31ddbb
+  - type: relates_to
+    from: REQ-session-brief-asks-when-why-is-defeated
+    to: REQ-agent-core-session-brief
+    created_at: 2026-12-11T07:35:14.377Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fba2daee98e7

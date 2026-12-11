@@ -3781,6 +3781,8 @@ symbols:
       - type: covered_by
         target: TEST-kibi-proposition-complete-ingestion
       - type: covered_by
+        target: TEST-record-notes-closing-word
+      - type: covered_by
         target: TEST-rests-on-carried-on-supersede
       - type: implements
         target: REQ-kibi-operation-interface-parity
@@ -43528,6 +43530,8 @@ symbols:
         target: TEST-session-brief
       - type: implements
         target: REQ-agent-core-session-brief
+      - type: implements
+        target: REQ-session-brief-asks-when-why-is-defeated
   - id: SYM-agent-core-SESSION_BRIEF
     title: SESSION_BRIEF
     status: active
@@ -43554,6 +43558,8 @@ symbols:
         target: TEST-session-brief
       - type: implements
         target: REQ-agent-core-session-brief
+      - type: implements
+        target: REQ-session-brief-asks-when-why-is-defeated
   - id: SYM-claude-sessionStartContext
     title: sessionStartContext
     status: active
@@ -55228,6 +55234,43 @@ symbols:
         target: TEST-firm-requirement-code-changed-doubt
       - type: implements
         target: REQ-firm-requirement-code-changed-doubt
+  - id: SYM-test-closing-words
+    title: closing-words.test
+    status: active
+    sourceFile: packages/cli/tests/operations-mutation/mutation/closing-words.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-11T07:32:00.000Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-record-notes-closing-word
+  - id: SYM-test-record-closing-word-e2e
+    title: A statement that closes a list the person left open gets a note suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/upsert-assumptions.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-11T07:32:00.000Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-record-notes-closing-word
+  - id: SYM-closing-words-closingWordNote
+    title: closingWordNote
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/closing-words.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-11T07:32:00.000Z
+    relationships:
+      - type: covered_by
+        target: TEST-record-notes-closing-word
+      - type: implements
+        target: REQ-record-notes-closing-word-not-said
   - id: SYM-code-drift-code-history-before-record
     title: codeHistoryBeforeRecord
     sourceFile: packages/agent-core/src/code-drift.ts
