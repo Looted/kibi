@@ -220,6 +220,9 @@ async function createLiveFixture(root: string): Promise<LiveFixture> {
       fixtureEntityGoal("req", [
         `id=${prologAtom(id)}`,
         `title=${prologString(title)}`,
+        // The seeded rows state no origin; without a firmness they would read
+        // as the person's firm rules, which the cases do not mean.
+        "firmness=default",
         ...common,
       ]);
     const fact = (id: string, title: string, properties: readonly string[]) =>
