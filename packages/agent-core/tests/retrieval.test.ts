@@ -403,23 +403,50 @@ test("ties on score order by id", () => {
   ]);
 });
 
-test("human-authored current firm rules break tight ties ahead of imported entries", () => {
+test("human-authored current firm rules break exact ties ahead of imported entries", () => {
   const index = buildRetrievalIndex(
     [
-      req("REQ-a-imported", "Daily invitation quota", {
+      req("REQ-a-imp", "Daily invitation quota", {
         firmness: "firm",
         origin: { kind: "import" },
       }),
-      req("REQ-z-human", "Daily invitation quota", {
+      req("REQ-z-hum", "Daily invitation quota", {
         firmness: "firm",
         origin: { kind: "human" },
       }),
     ],
     [],
   );
+  // The vector ranking reverses the word ranking, so the fused scores tie
+  // (each card gets the same two reciprocal-rank terms, summed in a
+  // different order); the person-stated rule goes first despite its id.
+  expect(
+    retrieve(index, {
+      text: "daily invitation quota",
+      vectorScores: [0.1, 0.9],
+    }).ranking,
+  ).toEqual(["REQ-z-hum", "REQ-a-imp"]);
+});
+
+test("a human-origin card with a slightly lower score stays below an imported one", () => {
+  const index = buildRetrievalIndex(
+    [
+      req("REQ-a-imp", "Daily invitation quota", {
+        firmness: "firm",
+        origin: { kind: "import" },
+      }),
+      req("REQ-z-hum", "Daily invitation quota", {
+        firmness: "firm",
+        origin: { kind: "human" },
+      }),
+    ],
+    [],
+  );
+  // The words rank the imported card first by a small, real gap (one rank):
+  // no tie, so the person-stated origin must not lift the other card.
   expect(retrieve(index, { text: "daily invitation quota" }).ranking).toEqual([
-    "REQ-z-human",
-    "REQ-a-imported",
+    "REQ-a-imp",
+    "REQ-z-hum",
   ]);
 });
 

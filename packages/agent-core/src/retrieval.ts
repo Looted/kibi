@@ -481,8 +481,13 @@ const NON_GOVERNING_FACTOR = 0.5;
 const NEAR_FILE_BOOST = 0.5;
 const NEAR_DIRECTORY_BOOST = 0.25;
 const EDITED_SYMBOL_BOOST = 1;
-/** Tie-breaker for current, firm, person-stated decisions. */
-const HUMAN_ORIGIN_BOOST = 0.03;
+/**
+ * Scores closer than this (relative) count as tied. Fused scores are sums of
+ * reciprocal ranks, so equal rank positions give equal scores up to float
+ * rounding of the summation order (about 1e-16 relative); 1e-12 absorbs that
+ * noise and stays far below the smallest real gap between distinct ranks.
+ */
+const TIE_EPSILON = 1e-12;
 /** The best match on relevance alone is shown at this rank or higher. */
 const RELEVANCE_SLOT = 2;
 /** Rankings fused: each list contributes at most this many candidates. */
@@ -646,7 +651,12 @@ export function retrieve(
 
   const fused = fuse(lists, weights);
   const types = new Set(context.types ?? ["req", "adr"]);
-  const scored: Array<{ card: number; score: number; evidence: string[] }> = [];
+  const scored: Array<{
+    card: number;
+    score: number;
+    authored: boolean;
+    evidence: string[];
+  }> = [];
   for (const [position, base] of fused) {
     const card = index.cards[position] as DecisionCardData;
     if (!types.has(card.type)) continue;
@@ -678,23 +688,29 @@ export function retrieve(
       boost += EDITED_SYMBOL_BOOST;
       evidence.push(`owns ${symbol}`);
     }
-    // Small tie-breaker for current person-stated firm rules so newly recorded
-    // decisions win tight RRF ties over bulk-imported baseline entries.
-    if (
-      card.humanOrigin &&
+    // Current person-stated firm rules win exact score ties over bulk-imported
+    // baseline entries; they never outscore a better match.
+    const authored =
+      !!card.humanOrigin &&
       card.firm &&
       !NON_GOVERNING.has(card.status) &&
-      !card.supersededBy
-    ) {
-      boost += HUMAN_ORIGIN_BOOST;
-    }
-    scored.push({ card: position, score: score * (1 + boost), evidence });
+      !card.supersededBy;
+    scored.push({
+      card: position,
+      score: score * (1 + boost),
+      authored,
+      evidence,
+    });
   }
   const byScore = (
-    a: { card: number; score: number },
-    b: { card: number; score: number },
+    a: { card: number; score: number; authored?: boolean },
+    b: { card: number; score: number; authored?: boolean },
   ) =>
-    b.score - a.score ||
+    (Math.abs(a.score - b.score) <=
+    TIE_EPSILON * Math.max(Math.abs(a.score), Math.abs(b.score))
+      ? 0
+      : b.score - a.score) ||
+    Number(!!b.authored) - Number(!!a.authored) ||
     compare(
       (index.cards[a.card] as DecisionCardData).id,
       (index.cards[b.card] as DecisionCardData).id,
