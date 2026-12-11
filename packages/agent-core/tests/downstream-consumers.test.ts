@@ -35,7 +35,15 @@ function writeFile(root: string, rel: string, content: string): string {
 }
 
 function sym(title: string, reqs: string[]): IndexedSymbol {
-  return { title, line: 1, endLine: 10, implements: reqs, coveredBy: [] };
+  return {
+    id: `SYM-${title}`,
+    title,
+    line: 1,
+    endLine: 10,
+    implements: reqs,
+    coveredBy: [],
+    executableFor: [],
+  };
 }
 
 function makeSummarizer(
