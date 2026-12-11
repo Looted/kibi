@@ -8,7 +8,8 @@ tags:
   - capture
 origin:
   kind: agent
-  ref: Maintainer decision, 2026-12-11, approving the statement as worded (decision card, 07:32Z).
+  ref: 'Statement approved as written on 2026-12-11: "Approve both as written".'
+  approved_by: maintainer
   recorded_at: '2026-12-11T07:32:00.000Z'
 semantic_text: When kb_record or kb_upsert writes a requirement whose statement uses a closing word (only, solely, exclusively, nothing but, nothing else, no other) that the person's cited words do not use, the result must carry a note saying so, and the write must still succeed.
 logic_claims:
@@ -44,4 +45,4 @@ Agents turn a person's permission ("names, ids and dates are fine to send") into
 
 ## Source
 
-> Maintainer decision, 2026-12-11, approving the statement as worded (decision card, 07:32Z).
+> Statement approved as written on 2026-12-11: "Approve both as written".

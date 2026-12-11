@@ -9,7 +9,8 @@ tags:
   - session-brief
 origin:
   kind: agent
-  ref: Maintainer decision, 2026-12-11, approving the statement as worded (decision card, 07:32Z).
+  ref: 'Statement approved as written on 2026-12-11: "Approve both as written".'
+  approved_by: maintainer
   recorded_at: '2026-12-11T07:32:00.000Z'
 semantic_text: The Kibi session brief must say that a request that defeats a recorded requirement's why is a question for the person, and that a change the why allows, which only goes past what the person said or what its test checks, is a task, made with the record's wording corrected.
 logic_claims:
@@ -37,4 +38,4 @@ Agents read the conflict rule against the letter of a record and stopped on requ
 
 ## Source
 
-> Maintainer decision, 2026-12-11, approving the statement as worded (decision card, 07:32Z).
+> Statement approved as written on 2026-12-11: "Approve both as written".
