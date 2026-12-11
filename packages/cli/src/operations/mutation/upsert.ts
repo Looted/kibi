@@ -45,6 +45,7 @@ import {
   noteActions,
   stopgapNote,
 } from "./assumptions.js";
+import { closingWordNote } from "./closing-words.js";
 import {
   entityContextWarnings,
   upsertDocumentBody,
@@ -1252,6 +1253,11 @@ export async function executeUpsert(
               writtenEntity,
             ),
             droppedStopgapNote(
+              input.id,
+              created === 1 ? undefined : (priorEntity ?? writtenEntity),
+              writtenEntity,
+            ),
+            closingWordNote(
               input.id,
               created === 1 ? undefined : (priorEntity ?? writtenEntity),
               writtenEntity,

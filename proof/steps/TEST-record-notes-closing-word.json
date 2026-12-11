@@ -1,0 +1,17 @@
+{
+  "test_id": "TEST-record-notes-closing-word",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "./packages/cli/tests/operations-mutation/mutation/closing-words.test.ts"
+    ],
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/cli/tests/consumer/upsert-assumptions.test.ts"
+    ]
+  ]
+}
