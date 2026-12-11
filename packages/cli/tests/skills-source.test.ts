@@ -137,7 +137,7 @@ describe("canonical skills source", () => {
     const newCanonical = {
       "kibi-bootstrap": "3.22.0",
       "kibi-commit-review": "1.11.0",
-      "kibi-decisions": "1.17.3",
+      "kibi-decisions": "1.17.2",
       "kibi-freshness": "2.5.0",
       "kibi-provable-code": "1.0.0",
       "kibi-traceability": "2.8.0",

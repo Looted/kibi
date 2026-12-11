@@ -2,7 +2,7 @@
 id: kibi-decisions
 name: kibi-decisions
 description: "Use when the person states a rule or decision (must, never, always, from now on, we decided), when a Kibi hook asks to confirm or warns about an edit to code that implements a firm requirement, when the Stop hook says source files changed but nothing was recorded, when kb_check quotes requirement_statement_unverified, or when a request conflicts with a recorded requirement or ADR. Covers reading firmness and origin, recording a person's rule as firm with origin.ref, superseding with a Why this changed section, the kb_compile_intent unresolved/reviewCandidates/conflictReviews loop, asking before overriding a firm rule, putting decisions to the person as one numbered kibi signoff --questions view, and getting a batch of statement changes, splits, reasons or retirements approved during a knowledge base cleanup."
-version: 1.17.3
+version: 1.17.2
 kibiCompatibility: ">=1.0.0"
 tags:
   - kibi
@@ -47,11 +47,12 @@ name the missing capability. Never read or edit `.kb/` files directly.
 
 ## Read the rule first
 
-1. `kb_search` the topic with `sourceLocations` for the file you are
-   changing. The rules are `data.answer.governing[]` (`id`, `statement`,
-   `why.text`, `restsOn`, `firmness`): read every field whole, never a slice
-   of the result, and `kb_query({id})` an id only for a field the card lacks
-   (`includeBody: true` reads its prose and context). When `data.truncated` is true and no rule returned covers the
+1. `kb_search` the topic (or `sourceLocations` for the file you are changing),
+   then `kb_query({id})` each governing requirement or ADR. Add
+   `includeBody: true` to read its prose and context. In a search result the
+   rules are `data.answer.governing[]` (`id`, `statement`, `why.text`,
+   `restsOn`, `firmness`): read every field whole, never a slice of the
+   result. When `data.truncated` is true and no rule returned covers the
    task's own terms, search again with them (or raise `limit`, pass
    `offset`) before concluding no rule governs.
 2. Read `firmness` (always shown, even when inferred) and `origin`:
