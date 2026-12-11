@@ -23030,12 +23030,18 @@ symbols:
       kind: agent
       recorded_at: 2026-10-05T12:23:37.325Z
     relationships:
-      - type: implements
-        target: REQ-skillopt-run-harness-binding
+      - type: covered_by
+        target: TEST-e2e-skillopt-held-out
+      - type: covered_by
+        target: TEST-e2e-skillopt-host-neutral-optimization
       - type: covered_by
         target: TEST-skillopt-codex-optimization
       - type: covered_by
-        target: TEST-e2e-skillopt-host-neutral-optimization
+        target: TEST-skillopt-held-out-unit
+      - type: implements
+        target: REQ-skillopt-held-out-isolation
+      - type: implements
+        target: REQ-skillopt-run-harness-binding
   - id: SYM-skillopt-campaign-workflow-runconfirmcampaign-aedd45f6
     title: runConfirmCampaign
     status: active
@@ -53686,6 +53692,184 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-e2e-skillopt-claude-code-host
+  - id: SYM-skillopt-opencode-host-tests
+    title: OpenCode SkillOpt host tests
+    status: active
+    sourceFile: scripts/skillopt-eval/tests/opencode-host.test.ts
+    symbol_role: behavioral
+    granularity_reason: extractor-miss
+    origin:
+      kind: agent
+      ref: 'Operator request 2026-12-08: OpenCode as a third SkillOpt host'
+      approved_by: maintainer
+      recorded_at: 2026-12-08T21:34:42.340Z
+    relationships:
+      - type: executable_for
+        target: TEST-skillopt-opencode-host
+  - id: SYM-e2e-skillopt-opencode-host
+    title: skillopt-opencode-host.e2e
+    status: active
+    sourceFile: documentation/tests/e2e/skillopt-opencode-host.e2e.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      ref: 'Operator request 2026-12-08: OpenCode as a third SkillOpt host'
+      approved_by: maintainer
+      recorded_at: 2026-12-08T21:34:45.749Z
+    relationships:
+      - type: executable_for
+        target: TEST-e2e-skillopt-opencode-host
+  - id: SYM-opencode-host-opencode-target-host
+    title: opencodeTargetHost
+    sourceFile: scripts/skillopt-eval/runtime/opencode-host.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T21:34:51.114Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-skillopt-opencode-host
+      - type: covered_by
+        target: TEST-skillopt-opencode-host
+      - type: implements
+        target: REQ-skillopt-opencode-host-target-cell
+  - id: SYM-opencode-host-opencode-config
+    title: opencodeConfig
+    sourceFile: scripts/skillopt-eval/runtime/opencode-host.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T21:34:52.800Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-skillopt-opencode-host
+      - type: covered_by
+        target: TEST-skillopt-opencode-host
+      - type: implements
+        target: REQ-skillopt-opencode-host-target-cell
+  - id: SYM-opencode-host-opencode-permissions
+    title: opencodePermissions
+    sourceFile: scripts/skillopt-eval/runtime/opencode-host.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T21:34:54.135Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-skillopt-opencode-host
+      - type: covered_by
+        target: TEST-skillopt-opencode-host
+      - type: implements
+        target: REQ-skillopt-opencode-host-target-cell
+  - id: SYM-opencode-host-opencode-target-env
+    title: opencodeTargetEnv
+    sourceFile: scripts/skillopt-eval/runtime/opencode-host.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T21:34:55.455Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-skillopt-opencode-host
+      - type: covered_by
+        target: TEST-skillopt-opencode-host
+      - type: implements
+        target: REQ-skillopt-opencode-host-target-cell
+  - id: SYM-opencode-host-opencode-stream-to-codex-jsonl
+    title: opencodeStreamToCodexJsonl
+    sourceFile: scripts/skillopt-eval/runtime/opencode-host.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T21:34:56.716Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-skillopt-opencode-host
+      - type: covered_by
+        target: TEST-skillopt-opencode-host
+      - type: implements
+        target: REQ-skillopt-opencode-host-event-conversion
+  - id: SYM-opencode-host-open-opencode-session
+    title: openOpencodeSession
+    sourceFile: scripts/skillopt-eval/runtime/opencode-host.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T21:34:58.076Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-skillopt-opencode-host
+      - type: covered_by
+        target: TEST-skillopt-opencode-host
+      - type: implements
+        target: REQ-skillopt-opencode-host-target-cell
+  - id: SYM-opencode-host-run-opencode-model-canary
+    title: runOpencodeModelCanary
+    sourceFile: scripts/skillopt-eval/runtime/opencode-host.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T21:34:59.207Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-skillopt-opencode-host
+      - type: covered_by
+        target: TEST-skillopt-opencode-host
+      - type: implements
+        target: REQ-skillopt-opencode-host-routing
+  - id: SYM-opencode-optimizer-run-opencode-skill-opt-step
+    title: runOpencodeSkillOptStep
+    sourceFile: scripts/skillopt-eval/runtime/opencode-optimizer.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T21:35:00.498Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-skillopt-opencode-host
+      - type: covered_by
+        target: TEST-skillopt-opencode-host
+      - type: implements
+        target: REQ-skillopt-opencode-host-target-cell
+  - id: SYM-opencode-campaign-opencode-campaign-dependencies
+    title: opencodeCampaignDependencies
+    sourceFile: scripts/skillopt-eval/opencode-campaign.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T21:35:01.712Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-skillopt-opencode-host
+      - type: covered_by
+        target: TEST-skillopt-opencode-host
+      - type: implements
+        target: REQ-skillopt-opencode-host-routing
+  - id: SYM-host-preflight-host-preflight-main
+    title: hostPreflightMain
+    sourceFile: scripts/skillopt-eval/host-preflight.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-08T21:35:02.967Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-skillopt-opencode-host
+      - type: covered_by
+        target: TEST-skillopt-opencode-host
+      - type: implements
+        target: REQ-skillopt-opencode-host-routing
   - id: SYM-test-rests-on-carried-on-supersede
     title: A replacing requirement keeps what the old one rested on; a stopgap reason is pointed at rests_on suite
     status: active
@@ -55287,3 +55471,61 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-rests-on-shown-with-requirement
+  - id: SYM-e2e-skillopt-held-out
+    title: skillopt-held-out.e2e
+    status: active
+    sourceFile: documentation/tests/e2e/skillopt-held-out.e2e.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      ref: 'Held-out check on every SkillOpt host: the held-out cohort ran only through the Codex route, so a claude-code or opencode run could not be gated.'
+      recorded_at: 2026-12-10T19:55:14.582Z
+    relationships:
+      - type: executable_for
+        target: TEST-e2e-skillopt-held-out
+  - id: SYM-campaign-held-out-run-held-out-campaign
+    title: runHeldOutCampaign
+    sourceFile: scripts/skillopt-eval/campaign-held-out.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-10T19:55:27.026Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-skillopt-held-out
+      - type: covered_by
+        target: TEST-skillopt-held-out-unit
+      - type: implements
+        target: REQ-skillopt-held-out-host-neutral
+  - id: SYM-real-workflow-types-require-runtime
+    title: requireRuntime
+    sourceFile: scripts/skillopt-eval/real-workflow-types.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-10T19:55:28.246Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-skillopt-held-out
+      - type: covered_by
+        target: TEST-skillopt-held-out-unit
+      - type: implements
+        target: REQ-skillopt-held-out-host-neutral
+  - id: SYM-held-out-evaluation-held-out-task-specs
+    title: heldOutTaskSpecs
+    sourceFile: scripts/skillopt-eval/held-out-evaluation.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-10T19:56:06.237Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-skillopt-held-out
+      - type: covered_by
+        target: TEST-skillopt-held-out-unit
+      - type: implements
+        target: REQ-skillopt-held-out-isolation

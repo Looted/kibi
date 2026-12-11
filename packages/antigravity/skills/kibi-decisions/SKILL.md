@@ -5,7 +5,7 @@ license: AGPL-3.0-or-later
 metadata:
   displayName: kibi-decisions
   id: kibi-decisions
-  version: 1.16.0
+  version: 1.17.2
   kibiCompatibility: ">=1.0.0"
   tags:
     - kibi
@@ -52,7 +52,12 @@ name the missing capability. Never read or edit `.kb/` files directly.
 
 1. `kb_search` the topic (or `sourceLocations` for the file you are changing),
    then `kb_query({id})` each governing requirement or ADR. Add
-   `includeBody: true` to read its prose and context.
+   `includeBody: true` to read its prose and context. In a search result the
+   rules are `data.answer.governing[]` (`id`, `statement`, `why.text`,
+   `restsOn`, `firmness`): read every field whole, never a slice of the
+   result. When `data.truncated` is true and no rule returned covers the
+   task's own terms, search again with them (or raise `limit`, pass
+   `offset`) before concluding no rule governs.
 2. Read `firmness` (always shown, even when inferred) and `origin`:
    - `firm`: a person set it. Follow it; changing it is the person's call.
      A decision with no `firmness` reads as `firm` unless `origin.kind` is
@@ -61,7 +66,14 @@ name the missing capability. Never read or edit `.kb/` files directly.
      evidence (a failing test, a measured cost, a constraint it missed).
    - `exploratory`: a flagged guess; revisit it when you touch the area.
 3. Compare the request with the statement. A request is not evidence against
-   a rule.
+   a rule. A rule that shows `restsOn` (what it was recorded on, such as "for
+   now ...") and a request that touches that condition: say so to the person
+   before changing code, unless their message is the one changing that rule
+   (it states the new rule): that message is the decision, so supersede and
+   quote their reason; do not ask again. Hook rows are the rules of the code in view, not of
+   the task: a rule governs the request only if its statement covers the
+   behaviour asked for; when you ask about one that differs, name what
+   differs.
 4. For each subject the request is about, `kb_query
    {"factKind":"subject","subjectKey":"<key>"}` lists every current
    requirement on it, prose ones included. Read them all: one that forbids or
@@ -89,7 +101,8 @@ name the missing capability. Never read or edit `.kb/` files directly.
   `kb_query`, `kb_search` and `kb_review_firm_edit` list beside a firm rule),
   one question names every one. Do not implement the
   request and do not supersede the rule until the person says to change that
-  rule.
+  rule. A message in which they say they are changing it is that decision:
+  supersede, do not ask again.
 - **Edit confirmation declined by the person:** the requirement stands. Say
   which rule blocked it and ask how to proceed; never reach the same change
   another way (another tool, a shell write, another file).
@@ -137,7 +150,15 @@ name the missing capability. Never read or edit `.kb/` files directly.
 - **The person states a new rule:** record it with `kb_record` (CLI:
   `kibi record --input -`) in the same turn as the change, without asking
   whether to: `statement`, `why`, `saidBy: "user"` (or `"maintainer"`),
-  `quote` with their words, and the `code` that enforces it. That one call
+  `quote` with their words, and the `code` that enforces it. When their
+  words make the rule depend on a condition ("for now", "until ...", "since
+  nobody ...", "simplest thing for the moment"), add it to `restsOn` in that
+  same call. Those phrases only help you spot a condition; `restsOn` holds
+  the condition itself, what must stay true for the rule to hold, in their
+  words and one entry per condition (for "keep the sync batch at 50 rows for
+  now, since every customer has under 200 records", write "every customer
+  has under 200 records", not "for now"). Never put it only in `why` or in
+  a side fact. That one call
   writes a firm requirement with their words as `origin.ref`, their reason
   as its `why`, and the `implements` links. Their words are their sign-off:
   do not ask them to confirm your statement unless it says more, less or
@@ -149,7 +170,13 @@ name the missing capability. Never read or edit `.kb/` files directly.
   What follows depends on the project's level (`kb_status`):
   - `remember`: the rule is recorded once the requirement and its code link
     are written and `kb_check` passes. Do not add scenarios, proof contracts
-    or evidence floors, and do not ask whether to.
+    or evidence floors, and do not ask whether to. Send only the steps
+    `nextActions` lists (its subject step; `kb_model` only when it is listed
+    with `required: true`, never ahead of the record), each once. Then run
+    `kb_check` with `changed: true` and fix every blocking finding on what you
+    wrote, including ones your own write introduced (a new `must` requirement
+    needs a success scenario that assumes a fact on its subject), re-running
+    until `commitAllowed` is true.
   - `test`: send the result's `nextActions` in order (scenario, test,
     proof). A firm rule needs `tested` evidence, so `evidence-floor` fails
     until an end-to-end test proves its scenario; the short path is
@@ -160,15 +187,35 @@ name the missing capability. Never read or edit `.kb/` files directly.
     transitions, a pattern, a rule over roles, a config, route or schema
     read), a certificate test proves it instead: see Certificate proof
     kinds in kibi-usage `resources/proof.md`.
-- **The person changes a rule:** supersede it (new requirement linked
-  `supersedes` new -> old, `firmness: firm` when the old one was firm, a
-  `## Why this changed` section of at least 12 words naming their instruction
-  and answering the old reasoning, old one `status: closed` in the same
-  change). For a wording correction they asked for in place, update it with a
-  new `origin.ref` to those words instead. When the change moves a value the
-  rule is grounded on and the rule already records a reason, the note on the
-  write quotes it: ask whether it still holds, and record the person's new
-  reason in their words.
+- **The person changes a rule:** supersede it (recipe payloads in
+  `resources/decision-records.md`, "Supersede a rule"):
+  1. Do not start with `kb_record`: it writes the new requirement as a firm
+     decision, and the `kb_upsert` that then adds the `supersedes` link and
+     `## Why this changed` changes that firm source and is refused unless it
+     cites new words. One `kb_upsert` creates the new requirement (a fresh
+     id): `title`, `firmness: "firm"`, `origin` with their words in `ref`,
+     `why`, the `supersedes` link new -> old, and a `document.body` holding
+     `## Why this changed` (at least 12 words naming their instruction and
+     answering the old reasoning); link the code that now enforces it
+     (`implements`, symbol -> requirement).
+  2. `kb_upsert` the old requirement: its stored `title`, `status: "closed"`.
+  3. Send the steps the first write's `nextActions` lists (its subject
+     step, at level `test` the scenario and test), then run `kb_check` with
+     `changed: true` and fix every blocking finding on what you wrote until
+     `commitAllowed` is true.
+
+  A `kb_upsert` of a firm requirement's title, statement or body without
+  `origin.ref` fails with `<ID> is a firm decision, so kb_upsert does not
+  change its source in place`; resend with `origin.ref` set to their words,
+  never the same payload again. For a wording correction they asked for in
+  place, update with a new `origin.ref` to those words instead. The new
+  requirement keeps what the old one rested on (`rests_on`) and the write
+  names each: keep them unless the person says one no longer holds, then
+  send `rests_on` with the ones that still hold (an empty list `[]` clears
+  it when they say none of them holds any more), and record their words. When
+  the change moves a value the rule is grounded on and the rule already
+  records a reason, the note on the write quotes it: ask whether it still
+  holds, and record the person's new reason in their words.
 - **A value change lists other requirements (`siblings`):** a `kb_upsert` of a
   value fact returns every other current requirement on that quantity, each
   as a warning and a required `nextActions` entry; `statesOldValue` marks a
@@ -265,9 +312,11 @@ Validation is not completion:
 
 ## Report
 
-End with one `kb_check` with `changed: true` (a close-out reminder after
+End with `kb_check` with `changed: true` (a close-out reminder after
 `kb_review_firm_edit` or `kb_record` needs only that same check, not a
-second one) and say:
+second one), fix every blocking finding on what you wrote until
+`commitAllowed` is true (`kb_check` with `rules` is a probe, not the closing
+check), and say:
 
 - which rules you followed, asked about, recorded or changed (ids, firmness,
   evidence level);

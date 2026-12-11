@@ -1,6 +1,10 @@
 export const CLI_OPTIONS_MODULE = true;
 import { join } from "node:path";
 import { CANONICAL_SKILLS, type CanonicalSkill } from "./catalog";
+import {
+  CELL_TIMEOUT_MS_REQUIREMENT,
+  parseCellTimeoutMs,
+} from "./runtime/cell-timeout";
 import type { CodexCellRuntime } from "./real-workflow";
 
 // covered_by TEST-skillopt-codex-optimization
@@ -56,6 +60,7 @@ export function parseWorkflowOptions(
   let fixtureRunRoot: string | undefined;
   let sourceRoot: string | undefined;
   let seedCandidate: string | undefined;
+  let cellTimeoutMs: number | undefined;
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
     if (arg === "--fake") {
@@ -90,6 +95,16 @@ export function parseWorkflowOptions(
       index += 1;
       continue;
     }
+    if (arg === "--cell-timeout-ms") {
+      const value = args[index + 1];
+      if (value === undefined || value.startsWith("--"))
+        throw new CliUsageError(`${arg} requires a value`);
+      cellTimeoutMs = parseCellTimeoutMs(value);
+      if (cellTimeoutMs === undefined)
+        throw new CliUsageError(CELL_TIMEOUT_MS_REQUIREMENT);
+      index += 1;
+      continue;
+    }
     if (
       [
         "--run-id",
@@ -114,6 +129,8 @@ export function parseWorkflowOptions(
   }
   if (runId === undefined || runId.trim() === "")
     throw new CliUsageError("--run-id RUN_ID is required");
+  if (cellTimeoutMs !== undefined && fixtureRunRoot === undefined)
+    throw new CliUsageError("--cell-timeout-ms requires --fixture-run-root");
   return {
     runId,
     artifactRoot:
@@ -126,7 +143,14 @@ export function parseWorkflowOptions(
     developmentOnly,
     ...(fixtureRunRoot === undefined
       ? {}
-      : { cellRuntime: { fixtureRunRoot } }),
+      : {
+          cellRuntime: {
+            fixtureRunRoot,
+            ...(cellTimeoutMs === undefined
+              ? {}
+              : { timeoutMs: cellTimeoutMs }),
+          },
+        }),
     ...(sourceRoot === undefined ? {} : { sourceRoot }),
     ...(seedCandidate === undefined ? {} : { seedCandidate }),
   };
@@ -138,8 +162,8 @@ export function printHelp(): void {
     `${[
       "Usage: cli.ts <command> [options]",
       "Commands: preflight, smoke, dry-run, prepare, optimize, evaluate, run, resume, status, report, approve, adopt, prototype",
-      "Workflow options: --run-id RUN_ID --artifact-root PATH [--fake] [--skill SKILL|all] [--max-steps 1..4] [--development-only] [--fixture-run-root PATH] [--seed-candidate PATH]",
-      "Host: --host codex|claude-code (default: KIBI_SKILLOPT_HOST, else codex). This workflow runs on codex only; other hosts use campaign.ts.",
+      "Workflow options: --run-id RUN_ID --artifact-root PATH [--fake] [--skill SKILL|all] [--max-steps 1..4] [--development-only] [--fixture-run-root PATH [--cell-timeout-ms 1..3600000]] [--seed-candidate PATH]",
+      "Host: --host codex|claude-code|opencode (default: KIBI_SKILLOPT_HOST, else codex). This workflow runs on codex only; other hosts use campaign.ts.",
       "Real optimize requires --allow-paid after preflight and smoke; eligible candidates remain review-only until an external verdict authorizes adoption.",
     ].join("\n")}\n`,
   );

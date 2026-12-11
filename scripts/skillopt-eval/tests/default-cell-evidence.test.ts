@@ -387,6 +387,34 @@ async function brokerTraceWithFailedThenSuccessfulCall(): Promise<string> {
   return readFile(path, "utf8");
 }
 
+async function brokerTraceOfCalls(
+  calls: readonly Readonly<{ tool: string; args: Record<string, unknown> }>[],
+): Promise<string> {
+  const root = await mkdtemp(join(tmpdir(), "skillopt-default-evidence-"));
+  roots.push(root);
+  const path = join(root, "broker-trace.jsonl");
+  for (const [index, { tool, args }] of calls.entries()) {
+    const correlationId = `rpc-${index + 1}`;
+    await appendTraceReceipt(path, {
+      correlationId,
+      direction: "target_to_server",
+      kind: "request",
+      method: "tools/call",
+      toolName: tool,
+      payload: { params: { name: tool, arguments: args } },
+    });
+    await appendTraceReceipt(path, {
+      correlationId,
+      direction: "server_to_target",
+      kind: "response",
+      method: "tools/call",
+      toolName: tool,
+      payload: { result: {} },
+    });
+  }
+  return readFile(path, "utf8");
+}
+
 describe("default Codex cell evidence sealing", () => {
   test("scores closeout dimensions independently when E2E evidence passes but proof remains unresolved", async () => {
     const manifest = workflowManifest();
@@ -871,5 +899,52 @@ describe("pre-approval interim outcome scoring", () => {
     );
     expect(evidence.finalState.closeout.taskOutcome).toBe("interim");
     expect(scoreCell(manifest, evidence).outcome).toBe("pass");
+  });
+  test("scores a committed kb_record as the kb_upsert write while the usage receipt keeps its name", async () => {
+    const manifest = evaluatorManifest("predicate");
+    const seal = async (calls: Parameters<typeof brokerTraceOfCalls>[0]) =>
+      sealDefaultCellEvidence(
+        {
+          evaluatorManifest: manifest,
+          finalStateRequests: [
+            { tool: "kb_query", args: {} },
+            { tool: "kb_check", args: {} },
+            { tool: "kb_status", args: {} },
+          ],
+        },
+        {
+          finalState: finalStateReceipt(),
+          brokerTrace: await brokerTraceOfCalls(calls),
+          diagnosticReceipt: calls
+            .map(({ tool }) =>
+              JSON.stringify({
+                tool,
+                status: "success",
+                telemetry: null,
+                telemetry_status: "missing",
+              }),
+            )
+            .join("\n"),
+        },
+      );
+
+    const committed = await seal([
+      { tool: "kb_record", args: { statement: "x must y", saidBy: "user" } },
+      { tool: "kb_record", args: { dryRun: true } },
+      { tool: "kb_review_firm_edit", args: { reviews: [] } },
+    ]);
+
+    expect(committed.broker.orderedCalls.map(({ tool }) => tool)).toEqual([
+      "kb_upsert",
+      "kb_record",
+      "kb_review_firm_edit",
+    ]);
+    expect(committed.broker.rawCalls?.map(({ tool }) => tool)).toEqual([
+      "kb_upsert",
+      "kb_record",
+      "kb_review_firm_edit",
+    ]);
+    // The server logs the call under its own name, so the receipts reconcile.
+    expect(committed.diagnostic.integrityValid).toBe(true);
   });
 });

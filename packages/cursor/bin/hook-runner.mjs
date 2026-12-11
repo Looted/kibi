@@ -13468,7 +13468,10 @@ var SESSION_BRIEF_LINES = [
   "- Before changing behaviour, kb_search the recorded intent, kb_query the requirement that governs it.",
   "- Record a rule the person states with kb_record in the same turn, with their reason; it needs no permission.",
   "- Before your final message, run the tests linked to the code you changed, then kb_check with changed: true.",
-  "- A request that would make a recorded requirement or decision false (narrowing it or adding an exception counts; touching code does not) is a question, not a task: name every rule it touches and ask."
+  "- A request that would make a recorded requirement or decision false (narrowing it or adding an exception counts; touching code does not) is a question, not a task: name every rule touched and ask.",
+  '- kb_record restsOn: what must stay true for their rule, in their words ("prices are all in euros").',
+  "- Read answer.governing[] whole, never sliced; if truncated and no rule covers your terms, search again.",
+  "- Hook rows are the code's rules, not the task's: a rule governs only if it covers the request."
 ];
 var SESSION_BRIEF = SESSION_BRIEF_LINES.join(`
 `);

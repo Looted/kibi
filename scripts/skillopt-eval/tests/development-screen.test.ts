@@ -146,6 +146,31 @@ describe("development skill screens", () => {
     }
   });
 
+  test("a train or filtered cohort is bounded by its split, never held-out", async () => {
+    const train = (id: string, split: "train" | "development" = "train") =>
+      ({ id, family: "f", split, publicClaim: {} }) as PublicTaskDescriptor;
+    const run = (tasks: PublicTaskDescriptor[]) =>
+      runDevelopmentScreen({
+        variants: screenVariants(),
+        tasks,
+        scope: { split: "train" },
+        repeats: 1,
+        maxCells: 12,
+        evaluate: async () => sample(90),
+        checkpoint: async () => {},
+      });
+    expect((await run([train("a"), train("b")])).cells).toHaveLength(6);
+    for (const invalid of [
+      [],
+      [train("a"), train("a")],
+      [train("a"), train("b", "development")],
+      Array.from({ length: 65 }, (_, index) => train(`t${index}`)),
+    ])
+      await expect(run(invalid)).rejects.toThrow(
+        "screen_requires_public_cohort_tasks",
+      );
+  });
+
   test("rejects duplicate body hashes and surface mismatches before evaluation", async () => {
     const [baseline, candidateOne, candidateTwo] = screenVariants();
     const duplicateBody = freezeCandidateVariant({

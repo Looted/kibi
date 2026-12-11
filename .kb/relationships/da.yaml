@@ -752,6 +752,34 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4e80884ae188
+  - type: covered_by
+    from: SYM-opencode-host-opencode-target-env
+    to: TEST-skillopt-opencode-host
+    created_at: 2026-12-08T21:34:56.200Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e987674cc2cc
+  - type: covered_by
+    from: SYM-opencode-host-opencode-target-env
+    to: TEST-e2e-skillopt-opencode-host
+    created_at: 2026-12-08T21:34:56.224Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-582b9af08f97
+  - type: covered_by
+    from: SYM-opencode-host-run-opencode-model-canary
+    to: TEST-skillopt-opencode-host
+    created_at: 2026-12-08T21:35:00.024Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5f578dde983c
+  - type: covered_by
+    from: SYM-opencode-host-run-opencode-model-canary
+    to: TEST-e2e-skillopt-opencode-host
+    created_at: 2026-12-08T21:35:00.036Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f088c91c2402
   - type: verified_by
     from: SCEN-NEG-symbol-links-follow-rename
     to: TEST-symbol-links-follow-rename
@@ -766,3 +794,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-02bef235ea41
+  - type: implements
+    from: SYM-opencode-host-run-opencode-model-canary
+    to: REQ-skillopt-opencode-host-routing
+    created_at: 2026-12-10T18:30:59.408Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7a55c145698d
+  - type: implements
+    from: SYM-opencode-host-opencode-target-env
+    to: REQ-skillopt-opencode-host-target-cell
+    created_at: 2026-12-10T18:31:07.404Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e6b9885fc27d

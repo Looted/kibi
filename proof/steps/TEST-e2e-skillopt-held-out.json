@@ -1,0 +1,4 @@
+{
+  "test_id": "TEST-e2e-skillopt-held-out",
+  "steps": [["bun", "run", "documentation/tests/e2e/skillopt-held-out.e2e.ts"]]
+}

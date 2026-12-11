@@ -601,3 +601,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-60c722ed19e5
+  - type: constrains
+    from: REQ-skillopt-opencode-host-routing
+    to: FACT-subject-skillopt-opencode-host
+    created_at: 2026-12-10T18:30:36.591Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4680ae7a4720
+  - type: supersedes
+    from: REQ-skillopt-opencode-host-routing
+    to: REQ-skillopt-opencode-host
+    created_at: 2026-12-10T18:30:36.628Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aa2db3324775
+  - type: requires_property
+    from: REQ-skillopt-opencode-host-routing
+    to: FACT-prop-skillopt-opencode-host-c01
+    created_at: 2026-12-10T18:30:36.643Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2cfa59fc7f2a
+  - type: requires_property
+    from: REQ-skillopt-opencode-host-routing
+    to: FACT-prop-skillopt-opencode-host-c02
+    created_at: 2026-12-10T18:30:36.656Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-533d1dfebaac
+  - type: specified_by
+    from: REQ-skillopt-opencode-host-routing
+    to: SCEN-skillopt-opencode-host
+    created_at: 2026-12-10T18:30:36.667Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7a237b1f88fb
+  - type: specified_by
+    from: REQ-skillopt-opencode-host-routing
+    to: SCEN-skillopt-opencode-host-unknown-harness
+    created_at: 2026-12-10T18:37:33.394Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f6ae086b30aa

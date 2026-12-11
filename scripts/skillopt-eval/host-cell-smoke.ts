@@ -7,10 +7,10 @@ import { buildSkillCatalog } from "./catalog";
 import { EpisodeRequestSchema } from "./contracts/episode";
 import { materializeFixtureRun } from "./fixtures/materialize";
 import { taskScopedPublicSkillDescriptors } from "./real-workflow-setup";
-import { claudeReportedCostUsd } from "./runtime/claude-code-host";
 import { runCodexCell } from "./runtime/codex-cell-runner";
 import { PublicTaskClaimSchema } from "./runtime/file-bridge";
 import { taskFinalStateRequests } from "./runtime/final-state-requests";
+import { hostReportedCostUsd } from "./runtime/host-transcript";
 import { assertSkillOptModelsReadyForPaidWork } from "./runtime/models";
 import {
   SkillOptHostSelectionError,
@@ -31,7 +31,7 @@ import { validateCandidateDescription } from "./variants";
  * bun scripts/skillopt-eval/host-cell-smoke.ts --artifact-root DIR \
  *   --skill kibi-bootstrap --family approval-plan-apply \
  *   [--body-file candidate.md [--description-file description.txt]] \
- *   [--timeout-ms 600000] [--host codex|claude-code] --allow-paid
+ *   [--timeout-ms 600000] [--host codex|claude-code|opencode] --allow-paid
  */
 export async function hostCellSmokeMain(
   argv: readonly string[],
@@ -198,7 +198,7 @@ export async function hostCellSmokeMain(
       criticalFailures: completed.receipt.result.criticalFailures,
       violations: completed.receipt.violations,
       usage: completed.receipt.result.usage,
-      hostReportedCostUsd: claudeReportedCostUsd(transcript),
+      hostReportedCostUsd: hostReportedCostUsd(transcript),
       artifactDirectory: completed.artifactDirectory,
     };
     await writeFile(

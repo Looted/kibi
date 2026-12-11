@@ -1,0 +1,10 @@
+{
+  "test_id": "TEST-e2e-skillopt-opencode-host",
+  "steps": [
+    [
+      "bun",
+      "run",
+      "documentation/tests/e2e/skillopt-opencode-host.e2e.ts"
+    ]
+  ]
+}

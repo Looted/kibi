@@ -552,3 +552,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0e12942b6099
+  - type: assumes
+    from: SCEN-skillopt-opencode-host
+    to: FACT-prop-skillopt-opencode-host-c01
+    created_at: 2026-12-10T18:31:31.784Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bfa87d64ed03
+  - type: assumes
+    from: SCEN-skillopt-opencode-host
+    to: FACT-prop-skillopt-opencode-host-c02
+    created_at: 2026-12-10T18:31:31.821Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2c3896fce0b5
+  - type: assumes
+    from: SCEN-skillopt-opencode-host
+    to: FACT-prop-skillopt-opencode-host-c03
+    created_at: 2026-12-10T18:31:31.836Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4d7740cc641e
+  - type: assumes
+    from: SCEN-skillopt-opencode-host
+    to: FACT-prop-skillopt-opencode-host-c04
+    created_at: 2026-12-10T18:31:31.851Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5a30bc5cda94
+  - type: assumes
+    from: SCEN-skillopt-opencode-host
+    to: FACT-prop-skillopt-opencode-host-c05
+    created_at: 2026-12-10T18:31:31.860Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2e1881f7ae76
+  - type: assumes
+    from: SCEN-skillopt-opencode-host
+    to: FACT-prop-skillopt-opencode-host-c06
+    created_at: 2026-12-10T18:31:31.876Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d2e1e97d0852
+  - type: assumes
+    from: SCEN-skillopt-opencode-host
+    to: FACT-prop-skillopt-opencode-host-c07
+    created_at: 2026-12-10T18:32:32.894Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4b6530c9b2ed

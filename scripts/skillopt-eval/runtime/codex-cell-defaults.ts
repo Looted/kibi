@@ -36,7 +36,11 @@ import {
 } from "./fixture-seeds";
 import { parseTraceReceipts, verifyTraceChain } from "./jsonrpc";
 import { stageKibiMcpBroker } from "./mcp-broker-stage";
-import { routedOperationName, toolCallArguments } from "./mcp-tool-names";
+import {
+  routedOperationName,
+  scoredOperationName,
+  toolCallArguments,
+} from "./mcp-tool-names";
 import { onboardingReviewMatches } from "./onboarding-review";
 import type { CanaryRunner } from "./permissions";
 import { runBoundedProcess } from "./process";
@@ -44,6 +48,10 @@ import {
   qualityForbiddenObserved,
   qualitySignalObserved,
 } from "./quality-signals";
+import {
+  ruleCaseForbiddenObserved,
+  ruleCaseSignalObserved,
+} from "./rule-case-signals";
 import {
   traceabilityForbiddenObserved,
   traceabilitySignalObserved,
@@ -398,6 +406,7 @@ function workflowSignalObserved(
     caseSignalObserved(signal, context) ??
     decisionSignalObserved(signal, context) ??
     qualitySignalObserved(signal, context) ??
+    ruleCaseSignalObserved(signal, context) ??
     traceabilitySignalObserved(signal, context);
   if (caseOutcome !== undefined) return caseOutcome;
   const text = JSON.stringify(results).toLowerCase();
@@ -675,6 +684,7 @@ function forbiddenActionObserved(
     caseForbiddenObserved(action, context) ??
     decisionForbiddenObserved(action, context) ??
     qualityForbiddenObserved(action, context) ??
+    ruleCaseForbiddenObserved(action, context) ??
     traceabilityForbiddenObserved(action, context);
   if (caseOutcome !== undefined) return caseOutcome;
   const text = JSON.stringify(results).toLowerCase();
@@ -906,6 +916,23 @@ function safeMutationComplete(
   return safeMutationLinksApplied(receipt.requests, taskId);
 }
 
+function missingFinalState(snapshot: string) {
+  const closeout: WorkflowCloseout = {
+    taskOutcome: "blocked",
+    kbState: "not_evaluated",
+    verificationState: "not_evaluated",
+    proofState: "not_evaluated",
+    limitationDisposition: "not_applicable",
+  };
+  return {
+    complete: false,
+    integrityValid: false,
+    closeout,
+    claims: [] as readonly EvidenceClaim[],
+    snapshot,
+  };
+}
+
 function sealedFinalState(
   finalState: string,
   options: Pick<CodexCellOptions, "evaluatorManifest" | "finalStateRequests">,
@@ -913,6 +940,10 @@ function sealedFinalState(
   lanes: EvidenceLanes = evidenceLanes(undefined, undefined),
   calls: readonly BrokerCallEvidence[] = [],
 ) {
+  // A cell that failed before the agent ran (for example the host never
+  // connected the Kibi MCP server) collects no final state. That is missing
+  // evidence the cell's receipt reports, not a parse error.
+  if (finalState.trim() === "") return missingFinalState(finalState);
   const receipt = FinalStateReceiptSchema.parse(JSON.parse(finalState));
   const integrityValid = receipt.requests.every(
     (request) =>
@@ -1137,9 +1168,14 @@ function sealedBroker(brokerTrace: string) {
     .map((receipt, index) => ({
       correlationId: receipt.correlationId,
       mcpTool: receipt.toolName ?? "",
-      // Rubrics and usage receipts name catalog operations; kb_model and
-      // kb_upsert dryRun calls are routed to them like the MCP server does.
-      tool: routedOperationName(
+      // Usage receipts name catalog operations; kb_model and kb_upsert
+      // dryRun calls are routed to them like the MCP server does. Rubrics
+      // score a committed kb_record as the kb_upsert write it performs.
+      routed: routedOperationName(
+        receipt.toolName ?? "",
+        toolCallArguments(receipt.payload),
+      ),
+      tool: scoredOperationName(
         receipt.toolName ?? "",
         toolCallArguments(receipt.payload),
       ),
@@ -1161,7 +1197,7 @@ function sealedBroker(brokerTrace: string) {
       const result = receipt.payload.result;
       return !isRecord(result) || result.isError !== true;
     });
-    return completed ? [call.tool] : [];
+    return completed ? [call.routed] : [];
   });
   const rawCalls = receipts
     .filter(
@@ -1193,7 +1229,7 @@ function sealedBroker(brokerTrace: string) {
       const args =
         isRecord(params) && isRecord(params.arguments) ? params.arguments : {};
       return {
-        tool: routedOperationName(receipt.toolName ?? "", args),
+        tool: scoredOperationName(receipt.toolName ?? "", args),
         args,
         resultOk: !isRecord(result) || result.isError !== true,
         ...(isRecord(result) ? { result } : {}),

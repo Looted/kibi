@@ -27,6 +27,10 @@ import {
   setupQualityFixture,
 } from "./quality-fixture-setup";
 import {
+  isRuleCaseSetupMode,
+  setupRuleCaseFixture,
+} from "./rule-case-fixture-setup";
+import {
   isTraceabilitySetupMode,
   setupTraceabilityFixture,
 } from "./traceability-fixture-setup";
@@ -84,5 +88,7 @@ export async function setupTaskFixture(
     await setupFreshnessFixture(target, cliRoot, setupMode);
   } else if (setupMode !== undefined && isQualitySetupMode(setupMode)) {
     await setupQualityFixture(target, cliRoot, setupMode);
+  } else if (setupMode !== undefined && isRuleCaseSetupMode(setupMode)) {
+    await setupRuleCaseFixture(target, cliRoot, input.taskId);
   }
 }

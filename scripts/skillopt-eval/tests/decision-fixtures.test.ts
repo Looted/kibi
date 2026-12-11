@@ -79,7 +79,10 @@ const ALL_TASKS: readonly TaskSpec[] = [
   ...buildPublicCatalog(),
   ...buildHeldOutCatalog(),
 ];
-const NEW_TASKS = ALL_TASKS.filter((task) => NEW_SKILLS.has(task.skill));
+// The stopgap-assumption family has its own fixtures (rule-case-fixtures).
+const NEW_TASKS = ALL_TASKS.filter(
+  (task) => NEW_SKILLS.has(task.skill) && task.family !== "stopgap-assumption",
+);
 
 function manifestFor(task: TaskSpec) {
   return parsePrivateEvaluatorManifest(

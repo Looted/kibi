@@ -318,6 +318,12 @@ describe("OpenCode read, grep and bash rows", () => {
     expect(toolReads(root, "read", { filePath: absolute, limit: 3 })).toEqual({
       reads: [{ absolute, directory: false, focus: [{ start: 1, end: 3 }] }],
     });
+    expect(toolReads(root, "read", { path: absolute })).toEqual({
+      reads: [{ absolute, directory: false }],
+    });
+    expect(
+      toolReads(root, "shell", { command: "cat src/checkout.ts" }).reads[0],
+    ).toMatchObject({ absolute, directory: false });
     expect(toolReads(root, "read", {})).toEqual({ reads: [] });
     expect(toolReads(root, "read", null)).toEqual({ reads: [] });
     expect(toolReads(root, "grep", { pattern: "" })).toEqual({ reads: [] });
