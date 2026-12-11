@@ -6055,6 +6055,14 @@
                 "properties": {},
                 "type": "object"
               },
+              "nextActions": {
+                "items": {
+                  "additionalProperties": {},
+                  "properties": {},
+                  "type": "object"
+                },
+                "type": "array"
+              },
               "planHash": {
                 "type": "string"
               },
@@ -6219,7 +6227,7 @@
         "readOnlyHint": false,
         "title": "Apply an approved Kibi plan"
       },
-      "description": "Apply an explicitly approved kibi.bootstrap-plan.v1, kibi.compile-plan.v1, kibi.migration-plan.v2, or entity-deletion plan after revalidating its canonical hash and live snapshots. Compile plans apply all-or-nothing: a durable journal records every source write and store mutation before the first write, all steps commit in one store transaction, and an interrupted application is completed or rolled back by the next mutating call. Bootstrap actions are dependency-ordered, sequential, source-first, and recoverable from a typed journal.",
+      "description": "Apply an explicitly approved kibi.bootstrap-plan.v1, kibi.compile-plan.v1 (by approvedPlanHash alone: the plan kb_compile_intent kept), kibi.migration-plan.v2, or entity-deletion plan after revalidating its canonical hash and live snapshots. Compile plans apply all-or-nothing: a durable journal records every source write and store mutation before the first write, all steps commit in one store transaction, and an interrupted application is completed or rolled back by the next mutating call. Bootstrap actions are dependency-ordered, sequential, source-first, and recoverable from a typed journal.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -6233,7 +6241,7 @@
             "type": "array"
           },
           "approvedPlanHash": {
-            "description": "Exact SHA-256 planHash returned by kb_plan_bootstrap, kb_compile_intent, or another approved plan after human review.",
+            "description": "The planHash kb_compile_intent returned. Alone, it applies that kept plan; with plan, it must match it.",
             "pattern": "^[a-fA-F0-9]{64}$",
             "type": "string"
           },

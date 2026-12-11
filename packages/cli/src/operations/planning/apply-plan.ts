@@ -120,9 +120,11 @@ import {
   planWhatIfGoal,
 } from "./compile-intent.js";
 import { MigrationActionRefusedError } from "./migration-refusal.js";
+import { withStoredPlan } from "./plan-store.js";
 
 import type {
   ApplyPlanArgs,
+  ApplyPlanInput,
   ApplyPlanResult,
   BootstrapActionResult,
   EntityDeletionPlan,
@@ -130,6 +132,7 @@ import type {
 
 export type {
   ApplyPlanArgs,
+  ApplyPlanInput,
   ApplyPlanResult,
   EntityDeletionPlan,
 } from "./apply-plan-types.js";
@@ -213,6 +216,8 @@ function notReadyPlanMessage(
   switch (status) {
     case "needs_resolution":
       return `${base} Resolve its ontology_gap and missing propositions first (model each with kb_model mode requirement or predicates, then call kb_compile_intent again and apply the ready plan it returns), and fix any step its diagnostics name. kb_upsert is not a way around this review: a proposition written as an ontology_gap entry must name its subjects, and kibi check (related-requirement-unmodeled) then blocks until each requirement it pairs with is modeled against it or the pair carries a checkable pair_reviews verdict.`;
+    case "needs_review":
+      return `${base} It would change the statement of a firm requirement, a rule the person set: show the person the change and ask for their agreement. With it, supersede the firm requirement with kb_upsert (a supersedes link and a "Why this changed" section); without it, change the intent and compile again.`;
     case "blocked":
       return prefix === "Apply plan failed"
         ? `${base} Its contradiction analysis found a conflict with a current requirement: resolve the contradiction first (supersede or change the conflicting requirement, or change the intent), then compile again.`
@@ -1172,9 +1177,10 @@ async function assertBootstrapPlanCurrent(
  * The apply itself repeats every check under the workspace lock.
  */
 export async function preflightApplyPlan(
-  args: ApplyPlanArgs,
+  rawArgs: ApplyPlanInput,
   context: OperationContext,
 ): Promise<void> {
+  const args = withStoredPlan(rawArgs, context);
   if (!("plan" in args)) return;
   if (!isRecord(args.plan))
     throw new Error("Apply plan failed: plan must be an object");
@@ -2899,7 +2905,7 @@ async function recordBootstrapLockReclaims(
 }
 
 export async function executeApplyPlan(
-  args: ApplyPlanArgs,
+  rawArgs: ApplyPlanInput,
   context: OperationContext,
   /**
    * Called once the plan's commit is authoritative, for a caller that holds
@@ -2910,6 +2916,7 @@ export async function executeApplyPlan(
   content: Array<{ type: "text"; text: string }>;
   structuredContent: ApplyPlanResult;
 }> {
+  const args = withStoredPlan(rawArgs, context);
   if (isBootstrapApplyArgs(args))
     preflightBootstrapActions(validateBootstrapPlanShape(args), context);
   if (!context.fs || context.sourceMutationLockHeld === true)

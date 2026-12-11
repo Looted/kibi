@@ -268,7 +268,7 @@ describe("compile-intent validation and source planning", () => {
         return {
           success: true,
           bindings: {
-            Results: `[[REQ-keep,req,[title="Retention",status=open,source="${relative}"]]]`,
+            Results: `[[REQ-keep,req,[title="Retention",status=open,firmness=default,source="${relative}"]]]`,
           },
         };
       return { success: true, bindings: { Results: "[]" } };
@@ -314,7 +314,7 @@ describe("compile-intent validation and source planning", () => {
           success: true,
           bindings: {
             Results:
-              '[[REQ-TOP,req,[title="Retention",status=open,source="docs/REQ.md"]]]',
+              '[[REQ-TOP,req,[title="Retention",status=open,firmness=default,source="docs/REQ.md"]]]',
           },
         };
       if (goal.includes("kb_relationship"))

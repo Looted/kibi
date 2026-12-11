@@ -383,10 +383,11 @@ const LIFTS_NEXT_ACTIONS: ReadonlySet<string> = new Set([
   "kb_search",
   "kb_query",
   "kb_review_firm_edit",
+  "kb_compile_intent",
 ]);
 
 /**
- * A kb_search, kb_query or kb_review_firm_edit payload names its next steps
+ * A kb_search, kb_query, kb_review_firm_edit or kb_compile_intent payload names its next steps
  * in `nextActions`, and the envelope lifts them to its own top-level field.
  * The copy in the data would show the same steps twice to a host that reads
  * the whole result, so it is dropped.

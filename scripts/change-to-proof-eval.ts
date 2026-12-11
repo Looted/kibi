@@ -50,7 +50,7 @@ export type CompileGoldCase = Readonly<{
   requirementId?: string;
   assertivePropositions: number;
   expectedPropositionKeys?: readonly string[];
-  expectedStatus: "ready" | "needs_resolution" | "blocked";
+  expectedStatus: "ready" | "needs_resolution" | "needs_review" | "blocked";
 }>;
 
 export type CompileEvaluation = Readonly<{
