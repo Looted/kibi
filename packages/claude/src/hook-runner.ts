@@ -80,7 +80,9 @@ import {
   DIRECT_KB_ACCESS_NOTE,
   type LineRange,
   captureReminder,
+  claimDownstreamNote,
   claimSignoffReminder,
+  downstreamEditNote,
   editKnowledgeUpdate,
   fileKnowledgeSnippet,
   firmEditConfirmation,
@@ -95,12 +97,14 @@ import {
   sessionStartContext,
   editFocus as sharedEditFocus,
   signoffReminder,
+  snippetBudgetWith,
   startDecisionSession,
   statedReason,
   statedRule,
   stopReminder,
   unownedSourceNote,
   unreadableManifestNote,
+  withDownstreamNote,
 } from "./snippets.js";
 import {
   type HookTrace,
@@ -554,6 +558,22 @@ function editPreToolUse(
     return emit(update, "edit_focus_update");
   }
 
+  // Code that imports this file may hold firm requirements the file itself
+  // never names; they are said once, with the file's first edit context.
+  const slots = {
+    stateDir: workspace.stateDir,
+    sessionKey: `context-${state.contextResets}`,
+  };
+  const note = downstreamEditNote({
+    relativePath,
+    summarize: workspace.summarize,
+    workspaceRoot: workspace.root,
+    files: workspace.index().files,
+    ...slots,
+  });
+  const say = (text: string, action: string) =>
+    emit(withDownstreamNote(text, note, slots), action);
+
   const alreadyKnown =
     state.shownRead.has(relativePath) || isExplored(state, relativePath);
   const focusSymbol = focusedSymbols(symbols, focus)[0];
@@ -572,19 +592,23 @@ function editPreToolUse(
     surface: "edit",
     focus,
     summarize: workspace.summarize,
+    maxChars: snippetBudgetWith(note),
   } as const;
   if (alreadyKnown) {
     // The read snippet already described the file (requirements, symbols,
     // tests, next layer); the first edit still has to say what must stay
     // true and name the impact check, which the read never showed.
     const update = editKnowledgeUpdate(snippetInput);
-    if (update) return emit(update, "edit_update_snippet");
+    if (update) return say(update, "edit_update_snippet");
+    const alone =
+      note && claimDownstreamNote(note, slots) ? note.text : undefined;
+    if (alone) return emit(alone, "edit_downstream_note");
     appendSessionEvents(workspace.stateDir, events);
     return {};
   }
 
   const snippet = fileKnowledgeSnippet(snippetInput);
-  if (snippet) return emit(snippet, "edit_snippet");
+  if (snippet) return say(snippet, "edit_snippet");
 
   if (kind === "source") {
     const index = workspace.index();
@@ -596,7 +620,7 @@ function editPreToolUse(
       (index.coordinateFiles.includes(relativePath) &&
         !index.unlinkedFiles.includes(relativePath));
     if (!unread) {
-      return emit(
+      return say(
         unownedSourceNote(
           relativePath,
           requirementCandidatesForPath(
@@ -611,9 +635,12 @@ function editPreToolUse(
     }
     if (!state.notices.has("manifest-unreadable")) {
       events.push({ kind: "notice", name: "manifest-unreadable" });
-      return emit(unreadableManifestNote(relativePath), "edit_manifest_note");
+      return say(unreadableManifestNote(relativePath), "edit_manifest_note");
     }
   }
+  const alone =
+    note && claimDownstreamNote(note, slots) ? note.text : undefined;
+  if (alone) return emit(alone, "edit_downstream_note");
   appendSessionEvents(workspace.stateDir, events);
   return {};
 }

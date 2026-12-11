@@ -68,6 +68,7 @@ import { sessionBriefWith } from "@getkibi/agent-core/session-brief";
 import {
   type LineRange,
   createEntitySummarizer,
+  downstreamEditText,
   editFocus,
   fileKnowledgeSnippet,
   implementedRequirementIds,
@@ -629,9 +630,23 @@ export async function runHook(
         if (guidance) {
           rememberGuidedPath(stateDir, "pre-edit", relativePath);
         }
-        const parts = [ruleNote, captureTemplate, notice, guidance].filter(
-          (part): part is string => part !== undefined,
-        );
+        // Code that imports this file may hold firm requirements the file
+        // itself never names.
+        const downstream = downstreamEditText({
+          relativePath,
+          summarize: createEntitySummarizer(cwd),
+          workspaceRoot: cwd,
+          files: linkedFiles(cwd, stateDir),
+          stateDir,
+          sessionKey: input.conversationId,
+        });
+        const parts = [
+          ruleNote,
+          captureTemplate,
+          notice,
+          downstream,
+          guidance,
+        ].filter((part): part is string => part !== undefined);
         trace.action = parts.length > 0 ? "edit_snippet" : "edit_silent";
         return parts.length > 0
           ? { permission: "allow", agent_message: parts.join("\n\n") }

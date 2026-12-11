@@ -27,12 +27,16 @@ export {
   MAX_SNIPPET_CHARS,
   type SnippetInput,
   editFocus,
+  claimDownstreamNote,
+  downstreamEditNote,
   editKnowledgeUpdate,
   fileKnowledgeSnippet,
   focusUpdate,
   focusedSymbols,
   unownedSourceNote,
   unreadableManifestNote,
+  snippetBudgetWith,
+  withDownstreamNote,
 } from "@getkibi/agent-core/snippets";
 
 export function searchTip(linkedFileCount: number): string {

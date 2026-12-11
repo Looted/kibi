@@ -61,6 +61,7 @@ import {
 import { hookReadRows, searchToolRead } from "@getkibi/agent-core/read-context";
 import {
   createEntitySummarizer,
+  downstreamEditText,
   editFocus,
 } from "@getkibi/agent-core/snippets";
 
@@ -627,6 +628,15 @@ export function firmEditBeforeReason(
     const where = symbol ? `${symbol.title} in ${relative}` : relative;
     const one = ids.length === 1;
     const summaries = ids.map(summarize);
+    // Firm requirements of code that imports this file, which the file itself never names.
+    const downstream = downstreamEditText({
+      relativePath: relative,
+      summarize,
+      workspaceRoot,
+      files,
+      stateDir: decision.stateDir,
+      sessionKey: input.sessionId ?? "",
+    });
     const named = summaries
       .slice(0, 2)
       .map((summary) =>
@@ -649,14 +659,15 @@ export function firmEditBeforeReason(
         .join("; ");
       return [
         `Kibi held this edit of ${where}: it implements firm ${one ? "requirement" : "requirements"} ${named}${more}, and ${reasons}. Before deciding, read the code as it is now and that change. If the code before this edit already says otherwise, record verdict "contradicted" (not "keeps", even when this edit agrees with the record) and ask the person which holds; do not make the edit until they answer. Only if the record still holds and the edit keeps every part of it, record "keeps" with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry the same edit.`,
-        ...[firmReviewInput(relative, targets, workspaceRoot)].filter(
-          (part): part is string => part !== undefined,
-        ),
+        ...[
+          firmReviewInput(relative, targets, workspaceRoot),
+          downstream,
+        ].filter((part): part is string => part !== undefined),
       ].join("\n\n");
     }
     return [
       `Kibi held this edit of ${where}: it implements firm ${one ? "requirement" : "requirements"} ${named}${more}. Decide before writing it, from the statement below and the code as it is now. If the edit keeps every part of it, record verdict "keeps" for each symbol with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry the same edit: a keeps receipt recorded after this lets that retry through in this session. If the code before this edit already contradicts it, record "contradicted" and ask the person which holds. If the edit makes part of it false, tell the person and propose superseding it. Do not reach the same change another way. A receipt is your own judgment: record it without asking the person to approve it.`,
-      ...[firmReviewInput(relative, targets, workspaceRoot)].filter(
+      ...[firmReviewInput(relative, targets, workspaceRoot), downstream].filter(
         (part): part is string => part !== undefined,
       ),
     ].join("\n\n");
