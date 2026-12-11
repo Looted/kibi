@@ -589,8 +589,24 @@ export function orderCalled(
 
 /** The one-line id list a busy whole file gets in place of its rows. */
 export function busyLine(view: ReadView, ids: readonly string[]): string {
-  const line = `- ${view.relativePath} implements ${ids.length} requirements: ${ids.join(", ")}; reading a line range narrows them to the code in view.`;
-  return truncate(line, MAX_BUSY_LINE);
+  const prefix = `- ${view.relativePath} implements ${ids.length} requirements: `;
+  const suffix = "; reading a line range narrows them to the code in view.";
+  const full = `${prefix}${ids.join(", ")}${suffix}`;
+  if (full.length <= MAX_BUSY_LINE) return full;
+  // Over budget: drop trailing ids, never the narrowing suffix.
+  const kept: string[] = [];
+  for (const id of ids) {
+    const remaining = ids.length - (kept.length + 1);
+    const tail = remaining > 0 ? ` (+${remaining} more)${suffix}` : suffix;
+    if (`${prefix}${[...kept, id].join(", ")}${tail}`.length > MAX_BUSY_LINE)
+      break;
+    kept.push(id);
+  }
+  if (kept.length === 0)
+    return truncate(`${prefix}+${ids.length} more${suffix}`, MAX_BUSY_LINE);
+  const remaining = ids.length - kept.length;
+  const tail = remaining > 0 ? ` (+${remaining} more)${suffix}` : suffix;
+  return `${prefix}${kept.join(", ")}${tail}`;
 }
 
 /** What {@link appendRows} reads and extends while an event's rows are built. */
