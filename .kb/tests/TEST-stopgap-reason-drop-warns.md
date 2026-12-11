@@ -20,17 +20,17 @@ id: TEST-stopgap-reason-drop-warns
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-4b1aa756cf2029b58d68f224
+    receipt_id: PR-d1feb7bbc0d308e22aa58944
     test_id: TEST-stopgap-reason-drop-warns
     scope: end_to_end
     outcome: passed
-    code_snapshot: bab95adf7ea77b19c3e5302201f5cc5dded19719e5eeee0243ab35b89bd1e4d7
+    code_snapshot: 900bf71821ee3e54bf7430d02dad09e7ff292f2151a2a8096be64c5459d0ddad
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-09T12:13:22.155Z'
-    finished_at: '2026-12-09T12:13:55.698Z'
-    artifact_digest: a1cef2c0aa46fdcf9e9a70e1898cdc2afb5dd63f47b15df8fb9063eb48e2952f
+    started_at: '2026-12-11T07:51:15.168Z'
+    finished_at: '2026-12-11T07:51:47.908Z'
+    artifact_digest: ffa5e37cdd18ff3748eb374e93cc4e11ada58e88a2e228f664cd9db1afbd3c79
     contract_hash: 9ff894be73e79ccd94e32b1eade234a6f705251fa336b392d405f7bb56712120
-    binding_hash: 888330a37f4daba3ff8dd794c292d212f82d82906ea176f439fccc06dd0c14c4
+    binding_hash: adf66db71c9ddcaf01fa5a7b9fde869b23933a9be19f6ebce5c282a9a176fa88
     fingerprint: fc3e21966dbcea1ea2ce1011a678a3e67487318bbefd2c7c6db9bae4779f0b21
     fingerprint_components:
       contract: 9ff894be73e79ccd94e32b1eade234a6f705251fa336b392d405f7bb56712120
