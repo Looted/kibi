@@ -316,6 +316,44 @@ export function legacyToolOutput(
     : { status: "error", error: input.error };
 }
 
+/**
+ * Appends a Kibi note to a completed v2 tool result so the agent sees it.
+ *
+ * A v2 tool result is `{ output?, content?, metadata? }` where `content` is a
+ * string or an array of `{ type: "text" | "file", ... }` parts and is what the
+ * model reads. Errored executions and empty notes leave the result untouched.
+ * Returns whether the note was written.
+ */
+export function appendNoteToV2Result(
+  execution: V2ToolExecuteAfterInput,
+  note: string,
+): boolean {
+  if (note.trim() === "" || execution.status !== "completed") return false;
+  const result = execution.result;
+  if (result === null || typeof result !== "object") return false;
+  const target = result as {
+    content?: unknown;
+    output?: unknown;
+  };
+  if (Array.isArray(target.content)) {
+    target.content.push({ type: "text", text: note });
+  } else if (typeof target.content === "string") {
+    target.content =
+      target.content === "" ? note : `${target.content}\n\n${note}`;
+  } else if (typeof target.output === "string") {
+    target.output = target.output === "" ? note : `${target.output}\n\n${note}`;
+  } else if (target.output === undefined) {
+    target.content = [{ type: "text", text: note }];
+  } else {
+    // Structured output without text content: keep it visible next to the note.
+    target.content = [
+      { type: "text", text: JSON.stringify(target.output) },
+      { type: "text", text: note },
+    ];
+  }
+  return true;
+}
+
 async function registerToolBeforeBridge(
   context: V2PluginContext,
   beforeHook: NonNullable<Hooks["tool.execute.before"]>,
@@ -346,14 +384,20 @@ async function registerToolBridge(
     "execute.after",
     guardHook("tool.execute.after", async (execution) => {
       if (afterHook) {
+        const legacyOut = legacyToolOutput(execution);
         await afterHook(
           {
             tool: execution.tool,
             sessionID: execution.sessionID,
             args: execution.input,
           },
-          legacyToolOutput(execution),
+          legacyOut,
         );
+        // The legacy hook appends its note to a fresh object; carry it over
+        // to the result OpenCode v2 hands to the model.
+        if (typeof legacyOut.output === "string") {
+          appendNoteToV2Result(execution, legacyOut.output);
+        }
       }
       if (eventHook) {
         for (const event of legacyEventsFromToolExecution(

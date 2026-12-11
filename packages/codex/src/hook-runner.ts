@@ -339,6 +339,8 @@ function preEditContext(
     summarize,
     stateDir,
     sessionId: input.sessionId,
+    workspaceRoot,
+    files: index.files,
     focusFor: (relativePath) => {
       const target = targets.find(
         // rationale: only Edit-style input carries old_string, and it names a

@@ -12,6 +12,7 @@ import {
   type V2SessionContextHookInput,
   type V2ToolExecuteAfterInput,
   type V2ToolExecuteBeforeInput,
+  appendNoteToV2Result,
   commandText,
   createPluginDefinition,
   createV2Setup,
@@ -517,5 +518,149 @@ describe("commandText", () => {
     expect(commandText("template", "extra")).toBe("template\n\nextra");
     expect(commandText("template", "  ")).toBe("template");
     expect(commandText("template", undefined)).toBe("template");
+  });
+});
+
+describe("OpenCode v2 after-hook note write-back", () => {
+  const setup = async (note: string | undefined) => {
+    const hooks: Hooks = {
+      "tool.execute.after": async (_input, output) => {
+        if (output && note !== undefined) output.output = note;
+      },
+    };
+    const { context, registered } = fakeContext();
+    await createV2Setup(async () => hooks)(context);
+    return registered;
+  };
+
+  test("adds the note to a content array result", async () => {
+    const registered = await setup("Kibi: 2 rows");
+    const result = { content: [{ type: "text", text: "file body" }] };
+    await registered.tool?.({
+      tool: "read",
+      sessionID: "ses_1",
+      input: { path: "src/a.ts" },
+      status: "completed",
+      result,
+    });
+    expect(result.content).toEqual([
+      { type: "text", text: "file body" },
+      { type: "text", text: "Kibi: 2 rows" },
+    ]);
+  });
+
+  test("appends to a string content result", async () => {
+    const registered = await setup("Kibi: note");
+    const result = { content: "grep output" };
+    await registered.tool?.({
+      tool: "grep",
+      sessionID: "ses_1",
+      input: {},
+      status: "completed",
+      result,
+    });
+    expect(result.content).toBe("grep output\n\nKibi: note");
+  });
+
+  test("appends to a string output when there is no content", async () => {
+    const registered = await setup("Kibi: note");
+    const result = { output: "ran ok" };
+    await registered.tool?.({
+      tool: "bash",
+      sessionID: "ses_1",
+      input: {},
+      status: "completed",
+      result,
+    });
+    expect(result.output).toBe("ran ok\n\nKibi: note");
+  });
+
+  test("keeps structured output visible when adding content", async () => {
+    const registered = await setup("Kibi: note");
+    const result: { output: unknown; content?: unknown } = {
+      output: { existed: true },
+    };
+    await registered.tool?.({
+      tool: "edit",
+      sessionID: "ses_1",
+      input: {},
+      status: "completed",
+      result,
+    });
+    expect(result.output).toEqual({ existed: true });
+    expect(result.content).toEqual([
+      { type: "text", text: '{"existed":true}' },
+      { type: "text", text: "Kibi: note" },
+    ]);
+  });
+
+  test("creates content for an empty result", async () => {
+    const registered = await setup("Kibi: note");
+    const result: { content?: unknown } = {};
+    await registered.tool?.({
+      tool: "edit",
+      sessionID: "ses_1",
+      input: {},
+      status: "completed",
+      result,
+    });
+    expect(result.content).toEqual([{ type: "text", text: "Kibi: note" }]);
+  });
+
+  test("leaves error results untouched", async () => {
+    const registered = await setup("Kibi: note");
+    const error = { message: "boom" };
+    const execution: V2ToolExecuteAfterInput = {
+      tool: "read",
+      sessionID: "ses_1",
+      input: {},
+      status: "error",
+      error,
+    };
+    await registered.tool?.(execution);
+    expect(error).toEqual({ message: "boom" });
+    expect(appendNoteToV2Result(execution, "x")).toBe(false);
+  });
+
+  test("leaves the result unchanged when there is no note", async () => {
+    const registered = await setup(undefined);
+    const result = { content: [{ type: "text", text: "file body" }] };
+    await registered.tool?.({
+      tool: "read",
+      sessionID: "ses_1",
+      input: {},
+      status: "completed",
+      result,
+    });
+    expect(result).toEqual({ content: [{ type: "text", text: "file body" }] });
+  });
+
+  test("ignores a blank note and a non-object result", () => {
+    const blank: V2ToolExecuteAfterInput = {
+      tool: "read",
+      sessionID: "s",
+      input: {},
+      status: "completed",
+      result: { content: [] },
+    };
+    expect(appendNoteToV2Result(blank, "  ")).toBe(false);
+    for (const result of [null, undefined, "text"]) {
+      expect(
+        appendNoteToV2Result(
+          { ...blank, status: "completed", result } as V2ToolExecuteAfterInput,
+          "note",
+        ),
+      ).toBe(false);
+    }
+  });
+
+  test("replaces an empty string content or output", () => {
+    const base = { tool: "read", sessionID: "s", input: {} } as const;
+    const a = { content: "" };
+    appendNoteToV2Result({ ...base, status: "completed", result: a }, "n");
+    expect(a.content).toBe("n");
+    const b = { output: "" };
+    appendNoteToV2Result({ ...base, status: "completed", result: b }, "n");
+    expect(b.output).toBe("n");
   });
 });
