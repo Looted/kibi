@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-hook-downstream-firm-rows",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/agent-core/tests/downstream-consumers.test.ts"
+    ]
+  ]
+}

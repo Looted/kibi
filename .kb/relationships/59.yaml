@@ -489,3 +489,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-281dc9972adf
+  - type: implements
+    from: SYM-snippets-downstream-edit-note
+    to: REQ-hook-downstream-firm-rows
+    created_at: 2026-12-11T17:54:13.653Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a8c45b4f9306
+  - type: covered_by
+    from: SYM-snippets-downstream-edit-note
+    to: TEST-hook-downstream-firm-rows
+    created_at: 2026-12-11T17:54:36.123Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8cb5f467b701

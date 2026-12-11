@@ -843,6 +843,43 @@ describe("Codex decision guard", () => {
     expect(contextOf(await event(patch, "guard-2"))).toContain(FIRM_NOTICE);
   });
 
+  test("an edit also names the firm requirements of code that imports the edited file, once", async () => {
+    const cwd = linkedWorkspace();
+    const pluginData = createTempRoot("kibi-codex-data-");
+    tempRoots.push(pluginData);
+    writeFile(
+      cwd,
+      "src/report.ts",
+      'import { computeTotal } from "./checkout.js";\nexport const report = computeTotal;\n',
+    );
+    writeFile(
+      cwd,
+      ".kb/symbols.yaml",
+      `${fs.readFileSync(path.join(cwd, ".kb/symbols.yaml"), "utf8")}  - id: SYM-report\n    title: report\n    sourceFile: src/report.ts\n    relationships:\n      - type: implements\n        target: REQ-report-totals\n`,
+    );
+    writeFile(
+      cwd,
+      ".kb/requirements/REQ-report-totals.md",
+      "---\nid: REQ-report-totals\ntitle: Reports show checkout totals unchanged\nstatus: open\n---\n",
+    );
+    const event = (sessionId: string) =>
+      runHook(
+        {
+          session_id: sessionId,
+          cwd,
+          hook_event_name: "PreToolUse",
+          tool_name: "apply_patch",
+          tool_input: { command: CHECKOUT_PATCH },
+        },
+        { pluginData, env: { KIBI_CONFIRM_FIRM_EDITS: "0" } },
+      );
+    const first = contextOf(await event("down-1"));
+    expect(first).toContain(
+      "Downstream consumers with firm requirements:\n- REQ-report-totals [firm: ask before changing]: Reports show checkout totals unchanged — used by report (src/report.ts)",
+    );
+    expect(contextOf(await event("down-1"))).not.toContain("REQ-report-totals");
+  });
+
   test("a shell call that writes firm code in place gets the firm-edit notice", async () => {
     const event = session();
     const shell = (command: string) => ({

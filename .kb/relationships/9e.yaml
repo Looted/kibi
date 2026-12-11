@@ -657,3 +657,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7d3d3d443b24
+  - type: specified_by
+    from: REQ-hook-downstream-firm-rows
+    to: SCEN-hook-downstream-firm-rows
+    created_at: 2026-12-11T17:54:08.638Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-19d853fdb147
+  - type: specified_by
+    from: REQ-hook-downstream-firm-rows
+    to: SCEN-NEG-hook-downstream-firm-rows
+    created_at: 2026-12-11T17:54:08.690Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e575151765fb
+  - type: verified_by
+    from: REQ-hook-downstream-firm-rows
+    to: TEST-hook-downstream-firm-rows
+    created_at: 2026-12-11T17:54:08.713Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-743391d81b17
+  - type: constrains
+    from: REQ-hook-downstream-firm-rows
+    to: FACT-SUBJECT-kibi-host-read-rows
+    created_at: 2026-12-11T17:54:08.731Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d87318fe7f7a
+  - type: requires_property
+    from: REQ-hook-downstream-firm-rows
+    to: FACT-PROP-hook-downstream-firm-rows
+    created_at: 2026-12-11T17:54:08.746Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e0fafdde7250

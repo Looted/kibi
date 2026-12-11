@@ -77,7 +77,9 @@ import {
   DIRECT_KB_ACCESS_NOTE,
   type LineRange,
   captureReminder,
+  claimDownstreamNote,
   claimSignoffReminder,
+  downstreamEditNote,
   editKnowledgeUpdate,
   fileKnowledgeSnippet,
   firmEditConfirmation,
@@ -92,12 +94,14 @@ import {
   sessionStartContext,
   editFocus as sharedEditFocus,
   signoffReminder,
+  snippetBudgetWith,
   startDecisionSession,
   statedReason,
   statedRule,
   stopReminder,
   unownedSourceNote,
   unreadableManifestNote,
+  withDownstreamNote,
 } from "./snippets.js";
 import {
   type HookTrace,
@@ -595,6 +599,20 @@ function queueEditPreToolUse(
     return;
   }
 
+  // Code that imports this file may hold firm requirements the file itself
+  // never names; they are said once, with the file's first edit context.
+  const slots = { stateDir: workspace.stateDir, sessionKey: "session" };
+  const note = downstreamEditNote({
+    relativePath,
+    summarize: workspace.summarize,
+    workspaceRoot: workspace.root,
+    files: workspace.index().files,
+    focus,
+    ...slots,
+  });
+  const say = (text: string, action: string) =>
+    queueAndCommit(withDownstreamNote(text, note, slots), action);
+
   const alreadyKnown =
     state.shownRead.has(relativePath) || isExplored(state, relativePath);
   const focusSymbol = focusedSymbols(symbols, focus)[0];
@@ -613,11 +631,18 @@ function queueEditPreToolUse(
     surface: "edit",
     focus,
     summarize: workspace.summarize,
+    maxChars: snippetBudgetWith(note),
   } as const;
   if (alreadyKnown) {
     const update = editKnowledgeUpdate(snippetInput);
     if (update) {
-      queueAndCommit(update, "edit_update_snippet");
+      say(update, "edit_update_snippet");
+      return;
+    }
+    const alone =
+      note && claimDownstreamNote(note, slots) ? note.text : undefined;
+    if (alone) {
+      queueAndCommit(alone, "edit_downstream_note");
       return;
     }
     appendSessionEvents(workspace.stateDir, events);
@@ -626,7 +651,7 @@ function queueEditPreToolUse(
 
   const snippet = fileKnowledgeSnippet(snippetInput);
   if (snippet) {
-    queueAndCommit(snippet, "edit_snippet");
+    say(snippet, "edit_snippet");
     return;
   }
 
@@ -637,7 +662,7 @@ function queueEditPreToolUse(
       (index.coordinateFiles.includes(relativePath) &&
         !index.unlinkedFiles.includes(relativePath));
     if (!unread) {
-      queueAndCommit(
+      say(
         unownedSourceNote(
           relativePath,
           requirementCandidatesForPath(
@@ -653,12 +678,15 @@ function queueEditPreToolUse(
     }
     if (!state.notices.has("manifest-unreadable")) {
       events.push({ kind: "notice", name: "manifest-unreadable" });
-      queueAndCommit(
-        unreadableManifestNote(relativePath),
-        "edit_manifest_note",
-      );
+      say(unreadableManifestNote(relativePath), "edit_manifest_note");
       return;
     }
+  }
+  const alone =
+    note && claimDownstreamNote(note, slots) ? note.text : undefined;
+  if (alone) {
+    queueAndCommit(alone, "edit_downstream_note");
+    return;
   }
   appendSessionEvents(workspace.stateDir, events);
 }

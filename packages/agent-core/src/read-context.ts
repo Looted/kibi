@@ -10,6 +10,10 @@ import {
 import { type ShellGrep, type ShellRead, readText } from "./bash-command.js";
 import { describeCodeChangeShort } from "./code-drift.js";
 import { isConfigurationFile, settingKeys } from "./config-settings.js";
+import {
+  type DownstreamCandidate,
+  downstreamFirmRequirements,
+} from "./downstream-consumers.js";
 import { type IndexedSymbol, purposeSentence } from "./knowledge-index.js";
 
 export { purposeSentence };
@@ -23,6 +27,7 @@ import {
   focusedSymbols,
   implementedRequirementIds,
   isRetiredStatus,
+  symbolNamesInView,
 } from "./snippets.js";
 
 /**
@@ -109,7 +114,15 @@ export type ReadContextInput = {
   sessionKey: string | undefined;
   /** Requirement ids a Kibi tool result already showed this session. */
   alreadyShown?: ReadonlySet<string> | undefined;
+  /**
+   * Firm requirements of code that imports a file in view (see
+   * `downstreamFirmRequirements`), named after the rows of the code itself.
+   */
+  downstream?: readonly ReadDownstream[] | undefined;
 };
+
+/** A downstream firm requirement and the file in view it was found for. */
+export type ReadDownstream = DownstreamCandidate & { readonly of: string };
 
 export type ReadContext = {
   text: string;
@@ -129,6 +142,8 @@ type Candidate = {
   via?: string;
   /** How many requirements the called symbol implements. */
   shared?: number;
+  /** The row is a firm requirement of code that consumes the code in view. */
+  downstream?: boolean;
   /** The row is reached through a setting key, not a call. */
   setting?: boolean;
   /** Words the requirement's title shares with the called name. */
@@ -459,6 +474,10 @@ function rowHead(
   withPath: boolean,
   maxTitle: number,
 ): string {
+  if (candidate.downstream) {
+    const title = displayTitle(summary);
+    return `- ${summary.id}${calledMarker(summary)}${title ? `: ${truncate(title, maxTitle)}` : ""} — used by ${truncate(candidate.symbol, MAX_TITLE_SYMBOL)} (${path.basename(candidate.relativePath)})`;
+  }
   if (candidate.via) {
     const title = displayTitle(summary);
     return `- ${summary.id}${calledMarker(summary)}${title ? `: ${truncate(title, maxTitle)}` : ""} — via ${truncate(candidate.symbol, MAX_TITLE_SYMBOL)} (${path.basename(candidate.relativePath)})`;
@@ -787,6 +806,19 @@ export function readContext(input: ReadContextInput): ReadContext | undefined {
     paths.add(view.relativePath);
     rows++;
   }
+  // Firm requirements of code that consumes the code in view come last, so
+  // they take only the room the code's own rows leave.
+  rows += appendRows(
+    (input.downstream ?? []).map((hit) => ({
+      id: hit.id,
+      symbol: hit.symbol,
+      relativePath: hit.relativePath,
+      firmFocus: false,
+      via: hit.of,
+      downstream: true,
+    })),
+    { ...state, rowsShown: rows },
+  );
   if (rows === 0) return undefined;
   // The hint goes only where it still fits; rows come first.
   const withHint = fixed((hint?.length ?? 0) + 1);
@@ -1198,7 +1230,8 @@ export function hookReadRows(
   input: HookRowsInput,
 ): ReadContext | undefined {
   const views = resolveReadViews(reads, input);
-  if (views.length === 0) return undefined;
+  const downstream = downstreamForReads(reads, input);
+  if (views.length === 0 && downstream.length === 0) return undefined;
   const alreadyShown = new Set(input.shownIds ?? []);
   for (const view of views)
     if (
@@ -1217,7 +1250,46 @@ export function hookReadRows(
     stateDir: input.stateDir,
     sessionKey: input.sessionKey,
     alreadyShown,
+    downstream,
   });
+}
+
+/** Most downstream rows one read event names. */
+const MAX_DOWNSTREAM_ROWS = 2;
+
+/**
+ * Firm requirements of code that imports a file the reads open directly
+ * (not a search or a directory), at most {@link MAX_DOWNSTREAM_ROWS}.
+ */
+function downstreamForReads(
+  reads: readonly ShellRead[],
+  input: HookRowsInput,
+): ReadDownstream[] {
+  const found: ReadDownstream[] = [];
+  const seen = new Set<string>();
+  const opened = new Set<string>();
+  for (const read of reads) {
+    if (read.directory || read.grep) continue;
+    const relative = relativeTo(input.workspaceRoot, read.absolute);
+    if (relative === undefined || opened.has(relative)) continue;
+    opened.add(relative);
+    if (!input.isSource(relative) || !(input.admits?.(relative) ?? true))
+      continue;
+    for (const hit of downstreamFirmRequirements({
+      workspaceRoot: input.workspaceRoot,
+      relativePath: relative,
+      files: input.files,
+      summarize: input.summarize,
+      maxResults: MAX_DOWNSTREAM_ROWS,
+      inView: symbolNamesInView(input.files[relative] ?? [], read.focus),
+    })) {
+      if (seen.has(hit.id)) continue;
+      seen.add(hit.id);
+      found.push({ ...hit, of: relative });
+      if (found.length >= MAX_DOWNSTREAM_ROWS) return found;
+    }
+  }
+  return found;
 }
 
 /**

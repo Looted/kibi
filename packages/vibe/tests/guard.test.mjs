@@ -4,7 +4,13 @@
 // template and the missing-git-hooks note, over throwaway workspaces.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -205,6 +211,46 @@ test("postEditNote warns once about a firm requirement, then gives the capture t
         ws.env,
       ),
       undefined,
+    );
+  } finally {
+    ws.cleanup();
+  }
+});
+
+test("firmEditBeforeReason also names the firm requirements of code that imports the file, once", () => {
+  const ws = workspace();
+  writeFileSync(
+    join(ws.root, "src", "billing.ts"),
+    "import { deleteInvoice } from './invoices.js';\nexport const bill = deleteInvoice;\n",
+  );
+  writeFileSync(
+    join(ws.root, ".kb", "requirements", "REQ-bill-ledger.md"),
+    "---\nid: REQ-bill-ledger\ntitle: Billing keeps a ledger\nstatus: open\nfirmness: firm\n---\n",
+  );
+  writeFileSync(
+    join(ws.root, ".kb", "symbols.yaml"),
+    `${readFileSync(join(ws.root, ".kb", "symbols.yaml"), "utf8")}  - id: SYM-bill\n    title: bill\n    sourceFile: src/billing.ts\n    status: active\n    relationships:\n      - type: implements\n        target: REQ-bill-ledger\n`,
+  );
+  const pre = (sessionId) => ({
+    hook_event_name: "pre_tool",
+    session_id: sessionId,
+    cwd: ws.root,
+    tool_name: "edit",
+    tool_input: {
+      file_path: "src/invoices.ts",
+      old_string: "throw new Error('kept');",
+      new_string: "return;",
+    },
+  });
+  try {
+    assert.match(
+      String(firmEditBeforeReason(ws.root, pre("s1"), ws.env)),
+      /Downstream consumers with firm requirements:\n- REQ-bill-ledger \[firm: ask before changing\]: Billing keeps a ledger — used by bill \(src\/billing\.ts\)/,
+    );
+    // Held again, the same requirement is not named twice in the session.
+    assert.doesNotMatch(
+      String(firmEditBeforeReason(ws.root, pre("s1"), ws.env)),
+      /REQ-bill-ledger/,
     );
   } finally {
     ws.cleanup();
