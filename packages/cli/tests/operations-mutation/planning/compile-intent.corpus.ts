@@ -217,6 +217,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       "REQ-top": [
         {
           id: "REQ-top",
+          firmness: "default",
           title: "Top",
           status: "in_progress",
           source: ".kb/requirements/REQ-top.md",
@@ -249,30 +250,173 @@ export const SCENARIOS: Record<string, Scenario> = {
   "update an id that is not found": {
     args: update(SESSIONS, { requirementId: "REQ-gone" }),
   },
+  "update restating a firm requirement": {
+    args: update(SESSIONS, { requirementId: "REQ-firm" }),
+    entities: {
+      "REQ-firm": [
+        {
+          id: "REQ-firm",
+          title: "Firm",
+          firmness: "firm",
+          status: "open",
+          semantic_text: "Users must keep at most 5 active sessions.",
+        },
+      ],
+    },
+  },
+  "update restating a requirement that is firm by origin": {
+    args: update(SESSIONS, { requirementId: "REQ-theirs" }),
+    entities: {
+      "REQ-theirs": [
+        {
+          id: "REQ-theirs",
+          title: "Theirs",
+          status: "open",
+          origin: { kind: "human" },
+          semantic_text: "Users must keep at most 5 active sessions.",
+        },
+      ],
+    },
+  },
+  "update restating a firm requirement from its document": {
+    args: update(SESSIONS, { requirementId: "REQ-firm-doc" }),
+    entities: {
+      "REQ-firm-doc": [
+        {
+          id: "REQ-firm-doc",
+          title: "Firm doc",
+          firmness: "firm",
+          source: ".kb/requirements/REQ-firm-doc.md",
+        },
+      ],
+    },
+    files: {
+      ".kb/requirements/REQ-firm-doc.md":
+        "---\nid: REQ-firm-doc\ntitle: Firm doc\n---\n\nOld statement.\n",
+    },
+  },
+  "update keeping the statement of a firm requirement": {
+    args: update(SESSIONS, { requirementId: "REQ-firm-same" }),
+    entities: {
+      "REQ-firm-same": [
+        {
+          id: "REQ-firm-same",
+          title: "Same",
+          firmness: "firm",
+          status: "open",
+          semantic_text: `  ${SESSIONS.replace(" at most", "  at most")} `,
+        },
+      ],
+    },
+  },
+  "update restating a default requirement": {
+    args: update(SESSIONS, { requirementId: "REQ-soft" }),
+    entities: {
+      "REQ-soft": [
+        {
+          id: "REQ-soft",
+          title: "Soft",
+          firmness: "default",
+          status: "open",
+          semantic_text: "Users must keep at most 5 active sessions.",
+        },
+      ],
+    },
+  },
+  "update restating an agent requirement without a firmness": {
+    args: update(SESSIONS, { requirementId: "REQ-agent" }),
+    entities: {
+      "REQ-agent": [
+        {
+          id: "REQ-agent",
+          title: "Agent",
+          status: "open",
+          origin: { kind: "agent" },
+          semantic_text: "Users must keep at most 5 active sessions.",
+        },
+      ],
+    },
+  },
+  "update restating a closed firm requirement": {
+    args: update(SESSIONS, { requirementId: "REQ-old-firm" }),
+    entities: {
+      "REQ-old-firm": [
+        {
+          id: "REQ-old-firm",
+          title: "Old firm",
+          firmness: "firm",
+          status: "superseded",
+          semantic_text: "Users must keep at most 5 active sessions.",
+        },
+      ],
+    },
+  },
+  "update restating a firm requirement the plan also conflicts with": {
+    args: update(SESSIONS, { requirementId: "REQ-firm" }),
+    entities: {
+      "REQ-firm": [
+        {
+          id: "REQ-firm",
+          title: "Firm",
+          firmness: "firm",
+          status: "open",
+          semantic_text: "Users must keep at most 5 active sessions.",
+        },
+      ],
+    },
+    whatIf: analysis({
+      introduced: [witness({ requirements: ["REQ-firm"] })],
+      removed: [],
+      unchanged: [],
+    }),
+  },
   "update an existing id from its own document": {
     args: update(SESSIONS, {
       requirementId: "REQ-doc",
       sourceLocations: [{ path: "docs/req-doc.md" }],
     }),
-    entities: { "REQ-doc": [{ id: "REQ-doc", title: "Doc" }] },
+    entities: {
+      "REQ-doc": [{ id: "REQ-doc", firmness: "default", title: "Doc" }],
+    },
     files: { "docs/req-doc.md": "---\nid: REQ-doc\n---\n\nOld.\n" },
   },
   "update an existing id whose source is not markdown": {
     args: update(SESSIONS, { requirementId: "REQ-yaml" }),
     entities: {
-      "REQ-yaml": [{ id: "REQ-yaml", title: "Yaml", source: "kb/req.yaml" }],
+      "REQ-yaml": [
+        {
+          id: "REQ-yaml",
+          firmness: "default",
+          title: "Yaml",
+          source: "kb/req.yaml",
+        },
+      ],
     },
   },
   "update an existing id whose document is missing": {
     args: update(SESSIONS, { requirementId: "REQ-lost" }),
     entities: {
-      "REQ-lost": [{ id: "REQ-lost", title: "Lost", source: "docs/lost.md" }],
+      "REQ-lost": [
+        {
+          id: "REQ-lost",
+          firmness: "default",
+          title: "Lost",
+          source: "docs/lost.md",
+        },
+      ],
     },
   },
   "update an existing id without a body": {
     args: update(SESSIONS, { requirementId: "REQ-bare" }),
     entities: {
-      "REQ-bare": [{ id: "REQ-bare", title: "Bare", source: "docs/bare.md" }],
+      "REQ-bare": [
+        {
+          id: "REQ-bare",
+          firmness: "default",
+          title: "Bare",
+          source: "docs/bare.md",
+        },
+      ],
     },
     files: { "docs/bare.md": "---\nid: REQ-bare\n---\n" },
   },
@@ -396,7 +540,14 @@ export const SCENARIOS: Record<string, Scenario> = {
   "update an existing id whose source is text with front matter": {
     args: update(SESSIONS, { requirementId: "REQ-txt" }),
     entities: {
-      "REQ-txt": [{ id: "REQ-txt", title: "Txt", source: "docs/req.txt" }],
+      "REQ-txt": [
+        {
+          id: "REQ-txt",
+          firmness: "default",
+          title: "Txt",
+          source: "docs/req.txt",
+        },
+      ],
     },
     files: { "docs/req.txt": "---\nid: REQ-txt\n---\n\nText body.\n" },
   },
@@ -770,7 +921,12 @@ export const SCENARIOS: Record<string, Scenario> = {
     args: update(SESSIONS, { requirementId: "REQ-outside" }),
     entities: {
       "REQ-outside": [
-        { id: "REQ-outside", title: "Out", source: "/elsewhere/req.md" },
+        {
+          id: "REQ-outside",
+          firmness: "default",
+          title: "Out",
+          source: "/elsewhere/req.md",
+        },
       ],
     },
   },

@@ -1,0 +1,17 @@
+{
+  "test_id": "TEST-kb-apply-plan-by-hash",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "120000",
+      "./packages/cli/tests/operations-mutation/planning/apply-plan/plan-handle.test.ts"
+    ],
+    [
+      "node",
+      "scripts/run-proof-packed-e2e.mjs",
+      "documentation/tests/e2e/packed/plan-handle-by-hash.test.ts"
+    ]
+  ]
+}

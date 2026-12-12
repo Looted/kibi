@@ -55635,6 +55635,96 @@ symbols:
         target: TEST-kb-search-anchors-on-named-code
       - type: implements
         target: REQ-kb-search-weak-names-code-file
+  - id: SYM-test-apply-plan-handle-unit
+    title: plan-handle.test.ts
+    status: active
+    sourceFile: packages/cli/tests/operations-mutation/planning/apply-plan/plan-handle.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-11T15:47:38.229Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-kb-apply-plan-by-hash
+  - id: SYM-test-compile-intent-firm-guard-unit
+    title: compile-intent.test.ts
+    status: active
+    sourceFile: packages/cli/tests/operations-mutation/planning/compile-intent.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-11T15:47:41.108Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-kb-compile-firm-statement-needs-review
+  - id: SYM-plan-store-store-compile-plan
+    title: storeCompilePlan
+    status: active
+    sourceFile: packages/cli/src/operations/planning/plan-store.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-11T15:47:44.057Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-apply-plan-by-hash
+      - type: implements
+        target: REQ-kb-apply-plan-by-hash
+  - id: SYM-plan-store-load-stored-compile-plan
+    title: loadStoredCompilePlan
+    status: active
+    sourceFile: packages/cli/src/operations/planning/plan-store.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-11T15:47:47.009Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-apply-plan-by-hash
+      - type: implements
+        target: REQ-kb-apply-plan-by-hash
+  - id: SYM-plan-store-with-stored-plan
+    title: withStoredPlan
+    status: active
+    sourceFile: packages/cli/src/operations/planning/plan-store.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-11T15:47:49.802Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-apply-plan-by-hash
+      - type: implements
+        target: REQ-kb-apply-plan-by-hash
+  - id: SYM-compile-intent-firm-statement-change
+    title: firmStatementChange
+    status: active
+    sourceFile: packages/cli/src/operations/planning/compile-intent.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-11T15:47:52.665Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-compile-firm-statement-needs-review
+      - type: implements
+        target: REQ-kb-compile-firm-statement-needs-review
+  - id: SYM-test-packed-plan-handle-by-hash
+    title: plan-handle-by-hash.test.ts
+    status: active
+    sourceFile: documentation/tests/e2e/packed/plan-handle-by-hash.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-11T18:02:34.209Z
+    relationships:
+      - type: executable_for
+        target: TEST-kb-apply-plan-by-hash
+      - type: executable_for
+        target: TEST-kb-compile-firm-statement-needs-review
   - id: SYM-test-hook-downstream-firm-rows
     title: Downstream firm requirement rows suite
     status: active

@@ -5,7 +5,7 @@ license: AGPL-3.0-or-later
 metadata:
   displayName: Kibi Usage
   id: kibi-usage
-  version: 3.3.2
+  version: 3.3.3
   kibiCompatibility: ">=1.0.0"
   tags:
     - kibi

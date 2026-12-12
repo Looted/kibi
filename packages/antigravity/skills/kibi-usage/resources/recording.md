@@ -197,7 +197,13 @@ read `unresolved` as consistent. Compare the intent with each candidate's
 (`{requirementId, verdict: "conflict" | "no_conflict", note}`). On a conflict
 the plan is `blocked`: ask the human which rule holds (a firm requirement is
 theirs), then supersede or change it, or change the intent (see
-`kibi-decisions`).
+`kibi-decisions`). An update that rewrites a firm requirement's statement
+comes back `needs_review`, never `ready`: ask the person first.
+
+Apply a `ready` plan with `kb_apply_plan` and only `{approvedPlanHash}`, the
+plan's `planHash` as its `nextActions` shows: Kibi kept the compiled plan, so
+never copy it back (a retyped plan fails its hash). An unknown or expired hash
+fails and says to compile again.
 
 ## Semantic and proof guardrails
 

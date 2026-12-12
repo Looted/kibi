@@ -189,8 +189,18 @@ title, statement (or an ADR's body) or to lower its firmness.
 - On `conflict`: ask the person which rule holds. Then supersede or change
   the requirement (as above), or change the intent, and compile again.
 - Plan `status` is `ready`, `needs_resolution` (ambiguous or unmodeled
-  propositions, missing targets) or `blocked`. Apply only a `ready` plan the
-  person approved, with `kb_apply_plan` and its full `planHash`.
+  propositions, missing targets), `needs_review` or `blocked`. Apply only a
+  `ready` plan the person approved: `kb_apply_plan` with
+  `{"approvedPlanHash": "<the plan's full planHash>"}` and nothing else, as the
+  plan's `nextActions` shows. Kibi keeps the plan it compiled for seven days;
+  do not copy the plan back. A hash that is unknown or expired fails and says
+  to compile again.
+- `needs_review`: an `update` would rewrite the statement of a firm
+  requirement, which is the person's rule. `reasons` has
+  `firm_requirement_change` naming it. Show the person the current statement
+  and the new one and ask. Only with their agreement, supersede it as above;
+  otherwise keep the statement and change the intent. The plan has no
+  `nextActions`, and `kb_apply_plan` refuses it.
 - A compiled plan records the new requirement as an agent's. When the intent
   is the person's stated rule, follow the apply with a `kb_upsert` that sets
   `firmness: firm` and `origin.ref` on that requirement.

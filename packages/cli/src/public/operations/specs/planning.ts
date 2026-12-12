@@ -1,5 +1,5 @@
 import {
-  type ApplyPlanArgs,
+  type ApplyPlanInput,
   type ApplyPlanResult,
   executeApplyPlan,
 } from "../../../operations/planning/apply-plan.js";
@@ -22,6 +22,7 @@ export type {
 } from "../../../operations/planning/compile-intent.js";
 export type {
   ApplyPlanArgs,
+  ApplyPlanInput,
   ApplyPlanResult,
 } from "../../../operations/planning/apply-plan.js";
 export type { MigrationPlan } from "../migration-plan.js";
@@ -35,7 +36,7 @@ export const compileIntentSpec = {
   name: "kb_compile_intent",
   cliName: "compile-intent",
   description:
-    "Compile complete change intent into a deterministic, snapshot-bound read-only plan. Use it before editing code for a change request that may touch several requirements; use kb_model for one requirement's prose and kb_plan_bootstrap for first-time onboarding. Reuses intent-aware discovery and semantic modeling, accounts for every proposition, reports contradiction witnesses, proposes traceability links, and emits dependency-ordered kb_upsert-style steps only for resolved typed claims. contradictionAnalysis.outcome is no_conflict only when the check could decide: an unmodeled proposition or a related current requirement without logic leaves it unresolved with reasons and reviewCandidates to compare and judge through conflictReviews. No mutation side effects.",
+    "Compile complete change intent into a deterministic, snapshot-bound read-only plan. Use it before editing code for a change request that may touch several requirements; use kb_model for one requirement's prose and kb_plan_bootstrap for first-time onboarding. Reuses intent-aware discovery and semantic modeling, accounts for every proposition, reports contradiction witnesses, proposes traceability links, and emits dependency-ordered kb_upsert-style steps only for resolved typed claims. A plan that rewrites a firm requirement's statement is needs_review, never ready: ask the person. Apply a ready plan with kb_apply_plan {approvedPlanHash}. contradictionAnalysis.outcome is no_conflict only when the check could decide: an unmodeled proposition or a related current requirement without logic leaves it unresolved with reasons and reviewCandidates to compare and judge through conflictReviews. No mutation side effects.",
   businessInputSchema: {
     type: "object",
     required: ["intent", "mode"],
@@ -242,7 +243,7 @@ export const applyPlanSpec = {
     type: "object",
     oneOf: [
       {
-        required: ["plan", "approvedPlanHash"],
+        required: ["approvedPlanHash"],
         not: { required: ["recoveryJournalId"] },
       },
       {
@@ -257,13 +258,15 @@ export const applyPlanSpec = {
         type: "string",
         pattern: "^[a-fA-F0-9]{64}$",
         description:
-          "Exact SHA-256 planHash returned by kb_plan_bootstrap, kb_compile_intent, or another approved plan after human review.",
+          "Exact SHA-256 planHash returned by kb_plan_bootstrap, kb_compile_intent, or another approved plan after human review. Alone (no plan), it applies the plan kb_compile_intent or kb_suggest_predicates compiled with that hash, which Kibi kept for 7 days; an unknown or expired hash fails and asks you to compile again. With plan, it must equal plan.planHash.",
+        [ADVERTISED_DESCRIPTION]:
+          "The planHash kb_compile_intent returned; alone, it applies that kept plan.",
       },
       plan: {
         type: "object",
         required: ["version", "planHash"],
         description:
-          "The complete kibi.bootstrap-plan.v1, kibi.compile-plan.v1, kibi.migration-plan.v2, or hash-bound kibi.entity-deletion-plan.v1 object. Migration plans require approvedActionIds and reject blocked actions and review actions Kibi cannot execute.",
+          "Optional for a compiled plan (pass approvedPlanHash alone). The complete kibi.bootstrap-plan.v1, kibi.compile-plan.v1, kibi.migration-plan.v2, or hash-bound kibi.entity-deletion-plan.v1 object. Migration plans require approvedActionIds and reject blocked actions and review actions Kibi cannot execute.",
         [ADVERTISED_DESCRIPTION]:
           "The complete bootstrap, compile, migration or hash-bound entity-deletion plan object to apply.",
       },
@@ -300,4 +303,4 @@ export const applyPlanSpec = {
   requiresProlog: true,
   effects: ["kb-read", "kb-write", "workspace-read", "workspace-write"],
   execute: executeApplyPlan,
-} as const satisfies OperationSpec<ApplyPlanArgs, ApplyPlanResult>;
+} as const satisfies OperationSpec<ApplyPlanInput, ApplyPlanResult>;

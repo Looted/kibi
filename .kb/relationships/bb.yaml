@@ -629,3 +629,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-158e3f8d5c37
+  - type: constrains
+    from: REQ-kb-apply-plan-by-hash
+    to: FACT-apply-plan-by-hash-subject
+    created_at: 2026-12-11T15:47:30.871Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d687e1528417
+  - type: requires_property
+    from: REQ-kb-apply-plan-by-hash
+    to: FACT-apply-plan-applies-kept-plan
+    created_at: 2026-12-11T15:47:30.914Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-56e2f38dca92
+  - type: specified_by
+    from: REQ-kb-apply-plan-by-hash
+    to: SCEN-kb-apply-plan-by-hash
+    created_at: 2026-12-11T15:47:30.932Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-62d81d549cd2
+  - type: specified_by
+    from: REQ-kb-apply-plan-by-hash
+    to: SCEN-NEG-kb-apply-plan-by-hash-UNKNOWN-HASH
+    created_at: 2026-12-11T15:47:30.949Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3393ce106d3a

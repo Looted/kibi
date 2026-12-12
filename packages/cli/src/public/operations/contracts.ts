@@ -922,6 +922,7 @@ const BASE_DATA_SCHEMAS: Readonly<
     steps: valueArray,
     sourceWrites: recordArray,
     diagnostics: stringArray,
+    nextActions: recordArray,
     capabilityPlugins: recordValue,
   }),
   kb_apply_plan: {
