@@ -274,8 +274,12 @@ describe("kibi-antigravity hook-runner lifecycle", () => {
     const { root, pluginData } = createKibiWorkspace();
     const env = { KIBI_TELEMETRY: "0" };
     fs.writeFileSync(
+      path.join(root, "src", "version.ts"),
+      "export const version = 1;\n",
+    );
+    fs.writeFileSync(
       path.join(root, "src", "orders.ts"),
-      'import { version } from "./unowned.js";\nexport const order = version;\n',
+      'import { version } from "./version.js";\nexport const order = version;\n',
     );
     fs.appendFileSync(
       path.join(root, ".kb", "symbols.yaml"),
@@ -296,7 +300,7 @@ describe("kibi-antigravity hook-runner lifecycle", () => {
             id,
             name: "edit_file",
             args: {
-              Path: path.join(root, "src", "unowned.ts"),
+              Path: path.join(root, "src", "version.ts"),
               Target: "version = 1",
               Replacement: "version = 2",
             },
