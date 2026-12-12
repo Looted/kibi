@@ -271,7 +271,11 @@ describe("downstreamFirmRequirements", () => {
     const first = editKnowledgeContext({
       relativePaths: ["src/modules/documents/documents.usecases.ts"],
       symbolsFor: () => [],
-      summarize: makeSummarizer(),
+      summarize: makeSummarizer({
+        "REQ-share-link-survives-trash": {
+          title: "Share link survives a trashed document",
+        },
+      }),
       stateDir,
       sessionId: "edit-sess-1",
       workspaceRoot: root,
@@ -287,7 +291,11 @@ describe("downstreamFirmRequirements", () => {
     const second = editKnowledgeContext({
       relativePaths: ["src/modules/documents/documents.usecases.ts"],
       symbolsFor: () => [],
-      summarize: makeSummarizer(),
+      summarize: makeSummarizer({
+        "REQ-share-link-survives-trash": {
+          title: "Share link survives a trashed document",
+        },
+      }),
       stateDir,
       sessionId: "edit-sess-1",
       workspaceRoot: root,
@@ -594,7 +602,11 @@ describe("downstream ranking by relevance", () => {
       workspaceRoot: root,
       relativePath: "src/documents/target.ts",
       files,
-      summarize: makeSummarizer(),
+      summarize: makeSummarizer({
+        "REQ-a": { title: "Wanted rule a" },
+        "REQ-b": { title: "Wanted rule b" },
+        "REQ-0-module": { title: "Wanted rule module" },
+      }),
       maxResults: 5,
       inView: ["wanted"],
     });
@@ -630,5 +642,103 @@ describe("downstream ranking by relevance", () => {
       inView: ["trashDocument"],
     });
     expect(hits.map((hit) => hit.id)).toEqual(["REQ-zzz-share-link"]);
+  });
+});
+
+describe("downstream relevance floor", () => {
+  const target = "src/modules/documents/documents.repository.ts";
+  function setup() {
+    const root = makeTempDir();
+    writeFile(root, target, "export function listDocuments() {}\n");
+    const files: Record<string, IndexedSymbol[]> = {};
+    for (const name of ["tags", "search", "sort", "share"]) {
+      const rel = `src/modules/${name}/${name}.usecases.ts`;
+      writeFile(
+        root,
+        rel,
+        `import { listDocuments } from "../documents/documents.repository.js";\n`,
+      );
+      files[rel] = [sym(`${name}Use`, [`REQ-${name}`])];
+    }
+    return { root, files };
+  }
+  const titles = {
+    "REQ-tags": { title: "Tags are unique per owner" },
+    "REQ-search": { title: "Search ignores case" },
+    "REQ-sort": { title: "Sort is stable" },
+    "REQ-share": { title: "Share links list their documents" },
+  };
+
+  test("drops zero-overlap candidates even with free slots and keeps a one-term match", () => {
+    const { root, files } = setup();
+    const hits = downstreamFirmRequirements({
+      workspaceRoot: root,
+      relativePath: target,
+      files,
+      summarize: makeSummarizer(titles),
+      maxResults: 4,
+      inView: ["listDocuments"],
+      contextTerms: ["documents.repository.ts"],
+    });
+    expect(hits.map((hit) => hit.id)).toEqual(["REQ-share"]);
+  });
+
+  test("a candidate sharing no term is dropped when it is the only one", () => {
+    const { root, files } = setup();
+    expect(
+      downstreamFirmRequirements({
+        workspaceRoot: root,
+        relativePath: target,
+        files: {
+          "src/modules/tags/tags.usecases.ts":
+            files["src/modules/tags/tags.usecases.ts"] ?? [],
+        },
+        summarize: makeSummarizer(titles),
+        inView: ["listDocuments"],
+      }),
+    ).toEqual([]);
+  });
+
+  test("with no terms in view nothing is filtered", () => {
+    const { root, files } = setup();
+    const hits = downstreamFirmRequirements({
+      workspaceRoot: root,
+      relativePath: target,
+      files,
+      summarize: makeSummarizer(titles),
+      maxResults: 4,
+    });
+    expect(hits.map((hit) => hit.id)).toEqual([
+      "REQ-search",
+      "REQ-share",
+      "REQ-sort",
+      "REQ-tags",
+    ]);
+  });
+
+  test("read rows and the edit note both respect the floor", () => {
+    const { root, files } = setup();
+    files[target] = [sym("listDocuments", [])];
+    const read = hookReadRows(
+      [{ absolute: path.join(root, target), directory: false }],
+      {
+        workspaceRoot: root,
+        files,
+        isSource: () => true,
+        summarize: makeSummarizer(titles),
+        stateDir: makeTempDir(),
+        sessionKey: "floor-read",
+      },
+    );
+    expect(read?.ids).toEqual(["REQ-share"]);
+    const note = downstreamEditNote({
+      workspaceRoot: root,
+      relativePath: target,
+      files,
+      summarize: makeSummarizer(titles),
+      stateDir: makeTempDir(),
+      sessionKey: "floor-edit",
+    });
+    expect(note?.ids).toEqual(["REQ-share"]);
   });
 });
