@@ -55572,6 +55572,69 @@ symbols:
         target: TEST-skillopt-held-out-unit
       - type: implements
         target: REQ-skillopt-held-out-isolation
+  - id: SYM-test-kb-search-anchors-unit
+    title: discovery-search-anchors.test.ts
+    status: active
+    sourceFile: packages/cli/tests/public/operations/discovery-search-anchors.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-11T14:25:00.564Z
+    relationships:
+      - type: executable_for
+        target: TEST-kb-search-anchors-on-named-code
+  - id: SYM-test-packed-search-source-anchors
+    title: search-source-anchors.test.ts
+    status: active
+    sourceFile: documentation/tests/e2e/packed/search-source-anchors.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-11T14:25:03.457Z
+    relationships:
+      - type: executable_for
+        target: TEST-kb-search-anchors-on-named-code
+  - id: SYM-search-anchors-infer-source-anchors
+    title: inferSourceAnchors
+    status: active
+    sourceFile: packages/cli/src/search-anchors.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-11T14:25:06.451Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-search-anchors-on-named-code
+      - type: implements
+        target: REQ-kb-search-anchors-on-named-code
+  - id: SYM-search-anchors-analysis
+    title: anchorAnalysis
+    status: active
+    sourceFile: packages/cli/src/search-anchors.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-11T14:29:13.093Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-search-anchors-on-named-code
+      - type: implements
+        target: REQ-kb-search-anchors-on-named-code
+  - id: SYM-search-anchors-weak-actions
+    title: weakAnchorActions
+    status: active
+    sourceFile: packages/cli/src/search-anchors.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-11T14:29:16.872Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-search-anchors-on-named-code
+      - type: implements
+        target: REQ-kb-search-weak-names-code-file
   - id: SYM-test-hook-downstream-firm-rows
     title: Downstream firm requirement rows suite
     status: active

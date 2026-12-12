@@ -100,8 +100,15 @@ const RUNTIME_REQUIRED_PACKAGES = [
   { name: "@getkibi/plugin-search-hints", from: "packages/cli" },
 ] as const;
 
-/** Packages kept out of the bundle and loaded from the staged node_modules. */
-const EXTERNAL_RUNTIME_PACKAGES = ["@getkibi/plugin-builtin"] as const;
+/**
+ * Packages kept out of the bundle and loaded from the staged node_modules. The
+ * search hints plugin reads its model asset beside its own `dist`, so inlining
+ * it would look for `assets/` next to the bundle and fall back to word search.
+ */
+const EXTERNAL_RUNTIME_PACKAGES = [
+  "@getkibi/plugin-builtin",
+  "@getkibi/plugin-search-hints",
+] as const;
 
 function packageDirectory(name: string, fromDirectory: string): string {
   let directory = fromDirectory;
