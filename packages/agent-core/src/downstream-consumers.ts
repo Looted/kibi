@@ -287,7 +287,9 @@ type ScoredHit = DownstreamCandidate & {
  * files that import `relativePath` (or its domain module directory, subject to
  * fan-in caps).
  *
- * Hits are ranked by how many meaningful words the requirement's title and
+ * Only requirements sharing at least one meaningful word with the code in
+ * view are kept (all are kept when the code in view yields no words). Hits
+ * are ranked by how many meaningful words the requirement's title and
  * statement share with the code in view (`inView`, `contextTerms`), then
  * direct before module, then consumers that reference a symbol in view, then
  * by id.
@@ -313,6 +315,9 @@ export function downstreamFirmRequirements(
     [...inView, ...(input.contextTerms ?? [])].join(" "),
   );
   const viewNames = referencedNames(inView);
+  // A requirement sharing no term with the code in view is noise. With no
+  // terms at all there is nothing to compare against, so nothing is dropped.
+  const floor = viewTerms.size === 0 ? 0 : 1;
   const scores = new Map<string, number>();
   const scoreOf = (id: string): number => {
     let score = scores.get(id);
@@ -344,11 +349,9 @@ export function downstreamFirmRequirements(
     if (candidatePath === targetPath || TEST_FILE.test(candidatePath)) continue;
     const firm = currentFirmRequirements(symbols, input.summarize, ownIds);
     if (firm.length === 0) continue;
-    candidates.push({
-      candidatePath,
-      firm,
-      best: Math.max(...firm.map((item) => scoreOf(item.id))),
-    });
+    const best = Math.max(...firm.map((item) => scoreOf(item.id)));
+    if (best < floor) continue;
+    candidates.push({ candidatePath, firm, best });
   }
   candidates.sort(
     (a, b) => b.best - a.best || a.candidatePath.localeCompare(b.candidatePath),
@@ -386,6 +389,7 @@ export function downstreamFirmRequirements(
     if (isDirect) directFiles.add(candidatePath);
     else moduleDirs.add(path.posix.dirname(candidatePath));
     for (const item of firm) {
+      if (scoreOf(item.id) < floor) continue;
       hits.push({
         id: item.id,
         symbol: item.symbol,

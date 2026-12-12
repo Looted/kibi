@@ -538,3 +538,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-61628c29b305
+  - type: assumes
+    from: SCEN-hook-downstream-firm-rows
+    to: FACT-PROP-hook-downstream-firm-rows-shared-terms
+    created_at: 2026-12-12T11:10:35.649Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e1713bcec2c4
