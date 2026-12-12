@@ -10499,6 +10499,7 @@ function downstreamFirmRequirements(input) {
   const inView = input.inView ?? [];
   const viewTerms = meaningfulTerms([...inView, ...input.contextTerms ?? []].join(" "));
   const viewNames = referencedNames(inView);
+  const floor = viewTerms.size === 0 ? 0 : 1;
   const scores = new Map;
   const scoreOf = (id) => {
     let score = scores.get(id);
@@ -10517,11 +10518,10 @@ function downstreamFirmRequirements(input) {
     const firm = currentFirmRequirements(symbols, input.summarize, ownIds);
     if (firm.length === 0)
       continue;
-    candidates.push({
-      candidatePath,
-      firm,
-      best: Math.max(...firm.map((item) => scoreOf(item.id)))
-    });
+    const best = Math.max(...firm.map((item) => scoreOf(item.id)));
+    if (best < floor)
+      continue;
+    candidates.push({ candidatePath, firm, best });
   }
   candidates.sort((a, b) => b.best - a.best || a.candidatePath.localeCompare(b.candidatePath));
   const directFiles = new Set;
@@ -10551,6 +10551,8 @@ function downstreamFirmRequirements(input) {
     else
       moduleDirs.add(path10.posix.dirname(candidatePath));
     for (const item of firm) {
+      if (scoreOf(item.id) < floor)
+        continue;
       hits.push({
         id: item.id,
         symbol: item.symbol,

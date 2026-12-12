@@ -225,7 +225,7 @@ test("firmEditBeforeReason also names the firm requirements of code that imports
   );
   writeFileSync(
     join(ws.root, ".kb", "requirements", "REQ-bill-ledger.md"),
-    "---\nid: REQ-bill-ledger\ntitle: Billing keeps a ledger\nstatus: open\nfirmness: firm\n---\n",
+    "---\nid: REQ-bill-ledger\ntitle: Billing keeps a ledger of deleted invoices\nstatus: open\nfirmness: firm\n---\n",
   );
   writeFileSync(
     join(ws.root, ".kb", "symbols.yaml"),
@@ -245,7 +245,7 @@ test("firmEditBeforeReason also names the firm requirements of code that imports
   try {
     assert.match(
       String(firmEditBeforeReason(ws.root, pre("s1"), ws.env)),
-      /Downstream consumers with firm requirements:\n- REQ-bill-ledger \[firm: ask before changing\]: Billing keeps a ledger — used by bill \(src\/billing\.ts\)/,
+      /Downstream consumers with firm requirements:\n- REQ-bill-ledger \[firm: ask before changing\]: Billing keeps a ledger of deleted invoices — used by bill \(src\/billing\.ts\)/,
     );
     // Held again, the same requirement is not named twice in the session.
     assert.doesNotMatch(

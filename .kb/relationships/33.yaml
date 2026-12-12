@@ -321,3 +321,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b676229a7b39
+  - type: assumes
+    from: SCEN-NEG-hook-downstream-firm-rows
+    to: FACT-NEG-hook-downstream-firm-rows-shared-terms
+    created_at: 2026-12-12T11:10:37.224Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f2acfecf7a24
