@@ -40,6 +40,17 @@ import { classifyActivation } from "../../operations/bootstrap/activation.js";
 import { normalizeEntityId, parseAtomList } from "../../prolog/codec.js";
 import { SwiplResolutionError } from "../../prolog/swipl-resolver.js";
 import {
+  type AmbiguousSymbol,
+  type InferredSourceLocation,
+  type SourceAnchors,
+  anchorAnalysis,
+  anchorLocations,
+  inferSourceAnchors,
+  inferredAnchorHint,
+  weakAnchorActions,
+  withAnchorAnalysis,
+} from "../../search-anchors.js";
+import {
   type CompactSearchAnswer,
   type SearchAnswer,
   answerQuotedIds,
@@ -264,6 +275,13 @@ export type SearchPayload = {
   readonly truncated?: boolean;
   readonly queryAnalysis?: (IntentSearchAnalysis | DecisionSearchAnalysis) & {
     readonly hints?: SearchHintsAnalysis;
+    /**
+     * Files the question named (a file path, or a symbol the KB records) that
+     * the search used as `sourceLocations` because none were passed.
+     */
+    readonly inferredSourceLocations?: readonly InferredSourceLocation[];
+    /** Symbol names the question used that live in several files: no file was chosen. */
+    readonly ambiguousSymbols?: readonly AmbiguousSymbol[];
   };
   readonly answer?: SearchAnswer | CompactSearchAnswer;
   /**
@@ -1582,8 +1600,20 @@ export function searchNextActions(options: {
   readonly listTitles: boolean;
   readonly unlocatedPaths: readonly string[];
   readonly sourceLocations: readonly SourceLocation[] | undefined;
+  /** Anchors the question named; a weak search points at them before it lists titles. */
+  readonly anchors?: SourceAnchors;
 }): SearchNextAction[] {
   const actions: SearchNextAction[] = [];
+  // A weak search whose question names code the KB records points at that code
+  // first; listing the titles stays the last resort.
+  if (options.listTitles)
+    actions.push(
+      ...weakAnchorActions({
+        anchors: options.anchors,
+        query: options.query,
+        abstained: options.abstained,
+      }),
+    );
   if (options.listTitles)
     actions.push({
       operation: "kb_query",
@@ -1643,6 +1673,18 @@ function emptyPageNote(ranked: number, offset: number): string {
  */
 const WEAK_DECISION_NOTE =
   "No decision in this workspace's scope matches the question strongly, so no requirement is named as governing. That is not evidence that nothing governs it: the cards are the nearest decisions, and the words listed in queryAnalysis.uncoveredTerms appear in none of them. Ask again in the KB's words, or read the nearest card with kb_query.";
+
+/** The abstention note when the question names code, so the way on is that code. */
+const ANCHORED_ABSTENTION_NOTE =
+  "The search abstained: no entity shares enough of the question's words, though the question names code the KB records. That is not evidence that nothing is recorded: read what is linked to that code with kb_query sourceFile (see nextActions), or ask again in the words the KB is written in.";
+
+/** The weak-search note when the question names code, so the way on is that code. */
+const WEAK_ANCHORED_DECISION_NOTE =
+  "No decision in this workspace's scope matches the question strongly, so no requirement is named as governing. That is not evidence that nothing governs it: the question names code the KB records, and the cards are the nearest decisions. Read what is linked to that code with kb_query sourceFile (see nextActions), or ask again in the KB's words.";
+
+function weakDecisionNote(namesCode: boolean): string {
+  return namesCode ? WEAK_ANCHORED_DECISION_NOTE : WEAK_DECISION_NOTE;
+}
 
 const EMPTY_KB_DECISION_NOTE =
   "No decisions (requirements or ADRs) are recorded in this knowledge base yet.";
@@ -1802,6 +1844,7 @@ async function executeDecisionSearch(
     readonly storeNotice: SearchBranchStoreNotice | null;
     readonly branchFields: Record<string, unknown>;
     readonly storeNote: string;
+    readonly anchors: SourceAnchors;
   },
 ): Promise<OperationResult<SearchPayload>> {
   const {
@@ -1965,6 +2008,7 @@ async function executeDecisionSearch(
     listTitles: offset === 0 && found.weak,
     unlocatedPaths,
     sourceLocations,
+    anchors: shared.anchors,
   });
   const doubts = contradictedCards(context.workspaceRoot, found.cards);
   // When the first result is a firm requirement, the others on its code path
@@ -2037,7 +2081,7 @@ async function executeDecisionSearch(
     hints: compactHints,
     offset,
     ambiguous,
-  })}${questionPathHint(unlocatedPaths)}${CONTRADICTION_QUESTION.test(query) ? CONTRADICTION_HINT : ""}${doubtNote}${others ? `\n${others.text}` : ""}${staleOrStoreNote}`;
+  })}${inferredAnchorHint(shared.anchors)}${questionPathHint(unlocatedPaths)}${CONTRADICTION_QUESTION.test(query) ? CONTRADICTION_HINT : ""}${doubtNote}${others ? `\n${others.text}` : ""}${staleOrStoreNote}`;
   const analysis: DecisionSearchAnalysis = summaryMode
     ? {
         rankingMode: "intent-v1",
@@ -2068,15 +2112,17 @@ async function executeDecisionSearch(
         otherScopes: found.retrieval.otherScopes,
       };
   const truncated = offset + rows.length < found.retrieval.ranking.length;
+  const namesCode =
+    shared.anchors.inferred.length > 0 || shared.anchors.ambiguous.length > 0;
   const weakNotes =
     found.decisionCount === 0
       ? [EMPTY_KB_DECISION_NOTE]
       : found.cards.length === 0 && found.retrieval.ranking.length > 0
         ? [emptyPageNote(found.retrieval.ranking.length, offset)]
         : found.cards.length === 0
-          ? [ABSTENTION_NOTE]
+          ? [namesCode ? ANCHORED_ABSTENTION_NOTE : ABSTENTION_NOTE]
           : found.weak
-            ? [WEAK_DECISION_NOTE]
+            ? [weakDecisionNote(namesCode)]
             : undefined;
   return {
     content: [{ type: "text", text }],
@@ -2093,10 +2139,11 @@ async function executeDecisionSearch(
       count: found.retrieval.ranking.length,
       returned: rows.length,
       ...(!summaryMode || truncated ? { truncated } : {}),
-      queryAnalysis:
-        compactHints !== undefined
-          ? { ...analysis, hints: compactHints }
-          : analysis,
+      queryAnalysis: {
+        ...analysis,
+        ...(compactHints !== undefined ? { hints: compactHints } : {}),
+        ...anchorAnalysis(shared.anchors),
+      },
       ...(answerWithDoubts ? { answer: answerWithDoubts } : {}),
       ...(weakNotes ? { notes: weakNotes } : {}),
       ...(others ? { otherRules: others.rules } : {}),
@@ -2125,7 +2172,6 @@ export async function executeSearch(
     offset = 0,
     rankingMode = "intent-v1",
     semanticFacets,
-    sourceLocations,
     minScore,
     fields,
     answer,
@@ -2151,16 +2197,35 @@ export async function executeSearch(
     const intentMode =
       rankingMode === "intent-v1" ||
       semanticFacets !== undefined ||
-      sourceLocations !== undefined;
+      input.sourceLocations !== undefined;
+    // A question that names code the KB records is searched as if its files
+    // had been passed as sourceLocations.
+    const anchors: SourceAnchors =
+      intentMode && (input.sourceLocations?.length ?? 0) === 0
+        ? inferSourceAnchors(context.workspaceRoot, trimmedQuery)
+        : { inferred: [], ambiguous: [] };
+    const sourceLocations =
+      anchors.inferred.length > 0
+        ? anchorLocations(anchors)
+        : input.sourceLocations;
     // Requirements and ADRs are ranked as decisions; scenarios, tests, facts
     // and symbols are rows of their own only when the caller asks for them.
     if (intentMode && (type === undefined || type === "req" || type === "adr"))
-      return await executeDecisionSearch(input, context, prolog, {
-        query: trimmedQuery,
-        storeNotice,
-        branchFields,
-        storeNote,
-      });
+      return await executeDecisionSearch(
+        {
+          ...input,
+          ...(sourceLocations !== undefined ? { sourceLocations } : {}),
+        },
+        context,
+        prolog,
+        {
+          query: trimmedQuery,
+          storeNotice,
+          branchFields,
+          storeNote,
+          anchors,
+        },
+      );
     if (intentMode) {
       const intentInput = {
         query: trimmedQuery,
@@ -2226,6 +2291,7 @@ export async function executeSearch(
             (intentResult.analysis.topScore ?? 0) < WEAK_TOP_SCORE),
         unlocatedPaths,
         sourceLocations,
+        anchors,
       });
       const staleOrStoreNote =
         storeNote || (freshness?.state === "stale" ? ` ${freshness.note}` : "");
@@ -2238,7 +2304,7 @@ export async function executeSearch(
               .join(
                 ", ",
               )}${answerLayer ? `. ${governingLabel(intentResult.analysis.ambiguous, answerLayer.governing.length)}: ${answerLayer.governing.map((req) => req.id).join(", ") || "none found"}` : ""}${topUngoverned ? ` (the top match ${topUngoverned.id} is linked to no requirement)` : ""}.`
-      }${questionPathHint(unlocatedPaths)}${CONTRADICTION_QUESTION.test(trimmedQuery) ? CONTRADICTION_HINT : ""}${staleOrStoreNote}`;
+      }${inferredAnchorHint(anchors)}${questionPathHint(unlocatedPaths)}${CONTRADICTION_QUESTION.test(trimmedQuery) ? CONTRADICTION_HINT : ""}${staleOrStoreNote}`;
       return {
         content: [{ type: "text", text }],
         structuredContent: {
@@ -2251,7 +2317,7 @@ export async function executeSearch(
           count: intentResult.matches.length,
           returned: paginated.length,
           truncated: offset + paginated.length < intentResult.matches.length,
-          queryAnalysis: intentResult.analysis,
+          queryAnalysis: withAnchorAnalysis(intentResult.analysis, anchors),
           ...(answerLayer ? { answer: answerLayer } : {}),
           ...(abstained ? { notes: [ABSTENTION_NOTE] } : {}),
           ...(nextActions.length > 0 ? { nextActions } : {}),

@@ -13403,8 +13403,24 @@ function orderCalled(called, summarize) {
   return [...called].sort((left, right) => group(left) - group(right) || Number(isFirm(summarize, right.id)) - Number(isFirm(summarize, left.id)) || (right.overlap ?? 0) - (left.overlap ?? 0) || (left.shared ?? 0) - (right.shared ?? 0) || left.id.localeCompare(right.id));
 }
 function busyLine(view, ids) {
-  const line = `- ${view.relativePath} implements ${ids.length} requirements: ${ids.join(", ")}; reading a line range narrows them to the code in view.`;
-  return truncate2(line, MAX_BUSY_LINE);
+  const prefix = `- ${view.relativePath} implements ${ids.length} requirements: `;
+  const suffix = "; reading a line range narrows them to the code in view.";
+  const full = `${prefix}${ids.join(", ")}${suffix}`;
+  if (full.length <= MAX_BUSY_LINE)
+    return full;
+  const kept = [];
+  for (const id of ids) {
+    const remaining = ids.length - (kept.length + 1);
+    const tail = remaining > 0 ? ` (+${remaining} more)${suffix}` : suffix;
+    if (`${prefix}${[...kept, id].join(", ")}${tail}`.length > MAX_BUSY_LINE)
+      break;
+    kept.push(id);
+  }
+  if (kept.length === 0)
+    return truncate2(`${prefix}+${ids.length} more${suffix}`, MAX_BUSY_LINE);
+  const remaining = ids.length - kept.length;
+  const tail = remaining > 0 ? ` (+${remaining} more)${suffix}` : suffix;
+  return `${prefix}${kept.join(", ")}${tail}`;
 }
 function appendRows(candidates, state) {
   let added = 0;

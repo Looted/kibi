@@ -538,3 +538,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d39196080a41
+  - type: executable_for
+    from: SYM-test-apply-plan-handle-unit
+    to: TEST-kb-apply-plan-by-hash
+    created_at: 2026-12-11T15:47:39.397Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dd06bd9b9516

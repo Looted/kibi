@@ -42,7 +42,7 @@
           "not": {
             "required": ["recoveryJournalId"]
           },
-          "required": ["plan", "approvedPlanHash"]
+          "required": ["approvedPlanHash"]
         },
         {
           "not": {
@@ -68,7 +68,7 @@
           "type": "array"
         },
         "approvedPlanHash": {
-          "description": "Exact SHA-256 planHash returned by kb_plan_bootstrap, kb_compile_intent, or another approved plan after human review.",
+          "description": "The planHash kb_compile_intent returned; alone, it applies that kept plan.",
           "pattern": "^[a-fA-F0-9]{64}$",
           "type": "string"
         },

@@ -77,7 +77,10 @@ test("a staged cell finds the Kibi CLI and runs the changed check without kibi o
     const git = Bun.spawnSync(["git", "init", "-q"], { cwd: isolation.target });
     expect(git.exitCode).toBe(0);
     await mkdir(join(isolation.target, "src"), { recursive: true });
-    await writeFile(join(isolation.target, "src/a.ts"), "export const a = 1;\n");
+    await writeFile(
+      join(isolation.target, "src/a.ts"),
+      "export const a = 1;\n",
+    );
     const previousPath = process.env.PATH;
     process.env.PATH = "/usr/bin:/bin";
     try {
@@ -90,6 +93,52 @@ test("a staged cell finds the Kibi CLI and runs the changed check without kibi o
     } finally {
       process.env.PATH = previousPath;
     }
+  } finally {
+    await isolation.cleanup();
+  }
+}, 120_000);
+
+test("a staged cell loads the search hints model from the staged plugin package", async () => {
+  // Given a staged runtime.
+  const artifactRoot = await mkdtemp(join(tmpdir(), "skillopt-staged-hints-"));
+  roots.push(artifactRoot);
+  const isolation = await createIsolationWorkspace({
+    artifactRoot,
+    runId: "staged-hints",
+    role: "target",
+  });
+  try {
+    const stagedRoot = resolve(isolation.target, ".runtime/kibi-mcp");
+    await stageKibiMcpRuntime(isolation, process.cwd(), { stagedRoot });
+    const bundle = join(stagedRoot, "dist/server.js");
+
+    // Then the plugin is not inlined, so its asset lookup is not relative to
+    // the bundle.
+    expect(await readFile(bundle, "utf8")).not.toContain(
+      "potion-retrieval-32M.int8.bin",
+    );
+
+    // And the bundle resolves the plugin inside the staged root, with its
+    // model beside it as in a real install.
+    const entry = createRequire(pathToFileURL(bundle)).resolve(
+      "@getkibi/plugin-search-hints",
+    );
+    expect(entry.startsWith(`${stagedRoot}/node_modules/`)).toBe(true);
+    const plugin = resolve(
+      stagedRoot,
+      "node_modules/@getkibi/plugin-search-hints",
+    );
+    expect(
+      existsSync(join(plugin, "assets/potion-retrieval-32M.int8.bin")),
+    ).toBe(true);
+
+    // And the staged plugin loads the model and embeds text, so a search
+    // there ranks by meaning instead of reporting fallbackUsed.
+    const staged = (await import(pathToFileURL(entry).href)) as {
+      loadStaticModel(): { dims: number; encode(text: string): Float32Array };
+    };
+    const model = staged.loadStaticModel();
+    expect(model.encode("fixture family name logging").length).toBe(model.dims);
   } finally {
     await isolation.cleanup();
   }

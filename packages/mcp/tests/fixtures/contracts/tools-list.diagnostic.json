@@ -6345,7 +6345,7 @@
         "readOnlyHint": true,
         "title": "Compile Kibi change intent"
       },
-      "description": "Compile complete change intent into a deterministic, snapshot-bound read-only plan. Use it before editing code for a change request that may touch several requirements; use kb_model for one requirement's prose and kb_plan_bootstrap for first-time onboarding. Reuses intent-aware discovery and semantic modeling, accounts for every proposition, reports contradiction witnesses, proposes traceability links, and emits dependency-ordered kb_upsert-style steps only for resolved typed claims. contradictionAnalysis.outcome is no_conflict only when the check could decide: an unmodeled proposition or a related current requirement without logic leaves it unresolved with reasons and reviewCandidates to compare and judge through conflictReviews. No mutation side effects.",
+      "description": "Compile complete change intent into a deterministic, snapshot-bound read-only plan. Use it before editing code for a change request that may touch several requirements; use kb_model for one requirement's prose and kb_plan_bootstrap for first-time onboarding. Reuses intent-aware discovery and semantic modeling, accounts for every proposition, reports contradiction witnesses, proposes traceability links, and emits dependency-ordered kb_upsert-style steps only for resolved typed claims. A plan that rewrites a firm requirement's statement is needs_review, never ready: ask the person. Apply a ready plan with kb_apply_plan {approvedPlanHash}. contradictionAnalysis.outcome is no_conflict only when the check could decide: an unmodeled proposition or a related current requirement without logic leaves it unresolved with reasons and reviewCandidates to compare and judge through conflictReviews. No mutation side effects.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -6684,6 +6684,14 @@
                 "properties": {},
                 "type": "object"
               },
+              "nextActions": {
+                "items": {
+                  "additionalProperties": {},
+                  "properties": {},
+                  "type": "object"
+                },
+                "type": "array"
+              },
               "planHash": {
                 "type": "string"
               },
@@ -6899,7 +6907,7 @@
             "type": "array"
           },
           "approvedPlanHash": {
-            "description": "Exact SHA-256 planHash returned by kb_plan_bootstrap, kb_compile_intent, or another approved plan after human review.",
+            "description": "The planHash kb_compile_intent returned; alone, it applies that kept plan.",
             "pattern": "^[a-fA-F0-9]{64}$",
             "type": "string"
           },

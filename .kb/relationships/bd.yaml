@@ -363,3 +363,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-281033aea1fe
+  - type: covered_by
+    from: SYM-compile-intent-firm-statement-change
+    to: TEST-kb-compile-firm-statement-needs-review
+    created_at: 2026-12-11T15:47:53.793Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-db6061cab6de
+  - type: implements
+    from: SYM-compile-intent-firm-statement-change
+    to: REQ-kb-compile-firm-statement-needs-review
+    created_at: 2026-12-11T15:47:53.811Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-51ab02697bd3

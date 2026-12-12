@@ -11,6 +11,7 @@ import {
   MAX_SESSION_CHARS,
   MAX_SESSION_ROWS,
   type ReadView,
+  busyLine,
   globFilter,
   grepRegExp,
   hookReadRows,
@@ -161,7 +162,7 @@ describe("rows for the code in view", () => {
     expect(context?.paths).toEqual(["src/busy.ts"]);
   });
 
-  test("a busy file's id line is cut to its budget", () => {
+  test("a busy file's id line stays within its budget without cutting ids or the narrowing suffix", () => {
     const busy = Array.from({ length: 60 }, (_, index) =>
       symbol(`fn${index}`, index * 10 + 1, index * 10 + 5, [
         `REQ-long-requirement-identifier-${index}`,
@@ -169,9 +170,25 @@ describe("rows for the code in view", () => {
     );
     const line = rows([
       { relativePath: "src/busy.ts", symbols: busy },
-    ])?.text.split("\n")[1];
-    expect(line?.length).toBe(600);
-    expect(line?.endsWith("…")).toBe(true);
+    ])?.text.split("\n")[1] as string;
+    expect(line.length).toBeLessThanOrEqual(600);
+    expect(line).toMatch(
+      / \(\+\d+ more\); reading a line range narrows them to the code in view\.$/,
+    );
+    expect(line).not.toContain("…");
+    const shown = line.match(/REQ-long-requirement-identifier-\d+/g) ?? [];
+    expect(line).toContain(`(+${60 - shown.length} more)`);
+  });
+
+  test("a busy file whose ids cannot fit still names the count and keeps the suffix", () => {
+    const long = `REQ-${"x".repeat(700)}`;
+    const line = busyLine({ relativePath: "src/busy.ts", symbols: [] }, [
+      long,
+      long,
+    ]);
+    expect(line).toBe(
+      "- src/busy.ts implements 2 requirements: +2 more; reading a line range narrows them to the code in view.",
+    );
   });
 
   test("rows from several files name each file", () => {

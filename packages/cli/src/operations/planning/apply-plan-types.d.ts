@@ -27,6 +27,16 @@ export type ApplyPlanArgs =
       recoveryJournalId: string;
     }>;
 
+/**
+ * What a caller sends: the plan with its hash, or only the planHash of a
+ * compiled plan Kibi kept, which is loaded into the plan form first.
+ */
+export type ApplyPlanInput =
+  | ApplyPlanArgs
+  | Readonly<{
+      approvedPlanHash: string;
+    }>;
+
 export type EntityDeletionPlan = Readonly<{
   version: "kibi.entity-deletion-plan.v1";
   planHash: string;

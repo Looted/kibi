@@ -3339,6 +3339,13 @@
           "type": "string"
         }
       },
+      "nextActions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
       "capabilityPlugins": {
         "type": "object",
         "additionalProperties": true

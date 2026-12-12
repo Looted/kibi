@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
 
+import { requirementStatementFromDocument } from "@getkibi/agent-core/firm-edit-review";
+import { isRetiredStatus } from "@getkibi/agent-core/snippets";
+import { effectiveFirmness } from "../../decision-firmness.js";
+
 import {
   renderRequirementBody,
   reviseRequirementBody,
@@ -47,6 +51,7 @@ import {
   reviewCandidate,
   reviewNextAction,
 } from "./conflict-review.js";
+import { storeCompilePlan } from "./plan-store.js";
 
 export const COMPILE_PLAN_VERSION = "kibi.compile-plan.v1" as const;
 
@@ -130,14 +135,21 @@ export type PlanStep = Readonly<Record<string, unknown>>;
 export function compilePlanHash(
   plan: Readonly<Record<string, unknown>>,
 ): string {
-  const { planHash: _ignored, ...body } = plan;
+  // The hash binds the plan body. The hash itself, the plugin provenance and
+  // the nextActions a result carries beside the plan are not part of it.
+  const {
+    planHash: _ignored,
+    nextActions: _next,
+    capabilityPlugins: _plugins,
+    ...body
+  } = plan;
   return hash(body);
 }
 
 export type CompilePlanV1 = Readonly<{
   version: typeof COMPILE_PLAN_VERSION;
   planHash: string;
-  status: "ready" | "needs_resolution" | "blocked";
+  status: "ready" | "needs_resolution" | "needs_review" | "blocked";
   expected: {
     branch: string;
     kbSnapshotId: string;
@@ -190,6 +202,11 @@ export type CompilePlanV1 = Readonly<{
   steps: readonly PlanStep[];
   sourceWrites: readonly SourceWritePlan[];
   diagnostics: readonly string[];
+  /**
+   * What to do next, beside the plan and outside its hash: a ready plan names
+   * the kb_apply_plan call that applies it by hash.
+   */
+  nextActions?: readonly Readonly<Record<string, unknown>>[];
   /** Bounded replace/augment/shadow provenance; never changes canonical steps. */
   capabilityPlugins?: Readonly<{
     stamps: readonly {
@@ -603,6 +620,50 @@ async function existingRequirementBody(
     // An unreadable document has no body to revise.
   }
   return body;
+}
+
+function normalizedStatement(value: string): string {
+  return value.replace(/\s+/g, " ").trim();
+}
+
+/**
+ * The requirement of `existingEntity` when it is a current firm requirement
+ * (the person's rule: firm, or without a firmness and not written by an
+ * agent) and the intent restates it, else undefined. The statement it holds
+ * is read from its document as the firm-edit gate reads it, falling back to
+ * the stored semantic text, then the title.
+ */
+export async function firmStatementChange(
+  context: OperationContext,
+  existingEntity: Readonly<Record<string, unknown>>,
+  requirementId: string,
+  intent: string,
+): Promise<string | undefined> {
+  if (text(existingEntity.id) === "") return undefined;
+  if (isRetiredStatus(existingEntity.status as string | undefined))
+    return undefined;
+  if (
+    effectiveFirmness("req", existingEntity.firmness, existingEntity.origin) !==
+    "firm"
+  )
+    return undefined;
+  let held: string | undefined;
+  const document = text(existingEntity.source);
+  if (document.endsWith(".md") && context.fs) {
+    try {
+      held = requirementStatementFromDocument(
+        String(
+          await context.fs.readFile(path.join(context.workspaceRoot, document)),
+        ),
+      );
+    } catch {
+      // An unreadable document falls back to the stored statement.
+    }
+  }
+  held ??= text(existingEntity.semantic_text) || text(existingEntity.title);
+  return normalizedStatement(held) === normalizedStatement(intent)
+    ? undefined
+    : requirementId;
 }
 
 function generatedRequirementId(intent: string): string {
@@ -1469,6 +1530,36 @@ export async function executeCompileIntent(
             source: sourceInput,
           })
         : undefined;
+  // A firm requirement is the person's rule: a plan that rewrites its
+  // statement is a decision for them, so it is returned for review and never
+  // as a ready plan, whatever the contradiction check found.
+  let contradictionsOut = contradictions;
+  const restatedFirm =
+    args.mode === "update"
+      ? await firmStatementChange(
+          context,
+          existingEntity,
+          requirementId,
+          intent,
+        )
+      : undefined;
+  if (restatedFirm !== undefined) {
+    // A plan that is not ready already cannot be applied; a ready one must
+    // not be.
+    if (statusValue === "ready") statusValue = "needs_review";
+    const ask = `${restatedFirm} is a firm requirement, a rule the person set, and this plan would change its statement. Do not apply it. Show the person the current statement and the new one and ask whether they agree. With their agreement, supersede ${restatedFirm} with kb_upsert (a new requirement with a supersedes link and a "Why this changed" section quoting their words); without it, keep the statement and change the intent.`;
+    diagnostics.push(ask);
+    contradictionsOut = {
+      ...contradictions,
+      outcome:
+        contradictions.outcome === "conflict" ? "conflict" : "unresolved",
+      reasons: [
+        ...(contradictions.reasons ?? []),
+        { reason: "firm_requirement_change", ids: [restatedFirm] },
+      ],
+      nextAction: ask,
+    };
+  }
   if (statusValue === "ready") {
     try {
       planSteps = await withDocumentTargets(
@@ -1500,7 +1591,7 @@ export async function executeCompileIntent(
       abstained: search.analysis.abstained,
     },
     propositions,
-    contradictionAnalysis: contradictions,
+    contradictionAnalysis: contradictionsOut,
     proposals,
     steps: planSteps,
     sourceWrites: [],
@@ -1508,10 +1599,30 @@ export async function executeCompileIntent(
   };
   // Shadow/provenance metadata is returned for observation but must not enter
   // planHash — shadow providers never affect canonical apply identity.
-  const plan: CompilePlanV1 = {
+  const hashed: CompilePlanV1 = {
     ...planBody,
-    ...(capabilityPlugins ? { capabilityPlugins } : {}),
     planHash: compilePlanHash(planBody),
+  };
+  // The plan is kept by hash so the person's approval applies it as it was
+  // compiled, without the agent echoing it back.
+  const stored = storeCompilePlan(context, hashed);
+  const plan: CompilePlanV1 = {
+    ...hashed,
+    ...(capabilityPlugins ? { capabilityPlugins } : {}),
+    ...(statusValue === "ready"
+      ? {
+          nextActions: [
+            {
+              operation: "kb_apply_plan",
+              input: stored
+                ? { approvedPlanHash: hashed.planHash }
+                : { plan: hashed, approvedPlanHash: hashed.planHash },
+              reason: `Apply this ready plan once its steps are reviewed${stored ? "; the plan is kept by hash, so the hash alone applies it" : ""}.`,
+              required: false,
+            },
+          ],
+        }
+      : {}),
   };
   return {
     content: [
