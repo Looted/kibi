@@ -54,6 +54,8 @@ export type DecisionCardData = Readonly<{
   statement: string;
   status: string;
   firm: boolean;
+  /** True when origin.kind is "human" (person-stated rule). */
+  humanOrigin?: boolean;
   /** Files of the symbols that implement the decision. */
   files: readonly string[];
   /** Titles of the symbols that implement the decision. */
@@ -234,6 +236,12 @@ export function buildRetrievalIndex(
           .join(" "),
       )
       .join(" ");
+    const originKind =
+      decision.origin && typeof decision.origin === "object"
+        ? text((decision.origin as { kind?: unknown }).kind)
+            .trim()
+            .toLowerCase()
+        : "";
     cards.push({
       id: decision.id,
       type: decision.type as "req" | "adr",
@@ -241,6 +249,7 @@ export function buildRetrievalIndex(
       statement: statementOf(decision),
       status: text(decision.status).trim().toLowerCase(),
       firm: text(decision.firmness).trim().toLowerCase() === "firm",
+      ...(originKind === "human" ? { humanOrigin: true } : {}),
       files,
       symbols: [...new Set(symbols.map((symbol) => text(symbol.title)))],
       ...(successor !== undefined ? { supersededBy: successor } : {}),
@@ -472,6 +481,13 @@ const NON_GOVERNING_FACTOR = 0.5;
 const NEAR_FILE_BOOST = 0.5;
 const NEAR_DIRECTORY_BOOST = 0.25;
 const EDITED_SYMBOL_BOOST = 1;
+/**
+ * Scores closer than this (relative) count as tied. Fused scores are sums of
+ * reciprocal ranks, so equal rank positions give equal scores up to float
+ * rounding of the summation order (about 1e-16 relative); 1e-12 absorbs that
+ * noise and stays far below the smallest real gap between distinct ranks.
+ */
+const TIE_EPSILON = 1e-12;
 /** The best match on relevance alone is shown at this rank or higher. */
 const RELEVANCE_SLOT = 2;
 /** Rankings fused: each list contributes at most this many candidates. */
@@ -635,7 +651,12 @@ export function retrieve(
 
   const fused = fuse(lists, weights);
   const types = new Set(context.types ?? ["req", "adr"]);
-  const scored: Array<{ card: number; score: number; evidence: string[] }> = [];
+  const scored: Array<{
+    card: number;
+    score: number;
+    authored: boolean;
+    evidence: string[];
+  }> = [];
   for (const [position, base] of fused) {
     const card = index.cards[position] as DecisionCardData;
     if (!types.has(card.type)) continue;
@@ -667,13 +688,29 @@ export function retrieve(
       boost += EDITED_SYMBOL_BOOST;
       evidence.push(`owns ${symbol}`);
     }
-    scored.push({ card: position, score: score * (1 + boost), evidence });
+    // Current person-stated firm rules win exact score ties over bulk-imported
+    // baseline entries; they never outscore a better match.
+    const authored =
+      !!card.humanOrigin &&
+      card.firm &&
+      !NON_GOVERNING.has(card.status) &&
+      !card.supersededBy;
+    scored.push({
+      card: position,
+      score: score * (1 + boost),
+      authored,
+      evidence,
+    });
   }
   const byScore = (
-    a: { card: number; score: number },
-    b: { card: number; score: number },
+    a: { card: number; score: number; authored?: boolean },
+    b: { card: number; score: number; authored?: boolean },
   ) =>
-    b.score - a.score ||
+    (Math.abs(a.score - b.score) <=
+    TIE_EPSILON * Math.max(Math.abs(a.score), Math.abs(b.score))
+      ? 0
+      : b.score - a.score) ||
+    Number(!!b.authored) - Number(!!a.authored) ||
     compare(
       (index.cards[a.card] as DecisionCardData).id,
       (index.cards[b.card] as DecisionCardData).id,
