@@ -17,6 +17,15 @@ export type OtherRulesAction = {
   readonly required: false;
 };
 
+/**
+ * The question as the next action says it for a result that already lists
+ * every id in `requirementIds` and in `otherRules`: the sentence of
+ * `otherRulesQuestion` with the other rules' ids left to `requirementIds`,
+ * where they follow the firm requirement.
+ */
+export const OTHER_RULES_QUESTION_BY_INPUT =
+  "Ask the person one question that names every requirement here the change touches (the rest of requirementIds), together with the firm one; not one question per rule.";
+
 /** What kb_query, kb_search and kb_review_firm_edit add beside a firm requirement. */
 export type OtherRules = {
   readonly rules: readonly OtherRule[];
@@ -36,6 +45,7 @@ export type OtherRules = {
 export function otherRulesOf(
   workspaceRoot: string,
   firmIds: readonly string[],
+  options: { readonly questionByInput?: boolean } = {},
 ): OtherRules | undefined {
   if (firmIds.length === 0) return undefined;
   try {
@@ -65,7 +75,9 @@ export function otherRulesOf(
         input: {
           requirementIds: [...firmIds, ...rules.map((rule) => rule.id)],
         },
-        reason: otherRulesQuestion(rules),
+        reason: options.questionByInput
+          ? OTHER_RULES_QUESTION_BY_INPUT
+          : otherRulesQuestion(rules),
         required: false,
       },
     };

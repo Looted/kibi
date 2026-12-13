@@ -13,6 +13,7 @@ import {
   buildSearchAnswer,
   byteSize,
   clip,
+  compactSearchAnswer,
   decodeJsonBinding,
   disagreeingPredicateFacts,
   edgesGoal,
@@ -31,6 +32,7 @@ import {
   rationaleOf,
   records,
   scenarioTests,
+  statementOpensWithTitle,
   strings,
   text,
   unique,
@@ -2788,5 +2790,144 @@ describe("fitting an answer into its byte budget", () => {
     expect(
       fitSearchAnswer(answerOf({ note: long("n", 100) }), 10),
     ).toStrictEqual(answerOf({ note: long("n", 100), truncated: true }));
+  });
+});
+
+describe("compact answer titles", () => {
+  const governing = (title: string, statement: string | undefined) => ({
+    id: "REQ-a",
+    title,
+    score: 1,
+    via: "direct",
+    ...(statement === undefined ? {} : { statement }),
+    why: { recorded: false as const },
+    facts: [],
+    scenarios: [],
+    tests: [],
+    adrs: [],
+    verdict: { status: "none" as const, witnesses: [] },
+    exceptions: [],
+    unknowns: [],
+  });
+  const answerOf = (title: string, statement: string | undefined) =>
+    ({
+      version: "kibi.search-answer.v1",
+      governing: [governing(title, statement)],
+      rationale: [],
+      notGoverning: [],
+      observations: [],
+      ungoverned: [],
+      scope: { branch: null, snapshotId: "s", syncedAt: null },
+      truncated: false,
+      note: "",
+    }) as unknown as SearchAnswer;
+
+  const cases: {
+    name: string;
+    title: string;
+    statement: string | undefined;
+    dropped: boolean;
+  }[] = [
+    {
+      name: "a title that opens the statement",
+      title: "Exports must be CSV.",
+      statement: "Exports must be CSV. Other formats are refused.",
+      dropped: true,
+    },
+    {
+      name: "a title that is the whole statement",
+      title: "Exports must be CSV.",
+      statement: "Exports must be CSV.",
+      dropped: true,
+    },
+    {
+      name: "a title that opens the statement once whitespace runs are collapsed",
+      title: "Exports  must\nbe CSV.",
+      statement: " Exports must be   CSV. Other formats are refused.",
+      dropped: true,
+    },
+    {
+      name: "a title with spaces around it that opens the statement",
+      title: "  Exports must be CSV.  ",
+      statement: "Exports must be CSV. Other formats are refused.",
+      dropped: true,
+    },
+    {
+      name: "a title that is not the opening of the statement",
+      title: "CSV exports",
+      statement: "Exports must be CSV.",
+      dropped: false,
+    },
+    {
+      name: "a title whose words run together in the statement",
+      title: "A b",
+      statement: "Ab c",
+      dropped: false,
+    },
+    {
+      name: "a title in another case",
+      title: "exports must be CSV.",
+      statement: "Exports must be CSV.",
+      dropped: false,
+    },
+    {
+      name: "a title longer than the statement",
+      title: "Exports must be CSV. Other formats are refused.",
+      statement: "Exports must be CSV.",
+      dropped: false,
+    },
+    {
+      name: "a title cut short with an ellipsis",
+      title: "Exports must be CSV and\u2026",
+      statement: "Exports must be CSV and nothing else.",
+      dropped: false,
+    },
+    {
+      name: "a requirement without a statement",
+      title: "Exports must be CSV.",
+      statement: undefined,
+      dropped: false,
+    },
+    {
+      name: "a blank title",
+      title: "  ",
+      statement: "Exports must be CSV.",
+      dropped: false,
+    },
+  ];
+
+  for (const { name, title, statement, dropped } of cases) {
+    test(`${dropped ? "leaves out" : "keeps"} ${name}`, () => {
+      const item = compactSearchAnswer(answerOf(title, statement)).governing[0];
+      expect(Object.hasOwn(item ?? {}, "title")).toBe(!dropped);
+      expect(item?.title).toBe(dropped ? undefined : title);
+      expect(statementOpensWithTitle(title, statement)).toBe(dropped);
+      if (dropped) {
+        // The title is not lost: it is the opening of the statement kept.
+        const collapse = (text: string) => text.replace(/\s+/g, " ").trim();
+        expect(collapse(item?.statement ?? "")).toStartWith(collapse(title));
+      }
+    });
+  }
+
+  test("the item keeps its id first, then its title when it has one, then the rest", () => {
+    const kept = compactSearchAnswer(answerOf("Other", "Whole.")).governing[0];
+    expect(Object.keys(kept ?? {})).toEqual([
+      "id",
+      "title",
+      "score",
+      "via",
+      "statement",
+      "why",
+    ]);
+    const dropped = compactSearchAnswer(answerOf("Whole.", "Whole."))
+      .governing[0];
+    expect(dropped).toStrictEqual({
+      id: "REQ-a",
+      score: 1,
+      via: "direct",
+      statement: "Whole.",
+      why: { recorded: false },
+    });
   });
 });

@@ -193,8 +193,14 @@ export type SearchAnswerRequirement = SearchAnswerEntity &
     doubt?: string;
   }>;
 
-export type CompactSearchAnswerRequirement = SearchAnswerEntity &
+export type CompactSearchAnswerRequirement = Omit<SearchAnswerEntity, "title"> &
   Readonly<{
+    /**
+     * Absent when `statement` begins with it (compared with whitespace runs
+     * collapsed): the title is that opening, and the result row of the same
+     * id gives it as well.
+     */
+    title?: string;
     score: number;
     via: string;
     statement?: string;
@@ -1758,6 +1764,25 @@ function clipTitle<T extends { readonly title?: string }>(
     : { ...entity, title: clip(entity.title, chars) };
 }
 
+const collapseSpace = (text: string): string =>
+  text.replace(/\s+/g, " ").trim();
+
+/**
+ * True when the statement opens with the title, so the title is shown by the
+ * statement and need not be said twice.
+ */
+export function statementOpensWithTitle(
+  title: string,
+  statement: string | undefined,
+): boolean {
+  const opening = collapseSpace(title);
+  return (
+    statement !== undefined &&
+    opening !== "" &&
+    collapseSpace(statement).startsWith(opening)
+  );
+}
+
 function dropActiveStatus<T extends SearchAnswerEntity>(entity: T): T {
   if (entity.status !== "active") return entity;
   const { status: _status, ...rest } = entity;
@@ -1772,6 +1797,8 @@ export function compactSearchAnswer(answer: SearchAnswer): CompactSearchAnswer {
   const governing: CompactSearchAnswerRequirement[] = answer.governing.map(
     (req) => {
       const {
+        id,
+        title,
         status,
         firmness,
         facts,
@@ -1787,6 +1814,8 @@ export function compactSearchAnswer(answer: SearchAnswer): CompactSearchAnswer {
       const keepVerdict =
         verdict.status !== "none" || verdict.witnesses.length > 0;
       return {
+        id,
+        ...(statementOpensWithTitle(title, base.statement) ? {} : { title }),
         ...base,
         ...(status && status !== "open" ? { status } : {}),
         ...(firmness && firmness !== "default" ? { firmness } : {}),

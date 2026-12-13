@@ -8,7 +8,11 @@ import * as decisionSearch from "../../../src/decision-search.js";
 import * as intent from "../../../src/intent-search.js";
 import { CapabilityRegistry } from "../../../src/plugins/registry.js";
 import * as entities from "../../../src/public/operations/discovery-entities.js";
-import { executeSearch } from "../../../src/public/operations/discovery-executors.js";
+import {
+  distinctActions,
+  executeSearch,
+} from "../../../src/public/operations/discovery-executors.js";
+import * as otherRules from "../../../src/public/operations/other-rules.js";
 import { toKibiResult } from "../../../src/public/operations/result-envelope.js";
 import * as answers from "../../../src/search-answer.js";
 import * as hints from "../../../src/search-hints.js";
@@ -1273,5 +1277,60 @@ describe("executeSearch with the bundled search hints provider", () => {
     expect(
       result.structuredContent.queryAnalysis.hints.diagnostics,
     ).toHaveLength(1);
+  });
+});
+
+describe("kb_search next actions", () => {
+  test("each action is listed once, in the order first seen", () => {
+    const a = { operation: "kb_query", input: { type: "req" }, reason: "r" };
+    const b = { operation: "kb_check", input: { rules: ["x"] }, reason: "r" };
+    const sameInputOtherReason = { ...a, reason: "other" };
+    expect(distinctActions([a, b, { ...a }, sameInputOtherReason, b])).toEqual([
+      a,
+      b,
+      sameInputOtherReason,
+    ]);
+    expect(distinctActions([])).toEqual([]);
+  });
+
+  test("the question to the person comes once, names no id twice and is asked for the first firm card", async () => {
+    decisionFakes({ cards: [card("REQ-1", { firm: true })] });
+    const ask = {
+      operation: "ask_person",
+      input: { requirementIds: ["REQ-1", "REQ-2"] },
+      reason: "Ask.",
+      required: false,
+    };
+    const others = spy(otherRules, "otherRulesOf").mockReturnValue({
+      rules: [{ id: "REQ-2", statement: "Two.", via: { kind: "same_file" } }],
+      text: "Other.",
+      nextAction: ask,
+    });
+    const result = await search({ query: "q" });
+    expect(others.mock.calls).toEqual([
+      ["/ws", ["REQ-1"], { questionByInput: true }],
+    ]);
+    // The weak search's own next action is not repeated by the question, and
+    // an action equal to one already listed is listed once.
+    const weak = result.structuredContent.nextActions[0];
+    expect(weak.operation).toBe("kb_query");
+    expect(result.structuredContent.nextActions).toStrictEqual([weak, ask]);
+    expect(result.structuredContent.otherRules).toStrictEqual([
+      { id: "REQ-2", statement: "Two.", via: { kind: "same_file" } },
+    ]);
+    others.mockReturnValue({
+      rules: [{ id: "REQ-2", statement: "Two.", via: { kind: "same_file" } }],
+      text: "Other.",
+      nextAction: weak,
+    });
+    const again = await search({ query: "q" });
+    expect(again.structuredContent.nextActions).toStrictEqual([weak]);
+    // Only the first page's first result, when it is a firm requirement,
+    // asks for the others on its code path.
+    others.mockClear();
+    await search({ query: "q", offset: 1 });
+    decisionFakes({ cards: [card("ADR-1", { type: "adr", firm: true })] });
+    await search({ query: "q" });
+    expect(others).not.toHaveBeenCalled();
   });
 });

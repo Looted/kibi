@@ -1641,7 +1641,18 @@ export function searchNextActions(options: {
       reason: CONTRADICTION_HINT.trim(),
       required: false,
     });
-  return actions;
+  return distinctActions(actions);
+}
+
+/** Each next action once: one equal to an earlier action is left out. */
+export function distinctActions<T>(actions: readonly T[]): T[] {
+  const seen = new Set<string>();
+  return actions.filter((action) => {
+    const key = JSON.stringify(action);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 /**
@@ -2020,7 +2031,9 @@ async function executeDecisionSearch(
     first.type === "req" &&
     first.firm &&
     !isRetiredStatus(first.status)
-      ? otherRulesOf(context.workspaceRoot, [first.id])
+      ? otherRulesOf(context.workspaceRoot, [first.id], {
+          questionByInput: true,
+        })
       : undefined;
   // A governing requirement in doubt says so in the answer too, not only in
   // its card's reasons.
@@ -2149,10 +2162,10 @@ async function executeDecisionSearch(
       ...(others ? { otherRules: others.rules } : {}),
       ...(nextActions.length > 0 || others
         ? {
-            nextActions: [
+            nextActions: distinctActions([
               ...nextActions,
               ...(others ? [others.nextAction] : []),
-            ],
+            ]),
           }
         : {}),
       ...shared.branchFields,
