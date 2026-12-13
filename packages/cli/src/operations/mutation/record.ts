@@ -12,8 +12,15 @@ import type { UpsertInput } from "./types.js";
 export const SAID_BY = ["user", "maintainer", "agent"] as const;
 export type SaidBy = (typeof SAID_BY)[number];
 
-/** One declaration that implements the rule. */
-export type RecordCode = Readonly<{ file: string; symbol: string }>;
+/**
+ * One declaration that implements the rule. The symbol may be left out when
+ * the file has exactly one declaration kb_upsert accepts as an implements
+ * link; kb_record then names it.
+ */
+export type RecordCode = Readonly<{ file: string; symbol?: string }>;
+
+/** A code entry once its symbol is known. */
+export type ResolvedRecordCode = Readonly<{ file: string; symbol: string }>;
 
 export type RecordInput = Readonly<{
   statement: string;
@@ -25,6 +32,10 @@ export type RecordInput = Readonly<{
   test?: string;
   dryRun?: boolean;
 }>;
+
+/** A kb_record input whose code entries all name their symbol. */
+export type ResolvedRecordInput = Omit<RecordInput, "code"> &
+  Readonly<{ code: readonly ResolvedRecordCode[] }>;
 
 /** kb_record's own input fields; any other is modeling for kb_upsert. */
 export const RECORD_FIELDS = [
@@ -106,6 +117,18 @@ export function assertRecordFields(input: Readonly<Record<string, unknown>>) {
   });
 }
 
+/**
+ * A statement as two writings of the same rule compare: case, runs of
+ * whitespace and closing periods do not tell them apart.
+ */
+export function statementKey(statement: string): string {
+  return statement
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .replace(/[.\s]+$/, "")
+    .trim();
+}
+
 /** The statement's first sentence, cut at a word to MAX_TITLE characters. */
 export function recordTitle(statement: string): string {
   // split always yields a first part.
@@ -155,7 +178,7 @@ export async function freeRecordId(
  * covered_by link. It never sets origin.approved_by.
  */
 export function recordUpsertPayload(
-  input: RecordInput,
+  input: ResolvedRecordInput,
   id: string,
 ): UpsertInput {
   const human = input.saidBy !== "agent";

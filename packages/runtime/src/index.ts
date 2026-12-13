@@ -221,13 +221,18 @@ export {
   normalizeResultPayload,
   operationData,
   prepareOperationInput,
+  RETRY_REASON,
   resultVersion,
+  retryAction,
+  retryOf,
   toKibiResult,
   withInputAliases,
 } from "@getkibi/cli/operations/result-envelope";
 export type {
   CodedErrorFields,
+  InputRecovery,
   NormalizedResultPayload,
+  RetryAction,
 } from "@getkibi/cli/operations/result-envelope";
 export * from "@getkibi/cli/public/branch-resolver";
 export {

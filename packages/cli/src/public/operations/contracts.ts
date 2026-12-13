@@ -747,6 +747,8 @@ const BASE_DATA_SCHEMAS: Readonly<
     {
       id: stringValue,
       upsert: recordValue,
+      normalizedInput: recordValue,
+      aliasesApplied: stringArray,
       written: recordValue,
       verdict: recordValue,
       verdictError: stringValue,
@@ -760,7 +762,7 @@ const BASE_DATA_SCHEMAS: Readonly<
       errors: valueArray,
       skippedEffects: stringArray,
     },
-    ["id", "upsert"],
+    ["id"],
   ),
   kb_delete: objectData({
     deleted: integerValue,

@@ -71,6 +71,7 @@ import {
   executeChangedCheck,
   runChangedGate,
 } from "./changed-check.js";
+import { type RetryAction, retryAction } from "./input-recovery.js";
 import { otherRulesOf } from "./other-rules.js";
 import type { OperationContext, OperationResult } from "./types.js";
 
@@ -844,6 +845,30 @@ async function reviewedFilesCheck(
   }
 }
 
+/**
+ * The same reviews with the current statement version on each one that
+ * lacked it or held a stale one. The refusal shows every statement in
+ * full, so the caller reads each beside its version before sending this.
+ */
+function statementVersionRetry(
+  input: ReviewFirmEditInput,
+  planned: readonly Planned[],
+): RetryAction | undefined {
+  return retryAction(
+    "kb_review_firm_edit",
+    {
+      ...input,
+      reviews: input.reviews.map((entry, index) => {
+        const version = planned[index]?.unattested?.version;
+        return version === undefined
+          ? entry
+          : { ...entry, statementVersion: version };
+      }),
+    },
+    "The same reviews with statementVersion set to the current version of each statement shown above. Send them only after reading each statement and confirming the verdict is true of the code.",
+  );
+}
+
 export async function executeReviewFirmEdit(
   input: ReviewFirmEditInput,
   context: OperationContext,
@@ -869,7 +894,13 @@ export async function executeReviewFirmEdit(
   if (duplicate !== undefined)
     refuse(`Two reviews name the same requirement and symbol (${duplicate}).`);
   const unattested = planned.filter((entry) => entry.unattested !== undefined);
-  if (unattested.length > 0) refuse(unattestedKeepsMessage(unattested));
+  if (unattested.length > 0)
+    throw new KbRejection(
+      "VALIDATION_FAILED",
+      unattestedKeepsMessage(unattested),
+      [{ rule: "firm_edit_review_invalid", field: "reviews" }],
+      statementVersionRetry(input, planned),
+    );
   const contradicted = new Set(
     planned
       .filter((entry) => entry.receipt.verdict === "contradicted")

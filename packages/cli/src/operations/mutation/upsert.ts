@@ -681,6 +681,12 @@ export async function validateUpsertForCommit(
   };
 }
 
+/** The refusal of a firm decision that names no human words. */
+export const FIRM_REF_ISSUE = {
+  rule: "firm_origin_ref_missing",
+  field: "properties.origin.ref",
+} as const;
+
 /**
  * The firmness a requirement or ADR write records. An update that omits
  * `firmness` keeps the stored value, so the compiled entity matches the
@@ -716,6 +722,7 @@ async function resolveUpsertFirmness(
     throw new KbRejection(
       "ENTITY_VALIDATION_FAILED",
       `Entity validation failed: firmness: firm needs origin.ref${input.type === "req" ? " (or approval_ref)" : ""} pointing at the human words that state the rule; use firmness: default for a delegated or agent choice`,
+      [FIRM_REF_ISSUE],
     );
   }
   return properties.firmness === firmness

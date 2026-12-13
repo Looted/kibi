@@ -185,7 +185,11 @@ export async function runJsonInvocation(
     throw error;
   }
   workspaceRoot = process.cwd();
-  const prepared = prepareOperationInput(input, spec.businessInputSchema);
+  const prepared = prepareOperationInput(
+    input,
+    spec.businessInputSchema,
+    spec.inputRecovery,
+  );
   const businessArgs = prepared.valid ? prepared.businessInput : {};
   const inputIssues = prepared.valid ? undefined : prepared.issues;
   const telemetry = prepared.valid ? (prepared.telemetry ?? null) : null;

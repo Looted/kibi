@@ -964,7 +964,7 @@ A committed requirement write then returns what `kb_check` would still block it 
 - `claim-subject-missing`: a `kb_upsert` that sends the stored `semantic_inventory` back with, on each claim without subjects, the closest existing subject by its words (the reason names the other candidates; `<subject_key>` when none matches);
 - `evidence-floor` and `symbol-coverage`, for a requirement that has no test: a scenario and the `specified_by` link when it has none, a test that validates its scenarios, a `covered_by` link for each implementing symbol without coverage, and, when the requirement's floor is `tested` or `proved` (a firm one), a `kibi prove` step that names the proof contract and steps the test needs.
 
-A requirement write also returns what it carried over, what it left out and what its reason leaves unrecorded about `rests_on` as `nextActions` entries (`operation: "kb_upsert"`, the note as `reason`, `required: false`), beside the same notes in `warnings`, so a client that keeps only `status` and `nextActions` still reads them. A write that supersedes requirements and sets `rests_on` leaving out one of their `rests_on` entries or stopgap reason sentences is refused (`VALIDATION_FAILED`, rule `rests_on_drop_uncited`) unless `origin.ref` is present and differs from the stored one; the message quotes each item left out, and a dry run reports it as `valid: false`. `kb_record` returns the same `nextActions`.
+A requirement write also returns what it carried over, what it left out and what its reason leaves unrecorded about `rests_on` as `nextActions` entries (`operation: "kb_upsert"`, the note as `reason`, `required: false`), beside the same notes in `warnings`, so a client that keeps only `status` and `nextActions` still reads them. A write that supersedes requirements and sets `rests_on` leaving out one of their `rests_on` entries or stopgap reason sentences is refused (`VALIDATION_FAILED`, rule `rests_on_drop_uncited`) unless `origin.ref` is present and differs from the stored one; the message quotes each item left out, and a dry run reports it as `valid: false`. `kb_record` returns the same `nextActions`. `kb_upsert` and `kb_record` carry them once, in `data.nextActions`; the envelope's own `nextActions` is empty for these two.
 
 A value only the agent can supply (a reason, the case a scenario decides) is a `<placeholder>` in the input. The result's `relatedRequirements` lists up to five other current requirements whose title and statement share at least two of the written requirement's topic words and at least half of the smaller set, as `{id, statement}`; numbers are not topic words, so a floor of 9 and a new floor of 10 match. If the write replaces one of them, add a `supersedes` link to it and close it.
 
@@ -1006,7 +1006,9 @@ names and returns that verdict. CLI: `kibi record --input -`.
   one, so a `user` or `maintainer` rule without it is refused by `kb_upsert`'s
   firmness check.
 - `code`: `[{ file, symbol }]`, the declarations that implement the rule,
-  sent as `implementedBy`.
+  sent as `implementedBy`. `symbol` may be left out when the file has exactly
+  one declaration Kibi accepts for linking; otherwise the refusal lists the
+  candidates.
 - `test` (optional): an existing test id, recorded as the requirement's
   `verified_by` link and as each symbol's `coveredBy`.
 - `dryRun` (optional): return the payload and `kb_upsert`'s dry run; write
@@ -1020,10 +1022,33 @@ refused with `VALIDATION_FAILED` (rule `record_field_unsupported`), naming
 `kb_upsert` as the call that records it. A payload `kb_upsert`'s schema
 refuses is refused before anything is written, with its errors.
 
+**Accepted spellings.** Input is read in its canonical form first; a few
+unambiguous variants are rewritten to it before validation, and the result
+shows what was recorded and what was rewritten: `normalizedInput` (the
+canonical input) and `aliasesApplied` (one line per rewrite). The stored
+requirement is the one the canonical input would store.
+
+- `code` as one `{ file, symbol }` object, or an entry given as a string:
+  `"file"`, `"file#symbol"` or `"file:symbol"` (a `:42`, `:10-20` or `#L42`
+  line suffix is dropped, not read as a symbol).
+- `origin.ref` for `quote` and `rationale` for `why`, when the canonical field
+  is absent. `origin.kind: "human"` without `saidBy` reads as `saidBy: "user"`
+  and `agent` as `agent`; a `firmness` that agrees with `saidBy` is dropped.
+- `type: "requirement"`, `title` and `tags` are ignored; Kibi derives them.
+
+An alias that disagrees with the canonical field it maps to is refused as
+before. Kibi never supplies a value only the caller knows: the person's words,
+the reason, who said it.
+
+**Already recorded.** A statement equal to a current requirement's, ignoring
+case, repeated whitespace and a trailing period, writes nothing: the call
+returns that requirement's `id`, `status: "already_recorded"` and `preview`
+(`{ id, title, statement }`). To change or extend it, use `kb_upsert`.
+
 **Returns:** `id`; `upsert`, the payload sent; `written`, `kb_upsert`'s
 result; `verdict`, the `kb_check` `changed: true` result (`commitAllowed`, each
 finding with `blocks`); `commitAllowed`; `status` when the write needed repair;
-and `nextActions`, the steps `kb_upsert` returned (a scenario, a test, a
+and `nextActions` (in `data` only), the steps `kb_upsert` returned (a scenario, a test, a
 claim subject, `kibi prove`). On `dryRun` it returns `id`, `upsert`,
 `preview`, `valid`, `errors` and `dryRun: true`. If the check fails after the
 write (in a workspace without git, for example), the call still succeeds with

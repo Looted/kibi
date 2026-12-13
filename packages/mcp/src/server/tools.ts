@@ -18,11 +18,14 @@
 import process from "node:process";
 import {
   type DetachedReadOnlyDiagnostic,
+  type InputRecovery,
   type NoGitRepositoryDiagnostic,
   type NoGitStoreAdoptedDiagnostic,
   type OperationRuntime,
   type ProgressReporter,
   QUERY_LIMIT_EXCEEDED_CODE,
+  RETRY_REASON,
+  type RetryAction,
   type RuntimeOperationSpec,
   alwaysAdvisesNoGit,
   codedErrorOf,
@@ -33,6 +36,8 @@ import {
   noGitRepositoryDiagnostic,
   noGitStoreAdoptedDiagnostic,
   queryLimitExceededOf,
+  retryAction,
+  retryOf,
 } from "@getkibi/runtime";
 import {
   KB_DEPENDENCY_ARGUMENT,
@@ -463,6 +468,9 @@ export function addTool<TProlog>(
   // validates too. MCP checks the same contract so both peers accept and
   // refuse the same input with the same error.
   businessInputSchema?: object,
+  // How the operation reads input its schema does not advertise, and the
+  // placeholders of the retry a refused call carries.
+  inputRecovery?: InputRecovery,
 ): void {
   if (businessInputSchema !== undefined) {
     deferInputValidationToKibi(server, name);
@@ -574,7 +582,12 @@ export function addTool<TProlog>(
       const inputError =
         businessInputSchema === undefined
           ? undefined
-          : canonicalInputError(businessArgs, businessInputSchema);
+          : canonicalInputError(
+              businessArgs,
+              businessInputSchema,
+              name,
+              inputRecovery,
+            );
       const handlerPromise =
         inputError === undefined
           ? executeOperation(observed.runtime, operationSpec, businessArgs, {
@@ -832,6 +845,7 @@ export function addTool<TProlog>(
             withWorkspaceNotice(
               toKibiResult(operationSpec, null, {
                 status: "error",
+                ...retryNextActions(retryOf(error)),
                 error: {
                   code: coded.code,
                   message: coded.message,
@@ -899,6 +913,29 @@ export function addTool<TProlog>(
   );
 }
 
+/** The corrected call a refusal carries, as the envelope's next action. */
+function retryNextActions(retry: RetryAction | undefined): {
+  nextActions?: {
+    operation: string;
+    input: unknown;
+    reason: string;
+    required: boolean;
+  }[];
+} {
+  return retry === undefined
+    ? {}
+    : {
+        nextActions: [
+          {
+            operation: retry.operation,
+            input: retry.input,
+            reason: retry.reason,
+            required: true,
+          },
+        ],
+      };
+}
+
 /** MCP-only arguments the canonical operation contract does not define. */
 const MCP_ONLY_ARGUMENTS = new Set(["_requestId"]);
 
@@ -909,11 +946,13 @@ const MCP_ONLY_ARGUMENTS = new Set(["_requestId"]);
 function canonicalInputError(
   args: Record<string, unknown>,
   schema: object,
+  operation: string,
+  recovery: InputRecovery | undefined,
 ): Error | undefined {
   const input = Object.fromEntries(
     Object.entries(args).filter(([key]) => !MCP_ONLY_ARGUMENTS.has(key)),
   );
-  const prepared = prepareOperationInput(input, schema);
+  const prepared = prepareOperationInput(input, schema, recovery);
   if (prepared.valid) return undefined;
   const detail = prepared.errors.join("; ");
   return Object.assign(new Error(detail), {
@@ -921,6 +960,9 @@ function canonicalInputError(
     code: "VALIDATION_FAILED",
     detail,
     retryable: false,
+    ...(prepared.retryInput === undefined
+      ? {}
+      : { retry: retryAction(operation, prepared.retryInput, RETRY_REASON) }),
   });
 }
 

@@ -8,6 +8,7 @@ import {
   codedErrorOf,
   isKbRejection,
   prefixedFailure,
+  retryOf,
 } from "../src/cli-errors.js";
 
 describe("InputError and OperationError", () => {
@@ -151,6 +152,51 @@ describe("KbRejection and prefixedFailure", () => {
       expect(plain.message).toBe(message);
       expect(plain.cause).toBe(error);
     }
+  });
+});
+
+describe("retryOf", () => {
+  const retry = {
+    operation: "kb_record",
+    input: { statement: "<the rule>" },
+    reason: "send it again",
+  };
+
+  test("a refusal carries the call to send again", () => {
+    expect(new InputError("VALIDATION_FAILED", "bad", retry).retry).toBe(retry);
+    expect(new InputError("VALIDATION_FAILED", "bad").retry).toBeUndefined();
+    const rejection = new KbRejection("VALIDATION_FAILED", "no", [], retry);
+    expect(rejection.retry).toBe(retry);
+    expect(rejection.issues).toStrictEqual([]);
+    expect(new KbRejection("VALIDATION_FAILED", "no").retry).toBeUndefined();
+  });
+
+  test("it finds the retry on the error, its wrapper's cause, or a prefixed copy", () => {
+    const rejection = new KbRejection("VALIDATION_FAILED", "no", [], retry);
+    expect(retryOf(rejection)).toBe(retry);
+    expect(retryOf(new Error("outer", { cause: rejection }))).toBe(retry);
+    expect(retryOf(prefixedFailure("Upsert failed: ", rejection))).toBe(retry);
+    expect(
+      retryOf(
+        Object.assign(new Error("a duck"), {
+          name: "InputError",
+          retry,
+        }),
+      ),
+    ).toBe(retry);
+  });
+
+  test("anything else has none", () => {
+    expect(retryOf(new Error("plain"))).toBeUndefined();
+    expect(retryOf(new KbRejection("VALIDATION_FAILED", "no"))).toBeUndefined();
+    expect(retryOf(new Error("x", { cause: "text" }))).toBeUndefined();
+    expect(retryOf("text")).toBeUndefined();
+    expect(retryOf(undefined)).toBeUndefined();
+    // A chain longer than the walk stops there.
+    let chain: Error = new KbRejection("VALIDATION_FAILED", "no", [], retry);
+    for (let depth = 0; depth < 5; depth += 1)
+      chain = new Error("wrap", { cause: chain });
+    expect(retryOf(chain)).toBeUndefined();
   });
 });
 

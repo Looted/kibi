@@ -681,6 +681,61 @@ describe("executeReviewFirmEdit", () => {
     expect(existsSync(path.join(root, ".kb/firm-edit-reviews"))).toBe(false);
   });
 
+  test("the refusal carries the same reviews with the current statement version filled in", async () => {
+    const root = workspace();
+    write(
+      root,
+      ".kb/requirements/REQ-other.md",
+      requirement("REQ-other").replaceAll(
+        STATEMENT,
+        "Rendered keys show only their last four characters.",
+      ),
+    );
+    const other = firmEditStatementVersion(
+      "Rendered keys show only their last four characters.",
+    );
+    const good = entry({
+      requirementId: "REQ-other",
+      symbol: "renderKey",
+      statementVersion: other,
+    });
+    const lacking = entry({ statementVersion: undefined });
+    const stale = entry({ symbol: "renderKey", statementVersion: "0000abcd" });
+    const error = await executeReviewFirmEdit(
+      { reviews: [lacking, good, stale], dryRun: true },
+      context(root),
+      deps,
+    ).catch((failure: unknown) => failure);
+    const retry = (error as KbRejection).retry;
+    expect(retry?.operation).toBe("kb_review_firm_edit");
+    expect(retry?.reason).toContain(
+      "Send them only after reading each statement",
+    );
+    expect(retry?.input).toEqual({
+      dryRun: true,
+      reviews: [
+        { ...lacking, statementVersion: VERSION },
+        good,
+        { ...stale, statementVersion: VERSION },
+      ],
+    });
+  });
+
+  test("a retry too large to repeat is left out", async () => {
+    const root = workspace();
+    const error = await executeReviewFirmEdit(
+      {
+        reviews: [
+          entry({ statementVersion: undefined, note: "n".repeat(3000) }),
+        ],
+      },
+      context(root),
+      deps,
+    ).catch((failure: unknown) => failure);
+    expect(error).toBeInstanceOf(KbRejection);
+    expect((error as KbRejection).retry).toBeUndefined();
+  });
+
   test("groups every unattested review of one requirement on its line", async () => {
     const root = workspace();
     const message = await refusal(root, [

@@ -8,6 +8,11 @@ import {
 import { createMaintenanceSourceAnalysisService } from "../../plugins/maintenance-source-analysis.js";
 import type { SourceAnalysisService } from "../../plugins/source-analysis-service.js";
 import { loadEntitiesPaged } from "../../public/operations/discovery-entities.js";
+import {
+  RETRY_REASON,
+  placeholder,
+  retryAction,
+} from "../../public/operations/input-recovery.js";
 import type {
   FilesystemPort,
   OperationContext,
@@ -42,7 +47,11 @@ import type {
   UpsertInput,
   UpsertPayload,
 } from "./types.js";
-import { executeUpsert, validateUpsertForCommit } from "./upsert.js";
+import {
+  FIRM_REF_ISSUE,
+  executeUpsert,
+  validateUpsertForCommit,
+} from "./upsert.js";
 
 type ValidatedRequirement = Awaited<
   ReturnType<typeof validateUpsertForCommit>
@@ -54,7 +63,7 @@ function refuse(message: string): never {
   throw new KbRejection("VALIDATION_FAILED", message, [ISSUE]);
 }
 
-function listed(names: readonly string[]): string {
+export function listed(names: readonly string[]): string {
   const shown = names.slice(0, 10);
   const hidden = names.length - shown.length;
   return names.length === 0
@@ -176,29 +185,34 @@ type Resolved = Readonly<{
   coveredBy: readonly string[];
 }>;
 
-/**
- * Resolve one entry to exactly one granular declaration of its file: the
- * declaration must exist under that name, and must not be coarse (a class
- * whose behavior lives in its methods is refused with the methods to link).
- */
-async function resolveEntry(
-  entry: ImplementedByInput,
+/** The declarations of one workspace file, as an implements link may name them. */
+type FileReading = Readonly<{
+  /** The workspace-relative path. */
+  relative: string;
+  candidates: readonly GranularSymbolCandidate[];
+  linkable: LinkableDeclarations;
+  plugin: PluginDeclarations | undefined;
+}>;
+
+/** Reads the file's declarations; a file Kibi cannot read is refused. */
+async function readDeclarations(
+  sourceFile: string,
   requirementId: string,
   context: OperationContext,
   deps: ImplementedByDeps,
-): Promise<Resolved> {
+): Promise<FileReading> {
   const absolute = resolveWorkspaceSourceAbsolute(
     context.workspaceRoot,
-    entry.sourceFile,
+    sourceFile,
   );
   if (absolute === null)
     refuse(
-      `Upsert of ${requirementId} rejected: implementedBy names ${entry.sourceFile}, which is not a file inside the workspace.`,
+      `Upsert of ${requirementId} rejected: implementedBy names ${sourceFile}, which is not a file inside the workspace.`,
     );
   // resolveWorkspaceSourceAbsolute resolved it, so the path normalizes.
   const relative = normalizeRepoRelativePath(
     context.workspaceRoot,
-    entry.sourceFile,
+    sourceFile,
   ) as string;
   let content: string;
   try {
@@ -229,6 +243,77 @@ async function resolveEntry(
     if (target !== undefined && !linkable.byName.has(bare))
       linkable.byName.set(bare, target);
   }
+  return { relative, candidates, linkable, plugin };
+}
+
+/** What a file offers an implements link: its names, and whether one resolves. */
+export type FileDeclarations = Readonly<{
+  /** The workspace-relative path. */
+  file: string;
+  /** The canonical names an entry may use, behavioral ones first. */
+  names: readonly string[];
+  /** Whether the symbol resolves to a declaration the link accepts. */
+  resolves: (symbol: string) => boolean;
+}>;
+
+/**
+ * The declarations of `file` that kb_upsert accepts as implementedBy
+ * symbols. A file that is not in the workspace or cannot be read is refused
+ * as kb_upsert refuses it.
+ */
+export async function fileDeclarations(
+  file: string,
+  requirementId: string,
+  context: OperationContext,
+  deps: ImplementedByDeps = IMPLEMENTED_BY_DEPS,
+): Promise<FileDeclarations> {
+  const read = await readDeclarations(file, requirementId, context, deps);
+  return {
+    file: read.relative,
+    names: read.linkable.names,
+    resolves: (symbol) => read.linkable.byName.has(symbol),
+  };
+}
+
+/** At most this many declarations a retry's placeholder names. */
+const MAX_CHOICES = 8;
+
+/** The symbol a retry names: the file's only declaration, or a placeholder. */
+export function symbolChoice(names: readonly string[]): string {
+  const [only] = names;
+  if (names.length === 1) return only as string;
+  return placeholder(
+    names.length === 0
+      ? "a declaration in that file that implements it"
+      : `one of ${names.slice(0, MAX_CHOICES).join(", ")}`,
+  );
+}
+
+/** Whether a refusal is kb_upsert's, for an implementedBy symbol that does not resolve. */
+export function isUnresolvedSymbol(error: unknown): boolean {
+  return (
+    error instanceof KbRejection &&
+    error.issues.some((issue) => issue.rule === ISSUE.rule)
+  );
+}
+
+/**
+ * Resolve one entry to exactly one granular declaration of its file: the
+ * declaration must exist under that name, and must not be coarse (a class
+ * whose behavior lives in its methods is refused with the methods to link).
+ */
+async function resolveEntry(
+  entry: ImplementedByInput,
+  requirementId: string,
+  context: OperationContext,
+  deps: ImplementedByDeps,
+): Promise<Resolved> {
+  const { relative, candidates, linkable, plugin } = await readDeclarations(
+    entry.sourceFile,
+    requirementId,
+    context,
+    deps,
+  );
   const declaration = linkable.byName.get(entry.symbol);
   if (declaration !== undefined)
     return {
@@ -520,6 +605,66 @@ export const IMPLEMENTED_BY_DEPS: ImplementedByDeps = {
 };
 
 /**
+ * A refusal with the corrected call, where Kibi can make the fix itself: a
+ * firm decision gets a placeholder for the human words it needs, and an
+ * implementedBy symbol that does not resolve gets the file's only
+ * declaration, or a placeholder listing its candidates. Any other failure,
+ * and a refusal that already carries a retry, is returned as it is.
+ */
+async function withUpsertRetry(
+  error: unknown,
+  input: UpsertInput,
+  context: OperationContext,
+  deps: ImplementedByDeps,
+): Promise<unknown> {
+  if (!(error instanceof KbRejection) || error.retry !== undefined)
+    return error;
+  const properties = (input.properties ?? {}) as Record<string, unknown>;
+  const origin = (properties.origin ?? {}) as Record<string, unknown>;
+  let retry: Record<string, unknown> | undefined;
+  if (error.issues.some((issue) => issue.rule === FIRM_REF_ISSUE.rule)) {
+    retry = {
+      ...input,
+      properties: {
+        ...properties,
+        origin: { ...origin, ref: placeholder("the person's words") },
+      },
+    };
+  } else if (isUnresolvedSymbol(error) && Array.isArray(input.implementedBy)) {
+    const wanted = input.implementedBy as unknown[];
+    const fixed = await Promise.all(
+      wanted.map(async (given) => {
+        const entry = given as Partial<ImplementedByInput> | null;
+        if (
+          typeof entry?.sourceFile !== "string" ||
+          typeof entry.symbol !== "string"
+        )
+          return given;
+        const declared = await fileDeclarations(
+          entry.sourceFile,
+          input.id,
+          context,
+          deps,
+        ).catch(() => undefined);
+        return declared === undefined || declared.resolves(entry.symbol)
+          ? given
+          : { ...entry, symbol: symbolChoice(declared.names) };
+      }),
+    );
+    // A refusal that no symbol explains (the wrong entity type) has no fix.
+    if (fixed.some((entry, index) => entry !== wanted[index]))
+      retry = { ...input, implementedBy: fixed };
+  }
+  const action =
+    retry === undefined
+      ? undefined
+      : retryAction("kb_upsert", retry, RETRY_REASON);
+  return action === undefined
+    ? error
+    : new KbRejection(error.code, error.message, error.issues, action);
+}
+
+/**
  * kb_upsert as requested: `why` and the statement applied to a requirement
  * (withRequirementCapture), its implementedBy links written with it, and a
  * written requirement's result completed with the steps left as nextActions
@@ -532,7 +677,11 @@ export async function executeUpsertRequest(
 ): Promise<OperationResult<UpsertPayload>> {
   const reads = deps.captureReads(context);
   const captured = await withRequirementCapture(input, context, reads);
-  const result = await executeLinkedUpsert(captured, context, deps);
+  const result = await executeLinkedUpsert(captured, context, deps).catch(
+    async (error: unknown) => {
+      throw await withUpsertRetry(error, input, context, deps);
+    },
+  );
   if (captured.type !== "req" || captured.dryRun === true) return result;
   const payload = payloadOf(result);
   // A write that needs repair already names its own next steps.

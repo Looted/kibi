@@ -3630,7 +3630,7 @@
         "readOnlyHint": false,
         "title": "Record a stated rule"
       },
-      "description": "Record a rule as it is stated: statement, why, restsOn, saidBy, quote, code and an optional test. Kibi writes it as one kb_upsert payload and returns the commit gate's verdict (commitAllowed, findings with blocks) and the steps left as nextActions. dryRun:true returns the payload and writes nothing. Facts, links, updates and other modeling: kb_upsert.",
+      "description": "Record a rule as it is stated. Kibi writes it as one kb_upsert payload and returns the commit gate's verdict and the steps left as nextActions. A duplicate returns the existing requirement. dryRun:true returns the payload and writes nothing. Facts, links, updates and other modeling: kb_upsert.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -3675,7 +3675,7 @@
           "code": {
             "description": "Declarations that implement it, each {file, symbol}.",
             "items": {
-              "additionalProperties": {},
+              "additionalProperties": false,
               "properties": {
                 "file": {
                   "minLength": 1,
@@ -3686,14 +3686,14 @@
                   "type": "string"
                 }
               },
-              "required": ["file", "symbol"],
+              "required": ["file"],
               "type": "object"
             },
             "minItems": 1,
             "type": "array"
           },
           "dryRun": {
-            "description": "Return the kb_upsert payload; write nothing.",
+            "description": "Write nothing; return the payload.",
             "type": "boolean"
           },
           "quote": {
@@ -3745,6 +3745,12 @@
           "data": {
             "additionalProperties": false,
             "properties": {
+              "aliasesApplied": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "approvalsNeeded": {
                 "items": {
                   "additionalProperties": {},
@@ -3774,6 +3780,11 @@
                   "type": "object"
                 },
                 "type": "array"
+              },
+              "normalizedInput": {
+                "additionalProperties": {},
+                "properties": {},
+                "type": "object"
               },
               "preview": {
                 "additionalProperties": {},
@@ -3811,7 +3822,7 @@
                 "type": "object"
               }
             },
-            "required": ["id", "upsert"],
+            "required": ["id"],
             "type": "object"
           },
           "diagnostics": {
