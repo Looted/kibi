@@ -11,9 +11,12 @@ export {
   KbRejection,
   codedErrorOf,
   isKbRejection,
+  retryOf,
 } from "../../cli-errors.js";
 export { prepareOperationInput } from "../../cli-validate.js";
 export { withInputAliases } from "./input-aliases.js";
+export { RETRY_REASON, retryAction } from "./input-recovery.js";
+export type { InputRecovery, RetryAction } from "./input-recovery.js";
 export type { CodedErrorFields } from "../../cli-errors.js";
 
 export const KIBI_PROTOCOL_VERSION = 1 as const;
@@ -382,12 +385,25 @@ export function toKibiResult<T>(
       options.appendDiagnostics,
     ),
     nextActions: distinctActions([
-      ...(options.nextActions ?? nextActions(row?.nextActions)),
+      ...(options.nextActions ??
+        (KEEPS_NEXT_ACTIONS_IN_DATA.has(spec.name)
+          ? []
+          : nextActions(row?.nextActions))),
       ...(options.appendNextActions ?? []),
     ]),
     ...(resultError ? { error: resultError } : {}),
   };
 }
+
+/**
+ * A kb_upsert or kb_record result names its next steps once, in
+ * `data.nextActions`, where each step also carries the `code` of the check
+ * rule it answers; the envelope does not repeat them.
+ */
+const KEEPS_NEXT_ACTIONS_IN_DATA: ReadonlySet<string> = new Set([
+  "kb_upsert",
+  "kb_record",
+]);
 
 /** Operations whose payload names its next steps in `nextActions`, which the envelope lifts. */
 const LIFTS_NEXT_ACTIONS: ReadonlySet<string> = new Set([

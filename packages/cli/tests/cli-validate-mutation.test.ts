@@ -164,3 +164,67 @@ describe("validateAgainstSchema", () => {
     });
   });
 });
+
+describe("prepareOperationInput with a recovery contract", () => {
+  const schema = () => ({
+    type: "object",
+    required: ["why", "code"],
+    additionalProperties: false,
+    properties: {
+      why: { type: "string" },
+      code: { type: "array", items: { type: "string" } },
+    },
+  });
+  // A caller's `reason` is another name for `why`, and `code` may be one string.
+  const normalize = (input: Record<string, unknown>) => {
+    const { reason, ...rest } = input;
+    const code = typeof rest.code === "string" ? [rest.code] : rest.code;
+    return {
+      input: {
+        ...rest,
+        ...(reason === undefined ? {} : { why: reason }),
+        code,
+      },
+      applied: [],
+    };
+  };
+
+  test("input is validated in its canonical form and the operation gets what was sent", () => {
+    const sent = { reason: "because", code: "a.ts" };
+    expect(prepareOperationInput(sent, schema(), { normalize })).toStrictEqual({
+      valid: true,
+      businessInput: sent,
+    });
+    expect(prepareOperationInput(sent, schema()).valid).toBe(false);
+  });
+
+  test("a refusal carries the input with what Kibi can fix applied", () => {
+    const result = prepareOperationInput(
+      { code: ["a.ts"], extra: 1 },
+      schema(),
+      { normalize, placeholders: { why: "why it exists" } },
+    );
+    expect(result).toMatchObject({
+      valid: false,
+      retryInput: { code: ["a.ts"], why: "<why it exists>" },
+    });
+  });
+
+  test("a recovery without a normalizer still offers the retry", () => {
+    const result = prepareOperationInput({ code: [] }, schema(), {});
+    expect(result).toMatchObject({
+      valid: false,
+      retryInput: { code: [], why: "<why>" },
+    });
+  });
+
+  test("nothing to fix, or no recovery contract, offers no retry", () => {
+    const wrongType = { why: "w", code: "a.ts" };
+    expect(prepareOperationInput(wrongType, schema(), {})).not.toHaveProperty(
+      "retryInput",
+    );
+    expect(prepareOperationInput({ code: [] }, schema())).not.toHaveProperty(
+      "retryInput",
+    );
+  });
+});

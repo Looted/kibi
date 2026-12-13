@@ -3,6 +3,10 @@ import Ajv, { type ErrorObject } from "ajv";
 
 import { advertisedFieldSchemaHints } from "./public/operations/advertised-schema.js";
 import { withInputAliases } from "./public/operations/input-aliases.js";
+import {
+  type InputRecovery,
+  retryFromSchemaErrors,
+} from "./public/operations/input-recovery.js";
 import { schemaIssues } from "./telemetry-details.js";
 
 export type DiagnosticTelemetry = Readonly<Record<string, unknown>>;
@@ -22,6 +26,11 @@ export type PreparedInputResult =
       readonly errors: readonly string[];
       /** The schema rules the input broke, for anonymous telemetry. */
       readonly issues?: readonly RejectionIssue[];
+      /**
+       * The input with what Kibi can fix applied and a placeholder for each
+       * missing value; absent when nothing could be fixed.
+       */
+      readonly retryInput?: Readonly<Record<string, unknown>>;
     };
 
 function isObject(value: unknown): value is Record<string, unknown> {
@@ -62,6 +71,7 @@ function formatValidationErrors(errors: readonly ErrorObject[]): string[] {
 export function prepareOperationInput(
   input: unknown,
   schema: object,
+  recovery?: InputRecovery,
 ): PreparedInputResult {
   if (!isObject(input)) {
     return { valid: false, errors: ["input must be an object"] };
@@ -84,9 +94,17 @@ export function prepareOperationInput(
     schema,
   );
   const validator = compileInputSchema(schema);
-  if (!validator(businessInput)) {
+  // The operation's own input is the businessInput; what is validated is the
+  // canonical form of it, which the operation derives again when it runs.
+  const canonical = recovery?.normalize?.(businessInput).input ?? businessInput;
+  if (!validator(canonical)) {
     // A failed Ajv validation always sets `errors`.
     const failures = validator.errors as ErrorObject[];
+    // Only an operation with a recovery contract offers a retry.
+    const retryInput =
+      recovery === undefined
+        ? undefined
+        : retryFromSchemaErrors(canonical, failures, recovery.placeholders);
     return {
       valid: false,
       errors: [
@@ -97,6 +115,7 @@ export function prepareOperationInput(
         ),
       ],
       issues: schemaIssues(validator.errors),
+      ...(retryInput !== undefined ? { retryInput } : {}),
     };
   }
 

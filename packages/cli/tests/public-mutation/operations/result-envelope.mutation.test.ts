@@ -845,3 +845,54 @@ describe("kb_search next actions", () => {
     expect(toKibiResult(searchSpec, "x" as unknown).data).toBe("x");
   });
 });
+
+describe("kb_upsert and kb_record next actions", () => {
+  const next = [
+    {
+      operation: "kb_upsert",
+      code: "claim-subject-missing",
+      input: {},
+      reason: "r",
+      required: true,
+    },
+  ];
+
+  test("are in the data, with the check rule's code, and not repeated in the envelope", () => {
+    for (const name of ["kb_upsert", "kb_record"]) {
+      const data = { id: "REQ-x", nextActions: next };
+      const result = toKibiResult({ name, effects: [] as const }, data);
+      expect(result.nextActions).toStrictEqual([]);
+      expect(result.data).toBe(data);
+    }
+  });
+
+  test("steps the budget appends or an error carries are still the envelope's", () => {
+    const spec = { name: "kb_record", effects: [] as const };
+    const extra = [
+      { operation: "kb_record", input: {}, reason: "r", required: true },
+    ];
+    expect(
+      toKibiResult(spec, { nextActions: next }, { appendNextActions: extra })
+        .nextActions,
+    ).toStrictEqual(extra);
+    expect(
+      toKibiResult(spec, null, { status: "error", nextActions: extra })
+        .nextActions,
+    ).toStrictEqual(extra);
+  });
+
+  test("another write keeps lifting them", () => {
+    const result = toKibiResult(
+      { name: "kb_validate_upsert", effects: [] as const },
+      { nextActions: [{ operation: "kb_upsert", reason: "r" }] },
+    );
+    expect(result.nextActions).toStrictEqual([
+      {
+        operation: "kb_upsert",
+        input: undefined,
+        reason: "r",
+        required: false,
+      },
+    ]);
+  });
+});

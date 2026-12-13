@@ -9,6 +9,10 @@ import {
   openFailureResult,
 } from "../src/cli-protocol.js";
 import { EngineQueryLimitError } from "../src/engine-limits.js";
+import {
+  RETRY_MAX_CHARS,
+  RETRY_REASON,
+} from "../src/public/operations/input-recovery.js";
 import * as telemetry from "../src/usage-telemetry.js";
 import * as adoption from "../src/vcs/no-git-adoption.js";
 
@@ -30,6 +34,8 @@ type Spec = {
   name?: string;
   cliName?: string;
   outputSchema?: object;
+  inputRecovery?: object;
+  required?: string[];
   execute: (input: unknown, context: CliContext) => Promise<unknown>;
 };
 
@@ -42,8 +48,10 @@ function stubSpec(spec: Spec) {
     businessInputSchema: {
       type: "object",
       properties: { q: { type: "string" } },
+      ...(spec.required ? { required: spec.required } : {}),
     },
     ...(spec.outputSchema ? { outputSchema: spec.outputSchema } : {}),
+    ...(spec.inputRecovery ? { inputRecovery: spec.inputRecovery } : {}),
     execute: spec.execute,
   } as never);
   restores.push(() => load.mockRestore());
@@ -126,6 +134,67 @@ describe("executeOperation", () => {
     expect(json(result.stdout).effects).toStrictEqual([
       { kind: "kb-read", status: "not_applicable" },
     ]);
+  });
+
+  test("a refusal of input that carries a retry offers it as the next action", async () => {
+    stubSpec({
+      inputRecovery: { placeholders: { q: "the query" } },
+      required: ["q"],
+      execute: async () => ({}),
+    });
+    const result = await executeOperation("kb_status", { x: 2 }, context());
+    expect(result.exitCode).toBe(2);
+    expect(json(result.stdout).nextActions).toStrictEqual([
+      {
+        operation: "kb_status",
+        input: { q: "<the query>" },
+        reason: RETRY_REASON,
+        required: true,
+      },
+    ]);
+    // Without a recovery contract, or when the input is too large to repeat.
+    stubSpec({ execute: async () => ({}) });
+    const plain = await executeOperation("kb_status", { x: 2 }, context());
+    expect(json(plain.stdout).nextActions).toStrictEqual([]);
+    stubSpec({ inputRecovery: {}, execute: async () => ({}) });
+    const large = await executeOperation(
+      "kb_status",
+      { q: "x".repeat(RETRY_MAX_CHARS), x: 2 },
+      context(),
+    );
+    expect(json(large.stdout).nextActions).toStrictEqual([]);
+  });
+
+  test("a refusal an operation throws with a retry offers it as the next action", async () => {
+    const retry = {
+      operation: "kb_status",
+      input: { q: "<the query>" },
+      reason: "send it again",
+    };
+    for (const thrown of [
+      new KbRejection("VALIDATION_FAILED", "refused", [], retry),
+      new Error("wrapped", {
+        cause: new KbRejection("VALIDATION_FAILED", "refused", [], retry),
+      }),
+      new InputError("BAD", "bad input", retry),
+    ]) {
+      stubSpec({
+        execute: async () => {
+          throw thrown;
+        },
+      });
+      const result = await executeOperation("kb_status", {}, context());
+      expect(json(result.stdout).nextActions).toStrictEqual([
+        { ...retry, required: true },
+      ]);
+    }
+    stubSpec({
+      execute: async () => {
+        throw new OperationError("BROKE", "it broke");
+      },
+    });
+    const broke = await executeOperation("kb_status", {}, context());
+    expect(json(broke.stdout).nextActions).toStrictEqual([]);
   });
 
   test("invalid input of a JSON-only command points at its schema", async () => {

@@ -1,5 +1,6 @@
 import { executeRecord } from "../../../operations/mutation/record-execute.js";
 import type { RecordPayload } from "../../../operations/mutation/record-execute.js";
+import { recordInputRecovery } from "../../../operations/mutation/record-input.js";
 import {
   type RecordInput,
   SAID_BY,
@@ -10,7 +11,7 @@ export const recordSpec = {
   name: "kb_record",
   cliName: "record",
   description:
-    "Record a rule as it is stated: statement, why, restsOn, saidBy, quote, code and an optional test. Kibi writes it as one kb_upsert payload and returns the commit gate's verdict (commitAllowed, findings with blocks) and the steps left as nextActions. dryRun:true returns the payload and writes nothing. Facts, links, updates and other modeling: kb_upsert.",
+    "Record a rule as it is stated. Kibi writes it as one kb_upsert payload and returns the commit gate's verdict and the steps left as nextActions. A duplicate returns the existing requirement. dryRun:true returns the payload and writes nothing. Facts, links, updates and other modeling: kb_upsert.",
   businessInputSchema: {
     type: "object",
     required: ["statement", "why", "saidBy", "code"],
@@ -49,7 +50,8 @@ export const recordSpec = {
         description: "Declarations that implement it, each {file, symbol}.",
         items: {
           type: "object",
-          required: ["file", "symbol"],
+          required: ["file"],
+          additionalProperties: false,
           properties: {
             file: { type: "string", minLength: 1 },
             symbol: { type: "string", minLength: 1 },
@@ -63,10 +65,11 @@ export const recordSpec = {
       },
       dryRun: {
         type: "boolean",
-        description: "Return the kb_upsert payload; write nothing.",
+        description: "Write nothing; return the payload.",
       },
     },
   },
+  inputRecovery: recordInputRecovery,
   requiresProlog: true,
   effects: ["kb-write", "workspace-write"],
   execute: executeRecord,

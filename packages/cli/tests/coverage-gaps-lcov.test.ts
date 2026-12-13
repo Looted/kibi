@@ -129,7 +129,7 @@ describe("coverage gaps: result envelope", () => {
     expect(operationData("plain")).toBe("plain");
 
     const result = toKibiResult(
-      { name: "kb_upsert", effects: ["kb-write"] },
+      { name: "kb_validate_upsert", effects: ["kb-write"] },
       {
         status: "committed_with_repairs",
         diagnostics: ["warn-string", { message: "typed" }, 12],

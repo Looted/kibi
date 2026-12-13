@@ -1,4 +1,5 @@
 import type { RejectionIssue } from "@getkibi/agent-core/usage-telemetry";
+import type { RetryAction } from "./public/operations/input-recovery.js";
 import type { BranchResolutionError } from "./utils/branch-resolver.js";
 export class InputError extends Error {
   readonly exitCode = 2;
@@ -7,6 +8,8 @@ export class InputError extends Error {
   constructor(
     readonly code: string,
     readonly detail: string,
+    /** The call to send again once the caller has filled its placeholders. */
+    readonly retry?: RetryAction,
   ) {
     super(detail);
     this.name = "InputError";
@@ -48,9 +51,25 @@ export class KbRejection extends Error {
      * the anonymous telemetry that shows where agents struggle.
      */
     readonly issues: readonly RejectionIssue[] = [],
+    /** The call to send again once the caller has filled its placeholders. */
+    readonly retry?: RetryAction,
   ) {
     super(message);
   }
+}
+
+/**
+ * The retry a refusal carries, itself or as the cause of a wrapper, so the
+ * error envelope can offer the corrected call.
+ */
+export function retryOf(error: unknown): RetryAction | undefined {
+  let current = error;
+  for (let depth = 0; depth < 5 && current instanceof Error; depth += 1) {
+    const retry = (current as { retry?: RetryAction }).retry;
+    if (retry !== undefined) return retry;
+    current = current.cause;
+  }
+  return undefined;
 }
 
 /**
@@ -75,7 +94,7 @@ export function isKbRejection(error: unknown): boolean {
 export function prefixedFailure(prefix: string, error: unknown): Error {
   const message = `${prefix}${error instanceof Error ? error.message : String(error)}`;
   return error instanceof KbRejection
-    ? new KbRejection(error.code, message, error.issues)
+    ? new KbRejection(error.code, message, error.issues, error.retry)
     : new Error(message, { cause: error });
 }
 

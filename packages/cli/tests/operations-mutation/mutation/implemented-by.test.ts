@@ -10,7 +10,11 @@ import {
   type ImplementedByDeps,
   type PluginDeclarations,
   executeUpsertRequest,
+  fileDeclarations,
+  isUnresolvedSymbol,
+  listed,
   pluginDeclarations,
+  symbolChoice,
   writtenRequirementOf,
 } from "../../../src/operations/mutation/implemented-by.js";
 import { quantityWarnings } from "../../../src/operations/mutation/quantity-warnings.js";
@@ -18,7 +22,9 @@ import type {
   UpsertInput,
   UpsertPayload,
 } from "../../../src/operations/mutation/types.js";
+import { FIRM_REF_ISSUE } from "../../../src/operations/mutation/upsert.js";
 import * as maintenance from "../../../src/plugins/maintenance-source-analysis.js";
+import { RETRY_REASON } from "../../../src/public/operations/input-recovery.js";
 import type {
   FilesystemPort,
   OperationContext,
@@ -1144,5 +1150,226 @@ describe("code links in languages the built-in extractor does not read", () => {
     } finally {
       thrown.mockRestore();
     }
+  });
+});
+
+describe("fileDeclarations", () => {
+  test("names the declarations an implementedBy symbol may use", async () => {
+    const declared = await fileDeclarations("src/keys.ts", "REQ-x", CONTEXT);
+    expect(declared.file).toBe("src/keys.ts");
+    expect(declared.names).toEqual([
+      "Audit.rotate",
+      "KeyStore.revoke",
+      "KeyStore.rotate",
+      "expireKey",
+    ]);
+    expect(declared.resolves("expireKey")).toBe(true);
+    expect(declared.resolves("KeyStore.rotate")).toBe(true);
+    // A coarse class, a name two classes share, and a name that is not there.
+    expect(declared.resolves("KeyStore")).toBe(false);
+    expect(declared.resolves("rotate")).toBe(false);
+    expect(declared.resolves("nothing")).toBe(false);
+  });
+
+  test("a file outside the workspace or one that cannot be read is refused as kb_upsert refuses it", async () => {
+    const outside = await fileDeclarations(
+      "../keys.ts",
+      "REQ-x",
+      CONTEXT,
+      deps(),
+    ).catch((error: unknown) => error as KbRejection);
+    expect(outside.message).toBe(
+      "Upsert of REQ-x rejected: implementedBy names ../keys.ts, which is not a file inside the workspace.",
+    );
+    const gone = await fileDeclarations("src/gone.ts", "REQ-x", CONTEXT).catch(
+      (error: unknown) => error as KbRejection,
+    );
+    expect(gone.message).toBe(
+      "Upsert of REQ-x rejected: implementedBy names src/gone.ts, which cannot be read.",
+    );
+  });
+
+  test("a file in another language is read by the project's plugin", async () => {
+    const plugin: PluginDeclarations = {
+      candidates: [{ name: "Add", kind: "function" } as never],
+      aliases: new Map(),
+    };
+    const declared = await fileDeclarations(
+      "src/a.go",
+      "REQ-x",
+      CONTEXT,
+      deps({ plugin }),
+    );
+    expect(declared.names).toEqual(["Add"]);
+    expect(declared.resolves("Add")).toBe(true);
+  });
+});
+
+describe("symbolChoice and isUnresolvedSymbol", () => {
+  test("a file's only declaration is the symbol; otherwise a placeholder says what to choose", () => {
+    expect(symbolChoice(["only"])).toBe("only");
+    expect(symbolChoice([])).toBe(
+      "<a declaration in that file that implements it>",
+    );
+    expect(symbolChoice(["a", "b"])).toBe("<one of a, b>");
+    const nine = Array.from({ length: 9 }, (_, index) => `f${index}`);
+    expect(symbolChoice(nine)).toBe("<one of f0, f1, f2, f3, f4, f5, f6, f7>");
+    expect(symbolChoice(nine.slice(0, 8))).toBe(
+      "<one of f0, f1, f2, f3, f4, f5, f6, f7>",
+    );
+  });
+
+  test("a refusal is an unresolved symbol when it carries kb_upsert's rule", () => {
+    const unresolved = new KbRejection("VALIDATION_FAILED", "m", [
+      { rule: "implemented_by_unresolved", field: "implementedBy" },
+    ]);
+    expect(isUnresolvedSymbol(unresolved)).toBe(true);
+    expect(
+      isUnresolvedSymbol(new KbRejection("VALIDATION_FAILED", "m", [])),
+    ).toBe(false);
+    expect(isUnresolvedSymbol(new Error("m"))).toBe(false);
+    expect(listed(["a", "b"])).toBe("a, b");
+  });
+});
+
+describe("a refused kb_upsert carries the call to send again", () => {
+  const refused = async (
+    input: UpsertInput,
+    using: ImplementedByDeps = deps(),
+  ) => (await refusal(input, using)).retry;
+
+  test("an implementedBy symbol that does not resolve is the file's only declaration, or a placeholder", async () => {
+    const context = contextWith({
+      "src/keys.ts": SOURCE,
+      "src/one.ts": "export function only() {}\n",
+    });
+    const input = req([
+      { sourceFile: "src/one.ts", symbol: "wrong" },
+      { sourceFile: "src/keys.ts", symbol: "expireKey" },
+      { sourceFile: "src/keys.ts", symbol: "expire", coveredBy: ["TEST-a"] },
+      { sourceFile: "src/gone.ts", symbol: "x" },
+    ]);
+    const error = await executeUpsertRequest(input, context, deps()).catch(
+      (failure: unknown) => failure as KbRejection,
+    );
+    expect(error.retry).toEqual({
+      operation: "kb_upsert",
+      reason: RETRY_REASON,
+      input: {
+        ...input,
+        implementedBy: [
+          { sourceFile: "src/one.ts", symbol: "only" },
+          { sourceFile: "src/keys.ts", symbol: "expireKey" },
+          {
+            sourceFile: "src/keys.ts",
+            symbol:
+              "<one of Audit.rotate, KeyStore.revoke, KeyStore.rotate, expireKey>",
+            coveredBy: ["TEST-a"],
+          },
+          { sourceFile: "src/gone.ts", symbol: "x" },
+        ],
+      },
+    });
+    expect(error.message).toContain("implementedBy symbol wrong");
+  });
+
+  test("a refusal no symbol explains has no retry", async () => {
+    expect(
+      await refused(
+        req([{ sourceFile: "src/keys.ts", symbol: "expireKey" }], {
+          type: "scenario",
+        }),
+      ),
+    ).toBeUndefined();
+    expect(await refused(req([]))).toBeUndefined();
+    // A malformed entry is refused before any file is read.
+    for (const entry of ["text", { sourceFile: "src/keys.ts" }])
+      expect(await refused(req([entry]))).toBeUndefined();
+    expect(
+      await refused(
+        req([{ sourceFile: "src/keys.ts", symbol: "KeyStore.rotate" }]),
+        {
+          ...deps(),
+          execute: async () => {
+            throw new KbRejection("VALIDATION_FAILED", "other", []);
+          },
+        },
+      ),
+    ).toBeUndefined();
+  });
+
+  test("a retry too large to repeat is left out", async () => {
+    const input = req([{ sourceFile: "src/keys.ts", symbol: "expire" }], {
+      document: { body: "b".repeat(3000) },
+    } as never);
+    expect(await refused(input)).toBeUndefined();
+  });
+
+  test("a firm decision without human words gets a placeholder for them", async () => {
+    const firm = new KbRejection("ENTITY_VALIDATION_FAILED", "firm needs ref", [
+      FIRM_REF_ISSUE,
+    ]);
+    const using = {
+      ...deps(),
+      execute: async () => {
+        throw firm;
+      },
+    };
+    const plain = {
+      type: "req",
+      id: "REQ-x",
+      properties: { title: "T", status: "open", firmness: "firm" },
+    } as UpsertInput;
+    expect(await refused(plain, using)).toEqual({
+      operation: "kb_upsert",
+      reason: RETRY_REASON,
+      input: {
+        ...plain,
+        properties: {
+          ...plain.properties,
+          origin: { ref: "<the person's words>" },
+        },
+      },
+    });
+    const withOrigin = {
+      ...plain,
+      properties: { ...plain.properties, origin: { kind: "human" } },
+    } as UpsertInput;
+    expect((await refused(withOrigin, using))?.input.properties).toMatchObject({
+      origin: { kind: "human", ref: "<the person's words>" },
+    });
+    const bare = { type: "req", id: "REQ-x" } as UpsertInput;
+    expect((await refused(bare, using))?.input.properties).toEqual({
+      origin: { ref: "<the person's words>" },
+    });
+  });
+
+  test("a refusal that has a retry, or any other failure, is returned as it is", async () => {
+    const own = new KbRejection(
+      "ENTITY_VALIDATION_FAILED",
+      "firm needs ref",
+      [FIRM_REF_ISSUE],
+      { operation: "kb_record", input: {}, reason: "mine" },
+    );
+    const input = req([
+      { sourceFile: "src/keys.ts", symbol: "KeyStore.rotate" },
+    ]);
+    expect(
+      await executeUpsertRequest(input, CONTEXT, {
+        ...deps(),
+        execute: async () => {
+          throw own;
+        },
+      }).catch((failure: unknown) => failure),
+    ).toBe(own);
+    const broken = new Error("disk full");
+    expect(
+      await executeUpsertRequest(input, CONTEXT, {
+        ...deps(),
+        execute: async () => {
+          throw broken;
+        },
+      }).catch((failure: unknown) => failure),
+    ).toBe(broken);
   });
 });

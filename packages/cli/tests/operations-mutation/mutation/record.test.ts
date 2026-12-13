@@ -12,6 +12,7 @@ import {
   recordIdBase,
   recordTitle,
   recordUpsertPayload,
+  statementKey,
 } from "../../../src/operations/mutation/record.js";
 
 const STATEMENT = "The quota page must list at most twenty client calls.";
@@ -259,5 +260,21 @@ describe("kb_record translates to one kb_upsert payload", () => {
     );
     expect(JSON.stringify(payload)).not.toContain("approved_by");
     expect(payload).not.toHaveProperty("dryRun");
+  });
+});
+
+describe("statementKey", () => {
+  test("two writings of one rule differ in case, whitespace and closing periods only", () => {
+    const key = statementKey("Keys rotate yearly");
+    for (const text of [
+      "Keys rotate yearly.",
+      "  keys   ROTATE\nyearly. ",
+      "keys rotate yearly...",
+      "KEYS ROTATE YEARLY . ",
+    ])
+      expect(statementKey(text)).toBe(key);
+    expect(statementKey("Keys rotate. Twice.")).toBe("keys rotate. twice");
+    expect(statementKey("Keys rotate monthly.")).not.toBe(key);
+    expect(statementKey(" . ")).toBe("");
   });
 });

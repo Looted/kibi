@@ -1,0 +1,99 @@
+import { describe, expect, test } from "bun:test";
+import { prepareOperationInput } from "../../../src/cli-validate.js";
+import { advertisedInputSchema } from "../../../src/public/operations/advertised-schema.js";
+import { recordSpec } from "../../../src/public/operations/specs/record.js";
+
+const prepare = (input: unknown) =>
+  prepareOperationInput(
+    input,
+    recordSpec.businessInputSchema,
+    recordSpec.inputRecovery,
+  );
+
+const CANONICAL = {
+  statement: "Keys rotate.",
+  why: "Audit.",
+  saidBy: "user",
+  quote: "their words",
+  code: [{ file: "src/a.ts", symbol: "make" }],
+};
+
+describe("kb_record's input contract", () => {
+  test("the shapes kb_record reads as canonical pass the schema, and the operation gets what was sent", () => {
+    for (const input of [
+      { ...CANONICAL, code: "src/a.ts#make" },
+      { ...CANONICAL, code: "src/a.ts:make" },
+      { ...CANONICAL, code: "src/a.ts" },
+      { ...CANONICAL, code: ["src/a.ts", "src/b.ts#x"] },
+      { ...CANONICAL, code: { file: "src/a.ts", symbol: "make" } },
+      { ...CANONICAL, code: [{ sourceFile: "src/a.ts", symbol: "make" }] },
+      {
+        statement: CANONICAL.statement,
+        rationale: CANONICAL.why,
+        type: "req",
+        title: "Keys",
+        tags: ["keys"],
+        origin: { kind: "human", ref: "their words" },
+        code: CANONICAL.code,
+      },
+      { ...CANONICAL, firmness: "firm", origin: { kind: "human" } },
+    ])
+      expect(prepare(input)).toEqual({ valid: true, businessInput: input });
+  });
+
+  test("an alias that disagrees with the canonical field is refused as before", () => {
+    for (const [extra, field] of [
+      [{ rationale: "Other." }, "rationale"],
+      [{ origin: { ref: "other words" } }, "origin"],
+      [{ origin: { kind: "agent" } }, "origin"],
+      [{ firmness: "default" }, "firmness"],
+      [{ type: "fact" }, "type"],
+    ] as const) {
+      const result = prepare({ ...CANONICAL, ...extra });
+      expect(result.valid).toBe(false);
+      expect((result as { errors: string[] }).errors.join(" ")).toContain(
+        `additional properties: ${field}`,
+      );
+    }
+  });
+
+  test("a refusal lists every failing field and carries the input with the fixes applied", () => {
+    const result = prepare({
+      statement: "Keys rotate.",
+      type: "req",
+      tags: ["keys"],
+      code: [{ file: "src/a.ts", symbol: "make", line: 3 }],
+    });
+    expect(result).toMatchObject({
+      valid: false,
+      errors: [
+        "/ must have required property 'why': why",
+        "/ must have required property 'saidBy': saidBy",
+        "/code/0 must NOT have additional properties: line",
+      ],
+      retryInput: {
+        statement: "Keys rotate.",
+        why: "<why it exists, in their words>",
+        saidBy:
+          "<user, maintainer or agent: who stated the rule; a person's rule also needs quote, their words>",
+        code: [{ file: "src/a.ts", symbol: "make" }],
+      },
+    });
+    const value = prepare({ ...CANONICAL, saidBy: "human" });
+    expect(value).toMatchObject({
+      valid: false,
+      retryInput: {
+        saidBy: "<one of user, maintainer, agent>",
+      },
+    });
+  });
+
+  test("the advertised schema is the canonical one: no alias is offered", () => {
+    const advertised = JSON.stringify(
+      advertisedInputSchema(recordSpec.businessInputSchema),
+    );
+    for (const alias of ["rationale", "firmness", "sourceFile"])
+      expect(advertised).not.toContain(alias);
+    expect(advertised).toContain("symbol may be left out");
+  });
+});
