@@ -30,12 +30,15 @@
  */
 
 import {
+  exceptionClauses,
   holdsAssumption,
+  restsOnCoversException,
   sameAssumption,
   saysNoLongerHolds,
   sentencesOf,
   stopgapSentences,
 } from "@getkibi/agent-core/assumption-text";
+import { requirementSemanticText } from "../../extractors/markdown.js";
 import { loadEntities } from "../../public/operations/discovery-entities.js";
 import type { PrologPort } from "../../public/operations/runtime-types.js";
 import type { UpsertInput } from "./types.js";
@@ -245,6 +248,86 @@ export function droppedStopgapNote(
   if (dropped.length === 0) return undefined;
   return `${id}'s new reason drops what it rested on: ${quoted(dropped)}. If it still holds, record it in ${id}'s rests_on; if the person said it no longer holds, cite their words in origin.ref.`;
 }
+
+/** What an exception footing step needs of a requirement write. */
+export type ExceptionFootingInput = {
+  id: string;
+  /** The statement the write leaves the requirement with. */
+  statement: string;
+  /** Whether the write sets or changes the statement or `rests_on`. */
+  changed: boolean;
+  /** The requirement as written. */
+  after: Entity;
+};
+
+/**
+ * The step a requirement write gets when its statement leaves something out
+ * of its rule ("left untouched", "except") and its `rests_on` holds nothing
+ * the person said about that: the person's reason for leaving it out is the
+ * footing that stops being true later, and it is usually dropped. Only a
+ * write that sets or changes the statement or `rests_on` is asked, so a
+ * write that only links is not. A requirement the agent chose itself has no
+ * person to ask. It is required, so an agent that skips advice still asks.
+ */
+export function exceptionFootingAction(
+  input: ExceptionFootingInput,
+): ExceptionFootingStep | undefined {
+  if (!input.changed) return undefined;
+  const origin = input.after.origin;
+  const kind =
+    typeof origin === "object" && origin !== null
+      ? (origin as Record<string, unknown>).kind
+      : undefined;
+  if (kind === "agent") return undefined;
+  const held = assumptionsOf(input.after);
+  const quote = originRef(input.after);
+  const clause = exceptionClauses(input.statement).find(
+    (candidate) => !restsOnCoversException(candidate, held, quote),
+  );
+  if (clause === undefined) return undefined;
+  const { id } = input;
+  return {
+    operation: "kb_upsert",
+    reason: `${id} leaves "${clause}" out of its rule, and its rests_on holds nothing the person said about that. Ask for, or quote from what they said, their reason for leaving it out (how many, whose, for how long, who handles it) and record it in ${id}'s rests_on in their words; a reason that may not last is what a later change needs to know.`,
+    required: true,
+  };
+}
+
+/**
+ * What {@link exceptionFootingAction} needs of a requirement write: the
+ * statement is the body the requirement ends with, and the write counts as
+ * changing it when the requirement is new, sends a body or `rests_on`, or
+ * has a title or semantic text that differs from the stored one.
+ */
+export function exceptionFootingInput(
+  input: UpsertInput,
+  created: boolean,
+  before: Entity | undefined,
+  after: Entity,
+  body: string,
+): ExceptionFootingInput {
+  const text = (value: unknown) => (typeof value === "string" ? value : "");
+  const fromBody = requirementSemanticText(body).trim();
+  const statement = fromBody || text(after.semantic_text) || text(after.title);
+  const differs = (key: string) => text(before?.[key]) !== text(after[key]);
+  return {
+    id: input.id,
+    statement,
+    after,
+    changed:
+      created ||
+      input.document?.body !== undefined ||
+      input.properties.rests_on !== undefined ||
+      differs("title") ||
+      differs("semantic_text"),
+  };
+}
+
+export type ExceptionFootingStep = {
+  operation: "kb_upsert";
+  reason: string;
+  required: true;
+};
 
 /**
  * The notes of a requirement write as `nextActions` entries, so a client that

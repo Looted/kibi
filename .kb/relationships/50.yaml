@@ -454,3 +454,59 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f32749c5410e
+  - type: constrains
+    from: REQ-rests-on-exception-reason-asked
+    to: FACT-SUBJ-kibi-requirement-rests-on
+    created_at: 2026-12-13T09:18:15.713Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e984cfb2c1ad
+  - type: requires_property
+    from: REQ-rests-on-exception-reason-asked
+    to: FACT-PROP-rests-on-exception-reason-asked
+    created_at: 2026-12-13T09:18:15.737Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-39395522c8b8
+  - type: requires_property
+    from: REQ-rests-on-exception-reason-asked
+    to: FACT-PROP-rests-on-exception-detected
+    created_at: 2026-12-13T09:18:15.748Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7a54ae553cbc
+  - type: specified_by
+    from: REQ-rests-on-exception-reason-asked
+    to: SCEN-rests-on-exception-reason-asked
+    created_at: 2026-12-13T09:18:15.758Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-43bcc517773c
+  - type: specified_by
+    from: REQ-rests-on-exception-reason-asked
+    to: SCEN-NEG-rests-on-exception-reason-asked
+    created_at: 2026-12-13T09:18:15.768Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-43ec6d925ab6
+  - type: verified_by
+    from: REQ-rests-on-exception-reason-asked
+    to: TEST-rests-on-exception-reason-asked
+    created_at: 2026-12-13T09:18:15.777Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1d06723ba6d7
+  - type: relates_to
+    from: REQ-rests-on-exception-reason-asked
+    to: REQ-rests-on-drop-needs-cited-words
+    created_at: 2026-12-13T09:18:15.788Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b75bec22a3c1
+  - type: relates_to
+    from: REQ-rests-on-exception-reason-asked
+    to: REQ-rests-on-carried-on-supersede
+    created_at: 2026-12-13T09:18:15.797Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c397d96d1f91

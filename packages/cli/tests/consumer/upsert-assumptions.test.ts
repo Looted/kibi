@@ -616,3 +616,69 @@ describe("kb_upsert notes a statement that closes a list the person's words left
     expect(stored("REQ-hook-payload")).toBeDefined();
   }, 240_000);
 });
+
+describe("kb_upsert and kb_record ask for the reason an exception rests on", () => {
+  const SAID =
+    "Label every new bin. Don't touch the existing warehouse bins: there are only two and the night shift clears them by hand.";
+  const STATEMENT =
+    "Every new bin gets a label. Existing warehouse bins are left untouched.";
+  const CLAUSE = "Existing warehouse bins are left untouched.";
+
+  function required(data: Json): Json[] {
+    return ((data.nextActions ?? []) as Json[]).filter(
+      (action) =>
+        action.required === true && String(action.reason).includes(CLAUSE),
+    );
+  }
+
+  function write(id: string, extra: Record<string, unknown> = {}): Json {
+    return upsert({
+      type: "req",
+      id,
+      properties: {
+        title: "Every new bin gets a label",
+        status: "open",
+        origin: { kind: "human", ref: SAID },
+        ...extra,
+      },
+      document: { body: `${STATEMENT}\n` },
+      why: "The night shift asked for it.",
+    });
+  }
+
+  test("a statement that leaves something out, with nothing the person said in rests_on, gets a required step", () => {
+    const data = write("REQ-bin-label", {
+      rests_on: ["A bin past its scan date is treated as if it does not exist"],
+    });
+    const [step] = required(data);
+    expect(step?.operation).toBe("kb_upsert");
+    expect(String(step?.reason)).toStartWith(
+      `REQ-bin-label leaves "${CLAUSE}" out of its rule, and its rests_on holds nothing the person said about that.`,
+    );
+    expect(notes(data, 'leaves "')).toHaveLength(1);
+  }, 240_000);
+
+  test("a link-only write is not asked again, a rewritten statement is", () => {
+    const linkOnly = upsert({
+      type: "req",
+      id: "REQ-bin-label",
+      properties: { title: "Every new bin gets a label", status: "open" },
+    });
+    expect(required(linkOnly)).toEqual([]);
+    expect(required(write("REQ-bin-label"))).toHaveLength(1);
+  }, 240_000);
+
+  test("a rests_on entry in the person's words clears it", () => {
+    const data = write("REQ-bin-label-said", {
+      rests_on: ["Don't touch the existing warehouse bins"],
+    });
+    expect(required(data)).toEqual([]);
+  }, 240_000);
+
+  test("a requirement the agent chose has no person to ask", () => {
+    const data = write("REQ-bin-label-agent", {
+      origin: { kind: "agent", ref: SAID },
+    });
+    expect(required(data)).toEqual([]);
+  }, 240_000);
+});

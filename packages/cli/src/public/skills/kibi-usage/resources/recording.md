@@ -90,7 +90,9 @@ exists in `rationale`, or link the ADR that explains it. Record what it rests
 on in `rests_on` (`restsOn` in `kb_record`), one entry per assumption in the
 person's words: the condition itself, what must stay true for the rule to
 hold ("every customer has under 200 records"), not the cue ("for now",
-"until", "since") that signalled it. A requirement that supersedes it keeps
+"until", "since") that signalled it. When the rule leaves something out
+("left untouched", "except"), the reason the person gave for that goes in
+too, in their words. A requirement that supersedes it keeps
 them, so the next change can see when the decision stops holding. Drop one
 only when the person says it no longer holds; send `[]` when they say none of
 them holds any more.

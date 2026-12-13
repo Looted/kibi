@@ -447,3 +447,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3916fedb232a
+  - type: executable_for
+    from: SYM-test-rests-on-exception-reason-asked
+    to: TEST-rests-on-exception-reason-asked
+    created_at: 2026-12-13T09:17:58.621Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-214b29d3f268
