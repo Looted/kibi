@@ -440,3 +440,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-74869e363b7c
+  - type: assumes
+    from: SCEN-search-result-text-once
+    to: FACT-PROP-search-row-text-once
+    created_at: 2026-12-13T19:38:24.221Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9e885725a48d
+  - type: assumes
+    from: SCEN-search-result-text-once
+    to: FACT-PROP-next-actions-repeated
+    created_at: 2026-12-13T23:30:04.867Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-51c4bc005f96

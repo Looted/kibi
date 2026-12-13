@@ -615,3 +615,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c73d75acfe00
+  - type: executable_for
+    from: SYM-test-input-refusal-carries-retry
+    to: TEST-input-refusal-carries-retry
+    created_at: 2026-12-13T19:37:16.280Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8687b9a51b99

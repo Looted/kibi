@@ -165,6 +165,49 @@ describe("retryFromSchemaErrors", () => {
     ).toEqual({ "a/b": {} });
   });
 
+  test("a value too short or of the wrong form is a placeholder named for its field", () => {
+    const checked = new Ajv({ allErrors: true, strict: false }).compile({
+      type: "object",
+      properties: {
+        id: { type: "string", pattern: "^REQ-" },
+        note: { type: "string", minLength: 1 },
+        reviews: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: { note: { type: "string", minLength: 1 } },
+          },
+        },
+      },
+    });
+    const input = {
+      id: "x",
+      note: "",
+      reviews: [{ note: "" }, { note: "ok" }],
+    };
+    checked(input);
+    expect(
+      retryFromSchemaErrors(input, checked.errors ?? [], {
+        note: "why it changes the rule",
+      }),
+    ).toEqual({
+      id: "<id>",
+      note: "<why it changes the rule>",
+      reviews: [{ note: "<why it changes the rule>" }, { note: "ok" }],
+    });
+    // A root failure has no field to replace.
+    expect(
+      retryFromSchemaErrors({}, [
+        {
+          keyword: "minLength",
+          instancePath: "",
+          params: {},
+          schemaPath: "",
+        },
+      ]),
+    ).toBeUndefined();
+  });
+
   test("a root enum failure has no field to replace", () => {
     expect(
       retryFromSchemaErrors({}, [

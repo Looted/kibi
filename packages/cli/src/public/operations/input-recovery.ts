@@ -82,7 +82,8 @@ function containerOf(
 /**
  * The retry input for input the schema refused: unknown fields removed,
  * each missing required field present as a placeholder, and a value outside
- * an allowed list replaced by a placeholder naming the allowed values. A
+ * an allowed list replaced by a placeholder naming the allowed values, and a
+ * string that is empty or of the wrong form replaced by a placeholder. A
  * failure of another kind (a wrong type) is left for the caller. Undefined
  * when nothing could be fixed or filled.
  */
@@ -108,6 +109,14 @@ export function retryFromSchemaErrors(
       const name = params.missingProperty as string;
       if (node !== undefined && !(name in node)) {
         node[name] = placeholder(placeholders[name] ?? name);
+        changed = true;
+      }
+    } else if (error.keyword === "minLength" || error.keyword === "pattern") {
+      // A value too short or of the wrong form is the caller's to give.
+      const field = where.at(-1);
+      const node = containerOf(retry, where.slice(0, -1));
+      if (field !== undefined && node !== undefined) {
+        node[field] = placeholder(placeholders[field] ?? field);
         changed = true;
       }
     } else if (error.keyword === "enum") {

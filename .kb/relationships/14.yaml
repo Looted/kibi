@@ -475,3 +475,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-683ddbd6db5b
+  - type: assumes
+    from: SCEN-record-stated-shapes
+    to: FACT-PROP-record-near-miss-input
+    created_at: 2026-12-13T19:39:04.338Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3dd1ccb5797e
+  - type: assumes
+    from: SCEN-record-stated-shapes
+    to: FACT-PROP-record-result-shows-canonical-input
+    created_at: 2026-12-13T19:39:04.381Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d0a3c976cad3

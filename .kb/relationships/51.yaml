@@ -496,3 +496,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-54a4ceba5ebb
+  - type: implements
+    from: SYM-input-recovery-retry-from-schema-errors
+    to: REQ-input-refusal-carries-retry
+    created_at: 2026-12-13T19:34:20.984Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0afc7b65748c
+  - type: covered_by
+    from: SYM-input-recovery-retry-from-schema-errors
+    to: TEST-input-refusal-carries-retry
+    created_at: 2026-12-13T19:38:03.547Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a2cdc52efad9

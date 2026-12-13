@@ -158,7 +158,7 @@ const CASES: readonly Case[] = [
     },
   },
   {
-    name: "a rule written in other shapes: path-only code, origin, rationale, extra fields",
+    name: "a rule written in other shapes: one code string, origin, rationale, extra fields",
     input: {
       statement: "Quota page rows must be joined one to a line.",
       rationale: "Support copies the rows into tickets.",
@@ -166,7 +166,7 @@ const CASES: readonly Case[] = [
       title: "Rows",
       tags: ["quota"],
       origin: { kind: "human", ref: "one row per line, please" },
-      code: "src/page.ts",
+      code: "src/page.ts#render",
     },
   },
   {
@@ -303,6 +303,60 @@ describe("kb_record equals kb_upsert of its payload then kb_check changed:true",
       id: "REQ-quota-page-list-most-twenty-client",
       status: "already_recorded",
     });
+    expect(documents(recorded)).toEqual(before);
+  }, 300_000);
+
+  test("a code entry that names only a file is refused with the file's declarations, even for one", () => {
+    const before = documents(recorded);
+    for (const code of [
+      "src/page.ts",
+      "src/page.ts:3",
+      [{ file: "src/page.ts" }],
+    ]) {
+      const refused = recorded.json(["record"], {
+        statement: "A quota page must be rendered by the page renderer.",
+        why: "Reason not stated",
+        saidBy: "agent",
+        code,
+      });
+      expect(refused.status).toBe("error");
+      expect((refused.error as Json).message).toContain(
+        "Declarations kb_upsert accepts as an implementedBy link: render",
+      );
+      const [retry] = refused.nextActions as Json[];
+      expect(((retry?.input as Json).code as Json[])[0]).toEqual({
+        file: "src/page.ts",
+        symbol: "<one of render>",
+      });
+    }
+    expect(documents(recorded)).toEqual(before);
+  }, 300_000);
+
+  test("a duplicate lists what the call carries that the requirement does not record", () => {
+    const before = documents(recorded);
+    const again = recorded.json(["record"], {
+      statement: "The quota page must list at most twenty client calls.",
+      why: "A different reason.",
+      saidBy: "user",
+      quote: "twenty, please",
+      code: [{ file: "src/quota.ts", symbol: "pageSize" }],
+      test: "TEST-quota-cap",
+    });
+    expect(again.status).toBe("success");
+    const data = again.data as Json;
+    expect(data.status).toBe("already_recorded");
+    expect(data.notRecorded).toEqual([
+      expect.stringContaining("quote:"),
+      expect.stringContaining("why:"),
+      "code: src/quota.ts#pageSize is not linked to REQ-quota-page-list-most-twenty-client",
+      "test: TEST-quota-cap does not verify REQ-quota-page-list-most-twenty-client",
+    ]);
+    expect((data.nextActions as Json[])[0]).toMatchObject({
+      operation: "kb_upsert",
+      input: { id: "REQ-quota-page-list-most-twenty-client" },
+    });
+    // The requirement is already firm, so no firm change is asked for.
+    expect(data.approvalsNeeded).toBeUndefined();
     expect(documents(recorded)).toEqual(before);
   }, 300_000);
 });

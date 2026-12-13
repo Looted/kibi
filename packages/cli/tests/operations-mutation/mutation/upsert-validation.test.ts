@@ -428,6 +428,20 @@ describe("validateUpsertForCommit", () => {
         }
         return [(error as KbRejection).code, (error as Error).message];
       };
+      const issued = async (input: never) => {
+        try {
+          await firmness(input);
+        } catch (caught) {
+          return (caught as KbRejection).issues;
+        }
+        return undefined;
+      };
+      expect(await issued(decision({ firmness: "firm" }))).toStrictEqual([
+        {
+          rule: "firm_origin_ref_missing",
+          field: "properties.origin.ref",
+        },
+      ]);
       expect(await refused(decision({ firmness: "firm" }))).toStrictEqual([
         "ENTITY_VALIDATION_FAILED",
         "Entity validation failed: firmness: firm needs origin.ref (or approval_ref) pointing at the human words that state the rule; use firmness: default for a delegated or agent choice",

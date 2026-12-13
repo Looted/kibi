@@ -391,3 +391,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ab258b830439
+  - type: implements
+    from: SYM-implemented-by-with-dry-run-retry
+    to: REQ-input-refusal-carries-retry
+    created_at: 2026-12-13T19:34:26.337Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9a1e56e647f3
+  - type: covered_by
+    from: SYM-implemented-by-with-dry-run-retry
+    to: TEST-input-refusal-carries-retry
+    created_at: 2026-12-13T19:37:57.169Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d52add3f49d7

@@ -1,0 +1,18 @@
+{
+  "test_id": "TEST-kb-record-stated-shapes",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "--isolate",
+      "--max-concurrency=1",
+      "./packages/cli/tests/operations-mutation/mutation/record-input.test.ts",
+      "./packages/cli/tests/operations-mutation/mutation/record-execute.test.ts",
+      "./packages/cli/tests/operations-mutation/mutation/record-spec.test.ts",
+      "./packages/cli/tests/operations-mutation/mutation/record.test.ts",
+      "./packages/cli/tests/consumer/record-equivalence.test.ts"
+    ]
+  ]
+}

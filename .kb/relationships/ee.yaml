@@ -699,3 +699,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-654efad643b6
+  - type: implements
+    from: SYM-implemented-by-symbol-choice
+    to: REQ-kb-record-code-needs-symbol
+    created_at: 2026-12-13T19:33:53.297Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d87277c0f9b2
+  - type: covered_by
+    from: SYM-implemented-by-symbol-choice
+    to: TEST-kb-record-stated-shapes
+    created_at: 2026-12-13T19:40:03.935Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2dada9c90a8e

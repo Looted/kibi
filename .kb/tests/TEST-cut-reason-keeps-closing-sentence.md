@@ -20,17 +20,17 @@ id: TEST-cut-reason-keeps-closing-sentence
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-82880a42168519fcc76f537a
+    receipt_id: PR-025ad59767dff6a27a0bbd69
     test_id: TEST-cut-reason-keeps-closing-sentence
     scope: end_to_end
     outcome: passed
-    code_snapshot: 5605fa52fc52a37e1aaf7e7d810f46cc58053558154248646ceb79c563db42e4
+    code_snapshot: 9e99306898b9a02f585dfc1594bcfc19b5213a2aaa554192c1784a4bf5e9c758
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-10T16:44:08.586Z'
-    finished_at: '2026-12-10T16:44:09.022Z'
-    artifact_digest: 23c95f9b15b4a5404614723a346d34c9be069c4dbd64c4da4c5cf61f6e995a46
+    started_at: '2026-12-13T23:23:55.313Z'
+    finished_at: '2026-12-13T23:23:55.678Z'
+    artifact_digest: 886acd2eccc1031d85347fd81c4c8a63e5b9e3d1ddad0ae6d54001b543a0c78c
     contract_hash: 94c5a90ee782dc8b573e0a960f441e57743b521e720b722c7c6ec25afb3ea8c9
-    binding_hash: 8fd72f4083e9e286526a747328a48217d304a310b05824f6d7a116b30f2e8c89
+    binding_hash: f4b7db924b70e7aaf2febaac6e7826bcc1f67cf797ca257ab292de0e6ac8c833
     fingerprint: 1483c082216eae857211362e736225f46a82ece41a7a8491b1c5215d214526ec
     fingerprint_components:
       contract: 94c5a90ee782dc8b573e0a960f441e57743b521e720b722c7c6ec25afb3ea8c9

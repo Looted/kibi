@@ -749,6 +749,7 @@ const BASE_DATA_SCHEMAS: Readonly<
       upsert: recordValue,
       normalizedInput: recordValue,
       aliasesApplied: stringArray,
+      notRecorded: stringArray,
       written: recordValue,
       verdict: recordValue,
       verdictError: stringValue,

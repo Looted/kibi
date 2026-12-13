@@ -11,7 +11,7 @@ export const recordSpec = {
   name: "kb_record",
   cliName: "record",
   description:
-    "Record a rule as it is stated. Kibi writes it as one kb_upsert payload and returns the commit gate's verdict and the steps left as nextActions. A duplicate returns the existing requirement. dryRun:true returns the payload and writes nothing. Facts, links, updates and other modeling: kb_upsert.",
+    "Record a rule as it is stated. Kibi writes it as one kb_upsert payload and returns the commit gate's verdict and the steps left as nextActions. A duplicate returns the existing requirement. Facts, links, updates and other modeling: kb_upsert.",
   businessInputSchema: {
     type: "object",
     required: ["statement", "why", "saidBy", "code"],

@@ -503,3 +503,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-89062f948463
+  - type: specified_by
+    from: REQ-kb-search-result-text-once
+    to: SCEN-search-result-text-once
+    created_at: 2026-12-13T19:38:33.603Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6a4985fef995
+  - type: specified_by
+    from: REQ-kb-search-result-text-once
+    to: SCEN-NEG-search-result-text-once
+    created_at: 2026-12-13T19:38:33.648Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b2c8bc1647c4
+  - type: verified_by
+    from: REQ-kb-search-result-text-once
+    to: TEST-kb-search-result-text-once
+    created_at: 2026-12-13T19:38:33.678Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8a99afa6343a
+  - type: constrains
+    from: REQ-kb-search-result-text-once
+    to: FACT-SUBJECT-kibi-discovery-search
+    created_at: 2026-12-13T19:38:33.703Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-be5570f7f9a2
+  - type: constrains
+    from: REQ-kb-search-result-text-once
+    to: FACT-SUBJECT-kibi-operation-result
+    created_at: 2026-12-13T19:38:33.724Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3f0d1f594995
+  - type: requires_property
+    from: REQ-kb-search-result-text-once
+    to: FACT-PROP-search-row-text-once
+    created_at: 2026-12-13T19:38:33.735Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cf23757dccb0
+  - type: requires_property
+    from: REQ-kb-search-result-text-once
+    to: FACT-PROP-next-actions-repeated
+    created_at: 2026-12-13T23:30:25.494Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0dec3eac4527

@@ -440,3 +440,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2d4d31747382
+  - type: specified_by
+    from: REQ-kb-record-duplicate-lists-differences
+    to: SCEN-record-duplicate-differences
+    created_at: 2026-12-13T19:39:48.925Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e7b89fda0ef5
+  - type: specified_by
+    from: REQ-kb-record-duplicate-lists-differences
+    to: SCEN-NEG-record-duplicate-differences
+    created_at: 2026-12-13T19:39:48.972Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b4b384bdf00e
+  - type: verified_by
+    from: REQ-kb-record-duplicate-lists-differences
+    to: TEST-kb-record-stated-shapes
+    created_at: 2026-12-13T19:39:48.989Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-30ddb3081e9c
+  - type: constrains
+    from: REQ-kb-record-duplicate-lists-differences
+    to: FACT-SUBJECT-KIBI-KB-RECORD
+    created_at: 2026-12-13T19:39:49.004Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7b50d9ee830b
+  - type: requires_property
+    from: REQ-kb-record-duplicate-lists-differences
+    to: FACT-PROP-record-duplicate-statement-matched
+    created_at: 2026-12-13T19:39:49.035Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d74afd1d6c15
+  - type: requires_property
+    from: REQ-kb-record-duplicate-lists-differences
+    to: FACT-PROP-record-duplicate-writes-nothing
+    created_at: 2026-12-13T19:39:49.051Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8a0e468722aa
+  - type: requires_property
+    from: REQ-kb-record-duplicate-lists-differences
+    to: FACT-PROP-record-duplicate-differences-unlisted
+    created_at: 2026-12-13T23:30:28.468Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-862705efecc3

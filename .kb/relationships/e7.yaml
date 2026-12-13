@@ -615,3 +615,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6b7ba2f6463f
+  - type: requires_property
+    from: REQ-kb-record-upsert-equivalence
+    to: FACT-kb-record-dry-run-payload
+    created_at: 2026-12-13T19:46:34.784Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9fccb2a0494c
+  - type: specified_by
+    from: REQ-kb-record-upsert-equivalence
+    to: SCEN-NEG-kb-record-dry-run-writes
+    created_at: 2026-12-13T23:30:44.569Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d0c7e47ae6e2

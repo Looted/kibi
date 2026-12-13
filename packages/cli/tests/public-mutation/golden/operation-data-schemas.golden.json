@@ -1100,6 +1100,12 @@
           "type": "string"
         }
       },
+      "notRecorded": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
       "written": {
         "type": "object",
         "additionalProperties": true

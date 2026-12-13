@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
+import type { RejectionIssue } from "@getkibi/agent-core/usage-telemetry";
 import {
   InputError,
   KbRejection,
@@ -7,6 +8,11 @@ import {
   codedErrorOf,
 } from "../../cli-errors.js";
 import { prepareOperationInput } from "../../cli-validate.js";
+import {
+  escapeAtom,
+  normalizeEntityId,
+  parseAtomList,
+} from "../../prolog/codec.js";
 import type { ChangedCheckContent } from "../../public/operations/changed-check.js";
 import { loadCurrentRequirementTexts } from "../../public/operations/discovery-entities.js";
 import {
@@ -15,6 +21,7 @@ import {
   placeholder,
   retryAction,
 } from "../../public/operations/input-recovery.js";
+import { distinctActions } from "../../public/operations/result-envelope.js";
 import type {
   OperationContext,
   PrologPort,
@@ -45,6 +52,30 @@ import type { UpsertInput, UpsertPayload } from "./types.js";
 
 /** The status of a result whose statement a current requirement already has. */
 export const ALREADY_RECORDED = "already_recorded";
+
+/** What a stored requirement records of the things a kb_record call carries. */
+export type RecordedRequirement = Readonly<{
+  firmness?: string | undefined;
+  originKind?: string | undefined;
+  originRef?: string | undefined;
+  why?: string | undefined;
+  restsOn: readonly string[];
+  code: readonly Readonly<{ file: string; symbol: string }>[];
+  tests: readonly string[];
+}>;
+
+/**
+ * What a requirement whose record cannot be read is taken to hold.
+ * rationale: a stand-in entry in any of these lists would only be one that
+ * no call carries, so the lists are empty by definition.
+ */
+// Stryker disable ArrayDeclaration
+const NOTHING_RECORDED: RecordedRequirement = {
+  restsOn: [],
+  code: [],
+  tests: [],
+};
+// Stryker restore ArrayDeclaration
 
 /** What kb_record returns: its kb_upsert payload, the write and the verdict. */
 export type RecordPayload = Readonly<{
@@ -98,6 +129,11 @@ export type RecordDeps = Readonly<{
   ) => Promise<
     readonly Readonly<{ id: string; title: string; semanticText: string }>[]
   >;
+  /** What a current requirement records, to tell what a duplicate adds. */
+  recorded: (
+    id: string,
+    context: OperationContext,
+  ) => Promise<RecordedRequirement>;
   /** The declarations of a file that kb_upsert accepts as implementedBy. */
   declarations: (
     file: string,
@@ -131,9 +167,55 @@ export const RECORD_DEPS: RecordDeps = {
   // kb_record requires Prolog, so the operation runtime always supplies it.
   currentRequirements: (context) =>
     loadCurrentRequirementTexts(context.prolog as PrologPort),
+  recorded: (id, context) => recordedRequirement(id, context),
   declarations: (file, requirementId, context) =>
     fileDeclarations(file, requirementId, context),
 };
+
+function textOf(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
+/** The firmness, origin, reason, links and tests a requirement has stored. */
+export async function recordedRequirement(
+  id: string,
+  context: OperationContext,
+): Promise<RecordedRequirement> {
+  const prolog = context.prolog as PrologPort;
+  const reads = prologCaptureReads(prolog);
+  const stored = (await reads.entity(id, "req")) ?? {};
+  const origin = (stored.origin ?? {}) as Record<string, unknown>;
+  const symbols = await Promise.all(
+    (await reads.implementingSymbols(id)).map((symbolId) =>
+      reads.entity(symbolId, "symbol"),
+    ),
+  );
+  const verified = await prolog.query(
+    `findall(X, kb_relationship(verified_by, '${escapeAtom(id)}', X), Ids)`,
+  );
+  const restsOn = Array.isArray(stored.rests_on)
+    ? stored.rests_on.filter(
+        (entry): entry is string => typeof entry === "string",
+      )
+    : [];
+  return {
+    firmness: textOf(stored.firmness),
+    originKind: textOf(origin.kind),
+    originRef: textOf(origin.ref),
+    why: textOf(stored.rationale),
+    restsOn,
+    code: symbols.flatMap((symbol) => {
+      const file = textOf(symbol?.sourceFile);
+      const title = textOf(symbol?.title);
+      return file !== undefined && title !== undefined
+        ? [{ file, symbol: title }]
+        : [];
+    }),
+    tests: verified.success
+      ? parseAtomList(verified.bindings.Ids ?? "").map(normalizeEntityId)
+      : [],
+  };
+}
 
 /**
  * The ids in the front matter of every Markdown document under
@@ -227,106 +309,273 @@ function codeWith(
   return { ...input, code };
 }
 
+/** The words that compare two reasons or quotes: case and spacing do not differ. */
+function wordsOf(text: string): string {
+  // rationale: both sides of every comparison are folded the same way, so
+  // folding to upper case instead of lower case compares the same words.
+  // Stryker disable next-line MethodExpression
+  const folded = text.toLowerCase();
+  return folded.replace(/\s+/g, " ").trim();
+}
+
+/**
+ * What the call carries that the existing requirement does not record: who
+ * stated it, their words, the reason, what it rests on, the code linked to
+ * it and the test that verifies it. Each is a line of `notRecorded`; the
+ * kb_upsert that adds the ones an update can make, and the question only
+ * the person can answer for a firm change, follow from them.
+ */
+export function recordedDifferences(
+  existing: RecordedRequirement,
+  input: RecordInput,
+  id: string,
+): Readonly<{
+  notRecorded: string[];
+  upsert: UpsertInput | undefined;
+  approval: Record<string, string> | undefined;
+}> {
+  const notRecorded: string[] = [];
+  const human = input.saidBy !== "agent";
+  const kind = human ? "human" : "agent";
+  const firmness = human ? "firm" : "default";
+  let approval: Record<string, string> | undefined;
+  const heldFirmness = existing.firmness ?? "default";
+  const heldKind = existing.originKind ?? "agent";
+  if (heldKind !== kind || heldFirmness !== firmness) {
+    notRecorded.push(
+      `saidBy ${input.saidBy}: ${id} is recorded as ${heldFirmness}, origin ${heldKind}`,
+    );
+    if (human)
+      approval = {
+        kind: "firm_change",
+        about: id,
+        ask: `${id} is recorded as ${heldFirmness} (origin ${heldKind}) and the call says the ${input.saidBy} stated it. Ask the person whether it is firm now; if so, record it with their words as origin.ref.`,
+      };
+  }
+  if (
+    input.quote !== undefined &&
+    (existing.originRef === undefined ||
+      wordsOf(existing.originRef) !== wordsOf(input.quote))
+  )
+    notRecorded.push(
+      `quote: ${id} has ${existing.originRef === undefined ? "no origin.ref" : "another origin.ref"}, so the quoted words are not recorded`,
+    );
+  const whyDiffers =
+    existing.why === undefined || wordsOf(existing.why) !== wordsOf(input.why);
+  if (whyDiffers)
+    notRecorded.push(
+      `why: ${id} records ${existing.why === undefined ? "no reason" : "another reason"}`,
+    );
+  const restsOn = input.restsOn ?? [];
+  const missingRestsOn = restsOn.filter(
+    (entry) =>
+      !existing.restsOn.some((held) => wordsOf(held) === wordsOf(entry)),
+  );
+  if (missingRestsOn.length > 0)
+    notRecorded.push(
+      `restsOn: ${missingRestsOn.map((entry) => `"${entry}"`).join(", ")} not recorded`,
+    );
+  const unlinked = input.code.filter(
+    (entry) =>
+      !existing.code.some(
+        (held) =>
+          held.file === entry.file &&
+          (entry.symbol === undefined || held.symbol === entry.symbol),
+      ),
+  );
+  for (const entry of unlinked)
+    notRecorded.push(
+      `code: ${entry.file}${entry.symbol === undefined ? "" : `#${entry.symbol}`} is not linked to ${id}`,
+    );
+  const held = existing.tests;
+  const asked = input.test;
+  // rationale: without a test the answer is undefined whichever way the
+  // first check goes, so skipping it is equivalent.
+  // Stryker disable ConditionalExpression
+  const unverified =
+    asked !== undefined && held.includes(asked) ? undefined : asked;
+  // Stryker restore ConditionalExpression
+  if (unverified !== undefined)
+    notRecorded.push(`test: ${unverified} does not verify ${id}`);
+  const linked = unlinked.filter((entry) => entry.symbol !== undefined);
+  const updates = linked.length > 0 || unverified !== undefined || whyDiffers;
+  const upsert: UpsertInput | undefined = updates
+    ? ({
+        type: "req",
+        id,
+        properties: {},
+        ...(whyDiffers ? { why: input.why } : {}),
+        ...(linked.length > 0
+          ? {
+              implementedBy: linked.map((entry) => ({
+                sourceFile: entry.file,
+                symbol: entry.symbol,
+                ...(unverified !== undefined
+                  ? { coveredBy: [unverified] }
+                  : {}),
+              })),
+            }
+          : {}),
+        ...(unverified !== undefined
+          ? {
+              relationships: [
+                { type: "verified_by", from: id, to: unverified },
+              ],
+            }
+          : {}),
+      } as unknown as UpsertInput)
+    : undefined;
+  return { notRecorded, upsert, approval };
+}
+
 /**
  * The statement is a current requirement's: it is returned and nothing is
- * written. The caller links more code or changes it through kb_upsert.
+ * written. What the call carries beyond it is listed as not recorded, with
+ * the kb_upsert that records what an update can and the question for what
+ * only the person can settle, so a difference is never taken as recorded.
  */
-function alreadyRecorded(
+export function alreadyRecorded(
   existing: Readonly<{ id: string; title: string; semanticText: string }>,
+  recorded: RecordedRequirement,
+  input: RecordInput,
   shape: Readonly<Record<string, unknown>>,
 ): OperationResult<RecordPayload> {
   const statement = existing.semanticText || existing.title;
+  const { notRecorded, upsert, approval } = recordedDifferences(
+    recorded,
+    input,
+    existing.id,
+  );
   return {
     content: [
       {
         type: "text",
-        text: `${existing.id} already records this statement; nothing was written. To link more code to it or change it, use kb_upsert on ${existing.id}; to replace it with a different rule, add a supersedes link from the new requirement.`,
+        text: `${existing.id} already records this statement; nothing was written. ${
+          notRecorded.length > 0
+            ? `Not recorded: ${notRecorded.join("; ")}. `
+            : ""
+        }To link more code to it or change it, use kb_upsert on ${existing.id}; to replace it with a different rule, add a supersedes link from the new requirement.`,
       },
     ],
     structuredContent: {
       id: existing.id,
       status: ALREADY_RECORDED,
       preview: { id: existing.id, title: existing.title, statement },
+      ...(notRecorded.length > 0 ? { notRecorded } : {}),
+      ...(upsert === undefined
+        ? {}
+        : {
+            nextActions: [
+              {
+                operation: "kb_upsert",
+                input: upsert,
+                reason: `Records on ${existing.id} what the call carried beyond its statement and ${existing.id} does not have (see notRecorded); send it only for the parts you mean to record.`,
+                required: false,
+              },
+            ],
+          }),
+      ...(approval === undefined ? {} : { approvalsNeeded: [approval] }),
       ...shape,
     },
   };
+}
+
+/** One thing wrong with the input, and the input with it fixed. */
+type Problem = Readonly<{
+  message: string;
+  issue: RejectionIssue;
+  fix: (input: Record<string, unknown>) => Record<string, unknown>;
+  code?: KbRejection["code"];
+}>;
+
+/** One refusal listing every problem, with one retry that fixes them all. */
+export function refuseProblems(
+  problems: readonly Problem[],
+  canonical: Record<string, unknown>,
+): void {
+  const [first] = problems;
+  if (first === undefined) return;
+  throw new KbRejection(
+    first.code ?? "VALIDATION_FAILED",
+    problems.map((problem) => problem.message).join("\n"),
+    problems.map((problem) => problem.issue),
+    recordRetry(
+      problems.reduce((input, problem) => problem.fix(input), canonical),
+    ),
+  );
 }
 
 /**
  * A rule a person stated is firm, and a firm rule is recorded with their
  * words. Kibi does not make them up: the retry holds a placeholder.
  */
-function assertQuote(input: RecordInput, canonical: Record<string, unknown>) {
-  if (input.saidBy === "agent" || input.quote !== undefined) return;
-  throw new KbRejection(
-    "VALIDATION_FAILED",
-    `kb_record: a rule stated by the ${input.saidBy} is firm and needs their words as quote (recorded as origin.ref). Send what they said; if the agent chose the rule, saidBy is agent and no quote is needed.`,
-    [{ rule: "record_quote_required", field: "quote" }],
-    recordRetry({ ...canonical, quote: placeholder("the person's words") }),
-  );
+function quoteProblem(input: RecordInput): Problem | undefined {
+  if (input.saidBy === "agent" || input.quote !== undefined) return undefined;
+  return {
+    message: `kb_record: a rule stated by the ${input.saidBy} is firm and needs their words as quote (recorded as origin.ref). Send what they said; if the agent chose the rule, saidBy is agent and no quote is needed.`,
+    issue: { rule: "record_quote_required", field: "quote" },
+    fix: (canonical) => ({
+      ...canonical,
+      quote: placeholder("the person's words"),
+    }),
+  };
 }
 
-/** A code entry that names no symbol gets the file's only declaration. */
-async function resolveCode(
+/**
+ * Every code entry names a declaration. One that names only a file is
+ * refused, never linked to a declaration Kibi picked: the retry carries a
+ * placeholder listing the file's declarations, even when there is one.
+ */
+export async function codeProblems(
   input: RecordInput,
-  canonical: Record<string, unknown>,
   id: string,
   context: OperationContext,
   deps: RecordDeps,
-  applied: string[],
-): Promise<ResolvedRecordCode[]> {
-  const code: ResolvedRecordCode[] = [];
+): Promise<Problem[]> {
+  const problems: Problem[] = [];
   for (const [index, entry] of input.code.entries()) {
-    if (entry.symbol !== undefined) {
-      code.push({ file: entry.file, symbol: entry.symbol });
-      continue;
-    }
+    if (entry.symbol !== undefined) continue;
     let declared: FileDeclarations;
     try {
       declared = await deps.declarations(entry.file, id, context);
     } catch (error) {
       if (!(error instanceof KbRejection)) throw error;
-      throw new KbRejection(
-        error.code,
-        error.message,
-        error.issues,
-        recordRetry(
+      problems.push({
+        message: error.message,
+        code: error.code,
+        issue: error.issues[0] ?? {
+          rule: "record_code_symbol_required",
+          field: "code",
+        },
+        fix: (canonical) =>
           codeWith(canonical, index, {
             file: placeholder("a file in the workspace that implements it"),
             symbol: placeholder("the declaration that implements it"),
           }),
-        ),
-      );
+      });
+      continue;
     }
-    const [only] = declared.names;
-    if (declared.names.length !== 1)
-      throw new KbRejection(
-        "VALIDATION_FAILED",
-        `kb_record code[${index}] names ${declared.file} without a symbol, and ${
-          declared.names.length === 0
-            ? "it has no declaration kb_upsert accepts as an implementedBy link"
-            : `it has ${declared.names.length} declarations kb_upsert accepts as an implementedBy link; name the one that implements the rule. Candidates: ${listed(declared.names)}`
-        }.`,
-        [{ rule: "record_code_symbol_required", field: "code" }],
-        recordRetry(
-          codeWith(canonical, index, {
-            file: entry.file,
-            symbol: symbolChoice(declared.names),
-          }),
-        ),
-      );
-    applied.push(
-      `code[${index}]: ${declared.file} declares only ${only}, so that is the symbol`,
-    );
-    code.push({ file: entry.file, symbol: only as string });
+    problems.push({
+      message: `kb_record code[${index}] names ${declared.file} without a symbol, and kb_record never picks the declaration for you. ${
+        declared.names.length === 0
+          ? "The file has no declaration kb_upsert accepts as an implementedBy link"
+          : `Declarations kb_upsert accepts as an implementedBy link: ${listed(declared.names)}`
+      }; name the one that implements the rule.`,
+      issue: { rule: "record_code_symbol_required", field: "code" },
+      fix: (canonical) =>
+        codeWith(canonical, index, {
+          file: entry.file,
+          symbol: symbolChoice(declared.names),
+        }),
+    });
   }
-  return code;
+  return problems;
 }
 
 /**
  * kb_upsert's refusal of an implementedBy symbol, with the retry that
- * names each symbol that does not resolve: the file's only declaration, or
- * a placeholder listing its candidates.
+ * names each symbol that does not resolve with a placeholder listing
+ * the file's declarations.
  */
 async function withSymbolRetry(
   error: KbRejection,
@@ -351,6 +600,19 @@ async function withSymbolRetry(
     error.issues,
     recordRetry(retry),
   );
+}
+
+/**
+ * What the call said in another shape, and the canonical input it stands
+ * for: nothing for input that was canonical.
+ */
+export function normalizedShape(
+  canonical: Readonly<Record<string, unknown>>,
+  applied: readonly string[],
+): Readonly<Record<string, unknown>> {
+  return applied.length > 0
+    ? { normalizedInput: canonical, aliasesApplied: applied }
+    : {};
 }
 
 /**
@@ -387,17 +649,31 @@ export async function executeRecord(
   if (existing !== undefined)
     return alreadyRecorded(
       existing,
+      await deps.recorded(existing.id, context).catch(() => NOTHING_RECORDED),
+      input,
       applied.length > 0 ? { aliasesApplied: applied } : {},
     );
-  assertQuote(input, canonical);
-  const id = await freeRecordId(input.statement, deps.exists(context));
-  const code = await resolveCode(input, canonical, id, context, deps, applied);
-  const normalized = { ...canonical, code };
-  // What the call said in another shape, and the canonical input it stands for.
-  const shape =
-    applied.length > 0
-      ? { normalizedInput: normalized, aliasesApplied: applied }
-      : {};
+  // The id is read only when a code entry needs it to list its file's
+  // declarations; a refusal for the quote alone reads nothing.
+  let recordId: string | undefined;
+  const ensureId = async (): Promise<string> => {
+    recordId ??= await freeRecordId(input.statement, deps.exists(context));
+    return recordId;
+  };
+  const quote = quoteProblem(input);
+  refuseProblems(
+    [
+      ...(quote === undefined ? [] : [quote]),
+      ...(input.code.some((entry) => entry.symbol === undefined)
+        ? await codeProblems(input, await ensureId(), context, deps)
+        : []),
+    ],
+    canonical,
+  );
+  const id = await ensureId();
+  // Every entry names its symbol now.
+  const code = input.code as readonly ResolvedRecordCode[];
+  const shape = normalizedShape(canonical, applied);
   const payload = recordUpsertPayload({ ...input, code }, id);
   const upsertInput = validatedUpsert(
     input.dryRun === true ? { ...payload, dryRun: true } : payload,
@@ -414,7 +690,7 @@ export async function executeRecord(
       throw isUnresolvedSymbol(refusal)
         ? await withSymbolRetry(
             refusal,
-            normalized,
+            canonical,
             code,
             id,
             context,
@@ -450,7 +726,7 @@ export async function executeRecord(
   const { nextActions, approvalsNeeded, ...record } = written;
   const steps = {
     ...(written.status !== undefined ? { status: written.status } : {}),
-    nextActions: nextActions ?? [],
+    nextActions: distinctActions(nextActions ?? []),
     ...(approvalsNeeded?.length ? { approvalsNeeded } : {}),
   };
   let verdict: OperationResult<ChangedCheckContent>;

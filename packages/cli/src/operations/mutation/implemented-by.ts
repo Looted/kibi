@@ -10,9 +10,11 @@ import type { SourceAnalysisService } from "../../plugins/source-analysis-servic
 import { loadEntitiesPaged } from "../../public/operations/discovery-entities.js";
 import {
   RETRY_REASON,
+  type RetryAction,
   placeholder,
   retryAction,
 } from "../../public/operations/input-recovery.js";
+import { distinctActions } from "../../public/operations/result-envelope.js";
 import type {
   FilesystemPort,
   OperationContext,
@@ -278,10 +280,12 @@ export async function fileDeclarations(
 /** At most this many declarations a retry's placeholder names. */
 const MAX_CHOICES = 8;
 
-/** The symbol a retry names: the file's only declaration, or a placeholder. */
+/**
+ * The symbol a retry names: always a placeholder listing the file's
+ * declarations, even when there is one, because Kibi never picks the
+ * declaration that implements a rule.
+ */
 export function symbolChoice(names: readonly string[]): string {
-  const [only] = names;
-  if (names.length === 1) return only as string;
   return placeholder(
     names.length === 0
       ? "a declaration in that file that implements it"
@@ -291,10 +295,11 @@ export function symbolChoice(names: readonly string[]): string {
 
 /** Whether a refusal is kb_upsert's, for an implementedBy symbol that does not resolve. */
 export function isUnresolvedSymbol(error: unknown): boolean {
-  return (
-    error instanceof KbRejection &&
-    error.issues.some((issue) => issue.rule === ISSUE.rule)
-  );
+  return error instanceof KbRejection && namesUnresolvedSymbol(error.issues);
+}
+
+function namesUnresolvedSymbol(issues: KbRejection["issues"]): boolean {
+  return issues.some((issue) => issue.rule === ISSUE.rule);
 }
 
 /**
@@ -605,24 +610,32 @@ export const IMPLEMENTED_BY_DEPS: ImplementedByDeps = {
 };
 
 /**
- * A refusal with the corrected call, where Kibi can make the fix itself: a
+ * The corrected call for a refusal, where Kibi can make the fix itself: a
  * firm decision gets a placeholder for the human words it needs, and an
- * implementedBy symbol that does not resolve gets the file's only
- * declaration, or a placeholder listing its candidates. Any other failure,
- * and a refusal that already carries a retry, is returned as it is.
+ * implementedBy symbol that does not resolve gets a placeholder listing
+ * the file's declarations. Any other failure,
+ * and a refusal that already carries a retry, has none.
  */
-async function withUpsertRetry(
-  error: unknown,
+export async function upsertRetry(
+  error: KbRejection,
   input: UpsertInput,
   context: OperationContext,
   deps: ImplementedByDeps,
-): Promise<unknown> {
-  if (!(error instanceof KbRejection) || error.retry !== undefined)
-    return error;
+): Promise<RetryAction | undefined> {
+  return retryForIssues(error.issues, input, context, deps);
+}
+
+/** The corrected call for the issues a refusal names. */
+async function retryForIssues(
+  issues: KbRejection["issues"],
+  input: UpsertInput,
+  context: OperationContext,
+  deps: ImplementedByDeps,
+): Promise<RetryAction | undefined> {
   const properties = (input.properties ?? {}) as Record<string, unknown>;
   const origin = (properties.origin ?? {}) as Record<string, unknown>;
   let retry: Record<string, unknown> | undefined;
-  if (error.issues.some((issue) => issue.rule === FIRM_REF_ISSUE.rule)) {
+  if (issues.some((issue) => issue.rule === FIRM_REF_ISSUE.rule)) {
     retry = {
       ...input,
       properties: {
@@ -630,7 +643,10 @@ async function withUpsertRetry(
         origin: { ...origin, ref: placeholder("the person's words") },
       },
     };
-  } else if (isUnresolvedSymbol(error) && Array.isArray(input.implementedBy)) {
+  } else if (
+    namesUnresolvedSymbol(issues) &&
+    Array.isArray(input.implementedBy)
+  ) {
     const wanted = input.implementedBy as unknown[];
     const fixed = await Promise.all(
       wanted.map(async (given) => {
@@ -655,13 +671,66 @@ async function withUpsertRetry(
     if (fixed.some((entry, index) => entry !== wanted[index]))
       retry = { ...input, implementedBy: fixed };
   }
-  const action =
-    retry === undefined
-      ? undefined
-      : retryAction("kb_upsert", retry, RETRY_REASON);
+  return retry === undefined
+    ? undefined
+    : retryAction("kb_upsert", retry, RETRY_REASON);
+}
+
+/** A refusal with its corrected call, or the refusal as it is. */
+async function withUpsertRetry(
+  error: unknown,
+  input: UpsertInput,
+  context: OperationContext,
+  deps: ImplementedByDeps,
+): Promise<unknown> {
+  if (!(error instanceof KbRejection) || error.retry !== undefined)
+    return error;
+  const action = await upsertRetry(error, input, context, deps);
   return action === undefined
     ? error
     : new KbRejection(error.code, error.message, error.issues, action);
+}
+
+/**
+ * A dry run that finds the payload invalid lists the corrected call as its
+ * next action, so a preview refuses with the same retry the write would.
+ */
+export async function withDryRunRetry(
+  result: OperationResult<UpsertPayload>,
+  input: UpsertInput,
+  context: OperationContext,
+  deps: ImplementedByDeps,
+): Promise<OperationResult<UpsertPayload>> {
+  const payload = result.structuredContent as unknown as
+    | {
+        valid?: boolean;
+        rejection?: { issues: KbRejection["issues"] };
+      }
+    | undefined;
+  if (payload?.valid !== false || payload.rejection === undefined)
+    return result;
+  const action = await retryForIssues(
+    payload.rejection.issues,
+    input,
+    context,
+    deps,
+  );
+  return action === undefined
+    ? result
+    : {
+        ...result,
+        structuredContent: {
+          ...result.structuredContent,
+          nextActions: [
+            {
+              operation: action.operation,
+              input: action.input,
+              reason: action.reason,
+              required: true,
+            },
+          ],
+        } as unknown as UpsertPayload,
+      };
 }
 
 /**
@@ -682,7 +751,9 @@ export async function executeUpsertRequest(
       throw await withUpsertRetry(error, input, context, deps);
     },
   );
-  if (captured.type !== "req" || captured.dryRun === true) return result;
+  if (captured.dryRun === true)
+    return withDryRunRetry(result, input, context, deps);
+  if (captured.type !== "req") return result;
   const payload = payloadOf(result);
   // A write that needs repair already names its own next steps.
   if (payload.status === "committed_with_repairs") return result;
@@ -758,11 +829,11 @@ export async function executeUpsertRequest(
         configActions.length >
       0
         ? {
-            nextActions: [
+            nextActions: distinctActions([
               ...(payload.nextActions ?? []),
               ...followUp.nextActions,
               ...configActions,
-            ],
+            ]),
           }
         : {}),
       ...(followUp.approvalsNeeded.length > 0

@@ -566,3 +566,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-79e60a9a3d1a
+  - type: implements
+    from: SYM-record-execute-already-recorded
+    to: REQ-kb-record-duplicate-statement
+    created_at: 2026-12-13T19:34:01.318Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f914c8f978da
+  - type: implements
+    from: SYM-record-execute-already-recorded
+    to: REQ-kb-record-duplicate-lists-differences
+    created_at: 2026-12-13T19:34:12.572Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9821dfc6a663
+  - type: covered_by
+    from: SYM-record-execute-already-recorded
+    to: TEST-kb-record-stated-shapes
+    created_at: 2026-12-13T19:40:14.162Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6a2d73819ef2

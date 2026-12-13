@@ -15,6 +15,7 @@ import {
   listed,
   pluginDeclarations,
   symbolChoice,
+  upsertRetry,
   writtenRequirementOf,
 } from "../../../src/operations/mutation/implemented-by.js";
 import { quantityWarnings } from "../../../src/operations/mutation/quantity-warnings.js";
@@ -1206,8 +1207,8 @@ describe("fileDeclarations", () => {
 });
 
 describe("symbolChoice and isUnresolvedSymbol", () => {
-  test("a file's only declaration is the symbol; otherwise a placeholder says what to choose", () => {
-    expect(symbolChoice(["only"])).toBe("only");
+  test("a placeholder lists the declarations to choose from, even when there is one", () => {
+    expect(symbolChoice(["only"])).toBe("<one of only>");
     expect(symbolChoice([])).toBe(
       "<a declaration in that file that implements it>",
     );
@@ -1238,7 +1239,7 @@ describe("a refused kb_upsert carries the call to send again", () => {
     using: ImplementedByDeps = deps(),
   ) => (await refusal(input, using)).retry;
 
-  test("an implementedBy symbol that does not resolve is the file's only declaration, or a placeholder", async () => {
+  test("an implementedBy symbol that does not resolve is a placeholder listing the file's declarations", async () => {
     const context = contextWith({
       "src/keys.ts": SOURCE,
       "src/one.ts": "export function only() {}\n",
@@ -1258,7 +1259,7 @@ describe("a refused kb_upsert carries the call to send again", () => {
       input: {
         ...input,
         implementedBy: [
-          { sourceFile: "src/one.ts", symbol: "only" },
+          { sourceFile: "src/one.ts", symbol: "<one of only>" },
           { sourceFile: "src/keys.ts", symbol: "expireKey" },
           {
             sourceFile: "src/keys.ts",
@@ -1342,6 +1343,167 @@ describe("a refused kb_upsert carries the call to send again", () => {
     expect((await refused(bare, using))?.input.properties).toEqual({
       origin: { ref: "<the person's words>" },
     });
+  });
+
+  describe("a dry run that finds the payload invalid", () => {
+    const invalidPreview = (rejection: unknown) => ({
+      ...deps(),
+      execute: async () =>
+        ({
+          content: [{ type: "text", text: "invalid" }],
+          structuredContent: {
+            valid: false,
+            errors: ["firm needs ref"],
+            rejection,
+            dryRun: true,
+          },
+        }) as unknown as OperationResult<UpsertPayload>,
+    });
+    const plain = {
+      type: "req",
+      id: "REQ-x",
+      dryRun: true,
+      properties: { title: "T", status: "open", firmness: "firm" },
+    } as UpsertInput;
+
+    test("lists the corrected call as its next action, still a dry run", async () => {
+      const result = await executeUpsertRequest(
+        plain,
+        CONTEXT,
+        invalidPreview({
+          code: "ENTITY_VALIDATION_FAILED",
+          issues: [FIRM_REF_ISSUE],
+        }),
+      );
+      expect(result.structuredContent).toMatchObject({
+        valid: false,
+        nextActions: [
+          {
+            operation: "kb_upsert",
+            reason: RETRY_REASON,
+            required: true,
+            input: {
+              ...plain,
+              properties: {
+                ...plain.properties,
+                origin: { ref: "<the person's words>" },
+              },
+            },
+          },
+        ],
+      });
+    });
+
+    test("is left as it is when no fix is known, or it has no rejection", async () => {
+      for (const rejection of [
+        { code: "VALIDATION_FAILED", issues: [] },
+        undefined,
+      ]) {
+        const result = await executeUpsertRequest(
+          plain,
+          CONTEXT,
+          invalidPreview(rejection),
+        );
+        expect(
+          (result.structuredContent as { nextActions?: unknown }).nextActions,
+        ).toBeUndefined();
+      }
+      const valid = await executeUpsertRequest(plain, CONTEXT, deps());
+      expect(
+        (valid.structuredContent as { nextActions?: unknown }).nextActions,
+      ).toBeUndefined();
+    });
+  });
+
+  describe("a dry run result that is not an invalid payload is returned as it is", () => {
+    const plain = {
+      type: "req",
+      id: "REQ-x",
+      dryRun: true,
+      properties: { title: "T", status: "open", firmness: "firm" },
+    } as UpsertInput;
+    const returning = (structuredContent: unknown) => ({
+      ...deps(),
+      execute: async () =>
+        ({
+          content: [{ type: "text", text: "preview" }],
+          structuredContent,
+        }) as unknown as OperationResult<UpsertPayload>,
+    });
+
+    test("a valid payload that names a rejection, and a result with no payload", async () => {
+      const valid = {
+        valid: true,
+        errors: [],
+        dryRun: true,
+        rejection: {
+          code: "ENTITY_VALIDATION_FAILED",
+          issues: [FIRM_REF_ISSUE],
+        },
+      };
+      expect(
+        (await executeUpsertRequest(plain, CONTEXT, returning(valid)))
+          .structuredContent,
+      ).toEqual(valid);
+      expect(
+        (await executeUpsertRequest(plain, CONTEXT, returning(undefined)))
+          .structuredContent,
+      ).toBeUndefined();
+    });
+  });
+
+  test("a refusal no fix is known for is thrown as the same refusal", async () => {
+    const plain = new KbRejection("VALIDATION_FAILED", "other", []);
+    const thrown = await executeUpsertRequest(
+      req([{ sourceFile: "src/keys.ts", symbol: "KeyStore.rotate" }]),
+      CONTEXT,
+      {
+        ...deps(),
+        execute: async () => {
+          throw plain;
+        },
+      },
+    ).catch((failure: unknown) => failure);
+    expect(thrown).toBe(plain);
+  });
+
+  test("an unrelated refusal of an unresolved-looking implementedBy gets no symbol fix", async () => {
+    const other = new KbRejection("VALIDATION_FAILED", "other", [
+      { rule: "something_else", field: "x" },
+    ]);
+    expect(
+      await upsertRetry(
+        other,
+        req([{ sourceFile: "src/keys.ts", symbol: "wrong" }]),
+        CONTEXT,
+        deps(),
+      ),
+    ).toBeUndefined();
+  });
+
+  test("a write that is not a requirement is returned without a follow-up read", async () => {
+    let read = false;
+    const reads = new Proxy({} as CaptureReads, {
+      get: () => {
+        read = true;
+        throw new Error("no follow-up read for a fact");
+      },
+    });
+    const fact = {
+      type: "fact",
+      id: "FACT-x",
+      properties: { title: "F" },
+    } as UpsertInput;
+    const result = await executeUpsertRequest(fact, CONTEXT, deps({ reads }));
+    expect(read).toBe(false);
+    expect(result.content).toEqual([{ type: "text", text: "wrote FACT-x" }]);
+    expect(result.structuredContent).toEqual(
+      payload({ warnings: ["warned FACT-x"] }),
+    );
+    // Nothing of the write is read back for it, whatever it returned.
+    expect(
+      await executeUpsertRequest(fact, CONTEXT, deps({ empty: true })),
+    ).toEqual({ content: [] });
   });
 
   test("a refusal that has a retry, or any other failure, is returned as it is", async () => {

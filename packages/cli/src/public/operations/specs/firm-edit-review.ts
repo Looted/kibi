@@ -1,4 +1,7 @@
-import { executeReviewFirmEdit } from "../firm-edit-review.js";
+import {
+  REVIEW_PLACEHOLDERS,
+  executeReviewFirmEdit,
+} from "../firm-edit-review.js";
 import type { OperationSpec } from "../types.js";
 
 export const REVIEW_FIRM_EDIT_DESCRIPTION =
@@ -8,14 +11,7 @@ export const reviewFirmEditSpec = {
   name: "kb_review_firm_edit",
   cliName: "review-firm-edit",
   description: REVIEW_FIRM_EDIT_DESCRIPTION,
-  inputRecovery: {
-    placeholders: {
-      note: "why the change keeps or changes the rule, or what contradicts it",
-      requirementId: "the REQ id the review is about",
-      sourceFile: "the edited file",
-      symbol: "the declaration that was edited",
-    },
-  },
+  inputRecovery: { placeholders: REVIEW_PLACEHOLDERS },
   businessInputSchema: {
     type: "object",
     additionalProperties: false,

@@ -1006,9 +1006,10 @@ names and returns that verdict. CLI: `kibi record --input -`.
   one, so a `user` or `maintainer` rule without it is refused by `kb_upsert`'s
   firmness check.
 - `code`: `[{ file, symbol }]`, the declarations that implement the rule,
-  sent as `implementedBy`. `symbol` may be left out when the file has exactly
-  one declaration Kibi accepts for linking; otherwise the refusal lists the
-  candidates.
+  sent as `implementedBy`. An entry that names only a file is refused, never
+  linked to a declaration Kibi picked: the refusal lists the file's
+  declarations and its retry carries a placeholder naming them, even when the
+  file has one.
 - `test` (optional): an existing test id, recorded as the requirement's
   `verified_by` link and as each symbol's `coveredBy`.
 - `dryRun` (optional): return the payload and `kb_upsert`'s dry run; write
@@ -1029,8 +1030,9 @@ canonical input) and `aliasesApplied` (one line per rewrite). The stored
 requirement is the one the canonical input would store.
 
 - `code` as one `{ file, symbol }` object, or an entry given as a string:
-  `"file"`, `"file#symbol"` or `"file:symbol"` (a `:42`, `:10-20` or `#L42`
-  line suffix is dropped, not read as a symbol).
+  `"file#symbol"` or `"file:symbol"` (a `:42`, `:10-20` or `#L42` line suffix
+  is not a symbol); a bare path is read as a file with no symbol, which is
+  refused as above.
 - `origin.ref` for `quote` and `rationale` for `why`, when the canonical field
   is absent. `origin.kind: "human"` without `saidBy` reads as `saidBy: "user"`
   and `agent` as `agent`; a `firmness` that agrees with `saidBy` is dropped.
@@ -1044,6 +1046,10 @@ the reason, who said it.
 case, repeated whitespace and a trailing period, writes nothing: the call
 returns that requirement's `id`, `status: "already_recorded"` and `preview`
 (`{ id, title, statement }`). To change or extend it, use `kb_upsert`.
+What the call carried that the requirement does not record (who said it and
+their quote, the reason, `restsOn`, code not linked to it, a test) is listed
+in `notRecorded`; a `kb_upsert` that records the code, test and reason is the
+next action, and a firm change the person must settle is in `approvalsNeeded`.
 
 **Returns:** `id`; `upsert`, the payload sent; `written`, `kb_upsert`'s
 result; `verdict`, the `kb_check` `changed: true` result (`commitAllowed`, each

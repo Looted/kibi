@@ -454,3 +454,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-851a710703b1
+  - type: assumes
+    from: SCEN-NEG-record-duplicate-differences
+    to: FACT-NEG-record-duplicate-differences
+    created_at: 2026-12-13T19:39:29.573Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ef0adf30b258
+  - type: assumes
+    from: SCEN-NEG-record-duplicate-differences
+    to: FACT-NEG-record-duplicate-differences-unlisted
+    created_at: 2026-12-13T23:30:08.179Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a8195c1d9d26

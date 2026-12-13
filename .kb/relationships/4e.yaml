@@ -342,3 +342,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-05c95e8af394
+  - type: implements
+    from: SYM-cli-errors-retry-of
+    to: REQ-input-refusal-carries-retry
+    created_at: 2026-12-13T19:34:22.274Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7e26d6e2e347
+  - type: covered_by
+    from: SYM-cli-errors-retry-of
+    to: TEST-input-refusal-carries-retry
+    created_at: 2026-12-13T19:37:47.377Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-daa612c6f815
+  - type: assumes
+    from: SCEN-NEG-record-duplicate-statement
+    to: FACT-NEG-record-duplicate-statement
+    created_at: 2026-12-13T19:39:17.700Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b48f243b2903

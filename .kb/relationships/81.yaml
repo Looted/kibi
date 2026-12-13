@@ -496,3 +496,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ed5880e5e43b
+  - type: implements
+    from: SYM-mutation-record-execute-already-recorded
+    to: REQ-kb-record-duplicate-statement
+    created_at: 2026-12-13T19:34:02.833Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-642e2e887cee
+  - type: covered_by
+    from: SYM-mutation-record-execute-already-recorded
+    to: TEST-kb-record-stated-shapes
+    created_at: 2026-12-13T19:40:11.022Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-548c933bc20a

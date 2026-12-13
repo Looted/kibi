@@ -59,18 +59,14 @@ function renderSearchTable(payload: Readonly<Record<string, unknown>>): string {
       : "";
     // A negative-path fact's title states a situation that must not happen.
     // A card row leaves out the title its line spells out.
+    const line = typeof match.line === "string" ? match.line : "";
     const spelledTitle =
-      entity.title === undefined && typeof match.line === "string"
-        ? titleOfCardLine(match.line)
-        : undefined;
+      entity.title === undefined ? titleOfCardLine(line) : undefined;
     const shownTitle = stringifyCell(spelledTitle ?? entity.title);
     const title = isFields(match.negativePath)
       ? negativePathTitle(shownTitle)
       : shownTitle;
-    const snippet =
-      typeof match.line === "string" && match.line !== ""
-        ? match.line
-        : stringifyCell(match.snippet);
+    const snippet = line !== "" ? line : stringifyCell(match.snippet);
     table.push([
       stringifyCell(entity.id),
       stringifyCell(entity.type),

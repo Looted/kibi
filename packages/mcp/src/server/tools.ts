@@ -943,7 +943,7 @@ const MCP_ONLY_ARGUMENTS = new Set(["_requestId"]);
  * The VALIDATION_FAILED error for input the operation's canonical contract
  * refuses, with the messages the CLI JSON route gives, or undefined.
  */
-function canonicalInputError(
+export function canonicalInputError(
   args: Record<string, unknown>,
   schema: object,
   operation: string,

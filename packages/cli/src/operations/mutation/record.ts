@@ -13,9 +13,8 @@ export const SAID_BY = ["user", "maintainer", "agent"] as const;
 export type SaidBy = (typeof SAID_BY)[number];
 
 /**
- * One declaration that implements the rule. The symbol may be left out when
- * the file has exactly one declaration kb_upsert accepts as an implements
- * link; kb_record then names it.
+ * One declaration that implements the rule. A symbol left out is refused
+ * with the file's declarations listed: kb_record never picks one.
  */
 export type RecordCode = Readonly<{ file: string; symbol?: string }>;
 

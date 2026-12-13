@@ -16,6 +16,8 @@ import {
   type RecordDeps,
   authoredRequirementIds,
   executeRecord,
+  recordedDifferences,
+  refuseProblems,
 } from "../../../src/operations/mutation/record-execute.js";
 import type { RecordInput } from "../../../src/operations/mutation/record.js";
 import type { UpsertInput } from "../../../src/operations/mutation/types.js";
@@ -58,6 +60,16 @@ const DECLARATIONS: Record<string, readonly string[]> = {
   "src/one.ts": ["only"],
   "src/many.ts": ["alpha", "beta"],
   "src/none.ts": [],
+};
+
+/** A current requirement that records everything INPUT carries. */
+const RECORDED = {
+  firmness: "default",
+  originKind: "agent",
+  why: INPUT.why,
+  restsOn: [],
+  code: INPUT.code as { file: string; symbol: string }[],
+  tests: [],
 };
 
 function declarationsOf(file: string): FileDeclarations {
@@ -107,6 +119,7 @@ function deps(
         };
       },
       currentRequirements: async () => [],
+      recorded: async () => RECORDED,
       declarations: async (file, requirementId, context) => {
         expect(context).toBe(CONTEXT);
         calls.declared.push(`${file} for ${requirementId}`);
@@ -486,13 +499,13 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
         title: "Keys",
         tags: ["keys"],
         origin: { kind: "human", ref: "their words" },
-        code: "src/one.ts",
+        code: "src/one.ts#only",
       } as unknown as RecordInput,
       CONTEXT,
       fake,
     );
     expect(calls.upserts).toEqual(canonical.calls.upserts);
-    expect(calls.declared).toEqual(["src/one.ts for REQ-keys-rotate-yearly-2"]);
+    expect(calls.declared).toEqual([]);
     const shown = {
       statement: INPUT.statement,
       why: INPUT.why,
@@ -505,10 +518,9 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
       "type, title, tags ignored: Kibi derives it",
       "rationale read as why",
       "code: one entry read as a list of one",
-      'code[0]: "src/one.ts" read as {file}',
+      'code[0]: "src/one.ts#only" read as {file, symbol}',
       "origin.kind human read as saidBy user (a maintainer records the same requirement)",
       "origin.ref read as quote",
-      "code[0]: src/one.ts declares only only, so that is the symbol",
     ]);
   });
 
@@ -539,7 +551,7 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
     ]);
   });
 
-  test("a file with several declarations is refused with its candidates and a retry that names them", async () => {
+  test("a code entry that names only a file is refused with the file's declarations, even when it has one", async () => {
     const { deps: fake, calls } = deps();
     const error = (await executeRecord(
       { ...INPUT, code: [{ file: "src/many.ts" }] },
@@ -548,13 +560,25 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
     ).catch((failure: unknown) => failure)) as KbRejection;
     expect(error).toBeInstanceOf(KbRejection);
     expect(error.message).toBe(
-      "kb_record code[0] names src/many.ts without a symbol, and it has 2 declarations kb_upsert accepts as an implementedBy link; name the one that implements the rule. Candidates: alpha, beta.",
+      "kb_record code[0] names src/many.ts without a symbol, and kb_record never picks the declaration for you. Declarations kb_upsert accepts as an implementedBy link: alpha, beta; name the one that implements the rule.",
     );
+    expect(error.issues).toEqual([
+      { rule: "record_code_symbol_required", field: "code" },
+    ]);
     expect(error.retry?.operation).toBe("kb_record");
     expect(error.retry?.input).toEqual({
       ...INPUT,
       code: [{ file: "src/many.ts", symbol: "<one of alpha, beta>" }],
     });
+    expect(calls.upserts).toEqual([]);
+    const one = (await executeRecord(
+      { ...INPUT, code: [{ file: "src/one.ts" }] },
+      CONTEXT,
+      fake,
+    ).catch((failure: unknown) => failure)) as KbRejection;
+    expect(one.retry?.input.code).toEqual([
+      { file: "src/one.ts", symbol: "<one of only>" },
+    ]);
     expect(calls.upserts).toEqual([]);
     const none = (await executeRecord(
       { ...INPUT, code: [{ file: "src/none.ts" }] },
@@ -562,11 +586,59 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
       fake,
     ).catch((failure: unknown) => failure)) as KbRejection;
     expect(none.message).toBe(
-      "kb_record code[0] names src/none.ts without a symbol, and it has no declaration kb_upsert accepts as an implementedBy link.",
+      "kb_record code[0] names src/none.ts without a symbol, and kb_record never picks the declaration for you. The file has no declaration kb_upsert accepts as an implementedBy link; name the one that implements the rule.",
     );
     expect((none.retry?.input.code as { symbol: string }[])[0]?.symbol).toBe(
       "<a declaration in that file that implements it>",
     );
+  });
+
+  test("a bare path and a path with a line suffix are refused the same way", async () => {
+    const { deps: fake, calls } = deps();
+    for (const code of ["src/one.ts", "src/one.ts:42", "src/one.ts#L7"]) {
+      const error = (await executeRecord(
+        { ...INPUT, code } as never,
+        CONTEXT,
+        fake,
+      ).catch((failure: unknown) => failure)) as KbRejection;
+      expect(error.retry?.input.code).toEqual([
+        { file: "src/one.ts", symbol: "<one of only>" },
+      ]);
+    }
+    expect(calls.upserts).toEqual([]);
+  });
+
+  test("every failing field is listed in one refusal with one retry", async () => {
+    const { deps: fake } = deps();
+    const error = (await executeRecord(
+      {
+        ...INPUT,
+        saidBy: "user",
+        code: [
+          { file: "src/many.ts" },
+          { file: "src/keys.ts", symbol: "rotate" },
+          { file: "src/one.ts" },
+        ],
+      },
+      CONTEXT,
+      fake,
+    ).catch((failure: unknown) => failure)) as KbRejection;
+    expect(error.message.split("\n")).toHaveLength(3);
+    expect(error.issues.map((issue) => issue.field)).toEqual([
+      "quote",
+      "code",
+      "code",
+    ]);
+    expect(error.retry?.input).toEqual({
+      ...INPUT,
+      saidBy: "user",
+      quote: "<the person's words>",
+      code: [
+        { file: "src/many.ts", symbol: "<one of alpha, beta>" },
+        { file: "src/keys.ts", symbol: "rotate" },
+        { file: "src/one.ts", symbol: "<one of only>" },
+      ],
+    });
   });
 
   test("a file that cannot be read is refused with a retry that asks for another", async () => {
@@ -577,6 +649,9 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
       fake,
     ).catch((failure: unknown) => failure)) as KbRejection;
     expect(error.message).toBe("cannot be read");
+    expect(error.issues).toEqual([
+      { rule: "implemented_by_unresolved", field: "implementedBy" },
+    ]);
     expect(error.retry?.input.code).toEqual([
       {
         file: "<a file in the workspace that implements it>",
@@ -618,7 +693,7 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
     expect(calls.asked).toEqual([]);
   });
 
-  test("kb_upsert's refusal of a symbol carries a retry with the file's only declaration or its candidates", async () => {
+  test("kb_upsert's refusal of a symbol carries a retry that lists the file's declarations", async () => {
     const refusal = new KbRejection("VALIDATION_FAILED", "no such symbol", [
       { rule: "implemented_by_unresolved", field: "implementedBy" },
     ]);
@@ -641,7 +716,7 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
     ).catch((failure: unknown) => failure)) as KbRejection;
     expect(error.message).toBe("no such symbol");
     expect(error.retry?.input.code).toEqual([
-      { file: "src/one.ts", symbol: "only" },
+      { file: "src/one.ts", symbol: "<one of only>" },
       { file: "src/one.ts", symbol: "only" },
       { file: "src/many.ts", symbol: "<one of alpha, beta>" },
     ]);
@@ -730,6 +805,315 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
     });
   });
 
+  describe("a duplicate that carries more than the requirement records", () => {
+    const current = [
+      { id: "REQ-keys", title: "Keys rotate", semanticText: INPUT.statement },
+    ];
+    const duplicate = async (
+      input: Record<string, unknown>,
+      recorded: Partial<typeof RECORDED> = {},
+    ) => {
+      const { deps: fake, calls } = deps({
+        currentRequirements: async () => current,
+        recorded: async () => ({ ...RECORDED, ...recorded }),
+      });
+      const result = await executeRecord(
+        { ...INPUT, ...input } as never,
+        CONTEXT,
+        fake,
+      );
+      // Whatever differs, nothing is written and the requirement is returned.
+      expect(calls.upserts).toEqual([]);
+      expect(calls.checks).toEqual([]);
+      expect(result.structuredContent).toMatchObject({
+        id: "REQ-keys",
+        status: "already_recorded",
+      });
+      return result;
+    };
+
+    test("a human saidBy and quote on an agent requirement is not recorded, and is a question for the person", async () => {
+      const result = await duplicate({ saidBy: "user", quote: "their words" });
+      const data = result.structuredContent as Record<string, unknown>;
+      expect(data.notRecorded).toEqual([
+        "saidBy user: REQ-keys is recorded as default, origin agent",
+        "quote: REQ-keys has no origin.ref, so the quoted words are not recorded",
+      ]);
+      expect(data.nextActions).toBeUndefined();
+      expect(data.approvalsNeeded).toEqual([
+        {
+          kind: "firm_change",
+          about: "REQ-keys",
+          ask: expect.stringContaining("Ask the person whether it is firm now"),
+        },
+      ]);
+      expect(result.content[0]?.text).toContain(
+        "Not recorded: saidBy user: REQ-keys is recorded as default, origin agent; quote:",
+      );
+    });
+
+    test("another origin.ref on a firm human requirement is not recorded", async () => {
+      const result = await duplicate(
+        { saidBy: "maintainer", quote: " Their  WORDS " },
+        { firmness: "firm", originKind: "human", originRef: "other words" },
+      );
+      expect(
+        (result.structuredContent as Record<string, unknown>).notRecorded,
+      ).toEqual([
+        "quote: REQ-keys has another origin.ref, so the quoted words are not recorded",
+      ]);
+      const same = await duplicate(
+        { saidBy: "maintainer", quote: "their words" },
+        { firmness: "firm", originKind: "human", originRef: "Their  words" },
+      );
+      expect(same.structuredContent).not.toHaveProperty("notRecorded");
+    });
+
+    test("another reason, an assumption, unlinked code and a test are listed, with the kb_upsert that records them", async () => {
+      const result = await duplicate(
+        {
+          why: "Another reason.",
+          restsOn: ["keys are few", "Keys Rotate"],
+          test: "TEST-keys",
+          code: [
+            { file: "src/keys.ts", symbol: "rotate" },
+            { file: "src/new.ts", symbol: "added" },
+            { file: "src/bare.ts" },
+          ],
+        },
+        { restsOn: ["keys rotate"] },
+      );
+      const data = result.structuredContent as Record<string, unknown>;
+      expect(data.notRecorded).toEqual([
+        "why: REQ-keys records another reason",
+        'restsOn: "keys are few" not recorded',
+        "code: src/new.ts#added is not linked to REQ-keys",
+        "code: src/bare.ts is not linked to REQ-keys",
+        "test: TEST-keys does not verify REQ-keys",
+      ]);
+      expect(data.approvalsNeeded).toBeUndefined();
+      expect(data.nextActions).toEqual([
+        {
+          operation: "kb_upsert",
+          required: false,
+          reason: expect.stringContaining("see notRecorded"),
+          input: {
+            type: "req",
+            id: "REQ-keys",
+            properties: {},
+            why: "Another reason.",
+            implementedBy: [
+              {
+                sourceFile: "src/new.ts",
+                symbol: "added",
+                coveredBy: ["TEST-keys"],
+              },
+            ],
+            relationships: [
+              { type: "verified_by", from: "REQ-keys", to: "TEST-keys" },
+            ],
+          },
+        },
+      ]);
+    });
+
+    test("an unlinked declaration without a test is offered as a link with no test", async () => {
+      const result = await duplicate({
+        code: [{ file: "src/new.ts", symbol: "added" }],
+        test: undefined,
+      });
+      expect(result.structuredContent?.nextActions).toEqual([
+        {
+          operation: "kb_upsert",
+          required: false,
+          reason: expect.stringContaining("see notRecorded"),
+          input: {
+            type: "req",
+            id: "REQ-keys",
+            properties: {},
+            implementedBy: [{ sourceFile: "src/new.ts", symbol: "added" }],
+          },
+        },
+      ]);
+    });
+
+    test("a reason that matches, a linked file entry and a recorded test are no difference", async () => {
+      const result = await duplicate(
+        {
+          why: "  AUDITORS asked   for it. ",
+          test: "TEST-keys",
+          code: [{ file: "src/keys.ts" }],
+        },
+        { tests: ["TEST-keys"] },
+      );
+      expect(result.structuredContent).not.toHaveProperty("notRecorded");
+      expect(result.structuredContent).not.toHaveProperty("nextActions");
+    });
+
+    test("a requirement whose record cannot be read lists everything as not recorded", async () => {
+      const { deps: fake } = deps({
+        currentRequirements: async () => current,
+        recorded: async () => {
+          throw new Error("engine down");
+        },
+      });
+      const result = await executeRecord(
+        { ...INPUT, restsOn: ["keys are few"], test: "TEST-keys" },
+        CONTEXT,
+        fake,
+      );
+      expect(
+        (result.structuredContent as { notRecorded: string[] }).notRecorded,
+      ).toEqual([
+        "why: REQ-keys records no reason",
+        'restsOn: "keys are few" not recorded',
+        "code: src/keys.ts#rotate is not linked to REQ-keys",
+        "code: src/keys.ts#expire is not linked to REQ-keys",
+        "code: src/audit.ts#log is not linked to REQ-keys",
+        "test: TEST-keys does not verify REQ-keys",
+      ]);
+    });
+  });
+
+  test("the default recorded read gathers firmness, origin, reason, links and tests", async () => {
+    const queries: string[] = [];
+    const prolog = {
+      query: async (goal: string) => {
+        queries.push(goal);
+        return { success: true, bindings: { Ids: "['TEST-a','TEST-b']" } };
+      },
+    };
+    const recorded = await RECORD_DEPS.recorded("REQ-x", {
+      ...CONTEXT,
+      prolog,
+    } as unknown as OperationContext);
+    expect(recorded.tests).toEqual(["TEST-a", "TEST-b"]);
+    expect(queries.some((goal) => goal.includes("verified_by"))).toBe(true);
+    const failing = await RECORD_DEPS.recorded("REQ-x", {
+      ...CONTEXT,
+      prolog: {
+        query: async (goal: string) =>
+          goal.includes("verified_by")
+            ? { success: false, error: "x" }
+            : { success: true, bindings: { Results: "[]" } },
+      },
+    } as unknown as OperationContext);
+    expect(failing).toEqual({ restsOn: [], code: [], tests: [] });
+    const unbound = await RECORD_DEPS.recorded("REQ-x", {
+      ...CONTEXT,
+      prolog: {
+        query: async (goal: string) =>
+          goal.includes("verified_by")
+            ? { success: true, bindings: {} }
+            : { success: true, bindings: { Results: "[]" } },
+      },
+    } as unknown as OperationContext);
+    expect(unbound.tests).toEqual([]);
+  });
+
+  test("the default recorded read parses the stored origin, reason, links and rests-on", async () => {
+    const stored = JSON.stringify({ kind: "human", ref: "their words" });
+    const prolog = {
+      query: async (goal: string) => {
+        if (goal.includes("kb_relationship(implements"))
+          return {
+            success: true,
+            bindings: { Ids: "['SYM-a','SYM-b','SYM-c','SYM-d']" },
+          };
+        if (goal.includes("kb_relationship(verified_by"))
+          return { success: true, bindings: { Ids: "['TEST-a']" } };
+        if (goal.includes("kb_entity('SYM-a', 'symbol'"))
+          return {
+            success: true,
+            bindings: {
+              Results: `[['SYM-a',symbol,[title="rotate",sourceFile="src/keys.ts"]]]`,
+            },
+          };
+        // A symbol with no title or file is not a recorded link.
+        if (goal.includes("kb_entity('SYM-b', 'symbol'"))
+          return {
+            success: true,
+            bindings: { Results: `[['SYM-b',symbol,[title="bare"]]]` },
+          };
+        if (goal.includes("kb_entity('SYM-d', 'symbol'"))
+          return {
+            success: true,
+            bindings: {
+              Results: `[['SYM-d',symbol,[sourceFile="src/untitled.ts"]]]`,
+            },
+          };
+        if (goal.includes("kb_entity('SYM-c', 'symbol'"))
+          return { success: true, bindings: { Results: "[]" } };
+        if (goal.includes("kb_entity('REQ-x', 'req'"))
+          return {
+            success: true,
+            bindings: {
+              Results: `[['REQ-x',req,[firmness=firm,rationale="Because.",origin=${JSON.stringify(stored)},rests_on=["keys are few"]]]]`,
+            },
+          };
+        return { success: true, bindings: { Results: "[]" } };
+      },
+    };
+    expect(
+      await RECORD_DEPS.recorded("REQ-x", {
+        ...CONTEXT,
+        prolog,
+      } as unknown as OperationContext),
+    ).toEqual({
+      firmness: "firm",
+      originKind: "human",
+      originRef: "their words",
+      why: "Because.",
+      restsOn: ["keys are few"],
+      code: [{ file: "src/keys.ts", symbol: "rotate" }],
+      tests: ["TEST-a"],
+    });
+  });
+
+  test("a file whose declarations cannot be read is refused with the symbol rule when the refusal names no issue", async () => {
+    const { deps: fake } = deps({
+      declarations: async () => {
+        throw new KbRejection("VALIDATION_FAILED", "cannot be read");
+      },
+    });
+    const error = (await executeRecord(
+      { ...INPUT, code: [{ file: "src/unreadable.ts" }] },
+      CONTEXT,
+      fake,
+    ).catch((failure: unknown) => failure)) as KbRejection;
+    expect(error.issues).toEqual([
+      { rule: "record_code_symbol_required", field: "code" },
+    ]);
+    expect(error.retry?.input.code).toEqual([
+      {
+        file: "<a file in the workspace that implements it>",
+        symbol: "<the declaration that implements it>",
+      },
+    ]);
+  });
+
+  test("a stored value that is not text is not read as text, and an assumption that is not text is dropped", async () => {
+    const prolog = {
+      query: async (goal: string) =>
+        goal.includes("kb_entity('REQ-y', 'req'")
+          ? {
+              success: true,
+              bindings: {
+                Results:
+                  "[['REQ-y',req,[firmness=[a,b],rationale=[c],rests_on=[\"only text\",[nested]]]]]",
+              },
+            }
+          : { success: true, bindings: { Results: "[]", Ids: "[]" } },
+    };
+    const recorded = await RECORD_DEPS.recorded("REQ-y", {
+      ...CONTEXT,
+      prolog,
+    } as unknown as OperationContext);
+    expect(recorded.firmness).toBeUndefined();
+    expect(recorded.why).toBeUndefined();
+    expect(recorded.restsOn).toEqual(["only text"]);
+  });
+
   test("a failed read of the current requirements records the rule", async () => {
     const { deps: fake, calls } = deps({
       currentRequirements: async () => {
@@ -748,6 +1132,30 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
     });
     await executeRecord({ ...INPUT, statement: " . " }, CONTEXT, fake);
     expect(calls.upserts).toHaveLength(1);
+  });
+
+  test("each next action is listed once", async () => {
+    const step = { operation: "kb_upsert", reason: "scenario", required: true };
+    const { deps: fake } = deps(
+      {},
+      {
+        created: 1,
+        updated: 0,
+        relationships_created: 0,
+        warnings: [],
+        nextActions: [
+          step,
+          { ...step, reason: "test" },
+          { ...step },
+          { ...step, reason: "test" },
+        ],
+      },
+    );
+    const result = await executeRecord(INPUT, CONTEXT, fake);
+    expect(result.structuredContent?.nextActions).toEqual([
+      step,
+      { ...step, reason: "test" },
+    ]);
   });
 
   test("approvals a write needs are the result's own, once", async () => {
@@ -769,5 +1177,230 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
       "approvalsNeeded",
     );
     expect(result.structuredContent?.written).not.toHaveProperty("nextActions");
+  });
+});
+
+describe("what a call carries that a requirement does not record", () => {
+  const HELD = {
+    firmness: "firm",
+    originKind: "human",
+    originRef: "Keys Rotate, said the owner",
+    why: "Auditors asked for it.",
+    restsOn: ["keys are few", "rotation is cheap"],
+    code: [{ file: "src/keys.ts", symbol: "rotate" }],
+    tests: ["TEST-keys"],
+  };
+  const CALL: RecordInput = {
+    statement: "Keys must rotate.",
+    why: "  AUDITORS asked   for it.",
+    saidBy: "user",
+    quote: "keys  rotate, SAID the owner",
+    restsOn: ["Rotation is   cheap"],
+    code: [{ file: "src/keys.ts" }],
+    test: "TEST-keys",
+  } as RecordInput;
+  const differences = (
+    call: Partial<RecordInput>,
+    held: Partial<typeof HELD> = {},
+  ) => recordedDifferences({ ...HELD, ...held }, { ...CALL, ...call }, "REQ-k");
+
+  test("a call that carries nothing more is no difference", () => {
+    expect(differences({})).toEqual({
+      notRecorded: [],
+      upsert: undefined,
+      approval: undefined,
+    });
+  });
+
+  test("a requirement with no firmness or origin is a default agent's", () => {
+    const held = { firmness: undefined, originKind: undefined };
+    expect(differences({ saidBy: "agent", quote: undefined }, held)).toEqual({
+      notRecorded: [],
+      upsert: undefined,
+      approval: undefined,
+    });
+    expect(differences({ quote: undefined }, held).notRecorded).toEqual([
+      "saidBy user: REQ-k is recorded as default, origin agent",
+    ]);
+  });
+
+  test("a different firmness or a different origin alone is a difference", () => {
+    expect(differences({}, { firmness: "default" }).notRecorded).toEqual([
+      "saidBy user: REQ-k is recorded as default, origin human",
+    ]);
+    expect(differences({}, { originKind: "agent" }).notRecorded).toEqual([
+      "saidBy user: REQ-k is recorded as firm, origin agent",
+    ]);
+  });
+
+  test("only a human's call asks the person about the change", () => {
+    expect(differences({}, { firmness: "default" }).approval).toEqual({
+      kind: "firm_change",
+      about: "REQ-k",
+      ask: "REQ-k is recorded as default (origin human) and the call says the user stated it. Ask the person whether it is firm now; if so, record it with their words as origin.ref.",
+    });
+    const agent = differences(
+      { saidBy: "agent", quote: undefined },
+      { firmness: "default", originKind: "agent" },
+    );
+    expect(agent.approval).toBeUndefined();
+    const stated = differences({ saidBy: "agent", quote: undefined });
+    expect(stated.notRecorded).toEqual([
+      "saidBy agent: REQ-k is recorded as firm, origin human",
+    ]);
+    expect(stated.approval).toBeUndefined();
+  });
+
+  test("words are compared as said, not as spaced or cased", () => {
+    expect(
+      differences({ quote: "Keys rotate, said the OWNER" }).notRecorded,
+    ).toEqual([]);
+    expect(
+      differences({ quote: "keysrotate, said the owner" }).notRecorded,
+    ).toEqual([
+      "quote: REQ-k has another origin.ref, so the quoted words are not recorded",
+    ]);
+    expect(differences({ quote: "Keys rotate" }).notRecorded).toEqual([
+      "quote: REQ-k has another origin.ref, so the quoted words are not recorded",
+    ]);
+    expect(differences({}, { originRef: undefined }).notRecorded).toEqual([
+      "quote: REQ-k has no origin.ref, so the quoted words are not recorded",
+    ]);
+    expect(
+      differences({ quote: undefined }, { originRef: "other words" })
+        .notRecorded,
+    ).toEqual([]);
+  });
+
+  test("a reason that differs, or is not recorded, is a difference", () => {
+    expect(differences({ why: "Another." }).notRecorded).toEqual([
+      "why: REQ-k records another reason",
+    ]);
+    expect(differences({}, { why: undefined }).notRecorded).toEqual([
+      "why: REQ-k records no reason",
+    ]);
+    expect(differences({ why: "Another." }).upsert).toEqual({
+      type: "req",
+      id: "REQ-k",
+      properties: {},
+      why: "Another.",
+    });
+  });
+
+  test("each assumption not recorded is listed, whichever the requirement rests on", () => {
+    expect(differences({ restsOn: ["rotation is cheap"] }).notRecorded).toEqual(
+      [],
+    );
+    expect(
+      differences({ restsOn: ["a new one", "keys are few", "another"] })
+        .notRecorded,
+    ).toEqual(['restsOn: "a new one", "another" not recorded']);
+    expect(differences({ restsOn: undefined }).notRecorded).toEqual([]);
+  });
+
+  test("a declaration is linked by its file and symbol; a bare file is linked by the file", () => {
+    expect(
+      differences({ code: [{ file: "src/keys.ts", symbol: "rotate" }] })
+        .notRecorded,
+    ).toEqual([]);
+    expect(
+      differences({ code: [{ file: "src/keys.ts", symbol: "revoke" }] })
+        .notRecorded,
+    ).toEqual(["code: src/keys.ts#revoke is not linked to REQ-k"]);
+    expect(
+      differences({ code: [{ file: "src/other.ts", symbol: "rotate" }] })
+        .notRecorded,
+    ).toEqual(["code: src/other.ts#rotate is not linked to REQ-k"]);
+    const bare = differences({ code: [{ file: "src/other.ts" }] });
+    expect(bare.notRecorded).toEqual([
+      "code: src/other.ts is not linked to REQ-k",
+    ]);
+    expect(bare.upsert).toBeUndefined();
+  });
+
+  test("a test that does not verify the requirement is a difference and a link to add", () => {
+    expect(differences({ test: undefined }).notRecorded).toEqual([]);
+    const result = differences({ test: "TEST-new" });
+    expect(result.notRecorded).toEqual([
+      "test: TEST-new does not verify REQ-k",
+    ]);
+    expect(result.upsert).toEqual({
+      type: "req",
+      id: "REQ-k",
+      properties: {},
+      relationships: [{ type: "verified_by", from: "REQ-k", to: "TEST-new" }],
+    });
+  });
+
+  test("a declaration and a test are offered together, the test covering the declaration", () => {
+    expect(
+      differences({
+        code: [{ file: "src/keys.ts", symbol: "revoke" }],
+        test: "TEST-new",
+      }).upsert,
+    ).toEqual({
+      type: "req",
+      id: "REQ-k",
+      properties: {},
+      implementedBy: [
+        {
+          sourceFile: "src/keys.ts",
+          symbol: "revoke",
+          coveredBy: ["TEST-new"],
+        },
+      ],
+      relationships: [{ type: "verified_by", from: "REQ-k", to: "TEST-new" }],
+    });
+  });
+});
+
+describe("one refusal for every problem", () => {
+  const issue = { rule: "r", field: "f" };
+  const problem = (message: string, extra: Record<string, unknown> = {}) => ({
+    message,
+    issue,
+    fix: (input: Record<string, unknown>) => ({ ...input, [message]: true }),
+    ...extra,
+  });
+
+  test("no problem is no refusal", () => {
+    expect(() => refuseProblems([], {})).not.toThrow();
+  });
+
+  test("the first problem's code, every message, and one retry with every fix", () => {
+    const error = (() => {
+      try {
+        refuseProblems(
+          [
+            problem("one", { code: "ENTITY_VALIDATION_FAILED" }),
+            problem("two"),
+          ],
+          { statement: "s" },
+        );
+      } catch (failure) {
+        return failure as KbRejection;
+      }
+      throw new Error("expected a refusal");
+    })();
+    expect(error.code).toBe("ENTITY_VALIDATION_FAILED");
+    expect(error.message).toBe("one\ntwo");
+    expect(error.issues).toEqual([issue, issue]);
+    expect(error.retry?.input).toEqual({
+      statement: "s",
+      one: true,
+      two: true,
+    });
+  });
+
+  test("a problem with no code of its own is a validation failure", () => {
+    const error = (() => {
+      try {
+        refuseProblems([problem("one")], {});
+      } catch (failure) {
+        return failure as KbRejection;
+      }
+      throw new Error("expected a refusal");
+    })();
+    expect(error.code).toBe("VALIDATION_FAILED");
   });
 });

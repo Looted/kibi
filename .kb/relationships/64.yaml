@@ -482,3 +482,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e8229ca652ec
+  - type: assumes
+    from: SCEN-NEG-search-result-text-once
+    to: FACT-NEG-search-result-text-once
+    created_at: 2026-12-13T19:38:25.673Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9d1a3ef50a91
+  - type: assumes
+    from: SCEN-NEG-search-result-text-once
+    to: FACT-NEG-next-actions-repeated
+    created_at: 2026-12-13T23:30:05.870Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5e65b0f99151

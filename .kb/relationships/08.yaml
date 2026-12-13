@@ -489,3 +489,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-01e57c3e61f4
+  - type: assumes
+    from: SCEN-record-code-needs-symbol
+    to: FACT-PROP-record-file-only-code-refused
+    created_at: 2026-12-13T19:39:10.648Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-11cafed7c51a

@@ -94,6 +94,8 @@ describe("kb_record's input contract", () => {
     );
     for (const alias of ["rationale", "firmness", "sourceFile"])
       expect(advertised).not.toContain(alias);
-    expect(advertised).toContain("symbol may be left out");
+    // A code entry may arrive without a symbol, to be refused with the
+    // file's declarations listed rather than by the schema.
+    expect(advertised).toContain('"required":["file"]');
   });
 });

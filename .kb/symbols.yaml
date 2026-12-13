@@ -52310,7 +52310,11 @@ symbols:
       recorded_at: 2026-12-04T15:56:12.070Z
     relationships:
       - type: covered_by
+        target: TEST-kb-search-result-text-once
+      - type: covered_by
         target: TEST-search-answer-first-layer
+      - type: implements
+        target: REQ-kb-search-result-text-once
       - type: implements
         target: REQ-without-fields-set-full-kb-search
   - id: SYM-search-answer-compact-search-answer-requirement
@@ -55448,8 +55452,12 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-firm-requirement-other-rules
+      - type: covered_by
+        target: TEST-kb-search-result-text-once
       - type: implements
         target: REQ-firm-requirement-other-rules-on-code-path
+      - type: implements
+        target: REQ-kb-search-result-text-once
   - id: SYM-cli-other-rules
     title: OtherRules
     status: active
@@ -55789,3 +55797,363 @@ symbols:
         target: TEST-hook-downstream-firm-rows
       - type: implements
         target: REQ-hook-downstream-firm-rows
+  - id: SYM-record-input-code-entry-of-string
+    title: codeEntryOfString
+    sourceFile: packages/cli/src/operations/mutation/record-input.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T19:33:26.993Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-record-stated-shapes
+      - type: implements
+        target: REQ-kb-record-accepts-stated-shapes
+  - id: SYM-record-input-normalize-record-input
+    title: normalizeRecordInput
+    sourceFile: packages/cli/src/operations/mutation/record-input.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T19:33:29.186Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-record-stated-shapes
+      - type: implements
+        target: REQ-kb-record-accepts-stated-shapes
+  - id: SYM-record-execute-normalized-shape
+    title: normalizedShape
+    sourceFile: packages/cli/src/operations/mutation/record-execute.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T19:33:30.623Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-record-stated-shapes
+      - type: implements
+        target: REQ-kb-record-accepts-stated-shapes
+  - id: SYM-record-execute-code-problems
+    title: codeProblems
+    sourceFile: packages/cli/src/operations/mutation/record-execute.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T19:33:50.628Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-record-stated-shapes
+      - type: implements
+        target: REQ-kb-record-code-needs-symbol
+  - id: SYM-implemented-by-symbol-choice
+    title: symbolChoice
+    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T19:33:52.385Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-record-stated-shapes
+      - type: implements
+        target: REQ-kb-record-code-needs-symbol
+  - id: SYM-record-statement-key
+    title: statementKey
+    sourceFile: packages/cli/src/operations/mutation/record.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T19:33:58.474Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-record-stated-shapes
+      - type: implements
+        target: REQ-kb-record-duplicate-statement
+  - id: SYM-record-execute-already-recorded
+    title: alreadyRecorded
+    sourceFile: packages/cli/src/operations/mutation/record-execute.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T19:34:00.295Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-record-stated-shapes
+      - type: implements
+        target: REQ-kb-record-duplicate-lists-differences
+      - type: implements
+        target: REQ-kb-record-duplicate-statement
+  - id: SYM-mutation-record-execute-already-recorded
+    title: ALREADY_RECORDED
+    sourceFile: packages/cli/src/operations/mutation/record-execute.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T19:34:01.768Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-record-stated-shapes
+      - type: implements
+        target: REQ-kb-record-duplicate-statement
+  - id: SYM-record-execute-recorded-differences
+    title: recordedDifferences
+    sourceFile: packages/cli/src/operations/mutation/record-execute.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T19:34:08.208Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-record-stated-shapes
+      - type: implements
+        target: REQ-kb-record-duplicate-lists-differences
+  - id: SYM-record-execute-recorded-requirement
+    title: recordedRequirement
+    sourceFile: packages/cli/src/operations/mutation/record-execute.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T19:34:10.057Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-record-stated-shapes
+      - type: implements
+        target: REQ-kb-record-duplicate-lists-differences
+  - id: SYM-input-recovery-retry-action
+    title: retryAction
+    sourceFile: packages/cli/src/public/operations/input-recovery.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T19:34:17.832Z
+    relationships:
+      - type: covered_by
+        target: TEST-input-refusal-carries-retry
+      - type: implements
+        target: REQ-input-refusal-carries-retry
+  - id: SYM-input-recovery-retry-from-schema-errors
+    title: retryFromSchemaErrors
+    sourceFile: packages/cli/src/public/operations/input-recovery.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T19:34:19.840Z
+    relationships:
+      - type: covered_by
+        target: TEST-input-refusal-carries-retry
+      - type: implements
+        target: REQ-input-refusal-carries-retry
+  - id: SYM-cli-errors-retry-of
+    title: retryOf
+    sourceFile: packages/cli/src/cli-errors.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T19:34:21.414Z
+    relationships:
+      - type: covered_by
+        target: TEST-input-refusal-carries-retry
+      - type: implements
+        target: REQ-input-refusal-carries-retry
+  - id: SYM-implemented-by-upsert-retry
+    title: upsertRetry
+    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T19:34:22.808Z
+    relationships:
+      - type: covered_by
+        target: TEST-input-refusal-carries-retry
+      - type: implements
+        target: REQ-input-refusal-carries-retry
+  - id: SYM-implemented-by-with-dry-run-retry
+    title: withDryRunRetry
+    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T19:34:25.325Z
+    relationships:
+      - type: covered_by
+        target: TEST-input-refusal-carries-retry
+      - type: implements
+        target: REQ-input-refusal-carries-retry
+  - id: SYM-firm-edit-review-reviews-retry
+    title: reviewsRetry
+    sourceFile: packages/cli/src/public/operations/firm-edit-review.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T19:34:26.760Z
+    relationships:
+      - type: covered_by
+        target: TEST-input-refusal-carries-retry
+      - type: implements
+        target: REQ-input-refusal-carries-retry
+  - id: SYM-record-execute-refuse-problems
+    title: refuseProblems
+    sourceFile: packages/cli/src/operations/mutation/record-execute.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T19:34:28.329Z
+    relationships:
+      - type: covered_by
+        target: TEST-input-refusal-carries-retry
+      - type: implements
+        target: REQ-input-refusal-carries-retry
+  - id: SYM-tools-canonical-input-error
+    title: canonicalInputError
+    sourceFile: packages/mcp/src/server/tools.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T19:34:29.751Z
+    relationships:
+      - type: covered_by
+        target: TEST-input-refusal-carries-retry
+      - type: implements
+        target: REQ-input-refusal-carries-retry
+  - id: SYM-discovery-executors-without-fields-of-line
+    title: withoutFieldsOfLine
+    sourceFile: packages/cli/src/public/operations/discovery-executors.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T19:34:36.698Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-search-result-text-once
+      - type: implements
+        target: REQ-kb-search-result-text-once
+  - id: SYM-discovery-executors-title-of-card-line
+    title: titleOfCardLine
+    sourceFile: packages/cli/src/public/operations/discovery-executors.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T19:34:38.697Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-search-result-text-once
+      - type: implements
+        target: REQ-kb-search-result-text-once
+  - id: SYM-search-answer-statement-opens-with-title
+    title: statementOpensWithTitle
+    sourceFile: packages/cli/src/search-answer.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T19:34:40.145Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-search-result-text-once
+      - type: implements
+        target: REQ-kb-search-result-text-once
+  - id: SYM-result-envelope-distinct-actions
+    title: distinctActions
+    sourceFile: packages/cli/src/public/operations/result-envelope.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T19:34:41.408Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-search-result-text-once
+      - type: implements
+        target: REQ-kb-search-result-text-once
+  - id: SYM-test-input-refusal-carries-retry
+    title: A rejected kb_record, kb_upsert or kb_review_firm_edit lists suite
+    status: active
+    sourceFile: packages/cli/tests/operations/input-recovery.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T19:37:15.109Z
+    relationships:
+      - type: executable_for
+        target: TEST-input-refusal-carries-retry
+  - id: SYM-test-kb-search-result-text-once
+    title: kb_search gives a result row's text once, a governing title  suite
+    status: active
+    sourceFile: packages/cli/tests/public-mutation/operations/discovery-search.mutation.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T19:38:28.203Z
+    relationships:
+      - type: executable_for
+        target: TEST-kb-search-result-text-once
+  - id: SYM-test-kb-record-stated-shapes
+    title: kb_record reads near-miss shapes, refuses a file-only code e suite
+    status: active
+    sourceFile: packages/cli/tests/operations-mutation/mutation/record-execute.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T19:39:32.001Z
+    relationships:
+      - type: executable_for
+        target: TEST-kb-record-stated-shapes
+  - id: SYM-mutation-record-execute-recorded-requirement
+    title: RecordedRequirement
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/record-execute.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T23:36:34.550Z
+  - id: SYM-mutation-record-execute-record-deps
+    title: RecordDeps
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/record-execute.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T23:36:36.839Z
+  - id: SYM-firm-edit-review-review-placeholders
+    title: REVIEW_PLACEHOLDERS
+    status: active
+    sourceFile: packages/cli/src/public/operations/firm-edit-review.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T23:36:39.386Z
+  - id: SYM-implemented-by-is-unresolved-symbol
+    title: isUnresolvedSymbol
+    sourceFile: packages/cli/src/operations/mutation/implemented-by.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T23:36:44.278Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-record-stated-shapes
+      - type: implements
+        target: REQ-kb-record-code-needs-symbol
