@@ -9,6 +9,7 @@ origin:
   kind: human
   ref: 'Statement approved as written on 2026-12-13: "Approve as written". Statement: "When a requirement written with kb_record or kb_upsert states that something is left out of its rule (left untouched, except, apart from) and its rests_on holds nothing the person said about that, the result must ask, as a required next action, for the person''s reason for leaving it out, quoted in their words, to be recorded in rests_on."'
   recorded_at: '2026-12-13T09:18:15.017Z'
+  approved_by: maintainer
 semantic_text: When a requirement written with kb_record or kb_upsert states that something is left out of its rule (left untouched, except, apart from) and its rests_on holds nothing the person said about that, the result must ask, as a required next action, for the person's reason for leaving it out, quoted in their words, to be recorded in rests_on.
 rationale: A person who says what to leave alone usually gives the reason in the same breath (how many, whose, who clears them), and agents kept the exception in the statement but dropped the reason, so the footing that stops being true later was never recorded. The existing hint reads only the reason and the quote, and an agent-supplied rests_on silenced it. A required next action asks for the person's words, and only an entry the person said about the exception clears it.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -38,6 +39,7 @@ logic_claims:
   - CLAIM-EFD24581FDFC9465
 id: REQ-rests-on-exception-reason-asked
 type: req
+firmness: firm
 ---
 When a requirement written with kb_record or kb_upsert states that something is left out of its rule (left untouched, except, apart from) and its rests_on holds nothing the person said about that, the result must ask, as a required next action, for the person's reason for leaving it out, quoted in their words, to be recorded in rests_on.
 
