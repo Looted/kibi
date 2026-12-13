@@ -71,6 +71,7 @@ import { nodeFilesystem, nodeGit } from "../public/operations/node-ports.js";
 import type { SymbolDebt } from "../public/operations/symbol-debt.js";
 import { refreshDetachedSnapshot } from "../runtime/detached-snapshot.js";
 import { amendsRootCommit } from "../traceability/commit-amend.js";
+import { createEarlyWork } from "../traceability/early-work.js";
 import {
   KIBI_SYMBOLS_MANIFEST_PATH,
   type KibiEntityType,
@@ -155,8 +156,7 @@ import {
   cleanupTempKb,
   consultOverlay,
   createOverlayFacts,
-  createTempKb,
-  projectStagedEntities,
+  projectedTempKb,
 } from "../traceability/temp-kb.js";
 import {
   formatCoverageViolations,
@@ -911,6 +911,7 @@ export async function checkCommand(
         overlayPath: string;
         prolog: PrologProcess;
       } | null = null;
+      const early = createEarlyWork();
       try {
         const snapshot = captureStagedSnapshot(process.cwd());
         // The commit gate judges the commit itself, so the Kibi level comes
@@ -1132,19 +1133,68 @@ export async function checkCommand(
           snapshot.headTree,
           snapshot.readBlobs,
         );
+        // The gate's swipl processes (consistency, evidence floor, symbol
+        // rules) are independent, so they start together; each result is
+        // awaited where the sequential gate used it, and `early.settle()`
+        // disposes whatever an earlier exit left untaken.
+        const readStagedBase = (filePath: string): string | null => {
+          try {
+            return snapshot
+              .readGit(["show", `${snapshot.baseTree}:${filePath}`])
+              .toString("utf8");
+          } catch {
+            return null;
+          }
+        };
+        const stagesKb = stagesKnowledge(
+          stagedInventory.map((file) => file.path),
+        );
+        const takeConsistency = stagesKb
+          ? early.start(
+              () =>
+                collectIntroducedConsistencyViolations(
+                  snapshot,
+                  snapshotEntities,
+                  stagedRequirementRules(snapshot, {
+                    stagedPaths: markdownFiles.map((file) => file.path),
+                    knowledge: snapshotEntities,
+                    level,
+                  }) ?? undefined,
+                ),
+              async () => undefined,
+            )
+          : undefined;
+        const takeFloor =
+          "branch" in store
+            ? early.start(
+                () =>
+                  collectStagedEvidenceFloorViolations({
+                    workspaceRoot: process.cwd(),
+                    branch: store.branch,
+                    requirementIds: floorChangedRequirementIds(
+                      markdownFiles,
+                      readStagedBase,
+                    ),
+                    schemaVersion: readTreeManifest(snapshot)?.schemaVersion,
+                    stagedEntities: snapshotEntities,
+                    rules: stagedRequirementProofRules(level),
+                  }),
+                async () => undefined,
+              )
+            : undefined;
+        // Only changed source files can bring symbols to validate.
+        const takeSymbolsKb =
+          sourceFiles.length > 0
+            ? early.start(
+                () => projectedTempKb(snapshotEntities),
+                (ctx) => cleanupTempKb(ctx.tempDir),
+              )
+            : undefined;
         // A commit must not introduce a contradiction or an infeasible
         // scenario that full `kibi check` would report on the same tree, nor
         // a requirement-scoped blocking finding on an entity it stages.
-        if (stagesKnowledge(stagedInventory.map((file) => file.path))) {
-          const consistency = await collectIntroducedConsistencyViolations(
-            snapshot,
-            snapshotEntities,
-            stagedRequirementRules(snapshot, {
-              stagedPaths: markdownFiles.map((file) => file.path),
-              knowledge: snapshotEntities,
-              level,
-            }) ?? undefined,
-          );
+        if (takeConsistency !== undefined) {
+          const consistency = await takeConsistency();
           if (consistency.length > 0) {
             printSnapshotResult({
               format: options.format,
@@ -1163,15 +1213,6 @@ export async function checkCommand(
           markdownFiles.map((file) => file.path),
           snapshotEntities,
         );
-        const readStagedBase = (filePath: string): string | null => {
-          try {
-            return snapshot
-              .readGit(["show", `${snapshot.baseTree}:${filePath}`])
-              .toString("utf8");
-          } catch {
-            return null;
-          }
-        };
         const inventoryDrift = stagedInventoryDriftViolations({
           stagedPaths: new Set(markdownFiles.map((file) => file.path)),
           snapshotEntities,
@@ -1215,20 +1256,7 @@ export async function checkCommand(
         // store holds. The floor is a verification rule: it runs at level
         // test only, and a requirement the commit adds is reported there,
         // not refused.
-        const floorFindings =
-          "branch" in store
-            ? await collectStagedEvidenceFloorViolations({
-                workspaceRoot: process.cwd(),
-                branch: store.branch,
-                requirementIds: floorChangedRequirementIds(
-                  markdownFiles,
-                  readStagedBase,
-                ),
-                schemaVersion: readTreeManifest(snapshot)?.schemaVersion,
-                stagedEntities: snapshotEntities,
-                rules: stagedRequirementProofRules(level),
-              })
-            : [];
+        const floorFindings = (await takeFloor?.()) ?? [];
         const { blocking: floor, reported: reportedFloor } =
           partitionStagedFloorFindings(
             floorFindings,
@@ -1637,8 +1665,9 @@ export async function checkCommand(
           ReturnType<typeof validateStagedSymbolCoverage>
         > = [];
         if (allSymbols.length > 0 || activeStagedSymbolEntityIds.size > 0) {
-          tempCtx = await createTempKb();
-          await projectStagedEntities(tempCtx.prolog, snapshotEntities);
+          tempCtx = await (
+            takeSymbolsKb ?? (() => projectedTempKb(snapshotEntities))
+          )();
 
           const overlayFacts = createOverlayFacts(allSymbols);
           const fs = await import("node:fs/promises");
@@ -1797,6 +1826,8 @@ export async function checkCommand(
           operationalError: message,
         });
         return { exitCode: 1 };
+      } finally {
+        await early.settle();
       }
     }
 

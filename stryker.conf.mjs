@@ -690,6 +690,9 @@ export const CLI_MUTATION_MODULES = {
   "packages/cli/src/public/operations/finding-blocks.ts": [
     "packages/cli/tests/public-mutation/operations/finding-blocks.mutation.test.ts",
   ],
+  "packages/cli/src/traceability/early-work.ts": [
+    "packages/cli/tests/traceability/early-work.test.ts",
+  ],
   "packages/cli/src/traceability/temp-kb.ts": [
     "packages/cli/tests/traceability/temp-kb-mutation.test.ts",
   ],
@@ -1455,6 +1458,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/commands-mutation/check/staged-rules.test.ts",
     "packages/cli/tests/commands-mutation/check/staged-results.test.ts",
     "packages/cli/tests/commands-mutation/check/symbol-records.test.ts",
+    "packages/cli/tests/commands-mutation/check/staged-early-work.test.ts",
   ],
   "packages/cli/src/commands/sync.ts": [
     "packages/cli/tests/commands-coverage/pending-receipt-branch.test.ts",

@@ -447,6 +447,47 @@ describe("executeCheck", () => {
     }
   });
 
+  test("asks the quality scan to leave out coverage-depth findings only at the remember level", async () => {
+    const calls = harness({ rules: ["aggregated"] });
+    const asLevel = async (
+      level: "remember" | "test",
+    ): Promise<Record<string, unknown>> => {
+      const read = spyOn(kibiLevel, "readKibiLevel").mockReturnValue({
+        level,
+        source: "package.json",
+      });
+      try {
+        calls.full.mockClear();
+        await run({}, context());
+        return calls.full.mock.calls[0][0];
+      } finally {
+        read.mockRestore();
+      }
+    };
+    expect((await asLevel("remember")).omitCoverageDepth).toBe(true);
+    expect((await asLevel("test")).omitCoverageDepth).toBe(false);
+  });
+
+  test("the proof snapshot and the status plan share one read of the working tree", async () => {
+    const calls = harness({ rules: ["aggregated"] });
+    let reads = 0;
+    const host = context({
+      git: {
+        workspaceSnapshot: async () => {
+          reads += 1;
+          return { hash: "tree" };
+        },
+      } as never,
+    });
+    await run({}, host);
+    const snapshotContext = calls.snapshot.mock.calls[0][0] as OperationContext;
+    const statusContext = calls.status.mock.calls[0][1] as OperationContext;
+    expect(statusContext.git).toBe(snapshotContext.git);
+    await snapshotContext.git?.workspaceSnapshot?.(ROOT);
+    await statusContext.git?.workspaceSnapshot?.(ROOT);
+    expect(reads).toBe(1);
+  });
+
   test("runs no rule for an empty rule set", async () => {
     const calls = harness({ snapshot: false });
     const ctx = context();

@@ -485,6 +485,23 @@ export async function projectStagedEntities(
   await flushRelationships();
 }
 
+/**
+ * A scratch store holding `entities`; a failed projection removes it again,
+ * so the caller owns the store only when this resolves.
+ */
+export async function projectedTempKb(
+  entities: Parameters<typeof projectStagedEntities>[1],
+): Promise<TempKbContext> {
+  const ctx = await createTempKb();
+  try {
+    await projectStagedEntities(ctx.prolog, entities);
+  } catch (error) {
+    await cleanupTempKb(ctx.tempDir);
+    throw error;
+  }
+  return ctx;
+}
+
 export async function createTempKb(
   baseKbPath?: string,
 ): Promise<TempKbContext> {
