@@ -2060,6 +2060,37 @@ describe("a row's reason keeps its room", () => {
       }
   });
 
+  test("a row names what a closed predecessor rested on that it does not hold, before a longer reason", () => {
+    const closed =
+      "The pallets still on the dock are left untouched: only three, and they are staff test pallets.";
+    const context = readContext({
+      views: [
+        {
+          relativePath: "src/refunds.ts",
+          symbols: [symbol("refund", 1, 9, ["REQ-1"])],
+          focus: [{ start: 2, end: 2 }],
+        },
+      ],
+      summarize: (id) => ({
+        id,
+        title: "Refunds are capped per account per day",
+        status: "open",
+        firmness: "firm",
+        why: { recorded: true, text: WHY, from: "rationale" },
+        stillRestedOn: [{ from: "REQ-old", items: [closed] }],
+      }),
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    const row = (context?.text ?? "")
+      .split("\n")
+      .find((line) => line.startsWith("- REQ-1")) as string;
+    expect(row).toContain(
+      `(still rested on by REQ-old (closed): ${JSON.stringify(closed)})`,
+    );
+    expect(row.indexOf("still rested on")).toBeLessThan(row.indexOf("; why: "));
+  });
+
   test("a short purpose sentence is kept whole", () => {
     const context = readContext({
       views: [

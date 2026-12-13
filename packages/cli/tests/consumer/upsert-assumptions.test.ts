@@ -11,9 +11,9 @@ import {
 
 /**
  * What a requirement rests on (`rests_on`) outlives the requirement that
- * stated it: a write that supersedes it keeps its assumptions unless it sets
- * its own, a write that sets its own is told what it left out, a reason that
- * reads like a stopgap with no assumption recorded is pointed at `rests_on`,
+ * stated it: a write that supersedes it keeps its assumptions, also when it
+ * sets its own rests_on, unless origin.ref quotes the person saying one no
+ * longer holds; a reason that reads like a stopgap with no assumption recorded is pointed at `rests_on`,
  * and the stored list reads back through kb_query.
  */
 
@@ -37,24 +37,6 @@ function upsert(input: Json): Json {
   expect(result.error).toBeUndefined();
   expect(result.status).toBe("success");
   return result.data;
-}
-
-function attempt(input: Json): {
-  status: unknown;
-  message: string;
-  data: Json;
-} {
-  const result = workspace.json(["upsert"], input) as {
-    status: unknown;
-    data?: Json;
-    error?: { message?: string };
-    nextActions?: Json[];
-  };
-  return {
-    status: result.status,
-    message: result.error?.message ?? "",
-    data: { ...(result.data ?? {}), envelopeNextActions: result.nextActions },
-  };
 }
 
 function reasons(data: Json): string[] {
@@ -133,7 +115,7 @@ describe("kb_upsert keeps what a requirement rests on", () => {
     ]);
   }, 240_000);
 
-  test("a superseding write that leaves an assumption out of its own rests_on is refused without cited words", () => {
+  test("a superseding write that leaves an assumption out of its own rests_on gets it back", () => {
     const write = (origin: Record<string, unknown>) =>
       requirement(
         "REQ-invite-cap-30",
@@ -150,16 +132,7 @@ describe("kb_upsert keeps what a requirement rests on", () => {
           },
         ],
       );
-    const refused = attempt(write({ kind: "agent" }));
-    expect(refused.status).not.toBe("success");
-    expect(refused.message).toContain(
-      `it leaves out what REQ-invite-cap-25 rested on: "${STOPGAP}".`,
-    );
-    expect(refused.message).toContain(
-      "Keep each in REQ-invite-cap-30's rests_on, or cite the person's words saying it no longer holds in origin.ref.",
-    );
-    expect(stored("REQ-invite-cap-30")).toBeUndefined();
-
+    // A new origin.ref that does not say the stopgap ended is not a release.
     const data = upsert(
       write({
         kind: "agent",
@@ -168,11 +141,13 @@ describe("kb_upsert keeps what a requirement rests on", () => {
     );
     expect(stored("REQ-invite-cap-30")?.rests_on).toEqual([
       "Invitations are sent by people, not scripts",
+      STOPGAP,
     ]);
-    expect(notes(data, "leaves out what")).toEqual([
-      `REQ-invite-cap-30 leaves out what REQ-invite-cap-25 rested on: "${STOPGAP}", on the words cited in origin.ref. Those words are the only record that it no longer holds.`,
+    expect(notes(data, "keeps what")).toEqual([
+      `REQ-invite-cap-30 keeps what REQ-invite-cap-25 rested on, though the rests_on sent left it out: "${STOPGAP}". Only the person can say it no longer holds: quote their words saying so in origin.ref to leave it out of REQ-invite-cap-30's rests_on.`,
     ]);
-    expect(reasons(data)).toContain(notes(data, "leaves out what")[0]);
+    expect(notes(data, "leaves out what")).toEqual([]);
+    expect(reasons(data)).toContain(notes(data, "keeps what")[0]);
   }, 240_000);
 
   test("a stopgap sentence of the old reason is carried when the write sets no rests_on", () => {
@@ -234,7 +209,7 @@ describe("kb_upsert keeps what a requirement rests on", () => {
     expect(notes(data, "keeps what REQ-org-cap rested on")).toHaveLength(1);
   }, 240_000);
 
-  test("[] and a partial list are refused when they leave out a stopgap sentence", () => {
+  test("[] and a partial list get a stopgap sentence back", () => {
     const sentence =
       "Fine for now, since nobody on the pilot is in more than one org.";
     const supersede = (id: string, restsOn: string[], origin: Json) =>
@@ -244,44 +219,138 @@ describe("kb_upsert keeps what a requirement rests on", () => {
         { rests_on: restsOn, origin },
         [{ type: "supersedes", from: id, to: "REQ-org-cap" }],
       );
-    const empty = attempt(supersede("REQ-org-cap-9", [], { kind: "agent" }));
-    expect(empty.status).not.toBe("success");
-    expect(empty.message).toContain(`"${sentence}"`);
-    expect(empty.message).toContain(
-      "comes from the recorded reason of REQ-org-cap",
+    const empty = upsert(
+      supersede("REQ-org-cap-9", [], { kind: "agent", ref: "Team chat" }),
     );
-    const partial = attempt(
-      supersede("REQ-org-cap-9", ["Orgs are created by staff"], {
-        kind: "agent",
-      }),
-    );
-    expect(partial.status).not.toBe("success");
-    expect(stored("REQ-org-cap-9")).toBeUndefined();
-    // Keeping the sentence, even inside a longer entry, needs no citation.
+    expect(stored("REQ-org-cap-9")?.rests_on).toEqual([sentence]);
+    const [note] = notes(empty, "keeps what REQ-org-cap rested on");
+    expect(note).toContain(`"${sentence}"`);
+    expect(note).toContain("comes from the recorded reason of REQ-org-cap");
     upsert(
-      supersede("REQ-org-cap-9", [`Pilot only. ${sentence}`], {
+      supersede("REQ-org-cap-10", ["Orgs are created by staff"], {
         kind: "agent",
         ref: "Team chat",
       }),
     );
-    expect(stored("REQ-org-cap-9")).toBeDefined();
+    expect(stored("REQ-org-cap-10")?.rests_on).toEqual([
+      "Orgs are created by staff",
+      sentence,
+    ]);
+    // Keeping the sentence, even inside a longer entry, adds nothing.
+    const kept = upsert(
+      supersede("REQ-org-cap-12", [`Pilot only. ${sentence}`], {
+        kind: "agent",
+        ref: "Team chat",
+      }),
+    );
+    expect(stored("REQ-org-cap-12")?.rests_on).toEqual([
+      `Pilot only. ${sentence}`,
+    ]);
+    expect(notes(kept, "keeps what")).toEqual([]);
   }, 240_000);
 
-  test("an unchanged origin.ref is not cited words", () => {
-    const again = attempt(
+  test("an explicit rests_on that restates a different footing keeps the old stopgap", () => {
+    upsert(
       requirement(
-        "REQ-org-cap-9",
-        "A user must belong to at most 9 organizations.",
-        { rests_on: ["Orgs are created by staff"] },
-        [{ type: "supersedes", from: "REQ-org-cap-9", to: "REQ-org-cap" }],
+        "REQ-label-print",
+        "A shipping label must print on every parcel.",
+        {
+          rests_on: [
+            "Parcels without a printed label are left untouched: there are only three and they are staff test parcels, to be deleted by hand.",
+          ],
+        },
       ),
     );
-    // The stored requirement already cites "Team chat": same ref, so refused.
-    expect(again.status).not.toBe("success");
-    expect(again.message).toContain("cite the person's words");
+    const data = upsert(
+      requirement(
+        "REQ-label-print-v2",
+        "A shipping label must print on every new parcel and carry its dispatch date.",
+        {
+          rests_on: [
+            "Parcels that already have a label keep the dispatch date they have.",
+          ],
+          origin: { kind: "human", ref: "Dispatch dates stay as printed." },
+        },
+        [
+          {
+            type: "supersedes",
+            from: "REQ-label-print-v2",
+            to: "REQ-label-print",
+          },
+        ],
+      ),
+    );
+    expect(stored("REQ-label-print-v2")?.rests_on).toEqual([
+      "Parcels that already have a label keep the dispatch date they have.",
+      "Parcels without a printed label are left untouched: there are only three and they are staff test parcels, to be deleted by hand.",
+    ]);
+    expect(notes(data, "keeps what REQ-label-print rested on")).toHaveLength(1);
   }, 240_000);
 
-  test("a dry run reports the refusal as invalid", () => {
+  test("an origin.ref that quotes the person ending the item releases it", () => {
+    const write = (ref: string) =>
+      requirement(
+        "REQ-label-print-v3",
+        "A shipping label must print on every parcel, new or old.",
+        {
+          rests_on: ["Labels are printed at the dock"],
+          origin: { kind: "human", ref },
+        },
+        [
+          {
+            type: "supersedes",
+            from: "REQ-label-print-v3",
+            to: "REQ-label-print",
+          },
+        ],
+      );
+    // Cue without shared terms, and shared terms without a cue: kept.
+    const unrelated = upsert(
+      write("The old test setup is gone. Parcels are weighed at the dock."),
+    );
+    expect(stored("REQ-label-print-v3")?.rests_on).toHaveLength(2);
+    expect(notes(unrelated, "keeps what")).toHaveLength(1);
+
+    const data = upsert(
+      write(
+        'Maintainer: "The staff test parcels without a printed label were deleted by hand, so that no longer applies."',
+      ),
+    );
+    expect(stored("REQ-label-print-v3")?.rests_on).toEqual([
+      "Labels are printed at the dock",
+    ]);
+    expect(notes(data, "keeps what")).toEqual([]);
+    expect(
+      notes(data, "leaves out what REQ-label-print rested on"),
+    ).toHaveLength(1);
+    expect(reasons(data)).toContain(notes(data, "leaves out what")[0]);
+  }, 240_000);
+
+  test("kb_query shows what the closed requirement rested on that the current one does not hold", () => {
+    upsert({
+      type: "req",
+      id: "REQ-label-print",
+      properties: {
+        title: "A shipping label must print on every parcel",
+        status: "closed",
+      },
+    });
+    const result = workspace.json(["query"], {
+      type: "req",
+      id: "REQ-label-print-v3",
+    }) as { data: Json };
+    const [row] = (result.data as Json).entities as Json[];
+    expect(row?.stillRestedOn).toEqual([
+      {
+        from: "REQ-label-print",
+        items: [
+          "Parcels without a printed label are left untouched: there are only three and they are staff test parcels, to be deleted by hand.",
+        ],
+      },
+    ]);
+  }, 240_000);
+
+  test("a dry run shows the list that would be stored", () => {
     const result = workspace.json(["upsert"], {
       ...requirement(
         "REQ-org-cap-11",
@@ -291,8 +360,7 @@ describe("kb_upsert keeps what a requirement rests on", () => {
       ),
       dryRun: true,
     }) as { status: unknown; data: Json };
-    expect(result.status).not.toBe("success");
-    expect(result.data.valid).toBe(false);
+    expect(result.status).toBe("success");
     expect(stored("REQ-org-cap-11")).toBeUndefined();
   }, 240_000);
 
@@ -453,7 +521,7 @@ describe("kb_upsert keeps what a requirement rests on", () => {
     expect(notes(changed, "drops what it rested on")).toEqual([]);
   }, 240_000);
 
-  test("an empty rests_on on a superseding write is refused unless it cites the person's words", () => {
+  test("an empty rests_on on a superseding write is kept unless it quotes the person ending the stopgap", () => {
     upsert(
       requirement(
         "REQ-seat-cap",
@@ -461,21 +529,19 @@ describe("kb_upsert keeps what a requirement rests on", () => {
         { rests_on: [STOPGAP] },
       ),
     );
-    const write = (origin: Record<string, unknown>) =>
+    const write = (id: string, origin: Record<string, unknown>) =>
       requirement(
-        "REQ-seat-cap-60",
+        id,
         "An organization must have at most 60 seats.",
         { rests_on: [], origin },
-        [{ type: "supersedes", from: "REQ-seat-cap-60", to: "REQ-seat-cap" }],
+        [{ type: "supersedes", from: id, to: "REQ-seat-cap" }],
       );
-    const refused = attempt(write({ kind: "agent" }));
-    expect(refused.status).not.toBe("success");
-    expect(refused.message).toContain(`"${STOPGAP}"`);
-    expect(stored("REQ-seat-cap-60")).toBeUndefined();
+    upsert(write("REQ-seat-cap-50", { kind: "agent" }));
+    expect(stored("REQ-seat-cap-50")?.rests_on).toEqual([STOPGAP]);
     const data = upsert(
-      write({
-        kind: "agent",
-        ref: 'Maintainer: "no limit on warehouses now."',
+      write("REQ-seat-cap-60", {
+        kind: "human",
+        ref: 'Maintainer: "Only one warehouse shipping orders is no longer true."',
       }),
     );
     expect(stored("REQ-seat-cap-60")?.rests_on ?? []).toEqual([]);

@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { stillRestedOnTexts } from "@getkibi/agent-core/assumption-text";
 import { describeCodeChange } from "@getkibi/agent-core/code-drift";
 import {
   type EntitySummary,
@@ -1323,6 +1324,28 @@ export async function executeQuery(
         : undefined;
     if (doubt !== undefined && paginated[0] !== undefined)
       paginated[0] = { ...paginated[0], doubt: doubt.reason };
+    // A current requirement that supersedes a closed one also shows what the
+    // closed one rested on that it does not hold. Rows that carry no
+    // `rests_on` (list pages) and long pages skip the read.
+    const closedRests: string[] = [];
+    if (
+      !summaryRows &&
+      paginated.filter((entity) => entity.type === "req").length <=
+        MAX_FIRM_ON_PAGE
+    )
+      for (const [index, entity] of paginated.entries()) {
+        if (entity.type !== "req") continue;
+        const rested = readEntitySummary(
+          context.workspaceRoot,
+          String(entity.id),
+          { doubt: false },
+        ).stillRestedOn;
+        if (rested === undefined) continue;
+        paginated[index] = { ...entity, stillRestedOn: rested };
+        closedRests.push(
+          `${String(entity.id)}: ${stillRestedOnTexts(rested).join("; ")}.`,
+        );
+      }
     // An empty page from a never-compiled store says nothing about the
     // authored entities, so the answer names the store state.
     const storeNotice =
@@ -1361,10 +1384,14 @@ export async function executeQuery(
         : undefined;
     const doubtText =
       doubt === undefined ? baseText : `${baseText} ${id} is ${doubt.reason}.`;
+    const restedText =
+      closedRests.length > 0
+        ? `${doubtText} ${closedRests.join(" ")}`
+        : doubtText;
     const staleText =
       freshness?.state === "stale"
-        ? `${doubtText} ${freshness.note}`
-        : doubtText;
+        ? `${restedText} ${freshness.note}`
+        : restedText;
     // An id lookup returns metadata only; say that the authored body is one
     // flag away so the reader does not have to know the parameter exists.
     const text =
