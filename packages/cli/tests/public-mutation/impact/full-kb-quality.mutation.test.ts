@@ -676,6 +676,41 @@ describe("collectFullKbQualityDiagnostics", () => {
     );
   });
 
+  test("leaves out coverage-depth findings when asked, except under a cap", async () => {
+    const proof = {
+      proofSnapshot: "snap-1",
+      checkedAt: "2026-02-01T00:00:00Z",
+    };
+    const evidence = () => ok({ JsonString: JSON.stringify({ rows: [] }) });
+    const queried = (goals: readonly string[]) =>
+      goals.some((goal) => goal.includes("coverage_evidence_json"));
+    const isDepth = (row: { id: string }) => row.id === "coverage_depth_review";
+
+    const full = await run(proof, evidence);
+    expect(full.diagnostics.some(isDepth)).toBe(true);
+    expect(queried(full.goals)).toBe(true);
+
+    const omitted = await run({ ...proof, omitCoverageDepth: true }, evidence);
+    expect(omitted.diagnostics).toEqual(
+      full.diagnostics.filter((row) => !isDepth(row)),
+    );
+    expect(queried(omitted.goals)).toBe(false);
+
+    const kept = await run({ ...proof, omitCoverageDepth: false }, evidence);
+    expect(kept.diagnostics).toEqual(full.diagnostics);
+    expect(queried(kept.goals)).toBe(true);
+
+    for (const maxDiagnostics of [-1, 0, 2, 4]) {
+      const capped = await run({ ...proof, maxDiagnostics }, evidence);
+      const cappedOmitted = await run(
+        { ...proof, maxDiagnostics, omitCoverageDepth: true },
+        evidence,
+      );
+      expect(cappedOmitted.diagnostics).toEqual(capped.diagnostics);
+      expect(queried(cappedOmitted.goals)).toBe(true);
+    }
+  });
+
   test("reads proof evidence only with a snapshot, a time and requirements", async () => {
     const answer = (rows: unknown) => () =>
       ok({ JsonString: JSON.stringify(rows) });
