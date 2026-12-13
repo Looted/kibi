@@ -180,6 +180,15 @@ Sessions expire after 30 minutes of inactivity.
 
 The plugin injects guidance into OpenCode sessions to improve agent grounding. Uses `<!-- kibi-opencode -->` sentinel to prevent duplicate injections and respects `prompt.enabled` and overall `enabled` config flags.
 
+### Skills
+
+The plugin registers Kibi's bundled skills (`kibi-usage`, `kibi-decisions`,
+`kibi-bootstrap` and the rest) as native OpenCode skills: its config hook adds
+the `skills` folder the package ships to the `skills` setting, next to any
+paths or URLs you list yourself. The agent sees them in OpenCode's skill list
+and loads them by name. The folder is a generated mirror of the canonical
+skills (`scripts/sync-agent-skills.ts --target opencode`).
+
 ### Bootstrap Command
 
 OpenCode exposes the canonical bootstrap skill as `/kibi-bootstrap`. The
