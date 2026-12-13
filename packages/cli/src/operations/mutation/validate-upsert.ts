@@ -261,6 +261,8 @@ type DryRunValidation = Readonly<{
   storeWarnings: readonly string[];
   /** The inventory contract the server filled in, as the write reports it. */
   inventoryApplied?: ValidateUpsertPayload["inventoryApplied"] | undefined;
+  /** The values Kibi computed itself, as the write reports them. */
+  derivedFields?: ValidateUpsertPayload["derivedFields"] | undefined;
   /** The planned facts staged ahead of the payload, and the batch's what-if. */
   staged:
     | Readonly<{
@@ -368,6 +370,7 @@ async function validateWithStore(
     storeWarnings: [...coverageWarnings, ...idStyleWarnings],
     // The payload leaves an undefined list out.
     inventoryApplied: result.inventoryApplied,
+    derivedFields: result.derivedFields,
     staged,
   };
 }
@@ -396,6 +399,7 @@ export async function executeValidateUpsert(
       storeWarnings,
       staged,
       inventoryApplied,
+      derivedFields,
     } =
       context.prolog !== undefined
         ? await validateWithStore(input, context, context.prolog)
@@ -435,6 +439,7 @@ export async function executeValidateUpsert(
       semanticAdvisor: semantic.receipt,
       normalizedPreview: entity,
       ...(inventoryApplied !== undefined ? { inventoryApplied } : {}),
+      ...(derivedFields !== undefined ? { derivedFields } : {}),
       ...staged,
       ...(siblings.siblings.length > 0
         ? { siblings: siblings.siblings, nextActions: siblings.nextActions }

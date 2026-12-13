@@ -1,7 +1,7 @@
 {
   "name": "kb_upsert",
   "cliName": "upsert",
-  "description": "Create or update one entity and its relationships. Use it for modeling, updates and every write kb_record does not take (a newly stated rule is one kb_record call). dryRun:true validates without writing. Model prose with kb_model before hand-writing strict property or predicate facts. An update keeps what it leaves out: send the changed fields (with title and status) and only the links to add. Relationship endpoints must already exist. A requirement that contradicts a current one on the same subject is rejected; to replace it, add a `supersedes` link from the new requirement and upsert the old one with status closed. For a requirement send the statement as `document.body` and the reason as `why` (never invent one: write 'Reason not stated'); give other entities a prose body. A requirement write returns its open kb_check steps as nextActions. Side effects: writes KB; dryRun:true writes nothing.",
+  "description": "Create or update one entity and its relationships. Use it for modeling, updates and every write kb_record does not take (a newly stated rule is one kb_record call). dryRun:true validates without writing. Model prose with kb_model before hand-writing strict property or predicate facts. An update keeps what it leaves out, title and status too: send the changed fields and only the links to add. Kibi derives the semantic inventory fields; leave them out. Relationship endpoints must already exist. A requirement that contradicts a current one on the same subject is rejected; to replace it, add a `supersedes` link from the new requirement and upsert the old one with status closed. For a requirement send the statement as `document.body` and the reason as `why` (never invent one: write 'Reason not stated'); give other entities a prose body. A requirement write returns its open kb_check steps as nextActions. Side effects: writes KB; dryRun:true writes nothing.",
   "businessInputSchema": {
     "type": "object",
     "required": ["type", "id", "properties"],
@@ -27,8 +27,8 @@
       },
       "properties": {
         "type": "object",
-        "description": "Entity fields to persist. Must include title and status. If created_at, updated_at, or source are omitted, server fills defaults.",
-        "x-kibi-advertised-description": "Entity fields; must include title and status. Fact, symbol, test and proof fields: kibi-usage resource operation-fields.",
+        "description": "Entity fields to persist. Must include title and status, except an update keeps the stored ones. If created_at, updated_at, or source are omitted, server fills defaults.",
+        "x-kibi-advertised-description": "Entity fields; title, status (kept on update). Fact, symbol, test, proof fields: kibi-usage resource operation-fields.",
         "x-kibi-advertised-fields": [
           "title",
           "status",
@@ -128,14 +128,11 @@
           },
           "logic_claims": {
             "type": "array",
-            "minItems": 1,
-            "uniqueItems": true,
             "items": {
-              "type": "string",
-              "pattern": "^CLAIM-[A-F0-9]{16}$"
+              "type": "string"
             },
-            "description": "Requirement-only manifest of every atomic normative claim key returned by kb_model mode analyze (CLI: kibi model). A requirement is logic-complete only when every key is grounded by a linked property_value or predicate fact with the same claim_key.",
-            "x-kibi-advertised-description": "Requirement-only: every atomic claim key kb_model mode analyze returned; each must be grounded by a linked fact."
+            "description": "Requirement-only. Derived by Kibi (the claim keys of the prose's assertive claims, which kb_model mode analyze lists): leave it out; a value sent is replaced. Each key must still be grounded by a linked property_value or predicate fact with the same claim_key, or marked in semantic_inventory.",
+            "x-kibi-advertised-description": "Requirement-only. Derived by Kibi from the prose; leave it out."
           },
           "semantic_clauses": {
             "type": "array",
@@ -149,13 +146,11 @@
           },
           "semantic_inventory_version": {
             "type": "string",
-            "const": "kibi.semantic-inventory.v1",
-            "description": "Requirement-only proposition ledger contract version returned by kb_model mode analyze (CLI: kibi model)."
+            "description": "Requirement-only. Derived by Kibi from the prose (kibi.semantic-inventory.v1): leave it out; a value sent is replaced."
           },
           "semantic_source_field": {
             "type": "string",
-            "enum": ["semantic_text", "text_ref", "title"],
-            "description": "Requirement field whose exact UTF-8 bytes anchor semantic_inventory spans."
+            "description": "Requirement-only. Derived by Kibi from the requirement's prose (semantic_text, text_ref or title): leave it out; a value sent is replaced."
           },
           "approved_by": {
             "type": "string",
@@ -219,8 +214,7 @@
           },
           "semantic_source_hash": {
             "type": "string",
-            "pattern": "^[a-f0-9]{64}$",
-            "description": "SHA-256 of the exact semantic source text returned in the advisor inventory contract."
+            "description": "Requirement-only. Derived by Kibi (SHA-256 of the semantic source text): leave it out; a value sent is replaced."
           },
           "sourceFile": {
             "type": "string",
@@ -1292,8 +1286,7 @@
               "required": ["verification_scope"]
             }
           }
-        ],
-        "required": ["title", "status"]
+        ]
       },
       "relationships": {
         "type": "array",
@@ -1568,6 +1561,14 @@
                 },
                 "description": "Each claim recorded for a requirement sent without its inventory contract."
               },
+              "derivedFields": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true
+                },
+                "description": "Each value Kibi computed itself instead of refusing the write: the stored title or status of an update that left it out, and the inventory version, source field, source hash or logic claims of a requirement ({field, action: filled, replaced or ignored})."
+              },
               "implementedBy": {
                 "type": "array",
                 "items": {
@@ -1636,6 +1637,13 @@
                 "additionalProperties": true
               },
               "inventoryApplied": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              },
+              "derivedFields": {
                 "type": "array",
                 "items": {
                   "type": "object",

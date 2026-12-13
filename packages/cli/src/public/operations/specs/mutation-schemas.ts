@@ -36,9 +36,9 @@ const CLAIM_PROVENANCE_CONDITIONAL = JSON.parse(`{
 export const ENTITY_PROPERTIES_SCHEMA = {
   type: "object",
   description:
-    "Entity fields to persist. Must include title and status. If created_at, updated_at, or source are omitted, server fills defaults.",
+    "Entity fields to persist. Must include title and status, except an update keeps the stored ones. If created_at, updated_at, or source are omitted, server fills defaults.",
   [ADVERTISED_DESCRIPTION]:
-    "Entity fields; must include title and status. Fact, symbol, test and proof fields: kibi-usage resource operation-fields.",
+    "Entity fields; title, status (kept on update). Fact, symbol, test, proof fields: kibi-usage resource operation-fields.",
   // The fields that capture a decision or requirement and its reason; the
   // specialist ones stay valid and are listed in operation-fields.
   [ADVERTISED_FIELDS]: [
@@ -120,13 +120,11 @@ export const ENTITY_PROPERTIES_SCHEMA = {
     },
     logic_claims: {
       type: "array",
-      minItems: 1,
-      uniqueItems: true,
-      items: { type: "string", pattern: "^CLAIM-[A-F0-9]{16}$" },
+      items: { type: "string" },
       description:
-        "Requirement-only manifest of every atomic normative claim key returned by kb_model mode analyze (CLI: kibi model). A requirement is logic-complete only when every key is grounded by a linked property_value or predicate fact with the same claim_key.",
+        "Requirement-only. Derived by Kibi (the claim keys of the prose's assertive claims, which kb_model mode analyze lists): leave it out; a value sent is replaced. Each key must still be grounded by a linked property_value or predicate fact with the same claim_key, or marked in semantic_inventory.",
       [ADVERTISED_DESCRIPTION]:
-        "Requirement-only: every atomic claim key kb_model mode analyze returned; each must be grounded by a linked fact.",
+        "Requirement-only. Derived by Kibi from the prose; leave it out.",
     },
     semantic_clauses: {
       type: "array",
@@ -139,15 +137,13 @@ export const ENTITY_PROPERTIES_SCHEMA = {
     },
     semantic_inventory_version: {
       type: "string",
-      const: "kibi.semantic-inventory.v1",
       description:
-        "Requirement-only proposition ledger contract version returned by kb_model mode analyze (CLI: kibi model).",
+        "Requirement-only. Derived by Kibi from the prose (kibi.semantic-inventory.v1): leave it out; a value sent is replaced.",
     },
     semantic_source_field: {
       type: "string",
-      enum: ["semantic_text", "text_ref", "title"],
       description:
-        "Requirement field whose exact UTF-8 bytes anchor semantic_inventory spans.",
+        "Requirement-only. Derived by Kibi from the requirement's prose (semantic_text, text_ref or title): leave it out; a value sent is replaced.",
     },
     approved_by: {
       type: "string",
@@ -220,9 +216,8 @@ export const ENTITY_PROPERTIES_SCHEMA = {
     },
     semantic_source_hash: {
       type: "string",
-      pattern: "^[a-f0-9]{64}$",
       description:
-        "SHA-256 of the exact semantic source text returned in the advisor inventory contract.",
+        "Requirement-only. Derived by Kibi (SHA-256 of the semantic source text): leave it out; a value sent is replaced.",
     },
     sourceFile: {
       type: "string",
@@ -587,7 +582,8 @@ export const ENTITY_PROPERTIES_SCHEMA = {
       then: { required: ["verification_scope"] },
     },
   ],
-  required: ["title", "status"],
+  // title and status are required of a new entity, which validateUpsertInput
+  // checks against the stored entity; an update inherits them.
 } as const;
 
 export const RELATIONSHIPS_SCHEMA = {

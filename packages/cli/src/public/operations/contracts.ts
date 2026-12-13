@@ -677,6 +677,7 @@ const BASE_DATA_SCHEMAS: Readonly<
     stagedFacts: stringArray,
     whatIf: recordValue,
     inventoryApplied: recordArray,
+    derivedFields: recordArray,
     siblings: recordArray,
     nextActions: recordArray,
   }),
@@ -706,6 +707,11 @@ const BASE_DATA_SCHEMAS: Readonly<
           description:
             "Each claim recorded for a requirement sent without its inventory contract.",
         },
+        derivedFields: {
+          ...recordArray,
+          description:
+            "Each value Kibi computed itself instead of refusing the write: the stored title or status of an update that left it out, and the inventory version, source field, source hash or logic claims of a requirement ({field, action: filled, replaced or ignored}).",
+        },
         implementedBy: {
           ...recordArray,
           description:
@@ -733,6 +739,7 @@ const BASE_DATA_SCHEMAS: Readonly<
           stagedFacts: stringArray,
           whatIf: recordValue,
           inventoryApplied: recordArray,
+          derivedFields: recordArray,
           implementedBy: recordArray,
           siblings: recordArray,
           nextActions: recordArray,

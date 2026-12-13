@@ -120,17 +120,17 @@ Generated from the public `OperationSpec` catalog by `scripts/generate-operation
 ## `kb_upsert` (`kibi upsert`)
 
 - `id`: Unique entity ID (string). Example: 'REQ-cli-gc'. Name entities by the behavior they govern (<TYPE>-<area>-<behavior>), never by the next free number. Existing ID updates the entity; new ID creates it.
-- `properties`: Entity fields to persist. Must include title and status. If created_at, updated_at, or source are omitted, server fills defaults.
+- `properties`: Entity fields to persist. Must include title and status, except an update keeps the stored ones. If created_at, updated_at, or source are omitted, server fills defaults.
 - `properties.status`: Required lifecycle state. Allowed values depend on entity type; backward-compatible legacy statuses are also accepted. Examples: 'open', 'passing', 'accepted', 'active'.
 - `properties.source`: Optional provenance string. Example: '.kb/requirements/REQ-cli-gc.md'. Defaults to 'mcp://kibi/upsert'.
 - `properties.owner`: Optional owner name/team. Example: 'platform-team'.
 - `properties.severity`: Optional severity label. Example: 'critical'.
 - `properties.origin`: Optional provenance: who authored the entity (kind: human, agent, migration, import) and on what authority (ref, approved_by, recorded_at). Omit it to keep an existing entity's origin; a new entity written without one is recorded as {kind: agent, recorded_at: <write time>}. A supplied origin without recorded_at gets the write time.
 - `properties.semantic_text`: Requirement-only authored prose used for semantic inventory hashes and UTF-8 spans. Keep text_ref available for independent document or code evidence.
-- `properties.logic_claims`: Requirement-only manifest of every atomic normative claim key returned by kb_model mode analyze (CLI: kibi model). A requirement is logic-complete only when every key is grounded by a linked property_value or predicate fact with the same claim_key.
+- `properties.logic_claims`: Requirement-only. Derived by Kibi (the claim keys of the prose's assertive claims, which kb_model mode analyze lists): leave it out; a value sent is replaced. Each key must still be grounded by a linked property_value or predicate fact with the same claim_key, or marked in semantic_inventory.
 - `properties.semantic_clauses`: Optional complete atomic decomposition used by kb_model mode analyze and proposition-complete ingestion. Preserve it when automatic sentence splitting needs a reviewed override.
-- `properties.semantic_inventory_version`: Requirement-only proposition ledger contract version returned by kb_model mode analyze (CLI: kibi model).
-- `properties.semantic_source_field`: Requirement field whose exact UTF-8 bytes anchor semantic_inventory spans.
+- `properties.semantic_inventory_version`: Requirement-only. Derived by Kibi from the prose (kibi.semantic-inventory.v1): leave it out; a value sent is replaced.
+- `properties.semantic_source_field`: Requirement-only. Derived by Kibi from the requirement's prose (semantic_text, text_ref or title): leave it out; a value sent is replaced.
 - `properties.approved_by`: Requirement-only. The human who approved this exception requirement. An exception that exempts a requirement and is specified_by a success scenario makes that scenario feasible only when approved_by is set.
 - `properties.failure_side_waiver`: Requirement-only. Why the requirement has no failure side to test (its claims state a capability or output shape). Waives happy_path_only once failure_side_waiver_approved_by is set.
 - `properties.failure_side_waiver_approved_by`: Requirement-only. The person who accepted failure_side_waiver.
@@ -139,7 +139,7 @@ Generated from the public `OperationSpec` catalog by `scripts/generate-operation
 - `properties.rationale`: Requirement-only. Why the requirement exists, in one or two sentences in the words of whoever stated the intent. Send it in the same write whenever they gave a reason, and never write one of your own; not part of the checked meaning.
 - `properties.rests_on`: Requirement-only. What the decision rests on, one entry per assumption in the words of whoever stated it (the condition itself, not a cue like for now; for example 'only one warehouse ships orders'). Search and the hooks show it beside the requirement. A requirement that supersedes this one keeps its assumptions (and the stopgap sentences of its reason) unless that write sets rests_on; a write that leaves one out is refused unless origin.ref cites the person's new words saying it no longer holds. Not part of the checked meaning.
 - `properties.exempts_claims`: Requirement-only. Claim keys of the exempted requirement whose constraints this exception waives; omit to waive the whole requirement.
-- `properties.semantic_source_hash`: SHA-256 of the exact semantic source text returned in the advisor inventory contract.
+- `properties.semantic_source_hash`: Requirement-only. Derived by Kibi (SHA-256 of the semantic source text): leave it out; a value sent is replaced.
 - `properties.granularity_reason`: Optional justification for a coarse file/module-level symbol traceability relationship when narrower function/class/type symbols exist.
 - `properties.verification_scope`: Optional typed verification scope for test entities. Example: 'end_to_end'.
 - `properties.verification_perspective`: Optional typed verification perspective for test entities. Example: 'consumer'.
