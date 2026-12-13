@@ -280,6 +280,17 @@ function refusalDetail(row: Record<string, unknown>): string {
 }
 
 /** `list` with `more` after it; `list` itself when there is nothing more. */
+/** Each next action once: one equal to an earlier action is left out. */
+export function distinctActions<T>(actions: readonly T[]): T[] {
+  const seen = new Set<string>();
+  return actions.filter((action) => {
+    const key = JSON.stringify(action);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 function appended<T>(list: readonly T[], more: readonly T[] | undefined) {
   return more === undefined || more.length === 0 ? list : [...list, ...more];
 }
@@ -370,10 +381,10 @@ export function toKibiResult<T>(
       ],
       options.appendDiagnostics,
     ),
-    nextActions: appended(
-      options.nextActions ?? nextActions(row?.nextActions),
-      options.appendNextActions,
-    ),
+    nextActions: distinctActions([
+      ...(options.nextActions ?? nextActions(row?.nextActions)),
+      ...(options.appendNextActions ?? []),
+    ]),
     ...(resultError ? { error: resultError } : {}),
   };
 }

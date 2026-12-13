@@ -1,6 +1,7 @@
 import Table from "cli-table3";
 
 import { negativePathTitle } from "../negative-path-facts.js";
+import { titleOfCardLine } from "../public/operations/discovery-executors.js";
 
 const EMPTY_FIELDS: Readonly<Record<string, unknown>> = Object.freeze({});
 
@@ -57,9 +58,15 @@ function renderSearchTable(payload: Readonly<Record<string, unknown>>): string {
       ? match.reasons.join(", ")
       : "";
     // A negative-path fact's title states a situation that must not happen.
+    // A card row leaves out the title its line spells out.
+    const spelledTitle =
+      entity.title === undefined && typeof match.line === "string"
+        ? titleOfCardLine(match.line)
+        : undefined;
+    const shownTitle = stringifyCell(spelledTitle ?? entity.title);
     const title = isFields(match.negativePath)
-      ? negativePathTitle(stringifyCell(entity.title))
-      : stringifyCell(entity.title);
+      ? negativePathTitle(shownTitle)
+      : shownTitle;
     const snippet =
       typeof match.line === "string" && match.line !== ""
         ? match.line

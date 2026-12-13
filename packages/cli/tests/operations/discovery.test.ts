@@ -582,10 +582,10 @@ describe("shared discovery operation executors", () => {
       expect(card?.entity).toEqual({
         id: "REQ-1",
         type: "req",
-        title: "OAuth login flow",
         status: "open",
       });
-      expect(String(card?.line)).toContain("REQ-1");
+      // The title is the one the line spells out.
+      expect(String(card?.line)).toStartWith("REQ-1: OAuth login flow");
       expect(Number(card?.score)).toBeGreaterThan(0);
 
       const full = await searchSpec.execute(

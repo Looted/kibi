@@ -542,7 +542,40 @@ describe("toKibiResult next actions", () => {
         // biome-ignore lint/suspicious/noExplicitAny: operation names are a closed union
         { nextActions: nextActions as any },
       ).nextActions,
-    ).toBe(nextActions);
+    ).toStrictEqual(nextActions);
+  });
+
+  test("appended diagnostics follow the given ones, and nothing appended keeps the list", () => {
+    const given = [{ code: "A", severity: "warning" as const, message: "a" }];
+    const more = [{ code: "B", severity: "warning" as const, message: "b" }];
+    expect(toKibiResult(readSpec, {}, { diagnostics: given }).diagnostics).toBe(
+      given,
+    );
+    expect(
+      toKibiResult(readSpec, {}, { diagnostics: given, appendDiagnostics: [] })
+        .diagnostics,
+    ).toBe(given);
+    expect(
+      toKibiResult(
+        readSpec,
+        {},
+        { diagnostics: given, appendDiagnostics: more },
+      ).diagnostics,
+    ).toStrictEqual([...given, ...more]);
+  });
+
+  test("lists each next action once, appended ones included", () => {
+    const action = { operation: "kb_a", reason: "r", required: false };
+    const result = toKibiResult(
+      readSpec,
+      { nextActions: [action, { ...action }, { ...action, reason: "s" }] },
+      // biome-ignore lint/suspicious/noExplicitAny: operation names are a closed union
+      { appendNextActions: [{ ...action, input: undefined }] as any },
+    );
+    expect(result.nextActions).toStrictEqual([
+      { ...action, input: undefined },
+      { ...action, input: undefined, reason: "s" },
+    ]);
   });
 });
 

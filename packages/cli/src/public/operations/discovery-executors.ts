@@ -108,6 +108,7 @@ import {
   runOperationJsonQuery,
   toPrologAtom,
 } from "./prolog-json.js";
+import { distinctActions } from "./result-envelope.js";
 import type {
   CapabilityRegistry,
   OperationContext,
@@ -1540,6 +1541,55 @@ export function slimAnsweredMatches<
   });
 }
 
+const LINE_HEAD = /^([^\s:]+)((?: \[[a-z][a-z-]*\])*): /;
+const LINE_TITLE_END = / — | \(|\n| \+\d+ similar/;
+
+/**
+ * The title a card line spells out after its head (`ID [tags]: `): the text up
+ * to the first ` — `, ` (`, line break or ` +N similar`. Undefined when the
+ * line has no such head.
+ */
+export function titleOfCardLine(line: string): string | undefined {
+  const head = LINE_HEAD.exec(line);
+  if (head === null) return undefined;
+  const rest = line.slice(head[0].length);
+  const end = rest.search(LINE_TITLE_END);
+  return end < 0 ? rest : rest.slice(0, end);
+}
+
+/**
+ * A card row says its text once: the entity fields its `line` already spells
+ * out are left out. `id` and `type` stay. `firmness` goes when the line
+ * carries `[firm]`, `status` when it carries `[status]`, and `title` when
+ * the line reads back as exactly that title (a clipped line, or a title with
+ * ` — `, ` (` or a line break in it, keeps the title).
+ */
+export function withoutFieldsOfLine<
+  TRow extends { readonly entity: Record<string, unknown>; line?: string },
+>(row: TRow): TRow {
+  const head = row.line?.match(LINE_HEAD);
+  if (!head || head[1] !== row.entity.id) return row;
+  const tags = head[2] as string;
+  const { title, status, firmness, ...kept } = row.entity;
+  const stays = (field: string, value: unknown, spelledOut: boolean) =>
+    value === undefined || spelledOut ? {} : { [field]: value };
+  const entity: Record<string, unknown> = {
+    ...kept,
+    ...stays(
+      "title",
+      title,
+      title !== "" && titleOfCardLine(row.line as string) === title,
+    ),
+    ...stays("status", status, tags.includes(` [${status}]`)),
+    ...stays(
+      "firmness",
+      firmness,
+      firmness === "firm" && tags.includes(" [firm]"),
+    ),
+  };
+  return { ...row, entity };
+}
+
 // Candidates are projected rows, so `fields: "full"` reloads the final page's
 // complete entities by id (one bounded query each).
 async function projectMatches<
@@ -1642,17 +1692,6 @@ export function searchNextActions(options: {
       required: false,
     });
   return distinctActions(actions);
-}
-
-/** Each next action once: one equal to an earlier action is left out. */
-export function distinctActions<T>(actions: readonly T[]): T[] {
-  const seen = new Set<string>();
-  return actions.filter((action) => {
-    const key = JSON.stringify(action);
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
 }
 
 /**
@@ -2148,7 +2187,7 @@ async function executeDecisionSearch(
           : slimAnsweredMatches(
               rows,
               answerLayer ? answerQuotedIds(answerLayer) : new Set<string>(),
-            ),
+            ).map(withoutFieldsOfLine),
       count: found.retrieval.ranking.length,
       returned: rows.length,
       ...(!summaryMode || truncated ? { truncated } : {}),
