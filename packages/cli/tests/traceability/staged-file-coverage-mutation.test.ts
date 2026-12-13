@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -826,5 +827,101 @@ describe("analyzeStagedFileCoverage default git reader", () => {
     const result = analyzeStagedFileCoverage([staged("src/a.py")]);
     expect(result.files[0]?.requirementIds).toStrictEqual(["REQ-a"]);
     expect(result.diagnostics).toStrictEqual([REVIEW("src/a.py", ["REQ-a"])]);
+  });
+});
+
+describe("analyzeStagedFileCoverage over a generated working tree", () => {
+  // The expected digest was produced by the analysis that re-parsed every
+  // relationship shard and staged entity document once per staged file; it
+  // now parses each once and must answer identically.
+  function corpus() {
+    const head: Record<string, string> = {};
+    const symbols: Array<{ id: string; source: string; links?: string[] }> = [];
+    for (let i = 0; i < 24; i++)
+      symbols.push({
+        id: `SYM-${i}`,
+        source: `src/f${i % 9}.ts`,
+        ...(i % 5 === 0 ? { links: [`REQ-${i % 7}`] } : {}),
+      });
+    head[SYMBOLS] = manifest(...symbols);
+    for (let r = 0; r < 8; r++)
+      head[`.kb/requirements/REQ-${r}.md`] = req(`REQ-${r}`);
+    for (let f = 0; f < 4; f++)
+      head[`.kb/relationships/shard-${f}.yaml`] = relationships(
+        ...Array.from({ length: 6 }, (_, k): [string, string, string] => [
+          k % 4 === 3 ? "covered_by" : "implements",
+          `SYM-${(f * 6 + k) % 24}`,
+          `REQ-${(f + k) % 8}`,
+        ]),
+      );
+    head[".kb/relationships/broken.yaml"] =
+      "relationships: [1, null, {type: implements, from: 5, to: REQ-1}, {type: implements, from: SYM-2, to: 7}";
+    head[".kb/relationships/not-a-list.yaml"] = "relationships: nope\n";
+    const inventory: StagedPath[] = [];
+    for (let i = 0; i < 9; i++)
+      inventory.push(
+        staged(`src/f${i}.ts`, { analysisDepth: i % 2 ? "symbol" : "file" }),
+      );
+    inventory.push(staged("notes.txt"), staged("src/gone.ts", { status: "D" }));
+    inventory.push(
+      staged(".kb/relationships/shard-1.yaml", {
+        content: relationships(
+          ["implements", "SYM-7", "REQ-3"],
+          ["implements", "SYM-1", "REQ-5"],
+        ),
+      }),
+    );
+    inventory.push(
+      staged(".kb/relationships/shard-new.yaml", {
+        status: "A",
+        content: relationships(["implements", "SYM-3", "REQ-2"]),
+      }),
+    );
+    inventory.push(staged(".kb/relationships/shard-2.yaml", { status: "D" }));
+    inventory.push(
+      staged(".kb/requirements/REQ-2.md", {
+        content: req("REQ-2", "Changed."),
+      }),
+    );
+    inventory.push(
+      staged(".kb/requirements/REQ-9.md", {
+        status: "A",
+        content: req("REQ-9"),
+      }),
+    );
+    inventory.push(
+      staged(".kb/requirements/REQ-bad.md", { content: "no front matter" }),
+    );
+    inventory.push(staged(".kb/requirements/REQ-nocontent.md"));
+    inventory.push(
+      staged(".kb/scenarios/SCEN-1.md", {
+        content: req("SCEN-1", "x", "scenario"),
+      }),
+    );
+    inventory.push(
+      staged(SYMBOLS, {
+        content: manifest(...symbols.slice(0, 20), {
+          id: "SYM-new",
+          source: "src/f2.ts",
+          links: ["REQ-9"],
+        }),
+      }),
+    );
+    return { head, inventory };
+  }
+
+  test("keeps the recorded answer", () => {
+    const { head, inventory } = corpus();
+    const result = analyzeStagedFileCoverage(inventory, reader(head));
+    expect(result.files.some((file) => file.requirementIds.length > 0)).toBe(
+      true,
+    );
+    expect(result.files.some((file) => file.evidencePaths.length > 0)).toBe(
+      true,
+    );
+    expect(result.diagnostics.length).toBeGreaterThan(0);
+    expect(
+      createHash("sha256").update(JSON.stringify(result)).digest("hex"),
+    ).toBe("1e7339dbfc5cec208fa3b082494b1953fb65b09b93a9d258c7fbeee3c99f4ffd");
   });
 });
