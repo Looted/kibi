@@ -33,6 +33,7 @@ import * as supersededClosure from "../../../src/operations/migration/superseded
 import * as supersedesReason from "../../../src/operations/migration/supersedes-reason.js";
 import * as coordinates from "../../../src/operations/migration/symbol-coordinates-refresh.js";
 import * as symbolLinks from "../../../src/operations/migration/symbol-legacy-links.js";
+import * as sourceAuthoring from "../../../src/operations/mutation/source-authoring.js";
 import type { MigrationAction } from "../../../src/public/operations/migration-plan.js";
 import * as shards from "../../../src/relationships/shards.js";
 import {
@@ -621,6 +622,41 @@ describe("the migration sync action", () => {
   });
 });
 
+describe("stray pending-source receipts", () => {
+  test("are folded by an automatic action that names the receipt ledger", () => {
+    const fold = track(
+      spyOn(
+        sourceAuthoring,
+        "consolidatePendingSourceReceipts",
+      ).mockReturnValue(2),
+    );
+    const action = fragment(EMPTY, 21).actions.find(
+      (candidate) => candidate.id === "pending-source-receipts-fold",
+    );
+    // The plan only counts the strays; applying the action folds them.
+    expect(fold.mock.calls.map((call) => call[1])).toEqual([true]);
+    expect(action).toMatchObject({
+      code: "pending_source_receipts_fold",
+      safety: "automatic",
+      autoApplicable: true,
+      affectedFiles: [".kb/recovery/pending-sources"],
+      evidence: { count: 2 },
+    });
+  });
+
+  test("plan no action when every receipt is filed under its path", () => {
+    track(
+      spyOn(
+        sourceAuthoring,
+        "consolidatePendingSourceReceipts",
+      ).mockReturnValue(0),
+    );
+    expect(ids(fragment(EMPTY, 21))).not.toContain(
+      "pending-source-receipts-fold",
+    );
+  });
+});
+
 describe("the schema 6 action codes", () => {
   test("lists the codes Kibi applies on its own and the ones a person approves", () => {
     expect([...SCHEMA6_AUTOMATIC_CODES]).toEqual([
@@ -631,6 +667,7 @@ describe("the schema 6 action codes", () => {
       "supersedes_reason_acknowledge",
       "firm_supersede_acknowledge",
       "positive_scenario_acknowledge",
+      "pending_source_receipts_fold",
       "subject_definition_not_stated",
       "evidence_floor_pin",
       "approval_floor_pin",
@@ -692,6 +729,11 @@ describe("applying a schema 6 action", () => {
         "positive_scenario_acknowledge",
         positiveScenario,
         "applyPositiveScenarioAcknowledgement",
+      ],
+      [
+        "pending_source_receipts_fold",
+        sourceAuthoring,
+        "consolidatePendingSourceReceipts",
       ],
     ] as const) {
       const spy = stub(module, name as never, undefined);

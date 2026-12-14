@@ -54,7 +54,7 @@ export function pendingSourceHashDriftError(
       ? ""
       : `; expected ${expected}, found ${actual}`;
   return new SyncError(
-    `Pending source hash drift blocks sync for ${relative}${hashes}. Kibi wrote this untracked file and it was edited outside Kibi since. To keep the edit, stage the file (git add ${relative}) so Git tracks the bytes Kibi compiles, then run 'kibi sync' again; or write the change through kb_upsert (CLI: kibi upsert), which records the new bytes. 'kibi branch recover --apply' does not resolve this.`,
+    `Pending source hash drift blocks sync for ${relative}${hashes}. Kibi wrote this untracked file and it was edited outside Kibi since. To keep the edit, stage the file (git add ${relative}) so Git tracks the bytes Kibi compiles, then run 'kibi sync' again; or write the change through kb_upsert (CLI: kibi upsert), which records the new bytes. If nobody edited the file, an older receipt for it is stale: run 'kibi migrate', which folds it into the file's current receipt. 'kibi branch recover --apply' does not resolve this.`,
     "PENDING_SOURCE_HASH_DRIFT",
   );
 }

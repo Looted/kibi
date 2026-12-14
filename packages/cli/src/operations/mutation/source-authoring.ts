@@ -42,7 +42,7 @@ function digest(value: string): string {
   return createHash("sha256").update(value).digest("hex");
 }
 
-function pendingReceiptPath(
+export function pendingReceiptPath(
   workspaceRoot: string,
   relativePath: string,
 ): string {
@@ -182,6 +182,55 @@ export function republishPendingSourceReceipt(
     )}\n`,
   );
   return true;
+}
+
+/**
+ * Fold the pending-source receipts of one path into the single receipt every
+ * writer updates. A receipt is named after its path, and a file that holds a
+ * path other than its name's (left by a move that rewrote the path inside the
+ * receipt but kept its name) is never updated by a later write: it keeps the
+ * old bytes' hash, and the next sync refuses the file as hash drift. A
+ * receipt under the right name is the current one and wins; a stray receipt
+ * with no such twin takes the right name. Returns how many strays it folded
+ * (without touching anything when `dryRun` is set).
+ */
+export function consolidatePendingSourceReceipts(
+  workspaceRoot: string,
+  dryRun = false,
+): number {
+  const root = path.dirname(pendingReceiptPath(workspaceRoot, "x"));
+  let names: string[];
+  try {
+    names = fs.readdirSync(root).filter((name) => name.endsWith(".json"));
+  } catch {
+    return 0;
+  }
+  let folded = 0;
+  for (const name of names.sort()) {
+    const receiptPath = path.join(root, name);
+    let recorded: unknown;
+    try {
+      recorded = (
+        JSON.parse(fs.readFileSync(receiptPath).toString()) as {
+          path?: unknown;
+        }
+      ).path;
+    } catch {
+      // A receipt that cannot be read is left for recovery diagnostics.
+      continue;
+    }
+    if (typeof recorded !== "string") continue;
+    const canonical = pendingReceiptPath(
+      workspaceRoot,
+      recorded.replaceAll("\\", "/"),
+    );
+    if (path.resolve(canonical) === path.resolve(receiptPath)) continue;
+    folded += 1;
+    if (dryRun) continue;
+    if (fs.existsSync(canonical)) fs.unlinkSync(receiptPath);
+    else fs.renameSync(receiptPath, canonical);
+  }
+  return folded;
 }
 
 /**
