@@ -447,3 +447,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b689a3a47408
+  - type: executable_for
+    from: SYM-test-kibi-sync-workspace-faults-integration
+    to: TEST-kibi-sync-workspace-faults
+    created_at: 2026-12-14T11:13:29.645Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dcab2b9b8587

@@ -370,3 +370,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a608e4df1997
+  - type: verified_by
+    from: SCEN-NEG-kibi-sync-quarantines-failed-sources-WHOLE-REFUSAL
+    to: TEST-kibi-sync-quarantine
+    created_at: 2026-12-14T11:13:48.409Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a09b9e9acc17

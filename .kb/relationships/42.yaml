@@ -629,3 +629,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-906fefa45db5
+  - type: verified_by
+    from: SCEN-NEG-kibi-check-source-quarantined-UNTOUCHED-COMMIT
+    to: TEST-kibi-check-source-quarantined
+    created_at: 2026-12-14T11:13:54.397Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-251c355b9194

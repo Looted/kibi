@@ -384,3 +384,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-693e19e5e379
+  - type: verified_by
+    from: SCEN-kibi-quarantine-lifts-on-fix
+    to: TEST-kibi-sync-quarantine
+    created_at: 2026-12-14T11:13:55.894Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e56d24ab9a63
+  - type: assumes
+    from: SCEN-kibi-quarantine-lifts-on-fix
+    to: FACT-kibi-quarantine-leaves-quarantine-on-next-compilable-sync
+    created_at: 2026-12-14T11:13:55.982Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-094976229ad0
+  - type: assumes
+    from: SCEN-kibi-quarantine-lifts-on-fix
+    to: FACT-kibi-quarantine-reasserts-relationships-on-lift
+    created_at: 2026-12-14T11:13:56.009Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6eb113c39701

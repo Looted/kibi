@@ -1,23 +1,22 @@
 ---
 title: Sync baselines legacy requirements once, then enforces ledgers on change
 status: open
-semantic_text: Markdown sync must baseline existing legacy requirements once, then enforce complete ledgers for new or semantically changed requirements.
+semantic_text: Markdown sync must baseline existing legacy requirements once, then enforce complete ledgers for new or semantically changed requirements by quarantining the requirement, not by refusing the whole sync.
 semantic_clauses:
-  - Markdown sync must baseline existing legacy requirements once, then enforce complete ledgers for new or semantically changed requirements
+  - Markdown sync must baseline existing legacy requirements once, then enforce complete ledgers for new or semantically changed requirements by quarantining the requirement, not by refusing the whole sync
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
-semantic_source_hash: 001e491be84310400d8f3d899e99314da7dd353a47e30a0562d7f3aa4ad208a7
+semantic_source_hash: 1bb8d5eb766de58ec61c88c69bcee44a53cc0544bf5d9c9ed70c2c01e596a5a7
 semantic_inventory:
-  - claim_key: CLAIM-944B73FD47FD3F8A
-    claim_text: Markdown sync must baseline existing legacy requirements once, then enforce complete ledgers for new or semantically changed requirements
+  - claim_key: CLAIM-FAE31AA145393E12
+    claim_text: Markdown sync must baseline existing legacy requirements once, then enforce complete ledgers for new or semantically changed requirements by quarantining the requirement, not by refusing the whole sync
     role: normative
     status: modeled
     span:
       start: 0
-      end: 137
-    reason: Grounded by the linked fact with this claim key.
+      end: 201
 logic_claims:
-  - CLAIM-944B73FD47FD3F8A
+  - CLAIM-FAE31AA145393E12
 origin:
   kind: agent
   ref: 'Maintainer decision, 2026-11-05, approving the behavior splits of broad requirements in the KB gold-standard review (split batch 4): "ok"'
@@ -35,11 +34,11 @@ tags:
 id: REQ-kibi-legacy-ledger-baseline
 type: req
 ---
-Markdown sync must baseline existing legacy requirements once, then enforce complete ledgers for new or semantically changed requirements.
+Markdown sync must baseline existing legacy requirements once, then enforce complete ledgers for new or semantically changed requirements by quarantining the requirement, not by refusing the whole sync.
 
 ## Context
 
-Projects that predate proposition ledgers keep working after an upgrade, but no new or reworded requirement escapes the ledger by riding on the baseline.
+Projects that predate proposition ledgers keep working after an upgrade, but no new or reworded requirement escapes the ledger by riding on the baseline. Sync enforces the ledger of a new or changed requirement by quarantining that requirement (INVENTORY_INGESTION_FAILED), so the rest of the KB still compiles; kibi check blocks until it is fixed.
 
 Proposition ledgers are what lets Kibi prove a requirement from its own words, so a ledger that skips or rebinds a sentence would let a requirement look proved while saying something else.
 
@@ -50,3 +49,4 @@ Split from REQ-kibi-proposition-complete-ingestion, which held two behaviors: co
 ## Source
 
 > Maintainer decision, 2026-11-05, approving the behavior splits of broad requirements in the KB gold-standard review (split batch 4): "ok"
+Maintainer decision, 2026-12-14, approving the per-source quarantine design as proposed.

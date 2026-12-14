@@ -594,3 +594,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8a616bfce67d
+  - type: implements
+    from: SYM-discoverSourceFiles
+    to: REQ-kibi-sync-remains-all-or-nothing-for-workspace-faults
+    created_at: 2026-12-14T11:25:20.125Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8004d753aed3
+  - type: covered_by
+    from: SYM-discoverSourceFiles
+    to: TEST-kibi-sync-workspace-faults
+    created_at: 2026-12-14T11:25:20.157Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3eb085b202ec

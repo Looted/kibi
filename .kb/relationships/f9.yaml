@@ -570,3 +570,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3c21593f4e53
+  - type: constrains
+    from: REQ-kibi-quarantine-relationships
+    to: FACT-kibi-sync-quarantine-relationships-subject
+    created_at: 2026-12-14T11:14:59.664Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a6cb3f31ff9f
+  - type: requires_property
+    from: REQ-kibi-quarantine-relationships
+    to: FACT-kibi-quarantine-does-not-assert-relationship-to-quarantined-endpoint
+    created_at: 2026-12-14T11:14:59.716Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-69232e8f8540
+  - type: requires_property
+    from: REQ-kibi-quarantine-relationships
+    to: FACT-kibi-quarantine-counts-blocked-relationships-on-quarantine-finding
+    created_at: 2026-12-14T11:14:59.741Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-36c4f9d4aaea
+  - type: requires_property
+    from: REQ-kibi-quarantine-relationships
+    to: FACT-kibi-quarantine-blocked-relationships-not-reported-as-dangling-or-parity
+    created_at: 2026-12-14T11:14:59.763Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-45954589ec8b
+  - type: specified_by
+    from: REQ-kibi-quarantine-relationships
+    to: SCEN-kibi-quarantine-relationships
+    created_at: 2026-12-14T11:14:59.778Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8d00eb0c1e1a
+  - type: specified_by
+    from: REQ-kibi-quarantine-relationships
+    to: SCEN-NEG-kibi-quarantine-relationships-DUPLICATE-FINDINGS
+    created_at: 2026-12-14T11:14:59.797Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6293935768cf
