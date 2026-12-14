@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import {
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   realpathSync,
@@ -45,6 +46,12 @@ beforeEach(() => {
   writeFileSync(
     path.join(root, ".kb/requirements/REQ-BAD.md"),
     "---\nid: REQ-BAD\ntitle: Bad\nstatus: wip\ntype: req\n---\n\nMust do a thing.\n",
+  );
+  // A healthy source, so the store compiles beside the quarantined one.
+  mkdirSync(path.join(root, ".kb/scenarios"), { recursive: true });
+  writeFileSync(
+    path.join(root, ".kb/scenarios/SCEN-OK.md"),
+    "---\nid: SCEN-OK\ntitle: Ok\nstatus: active\ntype: scenario\n---\n\nGiven a source, when it compiles, then it is in the store.\n",
   );
   vcs("add", "--all");
   vcs("commit", "-q", "-m", "base");
