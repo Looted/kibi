@@ -503,3 +503,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-59b8aec14374
+  - type: verified_by
+    from: SCEN-rests-on-exception-reason-asked
+    to: TEST-rests-on-exception-reason-asked
+    created_at: 2026-12-13T09:18:27.801Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-254884b3f9b2
+  - type: assumes
+    from: SCEN-rests-on-exception-reason-asked
+    to: FACT-PROP-rests-on-exception-reason-asked
+    created_at: 2026-12-13T09:18:27.839Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ba89aa07e1af
+  - type: assumes
+    from: SCEN-rests-on-exception-reason-asked
+    to: FACT-PROP-rests-on-exception-detected
+    created_at: 2026-12-13T10:17:46.315Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f05df924681f

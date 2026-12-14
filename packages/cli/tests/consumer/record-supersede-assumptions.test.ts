@@ -172,3 +172,39 @@ describe("a replacement keeps what the old requirement rested on", () => {
     expect(stored(id)?.rests_on).toEqual([CONDITION]);
   }, 300_000);
 });
+
+describe("kb_record asks for the reason an exception rests on", () => {
+  const CLAUSE = "Batches already queued are left untouched.";
+
+  function steps(result: Result): Json[] {
+    const actions = (result.data.envelopeNextActions ??
+      result.data.nextActions ??
+      []) as Json[];
+    return actions.filter((action) => String(action.reason).includes(CLAUSE));
+  }
+
+  test("a statement that leaves something out, with no rests_on, gets a required step", () => {
+    const result = succeed("record", {
+      statement: `The sync batch holds at most 50 rows. ${CLAUSE}`,
+      why: "Reason not stated",
+      saidBy: "user",
+      quote: `Cap the batch at 50 rows. Don't touch the batches already queued: there are only three and I clear them by hand.`,
+      code: [{ file: "src/batch.ts", symbol: "syncBatch" }],
+    });
+    const [step] = steps(result);
+    expect(step?.required).toBe(true);
+    expect(step?.operation).toBe("kb_upsert");
+  }, 240_000);
+
+  test("the person's words in restsOn clear it", () => {
+    const result = succeed("record", {
+      statement: `The sync batch holds at most 100 rows. ${CLAUSE}`,
+      why: "Reason not stated",
+      saidBy: "user",
+      quote: `Cap the batch at 100 rows. Don't touch the batches already queued: there are only three and I clear them by hand.`,
+      restsOn: ["Don't touch the batches already queued"],
+      code: [{ file: "src/batch.ts", symbol: "syncBatch" }],
+    });
+    expect(steps(result)).toEqual([]);
+  }, 240_000);
+});

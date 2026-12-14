@@ -70,19 +70,62 @@ export function meaningfulTerms(text: string): Set<string> {
 /** Terms two texts must share for one to be about the other. */
 const SHARED_TERMS = 2;
 
+/** Whether two texts share at least {@link SHARED_TERMS} meaningful terms. */
+function shareTerms(left: string, right: string): boolean {
+  const wanted = meaningfulTerms(left);
+  let shared = 0;
+  for (const term of meaningfulTerms(right)) if (wanted.has(term)) shared++;
+  return shared >= SHARED_TERMS;
+}
+
 /**
  * Whether `quoted` (what the person said, as cited in `origin.ref`) says that
  * `item` no longer holds: one of its sentences ends with a cue such as "no
  * longer" or "deleted" and shares at least two meaningful terms with the item.
  */
 export function saysNoLongerHolds(quoted: string, item: string): boolean {
-  const wanted = meaningfulTerms(item);
-  return sentencesOf(quoted).some((sentence) => {
-    if (!ENDING_CUE.test(sentence)) return false;
-    let shared = 0;
-    for (const term of meaningfulTerms(sentence))
-      if (wanted.has(term)) shared++;
-    return shared >= SHARED_TERMS;
+  return sentencesOf(quoted).some(
+    (sentence) => ENDING_CUE.test(sentence) && shareTerms(sentence, item),
+  );
+}
+
+/**
+ * Words that say a statement leaves something out of its own rule: "left
+ * untouched", "except", "apart from", "other than", "excluding", "does not
+ * apply to", "does not touch", and "leave/keep ... as it is".
+ */
+export const EXCEPTION_CUE =
+  /\b(?:left (?:untouched|alone)|untouched|except|apart from|other than|exclud(?:e|es|ed|ing)|(?:does|do) not (?:apply to|touch)|not apply to|(?:leave|leaves|left|keep|keeps|kept)\b[^.!?]{0,60}\bas (?:it is|they are|is))\b/i;
+
+/** Longest exception clause quoted back. */
+const EXCEPTION_CLAUSE_CHARS = 160;
+
+/**
+ * The sentences of a statement that leave something out of its rule (see
+ * {@link EXCEPTION_CUE}), each cut with {@link clipClause}, in reading order.
+ */
+export function exceptionClauses(statement: string): string[] {
+  return sentencesOf(statement.replace(/\s+/g, " "))
+    .filter((sentence) => EXCEPTION_CUE.test(sentence))
+    .map((sentence) => clipClause(sentence, EXCEPTION_CLAUSE_CHARS));
+}
+
+/**
+ * Whether `restsOn` holds something the person said about `clause`: an entry
+ * that occurs in `quoted` (their words as cited in `origin.ref`, compared
+ * without case, punctuation or spacing) and shares at least two meaningful
+ * terms with the clause. An entry the person did not say, such as a fact the
+ * agent read in the code, never covers it, however many terms it shares.
+ */
+export function restsOnCoversException(
+  clause: string,
+  restsOn: readonly string[],
+  quoted: string | undefined,
+): boolean {
+  const said = ` ${normalized(quoted ?? "")} `;
+  return restsOn.some((entry) => {
+    const own = normalized(entry);
+    return own !== "" && said.includes(` ${own} `) && shareTerms(entry, clause);
   });
 }
 
