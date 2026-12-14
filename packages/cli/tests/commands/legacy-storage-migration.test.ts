@@ -16,6 +16,7 @@ import {
   planLegacyStorageMigration,
   rewritePendingSourceReceiptPaths,
 } from "../../src/commands/legacy-storage-migration.js";
+import { pendingReceiptPath } from "../../src/operations/mutation/source-authoring.js";
 
 function writeReq(root: string, dir: string, id: string, body = "body"): void {
   mkdirSync(path.join(root, dir), { recursive: true });
@@ -290,27 +291,19 @@ describe("legacy storage migration", () => {
       },
     ]);
     expect(rewritten).toBe(2);
-    const legacy = JSON.parse(
+    // Both receipts named one file: the rewritten receipt takes the name of
+    // the new path, and the second does not replace it.
+    const canonical = JSON.parse(
       readFileSync(
-        path.join(tmpDir, ".kb", "recovery", "pending-sources", "legacy.json"),
+        pendingReceiptPath(tmpDir, ".kb/requirements/REQ-ONE.md"),
         "utf8",
       ),
     ) as { path: string; afterHash: string };
-    expect(legacy.path).toBe(".kb/requirements/REQ-ONE.md");
-    expect(legacy.afterHash).toHaveLength(64);
-    const explicit = JSON.parse(
-      readFileSync(
-        path.join(
-          tmpDir,
-          ".kb",
-          "recovery",
-          "pending-sources",
-          "explicit.json",
-        ),
-        "utf8",
-      ),
-    ) as { path: string };
-    expect(explicit.path).toBe(".kb/requirements/REQ-ONE.md");
+    expect(canonical.path).toBe(".kb/requirements/REQ-ONE.md");
+    expect(canonical.afterHash).toHaveLength(64);
+    const pending = path.join(tmpDir, ".kb", "recovery", "pending-sources");
+    expect(existsSync(path.join(pending, "legacy.json"))).toBe(false);
+    expect(existsSync(path.join(pending, "explicit.json"))).toBe(false);
   });
 });
 

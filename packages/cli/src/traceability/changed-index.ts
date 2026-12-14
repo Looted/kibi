@@ -12,6 +12,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { InputError } from "../cli-errors.js";
 
 /** A scratch git index holding the working tree's changes over the index. */
 export type ChangedIndex = Readonly<{
@@ -206,6 +207,8 @@ export function prepareChangedIndex(
       return buildInTempDir(workspaceRoot, realIndex, scope, git, gitPath, env);
     }
   } catch (error) {
+    // A named path that cannot be judged is the caller's input to fix.
+    if (error instanceof InputError) throw error;
     throw new Error(
       `Could not build the index of the working tree's changes: ${(error as Error).message}`,
       { cause: error },
@@ -235,6 +238,14 @@ function addablePaths(
       ),
     ),
   ];
+  const outside = relative.filter(
+    (file) => file === ".." || file.startsWith(`..${path.sep}`),
+  );
+  if (outside.length > 0)
+    throw new InputError(
+      "VALIDATION_FAILED",
+      `${outside.join(", ")} ${outside.length === 1 ? "is" : "are"} outside the workspace, so there is nothing to judge. Name paths inside ${path.basename(workspaceRoot) || "the workspace"} (paths are read from the directory the command runs in).`,
+    );
   // A path git does not track lists nothing; a tracked directory lists
   // the files under it.
   const tracked = git(["ls-files", "-z", "--", ...relative], {
@@ -256,7 +267,8 @@ function addablePaths(
     (file) => !committed.some((t) => t === file || t.startsWith(`${file}/`)),
   );
   if (missing.length > 0)
-    throw new Error(
+    throw new InputError(
+      "VALIDATION_FAILED",
       `${missing.join(", ")} ${missing.length === 1 ? "is" : "are"} neither in the working tree nor tracked by git, so there is nothing to judge (paths are read from the directory the command runs in).`,
     );
   return relative.filter(

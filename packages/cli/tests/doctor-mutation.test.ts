@@ -77,6 +77,8 @@ const ENV_KEYS = [
   "KIBI_JEV_MODEL",
   "KIBI_JEV_TIMEOUT_MS",
   "PATH",
+  "HOME",
+  "XDG_CACHE_HOME",
 ] as const;
 const savedEnv = new Map<string, string | undefined>();
 const roots: string[] = [];
@@ -264,6 +266,8 @@ beforeEach(() => {
     delete process.env[key];
   }
   cwd = tempDir();
+  // No OpenCode plugin of the machine this suite runs on is seen.
+  process.env.HOME = cwd;
   hooksDir = path.join(cwd, "hooks");
   mkdirSync(hooksDir);
   // The managed hooks find this project-local CLI from the repository root.
@@ -758,6 +762,7 @@ describe("doctor report", () => {
     const result = await report();
     expect(result.checks.map((entry) => entry.name)).toStrictEqual([
       "Kibi release",
+      "Host plugins",
       "Kibi updates",
       "SWI-Prolog",
       ".kb/ directory",
@@ -900,6 +905,7 @@ describe("doctor report", () => {
     expect(logs).toStrictEqual([
       "Kibi Environment Diagnostics\n",
       "✓ Kibi release: Kibi 2026.1 (KB schema 3, protocol p1, api1)",
+      "✓ Host plugins: No OpenCode plugin install found",
       "! Kibi updates: Update available",
       "  → Run: upgrade",
       "✓ SWI-Prolog: Version 9.2.0 from the bundled build at /opt/swipl; required libraries load",

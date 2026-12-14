@@ -70,6 +70,7 @@ import {
   applySymbolLegacyLinks,
   planSymbolLegacyLinks,
 } from "../operations/migration/symbol-legacy-links.js";
+import { consolidatePendingSourceReceipts } from "../operations/mutation/source-authoring.js";
 import type {
   MigrationAction,
   MigrationPlan,
@@ -535,16 +536,31 @@ async function refreshMigratedSymbolCoordinates(
     printWarning(coordinateRefreshFailureMessage(refresh.reason));
 }
 
+/**
+ * Fold stray pending-source receipts into the one receipt per path that
+ * later writes update; see consolidatePendingSourceReceipts.
+ */
+function consolidateReceipts(cwd: string, dryRun: boolean): number {
+  const folded = consolidatePendingSourceReceipts(cwd, dryRun);
+  if (folded > 0)
+    console.log(
+      `${dryRun ? "dry run: would fold" : "Folded"} ${folded} stray pending-source receipt(s) into the receipt of their file, so kibi sync no longer reads a stale hash for it.`,
+    );
+  return folded;
+}
+
 function describeRederivation(plan: InventoryRederivation): string {
   const { keptModeled, roleChanges, newlyUnresolved, downgradedModeled } =
     plan.summary;
+  if (plan.derived)
+    return `${plan.requirementId}: ${keptModeled} claim(s) modeled from their grounding links, ${newlyUnresolved} recorded as missing`;
   return `${plan.requirementId}: ${keptModeled} modeled claim(s) kept, ${roleChanges} role change(s), ${newlyUnresolved} claim(s) now unresolved, ${downgradedModeled} modeled claim(s) downgraded`;
 }
 
 function printManualRederivations(plans: readonly InventoryRederivation[]) {
   for (const plan of plans) {
     printWarning(
-      `${plan.requirementId} (${plan.path}) no longer matches the current semantic advisor and needs a manual fix: ${plan.reasons.join("; ")}. Run 'kibi migrate --format json' for the exact repair steps.${plan.rederivableByDroppingGrounding ? ` Or approve semantic-inventory-rederive-drop-grounding-${plan.requirementId} with --apply-safe --approved-action to drop the ${plan.orphanedGrounding.length} orphaned grounding link(s).` : ""}`,
+      `${plan.requirementId} (${plan.path}) ${plan.derived ? "states no semantic inventory and needs a manual fix" : "no longer matches the current semantic advisor and needs a manual fix"}: ${plan.reasons.join("; ")}. Run 'kibi migrate --format json' for the exact repair steps.${plan.rederivableByDroppingGrounding ? ` Or approve semantic-inventory-rederive-drop-grounding-${plan.requirementId} with --apply-safe --approved-action to drop the ${plan.orphanedGrounding.length} orphaned grounding link(s).` : ""}`,
     );
   }
 }
@@ -563,7 +579,7 @@ function rederiveDriftedInventories(
     const safe = plans.filter((candidate) => candidate.safe);
     for (const plan of safe) {
       console.log(
-        `dry run: would re-derive the semantic inventory of ${describeRederivation(plan)}.`,
+        `dry run: would ${plan.derived ? "derive" : "re-derive"} the semantic inventory of ${describeRederivation(plan)}.`,
       );
     }
     const manual = plans.filter((candidate) => !candidate.safe);
@@ -579,7 +595,7 @@ function rederiveDriftedInventories(
     rederived.includes(candidate.requirementId),
   )) {
     console.log(
-      `Re-derived the semantic inventory of ${describeRederivation(plan)}.`,
+      `${plan.derived ? "Derived" : "Re-derived"} the semantic inventory of ${describeRederivation(plan)}.`,
     );
   }
   printManualRederivations(result.manual);
@@ -1108,6 +1124,7 @@ export async function migrateCommand(
   const generatedManifestsBefore = readGeneratedManifestBytes(cwd);
 
   if (!needsStorageMigration && !needsSchemaUpgrade) {
+    const receiptsFolded = consolidateReceipts(cwd, options.dryRun === true);
     const { planPolarityValueBackfill, applyPolarityValueBackfill } =
       await import("../operations/migration/polarity-values.js");
     const polarityCount = options.dryRun
@@ -1123,6 +1140,7 @@ export async function migrateCommand(
     const lifecycle = repairLifecycleFindings(cwd, options.dryRun === true);
     const legacyLinks = markLegacySymbolLinks(cwd, options.dryRun === true);
     const rewroteSources =
+      receiptsFolded > 0 ||
       polarityCount > 0 ||
       typesStated > 0 ||
       statuses.mapped > 0 ||
@@ -1513,6 +1531,7 @@ export async function migrateCommand(
   // Source rewrites run before the manifest records the new schema, so an
   // interrupted run is retried by the next 'kibi migrate --yes'; both are
   // idempotent.
+  consolidateReceipts(cwd, false);
   const originBackfill = originBackfillStep
     ? applyOriginBackfill(cwd, migratedAt)
     : { written: [], skipped: [], previouslyStamped: 0 };

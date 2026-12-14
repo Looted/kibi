@@ -13,13 +13,18 @@ import {
   recallOperation,
   rememberSkillLoad,
   telemetryCrash,
+  telemetryFailureKind,
   telemetryField,
+  telemetryLevel,
   telemetryRootError,
   telemetryRule,
 } from "./telemetry-signals.js";
 
 export type { OperationSignals, RejectionIssue } from "./telemetry-signals.js";
-export { telemetryRootError } from "./telemetry-signals.js";
+export {
+  PROVE_FAILURE_KINDS,
+  telemetryRootError,
+} from "./telemetry-signals.js";
 
 /**
  * Anonymous usage telemetry shared by the CLI, the MCP server and the host
@@ -957,6 +962,9 @@ function signalProperties(
     search_repeat: recall.searchRepeat,
     crash_frame: crash.frame,
     crash_fingerprint: crash.fingerprint,
+    // Why a proof run produced no receipts; the level `kibi init` recorded.
+    failure_kind: telemetryFailureKind(signals.failureKind),
+    level: telemetryLevel(signals.level),
   };
 }
 

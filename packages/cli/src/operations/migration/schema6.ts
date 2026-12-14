@@ -48,6 +48,7 @@ import {
 } from "../../public/operations/schema6-check-actions.js";
 import { readAllShards } from "../../relationships/shards.js";
 import { KB_PATHS } from "../../utils/kb-paths.js";
+import { consolidatePendingSourceReceipts } from "../mutation/source-authoring.js";
 import {
   CLAIM_SUBJECT_ANCHOR_ACTION_PREFIX,
   CLAIM_SUBJECT_ANCHOR_REVIEW_CODE,
@@ -173,6 +174,14 @@ export const BODY_CONTEXT_SCHEMA_VERSION = 8;
 /** The KB schema generation that adds decision firmness. */
 export const DECISION_FIRMNESS_SCHEMA_VERSION = 9;
 
+/**
+ * Automatic: fold the stray pending-source receipts a legacy storage move
+ * left, so a later write to the file cannot leave one with a stale hash.
+ */
+export const PENDING_SOURCE_RECEIPTS_FOLD_CODE = "pending_source_receipts_fold";
+export const PENDING_SOURCE_RECEIPTS_FOLD_ACTION_ID =
+  "pending-source-receipts-fold";
+
 /** Automatic: re-derive a drifted inventory with the current advisor. */
 export const SEMANTIC_INVENTORY_REDERIVE_CODE = "semantic_inventory_rederive";
 /** Review: a drifted inventory Kibi cannot re-derive safely. */
@@ -253,13 +262,16 @@ function rederiveAction(
       },
     ],
     evidence: {
-      reason:
-        "The stored semantic inventory no longer matches the current semantic advisor, so kibi sync rejects this requirement.",
+      reason: plan.derived
+        ? "The requirement states no semantic inventory, which kibi sync demands of a requirement the store does not already hold."
+        : "The stored semantic inventory no longer matches the current semantic advisor, so kibi sync rejects this requirement.",
       ingestionErrors: plan.errors,
       summary: plan.summary,
       changes: changed,
       contractHash: plan.contractHash,
-      rule: "Claims whose claim_key and claim_text still match keep their status and grounding; new or changed claims are unresolved, never modeled.",
+      rule: plan.derived
+        ? "The inventory is derived from the prose as kb_upsert derives it: a claim a grounding link already names is modeled, every other assertive claim is recorded as missing, and nothing is invented."
+        : "Claims whose claim_key and claim_text still match keep their status and grounding; new or changed claims are unresolved, never modeled.",
       ...(after === undefined
         ? {}
         : {
@@ -287,7 +299,7 @@ function reviewAction(plan: InventoryRederivation): MigrationAction {
     safety: "review",
     invocation: {
       kind: "review",
-      instruction: `${plan.requirementId} (${plan.path}) no longer matches the current semantic advisor and cannot be re-derived automatically: ${plan.reasons.join("; ")}. Fix it in ${plan.path} itself: kibi sync rejects this requirement, so store-backed tools (kb_upsert, kb_delete) cannot see it until it compiles. In its front matter, write the re-derived contract from this action's evidence.contract (semantic_inventory, logic_claims, semantic_source_hash and their version fields), then make modeled claims and requires_* links match one to one: re-ground or remove each listed grounding link, and keep a claim modeled only while a grounding fact with the same claim_key remains. Run kibi sync to confirm.${plan.rederivableByDroppingGrounding ? ` Or approve semantic-inventory-rederive-drop-grounding-${plan.requirementId}, which writes that contract and removes exactly the listed orphaned grounding links.` : ""} To see how the advisor reads the prose, run \`kibi model --input -\` with {"mode":"analyze","type":"req","id":"${plan.requirementId}","text":<the requirement's semantic_text, or its statement when it has none>}.`,
+      instruction: `${plan.requirementId} (${plan.path}) ${plan.derived ? "states no semantic inventory and its inventory cannot be derived automatically" : "no longer matches the current semantic advisor and cannot be re-derived automatically"}: ${plan.reasons.join("; ")}. Fix it in ${plan.path} itself: kibi sync rejects this requirement, so store-backed tools (kb_upsert, kb_delete) cannot see it until it compiles. In its front matter, write the re-derived contract from this action's evidence.contract (semantic_inventory, logic_claims, semantic_source_hash and their version fields), then make modeled claims and requires_* links match one to one: re-ground or remove each listed grounding link, and keep a claim modeled only while a grounding fact with the same claim_key remains. Run kibi sync to confirm.${plan.rederivableByDroppingGrounding ? ` Or approve semantic-inventory-rederive-drop-grounding-${plan.requirementId}, which writes that contract and removes exactly the listed orphaned grounding links.` : ""} To see how the advisor reads the prose, run \`kibi model --input -\` with {"mode":"analyze","type":"req","id":"${plan.requirementId}","text":<the requirement's semantic_text, or its statement when it has none>}.`,
     },
     affectedEntityIds: [plan.requirementId],
     affectedFiles: [plan.path],
@@ -1225,6 +1237,30 @@ export function buildSchema6MigrationFragment(input: {
       );
     }
   }
+  // A receipt names one path; strays left by an earlier storage move make a
+  // later rewrite of the file read as hash drift at the next sync.
+  const strays = consolidatePendingSourceReceipts(input.workspaceRoot, true);
+  if (strays > 0) {
+    actions.push(
+      migrationAction({
+        id: PENDING_SOURCE_RECEIPTS_FOLD_ACTION_ID,
+        code: PENDING_SOURCE_RECEIPTS_FOLD_CODE,
+        category: "schema",
+        safety: "automatic",
+        autoApplicable: true,
+        invocation: { kind: "cli", command_argv: ["kibi", "migrate", "--yes"] },
+        affectedEntityIds: [],
+        affectedFiles: [".kb/recovery/pending-sources"],
+        postconditions: [{ rule: "pending-source-receipts", strays: 0 }],
+        evidence: {
+          reason:
+            "A pending-source receipt names the untracked file it vouches for, and every write rebinds the receipt that carries the file's name. These receipts hold a path under another name, so a later rewrite of the file leaves them with its old hash and kibi sync refuses the file as hash drift. Each is folded into the receipt of its file; no authored source is touched.",
+          count: strays,
+          preserves: "every authored source file",
+        },
+      }),
+    );
+  }
   const drift = planInventoryRederivation(input.workspaceRoot);
   for (const plan of drift) {
     const action = plan.safe ? rederiveAction(plan) : reviewAction(plan);
@@ -1535,6 +1571,10 @@ export async function applySchema6MigrationAction(
       applyPositiveScenarioAcknowledgement(context.workspaceRoot);
       return;
     }
+    case PENDING_SOURCE_RECEIPTS_FOLD_CODE: {
+      consolidatePendingSourceReceipts(context.workspaceRoot);
+      return;
+    }
     case SUBJECT_DEFINITION_NOT_STATED_CODE: {
       const result = applySubjectDefinitionPlaceholders(context.workspaceRoot);
       if (result.skipped.length > 0)
@@ -1723,6 +1763,7 @@ export const SCHEMA6_AUTOMATIC_CODES: ReadonlySet<string> = new Set([
   SUPERSEDES_REASON_ACKNOWLEDGE_CODE,
   FIRM_SUPERSEDE_ACKNOWLEDGE_CODE,
   POSITIVE_SCENARIO_ACKNOWLEDGE_CODE,
+  PENDING_SOURCE_RECEIPTS_FOLD_CODE,
   SUBJECT_DEFINITION_NOT_STATED_CODE,
   EVIDENCE_FLOOR_PIN_CODE,
   APPROVAL_FLOOR_PIN_CODE,

@@ -254,6 +254,27 @@ describe("prepareChangedIndex", () => {
     }
   });
 
+  test("a path that cannot be judged is a typed refusal of the input", () => {
+    const refused = (paths: string[]) => {
+      try {
+        prepareChangedIndex(root, paths);
+      } catch (error) {
+        return error as { code?: string; message: string };
+      }
+      throw new Error("expected a refusal");
+    };
+    expect(refused(["never-existed.ts"]).code).toBe("VALIDATION_FAILED");
+    expect(refused(["never-existed.ts"]).message).not.toContain(
+      "Could not build",
+    );
+    const outside = refused(["../elsewhere.ts", "../.."]);
+    expect(outside.code).toBe("VALIDATION_FAILED");
+    expect(outside.message).toContain(
+      "../elsewhere.ts, ../.. are outside the workspace",
+    );
+    expect(refused([".."]).message).toContain(".. is outside the workspace");
+  });
+
   test("a named path whose deletion or rename is already staged is judged", () => {
     git(["rm", "-q", "--cached", "gone.ts"]);
     git(["mv", "b.ts", "moved.ts"]);
