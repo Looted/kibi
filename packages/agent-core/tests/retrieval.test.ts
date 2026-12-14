@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  type DecisionCard,
   INDEX_FORMAT,
   type RetrievalEdge,
   type RetrievalEntity,
@@ -578,6 +579,42 @@ describe("formatCardLine", () => {
       expect(
         formatCardLine({ ...(card as NonNullable<typeof card>), ...closed }),
       ).not.toContain("rests on");
+  });
+
+  test("a current card names what the closed requirement it supersedes rested on and it does not hold", () => {
+    const stopgap = "Only three test pallets are left on the dock";
+    const index = buildRetrievalIndex(
+      [
+        req("REQ-bay-old", "Pallets are assigned a bay", {
+          status: "closed",
+          rests_on: [stopgap, "Bays are numbered"],
+        }),
+        req("REQ-bay-new", "Pallets are assigned a bay and a lane", {
+          rests_on: ["Bays are numbered"],
+        }),
+      ],
+      [
+        {
+          from: "REQ-bay-new",
+          to: "REQ-bay-old",
+          relationship: "supersedes",
+        },
+      ],
+      { fileExists: () => false },
+    );
+    const card = retrieve(index, { text: "pallets bay lane" }).cards.find(
+      (found) => found.id === "REQ-bay-new",
+    ) as DecisionCard;
+    expect(card.stillRestedOn).toEqual([
+      { from: "REQ-bay-old", items: [stopgap] },
+    ]);
+    expect(formatCardLine(card)).toBe(
+      `REQ-bay-new: Pallets are assigned a bay and a lane +1 similar\n  rests on: "Bays are numbered"\n  still rested on by REQ-bay-old (closed): "${stopgap}"`,
+    );
+    // A card that is itself replaced shows nothing of the kind.
+    expect(formatCardLine({ ...card, evidence: ["superseded"] })).not.toContain(
+      "still rested on",
+    );
   });
 
   test("statementOf skips rationale sections and retrieve reports best card coverage", () => {

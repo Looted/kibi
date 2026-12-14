@@ -20,17 +20,17 @@ id: TEST-rests-on-drop-needs-cited-words
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-35e741a7c8168b3a21c4539f
+    receipt_id: PR-ff1114df1f45c26027059947
     test_id: TEST-rests-on-drop-needs-cited-words
     scope: end_to_end
     outcome: passed
-    code_snapshot: 563cd67c0fdb629843b7199f44b3be739f95d0da30125674154d55ed77d3e464
-    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-11T08:14:50.552Z'
-    finished_at: '2026-12-11T08:15:22.789Z'
-    artifact_digest: 15fa4bfd82e3cb170458cbcdca8c070e94517e241648e4a529aae47832a3ea49
+    code_snapshot: 8b4c6cfcc25ab53a19c2328641934364303c22e41b08943803955c244da8e30b
+    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
+    started_at: '2026-12-13T08:41:30.539Z'
+    finished_at: '2026-12-13T08:41:59.206Z'
+    artifact_digest: 811b494fdb09abe40fbb4e8f81ca85d740171c17db0a13cfb31de608d1b578e7
     contract_hash: f81075b8db8e6c16ea2336b192f093822c60d2f087b5ae85619e24a30828ed7d
-    binding_hash: 9b7e391b3c714fcf176fdb7ac16c61184498042f5190a29572ce5f808a65cfe0
+    binding_hash: 81c462a081a88bb16c25c1995ff5b5771b4de10ce7fb59abc7dc2d7bf6b31367
     fingerprint: 92fcbab76e967baaef8cde87a256b6c189ee92f92c31153b450204e006c1ca84
     fingerprint_components:
       contract: f81075b8db8e6c16ea2336b192f093822c60d2f087b5ae85619e24a30828ed7d
@@ -55,4 +55,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-Proves REQ-rests-on-drop-needs-cited-words through kb_upsert on a throwaway knowledge base: a superseding write whose rests_on is empty, or leaves out an assumption or a stopgap sentence of the old reason, is refused and stores nothing unless origin.ref cites new words, and one that keeps them or cites words is stored and says what it left out.
+Proves REQ-rests-on-drop-needs-cited-words through kb_upsert on a throwaway knowledge base: a superseding write whose rests_on is empty, or leaves out an assumption or a stopgap sentence of the old reason, is stored with that item kept in rests_on and a note naming it, unless origin.ref quotes the person saying it no longer holds; one that quotes them is stored without it and says what it left out.

@@ -1,18 +1,18 @@
 ---
-title: A superseding write drops what the old requirement rested on without cited words
+title: A superseding write drops what the old requirement rested on without the person's words
 status: active
 fact_kind: property_value
 subject_key: kibi.requirement.rests_on
-property_key: uncited_assumption_drop_accepted
+property_key: omitted_assumptions_dropped_without_quote
 operator: eq
-value_type: bool
-value_bool: true
-tags:
-  - negative-path
+value_type: int
+value_int: 1
 origin:
   kind: agent
-  recorded_at: '2026-12-09T12:02:42.536Z'
+  recorded_at: '2026-12-13T09:08:13.379Z'
+tags:
+  - negative-path
 id: FACT-NEG-rests-on-drop-needs-cited-words
 type: fact
 ---
-An agent supersedes a requirement and sends an empty or partial rests_on, and the write is stored with no words of the person behind it, so the stopgap is gone and nothing says who dropped it.
+An agent supersedes a requirement and sends an empty or partial rests_on with no quote of the person, and the write is stored without the omitted item, so the stopgap is gone and nothing says who dropped it.

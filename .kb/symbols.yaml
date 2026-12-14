@@ -56058,3 +56058,67 @@ symbols:
         target: TEST-kibi-sync-telemetry-quarantine
       - type: executable_for
         target: TEST-kibi-sync-workspace-faults
+  - id: SYM-test-rests-on-closed-requirement-shown
+    title: Cards, answers, query results and hook rows show what a closed predecessor rested on suite
+    status: active
+    sourceFile: packages/agent-core/tests/retrieval.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T08:38:34.440Z
+    relationships:
+      - type: executable_for
+        target: TEST-rests-on-closed-requirement-shown
+  - id: SYM-agent-core-assumption-text-says-no-longer-holds
+    title: saysNoLongerHolds
+    status: active
+    sourceFile: packages/agent-core/src/assumption-text.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T08:40:16.595Z
+    relationships:
+      - type: covered_by
+        target: TEST-rests-on-drop-needs-cited-words
+      - type: implements
+        target: REQ-rests-on-drop-needs-cited-words
+  - id: SYM-agent-core-assumption-text-still-rested-on
+    title: stillRestedOn
+    status: active
+    sourceFile: packages/agent-core/src/assumption-text.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T08:40:19.018Z
+    relationships:
+      - type: covered_by
+        target: TEST-rests-on-closed-requirement-shown
+      - type: implements
+        target: REQ-rests-on-closed-requirement-shown
+  - id: SYM-agent-core-assumption-text-still-rested-on-texts
+    title: stillRestedOnTexts
+    status: active
+    sourceFile: packages/agent-core/src/assumption-text.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T08:40:21.293Z
+    relationships:
+      - type: covered_by
+        target: TEST-rests-on-closed-requirement-shown
+      - type: implements
+        target: REQ-rests-on-closed-requirement-shown
+  - id: SYM-agent-core-assumption-text-describe-still-rested-on
+    title: describeStillRestedOn
+    status: active
+    sourceFile: packages/agent-core/src/assumption-text.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T08:40:23.555Z
+    relationships:
+      - type: covered_by
+        target: TEST-rests-on-closed-requirement-shown
+      - type: implements
+        target: REQ-rests-on-closed-requirement-shown

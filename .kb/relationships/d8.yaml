@@ -559,3 +559,59 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d2df237a4b27
+  - type: constrains
+    from: REQ-rests-on-closed-requirement-shown
+    to: FACT-SUBJ-kibi-requirement-rests-on
+    created_at: 2026-12-13T08:38:48.858Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eac36a7d71e4
+  - type: specified_by
+    from: REQ-rests-on-closed-requirement-shown
+    to: SCEN-rests-on-closed-requirement-shown
+    created_at: 2026-12-13T08:38:48.902Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2890c45bfbfa
+  - type: specified_by
+    from: REQ-rests-on-closed-requirement-shown
+    to: SCEN-NEG-rests-on-closed-requirement-shown
+    created_at: 2026-12-13T08:38:48.912Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a64fb27a9b7f
+  - type: verified_by
+    from: REQ-rests-on-closed-requirement-shown
+    to: TEST-rests-on-closed-requirement-shown
+    created_at: 2026-12-13T08:38:48.923Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4b2004a21287
+  - type: relates_to
+    from: REQ-rests-on-closed-requirement-shown
+    to: REQ-rests-on-shown-with-requirement
+    created_at: 2026-12-13T08:38:48.933Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6807f250c427
+  - type: relates_to
+    from: REQ-rests-on-closed-requirement-shown
+    to: REQ-rests-on-carried-on-supersede
+    created_at: 2026-12-13T08:38:48.942Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dec53a68040e
+  - type: relates_to
+    from: REQ-rests-on-closed-requirement-shown
+    to: REQ-rests-on-drop-needs-cited-words
+    created_at: 2026-12-13T08:38:48.959Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4a6d1e370d40
+  - type: requires_property
+    from: REQ-rests-on-closed-requirement-shown
+    to: FACT-PROP-rests-on-closed-requirement-shown
+    created_at: 2026-12-13T09:08:22.478Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-63c8f30663aa

@@ -622,6 +622,58 @@ describe("agent-core knowledge index", () => {
     });
   });
 
+  test("a current requirement shows what the closed one it supersedes rested on and it does not hold", () => {
+    const root = tempDir("kibi-agent-core-still-rested-");
+    const closedStopgap =
+      "The pallets still on the dock are left untouched: there are only three and they are staff test pallets, to be deleted by hand.";
+    write(
+      root,
+      ".kb/requirements/REQ-bay-old.md",
+      `---\nid: REQ-bay-old\ntitle: Pallets are assigned a bay\nstatus: closed\nrests_on:\n  - ${closedStopgap}\n  - Bays are numbered\n---\n`,
+    );
+    write(
+      root,
+      ".kb/requirements/REQ-bay-new.md",
+      "---\nid: REQ-bay-new\ntitle: Pallets are assigned a bay and a lane\nstatus: open\nrests_on:\n  - Bays are numbered.\n---\n",
+    );
+    write(
+      root,
+      ".kb/requirements/REQ-bay-open.md",
+      "---\nid: REQ-bay-open\ntitle: Open predecessor\nstatus: open\nrests_on:\n  - Something\n---\n",
+    );
+    write(
+      root,
+      ".kb/requirements/REQ-bay-newer.md",
+      "---\nid: REQ-bay-newer\ntitle: Pallets keep their bay\nstatus: open\n---\n",
+    );
+    const shard = (id: string) =>
+      createHash("sha256").update(id).digest("hex").slice(0, 2);
+    for (const [from, to] of [
+      ["REQ-bay-new", "REQ-bay-old"],
+      ["REQ-bay-newer", "REQ-bay-open"],
+    ] as const)
+      write(
+        root,
+        `.kb/relationships/${shard(from)}.yaml`,
+        `relationships:\n  - type: supersedes\n    from: ${from}\n    to: ${to}\n`,
+      );
+    const summary = readEntitySummary(root, "REQ-bay-new");
+    expect(summary.stillRestedOn).toEqual([
+      { from: "REQ-bay-old", items: [closedStopgap] },
+    ]);
+    expect(describeEntity(summary)).toContain(
+      `(still rested on by REQ-bay-old (closed): ${JSON.stringify(closedStopgap)})`,
+    );
+    // The closed requirement is replaced, so it shows nothing of its own;
+    // an open predecessor is not a closed one.
+    expect(
+      readEntitySummary(root, "REQ-bay-old").stillRestedOn,
+    ).toBeUndefined();
+    expect(
+      readEntitySummary(root, "REQ-bay-newer").stillRestedOn,
+    ).toBeUndefined();
+  });
+
   test("the package entry re-exports the shared adapter surface", () => {
     expect(agentCore.classifyPath).toBe(classifyPath);
     expect(agentCore.canonicalKbToolName).toBe(canonicalKbToolName);

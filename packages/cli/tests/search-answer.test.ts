@@ -251,6 +251,42 @@ describe("search answer layer", () => {
     expect(answer.observations.map((note) => note.id)).toEqual(["FACT-NOTE"]);
   });
 
+  test("a current requirement shows what the closed requirement it supersedes rested on that it does not hold", async () => {
+    const stopgap = "Only three test pallets are left on the dock";
+    const entities: Record<string, Row> = {
+      ...ENTITIES,
+      "REQ-OLD": {
+        ...(ENTITIES["REQ-OLD"] as Row),
+        status: "closed",
+        rests_on: [stopgap, "Bays are numbered"],
+      },
+      "REQ-NEW": {
+        ...(ENTITIES["REQ-NEW"] as Row),
+        rests_on: ["Bays are numbered."],
+      },
+    };
+    const answer = await buildSearchAnswer(fakeKb(entities, EDGES), [
+      match(entities["REQ-NEW"] as Row, 0.9),
+    ]);
+    const [current] = answer.governing;
+    expect(current?.restsOn).toEqual(["Bays are numbered."]);
+    expect(current?.stillRestedOn).toEqual([
+      { from: "REQ-OLD", items: [stopgap] },
+    ]);
+    // A predecessor that is not closed adds nothing.
+    const open = await buildSearchAnswer(
+      fakeKb(
+        {
+          ...entities,
+          "REQ-OLD": { ...entities["REQ-OLD"], status: "open" } as Row,
+        },
+        EDGES,
+      ),
+      [match(entities["REQ-NEW"] as Row, 0.9)],
+    );
+    expect(open.governing[0]?.stillRestedOn).toBeUndefined();
+  });
+
   test("a weak match on a superseded requirement does not pull its replacement in", async () => {
     const entities: Record<string, Row> = {
       ...ENTITIES,
