@@ -327,7 +327,9 @@ describe("legacy requirement statuses and uncompiled sources", () => {
 
       // One written after the first compilation is new authoring: closing it
       // must not leave a current requirement without an inventory. A write
-      // that sends a ledger field for other prose is refused as sent...
+      // whose inventory entries name claims the prose does not state is
+      // refused as sync refuses them (a stale contract field is not: Kibi
+      // replaces it)...
       const later = writeLegacyRequirement(root, "REQ-EDITOR-008", "wip", [
         `semantic_text: ${JSON.stringify(TABLE_BODY)}`,
       ]);
@@ -342,13 +344,18 @@ describe("legacy requirement statuses and uncompiled sources", () => {
           properties: {
             title: "Editor saves drafts",
             status: "closed",
-            semantic_source_hash: "0".repeat(64),
+            semantic_inventory: [
+              {
+                claim_key: "CLAIM-0000000000000000",
+                status: "ambiguous",
+              },
+            ],
           },
         }),
       );
       expect(refusedClose.status).not.toBe(0);
       expect(`${refusedClose.stdout}${refusedClose.stderr}`).toContain(
-        "Proposition-complete ingestion failed: REQ-EDITOR-008 would be written as a current requirement without a complete proposition inventory",
+        "Proposition-complete ingestion failed: semantic_inventory names claim key(s) CLAIM-0000000000000000 that the prose of REQ-EDITOR-008 does not state",
       );
       expect(readFileSync(later, "utf8")).toBe(before);
 

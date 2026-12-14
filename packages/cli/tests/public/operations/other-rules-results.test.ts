@@ -275,7 +275,9 @@ describe("kb_search beside a firm first result", () => {
     // The full sentence is rebuilt from what the result still shows: the ids
     // after the firm requirement, which `otherRules` lists as well.
     const rest = ids.slice(1);
-    expect(rest).toEqual(found.data.otherRules?.map((rule) => rule.id));
+    const otherRules = found.data.otherRules;
+    if (!otherRules) throw new Error("expected otherRules");
+    expect(rest).toEqual(otherRules.map((rule) => rule.id));
     expect(
       asks[0]?.reason.replace(
         "(the rest of requirementIds)",

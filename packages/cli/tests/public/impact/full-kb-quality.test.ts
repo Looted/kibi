@@ -476,9 +476,11 @@ describe("collectFullKbQualityDiagnostics", () => {
       checkedAt: "2026-08-14T12:00:00.000Z",
     };
 
-    async function collect(
-      extra: Record<string, unknown>,
-    ): Promise<{ ids: unknown[]; diagnostics: unknown[]; goals: string[] }> {
+    async function collect(extra: Record<string, unknown>): Promise<{
+      ids: unknown[];
+      diagnostics: readonly unknown[];
+      goals: string[];
+    }> {
       const prolog = makeProlog();
       const query = prolog.query.bind(prolog);
       const goals: string[] = [];

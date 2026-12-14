@@ -6,6 +6,7 @@ import {
   MAX_TITLE,
   RECORD_FIELDS,
   type RecordInput,
+  type ResolvedRecordInput,
   SAID_BY,
   assertRecordFields,
   freeRecordId,
@@ -16,7 +17,7 @@ import {
 } from "../../../src/operations/mutation/record.js";
 
 const STATEMENT = "The quota page must list at most twenty client calls.";
-const BASE: RecordInput = {
+const BASE: ResolvedRecordInput = {
   statement: STATEMENT,
   why: "Slow links time out on long call lists.",
   saidBy: "maintainer",

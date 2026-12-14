@@ -14,6 +14,7 @@ import {
 import {
   RECORD_DEPS,
   type RecordDeps,
+  type RecordedRequirement,
   authoredRequirementIds,
   executeRecord,
   recordedDifferences,
@@ -63,7 +64,7 @@ const DECLARATIONS: Record<string, readonly string[]> = {
 };
 
 /** A current requirement that records everything INPUT carries. */
-const RECORDED = {
+const RECORDED: RecordedRequirement = {
   firmness: "default",
   originKind: "agent",
   why: INPUT.why,
@@ -811,7 +812,7 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
     ];
     const duplicate = async (
       input: Record<string, unknown>,
-      recorded: Partial<typeof RECORDED> = {},
+      recorded: Partial<RecordedRequirement> = {},
     ) => {
       const { deps: fake, calls } = deps({
         currentRequirements: async () => current,
@@ -963,7 +964,7 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
         fake,
       );
       expect(
-        (result.structuredContent as { notRecorded: string[] }).notRecorded,
+        (result.structuredContent as Record<string, unknown>).notRecorded,
       ).toEqual([
         "why: REQ-keys records no reason",
         'restsOn: "keys are few" not recorded',

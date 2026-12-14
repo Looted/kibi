@@ -1363,7 +1363,11 @@ describe("a card row says its text once", () => {
     };
   };
 
-  const cases: [string, Record<string, unknown>, string[]][] = [
+  const cases: [
+    string,
+    Record<string, unknown>,
+    ("title" | "status" | "firmness")[],
+  ][] = [
     ["a plain card", {}, ["title"]],
     ["a firm card", { firm: true }, ["title", "firmness"]],
     [
@@ -1406,7 +1410,7 @@ describe("a card row says its text once", () => {
     test(`${name}: leaves out ${dropped.join(", ") || "nothing"} and the line gives it back`, () => {
       const row = rowOf(extra);
       const slim = withoutFieldsOfLine(row);
-      const gone = ["title", "status", "firmness"].filter(
+      const gone = (["title", "status", "firmness"] as const).filter(
         (key) => row.entity[key] !== undefined && !(key in slim.entity),
       );
       expect(gone).toEqual(dropped);

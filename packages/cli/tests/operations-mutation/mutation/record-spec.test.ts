@@ -51,7 +51,8 @@ describe("kb_record's input contract", () => {
     ] as const) {
       const result = prepare({ ...CANONICAL, ...extra });
       expect(result.valid).toBe(false);
-      expect((result as { errors: string[] }).errors.join(" ")).toContain(
+      if (result.valid) throw new Error("expected a refusal");
+      expect(result.errors.join(" ")).toContain(
         `additional properties: ${field}`,
       );
     }

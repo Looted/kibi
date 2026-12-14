@@ -151,17 +151,21 @@ function req(implementedBy: unknown, extra: Partial<UpsertInput> = {}) {
   } as UpsertInput;
 }
 
-async function refusal(
-  input: UpsertInput,
-  using: ImplementedByDeps = deps(),
-): Promise<KbRejection> {
+async function rejection(attempt: Promise<unknown>): Promise<KbRejection> {
   try {
-    await executeUpsertRequest(input, CONTEXT, using);
+    await attempt;
   } catch (error) {
     if (error instanceof KbRejection) return error;
     throw error;
   }
   throw new Error("expected a refusal");
+}
+
+function refusal(
+  input: UpsertInput,
+  using: ImplementedByDeps = deps(),
+): Promise<KbRejection> {
+  return rejection(executeUpsertRequest(input, CONTEXT, using));
 }
 
 describe("executeUpsertRequest", () => {
@@ -1173,17 +1177,14 @@ describe("fileDeclarations", () => {
   });
 
   test("a file outside the workspace or one that cannot be read is refused as kb_upsert refuses it", async () => {
-    const outside = await fileDeclarations(
-      "../keys.ts",
-      "REQ-x",
-      CONTEXT,
-      deps(),
-    ).catch((error: unknown) => error as KbRejection);
+    const outside = await rejection(
+      fileDeclarations("../keys.ts", "REQ-x", CONTEXT, deps()),
+    );
     expect(outside.message).toBe(
       "Upsert of REQ-x rejected: implementedBy names ../keys.ts, which is not a file inside the workspace.",
     );
-    const gone = await fileDeclarations("src/gone.ts", "REQ-x", CONTEXT).catch(
-      (error: unknown) => error as KbRejection,
+    const gone = await rejection(
+      fileDeclarations("src/gone.ts", "REQ-x", CONTEXT),
     );
     expect(gone.message).toBe(
       "Upsert of REQ-x rejected: implementedBy names src/gone.ts, which cannot be read.",
@@ -1250,9 +1251,7 @@ describe("a refused kb_upsert carries the call to send again", () => {
       { sourceFile: "src/keys.ts", symbol: "expire", coveredBy: ["TEST-a"] },
       { sourceFile: "src/gone.ts", symbol: "x" },
     ]);
-    const error = await executeUpsertRequest(input, context, deps()).catch(
-      (failure: unknown) => failure as KbRejection,
-    );
+    const error = await rejection(executeUpsertRequest(input, context, deps()));
     expect(error.retry).toEqual({
       operation: "kb_upsert",
       reason: RETRY_REASON,
@@ -1441,7 +1440,7 @@ describe("a refused kb_upsert carries the call to send again", () => {
           issues: [FIRM_REF_ISSUE],
         },
       };
-      expect(
+      expect<unknown>(
         (await executeUpsertRequest(plain, CONTEXT, returning(valid)))
           .structuredContent,
       ).toEqual(valid);
