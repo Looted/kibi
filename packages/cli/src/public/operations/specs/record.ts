@@ -33,7 +33,7 @@ export const recordSpec = {
         type: "array",
         items: { type: "string" },
         description:
-          "What the decision depends on, as said (scope limit, who uses it, temporary condition), not code behaviour; [] clears.",
+          "What the decision depends on, as said (scope limit, who uses it, temporary condition), not code; [] clears.",
         [SHAPE_GLOSS]: "[footing the person stated, e.g. a scope limit]",
       },
       saidBy: {
