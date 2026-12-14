@@ -156,7 +156,7 @@ describe("source relationship parity", () => {
     ).rejects.toThrow(/Unable to inspect compiled|down|query failed/);
   });
 
-  test("collectSourceRelationshipParityViolations maps discovery and extraction failures", async () => {
+  test("collectSourceRelationshipParityViolations maps discovery failures and leaves extraction failures to the quarantine rule", async () => {
     const root = createGitWorkspace();
     workspaces.push(root);
     const spy = spyOn(discovery, "discoverSourceFiles").mockRejectedValue(
@@ -194,17 +194,7 @@ describe("source relationship parity", () => {
         save: async () => ({ success: true, bindings: {} }),
       },
     );
-    expect(extractionFailures.length).toBeGreaterThan(0);
-    expect(
-      extractionFailures.some(
-        (row) =>
-          row.rule === "source-relationship-parity" &&
-          row.source === ".kb/requirements/BROKEN.md" &&
-          row.description.startsWith(
-            ".kb/requirements/BROKEN.md cannot be compiled, so the entities and relationships it declares are missing from the KB:",
-          ) &&
-          (row.suggestion ?? "").includes("kibi sync"),
-      ),
-    ).toBe(true);
+    // The source-quarantined rule reports it; parity leaves it out.
+    expect(extractionFailures).toEqual([]);
   });
 });

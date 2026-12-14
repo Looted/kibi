@@ -5,12 +5,19 @@
   "businessInputSchema": {
     "type": "object",
     "additionalProperties": false,
-    "required": ["scope", "scopeFingerprint", "reviewer", "files"],
+    "required": [
+      "scope",
+      "scopeFingerprint",
+      "reviewer",
+      "files"
+    ],
     "properties": {
       "scope": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["kind"],
+        "required": [
+          "kind"
+        ],
         "properties": {
           "kind": {
             "const": "staged"
@@ -25,7 +32,9 @@
       "reviewer": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id"],
+        "required": [
+          "id"
+        ],
         "properties": {
           "id": {
             "type": "string",
@@ -43,7 +52,10 @@
         "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["path", "decision"],
+          "required": [
+            "path",
+            "decision"
+          ],
           "properties": {
             "path": {
               "type": "string",
@@ -51,10 +63,16 @@
             },
             "decision": {
               "type": "object",
-              "required": ["kind"],
+              "required": [
+                "kind"
+              ],
               "properties": {
                 "kind": {
-                  "enum": ["impact", "no_impact", "not_applicable"]
+                  "enum": [
+                    "impact",
+                    "no_impact",
+                    "not_applicable"
+                  ]
                 }
               }
             },
@@ -62,13 +80,22 @@
               "type": "array",
               "items": {
                 "type": "object",
-                "required": ["kind", "side"],
+                "required": [
+                  "kind",
+                  "side"
+                ],
                 "properties": {
                   "kind": {
-                    "enum": ["unsupported_review", "partial_review"]
+                    "enum": [
+                      "unsupported_review",
+                      "partial_review"
+                    ]
                   },
                   "side": {
-                    "enum": ["before", "after"]
+                    "enum": [
+                      "before",
+                      "after"
+                    ]
                   }
                 }
               }
@@ -79,7 +106,11 @@
     }
   },
   "requiresProlog": false,
-  "effects": ["workspace-read", "kb-read", "workspace-write"],
+  "effects": [
+    "workspace-read",
+    "kb-read",
+    "workspace-write"
+  ],
   "execute": "[function executeAuthorImpactReview]",
   "resultVersion": "kibi.kb_author_impact_review.v1",
   "outputSchema": {
@@ -107,7 +138,11 @@
         "const": "kibi.kb_author_impact_review.v1"
       },
       "status": {
-        "enum": ["success", "committed_with_repairs", "error"]
+        "enum": [
+          "success",
+          "committed_with_repairs",
+          "error"
+        ]
       },
       "data": {
         "type": "object",
@@ -165,13 +200,20 @@
         "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["kind", "status"],
+          "required": [
+            "kind",
+            "status"
+          ],
           "properties": {
             "kind": {
               "type": "string"
             },
             "status": {
-              "enum": ["completed", "failed", "not_applicable"]
+              "enum": [
+                "completed",
+                "failed",
+                "not_applicable"
+              ]
             },
             "detail": {},
             "errorCode": {
@@ -185,13 +227,19 @@
         "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["message"],
+          "required": [
+            "message"
+          ],
           "properties": {
             "code": {
               "type": "string"
             },
             "severity": {
-              "enum": ["info", "warning", "error"]
+              "enum": [
+                "info",
+                "warning",
+                "error"
+              ]
             },
             "message": {
               "type": "string"
@@ -214,7 +262,11 @@
         "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["operation", "reason", "required"],
+          "required": [
+            "operation",
+            "reason",
+            "required"
+          ],
           "properties": {
             "operation": {
               "type": "string"
@@ -232,7 +284,11 @@
       "error": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["code", "message", "retryable"],
+        "required": [
+          "code",
+          "message",
+          "retryable"
+        ],
         "properties": {
           "code": {
             "type": "string"

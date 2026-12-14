@@ -560,9 +560,15 @@ describe("pending relationship shards", () => {
     ]);
   });
 
-  test("a compile refuses a receipt whose shard is missing", async () => {
+  test("a compile quarantines a receipt whose shard is missing", async () => {
     pendingMissingShard();
     sources([A]);
-    await expect(h.run({}, staged())).rejects.toThrow("new.yaml");
+    const result = await h.run({}, staged());
+    expect(result.quarantined).toEqual([
+      expect.objectContaining({
+        source: ".kb/relationships/new.yaml",
+        code: "PENDING_SOURCE_MISSING",
+      }),
+    ]);
   });
 });
