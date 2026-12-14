@@ -185,8 +185,12 @@ function materialize(state: UpgradeState): ConsumerWorkspace {
   if (state.legacy) return materializeLegacy(state);
   const ws = createConsumerWorkspace("kibi-upgrade-property-");
   workspaces.push(ws);
+  // Requirements are authored in a separate workspace, so this one holds
+  // only what the state places in it.
+  const author = createConsumerWorkspace("kibi-upgrade-author-");
+  workspaces.push(author);
   const files = state.requirements.map((requirement, index) =>
-    contractFile(ws, index, requirement.inventory),
+    contractFile(author, index, requirement.inventory),
   );
   const baseline = state.requirements
     .map((requirement, index) => ({ requirement, index }))
@@ -355,8 +359,23 @@ function violations(state: UpgradeState): string[] {
   const sync = ws.kibi(["sync"]);
   if (sync.status !== 0) {
     const refused = named(`${sync.stdout}\n${sync.stderr}`);
+    // A file the state edited outside Kibi is the user's edit, not the
+    // upgrade's: sync's own drift refusal names its fix (stage it or write it
+    // through Kibi). Drift on any other file is a dead end migrate left.
+    const editedByHand = new Set(
+      state.requirements.flatMap((requirement, index) =>
+        requirement.git === "edited" ? [id(index)] : [],
+      ),
+    );
+    const driftNamesFix = (requirement: string) =>
+      editedByHand.has(requirement) &&
+      sync.stderr.includes(
+        `Pending source hash drift blocks sync for ${requirementPath(Number(requirement.slice("REQ-prop-".length)))}`,
+      ) &&
+      sync.stderr.includes("git add");
     const silent = refused.filter(
-      (requirement) => !printed.includes(requirement),
+      (requirement) =>
+        !printed.includes(requirement) && !driftNamesFix(requirement),
     );
     if (refused.length === 0 || silent.length > 0) {
       found.push(
