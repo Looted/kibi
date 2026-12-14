@@ -6,7 +6,10 @@ import path from "node:path";
 import { promisify } from "node:util";
 import fg from "fast-glob";
 
-import { probeWorkspaceVcs } from "../../vcs/workspace-vcs.js";
+import {
+  gitListingFailure,
+  probeWorkspaceVcs,
+} from "../../vcs/workspace-vcs.js";
 import { createRepoIgnorePolicy } from "../ignore-policy.js";
 import { snapshotFileContent } from "./proof-receipt-projection.js";
 import type { FilesystemPort, GitPort, NetworkPort } from "./runtime-types.js";
@@ -127,7 +130,8 @@ async function snapshotListing(
     );
     return { listed: stdout, git: true };
   } catch (error) {
-    if (probeWorkspaceVcs(workspaceRoot).kind !== "none") throw error;
+    const vcs = probeWorkspaceVcs(workspaceRoot);
+    if (vcs.kind !== "none") throw gitListingFailure(vcs, error);
     const policy = createRepoIgnorePolicy(workspaceRoot);
     const files = await fg("**/*", {
       cwd: workspaceRoot,

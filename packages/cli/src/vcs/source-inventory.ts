@@ -28,7 +28,7 @@
 import { execFile, execFileSync } from "node:child_process";
 import { promisify } from "node:util";
 import fg from "fast-glob";
-import { probeWorkspaceVcs } from "./workspace-vcs.js";
+import { gitListingFailure, probeWorkspaceVcs } from "./workspace-vcs.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -52,8 +52,9 @@ function trackedFrom(output: string): Set<string> {
 
 /** Git's failure stands unless the workspace has no repository at all. */
 function withoutRepository(root: string, error: unknown): AuthoredSources {
-  if (probeWorkspaceVcs(root).kind === "none") return { kind: "disk" };
-  throw error;
+  const vcs = probeWorkspaceVcs(root);
+  if (vcs.kind === "none") return { kind: "disk" };
+  throw gitListingFailure(vcs, error);
 }
 
 /** The authored sources under `pathspec` (default: the whole workspace). */
