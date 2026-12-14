@@ -433,3 +433,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-98d55583dc27
+  - type: constrains
+    from: REQ-kibi-sync-remains-all-or-nothing-for-workspace-faults
+    to: FACT-kibi-sync-workspace-faults-subject
+    created_at: 2026-12-14T11:15:03.504Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b79db4517bff
+  - type: requires_property
+    from: REQ-kibi-sync-remains-all-or-nothing-for-workspace-faults
+    to: FACT-kibi-quarantine-stops-whole-sync-on-workspace-fault
+    created_at: 2026-12-14T11:15:03.536Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-17f9c8998f6e
+  - type: specified_by
+    from: REQ-kibi-sync-remains-all-or-nothing-for-workspace-faults
+    to: SCEN-kibi-sync-workspace-faults
+    created_at: 2026-12-14T11:15:03.573Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-10d6bf218413
+  - type: specified_by
+    from: REQ-kibi-sync-remains-all-or-nothing-for-workspace-faults
+    to: SCEN-NEG-kibi-sync-workspace-faults-QUARANTINED
+    created_at: 2026-12-14T11:15:03.588Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-32240c2180c8

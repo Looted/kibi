@@ -629,6 +629,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-edd1158d28a4
+  - type: implements
+    from: SYM-quarantine-quarantineHolds
+    to: REQ-kibi-quarantine-lifts-on-fix
+    created_at: 2026-12-14T11:15:40.360Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0fee5f9f6ada
+  - type: covered_by
+    from: SYM-quarantine-quarantineHolds
+    to: TEST-kibi-sync-quarantine
+    created_at: 2026-12-14T11:15:40.398Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b47cc4731d46
   - type: assumes
     from: SCEN-NEG-rests-on-drop-needs-cited-words
     to: FACT-NEG-rests-on-drop-needs-cited-words

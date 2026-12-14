@@ -267,20 +267,6 @@ relationships:
     id: rel-ee24f665783f
   - type: assumes
     from: SCEN-kibi-uncompiled-source-visibility
-    to: FACT-kibi-uncompiled-source-visibility-check-blocks
-    created_at: 2026-11-04T12:00:00.000Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-7e9c37c0c51c
-  - type: assumes
-    from: SCEN-kibi-uncompiled-source-visibility
-    to: FACT-kibi-uncompiled-source-visibility-status-not-fresh
-    created_at: 2026-11-04T12:00:00.000Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-9ecce96a4d60
-  - type: assumes
-    from: SCEN-kibi-uncompiled-source-visibility
     to: FACT-kibi-uncompiled-source-visibility-upsert-reads-authored-file
     created_at: 2026-11-04T12:00:00.000Z
     created_by: kibi/upsert

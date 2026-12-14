@@ -675,9 +675,14 @@ implemented`) is a blocking stale reason, `source_extraction_failed` (`path`,
 `detail` with the extraction error, `remediation`), for as long as the file
 still has the bytes that failed; `syncState` is then `"stale"` and `dirty` is
 `true`, because what the file declares is missing from the KB. `kb_check`
-reports the same file as a blocking `source-relationship-parity` violation,
+reports the same file as a blocking `source-quarantined` violation,
 and the `migrationPlan` lists it as a review action. Editing the file and
-running `kibi sync` clears it.
+running `kibi sync` clears it. A requirement quarantined for its proposition
+inventory (`INVENTORY_INGESTION_FAILED`) and a pending source that drifted or
+is missing (`PENDING_SOURCE_HASH_DRIFT`, `PENDING_SOURCE_MISSING`) are the same
+kind of blocking stale reason, `source_quarantined` (`path`, `errorCode`,
+`detail`, `remediation`); `kibi sync` quarantines each of them and compiles
+every other source.
 
 The Prolog freshness check compares file modification times with the
 compiled snapshot. A fresh clone or a checkout rewrites every mtime without

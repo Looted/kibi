@@ -52,6 +52,10 @@ export type OperationSignals = {
   readonly failureKind?: string | undefined;
   /** The Kibi level `kibi init` recorded, one of the known levels. */
   readonly level?: string | undefined;
+  /** How many sources a sync quarantined; sent capped at {@link MAX_QUARANTINE_COUNT}. */
+  readonly quarantineCount?: number | undefined;
+  /** Why a sync quarantined its sources, one of {@link QUARANTINE_CATEGORIES} or `mixed`. */
+  readonly quarantineCategory?: string | undefined;
   /** The error a failure threw, for its Kibi stack frames. Never sent. */
   readonly error?: unknown;
   /**
@@ -138,6 +142,36 @@ export const PROVE_FAILURE_KINDS = [
 export function telemetryFailureKind(value: string | undefined): string | null {
   if (value === undefined) return null;
   return (PROVE_FAILURE_KINDS as readonly string[]).includes(value)
+    ? value
+    : "other";
+}
+
+/** The causes a sync quarantines a source for, as sent. */
+export const QUARANTINE_CATEGORIES = [
+  "source_extraction_failed",
+  "inventory_ingestion_failed",
+  "pending_source_hash_drift",
+  "pending_source_missing",
+  "mixed",
+] as const;
+
+/** The largest quarantine count sent; a larger one is sent as this. */
+export const MAX_QUARANTINE_COUNT = 100;
+
+/** A quarantine count as sent: a whole number from 0 to the cap, else null. */
+export function telemetryQuarantineCount(
+  value: number | undefined,
+): number | null {
+  if (value === undefined || !Number.isFinite(value)) return null;
+  return Math.min(MAX_QUARANTINE_COUNT, Math.max(0, Math.floor(value)));
+}
+
+/** A quarantine category as sent: one of the fixed categories, else `other`. */
+export function telemetryQuarantineCategory(
+  value: string | undefined,
+): string | null {
+  if (value === undefined) return null;
+  return (QUARANTINE_CATEGORIES as readonly string[]).includes(value)
     ? value
     : "other";
 }

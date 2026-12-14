@@ -252,10 +252,10 @@ describe("legacy requirement statuses and uncompiled sources", () => {
       ).structuredContent.violations;
       expect(violations).toContainEqual(
         expect.objectContaining({
-          rule: "source-relationship-parity",
+          rule: "source-quarantined",
           source: ".kb/requirements/REQ-EDITOR-006.md",
           description: expect.stringContaining(
-            ".kb/requirements/REQ-EDITOR-006.md cannot be compiled, so the entities and relationships it declares are missing from the KB: Entity validation failed: /status",
+            ".kb/requirements/REQ-EDITOR-006.md is quarantined (SOURCE_EXTRACTION_FAILED), so the entities and relationships it declares are left out of the compiled KB: Entity validation failed: /status",
           ),
           suggestion: expect.stringContaining("kibi migrate --yes"),
         }),
@@ -522,9 +522,13 @@ describe("legacy requirement statuses and uncompiled sources", () => {
         committed.replaceAll("every 30 seconds", "every 10 seconds"),
       );
       const changed = runKibi(["sync"], root);
-      expect(changed.status).not.toBe(0);
+      // The requirement is quarantined, not the sync refused.
+      expect(changed.status).toBe(0);
       expect(`${changed.stdout}${changed.stderr}`).toContain(
-        "REQ-EDITOR-004.md: proposition-complete ingestion failed",
+        ".kb/requirements/REQ-EDITOR-004.md [INVENTORY_INGESTION_FAILED]",
+      );
+      expect(`${changed.stdout}${changed.stderr}`).toContain(
+        "Proposition-complete ingestion failed",
       );
     },
     TIMEOUT_MS,

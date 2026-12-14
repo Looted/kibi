@@ -545,6 +545,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fd6d9ef5c340
+  - type: implements
+    from: SYM-quarantine-sourceQuarantineReasons
+    to: REQ-kibi-check-source-quarantined
+    created_at: 2026-12-14T11:15:37.303Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-47e2f7f2f8cf
+  - type: covered_by
+    from: SYM-quarantine-sourceQuarantineReasons
+    to: TEST-kibi-check-source-quarantined
+    created_at: 2026-12-14T11:15:37.327Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d2df237a4b27
   - type: constrains
     from: REQ-rests-on-closed-requirement-shown
     to: FACT-SUBJ-kibi-requirement-rests-on

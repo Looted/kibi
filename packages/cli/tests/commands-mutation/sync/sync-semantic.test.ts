@@ -188,18 +188,25 @@ describe("proposition-complete ingestion", () => {
       ],
     });
     boundary(["stale claims"]);
-    const failure = await h.run().catch((error: unknown) => error);
-    expect(failure).toBeInstanceOf(SyncError);
-    expect((failure as SyncError).code).toBe("INVENTORY_INGESTION_FAILED");
-    expect((failure as Error).message).toBe(
-      [
-        "3 requirement(s) failed proposition-complete ingestion:",
-        `  ${A}: proposition-complete ingestion failed: stale claims.`,
-        `  ${B}: proposition-complete ingestion failed: stale claims.`,
-        "  docs/c.md: proposition-complete ingestion failed: stale claims.",
-        "Run 'kibi migrate' to re-derive inventories that drifted with the semantic advisor (it lists any that need a manual fix), or run kb_model mode analyze with the requirement's id and complete prose and preserve its inventory contract.",
-      ].join("\n"),
+    const result = await h.run();
+    expect(result.quarantined?.map((entry) => entry.source)).toEqual([
+      A,
+      B,
+      "docs/c.md",
+    ]);
+    expect(result.quarantined?.map((entry) => entry.code)).toEqual([
+      "INVENTORY_INGESTION_FAILED",
+      "INVENTORY_INGESTION_FAILED",
+      "INVENTORY_INGESTION_FAILED",
+    ]);
+    expect(result.quarantined?.[0]?.message).toContain(
+      "roposition-complete ingestion failed: stale claims.",
     );
+    expect(Object.keys(h.written()[0]?.quarantined ?? {})).toEqual([
+      A,
+      B,
+      "docs/c.md",
+    ]);
   });
 
   test("new requirements after the baseline need an inventory", async () => {
@@ -207,27 +214,24 @@ describe("proposition-complete ingestion", () => {
     h.world.cache = emptyCache({ hashes: { "docs/old.md": "o" } });
     extracted({ results: [req("REQ-1", A), req("REQ-2", B)] });
     boundary(["missing", "unparsed"]);
-    await expect(h.run()).rejects.toThrow(
-      new SyncError(
-        [
-          "2 requirement(s) failed proposition-complete ingestion:",
-          `  ${A}: proposition-complete ingestion failed: missing; unparsed.`,
-          `  ${B}: proposition-complete ingestion failed: missing; unparsed.`,
-          "REQ-1, REQ-2 state(s) no inventory. Run 'kibi migrate': it derives each one from the requirement's prose the way kb_upsert does (a claim a grounding link names is modeled, every other assertive claim is recorded as missing) and lists any it cannot derive. Or run kb_model mode analyze (CLI: kibi model) with the requirement's id and its complete semantic_text and write the returned inventory contract with kb_upsert, or retire it through a superseding requirement.",
-        ].join("\n"),
-      ),
+    const result = await h.run();
+    expect(result.quarantined?.map((entry) => entry.source)).toEqual([A, B]);
+    expect(result.quarantined?.[0]?.message).toContain(
+      "roposition-complete ingestion failed: missing; unparsed.",
     );
+    expect(result.quarantined?.[0]?.fix).toContain("kibi migrate");
   });
 
-  test("a staged new requirement on a later branch is enforced", async () => {
+  test("a staged new requirement on a later branch is quarantined", async () => {
     sources([A]);
     laterBranch(A);
     extracted({ results: [req("REQ-1", A)] });
     boundary(["missing"]);
-    await expect(h.run()).rejects.toThrow("1 requirement(s) failed");
+    const result = await h.run();
+    expect(result.quarantined?.map((entry) => entry.source)).toEqual([A]);
   });
 
-  test("a contract or changed prose is enforced; unchanged prose is not", async () => {
+  test("a contract or changed prose is quarantined; unchanged prose is not", async () => {
     sources(["docs/c.md", "docs/p.md", "docs/same.md"]);
     h.world.cache = emptyCache({
       hashes: {
@@ -246,11 +250,10 @@ describe("proposition-complete ingestion", () => {
       ],
     });
     boundary(["drift"]);
-    const failure = (await h.run().catch((error: unknown) => error)) as Error;
-    expect(failure.message.split("\n").slice(0, 3)).toEqual([
-      "2 requirement(s) failed proposition-complete ingestion:",
-      "  docs/c.md: proposition-complete ingestion failed: drift.",
-      "  docs/p.md: proposition-complete ingestion failed: drift.",
+    const result = await h.run();
+    expect(result.quarantined?.map((entry) => entry.source)).toEqual([
+      "docs/c.md",
+      "docs/p.md",
     ]);
   });
 
@@ -270,11 +273,12 @@ describe("proposition-complete ingestion", () => {
     );
     extracted({ results: [req("REQ-A", A), req("REQ-B", B)] });
     boundary(["missing"]);
-    const failure = (await h.run().catch((error: unknown) => error)) as Error;
-    expect(failure.message.split("\n").slice(0, 2)).toEqual([
-      "1 requirement(s) failed proposition-complete ingestion:",
-      `  ${B}: proposition-complete ingestion failed: missing.`,
-    ]);
+    const result = await h.run();
+    expect(
+      result.quarantined
+        ?.filter((entry) => entry.code === "INVENTORY_INGESTION_FAILED")
+        .map((entry) => entry.source),
+    ).toEqual([B]);
     expect(
       h.calls.failedSourceKeepsSemanticBaseline?.map((call) => call[1]),
     ).toEqual(["semantic", "semantic"]);

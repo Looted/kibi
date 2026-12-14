@@ -808,3 +808,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e6b9885fc27d
+  - type: implements
+    from: SYM-quarantine-inventoryQuarantine
+    to: REQ-kibi-sync-quarantines-failed-sources
+    created_at: 2026-12-14T11:15:23.343Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b9852b4c5367
+  - type: covered_by
+    from: SYM-quarantine-inventoryQuarantine
+    to: TEST-kibi-sync-quarantine
+    created_at: 2026-12-14T11:15:23.385Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bd5cac5a4c7d

@@ -33,6 +33,9 @@ function runKibi(args: string[], cwd: string) {
     cwd,
     encoding: "utf8",
     timeout: TIMEOUT_MS,
+    // A stale store is not freshened on the way in, so the plan stays the
+    // one that was printed.
+    env: { ...process.env, KIBI_AUTO_SYNC: "0" },
   });
   return {
     status: result.status,
@@ -513,21 +516,21 @@ describe("kibi migrate to schema 6", () => {
         ],
       });
 
-      // The unsafe requirement still blocks sync, with every failure listed.
+      // The unsafe requirement stays quarantined, with its fix listed.
       const sync = runKibi(["sync"], root);
-      expect(sync.status).not.toBe(0);
+      expect(sync.status).toBe(0);
       const output = `${sync.stdout}${sync.stderr}`;
+      expect(output).toContain("1 source(s) quarantined");
       expect(output).toContain(
-        "1 requirement(s) failed proposition-complete ingestion",
+        ".kb/requirements/REQ-upload-unsafe.md [INVENTORY_INGESTION_FAILED]",
       );
-      expect(output).toContain(".kb/requirements/REQ-upload-unsafe.md");
       expect(output).toContain("Run 'kibi migrate'");
     },
     TIMEOUT_MS,
   );
 
   test(
-    "kibi sync lists every drifted requirement in one run",
+    "kibi sync quarantines every drifted requirement in one run",
     () => {
       writeDriftedRequirement(root, "REQ-upload-resume", 0);
       writeDriftedRequirement(root, "REQ-upload-unsafe", 1);
@@ -535,16 +538,14 @@ describe("kibi migrate to schema 6", () => {
 
       const sync = runKibi(["sync"], root);
 
-      expect(sync.status).not.toBe(0);
+      expect(sync.status).toBe(0);
       const output = `${sync.stdout}${sync.stderr}`;
+      expect(output).toContain("2 source(s) quarantined");
       expect(output).toContain(
-        "2 requirement(s) failed proposition-complete ingestion",
+        ".kb/requirements/REQ-upload-resume.md [INVENTORY_INGESTION_FAILED]",
       );
       expect(output).toContain(
-        ".kb/requirements/REQ-upload-resume.md: proposition-complete ingestion failed",
-      );
-      expect(output).toContain(
-        ".kb/requirements/REQ-upload-unsafe.md: proposition-complete ingestion failed",
+        ".kb/requirements/REQ-upload-unsafe.md [INVENTORY_INGESTION_FAILED]",
       );
       expect(output).toContain("Run 'kibi migrate'");
     },

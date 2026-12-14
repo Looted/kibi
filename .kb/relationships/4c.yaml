@@ -441,6 +441,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-a53aa6a4e152
   - type: implements
+    from: SYM-diagnostics-createInvalidAuthoringDiagnostic
+    to: REQ-kibi-check-source-quarantined
+    created_at: 2026-12-14T11:25:48.275Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f76f983dd532
+  - type: covered_by
+    from: SYM-diagnostics-createInvalidAuthoringDiagnostic
+    to: TEST-kibi-check-source-quarantined
+    created_at: 2026-12-14T13:27:54.190Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ac06a779cb18
+  - type: implements
     from: SYM-agent-core-assumption-text-still-rested-on
     to: REQ-rests-on-closed-requirement-shown
     created_at: 2026-12-13T08:40:19.898Z

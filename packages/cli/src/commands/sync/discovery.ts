@@ -36,6 +36,11 @@ import {
   pendingSourceHashDriftError,
   pendingSourceMissingError,
 } from "./errors.js";
+import {
+  type SourceQuarantine,
+  pendingDriftQuarantine,
+  pendingMissingQuarantine,
+} from "./quarantine.js";
 
 const MARKDOWN_DISCOVERY_IGNORE = ["**/README.md"] as const;
 
@@ -44,6 +49,12 @@ export type DiscoveryOptions = Readonly<{
   recoverMissingPendingSources?: boolean;
   /** Read-only callers must not consume receipts merely by discovering files. */
   consumeTrackedPendingReceipts?: boolean;
+  /**
+   * Collects the pending sources whose file drifted or is missing instead of
+   * refusing discovery: each is left out of the returned sources and
+   * reported here.
+   */
+  quarantined?: SourceQuarantine[];
 }>;
 
 /**
@@ -109,6 +120,7 @@ function pendingSourcePaths(
   cwd: string,
   recoverMissing: boolean,
   tracked: ReadonlySet<string>,
+  quarantined?: SourceQuarantine[],
 ): {
   paths: Map<string, string>;
   recoveredReceipts: PendingSourceReceiptSnapshot[];
@@ -160,6 +172,10 @@ function pendingSourcePaths(
         });
         continue;
       }
+      if (quarantined !== undefined) {
+        quarantined.push(pendingMissingQuarantine(relative, receipt.afterHash));
+        continue;
+      }
       throw pendingSourceMissingError(relative);
     }
     let actual: string;
@@ -172,6 +188,12 @@ function pendingSourcePaths(
       continue;
     }
     if (actual !== receipt.afterHash) {
+      if (quarantined !== undefined) {
+        quarantined.push(
+          pendingDriftQuarantine(relative, receipt.afterHash, actual),
+        );
+        continue;
+      }
       throw pendingSourceHashDriftError(relative, receipt.afterHash, actual);
     }
     paths.set(relative, receipt.afterHash);
@@ -325,6 +347,7 @@ export async function discoverSourceFiles(
       cwd,
       options.recoverMissingPendingSources === true,
       tracked,
+      options.quarantined,
     );
     recoveredPendingReceiptPaths.push(...pending.recoveredReceipts);
     entityMarkdownFiles = filterTracked(cwd, entityMarkdownFiles, tracked);

@@ -580,6 +580,41 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2c20cb3ea37e
+  - type: verified_by
+    from: SCEN-kibi-sync-names-quarantine
+    to: TEST-kibi-sync-quarantine
+    created_at: 2026-12-14T11:13:49.725Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-540a3d3bb835
+  - type: assumes
+    from: SCEN-kibi-sync-names-quarantine
+    to: FACT-kibi-quarantine-exits-zero-with-quarantined-list-and-count
+    created_at: 2026-12-14T11:13:49.931Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-022e9c8583f9
+  - type: implements
+    from: SYM-quarantine-countBlockedRelationships
+    to: REQ-kibi-quarantine-relationships
+    created_at: 2026-12-14T11:15:47.836Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-935483abdb56
+  - type: covered_by
+    from: SYM-quarantine-countBlockedRelationships
+    to: TEST-kibi-sync-quarantine
+    created_at: 2026-12-14T11:15:47.872Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f411275987d3
+  - type: assumes
+    from: SCEN-kibi-sync-names-quarantine
+    to: FACT-kibi-quarantine-sources-missing-code-message-fix
+    created_at: 2026-12-14T13:37:24.726Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eff6e7079ddf
   - type: assumes
     from: SCEN-rests-on-drop-needs-cited-words
     to: FACT-PROP-rests-on-drop-needs-cited-words
