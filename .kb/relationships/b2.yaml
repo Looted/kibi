@@ -552,3 +552,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6281d6ec7b0e
+  - type: verified_by
+    from: SCEN-NEG-rests-on-closed-requirement-shown
+    to: TEST-rests-on-closed-requirement-shown
+    created_at: 2026-12-13T08:39:50.755Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-01d014f63785
+  - type: assumes
+    from: SCEN-NEG-rests-on-closed-requirement-shown
+    to: FACT-NEG-rests-on-closed-requirement-shown
+    created_at: 2026-12-13T09:08:27.379Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7c4ba2cac7ab

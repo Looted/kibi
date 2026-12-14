@@ -1,3 +1,7 @@
+import {
+  type StillRestedOn,
+  stillRestedOn,
+} from "@getkibi/agent-core/assumption-text";
 import { type Firmness, effectiveFirmness } from "./decision-firmness.js";
 import { requirementSemanticText } from "./extractors/markdown.js";
 import {
@@ -174,6 +178,11 @@ export type SearchAnswerRequirement = SearchAnswerEntity &
      * Absent when it records none.
      */
     restsOn?: readonly string[];
+    /**
+     * What closed requirements this one supersedes rested on that its own
+     * `rests_on` does not hold. Absent when there is none.
+     */
+    stillRestedOn?: readonly StillRestedOn[];
     facts: readonly SearchAnswerFact[];
     /**
      * Linked facts the answer left out (over the per-requirement limit or
@@ -206,6 +215,7 @@ export type CompactSearchAnswerRequirement = Omit<SearchAnswerEntity, "title"> &
     statement?: string;
     why: SearchAnswerReason;
     restsOn?: readonly string[];
+    stillRestedOn?: readonly StillRestedOn[];
     facts?: readonly SearchAnswerFact[];
     moreFacts?: Readonly<{ count: number; ask: string }>;
     scenarios?: readonly SearchAnswerEntity[];
@@ -333,6 +343,8 @@ export type SearchAnswerOptions = Readonly<{
  * replacement to be proposed.
  */
 export const SUCCESSOR_PULL_RATIO = 0.8;
+/** Closed requirements a governing one is read against, at most. */
+const MAX_PREDECESSORS = 4;
 const ANSWER_RELATIONSHIPS = [
   "specified_by",
   "verified_by",
@@ -1475,6 +1487,7 @@ export async function buildSearchAnswer(
       scenarios: traversed,
       directTests: unique([...from("verified_by"), ...into("validates")]),
       related: firstOf([...from("relates_to"), ...into("relates_to")]),
+      predecessors: unique(from("supersedes")).slice(0, MAX_PREDECESSORS),
       exceptions: firstOf(into("exempts")),
     };
   });
@@ -1490,6 +1503,7 @@ export async function buildSearchAnswer(
       ...plan.facts,
       ...plan.scenarios,
       ...plan.related,
+      ...plan.predecessors,
       ...plan.exceptions,
       ...plan.directTests.slice(0, limits.perRequirement),
     ]),
@@ -1561,6 +1575,19 @@ export async function buildSearchAnswer(
     );
     const statement = requirementStatementOf(req.entity, ownBody);
     const restsOn = assumptionList(req.entity.rests_on);
+    const closedRests = stillRestedOn(
+      restsOn,
+      rowsOf(plan.predecessors)
+        .filter(
+          (row) =>
+            text(row.status) === "closed" ||
+            !CURRENT_REQ_STATUSES.has(text(row.status)),
+        )
+        .map((row) => ({
+          id: text(row.id),
+          restsOn: assumptionList(row.rests_on),
+        })),
+    );
     governing.push({
       ...brief(req.entity),
       score: req.score,
@@ -1568,6 +1595,7 @@ export async function buildSearchAnswer(
       ...(statement === undefined ? {} : { statement }),
       why,
       ...(restsOn.length > 0 ? { restsOn } : {}),
+      ...(closedRests.length > 0 ? { stillRestedOn: closedRests } : {}),
       facts: rowsOf(plan.facts).map((fact) =>
         detailed({
           ...brief(fact),

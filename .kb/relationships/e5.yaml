@@ -552,3 +552,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4b6b73d041cf
+  - type: implements
+    from: SYM-agent-core-assumption-text-describe-still-rested-on
+    to: REQ-rests-on-closed-requirement-shown
+    created_at: 2026-12-13T08:40:24.478Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6485408954fc
+  - type: covered_by
+    from: SYM-agent-core-assumption-text-describe-still-rested-on
+    to: TEST-rests-on-closed-requirement-shown
+    created_at: 2026-12-13T08:40:24.496Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c945eabc09f3

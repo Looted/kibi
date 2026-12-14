@@ -107,6 +107,51 @@ export function failedSourceKeepsSemanticBaseline(
     : failure.semanticHash === sourceHash;
 }
 
+/** What `kibi sync` knows about a requirement source when it judges it. */
+export type SemanticBoundaryFacts = Readonly<{
+  /** The requirement states an inventory contract of its own. */
+  advertisedContract: boolean;
+  /** The sync cache holds the source (an earlier sync compiled it). */
+  cached: boolean;
+  /** The source joined the store's first-compilation semantic baseline. */
+  inBaseline: boolean;
+  /** What the last sync recorded when it could not extract the source. */
+  previousFailure: SourceExtractionFailure | undefined;
+  /** Whether the last successful compilation stated a contract. */
+  previousContract: boolean | undefined;
+  /** The semantic source hash the last successful compilation accepted. */
+  previousSemanticHash: string | undefined;
+  /** The semantic source hash of the prose now. */
+  sourceHash: string;
+}>;
+
+/**
+ * Whether `kibi sync` refuses a requirement source that lacks a complete
+ * proposition inventory. Stored requirements that were accepted before keep
+ * that treatment while their prose is unchanged; a source the store has not
+ * compiled, outside the first compilation's baseline, is new authoring and
+ * needs the inventory. `kibi migrate` asks the same question to derive
+ * exactly the inventories sync demands.
+ */
+export function semanticBoundaryEnforced(
+  facts: SemanticBoundaryFacts,
+): boolean {
+  if (facts.advertisedContract) return true;
+  // A source the last sync could not extract is judged by what it last
+  // compiled with, by the rule kb_upsert applies to that file.
+  if (facts.previousFailure !== undefined)
+    return !failedSourceKeepsSemanticBaseline(
+      facts.previousFailure,
+      facts.sourceHash,
+    );
+  return (
+    (!facts.cached && !facts.inBaseline) ||
+    facts.previousContract === true ||
+    (facts.previousSemanticHash !== undefined &&
+      facts.previousSemanticHash !== facts.sourceHash)
+  );
+}
+
 function readExtractionFailures(
   cachePath: string,
   resolved: SyncCacheDeps,

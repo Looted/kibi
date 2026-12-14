@@ -6,6 +6,7 @@ import {
   clipClause,
   clipClauseAtLeast,
   conditionRoom,
+  describeStillRestedOn,
 } from "./assumption-text.js";
 import { type ShellGrep, type ShellRead, readText } from "./bash-command.js";
 import { describeCodeChangeShort } from "./code-drift.js";
@@ -165,7 +166,11 @@ function isFirm(summarize: Summarize, id: string): boolean {
 
 /** Whether a requirement records what it rests on. */
 function hasRestsOn(summarize: Summarize, id: string): boolean {
-  return (summarize(id).restsOn?.length ?? 0) > 0;
+  const summary = summarize(id);
+  return (
+    (summary.restsOn?.length ?? 0) > 0 ||
+    (summary.stillRestedOn?.length ?? 0) > 0
+  );
 }
 
 /** Symbols that hold at least one of the lines, with how many they hold. */
@@ -463,7 +468,7 @@ const COMPACT_ROW_TITLE = 30;
 function withoutAssumptions(
   summary: ReturnType<Summarize>,
 ): ReturnType<Summarize> {
-  const { restsOn: _restsOn, ...rest } = summary;
+  const { restsOn: _restsOn, stillRestedOn: _stillRestedOn, ...rest } = summary;
   return rest;
 }
 
@@ -525,6 +530,10 @@ function rowText(
     rowHead(candidate, summary, false, COMPACT_ROW_TITLE),
   ];
   const wanted = restsOn !== undefined && restsOn.length > 0;
+  const closedRests =
+    isRetiredStatus(summary.status) || summary.supersededBy !== undefined
+      ? undefined
+      : summary.stillRestedOn;
   const needed = wanted
     ? conditionRoom(restsOn, {
         cuedOnly: true,
@@ -551,7 +560,18 @@ function rowText(
         : "";
       // A row that cannot show what it rests on is left to a roomier event.
       if (wanted && assumptions === "") continue;
-      const spare = Math.min(room, hard) - base - assumptions.length;
+      // What a closed predecessor rested on goes before a longer reason.
+      const closed = describeStillRestedOn(closedRests, {
+        maxChars: hard - base - assumptions.length,
+      });
+      if (
+        closedRests !== undefined &&
+        closed === "" &&
+        attempt < floors.length - 1
+      )
+        continue;
+      const spare =
+        Math.min(room, hard) - base - assumptions.length - closed.length;
       const wider =
         hasWhy && spare > 0
           ? clipClause(why, Math.min(MAX_ROW_WHY, floorText.length + spare))
@@ -559,7 +579,7 @@ function rowText(
       const reason = hasWhy
         ? `; why: ${wider.length > floorText.length ? wider : floorText}`
         : "";
-      return `${head}${assumptions}${reason}`;
+      return `${head}${assumptions}${closed}${reason}`;
     }
   }
   return undefined;

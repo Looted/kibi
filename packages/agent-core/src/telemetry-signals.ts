@@ -2,6 +2,8 @@ import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
+import { KIBI_LEVELS } from "./kibi-level.js";
+
 /**
  * Signals that show where agents struggle with Kibi, sent with
  * `kibi_operation` events: which rule and field a refused payload broke, how
@@ -46,6 +48,10 @@ export type OperationSignals = {
    * same entity counts as a retry. Hashed locally and never sent.
    */
   readonly retryKey?: string | undefined;
+  /** Why a proof run produced no receipts, one of {@link PROVE_FAILURE_KINDS}. */
+  readonly failureKind?: string | undefined;
+  /** The Kibi level `kibi init` recorded, one of the known levels. */
+  readonly level?: string | undefined;
   /** The error a failure threw, for its Kibi stack frames. Never sent. */
   readonly error?: unknown;
   /**
@@ -109,6 +115,38 @@ export const SMALL_COUNT_BUCKETS = [
   [3, 3, "3"],
   [4, Number.POSITIVE_INFINITY, "4+"],
 ] as const;
+
+/**
+ * Why an integration of `kibi prove` produced no receipts: a closed set, so
+ * the reason can be sent without a message, a command or a path.
+ */
+export const PROVE_FAILURE_KINDS = [
+  "not_configured",
+  "runner_missing",
+  "runner_start_failed",
+  "runner_exit",
+  "report_missing",
+  "report_invalid",
+  "no_tests_matched",
+  "certificate_invalid",
+  "artifact_invalid",
+  "workspace_changed",
+  "ingest_refused",
+] as const;
+
+/** A prove failure kind as sent: one of the fixed kinds, else `other`. */
+export function telemetryFailureKind(value: string | undefined): string | null {
+  if (value === undefined) return null;
+  return (PROVE_FAILURE_KINDS as readonly string[]).includes(value)
+    ? value
+    : "other";
+}
+
+/** The Kibi level as sent: a known level, else `other`. */
+export function telemetryLevel(value: string | undefined): string | null {
+  if (value === undefined) return null;
+  return (KIBI_LEVELS as readonly string[]).includes(value) ? value : "other";
+}
 
 /** A rule id as sent: a short identifier, lower-cased, else `other`. */
 export function telemetryRule(value: string | undefined): string | null {

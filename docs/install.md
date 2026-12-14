@@ -475,6 +475,12 @@ the plugin, use an exact semver entry in the plugin array:
 Set `autoUpdate: false` in `.opencode/kibi.json` or
 `~/.config/opencode/kibi.json` to disable the startup updater entirely.
 
+A pinned or stale plugin can drift from the CLI beside it, so `kibi doctor` reads
+the plugin array of the OpenCode config files and OpenCode's plugin cache and
+warns ("Host plugins") when the `@getkibi/opencode` version differs from the one
+the installed Kibi release lists, with the entry to change or the command to
+run.
+
 A `plugin` array entry always installs from npm into OpenCode's cache, never
 from the project's `node_modules`, and a `file://` path there does not load.
 To run the version installed in the project instead, drop the array entry and

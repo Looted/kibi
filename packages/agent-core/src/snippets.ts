@@ -14,7 +14,7 @@ import {
 } from "./knowledge-index.js";
 
 export { isCurrentFirmSummary, isRetiredStatus };
-import { chooseAssumptions } from "./assumption-text.js";
+import { chooseAssumptions, describeStillRestedOn } from "./assumption-text.js";
 import { describeCodeChange, describeCodeChangeShort } from "./code-drift.js";
 import { downstreamFirmRequirements } from "./downstream-consumers.js";
 import type { RequirementHead } from "./requirement-candidates.js";
@@ -204,7 +204,7 @@ export function describeEntity(
   // stopgap that is easy to miss in its reason is what a later change breaks.
   const restsOn = retired
     ? ""
-    : describeAssumptions(summary.restsOn, whyOption(summary));
+    : `${describeAssumptions(summary.restsOn, whyOption(summary))}${describeStillRestedOn(summary.stillRestedOn)}`;
   return title
     ? `${summary.id}${notable}: ${truncate(title, maxTitle)}${restsOn}`
     : `${summary.id}${notable}${restsOn}`;

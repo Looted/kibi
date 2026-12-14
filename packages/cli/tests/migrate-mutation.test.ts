@@ -51,6 +51,7 @@ import * as coordinates from "../src/operations/migration/symbol-coordinates-ref
 import * as legacyLinks from "../src/operations/migration/symbol-legacy-links.js";
 import * as untrack from "../src/operations/migration/untrack-symbol-coordinates.js";
 import * as upgradeReview from "../src/operations/migration/upgrade-review.js";
+import * as sourceAuthoring from "../src/operations/mutation/source-authoring.js";
 import {
   buildMigrationPlan,
   migrationAction,
@@ -160,6 +161,10 @@ function stubs() {
       reqStatus,
       "applyDeliveredStatusMappings",
     ).mockReturnValue({ mapped: [], skipped: [] } as never),
+    consolidate: spyOn(
+      sourceAuthoring,
+      "consolidatePendingSourceReceipts",
+    ).mockReturnValue(0),
     planDrift: spyOn(inventory, "planInventoryRederivation").mockReturnValue(
       [],
     ),
@@ -584,6 +589,7 @@ describe("current knowledge base", () => {
           manual: [],
         } as never),
     ],
+    ["receipts", () => s.consolidate.mockReturnValue(2)],
     [
       "closed",
       () =>
@@ -896,6 +902,70 @@ describe("helper output", () => {
     );
     expect(logs).not.toContain(
       "Re-derived the semantic inventory of R9: 1 modeled claim(s) kept, 2 role change(s), 3 claim(s) now unresolved, 4 modeled claim(s) downgraded.",
+    );
+  });
+
+  test("derive the inventory of a requirement that states none", async () => {
+    const plan = {
+      requirementId: "R1",
+      path: "r1.md",
+      safe: true,
+      derived: true,
+      summary: {
+        keptModeled: 1,
+        roleChanges: 0,
+        newlyUnresolved: 2,
+        downgradedModeled: 0,
+      },
+    };
+    s.planDrift.mockReturnValue([plan] as never);
+    await dry();
+    expect(logs).toStrictEqual([
+      "dry run: would derive the semantic inventory of R1: 1 claim(s) modeled from their grounding links, 2 recorded as missing.",
+    ]);
+    s.applyDrift.mockReturnValue({
+      rederived: [{ outcome: "rederived", requirementId: "R1" }],
+      manual: [],
+    } as never);
+    logs = [];
+    await yes();
+    expect(logs[0]).toBe(
+      "Derived the semantic inventory of R1: 1 claim(s) modeled from their grounding links, 2 recorded as missing.",
+    );
+  });
+
+  test("report a requirement whose inventory cannot be derived", async () => {
+    s.applyDrift.mockReturnValue({
+      rederived: [],
+      manual: [
+        {
+          requirementId: "R2",
+          path: "r2.md",
+          derived: true,
+          reasons: ["a"],
+          rederivableByDroppingGrounding: false,
+          orphanedGrounding: [],
+        },
+      ],
+    } as never);
+    await yes();
+    expect(logs[0]).toBe(
+      "Warning: R2 (r2.md) states no semantic inventory and needs a manual fix: a. Run 'kibi migrate --format json' for the exact repair steps.",
+    );
+  });
+
+  test("fold stray pending-source receipts, counting them on a dry run", async () => {
+    s.consolidate.mockReturnValue(2);
+    await dry();
+    expect(s.consolidate).toHaveBeenCalledWith(cwd, true);
+    expect(logs[0]).toBe(
+      "dry run: would fold 2 stray pending-source receipt(s) into the receipt of their file, so kibi sync no longer reads a stale hash for it.",
+    );
+    logs = [];
+    await yes();
+    expect(s.consolidate).toHaveBeenCalledWith(cwd, false);
+    expect(logs[0]).toBe(
+      "Folded 2 stray pending-source receipt(s) into the receipt of their file, so kibi sync no longer reads a stale hash for it.",
     );
   });
 

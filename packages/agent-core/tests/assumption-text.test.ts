@@ -5,6 +5,8 @@ import {
   chooseAssumptions,
   clipClause,
   conditionRoom,
+  meaningfulTerms,
+  saysNoLongerHolds,
   stopgapSentences,
 } from "../src/assumption-text";
 import { describeAssumptions } from "../src/snippets";
@@ -175,5 +177,35 @@ describe("the condition clause of a long assumption", () => {
       JSON.stringify(WORKSPACES).length + " (rests on: )".length,
     );
     expect(conditionRoom(undefined)).toBe(0);
+  });
+});
+
+describe("saysNoLongerHolds", () => {
+  const ITEM = "Pallets that are already labelled keep the bay they have.";
+
+  test("a sentence with an ending cue that shares two meaningful terms releases the item", () => {
+    expect(
+      saysNoLongerHolds(
+        'Ops lead: "Labelled pallets keeping a bay is no longer true."',
+        ITEM,
+      ),
+    ).toBe(true);
+    expect(
+      saysNoLongerHolds("Bay rule is gone. The pallet bay was removed.", ITEM),
+    ).toBe(true);
+  });
+
+  test("a cue without shared terms, or shared terms without a cue, releases nothing", () => {
+    expect(saysNoLongerHolds("The old scanner is gone.", ITEM)).toBe(false);
+    expect(saysNoLongerHolds("Pallets keep their bay from now on.", ITEM)).toBe(
+      false,
+    );
+    expect(saysNoLongerHolds("", ITEM)).toBe(false);
+  });
+
+  test("terms are stems of non-stopwords of three letters or more", () => {
+    expect([
+      ...meaningfulTerms("The keys were deleted, and it is an end."),
+    ]).toEqual(["key", "delet", "end"]);
   });
 });

@@ -8616,6 +8616,187 @@ var SHELL_TOOL_NAMES = new Set(["Bash", "bash", "Shell", "shell"]);
 import { createHash as createHash2, randomUUID } from "node:crypto";
 import fs6 from "node:fs";
 import path7 from "node:path";
+
+// ../agent-core/dist/assumption-text.js
+var STRONG_STOPGAP_CUE = /\b(for now|for the time being|temporar(?:y|ily)|stopgap|since (?:no ?one|nobody)|nobody|no one|at the moment|simplest thing)\b/i;
+var WEAK_STOPGAP_CUE = /\b(until|as long as|currently only)\b/i;
+var MAX_STOPGAP_SENTENCES = 2;
+var CUE_ANY = new RegExp(`${STRONG_STOPGAP_CUE.source}|${WEAK_STOPGAP_CUE.source}`, "i");
+function sentencesOf(reason) {
+  return reason.split(/(?<=[.!?])\s+/).map((part) => part.trim()).filter((part) => part.length > 0);
+}
+function stopgapSentences(reason) {
+  const sentences = sentencesOf(reason);
+  const strong = sentences.filter((part) => STRONG_STOPGAP_CUE.test(part));
+  const weak = sentences.filter((part) => !STRONG_STOPGAP_CUE.test(part) && WEAK_STOPGAP_CUE.test(part));
+  return [...strong, ...weak].slice(0, MAX_STOPGAP_SENTENCES);
+}
+var STOPWORDS = new Set("the and for are was were with that this from have has had not but its they them their there then than into out all any can will would should must may too our your".split(" "));
+var WHOLE_ASSUMPTION_CHARS = 220;
+var MAX_SHOWN_ASSUMPTIONS = 2;
+var BOUNDARY = /[.!?](?=\s)|[,;](?=\s)|\s[—–]\s|\s-{1,2}\s/g;
+function clipClause(text, limit) {
+  if (text.length <= limit)
+    return text;
+  const floor = Math.min(40, Math.floor(limit / 3));
+  let best;
+  for (const match of text.slice(0, limit).matchAll(BOUNDARY)) {
+    const sentenceEnd = /^[.!?]$/.test(match[0]);
+    const end = match.index + (sentenceEnd ? 1 : 0);
+    if (end + (sentenceEnd ? 0 : 1) > limit || end < floor)
+      continue;
+    best = `${text.slice(0, end).trimEnd()}${sentenceEnd ? "" : "…"}`;
+  }
+  if (best !== undefined)
+    return best;
+  const head = text.slice(0, Math.max(limit - 1, 1));
+  const space = head.lastIndexOf(" ");
+  return `${(space > limit / 2 ? head.slice(0, space) : head).trimEnd()}…`;
+}
+function clipClauseAtLeast(text, min, max) {
+  if (text.length <= max)
+    return text;
+  for (const match of text.slice(0, max).matchAll(BOUNDARY)) {
+    const sentenceEnd = /^[.!?]$/.test(match[0]);
+    const end = match.index + (sentenceEnd ? 1 : 0);
+    if (end >= min && end + (sentenceEnd ? 0 : 1) <= max)
+      return `${text.slice(0, end).trimEnd()}${sentenceEnd ? "" : "…"}`;
+  }
+  return clipClause(text, max);
+}
+function normalized(text) {
+  return text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+function cueRank(text) {
+  if (STRONG_STOPGAP_CUE.test(text))
+    return 0;
+  return WEAK_STOPGAP_CUE.test(text) ? 1 : 2;
+}
+var CONDITION_CUE = new RegExp(`${CUE_ANY.source}|\\b(?:only|assum(?:e|es|ed|ing|ption)|while|unless|so far|for the moment|right now)\\b`, "i");
+function clausesOf(sentence) {
+  return sentence.split(/(?<=[,;])\s+|\s(?=[—–]\s)/).map((clause) => clause.trim()).filter((clause) => clause !== "");
+}
+function bare(clause) {
+  return clause.replace(/\s*[,;—–-]+$/, "");
+}
+function conditionClauses(sentence, limit) {
+  const clauses = clausesOf(sentence);
+  const cued = clauses.flatMap((clause, index) => CONDITION_CUE.test(clause) ? [index] : []);
+  if (cued.length === 0)
+    return;
+  const render = (kept) => {
+    const pieces = kept.map((index, position) => {
+      const clause = clauses[index];
+      const next = kept[position + 1];
+      const gap = next === undefined ? index < clauses.length - 1 : next !== index + 1;
+      return gap ? `${bare(clause)}…` : clause;
+    });
+    return `${kept[0] > 0 ? "…" : ""}${pieces.join(" ")}`;
+  };
+  const all = render(cued);
+  if (all.length <= limit)
+    return all;
+  const single = [...cued].map((index) => render([index])).sort((left, right) => left.length - right.length);
+  const fits = single.find((text) => text.length <= limit);
+  if (fits !== undefined)
+    return fits;
+  const first = clauses[cued[0]];
+  return `${cued[0] === 0 ? "" : "…"}${clipClause(bare(first), limit - (cued[0] === 0 ? 0 : 1))}`;
+}
+function shownForm(text, limit) {
+  if (text.length <= limit)
+    return { text, whole: true };
+  const cue = stopgapSentences(text);
+  const core = cue.length > 0 ? cue.join(" ") : sentencesOf(text)[0] ?? text;
+  if (core.length <= limit || cue.length === 0)
+    return { text: clipClause(core, limit), whole: core.length <= limit };
+  const kept = conditionClauses(core, limit);
+  return {
+    text: kept ?? clipClause(core, limit),
+    whole: false
+  };
+}
+function conditionRoom(restsOn, options = {}) {
+  const [first] = chooseAssumptions(restsOn, { ...options, maxItems: 1 }).items;
+  return first === undefined ? 0 : JSON.stringify(first).length + " (rests on: )".length;
+}
+function chooseAssumptions(restsOn, options = {}) {
+  const all = [
+    ...new Set((restsOn ?? []).map((value) => value.trim()).filter(Boolean))
+  ];
+  if (all.length === 0)
+    return { items: [], more: 0 };
+  const why = options.why === undefined ? "" : normalized(options.why);
+  const fresh = all.filter((value) => {
+    const own = normalized(value);
+    return why === "" || own.length < 20 || !why.includes(own);
+  });
+  const pool = fresh.length > 0 ? fresh : all;
+  const ranked = pool.map((value, index) => ({ value, index, rank: cueRank(value) })).sort((a, b) => a.rank - b.rank || a.index - b.index);
+  const best = ranked[0]?.rank ?? 2;
+  const candidates = ranked.filter((entry) => !options.cuedOnly || entry.rank < 2 || best === 2).map((entry) => entry.value);
+  const maxItems = options.maxItems ?? MAX_SHOWN_ASSUMPTIONS;
+  const items = [];
+  let used = 0;
+  for (const value of candidates.slice(0, maxItems)) {
+    const separator = items.length > 0 ? 2 : 0;
+    const left = options.maxChars === undefined ? Number.POSITIVE_INFINITY : options.maxChars - used - separator - 2;
+    const form = shownForm(value, Math.max(1, Math.min(WHOLE_ASSUMPTION_CHARS, left)));
+    if (items.length > 0 && !form.whole)
+      break;
+    const cost = JSON.stringify(form.text).length + separator;
+    if (items.length > 0 && used + cost > (options.maxChars ?? Number.POSITIVE_INFINITY))
+      break;
+    items.push(form.text);
+    used += cost;
+  }
+  return { items, more: all.length - items.length };
+}
+function normalizedAssumption(text) {
+  return text.toLowerCase().replace(/\s+/g, " ").replace(/[.;]+$/, "").trim();
+}
+function holdsAssumption(given, item) {
+  const wanted = normalizedAssumption(item);
+  return given.some((entry) => normalizedAssumption(entry).includes(wanted));
+}
+function stillRestedOn(held, closed) {
+  const rows = [];
+  for (const old of closed) {
+    const items = [
+      ...new Set((old.restsOn ?? []).map((item) => item.trim()).filter(Boolean))
+    ].filter((item) => !holdsAssumption(held ?? [], item));
+    if (items.length > 0)
+      rows.push({ from: old.id, items });
+  }
+  return rows;
+}
+var MAX_STILL_REQUIREMENTS = 2;
+function stillRestedOnTexts(rows, options = {}) {
+  const texts = [];
+  let used = 0;
+  for (const row of (rows ?? []).slice(0, MAX_STILL_REQUIREMENTS)) {
+    const head = `still rested on by ${row.from} (closed): `;
+    const left = options.maxChars === undefined ? undefined : options.maxChars - used - head.length - 3;
+    if (left !== undefined && left < 20)
+      break;
+    const chosen = chooseAssumptions(row.items, left === undefined ? {} : { maxChars: left });
+    if (chosen.items.length === 0)
+      break;
+    const shown = chosen.items.map((value) => JSON.stringify(value)).join("; ");
+    const more = chosen.more > 0 ? ` +${chosen.more} more` : "";
+    let text = `${head}${shown}${more}`;
+    if (left !== undefined && text.length > left + head.length)
+      text = `${head}${shown}`;
+    texts.push(text);
+    used += text.length + 3;
+  }
+  return texts;
+}
+function describeStillRestedOn(rows, options = {}) {
+  return stillRestedOnTexts(rows, options).map((text) => ` (${text})`).join("");
+}
+
+// ../agent-core/dist/knowledge-index.js
 var SYMBOLS_MANIFEST = ".kb/symbols.yaml";
 var SYMBOL_COORDINATES = ".kb/symbol-coordinates.yaml";
 var INDEX_FORMAT = "kibi-agent-core.knowledge-index.v2";
@@ -9357,6 +9538,10 @@ function readEntitySummary(workspaceRoot, entityId, options = {}) {
     if (successor !== undefined)
       summary.supersededBy = successor;
   }
+  const closed = predecessorsRestingOn(workspaceRoot, summary);
+  const rested = stillRestedOn(summary.restsOn, closed);
+  if (rested.length > 0)
+    summary.stillRestedOn = rested;
   if (options.doubt !== false && entityId.startsWith("REQ-") && isCurrentFirmSummary(summary)) {
     const open = openWorkspaceContradictions(workspaceRoot, entityId)[0];
     if (open !== undefined)
@@ -9373,6 +9558,22 @@ function readEntitySummary(workspaceRoot, entityId, options = {}) {
     }
   }
   return summary;
+}
+var MAX_PREDECESSORS = 4;
+function predecessorsRestingOn(workspaceRoot, summary) {
+  if (!summary.id.startsWith("REQ-") || isRetiredStatus(summary.status) || summary.supersededBy !== undefined)
+    return [];
+  const found = [];
+  for (const link of summary.links ?? []) {
+    if (link.type !== "supersedes" || !link.target.startsWith("REQ-"))
+      continue;
+    const old = readSummaryHead(workspaceRoot, link.target, false);
+    if ((old.status === "closed" || isRetiredStatus(old.status)) && old.restsOn !== undefined)
+      found.push({ id: old.id, restsOn: old.restsOn });
+    if (found.length >= MAX_PREDECESSORS)
+      break;
+  }
+  return found;
 }
 function readSummaryHead(workspaceRoot, entityId, withShardLinks = true) {
   const lane = ENTITY_LANES.find(([prefix]) => entityId.startsWith(prefix));
@@ -9973,141 +10174,6 @@ import { createHash as createHash3 } from "node:crypto";
 import fs9 from "node:fs";
 import path11 from "node:path";
 
-// ../agent-core/dist/assumption-text.js
-var STRONG_STOPGAP_CUE = /\b(for now|for the time being|temporar(?:y|ily)|stopgap|since (?:no ?one|nobody)|nobody|no one|at the moment|simplest thing)\b/i;
-var WEAK_STOPGAP_CUE = /\b(until|as long as|currently only)\b/i;
-var MAX_STOPGAP_SENTENCES = 2;
-var CUE_ANY = new RegExp(`${STRONG_STOPGAP_CUE.source}|${WEAK_STOPGAP_CUE.source}`, "i");
-function sentencesOf(reason) {
-  return reason.split(/(?<=[.!?])\s+/).map((part) => part.trim()).filter((part) => part.length > 0);
-}
-function stopgapSentences(reason) {
-  const sentences = sentencesOf(reason);
-  const strong = sentences.filter((part) => STRONG_STOPGAP_CUE.test(part));
-  const weak = sentences.filter((part) => !STRONG_STOPGAP_CUE.test(part) && WEAK_STOPGAP_CUE.test(part));
-  return [...strong, ...weak].slice(0, MAX_STOPGAP_SENTENCES);
-}
-var WHOLE_ASSUMPTION_CHARS = 220;
-var MAX_SHOWN_ASSUMPTIONS = 2;
-var BOUNDARY = /[.!?](?=\s)|[,;](?=\s)|\s[—–]\s|\s-{1,2}\s/g;
-function clipClause(text, limit) {
-  if (text.length <= limit)
-    return text;
-  const floor = Math.min(40, Math.floor(limit / 3));
-  let best;
-  for (const match of text.slice(0, limit).matchAll(BOUNDARY)) {
-    const sentenceEnd = /^[.!?]$/.test(match[0]);
-    const end = match.index + (sentenceEnd ? 1 : 0);
-    if (end + (sentenceEnd ? 0 : 1) > limit || end < floor)
-      continue;
-    best = `${text.slice(0, end).trimEnd()}${sentenceEnd ? "" : "…"}`;
-  }
-  if (best !== undefined)
-    return best;
-  const head = text.slice(0, Math.max(limit - 1, 1));
-  const space = head.lastIndexOf(" ");
-  return `${(space > limit / 2 ? head.slice(0, space) : head).trimEnd()}…`;
-}
-function clipClauseAtLeast(text, min, max) {
-  if (text.length <= max)
-    return text;
-  for (const match of text.slice(0, max).matchAll(BOUNDARY)) {
-    const sentenceEnd = /^[.!?]$/.test(match[0]);
-    const end = match.index + (sentenceEnd ? 1 : 0);
-    if (end >= min && end + (sentenceEnd ? 0 : 1) <= max)
-      return `${text.slice(0, end).trimEnd()}${sentenceEnd ? "" : "…"}`;
-  }
-  return clipClause(text, max);
-}
-function normalized(text) {
-  return text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-}
-function cueRank(text) {
-  if (STRONG_STOPGAP_CUE.test(text))
-    return 0;
-  return WEAK_STOPGAP_CUE.test(text) ? 1 : 2;
-}
-var CONDITION_CUE = new RegExp(`${CUE_ANY.source}|\\b(?:only|assum(?:e|es|ed|ing|ption)|while|unless|so far|for the moment|right now)\\b`, "i");
-function clausesOf(sentence) {
-  return sentence.split(/(?<=[,;])\s+|\s(?=[—–]\s)/).map((clause) => clause.trim()).filter((clause) => clause !== "");
-}
-function bare(clause) {
-  return clause.replace(/\s*[,;—–-]+$/, "");
-}
-function conditionClauses(sentence, limit) {
-  const clauses = clausesOf(sentence);
-  const cued = clauses.flatMap((clause, index) => CONDITION_CUE.test(clause) ? [index] : []);
-  if (cued.length === 0)
-    return;
-  const render = (kept) => {
-    const pieces = kept.map((index, position) => {
-      const clause = clauses[index];
-      const next = kept[position + 1];
-      const gap = next === undefined ? index < clauses.length - 1 : next !== index + 1;
-      return gap ? `${bare(clause)}…` : clause;
-    });
-    return `${kept[0] > 0 ? "…" : ""}${pieces.join(" ")}`;
-  };
-  const all = render(cued);
-  if (all.length <= limit)
-    return all;
-  const single = [...cued].map((index) => render([index])).sort((left, right) => left.length - right.length);
-  const fits = single.find((text) => text.length <= limit);
-  if (fits !== undefined)
-    return fits;
-  const first = clauses[cued[0]];
-  return `${cued[0] === 0 ? "" : "…"}${clipClause(bare(first), limit - (cued[0] === 0 ? 0 : 1))}`;
-}
-function shownForm(text, limit) {
-  if (text.length <= limit)
-    return { text, whole: true };
-  const cue = stopgapSentences(text);
-  const core = cue.length > 0 ? cue.join(" ") : sentencesOf(text)[0] ?? text;
-  if (core.length <= limit || cue.length === 0)
-    return { text: clipClause(core, limit), whole: core.length <= limit };
-  const kept = conditionClauses(core, limit);
-  return {
-    text: kept ?? clipClause(core, limit),
-    whole: false
-  };
-}
-function conditionRoom(restsOn, options = {}) {
-  const [first] = chooseAssumptions(restsOn, { ...options, maxItems: 1 }).items;
-  return first === undefined ? 0 : JSON.stringify(first).length + " (rests on: )".length;
-}
-function chooseAssumptions(restsOn, options = {}) {
-  const all = [
-    ...new Set((restsOn ?? []).map((value) => value.trim()).filter(Boolean))
-  ];
-  if (all.length === 0)
-    return { items: [], more: 0 };
-  const why = options.why === undefined ? "" : normalized(options.why);
-  const fresh = all.filter((value) => {
-    const own = normalized(value);
-    return why === "" || own.length < 20 || !why.includes(own);
-  });
-  const pool = fresh.length > 0 ? fresh : all;
-  const ranked = pool.map((value, index) => ({ value, index, rank: cueRank(value) })).sort((a, b) => a.rank - b.rank || a.index - b.index);
-  const best = ranked[0]?.rank ?? 2;
-  const candidates = ranked.filter((entry) => !options.cuedOnly || entry.rank < 2 || best === 2).map((entry) => entry.value);
-  const maxItems = options.maxItems ?? MAX_SHOWN_ASSUMPTIONS;
-  const items = [];
-  let used = 0;
-  for (const value of candidates.slice(0, maxItems)) {
-    const separator = items.length > 0 ? 2 : 0;
-    const left = options.maxChars === undefined ? Number.POSITIVE_INFINITY : options.maxChars - used - separator - 2;
-    const form = shownForm(value, Math.max(1, Math.min(WHOLE_ASSUMPTION_CHARS, left)));
-    if (items.length > 0 && !form.whole)
-      break;
-    const cost = JSON.stringify(form.text).length + separator;
-    if (items.length > 0 && used + cost > (options.maxChars ?? Number.POSITIVE_INFINITY))
-      break;
-    items.push(form.text);
-    used += cost;
-  }
-  return { items, more: all.length - items.length };
-}
-
 // ../agent-core/dist/downstream-consumers.js
 import fs8 from "node:fs";
 import path10 from "node:path";
@@ -10143,7 +10209,7 @@ var GENERIC_DIR = new Set([
 ]);
 var EXT_RE = /\.(?:[cm]?[jt]sx?|d\.ts)$/i;
 var IMPORT_SPEC_RE = /(?:\b(?:import|export)\b[^"'`\n;]*?\bfrom\s*["']([^"']+)["']|\b(?:require|import)\s*\(\s*["']([^"']+)["']\s*\))/g;
-var STOPWORDS = new Set([
+var STOPWORDS2 = new Set([
   "the",
   "and",
   "for",
@@ -10238,10 +10304,10 @@ function meaningfulTerms(text) {
   const spaced = text.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2");
   for (const raw of spaced.split(/[^A-Za-z0-9]+/)) {
     const lower = raw.toLowerCase();
-    if (lower.length < 3 || STOPWORDS.has(lower))
+    if (lower.length < 3 || STOPWORDS2.has(lower))
       continue;
     const word = stemPlural(lower);
-    if (word.length < 3 || STOPWORDS.has(word))
+    if (word.length < 3 || STOPWORDS2.has(word))
       continue;
     terms.add(word);
   }
@@ -10489,7 +10555,7 @@ function describeEntity(summary, supersededBy, maxTitle = MAX_TITLE, shortDoubt 
   const firmness = !retired && (summary.firmness === "firm" || summary.firmness === "exploratory") ? summary.firmness === "firm" ? summary.contradicted ? shortDoubt ? " [firm, contradicted]" : " [firm, but the code contradicts it: ask the person which holds]" : summary.codeChanged && shortDoubt ? ` [firm, in doubt: ${describeCodeChangeShort(summary.codeChanged)}]` : summary.codeChanged ? ` [firm, but in doubt: ${describeCodeChange(summary.codeChanged)}. Check the code and that change before relying on it, and do not cite it as support for a change: ask the person which holds]` : " [firm: ask before changing]" : " [exploratory]" : "";
   const notable = `${retired}${firmness}`;
   const title = displayTitle(summary);
-  const restsOn = retired ? "" : describeAssumptions(summary.restsOn, whyOption(summary));
+  const restsOn = retired ? "" : `${describeAssumptions(summary.restsOn, whyOption(summary))}${describeStillRestedOn(summary.stillRestedOn)}`;
   return title ? `${summary.id}${notable}: ${truncate(title, maxTitle)}${restsOn}` : `${summary.id}${notable}${restsOn}`;
 }
 function whyOption(summary) {
@@ -11465,7 +11531,8 @@ function isFirm(summarize, id) {
   return summarize(id).firmness === "firm";
 }
 function hasRestsOn(summarize, id) {
-  return (summarize(id).restsOn?.length ?? 0) > 0;
+  const summary = summarize(id);
+  return (summary.restsOn?.length ?? 0) > 0 || (summary.stillRestedOn?.length ?? 0) > 0;
 }
 function matchedSymbols(symbols, lines) {
   return focusedSymbols(symbols, lines.map((line) => ({ start: line, end: line }))).map((symbol) => ({
@@ -11514,7 +11581,7 @@ function wholeFileCandidates(view, summarize) {
     firmFocus: false
   }));
 }
-var STOPWORDS2 = new Set([
+var STOPWORDS3 = new Set([
   "get",
   "set",
   "is",
@@ -11542,7 +11609,7 @@ function stem(word) {
   return word.length > 3 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word;
 }
 function nameWords(text) {
-  return new Set(text.replace(/([a-z0-9])([A-Z])/g, "$1 $2").split(/[^A-Za-z0-9]+/).map((word) => word.toLowerCase()).filter((word) => word !== "" && !STOPWORDS2.has(word)).map(stem));
+  return new Set(text.replace(/([a-z0-9])([A-Z])/g, "$1 $2").split(/[^A-Za-z0-9]+/).map((word) => word.toLowerCase()).filter((word) => word !== "" && !STOPWORDS3.has(word)).map(stem));
 }
 function nameOverlap(name, title) {
   const words = nameWords(name);
@@ -11643,7 +11710,7 @@ var SHORT_ROW_WHY = 60;
 var MIN_ROW_ASSUMPTIONS = 100;
 var COMPACT_ROW_TITLE = 30;
 function withoutAssumptions(summary) {
-  const { restsOn: _restsOn, ...rest } = summary;
+  const { restsOn: _restsOn, stillRestedOn: _stillRestedOn, ...rest } = summary;
   return rest;
 }
 function rowHead(candidate, summary, withPath, maxTitle) {
@@ -11672,6 +11739,7 @@ function rowText(candidate, summarize, withPath, room, hard) {
     rowHead(candidate, summary, false, COMPACT_ROW_TITLE)
   ];
   const wanted = restsOn !== undefined && restsOn.length > 0;
+  const closedRests = isRetiredStatus(summary.status) || summary.supersededBy !== undefined ? undefined : summary.stillRestedOn;
   const needed = wanted ? conditionRoom(restsOn, {
     cuedOnly: true,
     ...why !== undefined ? { why } : {}
@@ -11692,10 +11760,15 @@ function rowText(candidate, summarize, withPath, room, hard) {
       }) : "";
       if (wanted && assumptions === "")
         continue;
-      const spare = Math.min(room, hard) - base - assumptions.length;
+      const closed = describeStillRestedOn(closedRests, {
+        maxChars: hard - base - assumptions.length
+      });
+      if (closedRests !== undefined && closed === "" && attempt < floors.length - 1)
+        continue;
+      const spare = Math.min(room, hard) - base - assumptions.length - closed.length;
       const wider = hasWhy && spare > 0 ? clipClause(why, Math.min(MAX_ROW_WHY, floorText.length + spare)) : floorText;
       const reason = hasWhy ? `; why: ${wider.length > floorText.length ? wider : floorText}` : "";
-      return `${head}${assumptions}${reason}`;
+      return `${head}${assumptions}${closed}${reason}`;
     }
   }
   return;

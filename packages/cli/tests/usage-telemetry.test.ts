@@ -8,6 +8,7 @@ import { doctorFailureCategory } from "../src/commands/doctor";
 import { telemetryCommand } from "../src/commands/telemetry";
 import {
   finishCliTelemetry,
+  noteCliDetail,
   noteCliErrorCategory,
   noteCliResultError,
   trackCommandPath,
@@ -139,6 +140,42 @@ describe("CLI anonymous usage telemetry", () => {
     expect(
       doctorFailureCategory([{ name: "SWI-Prolog", passed: true }]),
     ).toBeUndefined();
+  });
+
+  test("sends the fixed details a command noted, once, and never a free-text value", async () => {
+    const env = telemetryEnv({ KIBI_TELEMETRY: "1" });
+    noteCliDetail({ level: "remember" });
+    await finishCliTelemetry({
+      commandPath: "init",
+      packageVersion: "1.2.3",
+      startedAt: new Date(),
+      exitCode: 0,
+      env,
+    });
+    noteCliDetail({ failureKind: "runner_missing" });
+    noteCliDetail({ level: "/private/repo" });
+    await finishCliTelemetry({
+      commandPath: "prove",
+      packageVersion: "1.2.3",
+      startedAt: new Date(),
+      exitCode: 1,
+      env,
+    });
+    // Nothing noted: the next event carries no detail.
+    await finishCliTelemetry({
+      commandPath: "init",
+      packageVersion: "1.2.3",
+      startedAt: new Date(),
+      exitCode: 0,
+      env,
+    });
+    const events = queued(env);
+    expect(events.map((event) => [event.level, event.failure_kind])).toEqual([
+      ["remember", null],
+      ["other", "runner_missing"],
+      [null, null],
+    ]);
+    expect(JSON.stringify(events)).not.toContain("/private");
   });
 
   test("does not record telemetry management or unmatched commands", async () => {
