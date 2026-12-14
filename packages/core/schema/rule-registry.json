@@ -83,6 +83,16 @@
       "prologPredicateArity": null
     },
     {
+      "name": "source-quarantined",
+      "description": "An authored source that kibi sync left out of the compiled store (it fails extraction or proposition-complete ingestion, or is a pending source that drifted or is missing) is a blocking finding naming the source, its error code and the fix; quarantine never hides a problem, it only stops one source from blocking the rest",
+      "enforcementClass": "canonical",
+      "category": "integrity",
+      "layer": "knowledge",
+      "implementation": "typescript",
+      "prologPredicate": null,
+      "prologPredicateArity": null
+    },
+    {
       "name": "source-path-dangling",
       "description": "An authored entity's source field must name an existing workspace path (a #anchor suffix is ignored), an existing entity id, or an http(s) URL; a missing source is allowed",
       "enforcementClass": "canonical",

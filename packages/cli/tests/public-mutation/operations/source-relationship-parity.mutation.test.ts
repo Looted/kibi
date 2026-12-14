@@ -172,6 +172,7 @@ describe("collectSourceRelationshipParityViolations", () => {
     expect(read).toHaveBeenCalledWith(root, {
       trackedOnly: true,
       consumeTrackedPendingReceipts: false,
+      quarantined: [],
     });
     expect(prolog.goals.length).toBeGreaterThan(1);
     expect(prolog.goals[0]).toBe(
@@ -223,7 +224,7 @@ describe("collectSourceRelationshipParityViolations", () => {
     expectGolden("source-relationship-parity-discovery", outcomes);
   });
 
-  test("names each source that cannot be compiled", async () => {
+  test("leaves a source that cannot be compiled to the quarantine rule", async () => {
     const root = gitWorkspace({});
     spies.push(
       spyOn(extraction, "processExtractions").mockResolvedValue({
@@ -235,10 +236,9 @@ describe("collectSourceRelationshipParityViolations", () => {
         failures: [],
       } as never),
     );
-    expectGolden(
-      "source-relationship-parity-extraction",
+    expect(
       await collectSourceRelationshipParityViolations(root, engine()),
-    );
+    ).toEqual([]);
   });
 
   test("names each entity id declared more than once, before comparing links", async () => {

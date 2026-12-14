@@ -158,6 +158,7 @@ export function scopeQualityDiagnosticsToImpact(
 const UNSCOPED_RULES: ReadonlySet<string> = new Set([
   "branch-store-not-compiled",
   "kb-consistency",
+  "source-quarantined",
   "source-relationship-parity",
 ]);
 

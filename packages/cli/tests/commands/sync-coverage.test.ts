@@ -165,7 +165,7 @@ describe("syncCommand write, cache, and pending-receipt paths", () => {
     );
   });
 
-  test("pending relationship receipts reject a missing shard file", async () => {
+  test("pending relationship receipts quarantine a missing shard file", async () => {
     const cwd = preparedGitWorkspace();
     await withCwd(cwd, () => initCommand({}));
     writePendingSourceReceipt(
@@ -173,12 +173,19 @@ describe("syncCommand write, cache, and pending-receipt paths", () => {
       ".kb/relationships/missing.yaml",
       "b".repeat(64),
     );
-    await expect(syncCommand({ workspaceRoot: cwd })).rejects.toThrow(
-      /Pending source is missing: \.kb\/relationships\/missing\.yaml\..*kibi branch recover --apply/,
-    );
+    const result = await syncCommand({ workspaceRoot: cwd });
+    expect(result.exitCode).toBe(0);
+    expect(result.quarantined).toEqual([
+      expect.objectContaining({
+        source: ".kb/relationships/missing.yaml",
+        code: "PENDING_SOURCE_MISSING",
+        message: expect.stringContaining("Pending source is missing"),
+        fix: expect.stringContaining("kibi branch recover --apply"),
+      }),
+    ]);
   });
 
-  test("pending relationship receipts reject hash drift", async () => {
+  test("pending relationship receipts quarantine hash drift", async () => {
     const cwd = preparedGitWorkspace();
     await withCwd(cwd, () => initCommand({}));
     mkdirSync(path.join(cwd, ".kb", "relationships"), { recursive: true });
@@ -188,9 +195,15 @@ describe("syncCommand write, cache, and pending-receipt paths", () => {
       "relationships:\n  - id: rel-1\n    type: relates_to\n    from: REQ-A\n    to: REQ-B\n    created_at: '2026-01-01T00:00:00Z'\n    created_by: test\n    source: test\n",
     );
     writePendingSourceReceipt(cwd, ".kb/relationships/dd.yaml", "c".repeat(64));
-    await expect(syncCommand({ workspaceRoot: cwd })).rejects.toThrow(
-      /hash drift/,
-    );
+    const result = await syncCommand({ workspaceRoot: cwd });
+    expect(result.exitCode).toBe(0);
+    expect(result.quarantined).toEqual([
+      expect.objectContaining({
+        source: ".kb/relationships/dd.yaml",
+        code: "PENDING_SOURCE_HASH_DRIFT",
+        message: expect.stringContaining("hash drift"),
+      }),
+    ]);
   });
 
   test("untracked pending relationship shards are compiled on write sync", async () => {
@@ -333,25 +346,28 @@ describe("syncCommand write, cache, and pending-receipt paths", () => {
 
     const io = captureIo();
     restores.push(io.restore);
-    await expect(
-      syncCommand(
-        { workspaceRoot: cwd },
-        {
-          createProlog: () =>
-            ({
-              start: async () => {},
-              terminate: async () => {},
-              invalidateCache: () => {},
-              query: async () => ({ success: true, bindings: {} }),
-            }) as never,
-        },
-      ),
-    ).rejects.toThrow(
-      /proposition-complete ingestion failed|dangling|Imported/,
+    const result = await syncCommand(
+      { workspaceRoot: cwd },
+      {
+        createProlog: () =>
+          ({
+            start: async () => {},
+            terminate: async () => {},
+            invalidateCache: () => {},
+            query: async () => ({ success: true, bindings: {} }),
+          }) as never,
+      },
     );
-    expect(io.errorText() + io.logText()).toMatch(
-      /proposition-complete|dangling|Imported|Error/,
-    );
+    // The requirement states no inventory: it is quarantined and the sync
+    // still publishes everything else.
+    expect(result.exitCode).toBe(0);
+    expect(result.quarantined).toEqual([
+      expect.objectContaining({
+        source: ".kb/requirements/REQ-SYNC-SHARD.md",
+        code: "INVENTORY_INGESTION_FAILED",
+      }),
+    ]);
+    expect(io.warns.join("\n")).toMatch(/1 source\(s\) quarantined/);
   }, 90_000);
 
   test("rebuild with createProlog hits staging save failure and recovery backup collision", async () => {

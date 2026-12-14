@@ -11,6 +11,7 @@ import { EngineClient } from "../../src/engine.js";
 import { PrologProcess } from "../../src/prolog.js";
 import * as impact from "../../src/public/impact-diagnostics.js";
 import * as checkExecutor from "../../src/public/operations/check-executor.js";
+import * as sourceQuarantine from "../../src/public/operations/source-quarantine.js";
 import * as tempKb from "../../src/traceability/temp-kb.js";
 import * as stagedValidate from "../../src/traceability/validate.js";
 import {
@@ -293,6 +294,52 @@ describe("checkCommand remaining runtime branches", () => {
       }),
     );
     expect([0, 1]).toContain(result.exitCode);
+  });
+
+  test("blocks a staged commit while a source is quarantined, and only reports it on a dry run", async () => {
+    const cwd = preparedWorkspace();
+    mkdirSync(path.join(cwd, "src"), { recursive: true });
+    writeFileSync(path.join(cwd, "src", "greet.ts"), "const x = 1;\n");
+    git(cwd, "add src/greet.ts");
+    const extract = await import("../../src/traceability/symbol-extract.js");
+    const extractSpy = spyOn(
+      extract,
+      "extractSymbolsFromStagedFileAsync",
+    ).mockResolvedValue([]);
+    const quarantine = spyOn(
+      sourceQuarantine,
+      "recordedQuarantine",
+    ).mockReturnValue([
+      {
+        source: ".kb/requirements/REQ-BAD.md",
+        code: "INVENTORY_INGESTION_FAILED",
+        message: "Proposition-complete ingestion failed.",
+        fix: "Run kibi migrate.",
+        blockedRelationships: 0,
+      },
+    ]);
+    restores.push(() => {
+      extractSpy.mockRestore();
+      quarantine.mockRestore();
+    });
+    const io = captureIo();
+    restores.push(io.restore);
+    const live = await withCwd(cwd, () =>
+      checkCommand({ staged: true, kbPath: path.join(cwd, "kb-store") }),
+    );
+    expect(live.exitCode).toBe(1);
+    expect(io.logText()).toContain("1 quarantined source(s) block this commit");
+    expect(io.logText()).toContain(
+      ".kb/requirements/REQ-BAD.md [INVENTORY_INGESTION_FAILED]: Run kibi migrate.",
+    );
+    const dry = await withCwd(cwd, () =>
+      checkCommand({
+        staged: true,
+        dryRun: true,
+        kbPath: path.join(cwd, "kb-store"),
+      }),
+    );
+    expect(dry.exitCode).toBe(0);
   });
 
   test("returns dry-run success when only staged diagnostics are present", async () => {

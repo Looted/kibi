@@ -325,3 +325,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-20df9eb82d53
+  - type: verified_by
+    from: SCEN-NEG-kibi-sync-workspace-faults-QUARANTINED
+    to: TEST-kibi-sync-workspace-faults
+    created_at: 2026-12-14T11:14:03.079Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a181054407e4
+  - type: assumes
+    from: SCEN-NEG-kibi-sync-workspace-faults-QUARANTINED
+    to: FACT-NEG-kibi-quarantine-stops-whole-sync-on-workspace-fault
+    created_at: 2026-12-14T13:33:33.910Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-22cadfea22c5
