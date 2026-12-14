@@ -281,6 +281,7 @@
   },
   "devDependencies": {
     "@types/node": "latest",
+    "fast-check": "^4.11.0",
     "semver": "^7.8.6",
     "ts-morph": "^23.0.0",
     "typescript": "^5.7.0"
