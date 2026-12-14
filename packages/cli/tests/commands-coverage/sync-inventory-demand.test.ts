@@ -1,0 +1,128 @@
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import {
+  SYNC_CACHE_VERSION,
+  SYNC_COMPILER_FINGERPRINT,
+  toCacheKey,
+} from "../../src/commands/sync/cache.js";
+import { syncInventoryDemand } from "../../src/commands/sync/inventory-demand.js";
+import { ensureBranchStoreManifest } from "../../src/utils/branch-store-locator.js";
+
+const SOURCE = ".kb/requirements/REQ-NEW.md";
+
+let root: string;
+
+function git(...args: string[]): void {
+  execFileSync(
+    "git",
+    [
+      "-c",
+      "user.email=t@example.com",
+      "-c",
+      "user.name=T",
+      "-c",
+      "commit.gpgsign=false",
+      "-C",
+      root,
+      ...args,
+    ],
+    { stdio: "pipe" },
+  );
+}
+
+function writeCache(branch: string, cache: Record<string, unknown>): void {
+  const store = ensureBranchStoreManifest(root, branch);
+  writeFileSync(
+    path.join(store, "sync-cache.json"),
+    JSON.stringify({
+      version: SYNC_CACHE_VERSION,
+      compilerFingerprint: SYNC_COMPILER_FINGERPRINT,
+      hashes: {},
+      seenAt: {},
+      semanticHashes: {},
+      semanticContracts: {},
+      ...cache,
+    }),
+  );
+}
+
+const key = () => toCacheKey(root, path.join(root, SOURCE));
+
+beforeEach(() => {
+  root = mkdtempSync(path.join(os.tmpdir(), "kibi-inventory-demand-"));
+  git("init", "-q", "-b", "main");
+  writeFileSync(path.join(root, "README.md"), "x\n");
+  git("add", "README.md");
+  git("commit", "-q", "-m", "init");
+  mkdirSync(path.join(root, ".kb/requirements"), { recursive: true });
+  writeFileSync(path.join(root, SOURCE), "req\n");
+});
+
+afterEach(() => {
+  rmSync(root, { recursive: true, force: true });
+});
+
+describe("syncInventoryDemand", () => {
+  test("demands nothing outside a Git branch", () => {
+    const outside = mkdtempSync(path.join(os.tmpdir(), "kibi-no-git-"));
+    try {
+      expect(syncInventoryDemand(outside)(SOURCE, "h")).toBe(false);
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  test("a first compilation takes every source into its baseline", () => {
+    expect(syncInventoryDemand(root)(SOURCE, "h")).toBe(false);
+  });
+
+  test("a staged new source demands one once another branch store has synced", () => {
+    writeCache("other", { hashes: { "elsewhere.md": "e" } });
+    git("add", SOURCE);
+    expect(syncInventoryDemand(root)(SOURCE, "h")).toBe(true);
+  });
+
+  test("an unstaged source stays in the baseline even then", () => {
+    writeCache("other", { hashes: { "elsewhere.md": "e" } });
+    expect(syncInventoryDemand(root)(SOURCE, "h")).toBe(false);
+  });
+
+  test("a cache from another compiler contract is discarded, as sync discards it", () => {
+    writeCache("main", {
+      compilerFingerprint: "older",
+      hashes: { "elsewhere.md": "e" },
+    });
+    expect(syncInventoryDemand(root)(SOURCE, "h")).toBe(false);
+  });
+
+  test("a source the store compiled keeps its legacy treatment while its prose is unchanged", () => {
+    writeCache("main", {
+      hashes: { [key()]: "f" },
+      semanticHashes: { [key()]: "h" },
+      semanticContracts: { [key()]: false },
+    });
+    const demand = syncInventoryDemand(root);
+    expect(demand(SOURCE, "h")).toBe(false);
+    expect(demand(SOURCE, "changed")).toBe(true);
+  });
+
+  test("a source the store does not hold is new authoring", () => {
+    writeCache("main", { hashes: { "elsewhere.md": "e" } });
+    expect(syncInventoryDemand(root)(SOURCE, "h")).toBe(true);
+  });
+
+  test("a source that failed extraction is judged by its last compilation", () => {
+    writeCache("main", {
+      hashes: { "elsewhere.md": "e" },
+      extractionFailures: {
+        [key()]: { hash: "x", message: "m", semanticHash: "h" },
+      },
+    });
+    const demand = syncInventoryDemand(root);
+    expect(demand(SOURCE, "h")).toBe(false);
+    expect(demand(SOURCE, "changed")).toBe(true);
+  });
+});

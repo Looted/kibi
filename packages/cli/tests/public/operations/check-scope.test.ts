@@ -515,6 +515,38 @@ describe("scoped check results", () => {
     ]);
   });
 
+  test("summarize a plan too large to keep whole, even when asked for it", () => {
+    const actions = Array.from({ length: 2000 }, (_, index) => ({
+      id: `A-${index}`,
+      code: "repair",
+      state: "ready",
+      detail: "x".repeat(60),
+    }));
+    const content = buildStructuredContent({
+      violations: [finding("required-fields", "REQ-a")],
+      evaluated: { ruleCount: 0 },
+      diagnostics: [],
+      impactResult: undefined,
+      migrationPlan: {
+        planHash: "hash",
+        status: "ready",
+        summary: { total: 2000 },
+        actions,
+      } as never,
+    });
+    const fitted = fitScopedCheckToBudget(content, undefined, false, true);
+    expect(Object.hasOwn(fitted, "migrationPlan")).toBe(false);
+    expect(fitted.migrationPlanSummary?.actionsByCode).toEqual({
+      repair: 2000,
+    });
+    expect(fitted.migrationPlanSummary?.hint).toContain("too large");
+    expect(fitted.truncation?.hint).toContain("too large");
+    expect(fitted.violations).toEqual(content.violations);
+    expect(JSON.stringify(fitted).length).toBeLessThan(
+      SCOPED_CHECK_BUDGET_CHARS,
+    );
+  });
+
   test("cut advisory findings alone when that is enough", () => {
     const content = buildStructuredContent({
       violations: [finding("required-fields", "REQ-a")],

@@ -71,6 +71,21 @@ swipl -g "load_test_files([]),run_tests" -t halt packages/core/tests/kb.plt
 swipl -g "load_test_files([]),run_tests" -t halt packages/core/tests/schema.plt
 ```
 
+## Upgrade corpus
+
+`packages/cli/tests/fixtures/upgrade-corpus/<version>.json` holds small knowledge bases that released Kibi CLIs wrote: committed, staged, untracked, merged from another branch, as a fresh clone has them, on two branches, and, for the first releases, in the legacy `documentation/` layout. `packages/cli/tests/consumer/upgrade-corpus.test.ts` (part of `ci-subprocess-suites`) restores each one into a temporary repository and runs the current CLI over it: `kibi migrate --yes`, `kibi sync`, `kibi check`, `kibi doctor`, a second migrate, and the requirements an old CLI would write afterwards. `kibi check` may report nothing the writing CLI did not already report, except the findings listed with a reason in `expected-upgrade-findings.json`.
+
+Build the file for a release after it is published, and commit it:
+
+```bash
+bun scripts/build-kb-corpus.ts 2.48.0        # installs the package as it resolved on its release day, runs the recipes
+bun test packages/cli/tests/consumer/upgrade-corpus.test.ts
+```
+
+`--out <dir>` changes where the file goes and `--package <name>` the npm package (`kibi-cli` up to 2.47.1, `@getkibi/cli` after). The recipes are in `scripts/build-kb-corpus.ts`; a state a new release can write that none covers gets a recipe there, and the files are rebuilt for the versions that can still write it. Branch stores are not stored (they are derived, and a half-restored store is not a state any CLI leaves); each branch keeps its `sync-cache.json`. Keep the files under 1 MB each.
+
+`packages/cli/tests/operations/upgrade-boundary.test.ts` and `packages/cli/tests/consumer/upgrade-properties.test.ts` search for states the corpus lacks with fast-check. Both use a fixed seed so CI stays reproducible; to look wider, set `KIBI_PROPERTY_RUNS=100 KIBI_PROPERTY_SEED=<n>`. fast-check prints the seed and the shrunk state of a failure: turn it into a fixed regression test.
+
 ## Dogfooding Kibi in another repository
 
 To try unreleased changes in a separate consumer repository, pack the workspace into local tarballs and install those instead of the npm releases. You need Bun for the build and pack steps.

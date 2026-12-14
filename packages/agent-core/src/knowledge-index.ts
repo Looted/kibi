@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { type StillRestedOn, stillRestedOn } from "./assumption-text.js";
 import { openWorkspaceContradictions } from "./code-contradictions.js";
 import {
   type CodeChangedAfter,
@@ -763,6 +764,11 @@ export type EntitySummary = {
    */
   supersededBy?: string;
   /**
+   * For a current requirement that supersedes closed ones: what each of them
+   * rested on that this one's `rests_on` does not hold.
+   */
+  stillRestedOn?: StillRestedOn[];
+  /**
    * A current firm requirement the agent recorded the code as contradicting
    * (see `openWorkspaceContradictions`): the first open contradiction's
    * symbol, file and note. The requirement is in doubt until the person
@@ -1321,6 +1327,9 @@ export function readEntitySummary(
     const successor = supersedingRequirement(workspaceRoot, entityId);
     if (successor !== undefined) summary.supersededBy = successor;
   }
+  const closed = predecessorsRestingOn(workspaceRoot, summary);
+  const rested = stillRestedOn(summary.restsOn, closed);
+  if (rested.length > 0) summary.stillRestedOn = rested;
   // `doubt: false` skips the Git history and contradiction reads that decide whether a firm requirement is in doubt.
   if (
     options.doubt !== false &&
@@ -1349,6 +1358,38 @@ export function readEntitySummary(
     }
   }
   return summary;
+}
+
+/** Closed requirements a current requirement supersedes, read at most this many. */
+const MAX_PREDECESSORS = 4;
+
+/**
+ * The closed requirements that a current requirement supersedes and the
+ * `rests_on` each records. A requirement that is retired or replaced itself
+ * has none.
+ */
+function predecessorsRestingOn(
+  workspaceRoot: string,
+  summary: EntitySummary,
+): { id: string; restsOn: string[] }[] {
+  if (
+    !summary.id.startsWith("REQ-") ||
+    isRetiredStatus(summary.status) ||
+    summary.supersededBy !== undefined
+  )
+    return [];
+  const found: { id: string; restsOn: string[] }[] = [];
+  for (const link of summary.links ?? []) {
+    if (link.type !== "supersedes" || !link.target.startsWith("REQ-")) continue;
+    const old = readSummaryHead(workspaceRoot, link.target, false);
+    if (
+      (old.status === "closed" || isRetiredStatus(old.status)) &&
+      old.restsOn !== undefined
+    )
+      found.push({ id: old.id, restsOn: old.restsOn });
+    if (found.length >= MAX_PREDECESSORS) break;
+  }
+  return found;
 }
 
 function readSummaryHead(

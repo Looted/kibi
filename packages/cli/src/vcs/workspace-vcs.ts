@@ -25,6 +25,7 @@
 
 import { existsSync } from "node:fs";
 import type { NoGitReason } from "@getkibi/agent-core/version-control";
+import { GitListingFailure, failureReason } from "../cli-errors.js";
 import {
   type GitRepositoryContext,
   resolveGitRepository,
@@ -166,4 +167,22 @@ export function gitRequiredMessage(
     ...(alternative === null ? [] : [alternative]),
     "To turn it on, run `git init`, then `kibi init`.",
   ].join(" ");
+}
+
+/**
+ * The refusal for a failed Git file listing in a workspace that is not
+ * outside Git (`vcs` is its classification): Git's own reason when it refused
+ * the repository, otherwise what the failed command said.
+ */
+export function gitListingFailure(
+  vcs: WorkspaceVcs,
+  error: unknown,
+): GitListingFailure {
+  return vcs.kind === "unresolved"
+    ? new GitListingFailure(vcs.code, vcs.reason, error)
+    : new GitListingFailure(
+        "GIT_REPOSITORY_UNREADABLE",
+        failureReason(error),
+        error,
+      );
 }

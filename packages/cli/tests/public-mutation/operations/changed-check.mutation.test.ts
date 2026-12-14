@@ -189,10 +189,10 @@ describe("runChangedGate", () => {
   test("rejects with the CLI's error when it prints no result", async () => {
     const root = mkdtempSync(path.join(tmpdir(), "kibi-changed-gate-"));
     try {
-      // Not a git repository, so there is no index to build on.
+      // Not a git repository, so the changed check refuses it.
       writeFileSync(path.join(root, "a.ts"), "export const a = 1;\n");
       await expect(runChangedGate(root, ["a.ts"])).rejects.toThrow(
-        /^kibi check --changed printed no result \(exit 1\): .*git rev-parse --git-path index/,
+        /^kibi check --changed printed no result \(exit 1\): .*GIT_REQUIRED.*needs a Git repository/,
       );
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -439,7 +439,7 @@ describe("runChangedGate finds the kibi CLI", () => {
           moduleUrl: pathToFileURL(path.join(dir, "none/a/b/c/x.js")).href,
         }),
       ).rejects.toThrow(
-        /^kibi check --changed printed no result \(exit 1\): .*git rev-parse --git-path index/,
+        /^kibi check --changed printed no result \(exit 1\): .*GIT_REQUIRED.*needs a Git repository/,
       );
     } finally {
       rmSync(dir, { recursive: true, force: true });

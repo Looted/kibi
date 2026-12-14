@@ -93,11 +93,11 @@ import {
   SYNC_CACHE_TTL_MS,
   SYNC_CACHE_VERSION,
   SYNC_COMPILER_FINGERPRINT,
-  failedSourceKeepsSemanticBaseline,
   hashFile,
   hashManifestWithCoordinates,
   hashNormalized,
   readSyncCache,
+  semanticBoundaryEnforced,
   toCacheKey,
   writeSyncCache,
 } from "./sync/cache.js";
@@ -118,6 +118,12 @@ import {
   normalizeExtractionSources,
   processExtractions,
 } from "./sync/extraction.js";
+import {
+  anotherBranchStoreSynced,
+  gitEntries,
+  gitText,
+  stagedNewSourceKeys,
+} from "./sync/git-sources.js";
 import {
   normalizeManifestLayout,
   refreshManifestCoordinates,
@@ -148,19 +154,7 @@ import {
 } from "./sync/untracked-targets.js";
 
 export { SyncError };
-
-/** The output of a git command run in `cwd`; throws when git fails. */
-export function gitText(cwd: string, command: string): string {
-  return execSync(command, {
-    cwd,
-    encoding: "utf8",
-    timeout: 5000,
-    // rationale: stdio only keeps git's stderr off the terminal; the output
-    // read here is the same either way, so no test can observe it.
-    // Stryker disable next-line ArrayDeclaration,StringLiteral
-    stdio: ["pipe", "pipe", "pipe"],
-  });
-}
+export { anotherBranchStoreSynced, gitText, stagedNewSourceKeys };
 
 export function relationshipKey(relationship: ExtractedRelationship): string {
   return `${relationship.type}\0${relationship.from}\0${relationship.to}`;
@@ -178,15 +172,6 @@ export function relationshipFromKey(key: string): ExtractedRelationship {
   return { type, from, to };
 }
 
-/** The non-empty entries of a git command's output, or none when git fails. */
-function gitEntries(cwd: string, command: string, separator: string): string[] {
-  try {
-    return gitText(cwd, command).split(separator).filter(Boolean);
-  } catch {
-    return [];
-  }
-}
-
 export function assertNoUnresolvedGitConflicts(workspaceRoot: string): void {
   // A non-Git workspace is handled by branch resolution below. Do not turn
   // a missing Git binary into a misleading conflict diagnostic.
@@ -201,60 +186,6 @@ export function assertNoUnresolvedGitConflicts(workspaceRoot: string): void {
       "GIT_CONFLICTS_UNRESOLVED",
     );
   }
-}
-
-/**
- * Sources staged as new files (renames included) that HEAD does not contain yet. An empty branch
- * store compiles its first sync as a semantic baseline, which accepts
- * requirements without an inventory. Once another branch of the workspace has
- * synced, that grace covers committed history only: a new branch must not
- * accept a staged requirement its parent branch would refuse. Without a HEAD
- * commit (or outside Git) there is no history to tell apart, and the set is
- * empty.
- */
-export function stagedNewSourceKeys(workspaceRoot: string): Set<string> {
-  // Git prints forward-slash paths on every platform.
-  return new Set(
-    gitEntries(
-      workspaceRoot,
-      // --no-renames: a staged rename is a new source key too, judged on
-      // the parent branch like any other addition.
-      "git diff --cached --no-renames --name-only --relative --diff-filter=A -z HEAD",
-      "\0",
-    ),
-  );
-}
-
-/** Whether a branch store other than `livePath` has a non-empty sync cache. */
-export function anotherBranchStoreSynced(
-  workspaceRoot: string,
-  livePath: string,
-): boolean {
-  const root = branchStoresRoot(workspaceRoot);
-  let entries: string[];
-  try {
-    entries = readdirSync(root);
-  } catch {
-    return false;
-  }
-  for (const entry of entries) {
-    const storePath = path.join(root, entry);
-    if (path.resolve(storePath) === path.resolve(livePath)) continue;
-    try {
-      const cache = JSON.parse(
-        readFileSync(path.join(storePath, "sync-cache.json"), "utf8"),
-      ) as { hashes?: unknown };
-      // Null hashes throw here: such a cache is unreadable too.
-      if (
-        typeof cache.hashes === "object" &&
-        Object.keys(cache.hashes as object).length > 0
-      )
-        return true;
-    } catch {
-      // A store without a readable cache has not synced.
-    }
-  }
-  return false;
 }
 
 export function trackedRelationshipFiles(
@@ -1326,8 +1257,8 @@ export async function syncCommand(
 
     // Every drifted inventory is reported in one run, not one per sync attempt.
     const inventoryFailures: string[] = [];
-    // Requirements with no inventory at all: kibi migrate re-derives only an
-    // inventory a requirement already states, so they need the advisor.
+    // Requirements with no inventory at all: kibi migrate derives one from
+    // their prose, as it re-derives an inventory that drifted.
     const uninventoried: string[] = [];
     for (const result of extractedResults) {
       if (result.entity.type !== "req") continue;
@@ -1353,23 +1284,19 @@ export async function syncCommand(
         result.entity.semantic_inventory_version !== undefined ||
         result.entity.semantic_source_hash !== undefined ||
         result.entity.semantic_inventory !== undefined;
-      // A source the last sync could not extract is judged by what it last
-      // compiled with, by the rule kb_upsert applies to that file.
       const previousFailure =
         syncCache.hashes[key] === undefined
           ? previousExtractionFailures[key]
           : undefined;
-      const enforceBoundary =
-        advertisedContract ||
-        (previousFailure !== undefined
-          ? !failedSourceKeepsSemanticBaseline(
-              previousFailure,
-              boundary.sourceHash,
-            )
-          : (syncCache.hashes[key] === undefined && !inSemanticBaseline(key)) ||
-            syncCache.semanticContracts[key] === true ||
-            (previousSemanticHash !== undefined &&
-              previousSemanticHash !== boundary.sourceHash));
+      const enforceBoundary = semanticBoundaryEnforced({
+        advertisedContract,
+        cached: syncCache.hashes[key] !== undefined,
+        inBaseline: inSemanticBaseline(key),
+        previousFailure,
+        previousContract: syncCache.semanticContracts[key],
+        previousSemanticHash,
+        sourceHash: boundary.sourceHash,
+      });
       if (enforceBoundary && boundary.errors.length > 0) {
         inventoryFailures.push(
           `${key}: proposition-complete ingestion failed: ${boundary.errors.join("; ")}.`,
@@ -1387,7 +1314,7 @@ export async function syncCommand(
           ...inventoryFailures.map((failure) => `  ${failure}`),
           ...(uninventoried.length > 0
             ? [
-                `${uninventoried.join(", ")} state(s) no inventory, which 'kibi migrate' does not derive: for each, run kb_model mode analyze (CLI: kibi model) with the requirement's id and its complete semantic_text, then write the returned inventory contract into the requirement (kb_upsert with semantic_inventory, semantic_inventory_version, semantic_source_field, semantic_source_hash and logic_claims), or retire it through a superseding requirement.`,
+                `${uninventoried.join(", ")} state(s) no inventory. Run 'kibi migrate': it derives each one from the requirement's prose the way kb_upsert does (a claim a grounding link names is modeled, every other assertive claim is recorded as missing) and lists any it cannot derive. Or run kb_model mode analyze (CLI: kibi model) with the requirement's id and its complete semantic_text and write the returned inventory contract with kb_upsert, or retire it through a superseding requirement.`,
               ]
             : []),
           ...(uninventoried.length < inventoryFailures.length

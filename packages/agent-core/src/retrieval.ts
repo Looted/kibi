@@ -30,7 +30,12 @@
  *    differ in polarity.
  */
 
-import { chooseAssumptions } from "./assumption-text.js";
+import {
+  type StillRestedOn,
+  chooseAssumptions,
+  stillRestedOn,
+  stillRestedOnTexts,
+} from "./assumption-text.js";
 import { isStopToken, signalTokens, words } from "./retrieval-tokens.js";
 
 export type RetrievalEntity = Readonly<Record<string, unknown>> & {
@@ -64,6 +69,8 @@ export type DecisionCardData = Readonly<{
   supersededBy?: string;
   /** What a requirement rests on (`rests_on`), in the stater's words. */
   restsOn?: readonly string[];
+  /** What closed requirements it supersedes rested on that its `rests_on` does not hold. */
+  stillRestedOn?: readonly StillRestedOn[];
   scope: RetrievalScope;
   /** Why the scope was given, for the card's evidence. */
   scopeReason: string;
@@ -81,7 +88,7 @@ export type RetrievalIndex = Readonly<{
   averageLength: number;
 }>;
 
-export const INDEX_FORMAT = "kibi-agent-core.retrieval-index.v2";
+export const INDEX_FORMAT = "kibi-agent-core.retrieval-index.v3";
 
 // Field weights, fixed before measuring: a title says what the decision is
 // about; its identifier, owned facts and implementing symbols are strong
@@ -155,6 +162,7 @@ export function buildRetrievalIndex(
   const factsOf = new Map<string, RetrievalEntity[]>();
   const symbolsOf = new Map<string, RetrievalEntity[]>();
   const successorOf = new Map<string, string>();
+  const predecessorsOf = new Map<string, string[]>();
   for (const edge of edges) {
     if (FACT_LINKS.has(edge.relationship)) {
       const fact = byId.get(edge.to);
@@ -164,6 +172,7 @@ export function buildRetrievalIndex(
       if (symbol) push(symbolsOf, edge.to, symbol);
     } else if (edge.relationship === "supersedes") {
       successorOf.set(edge.to, edge.from);
+      push(predecessorsOf, edge.from, edge.to);
     }
   }
 
@@ -222,6 +231,22 @@ export function buildRetrievalIndex(
     const facts = factsOf.get(decision.id) ?? [];
     const successor = successorOf.get(decision.id);
     const restsOn = assumptionsOf(decision);
+    const closedRests =
+      decision.type === "req" &&
+      successor === undefined &&
+      !NON_GOVERNING.has(text(decision.status).trim().toLowerCase())
+        ? stillRestedOn(
+            restsOn,
+            (predecessorsOf.get(decision.id) ?? []).flatMap((id) => {
+              const old = byId.get(id);
+              const status = text(old?.status).trim().toLowerCase();
+              return old !== undefined &&
+                (status === "closed" || NON_GOVERNING.has(status))
+                ? [{ id, restsOn: assumptionsOf(old) }]
+                : [];
+            }),
+          )
+        : [];
     const factsText = facts
       .map((fact) =>
         [
@@ -254,6 +279,7 @@ export function buildRetrievalIndex(
       symbols: [...new Set(symbols.map((symbol) => text(symbol.title)))],
       ...(successor !== undefined ? { supersededBy: successor } : {}),
       ...(restsOn.length > 0 ? { restsOn } : {}),
+      ...(closedRests.length > 0 ? { stillRestedOn: closedRests } : {}),
       scope,
       scopeReason,
     });
@@ -450,6 +476,8 @@ export type DecisionCard = Readonly<{
   folded: readonly string[];
   /** What a requirement rests on (`rests_on`), in the stater's words. */
   restsOn?: readonly string[];
+  /** What closed requirements it supersedes rested on that its `rests_on` does not hold. */
+  stillRestedOn?: readonly StillRestedOn[];
 }>;
 
 export type RetrievalResult = Readonly<{
@@ -808,6 +836,9 @@ export function retrieve(
       evidence: entry.evidence,
       folded: entry.folded,
       ...(card.restsOn !== undefined ? { restsOn: card.restsOn } : {}),
+      ...(card.stillRestedOn !== undefined
+        ? { stillRestedOn: card.stillRestedOn }
+        : {}),
     };
   });
 
@@ -914,10 +945,16 @@ export function formatCardLine(card: DecisionCard): string {
     !NON_GOVERNING.has(card.status) &&
     card.status !== "closed" &&
     !card.evidence.includes("superseded");
-  if (restsOn.length === 0 || !current) return line;
-  const chosen = chooseAssumptions(restsOn, { maxItems: CARD_ASSUMPTIONS });
-  const more = chosen.more > 0 ? ` +${chosen.more} more` : "";
-  return `${line}\n  rests on: ${chosen.items.map((value) => JSON.stringify(value)).join("; ")}${more}`;
+  if (!current) return line;
+  let out = line;
+  if (restsOn.length > 0) {
+    const chosen = chooseAssumptions(restsOn, { maxItems: CARD_ASSUMPTIONS });
+    const more = chosen.more > 0 ? ` +${chosen.more} more` : "";
+    out += `\n  rests on: ${chosen.items.map((value) => JSON.stringify(value)).join("; ")}${more}`;
+  }
+  for (const text of stillRestedOnTexts(card.stillRestedOn))
+    out += `\n  ${text}`;
+  return out;
 }
 
 /** Assumptions a card line shows before `+N more`. */

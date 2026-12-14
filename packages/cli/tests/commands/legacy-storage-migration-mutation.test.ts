@@ -20,6 +20,7 @@ import {
   rewritePendingSourceReceiptPaths,
   writeMovedSourceReceipts,
 } from "../../src/commands/legacy-storage-migration.js";
+import { pendingReceiptPath } from "../../src/operations/mutation/source-authoring.js";
 import { LATEST_KB_SCHEMA_VERSION } from "../../src/utils/schema-version.js";
 import {
   createGitWorkspace,
@@ -496,8 +497,16 @@ describe("applying", () => {
     );
     const plan = planLegacyStorageMigration(root);
     const result = applyLegacyStorageMigration(root, plan);
+    // The receipt takes the name of its new path, so later writes find it.
     expect(
-      JSON.parse(read(".kb/recovery/pending-sources/fact.json")).path,
+      existsSync(path.join(root, ".kb/recovery/pending-sources/fact.json")),
+    ).toBe(false);
+    expect(
+      JSON.parse(
+        readFileSync(
+          pendingReceiptPath(root, ".kb/facts/FACT-1.md"),
+        ).toString(),
+      ).path,
     ).toBe(".kb/facts/FACT-1.md");
     expect(result).toEqual({
       movedFiles: [
@@ -622,10 +631,13 @@ describe("pending source receipts", () => {
 
   test("rebinds receipts to moved files", () => {
     put(".kb/requirements/REQ-1.md", "req\n");
-    put(".kb/tests/TEST-1.md", "test\n");
+    for (const name of ["TEST-1", "TEST-2", "TEST-3", "TEST-4", "TEST-5"])
+      put(`.kb/tests/${name}.md`, `${name}\n`);
     put("custom/x.md", "x\n");
     put("subdir/.kb/tests/TEST-1.md", "nested\n");
     const goodHash = "A".repeat(64);
+    const moved = (file: string) =>
+      pendingReceiptPath(root, file.replace("documentation/", ".kb/"));
     const mapped = receipt("a.json", {
       path: "lanes\\req\\REQ-1.md",
       afterHash: goodHash,
@@ -636,18 +648,18 @@ describe("pending source receipts", () => {
       afterHash: `${"a".repeat(64)}x`,
     });
     const noHash = receipt("c.json", {
-      path: "documentation/tests/TEST-1.md",
+      path: "documentation/tests/TEST-2.md",
     });
     const prefixed = receipt("d.json", {
-      path: "documentation/tests/TEST-1.md",
+      path: "documentation/tests/TEST-3.md",
       afterHash: `x${"a".repeat(64)}`,
     });
     const short = receipt("e.json", {
-      path: "documentation/tests/TEST-1.md",
+      path: "documentation/tests/TEST-4.md",
       afterHash: "a",
     });
     const listed = receipt("l.json", {
-      path: "documentation/tests/TEST-1.md",
+      path: "documentation/tests/TEST-5.md",
       afterHash: ["a".repeat(64)],
     });
     const untouched = [
@@ -676,22 +688,86 @@ describe("pending source receipts", () => {
         { from: "custom/x.md", to: "custom/x.md", lane: "facts" },
       ]),
     ).toBe(6);
-    expect(readFileSync(mapped).toString()).toBe(
+    // Each rewritten receipt moved to the name of its new path.
+    for (const file of [mapped, fallback, noHash, prefixed, short, listed])
+      expect(existsSync(file)).toBe(false);
+    expect(
+      readFileSync(
+        pendingReceiptPath(root, ".kb/requirements/REQ-1.md"),
+      ).toString(),
+    ).toBe(
       `${JSON.stringify(
         { path: ".kb/requirements/REQ-1.md", afterHash: goodHash, extra: 1 },
         null,
         2,
       )}\n`,
     );
-    for (const file of [fallback, noHash, prefixed, short, listed]) {
-      expect(JSON.parse(readFileSync(file).toString())).toMatchObject({
-        path: ".kb/tests/TEST-1.md",
-        afterHash: sha("test\n"),
+    for (const name of ["TEST-1", "TEST-2", "TEST-3", "TEST-4", "TEST-5"]) {
+      expect(
+        JSON.parse(
+          readFileSync(moved(`documentation/tests/${name}.md`)).toString(),
+        ),
+      ).toMatchObject({
+        path: `.kb/tests/${name}.md`,
+        afterHash: sha(`${name}\n`),
       });
     }
     expect(untouched.map((file) => readFileSync(file).toString())).toEqual(
       before,
     );
+  });
+
+  test("a receipt already under the new name is kept and the old one dropped", () => {
+    put(".kb/requirements/REQ-1.md", "req\n");
+    const stale = receipt("old.json", {
+      path: "lanes/REQ-1.md",
+      afterHash: "a".repeat(64),
+    });
+    const current = pendingReceiptPath(root, ".kb/requirements/REQ-1.md");
+    mkdirSync(path.dirname(current), { recursive: true });
+    writeFileSync(
+      current,
+      JSON.stringify({
+        path: ".kb/requirements/REQ-1.md",
+        afterHash: "b".repeat(64),
+      }),
+    );
+    expect(
+      rewritePendingSourceReceiptPaths(root, [
+        {
+          from: "lanes/REQ-1.md",
+          to: ".kb/requirements/REQ-1.md",
+          lane: "requirements",
+        },
+      ]),
+    ).toBe(1);
+    expect(existsSync(stale)).toBe(false);
+    expect(JSON.parse(readFileSync(current).toString()).afterHash).toBe(
+      "b".repeat(64),
+    );
+  });
+
+  test("a receipt that already carries the name of its new path is rewritten in place", () => {
+    put(".kb/requirements/REQ-1.md", "req\n");
+    const file = pendingReceiptPath(root, ".kb/requirements/REQ-1.md");
+    mkdirSync(path.dirname(file), { recursive: true });
+    writeFileSync(
+      file,
+      JSON.stringify({ path: "lanes/REQ-1.md", afterHash: "c".repeat(64) }),
+    );
+    expect(
+      rewritePendingSourceReceiptPaths(root, [
+        {
+          from: "lanes/REQ-1.md",
+          to: ".kb/requirements/REQ-1.md",
+          lane: "requirements",
+        },
+      ]),
+    ).toBe(1);
+    expect(JSON.parse(readFileSync(file).toString())).toMatchObject({
+      path: ".kb/requirements/REQ-1.md",
+      afterHash: "c".repeat(64),
+    });
   });
 });
 

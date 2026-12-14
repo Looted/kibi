@@ -1,0 +1,17 @@
+{
+  "test_id": "TEST-rests-on-closed-requirement-shown",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/agent-core/tests/retrieval.test.ts",
+      "./packages/agent-core/tests/agent-core.test.ts",
+      "./packages/agent-core/tests/read-context.test.ts",
+      "./packages/agent-core/tests/assumption-text.test.ts",
+      "./packages/cli/tests/search-answer.test.ts",
+      "./packages/cli/tests/consumer/upsert-assumptions.test.ts"
+    ]
+  ]
+}

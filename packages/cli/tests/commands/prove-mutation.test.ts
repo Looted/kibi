@@ -1003,6 +1003,7 @@ interface Harness {
   afterSuccess: number;
   opens: unknown[];
   categories: unknown[];
+  details: unknown[];
   loads: unknown[];
   summary: () => Record<string, unknown>;
   runtime: OperationRuntime;
@@ -1032,6 +1033,7 @@ function harness(options: {
     afterSuccess: 0,
     opens: [] as unknown[],
     categories: [] as unknown[],
+    details: [] as unknown[],
     loads: [] as unknown[],
   };
   const integrations = options.integrations ?? [];
@@ -1088,8 +1090,14 @@ function harness(options: {
   ) => {
     h.categories.push(category);
   }) as never);
+  const detail = spyOn(telemetry, "noteCliDetail").mockImplementation(((
+    noted: unknown,
+  ) => {
+    h.details.push(noted);
+  }) as never);
   const packKey = process.env.KIBI_E2E_PACK_CACHE_KEY;
   restores.push(
+    () => detail.mockRestore(),
     () => load.mockRestore(),
     () => entities.mockRestore(),
     () => spawn.mockRestore(),
@@ -1732,9 +1740,88 @@ describe("prove runs", () => {
       ],
     });
     expect(h.categories).toEqual(["integration_failed"]);
+    expect(h.details).toEqual([{ failureKind: "not_configured" }]);
     expect(h.stderr).not.toContain(
       "prove: integrations that failed to produce receipts run again with the same selector plus --resume\n",
     );
+  });
+
+  test.each([
+    [
+      "a missing runner",
+      Object.assign(new Error("spawn x"), { code: "ENOENT" }),
+      "runner_missing",
+    ],
+    [
+      "a runner that is not executable",
+      Object.assign(new Error("spawn x"), { code: "EACCES" }),
+      "runner_missing",
+    ],
+    ["another start failure", new Error("spawn x"), "runner_start_failed"],
+  ])("names %s as the failure kind", async (_label, error, kind) => {
+    const h = harness({
+      integrations: [web],
+      tests: [proofTest("T-1", "web")],
+      child: () => error,
+    });
+    await proveCommand({ all: true }, { runtime: h.runtime });
+    expect(h.categories).toEqual(["integration_failed"]);
+    expect(h.details).toEqual([{ failureKind: kind }]);
+  });
+
+  test.each([
+    [
+      "an unreadable artifact from a runner that exited 0",
+      () => 0,
+      "report_missing",
+    ],
+    ["no artifact from a runner that failed", () => 3, "runner_exit"],
+    [
+      "a passing artifact from a failing process",
+      emits("passed", 4),
+      "runner_exit",
+    ],
+  ])("names %s as the failure kind", async (_label, child, kind) => {
+    const h = harness({
+      integrations: [web],
+      tests: [proofTest("T-1", "web")],
+      child: child as ChildScript,
+    });
+    await proveCommand({ all: true }, { runtime: h.runtime });
+    expect(h.details).toEqual([{ failureKind: kind }]);
+  });
+
+  test("names an artifact that is not JSON, one that is invalid and an unreadable certificate", async () => {
+    const run = async (child: ChildScript): Promise<unknown[]> => {
+      const h = harness({
+        integrations: [web],
+        tests: [proofTest("T-1", "web")],
+        child,
+      });
+      await proveCommand({ all: true }, { runtime: h.runtime });
+      return h.details;
+    };
+    expect(
+      await run((_argv, { env }) => {
+        writeFileSync(String(env.KIBI_PROOF_OUTPUT), "not json");
+        return 0;
+      }),
+    ).toEqual([{ failureKind: "report_invalid" }]);
+    expect(
+      await run((_argv, { env }) => {
+        writeFileSync(String(env.KIBI_PROOF_OUTPUT), "{}");
+        return 3;
+      }),
+    ).toEqual([{ failureKind: "artifact_invalid" }]);
+    expect(
+      await run((argv, options) => {
+        writeFileSync(
+          path.join(String(options.env.KIBI_PROOF_CERTIFICATES), "c.json"),
+          "{",
+        );
+        return emits()(argv, options);
+      }),
+    ).toEqual([{ failureKind: "certificate_invalid" }]);
   });
 
   test("records a producer that cannot start", async () => {
@@ -1895,6 +1982,7 @@ describe("prove runs", () => {
         "prove: integrations that failed to produce receipts run again with the same selector plus --resume\n",
       );
       expect(h.categories).toEqual(["integration_failed"]);
+      expect(h.details).toEqual([{ failureKind: "workspace_changed" }]);
     },
   );
 });
@@ -2157,6 +2245,7 @@ describe("prove native reports", () => {
       () => 0,
       { results: [], diagnostics: [], fatal: false },
       "producer 'junit' requires an artifact path in .kb/proof/integrations.json",
+      "not_configured",
     ],
     [
       "a missing report",
@@ -2164,6 +2253,7 @@ describe("prove native reports", () => {
       () => 0,
       { results: [], diagnostics: [], fatal: false },
       "producer 'junit' did not produce its native report at reports/junit.xml",
+      "report_missing",
     ],
     [
       "a rejected report",
@@ -2171,6 +2261,7 @@ describe("prove native reports", () => {
       writesNative(),
       { results: [], diagnostics: ["bad", "worse"], fatal: true },
       "producer 'junit' rejected its native report: bad; worse",
+      "report_invalid",
     ],
     [
       "a rejected report without detail",
@@ -2178,6 +2269,7 @@ describe("prove native reports", () => {
       writesNative(),
       { results: [], diagnostics: [], fatal: true },
       "producer 'junit' rejected its native report",
+      "report_invalid",
     ],
     [
       "a report without bound results",
@@ -2185,6 +2277,7 @@ describe("prove native reports", () => {
       writesNative(),
       { results: [], diagnostics: ["unbound", "again"], fatal: false },
       "producer 'junit' produced no bound proof results: unbound; again",
+      "no_tests_matched",
     ],
     [
       "a report without bound results or detail",
@@ -2192,8 +2285,9 @@ describe("prove native reports", () => {
       writesNative(),
       { results: [], diagnostics: [], fatal: false },
       "producer 'junit' produced no bound proof results",
+      "no_tests_matched",
     ],
-  ])("records %s", async (_label, extra, child, conversion, failure) => {
+  ])("records %s", async (_label, extra, child, conversion, failure, kind) => {
     converters(conversion);
     const h = harness({
       integrations: [{ ...junit, ...extra }],
@@ -2202,6 +2296,7 @@ describe("prove native reports", () => {
     });
     await proveCommand({ all: true }, { runtime: h.runtime });
     expect(h.summary().failures).toEqual([`integration 'unit': ${failure}`]);
+    expect(h.details).toEqual([{ failureKind: kind }]);
   });
 
   test("refuses invalid proof bindings", async () => {
@@ -2216,6 +2311,7 @@ describe("prove native reports", () => {
       "integration 'unit': prove: test T-1 has invalid proof_bindings: ",
     );
     expect(String((h.summary().failures as string[])[0])).toContain("; ");
+    expect(h.details).toEqual([{ failureKind: "not_configured" }]);
   });
 });
 
@@ -2593,6 +2689,7 @@ describe("prove ingest refusals", () => {
     expect(summary.failures).toEqual([
       "integration 'web': Proof ingest failed: refused here",
     ]);
+    expect(h.details).toEqual([{ failureKind: "ingest_refused" }]);
     expect(readJson(progressFile()).ingested).toEqual({ cmd: ["T-2"] });
   });
 
