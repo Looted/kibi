@@ -1,3 +1,5 @@
+import type { SourceQuarantine } from "./commands/sync/quarantine.js";
+
 /**
  * Diagnostic categories for drift detection and sync failures
  *
@@ -38,6 +40,10 @@ export interface SyncSummary {
   success: boolean;
   published: boolean;
   failures: Diagnostic[];
+  /** Sources left out of the compiled store; every other source compiled. */
+  quarantined?: SourceQuarantine[];
+  /** How many sources were quarantined. */
+  quarantineCount?: number;
   durationMs?: number;
 }
 

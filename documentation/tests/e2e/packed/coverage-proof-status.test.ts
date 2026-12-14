@@ -536,14 +536,14 @@ ${prose}
             );
             const sync = await kibi(sandbox, ["sync"]);
             const output = `${sync.stdout}${sync.stderr}`;
-            assert.notStrictEqual(sync.exitCode, 0, output);
+            assert.strictEqual(sync.exitCode, 0, output);
             assert.match(
               output,
-              /REQ-GROUND-NONE\.md: proposition-complete ingestion failed: modeled semantic_inventory entries \(1\) must equal logical grounding relationships \(0\)/,
+              /REQ-GROUND-NONE\.md \[INVENTORY_INGESTION_FAILED\]\n\s+Proposition-complete ingestion failed: .*modeled semantic_inventory entries \(1\) must equal logical grounding relationships \(0\)/,
             );
             assert.match(
               output,
-              /REQ-GROUND-TWO\.md: proposition-complete ingestion failed: modeled semantic_inventory entries \(1\) must equal logical grounding relationships \(2\)/,
+              /REQ-GROUND-TWO\.md \[INVENTORY_INGESTION_FAILED\]\n\s+Proposition-complete ingestion failed: .*modeled semantic_inventory entries \(1\) must equal logical grounding relationships \(2\)/,
             );
           } finally {
             await run("git", ["rm", "-q", "--cached", "--force", ...fixtures], {

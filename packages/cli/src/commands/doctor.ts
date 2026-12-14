@@ -62,6 +62,7 @@ import {
   buildMigrationPlan,
   migrationAction,
 } from "../public/operations/migration-plan.js";
+import { recordedQuarantine } from "../public/operations/source-quarantine.js";
 import { checkKibiUpdates } from "../update-check.js";
 import { noteCliErrorCategory } from "../usage-telemetry.js";
 import {
@@ -217,6 +218,10 @@ export async function doctorCommand(
     {
       name: "Branch store",
       check: checkBranchStore,
+    },
+    {
+      name: "Source quarantine",
+      check: checkSourceQuarantine,
     },
     {
       name: "Git hooks",
@@ -1261,6 +1266,32 @@ function checkBranchStore(): DoctorCheckResult {
     message: withTakeover(String(reason.detail)),
     remediation: "Run: kibi sync",
     details: reasonDetails,
+  };
+}
+
+/**
+ * Authored sources the last sync left out of the compiled store. Each is a
+ * blocking finding of kibi check, so it fails here too, naming the source,
+ * its error code and the fix.
+ */
+function checkSourceQuarantine(): DoctorCheckResult {
+  const quarantined = recordedQuarantine(process.cwd());
+  if (quarantined.length === 0) {
+    return { passed: true, message: "No source is quarantined" };
+  }
+  return {
+    passed: false,
+    message: `${quarantined.length} source(s) quarantined, left out of the compiled KB: ${quarantined.map((item) => `${item.source} (${item.code})`).join(", ")}`,
+    remediation: quarantined
+      .map((item) => `${item.source}: ${item.fix}`)
+      .join(" "),
+    details: {
+      quarantined: quarantined.map((item) => ({
+        source: item.source,
+        code: item.code,
+        blockedRelationships: item.blockedRelationships,
+      })),
+    },
   };
 }
 

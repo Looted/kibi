@@ -23,6 +23,7 @@ known_rule('symbol-coordinates-missing').
 known_rule('no-dangling-refs').
 known_rule('source-relationship-parity').
 known_rule('branch-store-not-compiled').
+known_rule('source-quarantined').
 known_rule('source-path-dangling').
 known_rule('no-cycles').
 known_rule('required-fields').
@@ -95,6 +96,7 @@ rule_enforcement_class('symbol-coordinates-missing', advisory).
 rule_enforcement_class('no-dangling-refs', canonical).
 rule_enforcement_class('source-relationship-parity', canonical).
 rule_enforcement_class('branch-store-not-compiled', canonical).
+rule_enforcement_class('source-quarantined', canonical).
 rule_enforcement_class('source-path-dangling', canonical).
 rule_enforcement_class('no-cycles', canonical).
 rule_enforcement_class('required-fields', canonical).
@@ -167,6 +169,7 @@ rule_implementation('symbol-coordinates-missing', typescript).
 rule_implementation('no-dangling-refs', prolog).
 rule_implementation('source-relationship-parity', typescript).
 rule_implementation('branch-store-not-compiled', typescript).
+rule_implementation('source-quarantined', typescript).
 rule_implementation('source-path-dangling', typescript).
 rule_implementation('no-cycles', prolog).
 rule_implementation('required-fields', prolog).
@@ -239,6 +242,7 @@ rule_layer('symbol-coordinates-missing', knowledge).
 rule_layer('no-dangling-refs', knowledge).
 rule_layer('source-relationship-parity', knowledge).
 rule_layer('branch-store-not-compiled', knowledge).
+rule_layer('source-quarantined', knowledge).
 rule_layer('source-path-dangling', knowledge).
 rule_layer('no-cycles', knowledge).
 rule_layer('required-fields', knowledge).
@@ -395,6 +399,7 @@ rule_description('symbol-coordinates-missing', 'Advisory: an active symbol names
 rule_description('no-dangling-refs', 'All relationship targets must exist in the KB').
 rule_description('source-relationship-parity', 'Authored Markdown and relationship-shard edges must exactly match the compiled KB, and authored sources must declare each entity id once').
 rule_description('branch-store-not-compiled', 'The current branch\'s KB store must be compiled from the authored .kb/ sources; a missing or empty store is reported once, naming kibi sync, instead of every store-backed rule reading an empty KB').
+rule_description('source-quarantined', 'An authored source that kibi sync left out of the compiled store (it fails extraction or proposition-complete ingestion, or is a pending source that drifted or is missing) is a blocking finding naming the source, its error code and the fix; quarantine never hides a problem, it only stops one source from blocking the rest').
 rule_description('source-path-dangling', 'An authored entity\'s source field must name an existing workspace path (a #anchor suffix is ignored), an existing entity id, or an http(s) URL; a missing source is allowed').
 rule_description('no-cycles', 'No circular dependency chains in requirements').
 rule_description('required-fields', 'All entities must have required fields').

@@ -28,7 +28,12 @@ let notedErrorCategory: string | undefined;
 let notedErrorClass: string | undefined;
 let notedError: unknown;
 let notedCall: Parameters<typeof operationTelemetrySignals>[0] | undefined;
-let notedDetail: Pick<OperationSignals, "failureKind" | "level"> = {};
+let notedDetail: Partial<
+  Pick<
+    OperationSignals,
+    "failureKind" | "level" | "quarantineCount" | "quarantineCategory"
+  >
+> = {};
 
 /**
  * Commands whose non-zero exit without a thrown error is their answer, not a
@@ -100,7 +105,12 @@ export function noteCliOperationCall(
  * sanitizes pass; anything else is sent as `other`.
  */
 export function noteCliDetail(
-  detail: Pick<OperationSignals, "failureKind" | "level">,
+  detail: Partial<
+    Pick<
+      OperationSignals,
+      "failureKind" | "level" | "quarantineCount" | "quarantineCategory"
+    >
+  >,
 ): void {
   notedDetail = { ...notedDetail, ...detail };
 }

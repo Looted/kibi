@@ -465,3 +465,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-61dcfce46a7b
+  - type: constrains
+    from: REQ-kibi-sync-quarantines-failed-sources
+    to: FACT-kibi-sync-quarantine-subject
+    created_at: 2026-12-14T11:14:43.205Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ca6ccef219be
+  - type: requires_property
+    from: REQ-kibi-sync-quarantines-failed-sources
+    to: FACT-kibi-quarantine-leaves-quarantined-source-out-of-store
+    created_at: 2026-12-14T11:14:43.270Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b3f8ffaa3bed
+  - type: specified_by
+    from: REQ-kibi-sync-quarantines-failed-sources
+    to: SCEN-kibi-sync-quarantines-failed-sources
+    created_at: 2026-12-14T11:14:43.288Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3e6a657963a9
+  - type: specified_by
+    from: REQ-kibi-sync-quarantines-failed-sources
+    to: SCEN-NEG-kibi-sync-quarantines-failed-sources-WHOLE-REFUSAL
+    created_at: 2026-12-14T11:14:43.302Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d1e68c5e77f2
+  - type: requires_property
+    from: REQ-kibi-sync-quarantines-failed-sources
+    to: FACT-kibi-quarantine-compilable-sources-left-out
+    created_at: 2026-12-14T13:34:59.309Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7f83014cfd24

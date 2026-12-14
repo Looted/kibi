@@ -178,6 +178,43 @@ describe("CLI anonymous usage telemetry", () => {
     expect(JSON.stringify(events)).not.toContain("/private");
   });
 
+  test("sends how many sources a sync quarantined and why, never which", async () => {
+    const env = telemetryEnv({ KIBI_TELEMETRY: "1" });
+    noteCliDetail({
+      quarantineCount: 500,
+      quarantineCategory: "pending_source_missing",
+    });
+    await finishCliTelemetry({
+      commandPath: "sync",
+      packageVersion: "1.2.3",
+      startedAt: new Date(),
+      exitCode: 0,
+      env,
+    });
+    noteCliDetail({
+      quarantineCount: 2,
+      quarantineCategory: ".kb/requirements/REQ-X.md",
+    });
+    await finishCliTelemetry({
+      commandPath: "sync",
+      packageVersion: "1.2.3",
+      startedAt: new Date(),
+      exitCode: 0,
+      env,
+    });
+    const events = queued(env);
+    expect(
+      events.map((event) => [
+        event.quarantine_count,
+        event.quarantine_category,
+      ]),
+    ).toEqual([
+      [100, "pending_source_missing"],
+      [2, "other"],
+    ]);
+    expect(JSON.stringify(events)).not.toContain("REQ-X");
+  });
+
   test("does not record telemetry management or unmatched commands", async () => {
     const env = telemetryEnv({ KIBI_TELEMETRY: "1" });
     for (const commandPath of ["telemetry", undefined]) {

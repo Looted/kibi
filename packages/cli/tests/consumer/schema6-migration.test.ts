@@ -352,7 +352,7 @@ links:
     expect(ws.read(TEST_PATH)).toBe(testAfter);
   }, 300_000);
 
-  test("sync names every requirement whose drifted inventory fails ingestion in one error that points to kibi migrate", () => {
+  test("sync quarantines every requirement whose drifted inventory fails ingestion and points to kibi migrate", () => {
     const ws = createConsumerWorkspace("kibi-schema6-sync-lists-all-");
     workspace = ws;
     const manifest = JSON.parse(ws.read(".kb/manifest.json")) as Json;
@@ -409,13 +409,13 @@ ${olderLedger}
     ws.stage();
 
     const sync = ws.kibi(["sync"]);
-    expect(sync.status).not.toBe(0);
+    expect(sync.status).toBe(0);
     const output = `${sync.stdout}${sync.stderr}`;
-    expect(output).toContain(
-      "2 requirement(s) failed proposition-complete ingestion",
-    );
+    expect(output).toContain("2 source(s) quarantined");
     for (const requirement of drifted)
-      expect(output).toContain(`.kb/requirements/${requirement.id}.md`);
+      expect(output).toContain(
+        `.kb/requirements/${requirement.id}.md [INVENTORY_INGESTION_FAILED]`,
+      );
     expect(output).toContain("Run 'kibi migrate'");
   }, 300_000);
 

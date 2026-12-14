@@ -489,3 +489,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d0a3c976cad3
+  - type: implements
+    from: SYM-diagnostics-createDocsNotIndexedDiagnostic
+    to: REQ-kibi-check-source-quarantined
+    created_at: 2026-12-14T11:25:44.207Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6096647d5145
+  - type: covered_by
+    from: SYM-diagnostics-createDocsNotIndexedDiagnostic
+    to: TEST-kibi-check-source-quarantined
+    created_at: 2026-12-14T13:27:50.819Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a40872ef25b9

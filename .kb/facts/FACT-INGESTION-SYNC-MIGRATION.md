@@ -13,15 +13,14 @@ predicate_args:
   - semantic_change
 canonical_key: semantic_inventory_sync_migration(legacy_baseline,new_requirement,semantic_change)
 polarity: assert
-claim_key: CLAIM-944B73FD47FD3F8A
-claim_text: Markdown sync must baseline existing legacy requirements once, then enforce complete ledgers for new or semantically changed requirements
+claim_key: CLAIM-FAE31AA145393E12
+claim_text: Markdown sync must baseline existing legacy requirements once, then enforce complete ledgers for new or semantically changed requirements by quarantining the requirement, not by refusing the whole sync
 claim_span_start: 433
-claim_span_end: 570
+claim_span_end: 634
 predicate_namespace: kibi.ingestion
 origin:
   kind: migration
   ref: kibi migrate v5->v6
   recorded_at: '2026-10-04T01:17:15.284Z'
 ---
-
-Ground predicate for compatibility-safe sync enforcement.
+Ground predicate for compatibility-safe sync enforcement: a requirement that fails the complete ledger is quarantined, not a reason to refuse the whole sync.

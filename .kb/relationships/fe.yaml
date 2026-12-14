@@ -370,3 +370,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a608e4df1997
+  - type: verified_by
+    from: SCEN-NEG-kibi-sync-quarantines-failed-sources-WHOLE-REFUSAL
+    to: TEST-kibi-sync-quarantine
+    created_at: 2026-12-14T11:13:48.409Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a09b9e9acc17
+  - type: assumes
+    from: SCEN-NEG-kibi-sync-quarantines-failed-sources-WHOLE-REFUSAL
+    to: FACT-NEG-kibi-quarantine-publishes-every-compilable-source
+    created_at: 2026-12-14T13:33:03.845Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a821d605df89
+  - type: assumes
+    from: SCEN-NEG-kibi-sync-quarantines-failed-sources-WHOLE-REFUSAL
+    to: FACT-NEG-kibi-quarantine-leaves-quarantined-source-out-of-store
+    created_at: 2026-12-14T13:33:03.874Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d6d44572dd7f

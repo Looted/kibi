@@ -6,15 +6,23 @@
     "type": "object",
     "oneOf": [
       {
-        "required": ["ids"],
+        "required": [
+          "ids"
+        ],
         "not": {
-          "required": ["relationships"]
+          "required": [
+            "relationships"
+          ]
         }
       },
       {
-        "required": ["relationships"],
+        "required": [
+          "relationships"
+        ],
         "not": {
-          "required": ["ids"]
+          "required": [
+            "ids"
+          ]
         }
       }
     ],
@@ -32,7 +40,11 @@
         "minItems": 1,
         "items": {
           "type": "object",
-          "required": ["type", "from", "to"],
+          "required": [
+            "type",
+            "from",
+            "to"
+          ],
           "additionalProperties": false,
           "properties": {
             "type": {
@@ -65,7 +77,10 @@
     }
   },
   "requiresProlog": true,
-  "effects": ["kb-write", "workspace-write"],
+  "effects": [
+    "kb-write",
+    "workspace-write"
+  ],
   "execute": "[function executeDelete]",
   "resultVersion": "kibi.kb_delete.v1",
   "outputSchema": {
@@ -93,7 +108,11 @@
         "const": "kibi.kb_delete.v1"
       },
       "status": {
-        "enum": ["success", "committed_with_repairs", "error"]
+        "enum": [
+          "success",
+          "committed_with_repairs",
+          "error"
+        ]
       },
       "data": {
         "type": "object",
@@ -201,13 +220,20 @@
         "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["kind", "status"],
+          "required": [
+            "kind",
+            "status"
+          ],
           "properties": {
             "kind": {
               "type": "string"
             },
             "status": {
-              "enum": ["completed", "failed", "not_applicable"]
+              "enum": [
+                "completed",
+                "failed",
+                "not_applicable"
+              ]
             },
             "detail": {},
             "errorCode": {
@@ -221,13 +247,19 @@
         "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["message"],
+          "required": [
+            "message"
+          ],
           "properties": {
             "code": {
               "type": "string"
             },
             "severity": {
-              "enum": ["info", "warning", "error"]
+              "enum": [
+                "info",
+                "warning",
+                "error"
+              ]
             },
             "message": {
               "type": "string"
@@ -250,7 +282,11 @@
         "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["operation", "reason", "required"],
+          "required": [
+            "operation",
+            "reason",
+            "required"
+          ],
           "properties": {
             "operation": {
               "type": "string"
@@ -268,7 +304,11 @@
       "error": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["code", "message", "retryable"],
+        "required": [
+          "code",
+          "message",
+          "retryable"
+        ],
         "properties": {
           "code": {
             "type": "string"

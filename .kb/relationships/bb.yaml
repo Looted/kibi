@@ -657,3 +657,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3393ce106d3a
+  - type: implements
+    from: SYM-source-quarantine-collectSourceQuarantineViolations
+    to: REQ-kibi-check-source-quarantined
+    created_at: 2026-12-14T11:15:33.656Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3e2613cf7777
+  - type: covered_by
+    from: SYM-source-quarantine-collectSourceQuarantineViolations
+    to: TEST-kibi-check-source-quarantined
+    created_at: 2026-12-14T11:15:33.689Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6c89deaf9a0d

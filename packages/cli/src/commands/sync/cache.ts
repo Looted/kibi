@@ -24,6 +24,8 @@ import entitySchema from "../../schemas/entity.schema.json" with {
   type: "json",
 };
 
+import type { SourceQuarantineEntry } from "./quarantine.js";
+
 interface SyncCacheDeps {
   createHash: typeof createHash;
   existsSync: typeof existsSync;
@@ -66,6 +68,12 @@ export type SyncCache = {
    * their entities are missing from the store, so kb_status reports them.
    */
   extractionFailures?: Record<string, SourceExtractionFailure>;
+  /**
+   * Every authored source the last sync quarantined, keyed like `hashes`:
+   * left out of the compiled store (a source that compiled before keeps its
+   * last compiled entities), reported by kibi check as `source-quarantined`.
+   */
+  quarantined?: Record<string, SourceQuarantineEntry>;
 };
 
 /** One authored source the last sync could not extract. */
@@ -463,6 +471,7 @@ const OPTIONAL_CACHE_FIELDS = [
   "shardRelationships",
   "compilerFingerprint",
   "extractionFailures",
+  "quarantined",
 ] as const;
 
 export function readSyncCache(
