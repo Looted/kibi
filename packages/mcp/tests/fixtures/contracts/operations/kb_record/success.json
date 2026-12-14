@@ -73,7 +73,7 @@
           "type": "string"
         },
         "restsOn": {
-          "description": "Assumptions as said; [] clears.",
+          "description": "What the decision depends on, as said (scope limit, who uses it, temporary condition), not code behaviour; [] clears.",
           "items": {
             "type": "string"
           },
@@ -91,7 +91,7 @@
           "type": "string"
         },
         "test": {
-          "description": "An existing TEST id that checks it.",
+          "description": "An existing TEST entity id (TEST-...), not a file path.",
           "minLength": 1,
           "type": "string"
         },

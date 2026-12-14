@@ -8,6 +8,7 @@ import {
   ADVERTISED_FIELDS,
   ADVERTISED_OPEN,
   ADVERTISED_SUMMARY,
+  SHAPE_GLOSS,
   advertisedFieldSchemaHints,
   advertisedInputSchema,
 } from "../../src/public/operations/advertised-schema.js";
@@ -249,6 +250,18 @@ describe("advertised input schemas", () => {
     expect(ADVERTISED_DESCRIPTION).toBe("x-kibi-advertised-description");
     expect(ADVERTISED_FIELDS).toBe("x-kibi-advertised-fields");
     expect(ADVERTISED_OPEN).toBe("x-kibi-advertised-open");
+  });
+
+  test("leave a field's shape gloss out of the advertised schema", () => {
+    expect(SHAPE_GLOSS).toBe("x-kibi-shape");
+    const schema = {
+      type: "object",
+      properties: { a: { type: "string", [SHAPE_GLOSS]: "TEST-id" } },
+    };
+    expect(advertisedInputSchema(schema) as unknown).toEqual({
+      type: "object",
+      properties: { a: { type: "string" } },
+    });
   });
 
   test("advertise an open choice as a plain string and refuse an unknown value with the list", () => {

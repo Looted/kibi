@@ -1,3 +1,4 @@
+import { SHAPE_GLOSS } from "./advertised-schema.js";
 import { recordSpec } from "./specs/record.js";
 import { upsertSpec } from "./specs/upsert.js";
 
@@ -36,6 +37,9 @@ function isOptional(schema: Node, name: string, pick?: ShapePick): boolean {
 
 /** The value part of one field: a choice, a list, a nested object or nothing. */
 function valueTextOf(schema: Node, pick: ShapePick | undefined): string {
+  // A gloss the schema carries for a field replaces its bare type.
+  const gloss = schema[SHAPE_GLOSS];
+  if (typeof gloss === "string") return gloss;
   if (Array.isArray(schema.enum))
     return schema.enum.map((value) => String(value)).join("|");
   if (schema.type === "array") {

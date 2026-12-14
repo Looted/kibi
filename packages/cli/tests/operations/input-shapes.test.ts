@@ -7,8 +7,34 @@ describe("operationInputShapeLines", () => {
   test("states kb_record's fields, required ones first, as the schema has them", () => {
     const [record] = operationInputShapeLines();
     expect(record).toBe(
-      "kb_record {statement, why, saidBy: user|maintainer|agent, code: [{file, symbol}], restsOn?: [string], quote?, test?}",
+      "kb_record {statement, why, saidBy: user|maintainer|agent, code: [{file, symbol}], restsOn?: [footing the person stated, e.g. a scope limit], quote?, test?: TEST-id}",
     );
+  });
+
+  test("takes the glosses of restsOn and test from the schema's x-kibi-shape", () => {
+    const properties = recordSpec.businessInputSchema.properties as Record<
+      string,
+      Record<string, unknown>
+    >;
+    const { restsOn, test: testField } = properties;
+    const [restsOnGloss, testGloss] = [
+      restsOn["x-kibi-shape"],
+      testField["x-kibi-shape"],
+    ];
+    try {
+      expect(operationInputShapeLines()[0]).toContain(
+        `restsOn?: ${restsOnGloss}`,
+      );
+      // biome-ignore lint/performance/noDelete: restored below
+      delete restsOn["x-kibi-shape"];
+      testField["x-kibi-shape"] = "TEST-x";
+      const [line] = operationInputShapeLines();
+      expect(line).toContain("restsOn?: [string]");
+      expect(line).toContain("test?: TEST-x");
+    } finally {
+      restsOn["x-kibi-shape"] = restsOnGloss;
+      testField["x-kibi-shape"] = testGloss;
+    }
   });
 
   test("names every kb_record field but dryRun, and marks exactly the optional ones", () => {

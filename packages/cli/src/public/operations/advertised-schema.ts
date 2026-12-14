@@ -22,6 +22,8 @@
  *   and advertised with only the fields it names. The others stay valid
  *   input and are listed in full in `operation-fields`.
  *
+ * - A field's shape gloss ({@link SHAPE_GLOSS}) is left out.
+ *
  * - A field's other accepted names ({@link INPUT_ALIASES}) are not
  *   advertised, so agents are told only the field's own name.
  *
@@ -46,6 +48,12 @@ export const ADVERTISED_FIELDS = "x-kibi-advertised-fields";
 
 /** Marks a string schema node advertised without its `enum`. */
 export const ADVERTISED_OPEN = "x-kibi-advertised-open";
+
+/**
+ * Carries the short gloss the generated input-shape lines print for a field
+ * (`test?: TEST-id`). It feeds those lines only, so it is not advertised.
+ */
+export const SHAPE_GLOSS = "x-kibi-shape";
 
 /** The longest description the MCP server advertises for an input field. */
 export const ADVERTISED_DESCRIPTION_LIMIT = 120;
@@ -101,6 +109,7 @@ export function advertisedInputSchema<T>(schema: T): T {
     for (const [key, child] of Object.entries(value)) {
       if (key === ADVERTISED_DESCRIPTION || key === ADVERTISED_FIELDS) continue;
       if (key === ADVERTISED_OPEN || key === INPUT_ALIASES) continue;
+      if (key === SHAPE_GLOSS) continue;
       if (key === "enum" && value[ADVERTISED_OPEN] === true) continue;
       if (key === "properties" && Array.isArray(kept) && isNode(child)) {
         entries.push([
