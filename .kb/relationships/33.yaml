@@ -349,3 +349,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e738dfdf46a9
+  - type: implements
+    from: SYM-assumptions-exception-footing-input
+    to: REQ-rests-on-exception-reason-asked
+    created_at: 2026-12-13T09:18:21.470Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a9a57a31f3f7
+  - type: covered_by
+    from: SYM-assumptions-exception-footing-input
+    to: TEST-rests-on-exception-reason-asked
+    created_at: 2026-12-13T09:18:21.475Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f9d31b5afce6

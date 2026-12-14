@@ -42,6 +42,8 @@ import {
 import {
   carrySupersededAssumptions,
   droppedStopgapNote,
+  exceptionFootingAction,
+  exceptionFootingInput,
   noteActions,
   stopgapNote,
 } from "./assumptions.js";
@@ -1303,7 +1305,24 @@ export async function executeUpsert(
           ].filter((note): note is string => note !== undefined)
         : []),
     ];
-    const assumptionActions = noteActions(assumptionNotes);
+    const exceptionFooting =
+      input.type === "req"
+        ? exceptionFootingAction(
+            exceptionFootingInput(
+              input,
+              created === 1,
+              priorEntity,
+              writtenEntity,
+              upsertDocumentBody(input, writtenEntity, context.workspaceRoot, {
+                writtenPath: sourceWrite?.receipt.path,
+              }),
+            ),
+          )
+        : undefined;
+    const assumptionActions = [
+      ...noteActions(assumptionNotes),
+      ...(exceptionFooting === undefined ? [] : [exceptionFooting]),
+    ];
     const siblings = siblingRequirements({
       type: input.type,
       id: input.id,
@@ -1351,6 +1370,7 @@ export async function executeUpsert(
             })),
         ...requirementReasonNotes,
         ...assumptionNotes,
+        ...(exceptionFooting === undefined ? [] : [exceptionFooting.reason]),
         ...shardWarnings,
         ...coordinateWarnings,
       ],

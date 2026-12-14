@@ -5,7 +5,9 @@ import {
   chooseAssumptions,
   clipClause,
   conditionRoom,
+  exceptionClauses,
   meaningfulTerms,
+  restsOnCoversException,
   saysNoLongerHolds,
   stopgapSentences,
 } from "../src/assumption-text";
@@ -207,5 +209,90 @@ describe("saysNoLongerHolds", () => {
     expect([
       ...meaningfulTerms("The keys were deleted, and it is an end."),
     ]).toEqual(["key", "delet", "end"]);
+  });
+});
+
+describe("exceptionClauses", () => {
+  const BINS =
+    "Existing warehouse bins are left untouched. Every new bin gets a label.";
+
+  test("each cue finds the sentence that leaves something out", () => {
+    for (const sentence of [
+      "Existing warehouse bins are left untouched.",
+      "Old bins are left alone.",
+      "Every bin gets a label, except the ones on the dock.",
+      "Every bin gets a label apart from the dock bins.",
+      "Every bin gets a label other than dock bins.",
+      "Labelling excluding dock bins.",
+      "The label rule does not apply to dock bins.",
+      "The job does not touch old bins.",
+      "Leave the old bins as they are.",
+      "The job keeps old labels as it is.",
+    ])
+      expect(exceptionClauses(sentence)).toEqual([sentence]);
+  });
+
+  test("a statement without a cue, or with a cue inside another word, has none", () => {
+    expect(exceptionClauses("Every bin gets a label.")).toEqual([]);
+    expect(exceptionClauses("An exception is logged per bin.")).toEqual([]);
+    expect(exceptionClauses("")).toEqual([]);
+  });
+
+  test("only the sentence with the cue is returned, cut at a clause when long", () => {
+    expect(exceptionClauses(BINS)).toEqual([
+      "Existing warehouse bins are left untouched.",
+    ]);
+    const long = `Every bin gets a label, ${"and the night shift checks the label against the manifest, ".repeat(4)}except the dock bins.`;
+    const [clause] = exceptionClauses(long);
+    expect((clause as string).length).toBeLessThanOrEqual(160);
+  });
+});
+
+describe("restsOnCoversException", () => {
+  const CLAUSE = "Existing warehouse bins are left untouched.";
+  const QUOTE =
+    "Label every new bin. Don't touch the existing warehouse bins: there are only two and the night shift clears them by hand.";
+  const SAID = "there are only two and the night shift clears them by hand";
+
+  test("an entry the person said that shares two terms with the clause covers it", () => {
+    expect(
+      restsOnCoversException(
+        CLAUSE,
+        ["the existing warehouse bins: there are only two"],
+        QUOTE,
+      ),
+    ).toBe(true);
+    expect(
+      restsOnCoversException(
+        CLAUSE,
+        ["Don't touch the existing warehouse bins"],
+        QUOTE,
+      ),
+    ).toBe(true);
+  });
+
+  test("an entry the person did not say never covers it", () => {
+    expect(
+      restsOnCoversException(
+        CLAUSE,
+        ["A bin past its scan date is treated as if it does not exist"],
+        QUOTE,
+      ),
+    ).toBe(false);
+    expect(
+      restsOnCoversException(CLAUSE, ["Existing warehouse bins exist"], QUOTE),
+    ).toBe(false);
+  });
+
+  test("a said entry that shares fewer than two terms with the clause covers nothing", () => {
+    expect(restsOnCoversException(CLAUSE, [SAID], QUOTE)).toBe(false);
+  });
+
+  test("no quote, no entries or a blank entry cover nothing", () => {
+    expect(restsOnCoversException(CLAUSE, ["Existing bins"], undefined)).toBe(
+      false,
+    );
+    expect(restsOnCoversException(CLAUSE, [], QUOTE)).toBe(false);
+    expect(restsOnCoversException(CLAUSE, [" "], "")).toBe(false);
   });
 });

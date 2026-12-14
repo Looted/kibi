@@ -56633,3 +56633,67 @@ symbols:
         target: TEST-rests-on-closed-requirement-shown
       - type: implements
         target: REQ-rests-on-closed-requirement-shown
+  - id: SYM-test-rests-on-exception-reason-asked
+    title: The result asks for the person's reason when a requirement leaves something out of its rule suite
+    status: active
+    sourceFile: packages/cli/tests/operations-mutation/mutation/exception-footing.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T09:17:57.678Z
+    relationships:
+      - type: executable_for
+        target: TEST-rests-on-exception-reason-asked
+  - id: SYM-assumption-text-exception-clauses
+    title: exceptionClauses
+    sourceFile: packages/agent-core/src/assumption-text.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T09:18:17.345Z
+    relationships:
+      - type: covered_by
+        target: TEST-rests-on-exception-reason-asked
+      - type: implements
+        target: REQ-rests-on-exception-reason-asked
+  - id: SYM-assumption-text-rests-on-covers-exception
+    title: restsOnCoversException
+    sourceFile: packages/agent-core/src/assumption-text.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T09:18:18.597Z
+    relationships:
+      - type: covered_by
+        target: TEST-rests-on-exception-reason-asked
+      - type: implements
+        target: REQ-rests-on-exception-reason-asked
+  - id: SYM-assumptions-exception-footing-action
+    title: exceptionFootingAction
+    sourceFile: packages/cli/src/operations/mutation/assumptions.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T09:18:19.703Z
+    relationships:
+      - type: covered_by
+        target: TEST-rests-on-exception-reason-asked
+      - type: implements
+        target: REQ-rests-on-exception-reason-asked
+  - id: SYM-assumptions-exception-footing-input
+    title: exceptionFootingInput
+    sourceFile: packages/cli/src/operations/mutation/assumptions.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-13T09:18:20.770Z
+    relationships:
+      - type: covered_by
+        target: TEST-rests-on-exception-reason-asked
+      - type: implements
+        target: REQ-rests-on-exception-reason-asked

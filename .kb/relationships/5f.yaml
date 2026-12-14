@@ -321,3 +321,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d43641285e8f
+  - type: implements
+    from: SYM-assumption-text-rests-on-covers-exception
+    to: REQ-rests-on-exception-reason-asked
+    created_at: 2026-12-13T09:18:19.305Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-375c8e9ded5e
+  - type: covered_by
+    from: SYM-assumption-text-rests-on-covers-exception
+    to: TEST-rests-on-exception-reason-asked
+    created_at: 2026-12-13T09:18:19.313Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-323efd660f88
