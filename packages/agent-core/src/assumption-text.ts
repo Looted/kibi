@@ -42,6 +42,50 @@ export function stopgapSentences(reason: string): string[] {
   return [...strong, ...weak].slice(0, MAX_STOPGAP_SENTENCES);
 }
 
+/** Words that say a thing no longer holds, in a sentence quoting the person. */
+export const ENDING_CUE =
+  /\b(?:no longer|not anymore|anymore|gone|deleted|removed|drop(?:ped)?|doesn'?t apply|does not apply|isn'?t true|is not true|stopped)\b/i;
+
+const STOPWORDS = new Set(
+  "the and for are was were with that this from have has had not but its they them their there then than into out all any can will would should must may too our your".split(
+    " ",
+  ),
+);
+
+/** A word cut to a rough stem: lower case, without a plural, `ed`/`ing` or final `e`. */
+function stem(word: string): string {
+  return word.replace(/(?:ing|ed|s)$/, "").replace(/e$/, "");
+}
+
+/** The meaningful terms of a text: stems of words of three letters or more that are not stopwords. */
+export function meaningfulTerms(text: string): Set<string> {
+  const terms = new Set<string>();
+  for (const word of text.toLowerCase().match(/[a-z0-9']+/g) ?? []) {
+    const bare = word.replace(/'/g, "");
+    if (bare.length >= 3 && !STOPWORDS.has(bare)) terms.add(stem(bare));
+  }
+  return terms;
+}
+
+/** Terms two texts must share for one to be about the other. */
+const SHARED_TERMS = 2;
+
+/**
+ * Whether `quoted` (what the person said, as cited in `origin.ref`) says that
+ * `item` no longer holds: one of its sentences ends with a cue such as "no
+ * longer" or "deleted" and shares at least two meaningful terms with the item.
+ */
+export function saysNoLongerHolds(quoted: string, item: string): boolean {
+  const wanted = meaningfulTerms(item);
+  return sentencesOf(quoted).some((sentence) => {
+    if (!ENDING_CUE.test(sentence)) return false;
+    let shared = 0;
+    for (const term of meaningfulTerms(sentence))
+      if (wanted.has(term)) shared++;
+    return shared >= SHARED_TERMS;
+  });
+}
+
 /** An assumption this long or shorter is shown whole. */
 export const WHOLE_ASSUMPTION_CHARS = 220;
 /** Assumptions a row or card shows before `+N more`. */
@@ -270,4 +314,103 @@ export function chooseAssumptions(
     used += cost;
   }
   return { items, more: all.length - items.length };
+}
+
+function normalizedAssumption(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .replace(/[.;]+$/, "")
+    .trim();
+}
+
+/** Whether two assumptions say the same thing, ignoring case, spacing and a closing stop. */
+export function sameAssumption(left: string, right: string): boolean {
+  return normalizedAssumption(left) === normalizedAssumption(right);
+}
+
+/** Whether `given` holds `item`, word for word or inside one longer entry. */
+export function holdsAssumption(
+  given: readonly string[],
+  item: string,
+): boolean {
+  const wanted = normalizedAssumption(item);
+  return given.some((entry) => normalizedAssumption(entry).includes(wanted));
+}
+
+/** What a closed requirement rested on that a current one no longer holds. */
+export type StillRestedOn = {
+  /** The closed requirement. */
+  from: string;
+  /** Its `rests_on` items that the current requirement's does not hold. */
+  items: string[];
+};
+
+/**
+ * The items each closed requirement rested on that `held` (the current
+ * requirement's own `rests_on`) does not hold, one entry per closed
+ * requirement that has any, in the order given.
+ */
+export function stillRestedOn(
+  held: readonly string[] | undefined,
+  closed: ReadonlyArray<{ id: string; restsOn?: readonly string[] }>,
+): StillRestedOn[] {
+  const rows: StillRestedOn[] = [];
+  for (const old of closed) {
+    const items = [
+      ...new Set(
+        (old.restsOn ?? []).map((item) => item.trim()).filter(Boolean),
+      ),
+    ].filter((item) => !holdsAssumption(held ?? [], item));
+    if (items.length > 0) rows.push({ from: old.id, items });
+  }
+  return rows;
+}
+
+/** Closed requirements a row names at most. */
+const MAX_STILL_REQUIREMENTS = 2;
+
+/**
+ * One `still rested on by REQ-old (closed): "…"; "…" +1 more` text per closed
+ * requirement a current one supersedes that rested on items it does not hold.
+ * Items are chosen and cut like {@link chooseAssumptions}; with `maxChars`
+ * the texts together, with ` (` and `)` around each, fit it.
+ */
+export function stillRestedOnTexts(
+  rows: readonly StillRestedOn[] | undefined,
+  options: { maxChars?: number } = {},
+): string[] {
+  const texts: string[] = [];
+  let used = 0;
+  for (const row of (rows ?? []).slice(0, MAX_STILL_REQUIREMENTS)) {
+    const head = `still rested on by ${row.from} (closed): `;
+    const left =
+      options.maxChars === undefined
+        ? undefined
+        : options.maxChars - used - head.length - 3;
+    if (left !== undefined && left < 20) break;
+    const chosen = chooseAssumptions(
+      row.items,
+      left === undefined ? {} : { maxChars: left },
+    );
+    if (chosen.items.length === 0) break;
+    const shown = chosen.items.map((value) => JSON.stringify(value)).join("; ");
+    const more = chosen.more > 0 ? ` +${chosen.more} more` : "";
+    let text = `${head}${shown}${more}`;
+    if (left !== undefined && text.length > left + head.length)
+      text = `${head}${shown}`;
+    texts.push(text);
+    used += text.length + 3;
+  }
+  return texts;
+}
+
+/** {@link stillRestedOnTexts} as ` (…)` after a row, or "" for none. */
+export function describeStillRestedOn(
+  rows: readonly StillRestedOn[] | undefined,
+  options: { maxChars?: number } = {},
+): string {
+  return stillRestedOnTexts(rows, options)
+    .map((text) => ` (${text})`)
+    .join("");
 }
