@@ -86,6 +86,7 @@ import {
   SOURCE_PATH_DANGLING_RULE,
   collectSourcePathDanglingViolations,
 } from "./source-path-dangling.js";
+import { collectSourceQuarantineViolations } from "./source-quarantine.js";
 import { collectSourceRelationshipParityViolations } from "./source-relationship-parity.js";
 import { collectSubjectLayerViolations } from "./subject-layer.js";
 import { collectSymbolCoordinatesMissingViolations } from "./symbol-coordinates-check.js";
@@ -490,6 +491,9 @@ export async function executeCheck(
     )
       ? await collectSourceRelationshipParityViolations(workspaceRoot, prolog)
       : [];
+    const sourceQuarantineViolations = rulesAllowlist.has("source-quarantined")
+      ? await collectSourceQuarantineViolations(workspaceRoot)
+      : [];
     const predicateConformanceFindings = rulesAllowlist.has(
       "predicate-schema-conformance",
     )
@@ -570,6 +574,7 @@ export async function executeCheck(
       ...aggregatedFindings,
       ...queryPlanViolations,
       ...sourceRelationshipParityViolations,
+      ...sourceQuarantineViolations,
       ...sourcePathFindings,
       ...symbolGranularityFindings,
       ...symbolCoordinateFindings,

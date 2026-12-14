@@ -16,6 +16,8 @@ import {
   telemetryFailureKind,
   telemetryField,
   telemetryLevel,
+  telemetryQuarantineCategory,
+  telemetryQuarantineCount,
   telemetryRootError,
   telemetryRule,
 } from "./telemetry-signals.js";
@@ -965,6 +967,11 @@ function signalProperties(
     // Why a proof run produced no receipts; the level `kibi init` recorded.
     failure_kind: telemetryFailureKind(signals.failureKind),
     level: telemetryLevel(signals.level),
+    // How many sources a sync quarantined, and why; never which.
+    quarantine_count: telemetryQuarantineCount(signals.quarantineCount),
+    quarantine_category: telemetryQuarantineCategory(
+      signals.quarantineCategory,
+    ),
   };
 }
 

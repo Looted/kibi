@@ -19,7 +19,7 @@ run_proof_gate() {
     echo "The proof gate needs a fresh Kibi store (kibi status: syncState fresh, dirty false); run kibi sync." >&2
     exit 1
   fi
-  exec "$runner" "$kibi" check --format json --rules no-dangling-refs,source-relationship-parity,no-cycles,required-fields,deprecated-adr-no-successor,domain-contradictions,kb-consistency,query-plan-safety,logic-coverage,strict-fact-shape,strict-req-fact-pairing,predicate-verifiability,rule-safety,rule-verifiability,semantic-completeness,symbol-traceability,evidence-floor "$@"
+  exec "$runner" "$kibi" check --format json --rules no-dangling-refs,source-relationship-parity,source-quarantined,no-cycles,required-fields,deprecated-adr-no-successor,domain-contradictions,kb-consistency,query-plan-safety,logic-coverage,strict-fact-shape,strict-req-fact-pairing,predicate-verifiability,rule-safety,rule-verifiability,semantic-completeness,symbol-traceability,evidence-floor "$@"
 }
 
 run_proof_gate "$@"

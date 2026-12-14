@@ -15,6 +15,7 @@ import {
   KB_OPTION_DESCRIPTION,
   applyKbOption,
 } from "./dependencies/kb-dependency-cli.js";
+import { noteCliDetail } from "./usage-telemetry.js";
 
 async function runJsonInvocation(invocation: JsonInvocation): Promise<void> {
   const executor = await import("./cli-json-command.js");
@@ -159,9 +160,23 @@ export function registerFoundationCommands(program: Command): void {
       "Rebuild branch snapshot from scratch (discards current KB)",
     )
     .action(
-      withExitCode(async (options: Parameters<typeof syncCommand>[0]) =>
-        (await import("./commands/sync.js")).syncCommand(options),
-      ),
+      withExitCode(async (options: Parameters<typeof syncCommand>[0]) => {
+        const result = await (await import("./commands/sync.js")).syncCommand(
+          options,
+        );
+        // How many sources were quarantined and why; never which.
+        const { quarantined } = result;
+        if (quarantined !== undefined && quarantined.length > 0) {
+          const { quarantineCategory } = await import(
+            "./commands/sync/quarantine.js"
+          );
+          noteCliDetail({
+            quarantineCount: quarantined.length,
+            quarantineCategory: quarantineCategory(quarantined) as string,
+          });
+        }
+        return result;
+      }),
     );
 
   program

@@ -17,6 +17,7 @@ import {
   compilerFingerprintReason,
   sourceExtractionFailureReasons,
 } from "../../commands/sync/cache.js";
+import { sourceQuarantineReasons } from "../../commands/sync/quarantine.js";
 import { effectiveFirmness } from "../../decision-firmness.js";
 import {
   type AnswerSeed,
@@ -487,7 +488,7 @@ function sortReasons(
 type HealthyStoreEvidence = Readonly<{
   confirmed: ReturnType<typeof confirmSourceNewerReasons>;
   compilerReason: ReturnType<typeof compilerFingerprintReason>;
-  extractionReasons: ReturnType<typeof sourceExtractionFailureReasons>;
+  extractionReasons: Record<string, unknown>[];
   missingShardReasons: ReturnType<typeof missingCachedKbSourceReasons>;
 }>;
 
@@ -511,11 +512,14 @@ function collectHealthyStoreEvidence(
     ),
     compilerReason: compilerFingerprintReason(storePath, ...depCacheArgs),
     extractionReasons: includeHealthyOnlyReasons
-      ? sourceExtractionFailureReasons(
-          workspaceRoot,
-          storePath,
-          ...depCacheArgs,
-        )
+      ? [
+          ...sourceExtractionFailureReasons(
+            workspaceRoot,
+            storePath,
+            ...depCacheArgs,
+          ),
+          ...sourceQuarantineReasons(workspaceRoot, storePath, syncCache),
+        ]
       : [],
     missingShardReasons: includeHealthyOnlyReasons
       ? missingCachedKbSourceReasons(
