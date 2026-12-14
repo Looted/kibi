@@ -66,11 +66,18 @@
       },
       "origin": {
         "type": "object",
-        "required": ["kind"],
+        "required": [
+          "kind"
+        ],
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["human", "agent", "migration", "import"],
+            "enum": [
+              "human",
+              "agent",
+              "migration",
+              "import"
+            ],
             "description": "Who authored the entity: human, agent, migration (backfilled by kibi migrate) or import."
           },
           "ref": {
@@ -128,7 +135,11 @@
       },
       "semantic_source_field": {
         "type": "string",
-        "enum": ["semantic_text", "text_ref", "title"],
+        "enum": [
+          "semantic_text",
+          "text_ref",
+          "title"
+        ],
         "description": "Requirement field whose exact UTF-8 bytes anchor semantic_inventory spans."
       },
       "approved_by": {
@@ -155,13 +166,22 @@
       },
       "firmness": {
         "type": "string",
-        "enum": ["firm", "default", "exploratory"],
+        "enum": [
+          "firm",
+          "default",
+          "exploratory"
+        ],
         "description": "req/adr only. firm = a human stated it as a rule (needs origin.ref to their words); its title, meaning or firmness changes only with new human words (a new origin.ref) or by supersede. default = delegated or agent choice; exploratory = flagged guess. Absent = default if an agent wrote it, else firm.",
         "x-kibi-advertised-description": "req/adr only: firm (a human's rule, needs origin.ref), default or exploratory. Absent = default if an agent wrote it."
       },
       "required_evidence": {
         "type": "string",
-        "enum": ["proved", "tested", "asserted", "unverified"],
+        "enum": [
+          "proved",
+          "tested",
+          "asserted",
+          "unverified"
+        ],
         "description": "Requirement-only. Weakest evidence level it accepts; the evidence-floor rule fails below it. Absent = tested if firm, else unverified.",
         "x-kibi-advertised-description": "Requirement-only: weakest evidence level it accepts. Absent = tested if firm, else unverified."
       },
@@ -226,12 +246,19 @@
       },
       "verification_scope": {
         "type": "string",
-        "enum": ["unit", "integration", "end_to_end"],
+        "enum": [
+          "unit",
+          "integration",
+          "end_to_end"
+        ],
         "description": "Optional typed verification scope for test entities. Example: 'end_to_end'."
       },
       "verification_perspective": {
         "type": "string",
-        "enum": ["internal", "consumer"],
+        "enum": [
+          "internal",
+          "consumer"
+        ],
         "description": "Optional typed verification perspective for test entities. Example: 'consumer'."
       },
       "proof_contract": {
@@ -258,7 +285,10 @@
             "maxItems": 1000,
             "items": {
               "type": "object",
-              "required": ["symbol_id", "target"],
+              "required": [
+                "symbol_id",
+                "target"
+              ],
               "properties": {
                 "symbol_id": {
                   "type": "string",
@@ -274,7 +304,10 @@
           },
           "success_policy": {
             "type": "string",
-            "enum": ["all_required_first_attempt", "own_results_first_attempt"]
+            "enum": [
+              "all_required_first_attempt",
+              "own_results_first_attempt"
+            ]
           },
           "kind": {
             "type": "string",
@@ -296,7 +329,9 @@
           "source": {
             "type": "object",
             "description": "source: the project source a source proof reads. A project source Kibi reads by itself. reader json or yaml: {file, path?, select?: keys|values|items}. glob: {pattern, capture?, ignore?} (capture true reads what each * matched). openapi: {file, select?: operations|unsecured_operations|security_schemes|responses}. references: {files, extract: env|imports|calls|string_args|thrown|property, callee?, key?, ignore?} over TypeScript, JavaScript, Python and SWI-Prolog files. schema: {format: drizzle|prisma|sql, file (drizzle, prisma) or files (sql migrations), exports?, table?, select?: tables|columns|required_columns|nullable_columns|foreign_keys}. routes: {file, export, framework?: hono|express, path_prefix?, names_from?, select?: routes|middleware}. validator: {file, export, select?: fields|required_fields|optional_fields}. prolog: {file, functor: Name/Arity, arg?} reads one argument of every fact with that functor in a SWI-Prolog file (requires/1 in pack.pl), without running it. Paths are repository-relative. A member Kibi cannot read statically fails the read with its location.",
-            "required": ["reader"],
+            "required": [
+              "reader"
+            ],
             "properties": {
               "reader": {
                 "type": "string",
@@ -318,7 +353,9 @@
           "domain_source": {
             "type": "object",
             "description": "exhaustive and typecheck: the symbol that defines the finite domain (typecheck: also the type whose fields a required_fields fact names). state_machine: the transition table or next-state function. The proof must import it from its source file; a hand-listed domain downgrades the receipt to example. Kibi reads the export named `export`, or the symbol's title when `export` is absent.",
-            "required": ["symbol_id"],
+            "required": [
+              "symbol_id"
+            ],
             "properties": {
               "symbol_id": {
                 "type": "string",
@@ -345,7 +382,9 @@
           "witness": {
             "type": "object",
             "description": "typecheck: the repository-relative witness file Kibi compiles (an exhaustive switch ending in never, or a mapped type over the domain).",
-            "required": ["path"],
+            "required": [
+              "path"
+            ],
             "properties": {
               "path": {
                 "type": "string",
@@ -387,7 +426,9 @@
                 "source": {
                   "type": "object",
                   "description": "A project source Kibi reads by itself. reader json or yaml: {file, path?, select?: keys|values|items}. glob: {pattern, capture?, ignore?} (capture true reads what each * matched). openapi: {file, select?: operations|unsecured_operations|security_schemes|responses}. references: {files, extract: env|imports|calls|string_args|thrown|property, callee?, key?, ignore?} over TypeScript, JavaScript, Python and SWI-Prolog files. schema: {format: drizzle|prisma|sql, file (drizzle, prisma) or files (sql migrations), exports?, table?, select?: tables|columns|required_columns|nullable_columns|foreign_keys}. routes: {file, export, framework?: hono|express, path_prefix?, names_from?, select?: routes|middleware}. validator: {file, export, select?: fields|required_fields|optional_fields}. prolog: {file, functor: Name/Arity, arg?} reads one argument of every fact with that functor in a SWI-Prolog file (requires/1 in pack.pl), without running it. Paths are repository-relative. A member Kibi cannot read statically fails the read with its location.",
-                  "required": ["reader"],
+                  "required": [
+                    "reader"
+                  ],
                   "properties": {
                     "reader": {
                       "type": "string",
@@ -408,7 +449,10 @@
                 },
                 "measure": {
                   "type": "string",
-                  "enum": ["value", "count"],
+                  "enum": [
+                    "value",
+                    "count"
+                  ],
                   "description": "value (default for an export): the export is a number. count (the only measure of a source): the number of members of a list, set, map or object export, or of a source."
                 }
               },
@@ -421,7 +465,9 @@
             "minProperties": 1,
             "additionalProperties": {
               "type": "object",
-              "required": ["symbol_id"],
+              "required": [
+                "symbol_id"
+              ],
               "properties": {
                 "symbol_id": {
                   "type": "string",
@@ -453,7 +499,9 @@
               "anyOf": [
                 {
                   "type": "object",
-                  "required": ["symbol_id"],
+                  "required": [
+                    "symbol_id"
+                  ],
                   "properties": {
                     "symbol_id": {
                       "type": "string",
@@ -473,12 +521,16 @@
                 },
                 {
                   "type": "object",
-                  "required": ["source"],
+                  "required": [
+                    "source"
+                  ],
                   "properties": {
                     "source": {
                       "type": "object",
                       "description": "A project source Kibi reads by itself. reader json or yaml: {file, path?, select?: keys|values|items}. glob: {pattern, capture?, ignore?} (capture true reads what each * matched). openapi: {file, select?: operations|unsecured_operations|security_schemes|responses}. references: {files, extract: env|imports|calls|string_args|thrown|property, callee?, key?, ignore?} over TypeScript, JavaScript, Python and SWI-Prolog files. schema: {format: drizzle|prisma|sql, file (drizzle, prisma) or files (sql migrations), exports?, table?, select?: tables|columns|required_columns|nullable_columns|foreign_keys}. routes: {file, export, framework?: hono|express, path_prefix?, names_from?, select?: routes|middleware}. validator: {file, export, select?: fields|required_fields|optional_fields}. prolog: {file, functor: Name/Arity, arg?} reads one argument of every fact with that functor in a SWI-Prolog file (requires/1 in pack.pl), without running it. Paths are repository-relative. A member Kibi cannot read statically fails the read with its location.",
-                      "required": ["reader"],
+                      "required": [
+                        "reader"
+                      ],
                       "properties": {
                         "reader": {
                           "type": "string",
@@ -505,7 +557,9 @@
           },
           "initial_source": {
             "type": "object",
-            "required": ["symbol_id"],
+            "required": [
+              "symbol_id"
+            ],
             "properties": {
               "symbol_id": {
                 "type": "string",
@@ -526,7 +580,9 @@
           },
           "pattern_source": {
             "type": "object",
-            "required": ["symbol_id"],
+            "required": [
+              "symbol_id"
+            ],
             "properties": {
               "symbol_id": {
                 "type": "string",
@@ -548,7 +604,9 @@
           "constraint_source": {
             "type": "object",
             "description": "arithmetic and smt: the typed numeric property_value facts the certificate's assumptions come from. Kibi checks the assumptions (or the query's assertions) are exactly these facts' constraints, so the proof is about the knowledge base, not numbers the test chose.",
-            "required": ["fact_ids"],
+            "required": [
+              "fact_ids"
+            ],
             "properties": {
               "fact_ids": {
                 "type": "array",
@@ -570,7 +628,10 @@
         "description": "Optional native-runner bindings (native ids, aliases, source coordinates) for proof obligations. Bindings are provenance metadata and never replace the semantic contract.",
         "items": {
           "type": "object",
-          "required": ["symbol_id", "target"],
+          "required": [
+            "symbol_id",
+            "target"
+          ],
           "properties": {
             "symbol_id": {
               "type": "string",
@@ -633,7 +694,10 @@
           "properties": {
             "version": {
               "type": "string",
-              "enum": ["kibi.proof-receipt.v1", "kibi.proof-receipt.v2"]
+              "enum": [
+                "kibi.proof-receipt.v1",
+                "kibi.proof-receipt.v2"
+              ]
             },
             "receipt_id": {
               "type": "string",
@@ -645,7 +709,11 @@
             },
             "scope": {
               "type": "string",
-              "enum": ["unit", "integration", "end_to_end"]
+              "enum": [
+                "unit",
+                "integration",
+                "end_to_end"
+              ]
             },
             "outcome": {
               "type": "string",
@@ -730,7 +798,9 @@
             },
             "producer": {
               "type": "object",
-              "required": ["name"],
+              "required": [
+                "name"
+              ],
               "properties": {
                 "name": {
                   "type": "string",
@@ -798,7 +868,10 @@
                   },
                   "binding": {
                     "type": "string",
-                    "enum": ["native_case", "aggregate_run"]
+                    "enum": [
+                      "native_case",
+                      "aggregate_run"
+                    ]
                   },
                   "native_id": {
                     "type": "string",
@@ -808,7 +881,10 @@
                     "oneOf": [
                       {
                         "type": "object",
-                        "required": ["status", "entries"],
+                        "required": [
+                          "status",
+                          "entries"
+                        ],
                         "properties": {
                           "status": {
                             "type": "string",
@@ -819,7 +895,9 @@
                             "minItems": 1,
                             "items": {
                               "type": "object",
-                              "required": ["outcome"],
+                              "required": [
+                                "outcome"
+                              ],
                               "properties": {
                                 "outcome": {
                                   "type": "string",
@@ -845,7 +923,9 @@
                       },
                       {
                         "type": "object",
-                        "required": ["status"],
+                        "required": [
+                          "status"
+                        ],
                         "properties": {
                           "status": {
                             "type": "string",
@@ -878,7 +958,10 @@
             },
             "evidence_level": {
               "type": "string",
-              "enum": ["proved", "tested"]
+              "enum": [
+                "proved",
+                "tested"
+              ]
             },
             "certificate": {
               "type": "object"
@@ -896,7 +979,10 @@
               "description": "Certificate kinds: how the certificate binds to each claim its contract names in proves, judged at ingest. derived means Kibi derived the certificate's obligation from the claim's grounding fact and the certificate satisfies it; attested means no derivation exists and the author vouches for it (never proved); rejected names why.",
               "items": {
                 "type": "object",
-                "required": ["claim_key", "binding"],
+                "required": [
+                  "claim_key",
+                  "binding"
+                ],
                 "properties": {
                   "claim_key": {
                     "type": "string",
@@ -912,11 +998,20 @@
                   },
                   "binding": {
                     "type": "string",
-                    "enum": ["derived", "attested", "rejected"]
+                    "enum": [
+                      "derived",
+                      "attested",
+                      "rejected"
+                    ]
                   },
                   "scope": {
                     "type": "string",
-                    "enum": ["code", "source", "harness", "intent"]
+                    "enum": [
+                      "code",
+                      "source",
+                      "harness",
+                      "intent"
+                    ]
                   },
                   "obligation": {
                     "type": "object"
@@ -933,7 +1028,11 @@
               "type": "array",
               "items": {
                 "type": "object",
-                "required": ["symbol_id", "target", "reason"],
+                "required": [
+                  "symbol_id",
+                  "target",
+                  "reason"
+                ],
                 "properties": {
                   "symbol_id": {
                     "type": "string",
@@ -1001,7 +1100,13 @@
       },
       "value_type": {
         "type": "string",
-        "enum": ["string", "int", "number", "bool", "set"],
+        "enum": [
+          "string",
+          "int",
+          "number",
+          "bool",
+          "set"
+        ],
         "description": "Optional typed value discriminator for property_value facts. Pair with exactly one value_string, value_int, value_number, value_bool, or value_set (set: a list of members, with operator eq, includes, subset_of or excludes); do not use generic value.",
         "x-kibi-advertised-description": "Optional value type for property_value facts; pair with exactly one value_string, _int, _number, _bool or _set."
       },
@@ -1041,7 +1146,12 @@
       },
       "polarity": {
         "type": "string",
-        "enum": ["require", "forbid", "assert", "deny"],
+        "enum": [
+          "require",
+          "forbid",
+          "assert",
+          "deny"
+        ],
         "description": "Optional polarity for property_value or predicate facts."
       },
       "closed_world": {
@@ -1249,22 +1359,33 @@
     "allOf": [
       {
         "if": {
-          "required": ["claim_key"]
+          "required": [
+            "claim_key"
+          ]
         },
         "then": {
-          "required": ["claim_text"]
+          "required": [
+            "claim_text"
+          ]
         }
       },
       {
         "if": {
-          "required": ["proof_receipts"]
+          "required": [
+            "proof_receipts"
+          ]
         },
         "then": {
-          "required": ["verification_scope"]
+          "required": [
+            "verification_scope"
+          ]
         }
       }
     ],
-    "required": ["title", "status"]
+    "required": [
+      "title",
+      "status"
+    ]
   },
   "ENTITY_TYPES": [
     "req",
@@ -1282,7 +1403,11 @@
     "x-kibi-advertised-description": "Optional relationship rows to create in the same call; asserts edges in the KB.",
     "items": {
       "type": "object",
-      "required": ["type", "from", "to"],
+      "required": [
+        "type",
+        "from",
+        "to"
+      ],
       "properties": {
         "type": {
           "type": "string",

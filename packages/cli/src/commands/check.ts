@@ -68,6 +68,10 @@ import { EVIDENCE_FLOOR_RULE } from "../public/operations/evidence-floor.js";
 import { tagBlocks } from "../public/operations/finding-blocks.js";
 import type { MigrationPlan } from "../public/operations/migration-plan.js";
 import { nodeFilesystem, nodeGit } from "../public/operations/node-ports.js";
+import {
+  quarantineViolations,
+  recordedQuarantine,
+} from "../public/operations/source-quarantine.js";
 import type { SymbolDebt } from "../public/operations/symbol-debt.js";
 import { refreshDetachedSnapshot } from "../runtime/detached-snapshot.js";
 import { amendsRootCommit } from "../traceability/commit-amend.js";
@@ -1066,6 +1070,27 @@ export async function checkCommand(
               `Staged impact review failed:\n${impactEvaluation.diagnostics.map((item) => `${item.code}: ${item.message}`).join("\n")}`,
             );
           clearResolvedImpactReviewAdvisories(stagedCoverage);
+        }
+        // A quarantined source is a problem the project already has, so it
+        // blocks every commit, whether or not the commit touches it.
+        const quarantinedSources = recordedQuarantine(process.cwd());
+        if (quarantinedSources.length > 0) {
+          const findings = quarantineViolations(quarantinedSources);
+          printSnapshotResult({
+            format: options.format,
+            coverage: stagedCoverage,
+            violations: findings.map((finding) => ({
+              rule: finding.rule,
+              message: finding.description,
+            })),
+            messages: [
+              `${quarantinedSources.length} quarantined source(s) block this commit; kibi sync left them out of the compiled KB:`,
+              ...quarantinedSources.map(
+                (item) => `${item.source} [${item.code}]: ${item.fix}`,
+              ),
+            ],
+          });
+          return { exitCode: options.dryRun ? 0 : 1 };
         }
         const stagedFiles = supportedStagedFiles(stagedInventory);
         if (stagedInventory.length === 0) {

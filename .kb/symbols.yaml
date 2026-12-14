@@ -2061,8 +2061,6 @@ symbols:
     status: active
     granularity_reason: legacy-link
     relationships:
-      - type: implements
-        target: REQ-kibi-uncompiled-source-reported
       - type: covered_by
         target: TEST-007
       - type: covered_by
@@ -2070,7 +2068,13 @@ symbols:
       - type: covered_by
         target: TEST-kibi-change-to-proof-plan-compiler
       - type: covered_by
+        target: TEST-kibi-check-source-quarantined
+      - type: covered_by
         target: TEST-kibi-uncompiled-source-visibility
+      - type: implements
+        target: REQ-kibi-check-source-quarantined
+      - type: implements
+        target: REQ-kibi-uncompiled-source-reported
   - id: SYM-cli-PrologProcess-query
     title: PrologProcess.query
     sourceFile: packages/cli/src/prolog.ts
@@ -3450,14 +3454,18 @@ symbols:
     symbol_role: behavioral
     granularity_reason: legacy-link
     relationships:
-      - type: implements
-        target: REQ-kibi-sync-canonical-discovery
       - type: covered_by
         target: TEST-cli-canonical-runtime
       - type: covered_by
         target: TEST-cli-sync-discovery-readme-ignore
       - type: covered_by
         target: TEST-kibi-change-to-proof-plan-compiler
+      - type: covered_by
+        target: TEST-kibi-sync-workspace-faults
+      - type: implements
+        target: REQ-kibi-sync-canonical-discovery
+      - type: implements
+        target: REQ-kibi-sync-remains-all-or-nothing-for-workspace-faults
   - id: SYM-discovery-execute-query
     title: executeQuery
     status: active
@@ -10362,9 +10370,13 @@ symbols:
       - type: covered_by
         target: TEST-kibi-proposition-complete-ingestion
       - type: covered_by
+        target: TEST-kibi-sync-quarantine
+      - type: covered_by
         target: TEST-kibi-uncompiled-source-visibility
       - type: implements
         target: REQ-cli-sync-summary-kb-totals
+      - type: implements
+        target: REQ-kibi-sync-quarantines-failed-sources
   - id: SYM-branchMigrateCommand
     title: branchMigrateCommand
     status: active
@@ -27111,10 +27123,14 @@ symbols:
       kind: agent
       recorded_at: 2026-10-14T21:22:35.415Z
     relationships:
-      - type: implements
-        target: REQ-kibi-uncompiled-source-reported
+      - type: covered_by
+        target: TEST-kibi-check-source-quarantined
       - type: covered_by
         target: TEST-kibi-uncompiled-source-visibility
+      - type: implements
+        target: REQ-kibi-check-source-quarantined
+      - type: implements
+        target: REQ-kibi-uncompiled-source-reported
   - id: SYM-diagnostics-createInvalidAuthoringDiagnostic
     title: createInvalidAuthoringDiagnostic
     status: active
@@ -27124,10 +27140,14 @@ symbols:
       kind: agent
       recorded_at: 2026-10-14T21:22:42.229Z
     relationships:
-      - type: implements
-        target: REQ-kibi-uncompiled-source-reported
+      - type: covered_by
+        target: TEST-kibi-check-source-quarantined
       - type: covered_by
         target: TEST-kibi-uncompiled-source-visibility
+      - type: implements
+        target: REQ-kibi-check-source-quarantined
+      - type: implements
+        target: REQ-kibi-uncompiled-source-reported
   - id: SYM-diagnostics-formatDiagnosticsForMcp
     title: formatDiagnosticsForMcp
     status: active
@@ -27137,10 +27157,14 @@ symbols:
       kind: agent
       recorded_at: 2026-10-14T21:22:48.861Z
     relationships:
-      - type: implements
-        target: REQ-kibi-uncompiled-source-reported
+      - type: covered_by
+        target: TEST-kibi-check-source-quarantined
       - type: covered_by
         target: TEST-kibi-uncompiled-source-visibility
+      - type: implements
+        target: REQ-kibi-check-source-quarantined
+      - type: implements
+        target: REQ-kibi-uncompiled-source-reported
   - id: SYM-kibi-bootstrap-cli-src-operations-bootstrap-types-intent-claim-kinds
     title: INTENT_CLAIM_KINDS
     status: active
@@ -55789,6 +55813,251 @@ symbols:
         target: TEST-hook-downstream-firm-rows
       - type: implements
         target: REQ-hook-downstream-firm-rows
+  - id: SYM-test-kibi-sync-quarantine-integration
+    title: sync-quarantine.test.ts
+    status: active
+    sourceFile: packages/cli/tests/commands/sync-quarantine.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T11:13:10.959Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-sync-quarantine
+  - id: SYM-test-kibi-sync-quarantine-unit
+    title: quarantine.test.ts
+    status: active
+    sourceFile: packages/cli/tests/commands/sync/quarantine.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T11:13:14.714Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-sync-quarantine
+  - id: SYM-test-kibi-check-staged-quarantine-integration
+    title: check-staged-quarantine.test.ts
+    status: active
+    sourceFile: packages/cli/tests/commands/check-staged-quarantine.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T11:13:19.431Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-check-source-quarantined
+  - id: SYM-test-kibi-source-quarantine-unit
+    title: source-quarantine.test.ts
+    status: active
+    sourceFile: packages/cli/tests/public-coverage/operations/source-quarantine.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T11:13:23.054Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-check-source-quarantined
+  - id: SYM-test-kibi-sync-workspace-faults-integration
+    title: sync-workspace-faults.test.ts
+    status: active
+    sourceFile: packages/cli/tests/commands/sync-workspace-faults.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T11:13:28.081Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-sync-workspace-faults
+  - id: SYM-test-kibi-telemetry-signals-quarantine-unit
+    title: telemetry-signals.test.ts
+    status: active
+    sourceFile: packages/agent-core/tests/telemetry-signals.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T11:13:34.145Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-sync-telemetry-quarantine
+  - id: SYM-test-kibi-usage-telemetry-quarantine-unit
+    title: usage-telemetry.test.ts
+    status: active
+    sourceFile: packages/cli/tests/usage-telemetry.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T11:13:38.112Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-sync-telemetry-quarantine
+  - id: SYM-quarantine-inventoryQuarantine
+    title: inventoryQuarantine
+    status: active
+    sourceFile: packages/cli/src/commands/sync/quarantine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T11:15:21.946Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sync-quarantine
+      - type: implements
+        target: REQ-kibi-sync-quarantines-failed-sources
+  - id: SYM-quarantine-formatQuarantine
+    title: formatQuarantine
+    status: active
+    sourceFile: packages/cli/src/commands/sync/quarantine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T11:15:25.632Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sync-quarantine
+      - type: implements
+        target: REQ-kibi-sync-names-quarantine
+  - id: SYM-quarantine-quarantineRecord
+    title: quarantineRecord
+    status: active
+    sourceFile: packages/cli/src/commands/sync/quarantine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T11:15:28.980Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sync-quarantine
+      - type: implements
+        target: REQ-kibi-sync-names-quarantine
+  - id: SYM-source-quarantine-collectSourceQuarantineViolations
+    title: collectSourceQuarantineViolations
+    status: active
+    sourceFile: packages/cli/src/public/operations/source-quarantine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T11:15:32.361Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-check-source-quarantined
+      - type: implements
+        target: REQ-kibi-check-source-quarantined
+  - id: SYM-quarantine-sourceQuarantineReasons
+    title: sourceQuarantineReasons
+    status: active
+    sourceFile: packages/cli/src/commands/sync/quarantine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T11:15:36.004Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-check-source-quarantined
+      - type: implements
+        target: REQ-kibi-check-source-quarantined
+  - id: SYM-quarantine-quarantineHolds
+    title: quarantineHolds
+    status: active
+    sourceFile: packages/cli/src/commands/sync/quarantine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T11:15:39.231Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sync-quarantine
+      - type: implements
+        target: REQ-kibi-quarantine-lifts-on-fix
+  - id: SYM-quarantine-readSourceQuarantine
+    title: readSourceQuarantine
+    status: active
+    sourceFile: packages/cli/src/commands/sync/quarantine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T11:15:42.517Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sync-quarantine
+      - type: implements
+        target: REQ-kibi-quarantine-lifts-on-fix
+  - id: SYM-quarantine-countBlockedRelationships
+    title: countBlockedRelationships
+    status: active
+    sourceFile: packages/cli/src/commands/sync/quarantine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T11:15:46.453Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sync-quarantine
+      - type: implements
+        target: REQ-kibi-quarantine-relationships
+  - id: SYM-source-quarantine-quarantinedEntityIds
+    title: quarantinedEntityIds
+    status: active
+    sourceFile: packages/cli/src/public/operations/source-quarantine.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T11:15:49.914Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sync-quarantine
+      - type: implements
+        target: REQ-kibi-quarantine-relationships
+  - id: SYM-telemetry-signals-telemetryQuarantineCount
+    title: telemetryQuarantineCount
+    status: active
+    sourceFile: packages/agent-core/src/telemetry-signals.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T11:15:54.623Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sync-telemetry-quarantine
+      - type: implements
+        target: REQ-kibi-sync-telemetry-quarantine
+  - id: SYM-telemetry-signals-telemetryQuarantineCategory
+    title: telemetryQuarantineCategory
+    status: active
+    sourceFile: packages/agent-core/src/telemetry-signals.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T11:15:57.933Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sync-telemetry-quarantine
+      - type: implements
+        target: REQ-kibi-sync-telemetry-quarantine
+  - id: SYM-test-packed-source-quarantine
+    title: source-quarantine.test.ts
+    status: active
+    sourceFile: documentation/tests/e2e/packed/source-quarantine.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T13:27:17.249Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-check-source-quarantined
+      - type: executable_for
+        target: TEST-kibi-sync-quarantine
+      - type: executable_for
+        target: TEST-kibi-sync-telemetry-quarantine
+      - type: executable_for
+        target: TEST-kibi-sync-workspace-faults
   - id: SYM-test-rests-on-closed-requirement-shown
     title: Cards, answers, query results and hook rows show what a closed predecessor rested on suite
     status: active

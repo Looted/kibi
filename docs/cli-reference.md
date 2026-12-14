@@ -246,7 +246,18 @@ Extracts entities and relationships from project documents and updates the knowl
 - **Modeling:** Use `flag` for runtime/config gates; record bugs and workarounds as `fact` entities, usually with `fact_kind: observation` or `meta`. **Strict facts** (subject, property_value) drive contradiction checks, while observation/meta facts are non-blocking notes.
 - Symbol manifests must be in YAML format
 - Changes are committed to the branch KB's audit log
-- A requirement whose stored semantic inventory no longer matches the current semantic advisor fails proposition-complete ingestion. Sync checks every requirement before it stops and lists all failing files in one error, then points at `kibi migrate`, which derives or re-derives the inventories it can and lists the ones that need a manual fix.
+- A requirement whose stored semantic inventory no longer matches the current semantic advisor fails proposition-complete ingestion. Sync quarantines that requirement (see Quarantine below) and points at `kibi migrate`, which derives or re-derives the inventories it can and lists the ones that need a manual fix.
+
+**Quarantine:**
+
+One source that cannot compile never stops the rest. `kibi sync` quarantines a source that fails extraction (`SOURCE_EXTRACTION_FAILED`), a requirement that fails proposition-complete ingestion (`INVENTORY_INGESTION_FAILED`), and a pending source (an untracked file `kb_upsert` wrote) that was edited outside Kibi (`PENDING_SOURCE_HASH_DRIFT`) or is missing (`PENDING_SOURCE_MISSING`). A quarantined source is left out of the compiled store: a source that compiled before keeps the entities it last compiled, and a fresh clone gets nothing from it. Every other source compiles and publishes, and no other source is refused because of it.
+
+- Sync prints each quarantined source on stderr with its error code, its message and the command or edit that fixes it, and carries `quarantined` (and `quarantineCount`) in its result. It exits 0: a post-checkout or post-merge hook runs `kibi sync` last, and a non-zero exit would make a checkout look failed. There is no flag that changes this.
+- `kibi check`, `kb_check`, the staged gate and CI report each quarantined source as a blocking `source-quarantined` violation that names the source, its error code and the fix. The pre-commit gate blocks every commit while any source is quarantined, whether or not the commit touches it. `kb_status` reports `syncState: "stale"` with a blocking stale reason (`source_extraction_failed`, or `source_quarantined` with the `errorCode`), and `kibi doctor` lists the sources under "Source quarantine". Quarantine never hides a problem: it only stops one source from blocking the rest.
+- A relationship with an endpoint in a quarantined source is not asserted and is not reported again as dangling: the quarantine finding counts the relationships it blocks.
+- Quarantine lifts on the next sync that finds the source compilable, whether the fix was an edit, a `git add` or a `kb_upsert`; the relationships that pointed at its entities are asserted again on that sync.
+- Still all-or-nothing: unresolved Git conflicts, a branch that cannot be resolved, a legacy branch store or a store newer than the CLI, engine, lock, save and publish failures, a damaged coordinate artifact, and a receipt path that escapes the workspace stop the whole sync.
+- The anonymous sync usage event carries `quarantine_count` (capped at 100) and `quarantine_category` (one fixed code, or `mixed`), never a path or message.
 
 Normal sync is a delta compile into the running Node engine: unchanged source
 files are skipped, changed/deleted source entities are retracted and reasserted
@@ -1124,6 +1135,7 @@ Verifies environment setup and diagnostics.
 - Validates `.kb/manifest.json` syntax
 - Recognizes leftover `.kb/config.json` and recommends `kibi migrate --yes`
 - Checks git repository presence: outside any repository it is a warning carrying the `no_git_repository` advisory (what is off until there is a repository, and `git init`, then `kibi init`), not a failure
+- Lists each quarantined source ("Source quarantine"): fails naming the source, its error code and the fix while `kibi sync` has left any source out of the compiled store.
 - Checks the current branch's KB store ("Branch store"): when `.kb/` holds authored sources but the store is missing or empty (journal sequence 0, nothing compiled), it warns that the next Kibi query or check compiles it when auto-sync is on (`kibi.setup.autoSync`, the default), and fails naming `kibi sync` when auto-sync is off (`KIBI_AUTO_SYNC=0` or `autoSync: false`) or the attachment is read-only, detached or awaiting migration; an incomplete or unreadable store points at `kibi branch recover`
 - Verifies git hooks are installed and executable, reading them from the directory Git uses (`git rev-parse --git-path hooks`). Missing hooks are a warning (`!`, `"warning": true` in JSON, counted in the top-level `warnings`), not a failure: without them a new branch is not compiled on checkout and commits skip `kibi check --staged`
 - When a hook manager owns the hooks (lefthook, husky, the pre-commit framework), reads the commands from its configuration instead of the generated hook files. A hook whose configuration visibly runs Kibi's commands passes; one that does not (for example because it calls a task runner) is a warning with `kibi init --print-hook <hook> --format <manager>` as the remediation, since doctor cannot see through the runner

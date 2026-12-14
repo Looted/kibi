@@ -1,6 +1,6 @@
 ---
 title: kb_check and kb_status report authored files sync cannot compile
-status: open
+status: closed
 semantic_text: The kb_check operation must report a blocking violation that names each authored source kibi sync cannot extract and its extraction error. The kb_status operation must not report the KB as fresh while an authored source that kibi sync cannot extract remains.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text

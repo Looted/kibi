@@ -70,8 +70,11 @@ describe("a knowledge base written by an older Kibi", () => {
     );
     ws.stage();
     const refused = ws.kibi(["sync"]);
-    expect(refused.status).not.toBe(0);
-    expect(refused.stderr).toContain("REQ-NEW-LOGGING state(s) no inventory");
+    // The requirement is quarantined; the sync itself succeeds.
+    expect(refused.status).toBe(0);
+    expect(refused.stderr).toContain(
+      ".kb/requirements/REQ-NEW-LOGGING.md [INVENTORY_INGESTION_FAILED]",
+    );
     expect(refused.stderr).not.toContain("REQ-LEGACY-EXPORT");
     expect(refused.stderr).toContain("kibi migrate");
 
@@ -91,7 +94,9 @@ describe("a knowledge base written by an older Kibi", () => {
     expect(ws.read(".kb/requirements/REQ-LEGACY-EXPORT.md")).toBe(legacyBefore);
 
     ws.stage();
-    expect(ws.kibi(["sync"]).status).toBe(0);
+    const lifted = ws.kibi(["sync"]);
+    expect(lifted.status).toBe(0);
+    expect(lifted.stderr).not.toContain("quarantined");
     expect(ws.kibi(["migrate", "--yes"]).stdout).not.toContain("Derived");
   });
 
@@ -159,7 +164,7 @@ describe("a knowledge base written by an older Kibi", () => {
       ),
     );
     ws.stage();
-    expect(ws.kibi(["sync"]).status).not.toBe(0);
+    expect(ws.kibi(["sync"]).stderr).toContain("[INVENTORY_INGESTION_FAILED]");
 
     const migrated = ws.kibi(["migrate", "--yes"]);
     expect(migrated.status).toBe(0);
@@ -238,8 +243,8 @@ describe("a knowledge base written by an older Kibi", () => {
       `${JSON.stringify({ version: 1, path: file, afterHash: sha("older bytes"), branch: "main" })}\n`,
     );
     const refused = ws.kibi(["sync"]);
-    expect(refused.status).not.toBe(0);
-    expect(refused.stderr).toContain("Pending source hash drift");
+    expect(refused.status).toBe(0);
+    expect(refused.stderr).toContain("[PENDING_SOURCE_HASH_DRIFT]");
     expect(refused.stderr).toContain("kibi migrate");
 
     const plan = ws.json(["migrate", "--dry-run", "--format", "json"]);

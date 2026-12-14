@@ -847,6 +847,7 @@ describe("compiled cache", () => {
     sourceEntityIds: { "a.md": ["E"] },
     shardRelationships: { r: ["k"] },
     extractionFailures: { "x.md": { hash: "h", message: "m" } },
+    quarantined: {},
     nowIso: "now",
   };
 
@@ -863,6 +864,7 @@ describe("compiled cache", () => {
       semanticContracts: { "a.md": true, "b.md": false, "d.md": false },
       compilerFingerprint: SYNC_COMPILER_FINGERPRINT,
       extractionFailures: { "x.md": { hash: "h", message: "m" } },
+      quarantined: {},
     });
   });
 

@@ -17,6 +17,7 @@ import { kibiPackageVersions } from "../../src/package-versions.js";
 import * as installCheck from "../../src/plugins/plugin-install-check.js";
 import * as projectConfig from "../../src/plugins/project-config.js";
 import * as swipl from "../../src/prolog/swipl-resolver.js";
+import * as sourceQuarantine from "../../src/public/operations/source-quarantine.js";
 import * as branchResolver from "../../src/utils/branch-resolver.js";
 import * as branchStore from "../../src/utils/branch-store.js";
 import {
@@ -271,6 +272,62 @@ describe("doctorCommand branch store", () => {
       message: "Store for main is incomplete: requires recovery",
       remediation: "Run: kibi branch recover, then kibi branch recover --apply",
       details: { branch: "main", path: "/store", state: "incomplete" },
+    });
+  });
+});
+
+describe("doctorCommand source quarantine", () => {
+  test("passes when no source is quarantined", async () => {
+    const root = await workspace();
+    spyOn(sourceQuarantine, "recordedQuarantine").mockReturnValue([]);
+    const checks = await doctorChecks(root);
+    expect(checks["Source quarantine"]).toStrictEqual({
+      name: "Source quarantine",
+      passed: true,
+      message: "No source is quarantined",
+    });
+  });
+
+  test("fails naming each quarantined source, its code and its fix", async () => {
+    const root = await workspace();
+    spyOn(sourceQuarantine, "recordedQuarantine").mockReturnValue([
+      {
+        source: ".kb/requirements/REQ-A.md",
+        code: "INVENTORY_INGESTION_FAILED",
+        message: "stale",
+        fix: "Run kibi migrate.",
+        blockedRelationships: 2,
+      },
+      {
+        source: ".kb/scenarios/SCEN-B.md",
+        code: "PENDING_SOURCE_MISSING",
+        message: "gone",
+        fix: "Restore it.",
+        blockedRelationships: 0,
+      },
+    ]);
+    const checks = await doctorChecks(root);
+    expect(checks["Source quarantine"]).toStrictEqual({
+      name: "Source quarantine",
+      passed: false,
+      message:
+        "2 source(s) quarantined, left out of the compiled KB: .kb/requirements/REQ-A.md (INVENTORY_INGESTION_FAILED), .kb/scenarios/SCEN-B.md (PENDING_SOURCE_MISSING)",
+      remediation:
+        ".kb/requirements/REQ-A.md: Run kibi migrate. .kb/scenarios/SCEN-B.md: Restore it.",
+      details: {
+        quarantined: [
+          {
+            source: ".kb/requirements/REQ-A.md",
+            code: "INVENTORY_INGESTION_FAILED",
+            blockedRelationships: 2,
+          },
+          {
+            source: ".kb/scenarios/SCEN-B.md",
+            code: "PENDING_SOURCE_MISSING",
+            blockedRelationships: 0,
+          },
+        ],
+      },
     });
   });
 });

@@ -405,3 +405,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-557b97ade948
+  - type: executable_for
+    from: SYM-test-kibi-sync-quarantine-unit
+    to: TEST-kibi-sync-quarantine
+    created_at: 2026-12-14T11:13:16.058Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6992e43e9a52
