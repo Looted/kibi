@@ -302,13 +302,6 @@ relationships:
     id: rel-fdfc6f927387
   - type: assumes
     from: SCEN-kibi-sync-quarantines-failed-sources
-    to: FACT-kibi-quarantine-publishes-every-compilable-source
-    created_at: 2026-12-14T11:13:47.067Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-e5ab4f3b4e5f
-  - type: assumes
-    from: SCEN-kibi-sync-quarantines-failed-sources
     to: FACT-kibi-quarantine-leaves-quarantined-source-out-of-store
     created_at: 2026-12-14T11:13:47.111Z
     created_by: kibi/upsert
@@ -328,3 +321,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-714ec24ec5e9
+  - type: assumes
+    from: SCEN-kibi-sync-quarantines-failed-sources
+    to: FACT-kibi-quarantine-compilable-sources-left-out
+    created_at: 2026-12-14T13:35:01.992Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-293960010091

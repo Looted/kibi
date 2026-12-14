@@ -8,8 +8,9 @@ tags:
   - quarantine
 origin:
   kind: agent
-  ref: Requested by the maintainer in the per-source quarantine design; the English statement was written from the approved summary and awaits approval.
-  recorded_at: '2026-12-14T11:15:02.587Z'
+  ref: Maintainer decision approving the per-source quarantine design and its requirement items 6 and 7 as proposed; the English statement was written by the implementer from the approved summary.
+  approved_by: maintainer
+  recorded_at: '2026-12-14T13:37:51.543Z'
 semantic_text: 'kibi sync must stop without publishing anything on a failure of the workspace rather than of one source: unresolved Git conflicts, a branch that cannot be resolved, a legacy branch store layout or a store newer than the CLI, an engine, lock, save or publish failure, a damaged coordinate artifact, and a pending-source receipt path that escapes the workspace.'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
@@ -33,3 +34,7 @@ kibi sync must stop without publishing anything on a failure of the workspace ra
 ## Context
 
 Quarantine is for one source that cannot compile. A fault of the workspace itself leaves no store that could be trusted, so publishing anything beside it would hide the fault.
+
+## Source
+
+> Maintainer decision approving the per-source quarantine design and its requirement items 6 and 7 as proposed; the English statement was written by the implementer from the approved summary.

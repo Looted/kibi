@@ -23,20 +23,20 @@ id: TEST-kibi-sync-workspace-faults
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-1241c401e3da44e6ea70fbe2
+    receipt_id: PR-19e570f14a4b5cdc9da7d06a
     test_id: TEST-kibi-sync-workspace-faults
-    scope: unit
+    scope: end_to_end
     outcome: passed
-    code_snapshot: 84175ff940d769251f6811c1fb8c403ee75e15b4f3c19a9209e24b6dad517f2c
+    code_snapshot: 07d8786210971773290963bb8bd4928606cf98ff2731b73737e4501b42df107a
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-14T13:11:37.469Z'
-    finished_at: '2026-12-14T13:11:38.001Z'
-    artifact_digest: ef7cfcb1d4d2568251d27727d5679a78c14555d2a601844f148317a5be4da581
-    contract_hash: 3e2516492db4063cf24fab56d4d4073f40314336bea46474991bb1f428ce935b
-    binding_hash: 2e58f80dcd393a46cf23eb284b7bbd36cd2dd70e51bca7fa967e46de4a9da5b6
-    fingerprint: 3e95409d4f0498076db4f939b57f8ce7e46e2f6b2db7c8785e01dfdfe21f8b31
+    started_at: '2026-12-14T13:30:05.049Z'
+    finished_at: '2026-12-14T13:30:12.791Z'
+    artifact_digest: 800a6d05a9396e2bc98c80c68432a47fe071253459fa175f2d921c4ffa04e788
+    contract_hash: 6a0d0c8667e050d892d32e45d3ce479b9eba27bb3b02f8c9523a656c773f6818
+    binding_hash: dd4553c1d55314b62d03b70f31ba240ec7f5f1e7cd087e39e076b3a6dd222b06
+    fingerprint: 35d1375d9dc0b0c3f4a7c3a855f30780bcda209023e8b9b9d434b53d01602385
     fingerprint_components:
-      contract: 3e2516492db4063cf24fab56d4d4073f40314336bea46474991bb1f428ce935b
+      contract: 6a0d0c8667e050d892d32e45d3ce479b9eba27bb3b02f8c9523a656c773f6818
       integration: 41d3ed0ab7afab1838edccfd3c24450bd77214cd1a41cdc82378e69a99b2e84f
       command: 7c365191a875641a88c83d96feedbb95a8c54007a2602b1eaa2e7742d2ae0e24
       bindings: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
@@ -50,6 +50,12 @@ proof_receipts:
     run_outcome: passed
     proof_results:
       - symbol_id: SYM-test-kibi-sync-workspace-faults-integration
+        target: default
+        outcome: passed
+        binding: aggregate_run
+        attempts:
+          status: unavailable
+      - symbol_id: SYM-test-packed-source-quarantine
         target: default
         outcome: passed
         binding: aggregate_run

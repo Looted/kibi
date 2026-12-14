@@ -643,13 +643,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-74e4cf77719e
-  - type: requires_property
-    from: REQ-kibi-check-source-quarantined
-    to: FACT-kibi-quarantine-blocks-on-quarantine-and-reports-it-in-status-and-doctor
-    created_at: 2026-12-14T11:14:51.462Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-39ac46ee8b09
   - type: specified_by
     from: REQ-kibi-check-source-quarantined
     to: SCEN-kibi-check-source-quarantined
@@ -671,3 +664,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-beb9abae2d97
+  - type: requires_property
+    from: REQ-kibi-check-source-quarantined
+    to: FACT-kibi-quarantine-quarantined-sources-not-blocking
+    created_at: 2026-12-14T13:35:09.121Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4dfee3e7053e

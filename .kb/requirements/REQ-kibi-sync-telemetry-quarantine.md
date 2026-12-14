@@ -9,8 +9,9 @@ tags:
   - quarantine
 origin:
   kind: agent
-  ref: Requested by the maintainer in the per-source quarantine design; the English statement was written from the approved summary and awaits approval.
-  recorded_at: '2026-12-14T11:15:06.566Z'
+  ref: Maintainer decision approving the per-source quarantine design and its requirement items 6 and 7 as proposed; the English statement was written by the implementer from the approved summary.
+  approved_by: maintainer
+  recorded_at: '2026-12-14T13:37:53.995Z'
 semantic_text: The kibi sync usage event must carry quarantineCount, a whole number capped at 100, and quarantineCategory, one error code from a closed set or mixed, and no path or message.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
@@ -34,3 +35,7 @@ The kibi sync usage event must carry quarantineCount, a whole number capped at 1
 ## Context
 
 The rate of quarantined sources shows whether the quarantine helps or hides problems, and the event must stay free of paths and messages, which are the user's own content.
+
+## Source
+
+> Maintainer decision approving the per-source quarantine design and its requirement items 6 and 7 as proposed; the English statement was written by the implementer from the approved summary.

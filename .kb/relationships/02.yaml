@@ -454,3 +454,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-be787a93ebbc
+  - type: assumes
+    from: SCEN-NEG-kibi-quarantine-relationships-DUPLICATE-FINDINGS
+    to: FACT-NEG-kibi-quarantine-does-not-assert-relationship-to-quarantined-endpoint
+    created_at: 2026-12-14T13:33:30.333Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3079a8cfc53a
+  - type: assumes
+    from: SCEN-NEG-kibi-quarantine-relationships-DUPLICATE-FINDINGS
+    to: FACT-NEG-kibi-quarantine-counts-blocked-relationships-on-quarantine-finding
+    created_at: 2026-12-14T13:33:30.365Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b333d4d750fa
+  - type: assumes
+    from: SCEN-NEG-kibi-quarantine-relationships-DUPLICATE-FINDINGS
+    to: FACT-NEG-kibi-quarantine-blocked-relationships-not-reported-as-dangling-or-parity
+    created_at: 2026-12-14T13:33:30.381Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-228c8f46a5aa

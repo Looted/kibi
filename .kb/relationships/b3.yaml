@@ -526,13 +526,6 @@ relationships:
     id: rel-8526efcfe0c2
   - type: requires_property
     from: REQ-kibi-sync-names-quarantine
-    to: FACT-kibi-quarantine-lists-code-message-and-fix
-    created_at: 2026-12-14T11:14:47.549Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-7c79df56cd15
-  - type: requires_property
-    from: REQ-kibi-sync-names-quarantine
     to: FACT-kibi-quarantine-exits-zero-with-quarantined-list-and-count
     created_at: 2026-12-14T11:14:47.571Z
     created_by: kibi/upsert
@@ -552,3 +545,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b2eaeeb7bf97
+  - type: requires_property
+    from: REQ-kibi-sync-names-quarantine
+    to: FACT-kibi-quarantine-sources-missing-code-message-fix
+    created_at: 2026-12-14T13:37:22.016Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7e474f931adc
