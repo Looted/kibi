@@ -265,3 +265,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-57533a82f4c1
+  - type: executable_for
+    from: SYM-test-upsert-fills-derived-fields
+    to: TEST-upsert-fills-derived-fields
+    created_at: 2026-12-14T08:15:00.445Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c1a8ee448817

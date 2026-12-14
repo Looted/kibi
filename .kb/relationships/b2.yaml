@@ -545,3 +545,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d999a093d5e2
+  - type: executable_for
+    from: SYM-test-opencode-registers-bundled-skills
+    to: TEST-opencode-registers-bundled-skills
+    created_at: 2026-12-14T08:11:26.458Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6281d6ec7b0e

@@ -454,3 +454,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-51c4bc005f96
+  - type: assumes
+    from: SCEN-NEG-opencode-registers-bundled-skills
+    to: FACT-NEG-opencode-skills-folder-not-registered
+    created_at: 2026-12-14T08:11:22.449Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-07482d9d6d64
+  - type: assumes
+    from: SCEN-NEG-opencode-registers-bundled-skills
+    to: FACT-NEG-opencode-user-skill-paths-removed
+    created_at: 2026-12-14T08:11:22.505Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-684d273de55e
+  - type: validates
+    from: TEST-first-write-fields-in-instructions
+    to: SCEN-first-write-fields-in-instructions
+    created_at: 2026-12-14T08:14:10.725Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-370bb0c8191e
+  - type: validates
+    from: TEST-first-write-fields-in-instructions
+    to: SCEN-NEG-first-write-fields-in-instructions
+    created_at: 2026-12-14T08:14:10.779Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1976e565628d
+  - type: assumes
+    from: SCEN-upsert-fills-derived-fields
+    to: FACT-PROP-upsert-derivable-values-derived
+    created_at: 2026-12-14T08:14:54.680Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-617ba48f823e
+  - type: assumes
+    from: SCEN-upsert-fills-derived-fields
+    to: FACT-PROP-upsert-derived-values-reported
+    created_at: 2026-12-14T08:14:54.747Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-abcf14e4746a
+  - type: assumes
+    from: SCEN-upsert-fills-derived-fields
+    to: FACT-PROP-upsert-coherence-failures-refused
+    created_at: 2026-12-14T08:14:54.802Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bfff8538357c

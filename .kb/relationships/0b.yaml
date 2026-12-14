@@ -573,3 +573,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5dfb856046f8
+  - type: implements
+    from: SYM-input-shapes-operation-input-shape-lines
+    to: REQ-first-write-fields-in-instructions
+    created_at: 2026-12-14T08:14:21.249Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7fdf843f8b49
+  - type: covered_by
+    from: SYM-input-shapes-operation-input-shape-lines
+    to: TEST-first-write-fields-in-instructions
+    created_at: 2026-12-14T08:14:26.085Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f2b8b26da960

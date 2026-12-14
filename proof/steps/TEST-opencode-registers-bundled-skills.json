@@ -1,0 +1,15 @@
+{
+  "test_id": "TEST-opencode-registers-bundled-skills",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "--isolate",
+      "--max-concurrency=1",
+      "./packages/opencode/tests/kibi-skills.test.ts",
+      "./packages/opencode/tests/plugin.mutation.test.ts"
+    ]
+  ]
+}

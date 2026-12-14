@@ -398,3 +398,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4ffe0adee7ed
+  - type: assumes
+    from: SCEN-NEG-first-write-fields-in-instructions
+    to: FACT-NEG-first-write-operation-without-line
+    created_at: 2026-12-14T08:14:09.393Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2b2391d96b8a
+  - type: assumes
+    from: SCEN-NEG-first-write-fields-in-instructions
+    to: FACT-NEG-first-write-operation-on-several-lines
+    created_at: 2026-12-14T08:14:09.449Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e0a7b9549d8f
+  - type: assumes
+    from: SCEN-NEG-first-write-fields-in-instructions
+    to: FACT-NEG-first-write-line-written-by-hand
+    created_at: 2026-12-14T08:14:09.463Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2feb6fbde85c

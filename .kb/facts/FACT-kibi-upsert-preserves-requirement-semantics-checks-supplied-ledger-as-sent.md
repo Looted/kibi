@@ -1,5 +1,5 @@
 ---
-title: A requirement upsert that supplies semantic ledger fields or changes the prose must be checked exactly as sent
+title: A requirement upsert that supplies semantic inventory entries or changes the prose must be checked exactly as sent
 status: active
 text_ref: REQ-kibi-upsert-preserves-requirement-semantics
 tags:
@@ -13,8 +13,8 @@ property_key: requirement_upserts_not_checked_as_sent
 operator: eq
 value_type: int
 value_int: 0
-claim_key: CLAIM-D364342C4FE42BC0
-claim_text: A requirement upsert that supplies semantic ledger fields or changes the prose must be checked exactly as sent
+claim_key: CLAIM-D6224BD3EB600205
+claim_text: A requirement upsert that supplies semantic inventory entries or changes the prose must be checked exactly as sent
 origin:
   kind: agent
   ref: 'Maintainer request, 2026-10-06: test project onboarding round 3 (advisor roles, relationship upserts, review observations)'

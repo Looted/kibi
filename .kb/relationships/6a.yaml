@@ -475,3 +475,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3b6139d39cba
+  - type: implements
+    from: SYM-kibi-skills-bundled-skills-directory
+    to: REQ-opencode-registers-bundled-skills
+    created_at: 2026-12-14T08:12:36.442Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-84361214a35d
+  - type: covered_by
+    from: SYM-kibi-skills-bundled-skills-directory
+    to: TEST-opencode-registers-bundled-skills
+    created_at: 2026-12-14T08:12:45.838Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1f700fffd35f

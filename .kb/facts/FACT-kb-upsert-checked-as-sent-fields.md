@@ -1,5 +1,5 @@
 ---
-title: The ledger fields whose presence makes a kb_upsert be checked as sent shall be semantic_inventory_version, semantic_source_field, semantic_source_hash and logic_claims
+title: The ledger fields that kb_upsert derives from the prose, and replaces when a write sends them, shall be semantic_inventory_version, semantic_source_field, semantic_source_hash and logic_claims
 status: active
 fact_kind: property_value
 subject_key: mcp.kb_upsert
@@ -11,8 +11,8 @@ value_set:
   - semantic_source_field
   - semantic_source_hash
   - logic_claims
-claim_key: CLAIM-5519F3DAE9238E3D
-claim_text: The ledger fields whose presence makes a kb_upsert be checked as sent shall be semantic_inventory_version, semantic_source_field, semantic_source_hash and logic_claims
+claim_key: CLAIM-2811869BCED204D6
+claim_text: The ledger fields that kb_upsert derives from the prose, and replaces when a write sends them, shall be semantic_inventory_version, semantic_source_field, semantic_source_hash and logic_claims
 text_ref: REQ-kb-upsert-derives-proposition-ledger
 origin:
   kind: agent

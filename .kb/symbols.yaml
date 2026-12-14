@@ -56165,3 +56165,138 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-14T00:16:21.082Z
+  - id: SYM-test-opencode-registers-bundled-skills
+    title: The OpenCode plugin adds its shipped skills folder to the skills suite
+    status: active
+    sourceFile: packages/opencode/tests/kibi-skills.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T08:11:25.206Z
+    relationships:
+      - type: executable_for
+        target: TEST-opencode-registers-bundled-skills
+  - id: SYM-kibi-skills-register-kibi-skills
+    title: registerKibiSkills
+    sourceFile: packages/opencode/src/kibi-skills.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T08:12:32.290Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-registers-bundled-skills
+      - type: implements
+        target: REQ-opencode-registers-bundled-skills
+  - id: SYM-kibi-skills-bundled-skills-directory
+    title: bundledSkillsDirectory
+    sourceFile: packages/opencode/src/kibi-skills.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T08:12:34.692Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-registers-bundled-skills
+      - type: implements
+        target: REQ-opencode-registers-bundled-skills
+  - id: SYM-test-first-write-fields-in-instructions
+    title: The server instructions and kibi init's instructions carry the input lines suite
+    status: active
+    sourceFile: packages/cli/tests/operations/input-shapes.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T08:14:12.097Z
+    relationships:
+      - type: executable_for
+        target: TEST-first-write-fields-in-instructions
+  - id: SYM-input-shapes-operation-input-shape-lines
+    title: operationInputShapeLines
+    sourceFile: packages/cli/src/public/operations/input-shapes.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T08:14:20.077Z
+    relationships:
+      - type: covered_by
+        target: TEST-first-write-fields-in-instructions
+      - type: implements
+        target: REQ-first-write-fields-in-instructions
+  - id: SYM-test-upsert-fills-derived-fields
+    title: kb_upsert derives the inventory fields and an update's stored title suite
+    status: active
+    sourceFile: packages/cli/tests/operations-mutation/mutation/derived-fields.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T08:14:58.968Z
+    relationships:
+      - type: executable_for
+        target: TEST-upsert-fills-derived-fields
+  - id: SYM-derived-fields-without-derived-contract
+    title: withoutDerivedContract
+    sourceFile: packages/cli/src/operations/mutation/derived-fields.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T08:15:08.680Z
+    relationships:
+      - type: covered_by
+        target: TEST-upsert-fills-derived-fields
+      - type: implements
+        target: REQ-upsert-fills-derived-fields
+  - id: SYM-derived-fields-with-stored-identity
+    title: withStoredIdentity
+    sourceFile: packages/cli/src/operations/mutation/derived-fields.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T08:15:11.184Z
+    relationships:
+      - type: covered_by
+        target: TEST-upsert-fills-derived-fields
+      - type: implements
+        target: REQ-upsert-fills-derived-fields
+  - id: SYM-derived-fields-derived-field-report
+    title: derivedFieldReport
+    sourceFile: packages/cli/src/operations/mutation/derived-fields.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T08:15:13.032Z
+    relationships:
+      - type: covered_by
+        target: TEST-upsert-fills-derived-fields
+      - type: implements
+        target: REQ-upsert-fills-derived-fields
+  - id: SYM-derived-fields-inherit-stored-identity
+    title: inheritStoredIdentity
+    sourceFile: packages/cli/src/operations/mutation/derived-fields.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T08:15:15.281Z
+    relationships:
+      - type: covered_by
+        target: TEST-upsert-fills-derived-fields
+      - type: implements
+        target: REQ-upsert-fills-derived-fields
+  - id: SYM-derived-fields-derived-field-report-type
+    title: DerivedFieldReport
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/derived-fields.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T08:15:38.271Z
