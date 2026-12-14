@@ -1,8 +1,9 @@
 import { spawn } from "node:child_process";
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import type { PROVE_FAILURE_KINDS } from "@getkibi/agent-core/usage-telemetry";
 import { OperationError } from "../cli-errors.js";
-import { noteCliErrorCategory } from "../usage-telemetry.js";
+import { noteCliDetail, noteCliErrorCategory } from "../usage-telemetry.js";
 
 import { executeIngestProof } from "../operations/proof/ingest-proof.js";
 import type { IngestProofResult } from "../operations/proof/ingest-proof.js";
@@ -188,6 +189,36 @@ function parseContract(test: Record<string, unknown>): ProofContract | null {
   return typeof contract === "object" && !Array.isArray(contract)
     ? (contract as ProofContract | null)
     : null;
+}
+
+/** Why an integration produced no receipts (see PROVE_FAILURE_KINDS). */
+export type ProveFailureKind = (typeof PROVE_FAILURE_KINDS)[number];
+
+/** A failure of one integration that carries its fixed kind. */
+export class ProveFailure extends Error {
+  constructor(
+    readonly kind: ProveFailureKind,
+    message: string,
+  ) {
+    super(message);
+    this.name = "ProveFailure";
+  }
+}
+
+/**
+ * A producer that left no report: when the runner also exited non-zero, the
+ * runner failed before it could report; otherwise it never wrote one.
+ */
+export function missingReportKind(exitCode: number): ProveFailureKind {
+  return exitCode === 0 ? "report_missing" : "runner_exit";
+}
+
+/** The kind of a start failure: a runner that is not there, or another cause. */
+export function startFailureKind(error: unknown): ProveFailureKind {
+  const code = (error as NodeJS.ErrnoException | null)?.code;
+  return code === "ENOENT" || code === "EACCES" || code === "ENOTDIR"
+    ? "runner_missing"
+    : "runner_start_failed";
 }
 
 /** Run a proof integration's command and resolve with its exit code. */
@@ -400,7 +431,8 @@ function collectBindings(tests: readonly SelectedTest[]): {
     if (!Array.isArray(raw)) continue;
     const errors = proofBindingsErrors(raw);
     if (errors.length > 0)
-      throw new Error(
+      throw new ProveFailure(
+        "not_configured",
         `prove: test ${test.id} has invalid proof_bindings: ${errors.join("; ")}`,
       );
     // proofBindingsErrors has checked every field's type.
@@ -746,6 +778,12 @@ export async function proveCommand(
     const ingestResults: IngestProofResult[] = [];
     const runAttribution = new Map<IngestProofResult, EvaluatedRun>();
     const failures: string[] = [];
+    // The fixed kind of each failure, in the order of `failures`.
+    const failureKinds: ProveFailureKind[] = [];
+    const fail = (kind: ProveFailureKind, message: string): void => {
+      failures.push(message);
+      failureKinds.push(kind);
+    };
     // Integrations a narrowing selector ran whole, with the reason, so a
     // caller reading only stdout learns why the run took the full suite.
     const notNarrowed: { integration: string; reason: string }[] = [];
@@ -758,7 +796,8 @@ export async function proveCommand(
         integrationId,
       );
       if (!integration) {
-        failures.push(
+        fail(
+          "not_configured",
           `integration '${integrationId}' (required by ${tests.map((t) => t.id).join(", ")}) is not configured in .kb/proof/integrations.json; plan it with kibi proof inspect --update ${integrationId} --json and apply the plan with kb_apply_plan`,
         );
         continue;
@@ -817,7 +856,8 @@ export async function proveCommand(
       try {
         exitCode = await runChild(commandArgv, context.workspaceRoot, env);
       } catch (error) {
-        failures.push(
+        fail(
+          startFailureKind(error),
           `integration '${integrationId}' failed to start: ${error instanceof Error ? error.message : String(error)}`,
         );
         continue;
@@ -860,7 +900,8 @@ export async function proveCommand(
                 ),
               });
       } catch (error) {
-        failures.push(
+        fail(
+          error instanceof ProveFailure ? error.kind : "report_invalid",
           `integration '${integrationId}': ${error instanceof Error ? error.message : String(error)}`,
         );
         continue;
@@ -871,7 +912,8 @@ export async function proveCommand(
           await readCertificateDir(certificateDir),
         );
       } catch (error) {
-        failures.push(
+        fail(
+          "certificate_invalid",
           `integration '${integrationId}': ${error instanceof Error ? error.message : String(error)}`,
         );
         continue;
@@ -882,7 +924,8 @@ export async function proveCommand(
         proofRunArtifactErrors(entry.artifact),
       );
       if (artifactErrors.length > 0) {
-        failures.push(
+        fail(
+          "artifact_invalid",
           `integration '${integrationId}' produced an invalid kibi.proof-run.v1 artifact: ${artifactErrors.join("; ")}`,
         );
         continue;
@@ -902,7 +945,8 @@ export async function proveCommand(
       }
       const afterRun = await readWorkspaceSnapshot(context);
       if (!afterRun.available || afterRun.snapshot.hash !== snapshot) {
-        failures.push(
+        fail(
+          "workspace_changed",
           `integration '${integrationId}' changed the tracked workspace during proof execution; proof is bound to snapshot ${snapshot}${describeWorkspaceDrift(afterRun)}`,
         );
         continue;
@@ -929,7 +973,10 @@ export async function proveCommand(
           // rollback errors still end the command.
           if (!isIngestRefusal(error)) throw error;
           ingestRefused = true;
-          failures.push(`integration '${integrationId}': ${error.message}`);
+          fail(
+            "ingest_refused",
+            `integration '${integrationId}': ${error.message}`,
+          );
         }
       }
       if (partitionResults.length === 0) continue;
@@ -948,7 +995,8 @@ export async function proveCommand(
         process.stderr.write(`prove: ${line}\n`);
       const afterIngest = await readWorkspaceSnapshot(context);
       if (!afterIngest.available || afterIngest.snapshot.hash !== snapshot) {
-        failures.push(
+        fail(
+          "workspace_changed",
           `the tracked workspace changed while receipts were applied; re-run kibi prove${describeWorkspaceDrift(afterIngest)}`,
         );
       }
@@ -1016,7 +1064,11 @@ export async function proveCommand(
     // A test that ran and failed is the expected outcome of a proof run; an
     // integration that produced no receipts is a separate failure.
     if (failed > 0) noteCliErrorCategory("tests_failed");
-    else if (failures.length > 0) noteCliErrorCategory("integration_failed");
+    else if (failures.length > 0) {
+      noteCliErrorCategory("integration_failed");
+      // The first failure names the run's sub-category.
+      noteCliDetail({ failureKind: failureKinds[0] });
+    }
     return { exitCode: failures.length > 0 || failed > 0 ? 1 : 0 };
   } finally {
     await runtime.close(
@@ -1320,7 +1372,8 @@ async function buildArtifact(input: {
   if (integration.producer === "junit" || integration.producer === "tap") {
     const nativePath = integration.artifact;
     if (!nativePath)
-      throw new Error(
+      throw new ProveFailure(
+        "not_configured",
         `producer '${integration.producer}' requires an artifact path in .kb/proof/integrations.json`,
       );
     // The producer runs in the workspace root, where artifactPath already
@@ -1329,7 +1382,8 @@ async function buildArtifact(input: {
     try {
       native = (await readFile(artifactPath)).toString();
     } catch {
-      throw new Error(
+      throw new ProveFailure(
+        missingReportKind(exitCode),
         `producer '${integration.producer}' did not produce its native report at ${nativePath}`,
       );
     }
@@ -1339,12 +1393,14 @@ async function buildArtifact(input: {
         ? convertJUnitXml(native, bindings)
         : convertTap(native, bindings);
     if (conversion.fatal) {
-      throw new Error(
+      throw new ProveFailure(
+        "report_invalid",
         `producer '${integration.producer}' rejected its native report${conversion.diagnostics.length > 0 ? `: ${conversion.diagnostics.join("; ")}` : ""}`,
       );
     }
     if (conversion.results.length === 0)
-      throw new Error(
+      throw new ProveFailure(
+        "no_tests_matched",
         `producer '${integration.producer}' produced no bound proof results${conversion.diagnostics.length > 0 ? `: ${conversion.diagnostics.join("; ")}` : ""}`,
       );
     return {
@@ -1382,8 +1438,11 @@ async function buildArtifact(input: {
       string,
       unknown
     >;
-  } catch {
-    throw new Error(
+  } catch (error) {
+    throw new ProveFailure(
+      (error as NodeJS.ErrnoException | null)?.code === "ENOENT"
+        ? missingReportKind(exitCode)
+        : "report_invalid",
       `producer '${integration.producer}' did not emit a readable kibi.proof-run.v1 artifact at ${artifactPath}`,
     );
   }
@@ -1392,7 +1451,8 @@ async function buildArtifact(input: {
   const reportedOutcome = runRecord?.outcome;
   if (exitCode !== 0) {
     if (reportedOutcome === "passed") {
-      throw new Error(
+      throw new ProveFailure(
+        "runner_exit",
         `producer '${integration.producer}' reported run.outcome 'passed' but the process exited with code ${exitCode}`,
       );
     }

@@ -1,4 +1,5 @@
 import {
+  type OperationSignals,
   detectTelemetryHost,
   flushTelemetry,
   recordOperationTelemetry,
@@ -27,6 +28,7 @@ let notedErrorCategory: string | undefined;
 let notedErrorClass: string | undefined;
 let notedError: unknown;
 let notedCall: Parameters<typeof operationTelemetrySignals>[0] | undefined;
+let notedDetail: Pick<OperationSignals, "failureKind" | "level"> = {};
 
 /**
  * Commands whose non-zero exit without a thrown error is their answer, not a
@@ -91,6 +93,18 @@ export function noteCliOperationCall(
   notedCall ??= call;
 }
 
+/**
+ * Note a fixed detail of how this command went, for the event recorded at
+ * exit: why a proof run produced no receipts (`failureKind`) or the level
+ * `kibi init` recorded (`level`). Only the closed vocabularies agent-core
+ * sanitizes pass; anything else is sent as `other`.
+ */
+export function noteCliDetail(
+  detail: Pick<OperationSignals, "failureKind" | "level">,
+): void {
+  notedDetail = { ...notedDetail, ...detail };
+}
+
 /** The error code of a failed JSON result printed by a command, if any. */
 export function noteCliResultError(stdout: string | undefined): void {
   // No output, `null` and a result without `error` all throw here and are
@@ -152,6 +166,8 @@ export async function finishCliTelemetry(input: {
   const notedClass = notedErrorClass;
   const thrown = notedError ?? input.error;
   const call = notedCall;
+  const detail = notedDetail;
+  notedDetail = {};
   notedErrorCategory = undefined;
   notedErrorClass = undefined;
   notedError = undefined;
@@ -189,12 +205,15 @@ export async function finishCliTelemetry(input: {
               : thrownErrorCategory(input.error))),
       // Only a failure sends its class, so a success's class is never read.
       errorClass: notedClass ?? telemetryErrorClass(input.error) ?? undefined,
-      signals: operationTelemetrySignals({
-        // A noted call names its own operation.
-        operation: command,
-        ...call,
-        ...(thrown !== undefined ? { error: thrown } : {}),
-      }),
+      signals: {
+        ...operationTelemetrySignals({
+          // A noted call names its own operation.
+          operation: command,
+          ...call,
+          ...(thrown !== undefined ? { error: thrown } : {}),
+        }),
+        ...detail,
+      },
       // Asked only when the event is recorded at all.
       ...(telemetryEnabled(env)
         ? { vcs: workspaceTelemetryVcs(workspaceRoot) }
