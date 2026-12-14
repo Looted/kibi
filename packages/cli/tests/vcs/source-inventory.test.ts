@@ -78,7 +78,7 @@ describe("authoredSources", () => {
     expect((refused as Error).message).toContain("git status");
     expect((refused as Error).cause).toBeDefined();
     expect(() => authoredSourcesSync(root)).toThrow(GitListingFailure);
-    await expect(nodeGit.workspaceSnapshot(root)).rejects.toBeInstanceOf(
+    await expect(nodeGit.workspaceSnapshot!(root)).rejects.toBeInstanceOf(
       GitListingFailure,
     );
   });
@@ -106,7 +106,7 @@ describe("authoredSources", () => {
       );
       expect((refused as Error).message).toContain("dubious ownership");
       expect((refused as Error).message).not.toContain("Command failed");
-      await expect(nodeGit.workspaceSnapshot(root)).rejects.toBeInstanceOf(
+      await expect(nodeGit.workspaceSnapshot!(root)).rejects.toBeInstanceOf(
         GitListingFailure,
       );
     } finally {
