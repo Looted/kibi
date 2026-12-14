@@ -8,6 +8,11 @@
       "120000",
       "./packages/cli/tests/commands/check-staged-quarantine.test.ts",
       "./packages/cli/tests/public-coverage/operations/source-quarantine.test.ts"
+    ],
+    [
+      "node",
+      "scripts/run-proof-packed-e2e.mjs",
+      "documentation/tests/e2e/packed/source-quarantine.test.ts"
     ]
   ]
 }

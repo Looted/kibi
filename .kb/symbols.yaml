@@ -2068,6 +2068,8 @@ symbols:
       - type: covered_by
         target: TEST-kibi-change-to-proof-plan-compiler
       - type: covered_by
+        target: TEST-kibi-check-source-quarantined
+      - type: covered_by
         target: TEST-kibi-uncompiled-source-visibility
       - type: implements
         target: REQ-kibi-check-source-quarantined
@@ -27122,6 +27124,8 @@ symbols:
       recorded_at: 2026-10-14T21:22:35.415Z
     relationships:
       - type: covered_by
+        target: TEST-kibi-check-source-quarantined
+      - type: covered_by
         target: TEST-kibi-uncompiled-source-visibility
       - type: implements
         target: REQ-kibi-check-source-quarantined
@@ -27137,6 +27141,8 @@ symbols:
       recorded_at: 2026-10-14T21:22:42.229Z
     relationships:
       - type: covered_by
+        target: TEST-kibi-check-source-quarantined
+      - type: covered_by
         target: TEST-kibi-uncompiled-source-visibility
       - type: implements
         target: REQ-kibi-check-source-quarantined
@@ -27151,6 +27157,8 @@ symbols:
       kind: agent
       recorded_at: 2026-10-14T21:22:48.861Z
     relationships:
+      - type: covered_by
+        target: TEST-kibi-check-source-quarantined
       - type: covered_by
         target: TEST-kibi-uncompiled-source-visibility
       - type: implements
@@ -56032,3 +56040,21 @@ symbols:
         target: TEST-kibi-sync-telemetry-quarantine
       - type: implements
         target: REQ-kibi-sync-telemetry-quarantine
+  - id: SYM-test-packed-source-quarantine
+    title: source-quarantine.test.ts
+    status: active
+    sourceFile: documentation/tests/e2e/packed/source-quarantine.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T13:27:17.249Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-check-source-quarantined
+      - type: executable_for
+        target: TEST-kibi-sync-quarantine
+      - type: executable_for
+        target: TEST-kibi-sync-telemetry-quarantine
+      - type: executable_for
+        target: TEST-kibi-sync-workspace-faults

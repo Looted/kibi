@@ -447,3 +447,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f76f983dd532
+  - type: covered_by
+    from: SYM-diagnostics-createInvalidAuthoringDiagnostic
+    to: TEST-kibi-check-source-quarantined
+    created_at: 2026-12-14T13:27:54.190Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ac06a779cb18
