@@ -37433,10 +37433,14 @@ symbols:
       kind: agent
       recorded_at: 2026-11-03T15:52:05.402Z
     relationships:
-      - type: implements
-        target: REQ-kibi-missing-hooks-notice
+      - type: covered_by
+        target: TEST-hooks-install-sets-merge-driver
       - type: covered_by
         target: TEST-kibi-fresh-clone-setup
+      - type: implements
+        target: REQ-hooks-install-sets-merge-driver
+      - type: implements
+        target: REQ-kibi-missing-hooks-notice
   - id: SYM-hooks-install-sync-prepare-script
     title: syncPrepareScript
     status: active
@@ -56697,3 +56701,132 @@ symbols:
         target: TEST-rests-on-exception-reason-asked
       - type: implements
         target: REQ-rests-on-exception-reason-asked
+  - id: SYM-test-upsert-reads-manifest-relationship-shape
+    title: kb_upsert reads a manifest-shaped relationship suite
+    status: active
+    sourceFile: packages/cli/tests/operations-mutation/mutation/upsert-input.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T15:11:58.293Z
+    relationships:
+      - type: executable_for
+        target: TEST-upsert-reads-manifest-relationship-shape
+  - id: SYM-upsert-input-normalize-upsert-input
+    title: normalizeUpsertInput
+    sourceFile: packages/cli/src/operations/mutation/upsert-input.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T15:12:17.669Z
+    relationships:
+      - type: covered_by
+        target: TEST-upsert-reads-manifest-relationship-shape
+      - type: implements
+        target: REQ-upsert-reads-manifest-relationship-shape
+  - id: SYM-upsert-input-unsourced-relationships
+    title: unsourcedRelationships
+    sourceFile: packages/cli/src/operations/mutation/upsert-input.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T15:12:19.752Z
+    relationships:
+      - type: covered_by
+        target: TEST-upsert-reads-manifest-relationship-shape
+      - type: implements
+        target: REQ-upsert-reads-manifest-relationship-shape
+  - id: SYM-upsert-input-with-retry-relationships
+    title: withRetryRelationships
+    sourceFile: packages/cli/src/operations/mutation/upsert-input.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T15:12:21.547Z
+    relationships:
+      - type: covered_by
+        target: TEST-upsert-reads-manifest-relationship-shape
+      - type: implements
+        target: REQ-upsert-reads-manifest-relationship-shape
+  - id: SYM-test-hooks-install-sets-merge-driver
+    title: kibi hooks install sets the merge driver suite
+    status: active
+    sourceFile: packages/cli/tests/utils/merge-driver-setup.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T15:12:43.459Z
+    relationships:
+      - type: executable_for
+        target: TEST-hooks-install-sets-merge-driver
+  - id: SYM-merge-driver-setup-set-merge-driver
+    title: setMergeDriver
+    sourceFile: packages/cli/src/utils/merge-driver-setup.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T15:12:51.447Z
+    relationships:
+      - type: covered_by
+        target: TEST-hooks-install-sets-merge-driver
+      - type: implements
+        target: REQ-hooks-install-sets-merge-driver
+  - id: SYM-manifest-valid-relationship-directions
+    title: VALID_RELATIONSHIP_DIRECTIONS
+    status: active
+    sourceFile: packages/cli/src/extractors/manifest.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T16:06:28.273Z
+  - id: SYM-upsert-input-relationship-shape-issue
+    title: RELATIONSHIP_SHAPE_ISSUE
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/upsert-input.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T16:06:30.811Z
+  - id: SYM-upsert-input-upsert-input-recovery
+    title: upsertInputRecovery
+    status: active
+    sourceFile: packages/cli/src/operations/mutation/upsert-input.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T16:06:33.250Z
+  - id: SYM-input-recovery-input-recovery
+    title: InputRecovery
+    status: active
+    sourceFile: packages/cli/src/public/operations/input-recovery.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T16:06:35.542Z
+  - id: SYM-merge-driver-setup-merge-driver-outcome
+    title: MergeDriverOutcome
+    status: active
+    sourceFile: packages/cli/src/utils/merge-driver-setup.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T16:06:38.067Z
+  - id: SYM-upsert-refused-dry-run
+    title: refusedDryRun
+    sourceFile: packages/cli/src/operations/mutation/upsert.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T16:06:42.662Z
+    relationships:
+      - type: covered_by
+        target: TEST-upsert-reads-manifest-relationship-shape
+      - type: implements
+        target: REQ-upsert-reads-manifest-relationship-shape

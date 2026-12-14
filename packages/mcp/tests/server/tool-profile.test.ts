@@ -351,6 +351,7 @@ describe("MCP tool profile", () => {
       "kb_record {statement, why, saidBy: user|maintainer|agent, code: [{file, symbol}]",
     );
     expect(full).toContain('kb_upsert a requirement {type: "req", id,');
+    expect(full).toContain("kb_upsert relationships [{from, to, type: ");
     const listed = serverInstructions(new Set(["kb_search", "kb_query"]));
     expect(listed).toContain(operationInputShapeLines().join("\n"));
     expect(listed).toBe(

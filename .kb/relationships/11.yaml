@@ -475,3 +475,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bbfcffc1ae34
+  - type: implements
+    from: SYM-merge-driver-setup-set-merge-driver
+    to: REQ-hooks-install-sets-merge-driver
+    created_at: 2026-12-14T15:12:52.672Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-781ad929c2de
+  - type: covered_by
+    from: SYM-merge-driver-setup-set-merge-driver
+    to: TEST-hooks-install-sets-merge-driver
+    created_at: 2026-12-14T15:12:52.691Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5dc199ab822d

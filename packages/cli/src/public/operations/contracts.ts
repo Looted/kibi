@@ -694,7 +694,7 @@ const BASE_DATA_SCHEMAS: Readonly<
         claimKey: {
           ...stringValue,
           description:
-            "For a fact with claim_text: the stored claim_key, derived from claim_text when the payload did not supply it.",
+            "A fact's stored claim_key, derived from claim_text when not sent.",
         },
         status: stringValue,
         effectFailures: recordArray,
@@ -710,7 +710,12 @@ const BASE_DATA_SCHEMAS: Readonly<
         derivedFields: {
           ...recordArray,
           description:
-            "Each value Kibi computed itself instead of refusing the write: the stored title or status of an update that left it out, and the inventory version, source field, source hash or logic claims of a requirement ({field, action: filled, replaced or ignored}).",
+            "Each value Kibi computed instead of refusing the write: {field, action: filled|replaced|ignored}.",
+        },
+        aliasesApplied: {
+          ...stringArray,
+          description:
+            "Input read in another shape, one line each (a {type, target} relationship read as {from, to, type}).",
         },
         implementedBy: {
           ...recordArray,
@@ -724,7 +729,7 @@ const BASE_DATA_SCHEMAS: Readonly<
         approvalsNeeded: {
           ...recordArray,
           description:
-            "For a requirement below its evidence floor: every decision only a person can make before it reaches the floor, to ask in one question.",
+            "Decisions only a person can make before a requirement reaches its evidence floor, to ask in one question.",
         },
       }),
       objectData(
@@ -740,6 +745,7 @@ const BASE_DATA_SCHEMAS: Readonly<
           whatIf: recordValue,
           inventoryApplied: recordArray,
           derivedFields: recordArray,
+          aliasesApplied: stringArray,
           implementedBy: recordArray,
           siblings: recordArray,
           nextActions: recordArray,

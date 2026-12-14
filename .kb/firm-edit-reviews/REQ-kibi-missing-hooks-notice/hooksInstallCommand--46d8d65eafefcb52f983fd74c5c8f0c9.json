@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-missing-hooks-notice",
+  "sourceFile": "packages/cli/src/commands/hooks-install.ts",
+  "symbol": "hooksInstallCommand",
+  "verdict": "keeps",
+  "note": "The change only adds a step that sets an unset merge.kibi.driver in the repository config; how hooks are installed and what the harness plugins report about missing hooks are untouched.",
+  "statementHash": "sha256:2eadf81ab1530efe37105d238aee0eaf701c1629cb63101cfaa9eb7fffaf7c37",
+  "codeHash": "sha256:57b58bd9903ef373991b102b202e02f9a34fb80fb8ab4325b54a0d2c02201c9e",
+  "startLine": 257,
+  "endLine": 331,
+  "recordedAt": "2026-12-14T16:04:35.155Z"
+}

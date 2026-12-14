@@ -213,8 +213,10 @@ The bootstrap skill has the agent ask the person for the level before it runs `k
 
 Installs Kibi's git hooks in this checkout, with the same guards as `kibi init`: only into a hooks directory inside the repository, never over a hook Kibi did not write, and not at all when a hook manager owns the hooks. It needs a repository where `kibi init` already ran.
 
+It also wires the manifest merge driver a fresh clone lacks: when `.gitattributes` routes `.kb/symbols.yaml` to `merge=kibi` and `merge.kibi.driver` is set at no level, it sets it in this repository's Git config (never the global one) to the project-local `kibi merge-driver %O %A %B` command (the package manager of the project's lockfile decides how `kibi` is run), and says so. A value already set, here or globally, is never overwritten. A hook manager owning the hooks does not stop this.
+
 **Flags:**
-- `--quiet` - What the `prepare` script runs: print only when hooks were installed and always exit 0. It does nothing in CI (`CI` set), outside a Git work tree, before `kibi init`, or where a hook manager owns the hooks.
+- `--quiet` - What the `prepare` script runs: print only when hooks were installed or the merge driver was set, and always exit 0. It does nothing in CI (`CI` set), outside a Git work tree or before `kibi init`, and installs no hooks where a hook manager owns them.
 
 ## `kibi sync`
 

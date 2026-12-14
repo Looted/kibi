@@ -920,7 +920,7 @@
           },
           "claimKey": {
             "type": "string",
-            "description": "For a fact with claim_text: the stored claim_key, derived from claim_text when the payload did not supply it."
+            "description": "A fact's stored claim_key, derived from claim_text when not sent."
           },
           "status": {
             "type": "string"
@@ -971,7 +971,14 @@
               "type": "object",
               "additionalProperties": true
             },
-            "description": "Each value Kibi computed itself instead of refusing the write: the stored title or status of an update that left it out, and the inventory version, source field, source hash or logic claims of a requirement ({field, action: filled, replaced or ignored})."
+            "description": "Each value Kibi computed instead of refusing the write: {field, action: filled|replaced|ignored}."
+          },
+          "aliasesApplied": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Input read in another shape, one line each (a {type, target} relationship read as {from, to, type})."
           },
           "implementedBy": {
             "type": "array",
@@ -995,7 +1002,7 @@
               "type": "object",
               "additionalProperties": true
             },
-            "description": "For a requirement below its evidence floor: every decision only a person can make before it reaches the floor, to ask in one question."
+            "description": "Decisions only a person can make before a requirement reaches its evidence floor, to ask in one question."
           }
         }
       },
@@ -1062,6 +1069,12 @@
             "items": {
               "type": "object",
               "additionalProperties": true
+            }
+          },
+          "aliasesApplied": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           },
           "implementedBy": {

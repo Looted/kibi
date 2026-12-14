@@ -1,5 +1,5 @@
 ---
-title: The server instructions and kibi init's instructions section carry one schema-generated input line for kb_record and for a new requirement's kb_upsert
+title: The server instructions and kibi init's instructions section carry one schema-generated input line for kb_record, for a new requirement's kb_upsert and for a kb_upsert relationship
 status: pending
 priority: must
 verification_scope: end_to_end
@@ -21,17 +21,17 @@ id: TEST-first-write-fields-in-instructions
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-1cf4db3bf89501a25dc6b14b
+    receipt_id: PR-eb89677b90e21a7b7308048c
     test_id: TEST-first-write-fields-in-instructions
     scope: end_to_end
     outcome: passed
-    code_snapshot: 7c6c8913a4a11c036d7f8733fc1611cb8cb2e842627862ed15bcfb14aeb5080e
+    code_snapshot: af477dbd04f6c2a1599821e3f4fbdb1247f80507a7911b1108de7b2bc41d02ff
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-14T08:26:08.704Z'
-    finished_at: '2026-12-14T08:26:09.493Z'
-    artifact_digest: 8771e3cddd2604301dcb92d5b01b01eff869a757b70fc3c91e1d2b00e55fa1a3
+    started_at: '2026-12-14T16:07:33.538Z'
+    finished_at: '2026-12-14T16:07:34.074Z'
+    artifact_digest: 21b0521f18a4af0c3a314358b11719d059727af52fd8689c86a42dba2f54aa97
     contract_hash: 83e6669acb6fa2cb20a9836e72fe06fed5add99dbb71cbc65ae1af9b8817fa59
-    binding_hash: b21c6bc1dce779b4549c0365673262e2b98f97a930aedfa0d049a3cdd0d0f1d7
+    binding_hash: 7eda68871d0ba1dfe7102288d8cfbf7babd3507ef3e33282c776e59b93d09bcf
     fingerprint: 7475ce1bf0b971299581617341f08f3ffaca7a564c71455e6bfd49ff40311a21
     fingerprint_components:
       contract: 83e6669acb6fa2cb20a9836e72fe06fed5add99dbb71cbc65ae1af9b8817fa59
@@ -56,4 +56,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-Proves REQ-first-write-fields-in-instructions: operationInputShapeLines renders the kb_record line (required fields first, optional ones marked, choices spelled out, dryRun left out) and the new-requirement kb_upsert line from the operation specs' business input schemas, refuses to print a line for a field the schema lacks, the MCP serverInstructions carry both lines in every tool profile, and the managed section kibi init writes carries them as Input bullets. A false pass would be a line typed by hand that still matches today's schema, a text that carries only one of the two lines, or a line that survives a field removed from the schema.
+Proves REQ-first-write-fields-in-instructions: operationInputShapeLines renders the kb_record line (required fields first, optional ones marked, choices spelled out, dryRun left out), the new-requirement kb_upsert line and the kb_upsert relationship line ({from, to, type} with the types the schema allows) from the operation specs' business input schemas, refuses to print a line for a field the schema lacks, the MCP serverInstructions carry all three lines in every tool profile, and the managed section kibi init writes carries them as Input bullets. A false pass would be a line typed by hand that still matches today's schema, a text that carries only some of the three lines, or a line that survives a field removed from the schema.

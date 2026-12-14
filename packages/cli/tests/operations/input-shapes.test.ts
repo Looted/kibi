@@ -47,6 +47,33 @@ describe("operationInputShapeLines", () => {
     for (const name of schema.required) expect(upsert).toContain(name);
   });
 
+  test("states a kb_upsert relationship's fields and the types the schema allows", () => {
+    const lines = operationInputShapeLines();
+    expect(lines).toHaveLength(3);
+    const relationship = lines[2];
+    const items = upsertSpec.businessInputSchema.properties.relationships.items;
+    expect(relationship).toBe(
+      `kb_upsert relationships [{from, to, type: ${items.properties.type.enum.join("|")}}]`,
+    );
+    expect(Object.keys(items.properties)).toEqual(["type", "from", "to"]);
+  });
+
+  test("refuses to print a relationship line for a field the schema no longer has", () => {
+    const items = upsertSpec.businessInputSchema.properties.relationships
+      .items as { properties: Record<string, unknown> };
+    const original = items.properties;
+    // Replaced as a whole, so the key order the generated docs read is kept.
+    const { from: _from, ...withoutFrom } = original;
+    items.properties = withoutFrom;
+    try {
+      expect(() => operationInputShapeLines()).toThrow(
+        "input shape names from, which the schema lacks",
+      );
+    } finally {
+      items.properties = original;
+    }
+  });
+
   test("refuses to print a line for a field the schema no longer has", () => {
     const schema = upsertSpec.businessInputSchema as {
       properties: Record<string, unknown>;

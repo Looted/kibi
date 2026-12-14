@@ -107,8 +107,13 @@ const VALID_RELATIONSHIP_TYPES = new Set<RelationshipType>([
   "relates_to",
 ]);
 
-const VALID_RELATIONSHIP_DIRECTIONS: ReadonlyArray<{
-  type: RelationshipType;
+/**
+ * The entity types each relationship type runs between, as
+ * `valid_relationship/3` in schema/relationships.pl states them (`relates_to`
+ * runs between any two and has no row).
+ */
+export const VALID_RELATIONSHIP_DIRECTIONS: ReadonlyArray<{
+  type: RelationshipType | "requires_rule";
   from:
     | "req"
     | "scenario"
@@ -141,6 +146,7 @@ const VALID_RELATIONSHIP_DIRECTIONS: ReadonlyArray<{
   { type: "constrains", from: "req", to: "fact" },
   { type: "requires_property", from: "req", to: "fact" },
   { type: "requires_predicate", from: "req", to: "fact" },
+  { type: "requires_rule", from: "req", to: "fact" },
   { type: "guards", from: "flag", to: "symbol" },
   { type: "guards", from: "flag", to: "event" },
   { type: "guards", from: "flag", to: "req" },

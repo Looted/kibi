@@ -29,6 +29,11 @@ export type NormalizedInput = Readonly<{
 
 export type InputRecovery = Readonly<{
   normalize?: (input: Record<string, unknown>) => NormalizedInput;
+  /**
+   * Corrects the retry input {@link retryFromSchemaErrors} built where the
+   * operation knows a better fix than its plain placeholder.
+   */
+  refineRetry?: (retry: Record<string, unknown>) => Record<string, unknown>;
   /** Placeholder text by field name, for a required field the caller left out. */
   placeholders?: Readonly<Record<string, string>>;
 }>;

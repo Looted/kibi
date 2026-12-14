@@ -503,3 +503,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9937057e89f6
+  - type: assumes
+    from: SCEN-NEG-upsert-reads-manifest-relationship-shape
+    to: FACT-NEG-upsert-manifest-row-not-recorded
+    created_at: 2026-12-14T15:11:55.979Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-19dbcde5ff45
+  - type: assumes
+    from: SCEN-NEG-upsert-reads-manifest-relationship-shape
+    to: FACT-NEG-upsert-manifest-row-refused-without-retry
+    created_at: 2026-12-14T15:11:56.060Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-46c313f1d58c

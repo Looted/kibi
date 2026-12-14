@@ -9,4 +9,4 @@ origin:
 id: FACT-SUBJECT-kibi-first-write-input-lines
 type: fact
 ---
-The lines that the MCP server's instructions and the Kibi section of the agent-instructions file carry for the two writes an agent makes first: kb_record and a new requirement's kb_upsert.
+The lines that the MCP server's instructions and the Kibi section of the agent-instructions file carry for what an agent writes first: kb_record, a new requirement's kb_upsert and a kb_upsert relationship.

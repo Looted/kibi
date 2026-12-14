@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { execSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -6,7 +7,6 @@ import {
   realpathSync,
   writeFileSync,
 } from "node:fs";
-import { execSync } from "node:child_process";
 import path from "node:path";
 import * as hookManagers from "../../src/commands/hook-managers.js";
 import {
@@ -22,6 +22,7 @@ import * as initHelpers from "../../src/commands/init-helpers.js";
 import { finishCliTelemetry } from "../../src/usage-telemetry.js";
 import * as gitContext from "../../src/utils/git-repository-context.js";
 import type { GitRepositoryContext } from "../../src/utils/git-repository-context.js";
+import * as mergeDriver from "../../src/utils/merge-driver-setup.js";
 import {
   createTempDir,
   removeTempDir,
@@ -336,9 +337,19 @@ describe("hooksInstallCommand", () => {
   let installed: Array<{ hook: string; result: string }>;
   let installs: unknown[][];
   let detects: unknown[][];
+  let driver: mergeDriver.MergeDriverOutcome;
+  let drivers: string[];
 
   beforeEach(() => {
     cwd = tempRoot();
+    driver = { status: "unavailable" };
+    drivers = [];
+    track(
+      spyOn(mergeDriver, "setMergeDriver").mockImplementation((root) => {
+        drivers.push(root);
+        return driver;
+      }),
+    );
     resolution = { status: "not-a-repository" };
     manager = null;
     managed = true;
@@ -506,6 +517,66 @@ describe("hooksInstallCommand", () => {
       [ctx.effectiveHooksDir, { hooksPathOrigin: "local" }],
     ]);
     expect(logs).toStrictEqual([]);
+  });
+
+  test("reports the merge driver it set, whether quiet or not, and still installs the hooks", async () => {
+    const ctx = initialized();
+    driver = {
+      status: "set",
+      command: "pnpm exec kibi merge-driver %O %A %B",
+    };
+    const line =
+      'Set merge.kibi.driver in this repository\'s Git config to "pnpm exec kibi merge-driver %O %A %B", so .kb/symbols.yaml merges resolve by record id.';
+    expect(await hooksInstallCommand({}, {})).toStrictEqual({
+      exitCode: 0,
+      outcome: "installed",
+    });
+    expect(await hooksInstallCommand({ quiet: true }, {})).toStrictEqual({
+      exitCode: 0,
+      outcome: "installed",
+    });
+    expect(logs).toStrictEqual([line, `kibi: ${line}`]);
+    expect(drivers).toStrictEqual([ctx.worktreeRoot, ctx.worktreeRoot]);
+    expect(installs).toHaveLength(2);
+  });
+
+  test("sets the merge driver where a hook manager owns the hooks", async () => {
+    initialized({ hooksPathConfig: ".husky" });
+    manager = { name: "husky", configPath: ".husky" };
+    driver = { status: "set", command: "npm exec --no -- kibi merge-driver" };
+    expect(await hooksInstallCommand({}, {})).toStrictEqual({
+      exitCode: 0,
+      outcome: "hook-manager",
+    });
+    expect(logs[0]).toStartWith("Set merge.kibi.driver in this repository");
+    expect(drivers).toHaveLength(1);
+  });
+
+  test("says nothing of a merge driver that was already set, unrouted or unavailable", async () => {
+    initialized();
+    for (const status of ["present", "unrouted", "unavailable"] as const) {
+      driver = { status };
+      await hooksInstallCommand({}, {});
+      await hooksInstallCommand({ quiet: true }, {});
+    }
+    expect(logs).toStrictEqual([]);
+  });
+
+  test("tells the person how to set a merge driver Git would not take, unless quiet", async () => {
+    initialized();
+    driver = { status: "failed" };
+    await hooksInstallCommand({}, {});
+    await hooksInstallCommand({ quiet: true }, {});
+    expect(logs).toStrictEqual([
+      `Could not set merge.kibi.driver. Run: git config merge.kibi.driver "npm exec --no -- kibi merge-driver %O %A %B" (see docs/cli-reference.md#kibi-merge-driver-base-current-other).`,
+    ]);
+  });
+
+  test("never reaches the merge driver before kibi init", async () => {
+    resolution = { status: "ok", context: context(cwd) };
+    mkdirSync(path.join(cwd, ".kb"));
+    await hooksInstallCommand({}, {});
+    expect(drivers).toStrictEqual([]);
   });
 
   test("quiet installs print one line naming only new hooks", async () => {

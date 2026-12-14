@@ -1,0 +1,15 @@
+{
+  "test_id": "TEST-hooks-install-sets-merge-driver",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "--isolate",
+      "--max-concurrency=1",
+      "./packages/cli/tests/utils/merge-driver-setup.test.ts",
+      "./packages/cli/tests/commands/hooks-install-mutation.test.ts"
+    ]
+  ]
+}
