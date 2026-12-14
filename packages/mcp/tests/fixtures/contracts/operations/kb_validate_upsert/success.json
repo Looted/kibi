@@ -69,11 +69,13 @@
                   "properties": {
                     "from": {
                       "description": "Source entity ID (must exist). Example: 'SYM-login-handler'.",
-                      "type": "string"
+                      "type": "string",
+                      "x-kibi-advertised-description": "Source entity ID (must exist)."
                     },
                     "to": {
                       "description": "Target entity ID (must exist). Example: 'REQ-cli-gc'.",
-                      "type": "string"
+                      "type": "string",
+                      "x-kibi-advertised-description": "Target entity ID (must exist)."
                     },
                     "type": {
                       "description": "Relationship type enum. Use only supported values. Direction semantics follow KB model (e.g., implements symbol->req, verified_by req/scenario->test, executable_for symbol->test).",
@@ -144,7 +146,7 @@
           "type": "string"
         },
         "workspaceRoot": {
-          "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+          "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
           "type": "string"
         }
       },

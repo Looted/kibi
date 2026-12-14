@@ -40,6 +40,7 @@ import {
   type KibiCheckpointContext,
   KibiCheckpointRunner,
 } from "./kibi-checkpoint-runner.js";
+import { registerKibiSkills } from "./kibi-skills.js";
 import * as logger from "./logger.js";
 import { classifyMeaningfulChange } from "./meaningful-change-classifier.js";
 import { type PathKind, analyzePath } from "./path-kind.js";
@@ -326,11 +327,14 @@ const kibiOpencodePlugin: Plugin = async (
   const hooks: Hooks = {};
   const kibiBootstrapCommandCapability = getKibiBootstrapCommandCapability();
 
-  if (kibiBootstrapCommandCapability.supported) {
-    hooks.config = async (configInput) => {
+  // The config hook adds Kibi's bundled skills as native OpenCode skills
+  // and, where the host takes plugin commands, the /kibi-bootstrap command.
+  hooks.config = async (configInput) => {
+    registerKibiSkills(configInput);
+    if (kibiBootstrapCommandCapability.supported) {
       registerKibiBootstrapCommand(configInput, kibiBootstrapCommandCapability);
-    };
-  }
+    }
+  };
 
   // Plugin instance state (not module globals)
   const MAX_RECENT_EDITS = 5;

@@ -1292,6 +1292,9 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/operations/delete-coverage.test.ts",
     "packages/cli/tests/operations/apply-plan.test.ts",
   ],
+  "packages/cli/src/operations/mutation/derived-fields.ts": [
+    "packages/cli/tests/operations-mutation/mutation/derived-fields.test.ts",
+  ],
   "packages/cli/src/operations/mutation/upsert.ts": [
     "packages/cli/tests/operations-mutation/mutation/upsert.test.ts",
     "packages/cli/tests/operations-mutation/mutation/upsert-validation.test.ts",

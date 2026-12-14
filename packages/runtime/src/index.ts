@@ -53,6 +53,7 @@ export {
   preflightApplyPlan,
   executePlanBootstrap,
   advertisedInputSchema,
+  operationInputShapeLines,
   executeCompileIntent,
   executeCoverage,
   executeIngestProof,

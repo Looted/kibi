@@ -324,7 +324,7 @@
           "type": "number"
         },
         "workspaceRoot": {
-          "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+          "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
           "type": "string"
         }
       },

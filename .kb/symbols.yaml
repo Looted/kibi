@@ -56157,3 +56157,11 @@ symbols:
         target: TEST-kb-record-stated-shapes
       - type: implements
         target: REQ-kb-record-code-needs-symbol
+  - id: SYM-workspace-router-workspace-root-schema
+    title: WORKSPACE_ROOT_SCHEMA
+    status: active
+    sourceFile: packages/mcp/src/server/workspace-router.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-14T00:16:21.082Z

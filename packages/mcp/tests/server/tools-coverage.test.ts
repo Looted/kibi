@@ -128,7 +128,8 @@ test("kb_upsert advertises the capture fields and leaves the specialist ones to 
   expect(String(propertiesSchema.description)).toContain(
     "kibi-usage resource operation-fields",
   );
-  expect(propertiesSchema.required).toEqual(["title", "status"]);
+  // title and status are required of a new entity; an update keeps the stored ones.
+  expect(propertiesSchema.required).toBeUndefined();
 
   // Fact, test and semantic-source fields are still valid input.
   const full = objectRecord(
