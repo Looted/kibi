@@ -10,7 +10,9 @@ import {
 } from "../src/hook-usage-log";
 import {
   KIBI_SKILL_NAMES,
+  MAX_QUARANTINE_COUNT,
   PROVE_FAILURE_KINDS,
+  QUARANTINE_CATEGORIES,
   RELATIONSHIP_COUNT_BUCKETS,
   RESULT_COUNT_BUCKETS,
   RETRY_WINDOW_MS,
@@ -26,6 +28,8 @@ import {
   telemetryFailureKind,
   telemetryField,
   telemetryLevel,
+  telemetryQuarantineCategory,
+  telemetryQuarantineCount,
   telemetryRootError,
   telemetryRule,
 } from "../src/telemetry-signals";
@@ -94,6 +98,25 @@ describe("bucketed counts and fixed vocabulary", () => {
     expect(telemetryLevel("remember")).toBe("remember");
     expect(telemetryLevel("/private/repo")).toBe("other");
     expect(telemetryLevel(undefined)).toBeNull();
+  });
+
+  test("a quarantine count is a whole number capped at the maximum and a category is from a closed set", () => {
+    expect(telemetryQuarantineCount(3)).toBe(3);
+    expect(telemetryQuarantineCount(2.9)).toBe(2);
+    expect(telemetryQuarantineCount(0)).toBe(0);
+    expect(telemetryQuarantineCount(-4)).toBe(0);
+    expect(telemetryQuarantineCount(MAX_QUARANTINE_COUNT + 1)).toBe(
+      MAX_QUARANTINE_COUNT,
+    );
+    expect(telemetryQuarantineCount(Number.NaN)).toBeNull();
+    expect(telemetryQuarantineCount(Number.POSITIVE_INFINITY)).toBeNull();
+    expect(telemetryQuarantineCount(undefined)).toBeNull();
+    for (const category of QUARANTINE_CATEGORIES)
+      expect(telemetryQuarantineCategory(category)).toBe(category);
+    expect(telemetryQuarantineCategory(".kb/requirements/REQ-X.md")).toBe(
+      "other",
+    );
+    expect(telemetryQuarantineCategory(undefined)).toBeNull();
   });
 
   test("rules are short identifiers and fields are dotted schema paths", () => {
