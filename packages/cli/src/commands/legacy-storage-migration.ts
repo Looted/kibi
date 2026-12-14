@@ -501,7 +501,7 @@ export function applyLegacyStorageMigration(
   pruneEmptyLegacyDirs(cwd, plan);
   rewritePendingSourceReceiptPaths(cwd, plan.moves);
   const untrackedMovedFiles = writeMovedSourceReceipts(cwd, plan.moves);
-  updateGitIgnore(cwd);
+  updateGitIgnore(cwd, { afterLegacyStorageMove: true });
 
   return {
     movedFiles,
