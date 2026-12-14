@@ -222,6 +222,28 @@ describe("kibi migrate", () => {
     expect(gitCheckIgnoreStatus(tmpDir, ".kb/migrations/main.json")).toBe(0);
   });
 
+  test("--yes drops a bare legacy fence the first releases wrote without re-includes", () => {
+    writeLegacyConfig(tmpDir, { schemaVersion: 1 });
+    writeLegacyKnowledge(tmpDir);
+    writeFileSync(path.join(tmpDir, ".gitignore"), ".kb/\n", "utf8");
+
+    expect(runKibi(["migrate", "--yes"], tmpDir).status).toBe(0);
+
+    expect(readFileSync(path.join(tmpDir, ".gitignore"), "utf8")).not.toMatch(
+      /^\.kb\/$/m,
+    );
+    expect(gitCheckIgnoreStatus(tmpDir, ".kb/requirements/REQ-ONE.md")).toBe(1);
+  });
+
+  test("--yes keeps a bare .kb/ fence in a repository that already has the canonical layout", () => {
+    expect(runKibi(["init"], tmpDir).status).toBe(0);
+    writeFileSync(path.join(tmpDir, ".gitignore"), ".kb/\n", "utf8");
+    expect(runKibi(["migrate", "--yes"], tmpDir).status).toBe(0);
+    expect(readFileSync(path.join(tmpDir, ".gitignore"), "utf8")).toMatch(
+      /^\.kb\/$/m,
+    );
+  });
+
   test("dry-run does not rewrite a legacy gitignore fence", () => {
     writeLegacyConfig(tmpDir, { schemaVersion: 1 });
     writeLegacyKnowledge(tmpDir);

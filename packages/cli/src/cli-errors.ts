@@ -197,3 +197,33 @@ export class GitRequired extends OperationError {
     super("GIT_REQUIRED", message, false);
   }
 }
+
+/**
+ * Git is installed and the workspace has a repository, yet listing its files
+ * failed (a repository owned by another user, an unreadable index, git
+ * killed). A coded refusal with the cause kept, so the failure never reaches
+ * the top level as a bare child-process error.
+ */
+export class GitListingFailure extends OperationError {
+  constructor(code: string, reason: string, cause: unknown) {
+    super(
+      code,
+      `Git could not list the workspace files: ${reason}. Run 'git status' in the workspace to see why Git refuses it (a repository owned by another user needs 'git config --global --add safe.directory <path>'), then retry.`,
+      false,
+    );
+    this.cause = cause;
+  }
+}
+
+/** The first line of what a failed command said, without its command line. */
+export function failureReason(error: unknown): string {
+  const { stderr, message } = (error ?? {}) as {
+    stderr?: unknown;
+    message?: unknown;
+  };
+  const text = [stderr, message].find(
+    (value): value is string =>
+      typeof value === "string" && value.trim() !== "",
+  );
+  return (text ?? String(error)).trim().split("\n")[0] as string;
+}

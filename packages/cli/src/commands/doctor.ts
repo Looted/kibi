@@ -39,6 +39,12 @@ import {
   releaseMismatches,
 } from "../kibi-release.js";
 import { cliVersion, kibiPackageVersions } from "../package-versions.js";
+import {
+  type HostPluginInstall,
+  findHostPluginInstalls,
+  hostPluginSkew,
+  hostPluginUpgrade,
+} from "../plugins/host-plugin-install.js";
 import { pluginInstallProblems } from "../plugins/plugin-install-check.js";
 import {
   describeConfiguredCapabilityPlugins,
@@ -171,6 +177,10 @@ export async function doctorCommand(
     {
       name: "Kibi release",
       check: () => checkKibiRelease(),
+    },
+    {
+      name: "Host plugins",
+      check: () => checkHostPlugins(),
     },
     {
       name: "Kibi updates",
@@ -834,6 +844,68 @@ export function checkKibiRelease(
       .join(", ")}`,
     remediation: `Install the package versions Kibi ${release.release} lists, or upgrade all Kibi packages together.`,
     details,
+  };
+}
+
+/**
+ * The host plugins that install themselves outside this CLI's packages
+ * (OpenCode's plugin array and cache), against the versions the Kibi release
+ * lists. A plugin older or newer than the CLI's release can read this CLI's
+ * output wrongly or keep restarting the shared engine, so a mismatch is a
+ * warning with the step that fixes it.
+ */
+export function checkHostPlugins(
+  release: KibiReleaseManifest | null = readKibiRelease() ?? null,
+  installs: readonly HostPluginInstall[] = findHostPluginInstalls(
+    path.resolve(
+      process.env.KIBI_WORKSPACE ??
+        process.env.KIBI_PROJECT_ROOT ??
+        process.env.KIBI_ROOT ??
+        process.cwd(),
+    ),
+  ),
+): DoctorCheckResult {
+  const details = {
+    installed: installs.map(({ host, packageName, version, source }) => ({
+      host,
+      packageName,
+      version,
+      source,
+    })),
+  };
+  if (installs.length === 0)
+    return {
+      passed: true,
+      message: "No OpenCode plugin install found",
+      details,
+    };
+  if (release === null)
+    return {
+      passed: true,
+      message: `OpenCode plugin ${installs.map((install) => install.version).join(", ")} (no release manifest to compare with)`,
+      details,
+    };
+  const skews = hostPluginSkew(release, installs);
+  if (skews.length === 0)
+    return {
+      passed: true,
+      message: `OpenCode plugin matches Kibi ${release.release}`,
+      details,
+    };
+  return {
+    passed: true,
+    warning: true,
+    message: `Version skew for Kibi ${release.release}: ${skews
+      .map(
+        ({ install, listed }) =>
+          `${install.packageName} ${install.version} (${install.source === "pinned_entry" ? "pinned" : "installed"}; release lists ${listed})`,
+      )
+      .join(", ")}`,
+    remediation: skews.map(hostPluginUpgrade).join(" "),
+    details: {
+      ...details,
+      skews: skews.map(({ listed, direction }) => ({ listed, direction })),
+    },
   };
 }
 

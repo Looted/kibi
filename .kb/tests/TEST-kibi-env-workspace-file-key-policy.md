@@ -23,15 +23,15 @@ id: TEST-kibi-env-workspace-file-key-policy
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-0517914c1c4e1240bda0ffe0
+    receipt_id: PR-b1e5c99b6605fdfebda6fd07
     test_id: TEST-kibi-env-workspace-file-key-policy
     scope: end_to_end
     outcome: passed
-    code_snapshot: 242d0748554c948d451193576e34d53e229304ffea04bcc964ac0c6af57b4f29
-    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-08T22:55:14.538Z'
-    finished_at: '2026-12-08T22:55:16.363Z'
-    artifact_digest: fde4dc6d81915e72c33d43c21eb84e0ec67fce25a7f3de119ab6c35cdf0d455c
+    code_snapshot: dcd7ea1bf380f9aaf2a6b66eb142b73e16ad551d3a423b7ef62c06f7fc1e183e
+    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
+    started_at: '2026-12-14T04:52:42.973Z'
+    finished_at: '2026-12-14T04:54:36.985Z'
+    artifact_digest: 537053258d4c828bcc9150a362184174c87592347e4c472ba97e4536ef359ed4
     contract_hash: 9ec80bc57b9413a300aea5d4cd7236f639cb312b29f4f1a2750f444c7e0c9201
     binding_hash: fd1b8831aa79845ab21d88b5b82a34aa5e4483abeff33fa981980ec0720c66c9
     fingerprint: 223132e0ee200c37a0eabf36f4ec80bc6d9f15a72bb05b430f035eb9de200f5d

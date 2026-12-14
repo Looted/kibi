@@ -85,6 +85,15 @@ export function createConsumerWorkspace(prefix: string): ConsumerWorkspace {
   const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), prefix)));
   run(root, "git", ["init", "-q", "-b", "main"]);
   run(root, "node", [KIBI_CLI, "init"]);
+  return consumerWorkspaceAt(root);
+}
+
+/**
+ * The workspace API over a directory that already holds a repository, such as
+ * one restored from the upgrade corpus: nothing is initialised, and cleanup
+ * removes the directory.
+ */
+export function consumerWorkspaceAt(root: string): ConsumerWorkspace {
   // `kibi sync` reads the Git-tracked source boundary.
   const stage = () => {
     run(root, "git", ["add", ".kb"]);

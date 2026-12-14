@@ -33,7 +33,7 @@ describe("sync refusals", () => {
 
   test("hash drift names both hashes only when both are known", () => {
     const tail = (file: string) =>
-      `. Kibi wrote this untracked file and it was edited outside Kibi since. To keep the edit, stage the file (git add ${file}) so Git tracks the bytes Kibi compiles, then run 'kibi sync' again; or write the change through kb_upsert (CLI: kibi upsert), which records the new bytes. 'kibi branch recover --apply' does not resolve this.`;
+      `. Kibi wrote this untracked file and it was edited outside Kibi since. To keep the edit, stage the file (git add ${file}) so Git tracks the bytes Kibi compiles, then run 'kibi sync' again; or write the change through kb_upsert (CLI: kibi upsert), which records the new bytes. If nobody edited the file, an older receipt for it is stale: run 'kibi migrate', which folds it into the file's current receipt. 'kibi branch recover --apply' does not resolve this.`;
     const both = pendingSourceHashDriftError("a.md", "aaa", "bbb");
     expect(both.code).toBe("PENDING_SOURCE_HASH_DRIFT");
     expect(both.message).toBe(

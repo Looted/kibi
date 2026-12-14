@@ -23,7 +23,9 @@ import {
 import { writePendingSourceReceipt } from "../../../src/operations/mutation/source-authoring.js";
 import { analyzeSemanticAdvisorInput } from "../../../src/operations/semantic-advisor/analyze-prose.js";
 import { validateSemanticInventoryBoundary } from "../../../src/operations/semantic-advisor/ingestion-boundary.js";
+import { ensureBranchStoreManifest } from "../../../src/utils/branch-store-locator.js";
 import {
+  currentPropositions,
   writeCurrentRequirement,
   writeDriftedRequirement,
 } from "../../helpers/schema6-fixture.js";
@@ -319,6 +321,190 @@ describe("semantic inventory re-derivation", () => {
     // The grounding fact itself stays.
     expect(existsSync(path.join(root, ".kb", "facts", `${factId}.md`))).toBe(
       true,
+    );
+  });
+});
+
+describe("deriving the inventory of a requirement that states none", () => {
+  const CLAIM = "Sessions must time out within 30 minutes.";
+  let root: string;
+
+  const write = (relative: string, content: string) => {
+    const target = path.join(root, relative);
+    mkdirSync(path.dirname(target), { recursive: true });
+    writeFileSync(target, content);
+  };
+  const requirement = (id: string, links = "") =>
+    `---\nid: ${id}\ntitle: ${id}\ntype: req\nstatus: open\n${links}---\n${CLAIM}\n`;
+  const always = { demand: () => true };
+
+  beforeEach(() => {
+    root = mkdtempSync(path.join(os.tmpdir(), "kibi-derive-"));
+    mkdirSync(path.join(root, ".git"));
+  });
+
+  afterEach(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  test("a requirement sync accepts as legacy content is left alone", () => {
+    write(".kb/requirements/REQ-LEGACY.md", requirement("REQ-LEGACY"));
+    expect(planInventoryRederivation(root)).toEqual([]);
+    expect(
+      planInventoryRederivation(root, undefined, { demand: () => false }),
+    ).toEqual([]);
+  });
+
+  test("a demanded inventory records each assertive claim nobody classified as missing", () => {
+    write(".kb/requirements/REQ-NEW.md", requirement("REQ-NEW"));
+    const [plan] = planInventoryRederivation(root, undefined, always);
+
+    expect(plan?.derived).toBe(true);
+    expect(plan?.safe).toBe(true);
+    expect(plan?.errors.length).toBeGreaterThan(0);
+    expect(
+      plan?.contract.semantic_inventory.map((entry) => entry.status),
+    ).toEqual(["missing"]);
+    expect(plan?.changes.map((change) => change.change)).toEqual([
+      "new_unresolved",
+    ]);
+    expect(plan?.summary.newlyUnresolved).toBe(1);
+
+    const outcome = applyInventoryRederivation(root, "REQ-NEW");
+    // Outside Git no sync can run, so nothing is demanded and nothing written.
+    expect(outcome.outcome).toBe("unchanged");
+  });
+
+  test("a claim a grounding link names is derived as modeled", () => {
+    const [claim] = currentPropositions("REQ-GROUNDED", CLAIM);
+    write(
+      ".kb/requirements/REQ-GROUNDED.md",
+      requirement(
+        "REQ-GROUNDED",
+        "links:\n  - type: requires_predicate\n    target: FACT-GROUNDED\n",
+      ),
+    );
+    write(
+      ".kb/facts/FACT-GROUNDED.md",
+      `---\nid: FACT-GROUNDED\ntitle: grounded\ntype: fact\nstatus: active\nfact_kind: predicate\npredicate_namespace: test\npredicate_name: times_out\npredicate_args: [session, thirty]\ncanonical_key: times_out(session,thirty)\npolarity: assert\nclaim_key: ${claim?.claim_key}\nclaim_text: ${claim?.claim_text}\n---\nGrounding.\n`,
+    );
+    const [plan] = planInventoryRederivation(root, undefined, always);
+
+    expect(plan?.derived).toBe(true);
+    expect(plan?.safe).toBe(true);
+    expect(
+      plan?.contract.semantic_inventory.map((entry) => entry.status),
+    ).toEqual(["modeled"]);
+    expect(plan?.changes.map((change) => change.change)).toEqual([
+      "new_modeled",
+    ]);
+    expect(plan?.summary.keptModeled).toBe(1);
+  });
+
+  test("a grounding link no claim of the prose matches needs a person", () => {
+    write(
+      ".kb/requirements/REQ-ORPHAN.md",
+      requirement(
+        "REQ-ORPHAN",
+        "links:\n  - type: requires_predicate\n    target: FACT-ELSEWHERE\n",
+      ),
+    );
+    const [plan] = planInventoryRederivation(root, undefined, always);
+
+    expect(plan?.derived).toBe(true);
+    expect(plan?.safe).toBe(false);
+    expect(plan?.reasons.join(" ")).toContain("FACT-ELSEWHERE");
+  });
+
+  test("context claims stay non-logical", () => {
+    write(
+      ".kb/requirements/REQ-CONTEXT.md",
+      `---\nid: REQ-CONTEXT\ntitle: c\ntype: req\nstatus: open\n---\n${CLAIM} For example, an idle tab closes after half an hour.\n`,
+    );
+    const [plan] = planInventoryRederivation(root, undefined, always);
+    const statuses =
+      plan?.contract.semantic_inventory.map((entry) => entry.status) ?? [];
+    expect(statuses).toContain("nonlogical");
+    expect(statuses).toContain("missing");
+  });
+});
+
+describe("deriving through the current store's sync cache", () => {
+  let root: string;
+  const git = (...args: string[]) =>
+    execFileSync(
+      "git",
+      [
+        "-c",
+        "user.email=t@example.com",
+        "-c",
+        "user.name=T",
+        "-c",
+        "commit.gpgsign=false",
+        "-C",
+        root,
+        ...args,
+      ],
+      { stdio: "pipe" },
+    );
+
+  beforeEach(() => {
+    root = mkdtempSync(path.join(os.tmpdir(), "kibi-derive-git-"));
+    git("init", "-q", "-b", "main");
+    writeFileSync(path.join(root, "README.md"), "x\n");
+    git("add", "README.md");
+    git("commit", "-q", "-m", "init");
+    mkdirSync(path.join(root, ".kb/requirements"), { recursive: true });
+    writeFileSync(
+      path.join(root, ".kb/requirements/REQ-NEW.md"),
+      "---\nid: REQ-NEW\ntitle: n\ntype: req\nstatus: open\n---\nThe service must log every request.\n",
+    );
+    // Another branch store has synced, so a staged new source is new authoring.
+    const store = ensureBranchStoreManifest(root, "other");
+    writeFileSync(
+      path.join(store, "sync-cache.json"),
+      JSON.stringify({
+        version: 2,
+        hashes: { "elsewhere.md": "e" },
+        seenAt: {},
+        semanticHashes: {},
+        semanticContracts: {},
+      }),
+    );
+  });
+
+  afterEach(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  test("an unstaged source belongs to the first compilation's baseline", () => {
+    expect(planInventoryRederivation(root)).toEqual([]);
+  });
+
+  test("a staged new source is derived, applied and then accepted by ingestion", () => {
+    git("add", ".kb/requirements/REQ-NEW.md");
+    const [plan] = planInventoryRederivation(root);
+    expect(plan?.derived).toBe(true);
+    expect(plan?.safe).toBe(true);
+
+    const result = applySafeInventoryRederivations(root);
+    expect(result.rederived.map((outcome) => outcome.outcome)).toEqual([
+      "rederived",
+    ]);
+    expect(result.manual).toEqual([]);
+    expect(boundaryErrors(root, "REQ-NEW")).toEqual([]);
+    // Once it states its contract the requirement is no longer derived.
+    expect(planInventoryRederivation(root)).toEqual([]);
+  });
+
+  test("an unsafe derivation is refused when applied by id", () => {
+    writeFileSync(
+      path.join(root, ".kb/requirements/REQ-NEW.md"),
+      "---\nid: REQ-NEW\ntitle: n\ntype: req\nstatus: open\nlinks:\n  - type: requires_predicate\n    target: FACT-ELSEWHERE\n---\nThe service must log every request.\n",
+    );
+    git("add", ".kb/requirements/REQ-NEW.md");
+    expect(() => applyInventoryRederivation(root, "REQ-NEW")).toThrow(
+      "cannot be re-derived automatically",
     );
   });
 });

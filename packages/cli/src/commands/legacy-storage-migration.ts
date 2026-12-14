@@ -30,7 +30,10 @@ import {
 import * as path from "node:path";
 import fg from "fast-glob";
 import { load as parseYaml } from "js-yaml";
-import { writePendingSourceReceipt } from "../operations/mutation/source-authoring.js";
+import {
+  pendingReceiptPath,
+  writePendingSourceReceipt,
+} from "../operations/mutation/source-authoring.js";
 import {
   type LegacyKbConfig,
   type LegacyKbConfigPaths,
@@ -498,7 +501,7 @@ export function applyLegacyStorageMigration(
   pruneEmptyLegacyDirs(cwd, plan);
   rewritePendingSourceReceiptPaths(cwd, plan.moves);
   const untrackedMovedFiles = writeMovedSourceReceipts(cwd, plan.moves);
-  updateGitIgnore(cwd);
+  updateGitIgnore(cwd, { afterLegacyStorageMove: true });
 
   return {
     movedFiles,
@@ -570,10 +573,18 @@ export function rewritePendingSourceReceiptPaths(
         /^[a-f0-9]{64}$/i.test(receipt.afterHash)
           ? receipt.afterHash
           : createHash("sha256").update(readFileSync(absolute)).digest("hex");
-      writeFileSync(
-        receiptPath,
-        `${JSON.stringify({ ...receipt, path: destination, afterHash }, null, 2)}\n`,
-      );
+      // A receipt is named after its path: the rewritten one takes the name
+      // of its new path, so every later write finds and updates it instead
+      // of leaving a second receipt that still holds the old bytes' hash.
+      const renamed = pendingReceiptPath(cwd, destination);
+      const sameName = path.resolve(renamed) === path.resolve(receiptPath);
+      // A receipt already under the new name is the later one.
+      if (sameName || !existsSync(renamed))
+        writeFileSync(
+          renamed,
+          `${JSON.stringify({ ...receipt, path: destination, afterHash }, null, 2)}\n`,
+        );
+      if (!sameName) rmSync(receiptPath);
       rewritten += 1;
     } catch {
       // Best-effort; malformed receipts remain for operator repair.

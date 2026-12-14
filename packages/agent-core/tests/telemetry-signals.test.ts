@@ -10,6 +10,7 @@ import {
 } from "../src/hook-usage-log";
 import {
   KIBI_SKILL_NAMES,
+  PROVE_FAILURE_KINDS,
   RELATIONSHIP_COUNT_BUCKETS,
   RESULT_COUNT_BUCKETS,
   RETRY_WINDOW_MS,
@@ -22,7 +23,9 @@ import {
   recallOperation,
   rememberSkillLoad,
   telemetryCrash,
+  telemetryFailureKind,
   telemetryField,
+  telemetryLevel,
   telemetryRootError,
   telemetryRule,
 } from "../src/telemetry-signals";
@@ -80,6 +83,17 @@ describe("bucketed counts and fixed vocabulary", () => {
     expect(countBucket(-1, SMALL_COUNT_BUCKETS)).toBeNull();
     expect(countBucket(Number.NaN, SMALL_COUNT_BUCKETS)).toBeNull();
     expect(countBucket(0, SMALL_COUNT_BUCKETS)).toBeNull();
+  });
+
+  test("prove failure kinds and levels come from closed sets", () => {
+    for (const kind of PROVE_FAILURE_KINDS)
+      expect(telemetryFailureKind(kind)).toBe(kind);
+    expect(telemetryFailureKind("spawn /usr/bin/x ENOENT")).toBe("other");
+    expect(telemetryFailureKind(undefined)).toBeNull();
+    expect(telemetryLevel("test")).toBe("test");
+    expect(telemetryLevel("remember")).toBe("remember");
+    expect(telemetryLevel("/private/repo")).toBe("other");
+    expect(telemetryLevel(undefined)).toBeNull();
   });
 
   test("rules are short identifiers and fields are dotted schema paths", () => {

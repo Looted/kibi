@@ -4801,13 +4801,14 @@ describe("engine client replacement", () => {
       prepareStore(still);
       await stoppable(still, identity);
       onlyEntry(path.join(SRC_DIR, "engine-daemon.js"));
-      fakeSpawn(() => stoppable(still, identity));
+      const respawns = fakeSpawn(() => stoppable(still, identity));
       const failing = client(still);
       const text = await failing.query("kb_a").catch((e: Error) => e.message);
+      // Another install may replace the daemon again, so it is replaced a
+      // few times before the client gives up.
+      expect(respawns).toHaveLength(3);
       if (message !== "SWI")
-        expect(text).toBe(
-          `${message} after replacing it; run 'kibi engine stop' and retry`,
-        );
+        expect(text).toStartWith(`${message} after replacing it. `);
       else expect(text).toContain("different SWI-Prolog");
       mock.restore();
     }
@@ -4898,7 +4899,7 @@ describe("engine client replacement", () => {
       await client(workspace)
         .query("kb_a")
         .catch((e: Error) => e.message),
-    ).toBe("Kibi engine did not stop within 5 seconds: busy");
+    ).toStartWith("Kibi engine did not stop within 5 seconds: busy.");
   });
 
   test("report a socket left behind without its daemon", async () => {
@@ -5775,6 +5776,8 @@ describe("client stop guards", () => {
   } {
     const pidPath = enginePidPath(workspace, "main");
     writeFileSync(pidPath, `${process.pid}\n`);
+    // A daemon that is not draining leaves its pid file untouched.
+    utimesSync(pidPath, new Date(0), new Date(0));
     return { socketPath: engineSocketPath(workspace, "main"), pidPath };
   }
 
@@ -5790,9 +5793,14 @@ describe("client stop guards", () => {
     const c = client(workspace);
     await c.start();
     const polls = fakePolls();
-    expect(await c.stop().catch((error: Error) => error.message)).toBe(
-      "Kibi engine did not stop within 5 seconds",
+    const failure = (await c.stop().catch((error: unknown) => error)) as Error;
+    expect(failure.message).toStartWith(
+      "Kibi engine did not stop within 5 seconds. It is still running as pid",
     );
+    expect(failure).toMatchObject({
+      code: "ENGINE_STOP_TIMEOUT",
+      retryable: true,
+    });
     expect(polls.filter((ms) => ms === 25)).toHaveLength(200);
   });
 
@@ -5809,9 +5817,66 @@ describe("client stop guards", () => {
     const c = client(workspace);
     await c.start();
     fakePolls();
-    expect(await c.stop().catch((error: Error) => error.message)).toBe(
-      "Kibi engine did not stop within 5 seconds",
+    expect(await c.stop().catch((error: Error) => error.message)).toStartWith(
+      "Kibi engine did not stop within 5 seconds. It is still running as pid",
     );
+  });
+
+  test("clear the files a dead daemon left behind instead of timing out", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    const { pidPath } = engineFiles(workspace);
+    let engine: FakeEngine | null = null;
+    engine = await fakeEngine(workspace, (request) => {
+      if (request.method !== "stop") return undefined;
+      setTimeout(() => {
+        void engine?.close();
+        // The daemon dies while draining and leaves its pid file.
+        writeFileSync(pidPath, `${DEAD_PID}\n`);
+      }, 5);
+      return { ok: true, result: { stopped: true } };
+    });
+    const c = client(workspace);
+    await c.start();
+    expect(await c.stop()).toBe(true);
+    expect(existsSync(pidPath)).toBe(false);
+  });
+
+  test("keep waiting for a daemon that is still saving, up to a limit", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    const { pidPath } = engineFiles(workspace);
+    await fakeEngine(workspace, (request) =>
+      request.method === "stop"
+        ? { ok: true, result: { stopped: true } }
+        : undefined,
+    );
+    const c = client(workspace);
+    await c.start();
+    let now = 1_000_000_000;
+    const begun = now;
+    spyOn(Date, "now").mockImplementation(() => now);
+    const real = globalThis.setTimeout;
+    let polls = 0;
+    spyOn(globalThis, "setTimeout").mockImplementation(((
+      callback: () => void,
+      ms?: number,
+      ...rest: unknown[]
+    ) => {
+      if (ms === 25) {
+        polls += 1;
+        now += 25;
+        // The daemon keeps touching its pid file for thirty seconds.
+        if (now - begun < 30_000)
+          utimesSync(pidPath, new Date(now), new Date(now));
+        return real(callback, 0);
+      }
+      return (real as (...args: unknown[]) => unknown)(callback, ms, ...rest);
+    }) as never);
+    const message = await c.stop().catch((error: Error) => error.message);
+    expect(message).toStartWith("Kibi engine did not stop within 60 seconds.");
+    expect(polls).toBeGreaterThan(1200);
+    expect(polls).toBeLessThan(1400);
   });
 
   test("wait for the pid file after the socket is gone", async () => {

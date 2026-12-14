@@ -31,6 +31,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
+import { OperationError } from "./cli-errors.js";
 import {
   BOUNDED_READ_HELPER_DEFINITION,
   type EngineQueryLimits,
@@ -737,6 +738,8 @@ const ENGINE_DRAIN_TOUCH_INTERVAL_MS = 250;
 const ENGINE_DRAIN_TOUCH_FRESH_MS = 1_500;
 const ENGINE_START_LOCK_TOUCH_INTERVAL_MS = 1_000;
 const ENGINE_STOP_WAIT_MS = 5_000;
+/** The longest a daemon that is still saving is waited for. */
+const ENGINE_DRAIN_MAX_WAIT_MS = 60_000;
 
 function touchTimestamp(filePath: string): void {
   try {
@@ -1703,14 +1706,21 @@ export class EngineClient {
   // while replacing a daemon find it connected and run neither again.
   private async reconcileRuntime(): Promise<void> {
     if ((await this.daemonRuntimeMismatch()) === null) return;
-    await this.shutdownConnectedDaemon();
-    await this.connect(true);
-    const mismatch = await this.daemonRuntimeMismatch();
-    if (mismatch !== null) {
-      throw new Error(
-        `${mismatch} after replacing it; run 'kibi engine stop' and retry`,
-      );
+    // Another Kibi install (a host plugin or hook on a different version) can
+    // replace the daemon again as soon as this client has: replace it a few
+    // times before concluding that the two will not agree.
+    let mismatch: string | null = null;
+    for (let attempt = 0; attempt < ENGINE_REPLACE_ATTEMPTS; attempt += 1) {
+      await this.shutdownConnectedDaemon();
+      await this.connect(true);
+      mismatch = await this.daemonRuntimeMismatch();
+      if (mismatch === null) return;
     }
+    throw new OperationError(
+      "ENGINE_RUNTIME_MISMATCH",
+      `${mismatch} after replacing it. Another Kibi install in this workspace (an agent plugin or git hook on a different version) keeps restarting the engine; update every Kibi package to the same release (run 'kibi doctor'), then run 'kibi engine stop' and retry`,
+      true,
+    );
   }
 
   private async reconcileAttachment(): Promise<void> {
@@ -1755,17 +1765,40 @@ export class EngineClient {
       this.socket = null;
     }
     const pidPath = enginePidPath(this.workspaceRoot, this.branch);
-    const deadline = Date.now() + 5_000;
-    while (
-      (existsSync(socketPath) || existsSync(pidPath)) &&
-      Date.now() < deadline
-    ) {
+    const startedAt = Date.now();
+    const deadline = startedAt + ENGINE_STOP_WAIT_MS;
+    const lastDeadline = startedAt + ENGINE_DRAIN_MAX_WAIT_MS;
+    let waitedMs = ENGINE_STOP_WAIT_MS;
+    while (existsSync(socketPath) || existsSync(pidPath)) {
+      const now = Date.now();
+      const pid = readPidFile(pidPath);
+      if (!(pid > 1 && isProcessAlive(pid)) && (pid > 1 || now >= deadline)) {
+        // The daemon is gone and left its files behind (it was killed, or
+        // crashed while draining): nothing is left to wait for.
+        for (const stale of [socketPath, pidPath]) {
+          try {
+            rmSync(stale, { force: true });
+          } catch {}
+        }
+        break;
+      }
+      // A daemon still saving its store keeps touching its pid file, so a
+      // large store may take longer than the usual wait to hand off.
+      if (now >= deadline) {
+        if (!(hasFreshDrainTouch(pidPath) && now < lastDeadline)) break;
+        waitedMs = ENGINE_DRAIN_MAX_WAIT_MS;
+      }
       await new Promise((resolve) => setTimeout(resolve, 25));
     }
     if (existsSync(socketPath) || existsSync(pidPath)) {
       const detail =
         requestError instanceof Error ? `: ${requestError.message}` : "";
-      throw new Error(`Kibi engine did not stop within 5 seconds${detail}`);
+      const pid = readPidFile(pidPath);
+      throw new OperationError(
+        "ENGINE_STOP_TIMEOUT",
+        `Kibi engine did not stop within ${waitedMs / 1000} seconds${detail}.${pid > 1 ? ` It is still running as pid ${pid}; end that process, or wait for it to finish saving, then retry.` : ""}`,
+        true,
+      );
     }
   }
 
@@ -1809,7 +1842,11 @@ export class EngineClient {
         return false;
       }
       if (Date.now() >= deadline) {
-        throw new Error("Kibi engine did not stop within 5 seconds");
+        throw new OperationError(
+          "ENGINE_STOP_TIMEOUT",
+          `Kibi engine did not stop within 5 seconds. It is still running as pid ${pid}; end that process, or wait for it to finish saving, then retry.`,
+          true,
+        );
       }
       if (options.giveUpAt !== undefined && Date.now() >= options.giveUpAt) {
         throw Object.assign(
@@ -2173,6 +2210,9 @@ const ENGINE_SHUTTING_DOWN_ERROR =
 
 /** Connections a client tries while daemons replace each other under it. */
 const ENGINE_HANDSHAKE_ATTEMPTS = 4;
+
+/** Times a client replaces a daemon whose runtime differs before it gives up. */
+const ENGINE_REPLACE_ATTEMPTS = 3;
 
 /**
  * Whether a handshake failed because its daemon was draining: the daemon

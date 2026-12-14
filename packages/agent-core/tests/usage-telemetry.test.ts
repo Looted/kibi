@@ -564,6 +564,8 @@ describe("anonymous usage telemetry events", () => {
         "search_repeat",
         "crash_frame",
         "crash_fingerprint",
+        "failure_kind",
+        "level",
         "vcs",
         "vcs_reason",
       ].sort(),

@@ -427,7 +427,10 @@ export function createManifestFile(kbDir: string): void {
 }
 
 /** Adds the canonical derived entries to .gitignore; true when it changed the file. */
-export function updateGitIgnore(cwd: string): boolean {
+export function updateGitIgnore(
+  cwd: string,
+  options: Readonly<{ afterLegacyStorageMove?: boolean }> = {},
+): boolean {
   const gitignorePath = path.join(cwd, ".gitignore");
   const gitignoreContent = existsSync(gitignorePath)
     ? readFileSync(gitignorePath, "utf8")
@@ -447,7 +450,10 @@ export function updateGitIgnore(cwd: string): boolean {
   // manifest stay committable. `.kb/migrations/` is derived runtime
   // audit state and `.kb/symbol-coordinates.yaml` is derived from source
   // by every sync; neither is tracked project knowledge.
-  let updatedContent = stripLegacyKibiGitIgnoreStanza(gitignoreContent);
+  let updatedContent = stripLegacyKibiGitIgnoreStanza(
+    gitignoreContent,
+    options.afterLegacyStorageMove === true,
+  );
   for (const entry of CANONICAL_DERIVED_GITIGNORE_ENTRIES) {
     updatedContent = ensureEntry(updatedContent, entry);
   }
@@ -492,14 +498,23 @@ const LEGACY_KIBI_GITIGNORE_REINCLUDES = [
   "!.kb/relationships/*.yaml",
 ] as const;
 
-function stripLegacyKibiGitIgnoreStanza(content: string): string {
+/**
+ * The first releases wrote the fence alone, without re-includes. It is
+ * dropped only when a legacy storage move has just put the knowledge lanes
+ * under `.kb/`: a repository that already has the canonical layout and
+ * ignores `.kb/` chose to.
+ */
+function stripLegacyKibiGitIgnoreStanza(
+  content: string,
+  afterLegacyStorageMove: boolean,
+): string {
   const lines = content.split(/\r?\n/);
   const trimmed = lines.map((line) => line.trim());
   const hasFence = trimmed.includes(LEGACY_KIBI_GITIGNORE_FENCE);
   const hasReinclude = LEGACY_KIBI_GITIGNORE_REINCLUDES.some((entry) =>
     trimmed.includes(entry),
   );
-  if (!hasFence || !hasReinclude) {
+  if (!hasFence || !(hasReinclude || afterLegacyStorageMove)) {
     return content;
   }
   const drop = new Set<string>([

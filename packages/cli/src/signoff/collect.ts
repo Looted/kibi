@@ -12,6 +12,7 @@ import {
   evidenceFloor,
 } from "@getkibi/agent-core/level-guard";
 import { isRetiredStatus } from "@getkibi/agent-core/snippets";
+import { InputError } from "../cli-errors.js";
 import { effectiveFirmness } from "../decision-firmness.js";
 import {
   type ExtractedEntity,
@@ -714,6 +715,14 @@ export function collectSignoffQuestions(
   };
 }
 
+/**
+ * A refusal of the questions input: a typed `VALIDATION_FAILED` the person
+ * can act on, never an unexpected exception.
+ */
+function invalidQuestions(message: string): InputError {
+  return new InputError("VALIDATION_FAILED", message);
+}
+
 const FIRMNESS_VALUES = new Set(["firm", "default", "exploratory"]);
 
 function optionalString(
@@ -724,7 +733,7 @@ function optionalString(
   const value = record[key];
   if (value === undefined || value === null) return undefined;
   if (typeof value !== "string") {
-    throw new Error(`${where}.${key} must be a string`);
+    throw invalidQuestions(`${where}.${key} must be a string`);
   }
   // Callers read a blank value as absent.
   return value.trim();
@@ -738,7 +747,7 @@ function optionalStrings(
   const value = record[key];
   if (value === undefined || value === null) return undefined;
   if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) {
-    throw new Error(`${where}.${key} must be an array of strings`);
+    throw invalidQuestions(`${where}.${key} must be an array of strings`);
   }
   return value.map((item: string) => item.trim()).filter(Boolean);
 }
@@ -754,7 +763,7 @@ export function parseSignoffQuestionsInput(
   try {
     parsed = JSON.parse(raw);
   } catch (error) {
-    throw new Error(
+    throw invalidQuestions(
       `Questions input is not valid JSON: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
@@ -764,21 +773,23 @@ export function parseSignoffQuestionsInput(
     ? parsed
     : (parsed as { questions?: unknown } | null)?.questions;
   if (!Array.isArray(list) || list.length === 0) {
-    throw new Error(
+    throw invalidQuestions(
       'Questions input must be {"questions":[...]} or an array with at least one question',
     );
   }
   return list.map((item, index) => {
     const where = `questions[${index}]`;
     if (item === null || typeof item !== "object" || Array.isArray(item)) {
-      throw new Error(`${where} must be an object`);
+      throw invalidQuestions(`${where} must be an object`);
     }
     const record = item as Record<string, unknown>;
     const statement = optionalString(record, "statement", where);
-    if (!statement) throw new Error(`${where}.statement is required`);
+    if (!statement) throw invalidQuestions(`${where}.statement is required`);
     const firmness = optionalString(record, "firmness", where);
     if (firmness && !FIRMNESS_VALUES.has(firmness)) {
-      throw new Error(`${where}.firmness must be firm, default or exploratory`);
+      throw invalidQuestions(
+        `${where}.firmness must be firm, default or exploratory`,
+      );
     }
     const id = optionalString(record, "id", where);
     const title = optionalString(record, "title", where);
