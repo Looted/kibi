@@ -31,7 +31,7 @@ import {
  * Invariants, for every state:
  *
  * 1. `kibi migrate --yes` does not fail.
- * 2. Afterwards `kibi sync` succeeds, or every requirement it refuses is named
+ * 2. Afterwards `kibi sync` succeeds, or every requirement it refuses or quarantines is named
  *    in what migrate printed (a manual-fix item): no silent dead end.
  * 3. A second `kibi migrate --yes` plans nothing.
  * 4. Requirement files that `kibi sync` accepted before the upgrade keep
@@ -299,6 +299,15 @@ function materializeLegacy(state: UpgradeState): ConsumerWorkspace {
   return ws;
 }
 
+/** Whether a sync refused, or quarantined a source and left it out. */
+const refusedSync = (result: {
+  status: number | null;
+  stdout: string;
+  stderr: string;
+}): boolean =>
+  result.status !== 0 ||
+  /source\(s\) quarantined/.test(`${result.stdout}\n${result.stderr}`);
+
 /** Requirement ids a refusal names. */
 const named = (output: string): string[] => [
   ...new Set(output.match(/REQ-prop-\d/g) ?? []),
@@ -340,7 +349,7 @@ function violations(state: UpgradeState): string[] {
   workspaces.push(copy);
   const preSync = copy.kibi(["sync"]);
   const refusedBefore = new Set(
-    preSync.status === 0 ? [] : named(`${preSync.stdout}\n${preSync.stderr}`),
+    !refusedSync(preSync) ? [] : named(`${preSync.stdout}\n${preSync.stderr}`),
   );
 
   const migrate = ws.kibi(["migrate", "--yes"]);
@@ -353,7 +362,7 @@ function violations(state: UpgradeState): string[] {
   }
 
   const sync = ws.kibi(["sync"]);
-  if (sync.status !== 0) {
+  if (refusedSync(sync)) {
     const refused = named(`${sync.stdout}\n${sync.stderr}`);
     const silent = refused.filter(
       (requirement) => !printed.includes(requirement),
@@ -368,7 +377,7 @@ function violations(state: UpgradeState): string[] {
   const again = ws.kibi(["migrate", "--yes"]);
   const planned = `${again.stdout}\n${again.stderr}`;
   if (again.status !== 0 || !/No migration needed/.test(planned)) {
-    if (sync.status === 0) {
+    if (!refusedSync(sync)) {
       found.push(`second migrate planned work: ${planned.slice(0, 600)}`);
     }
   }
@@ -377,7 +386,7 @@ function violations(state: UpgradeState): string[] {
     const after = snapshot(ws);
     for (const [name, text] of before) {
       const requirement = /REQ-prop-\d/.exec(name)?.[0] ?? name;
-      if (refusedBefore.has(requirement) || preSync.status !== 0) continue;
+      if (refusedBefore.has(requirement) || refusedSync(preSync)) continue;
       if (after.get(name) !== text) {
         found.push(
           `${name} was accepted by sync before the upgrade and its bytes changed`,
