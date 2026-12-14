@@ -97,7 +97,7 @@ pnpm, Yarn, and Bun work the same way through their local runners. The [installa
 
 ## Connect your coding agent
 
-The setup prompt above does this step for you. To do it by hand: every client starts the same project-local `@getkibi/mcp` server (`npx --no-install kibi-mcp`, stdio, working directory = your repository). Optional plugins add bundled skills and hooks on top.
+The setup prompt above does this step for you. To do it by hand: every client starts the same project-local `@getkibi/mcp` server (`npx --no-install kibi-mcp`, stdio, working directory = your repository). Optional plugins add bundled skills and hooks on top. The server's instructions and the Kibi section `kibi init` writes into `AGENTS.md` give the input of `kb_record` and of a new requirement's `kb_upsert` in one line each, so an agent can make its first write before it loads a skill.
 
 <details>
 <summary>Antigravity</summary>
@@ -173,7 +173,7 @@ The repository marketplace is not the official OpenAI Plugin Directory; self-ser
 <details>
 <summary>OpenCode</summary>
 
-Add Kibi to `opencode.json`. The optional `@getkibi/opencode` plugin adds prompt guidance (including what a requirement linked to the file being edited must keep true), background maintenance and, on OpenCode v1, the decision hooks the other plugins run: a message that states a rule gets a `kb_record` capture template, an edit of code that implements a firm requirement is stopped once so the agent asks the person first, and a session that changed source and recorded nothing is asked once to record the decision:
+Add Kibi to `opencode.json`. The optional `@getkibi/opencode` plugin adds prompt guidance (including what a requirement linked to the file being edited must keep true), the bundled Kibi skills as native OpenCode skills (`kibi-usage` and the rest, listed in the skill tool), background maintenance and, on OpenCode v1, the decision hooks the other plugins run: a message that states a rule gets a `kb_record` capture template, an edit of code that implements a firm requirement is stopped once so the agent asks the person first, and a session that changed source and recorded nothing is asked once to record the decision:
 
 ```json
 {
@@ -403,7 +403,7 @@ Install `@getkibi/core`, `@getkibi/cli`, and `@getkibi/mcp` in the project. Ever
 | `kibi-claude` | Claude Code skills, MCP, read/search/edit requirement context, firm-edit and level/floor prompts, and advisory hooks (plugin marketplace) |
 | `@getkibi/cursor` | Cursor rules, skills, MCP, read/search/edit requirement context, level/floor guards, and advisory hooks |
 | `@getkibi/codex` | Codex skills, MCP, read/search/edit requirement context, level/floor guards, and lifecycle hooks |
-| `@getkibi/opencode` | OpenCode guidance (read/search/edit requirement context, decision and level/floor hooks) and background maintenance |
+| `@getkibi/opencode` | OpenCode skills, guidance (read/search/edit requirement context, decision and level/floor hooks) and background maintenance |
 | `kibi-zcode` | ZCode skills, command, MCP, read/search/edit requirement context, level/floor guards, and advisory hooks (marketplace or local checkout) |
 | `kibi-vibe` | Mistral Vibe skills, MCP with automatic native/WSL runtime detection, read/search/edit requirement context, and decision/level-guard hooks (local checkout) |
 | `kibi-vscode` | VS Code knowledge explorer and traceability view |

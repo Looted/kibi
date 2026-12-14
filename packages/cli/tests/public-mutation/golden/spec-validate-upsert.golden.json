@@ -100,11 +100,13 @@
                   },
                   "from": {
                     "type": "string",
-                    "description": "Source entity ID (must exist). Example: 'SYM-login-handler'."
+                    "description": "Source entity ID (must exist). Example: 'SYM-login-handler'.",
+                    "x-kibi-advertised-description": "Source entity ID (must exist)."
                   },
                   "to": {
                     "type": "string",
-                    "description": "Target entity ID (must exist). Example: 'REQ-cli-gc'."
+                    "description": "Target entity ID (must exist). Example: 'REQ-cli-gc'.",
+                    "x-kibi-advertised-description": "Target entity ID (must exist)."
                   }
                 }
               }
@@ -213,6 +215,13 @@
             "additionalProperties": true
           },
           "inventoryApplied": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "derivedFields": {
             "type": "array",
             "items": {
               "type": "object",

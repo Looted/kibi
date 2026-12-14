@@ -622,3 +622,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3e0d1ee54ca3
+  - type: specified_by
+    from: REQ-kb-record-code-needs-symbol
+    to: SCEN-record-code-needs-symbol
+    created_at: 2026-12-13T19:39:42.138Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-12379b719fb2
+  - type: specified_by
+    from: REQ-kb-record-code-needs-symbol
+    to: SCEN-NEG-record-code-needs-symbol
+    created_at: 2026-12-13T19:39:42.166Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ef838ab69fd3
+  - type: verified_by
+    from: REQ-kb-record-code-needs-symbol
+    to: TEST-kb-record-stated-shapes
+    created_at: 2026-12-13T19:39:42.188Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e55b264ec56d
+  - type: constrains
+    from: REQ-kb-record-code-needs-symbol
+    to: FACT-SUBJECT-KIBI-KB-RECORD
+    created_at: 2026-12-13T19:39:42.207Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-89a4c6747976
+  - type: requires_property
+    from: REQ-kb-record-code-needs-symbol
+    to: FACT-PROP-record-file-only-code-refused
+    created_at: 2026-12-13T19:39:42.229Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4c204fcd9410

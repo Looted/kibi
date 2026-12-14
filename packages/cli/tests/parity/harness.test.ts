@@ -430,10 +430,15 @@ describe("semantic MCP/CLI operation parity", () => {
             runCliJsonRoute(cliWorkspace.root, "query", failedEntityQuery),
             runMCPAdapter(mcpWorkspace.root, "kb_query", failedEntityQuery),
           ]);
+          // kb_upsert fills a missing title and status on an update, so a
+          // create without them is refused at execution (exit 1); the input
+          // contract itself is broken by leaving out `properties`.
           const invalidInput =
             parityCase.operation === "kb_delete"
               ? { ids: "REQ-CONTRACT-001" }
-              : { type: "req", id: "REQ-CONTRACT-FAILED", properties: {} };
+              : parityCase.operation === "kb_upsert"
+                ? { type: "req", id: "REQ-CONTRACT-FAILED" }
+                : { type: "req", id: "REQ-CONTRACT-FAILED", properties: {} };
           const [failedCli, failedMcp] = await Promise.all([
             runCliJsonRoute(cliWorkspace.root, spec.cliName, invalidInput),
             runMCPAdapter(

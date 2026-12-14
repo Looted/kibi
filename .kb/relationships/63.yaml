@@ -339,3 +339,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8514db02ea27
+  - type: assumes
+    from: SCEN-NEG-record-code-needs-symbol
+    to: FACT-NEG-record-code-needs-symbol
+    created_at: 2026-12-13T19:39:11.478Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f84c7cafc7d6
+  - type: assumes
+    from: SCEN-NEG-kb-record-dry-run-writes
+    to: FACT-NEG-kb-record-dry-run-writes
+    created_at: 2026-12-13T23:30:42.489Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d262bd3d3f87

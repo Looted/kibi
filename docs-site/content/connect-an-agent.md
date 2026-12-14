@@ -13,7 +13,7 @@ Once Kibi is installed in the repository, your agent needs a way to call it. Two
 Use whichever surface your client can see. You do not configure both unless you want to.
 
 > [!TIP]
-> Antigravity, Claude Code, Cursor, Codex, OpenCode, Mistral Vibe, and ZCode also have optional plugins that wire this up for you. Each plugin shows the agent linked requirements when reading, searching, or editing code, and guards firm requirements, the project's Kibi level, and requirement evidence floors. The JSON below is the manual fallback when you are not using a plugin. Details and plugin install steps are in the [installation guide](install.md).
+> Antigravity, Claude Code, Cursor, Codex, OpenCode, Mistral Vibe, and ZCode also have optional plugins that wire this up for you. Each plugin shows the agent linked requirements when reading, searching, or editing code, and guards firm requirements, the project's Kibi level, and requirement evidence floors. The JSON below is the manual fallback when you are not using a plugin. Details and plugin install steps are in the [installation guide](install.md). With or without a plugin, the server's instructions and the Kibi section `kibi init` writes into `AGENTS.md` give the input of `kb_record` and of a new requirement's `kb_upsert` in one line each.
 
 ## Antigravity
 
@@ -115,7 +115,7 @@ OpenCode takes the command as a list of tokens, in `opencode.json`:
 }
 ```
 
-The optional `@getkibi/opencode` plugin adds prompt guidance, background maintenance and, on OpenCode v1, the decision hooks the other plugins run: a message that states a rule gets a `kb_record` capture template, an edit of code that implements a firm requirement is stopped once so the agent asks the person first, and a session that changed source and recorded nothing is asked once to record the decision. Shell in-place edits count as source edits. It does not replace the server above. See [OpenCode MCP](install.md#opencode-mcp).
+The optional `@getkibi/opencode` plugin adds prompt guidance, the bundled Kibi skills as native OpenCode skills (it adds its `skills` folder to your `skills` setting, so `kibi-usage` shows in OpenCode's skill list), background maintenance and, on OpenCode v1, the decision hooks the other plugins run: a message that states a rule gets a `kb_record` capture template, an edit of code that implements a firm requirement is stopped once so the agent asks the person first, and a session that changed source and recorded nothing is asked once to record the decision. Shell in-place edits count as source edits. It does not replace the server above. See [OpenCode MCP](install.md#opencode-mcp).
 
 ## VS Code
 

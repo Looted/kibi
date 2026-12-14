@@ -391,3 +391,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-88203beef896
+  - type: assumes
+    from: SCEN-record-duplicate-statement
+    to: FACT-PROP-record-duplicate-statement
+    created_at: 2026-12-13T19:39:16.707Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-69c81f604401

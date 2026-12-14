@@ -566,3 +566,66 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-79e60a9a3d1a
+  - type: implements
+    from: SYM-record-execute-already-recorded
+    to: REQ-kb-record-duplicate-statement
+    created_at: 2026-12-13T19:34:01.318Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f914c8f978da
+  - type: implements
+    from: SYM-record-execute-already-recorded
+    to: REQ-kb-record-duplicate-lists-differences
+    created_at: 2026-12-13T19:34:12.572Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9821dfc6a663
+  - type: covered_by
+    from: SYM-record-execute-already-recorded
+    to: TEST-kb-record-stated-shapes
+    created_at: 2026-12-13T19:40:14.162Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6a2d73819ef2
+  - type: constrains
+    from: REQ-opencode-registers-bundled-skills
+    to: FACT-SUBJECT-opencode-plugin-skills-config
+    created_at: 2026-12-14T08:12:30.312Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-47d3d3446c3f
+  - type: requires_property
+    from: REQ-opencode-registers-bundled-skills
+    to: FACT-PROP-opencode-skills-folder-registered
+    created_at: 2026-12-14T08:12:30.359Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-71b0c51a8ae9
+  - type: requires_property
+    from: REQ-opencode-registers-bundled-skills
+    to: FACT-PROP-opencode-user-skill-paths-kept
+    created_at: 2026-12-14T08:12:30.376Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b277ef34cde0
+  - type: specified_by
+    from: REQ-opencode-registers-bundled-skills
+    to: SCEN-opencode-registers-bundled-skills
+    created_at: 2026-12-14T08:12:30.395Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-561527e48c70
+  - type: specified_by
+    from: REQ-opencode-registers-bundled-skills
+    to: SCEN-NEG-opencode-registers-bundled-skills
+    created_at: 2026-12-14T08:12:30.415Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2022b4a0299c
+  - type: verified_by
+    from: REQ-opencode-registers-bundled-skills
+    to: TEST-opencode-registers-bundled-skills
+    created_at: 2026-12-14T08:12:30.444Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-91c7d4652a69

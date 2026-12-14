@@ -19,6 +19,7 @@
 import { readFileSync } from "node:fs";
 import { readKibiLevel } from "@getkibi/agent-core/kibi-level";
 import { sessionBriefWith } from "@getkibi/agent-core/session-brief";
+import { operationInputShapeLines } from "@getkibi/runtime";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { initializeDiagnosticMode } from "./diagnostics.js";
@@ -71,6 +72,10 @@ export function serverInstructions(
   return sessionBriefWith(
     [
       "kb_search answers a question with the governing requirements, facts, ADRs and tests; kb_query looks up an exact id or sourceFile; kb_record records a stated rule; kb_upsert writes and models; kb_check validates; kb_status reports freshness.",
+      // The first write an agent makes needs its fields before any skill is
+      // loaded: a host may list tools by name only. A tool this session does
+      // not list takes the same input through its CLI route.
+      ...operationInputShapeLines(),
       "Workflow guidance: kb_skills with action load and id kibi-usage. For first-time repository setup, use the kibi-bootstrap prompt.",
       ...(listed === undefined
         ? []

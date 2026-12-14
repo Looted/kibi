@@ -237,3 +237,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-79a56deb16f6
+  - type: implements
+    from: SYM-discovery-executors-without-fields-of-line
+    to: REQ-kb-search-result-text-once
+    created_at: 2026-12-13T19:34:38.015Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-204e2dc81b9f
+  - type: implements
+    from: SYM-search-answer-statement-opens-with-title
+    to: REQ-kb-search-result-text-once
+    created_at: 2026-12-13T19:34:40.979Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c4b9e85b316f
+  - type: covered_by
+    from: SYM-discovery-executors-without-fields-of-line
+    to: TEST-kb-search-result-text-once
+    created_at: 2026-12-13T19:38:42.071Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fb6f65ee403f
+  - type: covered_by
+    from: SYM-search-answer-statement-opens-with-title
+    to: TEST-kb-search-result-text-once
+    created_at: 2026-12-13T19:38:49.003Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-57533a82f4c1
+  - type: executable_for
+    from: SYM-test-upsert-fills-derived-fields
+    to: TEST-upsert-fills-derived-fields
+    created_at: 2026-12-14T08:15:00.445Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c1a8ee448817

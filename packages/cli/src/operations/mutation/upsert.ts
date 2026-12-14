@@ -53,6 +53,12 @@ import {
   upsertDocumentBody,
 } from "./context-warning.js";
 import { buildUpsertCommitGoal, upsertFailure } from "./contradictions.js";
+import {
+  type DerivedFieldReport,
+  derivedFieldReport,
+  inheritStoredIdentity,
+  withoutDerivedContract,
+} from "./derived-fields.js";
 import { assertFirmDecisionUnchanged } from "./firm-decision-guard.js";
 import { inventoryCommitWarnings } from "./inventory-commit-warning.js";
 import { assertRequiredEvidenceFitsLevel } from "./level-evidence-guard.js";
@@ -441,6 +447,8 @@ export type UpsertValidation = Readonly<{
   readonly semantic: UpsertSemanticAnalysis;
   /** The inventory contract the server filled in for a requirement sent without one. */
   readonly inventoryApplied?: readonly ServerInventoryEntry[];
+  /** The values Kibi filled in or replaced because it computes them itself. */
+  readonly derivedFields?: readonly DerivedFieldReport[];
 }>;
 
 /**
@@ -483,12 +491,24 @@ function validateSent(
  * passing the earlier steps' writes as `staged`.
  */
 export async function validateUpsertForCommit(
-  payload: UpsertInput,
+  sentPayload: UpsertInput,
   context: OperationContext,
   options: UpsertValidationOptions = {},
 ): Promise<UpsertValidation> {
   const prolog = requireProlog(context);
   const staged = options.staged;
+  // Values Kibi computes from the entity are never judged as sent: the
+  // inventory contract fields are derived from the prose, and an update
+  // inherits the stored title and status it leaves out.
+  const withoutContract = withoutDerivedContract(sentPayload);
+  let lookup = storedEntityLookup(prolog, sentPayload.id, sentPayload.type);
+  const inherited = await inheritStoredIdentity(
+    withoutContract.input,
+    context,
+    lookup,
+    staged,
+  );
+  const payload = inherited.input;
   // The payload must be valid on its own before the store is read.
   const partialInventory = sendsPartialInventory(payload);
   const checked = validateSent(payload, context.clock(), partialInventory);
@@ -502,7 +522,6 @@ export async function validateUpsertForCommit(
   );
   // One read of the entity this upsert replaces, shared by the ledger merge
   // and the stored origin below.
-  let lookup = storedEntityLookup(prolog, payload.id, payload.type);
   // An entity missing from the store whose authored file exists (one sync
   // could not extract, or one written since the last sync) is an update of
   // that file, not a create: the writer merges into it. Judge the write
@@ -671,6 +690,12 @@ export async function validateUpsertForCommit(
     lookup,
   );
   const decided = await resolveUpsertFirmness(recorded, staged, lookup);
+  const derivedFields = derivedFieldReport(
+    withoutContract.sent,
+    input.properties ?? {},
+    inherited.filled,
+    inventoryApplied !== undefined,
+  );
   return {
     validated:
       decided === input
@@ -679,9 +704,16 @@ export async function validateUpsertForCommit(
     relationships,
     semantic,
     ...(inventoryApplied !== undefined ? { inventoryApplied } : {}),
+    ...(derivedFields.length > 0 ? { derivedFields } : {}),
     ...(uncompiledSource !== null ? { uncompiledSource } : {}),
   };
 }
+
+/** The refusal of a firm decision that names no human words. */
+export const FIRM_REF_ISSUE = {
+  rule: "firm_origin_ref_missing",
+  field: "properties.origin.ref",
+} as const;
 
 /**
  * The firmness a requirement or ADR write records. An update that omits
@@ -718,6 +750,7 @@ async function resolveUpsertFirmness(
     throw new KbRejection(
       "ENTITY_VALIDATION_FAILED",
       `Entity validation failed: firmness: firm needs origin.ref${input.type === "req" ? " (or approval_ref)" : ""} pointing at the human words that state the rule; use firmness: default for a delegated or agent choice`,
+      [FIRM_REF_ISSUE],
     );
   }
   return properties.firmness === firmness
@@ -928,6 +961,7 @@ export async function executeUpsert(
       semantic,
       uncompiledSource,
       inventoryApplied,
+      derivedFields,
     } = await validateUpsertForCommit(input, context, {
       allowReceiptsPrune: options.allowReceiptsPrune === true,
     });
@@ -1342,6 +1376,7 @@ export async function executeUpsert(
       ],
       ...advisorReceipt(semantic.receipt),
       ...(inventoryApplied !== undefined ? { inventoryApplied } : {}),
+      ...(derivedFields !== undefined ? { derivedFields } : {}),
       ...storedClaimKey(commitEntity ?? validated.entity),
       ...(siblings.siblings.length > 0 ? { siblings: siblings.siblings } : {}),
       ...(siblings.nextActions.length + assumptionActions.length > 0

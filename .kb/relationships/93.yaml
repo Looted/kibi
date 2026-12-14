@@ -503,3 +503,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-723662801354
+  - type: assumes
+    from: SCEN-input-refusal-retry
+    to: FACT-PROP-input-refusal-fields-listed
+    created_at: 2026-12-13T23:30:02.336Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1c10c78c002d

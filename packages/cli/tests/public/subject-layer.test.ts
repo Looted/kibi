@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -646,5 +647,119 @@ describe("subject hierarchy", () => {
       "Subjects shop.bag, shop.basket sit under each other",
     );
     expect(violations[2]?.suggestion).toContain("Remove the link");
+  });
+});
+
+describe("subject duplicate scan over a generated KB", () => {
+  // The expected values were produced by the pairwise implementation that
+  // tokenized both subjects for every pair; the scan now derives each
+  // subject's words once and must answer identically.
+  function generatedSubjects(): SubjectEntry[] {
+    const words = [
+      "export",
+      "exports",
+      "report",
+      "reports",
+      "cart",
+      "carts",
+      "slug",
+      "slugs",
+      "pdf",
+      "view",
+      "views",
+      "drawing",
+      "web",
+      "mobile",
+      "status",
+      "statuses",
+      "access",
+      "token",
+      "tokens",
+      "org",
+      "organization",
+      "organizations",
+      "invite",
+      "invites",
+    ];
+    const titles = [
+      "Report export",
+      "Reports exports",
+      "Shopping cart",
+      "Cart",
+      "Drawing view",
+      "Web drawing",
+      "Access status",
+      "Organization invite",
+      "Token",
+      "Slug",
+    ];
+    let seed = 7;
+    const random = () => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed / 0x7fffffff;
+    };
+    const pick = <T>(list: readonly T[]): T =>
+      list[Math.floor(random() * list.length)] as T;
+    const subjects: SubjectEntry[] = [];
+    for (let i = 0; i < 70; i++) {
+      const segments = 1 + Math.floor(random() * 3);
+      const key = Array.from({ length: segments }, () => {
+        const word = pick(words);
+        return random() < 0.3 ? `${word}_${pick(words)}` : word;
+      }).join(".");
+      const id = `F-${String(i).padStart(3, "0")}`;
+      const subjectKey =
+        i % 17 === 16 ? (subjects[0] as SubjectEntry).subjectKey : key;
+      const title = random() < 0.5 ? pick(titles) : key;
+      const distinctFrom =
+        i > 3 && random() < 0.12
+          ? [(subjects[Math.floor(random() * i)] as SubjectEntry).subjectKey]
+          : [];
+      const broader =
+        i > 3 && random() < 0.12
+          ? [(subjects[Math.floor(random() * i)] as SubjectEntry).subjectKey]
+          : [];
+      subjects.push(
+        entry(id, subjectKey, "d", { title, distinctFrom, broader }),
+      );
+    }
+    return subjects;
+  }
+
+  test("the pair scan and the single-pair similarity keep the recorded answers", () => {
+    const subjects = generatedSubjects();
+    const matrix = subjects.flatMap((left) =>
+      subjects.map((right) => subjectSimilarity(left, right)),
+    );
+    expect(matrix.filter((value) => value !== null)).toHaveLength(2674);
+    expect(
+      createHash("sha256").update(JSON.stringify(matrix)).digest("hex"),
+    ).toBe("225ef3af2c9b423116bca58a651e1f47a53f2c0f50a6bc857476ad60d2caa075");
+    expect(
+      subjectDuplicatePairs(subjects).map((pair) => [
+        pair.left.id,
+        pair.right.id,
+        pair.similarity,
+        pair.sameKey,
+      ]),
+    ).toEqual([
+      ["F-000", "F-016", 1, true],
+      ["F-000", "F-033", 1, true],
+      ["F-000", "F-050", 1, true],
+      ["F-000", "F-067", 1, true],
+      ["F-003", "F-058", 1, false],
+      ["F-015", "F-024", 1, true],
+      ["F-015", "F-047", 1, false],
+      ["F-016", "F-033", 1, true],
+      ["F-016", "F-050", 1, true],
+      ["F-016", "F-067", 1, true],
+      ["F-024", "F-047", 1, false],
+      ["F-032", "F-038", 1, false],
+      ["F-033", "F-050", 1, true],
+      ["F-033", "F-067", 1, true],
+      ["F-042", "F-068", 1, true],
+      ["F-046", "F-052", 1, false],
+      ["F-050", "F-067", 1, true],
+    ]);
   });
 });

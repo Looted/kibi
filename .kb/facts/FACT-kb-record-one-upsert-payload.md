@@ -7,8 +7,8 @@ property_key: kb_upsert_payloads_per_record
 operator: eq
 value_type: int
 value_int: 1
-claim_key: CLAIM-723E6046F01283D2
-claim_text: kb_record must translate its input into exactly one kb_upsert payload, never setting origin.approved_by, and must write only by running that payload through kb_upsert
+claim_key: CLAIM-82D33381BDE29711
+claim_text: Unless its statement is a current requirement's, kb_record must translate its input into exactly one kb_upsert payload, never setting origin.approved_by, and must write only by running that payload through kb_upsert
 text_ref: REQ-kb-record-upsert-equivalence
 tags:
   - strict-modeling

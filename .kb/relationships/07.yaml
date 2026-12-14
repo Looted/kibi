@@ -727,3 +727,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a8bc740da77a
+  - type: implements
+    from: SYM-discovery-executors-title-of-card-line
+    to: REQ-kb-search-result-text-once
+    created_at: 2026-12-13T19:34:39.655Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8a7889d1de41
+  - type: covered_by
+    from: SYM-discovery-executors-title-of-card-line
+    to: TEST-kb-search-result-text-once
+    created_at: 2026-12-13T19:38:38.060Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8b20686d47ce

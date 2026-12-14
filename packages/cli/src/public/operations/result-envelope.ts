@@ -11,9 +11,12 @@ export {
   KbRejection,
   codedErrorOf,
   isKbRejection,
+  retryOf,
 } from "../../cli-errors.js";
 export { prepareOperationInput } from "../../cli-validate.js";
 export { withInputAliases } from "./input-aliases.js";
+export { RETRY_REASON, retryAction } from "./input-recovery.js";
+export type { InputRecovery, RetryAction } from "./input-recovery.js";
 export type { CodedErrorFields } from "../../cli-errors.js";
 
 export const KIBI_PROTOCOL_VERSION = 1 as const;
@@ -280,6 +283,17 @@ function refusalDetail(row: Record<string, unknown>): string {
 }
 
 /** `list` with `more` after it; `list` itself when there is nothing more. */
+/** Each next action once: one equal to an earlier action is left out. */
+export function distinctActions<T>(actions: readonly T[]): T[] {
+  const seen = new Set<string>();
+  return actions.filter((action) => {
+    const key = JSON.stringify(action);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 function appended<T>(list: readonly T[], more: readonly T[] | undefined) {
   return more === undefined || more.length === 0 ? list : [...list, ...more];
 }
@@ -370,13 +384,26 @@ export function toKibiResult<T>(
       ],
       options.appendDiagnostics,
     ),
-    nextActions: appended(
-      options.nextActions ?? nextActions(row?.nextActions),
-      options.appendNextActions,
-    ),
+    nextActions: distinctActions([
+      ...(options.nextActions ??
+        (KEEPS_NEXT_ACTIONS_IN_DATA.has(spec.name)
+          ? []
+          : nextActions(row?.nextActions))),
+      ...(options.appendNextActions ?? []),
+    ]),
     ...(resultError ? { error: resultError } : {}),
   };
 }
+
+/**
+ * A kb_upsert or kb_record result names its next steps once, in
+ * `data.nextActions`, where each step also carries the `code` of the check
+ * rule it answers; the envelope does not repeat them.
+ */
+const KEEPS_NEXT_ACTIONS_IN_DATA: ReadonlySet<string> = new Set([
+  "kb_upsert",
+  "kb_record",
+]);
 
 /** Operations whose payload names its next steps in `nextActions`, which the envelope lifts. */
 const LIFTS_NEXT_ACTIONS: ReadonlySet<string> = new Set([

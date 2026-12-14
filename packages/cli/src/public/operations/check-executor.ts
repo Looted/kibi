@@ -34,6 +34,7 @@ import {
   type ChangedFileImpactResult,
   collectFullKbQualityDiagnostics,
 } from "../impact-diagnostics.js";
+import { withCallScopedSnapshot } from "./call-scoped-snapshot.js";
 import {
   type ChangedGateRunner,
   executeChangedCheck,
@@ -334,9 +335,12 @@ export function analysisCacheDir(
 
 export async function executeCheck(
   args: CheckInput,
-  context: OperationContext,
+  hostContext: OperationContext,
   options: CheckExecutionOptions = {},
 ): Promise<OperationResult<CheckPayload>> {
+  // The check reads the working tree's snapshot in several steps (the proof
+  // snapshot, the status plan); they share one read of the files.
+  const context = withCallScopedSnapshot(hostContext);
   try {
     const workspaceRoot = args.workspaceRoot ?? context.workspaceRoot;
     if (args.changed === true)
@@ -631,6 +635,9 @@ export async function executeCheck(
             hardViolationEntityIds: new Set(
               allViolations.map((v) => v.entityId),
             ),
+            // The remember level lists no coverage-depth findings (filtered
+            // below), so they are not computed.
+            omitCoverageDepth: resolvedLevel.level === "remember",
             workspaceRoot,
             ...(proofSnapshot !== undefined ? { proofSnapshot } : {}),
             checkedAt,

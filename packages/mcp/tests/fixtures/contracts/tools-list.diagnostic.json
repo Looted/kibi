@@ -162,7 +162,7 @@
             "type": "object"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -529,7 +529,7 @@
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -777,7 +777,7 @@
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -1112,7 +1112,7 @@
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -1414,7 +1414,7 @@
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -1712,7 +1712,7 @@
             "type": "array"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -2028,7 +2028,7 @@
             "type": "array"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -2456,7 +2456,7 @@
             "description": "Optional claim value: string, number, boolean, or a list of strings for a set claim."
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -2917,7 +2917,7 @@
         "readOnlyHint": false,
         "title": "Create or update Kibi entities"
       },
-      "description": "Create or update one entity and its relationships. Use it for modeling, updates and every write kb_record does not take (a newly stated rule is one kb_record call). dryRun:true validates without writing. Model prose with kb_model before hand-writing strict property or predicate facts. An update keeps what it leaves out: send the changed fields (with title and status) and only the links to add. Relationship endpoints must already exist. A requirement that contradicts a current one on the same subject is rejected; to replace it, add a `supersedes` link from the new requirement and upsert the old one with status closed. For a requirement send the statement as `document.body` and the reason as `why` (never invent one: write 'Reason not stated'); give other entities a prose body. A requirement write returns its open kb_check steps as nextActions. Side effects: writes KB; dryRun:true writes nothing.",
+      "description": "Create or update one entity and its relationships. Use it for modeling, updates and every write kb_record does not take (a newly stated rule is one kb_record call). dryRun:true validates without writing. Model prose with kb_model before hand-writing strict property or predicate facts. An update keeps what it leaves out, title and status too: send the changed fields and only the links to add. Kibi derives the semantic inventory fields; leave them out. Relationship endpoints must already exist. A requirement that contradicts a current one on the same subject is rejected; to replace it, add a `supersedes` link from the new requirement and upsert the old one with status closed. For a requirement send the statement as `document.body` and the reason as `why` (never invent one: write 'Reason not stated'); give other entities a prose body. A requirement write returns its open kb_check steps as nextActions.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -2974,7 +2974,7 @@
             "type": "object"
           },
           "dryRun": {
-            "description": "Validate and preview without writing the KB or workspace; use it as the preflight before the real write.",
+            "description": "Validate and preview; writes nothing. Use it as the preflight.",
             "type": "boolean"
           },
           "id": {
@@ -3028,11 +3028,11 @@
                     "additionalProperties": {},
                     "properties": {
                       "from": {
-                        "description": "Source entity ID (must exist). Example: 'SYM-login-handler'.",
+                        "description": "Source entity ID (must exist).",
                         "type": "string"
                       },
                       "to": {
-                        "description": "Target entity ID (must exist). Example: 'REQ-cli-gc'.",
+                        "description": "Target entity ID (must exist).",
                         "type": "string"
                       },
                       "type": {
@@ -3097,7 +3097,7 @@
                 }
               }
             ],
-            "description": "Entity fields; must include title and status. Fact, symbol, test and proof fields: kibi-usage resource operation-fields.",
+            "description": "Entity fields; title, status (kept on update). Fact, symbol, test, proof fields: kibi-usage resource operation-fields.",
             "properties": {
               "approval_ref": {
                 "description": "Requirement-only. Optional reference to the exception's approval decision record.",
@@ -3115,7 +3115,7 @@
                 "type": "string"
               },
               "links": {
-                "description": "Optional references. Example: ['REQ-cli-gc','https://example.com/spec'].",
+                "description": "Optional references (entity ids, URLs).",
                 "items": {
                   "type": "string"
                 },
@@ -3152,11 +3152,11 @@
                 "type": "object"
               },
               "priority": {
-                "description": "Optional priority label. Example: 'high'.",
+                "description": "Optional priority label.",
                 "type": "string"
               },
               "rationale": {
-                "description": "Requirement-only: why it exists, in the stater's words; send it in the same write when they gave one, never invent one.",
+                "description": "Requirement-only: why it exists, in their words; never invent one.",
                 "minLength": 1,
                 "type": "string"
               },
@@ -3178,7 +3178,7 @@
                 "type": "string"
               },
               "symbol_role": {
-                "description": "Optional role classification for symbol entities. Example: 'behavioral'.",
+                "description": "Optional role of a symbol entity.",
                 "enum": [
                   "behavioral",
                   "structural",
@@ -3190,14 +3190,14 @@
                 "type": "string"
               },
               "tags": {
-                "description": "Optional categorization tags. Example: ['security','api'].",
+                "description": "Optional categorization tags.",
                 "items": {
                   "type": "string"
                 },
                 "type": "array"
               },
               "text_ref": {
-                "description": "Optional text anchor/reference. Example: 'requirements.md#L40'.",
+                "description": "Optional text anchor, e.g. requirements.md#L40.",
                 "type": "string"
               },
               "title": {
@@ -3205,7 +3205,6 @@
                 "type": "string"
               }
             },
-            "required": ["title", "status"],
             "type": "object"
           },
           "relationships": {
@@ -3214,11 +3213,11 @@
               "additionalProperties": {},
               "properties": {
                 "from": {
-                  "description": "Source entity ID (must exist). Example: 'SYM-login-handler'.",
+                  "description": "Source entity ID (must exist).",
                   "type": "string"
                 },
                 "to": {
-                  "description": "Target entity ID (must exist). Example: 'REQ-cli-gc'.",
+                  "description": "Target entity ID (must exist).",
                   "type": "string"
                 },
                 "type": {
@@ -3273,7 +3272,7 @@
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -3312,6 +3311,15 @@
                     "maximum": 9007199254740991,
                     "minimum": -9007199254740991,
                     "type": "integer"
+                  },
+                  "derivedFields": {
+                    "description": "Each value Kibi computed itself instead of refusing the write: the stored title or status of an update that left it out, and the inventory version, source field, source hash or logic claims of a requirement ({field, action: filled, replaced or ignored}).",
+                    "items": {
+                      "additionalProperties": {},
+                      "properties": {},
+                      "type": "object"
+                    },
+                    "type": "array"
                   },
                   "effectFailures": {
                     "items": {
@@ -3400,6 +3408,14 @@
               {
                 "additionalProperties": false,
                 "properties": {
+                  "derivedFields": {
+                    "items": {
+                      "additionalProperties": {},
+                      "properties": {},
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
                   "dryRun": {
                     "const": true,
                     "type": "boolean"
@@ -3630,7 +3646,7 @@
         "readOnlyHint": false,
         "title": "Record a stated rule"
       },
-      "description": "Record a rule as it is stated: statement, why, restsOn, saidBy, quote, code and an optional test. Kibi writes it as one kb_upsert payload and returns the commit gate's verdict (commitAllowed, findings with blocks) and the steps left as nextActions. dryRun:true returns the payload and writes nothing. Facts, links, updates and other modeling: kb_upsert.",
+      "description": "Record a rule as it is stated. Kibi writes it as one kb_upsert payload and returns the commit gate's verdict and the steps left as nextActions. A duplicate returns the existing requirement. Facts, links, updates and other modeling: kb_upsert.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -3675,7 +3691,7 @@
           "code": {
             "description": "Declarations that implement it, each {file, symbol}.",
             "items": {
-              "additionalProperties": {},
+              "additionalProperties": false,
               "properties": {
                 "file": {
                   "minLength": 1,
@@ -3686,14 +3702,14 @@
                   "type": "string"
                 }
               },
-              "required": ["file", "symbol"],
+              "required": ["file"],
               "type": "object"
             },
             "minItems": 1,
             "type": "array"
           },
           "dryRun": {
-            "description": "Return the kb_upsert payload; write nothing.",
+            "description": "Write nothing; return the payload.",
             "type": "boolean"
           },
           "quote": {
@@ -3730,7 +3746,7 @@
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -3745,6 +3761,12 @@
           "data": {
             "additionalProperties": false,
             "properties": {
+              "aliasesApplied": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "approvalsNeeded": {
                 "items": {
                   "additionalProperties": {},
@@ -3772,6 +3794,17 @@
                   "additionalProperties": {},
                   "properties": {},
                   "type": "object"
+                },
+                "type": "array"
+              },
+              "normalizedInput": {
+                "additionalProperties": {},
+                "properties": {},
+                "type": "object"
+              },
+              "notRecorded": {
+                "items": {
+                  "type": "string"
                 },
                 "type": "array"
               },
@@ -3811,7 +3844,7 @@
                 "type": "object"
               }
             },
-            "required": ["id", "upsert"],
+            "required": ["id"],
             "type": "object"
           },
           "diagnostics": {
@@ -4025,7 +4058,7 @@
             "type": "array"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -4374,7 +4407,7 @@
             "type": "boolean"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -4825,7 +4858,7 @@
             "type": "boolean"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -5060,7 +5093,7 @@
             "description": "{\"kind\":\"staged\"} for the staged snapshot, or {\"kind\":\"diff\",\"baseCommit\",\"headCommit\"} with full hashes."
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -5628,7 +5661,7 @@
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -6068,7 +6101,7 @@
             "type": "number"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -6643,7 +6676,7 @@
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -6927,7 +6960,7 @@
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -7451,7 +7484,7 @@
             "type": "array"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },

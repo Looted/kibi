@@ -517,3 +517,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1c5cca46774b
+  - type: implements
+    from: SYM-result-envelope-distinct-actions
+    to: REQ-kb-search-result-text-once
+    created_at: 2026-12-13T19:34:42.294Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f06e3763bbc1
+  - type: covered_by
+    from: SYM-result-envelope-distinct-actions
+    to: TEST-kb-search-result-text-once
+    created_at: 2026-12-13T19:38:45.522Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b6fa13e4f579

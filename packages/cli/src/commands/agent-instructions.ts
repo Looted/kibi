@@ -26,6 +26,7 @@ import {
 } from "node:fs";
 import * as path from "node:path";
 import { sessionBriefFor } from "@getkibi/agent-core/session-brief";
+import { operationInputShapeLines } from "../public/operations/input-shapes.js";
 
 /**
  * Agent instructions travel with the repository: AGENTS.md is read by Codex,
@@ -83,6 +84,7 @@ export function agentInstructionsFor(noGit: boolean): string {
     "",
     ...steps,
     ...INSTRUCTIONS_RULES,
+    ...operationInputShapeLines().map((line) => `- Input: \`${line}\``),
     noGit ? NO_GIT_COMMIT_LINE : COMMIT_GATE_LINE,
     SKILL_LINE,
   ].join("\n");

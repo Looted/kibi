@@ -1,0 +1,225 @@
+import type {
+  InputRecovery,
+  NormalizedInput,
+} from "../../public/operations/input-recovery.js";
+
+/**
+ * The shapes kb_record reads as the canonical input it advertises, so a call
+ * that said the right thing in another shape is recorded, not refused. Every
+ * rewrite keeps what the stored requirement says: a value only the caller
+ * knows (the person's words, the reason, who said it) is never made up, and
+ * a field that disagrees with its canonical counterpart is left in place for
+ * the schema to refuse.
+ */
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function nonEmpty(value: unknown): value is string {
+  return typeof value === "string" && value.trim() !== "";
+}
+
+/** A declaration name: an identifier, or Class.method. */
+const SYMBOL_NAME = /^[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*$/;
+/** #L42, the line reference of a repository link, which is no declaration. */
+const LINE_REFERENCE = /^L\d+$/;
+/** A line (range) after a path: a.ts:42, a.ts:42:7, a.ts:10-20, a.ts#L42. */
+const LINE_SUFFIX = /[:#]L?\d+(?:[-:]L?\d+)?$/;
+/** What makes a string a path rather than a bare word. */
+const LOOKS_LIKE_PATH = /[./\\]/;
+
+type CodeEntry = Readonly<{ file: string; symbol?: string }>;
+
+/**
+ * A code entry written as one string: `file#symbol` or `file:symbol` (the
+ * part after the separator is a declaration name, not a line number), or the
+ * path alone, which may end in a line number that is dropped.
+ */
+export function codeEntryOfString(text: string): CodeEntry {
+  const entry = text.trim();
+  for (const separator of ["#", ":"]) {
+    const at = entry.lastIndexOf(separator);
+    if (at <= 0) continue;
+    const file = entry.slice(0, at);
+    const symbol = entry.slice(at + 1);
+    if (
+      LOOKS_LIKE_PATH.test(file) &&
+      SYMBOL_NAME.test(symbol) &&
+      !LINE_REFERENCE.test(symbol)
+    )
+      return { file, symbol };
+  }
+  return { file: entry.replace(LINE_SUFFIX, "") };
+}
+
+type Rewrites = string[];
+
+function codeEntryOfObject(
+  entry: Record<string, unknown>,
+  index: number,
+  applied: Rewrites,
+): Record<string, unknown> {
+  const { file, sourceFile, path, ...rest } = entry;
+  // The file named once, under another name: sourceFile (kb_upsert's name
+  // for it) or path. Named twice, or beside file, it is the caller's to settle.
+  const names = (
+    [
+      ["sourceFile", sourceFile],
+      ["path", path],
+    ] as const
+  ).filter(([, value]) => value !== undefined);
+  const [named] = names;
+  if (file !== undefined || names.length !== 1 || !nonEmpty(named?.[1]))
+    return entry;
+  applied.push(`code[${index}]: ${named[0]} read as file`);
+  return { file: named[1], ...rest };
+}
+
+function normalizeCode(code: unknown, applied: Rewrites): unknown {
+  const wrapped = typeof code === "string" || isRecord(code);
+  if (wrapped) applied.push("code: one entry read as a list of one");
+  const list = wrapped ? [code] : code;
+  if (!Array.isArray(list)) return code;
+  return list.map((entry, index) => {
+    if (typeof entry === "string") {
+      const parsed = codeEntryOfString(entry);
+      applied.push(
+        `code[${index}]: "${entry}" read as ${parsed.symbol === undefined ? "{file}" : "{file, symbol}"}`,
+      );
+      return parsed;
+    }
+    return isRecord(entry) ? codeEntryOfObject(entry, index, applied) : entry;
+  });
+}
+
+/** Whether saidBy is a person (the rule is firm) or the agent (a default). */
+function isHuman(saidBy: string): boolean {
+  return saidBy === "user" || saidBy === "maintainer";
+}
+
+/** The input being rewritten, and what was rewritten so far. */
+type Draft = { input: Record<string, unknown>; readonly applied: string[] };
+
+/** The draft's input without `keys`, and with `changes`. */
+function revise(
+  draft: Draft,
+  keys: readonly string[],
+  changes: Readonly<Record<string, unknown>> = {},
+): void {
+  draft.input = {
+    ...Object.fromEntries(
+      Object.entries(draft.input).filter(([key]) => !keys.includes(key)),
+    ),
+    ...changes,
+  };
+}
+
+/**
+ * origin as another way to give quote (origin.ref) and saidBy (origin.kind:
+ * human is a user or maintainer, which store the same requirement; agent is
+ * the agent). It is dropped only when nothing in it is left over or in
+ * conflict with the canonical fields.
+ */
+function normalizeOrigin(draft: Draft): void {
+  const { origin, saidBy, quote } = draft.input;
+  if (!isRecord(origin)) return;
+  const { kind, ref, ...rest } = origin;
+  if (Object.keys(rest).length > 0) return;
+  if (ref !== undefined && !nonEmpty(ref)) return;
+  if (ref !== undefined && quote !== undefined && quote !== ref) return;
+  let mapped: string | undefined;
+  if (kind !== undefined) {
+    if (kind !== "human" && kind !== "agent") return;
+    if (saidBy === undefined) mapped = kind === "human" ? "user" : "agent";
+    else if (typeof saidBy !== "string") return;
+    else if (kind === "human" ? !isHuman(saidBy) : saidBy !== "agent") return;
+  }
+  revise(draft, ["origin"], {
+    ...(mapped === undefined ? {} : { saidBy: mapped }),
+    ...(ref !== undefined && quote === undefined ? { quote: ref } : {}),
+  });
+  if (mapped !== undefined)
+    draft.applied.push(
+      `origin.kind ${kind as string} read as saidBy ${mapped}${mapped === "user" ? " (a maintainer records the same requirement)" : ""}`,
+    );
+  else if (kind !== undefined)
+    draft.applied.push("origin.kind dropped: saidBy says it");
+  if (ref !== undefined)
+    draft.applied.push(
+      quote === undefined
+        ? "origin.ref read as quote"
+        : "origin.ref dropped: quote says it",
+    );
+}
+
+/** firmness follows from saidBy, so it is dropped only when it agrees. */
+function normalizeFirmness(draft: Draft): void {
+  const { firmness, saidBy } = draft.input;
+  if (typeof saidBy !== "string") return;
+  if (firmness !== (isHuman(saidBy) ? "firm" : "default")) return;
+  revise(draft, ["firmness"]);
+  draft.applied.push(
+    `firmness ${firmness} dropped: saidBy ${saidBy} records it`,
+  );
+}
+
+/** rationale is another name for why; both, differing, are the caller's to settle. */
+function normalizeWhy(draft: Draft): void {
+  const { rationale, why } = draft.input;
+  if (nonEmpty(rationale) && why === undefined) {
+    revise(draft, ["rationale"], { why: rationale });
+    draft.applied.push("rationale read as why");
+  } else if (rationale !== undefined && rationale === why) {
+    revise(draft, ["rationale"]);
+    draft.applied.push("rationale dropped: why says it");
+  }
+}
+
+/** Fields Kibi derives from the statement and the quote. */
+const DERIVED_FIELDS = ["title", "tags"] as const;
+
+/**
+ * The canonical kb_record input for `raw`, and one line per rewrite. Input
+ * that is already canonical comes back unchanged with nothing applied.
+ */
+export function normalizeRecordInput(
+  raw: Readonly<Record<string, unknown>>,
+): NormalizedInput {
+  const draft: Draft = { input: { ...raw }, applied: [] };
+  const ignored: string[] = [
+    ...(draft.input.type === "req" || draft.input.type === "requirement"
+      ? ["type"]
+      : []),
+    ...DERIVED_FIELDS.filter((field) => field in draft.input),
+  ];
+  if (ignored.length > 0) {
+    revise(draft, ignored);
+    draft.applied.push(`${ignored.join(", ")} ignored: Kibi derives it`);
+  }
+  normalizeWhy(draft);
+  if ("code" in draft.input) {
+    const code = normalizeCode(draft.input.code, draft.applied);
+    revise(draft, [], { code });
+  }
+  normalizeOrigin(draft);
+  normalizeFirmness(draft);
+  return draft;
+}
+
+/** What a refused kb_record call asks the caller for, by field. */
+export const RECORD_PLACEHOLDERS = {
+  statement: "the rule as one testable must sentence",
+  why: "why it exists, in their words",
+  saidBy:
+    "user, maintainer or agent: who stated the rule; a person's rule also needs quote, their words",
+  code: "the file and declaration that implement it",
+  file: "the file that implements it",
+  symbol: "the declaration in that file that implements it",
+  quote: "the person's words",
+} as const;
+
+export const recordInputRecovery: InputRecovery = {
+  normalize: normalizeRecordInput,
+  placeholders: RECORD_PLACEHOLDERS,
+};

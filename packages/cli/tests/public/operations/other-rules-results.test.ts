@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 
 import { firmEditStatementVersion } from "@getkibi/agent-core/firm-edit-review";
+import { otherRulesQuestion } from "@getkibi/agent-core/read-context";
 import {
   executeQuery,
   executeSearch,
@@ -126,7 +127,11 @@ async function search(root: string) {
     text: result.content.map((part) => part.text).join("\n"),
     data: result.structuredContent as unknown as {
       otherRules?: Array<{ id: string }>;
-      nextActions?: Array<{ operation: string; reason: string }>;
+      nextActions?: Array<{
+        operation: string;
+        reason: string;
+        input?: { requirementIds?: string[] };
+      }>;
     },
   };
 }
@@ -251,6 +256,34 @@ describe("kb_search beside a firm first result", () => {
       (action) => action.operation === "ask_person",
     );
     expect(ask?.reason).toContain(QUESTION);
+  });
+
+  test("the question leaves the other rules' ids to requirementIds and loses nothing", async () => {
+    const root = workspace(["REQ-refund-audit", "REQ-refund-fee"]);
+    const found = await search(root);
+    const asks = (found.data.nextActions ?? []).filter(
+      (action) => action.operation === "ask_person",
+    );
+    expect(asks).toHaveLength(1);
+    const ids = asks[0]?.input?.requirementIds ?? [];
+    expect(ids).toEqual([
+      "REQ-refund-cap",
+      "REQ-refund-audit",
+      "REQ-refund-fee",
+    ]);
+    expect(asks[0]?.reason).not.toContain("REQ-refund-audit");
+    // The full sentence is rebuilt from what the result still shows: the ids
+    // after the firm requirement, which `otherRules` lists as well.
+    const rest = ids.slice(1);
+    const otherRules = found.data.otherRules;
+    if (!otherRules) throw new Error("expected otherRules");
+    expect(rest).toEqual(otherRules.map((rule) => rule.id));
+    expect(
+      asks[0]?.reason.replace(
+        "(the rest of requirementIds)",
+        `(${rest.join(", ")})`,
+      ),
+    ).toBe(otherRulesQuestion(rest.map((id) => ({ id }) as never)));
   });
 
   test("a firm first result with no others adds no section", async () => {

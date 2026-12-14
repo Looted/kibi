@@ -1,0 +1,17 @@
+{
+  "test_id": "TEST-first-write-fields-in-instructions",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "--isolate",
+      "--max-concurrency=1",
+      "./packages/cli/tests/operations/input-shapes.test.ts",
+      "./packages/cli/tests/commands/agent-instructions-mutation.test.ts",
+      "./packages/mcp/tests/server/tool-profile.test.ts",
+      "./packages/mcp/tests/server/server-start-exact.test.ts"
+    ]
+  ]
+}

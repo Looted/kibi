@@ -871,6 +871,13 @@
           "additionalProperties": true
         }
       },
+      "derivedFields": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
       "siblings": {
         "type": "array",
         "items": {
@@ -958,6 +965,14 @@
             },
             "description": "Each claim recorded for a requirement sent without its inventory contract."
           },
+          "derivedFields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "Each value Kibi computed itself instead of refusing the write: the stored title or status of an update that left it out, and the inventory version, source field, source hash or logic claims of a requirement ({field, action: filled, replaced or ignored})."
+          },
           "implementedBy": {
             "type": "array",
             "items": {
@@ -1042,6 +1057,13 @@
               "additionalProperties": true
             }
           },
+          "derivedFields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
           "implementedBy": {
             "type": "array",
             "items": {
@@ -1080,8 +1102,7 @@
     "type": "object",
     "additionalProperties": false,
     "required": [
-      "id",
-      "upsert"
+      "id"
     ],
     "properties": {
       "id": {
@@ -1090,6 +1111,22 @@
       "upsert": {
         "type": "object",
         "additionalProperties": true
+      },
+      "normalizedInput": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "aliasesApplied": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "notRecorded": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
       },
       "written": {
         "type": "object",

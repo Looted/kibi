@@ -44,7 +44,11 @@ async function packedCliEnforcesPropositionCompleteIngestion(
         title: "Direct incomplete requirement",
         status: "open",
         text_ref: "Service must retain audit records.",
-        semantic_inventory_version: "kibi.semantic-inventory.v1",
+        // A stale or missing contract field is replaced by Kibi; an inventory
+        // entry for a claim the prose does not state is still refused.
+        semantic_inventory: [
+          { claim_key: "CLAIM-0000000000000000", status: "ambiguous" },
+        ],
       },
     }),
   );

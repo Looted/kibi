@@ -71,6 +71,11 @@ import {
   executeChangedCheck,
   runChangedGate,
 } from "./changed-check.js";
+import {
+  type RetryAction,
+  placeholder,
+  retryAction,
+} from "./input-recovery.js";
 import { otherRulesOf } from "./other-rules.js";
 import type { OperationContext, OperationResult } from "./types.js";
 
@@ -225,10 +230,30 @@ export const REVIEW_FIRM_EDIT_DEPS: ReviewFirmEditDeps = {
   now: () => new Date(),
 };
 
-function refuse(message: string): never {
-  throw new KbRejection("VALIDATION_FAILED", message, [
-    { rule: "firm_edit_review_invalid", field: "reviews" },
+const REVIEW_ISSUE = { rule: "firm_edit_review_invalid", field: "reviews" };
+
+/** What a retry puts in a review field only the caller can supply. */
+export const REVIEW_PLACEHOLDERS = {
+  note: "why the change keeps or changes the rule, or what contradicts it",
+  requirementId: "the REQ id the review is about",
+  requestQuote: "the person's own words that the requirement holds as stated",
+  sourceFile: "the edited file",
+  symbol: "the declaration that was edited",
+} as const;
+
+type ReviewField = keyof typeof REVIEW_PLACEHOLDERS;
+
+/** The field that fails a refused review and, when Kibi can fix it, the value to put there. */
+type ReviewFix = Readonly<{ field: ReviewField; fix?: string | undefined }>;
+
+const REVIEW_FIXES = new WeakMap<KbRejection, ReviewFix>();
+
+function refuse(message: string, field?: ReviewField, fix?: string): never {
+  const rejection = new KbRejection("VALIDATION_FAILED", message, [
+    REVIEW_ISSUE,
   ]);
+  if (field !== undefined) REVIEW_FIXES.set(rejection, { field, fix });
+  throw rejection;
 }
 
 type Planned = {
@@ -349,6 +374,10 @@ async function reviewedCode(input: {
         ? `No symbol in ${sourceFile} implements ${requirementId}.`
         : `Symbols there that implement it: ${names.join(", ")}.`
     }`,
+    "symbol",
+    names.length > 0
+      ? placeholder(`one of ${names.slice(0, 8).join(", ")}`)
+      : undefined,
   );
 }
 
@@ -371,18 +400,26 @@ async function planReceipt(
   const requirementId = entry.requirementId.trim();
   const requirement = readWorkspaceRequirement(workspaceRoot, requirementId);
   if (requirement === undefined)
-    refuse(`${requirementId} is not a requirement in .kb/requirements.`);
+    refuse(
+      `${requirementId} is not a requirement in .kb/requirements.`,
+      "requirementId",
+    );
   const successor = supersedingRequirement(workspaceRoot, requirementId);
   if (successor !== undefined)
     refuse(
       `${requirementId} is superseded by ${successor}, so it no longer guards its code; review the edit against ${successor} if that one is firm.`,
+      "requirementId",
     );
   if (!isCurrentFirmRequirement(requirement))
     refuse(
       `${requirementId} is not a current firm requirement, so an edit of its code needs no review.`,
+      "requirementId",
     );
   const outside = () =>
-    refuse(`${entry.sourceFile} is not a file inside the workspace.`);
+    refuse(
+      `${entry.sourceFile} is not a file inside the workspace.`,
+      "sourceFile",
+    );
   const sourceFile =
     normalizeRepoRelativePath(workspaceRoot, entry.sourceFile) ?? outside();
   const absolute =
@@ -417,6 +454,7 @@ async function planReceipt(
   if (note === "")
     refuse(
       `The review of ${name} for ${requirementId} needs a note saying why the change keeps or changes the rule, or what in the code contradicts it.`,
+      "note",
     );
   const requestQuote = entry.requestQuote?.trim();
   const conflictQuestion = entry.conflictQuestion?.trim();
@@ -509,6 +547,7 @@ async function planReceipt(
     else if (verdict === "holds" && !requestQuote)
       refuse(
         `A holds review of ${name} for ${requirementId} needs requestQuote: the person's own words that ${requirementId} holds as stated.`,
+        "requestQuote",
       );
     if (verdict === "holds" && open === undefined)
       refuse(
@@ -844,6 +883,77 @@ async function reviewedFilesCheck(
   }
 }
 
+const REVIEWS_RETRY_REASON =
+  "The same reviews with Kibi's fixes applied: statementVersion set to the current version of each statement shown above, and a placeholder listing the symbols that implement a requirement where the symbol named is not one of them. Replace each <placeholder> with the real value (never invent one only the person can give). Send them only after reading each statement and confirming the verdict is true of the code.";
+
+/**
+ * The same reviews with every fix Kibi can make itself: the current
+ * statement version on each keeps or contradicted review that lacked it or
+ * held a stale one (the refusal shows every statement in full, so the
+ * caller reads each beside its version before sending this), and a
+ * placeholder for each value only the caller can supply, such as the
+ * symbol to choose among those that implement the requirement.
+ */
+export function reviewsRetry(
+  input: ReviewFirmEditInput,
+  results: readonly (Planned | KbRejection)[],
+): RetryAction | undefined {
+  let changed = false;
+  const reviews = input.reviews.map((entry, index) => {
+    const result = results[index] as Planned | KbRejection;
+    const failing =
+      result instanceof KbRejection ? REVIEW_FIXES.get(result) : undefined;
+    if (failing !== undefined) {
+      changed = true;
+      return {
+        ...entry,
+        [failing.field]:
+          failing.fix ?? placeholder(REVIEW_PLACEHOLDERS[failing.field]),
+      };
+    }
+    const version =
+      result instanceof KbRejection ? undefined : result.unattested?.version;
+    if (version === undefined) return entry;
+    changed = true;
+    return { ...entry, statementVersion: version };
+  });
+  return changed
+    ? retryAction(
+        "kb_review_firm_edit",
+        { ...input, reviews },
+        REVIEWS_RETRY_REASON,
+      )
+    : undefined;
+}
+
+/**
+ * One refusal for every review that fails, each line naming its review, so
+ * the caller fixes them all in one call instead of one per call.
+ */
+function reviewsRefusal(
+  input: ReviewFirmEditInput,
+  results: readonly (Planned | KbRejection)[],
+  unattested: readonly Planned[],
+): KbRejection {
+  const refused = results.flatMap((result, index) =>
+    result instanceof KbRejection ? [{ index, rejection: result }] : [],
+  );
+  const parts = [
+    ...refused.map(({ index, rejection }) =>
+      refused.length + (unattested.length > 0 ? 1 : 0) === 1
+        ? rejection.message
+        : `Review ${index + 1}: ${rejection.message}`,
+    ),
+    ...(unattested.length > 0 ? [unattestedKeepsMessage(unattested)] : []),
+  ];
+  return new KbRejection(
+    "VALIDATION_FAILED",
+    parts.join("\n"),
+    [REVIEW_ISSUE],
+    reviewsRetry(input, results),
+  );
+}
+
 export async function executeReviewFirmEdit(
   input: ReviewFirmEditInput,
   context: OperationContext,
@@ -851,25 +961,33 @@ export async function executeReviewFirmEdit(
 ): Promise<OperationResult<Record<string, unknown>>> {
   const workspaceRoot = context.workspaceRoot;
   const recordedAt = deps.now().toISOString();
-  const planned: Planned[] = [];
+  const results: (Planned | KbRejection)[] = [];
   for (const entry of input.reviews)
-    planned.push(
+    results.push(
       await planReceipt(
         entry,
         workspaceRoot,
         deps,
         recordedAt,
         input.staged === true,
-      ),
+      ).catch((error: unknown) => {
+        if (error instanceof KbRejection) return error;
+        throw error;
+      }),
     );
+  const planned = results.filter(
+    (result): result is Planned => !(result instanceof KbRejection),
+  );
+  const refused = planned.length < results.length;
   const paths = planned.map((entry) => entry.path);
   const duplicate = paths.find(
     (entry, index) => paths.indexOf(entry) !== index,
   );
-  if (duplicate !== undefined)
+  if (duplicate !== undefined && !refused)
     refuse(`Two reviews name the same requirement and symbol (${duplicate}).`);
   const unattested = planned.filter((entry) => entry.unattested !== undefined);
-  if (unattested.length > 0) refuse(unattestedKeepsMessage(unattested));
+  if (refused || unattested.length > 0)
+    throw reviewsRefusal(input, results, unattested);
   const contradicted = new Set(
     planned
       .filter((entry) => entry.receipt.verdict === "contradicted")

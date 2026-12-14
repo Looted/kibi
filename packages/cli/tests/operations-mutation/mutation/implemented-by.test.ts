@@ -10,7 +10,12 @@ import {
   type ImplementedByDeps,
   type PluginDeclarations,
   executeUpsertRequest,
+  fileDeclarations,
+  isUnresolvedSymbol,
+  listed,
   pluginDeclarations,
+  symbolChoice,
+  upsertRetry,
   writtenRequirementOf,
 } from "../../../src/operations/mutation/implemented-by.js";
 import { quantityWarnings } from "../../../src/operations/mutation/quantity-warnings.js";
@@ -18,7 +23,9 @@ import type {
   UpsertInput,
   UpsertPayload,
 } from "../../../src/operations/mutation/types.js";
+import { FIRM_REF_ISSUE } from "../../../src/operations/mutation/upsert.js";
 import * as maintenance from "../../../src/plugins/maintenance-source-analysis.js";
+import { RETRY_REASON } from "../../../src/public/operations/input-recovery.js";
 import type {
   FilesystemPort,
   OperationContext,
@@ -144,17 +151,21 @@ function req(implementedBy: unknown, extra: Partial<UpsertInput> = {}) {
   } as UpsertInput;
 }
 
-async function refusal(
-  input: UpsertInput,
-  using: ImplementedByDeps = deps(),
-): Promise<KbRejection> {
+async function rejection(attempt: Promise<unknown>): Promise<KbRejection> {
   try {
-    await executeUpsertRequest(input, CONTEXT, using);
+    await attempt;
   } catch (error) {
     if (error instanceof KbRejection) return error;
     throw error;
   }
   throw new Error("expected a refusal");
+}
+
+function refusal(
+  input: UpsertInput,
+  using: ImplementedByDeps = deps(),
+): Promise<KbRejection> {
+  return rejection(executeUpsertRequest(input, CONTEXT, using));
 }
 
 describe("executeUpsertRequest", () => {
@@ -1144,5 +1155,382 @@ describe("code links in languages the built-in extractor does not read", () => {
     } finally {
       thrown.mockRestore();
     }
+  });
+});
+
+describe("fileDeclarations", () => {
+  test("names the declarations an implementedBy symbol may use", async () => {
+    const declared = await fileDeclarations("src/keys.ts", "REQ-x", CONTEXT);
+    expect(declared.file).toBe("src/keys.ts");
+    expect(declared.names).toEqual([
+      "Audit.rotate",
+      "KeyStore.revoke",
+      "KeyStore.rotate",
+      "expireKey",
+    ]);
+    expect(declared.resolves("expireKey")).toBe(true);
+    expect(declared.resolves("KeyStore.rotate")).toBe(true);
+    // A coarse class, a name two classes share, and a name that is not there.
+    expect(declared.resolves("KeyStore")).toBe(false);
+    expect(declared.resolves("rotate")).toBe(false);
+    expect(declared.resolves("nothing")).toBe(false);
+  });
+
+  test("a file outside the workspace or one that cannot be read is refused as kb_upsert refuses it", async () => {
+    const outside = await rejection(
+      fileDeclarations("../keys.ts", "REQ-x", CONTEXT, deps()),
+    );
+    expect(outside.message).toBe(
+      "Upsert of REQ-x rejected: implementedBy names ../keys.ts, which is not a file inside the workspace.",
+    );
+    const gone = await rejection(
+      fileDeclarations("src/gone.ts", "REQ-x", CONTEXT),
+    );
+    expect(gone.message).toBe(
+      "Upsert of REQ-x rejected: implementedBy names src/gone.ts, which cannot be read.",
+    );
+  });
+
+  test("a file in another language is read by the project's plugin", async () => {
+    const plugin: PluginDeclarations = {
+      candidates: [{ name: "Add", kind: "function" } as never],
+      aliases: new Map(),
+    };
+    const declared = await fileDeclarations(
+      "src/a.go",
+      "REQ-x",
+      CONTEXT,
+      deps({ plugin }),
+    );
+    expect(declared.names).toEqual(["Add"]);
+    expect(declared.resolves("Add")).toBe(true);
+  });
+});
+
+describe("symbolChoice and isUnresolvedSymbol", () => {
+  test("a placeholder lists the declarations to choose from, even when there is one", () => {
+    expect(symbolChoice(["only"])).toBe("<one of only>");
+    expect(symbolChoice([])).toBe(
+      "<a declaration in that file that implements it>",
+    );
+    expect(symbolChoice(["a", "b"])).toBe("<one of a, b>");
+    const nine = Array.from({ length: 9 }, (_, index) => `f${index}`);
+    expect(symbolChoice(nine)).toBe("<one of f0, f1, f2, f3, f4, f5, f6, f7>");
+    expect(symbolChoice(nine.slice(0, 8))).toBe(
+      "<one of f0, f1, f2, f3, f4, f5, f6, f7>",
+    );
+  });
+
+  test("a refusal is an unresolved symbol when it carries kb_upsert's rule", () => {
+    const unresolved = new KbRejection("VALIDATION_FAILED", "m", [
+      { rule: "implemented_by_unresolved", field: "implementedBy" },
+    ]);
+    expect(isUnresolvedSymbol(unresolved)).toBe(true);
+    expect(
+      isUnresolvedSymbol(new KbRejection("VALIDATION_FAILED", "m", [])),
+    ).toBe(false);
+    expect(isUnresolvedSymbol(new Error("m"))).toBe(false);
+    expect(listed(["a", "b"])).toBe("a, b");
+  });
+});
+
+describe("a refused kb_upsert carries the call to send again", () => {
+  const refused = async (
+    input: UpsertInput,
+    using: ImplementedByDeps = deps(),
+  ) => (await refusal(input, using)).retry;
+
+  test("an implementedBy symbol that does not resolve is a placeholder listing the file's declarations", async () => {
+    const context = contextWith({
+      "src/keys.ts": SOURCE,
+      "src/one.ts": "export function only() {}\n",
+    });
+    const input = req([
+      { sourceFile: "src/one.ts", symbol: "wrong" },
+      { sourceFile: "src/keys.ts", symbol: "expireKey" },
+      { sourceFile: "src/keys.ts", symbol: "expire", coveredBy: ["TEST-a"] },
+      { sourceFile: "src/gone.ts", symbol: "x" },
+    ]);
+    const error = await rejection(executeUpsertRequest(input, context, deps()));
+    expect(error.retry).toEqual({
+      operation: "kb_upsert",
+      reason: RETRY_REASON,
+      input: {
+        ...input,
+        implementedBy: [
+          { sourceFile: "src/one.ts", symbol: "<one of only>" },
+          { sourceFile: "src/keys.ts", symbol: "expireKey" },
+          {
+            sourceFile: "src/keys.ts",
+            symbol:
+              "<one of Audit.rotate, KeyStore.revoke, KeyStore.rotate, expireKey>",
+            coveredBy: ["TEST-a"],
+          },
+          { sourceFile: "src/gone.ts", symbol: "x" },
+        ],
+      },
+    });
+    expect(error.message).toContain("implementedBy symbol wrong");
+  });
+
+  test("a refusal no symbol explains has no retry", async () => {
+    expect(
+      await refused(
+        req([{ sourceFile: "src/keys.ts", symbol: "expireKey" }], {
+          type: "scenario",
+        }),
+      ),
+    ).toBeUndefined();
+    expect(await refused(req([]))).toBeUndefined();
+    // A malformed entry is refused before any file is read.
+    for (const entry of ["text", { sourceFile: "src/keys.ts" }])
+      expect(await refused(req([entry]))).toBeUndefined();
+    expect(
+      await refused(
+        req([{ sourceFile: "src/keys.ts", symbol: "KeyStore.rotate" }]),
+        {
+          ...deps(),
+          execute: async () => {
+            throw new KbRejection("VALIDATION_FAILED", "other", []);
+          },
+        },
+      ),
+    ).toBeUndefined();
+  });
+
+  test("a retry too large to repeat is left out", async () => {
+    const input = req([{ sourceFile: "src/keys.ts", symbol: "expire" }], {
+      document: { body: "b".repeat(3000) },
+    } as never);
+    expect(await refused(input)).toBeUndefined();
+  });
+
+  test("a firm decision without human words gets a placeholder for them", async () => {
+    const firm = new KbRejection("ENTITY_VALIDATION_FAILED", "firm needs ref", [
+      FIRM_REF_ISSUE,
+    ]);
+    const using = {
+      ...deps(),
+      execute: async () => {
+        throw firm;
+      },
+    };
+    const plain = {
+      type: "req",
+      id: "REQ-x",
+      properties: { title: "T", status: "open", firmness: "firm" },
+    } as UpsertInput;
+    expect(await refused(plain, using)).toEqual({
+      operation: "kb_upsert",
+      reason: RETRY_REASON,
+      input: {
+        ...plain,
+        properties: {
+          ...plain.properties,
+          origin: { ref: "<the person's words>" },
+        },
+      },
+    });
+    const withOrigin = {
+      ...plain,
+      properties: { ...plain.properties, origin: { kind: "human" } },
+    } as UpsertInput;
+    expect((await refused(withOrigin, using))?.input.properties).toMatchObject({
+      origin: { kind: "human", ref: "<the person's words>" },
+    });
+    const bare = { type: "req", id: "REQ-x" } as UpsertInput;
+    expect((await refused(bare, using))?.input.properties).toEqual({
+      origin: { ref: "<the person's words>" },
+    });
+  });
+
+  describe("a dry run that finds the payload invalid", () => {
+    const invalidPreview = (rejection: unknown) => ({
+      ...deps(),
+      execute: async () =>
+        ({
+          content: [{ type: "text", text: "invalid" }],
+          structuredContent: {
+            valid: false,
+            errors: ["firm needs ref"],
+            rejection,
+            dryRun: true,
+          },
+        }) as unknown as OperationResult<UpsertPayload>,
+    });
+    const plain = {
+      type: "req",
+      id: "REQ-x",
+      dryRun: true,
+      properties: { title: "T", status: "open", firmness: "firm" },
+    } as UpsertInput;
+
+    test("lists the corrected call as its next action, still a dry run", async () => {
+      const result = await executeUpsertRequest(
+        plain,
+        CONTEXT,
+        invalidPreview({
+          code: "ENTITY_VALIDATION_FAILED",
+          issues: [FIRM_REF_ISSUE],
+        }),
+      );
+      expect(result.structuredContent).toMatchObject({
+        valid: false,
+        nextActions: [
+          {
+            operation: "kb_upsert",
+            reason: RETRY_REASON,
+            required: true,
+            input: {
+              ...plain,
+              properties: {
+                ...plain.properties,
+                origin: { ref: "<the person's words>" },
+              },
+            },
+          },
+        ],
+      });
+    });
+
+    test("is left as it is when no fix is known, or it has no rejection", async () => {
+      for (const rejection of [
+        { code: "VALIDATION_FAILED", issues: [] },
+        undefined,
+      ]) {
+        const result = await executeUpsertRequest(
+          plain,
+          CONTEXT,
+          invalidPreview(rejection),
+        );
+        expect(
+          (result.structuredContent as { nextActions?: unknown }).nextActions,
+        ).toBeUndefined();
+      }
+      const valid = await executeUpsertRequest(plain, CONTEXT, deps());
+      expect(
+        (valid.structuredContent as { nextActions?: unknown }).nextActions,
+      ).toBeUndefined();
+    });
+  });
+
+  describe("a dry run result that is not an invalid payload is returned as it is", () => {
+    const plain = {
+      type: "req",
+      id: "REQ-x",
+      dryRun: true,
+      properties: { title: "T", status: "open", firmness: "firm" },
+    } as UpsertInput;
+    const returning = (structuredContent: unknown) => ({
+      ...deps(),
+      execute: async () =>
+        ({
+          content: [{ type: "text", text: "preview" }],
+          structuredContent,
+        }) as unknown as OperationResult<UpsertPayload>,
+    });
+
+    test("a valid payload that names a rejection, and a result with no payload", async () => {
+      const valid = {
+        valid: true,
+        errors: [],
+        dryRun: true,
+        rejection: {
+          code: "ENTITY_VALIDATION_FAILED",
+          issues: [FIRM_REF_ISSUE],
+        },
+      };
+      expect<unknown>(
+        (await executeUpsertRequest(plain, CONTEXT, returning(valid)))
+          .structuredContent,
+      ).toEqual(valid);
+      expect(
+        (await executeUpsertRequest(plain, CONTEXT, returning(undefined)))
+          .structuredContent,
+      ).toBeUndefined();
+    });
+  });
+
+  test("a refusal no fix is known for is thrown as the same refusal", async () => {
+    const plain = new KbRejection("VALIDATION_FAILED", "other", []);
+    const thrown = await executeUpsertRequest(
+      req([{ sourceFile: "src/keys.ts", symbol: "KeyStore.rotate" }]),
+      CONTEXT,
+      {
+        ...deps(),
+        execute: async () => {
+          throw plain;
+        },
+      },
+    ).catch((failure: unknown) => failure);
+    expect(thrown).toBe(plain);
+  });
+
+  test("an unrelated refusal of an unresolved-looking implementedBy gets no symbol fix", async () => {
+    const other = new KbRejection("VALIDATION_FAILED", "other", [
+      { rule: "something_else", field: "x" },
+    ]);
+    expect(
+      await upsertRetry(
+        other,
+        req([{ sourceFile: "src/keys.ts", symbol: "wrong" }]),
+        CONTEXT,
+        deps(),
+      ),
+    ).toBeUndefined();
+  });
+
+  test("a write that is not a requirement is returned without a follow-up read", async () => {
+    let read = false;
+    const reads = new Proxy({} as CaptureReads, {
+      get: () => {
+        read = true;
+        throw new Error("no follow-up read for a fact");
+      },
+    });
+    const fact = {
+      type: "fact",
+      id: "FACT-x",
+      properties: { title: "F" },
+    } as UpsertInput;
+    const result = await executeUpsertRequest(fact, CONTEXT, deps({ reads }));
+    expect(read).toBe(false);
+    expect(result.content).toEqual([{ type: "text", text: "wrote FACT-x" }]);
+    expect(result.structuredContent).toEqual(
+      payload({ warnings: ["warned FACT-x"] }),
+    );
+    // Nothing of the write is read back for it, whatever it returned.
+    expect(
+      await executeUpsertRequest(fact, CONTEXT, deps({ empty: true })),
+    ).toEqual({ content: [] });
+  });
+
+  test("a refusal that has a retry, or any other failure, is returned as it is", async () => {
+    const own = new KbRejection(
+      "ENTITY_VALIDATION_FAILED",
+      "firm needs ref",
+      [FIRM_REF_ISSUE],
+      { operation: "kb_record", input: {}, reason: "mine" },
+    );
+    const input = req([
+      { sourceFile: "src/keys.ts", symbol: "KeyStore.rotate" },
+    ]);
+    expect(
+      await executeUpsertRequest(input, CONTEXT, {
+        ...deps(),
+        execute: async () => {
+          throw own;
+        },
+      }).catch((failure: unknown) => failure),
+    ).toBe(own);
+    const broken = new Error("disk full");
+    expect(
+      await executeUpsertRequest(input, CONTEXT, {
+        ...deps(),
+        execute: async () => {
+          throw broken;
+        },
+      }).catch((failure: unknown) => failure),
+    ).toBe(broken);
   });
 });

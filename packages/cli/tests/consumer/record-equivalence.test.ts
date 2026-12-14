@@ -149,12 +149,33 @@ const CASES: readonly Case[] = [
     },
   },
   {
-    name: "the same statement again, as a new requirement",
+    name: "another rule that starts with the same words, as a new requirement",
     input: {
-      statement: "The quota page must list at most twenty client calls.",
+      statement: "The quota page must list at most twenty client calls a day.",
       why: "Restated by the gateway team.",
       saidBy: "agent",
       code: [{ file: "src/page.ts", symbol: "render" }],
+    },
+  },
+  {
+    name: "a rule written in other shapes: one code string, origin, rationale, extra fields",
+    input: {
+      statement: "Quota page rows must be joined one to a line.",
+      rationale: "Support copies the rows into tickets.",
+      type: "req",
+      title: "Rows",
+      tags: ["quota"],
+      origin: { kind: "human", ref: "one row per line, please" },
+      code: "src/page.ts#render",
+    },
+  },
+  {
+    name: "a rule whose code is one file#symbol string",
+    input: {
+      statement: "A quota page must never hold more than twenty rows.",
+      why: "Reason not stated",
+      saidBy: "agent",
+      code: "src/quota.ts#capCalls",
     },
   },
 ];
@@ -177,7 +198,11 @@ describe("kb_record equals kb_upsert of its payload then kb_check changed:true",
       };
       expect(upsert.status).toBe("success");
       const files = [
-        ...new Set((input.code as Array<{ file: string }>).map((c) => c.file)),
+        ...new Set(
+          (
+            data.upsert as { implementedBy: Array<{ sourceFile: string }> }
+          ).implementedBy.map((c) => c.sourceFile),
+        ),
       ];
       const gate = upserted.kibi([
         "check",
@@ -191,15 +216,24 @@ describe("kb_record equals kb_upsert of its payload then kb_check changed:true",
         stdout: gate.stdout,
       });
 
+      // The steps and approvals are the result's own, not repeated in `written`.
+      const {
+        nextActions: _steps,
+        approvalsNeeded: _approvals,
+        ...written
+      } = upsert.data;
       expect(normalized(data.written, recorded)).toEqual(
-        normalized(upsert.data, upserted),
+        normalized(written, upserted),
       );
       expect(normalized(data.verdict, recorded)).toEqual(
         normalized(verdict, upserted),
       );
       expect(data.commitAllowed).toBe(verdict.commitAllowed);
-      expect(data.nextActions).toEqual(
-        (upsert.data.nextActions as unknown[] | undefined) ?? [],
+      expect(normalized(data.nextActions, recorded)).toEqual(
+        normalized(
+          (upsert.data.nextActions as unknown[] | undefined) ?? [],
+          upserted,
+        ),
       );
       expect(documents(recorded)).toEqual(documents(upserted));
       expect(requirement(recorded, id)).toEqual(requirement(upserted, id));
@@ -216,21 +250,113 @@ describe("kb_record equals kb_upsert of its payload then kb_check changed:true",
     expect(ids).toContain("REQ-quota-page-list-most-twenty-client-2");
   });
 
-  test("a firm rule without a quote is refused the same way by both", () => {
+  test("a firm rule without a quote is refused by both, and kb_record says what to send", () => {
     const input = {
       statement: "Quota pages must never list archived clients.",
       why: "Archived clients confuse support.",
       saidBy: "user",
       code: [{ file: "src/quota.ts", symbol: "capCalls" }],
     };
-    const preview = recorded.json(["record"], { ...input, dryRun: true });
+    const preview = recorded.json(["record"], {
+      ...input,
+      quote: "no archived clients",
+      dryRun: true,
+    });
     const payload = (preview.data as Json).upsert as Json;
+    const properties = payload.properties as Json;
+    const { ref: _ref, ...origin } = properties.origin as Json;
     const record = recorded.json(["record"], input);
-    const upsert = upserted.json(["upsert"], payload);
+    const upsert = upserted.json(["upsert"], {
+      ...payload,
+      properties: { ...properties, origin },
+    });
     expect(record.status).toBe("error");
-    expect(normalized(record.error, recorded)).toEqual(
-      normalized(upsert.error, upserted),
+    expect(upsert.status).toBe("error");
+    expect((record.error as Json).message).toContain(
+      "needs their words as quote",
     );
+    const [retry] = record.nextActions as Json[];
+    expect(retry).toMatchObject({
+      operation: "kb_record",
+      input: { ...input, quote: "<the person's words>" },
+      required: true,
+    });
+    const [upsertRetry] = upsert.nextActions as Json[];
+    expect(upsertRetry).toMatchObject({ operation: "kb_upsert" });
+    expect(
+      ((upsertRetry?.input as Json).properties as { origin: { ref: string } })
+        .origin.ref,
+    ).toBe("<the person's words>");
     expect(documents(recorded)).toEqual(documents(upserted));
+  }, 300_000);
+
+  test("a statement a current requirement already states is not recorded again", () => {
+    const before = documents(recorded);
+    const again = recorded.json(["record"], {
+      statement: "  the quota page MUST list at most   twenty client calls ",
+      why: "Said again.",
+      saidBy: "agent",
+      code: [{ file: "src/page.ts", symbol: "render" }],
+    });
+    expect(again.status).toBe("success");
+    expect(again.data).toMatchObject({
+      id: "REQ-quota-page-list-most-twenty-client",
+      status: "already_recorded",
+    });
+    expect(documents(recorded)).toEqual(before);
+  }, 300_000);
+
+  test("a code entry that names only a file is refused with the file's declarations, even for one", () => {
+    const before = documents(recorded);
+    for (const code of [
+      "src/page.ts",
+      "src/page.ts:3",
+      [{ file: "src/page.ts" }],
+    ]) {
+      const refused = recorded.json(["record"], {
+        statement: "A quota page must be rendered by the page renderer.",
+        why: "Reason not stated",
+        saidBy: "agent",
+        code,
+      });
+      expect(refused.status).toBe("error");
+      expect((refused.error as Json).message).toContain(
+        "Declarations kb_upsert accepts as an implementedBy link: render",
+      );
+      const [retry] = refused.nextActions as Json[];
+      expect(((retry?.input as Json).code as Json[])[0]).toEqual({
+        file: "src/page.ts",
+        symbol: "<one of render>",
+      });
+    }
+    expect(documents(recorded)).toEqual(before);
+  }, 300_000);
+
+  test("a duplicate lists what the call carries that the requirement does not record", () => {
+    const before = documents(recorded);
+    const again = recorded.json(["record"], {
+      statement: "The quota page must list at most twenty client calls.",
+      why: "A different reason.",
+      saidBy: "user",
+      quote: "twenty, please",
+      code: [{ file: "src/quota.ts", symbol: "pageSize" }],
+      test: "TEST-quota-cap",
+    });
+    expect(again.status).toBe("success");
+    const data = again.data as Json;
+    expect(data.status).toBe("already_recorded");
+    expect(data.notRecorded).toEqual([
+      expect.stringContaining("quote:"),
+      expect.stringContaining("why:"),
+      "code: src/quota.ts#pageSize is not linked to REQ-quota-page-list-most-twenty-client",
+      "test: TEST-quota-cap does not verify REQ-quota-page-list-most-twenty-client",
+    ]);
+    expect((data.nextActions as Json[])[0]).toMatchObject({
+      operation: "kb_upsert",
+      input: { id: "REQ-quota-page-list-most-twenty-client" },
+    });
+    // The requirement is already firm, so no firm change is asked for.
+    expect(data.approvalsNeeded).toBeUndefined();
+    expect(documents(recorded)).toEqual(before);
   }, 300_000);
 });

@@ -570,3 +570,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-38f3ea5638df
+  - type: implements
+    from: SYM-search-answer-compact-search-answer
+    to: REQ-kb-search-result-text-once
+    created_at: 2026-12-13T19:34:44.668Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-18c171830acc
+  - type: covered_by
+    from: SYM-search-answer-compact-search-answer
+    to: TEST-kb-search-result-text-once
+    created_at: 2026-12-13T19:38:55.159Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7d7d938a84a2

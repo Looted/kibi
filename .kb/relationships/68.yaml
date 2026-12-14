@@ -489,3 +489,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4db1fe28efc4
+  - type: assumes
+    from: SCEN-NEG-record-stated-shapes
+    to: FACT-NEG-record-stated-shapes
+    created_at: 2026-12-13T19:39:05.398Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fc5598cf4163

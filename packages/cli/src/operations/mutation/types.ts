@@ -114,6 +114,15 @@ export type UpsertPayload = {
     readonly claim_text: string;
     readonly advisor_status?: string;
   }[];
+  /**
+   * What Kibi filled in or replaced because it computes the value from the
+   * entity: the stored title and status of an update that left them out, and
+   * the inventory version, source field, source hash and logic claims.
+   */
+  readonly derivedFields?: readonly {
+    readonly field: string;
+    readonly action: "filled" | "replaced" | "ignored";
+  }[];
   /** For a requirement sent with implementedBy: the symbol each entry linked. */
   readonly implementedBy?: readonly ImplementedByLink[];
   readonly status?: "committed_with_repairs";
@@ -213,6 +222,15 @@ export type ValidateUpsertPayload = {
     readonly status: string;
     readonly claim_text: string;
     readonly advisor_status?: string;
+  }[];
+  /**
+   * What Kibi filled in or replaced because it computes the value from the
+   * entity: the stored title and status of an update that left them out, and
+   * the inventory version, source field, source hash and logic claims.
+   */
+  readonly derivedFields?: readonly {
+    readonly field: string;
+    readonly action: "filled" | "replaced" | "ignored";
   }[];
   /**
    * When the payload is invalid and the write would refuse it with a coded

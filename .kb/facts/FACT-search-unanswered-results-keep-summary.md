@@ -1,5 +1,5 @@
 ---
-title: 'Search: results the answer does not quote that lack their summary fields = 0'
+title: 'Search: results the answer does not quote that lack a summary field their line does not spell out = 0'
 status: active
 fact_kind: property_value
 subject_key: kibi.discovery.search
@@ -7,8 +7,8 @@ property_key: unquoted_results_without_summary_fields
 operator: eq
 value_type: int
 value_int: 0
-claim_key: CLAIM-E619CE0BAF7D413D
-claim_text: Every other result keeps its summary fields
+claim_key: CLAIM-F842B05FEAD1928E
+claim_text: Every other result keeps the summary fields its own line does not already spell out
 text_ref: REQ-kb-search-answered-results-identity-only
 tags:
   - strict-modeling

@@ -482,3 +482,66 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e8229ca652ec
+  - type: assumes
+    from: SCEN-NEG-search-result-text-once
+    to: FACT-NEG-search-result-text-once
+    created_at: 2026-12-13T19:38:25.673Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9d1a3ef50a91
+  - type: assumes
+    from: SCEN-NEG-search-result-text-once
+    to: FACT-NEG-next-actions-repeated
+    created_at: 2026-12-13T23:30:05.870Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5e65b0f99151
+  - type: constrains
+    from: REQ-upsert-fills-derived-fields
+    to: FACT-SUBJECT-kibi-upsert-derived-fields
+    created_at: 2026-12-14T08:15:06.650Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f2378d75dd66
+  - type: requires_property
+    from: REQ-upsert-fills-derived-fields
+    to: FACT-PROP-upsert-derivable-values-derived
+    created_at: 2026-12-14T08:15:06.714Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4fbf2666eebc
+  - type: requires_property
+    from: REQ-upsert-fills-derived-fields
+    to: FACT-PROP-upsert-derived-values-reported
+    created_at: 2026-12-14T08:15:06.753Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7bae7f4a61a6
+  - type: requires_property
+    from: REQ-upsert-fills-derived-fields
+    to: FACT-PROP-upsert-coherence-failures-refused
+    created_at: 2026-12-14T08:15:06.780Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d03f207e9317
+  - type: specified_by
+    from: REQ-upsert-fills-derived-fields
+    to: SCEN-upsert-fills-derived-fields
+    created_at: 2026-12-14T08:15:06.813Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-84ced4b66397
+  - type: specified_by
+    from: REQ-upsert-fills-derived-fields
+    to: SCEN-NEG-upsert-fills-derived-fields
+    created_at: 2026-12-14T08:15:06.877Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5f502bd3154c
+  - type: verified_by
+    from: REQ-upsert-fills-derived-fields
+    to: TEST-upsert-fills-derived-fields
+    created_at: 2026-12-14T08:15:06.897Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3306022f3d36

@@ -545,3 +545,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3449665b5291
+  - type: implements
+    from: SYM-cli-other-rules-of
+    to: REQ-kb-search-result-text-once
+    created_at: 2026-12-13T19:34:43.468Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c6010472ccee
+  - type: covered_by
+    from: SYM-cli-other-rules-of
+    to: TEST-kb-search-result-text-once
+    created_at: 2026-12-13T19:38:52.230Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-010d36fe9207

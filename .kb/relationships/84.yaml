@@ -468,3 +468,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6586456b94f7
+  - type: assumes
+    from: SCEN-kb-record-upsert-equivalence
+    to: FACT-kb-record-dry-run-payload
+    created_at: 2026-12-13T23:30:43.488Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ea0f2a4726a8

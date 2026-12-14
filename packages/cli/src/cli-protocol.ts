@@ -1,5 +1,10 @@
 import Ajv2020 from "ajv/dist/2020.js";
-import { InputError, OperationError, isKbRejection } from "./cli-errors.js";
+import {
+  InputError,
+  OperationError,
+  isKbRejection,
+  retryOf,
+} from "./cli-errors.js";
 import { loadOperationSpec } from "./cli-operation-loader.js";
 import { isOperationName } from "./cli-operation-metadata.js";
 import {
@@ -10,13 +15,18 @@ import {
   QUERY_LIMIT_EXCEEDED_CODE,
   queryLimitExceededOf,
 } from "./engine-limits.js";
+import {
+  RETRY_REASON,
+  type RetryAction,
+  retryAction,
+} from "./public/operations/input-recovery.js";
 import { fitOperationResult } from "./public/operations/result-budget.js";
 import {
   operationData,
   toKibiResult,
 } from "./public/operations/result-envelope.js";
 import type { OperationContext } from "./public/operations/runtime-types.js";
-import type { OperationSpec } from "./public/operations/types.js";
+import type { KibiResult, OperationSpec } from "./public/operations/types.js";
 import type { OperationEffect } from "./public/operations/types.js";
 import { detachedReadOnlyDiagnostic } from "./runtime/detached-snapshot.js";
 import { noteCliThrownError } from "./usage-telemetry.js";
@@ -64,6 +74,16 @@ export function envelopeErrorLine(code: string): string {
   return `Error [${code}]: see error.message in the JSON result on stdout\n`;
 }
 
+/** A retry as the envelope's next action. */
+function retryStep(retry: RetryAction): KibiResult["nextActions"][number] {
+  return {
+    operation: retry.operation,
+    input: retry.input,
+    reason: retry.reason,
+    required: true,
+  };
+}
+
 function errorResult(
   operation: string,
   error: InputError | OperationError,
@@ -74,6 +94,9 @@ function errorResult(
   },
   attempted = true,
   details?: unknown,
+  retry: RetryAction | undefined = error instanceof InputError
+    ? error.retry
+    : undefined,
 ): CliProtocolResult {
   const envelope = toKibiResult(
     spec ?? {
@@ -85,6 +108,8 @@ function errorResult(
     {
       status: "error",
       attempted,
+      // The corrected call, when the refusal carries one.
+      ...(retry !== undefined ? { nextActions: [retryStep(retry)] } : {}),
       error: {
         code: error.code,
         message: error.detail,
@@ -180,13 +205,20 @@ export async function executeOperation(
   }
   const spec = await loadOperationSpec(catalogName);
 
-  const prepared = prepareOperationInput(input, spec.businessInputSchema);
+  const prepared = prepareOperationInput(
+    input,
+    spec.businessInputSchema,
+    spec.inputRecovery,
+  );
   if (!prepared.valid) {
     return errorResult(
       catalogName,
       new InputError(
         "VALIDATION_FAILED",
         `${prepared.errors.join("; ")}. Run 'kibi ${spec.cliName.replaceAll(" ", "-")} --schema' to print the input fields and allowed values.`,
+        prepared.retryInput === undefined
+          ? undefined
+          : retryAction(spec.name, prepared.retryInput, RETRY_REASON),
       ),
       spec,
       false,
@@ -267,6 +299,9 @@ export async function executeOperation(
           !isKbRejection(error),
         ),
         spec,
+        true,
+        undefined,
+        retryOf(error),
       );
     }
     return errorResult(

@@ -293,3 +293,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4cdc93646b66
+  - type: implements
+    from: SYM-implemented-by-is-unresolved-symbol
+    to: REQ-kb-record-code-needs-symbol
+    created_at: 2026-12-13T23:36:45.211Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9e2aae6c3ee2
+  - type: covered_by
+    from: SYM-implemented-by-is-unresolved-symbol
+    to: TEST-kb-record-stated-shapes
+    created_at: 2026-12-13T23:36:45.224Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-92b8d2700807

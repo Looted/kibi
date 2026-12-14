@@ -1,0 +1,20 @@
+{
+  "test_id": "TEST-upsert-fills-derived-fields",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "--isolate",
+      "--max-concurrency=1",
+      "./packages/cli/tests/operations-mutation/mutation/derived-fields.test.ts",
+      "./packages/cli/tests/operations-mutation/mutation/upsert-validation.test.ts",
+      "./packages/cli/tests/operations-mutation/mutation/firm-decision-guard.test.ts",
+      "./packages/cli/tests/operations-mutation/mutation/implemented-by.test.ts",
+      "./packages/cli/tests/operations/mutation.test.ts",
+      "./packages/cli/tests/consumer/upsert-review-lanes.test.ts",
+      "./packages/cli/tests/consumer/related-requirement-unmodeled.test.ts"
+    ]
+  ]
+}

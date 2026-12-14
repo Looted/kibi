@@ -643,3 +643,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f6ae086b30aa
+  - type: assumes
+    from: SCEN-opencode-registers-bundled-skills
+    to: FACT-PROP-opencode-skills-folder-registered
+    created_at: 2026-12-14T08:11:21.096Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-676b75be539c
+  - type: assumes
+    from: SCEN-opencode-registers-bundled-skills
+    to: FACT-PROP-opencode-user-skill-paths-kept
+    created_at: 2026-12-14T08:11:21.167Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c59d1b480cb5

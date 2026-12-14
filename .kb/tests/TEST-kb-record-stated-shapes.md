@@ -1,0 +1,59 @@
+---
+title: kb_record reads near-miss shapes, refuses a file-only code entry, and returns a duplicate statement with what it does not record
+status: pending
+priority: must
+verification_scope: end_to_end
+verification_perspective: internal
+tags:
+  - capture
+  - agent-writes
+proof_contract:
+  version: kibi.proof-contract.v1
+  integration: self-proof
+  required_proofs:
+    - symbol_id: SYM-test-kb-record-stated-shapes
+      target: default
+  success_policy: all_required_first_attempt
+origin:
+  kind: agent
+  recorded_at: '2026-12-13T19:39:30.756Z'
+id: TEST-kb-record-stated-shapes
+type: test
+proof_receipts:
+  - version: kibi.proof-receipt.v2
+    receipt_id: PR-3ec130c6f6860cfe0dcb6a73
+    test_id: TEST-kb-record-stated-shapes
+    scope: end_to_end
+    outcome: passed
+    code_snapshot: 2e9f3e870dd223e42b1bcaadfe20e3130983fb2e7559ef358354e93d149c11af
+    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
+    started_at: '2026-12-14T09:05:03.383Z'
+    finished_at: '2026-12-14T09:07:04.175Z'
+    artifact_digest: 7ff45faee2195c212d834545fdbc0990a615640e789d3af55705426866029172
+    contract_hash: 38c3017551aca24cfde82be43c05dea99b82819261862e65c706f474b0338276
+    binding_hash: fa7267e53eb6c25df9f867b45f1508830042d5c512aa3f92504082f72e8d59c8
+    fingerprint: fd838ef2685b54b263c1f3e4ec268444a1a2ea8e9cd0be3270c2225210b0545f
+    fingerprint_components:
+      contract: 38c3017551aca24cfde82be43c05dea99b82819261862e65c706f474b0338276
+      integration: 41d3ed0ab7afab1838edccfd3c24450bd77214cd1a41cdc82378e69a99b2e84f
+      command: 7c365191a875641a88c83d96feedbb95a8c54007a2602b1eaa2e7742d2ae0e24
+      bindings: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      producer: 3f1ef45ea6f7a150dff44ba43ea098e729d8dcd4e35f67bb455191a7f38609be
+    integration_id: self-proof
+    producer:
+      name: kibi-command-producer
+    command_argv:
+      - node
+      - scripts/run-proof-producer.mjs
+    run_outcome: passed
+    proof_results:
+      - symbol_id: SYM-test-kb-record-stated-shapes
+        target: default
+        outcome: passed
+        binding: aggregate_run
+        attempts:
+          status: unavailable
+    kind: e2e
+    evidence_level: tested
+---
+Proves REQ-kb-record-accepts-stated-shapes, REQ-kb-record-code-needs-symbol, REQ-kb-record-duplicate-statement and REQ-kb-record-duplicate-lists-differences: executeRecord, with fakes for kb_upsert and kb_check and against a real store in the equivalence suite, reads "file#symbol" strings, one unwrapped entry, origin.ref and rationale into the canonical input and shows it, refuses a path, a path with a line suffix or a {file} entry with the file's declarations in the message and a retry placeholder even when the file has one declaration, returns the current requirement for a repeated statement without calling kb_upsert, and lists a human saidBy or quote, another reason, an assumption, unlinked code and a test as not recorded with a kb_upsert next action or a question for the person. A false pass would be a file-only entry linked to the file's only declaration, a duplicate that wrote something, or a duplicate result that hides what the call carried beyond the statement.

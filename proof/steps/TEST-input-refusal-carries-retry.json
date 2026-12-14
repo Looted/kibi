@@ -1,0 +1,22 @@
+{
+  "test_id": "TEST-input-refusal-carries-retry",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "--isolate",
+      "--max-concurrency=1",
+      "./packages/cli/tests/operations/input-recovery.test.ts",
+      "./packages/cli/tests/cli-errors.test.ts",
+      "./packages/cli/tests/cli-protocol-mutation.test.ts",
+      "./packages/cli/tests/cli-validate-mutation.test.ts",
+      "./packages/cli/tests/operations-mutation/mutation/implemented-by.test.ts",
+      "./packages/cli/tests/operations-mutation/mutation/upsert-validation.test.ts",
+      "./packages/cli/tests/public-mutation/operations/firm-edit-review.mutation.test.ts",
+      "./packages/mcp/tests/server/canonical-input-validation.test.ts",
+      "./packages/mcp/tests/server/tools-coverage.test.ts"
+    ]
+  ]
+}

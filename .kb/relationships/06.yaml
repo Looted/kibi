@@ -255,3 +255,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-32d9febf8677
+  - type: validates
+    from: TEST-input-refusal-carries-retry
+    to: SCEN-input-refusal-retry
+    created_at: 2026-12-13T19:37:18.192Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e2c4d5f6ab51
+  - type: validates
+    from: TEST-input-refusal-carries-retry
+    to: SCEN-NEG-input-refusal-retry
+    created_at: 2026-12-13T19:37:18.215Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2765140cec31

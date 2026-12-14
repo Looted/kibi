@@ -832,3 +832,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ba3050e4d9c0
+  - type: implements
+    from: SYM-tools-canonical-input-error
+    to: REQ-input-refusal-carries-retry
+    created_at: 2026-12-13T19:34:30.865Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1ba5a6e9271e
+  - type: covered_by
+    from: SYM-tools-canonical-input-error
+    to: TEST-input-refusal-carries-retry
+    created_at: 2026-12-13T19:38:10.628Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ef97455f48db

@@ -412,3 +412,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0960a4ef4826
+  - type: implements
+    from: SYM-record-execute-recorded-requirement
+    to: REQ-kb-record-duplicate-lists-differences
+    created_at: 2026-12-13T19:34:11.090Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c63b4a5360b4
+  - type: covered_by
+    from: SYM-record-execute-recorded-requirement
+    to: TEST-kb-record-stated-shapes
+    created_at: 2026-12-13T19:40:24.524Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a63b79cd8e5c
