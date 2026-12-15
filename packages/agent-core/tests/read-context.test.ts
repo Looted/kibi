@@ -2118,3 +2118,122 @@ describe("a row's reason keeps its room", () => {
     );
   });
 });
+
+describe("a firm requirement with no recorded reason asks for the person's", () => {
+  const ASK = (ids: string) =>
+    `No reason is recorded for ${ids}. If the person has given one, record it as why (kb_upsert or kb_record), in their words.`;
+  const WHY =
+    "The limit exists to bound how much money one account can move out in a day so that a single burst of refunds cannot drain the float that pays every other customer and it is checked on every refund";
+  const CONDITION =
+    "Counting per account across all stores was kept for now, since no account uses more than one store, and the limit is revisited when that changes";
+  const read = (
+    by: (id: string) => EntitySummary,
+    ids: string[],
+  ): ReturnType<typeof readContext> =>
+    readContext({
+      views: [
+        {
+          relativePath: "src/refunds.ts",
+          symbols: [symbol("refund", 1, 9, ids)],
+          focus: [{ start: 2, end: 2 }],
+        },
+      ],
+      summarize: by,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+
+  test("one line after the rows names the firm requirements without a reason, before the hint", () => {
+    const lines = (
+      read(
+        (id) => ({
+          id,
+          title: `Rule ${id}`,
+          status: "open",
+          firmness: id === "REQ-default" ? "default" : "firm",
+          why:
+            id === "REQ-said"
+              ? { recorded: true, text: "Audit.", from: "rationale" }
+              : { recorded: false },
+        }),
+        ["REQ-a", "REQ-said", "REQ-default"],
+      )?.text ?? ""
+    ).split("\n");
+    expect(lines).toHaveLength(6);
+    expect(lines[4]).toBe(ASK("REQ-a"));
+    expect(lines[5]).toBe(HINT);
+  });
+
+  test("a reason that is unknown, recorded, or on a default requirement asks nothing", () => {
+    const text = (summary: Partial<EntitySummary>) =>
+      read(
+        (id) => ({ id, title: "Rule", status: "open", ...summary }),
+        ["REQ-a"],
+      )?.text ?? "";
+    expect(text({ firmness: "firm" })).not.toContain("No reason");
+    expect(
+      text({
+        firmness: "firm",
+        why: { recorded: true, text: "Audit.", from: "rationale" },
+      }),
+    ).not.toContain("No reason");
+    expect(text({ why: { recorded: false } })).not.toContain("No reason");
+  });
+
+  test("the ask keeps its room when the rows would fill the event", () => {
+    const context = read(
+      (id) =>
+        id === "REQ-1"
+          ? {
+              id,
+              title: `Rule ${id} ${"y".repeat(80)}`,
+              status: "open",
+              firmness: "firm",
+              why: { recorded: false },
+            }
+          : {
+              id,
+              title: `Refunds capped for ${id} ${"x".repeat(50)}`,
+              status: "open",
+              firmness: "firm",
+              why: { recorded: true, text: WHY, from: "rationale" },
+              restsOn: [CONDITION],
+            },
+      ["REQ-1", "REQ-2", "REQ-3"],
+    );
+    expect(context?.ids).toEqual(["REQ-2", "REQ-3", "REQ-1"]);
+    expect(context?.text.split("\n").at(-1)).toBe(ASK("REQ-1"));
+    expect(context?.text.length).toBeLessThanOrEqual(MAX_EVENT_CHARS);
+  });
+
+  test("a requirement of a called function or a consumer is asked about too", () => {
+    const context = readContext({
+      views: [
+        {
+          relativePath: "src/refunds.ts",
+          symbols: [symbol("refund", 1, 9, ["REQ-own"])],
+          focus: [{ start: 2, end: 2 }],
+        },
+      ],
+      summarize: (id) => ({
+        id,
+        title: `Rule ${id}`,
+        status: "open",
+        firmness: "firm",
+        why: { recorded: false },
+      }),
+      downstream: [
+        {
+          id: "REQ-consumer",
+          symbol: "caller",
+          relativePath: "src/caller.ts",
+          of: "refund",
+        },
+      ],
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    expect(context?.ids).toEqual(["REQ-own", "REQ-consumer"]);
+    expect(context?.text).toContain(ASK("REQ-own, REQ-consumer"));
+  });
+});

@@ -601,3 +601,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bb449b40f6c7
+  - type: validates
+    from: TEST-hook-asks-missing-firm-reason
+    to: SCEN-hook-asks-missing-firm-reason
+    created_at: 2026-12-15T16:25:50.882Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-acc587b39c7f
+  - type: validates
+    from: TEST-hook-asks-missing-firm-reason
+    to: SCEN-NEG-hook-asks-missing-firm-reason
+    created_at: 2026-12-15T16:25:50.933Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-741d2edebdf3
+  - type: validates
+    from: TEST-hook-asks-missing-firm-reason
+    to: REQ-hook-asks-missing-firm-reason
+    created_at: 2026-12-15T16:25:50.976Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cfb7c5d7df65

@@ -2,6 +2,10 @@ import {
   type StillRestedOn,
   stillRestedOn,
 } from "@getkibi/agent-core/assumption-text";
+import {
+  type EarlierReason,
+  REASON_NOT_RECORDED,
+} from "@getkibi/agent-core/reason-text";
 import { type Firmness, effectiveFirmness } from "./decision-firmness.js";
 import { requirementSemanticText } from "./extractors/markdown.js";
 import {
@@ -183,6 +187,12 @@ export type SearchAnswerRequirement = SearchAnswerEntity &
      * `rests_on` does not hold. Absent when there is none.
      */
     stillRestedOn?: readonly StillRestedOn[];
+    /**
+     * The reason each requirement this one supersedes recorded, so a
+     * replaced reason is not lost; an entry without `reason` records none.
+     * Absent when it supersedes none.
+     */
+    earlierReasons?: readonly EarlierReason[];
     facts: readonly SearchAnswerFact[];
     /**
      * Linked facts the answer left out (over the per-requirement limit or
@@ -216,6 +226,7 @@ export type CompactSearchAnswerRequirement = Omit<SearchAnswerEntity, "title"> &
     why: SearchAnswerReason;
     restsOn?: readonly string[];
     stillRestedOn?: readonly StillRestedOn[];
+    earlierReasons?: readonly EarlierReason[];
     facts?: readonly SearchAnswerFact[];
     moreFacts?: Readonly<{ count: number; ask: string }>;
     scenarios?: readonly SearchAnswerEntity[];
@@ -264,11 +275,21 @@ export type SearchAnswerUngoverned = SearchAnswerFact &
     negativePath?: NegativePathMarker;
   }>;
 
+/**
+ * A requirement the question matched that no longer governs, with the
+ * requirement that replaced it and, for a requirement, its recorded reason
+ * ("reason not recorded" when it has none).
+ */
+export type SearchAnswerNotGoverning = SearchAnswerEntity & {
+  supersededBy?: string;
+  reason?: string;
+};
+
 export type SearchAnswer = Readonly<{
   version: "kibi.search-answer.v1";
   governing: readonly SearchAnswerRequirement[];
   rationale: readonly SearchAnswerRationale[];
-  notGoverning: readonly (SearchAnswerEntity & { supersededBy?: string })[];
+  notGoverning: readonly SearchAnswerNotGoverning[];
   observations: readonly SearchAnswerEntity[];
   ungoverned: readonly SearchAnswerUngoverned[];
   scope: SearchAnswerScope;
@@ -280,7 +301,7 @@ export type CompactSearchAnswer = Readonly<{
   version: "kibi.search-answer.v1";
   governing: readonly CompactSearchAnswerRequirement[];
   rationale?: readonly SearchAnswerRationale[];
-  notGoverning?: readonly (SearchAnswerEntity & { supersededBy?: string })[];
+  notGoverning?: readonly SearchAnswerNotGoverning[];
   observations?: readonly SearchAnswerEntity[];
   ungoverned?: readonly SearchAnswerUngoverned[];
   scope: SearchAnswerScope;
@@ -1414,7 +1435,7 @@ export async function buildSearchAnswer(
 
   type Chosen = { id: string; entity: Row; score: number; via: string };
   const chosen: Chosen[] = [];
-  const notGoverning: (SearchAnswerEntity & { supersededBy?: string })[] = [];
+  const notGoverning: SearchAnswerNotGoverning[] = [];
   // A closed requirement reached through a matched fact, scenario or test
   // ranks as a matched one does: below a current requirement reached as
   // well. A matched one already carries the factor from the search.
@@ -1588,6 +1609,20 @@ export async function buildSearchAnswer(
           restsOn: assumptionList(row.rests_on),
         })),
     );
+    const earlierReasons: EarlierReason[] = [];
+    for (const row of rowsOf(plan.predecessors)) {
+      const source = text(row.source);
+      const reason = requirementReason(
+        row,
+        source ? await bodyOf(source) : null,
+        [],
+      );
+      earlierReasons.push({
+        id: text(row.id),
+        // A reason read here is never cut: its text is always present.
+        ...(reason.recorded ? { reason: reason.text as string } : {}),
+      });
+    }
     governing.push({
       ...brief(req.entity),
       score: req.score,
@@ -1596,6 +1631,7 @@ export async function buildSearchAnswer(
       why,
       ...(restsOn.length > 0 ? { restsOn } : {}),
       ...(closedRests.length > 0 ? { stillRestedOn: closedRests } : {}),
+      ...(earlierReasons.length > 0 ? { earlierReasons } : {}),
       facts: rowsOf(plan.facts).map((fact) =>
         detailed({
           ...brief(fact),
@@ -1618,6 +1654,23 @@ export async function buildSearchAnswer(
       }),
       unknowns: projected.unknowns,
     });
+  }
+
+  // A requirement that no longer governs still says why it did: its recorded
+  // reason, or that none is recorded, so the answer never has to guess.
+  for (const [index, entry] of notGoverning.entries()) {
+    // Every entry was listed from a row the graph holds.
+    const row = graph.row(entry.id) as Row;
+    const source = text(row.source);
+    const reason = requirementReason(
+      row,
+      source ? await bodyOf(source) : null,
+      [],
+    );
+    notGoverning[index] = {
+      ...entry,
+      reason: reason.recorded ? (reason.text as string) : REASON_NOT_RECORDED,
+    };
   }
 
   const rationaleList = [...rationaleRows.values()];

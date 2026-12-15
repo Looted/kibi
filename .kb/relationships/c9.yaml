@@ -524,3 +524,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-672f35f4dc08
+  - type: implements
+    from: SYM-read-context-read-context
+    to: REQ-hook-asks-missing-firm-reason
+    created_at: 2026-12-15T16:24:31.601Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-da9c5df75d9f
+  - type: covered_by
+    from: SYM-read-context-read-context
+    to: TEST-hook-asks-missing-firm-reason
+    created_at: 2026-12-15T16:35:26.056Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-707da3cdf90d

@@ -40,6 +40,13 @@ export type UpsertInput = {
    * section, with origin.ref as its Source.
    */
   readonly why?: string;
+  /**
+   * Requirement upserts that add a `supersedes` link only: the person's
+   * words that say the reason of a superseded requirement no longer applies,
+   * the same words origin.ref cites. Without them the reason must be carried
+   * in `why`.
+   */
+  readonly dropsReason?: string;
   readonly _skipContradictionCheck?: boolean;
   readonly _requestId?: string;
 };

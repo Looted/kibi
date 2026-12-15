@@ -4,7 +4,10 @@ import type {
   UpsertPayload,
 } from "../../../operations/mutation/types.js";
 import { upsertInputRecovery } from "../../../operations/mutation/upsert-input.js";
-import { ADVERTISED_DESCRIPTION } from "../advertised-schema.js";
+import {
+  ADVERTISED_DESCRIPTION,
+  ADVERTISED_HIDDEN,
+} from "../advertised-schema.js";
 import type { OperationSpec } from "../types.js";
 import {
   ENTITY_PROPERTIES_SCHEMA,
@@ -77,11 +80,23 @@ export const WHY_SCHEMA = {
   [ADVERTISED_DESCRIPTION]: "req only: why it exists, in the asker's words.",
 } as const;
 
+/**
+ * kb_upsert's dropsReason: the person's words that retire the reason of a
+ * requirement this one supersedes.
+ */
+export const DROPS_REASON_SCHEMA = {
+  type: "string",
+  minLength: 1,
+  description:
+    "req only: when it supersedes a requirement that records a reason, why must carry that reason; send this instead only when the person said the earlier reason no longer applies: their words, the same ones origin.ref quotes.",
+  [ADVERTISED_HIDDEN]: true,
+} as const;
+
 export const upsertSpec = {
   name: "kb_upsert",
   cliName: "upsert",
   description:
-    "Create or update one entity and its relationships. Use it for modeling, updates and every write kb_record does not take (a newly stated rule is one kb_record call). dryRun:true validates without writing. Model prose with kb_model before hand-writing strict property or predicate facts. An update keeps what it leaves out, title and status too: send the changed fields and only the links to add. Kibi derives the semantic inventory fields; leave them out. Relationship endpoints must already exist. A requirement that contradicts a current one on the same subject is rejected; to replace it, add a `supersedes` link from the new requirement and upsert the old one with status closed. For a requirement send the statement as `document.body` and the reason as `why` (never invent one: write 'Reason not stated'); give other entities a prose body. A requirement write returns its open kb_check steps as nextActions.",
+    "Create or update one entity and its relationships. Use it for modeling, updates and every write kb_record does not take (a newly stated rule is one kb_record call). dryRun:true validates without writing. Model prose with kb_model before hand-writing strict property or predicate facts. An update keeps what it leaves out, title and status too: send the changed fields and only the links to add. Kibi derives the semantic inventory fields. Relationship endpoints must already exist. A requirement that contradicts a current one on the same subject is rejected; to replace it, add a `supersedes` link from the new requirement and upsert the old one with status closed. For a requirement send the statement as `document.body` and the reason as `why` (never invent one: write 'Reason not stated'); give other entities a prose body. A requirement write returns its open kb_check steps as nextActions.",
   inputRecovery: upsertInputRecovery,
   businessInputSchema: {
     type: "object",
@@ -113,6 +128,7 @@ export const upsertSpec = {
       plannedFacts: PLANNED_FACTS_SCHEMA,
       document: UPSERT_DOCUMENT_SCHEMA,
       implementedBy: IMPLEMENTED_BY_SCHEMA,
+      dropsReason: DROPS_REASON_SCHEMA,
       why: WHY_SCHEMA,
     },
   },

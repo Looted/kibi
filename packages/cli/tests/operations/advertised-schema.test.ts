@@ -6,6 +6,7 @@ import {
   ADVERTISED_DESCRIPTION,
   ADVERTISED_DESCRIPTION_LIMIT,
   ADVERTISED_FIELDS,
+  ADVERTISED_HIDDEN,
   ADVERTISED_OPEN,
   ADVERTISED_SUMMARY,
   SHAPE_GLOSS,
@@ -131,6 +132,24 @@ describe("advertised input schemas", () => {
     expect(JSON.stringify(advertised).length).toBeLessThan(
       JSON.stringify(upsertSpec.businessInputSchema).length - 25_000,
     );
+  });
+
+  test("leave out a hidden field and its marker", () => {
+    expect(
+      advertisedInputSchema({
+        type: "object",
+        properties: {
+          shown: { type: "string" },
+          hidden: { type: "string", [ADVERTISED_HIDDEN]: true },
+          // Only a marker set to true hides a field.
+          other: { type: "string", [ADVERTISED_HIDDEN]: false },
+        },
+      }) as unknown,
+    ).toEqual({
+      type: "object",
+      properties: { shown: { type: "string" }, other: { type: "string" } },
+    });
+    expect(ADVERTISED_HIDDEN).toBe("x-kibi-advertised-hidden");
   });
 
   test("advertise only the fields an object names and drop the marker", () => {

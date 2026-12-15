@@ -26,6 +26,10 @@
       "types": "./dist/assumption-text.d.ts",
       "default": "./dist/assumption-text.js"
     },
+    "./reason-text": {
+      "types": "./dist/reason-text.d.ts",
+      "default": "./dist/reason-text.js"
+    },
     "./bash-command": {
       "types": "./dist/bash-command.d.ts",
       "default": "./dist/bash-command.js"

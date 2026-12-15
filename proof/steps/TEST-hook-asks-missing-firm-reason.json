@@ -1,0 +1,15 @@
+{
+  "test_id": "TEST-hook-asks-missing-firm-reason",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/agent-core/tests/read-context.test.ts",
+      "./packages/agent-core/tests/snippets.test.ts",
+      "./packages/agent-core/tests/decision-guard.test.ts",
+      "./packages/agent-core/tests/reason-text.test.ts"
+    ]
+  ]
+}

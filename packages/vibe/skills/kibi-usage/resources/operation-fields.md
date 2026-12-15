@@ -208,7 +208,12 @@ Generated from the public `OperationSpec` catalog by `scripts/generate-operation
 - `plannedFacts[].relationships[].to`: Target entity ID (must exist). Example: 'REQ-cli-gc'.
 - `document`: Optional source-first document write. Paths are workspace-relative; omit body when updating to preserve the existing body bytes (a requirement whose semantic_text changes gets the new statement in place of the old one, with its context sections kept). For a new requirement pass a sectioned body: statement, '## Context' (why, who asked, constraints), '## Source' (blockquoted excerpt and reference); context never changes the checked meaning, which stays in semantic_text.
 - `implementedBy`: req only: the declarations that implement it, each {sourceFile, symbol} (function, Class.method or exported constant), with optional coveredBy test ids. Kibi creates or reuses each symbol, links it with implements and to each coveredBy test with covered_by; an entry that resolves to no single granular declaration is refused with candidates.
+- `dropsReason`: req only: when it supersedes a requirement that records a reason, why must carry that reason; send this instead only when the person said the earlier reason no longer applies: their words, the same ones origin.ref quotes.
 - `why`: req only: why the requirement exists, in the words of the person who asked ('Reason not stated' when they gave none). Kibi records it as rationale and as the body's Context section, with origin.ref as its Source.
+
+## `kb_record` (`kibi record`)
+
+- `dropsReason`: Instead of keeping a replaced reason: the person's words, also in quote, that drop it.
 
 ## `kb_delete` (`kibi delete`)
 

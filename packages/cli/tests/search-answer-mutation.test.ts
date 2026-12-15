@@ -1909,6 +1909,7 @@ describe("choosing governing requirements", () => {
     title: `${id} title`,
     status: "open",
     firmness: "firm" as const,
+    reason: "reason not recorded",
     ...(supersededBy ? { supersededBy } : {}),
   });
 
@@ -1941,7 +1942,9 @@ describe("choosing governing requirements", () => {
       [hit(chain.R1 as Entity)],
     );
     expect(answer.governing).toStrictEqual([
-      governed("R3", 0.95 * 0.95, "supersedes R2"),
+      governed("R3", 0.95 * 0.95, "supersedes R2", {
+        earlierReasons: [{ id: "R2" }],
+      }),
     ]);
     expect(answer.notGoverning).toStrictEqual([
       notCurrent("R1", "R2"),
@@ -1954,7 +1957,9 @@ describe("choosing governing requirements", () => {
       fakeKb(chain, chainEdges.slice(0, 1)),
       [hit(chain.R1 as Entity), hit(chain.R2 as Entity, 0.5)],
     );
-    expect(answer.governing).toStrictEqual([governed("R2", 0.5, "matched")]);
+    expect(answer.governing).toStrictEqual([
+      governed("R2", 0.5, "matched", { earlierReasons: [{ id: "R1" }] }),
+    ]);
   });
 
   test("ties are ordered by id and a lower score sorts after", async () => {
@@ -2067,12 +2072,18 @@ describe("choosing governing requirements", () => {
       drafts.slice(0, 5).map((r) => hit(r)),
     );
     expect(five.notGoverning).toStrictEqual([
-      { id: "D1", title: "D1 title", firmness: "firm" as const },
+      {
+        id: "D1",
+        title: "D1 title",
+        firmness: "firm" as const,
+        reason: "reason not recorded",
+      },
       ...[2, 3, 4, 5].map((i) => ({
         id: `D${i}`,
         title: `D${i} title`,
         status: "draft",
         firmness: "firm" as const,
+        reason: "reason not recorded",
       })),
     ]);
     expect(five.truncated).toBe(false);

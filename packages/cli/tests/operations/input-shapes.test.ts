@@ -7,7 +7,7 @@ describe("operationInputShapeLines", () => {
   test("states kb_record's fields, required ones first, as the schema has them", () => {
     const [record] = operationInputShapeLines();
     expect(record).toBe(
-      "kb_record {statement, why, saidBy: user|maintainer|agent, code: [{file, symbol}], restsOn?: [string], quote?, test?: TEST-id}",
+      "kb_record {statement, why, saidBy: user|maintainer|agent, code: [{file, symbol}], restsOn?: [string], supersedes?: [string], dropsReason?, quote?, test?: TEST-id}",
     );
   });
 

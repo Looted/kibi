@@ -8851,6 +8851,20 @@ function describeStillRestedOn(rows, options = {}) {
   return stillRestedOnTexts(rows, options).map((text) => ` (${text})`).join("");
 }
 
+// ../agent-core/dist/reason-text.js
+var PLACEHOLDER2 = /^\s*reason\s+not\s+stated\b/i;
+function recordedReasonText(reason) {
+  const trimmed = (reason ?? "").replace(/\s+/g, " ").trim();
+  return trimmed === "" || PLACEHOLDER2.test(trimmed) ? undefined : trimmed;
+}
+var MAX_EARLIER_REASONS = 4;
+var RECORD_REASON_ASK = "If the person has given one, record it as why (kb_upsert or kb_record), in their words.";
+function missingReasonAsk(ids) {
+  if (ids.length === 0)
+    return;
+  return `No reason is recorded for ${ids.join(", ")}. ${RECORD_REASON_ASK}`;
+}
+
 // ../agent-core/dist/knowledge-index.js
 var SYMBOLS_MANIFEST = ".kb/symbols.yaml";
 var SYMBOL_COORDINATES = ".kb/symbol-coordinates.yaml";
@@ -9597,6 +9611,9 @@ function readEntitySummary(workspaceRoot, entityId, options = {}) {
   const rested = stillRestedOn(summary.restsOn, closed);
   if (rested.length > 0)
     summary.stillRestedOn = rested;
+  const earlier = earlierReasonsOf(workspaceRoot, summary);
+  if (earlier.length > 0)
+    summary.earlierReasons = earlier;
   if (options.doubt !== false && entityId.startsWith("REQ-") && isCurrentFirmSummary(summary)) {
     const open = openWorkspaceContradictions(workspaceRoot, entityId)[0];
     if (open !== undefined)
@@ -9626,6 +9643,24 @@ function predecessorsRestingOn(workspaceRoot, summary) {
     if ((old.status === "closed" || isRetiredStatus(old.status)) && old.restsOn !== undefined)
       found.push({ id: old.id, restsOn: old.restsOn });
     if (found.length >= MAX_PREDECESSORS)
+      break;
+  }
+  return found;
+}
+function earlierReasonsOf(workspaceRoot, summary) {
+  if (!summary.id.startsWith("REQ-") || isRetiredStatus(summary.status) || summary.supersededBy !== undefined)
+    return [];
+  const found = [];
+  for (const link of summary.links ?? []) {
+    if (link.type !== "supersedes" || !link.target.startsWith("REQ-"))
+      continue;
+    const old = readSummaryHead(workspaceRoot, link.target, false);
+    const reason = recordedReasonText(old.why?.recorded ? old.why.text : undefined);
+    found.push({
+      id: link.target,
+      ...reason === undefined ? {} : { reason }
+    });
+    if (found.length >= MAX_EARLIER_REASONS)
       break;
   }
   return found;
@@ -10804,7 +10839,7 @@ function reasonLine(summary, maxChars = MAX_WHY_CHARS, requirementId) {
     return;
   const of = requirementId ? ` for ${requirementId}` : "";
   if (!why.recorded)
-    return `Why: no reason is recorded${of}.`;
+    return `Why: no reason is recorded${of}.${summary.firmness === "firm" ? ` ${RECORD_REASON_ASK}` : ""}`;
   const text = proseExcerpt([why.text], maxChars);
   const said = why.by ? `; ${why.by}${why.on ? `, ${why.on}` : ""}` : "";
   const owner = requirementId ? `${requirementId} ` : "";
@@ -11492,9 +11527,11 @@ function firmEditNotice(where, requirements, reviewInput) {
   const shown = requirements.slice(0, 2).map((summary) => summary.title ? `${summary.id}: ${summary.title}` : summary.id);
   const more = requirements.length > shown.length ? ` (+${requirements.length - shown.length} more)` : "";
   const one = requirements.length === 1;
+  const unrecorded = missingReasonAsk(requirements.filter((summary) => summary.why?.recorded === false).map((summary) => summary.id));
   return [
     `Kibi: this edit changes ${where}, which implements ${one ? "a firm requirement" : "firm requirements"}, a rule the person set: ${shown.join("; ")}${more}.`,
     `Unless the edit keeps ${one ? "that rule" : "those rules"}, ask the person before making it and name the rule; change the requirement with kb_upsert in this change only when they say so. After the edit, record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
+    ...unrecorded === undefined ? [] : [unrecorded],
     ...reviewInput === undefined ? [] : [reviewInput]
   ].join(`
 `);
@@ -13571,6 +13608,15 @@ function readContext(input) {
   const hintKey = slotKey(sessionKey, "hint");
   const hint = slotTaken(stateDir, hintKey) ? undefined : HINT;
   const withPath = new Set(input.views.map((view) => view.relativePath)).size > 1;
+  const lacksReason = (id) => {
+    const shown = summarize(id);
+    return shown.firmness === "firm" && shown.why?.recorded === false;
+  };
+  const askable = [
+    ...new Set([...candidates, ...called, ...input.downstream ?? []].map((candidate) => candidate.id).filter(lacksReason))
+  ];
+  const reserved = missingReasonAsk(askable);
+  const askRoom = reserved === undefined ? 0 : reserved.length + 1;
   const lines = [HEADER];
   const ids = [];
   const paths = new Set;
@@ -13585,7 +13631,7 @@ function readContext(input) {
     ledger,
     rowsShown: 0,
     perEvent,
-    eventChars,
+    eventChars: eventChars - askRoom,
     withPath,
     seen,
     lines,
@@ -13606,7 +13652,7 @@ function readContext(input) {
     if (ledger.rows + rows >= MAX_SESSION_ROWS)
       break;
     const line = busyLine(view, busyIds);
-    const length = fixed(line.length + 1);
+    const length = fixed(line.length + 1) + askRoom;
     if (length > MAX_WHOLE_FILE_EVENT_CHARS || ledger.chars + length > MAX_SESSION_CHARS)
       continue;
     if (!claimSnippetSlot(stateDir, slotKey(sessionKey, "busy", view.relativePath)))
@@ -13625,6 +13671,9 @@ function readContext(input) {
   })), { ...state, rowsShown: rows });
   if (rows === 0)
     return;
+  const ask = missingReasonAsk(ids.filter(lacksReason));
+  if (ask !== undefined)
+    lines.push(ask);
   const withHint = fixed((hint?.length ?? 0) + 1);
   if (hint && withHint <= eventChars && ledger.chars + withHint <= MAX_SESSION_CHARS && claimSnippetSlot(stateDir, hintKey))
     lines.push(hint);

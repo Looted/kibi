@@ -36,11 +36,13 @@ function refusal(run: () => unknown): KbRejection {
 }
 
 describe("kb_record input fields", () => {
-  test("its own fields are the seven inputs and dryRun", () => {
+  test("its own fields are the nine inputs and dryRun", () => {
     expect(RECORD_FIELDS).toEqual([
       "statement",
       "why",
       "restsOn",
+      "supersedes",
+      "dropsReason",
       "saidBy",
       "quote",
       "code",
@@ -64,7 +66,7 @@ describe("kb_record input fields", () => {
     );
     expect(error.code).toBe("VALIDATION_FAILED");
     expect(error.message).toBe(
-      "kb_record does not take relationships, properties: it records a rule from its statement, why, restsOn, saidBy, quote, code and test. Facts, relationships, proof contracts and other modeling go through kb_upsert.",
+      "kb_record does not take relationships, properties: it records a rule from its statement, why, restsOn, supersedes, dropsReason, saidBy, quote, code and test. Facts, relationships, proof contracts and other modeling go through kb_upsert.",
     );
     expect(error.issues).toEqual([
       { rule: "record_field_unsupported", field: "relationships" },

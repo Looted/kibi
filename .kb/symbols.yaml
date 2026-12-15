@@ -19414,10 +19414,14 @@ symbols:
         target: TEST-firm-requirement-code-changed-doubt
       - type: covered_by
         target: TEST-firm-requirement-contradicted
+      - type: covered_by
+        target: TEST-search-shows-earlier-reasons
       - type: implements
         target: REQ-agent-core-edit-snippet-why
       - type: implements
         target: REQ-claude-adapter-isolation
+      - type: implements
+        target: REQ-search-shows-earlier-reasons
   - id: SYM-agent-core-normalizeWorkspacePath
     title: normalizeWorkspacePath
     status: active
@@ -50416,6 +50420,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-agent-hooks-read-rows
+      - type: covered_by
+        target: TEST-hook-asks-missing-firm-reason
+      - type: implements
+        target: REQ-hook-asks-missing-firm-reason
       - type: implements
         target: REQ-hook-read-row-budgets
       - type: implements
@@ -56905,3 +56913,156 @@ symbols:
         target: TEST-mcp-launcher-routes-without-workspace
       - type: implements
         target: REQ-mcp-launcher-routes-without-workspace
+  - id: SYM-supersede-reason-assert-superseded-reasons
+    title: assertSupersededReasons
+    sourceFile: packages/cli/src/operations/mutation/supersede-reason.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-15T16:24:03.517Z
+    relationships:
+      - type: covered_by
+        target: TEST-supersede-reason-carried-or-dropped
+      - type: implements
+        target: REQ-supersede-reason-carried-or-dropped
+  - id: SYM-supersede-reason-supersede-reasons
+    title: supersedeReasons
+    sourceFile: packages/cli/src/operations/mutation/supersede-reason.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-15T16:24:05.194Z
+    relationships:
+      - type: covered_by
+        target: TEST-supersede-reason-carried-or-dropped
+      - type: implements
+        target: REQ-supersede-reason-carried-or-dropped
+  - id: SYM-supersede-reason-drops-on-cited-words
+    title: dropsOnCitedWords
+    sourceFile: packages/cli/src/operations/mutation/supersede-reason.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-15T16:24:06.786Z
+    relationships:
+      - type: covered_by
+        target: TEST-supersede-reason-carried-or-dropped
+      - type: implements
+        target: REQ-supersede-reason-carried-or-dropped
+  - id: SYM-supersede-reason-carried-reason
+    title: carriedReason
+    sourceFile: packages/cli/src/operations/mutation/supersede-reason.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-15T16:24:08.384Z
+    relationships:
+      - type: covered_by
+        target: TEST-supersede-reason-carried-or-dropped
+      - type: implements
+        target: REQ-supersede-reason-carried-or-dropped
+  - id: SYM-supersede-reason-supersede-reason-refusal
+    title: supersedeReasonRefusal
+    sourceFile: packages/cli/src/operations/mutation/supersede-reason.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-15T16:24:09.997Z
+    relationships:
+      - type: covered_by
+        target: TEST-supersede-reason-carried-or-dropped
+      - type: implements
+        target: REQ-supersede-reason-carried-or-dropped
+  - id: SYM-supersede-reason-dropped-reason-note
+    title: droppedReasonNote
+    sourceFile: packages/cli/src/operations/mutation/supersede-reason.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-15T16:24:11.528Z
+    relationships:
+      - type: covered_by
+        target: TEST-supersede-reason-carried-or-dropped
+      - type: implements
+        target: REQ-supersede-reason-carried-or-dropped
+  - id: SYM-reason-text-earlier-reasons-text
+    title: earlierReasonsText
+    sourceFile: packages/agent-core/src/reason-text.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-15T16:24:18.489Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-shows-earlier-reasons
+      - type: implements
+        target: REQ-search-shows-earlier-reasons
+  - id: SYM-reason-text-recorded-reason-text
+    title: recordedReasonText
+    sourceFile: packages/agent-core/src/reason-text.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-15T16:24:20.135Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-shows-earlier-reasons
+      - type: implements
+        target: REQ-search-shows-earlier-reasons
+  - id: SYM-reason-text-missing-reason-ask
+    title: missingReasonAsk
+    sourceFile: packages/agent-core/src/reason-text.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-15T16:24:28.651Z
+    relationships:
+      - type: covered_by
+        target: TEST-hook-asks-missing-firm-reason
+      - type: implements
+        target: REQ-hook-asks-missing-firm-reason
+  - id: SYM-test-hook-asks-missing-firm-reason
+    title: A hook asks for the reason a firm requirement lacks suite
+    status: active
+    sourceFile: packages/agent-core/tests/read-context.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-15T16:25:52.166Z
+    relationships:
+      - type: executable_for
+        target: TEST-hook-asks-missing-firm-reason
+  - id: SYM-test-supersede-reason-carried-or-dropped
+    title: A replacement carries or drops the reason of what it replaces suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/supersede-reason.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-15T16:34:08.218Z
+    relationships:
+      - type: executable_for
+        target: TEST-supersede-reason-carried-or-dropped
+  - id: SYM-test-search-shows-earlier-reasons
+    title: Search and query show the reasons of what a requirement replaced suite
+    status: active
+    sourceFile: packages/cli/tests/search-answer.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-15T16:34:32.265Z
+    relationships:
+      - type: executable_for
+        target: TEST-search-shows-earlier-reasons

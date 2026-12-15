@@ -790,3 +790,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1f10e01200c2
+  - type: implements
+    from: SYM-reason-text-recorded-reason-text
+    to: REQ-search-shows-earlier-reasons
+    created_at: 2026-12-15T16:24:21.151Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-21b195214c39
+  - type: covered_by
+    from: SYM-reason-text-recorded-reason-text
+    to: TEST-search-shows-earlier-reasons
+    created_at: 2026-12-15T16:35:21.531Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5b86e83848c2

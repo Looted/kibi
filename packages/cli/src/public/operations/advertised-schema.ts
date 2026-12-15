@@ -22,6 +22,10 @@
  *   and advertised with only the fields it names. The others stay valid
  *   input and are listed in full in `operation-fields`.
  *
+ * - A field marked with {@link ADVERTISED_HIDDEN} is left out of the
+ *   advertised object; it stays valid input and is listed in
+ *   `operation-fields`.
+ *
  * - A field's shape gloss ({@link SHAPE_GLOSS}) is left out.
  *
  * - A field's other accepted names ({@link INPUT_ALIASES}) are not
@@ -54,6 +58,12 @@ export const ADVERTISED_OPEN = "x-kibi-advertised-open";
  * (`test?: TEST-id`). It feeds those lines only, so it is not advertised.
  */
 export const SHAPE_GLOSS = "x-kibi-shape";
+
+/**
+ * Marks a field left out of the advertised schema. It stays valid input and
+ * is listed, with its full description, in the generated `operation-fields`.
+ */
+export const ADVERTISED_HIDDEN = "x-kibi-advertised-hidden";
 
 /** The longest description the MCP server advertises for an input field. */
 export const ADVERTISED_DESCRIPTION_LIMIT = 120;
@@ -109,14 +119,18 @@ export function advertisedInputSchema<T>(schema: T): T {
     for (const [key, child] of Object.entries(value)) {
       if (key === ADVERTISED_DESCRIPTION || key === ADVERTISED_FIELDS) continue;
       if (key === ADVERTISED_OPEN || key === INPUT_ALIASES) continue;
-      if (key === SHAPE_GLOSS) continue;
+      if (key === SHAPE_GLOSS || key === ADVERTISED_HIDDEN) continue;
       if (key === "enum" && value[ADVERTISED_OPEN] === true) continue;
-      if (key === "properties" && Array.isArray(kept) && isNode(child)) {
+      if (key === "properties" && isNode(child)) {
         entries.push([
           key,
           Object.fromEntries(
             Object.entries(child)
-              .filter(([name]) => kept.includes(name))
+              .filter(
+                ([name, field]) =>
+                  (!Array.isArray(kept) || kept.includes(name)) &&
+                  !(isNode(field) && field[ADVERTISED_HIDDEN] === true),
+              )
               .map(([name, field]) => [name, walk(field)]),
           ),
         ]);

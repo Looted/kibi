@@ -489,3 +489,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-862705efecc3
+  - type: implements
+    from: SYM-supersede-reason-supersede-reason-refusal
+    to: REQ-supersede-reason-carried-or-dropped
+    created_at: 2026-12-15T16:24:10.983Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6e5c736797e0
+  - type: covered_by
+    from: SYM-supersede-reason-supersede-reason-refusal
+    to: TEST-supersede-reason-carried-or-dropped
+    created_at: 2026-12-15T16:35:03.470Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-93ef7fe21507

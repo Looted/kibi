@@ -674,6 +674,79 @@ describe("agent-core knowledge index", () => {
     ).toBeUndefined();
   });
 
+  test("a current requirement shows the reason of each requirement it supersedes, or that none is recorded", () => {
+    const root = tempDir("kibi-agent-core-earlier-reasons-");
+    const shard = (id: string) =>
+      createHash("sha256").update(id).digest("hex").slice(0, 2);
+    const old = (id: string, extra: string, body = "") =>
+      write(
+        root,
+        `.kb/requirements/${id}.md`,
+        `---\nid: ${id}\ntitle: ${id} title\nstatus: closed\n${extra}---\n${body}`,
+      );
+    old("REQ-why-field", "rationale: Owners forget to add themselves.\n");
+    old("REQ-why-section", "", "\n## Why\n\nJunk reached the archive.\n");
+    old("REQ-why-none", "");
+    old("REQ-why-placeholder", "rationale: Reason not stated\n");
+    old("REQ-why-fifth", "rationale: Fifth.\n");
+    write(
+      root,
+      ".kb/requirements/REQ-why-new.md",
+      "---\nid: REQ-why-new\ntitle: New rule\nstatus: open\n---\n",
+    );
+    const targets = [
+      "REQ-why-field",
+      "REQ-why-section",
+      "REQ-why-none",
+      "REQ-why-placeholder",
+      "REQ-why-fifth",
+    ];
+    write(
+      root,
+      `.kb/relationships/${shard("REQ-why-new")}.yaml`,
+      `relationships:\n${targets
+        .map(
+          (to) =>
+            `  - type: supersedes\n    from: REQ-why-new\n    to: ${to}\n`,
+        )
+        .join(
+          "",
+        )}  - type: supersedes\n    from: REQ-why-new\n    to: ADR-not-a-requirement\n`,
+    );
+    const summary = readEntitySummary(root, "REQ-why-new");
+    expect(summary.earlierReasons).toEqual([
+      { id: "REQ-why-field", reason: "Owners forget to add themselves." },
+      { id: "REQ-why-section", reason: "Junk reached the archive." },
+      { id: "REQ-why-none" },
+      { id: "REQ-why-placeholder" },
+    ]);
+    // A requirement that supersedes nothing, and a replaced one, show none.
+    expect(readEntitySummary(root, "REQ-why-field").earlierReasons).toBe(
+      undefined,
+    );
+    write(
+      root,
+      ".kb/requirements/REQ-why-newest.md",
+      "---\nid: REQ-why-newest\ntitle: Newest\nstatus: open\n---\n",
+    );
+    write(
+      root,
+      `.kb/relationships/${shard("REQ-why-newest")}.yaml`,
+      "relationships:\n  - type: supersedes\n    from: REQ-why-newest\n    to: REQ-why-new\n",
+    );
+    write(
+      root,
+      ".kb/requirements/REQ-why-new.md",
+      "---\nid: REQ-why-new\ntitle: New rule\nstatus: closed\n---\n",
+    );
+    expect(readEntitySummary(root, "REQ-why-new").earlierReasons).toBe(
+      undefined,
+    );
+    expect(readEntitySummary(root, "REQ-why-newest").earlierReasons).toEqual([
+      { id: "REQ-why-new" },
+    ]);
+  });
+
   test("the package entry re-exports the shared adapter surface", () => {
     expect(agentCore.classifyPath).toBe(classifyPath);
     expect(agentCore.canonicalKbToolName).toBe(canonicalKbToolName);

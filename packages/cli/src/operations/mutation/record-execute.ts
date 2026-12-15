@@ -48,6 +48,11 @@ import {
   recordUpsertPayload,
   statementKey,
 } from "./record.js";
+import {
+  SUPERSEDE_REASON_ISSUE,
+  carriedReason,
+  supersedeReasons,
+} from "./supersede-reason.js";
 import type { UpsertInput, UpsertPayload } from "./types.js";
 
 /** The status of a result whose statement a current requirement already has. */
@@ -602,6 +607,38 @@ async function withSymbolRetry(
   );
 }
 
+/** Whether kb_upsert refused for a replaced reason that is neither carried nor dropped. */
+function isSupersedeReasonRefusal(error: KbRejection): boolean {
+  return error.issues.some(
+    (issue) => issue.rule === SUPERSEDE_REASON_ISSUE.rule,
+  );
+}
+
+/**
+ * kb_upsert's refusal of a replaced reason, with the kb_record retry whose
+ * why carries each earlier reason after the one sent.
+ */
+async function withReasonRetry(
+  error: KbRejection,
+  normalized: Readonly<Record<string, unknown>>,
+  upsert: UpsertInput,
+  context: OperationContext,
+): Promise<KbRejection> {
+  const reasons = await supersedeReasons(upsert, {
+    prolog: context.prolog as PrologPort,
+    workspaceRoot: context.workspaceRoot,
+  });
+  return new KbRejection(
+    error.code,
+    error.message,
+    error.issues,
+    recordRetry({
+      ...normalized,
+      why: carriedReason(reasons.reason, reasons.gaps),
+    }),
+  );
+}
+
 /**
  * What the call said in another shape, and the canonical input it stands
  * for: nothing for input that was canonical.
@@ -687,6 +724,13 @@ export async function executeRecord(
         error.retry === undefined
           ? error
           : new KbRejection(error.code, error.message, error.issues);
+      if (isSupersedeReasonRefusal(refusal))
+        throw await withReasonRetry(
+          refusal,
+          canonical,
+          upsertInput,
+          context,
+        ).catch(() => refusal);
       throw isUnresolvedSymbol(refusal)
         ? await withSymbolRetry(
             refusal,

@@ -287,6 +287,57 @@ describe("search answer layer", () => {
     expect(open.governing[0]?.stillRestedOn).toBeUndefined();
   });
 
+  test("a current requirement lists the reason of each requirement it supersedes, and a requirement that no longer governs gives its own", async () => {
+    const entities: Record<string, Row> = {
+      ...ENTITIES,
+      "REQ-OLD": {
+        ...(ENTITIES["REQ-OLD"] as Row),
+        status: "closed",
+        rationale: "Owners forget to add themselves.",
+      },
+    };
+    const matched = (all: Record<string, Row>) => [
+      match(all["REQ-NEW"] as Row, 0.9),
+      match(all["REQ-OLD"] as Row, 0.8),
+    ];
+    const answer = await buildSearchAnswer(
+      fakeKb(entities, EDGES),
+      matched(entities),
+    );
+    expect(answer.governing[0]?.earlierReasons).toEqual([
+      { id: "REQ-OLD", reason: "Owners forget to add themselves." },
+    ]);
+    expect(answer.notGoverning).toEqual([
+      expect.objectContaining({
+        id: "REQ-OLD",
+        reason: "Owners forget to add themselves.",
+      }),
+    ]);
+    // A reason the person did not give is said not to be recorded.
+    for (const bare of [undefined, "Reason not stated"]) {
+      const { rationale: _, ...rest } = entities["REQ-OLD"] as Row;
+      const changed = {
+        ...entities,
+        "REQ-OLD": (bare === undefined
+          ? rest
+          : { ...rest, rationale: bare }) as Row,
+      };
+      const unrecorded = await buildSearchAnswer(
+        fakeKb(changed, EDGES),
+        matched(changed),
+      );
+      expect(unrecorded.governing[0]?.earlierReasons).toEqual([
+        { id: "REQ-OLD" },
+      ]);
+      expect(unrecorded.notGoverning[0]?.reason).toBe("reason not recorded");
+    }
+    // A requirement that supersedes nothing lists none.
+    const plain = await buildSearchAnswer(fakeKb(entities, []), [
+      match(entities["REQ-NEW"] as Row, 0.9),
+    ]);
+    expect(plain.governing[0]?.earlierReasons).toBeUndefined();
+  });
+
   test("a weak match on a superseded requirement does not pull its replacement in", async () => {
     const entities: Record<string, Row> = {
       ...ENTITIES,

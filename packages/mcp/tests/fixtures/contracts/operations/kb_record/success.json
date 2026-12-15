@@ -90,6 +90,13 @@
           "pattern": "\\S",
           "type": "string"
         },
+        "supersedes": {
+          "description": "Replaced ids.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
         "test": {
           "description": "An existing TEST entity id (TEST-...), not a file path.",
           "minLength": 1,

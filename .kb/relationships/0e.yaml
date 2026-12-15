@@ -608,3 +608,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-26a09a3dbb60
+  - type: validates
+    from: TEST-supersede-reason-carried-or-dropped
+    to: SCEN-supersede-reason-carried-or-dropped
+    created_at: 2026-12-15T16:34:06.932Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f7940cdb4920
+  - type: validates
+    from: TEST-supersede-reason-carried-or-dropped
+    to: SCEN-NEG-supersede-reason-carried-or-dropped
+    created_at: 2026-12-15T16:34:06.981Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f23966cc900e
+  - type: validates
+    from: TEST-supersede-reason-carried-or-dropped
+    to: REQ-supersede-reason-carried-or-dropped
+    created_at: 2026-12-15T16:34:07.017Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-541fb12e26a3

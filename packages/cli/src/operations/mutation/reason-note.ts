@@ -189,28 +189,36 @@ async function groundedRequirements(
   return [...new Set(parseAtomList(String(result.bindings.Rs ?? "[]")))].sort();
 }
 
-/** A requirement's recorded reason text, or undefined when it records none. */
-async function reasonOf(
+/** What a reason read reaches: the store and the workspace. */
+export type ReasonContext = Pick<ReasonNoteInput, "prolog" | "workspaceRoot">;
+
+/** A requirement's recorded reason, as the search answer reads it. */
+export async function reasonRead(
   req: Entity,
   reqId: string,
-  input: ReasonNoteInput,
-): Promise<string | undefined> {
+  input: ReasonContext,
+): Promise<ReturnType<typeof requirementReason>> {
   const source = text(req.source);
   const body = source
     ? await loadMarkdownBody(source, input.workspaceRoot)
     : null;
-  const why = requirementReason(
-    req,
-    body,
-    await linkedAdrExcerpts(reqId, input),
-  );
+  return requirementReason(req, body, await linkedAdrExcerpts(reqId, input));
+}
+
+/** A requirement's recorded reason text, or undefined when it records none. */
+async function reasonOf(
+  req: Entity,
+  reqId: string,
+  input: ReasonContext,
+): Promise<string | undefined> {
+  const why = await reasonRead(req, reqId, input);
   return why.recorded ? why.text : undefined;
 }
 
 /** Excerpts of the current ADRs linked with a requirement by any edge. */
 async function linkedAdrExcerpts(
   reqId: string,
-  input: ReasonNoteInput,
+  input: ReasonContext,
 ): Promise<(string | undefined)[]> {
   const req = toPrologAtom(reqId);
   const result = await input.prolog.query(

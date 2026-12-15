@@ -468,3 +468,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-38504170e4e9
+  - type: implements
+    from: SYM-reason-text-earlier-reasons-text
+    to: REQ-search-shows-earlier-reasons
+    created_at: 2026-12-15T16:24:19.512Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-269fa7f91d7c
+  - type: covered_by
+    from: SYM-reason-text-earlier-reasons-text
+    to: TEST-search-shows-earlier-reasons
+    created_at: 2026-12-15T16:35:16.484Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a48259941af0

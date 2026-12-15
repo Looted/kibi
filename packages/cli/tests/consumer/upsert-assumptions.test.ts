@@ -168,6 +168,8 @@ describe("kb_upsert keeps what a requirement rests on", () => {
         "A user must belong to at most 5 organizations.",
         {},
         [{ type: "supersedes", from: "REQ-org-cap-5", to: "REQ-org-cap" }],
+        // The replaced reason is carried; what it rests on is checked below.
+        `The pilot grew. ${reason}`,
       ),
     );
     const sentence =
@@ -198,6 +200,7 @@ describe("kb_upsert keeps what a requirement rests on", () => {
         title: "A user must belong to at most 7 organizations",
         status: "open",
       },
+      why: `The team asked for it. Seats are billed per organization. ${sentence}`,
       relationships: [
         { type: "supersedes", from: "REQ-org-cap-7", to: "REQ-org-cap" },
       ],
@@ -218,6 +221,7 @@ describe("kb_upsert keeps what a requirement rests on", () => {
         "A user must belong to at most 9 organizations.",
         { rests_on: restsOn, origin },
         [{ type: "supersedes", from: id, to: "REQ-org-cap" }],
+        `Seats are billed per organization. ${sentence}`,
       );
     const empty = upsert(
       supersede("REQ-org-cap-9", [], { kind: "agent", ref: "Team chat" }),
@@ -357,6 +361,7 @@ describe("kb_upsert keeps what a requirement rests on", () => {
         "A user must belong to at most 11 organizations.",
         { rests_on: [], origin: { kind: "agent" } },
         [{ type: "supersedes", from: "REQ-org-cap-11", to: "REQ-org-cap" }],
+        "Seats are billed per organization. Fine for now, since nobody on the pilot is in more than one org.",
       ),
       dryRun: true,
     }) as { status: unknown; data: Json };

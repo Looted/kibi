@@ -217,7 +217,9 @@ describe("kb_upsert notes on a requirement's reason", () => {
     expect(result.status, JSON.stringify(result)).toBe("success");
     const warnings = (result.data.warnings ?? []) as string[];
     const note = warnings.find((w) =>
-      w.includes("was updated in place; its previous rationale/assumptions were"),
+      w.includes(
+        "was updated in place; its previous rationale/assumptions were",
+      ),
     );
     expect(note).toBeDefined();
     expect(note).toContain(RECORDED_REASON);
@@ -231,7 +233,8 @@ describe("kb_upsert notes on a requirement's reason", () => {
         title: "A client has at most 1000 calls",
         status: "open",
         origin: { kind: "agent" },
-        rationale: "Enterprise tier needs higher burst.",
+        rationale:
+          "Enterprise tier needs higher burst. New dedicated gateway tier raised headroom.",
       },
       relationships: [
         {
