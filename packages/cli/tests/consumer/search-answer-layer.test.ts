@@ -165,7 +165,11 @@ fact_kind: observation
         status: "superseded",
         supersededBy: "REQ-QUOTA-CALL",
         firmness: "firm",
+        reason: "reason not recorded",
       },
+    ]);
+    expect((current as Json | undefined)?.earlierReasons).toEqual([
+      { id: "REQ-QUOTA-CALL-LEGACY" },
     ]);
     expect(answer.truncated).toBeUndefined();
     // A clear answer keeps only the one-line why guidance.

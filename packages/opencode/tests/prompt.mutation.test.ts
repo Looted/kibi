@@ -621,7 +621,7 @@ describe("source-linked bullets", () => {
         blank,
         header,
         "- Existing Kibi links: REQ-a, REQ-b",
-        "- REQ-a must keep true: One holds +1 more. Why: no reason is recorded for REQ-a.",
+        "- REQ-a must keep true: One holds +1 more. Why: no reason is recorded for REQ-a. If the person has given one, record it as why (kb_upsert or kb_record), in their words.",
         ...rest,
       ].join("\n"),
     );

@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import {
   ADVERTISED_DESCRIPTION,
   ADVERTISED_FIELDS,
+  ADVERTISED_HIDDEN,
 } from "../../src/public/operations/advertised-schema.js";
 import { listSpecs } from "../../src/public/operations/catalog.js";
 import {
@@ -53,6 +54,22 @@ describe("operation field reference", () => {
       ["either", "First."],
       ["properties", "Full properties."],
     ]);
+  });
+
+  test("lists a hidden field with its full description", () => {
+    expect(
+      shortenedFields({
+        type: "object",
+        properties: {
+          shown: { type: "string", description: "Shown." },
+          hidden: {
+            type: "string",
+            description: "Hidden in full.",
+            [ADVERTISED_HIDDEN]: true,
+          },
+        },
+      }),
+    ).toEqual([["hidden", "Hidden in full."]]);
   });
 
   test("lists each field an object leaves out of its advertisement", () => {

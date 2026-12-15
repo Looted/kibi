@@ -538,3 +538,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5fbb5f253531
+  - type: executable_for
+    from: SYM-test-search-shows-earlier-reasons
+    to: TEST-search-shows-earlier-reasons
+    created_at: 2026-12-15T16:34:33.406Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-632f4427fd37

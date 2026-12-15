@@ -5,7 +5,7 @@ import {
   type RecordInput,
   SAID_BY,
 } from "../../../operations/mutation/record.js";
-import { SHAPE_GLOSS } from "../advertised-schema.js";
+import { ADVERTISED_HIDDEN, SHAPE_GLOSS } from "../advertised-schema.js";
 import type { OperationSpec } from "../types.js";
 
 export const recordSpec = {
@@ -33,6 +33,18 @@ export const recordSpec = {
         type: "array",
         items: { type: "string" },
         description: "Assumptions as said; [] clears.",
+      },
+      supersedes: {
+        type: "array",
+        items: { type: "string" },
+        description: "Replaced ids.",
+      },
+      dropsReason: {
+        type: "string",
+        minLength: 1,
+        description:
+          "Instead of keeping a replaced reason: the person's words, also in quote, that drop it.",
+        [ADVERTISED_HIDDEN]: true,
       },
       saidBy: {
         type: "string",

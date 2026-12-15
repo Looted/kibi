@@ -102,6 +102,7 @@ import {
   storedEntityLookup,
 } from "./stored-entity.js";
 import { subjectLayerWarnings } from "./subject-warnings.js";
+import { assertSupersededReasons } from "./supersede-reason.js";
 import {
   type SymbolCompilerLockHandle,
   acquireSymbolCompilerLock,
@@ -844,7 +845,9 @@ async function dryRunUpsert(
 }
 
 /** A dry run of a write Kibi refuses before validation: the preview that says so. */
-export function refusedDryRun(error: KbRejection): OperationResult<UpsertPayload> {
+export function refusedDryRun(
+  error: KbRejection,
+): OperationResult<UpsertPayload> {
   return {
     content: [
       {
@@ -875,7 +878,17 @@ export async function executeUpsert(
   // it, so the write is completed before it is validated or previewed.
   let carried: Awaited<ReturnType<typeof carrySupersededAssumptions>>;
   try {
+    // The reason of what it replaces is carried or dropped first: the
+    // assumptions below are completed from the same superseded records.
+    const reasonNotes =
+      context.prolog === undefined
+        ? []
+        : await assertSupersededReasons(requested, {
+            prolog: context.prolog,
+            workspaceRoot: context.workspaceRoot,
+          });
     carried = await carrySupersededAssumptions(requested, context.prolog);
+    carried = { ...carried, notes: [...reasonNotes, ...carried.notes] };
   } catch (error) {
     if (requested.dryRun === true && error instanceof KbRejection)
       return refusedDryRun(error);

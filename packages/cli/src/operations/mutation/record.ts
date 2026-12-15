@@ -25,6 +25,10 @@ export type RecordInput = Readonly<{
   statement: string;
   why: string;
   restsOn?: readonly string[];
+  /** Requirements this one replaces; each that records a reason has it carried in why. */
+  supersedes?: readonly string[];
+  /** The person's words (also quote) that drop a superseded requirement's reason. */
+  dropsReason?: string;
   saidBy: SaidBy;
   quote?: string;
   code: readonly RecordCode[];
@@ -41,6 +45,8 @@ export const RECORD_FIELDS = [
   "statement",
   "why",
   "restsOn",
+  "supersedes",
+  "dropsReason",
   "saidBy",
   "quote",
   "code",
@@ -90,7 +96,7 @@ const FILLER = new Set([
 function refuseFields(fields: readonly string[], where: string): never {
   throw new KbRejection(
     "VALIDATION_FAILED",
-    `kb_record does not take ${fields.join(", ")}${where}: it records a rule from its statement, why, restsOn, saidBy, quote, code and test. Facts, relationships, proof contracts and other modeling go through kb_upsert.`,
+    `kb_record does not take ${fields.join(", ")}${where}: it records a rule from its statement, why, restsOn, supersedes, dropsReason, saidBy, quote, code and test. Facts, relationships, proof contracts and other modeling go through kb_upsert.`,
     fields.map((field) => ({ rule: "record_field_unsupported", field })),
   );
 }
@@ -173,8 +179,9 @@ export async function freeRecordId(
  * with a human origin when a user or maintainer stated it, default with an
  * agent origin when the agent chose it; what it rests on as rests_on; the
  * quote as origin.ref; the code
- * as implementedBy; and a test as the verified_by link and each symbol's
- * covered_by link. It never sets origin.approved_by.
+ * as implementedBy; a test as the verified_by link and each symbol's
+ * covered_by link; and each requirement it replaces as a supersedes link.
+ * It never sets origin.approved_by.
  */
 export function recordUpsertPayload(
   input: ResolvedRecordInput,
@@ -202,8 +209,22 @@ export function recordUpsertPayload(
       symbol: entry.symbol,
       ...(test !== undefined ? { coveredBy: [test] } : {}),
     })),
-    ...(test !== undefined
-      ? { relationships: [{ type: "verified_by", from: id, to: test }] }
+    ...(input.dropsReason !== undefined
+      ? { dropsReason: input.dropsReason }
+      : {}),
+    ...(test !== undefined || (input.supersedes ?? []).length > 0
+      ? {
+          relationships: [
+            ...(test !== undefined
+              ? [{ type: "verified_by", from: id, to: test }]
+              : []),
+            ...(input.supersedes ?? []).map((old) => ({
+              type: "supersedes",
+              from: id,
+              to: old,
+            })),
+          ],
+        }
       : {}),
   };
 }

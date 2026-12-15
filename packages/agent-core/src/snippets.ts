@@ -17,6 +17,7 @@ export { isCurrentFirmSummary, isRetiredStatus };
 import { chooseAssumptions, describeStillRestedOn } from "./assumption-text.js";
 import { describeCodeChange, describeCodeChangeShort } from "./code-drift.js";
 import { downstreamFirmRequirements } from "./downstream-consumers.js";
+import { RECORD_REASON_ASK } from "./reason-text.js";
 import type { RequirementHead } from "./requirement-candidates.js";
 
 /**
@@ -435,7 +436,8 @@ export function reasonLine(
   const why = summary.why;
   if (!why) return undefined;
   const of = requirementId ? ` for ${requirementId}` : "";
-  if (!why.recorded) return `Why: no reason is recorded${of}.`;
+  if (!why.recorded)
+    return `Why: no reason is recorded${of}.${summary.firmness === "firm" ? ` ${RECORD_REASON_ASK}` : ""}`;
   // A recorded reason always holds prose, so the excerpt is never empty.
   const text = proseExcerpt([why.text], maxChars) as string;
   const said = why.by ? `; ${why.by}${why.on ? `, ${why.on}` : ""}` : "";

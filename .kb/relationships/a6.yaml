@@ -657,3 +657,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d8d18de77f41
+  - type: requires_property
+    from: REQ-hook-asks-missing-firm-reason
+    to: FACT-PROP-hook-asks-missing-firm-reason
+    created_at: 2026-12-15T16:25:44.435Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-11d935e6356c
+  - type: constrains
+    from: REQ-hook-asks-missing-firm-reason
+    to: FACT-SUBJ-kibi-requirement-reason
+    created_at: 2026-12-15T16:25:44.471Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e4263ea485a1
+  - type: specified_by
+    from: REQ-hook-asks-missing-firm-reason
+    to: SCEN-hook-asks-missing-firm-reason
+    created_at: 2026-12-15T16:25:55.540Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6248683d9350
+  - type: specified_by
+    from: REQ-hook-asks-missing-firm-reason
+    to: SCEN-NEG-hook-asks-missing-firm-reason
+    created_at: 2026-12-15T16:25:55.591Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ac71113e2b10
+  - type: verified_by
+    from: REQ-hook-asks-missing-firm-reason
+    to: TEST-hook-asks-missing-firm-reason
+    created_at: 2026-12-15T16:25:55.636Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4d88a4433ca4

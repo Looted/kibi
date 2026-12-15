@@ -1213,6 +1213,25 @@ describe("firm edit texts", () => {
     );
   });
 
+  test("notice asks for the reason a firm requirement lacks, only when none is recorded", () => {
+    const unrecorded = { ...firm, why: { recorded: false } as const };
+    const recorded = {
+      ...third,
+      why: { recorded: true, text: "Audit.", from: "rationale" } as const,
+    };
+    const notice = firmEditNotice("src/a.ts", [unrecorded, recorded]);
+    expect(notice).toEndWith(
+      "\nNo reason is recorded for REQ-a. If the person has given one, record it as why (kb_upsert or kb_record), in their words.",
+    );
+    expect(notice).not.toContain("REQ-a, ");
+    expect(firmEditNotice("src/a.ts", [recorded])).not.toContain(
+      "No reason is recorded",
+    );
+    expect(firmEditNotice("src/a.ts", [firm])).not.toContain(
+      "No reason is recorded",
+    );
+  });
+
   test("notice for hosts that cannot ask tells the agent to ask first", () => {
     expect(firmEditNotice("src/a.ts", [firm])).toBe(
       [

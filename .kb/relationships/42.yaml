@@ -643,3 +643,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d9d4af481cac
+  - type: executable_for
+    from: SYM-test-supersede-reason-carried-or-dropped
+    to: TEST-supersede-reason-carried-or-dropped
+    created_at: 2026-12-15T16:34:09.360Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e883649546f9

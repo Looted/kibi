@@ -622,3 +622,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-08580f59c409
+  - type: implements
+    from: SYM-supersede-reason-supersede-reasons
+    to: REQ-supersede-reason-carried-or-dropped
+    created_at: 2026-12-15T16:24:06.230Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5a9c21a3b430
+  - type: covered_by
+    from: SYM-supersede-reason-supersede-reasons
+    to: TEST-supersede-reason-carried-or-dropped
+    created_at: 2026-12-15T16:35:07.675Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bf23c4bdb1ae

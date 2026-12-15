@@ -9,6 +9,11 @@ import {
   codeChangedAfterRecord,
   readRequirementDocument,
 } from "./code-drift.js";
+import {
+  type EarlierReason,
+  MAX_EARLIER_REASONS,
+  recordedReasonText,
+} from "./reason-text.js";
 
 /**
  * File-keyed view of the Kibi symbol manifest, built for hook latency.
@@ -769,6 +774,12 @@ export type EntitySummary = {
    */
   stillRestedOn?: StillRestedOn[];
   /**
+   * For a current requirement that supersedes others: the reason each of them
+   * recorded, so a replaced reason is not lost; an entry without `reason`
+   * records none.
+   */
+  earlierReasons?: EarlierReason[];
+  /**
    * A current firm requirement the agent recorded the code as contradicting
    * (see `openWorkspaceContradictions`): the first open contradiction's
    * symbol, file and note. The requirement is in doubt until the person
@@ -1330,6 +1341,8 @@ export function readEntitySummary(
   const closed = predecessorsRestingOn(workspaceRoot, summary);
   const rested = stillRestedOn(summary.restsOn, closed);
   if (rested.length > 0) summary.stillRestedOn = rested;
+  const earlier = earlierReasonsOf(workspaceRoot, summary);
+  if (earlier.length > 0) summary.earlierReasons = earlier;
   // `doubt: false` skips the Git history and contradiction reads that decide whether a firm requirement is in doubt.
   if (
     options.doubt !== false &&
@@ -1388,6 +1401,38 @@ function predecessorsRestingOn(
     )
       found.push({ id: old.id, restsOn: old.restsOn });
     if (found.length >= MAX_PREDECESSORS) break;
+  }
+  return found;
+}
+
+/**
+ * The reason each requirement a current requirement supersedes recorded, at
+ * most {@link MAX_EARLIER_REASONS}; one that records none (or only the
+ * import's "Reason not stated") has no `reason`. A requirement that is
+ * retired or replaced itself has none.
+ */
+function earlierReasonsOf(
+  workspaceRoot: string,
+  summary: EntitySummary,
+): EarlierReason[] {
+  if (
+    !summary.id.startsWith("REQ-") ||
+    isRetiredStatus(summary.status) ||
+    summary.supersededBy !== undefined
+  )
+    return [];
+  const found: EarlierReason[] = [];
+  for (const link of summary.links ?? []) {
+    if (link.type !== "supersedes" || !link.target.startsWith("REQ-")) continue;
+    const old = readSummaryHead(workspaceRoot, link.target, false);
+    const reason = recordedReasonText(
+      old.why?.recorded ? old.why.text : undefined,
+    );
+    found.push({
+      id: link.target,
+      ...(reason === undefined ? {} : { reason }),
+    });
+    if (found.length >= MAX_EARLIER_REASONS) break;
   }
   return found;
 }

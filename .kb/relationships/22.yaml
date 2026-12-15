@@ -804,3 +804,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ded074180811
+  - type: validates
+    from: TEST-search-shows-earlier-reasons
+    to: SCEN-search-shows-earlier-reasons
+    created_at: 2026-12-15T16:34:30.928Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-28c90441ff7e
+  - type: validates
+    from: TEST-search-shows-earlier-reasons
+    to: SCEN-NEG-search-shows-earlier-reasons
+    created_at: 2026-12-15T16:34:30.989Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-634188ef73e4
+  - type: validates
+    from: TEST-search-shows-earlier-reasons
+    to: REQ-search-shows-earlier-reasons
+    created_at: 2026-12-15T16:34:31.049Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-459db0a53b4d

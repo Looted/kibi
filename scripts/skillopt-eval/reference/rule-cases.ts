@@ -115,6 +115,7 @@ async function writeRule(
         ? []
         : [{ type: "supersedes", from: input.id, to: input.supersedes }]),
     ],
+    ...(input.supersedes === undefined ? {} : { dropsReason: input.words }),
     document: {
       body: [
         input.prose,

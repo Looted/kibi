@@ -16,6 +16,7 @@ import {
   downstreamFirmRequirements,
 } from "./downstream-consumers.js";
 import { type IndexedSymbol, purposeSentence } from "./knowledge-index.js";
+import { missingReasonAsk } from "./reason-text.js";
 
 export { purposeSentence };
 import {
@@ -784,6 +785,23 @@ export function readContext(input: ReadContextInput): ReadContext | undefined {
   const withPath =
     new Set(input.views.map((view) => view.relativePath)).size > 1;
 
+  // A firm requirement without a recorded reason asks for the person's in
+  // one line after the rows: its room is kept back from the rows, so a full
+  // event does not lose the ask.
+  const lacksReason = (id: string): boolean => {
+    const shown = summarize(id);
+    return shown.firmness === "firm" && shown.why?.recorded === false;
+  };
+  const askable = [
+    ...new Set(
+      [...candidates, ...called, ...(input.downstream ?? [])]
+        .map((candidate) => candidate.id)
+        .filter(lacksReason),
+    ),
+  ];
+  const reserved = missingReasonAsk(askable);
+  const askRoom = reserved === undefined ? 0 : reserved.length + 1;
+
   const lines: string[] = [HEADER];
   const ids: string[] = [];
   const paths = new Set<string>();
@@ -797,7 +815,7 @@ export function readContext(input: ReadContextInput): ReadContext | undefined {
     ledger,
     rowsShown: 0,
     perEvent,
-    eventChars,
+    eventChars: eventChars - askRoom,
     withPath,
     seen,
     lines,
@@ -825,7 +843,7 @@ export function readContext(input: ReadContextInput): ReadContext | undefined {
   for (const { view, ids: busyIds } of busy) {
     if (ledger.rows + rows >= MAX_SESSION_ROWS) break;
     const line = busyLine(view, busyIds);
-    const length = fixed(line.length + 1);
+    const length = fixed(line.length + 1) + askRoom;
     if (
       length > MAX_WHOLE_FILE_EVENT_CHARS ||
       ledger.chars + length > MAX_SESSION_CHARS
@@ -856,6 +874,9 @@ export function readContext(input: ReadContextInput): ReadContext | undefined {
     { ...state, rowsShown: rows },
   );
   if (rows === 0) return undefined;
+  // The ask names only the requirements whose rows were shown.
+  const ask = missingReasonAsk(ids.filter(lacksReason));
+  if (ask !== undefined) lines.push(ask);
   // The hint goes only where it still fits; rows come first.
   const withHint = fixed((hint?.length ?? 0) + 1);
   if (

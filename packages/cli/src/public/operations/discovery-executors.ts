@@ -8,6 +8,7 @@ import {
   readEntitySummary,
 } from "@getkibi/agent-core/knowledge-index";
 import type { OtherRule } from "@getkibi/agent-core/read-context";
+import { earlierReasonsText } from "@getkibi/agent-core/reason-text";
 import {
   type DecisionCard,
   formatCardLine,
@@ -1329,8 +1330,9 @@ export async function executeQuery(
         : undefined;
     if (doubt !== undefined && paginated[0] !== undefined)
       paginated[0] = { ...paginated[0], doubt: doubt.reason };
-    // A current requirement that supersedes a closed one also shows what the
-    // closed one rested on that it does not hold. Rows that carry no
+    // A current requirement that supersedes others also shows what a closed
+    // one rested on that it does not hold, and the reason each of them
+    // recorded ("reason not recorded" for one without). Rows that carry no
     // `rests_on` (list pages) and long pages skip the read.
     const closedRests: string[] = [];
     if (
@@ -1340,15 +1342,23 @@ export async function executeQuery(
     )
       for (const [index, entity] of paginated.entries()) {
         if (entity.type !== "req") continue;
-        const rested = readEntitySummary(
-          context.workspaceRoot,
-          String(entity.id),
-          { doubt: false },
-        ).stillRestedOn;
-        if (rested === undefined) continue;
-        paginated[index] = { ...entity, stillRestedOn: rested };
+        const { stillRestedOn: rested, earlierReasons: earlier } =
+          readEntitySummary(context.workspaceRoot, String(entity.id), {
+            doubt: false,
+          });
+        // A requirement that supersedes nothing has no earlier reasons.
+        if (earlier === undefined) continue;
+        paginated[index] = {
+          ...entity,
+          ...(rested === undefined ? {} : { stillRestedOn: rested }),
+          earlierReasons: earlier,
+        };
+        if (rested !== undefined)
+          closedRests.push(
+            `${String(entity.id)}: ${stillRestedOnTexts(rested).join("; ")}.`,
+          );
         closedRests.push(
-          `${String(entity.id)}: ${stillRestedOnTexts(rested).join("; ")}.`,
+          `${String(entity.id)}: ${earlierReasonsText(earlier)}.`,
         );
       }
     // An empty page from a never-compiled store says nothing about the

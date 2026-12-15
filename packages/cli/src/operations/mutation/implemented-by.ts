@@ -43,6 +43,11 @@ import {
 } from "./capture.js";
 import { configurationOnlyNote } from "./config-links.js";
 import { quantityWarnings } from "./quantity-warnings.js";
+import {
+  SUPERSEDE_REASON_ISSUE,
+  carriedReason,
+  supersedeReasons,
+} from "./supersede-reason.js";
 import type {
   ImplementedByInput,
   ImplementedByLink,
@@ -652,6 +657,26 @@ async function retryForIssues(
         origin: { ...origin, ref: placeholder("the person's words") },
       },
     };
+  } else if (
+    issues.some((issue) => issue.rule === SUPERSEDE_REASON_ISSUE.rule) &&
+    context.prolog !== undefined
+  ) {
+    // The reason of each superseded requirement, carried after the one sent.
+    const reasons = await supersedeReasons(input, {
+      prolog: context.prolog,
+      workspaceRoot: context.workspaceRoot,
+    });
+    if (reasons.gaps.length > 0) {
+      const carried = carriedReason(reasons.reason, reasons.gaps);
+      // why and rationale are one reason: a sent rationale is carried too.
+      retry = {
+        ...input,
+        why: carried,
+        ...(properties.rationale === undefined
+          ? {}
+          : { properties: { ...properties, rationale: carried } }),
+      };
+    }
   } else if (
     namesUnresolvedSymbol(issues) &&
     Array.isArray(input.implementedBy)
