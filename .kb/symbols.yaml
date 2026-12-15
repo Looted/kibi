@@ -19420,8 +19420,6 @@ symbols:
         target: REQ-agent-core-edit-snippet-why
       - type: implements
         target: REQ-claude-adapter-isolation
-      - type: implements
-        target: REQ-search-shows-earlier-reasons
   - id: SYM-agent-core-normalizeWorkspacePath
     title: normalizeWorkspacePath
     status: active
@@ -50422,8 +50420,6 @@ symbols:
         target: TEST-agent-hooks-read-rows
       - type: covered_by
         target: TEST-hook-asks-missing-firm-reason
-      - type: implements
-        target: REQ-hook-asks-missing-firm-reason
       - type: implements
         target: REQ-hook-read-row-budgets
       - type: implements

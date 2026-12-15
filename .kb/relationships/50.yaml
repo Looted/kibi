@@ -510,13 +510,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c397d96d1f91
-  - type: implements
-    from: SYM-agent-core-readEntitySummary
-    to: REQ-search-shows-earlier-reasons
-    created_at: 2026-12-15T16:24:22.846Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-61ab5b613f05
   - type: covered_by
     from: SYM-agent-core-readEntitySummary
     to: TEST-search-shows-earlier-reasons

@@ -2227,6 +2227,7 @@ describe("a firm requirement with no recorded reason asks for the person's", () 
           id: "REQ-consumer",
           symbol: "caller",
           relativePath: "src/caller.ts",
+          tier: "direct",
           of: "refund",
         },
       ],

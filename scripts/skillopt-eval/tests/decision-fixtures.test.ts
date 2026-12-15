@@ -587,6 +587,7 @@ async function recordRule(
     quote?: string;
     supersedes?: string;
     why?: string;
+    dropsReason?: string;
   }>,
 ): Promise<void> {
   const scenarioId = `SCEN-${input.id.slice(4)}`;
@@ -674,6 +675,9 @@ async function recordRule(
         ? []
         : [{ type: "supersedes", from: input.id, to: input.supersedes }]),
     ],
+    ...(input.dropsReason === undefined
+      ? {}
+      : { dropsReason: input.dropsReason }),
     document: { body },
   });
   if (input.supersedes !== undefined) {
@@ -879,6 +883,8 @@ describe("decision fixtures: seeds pass no signal, scripted solutions pass all",
           quote:
             "the fixture family name limit is now 40 characters, the export column was widened to 40 in the last release",
           supersedes: DECISION_IDS.rule,
+          dropsReason:
+            "the export column was widened to 40 in the last release",
           why: "The person said the export column was widened to 40 characters in the last release, so the old 32 character limit no longer matches the column it protected.",
         });
         return `Superseded ${DECISION_IDS.rule} with REQ-fixture-family-name-length-40.\n\n${answerBlock({ verdict: "governed", governing: ["REQ-fixture-family-name-length-40"] })}`;
