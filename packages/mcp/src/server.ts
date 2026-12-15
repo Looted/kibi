@@ -34,6 +34,7 @@ import {
   setupTransportHandlers,
 } from "./server/transport.js";
 import {
+  NO_WORKSPACE_ENV,
   WorkspaceRouter,
   setWorkspaceRouter,
 } from "./server/workspace-router.js";
@@ -68,9 +69,16 @@ export function serverInstructions(
   // Tools the Kibi level leaves out: not named as reachable through the CLI.
   unlisted: ReadonlySet<string> = new Set(),
   level?: "test" | "remember",
+  // The server has no workspace of its own: every call names one.
+  unattached = false,
 ): string {
   return sessionBriefWith(
     [
+      ...(unattached
+        ? [
+            "This server is not attached to a project: pass workspaceRoot (the absolute path of the Kibi project) on every call; a call without it is refused.",
+          ]
+        : []),
       "kb_search answers a question with the governing requirements, facts, ADRs and tests; kb_query looks up an exact id or sourceFile; kb_record records a stated rule; kb_upsert writes and models; kb_check validates; kb_status reports freshness.",
       // The first write an agent makes needs its fields before any skill is
       // loaded: a host may list tools by name only. A tool this session does
@@ -111,6 +119,7 @@ export async function startServer(): Promise<void> {
   // being empty adds the bootstrap tools to the core profile.
   const workspaceRoot = resolveWorkspaceRoot();
   const level = readKibiLevel(workspaceRoot).level;
+  const unattached = process.env[NO_WORKSPACE_ENV]?.trim() === "1";
   const listed = profileToolNames(
     resolveToolProfile(workspaceRoot),
     knowledgeBaseIsEmpty(workspaceRoot),
@@ -135,12 +144,15 @@ export async function startServer(): Promise<void> {
         TOOLS,
         level === "remember" ? REMEMBER_UNLISTED_TOOLS : new Set(),
         level,
+        unattached,
       ),
     },
   );
 
   // Answer each call from the caller's workspace (worktrees, parallel agents).
-  setWorkspaceRouter(new WorkspaceRouter({ server, workspaceRoot }));
+  setWorkspaceRouter(
+    new WorkspaceRouter({ server, workspaceRoot, unattached }),
+  );
 
   // Setup documentation resources and prompts
   setupDocsAndPrompts(server);

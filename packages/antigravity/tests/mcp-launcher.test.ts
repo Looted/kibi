@@ -82,7 +82,7 @@ describe("kibi-antigravity mcp-launcher", () => {
     });
   });
 
-  test("serves a silent zero-tool MCP server in unconfigured workspaces", async () => {
+  test("answers silently when a client without roots calls before it is initialized", async () => {
     const nonKibi = makeTempDir("kibi-agy-mcp-nonkibi-");
     fs.mkdirSync(path.join(nonKibi, ".git"), { recursive: true });
 
@@ -355,7 +355,7 @@ describe("kibi-antigravity mcp-launcher", () => {
     expect(toolsReply?.result.tools).toEqual([{ name: "kb_status" }]);
   });
 
-  test("global Marketplace install stays silent when MCP roots/list returns only non-Kibi repos", async () => {
+  test("global Marketplace install with no kibi-mcp stays silent when MCP roots/list returns only non-Kibi repos", async () => {
     const pluginDir = makeTempDir("kibi-agy-global-plugin-");
     const nonKibi = makeTempDir("kibi-agy-plain-repo-");
     fs.mkdirSync(path.join(nonKibi, ".git"), { recursive: true });
@@ -391,6 +391,7 @@ describe("kibi-antigravity mcp-launcher", () => {
 
     const runPromise = launcher.runLauncher({
       cwd: pluginDir,
+      pluginRoot: pluginDir,
       env: { PATH: "" },
       stdin,
       stdout,

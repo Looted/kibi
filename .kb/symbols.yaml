@@ -1053,10 +1053,14 @@ symbols:
         target: TEST-kibi-release-version
       - type: covered_by
         target: TEST-mcp-default-tool-profile
+      - type: covered_by
+        target: TEST-mcp-launcher-routes-without-workspace
       - type: implements
         target: REQ-002
       - type: implements
         target: REQ-mcp-default-tool-profile
+      - type: implements
+        target: REQ-mcp-launcher-routes-without-workspace
   - id: SYM-activate
     title: activate
     sourceFile: packages/vscode/src/extension.ts
@@ -21833,7 +21837,11 @@ symbols:
     symbol_role: behavioral
     relationships:
       - type: covered_by
+        target: TEST-mcp-launcher-routes-without-workspace
+      - type: covered_by
         target: TEST-mcp-workspace-routing
+      - type: implements
+        target: REQ-mcp-launcher-routes-without-workspace
       - type: implements
         target: REQ-mcp-workspace-routing
   - id: SYM-bootstrap-filterSourceOnlySignals
@@ -44384,6 +44392,8 @@ symbols:
       - type: covered_by
         target: TEST-mcp-default-tool-profile
       - type: covered_by
+        target: TEST-mcp-launcher-routes-without-workspace
+      - type: covered_by
         target: TEST-session-brief
       - type: implements
         target: REQ-mcp-default-tool-profile
@@ -47976,8 +47986,12 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-antigravity-plugin
+      - type: covered_by
+        target: TEST-mcp-launcher-routes-without-workspace
       - type: implements
         target: REQ-antigravity-mcp-workspace-discovery
+      - type: implements
+        target: REQ-mcp-launcher-routes-without-workspace
   - id: SYM-package-catalog-PACKAGE_CATALOG
     sourceFile: scripts/package-catalog.ts
     status: active
@@ -56830,3 +56844,64 @@ symbols:
         target: TEST-upsert-reads-manifest-relationship-shape
       - type: implements
         target: REQ-upsert-reads-manifest-relationship-shape
+  - id: SYM-test-mcp-launcher-routes-without-workspace-launcher
+    title: Workspace-less launcher routing suite
+    status: active
+    sourceFile: packages/antigravity/tests/workspace-routing.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-15T09:14:00.000Z
+    relationships:
+      - type: executable_for
+        target: TEST-mcp-launcher-routes-without-workspace
+  - id: SYM-test-mcp-launcher-routes-without-workspace-router
+    title: Workspace-less server routing suite
+    status: active
+    sourceFile: packages/mcp/tests/server/workspace-router-unattached.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-15T09:14:00.000Z
+    relationships:
+      - type: executable_for
+        target: TEST-mcp-launcher-routes-without-workspace
+  - id: SYM-workspace-router-no-workspace-env
+    title: NO_WORKSPACE_ENV
+    status: active
+    sourceFile: packages/mcp/src/server/workspace-router.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-15T08:42:34.671Z
+  - id: SYM-workspace-router-routing-decision
+    title: RoutingDecision
+    status: active
+    sourceFile: packages/mcp/src/server/workspace-router.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-15T08:42:38.030Z
+  - id: SYM-workspace-router-workspace-router-options
+    title: WorkspaceRouterOptions
+    status: active
+    sourceFile: packages/mcp/src/server/workspace-router.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-15T08:42:40.650Z
+  - id: SYM-workspace-router-workspace-router-unattached
+    title: WorkspaceRouter.unattached
+    sourceFile: packages/mcp/src/server/workspace-router.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-15T08:42:51.862Z
+    relationships:
+      - type: covered_by
+        target: TEST-mcp-launcher-routes-without-workspace
+      - type: implements
+        target: REQ-mcp-launcher-routes-without-workspace

@@ -692,3 +692,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f861d68e8ee4
+  - type: assumes
+    from: SCEN-NEG-mcp-launcher-routes-without-workspace
+    to: FACT-NEG-mcp-launcher-workspaceless-lists-nothing
+    created_at: 2026-12-15T08:40:55.132Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d6d3f8894bc2
+  - type: assumes
+    from: SCEN-NEG-mcp-launcher-routes-without-workspace
+    to: FACT-NEG-mcp-launcher-workspaceless-answers-unnamed-call
+    created_at: 2026-12-15T08:40:55.171Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4273c9b9a1fc
+  - type: covered_by
+    from: SYM-mcp-serverInstructions
+    to: TEST-mcp-launcher-routes-without-workspace
+    created_at: 2026-12-15T08:42:57.359Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-49b4aeffbab9

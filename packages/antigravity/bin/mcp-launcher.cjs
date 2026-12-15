@@ -2,9 +2,9 @@
 /**
  * Kibi Antigravity plugin MCP launcher.
  *
- * Starting Kibi MCP through this launcher keeps both workspace-scoped and
- * globally installed (Marketplace) Antigravity plugins quiet outside Kibi
- * workspaces while automatically attaching to the opened Kibi project:
+ * Starting Kibi MCP through this launcher serves both workspace-scoped and
+ * globally installed (Marketplace) Antigravity plugins, automatically
+ * attaching to the opened Kibi project when there is one:
  *
  * - workspace-scoped Kibi repo -> resolves project-local `kibi-mcp` immediately
  *   and proxies stdio directly;
@@ -13,9 +13,13 @@
  *   `notifications/roots/list_changed`), and if an opened root owns
  *   `.kb/manifest.json`, spawns that project's `kibi-mcp`, replays the
  *   handshake, and proxies all traffic transparently;
- * - unconfigured workspace     -> serves a silent MCP server with zero tools;
- * - configured but missing     -> serves the silent server with an instructions
- *   hint instead of failing the MCP handshake.
+ * - no workspace found (the client sends no roots, or its roots own no Kibi
+ *   project) -> starts `kibi-mcp` with no workspace of its own
+ *   (`KIBI_MCP_NO_WORKSPACE=1`): it lists Kibi's tools and runs each call in the
+ *   workspace named by that call's `workspaceRoot`, or refuses a call that names
+ *   none with an answer that asks for it;
+ * - configured but missing     -> serves a silent MCP server with zero tools and
+ *   an instructions hint instead of failing the MCP handshake.
  *
  * The launcher never initializes or writes to the workspace.
  */
@@ -44,6 +48,8 @@ const KIBI_MCP_BIN = "kibi-mcp";
 const KIBI_MCP_PACKAGES = ["@getkibi/mcp", "kibi-mcp"];
 const LAUNCHER_ROOTS_ID = "__kibi_launcher_roots__";
 const LAUNCHER_INIT_ID = "__kibi_launcher_init__";
+const NO_WORKSPACE_ENV = "KIBI_MCP_NO_WORKSPACE";
+const DEFAULT_PLUGIN_ROOT = path.resolve(__dirname, "..");
 
 const MISSING_KIBI_MCP_INSTRUCTIONS =
   "This workspace is configured for Kibi (.kb/manifest.json found), but no " +
@@ -55,6 +61,12 @@ const LAUNCH_FAILED_INSTRUCTIONS_PREFIX =
   "This workspace is configured for Kibi and a kibi-mcp installation was " +
   "found, but launching it failed. No KB tools are exposed in this session. " +
   "Launch failure: ";
+
+const NO_KIBI_MCP_INSTRUCTIONS =
+  "No kibi-mcp executable is resolvable, so no KB tools are exposed in this " +
+  "session. Install @getkibi/mcp globally (npm install --global @getkibi/mcp) " +
+  "or in the project (npm install --save-dev @getkibi/mcp), then reload the " +
+  "Antigravity MCP server.";
 
 const UNCONFIGURED_WORKSPACE_TOOL_MESSAGE =
   "Kibi is not configured for this workspace, so no KB tools are available. " +
@@ -587,7 +599,11 @@ function proxyKibiMcp(options = {}) {
  * `roots/list` to discover the opened workspace(s). When a root owns
  * `.kb/manifest.json`, we spawn its `kibi-mcp`, replay the saved `initialize`
  * handshake internally, and transparently proxy all traffic (including queued
- * `tools/list` / `tools/call` requests). In non-Kibi workspaces we remain a
+ * `tools/list` / `tools/call` requests). When no workspace is found (the client
+ * declares no roots, the roots request times out, or no root owns a Kibi
+ * project) we start one `kibi-mcp` with no workspace of its own instead: it
+ * lists Kibi's tools and runs each call in the workspace the call's
+ * `workspaceRoot` names. Only when no `kibi-mcp` can be started do we remain a
  * silent zero-tool server.
  */
 function serveDeferred(options = {}) {
@@ -599,6 +615,7 @@ function serveDeferred(options = {}) {
     stderr = process.stderr,
     rootsTimeoutMs = ROOTS_TIMEOUT_MS,
     childInitTimeoutMs = CHILD_INIT_TIMEOUT_MS,
+    pluginRoot = DEFAULT_PLUGIN_ROOT,
   } = options;
 
   const write = (payload) => {
@@ -662,7 +679,9 @@ function serveDeferred(options = {}) {
       for (const msg of queued) answerSilently(msg);
     };
 
-    const attachChildWorkspace = async (workspaceRoot) => {
+    // With `routing`, `workspaceRoot` is only where kibi-mcp is resolved from:
+    // the child has no workspace and routes each call by its workspaceRoot.
+    const attachChildWorkspace = async (workspaceRoot, routing = false) => {
       discoveryState = "starting_child";
       const probe = await probeKibiMcp({ cwd: workspaceRoot, env, spawnImpl });
       if (exited) return;
@@ -671,7 +690,9 @@ function serveDeferred(options = {}) {
         silentReason =
           probe.status === "launch_failed"
             ? `${LAUNCH_FAILED_INSTRUCTIONS_PREFIX}${probe.detail ?? "unknown error"}`
-            : MISSING_KIBI_MCP_INSTRUCTIONS;
+            : routing
+              ? NO_KIBI_MCP_INSTRUCTIONS
+              : MISSING_KIBI_MCP_INSTRUCTIONS;
         flushPendingSilently();
         return;
       }
@@ -679,11 +700,13 @@ function serveDeferred(options = {}) {
       const target = resolveLaunchTarget(workspaceRoot, env);
       if (!target) {
         discoveryState = "silent";
-        silentReason = MISSING_KIBI_MCP_INSTRUCTIONS;
+        silentReason = routing
+          ? NO_KIBI_MCP_INSTRUCTIONS
+          : MISSING_KIBI_MCP_INSTRUCTIONS;
         flushPendingSilently();
         return;
       }
-      if (target.via !== "project-local") {
+      if (!routing && target.via !== "project-local") {
         stderr.write(
           globalFallbackNotice("kibi-antigravity", workspaceRoot, target),
         );
@@ -695,7 +718,9 @@ function serveDeferred(options = {}) {
           cwd: workspaceRoot,
           env: {
             ...env,
-            KIBI_MCP_ATTACH_ROOT: workspaceRoot,
+            ...(routing
+              ? { [NO_WORKSPACE_ENV]: "1" }
+              : { KIBI_MCP_ATTACH_ROOT: workspaceRoot }),
             KIBI_MCP_HOST: "antigravity",
           },
           stdio: ["pipe", "pipe", "pipe"],
@@ -814,6 +839,9 @@ function serveDeferred(options = {}) {
       }
     };
 
+    // No workspace was found: serve Kibi's tools anyway and route each call.
+    const attachWorkspaceRouter = () => attachChildWorkspace(pluginRoot, true);
+
     const requestClientRoots = () => {
       if (
         discoveryState === "awaiting_roots" ||
@@ -823,16 +851,14 @@ function serveDeferred(options = {}) {
         return;
       }
       if (!clientSupportsRoots) {
-        discoveryState = "silent";
-        flushPendingSilently();
+        void attachWorkspaceRouter();
         return;
       }
       discoveryState = "awaiting_roots";
       if (rootsTimer) clearTimeout(rootsTimer);
       rootsTimer = setTimeout(() => {
         if (discoveryState !== "awaiting_roots") return;
-        discoveryState = "silent";
-        flushPendingSilently();
+        void attachWorkspaceRouter();
       }, rootsTimeoutMs);
       write({
         jsonrpc: "2.0",
@@ -857,9 +883,7 @@ function serveDeferred(options = {}) {
         if (workspaceRoot) {
           void attachChildWorkspace(workspaceRoot);
         } else {
-          discoveryState = "silent";
-          silentReason = UNCONFIGURED_WORKSPACE_TOOL_MESSAGE;
-          flushPendingSilently();
+          void attachWorkspaceRouter();
         }
         return;
       }
@@ -999,6 +1023,7 @@ async function runLauncher(options = {}) {
     stderr = process.stderr,
     rootsTimeoutMs = ROOTS_TIMEOUT_MS,
     childInitTimeoutMs = CHILD_INIT_TIMEOUT_MS,
+    pluginRoot = DEFAULT_PLUGIN_ROOT,
   } = options;
 
   let workspace = resolveKibiWorkspace(cwd, env);
@@ -1016,6 +1041,7 @@ async function runLauncher(options = {}) {
       stderr,
       rootsTimeoutMs,
       childInitTimeoutMs,
+      pluginRoot,
     });
   }
 
@@ -1055,6 +1081,7 @@ module.exports = {
   LAUNCHER_ROOTS_ID,
   LAUNCH_FAILED_INSTRUCTIONS_PREFIX,
   MISSING_KIBI_MCP_INSTRUCTIONS,
+  NO_KIBI_MCP_INSTRUCTIONS,
   UNCONFIGURED_WORKSPACE_TOOL_MESSAGE,
   createLineReader,
   findGlobalKibiMcpCommand,

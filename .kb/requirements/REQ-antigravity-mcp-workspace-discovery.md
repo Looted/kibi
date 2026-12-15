@@ -11,12 +11,12 @@ tags:
   - antigravity
   - plugin
   - mcp
-title: kibi-antigravity MCP launcher discovers Kibi workspaces via roots/list and stays silent outside Kibi repos
-rationale: Global Antigravity Marketplace installs launch MCP servers from the plugin directory rather than the user's opened repository, so the launcher must resolve Kibi repositories dynamically while staying silent in non-Kibi repositories.
-semantic_text: When the resolved workspace root owns .kb/manifest.json, the kibi-antigravity MCP launcher must proxy the project-local kibi-mcp server. When launched outside a Kibi workspace, the kibi-antigravity MCP launcher must discover an opted-in Kibi repository via MCP roots/list or an explicit workspaceRoot and otherwise expose no tools.
+title: kibi-antigravity MCP launcher discovers Kibi workspaces via roots/list or an explicit workspaceRoot
+rationale: Global Antigravity Marketplace installs launch MCP servers from the plugin directory rather than the user's opened repository, so the launcher must resolve Kibi repositories dynamically. When it finds none it still lists Kibi's tools and routes each call (REQ-mcp-launcher-routes-without-workspace).
+semantic_text: When the resolved workspace root owns .kb/manifest.json, the kibi-antigravity MCP launcher must proxy the project-local kibi-mcp server. When launched outside a Kibi workspace, the kibi-antigravity MCP launcher must discover an opted-in Kibi repository via MCP roots/list or an explicit workspaceRoot.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
-semantic_source_hash: 9a5119bffe3367bedd14e38eb4c6a6101d73d1b9d3d549c67e33f9eaea785078
+semantic_source_hash: b70fae31eb58a4ec8981fbfef1e39f193782ec6c8bcb80f070d7a9c8f9a78190
 semantic_inventory:
   - claim_key: CLAIM-11CBE1AF0B7F1C81
     claim_text: When the resolved workspace root owns .kb/manifest.json, the kibi-antigravity MCP launcher must proxy the project-local kibi-mcp server
@@ -27,23 +27,21 @@ semantic_inventory:
       end: 135
     subjects:
       - antigravity.kibi_plugin
-  - claim_key: CLAIM-5A5372AD9E4DF0D9
-    claim_text: When launched outside a Kibi workspace, the kibi-antigravity MCP launcher must discover an opted-in Kibi repository via MCP roots/list or an explicit workspaceRoot and otherwise expose no tools
+  - claim_key: CLAIM-2E816637DF28AE4A
+    claim_text: When launched outside a Kibi workspace, the kibi-antigravity MCP launcher must discover an opted-in Kibi repository via MCP roots/list or an explicit workspaceRoot
     role: condition
     status: modeled
     span:
       start: 137
-      end: 330
-    subjects:
-      - antigravity.kibi_plugin
+      end: 300
 logic_claims:
   - CLAIM-11CBE1AF0B7F1C81
-  - CLAIM-5A5372AD9E4DF0D9
+  - CLAIM-2E816637DF28AE4A
 id: REQ-antigravity-mcp-workspace-discovery
 type: req
 required_evidence: tested
 ---
-When the resolved workspace root owns .kb/manifest.json, the kibi-antigravity MCP launcher must proxy the project-local kibi-mcp server. When launched outside a Kibi workspace, the kibi-antigravity MCP launcher must discover an opted-in Kibi repository via MCP roots/list or an explicit workspaceRoot and otherwise expose no tools.
+When the resolved workspace root owns .kb/manifest.json, the kibi-antigravity MCP launcher must proxy the project-local kibi-mcp server. When launched outside a Kibi workspace, the kibi-antigravity MCP launcher must discover an opted-in Kibi repository via MCP roots/list or an explicit workspaceRoot.
 
 ## Context
 

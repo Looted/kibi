@@ -2,7 +2,7 @@
 
 Antigravity plugin for [Kibi](https://getkibi.dev/) — progressive-disclosure requirement snippets, firm-requirement edit confirmation, decision capture, signoff reminders, always-on workflow rules, bundled Kibi skills, and the workspace-gated Kibi MCP server.
 
-The plugin is optional. It builds on project-local `@getkibi/core`, `@getkibi/cli`, and `@getkibi/mcp` and does not install, replace, or modify them. In workspaces without `.kb/manifest.json`, hooks pass tool calls through silently and the MCP server exposes zero tools.
+The plugin is optional. It builds on project-local `@getkibi/core`, `@getkibi/cli`, and `@getkibi/mcp` and does not install, replace, or modify them. In workspaces without `.kb/manifest.json`, hooks pass tool calls through silently. When the MCP launcher finds no workspace (the client sends no roots and its working directory is not a Kibi project), it still lists Kibi's tools: pass `workspaceRoot` (the absolute path of the project) on each call, and a call without it is refused with a request for it.
 
 ## Install
 

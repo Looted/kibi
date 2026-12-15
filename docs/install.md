@@ -907,7 +907,7 @@ repository's `.claude/settings.json` (the exact snippet is in
 
 `kibi-antigravity` is an optional Google Antigravity plugin (`packages/antigravity`). It builds on `@getkibi/core`, `@getkibi/cli`, and `@getkibi/mcp` and does not replace them. It contributes:
 
-- the workspace-gated Kibi MCP server (which resolves project-local `@getkibi/mcp` immediately in workspace-scoped installs and via MCP `roots/list` in globally installed Marketplace setups, staying silent with zero tools in non-Kibi repositories);
+- the workspace-gated Kibi MCP server (which resolves project-local `@getkibi/mcp` immediately in workspace-scoped installs and via MCP `roots/list` in globally installed Marketplace setups; when the client sends no roots and the working directory is not a Kibi project, it still lists Kibi's tools and runs each call in the workspace named by that call's `workspaceRoot`, asking for one when a call names none);
 - the seven bundled Kibi skills (`kibi-usage`, `kibi-bootstrap`, `kibi-decisions`, `kibi-traceability`, `kibi-commit-review`, `kibi-freshness`, `kibi-provable-code`);
 - always-on workflow rules (`rules/AGENTS.md`);
 - lifecycle hooks (`SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`, `Stop`) that inject progressive-disclosure requirement snippets, stamp `workspaceRoot` onto Kibi MCP calls, ask before edits that change code implementing a `firm` requirement (`KIBI_CONFIRM_FIRM_EDITS=0` disables), and remind once at stop about unchecked edits, unrecorded decisions, or pending signoff.
