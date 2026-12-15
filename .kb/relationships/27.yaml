@@ -454,3 +454,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-621fb9dc0cb0
+  - type: implements
+    from: SYM-upsert-refused-dry-run
+    to: REQ-upsert-reads-manifest-relationship-shape
+    created_at: 2026-12-14T16:06:43.459Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fc86935a954b
+  - type: covered_by
+    from: SYM-upsert-refused-dry-run
+    to: TEST-upsert-reads-manifest-relationship-shape
+    created_at: 2026-12-14T16:06:43.471Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-701aed631b6a

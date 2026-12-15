@@ -1,5 +1,5 @@
 ---
-title: Lines that give one operation's input fields in each of the two texts
+title: Lines that give one write's input fields in each of the two texts
 status: active
 fact_kind: property_value
 subject_key: kibi.first_write_input_lines
@@ -7,8 +7,8 @@ property_key: lines_per_operation_in_each_text
 operator: eq
 value_type: int
 value_int: 1
-claim_key: CLAIM-362F9E5A630D8701
-claim_text: The MCP server's instructions and the Kibi-managed section `kibi init` writes into the agent-instructions file must give the input fields of kb_record and of a new requirement's kb_upsert in one line each
+claim_key: CLAIM-F8570E30807EC391
+claim_text: The MCP server's instructions and the Kibi-managed section `kibi init` writes into the agent-instructions file must give the input fields of kb_record, of a new requirement's kb_upsert and of a kb_upsert relationship in one line each
 text_ref: REQ-first-write-fields-in-instructions
 tags:
   - strict-modeling

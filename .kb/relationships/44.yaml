@@ -608,3 +608,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a5e3d4f5a39a
+  - type: constrains
+    from: REQ-hooks-install-sets-merge-driver
+    to: FACT-SUBJECT-kibi-hooks-install-merge-driver
+    created_at: 2026-12-14T15:12:49.947Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-46b1148d48b7
+  - type: requires_property
+    from: REQ-hooks-install-sets-merge-driver
+    to: FACT-PROP-hooks-install-merge-driver-set
+    created_at: 2026-12-14T15:12:49.995Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a977b21c8961
+  - type: specified_by
+    from: REQ-hooks-install-sets-merge-driver
+    to: SCEN-hooks-install-sets-merge-driver
+    created_at: 2026-12-14T15:12:50.018Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a12a719b5a40
+  - type: specified_by
+    from: REQ-hooks-install-sets-merge-driver
+    to: SCEN-NEG-hooks-install-sets-merge-driver
+    created_at: 2026-12-14T15:12:50.037Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b4731bc914be
+  - type: verified_by
+    from: REQ-hooks-install-sets-merge-driver
+    to: TEST-hooks-install-sets-merge-driver
+    created_at: 2026-12-14T15:12:50.061Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-28cdbf0487e6

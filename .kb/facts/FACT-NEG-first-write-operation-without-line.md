@@ -15,4 +15,4 @@ origin:
 id: FACT-NEG-first-write-operation-without-line
 type: fact
 ---
-The instructions leave out one of the two writes, so an agent that sees tools by name only learns its fields by loading a skill or failing a call.
+The instructions leave out one of the three writes (kb_record, a new requirement's kb_upsert, a kb_upsert relationship), so an agent that sees tools by name only learns its fields by loading a skill or failing a call.

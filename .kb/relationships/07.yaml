@@ -741,3 +741,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8b20686d47ce
+  - type: validates
+    from: TEST-upsert-reads-manifest-relationship-shape
+    to: SCEN-upsert-reads-manifest-relationship-shape
+    created_at: 2026-12-14T15:53:03.469Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e88fea07ed37
+  - type: validates
+    from: TEST-upsert-reads-manifest-relationship-shape
+    to: SCEN-NEG-upsert-reads-manifest-relationship-shape
+    created_at: 2026-12-14T15:53:03.530Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dd442a0028b8

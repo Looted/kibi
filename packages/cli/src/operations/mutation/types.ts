@@ -123,6 +123,11 @@ export type UpsertPayload = {
     readonly field: string;
     readonly action: "filled" | "replaced" | "ignored";
   }[];
+  /**
+   * What the write read in another shape than the canonical input, one line
+   * each: a relationship written as {type, target} read as {from, to, type}.
+   */
+  readonly aliasesApplied?: readonly string[];
   /** For a requirement sent with implementedBy: the symbol each entry linked. */
   readonly implementedBy?: readonly ImplementedByLink[];
   readonly status?: "committed_with_repairs";

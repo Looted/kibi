@@ -50,8 +50,15 @@ import type {
   UpsertPayload,
 } from "./types.js";
 import {
+  RELATIONSHIP_SHAPE_ISSUE,
+  normalizeUpsertInput,
+  unsourcedRelationships,
+  withRetryRelationships,
+} from "./upsert-input.js";
+import {
   FIRM_REF_ISSUE,
   executeUpsert,
+  refusedDryRun,
   validateUpsertForCommit,
 } from "./upsert.js";
 
@@ -635,7 +642,9 @@ async function retryForIssues(
   const properties = (input.properties ?? {}) as Record<string, unknown>;
   const origin = (properties.origin ?? {}) as Record<string, unknown>;
   let retry: Record<string, unknown> | undefined;
-  if (issues.some((issue) => issue.rule === FIRM_REF_ISSUE.rule)) {
+  if (issues.some((issue) => issue.rule === RELATIONSHIP_SHAPE_ISSUE.rule)) {
+    retry = withRetryRelationships(input as unknown as Record<string, unknown>);
+  } else if (issues.some((issue) => issue.rule === FIRM_REF_ISSUE.rule)) {
     retry = {
       ...input,
       properties: {
@@ -734,15 +743,61 @@ export async function withDryRunRetry(
 }
 
 /**
- * kb_upsert as requested: `why` and the statement applied to a requirement
+ * kb_upsert as requested, with a relationship written as {type, target} (the
+ * `.kb` manifests' shape) read as {from, to, type} when the entity can start
+ * it, and refused with the {from, to, type} retry when it cannot. The result
+ * lists each rewrite as aliasesApplied.
+ */
+export async function executeUpsertRequest(
+  given: UpsertInput,
+  context: OperationContext,
+  deps: ImplementedByDeps = IMPLEMENTED_BY_DEPS,
+): Promise<OperationResult<UpsertPayload>> {
+  const normalized = normalizeUpsertInput(
+    given as unknown as Record<string, unknown>,
+  );
+  const input = normalized.input as unknown as UpsertInput;
+  const unreachable = unsourcedRelationships(normalized.input);
+  if (unreachable.length > 0) {
+    const error = new KbRejection(
+      "VALIDATION_FAILED",
+      `Upsert of ${input.id} rejected: ${unreachable.join("; ")}. Send each relationship as {from, to, type}.`,
+      [RELATIONSHIP_SHAPE_ISSUE],
+    );
+    if (input.dryRun === true)
+      return withDryRunRetry(refusedDryRun(error), input, context, deps);
+    throw await withUpsertRetry(error, input, context, deps);
+  }
+  const result = await writeUpsertRequest(input, context, deps);
+  return normalized.applied.length === 0
+    ? result
+    : {
+        ...result,
+        content: [
+          ...result.content,
+          {
+            type: "text" as const,
+            // Spelled out in the text: text-only hosts never show structuredContent.
+            text: `Read as the canonical input: ${normalized.applied.join("; ")}.`,
+          },
+        ],
+        structuredContent: {
+          ...result.structuredContent,
+          aliasesApplied: normalized.applied,
+        } as unknown as UpsertPayload,
+      };
+}
+
+/**
+ * The canonical kb_upsert: `why` and the statement applied to a requirement
  * (withRequirementCapture), its implementedBy links written with it, and a
  * written requirement's result completed with the steps left as nextActions
  * and the current requirements on the same terms.
  */
-export async function executeUpsertRequest(
+async function writeUpsertRequest(
   input: UpsertInput,
   context: OperationContext,
-  deps: ImplementedByDeps = IMPLEMENTED_BY_DEPS,
+  deps: ImplementedByDeps,
 ): Promise<OperationResult<UpsertPayload>> {
   const reads = deps.captureReads(context);
   const captured = await withRequirementCapture(input, context, reads);

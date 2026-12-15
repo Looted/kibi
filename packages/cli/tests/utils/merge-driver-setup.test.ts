@@ -1,7 +1,14 @@
 // executable_for TEST-cli-doctor-workflows
-import { describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -11,6 +18,7 @@ import {
   localKibiCommand,
   manifestMergeDriverGaps,
   mergeDriverSetup,
+  setMergeDriver,
 } from "../../src/utils/merge-driver-setup.js";
 
 function git(root: string, args: string[]): void {
@@ -175,5 +183,112 @@ describe("merge driver setup details", () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe("setMergeDriver", () => {
+  const ROUTED =
+    ".kb/symbols.yaml merge=kibi\n.kb/relationships/*.yaml merge=kibi\n";
+  const saved = {
+    global: process.env.GIT_CONFIG_GLOBAL,
+    system: process.env.GIT_CONFIG_NOSYSTEM,
+  };
+  const roots: string[] = [];
+  let globalConfig: string;
+
+  // The person's own Git config must neither decide nor receive anything.
+  beforeEach(() => {
+    const home = mkdtempSync(join(tmpdir(), "kibi-set-driver-home-"));
+    roots.push(home);
+    globalConfig = join(home, "global.cfg");
+    process.env.GIT_CONFIG_GLOBAL = globalConfig;
+    process.env.GIT_CONFIG_NOSYSTEM = "1";
+  });
+
+  afterEach(() => {
+    for (const [key, value] of [
+      ["GIT_CONFIG_GLOBAL", saved.global],
+      ["GIT_CONFIG_NOSYSTEM", saved.system],
+    ] as const) {
+      if (value === undefined) Reflect.deleteProperty(process.env, key);
+      else process.env[key] = value;
+    }
+    for (const root of roots.splice(0))
+      rmSync(root, { recursive: true, force: true });
+  });
+
+  function repo(attributes?: string): string {
+    const root = mkdtempSync(join(tmpdir(), "kibi-set-driver-"));
+    roots.push(root);
+    git(root, ["init", "-b", "main"]);
+    if (attributes !== undefined)
+      writeFileSync(join(root, ".gitattributes"), attributes);
+    return root;
+  }
+
+  /** The driver in the repository's own config; Git exits 1 when unset. */
+  const localDriver = (root: string): string | null => {
+    try {
+      return execFileSync(
+        "git",
+        ["config", "--local", "--get", "merge.kibi.driver"],
+        { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+      ).trim();
+    } catch {
+      return null;
+    }
+  };
+
+  test("sets the project-local command in the repository config when the manifests are routed and the driver is unset", () => {
+    const root = repo(ROUTED);
+    writeFileSync(join(root, "pnpm-lock.yaml"), "lockfileVersion: 9\n");
+    expect(setMergeDriver(root)).toEqual({
+      status: "set",
+      command: "pnpm exec kibi merge-driver %O %A %B",
+    });
+    expect(localDriver(root)).toBe("pnpm exec kibi merge-driver %O %A %B");
+    expect(existsSync(globalConfig)).toBe(false);
+    expect(setMergeDriver(root)).toEqual({ status: "present" });
+  });
+
+  test("never overwrites a value already set", () => {
+    const root = repo(ROUTED);
+    git(root, ["config", "merge.kibi.driver", "my-driver %O %A %B"]);
+    expect(setMergeDriver(root)).toEqual({ status: "present" });
+    expect(localDriver(root)).toBe("my-driver %O %A %B");
+  });
+
+  test("a driver set only in the global config counts as set and is left alone", () => {
+    const root = repo(ROUTED);
+    const global = '[merge "kibi"]\n\tdriver = global-driver %O %A %B\n';
+    writeFileSync(globalConfig, global);
+    expect(setMergeDriver(root)).toEqual({ status: "present" });
+    expect(localDriver(root)).toBeNull();
+    expect(readFileSync(globalConfig, "utf8")).toBe(global);
+  });
+
+  test("does nothing while .gitattributes does not route the manifests to merge=kibi", () => {
+    for (const attributes of [
+      undefined,
+      ".kb/relationships/*.yaml merge=kibi\n",
+      ".kb/symbols.yaml merge=union\n",
+    ]) {
+      const root = repo(attributes);
+      expect(setMergeDriver(root)).toEqual({ status: "unrouted" });
+      expect(localDriver(root)).toBeNull();
+    }
+  });
+
+  test("does nothing outside a Git work tree", () => {
+    const root = mkdtempSync(join(tmpdir(), "kibi-set-driver-none-"));
+    roots.push(root);
+    expect(setMergeDriver(root)).toEqual({ status: "unavailable" });
+  });
+
+  test("reports a repository config Git cannot write", () => {
+    const root = repo(ROUTED);
+    // Git writes its config through config.lock and refuses while one exists.
+    writeFileSync(join(root, ".git", "config.lock"), "");
+    expect(setMergeDriver(root).status).toBe("failed");
   });
 });

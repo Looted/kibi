@@ -601,3 +601,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4b6530c9b2ed
+  - type: implements
+    from: SYM-hooks-install-hooks-install-command
+    to: REQ-hooks-install-sets-merge-driver
+    created_at: 2026-12-14T15:12:54.345Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d62793bbf371
+  - type: covered_by
+    from: SYM-hooks-install-hooks-install-command
+    to: TEST-hooks-install-sets-merge-driver
+    created_at: 2026-12-14T15:12:54.364Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1efecbd55426

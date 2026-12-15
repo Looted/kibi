@@ -68,7 +68,7 @@
           "type": "string"
         },
         "test": {
-          "description": "An existing TEST id that checks it.",
+          "description": "An existing TEST entity id (TEST-...), not a file path.",
           "minLength": 1,
           "type": "string"
         },

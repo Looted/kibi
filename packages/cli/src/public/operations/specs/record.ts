@@ -5,6 +5,7 @@ import {
   type RecordInput,
   SAID_BY,
 } from "../../../operations/mutation/record.js";
+import { SHAPE_GLOSS } from "../advertised-schema.js";
 import type { OperationSpec } from "../types.js";
 
 export const recordSpec = {
@@ -61,7 +62,8 @@ export const recordSpec = {
       test: {
         type: "string",
         minLength: 1,
-        description: "An existing TEST id that checks it.",
+        description: "An existing TEST entity id (TEST-...), not a file path.",
+        [SHAPE_GLOSS]: "TEST-id",
       },
       dryRun: {
         type: "boolean",

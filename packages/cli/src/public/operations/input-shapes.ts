@@ -1,3 +1,4 @@
+import { SHAPE_GLOSS } from "./advertised-schema.js";
 import { recordSpec } from "./specs/record.js";
 import { upsertSpec } from "./specs/upsert.js";
 
@@ -36,6 +37,9 @@ function isOptional(schema: Node, name: string, pick?: ShapePick): boolean {
 
 /** The value part of one field: a choice, a list, a nested object or nothing. */
 function valueTextOf(schema: Node, pick: ShapePick | undefined): string {
+  // A gloss the schema carries for a field replaces its bare type.
+  const gloss = schema[SHAPE_GLOSS];
+  if (typeof gloss === "string") return gloss;
   if (Array.isArray(schema.enum))
     return schema.enum.map((value) => String(value)).join("|");
   if (schema.type === "array") {
@@ -111,7 +115,24 @@ function upsertShape(): string {
   return `kb_upsert a requirement ${shapeOf(schema, REQUIREMENT_UPSERT)}`;
 }
 
-/** The input-shape lines for kb_record and a requirement's kb_upsert. */
+/**
+ * kb_upsert's relationships: the source, the target and the type of each
+ * row, as the schema's relationships item has them.
+ */
+const RELATIONSHIP_UPSERT: ShapePick = {
+  fields: ["from", "to", "type"],
+  optional: [],
+};
+
+function relationshipShape(): string {
+  const { properties } = upsertSpec.businessInputSchema;
+  return `kb_upsert relationships ${valueTextOf(properties.relationships as Node, RELATIONSHIP_UPSERT)}`;
+}
+
+/**
+ * The input-shape lines for kb_record, a requirement's kb_upsert and a
+ * kb_upsert relationship.
+ */
 export function operationInputShapeLines(): readonly string[] {
-  return [recordShape(), upsertShape()];
+  return [recordShape(), upsertShape(), relationshipShape()];
 }

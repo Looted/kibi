@@ -844,7 +844,7 @@ async function dryRunUpsert(
 }
 
 /** A dry run of a write Kibi refuses before validation: the preview that says so. */
-function refusedDryRun(error: KbRejection): OperationResult<UpsertPayload> {
+export function refusedDryRun(error: KbRejection): OperationResult<UpsertPayload> {
   return {
     content: [
       {

@@ -475,3 +475,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-934a9ed05e59
+  - type: assumes
+    from: SCEN-NEG-hooks-install-sets-merge-driver
+    to: FACT-NEG-hooks-install-merge-driver-unset
+    created_at: 2026-12-14T15:12:40.994Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-65ed9c63cd53

@@ -3,6 +3,7 @@ import type {
   UpsertInput,
   UpsertPayload,
 } from "../../../operations/mutation/types.js";
+import { upsertInputRecovery } from "../../../operations/mutation/upsert-input.js";
 import { ADVERTISED_DESCRIPTION } from "../advertised-schema.js";
 import type { OperationSpec } from "../types.js";
 import {
@@ -81,14 +82,7 @@ export const upsertSpec = {
   cliName: "upsert",
   description:
     "Create or update one entity and its relationships. Use it for modeling, updates and every write kb_record does not take (a newly stated rule is one kb_record call). dryRun:true validates without writing. Model prose with kb_model before hand-writing strict property or predicate facts. An update keeps what it leaves out, title and status too: send the changed fields and only the links to add. Kibi derives the semantic inventory fields; leave them out. Relationship endpoints must already exist. A requirement that contradicts a current one on the same subject is rejected; to replace it, add a `supersedes` link from the new requirement and upsert the old one with status closed. For a requirement send the statement as `document.body` and the reason as `why` (never invent one: write 'Reason not stated'); give other entities a prose body. A requirement write returns its open kb_check steps as nextActions.",
-  inputRecovery: {
-    placeholders: {
-      type: "the entity type",
-      id: "the entity id, <TYPE>-<area>-<behavior>",
-      properties: "the entity's properties, title and status first",
-      why: "why it exists, in their words",
-    },
-  },
+  inputRecovery: upsertInputRecovery,
   businessInputSchema: {
     type: "object",
     required: ["type", "id", "properties"],

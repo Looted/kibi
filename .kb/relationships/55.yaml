@@ -433,3 +433,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b3b33d6615fb
+  - type: executable_for
+    from: SYM-test-hooks-install-sets-merge-driver
+    to: TEST-hooks-install-sets-merge-driver
+    created_at: 2026-12-14T15:12:44.880Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-69f60dc62871
