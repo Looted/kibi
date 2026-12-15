@@ -503,3 +503,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fba2daee98e7
+  - type: executable_for
+    from: SYM-test-mcp-launcher-routes-without-workspace-router
+    to: TEST-mcp-launcher-routes-without-workspace
+    created_at: 2026-12-15T08:41:03.673Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d8a7c124e33a

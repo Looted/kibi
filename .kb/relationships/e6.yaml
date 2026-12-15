@@ -454,3 +454,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-17a2955e6b55
+  - type: constrains
+    from: REQ-mcp-launcher-routes-without-workspace
+    to: FACT-SUBJECT-kibi-mcp-launcher-workspaceless-session
+    created_at: 2026-12-15T08:40:11.282Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0d3cbff91188
+  - type: requires_property
+    from: REQ-mcp-launcher-routes-without-workspace
+    to: FACT-PROP-mcp-launcher-workspaceless-lists-and-routes
+    created_at: 2026-12-15T08:40:11.316Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b45126a881c2
+  - type: requires_property
+    from: REQ-mcp-launcher-routes-without-workspace
+    to: FACT-PROP-mcp-launcher-workspaceless-asks-for-workspace-root
+    created_at: 2026-12-15T08:40:11.339Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bc29adec1db3
+  - type: specified_by
+    from: REQ-mcp-launcher-routes-without-workspace
+    to: SCEN-mcp-launcher-routes-without-workspace
+    created_at: 2026-12-15T08:40:58.279Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1a85bc0fd785
+  - type: specified_by
+    from: REQ-mcp-launcher-routes-without-workspace
+    to: SCEN-NEG-mcp-launcher-routes-without-workspace
+    created_at: 2026-12-15T08:40:58.309Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2ea45b7d0c91
+  - type: verified_by
+    from: REQ-mcp-launcher-routes-without-workspace
+    to: TEST-mcp-launcher-routes-without-workspace
+    created_at: 2026-12-15T08:40:58.345Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-95007d29cec2

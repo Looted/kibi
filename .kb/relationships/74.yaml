@@ -454,3 +454,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ed91c32c66ae
+  - type: implements
+    from: SYM-mcp-WorkspaceRouter-route
+    to: REQ-mcp-launcher-routes-without-workspace
+    created_at: 2026-12-15T08:42:54.519Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f3d365c75fbd
+  - type: covered_by
+    from: SYM-mcp-WorkspaceRouter-route
+    to: TEST-mcp-launcher-routes-without-workspace
+    created_at: 2026-12-15T08:42:54.529Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-38504170e4e9

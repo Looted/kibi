@@ -14,6 +14,7 @@ const launcher = require("../bin/mcp-launcher.cjs") as {
   LAUNCHER_ROOTS_ID: string;
   LAUNCH_FAILED_INSTRUCTIONS_PREFIX: string;
   MISSING_KIBI_MCP_INSTRUCTIONS: string;
+  NO_KIBI_MCP_INSTRUCTIONS: string;
   serveDeferred: (options: Record<string, unknown>) => Promise<number>;
   runLauncher: (options: Record<string, unknown>) => Promise<number>;
 };
@@ -182,6 +183,9 @@ function session(behavior: ChildBehavior = {}, extra = {}) {
     stderr,
     spawnImpl,
     env: { PATH: "" },
+    // A plugin directory with no kibi-mcp beside it, so a session with no
+    // workspace has nothing to start unless a test says otherwise.
+    pluginRoot: makeTempDir("kibi-agy-deferred-plugin-"),
     rootsTimeoutMs: 40,
     childInitTimeoutMs: 60,
     ...extra,
@@ -399,6 +403,27 @@ describe("kibi-antigravity deferred MCP server", () => {
     });
     await s.waitFor(() => s.byId(2) !== undefined);
     expect(s.children).toHaveLength(0);
+    s.stdin.end();
+    expect(await s.run).toBe(0);
+  });
+
+  test("a router install removed between probe and spawn reads as missing", async () => {
+    const plugin = kibiRepo();
+    const s = session(
+      {
+        onProbe: (cwd) => {
+          fs.rmSync(path.join(cwd, "node_modules"), { recursive: true });
+          fs.rmSync(path.join(cwd, "package.json"));
+        },
+      },
+      { pluginRoot: plugin },
+    );
+    s.send(initialize(false));
+    s.send({ method: "notifications/initialized" });
+    s.send({ id: 2, method: "tools/call", params: { name: "kb_status" } });
+    await s.waitFor(() => s.byId(2) !== undefined);
+    expect(s.children).toHaveLength(0);
+    expect(toolText(s.byId(2))).toContain(launcher.NO_KIBI_MCP_INSTRUCTIONS);
     s.stdin.end();
     expect(await s.run).toBe(0);
   });

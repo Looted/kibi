@@ -143,3 +143,61 @@ describe("startServer", () => {
     expect(transportArg).toBeDefined();
   });
 });
+
+describe("a server started with no workspace", () => {
+  function stubStart() {
+    for (const [target, key] of [
+      [transport, "keepStdoutForProtocol"],
+      [env, "loadDefaultEnvFile"],
+      [diagnostics, "initializeDiagnosticMode"],
+      [telemetry, "startMcpTelemetry"],
+      [docs, "setupDocsAndPrompts"],
+      [tools, "registerAllTools"],
+      [transport, "setupTransportHandlers"],
+      [transport, "connectTransport"],
+    ] as const) {
+      spies.push(
+        spyOn(target as never, key as never).mockImplementation(
+          (() => undefined) as never,
+        ),
+      );
+    }
+    const setRouter = spyOn(router, "setWorkspaceRouter");
+    spies.push(setRouter);
+    return setRouter;
+  }
+
+  test("routes every call and tells the agent to pass workspaceRoot", async () => {
+    const setRouter = stubStart();
+    process.env[router.NO_WORKSPACE_ENV] = "1";
+    try {
+      await startServer();
+    } finally {
+      Reflect.deleteProperty(process.env, router.NO_WORKSPACE_ENV);
+    }
+    const installed = setRouter.mock.calls[0]?.[0] as router.WorkspaceRouter;
+    expect(installed.unattached).toBe(true);
+  });
+
+  test("a server without the switch keeps its workspace", async () => {
+    const setRouter = stubStart();
+    await startServer();
+    const installed = setRouter.mock.calls[0]?.[0] as router.WorkspaceRouter;
+    expect(installed.unattached).toBe(false);
+  });
+
+  test("its instructions name workspaceRoot", () => {
+    const plain = serverInstructions();
+    const unattached = serverInstructions(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      true,
+    );
+    expect(plain).not.toContain("not attached to a project");
+    expect(unattached).toContain(
+      "This server is not attached to a project: pass workspaceRoot (the absolute path of the Kibi project) on every call; a call without it is refused.",
+    );
+  });
+});

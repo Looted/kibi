@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-mcp-workspace-routing",
+  "sourceFile": "packages/mcp/src/server/workspace-router.ts",
+  "symbol": "WorkspaceRouter.route",
+  "verdict": "keeps",
+  "note": "route() changes only by delegating to routeUnattached when the opt-in unattached mode is on; every attached, pinned and routed-child path is unchanged.",
+  "statementHash": "sha256:de057c7cb4236dced57dee853fcf8ea2c40f515cc44bf6556eca9ae189a30f92",
+  "codeHash": "sha256:cb6fb70ba555a8dccbb1e623b8886cfc6d1f4ace8927d05df28387dd8b8f54c2",
+  "startLine": 415,
+  "endLine": 474,
+  "recordedAt": "2026-12-15T11:27:17.914Z"
+}
