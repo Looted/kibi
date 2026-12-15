@@ -9,8 +9,9 @@ tags:
   - reason
 origin:
   kind: human
-  ref: 'Statement as given by the owner: "When kb_search or kb_query shows a current requirement that supersedes or amends others, the result must also show the reasons of those earlier records that still apply, and must say ''reason not recorded'' for a requirement without one."'
-  recorded_at: '2026-12-15T16:24:16.859Z'
+  ref: 'Statement approved as written on 2026-12-15: "Approve all three". Statement: "When kb_search or kb_query shows a current requirement that supersedes or amends others, the result must also show the reasons of those earlier records that still apply, and must say ''reason not recorded'' for a requirement without one."'
+  approved_by: maintainer
+  recorded_at: '2026-12-15T18:19:28.307Z'
 rationale: A later session reads only the current requirement, so a reason recorded on a closed or superseded record is invisible unless the result that shows the current one also shows it; an answer silent about a missing reason lets the agent invent one.
 semantic_text: When kb_search or kb_query shows a current requirement that supersedes or amends others, the result must also show the reasons of those earlier records that still apply, and must say 'reason not recorded' for a requirement without one.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -39,4 +40,4 @@ A later session reads only the current requirement, so a reason recorded on a cl
 
 ## Source
 
-> Statement as given by the owner: "When kb_search or kb_query shows a current requirement that supersedes or amends others, the result must also show the reasons of those earlier records that still apply, and must say 'reason not recorded' for a requirement without one."
+> Statement approved as written on 2026-12-15: "Approve all three". Statement: "When kb_search or kb_query shows a current requirement that supersedes or amends others, the result must also show the reasons of those earlier records that still apply, and must say 'reason not recorded' for a requirement without one."

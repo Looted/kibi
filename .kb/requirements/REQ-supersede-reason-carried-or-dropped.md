@@ -9,8 +9,9 @@ tags:
   - reason
 origin:
   kind: human
-  ref: 'Statement as given by the owner: "When a requirement supersedes another, the superseded requirement''s reason must be carried onto the new record or dropped explicitly with the words that drop it; kb_record and kb_upsert refuse a supersede that does neither."'
-  recorded_at: '2026-12-15T16:24:01.782Z'
+  ref: 'Statement approved as written on 2026-12-15: "Approve all three". Statement: "When a requirement supersedes another, the superseded requirement''s reason must be carried onto the new record or dropped explicitly with the words that drop it; kb_record and kb_upsert refuse a supersede that does neither."'
+  approved_by: maintainer
+  recorded_at: '2026-12-15T18:19:24.360Z'
 rationale: A replacing record that holds only its own reason leaves the reason the rule was first made for on a closed record that later sessions do not read. Only the person can say a reason no longer applies, so a write that drops one must cite their words.
 semantic_text: When a requirement supersedes another, the superseded requirement's reason must be carried onto the new record or dropped explicitly with the words that drop it; kb_record and kb_upsert refuse a supersede that does neither.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -49,4 +50,4 @@ A replacing record that holds only its own reason leaves the reason the rule was
 
 ## Source
 
-> Statement as given by the owner: "When a requirement supersedes another, the superseded requirement's reason must be carried onto the new record or dropped explicitly with the words that drop it; kb_record and kb_upsert refuse a supersede that does neither."
+> Statement approved as written on 2026-12-15: "Approve all three". Statement: "When a requirement supersedes another, the superseded requirement's reason must be carried onto the new record or dropped explicitly with the words that drop it; kb_record and kb_upsert refuse a supersede that does neither."

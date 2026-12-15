@@ -9,8 +9,9 @@ tags:
   - reason
 origin:
   kind: human
-  ref: 'Statement as given by the owner: "When a hook shows a firm requirement with no recorded reason, it must ask the agent to record the reason if the person has given one."'
-  recorded_at: '2026-12-15T16:24:38.900Z'
+  ref: 'Statement approved as written on 2026-12-15: "Approve all three". Statement: "When a hook shows a firm requirement with no recorded reason, it must ask the agent to record the reason if the person has given one."'
+  approved_by: maintainer
+  recorded_at: '2026-12-15T18:19:17.997Z'
 rationale: A firm rule recorded without its reason loses the reason when the person already gave it in a request and nothing prompted the agent to record it; the hook that shows the rule is where the agent can still do so.
 semantic_text: When a hook shows a firm requirement with no recorded reason, it must ask the agent to record the reason if the person has given one.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -39,4 +40,4 @@ A firm rule recorded without its reason loses the reason when the person already
 
 ## Source
 
-> Statement as given by the owner: "When a hook shows a firm requirement with no recorded reason, it must ask the agent to record the reason if the person has given one."
+> Statement approved as written on 2026-12-15: "Approve all three". Statement: "When a hook shows a firm requirement with no recorded reason, it must ask the agent to record the reason if the person has given one."
