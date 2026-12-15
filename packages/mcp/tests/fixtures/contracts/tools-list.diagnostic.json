@@ -3731,7 +3731,7 @@
             "type": "string"
           },
           "restsOn": {
-            "description": "What the decision depends on, as said (scope limit, who uses it, temporary condition), not code; [] clears.",
+            "description": "Assumptions as said; [] clears.",
             "items": {
               "type": "string"
             },

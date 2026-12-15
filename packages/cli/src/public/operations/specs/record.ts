@@ -32,9 +32,7 @@ export const recordSpec = {
       restsOn: {
         type: "array",
         items: { type: "string" },
-        description:
-          "What the decision depends on, as said (scope limit, who uses it, temporary condition), not code; [] clears.",
-        [SHAPE_GLOSS]: "[footing the person stated, e.g. a scope limit]",
+        description: "Assumptions as said; [] clears.",
       },
       saidBy: {
         type: "string",
