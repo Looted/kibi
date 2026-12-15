@@ -243,6 +243,36 @@ describe("supersede reasons", () => {
     expect(dropsOnCitedWords(undefined, "It is no longer needed")).toBe(false);
   });
 
+  test("a reason of two parts, one carried from an earlier supersede, is quoted whole and the retry passes", async () => {
+    STORE.clear();
+    const owner =
+      "Owners forget to add themselves to the allowed senders, so their own mail is held back until someone notices the queue, and by then the sender has usually written again from another address. The allowlist is reviewed only when a person asks for it, never on a schedule, which is why a missing name stays missing for weeks.";
+    const carried = "Junk in the archive made every later search noisy.";
+    // The earlier supersede stored the owner reason with its own carried on.
+    STORE.set("REQ-old", {
+      id: "REQ-old",
+      rationale: `${owner} ${carried}\nSuperseded by REQ-older.`,
+    });
+    expect(owner.length).toBeGreaterThan(300);
+    const input = write({ why: "A forged mail got in." });
+    let refusal: Error | undefined;
+    await assertSupersededReasons(input, context()).catch((error) => {
+      refusal = error as Error;
+    });
+    expect(refusal?.message).toContain(`REQ-old: "${owner} ${carried}"`);
+    const reasons = await supersedeReasons(input, context());
+    const retry = carriedReason(reasons.reason, reasons.gaps);
+    const again = await supersedeReasons(write({ why: retry }), context());
+    expect(again.gaps).toEqual([]);
+    // Everything the refusal quotes, sent alone, passes too.
+    const quotedText = /REQ-old: "([^"]*)"/.exec(refusal?.message ?? "")?.[1];
+    const sent = await supersedeReasons(
+      write({ why: `A forged mail got in. ${quotedText}` }),
+      context(),
+    );
+    expect(sent.gaps).toEqual([]);
+  });
+
   test("the refusal quotes each earlier reason and names the fixed rule", () => {
     const long = "word ".repeat(120).trim();
     const refusal = supersedeReasonRefusal("REQ-new", {

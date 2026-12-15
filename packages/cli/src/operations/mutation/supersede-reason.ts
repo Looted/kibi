@@ -28,7 +28,6 @@
  * that does neither is refused with the call that carries the reason.
  */
 
-import { clipClause } from "@getkibi/agent-core/assumption-text";
 import {
   reasonCarried,
   withEarlierReason,
@@ -49,9 +48,6 @@ export const SUPERSEDE_REASON_ISSUE = {
   rule: "supersede_reason_dropped",
   field: "why",
 } as const;
-
-/** Longest earlier reason a refusal quotes. */
-const QUOTED_REASON_CHARS = 300;
 
 /** Words a `dropsReason` must hold to be read as the person's words. */
 const MIN_DROP_WORDS = 2;
@@ -205,10 +201,12 @@ export function carriedReason(
   ) as string;
 }
 
+/**
+ * Each earlier reason whole: the check asks for every sentence of it, so a
+ * quote that is cut leaves the retry short of sentences it will look for.
+ */
 function quoted(rows: readonly EarlierRecordedReason[]): string {
-  return rows
-    .map((row) => `${row.id}: "${clipClause(row.reason, QUOTED_REASON_CHARS)}"`)
-    .join("; ");
+  return rows.map((row) => `${row.id}: "${row.reason}"`).join("; ");
 }
 
 /** The refusal for a supersede that neither carries nor drops a reason. */
