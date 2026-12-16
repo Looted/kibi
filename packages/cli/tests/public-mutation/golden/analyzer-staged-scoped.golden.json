@@ -5,8 +5,12 @@
       "severity": "info",
       "blocking": false,
       "category": "requirement",
-      "files": ["src/loose.ts"],
-      "docs": ["docs/symbol-traceability-taxonomy.md"],
+      "files": [
+        "src/loose.ts"
+      ],
+      "docs": [
+        "docs/symbol-traceability-taxonomy.md"
+      ],
       "message": "No symbol in src/loose.ts is linked to a requirement, so this check finds no owner for it; that does not mean no recorded rule covers the behavior it implements.",
       "suggestion": "kb_search({query:\"<the behavior>\", sourceLocations:[{path:\"src/loose.ts\"}]}) for a requirement that already describes it. If none does and the change adds behavior, record a requirement with a scenario and link it with implements as part of this change; if behavior is unchanged, say so in the final report.",
       "evidence": {
@@ -18,8 +22,12 @@
       "severity": "info",
       "blocking": false,
       "category": "requirement",
-      "files": ["notes.txt"],
-      "docs": ["docs/symbol-traceability-taxonomy.md"],
+      "files": [
+        "notes.txt"
+      ],
+      "docs": [
+        "docs/symbol-traceability-taxonomy.md"
+      ],
       "message": "No symbol in notes.txt is linked to a requirement, so this check finds no owner for it; that does not mean no recorded rule covers the behavior it implements.",
       "suggestion": "kb_search({query:\"<the behavior>\", sourceLocations:[{path:\"notes.txt\"}]}) for a requirement that already describes it. If none does and the change adds behavior, record a requirement with a scenario and link it with implements as part of this change; if behavior is unchanged, say so in the final report.",
       "evidence": {
@@ -31,8 +39,12 @@
       "severity": "warning",
       "blocking": false,
       "category": "symbol",
-      "files": ["src/loose.ts"],
-      "docs": ["docs/symbol-traceability-taxonomy.md"],
+      "files": [
+        "src/loose.ts"
+      ],
+      "docs": [
+        "docs/symbol-traceability-taxonomy.md"
+      ],
       "message": "Changed behavioral symbol loose is in a file no requirement owns, so no recorded intent covers the behavior it has after this change",
       "suggestion": "If the change adds or alters behavior, record it as part of this change; that is part of finishing it, not a separate request, so it needs no permission: kb_search({query:\"<the behavior>\", sourceLocations:[{path:\"src/loose.ts\"}]}) for a requirement that already describes it and link loose to it; if none does, kb_upsert a requirement with a scenario and link the symbol with implements. If behavior is unchanged (a refactor, renaming), say so in the final report instead.",
       "evidence": {
@@ -40,7 +52,10 @@
       }
     }
   ],
-  "sourceFiles": ["notes.txt", "src/loose.ts"],
+  "sourceFiles": [
+    "notes.txt",
+    "src/loose.ts"
+  ],
   "extractedSymbols": [
     {
       "id": "SYM-loose",

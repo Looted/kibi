@@ -22,17 +22,17 @@ id: TEST-check-strict-pairing-predicate-grounding
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-04ecbfee59f55af95b6ca20f
+    receipt_id: PR-da7d44d7ace159dd4421f709
     test_id: TEST-check-strict-pairing-predicate-grounding
     scope: end_to_end
     outcome: passed
-    code_snapshot: 3b48ec20b546353a08268ef73d8f23655891bb0daeb5d73ea01858404caaca01
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-16T04:46:35.329Z'
-    finished_at: '2026-12-16T05:04:32.961Z'
-    artifact_digest: e923f3ca80424ee20f79674b243b77f2d7f1a91f534220a26934ff2fded6becd
+    code_snapshot: 2a16d383cf07ac2f5a744fda9781b3a5d3e6a917d251a4fa4faf38f6f8d7bc1f
+    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
+    started_at: '2026-12-16T18:28:30.720Z'
+    finished_at: '2026-12-16T19:04:05.883Z'
+    artifact_digest: f88e1bf8f1eb6a97ef85c9ad24b86e2312d2567eb2fa9372613cade64e9b838e
     contract_hash: a69786424a2d829b18cd840d70e1e27b51dbb0867f3d5b69e275ca5b142ec37f
-    binding_hash: 007529f7a89f204f010d0d46a12b4340d5b8649df98303c0ac51cc6912dcb159
+    binding_hash: 3a5dfe542902a9b7ccf6d310f5d04edf5c1dfb643324e417b49327e3e20d7d76
     fingerprint: 0fc9e2b31aa9d580a01a5e4aa04ea56d5e71cc57f6692737ade4813ebe68b120
     fingerprint_components:
       contract: a69786424a2d829b18cd840d70e1e27b51dbb0867f3d5b69e275ca5b142ec37f

@@ -299,6 +299,17 @@ export async function analyzeChangedFileImpact(
                   symbolsByFile,
                   readContent: (file) => contentByFile.get(file),
                   readRequirement,
+                  readReasonDocument: (requirement) => {
+                    try {
+                      return readFileSync(
+                        path.resolve(workspaceRoot, requirement.source),
+                        "utf8",
+                      );
+                    } catch {
+                      // A document that cannot be read says nothing about why.
+                    }
+                    return undefined;
+                  },
                   requirementChanged,
                   supersededBy: (id) =>
                     supersedingRequirement(workspaceRoot, id),

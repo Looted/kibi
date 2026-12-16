@@ -12,6 +12,7 @@ import {
   manifestStateOf,
   proseExcerpt,
   readEntitySummary,
+  requirementReasonState,
   scanSymbolCoordinates,
   scanSymbolsManifest,
   supersedingRequirement,
@@ -2108,6 +2109,26 @@ describe("entity summary edge cases", () => {
   );
 });
 
+describe("whether a requirement document records a reason", () => {
+  const state = (front: string, body = "S.\n") =>
+    requirementReasonState("REQ-1", `---\ntitle: t\n${front}---\n${body}`);
+
+  test("a reason is recorded, 'Reason not stated' is the person's answer, nothing is missing", () => {
+    expect(state("rationale: Finance reconciles.\n")).toBe("recorded");
+    expect(state("", "S.\n\n## Context\n\nSupport asked.\n")).toBe("recorded");
+    expect(state("rationale: Reason not stated\n")).toBe("none");
+    expect(state("", "S.\n\n## Context\n\nReason not stated.\n")).toBe("none");
+    expect(state("")).toBe("missing");
+    expect(state("", "S.\n\n## Notes\n\nReason not stated.\n")).toBe("missing");
+  });
+
+  test("text that is not a requirement document says nothing", () => {
+    expect(requirementReasonState("REQ-1", "no front matter\n")).toBe(
+      undefined,
+    );
+  });
+});
+
 describe("a requirement summary's recorded reason", () => {
   const why = (front: string, body = "") => {
     const root = tempDir();
@@ -2172,6 +2193,7 @@ describe("a requirement summary's recorded reason", () => {
       ),
     ).toEqual({
       recorded: false,
+      gaveNone: true,
     });
     expect(why("", "S.\n\n```\n## Why\nfenced\n```\n")).toEqual({
       recorded: false,
@@ -2333,6 +2355,7 @@ describe("a requirement summary's recorded reason", () => {
     // body section is tried instead.
     expect(why("rationale: Reason not stated\n", "S.\n")).toEqual({
       recorded: false,
+      gaveNone: true,
     });
     expect(
       why("rationale: Reason not stated.\n", "S.\n\n## Context\n\nReal.\n"),

@@ -510,6 +510,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d8a7c124e33a
+  - type: assumes
+    from: SCEN-check-asks-missing-firm-reason
+    to: FACT-PROP-check-asks-missing-firm-reason
+    created_at: 2026-12-16T14:36:03.156Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bf33ed10ec45
   - type: validates
     from: TEST-kibi-staged-firm-edit-comment-only
     to: REQ-kibi-staged-firm-edit-gate-v2

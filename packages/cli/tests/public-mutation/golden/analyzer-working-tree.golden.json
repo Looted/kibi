@@ -6,15 +6,21 @@
       "blocking": false,
       "category": "requirement",
       "entityId": "REQ-upload",
-      "files": ["src/upload.ts"],
-      "docs": ["docs/symbol-traceability-taxonomy.md"],
+      "files": [
+        "src/upload.ts"
+      ],
+      "docs": [
+        "docs/symbol-traceability-taxonomy.md"
+      ],
       "message": "The change edits upload, which implements REQ-upload [firm: ask before changing]: \"Uploads keep their name.\" Kibi compared links and facts, not the code with this statement, so no violation here does not mean the change keeps it.",
       "suggestion": "Confirm the changed code still does what REQ-upload says. If it no longer does, the request conflicts with a rule a person set: stop and ask whether to change REQ-upload; change it only with their words in origin.ref, and say in the final answer which rule changed.",
       "evidence": {
         "requirement": "REQ-upload",
         "firmness": "firm",
         "statement": "Uploads keep their name.",
-        "symbols": ["upload"]
+        "symbols": [
+          "upload"
+        ]
       }
     },
     {
@@ -23,8 +29,12 @@
       "blocking": true,
       "category": "requirement",
       "entityId": "REQ-upload",
-      "files": ["src/upload.ts"],
-      "docs": ["docs/entity-schema.md"],
+      "files": [
+        "src/upload.ts"
+      ],
+      "docs": [
+        "docs/entity-schema.md"
+      ],
       "message": "The change edits code that implements REQ-upload, a firm rule the person set, without a current review of that code: upload in src/upload.ts (no review recorded). Statement [version 6e2a2513]: \"Uploads keep their name.\"",
       "suggestion": "Read the changed code against the whole statement of REQ-upload. Only if it does everything the statement says, write a one-line note on why and the statement version 6e2a2513 into this input and send it to kb_review_firm_edit (without MCP: pipe it to kibi review-firm-edit --input -), then stage the receipt it writes: {\"reviews\":[{\"requirementId\":\"REQ-upload\",\"sourceFile\":\"src/upload.ts\",\"symbol\":\"upload\",\"verdict\":\"keeps\",\"note\":\"\",\"statementVersion\":\"\"}]}. The receipt is your judgment, not the person's approval. If this change makes any part of it false, set verdict \"changes\" and ask the person before keeping the change, naming that part. If the code before this change already said otherwise, the record may be stale: set verdict \"contradicted\" with the version and a note on what the code does, and ask the person which holds.",
       "evidence": {
@@ -53,21 +63,80 @@
       }
     },
     {
+      "id": "firm_reason_missing",
+      "severity": "warning",
+      "blocking": false,
+      "category": "requirement",
+      "entityId": "REQ-edited",
+      "files": [
+        "src/edit.ts"
+      ],
+      "docs": [
+        "docs/entity-schema.md"
+      ],
+      "message": "No reason is recorded for REQ-edited. Record the reason the person gave as why (kb_upsert or kb_record), in their words, or say they gave none.",
+      "suggestion": "Ask the person for the reason if they have not given one, then call kb_upsert (without MCP: pipe the input to kibi upsert --input -) with {\"type\":\"req\",\"id\":\"REQ-edited\",\"properties\":{\"approval_ref\":\"<the person's words that gave the reason, quoted>\"},\"why\":\"<the reason the person gave, in their words>\"}, replacing the placeholders with their words and the words that gave the reason. If they gave none, send why \"Reason not stated\" instead; that is their answer on record, and this warning stops. Never write a reason of your own. This warning does not block the commit.",
+      "evidence": {
+        "requirement": "REQ-edited",
+        "reasonInput": {
+          "type": "req",
+          "id": "REQ-edited",
+          "properties": {
+            "approval_ref": "<the person's words that gave the reason, quoted>"
+          },
+          "why": "<the reason the person gave, in their words>"
+        }
+      }
+    },
+    {
+      "id": "firm_reason_missing",
+      "severity": "warning",
+      "blocking": false,
+      "category": "requirement",
+      "entityId": "REQ-upload",
+      "files": [
+        "src/upload.ts"
+      ],
+      "docs": [
+        "docs/entity-schema.md"
+      ],
+      "message": "No reason is recorded for REQ-upload. Record the reason the person gave as why (kb_upsert or kb_record), in their words, or say they gave none.",
+      "suggestion": "Ask the person for the reason if they have not given one, then call kb_upsert (without MCP: pipe the input to kibi upsert --input -) with {\"type\":\"req\",\"id\":\"REQ-upload\",\"properties\":{\"approval_ref\":\"<the person's words that gave the reason, quoted>\"},\"why\":\"<the reason the person gave, in their words>\"}, replacing the placeholders with their words and the words that gave the reason. If they gave none, send why \"Reason not stated\" instead; that is their answer on record, and this warning stops. Never write a reason of your own. This warning does not block the commit.",
+      "evidence": {
+        "requirement": "REQ-upload",
+        "reasonInput": {
+          "type": "req",
+          "id": "REQ-upload",
+          "properties": {
+            "approval_ref": "<the person's words that gave the reason, quoted>"
+          },
+          "why": "<the reason the person gave, in their words>"
+        }
+      }
+    },
+    {
       "id": "symbol_granularity_violation",
       "severity": "error",
       "blocking": true,
       "category": "symbol",
       "entityId": "SYM-store",
       "source": ".kb/symbols.yaml",
-      "files": [".kb/symbols.yaml", "src/store.ts"],
-      "docs": ["docs/symbol-traceability-taxonomy.md"],
+      "files": [
+        ".kb/symbols.yaml",
+        "src/store.ts"
+      ],
+      "docs": [
+        "docs/symbol-traceability-taxonomy.md"
+      ],
       "message": "Symbol SYM-store links src/store.ts coarsely while granular symbols are available (behavioral only): Store.save",
       "suggestion": "Move ownership/coverage/test relationships to the narrow behavioral symbol, add a manifest behavioral anchor, or add granularity_reason with config-artifact, module-level-behavior, extractor-miss, legacy-link, or test-suite when the coarse symbol is intentional.",
       "evidence": {
         "sourceFile": "src/store.ts",
         "title": "Store",
         "titleExtracted": true,
-        "granularSymbols": ["Store.save"]
+        "granularSymbols": [
+          "Store.save"
+        ]
       }
     },
     {
@@ -77,15 +146,22 @@
       "category": "symbol",
       "entityId": "SYM-vanished",
       "source": ".kb/symbols.yaml",
-      "files": [".kb/symbols.yaml", "src/store.ts"],
-      "docs": ["docs/symbol-traceability-taxonomy.md"],
+      "files": [
+        ".kb/symbols.yaml",
+        "src/store.ts"
+      ],
+      "docs": [
+        "docs/symbol-traceability-taxonomy.md"
+      ],
       "message": "Symbol SYM-vanished names 'vanished', which the source extractor does not produce for src/store.ts (private class members and removed or renamed declarations are not tracked), so it links src/store.ts coarsely while granular symbols are available (behavioral only): Store.save",
       "suggestion": "Re-point this symbol's relationships to the public declaration that owns the behavior (one of: Store.save) or remove the symbol; add granularity_reason with config-artifact, module-level-behavior, extractor-miss, legacy-link, or test-suite only when coarse ownership is intentional.",
       "evidence": {
         "sourceFile": "src/store.ts",
         "title": "vanished",
         "titleExtracted": false,
-        "granularSymbols": ["Store.save"]
+        "granularSymbols": [
+          "Store.save"
+        ]
       }
     },
     {
@@ -93,8 +169,12 @@
       "severity": "warning",
       "blocking": false,
       "category": "symbol",
-      "files": ["src/edit.ts"],
-      "docs": ["docs/symbol-traceability-taxonomy.md"],
+      "files": [
+        "src/edit.ts"
+      ],
+      "docs": [
+        "docs/symbol-traceability-taxonomy.md"
+      ],
       "message": "Changed behavioral symbol edit needs semantic review against linked Kibi coverage: REQ-edited",
       "suggestion": "Use kb_search and kb_query for src/edit.ts, then verify that REQ-edited actually describe and test the changed behavior or UI copy. Update Kibi links or requirements/tests while the edit context is fresh.",
       "evidence": {
@@ -106,8 +186,12 @@
       "severity": "warning",
       "blocking": false,
       "category": "symbol",
-      "files": ["src/loose.ts"],
-      "docs": ["docs/symbol-traceability-taxonomy.md"],
+      "files": [
+        "src/loose.ts"
+      ],
+      "docs": [
+        "docs/symbol-traceability-taxonomy.md"
+      ],
       "message": "Changed behavioral symbol loose is in a file no requirement owns, so no recorded intent covers the behavior it has after this change",
       "suggestion": "If the change adds or alters behavior, record it as part of this change; that is part of finishing it, not a separate request, so it needs no permission: kb_search({query:\"<the behavior>\", sourceLocations:[{path:\"src/loose.ts\"}]}) for a requirement that already describes it and link loose to it; if none does, kb_upsert a requirement with a scenario and link the symbol with implements. If behavior is unchanged (a refactor, renaming), say so in the final report instead.",
       "evidence": {
@@ -119,8 +203,12 @@
       "severity": "warning",
       "blocking": false,
       "category": "symbol",
-      "files": ["src/store.ts"],
-      "docs": ["docs/symbol-traceability-taxonomy.md"],
+      "files": [
+        "src/store.ts"
+      ],
+      "docs": [
+        "docs/symbol-traceability-taxonomy.md"
+      ],
       "message": "Changed behavioral symbol Store.save needs semantic review against linked Kibi coverage: linked requirements/tests",
       "suggestion": "Use kb_search and kb_query for src/store.ts, then verify that linked requirements/tests actually describe and test the changed behavior or UI copy. Update Kibi links or requirements/tests while the edit context is fresh.",
       "evidence": {
@@ -132,8 +220,12 @@
       "severity": "warning",
       "blocking": false,
       "category": "symbol",
-      "files": ["src/upload.ts"],
-      "docs": ["docs/symbol-traceability-taxonomy.md"],
+      "files": [
+        "src/upload.ts"
+      ],
+      "docs": [
+        "docs/symbol-traceability-taxonomy.md"
+      ],
       "message": "Changed behavioral symbol upload needs semantic review against linked Kibi coverage: REQ-upload",
       "suggestion": "Use kb_search and kb_query for src/upload.ts, then verify that REQ-upload actually describe and test the changed behavior or UI copy. Update Kibi links or requirements/tests while the edit context is fresh.",
       "evidence": {
@@ -145,8 +237,12 @@
       "severity": "warning",
       "blocking": false,
       "category": "symbol",
-      "files": ["src/upload.ts"],
-      "docs": ["docs/symbol-traceability-taxonomy.md"],
+      "files": [
+        "src/upload.ts"
+      ],
+      "docs": [
+        "docs/symbol-traceability-taxonomy.md"
+      ],
       "message": "Changed behavioral symbol extra needs semantic review against linked Kibi coverage: linked requirements/tests",
       "suggestion": "Use kb_search and kb_query for src/upload.ts, then verify that linked requirements/tests actually describe and test the changed behavior or UI copy. Update Kibi links or requirements/tests while the edit context is fresh.",
       "evidence": {
@@ -177,7 +273,9 @@
           "end": 6
         }
       ],
-      "linkedEntityIds": ["REQ-edited"]
+      "linkedEntityIds": [
+        "REQ-edited"
+      ]
     },
     {
       "id": "bd2110582d4cc7cc",
@@ -249,7 +347,9 @@
           "end": 7
         }
       ],
-      "linkedEntityIds": ["REQ-upload"]
+      "linkedEntityIds": [
+        "REQ-upload"
+      ]
     }
   ],
   "linkedEntities": [

@@ -12,6 +12,12 @@ import {
   readFirmEditReceipt,
   requirementStatementFromDocument,
 } from "@getkibi/agent-core/firm-edit-review";
+import { requirementReasonState } from "@getkibi/agent-core/knowledge-index";
+import {
+  RECORD_REASON_PLACEHOLDER,
+  RECORD_REASON_QUOTE_PLACEHOLDER,
+  recordReasonStep,
+} from "@getkibi/agent-core/reason-text";
 import { isRetiredStatus } from "@getkibi/agent-core/snippets";
 import { effectiveFirmness } from "../../decision-firmness.js";
 import type {
@@ -271,6 +277,14 @@ export type FirmEditGateOptions = {
     requirement: ExtractedEntity,
   ) => string | undefined;
   /**
+   * The requirement's document text for the missing-reason warning when
+   * `readRequirementText` is not given (the statement is read from
+   * `semantic_text` then).
+   */
+  readonly readReasonDocument?: (
+    requirement: ExtractedEntity,
+  ) => string | undefined;
+  /**
    * Whether the change restates the requirement (see
    * `firmRequirementRestated`), which leaves it to the firmness and
    * supersede checks.
@@ -477,6 +491,7 @@ export function createFirmEditGateDiagnostics(
         codeHash: () => record.codeHash,
       });
   const diagnostics: KibiImpactDiagnostic[] = [];
+  const withoutReason: { id: string; files: string[] }[] = [];
   const skippedFirm: { id: string; symbol: GatedSymbol }[] = [];
   for (const [id, skipped] of skippedByRequirement) {
     const requirement = options.readRequirement(id);
@@ -494,6 +509,23 @@ export function createFirmEditGateDiagnostics(
       !isCurrentFirmRequirement(requirement, options.supersededBy)
     )
       continue;
+    const document = (
+      options.readReasonDocument ?? options.readRequirementText
+    )?.(requirement);
+    if (
+      document !== undefined &&
+      requirementReasonState(id, document) === "missing"
+    )
+      withoutReason.push({
+        id,
+        files: [
+          ...new Set(
+            (symbolsByRequirement.get(id) as GatedSymbol[]).map(
+              (symbol) => symbol.sourceFile,
+            ),
+          ),
+        ].sort(),
+      });
     if (options.requirementChanged(requirement)) continue;
     const statement = requirementStatement(
       requirement,
@@ -586,7 +618,70 @@ export function createFirmEditGateDiagnostics(
     ...diagnostics,
     ...commentOnlyNote(skippedFirm),
     ...createCodeContradictionDiagnostics(options),
+    ...missingReasonDiagnostics(withoutReason),
   ];
+}
+
+/** Requirements the missing-reason warning lists; the rest are counted. */
+const MAX_MISSING_REASON_WARNINGS = 5;
+
+/**
+ * The kb_upsert that records the reason of a firm requirement, with
+ * placeholders for the person's words (a firm requirement's write cites
+ * them as `approval_ref`).
+ */
+export function recordReasonInput(id: string): Record<string, unknown> {
+  return {
+    type: "req",
+    id,
+    properties: { approval_ref: RECORD_REASON_QUOTE_PLACEHOLDER },
+    why: RECORD_REASON_PLACEHOLDER,
+  };
+}
+
+/**
+ * One non-blocking warning per current firm requirement, at most
+ * {@link MAX_MISSING_REASON_WARNINGS}, whose code the change covers and that
+ * records no reason, then one that counts the rest. The reason is lost when
+ * the person gave it in the request and nobody records it; a requirement
+ * that says "Reason not stated" has the person's answer on record and adds
+ * no warning. It never blocks the commit.
+ */
+export function missingReasonDiagnostics(
+  rows: readonly { id: string; files: readonly string[] }[],
+): KibiImpactDiagnostic[] {
+  const listed = rows.slice(0, MAX_MISSING_REASON_WARNINGS);
+  const diagnostics: KibiImpactDiagnostic[] = listed.map(({ id, files }) => {
+    const input = recordReasonInput(id);
+    return {
+      id: "firm_reason_missing",
+      severity: "warning",
+      blocking: false,
+      category: "requirement",
+      entityId: id,
+      files,
+      docs: ["docs/entity-schema.md"],
+      message: recordReasonStep([id]) as string,
+      suggestion: `Ask the person for the reason if they have not given one, then call kb_upsert (without MCP: pipe the input to kibi upsert --input -) with ${JSON.stringify(input)}, replacing the placeholders with their words and the words that gave the reason. If they gave none, send why "Reason not stated" instead; that is their answer on record, and this warning stops. Never write a reason of your own. This warning does not block the commit.`,
+      evidence: { requirement: id, reasonInput: input },
+    };
+  });
+  const more = rows.length - listed.length;
+  if (more > 0)
+    diagnostics.push({
+      id: "firm_reason_missing",
+      severity: "warning",
+      blocking: false,
+      category: "requirement",
+      files: [
+        ...new Set(rows.slice(listed.length).flatMap((row) => row.files)),
+      ].sort(),
+      docs: ["docs/entity-schema.md"],
+      message: `${more} more ${more === 1 ? "firm requirement records" : "firm requirements record"} no reason.`,
+      suggestion:
+        "Record the reasons listed above, then run kb_check again to see the next ones. This warning does not block the commit.",
+    });
+  return diagnostics;
 }
 
 /**

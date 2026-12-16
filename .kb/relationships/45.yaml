@@ -426,3 +426,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d48a75fab2df
+  - type: assumes
+    from: SCEN-check-reason-warning-not-blocking
+    to: FACT-PROP-check-reason-warning-not-blocking
+    created_at: 2026-12-16T17:00:31.231Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c48aae8ac1ad

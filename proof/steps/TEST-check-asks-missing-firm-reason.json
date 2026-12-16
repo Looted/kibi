@@ -1,0 +1,16 @@
+{
+  "test_id": "TEST-check-asks-missing-firm-reason",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/agent-core/tests/knowledge-index-contract.test.ts",
+      "./packages/cli/tests/public-mutation/impact/firm-edit-gate.mutation.test.ts",
+      "./packages/cli/tests/public-mutation/impact/analyzer.mutation.test.ts",
+      "./packages/cli/tests/public-mutation/operations/changed-check.mutation.test.ts",
+      "./packages/cli/tests/consumer/firm-reason-warning.test.ts"
+    ]
+  ]
+}

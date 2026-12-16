@@ -41,6 +41,18 @@ export type ChangedCheckContent = Readonly<{
   diagnostics: ReadonlyArray<Finding & { blocks: FindingBlocks }>;
   qualityDiagnostics: ReadonlyArray<Finding & { blocks: FindingBlocks }>;
   messages: readonly string[];
+  /**
+   * Steps that are not required: the kb_upsert that records the reason of
+   * each firm requirement the change covers that records none.
+   */
+  nextActions?: ReadonlyArray<
+    Readonly<{
+      operation: string;
+      input: unknown;
+      reason: string;
+      required: false;
+    }>
+  >;
   staged?: unknown;
   ownerFindings?: unknown;
   /**
@@ -229,14 +241,35 @@ export function changedCheckContent(run: ChangedGateRun): ChangedCheckContent {
               line !== gate.operationalError &&
               !messages.includes(line),
           );
+  const diagnostics = tagBlocks(list(gate.diagnostics), "commit");
+  const qualityDiagnostics = tagBlocks(list(gate.qualityDiagnostics), "commit");
+  const reasonSteps = [...diagnostics, ...qualityDiagnostics].flatMap(
+    (finding) => {
+      const evidence = finding.evidence as
+        | { reasonInput?: unknown }
+        | undefined;
+      return finding.id === "firm_reason_missing" &&
+        evidence?.reasonInput !== undefined
+        ? [
+            {
+              operation: "kb_upsert",
+              input: evidence.reasonInput,
+              reason: String(finding.message),
+              required: false as const,
+            },
+          ]
+        : [];
+    },
+  );
   return {
     changed: true,
     commitAllowed: run.exitCode === 0,
     violations,
     count: violations.length,
-    diagnostics: tagBlocks(list(gate.diagnostics), "commit"),
-    qualityDiagnostics: tagBlocks(list(gate.qualityDiagnostics), "commit"),
+    diagnostics,
+    qualityDiagnostics,
     messages: [...messages, ...refusal],
+    ...(reasonSteps.length > 0 ? { nextActions: reasonSteps } : {}),
     ...(gate.staged !== undefined ? { staged: gate.staged } : {}),
     ...(gate.ownerFindings !== undefined
       ? { ownerFindings: gate.ownerFindings }

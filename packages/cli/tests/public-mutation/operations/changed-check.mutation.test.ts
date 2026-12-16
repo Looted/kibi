@@ -82,6 +82,38 @@ describe("changedCheckContent", () => {
     });
   });
 
+  test("lists the record-the-reason step of each firm_reason_missing warning, not required", () => {
+    const input = { type: "req", id: "REQ-a", why: "<reason>" };
+    const content = changedCheckContent({
+      exitCode: 0,
+      stdout: gateJson({
+        qualityDiagnostics: [
+          {
+            id: "firm_reason_missing",
+            severity: "warning",
+            blocking: false,
+            message: "No reason is recorded for REQ-a.",
+            evidence: { reasonInput: input },
+          },
+          { id: "firm_reason_missing", severity: "warning", blocking: false },
+          { id: "other", severity: "warning", evidence: { reasonInput: 1 } },
+        ],
+      }),
+    });
+    expect(content.commitAllowed).toBe(true);
+    expect(content.nextActions).toEqual([
+      {
+        operation: "kb_upsert",
+        input,
+        reason: "No reason is recorded for REQ-a.",
+        required: false,
+      },
+    ]);
+    expect(
+      changedCheckContent({ exitCode: 0, stdout: "{}" }).nextActions,
+    ).toBeUndefined();
+  });
+
   test("a passing gate with nothing to say allows the commit", () => {
     expect(
       changedCheckContent({ exitCode: 0, stdout: gateJson({ messages: "x" }) }),
