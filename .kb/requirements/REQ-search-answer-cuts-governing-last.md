@@ -9,8 +9,9 @@ tags:
   - answer
 origin:
   kind: human
-  ref: 'Statement as given by the owner: "A kb_search answer never cuts what governs before what merely relates. When an answer must shrink to fit its size budget, Kibi removes, in order: look-alike and superseded rows, observations, ADR excerpts, then each governing requirement''s tests, scenarios, exceptions and extra facts. Each governing requirement''s id, title, statement and recorded reason are removed last, and only when they alone exceed the budget. A reason longer than 1,200 characters is shown to that length with a marker naming the exact kb_query call that returns it whole. No size setting, host or model changes this order or lowers these limits."'
-  recorded_at: '2026-12-16T09:44:28.032Z'
+  ref: 'Statement approved as written on 2026-12-16: "Approve both, no switch". Statement: "A kb_search answer never cuts what governs before what merely relates. When an answer must shrink to fit its size budget, Kibi removes, in order: look-alike and superseded rows, observations, ADR excerpts, then each governing requirement''s tests, scenarios, exceptions and extra facts. Each governing requirement''s id, title, statement and recorded reason are removed last, and only when they alone exceed the budget. A reason longer than 1,200 characters is shown to that length with a marker naming the exact kb_query call that returns it whole. No size setting, host or model changes this order or lowers these limits."'
+  approved_by: maintainer
+  recorded_at: '2026-12-16T10:03:42.456Z'
 semantic_text: 'A kb_search answer never cuts what governs before what merely relates. When an answer must shrink to fit its size budget, Kibi removes, in order: look-alike and superseded rows, observations, ADR excerpts, then each governing requirement''s tests, scenarios, exceptions and extra facts. Each governing requirement''s id, title, statement and recorded reason are removed last, and only when they alone exceed the budget. A reason longer than 1,200 characters is shown to that length with a marker naming the exact kb_query call that returns it whole. No size setting, host or model changes this order or lowers these limits.'
 semantic_clauses:
   - A kb_search answer never cuts what governs before what merely relates.
@@ -75,6 +76,4 @@ A design review found that the kb_search answer dropped whole governing requirem
 
 ## Source
 
-> A kb_search answer never cuts what governs before what merely relates. When an answer must shrink to fit its size budget, Kibi removes, in order: look-alike and superseded rows, observations, ADR excerpts, then each governing requirement's tests, scenarios, exceptions and extra facts. Each governing requirement's id, title, statement and recorded reason are removed last, and only when they alone exceed the budget. A reason longer than 1,200 characters is shown to that length with a marker naming the exact kb_query call that returns it whole. No size setting, host or model changes this order or lowers these limits.
-
-Statement as given by the owner; awaiting the owner's approval.
+> Statement approved as written on 2026-12-16: "Approve both, no switch". Statement: "A kb_search answer never cuts what governs before what merely relates. When an answer must shrink to fit its size budget, Kibi removes, in order: look-alike and superseded rows, observations, ADR excerpts, then each governing requirement's tests, scenarios, exceptions and extra facts. Each governing requirement's id, title, statement and recorded reason are removed last, and only when they alone exceed the budget. A reason longer than 1,200 characters is shown to that length with a marker naming the exact kb_query call that returns it whole. No size setting, host or model changes this order or lowers these limits."
