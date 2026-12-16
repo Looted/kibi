@@ -292,6 +292,108 @@ describe("firm-edit receipts through the real CLI", () => {
     }, 180_000);
   }
 
+  const LEFT_BEHIND: Array<[string, string]> = [
+    [
+      "a wrapper",
+      "export function formatDay(d: Date): string {\n  return impl(d);\n}\n",
+    ],
+    ["a const alias", "export const formatDay = impl;\n"],
+  ];
+  for (const [kind, leftBehind] of LEFT_BEHIND) {
+    test(`moving a declaration and leaving ${kind} of the same name behind is reviewed with the receipt the gate lists`, () => {
+      const workspace = createConsumerWorkspace("kibi-firm-edit-left-");
+      ws = workspace;
+      const dayStatement = "Dates are shown as year-month-day.";
+      const formatDay =
+        "export function formatDay(d: Date): string {\n  const iso = d.toISOString();\n  return iso.slice(0, 10);\n}\n";
+      const metaLine =
+        "export function metaLine(d: Date): string {\n  return `on ${formatDay(d)}`;\n}\n";
+      workspace.write(
+        "src/components/card.ts",
+        `${formatDay}\nexport function unrelated(): number {\n  return 1;\n}\n\n${metaLine}`,
+      );
+      workspace.write(
+        ".kb/requirements/REQ-day-format.md",
+        `---\nid: REQ-day-format\ntitle: Day format\nstatus: open\nsemantic_text: ${dayStatement}\n---\n\n${dayStatement}\n`,
+      );
+      const records = (formatDayFile: string) =>
+        [
+          "symbols:",
+          "  - id: SYM-format-day",
+          "    title: formatDay",
+          `    sourceFile: ${formatDayFile}`,
+          "    relationships:",
+          "      - type: implements",
+          "        target: REQ-day-format",
+          "  - id: SYM-meta-line",
+          "    title: metaLine",
+          "    sourceFile: src/components/card.ts",
+          "    relationships:",
+          "      - type: implements",
+          "        target: REQ-day-format",
+          "",
+        ].join("\n");
+      workspace.write(".kb/symbols.yaml", records("src/components/card.ts"));
+      workspace.git("add", "-A");
+      workspace.git("commit", "-q", "-m", "base");
+
+      workspace.write(
+        "src/utils/format-day.ts",
+        `// Day formatting helpers.\nexport const DAY_LENGTH = 10;\n\n${formatDay}`,
+      );
+      workspace.write(
+        "src/components/card.ts",
+        `import { formatDay as impl } from "../utils/format-day";\n${leftBehind}\nexport function unrelated(): number {\n  return 1;\n}\n\n${metaLine}`,
+      );
+      workspace.write(".kb/symbols.yaml", records("src/utils/format-day.ts"));
+      workspace.git("add", "-A");
+
+      const [finding, ...more] = firmFindings(workspace);
+      expect(more).toEqual([]);
+      expect(finding?.id).toBe("firm_edit_unreviewed");
+      const input = (finding?.evidence as { reviewInput: { reviews: Json[] } })
+        .reviewInput;
+      // The removal at the old file, and the declaration at its new file.
+      expect(
+        input.reviews.map((entry) => `${entry.sourceFile}:${entry.symbol}`),
+      ).toEqual([
+        "src/components/card.ts:formatDay",
+        "src/utils/format-day.ts:formatDay",
+      ]);
+      const version = firmEditStatementVersion(dayStatement);
+      const filled = (entries: readonly Json[]) => ({
+        reviews: entries.map((entry) => ({
+          ...entry,
+          note: "Moved unchanged; the rule still holds.",
+          statementVersion: version,
+        })),
+      });
+      // A declaration that never implemented the rule is still refused.
+      const refused = workspace.json(["review-firm-edit"], {
+        reviews: [
+          {
+            ...(input.reviews[0] as Json),
+            symbol: "unrelated",
+            note: "Not part of the rule.",
+            statementVersion: version,
+          },
+        ],
+      });
+      expect(refused.status).toBe("error");
+      expect(JSON.stringify(refused.error)).toContain(
+        "unrelated in src/components/card.ts does not implement REQ-day-format",
+      );
+
+      const accepted = workspace.json(
+        ["review-firm-edit"],
+        filled(input.reviews),
+      );
+      expect(accepted.status, JSON.stringify(accepted)).toBe("success");
+      workspace.git("add", ".kb/firm-edit-reviews");
+      expect(firmFindings(workspace)).toEqual([]);
+    }, 180_000);
+  }
+
   test("with unstaged edits in the file, a staged review clears the staged change", () => {
     const workspace = firmWorkspace();
     workspace.write("src/keys.ts", SOURCE.replace("90", "91"));

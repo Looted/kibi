@@ -285,6 +285,24 @@ type Planned = {
   };
 };
 
+/** Whether a record of the knowledge links the file's declaration to the requirement. */
+function headRecordLinks(
+  knowledge: readonly ExtractionResult[],
+  link: { sourceFile: string; name: string; requirementId: string },
+): boolean {
+  return knowledge.some(
+    (result) =>
+      result.entity.type === "symbol" &&
+      result.entity.title === link.name &&
+      (result.sourceFile ?? result.entity.source) === link.sourceFile &&
+      result.relationships.some(
+        (relationship) =>
+          relationship.type === "implements" &&
+          relationship.to === link.requirementId,
+      ),
+  );
+}
+
 type ReviewedCode = { codeHash: string; startLine: number; endLine: number };
 
 /**
@@ -323,8 +341,19 @@ async function reviewedCode(input: {
     };
   // A declaration HEAD has that the file no longer declares (the file is
   // deleted, emptied or moved, or the declaration is gone or no longer
-  // exported) is reviewed as removed, as the commit gate judges it.
-  if (!declared.some((candidate) => candidate.name === name)) {
+  // exported) is reviewed as removed, as the commit gate judges it. So is one
+  // the file still declares under the name but no longer as the code of the
+  // requirement: a record of HEAD linked that file and name to it, and the
+  // record now points elsewhere (the code moved and left a wrapper or alias).
+  const stillDeclared = declared.some((candidate) => candidate.name === name);
+  const headLinked =
+    stillDeclared &&
+    headRecordLinks(deps.headKnowledge(workspaceRoot), {
+      sourceFile,
+      name,
+      requirementId,
+    });
+  if (!stillDeclared || headLinked) {
     const head = deps.readHead(workspaceRoot, sourceFile);
     if (
       head !== undefined &&
