@@ -22,6 +22,7 @@ logic_claims:
   - CLAIM-181C0F01FA1B44FD
 id: REQ-supersede-plan-list-every-source-line
 type: req
+required_evidence: tested
 ---
 A supersede plan must list every source line that tags the superseded requirement, and must not edit source files.
 
