@@ -27,15 +27,15 @@ id: TEST-proof-brand-danger-color
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-ec4fbd815862be1c5e38cec1
+    receipt_id: PR-048c36939d800f2b4bc669ee
     test_id: TEST-proof-brand-danger-color
     scope: unit
     outcome: passed
-    code_snapshot: 2bc97b12e9d01a44e918c311f070f56100e363a559878c842137f11289060215
+    code_snapshot: 3b48ec20b546353a08268ef73d8f23655891bb0daeb5d73ea01858404caaca01
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-10T04:49:59.434Z'
-    finished_at: '2026-12-10T05:07:52.455Z'
-    artifact_digest: 5eca9aedb1d7af2ba2ff2ed42272ed9507895dccc59c0960e67b8123ed463651
+    started_at: '2026-12-16T04:46:35.329Z'
+    finished_at: '2026-12-16T05:04:32.961Z'
+    artifact_digest: e923f3ca80424ee20f79674b243b77f2d7f1a91f534220a26934ff2fded6becd
     contract_hash: 3fbc05a28c6dd4f4388796b1829c191b61ed3e8dd887d7b6ba62026d6e714fe9
     binding_hash: 79ed6f1f7894d1bb3640c4bcfa45ffb393e74d5e06051d538616ac55f12b4df1
     fingerprint: 2670baf1ec40b28c044164ff4ff4b660ac3bd8d85f20d1e578d0a2d177dc1168
