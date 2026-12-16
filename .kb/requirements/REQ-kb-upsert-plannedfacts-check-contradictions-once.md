@@ -22,6 +22,7 @@ logic_claims:
   - CLAIM-902FBB31B365010A
 id: REQ-kb-upsert-plannedfacts-check-contradictions-once
 type: req
+required_evidence: tested
 ---
 kb_upsert with plannedFacts must check contradictions once over every fact and the payload together, before it writes any of them.
 
