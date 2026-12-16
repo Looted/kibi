@@ -61,6 +61,28 @@ export function stagedNewSourceKeys(workspaceRoot: string): Set<string> {
   );
 }
 
+/**
+ * The requirement sources HEAD contains, or null without a HEAD commit (or
+ * outside Git): the first commit has no parent to tell a new source apart
+ * from, so every source is part of its baseline.
+ */
+export function headRequirementSources(
+  workspaceRoot: string,
+): Set<string> | null {
+  try {
+    gitText(workspaceRoot, "git rev-parse --verify --quiet HEAD");
+  } catch {
+    return null;
+  }
+  return new Set(
+    gitEntries(
+      workspaceRoot,
+      "git ls-tree -r --name-only -z HEAD -- .kb/requirements",
+      "\0",
+    ),
+  );
+}
+
 /** Whether a branch store other than `livePath` has a non-empty sync cache. */
 export function anotherBranchStoreSynced(
   workspaceRoot: string,

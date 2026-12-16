@@ -6,6 +6,7 @@ import * as path from "node:path";
 import {
   confirmMetaFreshness,
   confirmSourceNewerReasons,
+  staleStoreWarningNote,
 } from "../../src/utils/content-freshness.js";
 
 /**
@@ -139,5 +140,56 @@ describe("confirmMetaFreshness", () => {
       nodes: [],
     };
     expect(confirmMetaFreshness(bare, root)).toBe(bare);
+  });
+});
+
+describe("staleStoreWarningNote", () => {
+  test("advises a sync for a source that only needs compiling", () => {
+    expect(staleStoreWarningNote(2, [".kb/a.md", ".kb/b.md"])).toBe(
+      "Note: KB store is stale (2 uncompiled changes (.kb/a.md, .kb/b.md)). Run `kibi sync` before relying on these results.",
+    );
+    expect(
+      staleStoreWarningNote(1, [".kb/a.md"], ["indexed_source_newer"]),
+    ).toStartWith("Note: KB store is stale (1 uncompiled change");
+  });
+
+  test("never sends a quarantined source to a sync that cannot lift it", () => {
+    const only = staleStoreWarningNote(
+      1,
+      [".kb/a.md"],
+      ["source_extraction_failed"],
+    );
+    expect(only).toContain("1 source is quarantined (.kb/a.md)");
+    expect(only).toContain("`kibi sync` cannot lift a quarantine");
+    expect(only).not.toContain("Run `kibi sync`");
+    const several = staleStoreWarningNote(
+      2,
+      [".kb/a.md", ".kb/b.md"],
+      ["source_quarantined", "source_quarantined"],
+    );
+    expect(several).toContain("2 sources are quarantined");
+    const mixed = staleStoreWarningNote(
+      3,
+      [".kb/a.md"],
+      ["source_quarantined", "indexed_source_newer", "x"],
+    );
+    expect(mixed).toContain("1 of them quarantined");
+    expect(mixed).toContain("Run `kibi sync` for the others");
+    expect(mixed).toContain("cannot lift a quarantine");
+  });
+
+  test("tells the person to stage an authored file Git does not track", () => {
+    expect(
+      staleStoreWarningNote(1, [".kb/a.md"], ["untracked_authored_source"]),
+    ).toBe(
+      "Note: 1 authored source is not tracked by Git (.kb/a.md) and ignored by sync, so what it declares is missing from the compiled KB. Stage it with `git add`, then run `kibi sync`.",
+    );
+    expect(
+      staleStoreWarningNote(
+        2,
+        [],
+        ["untracked_authored_source", "untracked_authored_source"],
+      ),
+    ).toContain("2 authored sources are not tracked by Git");
   });
 });

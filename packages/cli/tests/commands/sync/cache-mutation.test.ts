@@ -184,6 +184,14 @@ describe("extraction failure records", () => {
         "Fix the front matter of r.md named in the error (edit the file, or rewrite the entity with kb_upsert so the write replaces the failing field), then run kibi sync.",
       );
     }
+    expect(
+      sourceExtractionRemediation(
+        "r.md",
+        "missed comma between flow collection entries (3:1)",
+      ),
+    ).toBe(
+      "Fix the front matter of r.md at the line named in the error by editing the file: kb_upsert and kibi upsert read the same front matter and fail on it too. Then run kibi sync.",
+    );
   });
 });
 

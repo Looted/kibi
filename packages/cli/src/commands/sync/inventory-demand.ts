@@ -19,6 +19,7 @@ import {
 } from "./cache.js";
 import {
   anotherBranchStoreSynced,
+  headRequirementSources,
   stagedNewSourceKeys,
 } from "./git-sources.js";
 
@@ -66,4 +67,26 @@ export function syncInventoryDemand(
       sourceHash,
     });
   };
+}
+
+/**
+ * Whether a requirement source that states no proposition inventory needs
+ * one before the work is committed: the next `kibi sync` demands it
+ * ({@link syncInventoryDemand}), or HEAD does not contain the source yet
+ * (untracked, or staged as new), which the staged gate judges the same way
+ * because a workspace that has not compiled it would refuse it. A
+ * repository without a commit has no HEAD to compare with: its first commit
+ * has no parent, and sync takes its sources as a baseline.
+ */
+export function commitInventoryDemand(
+  workspaceRoot: string,
+): (relativePath: string, sourceHash: string) => boolean {
+  const syncDemand = syncInventoryDemand(workspaceRoot);
+  const inHead = headRequirementSources(workspaceRoot);
+  return (relativePath, sourceHash) =>
+    (inHead !== null &&
+      !inHead.has(
+        toCacheKey(workspaceRoot, path.join(workspaceRoot, relativePath)),
+      )) ||
+    syncDemand(relativePath, sourceHash);
 }

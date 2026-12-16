@@ -8,7 +8,10 @@ import {
   SYNC_COMPILER_FINGERPRINT,
   toCacheKey,
 } from "../../src/commands/sync/cache.js";
-import { syncInventoryDemand } from "../../src/commands/sync/inventory-demand.js";
+import {
+  commitInventoryDemand,
+  syncInventoryDemand,
+} from "../../src/commands/sync/inventory-demand.js";
 import { ensureBranchStoreManifest } from "../../src/utils/branch-store-locator.js";
 
 const SOURCE = ".kb/requirements/REQ-NEW.md";
@@ -124,5 +127,42 @@ describe("syncInventoryDemand", () => {
     const demand = syncInventoryDemand(root);
     expect(demand(SOURCE, "h")).toBe(false);
     expect(demand(SOURCE, "changed")).toBe(true);
+  });
+});
+
+describe("commitInventoryDemand", () => {
+  const compiled = () =>
+    writeCache("main", {
+      hashes: { [key()]: "f" },
+      semanticHashes: { [key()]: "h" },
+      semanticContracts: { [key()]: false },
+    });
+
+  test("demands an inventory of a requirement HEAD does not contain, though the store compiled it", () => {
+    compiled();
+    // Sync would accept it; the staged gate would not.
+    expect(syncInventoryDemand(root)(SOURCE, "h")).toBe(false);
+    expect(commitInventoryDemand(root)(SOURCE, "h")).toBe(true);
+    git("add", SOURCE);
+    expect(commitInventoryDemand(root)(SOURCE, "h")).toBe(true);
+  });
+
+  test("leaves a committed requirement to sync's own rule", () => {
+    compiled();
+    git("add", SOURCE);
+    git("commit", "-q", "-m", "req");
+    const demand = commitInventoryDemand(root);
+    expect(demand(SOURCE, "h")).toBe(false);
+    expect(demand(SOURCE, "changed")).toBe(true);
+  });
+
+  test("a repository without a commit has no HEAD to be new against", () => {
+    const fresh = mkdtempSync(path.join(os.tmpdir(), "kibi-no-head-"));
+    try {
+      execFileSync("git", ["init", "-q", "-b", "main"], { cwd: fresh });
+      expect(commitInventoryDemand(fresh)(SOURCE, "h")).toBe(false);
+    } finally {
+      rmSync(fresh, { recursive: true, force: true });
+    }
   });
 });
