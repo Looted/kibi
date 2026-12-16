@@ -75,49 +75,51 @@ validation, not the write.
 ## Supersede a rule
 
 Only when the person said to change that rule (firm), or on evidence (default).
-This recipe ran against a scratch knowledge base (`kibi init`, then each call
-through `kibi record|upsert|check --input -`); the old rule is
-`REQ-invitation-daily-cap-25`, the new one is `REQ-invitation-daily-cap-50`.
+`kb_supersede` replaces a requirement in two calls and writes everything or
+nothing. Call the MCP tool `kb_supersede` or the project CLI
+(`kibi supersede --input -`). The old rule is `REQ-invitation-daily-cap-25`,
+the new one is `REQ-invitation-daily-cap-50`.
 
-1. One `kb_upsert` creates the new requirement (a fresh id) with the
-   `supersedes` link (new -> old), the section that says why, and their words
-   as `origin.ref`. Do not start with `kb_record`: it writes the new
-   requirement as a firm decision, and a later `kb_upsert` that adds the link
-   and `## Why this changed` changes that firm source and is refused unless
-   it cites new words. Leave `semantic_inventory` out (Kibi derives it from
-   the prose; its subject step comes back in `nextActions`):
+1. The first call names the old rule, a fresh id for the new one, its
+   statement, the reason and the person's words as `origin.ref`. It writes
+   nothing and returns the plan:
 
    ```json
-   {"type":"req","id":"REQ-invitation-daily-cap-50","properties":{"title":"The invitation daily cap must be 50 per inviting user","status":"open","firmness":"firm","origin":{"kind":"human","ref":"raise the daily invite cap to 50, launch week showed 25 is too low"}},"why":"Organizers hit 25 during the launch week","relationships":[{"type":"supersedes","from":"REQ-invitation-daily-cap-50","to":"REQ-invitation-daily-cap-25"}],"document":{"body":"The invitation daily cap must be 50 per inviting user.\n\n## Context\n\nOrganizers hit 25 during the launch week.\n\n## Why this changed\n\nThe person asked to raise the cap from 25 to 50 per inviting user because the launch week showed that 25 was too low for organizers.\n\n## Source\n\n> raise the daily invite cap to 50, launch week showed 25 is too low\n"}}
+   {"from":"REQ-invitation-daily-cap-25","to":"REQ-invitation-daily-cap-50","statement":"The invitation daily cap must be 50 per inviting user.","why":"The person asked to raise the cap from 25 to 50 per inviting user because the launch week showed that 25 was too low for organizers.","origin":{"kind":"human","ref":"raise the daily invite cap to 50, launch week showed 25 is too low"}}
    ```
 
-   `## Why this changed` needs at least 12 words naming their instruction and
-   answering the old reasoning. Link the code that now enforces it with a
-   `kb_upsert` of its symbol (`implements`, symbol -> requirement). The
-   write's warnings say which assumptions of the old rule the new one keeps
-   (`rests_on`). Editing an existing firm requirement without `origin.ref`
-   fails with `Entity validation failed: <ID> is a firm decision, so
-   kb_upsert does not change its source in place` and writes nothing.
-2. Send the steps the write's `nextActions` lists (the subject step, at level
-   `test` the scenario and test steps).
-3. Close the old requirement: its stored `title` and the new status (status
-   and links stay editable on a firm decision). `{"properties":{"status":
-   "closed"}}` alone fails validation: `title` is required.
+   A firm rule needs `origin.kind: "human"` and their words in `ref`; the new
+   rule keeps the old firmness unless `firmness` says otherwise. `why` needs
+   at least 12 words naming their instruction or the evidence; the old reason
+   is carried onto it (`dropsReason` with their words ends it instead), and
+   `rests_on` carries the old assumptions (send the ones that still hold, or
+   `[]` when they say none does).
+2. Read the plan (`plan.supersede`) with the person's change in mind:
+   - `movedLinks`: every implements, validates, specified_by and verified_by
+     link that moves to the new rule, with its old edge removed from the
+     store, the relationship shards and the symbol manifest.
+   - `reviewRequired`: the moved links and scenarios; confirm each against the
+     new statement (the new rule may mean the old scenario or code no longer
+     fits it).
+   - `unresolvedReferences`: a link to the old rule the plan neither moves nor
+     keeps blocks the plan (`status: "blocked"`). Move it with `kb_upsert`
+     first, or name it in `keep` as `{type, from, to}` when it must stay.
+   - `testsToReprove`: the tests that proved the old rule; prove them again.
+     Their receipts are never changed.
+   - `sourceTags`: every source line that names the old id, with file and
+     line. Kibi never edits source files; retag these yourself.
+   - `openSlots`: clauses of the new statement that no fact grounds yet;
+     facts for unchanged clauses are cloned. Send `plannedFacts` for the rest.
+3. The second call is the same input plus `approvedPlanHash` (the plan's
+   `planHash`). The plan is recomputed and applied only while its hash still
+   matches; a stale hash fails with `SUPERSEDE_PLAN_HASH_MISMATCH` and writes
+   nothing. Everything is written together or none of it is.
+4. Run `kb_check` with `changed: true`, fix every blocking finding on what you
+   wrote, retag the `sourceTags`, prove `testsToReprove` again, and re-run the
+   check until `commitAllowed` is true.
 
-   ```json
-   {"type":"req","id":"REQ-invitation-daily-cap-25","properties":{"title":"The invitation daily cap must be 25 per inviting user","status":"closed"}}
-   ```
-
-4. Re-point or close the old scenario, and move `implements` links to the new
-   requirement when the code now enforces it. Run `kb_check` with `changed:
-   true`, fix every blocking finding on what you wrote, and re-run until
-   `commitAllowed` is true.
-
-When the person says an assumption of the old rule no longer holds, send
-`rests_on` in step 1 with the assumptions that still hold, in their words, or
-`[]` when they say none of them holds any more (an empty list clears it);
-otherwise leave it out and the old ones are carried. The supersede warning
-names what was dropped.
+The plan refuses an old rule that is already closed or superseded, a new id
+that exists, and a firm rule without the person's words.
 
 A preference ("this would be cleaner") is not evidence: propose it in the
 report instead of superseding. An authored requirement is never deleted:

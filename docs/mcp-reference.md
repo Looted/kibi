@@ -80,10 +80,10 @@ report, since they do not hand it to an agent.
 
 ### Tool list
 
-The catalog has 19 tools, and a session lists all of them unless the `core`
+The catalog has 20 tools, and a session lists all of them unless the `core`
 profile is chosen:
 
-- **full** (the default): all 19.
+- **full** (the default): all 20.
 - **core**: the seven tools of every change, `kb_search`, `kb_query`,
   `kb_record`, `kb_upsert`, `kb_check`, `kb_status` and `kb_skills`, plus
   `kb_review_firm_edit`, which records the firm-edit receipt that a blocking
@@ -121,7 +121,7 @@ refuses an unknown one with `VALIDATION_FAILED`, listing the allowed names.
 | Discovery and reporting | `kb_query`, `kb_search`, `kb_status`, `kb_find_gaps`, `kb_coverage`, `kb_graph` |
 | Skills | `kb_skills` |
 | Modeling (read-only) | `kb_model` |
-| Mutation and validation | `kb_record`, `kb_upsert` (also the `dryRun: true` preflight), `kb_delete`, `kb_check`, `kb_review_firm_edit`, `kb_ingest_proof` |
+| Mutation and validation | `kb_record`, `kb_upsert` (also the `dryRun: true` preflight), `kb_delete`, `kb_check`, `kb_review_firm_edit`, `kb_supersede`, `kb_ingest_proof` |
 | Planning and review | `kb_prepare_impact_review`, `kb_author_impact_review`, `kb_plan_bootstrap`, `kb_compile_intent`, `kb_apply_plan` |
 
 At [Kibi level](cli-reference.md#kibi-level) `remember` neither profile
@@ -1116,6 +1116,47 @@ the requirement is superseded with the person's words. A receipt is the
 agent's judgment, never the person's approval, and `kibi signoff` lists it as
 such. Input rules, receipt matching and examples are in the CLI reference
 under `kibi review-firm-edit`.
+
+### `kb_supersede`
+
+Replace a requirement with a new one in two calls, with every link moved and
+every write applied or none. It is an operation of the catalog and a CLI route
+(`kibi supersede --input -`); the MCP server does not list it, because the
+default tool catalog is a fixed count of 19.
+
+**Parameters:**
+- `from`: The current requirement being replaced.
+- `to`: The id of the new requirement. It must not exist yet.
+- `statement`, `why`: The new rule and why it changed (at least 12 words). The
+  earlier reason is carried onto `why`; `dropsReason` holds the person's words
+  that end it instead.
+- `origin`: `{kind, ref?, approved_by?}`. A firm rule needs `kind: "human"` and
+  the person's words in `ref`.
+- `firmness` (optional): Defaults to the old requirement's firmness.
+- `rests_on` (optional): What the new rule rests on. Left out, the old
+  assumptions are carried; `[]` clears them.
+- `keep` (optional): Links to the old requirement that stay on it, each
+  `{type, from, to}` exactly as the plan lists them.
+- `plannedFacts` (optional): Facts for clauses the new statement changes, as in
+  `kb_upsert`.
+- `approvedPlanHash` (optional): The `planHash` a prior call for the same input
+  returned. Not allowed with `dryRun`.
+- `dryRun` (optional): Return the plan and write nothing.
+
+**Returns:** `outcome` (`plan_returned`, `dry_run` or `plan_applied`), `from`,
+`to`, `planHash`, `status` (`ready` or `blocked`), `plan`, `diagnostics`,
+`written` and `nextActions`. Without `approvedPlanHash` nothing is written and
+`nextActions[0].input` is the same call with the hash. `plan` is a
+`kibi.compile-plan.v1` body whose `supersede` report lists `movedLinks`,
+`keptLinks`, `unresolvedReferences` (a link neither moved nor kept blocks the
+plan), `reviewRequired` (the moved links and scenarios to confirm against the
+new statement), `factsCloned`, `openSlots`, `factsNotCarried`, `testsToReprove`
+(their receipts are never changed), `proofSymbolsNamedAfter`, `sourceTags` (each
+source line that names the old id, with file and line; source files are never
+edited) and `documentMentions`. A stale hash fails with
+`SUPERSEDE_PLAN_HASH_MISMATCH`, an approved blocked plan with
+`SUPERSEDE_PLAN_BLOCKED`, and `dryRun` with a hash with
+`SUPERSEDE_DRY_RUN_WITH_HASH`; each writes nothing.
 
 ### `kb_delete`
 

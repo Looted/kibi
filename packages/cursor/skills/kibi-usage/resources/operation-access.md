@@ -25,6 +25,7 @@ per operation. Effects are authoritative for mutability and adapter annotations.
 | `kb_upsert` | `upsert` | --input JSON | write | yes | kb-write, workspace-write | peer; capability-selected | kibi.kb_upsert.v1 | yes | unsafe | no | yes |
 | `kb_record` | `record` | --input JSON | write | yes | kb-write, workspace-write | peer; capability-selected | kibi.kb_record.v1 | yes | unsafe | no | yes |
 | `kb_delete` | `delete` | --input JSON | write | yes | kb-write, workspace-write | peer; capability-selected | kibi.kb_delete.v1 | yes | unsafe | no | yes |
+| `kb_supersede` | `supersede` | --input JSON | write | yes | kb-write, workspace-write | peer; capability-selected | kibi.kb_supersede.v1 | yes | unsafe | no | yes |
 | `kb_check` | `check` | --input JSON or flags | read | yes | kb-read, workspace-read | peer; capability-selected | kibi.kb_check.v1 | no | safe | no | yes |
 | `kb_prepare_impact_review` | `prepare-impact-review` | --input JSON | read | no | workspace-read, kb-read | peer; capability-selected | kibi.kb_prepare_impact_review.v1 | no | safe | no | yes |
 | `kb_author_impact_review` | `author-impact-review` | --input JSON | write | no | workspace-read, kb-read, workspace-write | peer; capability-selected | kibi.kb_author_impact_review.v1 | yes | safe | no | yes |

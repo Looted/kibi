@@ -1223,6 +1223,76 @@
       }
     }
   },
+  "kb_supersede": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "outcome",
+      "from",
+      "to",
+      "planHash",
+      "status",
+      "plan",
+      "written"
+    ],
+    "properties": {
+      "outcome": {
+        "type": "string",
+        "enum": [
+          "plan_returned",
+          "plan_applied",
+          "dry_run"
+        ],
+        "description": "plan_returned: the plan came back and nothing was written; nextActions[0].input is the call that applies it. plan_applied: approvedPlanHash matched and the plan was applied. dry_run: dryRun:true previewed the plan and nothing was written."
+      },
+      "from": {
+        "type": "string"
+      },
+      "to": {
+        "type": "string"
+      },
+      "planHash": {
+        "type": "string"
+      },
+      "status": {
+        "type": "string",
+        "enum": [
+          "ready",
+          "blocked"
+        ]
+      },
+      "plan": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "diagnostics": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "written": {
+        "type": "boolean"
+      },
+      "skippedEffects": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "applied": {
+        "type": "object",
+        "additionalProperties": true
+      },
+      "nextActions": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    }
+  },
   "kb_delete": {
     "type": "object",
     "additionalProperties": false,

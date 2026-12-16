@@ -293,6 +293,11 @@ export const RESULT_BUDGETS: Readonly<
     kind: "bounded",
     reason: "Proportional to the ids the call deletes.",
   },
+  kb_supersede: {
+    kind: "bounded",
+    reason:
+      "Proportional to the links, facts, tests and source lines that name the requirement.",
+  },
   kb_prepare_impact_review: rowsDeclaration("files", {
     total: (data) => integer(data.fileCount),
     afterCut: preparationAfterCut,
