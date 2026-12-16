@@ -520,7 +520,7 @@ describe("firm-edit receipts through the real CLI", () => {
       input: { type: "req", id: "REQ-key-expiry" },
     });
     expect(String(step?.reason)).toBe(
-      "No reason is recorded for REQ-key-expiry. Record the reason the person gave as why (kb_upsert or kb_record), in their words, or say they gave none.",
+      "No reason is recorded for REQ-key-expiry. Ask the person why, then record the reason they gave as why (kb_upsert or kb_record), in their words, or, only if they say they gave none, record that with their words.",
     );
 
     // Once a reason is recorded, the review asks nothing.

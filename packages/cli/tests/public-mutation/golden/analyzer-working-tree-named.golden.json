@@ -108,8 +108,8 @@
       "docs": [
         "docs/entity-schema.md"
       ],
-      "message": "No reason is recorded for REQ-upload. Record the reason the person gave as why (kb_upsert or kb_record), in their words, or say they gave none.",
-      "suggestion": "Ask the person for the reason if they have not given one, then call kb_upsert (without MCP: pipe the input to kibi upsert --input -) with {\"type\":\"req\",\"id\":\"REQ-upload\",\"properties\":{\"approval_ref\":\"<the person's words that gave the reason, quoted>\"},\"why\":\"<the reason the person gave, in their words>\"}, replacing the placeholders with their words and the words that gave the reason. If they gave none, send why \"Reason not stated\" instead; that is their answer on record, and this warning stops. Never write a reason of your own. This warning does not block the commit.",
+      "message": "No reason is recorded for REQ-upload. Ask the person why, then record the reason they gave as why (kb_upsert or kb_record), in their words, or, only if they say they gave none, record that with their words.",
+      "suggestion": "Ask the person why, if they have not said, then call kb_upsert (without MCP: pipe the input to kibi upsert --input -) with {\"type\":\"req\",\"id\":\"REQ-upload\",\"properties\":{\"approval_ref\":\"<the person's words that gave the reason, quoted>\"},\"why\":\"<the reason the person gave, in their words>\"}, replacing the placeholders with their words and the words that gave the reason. Only if they say they have none, send why \"Reason not stated\" with their words (that they gave none) as approval_ref instead; that is their answer on record, and this warning stops. Never write a reason of your own, and never send \"Reason not stated\" without asking: a write that cites no words of theirs is refused. This warning does not block the commit.",
       "evidence": {
         "requirement": "REQ-upload",
         "reasonInput": {

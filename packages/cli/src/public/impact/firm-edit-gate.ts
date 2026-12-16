@@ -645,7 +645,8 @@ export function recordReasonInput(id: string): Record<string, unknown> {
  * records no reason, then one that counts the rest. The reason is lost when
  * the person gave it in the request and nobody records it; a requirement
  * that says "Reason not stated" has the person's answer on record and adds
- * no warning. It never blocks the commit.
+ * no warning, unless an import wrote that placeholder without citing the
+ * person's words (`approval_ref`): nobody was asked, so it warns. It never blocks the commit.
  */
 export function missingReasonDiagnostics(
   rows: readonly { id: string; files: readonly string[] }[],
@@ -662,7 +663,7 @@ export function missingReasonDiagnostics(
       files,
       docs: ["docs/entity-schema.md"],
       message: recordReasonStep([id]) as string,
-      suggestion: `Ask the person for the reason if they have not given one, then call kb_upsert (without MCP: pipe the input to kibi upsert --input -) with ${JSON.stringify(input)}, replacing the placeholders with their words and the words that gave the reason. If they gave none, send why "Reason not stated" instead; that is their answer on record, and this warning stops. Never write a reason of your own. This warning does not block the commit.`,
+      suggestion: `Ask the person why, if they have not said, then call kb_upsert (without MCP: pipe the input to kibi upsert --input -) with ${JSON.stringify(input)}, replacing the placeholders with their words and the words that gave the reason. Only if they say they have none, send why "Reason not stated" with their words (that they gave none) as approval_ref instead; that is their answer on record, and this warning stops. Never write a reason of your own, and never send "Reason not stated" without asking: a write that cites no words of theirs is refused. This warning does not block the commit.`,
       evidence: { requirement: id, reasonInput: input },
     };
   });

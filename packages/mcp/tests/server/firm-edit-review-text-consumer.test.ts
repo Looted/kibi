@@ -160,7 +160,7 @@ describe("kb_review_firm_edit text through kibi-mcp", () => {
     expect(result.isError ?? false).toBe(false);
     const content = result.content as { type: string; text: string }[];
     const ask =
-      "No reason is recorded for REQ-key-expiry. Record the reason the person gave as why (kb_upsert or kb_record), in their words, or say they gave none.";
+      "No reason is recorded for REQ-key-expiry. Ask the person why, then record the reason they gave as why (kb_upsert or kb_record), in their words, or, only if they say they gave none, record that with their words.";
     const [first] = content;
     expect(first?.type).toBe("text");
     expect(first?.text.split("\n")[0]).toBe(ask);

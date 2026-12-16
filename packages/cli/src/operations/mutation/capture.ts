@@ -186,6 +186,9 @@ function refuse(message: string): never {
   ]);
 }
 
+/** A `why` that records that the person gave no reason. */
+const NO_REASON_WRITTEN = /^reason not stated\b/i;
+
 function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
@@ -284,6 +287,21 @@ export async function withRequirementCapture(
   // A new origin.ref in place of a stored one is new words of the person's:
   // the Source section quotes them, unless the sent body brings its own.
   const storedRef = text((stored?.origin as Entity | undefined)?.ref);
+  // "Reason not stated" on a firm requirement is the person's answer that
+  // they gave none, so it cites their words (approval_ref, or a new
+  // origin.ref); an agent that never asked must not silence the missing-reason
+  // warning with it.
+  if (
+    why !== undefined &&
+    NO_REASON_WRITTEN.test(why) &&
+    stored !== undefined &&
+    effectiveFirmness("req", stored.firmness, stored.origin) === "firm" &&
+    text(properties.approval_ref) === "" &&
+    (sentRef === "" || sentRef === storedRef)
+  )
+    refuse(
+      `Upsert of ${input.id} rejected: ${input.id} is a firm requirement, so 'Reason not stated' records the person's answer that they gave none. Ask the person for the reason; if they say there is none, send why 'Reason not stated' again with properties.approval_ref quoting their words. Never write it without asking.`,
+    );
   const refreshSource =
     storedRef !== "" &&
     sentRef !== "" &&

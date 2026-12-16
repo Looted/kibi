@@ -2122,6 +2122,41 @@ describe("whether a requirement document records a reason", () => {
     expect(state("", "S.\n\n## Notes\n\nReason not stated.\n")).toBe("missing");
   });
 
+  test("an import's 'Reason not stated' is a placeholder, the person's answer only with their words cited", () => {
+    const placeholder = "S.\n\n## Context\n\nReason not stated.\n";
+    const imported = "origin:\n  kind: import\n  ref: docs/rules.md#L3\n";
+    expect(state(imported, placeholder)).toBe("missing");
+    expect(state("origin: { kind: import, ref: a.md }\n", placeholder)).toBe(
+      "missing",
+    );
+    expect(state(`${imported}rationale: Reason not stated\n`)).toBe("missing");
+    expect(state(`${imported}approval_ref: ""\n`, placeholder)).toBe("missing");
+    expect(
+      state(`${imported}approval_ref: "they said none"\n`, placeholder),
+    ).toBe("none");
+    expect(
+      state(`${imported}approval_ref: >-\n  they said\n  none\n`, placeholder),
+    ).toBe("none");
+    expect(
+      state(
+        `origin:\n  kind: agent\n  ref: "the person's words"\napproval_ref: they said none\n`,
+        placeholder,
+      ),
+    ).toBe("none");
+    expect(
+      state('origin:\n  kind: human\n  ref: "their words"\n', placeholder),
+    ).toBe("none");
+    expect(state(`${imported}approval_ref: null\n`, placeholder)).toBe(
+      "missing",
+    );
+    expect(
+      state(
+        `${imported}approval_ref: they said none\n`,
+        "S.\n\n## Context\n\nSupport asked.\n",
+      ),
+    ).toBe("recorded");
+  });
+
   test("text that is not a requirement document says nothing", () => {
     expect(requirementReasonState("REQ-1", "no front matter\n")).toBe(
       undefined,
