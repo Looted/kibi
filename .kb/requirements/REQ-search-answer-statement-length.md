@@ -10,9 +10,10 @@ tags:
 semantic_text: A governing requirement's statement in the kb_search answer shall be shown whole when it is at most 1,200 characters; a longer one is cut with a marker naming the kb_query call that shows it whole.
 rationale: In a benchmark run kb_search cut a governing requirement's statement at 300 characters with only an ellipsis, which hid the clause that mattered and gave the agent no way to tell what was lost or how to read it. The owner approved showing a statement whole up to 1,200 characters, the length already allowed for a reason, and marking a longer one with the exact kb_query call that shows it whole. Five statements and five reasons of 1,200 characters stay near 12,000 characters, and when the answer must shrink the trim still cuts a reason, then a statement, last (REQ-search-answer-cuts-governing-last). Rows that do not govern keep their own limits.
 origin:
-  kind: agent
-  ref: Statement approved by the maintainer on 2026-12-16; the approval is recorded by the main session, not here.
-  recorded_at: '2026-12-16T11:17:13.096Z'
+  kind: human
+  ref: 'Statement approved as written on 2026-12-16: "Fix both, rerun Kibi x3". Statement: "A governing requirement''s statement in the kb_search answer shall be shown whole when it is at most 1,200 characters; a longer one is cut with a marker naming the kb_query call that shows it whole."'
+  approved_by: maintainer
+  recorded_at: '2026-12-16T12:34:17.665Z'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
 semantic_source_hash: e6c5ba27e00984d0133ce9f4aebb6117b1e22272e02d10cc213eb773940158c4
@@ -45,4 +46,4 @@ In a benchmark run kb_search cut a governing requirement's statement at 300 char
 
 ## Source
 
-> Statement approved by the maintainer on 2026-12-16: "A governing requirement's statement in the kb_search answer shall be shown whole when it is at most 1,200 characters; a longer one is cut with a marker naming the kb_query call that shows it whole." The approval is recorded by the main session.
+> Statement approved as written on 2026-12-16: "Fix both, rerun Kibi x3". Statement: "A governing requirement's statement in the kb_search answer shall be shown whole when it is at most 1,200 characters; a longer one is cut with a marker naming the kb_query call that shows it whole."

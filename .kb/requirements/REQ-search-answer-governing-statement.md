@@ -9,8 +9,9 @@ tags:
 semantic_text: 'Each governing requirement in a kb_search answer must carry its statement: its semantic_text, else the statement its body derives.'
 origin:
   kind: agent
-  ref: 'Maintainer request, 2026-11-16: give the statement and the recorded reason in the first search and edit layer. The length clause (cut to at most 300 characters) moved to REQ-search-answer-statement-length, approved 2026-12-16, which sets it to 1,200 characters.'
-  recorded_at: '2026-12-16T11:16:13.239Z'
+  ref: 'Maintainer request, 2026-11-16: give the statement and the recorded reason in the first search and edit layer. The length clause (cut to at most 300 characters) was removed to follow REQ-search-answer-statement-length, approved as written on 2026-12-16 ("Fix both, rerun Kibi x3"): "A governing requirement''s statement in the kb_search answer shall be shown whole when it is at most 1,200 characters; a longer one is cut with a marker naming the kb_query call that shows it whole."'
+  approved_by: maintainer
+  recorded_at: '2026-12-16T12:34:20.545Z'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
 semantic_source_hash: ea4ba5867a66c0c125c4869c86f44953817e97423e0f02514e30686317f66a19
@@ -35,4 +36,4 @@ An agent searching for prior intent got the governing requirement's id, title an
 
 ## Source
 
-> Maintainer request, 2026-11-16: give the statement and the recorded reason in the first search and edit layer. The length clause (cut to at most 300 characters) moved to REQ-search-answer-statement-length, approved 2026-12-16, which sets it to 1,200 characters.
+> Maintainer request, 2026-11-16: give the statement and the recorded reason in the first search and edit layer. The length clause (cut to at most 300 characters) was removed to follow REQ-search-answer-statement-length, approved as written on 2026-12-16 ("Fix both, rerun Kibi x3"): "A governing requirement's statement in the kb_search answer shall be shown whole when it is at most 1,200 characters; a longer one is cut with a marker naming the kb_query call that shows it whole."
