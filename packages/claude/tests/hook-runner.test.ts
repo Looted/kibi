@@ -6,7 +6,8 @@ import os from "node:os";
 import path from "node:path";
 import {
   FIRM_EDIT_RECEIPT_VERSION,
-  firmEditCodeHash,
+  type FirmEditCode,
+  firmEditCode,
   firmEditReceiptPath,
   firmEditStatementHash,
   serializeFirmEditReceipt,
@@ -1202,6 +1203,13 @@ describe("firm requirement confirmation", () => {
         "computeTotal",
       ) as string,
     );
+    // A whole-file record, as the review writes it: plain `// ` comments are
+    // left out of the hash from the first declaration (line 3) on, so the
+    // header comment above it stays part of the code.
+    const reviewed = firmEditCode(content, 1, lines, {
+      path: "src/checkout.ts",
+      stripFrom: 3,
+    }) as FirmEditCode;
     const record = (recordedAt: string) => {
       fs.mkdirSync(path.dirname(receiptPath), { recursive: true });
       fs.writeFileSync(
@@ -1216,9 +1224,13 @@ describe("firm requirement confirmation", () => {
           statementHash: firmEditStatementHash(
             "Totals round half up to two decimals.",
           ),
-          codeHash: firmEditCodeHash(content, 1, lines) as string,
+          codeHash: reviewed.hash,
           startLine: 1,
           endLine: lines,
+          ...(reviewed.lines === lines ? {} : { codeLines: reviewed.lines }),
+          ...(reviewed.stripFrom === 0
+            ? {}
+            : { stripFrom: reviewed.stripFrom }),
           recordedAt,
         }),
       );

@@ -199,7 +199,7 @@ export function normalizeDeclarationText(
  * Words a comment names when it speaks to a tool, a compiler, a bundler, a
  * linter, a coverage or mutation run or an analyzer rather than to a
  * reader. Matched anywhere in the comment, case-insensitively, so
- * `eslint-disable`, `Stryker disable`, `v8 ignore` and `fallthrough` are
+ * `eslint-disable`, a mutation-testing directive, `v8 ignore` and `fallthrough` are
  * all found.
  */
 const TOOL_WORDS =
