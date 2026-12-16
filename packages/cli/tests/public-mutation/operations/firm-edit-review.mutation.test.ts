@@ -67,8 +67,11 @@ function write(root: string, file: string, content: string): void {
   writeFileSync(path.join(root, file), content);
 }
 
-function requirement(id: string, frontmatter = ""): string {
-  return `---\nid: ${id}\ntitle: API keys expire\nstatus: open\nsemantic_text: ${STATEMENT}\n${frontmatter}---\n\n${STATEMENT}\n`;
+const REASON = "Keys that never expire stay valid after their holder leaves.";
+
+function requirement(id: string, frontmatter = "", reason = REASON): string {
+  const context = reason === "" ? "" : `\n## Context\n\n${reason}\n`;
+  return `---\nid: ${id}\ntitle: API keys expire\nstatus: open\nsemantic_text: ${STATEMENT}\n${frontmatter}---\n\n${STATEMENT}\n${context}`;
 }
 
 function workspace(): string {
@@ -1082,6 +1085,126 @@ describe("executeReviewFirmEdit", () => {
         "A receipt is the agent's judgment, not the person's approval; it stops matching when the requirement or the code changes.",
       ].join("\n"),
     );
+  });
+
+  describe("a firm requirement with no recorded reason", () => {
+    const ASK = (ids: string) =>
+      `No reason is recorded for ${ids}. Record the reason the person gave as why (kb_upsert or kb_record), in their words, or say they gave none.`;
+    const unreasoned = (root: string, id: string) =>
+      write(root, `.kb/requirements/${id}.md`, requirement(id, "", ""));
+    type Step = {
+      operation: string;
+      reason: string;
+      required: boolean;
+      input: unknown;
+    };
+    const stepsOf = (result: { structuredContent?: unknown }) =>
+      (result.structuredContent as { nextActions?: Step[] }).nextActions;
+
+    test("asks first, in the text and as the first step, for the reason the person gave", async () => {
+      const root = workspace();
+      unreasoned(root, "REQ-key-expiry");
+      const result = await executeReviewFirmEdit(
+        { reviews: [entry()], dryRun: true },
+        context(root),
+        deps,
+      );
+      const lines = (result.content[0] as { text: string }).text.split("\n");
+      expect(lines[0]).toBe(ASK("REQ-key-expiry"));
+      expect(lines[1]).toStartWith("Would record 1 firm-edit review");
+      expect(stepsOf(result)).toEqual([
+        {
+          operation: "kb_upsert",
+          input: {
+            type: "req",
+            id: "REQ-key-expiry",
+            properties: {
+              approval_ref: "<the person's words that gave the reason, quoted>",
+            },
+            why: "<the reason the person gave, in their words>",
+          },
+          reason: ASK("REQ-key-expiry"),
+          required: true,
+        },
+      ]);
+    });
+
+    test("a requirement with a recorded reason adds no ask", async () => {
+      const root = workspace();
+      const result = await executeReviewFirmEdit(
+        { reviews: [entry()], dryRun: true },
+        context(root),
+        deps,
+      );
+      expect((result.content[0] as { text: string }).text).not.toContain(
+        "No reason is recorded",
+      );
+      expect(stepsOf(result)).toBeUndefined();
+    });
+
+    test("the import placeholder counts as no reason", async () => {
+      const root = workspace();
+      write(
+        root,
+        ".kb/requirements/REQ-key-expiry.md",
+        requirement("REQ-key-expiry", "", "Reason not stated."),
+      );
+      const result = await executeReviewFirmEdit(
+        { reviews: [entry()], dryRun: true },
+        context(root),
+        deps,
+      );
+      expect((result.content[0] as { text: string }).text).toStartWith(
+        ASK("REQ-key-expiry"),
+      );
+    });
+
+    test("a mix names only the requirements without a reason, one step each", async () => {
+      const root = workspace();
+      unreasoned(root, "REQ-other");
+      const result = await executeReviewFirmEdit(
+        {
+          reviews: [
+            entry(),
+            entry({ requirementId: "REQ-other", symbol: "renderKey" }),
+            entry({ symbol: "renderKey" }),
+          ],
+          dryRun: true,
+        },
+        context(root),
+        deps,
+      );
+      expect((result.content[0] as { text: string }).text).toStartWith(
+        `${ASK("REQ-other")}\nWould record 3`,
+      );
+      expect(stepsOf(result)?.map((step) => step.reason)).toEqual([
+        ASK("REQ-other"),
+      ]);
+    });
+
+    test("several requirements are named together in the text and get a step each", async () => {
+      const root = workspace();
+      unreasoned(root, "REQ-key-expiry");
+      unreasoned(root, "REQ-other");
+      const result = await executeReviewFirmEdit(
+        {
+          reviews: [
+            entry(),
+            entry({ requirementId: "REQ-other", symbol: "renderKey" }),
+          ],
+          dryRun: true,
+        },
+        context(root),
+        deps,
+      );
+      expect((result.content[0] as { text: string }).text).toStartWith(
+        ASK("REQ-key-expiry, REQ-other"),
+      );
+      expect(stepsOf(result)?.map((step) => step.input)).toEqual([
+        expect.objectContaining({ id: "REQ-key-expiry" }),
+        expect.objectContaining({ id: "REQ-other" }),
+      ]);
+    });
   });
 
   test("refuses a requirement that is unknown, not firm or not current", async () => {

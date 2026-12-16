@@ -7,6 +7,7 @@ import {
   earlierReasonsText,
   missingReasonAsk,
   reasonCarried,
+  recordReasonStep,
   recordedReasonText,
   withEarlierReason,
 } from "../src/reason-text.js";
@@ -168,5 +169,17 @@ describe("missingReasonAsk", () => {
 
   test("none, none to ask", () => {
     expect(missingReasonAsk([])).toBeUndefined();
+  });
+});
+
+describe("recordReasonStep", () => {
+  test("names the requirements and asks for the person's reason, or for the word that they gave none", () => {
+    expect(recordReasonStep(["REQ-a", "REQ-b"])).toBe(
+      "No reason is recorded for REQ-a, REQ-b. Record the reason the person gave as why (kb_upsert or kb_record), in their words, or say they gave none.",
+    );
+  });
+
+  test("none, no step", () => {
+    expect(recordReasonStep([])).toBeUndefined();
   });
 });
