@@ -705,13 +705,11 @@ const BASE_DATA_SCHEMAS: Readonly<
         siblings: recordArray,
         stagedFacts: {
           ...stringArray,
-          description:
-            "A batch write: the planned facts written ahead of the payload, in order.",
+          description: "Planned facts written ahead of the payload.",
         },
         removedRelationships: {
           ...recordArray,
-          description:
-            "A batch write: the relationships it removed, each {type, from, to}.",
+          description: "Relationships removed, each {type, from, to}.",
         },
         inventoryApplied: {
           ...recordArray,
@@ -740,7 +738,7 @@ const BASE_DATA_SCHEMAS: Readonly<
         approvalsNeeded: {
           ...recordArray,
           description:
-            "Decisions only a person can make before a requirement reaches its evidence floor, to ask in one question.",
+            "Decisions only a person can make before a requirement reaches its evidence floor.",
         },
       }),
       objectData(
@@ -824,7 +822,7 @@ const BASE_DATA_SCHEMAS: Readonly<
   }),
   kb_check: {
     description:
-      "Synchronous check payload, or a kibi.job.v1 receipt when async:true detached the check into a background job (poll kb_job_status with the jobId).",
+      "Check payload, or a kibi.job.v1 receipt when async:true (poll kb_job_status).",
     anyOf: [
       objectData({
         violations: valueArray,
@@ -836,7 +834,7 @@ const BASE_DATA_SCHEMAS: Readonly<
         impactAdvice: {
           ...stringArray,
           description:
-            "Advice that impact diagnostics share, once each. An impact diagnostic whose advice is an index into this list carries no suggestion of its own.",
+            "Advice that impact diagnostics share; a diagnostic whose advice is an index into this list has no suggestion of its own.",
         },
         sourceFiles: stringArray,
         extractedSymbols: recordArray,
@@ -864,7 +862,7 @@ const BASE_DATA_SCHEMAS: Readonly<
         firmEditReviewPlan: {
           ...recordValue,
           description:
-            "changed:true only. One kb_review_firm_edit input for every firm_edit_unreviewed finding (never firm_edit_breaks_rule): fill each note and statementVersion, then send it. Never cut to the size budget.",
+            "changed:true only. One kb_review_firm_edit input per firm_edit_unreviewed finding; fill each note and statementVersion.",
         },
         operationalError: stringValue,
         symbolDebt: {
@@ -884,7 +882,7 @@ const BASE_DATA_SCHEMAS: Readonly<
             ["total", "fileCount"],
           ),
           description:
-            "Unscoped checks only. Declarations without a symbol record in source files that have at least one record, as counts; files lists them only with includeSymbolDebt. Non-blocking: the staged gate judges them only when a commit adds or changes them.",
+            "Unscoped checks only. Declarations without a symbol record, as counts; files lists them with includeSymbolDebt. Non-blocking.",
         },
       }),
       jobReceiptData,

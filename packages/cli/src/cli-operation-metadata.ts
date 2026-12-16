@@ -37,7 +37,7 @@ export const CLI_OPERATION_METADATA = [
     name: "kb_query",
     cliName: "query",
     description:
-      "Read entities with exact filters, or ask typed fact questions. Use for lookup by id, type, tags or sourceFile, and for precise questions about modeled facts: predicate facts by name with named arguments (predicate + where), property facts of a subject (subjectKey + propertyKey), the domain view of a subject (factKind 'subject' + subjectKey: its definition, broader and narrower subjects, current requirements, claims and scenarios), or the catalog of facts of one kind (factKind; 'predicate_schema' lists the predicates you can ask about with their argument names and constants). Typed answers return matching fact rows plus factQuery: the schema used, distinct counts, values that do exist when nothing matched, warnings about the question and the next call to make. Read-only. Tags filter by metadata tags only, not entity IDs.",
+      "Read entities with exact filters, or ask typed fact questions. Use for lookup by id, type, tags or sourceFile, and for precise questions about modeled facts: predicate facts (predicate + where), property facts of a subject (subjectKey + propertyKey), the domain view of a subject (factKind 'subject' + subjectKey), or the catalog of facts of one kind (factKind; 'predicate_schema' lists the predicates and their argument names). Typed answers return matching fact rows plus factQuery: the schema used, distinct counts, values that exist when nothing matched, warnings and the next call. Read-only. Tags filter by metadata tags only, not entity IDs.",
   },
   {
     name: "kb_search",
@@ -49,7 +49,7 @@ export const CLI_OPERATION_METADATA = [
     name: "kb_status",
     cliName: "status",
     description:
-      "Report current branch, KB snapshot, freshness metadata, schema status, and a typed kibi.migration-plan.v2 action graph. Call it first to orient on a branch or after a failed call; use kb_check for validation findings and kb_coverage for proof status. Read-only status inspection with no mutation side effects; damaged stores are diagnosed without starting the engine.",
+      "Report current branch, KB snapshot, freshness metadata, schema status, and a typed kibi.migration-plan.v2 action graph. Call it first to orient on a branch or after a failed call; use kb_check for validation findings and kb_coverage for proof status. Read-only; damaged stores are diagnosed without starting the engine.",
   },
   {
     name: "kb_find_gaps",
@@ -97,7 +97,7 @@ export const CLI_OPERATION_METADATA = [
     name: "kb_plan_bootstrap",
     cliName: "plan-bootstrap",
     description:
-      "Generate a deterministic, snapshot-bound kibi.bootstrap-plan.v1 for repository onboarding. Use it only to onboard a repository whose KB is empty or incomplete (the kibi-bootstrap skill drives it); for a change in an onboarded project use kb_compile_intent. Read-only analysis of the repository plus any declared knowledge sources and cited intent claims returns evidence, bounded context questions, exact dependency-ordered actions, a canonical plan hash, and no mutation side effects.",
+      "Generate a deterministic, snapshot-bound kibi.bootstrap-plan.v1 for repository onboarding. Use it only to onboard a repository whose KB is empty or incomplete (the kibi-bootstrap skill drives it); for a change in an onboarded project use kb_compile_intent. Read-only: returns evidence, bounded context questions, exact dependency-ordered actions and a canonical plan hash, with no mutation side effects.",
   },
   {
     name: "kb_validate_upsert",
@@ -109,7 +109,7 @@ export const CLI_OPERATION_METADATA = [
     name: "kb_upsert",
     cliName: "upsert",
     description:
-      "Create or update one entity and its relationships. Use it for modeling, updates and every write kb_record does not take (a newly stated rule is one kb_record call). dryRun:true validates without writing. plannedFacts writes facts and this payload as one atomic batch, and removeRelationships removes relationships in the same atomic write. Model prose with kb_model before hand-writing strict property or predicate facts. An update keeps what it leaves out, title and status too: send the changed fields and only the links to add. Kibi derives the semantic inventory fields. Relationship endpoints must already exist. A requirement that contradicts a current one on the same subject is rejected; to replace it, add a `supersedes` link from the new requirement and upsert the old one with status closed. For a requirement send the statement as `document.body` and the reason as `why` (never invent one: write 'Reason not stated'); give other entities a prose body. A requirement write returns its open kb_check steps as nextActions.",
+      "Create or update one entity and its relationships. Use it for modeling, updates and every write kb_record does not take (a newly stated rule is one kb_record call). dryRun:true validates without writing. Model prose with kb_model before hand-writing strict property or predicate facts. An update keeps what it leaves out, title and status too: send the changed fields and only the links to add. Kibi derives the semantic inventory fields. Relationship endpoints must already exist. A requirement that contradicts a current one on the same subject is rejected; to replace it, add a `supersedes` link from the new requirement and upsert the old one with status closed. For a requirement send the statement as `document.body` and the reason as `why` (never invent one: write 'Reason not stated'); give other entities a prose body. A requirement write returns its open kb_check steps as nextActions.",
   },
   {
     name: "kb_record",
@@ -127,7 +127,7 @@ export const CLI_OPERATION_METADATA = [
     name: "kb_check",
     cliName: "check",
     description:
-      "Run KB validation rules and return violations, quality diagnostics, and typed kibi.migration-plan.v2 actions. Use before or after mutations and after source edits; checks remain read-only and never infer or apply actions from prose suggestions.",
+      "Run KB validation rules and return violations, quality diagnostics and typed kibi.migration-plan.v2 actions. Read-only: use it before or after mutations and after source edits; it never infers or applies actions from prose.",
   },
   {
     name: "kb_prepare_impact_review",
@@ -163,7 +163,7 @@ export const CLI_OPERATION_METADATA = [
     name: "kb_apply_plan",
     cliName: "apply-plan",
     description:
-      "Apply an explicitly approved kibi.bootstrap-plan.v1, kibi.compile-plan.v1, kibi.migration-plan.v2, or entity-deletion plan after revalidating its canonical hash and live snapshots. Compile plans apply all-or-nothing: a durable journal records every source write and store mutation before the first write, all steps commit in one store transaction, and an interrupted application is completed or rolled back by the next mutating call. Bootstrap actions are dependency-ordered, sequential, source-first, and recoverable from a typed journal.",
+      "Apply an explicitly approved kibi.bootstrap-plan.v1, kibi.compile-plan.v1, kibi.migration-plan.v2, or entity-deletion plan after revalidating its canonical hash and live snapshots. Compile plans apply all-or-nothing: a durable journal records every write before the first one, all steps commit in one store transaction, and an interrupted application is completed or rolled back by the next mutating call. Bootstrap actions are dependency-ordered, sequential, source-first and recoverable.",
   },
   {
     name: "kb_ingest_proof",

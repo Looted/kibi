@@ -21,7 +21,7 @@ export const PLANNED_FACTS_SCHEMA = {
   description:
     "Fact upsert payloads (type, id, properties, optional relationships) written before this payload as one batch, typically the applyPlan entries kb_model returned. They are validated in order and staged with the payload, so a requires_predicate or requires_property target that does not exist yet resolves, its claim_key is read from the plan, and one contradiction preview runs against the KB as it would be after the whole batch (result: stagedFacts, whatIf). A conflict the batch would introduce, such as an allow and a deny permission_rule on the same key, is refused as the commit would refuse it. Without dryRun the batch is atomic: every fact and the payload are written together, or a refusal writes nothing (no files, no store change, no pending-source receipt).",
   [ADVERTISED_DESCRIPTION]:
-    "Fact payloads (e.g. kb_model applyPlan entries) written before this one as one atomic batch; with dryRun, only previewed.",
+    "Fact payloads (e.g. kb_model applyPlan entries) written before this one, atomically; dryRun only previews.",
   items: {
     type: "object",
     required: ["type", "id", "properties"],
@@ -47,9 +47,9 @@ export const REMOVE_RELATIONSHIPS_SCHEMA = {
     additionalProperties: false,
     required: ["type", "from", "to"],
     properties: {
-      type: { type: "string", minLength: 1 },
-      from: { type: "string", minLength: 1 },
-      to: { type: "string", minLength: 1 },
+      type: { type: "string" },
+      from: { type: "string" },
+      to: { type: "string" },
     },
   },
 } as const;
@@ -116,7 +116,7 @@ export const upsertSpec = {
   name: "kb_upsert",
   cliName: "upsert",
   description:
-    "Create or update one entity and its relationships. Use it for modeling, updates and every write kb_record does not take (a newly stated rule is one kb_record call). dryRun:true validates without writing. plannedFacts writes facts and this payload as one atomic batch, and removeRelationships removes relationships in the same atomic write. Model prose with kb_model before hand-writing strict property or predicate facts. An update keeps what it leaves out, title and status too: send the changed fields and only the links to add. Kibi derives the semantic inventory fields. Relationship endpoints must already exist. A requirement that contradicts a current one on the same subject is rejected; to replace it, add a `supersedes` link from the new requirement and upsert the old one with status closed. For a requirement send the statement as `document.body` and the reason as `why` (never invent one: write 'Reason not stated'); give other entities a prose body. A requirement write returns its open kb_check steps as nextActions.",
+    "Create or update one entity and its relationships. Use it for modeling, updates and every write kb_record does not take (a newly stated rule is one kb_record call). dryRun:true validates without writing. Model prose with kb_model before hand-writing strict property or predicate facts. An update keeps what it leaves out, title and status too: send the changed fields and only the links to add. Kibi derives the semantic inventory fields. Relationship endpoints must already exist. A requirement that contradicts a current one on the same subject is rejected; to replace it, add a `supersedes` link from the new requirement and upsert the old one with status closed. For a requirement send the statement as `document.body` and the reason as `why` (never invent one: write 'Reason not stated'); give other entities a prose body. A requirement write returns its open kb_check steps as nextActions.",
   inputRecovery: upsertInputRecovery,
   businessInputSchema: {
     type: "object",
@@ -125,15 +125,14 @@ export const upsertSpec = {
       type: {
         type: "string",
         enum: ENTITY_TYPES,
-        description:
-          "Entity type to create/update. Allowed: req, scenario, test, adr, flag, event, symbol, fact. Example: 'req'.",
+        description: "Entity type to create or update.",
       },
       id: {
         type: "string",
         description:
           "Unique entity ID (string). Example: 'REQ-cli-gc'. Name entities by the behavior they govern (<TYPE>-<area>-<behavior>), never by the next free number. Existing ID updates the entity; new ID creates it.",
         [ADVERTISED_DESCRIPTION]:
-          "Unique entity ID named by the behavior it governs (<TYPE>-<area>-<behavior>); an existing ID updates the entity.",
+          "Entity ID named by the behavior it governs (<TYPE>-<area>-<behavior>); an existing ID updates it.",
       },
       properties: ENTITY_PROPERTIES_SCHEMA,
       relationships: RELATIONSHIPS_SCHEMA,
