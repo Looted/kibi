@@ -86,6 +86,7 @@ import {
 } from "../utils/git-repository-context.js";
 import { readKbManifestStatus } from "../utils/kb-manifest.js";
 import {
+  MERGE_DRIVER_BROKEN_GAP,
   manifestMergeDriverGaps,
   mergeDriverSetup,
 } from "../utils/merge-driver-setup.js";
@@ -1148,10 +1149,13 @@ function checkManifestMergeDriver(): DoctorCheckResult {
     };
   }
   if (gaps.length === 0) return { passed: true, message: "Configured" };
+  const broken = gaps.includes(MERGE_DRIVER_BROKEN_GAP);
   return {
     passed: true,
     warning: true,
-    message: `Not configured: ${gaps.join("; ")}. Merges of .kb/symbols.yaml fall back to line conflicts.`,
+    message: broken
+      ? `${gaps.join("; ")}. Every merge of .kb/symbols.yaml reports a conflict.`
+      : `Not configured: ${gaps.join("; ")}. Merges of .kb/symbols.yaml fall back to line conflicts.`,
     remediation: mergeDriverSetup(process.cwd(), gaps),
   };
 }

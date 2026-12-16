@@ -299,6 +299,10 @@ export async function hooksInstallCommand(
     note(
       `Could not set merge.kibi.driver. ${mergeDriverSetup(context.worktreeRoot, [MERGE_DRIVER_GAP])}`,
     );
+  else if (driver.status === "unresolved")
+    note(
+      `Left merge.kibi.driver unset: no kibi command runs from the repository root, and a driver that cannot run makes every .kb/symbols.yaml merge conflict. Install Kibi where the repository root can run it, or set merge.kibi.driver to a command that runs 'kibi merge-driver %O %A %B' from there.`,
+    );
   const manager = detectHookManager(
     context.worktreeRoot,
     context.effectiveHooksDir,
