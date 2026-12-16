@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-16T13:28:21.036Z'
+  ref: 'Owner decision 2026-12-16T16:32Z: asked "Approve the 8 new batch and supersede requirements, plus the operation count rising to 28?", answered "Approve all as written"'
+  approved_by: Piotr Franczyk
+  recorded_at: '2026-12-16T16:33:45.969Z'
 rationale: A batch that failed halfway left some facts written and the requirement that rests on them missing, so the next call met a half-written graph.
 semantic_text: kb_upsert with plannedFacts must write every fact and the payload, or write nothing when it refuses the batch.
 semantic_inventory_version: kibi.semantic-inventory.v1
