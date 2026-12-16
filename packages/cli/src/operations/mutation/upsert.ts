@@ -77,6 +77,7 @@ import {
 import { assertPredicateArgumentVocabulary } from "./predicate-vocabulary-guard.js";
 import { quantityWarnings } from "./quantity-warnings.js";
 import { reasonNotes } from "./reason-note.js";
+import { assertReasonFieldsPlaced } from "./reason-placement.js";
 import {
   existingRelationships,
   validateLiveRelationshipTargets,
@@ -907,6 +908,8 @@ export async function executeUpsert(
   // it, so the write is completed before it is validated or previewed.
   let carried: Awaited<ReturnType<typeof carrySupersededAssumptions>>;
   try {
+    // A reason sent inside properties is a placement error, not a missing one.
+    assertReasonFieldsPlaced(requested as unknown as Record<string, unknown>);
     // The reason of what it replaces is carried or dropped first: the
     // assumptions below are completed from the same superseded records.
     const reasonNotes =

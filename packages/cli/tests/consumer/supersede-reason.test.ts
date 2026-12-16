@@ -271,6 +271,42 @@ describe("a replacement carries the reason of what it replaces", () => {
     );
     expect(stored(dropped.data.id as string)?.rationale).toBe(FORGED);
   }, 300_000);
+
+  test("a reason sent inside properties is refused as misplaced, not as a missing reason", () => {
+    const placed = requirement(
+      "REQ-intake-misplaced",
+      "Intake mail is not accepted from relays.",
+      undefined,
+      {},
+      "REQ-intake-owner",
+    );
+    const misplaced = {
+      ...placed,
+      properties: {
+        ...(placed.properties as Json),
+        why: `${FORGED} ${OWNERS}`,
+      },
+    };
+    const refused = call("upsert", misplaced);
+    expect(refused.status).toBe("error");
+    const message = refused.error?.message ?? "";
+    expect(message).toContain("'why' sent inside properties");
+    expect(message).toContain("top level of the input");
+    expect(message).not.toContain("neither carries");
+    expect(message).toContain(`"why":"${FORGED} ${OWNERS}"`);
+    expect(stored("REQ-intake-misplaced")).toBeUndefined();
+
+    const dropsReason = call("upsert", {
+      ...placed,
+      properties: {
+        ...(placed.properties as Json),
+        dropsReason: "forget the owners",
+      },
+    });
+    expect(dropsReason.error?.message ?? "").toContain(
+      "'dropsReason' sent inside properties",
+    );
+  }, 300_000);
 });
 
 describe("a result shows the reasons of what a requirement replaced", () => {

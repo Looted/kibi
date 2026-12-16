@@ -12,6 +12,7 @@ import {
   deriveFactClaimKey,
   semanticClaimKey,
 } from "../semantic-advisor/clauses.js";
+import { assertReasonFieldsPlaced } from "./reason-placement.js";
 import {
   factKindShapeHints,
   validateFactModelingShape,
@@ -296,6 +297,7 @@ export function validateUpsertInput(
       [{ rule: "required", field: input.type ? "id" : "type" }],
     );
   }
+  assertReasonFieldsPlaced(input as unknown as Record<string, unknown>);
   // The id names the entity's authored file, so it must be a file-name-safe
   // token: no whitespace, control characters or path separators, not only
   // dots (`.` and `..` name directories), and short enough that `<id>.md`
