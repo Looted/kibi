@@ -45,18 +45,14 @@ function summarized(names: readonly string[]): string {
  */
 export const SYMBOL_GRANULARITY_VIOLATION = "SYMBOL_GRANULARITY_VIOLATION";
 
-const STORED_LOCATION_FIELDS = [
-  "title",
-  "sourceFile",
-  "symbol_role",
-  "granularity_reason",
-] as const;
-
 /**
  * The symbol a granularity check judges when an upsert updates a stored
- * symbol: a payload that only adds links (title and relationships, no
- * sourceFile) still links the stored symbol's file, so the fields the check
- * reads fall back to the stored entity. Fields the payload sets win.
+ * symbol: an update keeps what it leaves out, so the fields the check reads
+ * (title, sourceFile, symbol_role, granularity_reason) fall back to the stored
+ * entity and the fields the payload sets win. The role and the reason belong
+ * to the file the symbol links, so they carry over only while the symbol stays
+ * in that file; a payload that moves the symbol to another file is judged
+ * against that file with the role and reason it sets itself.
  */
 function withStoredSymbolLocation(
   entity: Readonly<Record<string, unknown>>,
@@ -65,9 +61,13 @@ function withStoredSymbolLocation(
   // Only a symbol payload reaches here.
   if (stored === null || stored === undefined) return entity;
   const merged: Record<string, unknown> = { ...entity };
-  for (const field of STORED_LOCATION_FIELDS) {
+  for (const field of ["title", "sourceFile"] as const) {
     if (merged[field] === undefined) merged[field] = stored[field];
   }
+  if (merged.sourceFile === stored.sourceFile)
+    for (const field of ["symbol_role", "granularity_reason"] as const) {
+      if (merged[field] === undefined) merged[field] = stored[field];
+    }
   return merged;
 }
 
