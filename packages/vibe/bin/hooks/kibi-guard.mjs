@@ -9894,6 +9894,7 @@ function summaryOfHead(workspaceRoot, entityId, head, whole, lane, withShardLink
   let originKind;
   const origin = {};
   let rationale;
+  let approvalRef = false;
   let closed = false;
   let bodyStart = lines.length;
   let pending;
@@ -9925,6 +9926,11 @@ function summaryOfHead(workspaceRoot, entityId, head, whole, lane, withShardLink
     }
     if (scalar && SCALAR_VALUE_FIELDS.has(scalar[1]) && scalar[2]) {
       values.push(unquote2(scalar[2]));
+    }
+    const approval = /^approval_ref:\s*(.*)/.exec(line);
+    if (approval) {
+      const { value } = readScalar(lines, index, approval[1]);
+      approvalRef = value !== "" && value !== "null" && value !== "~";
     }
     const flowSet = /^value_set:\s*\[(.*)\]\s*$/.exec(line);
     if (flowSet !== null && flowSet[1].trim()) {
@@ -10022,7 +10028,7 @@ function summaryOfHead(workspaceRoot, entityId, head, whole, lane, withShardLink
   if (requirement && closed) {
     const reason = recordedReason(rationale, lines.slice(bodyStart));
     if (reason && "none" in reason) {
-      summary.why = { recorded: false, gaveNone: true };
+      summary.why = originKind === "import" && !approvalRef ? { recorded: false } : { recorded: false, gaveNone: true };
     } else if (reason) {
       const speaking = SPEAKING_ORIGINS.has(String(originKind));
       const by = origin.approved_by || (speaking ? originKind : undefined);

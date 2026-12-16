@@ -927,7 +927,7 @@ describe("code contradictions", () => {
 
 describe("a firm requirement with no recorded reason", () => {
   const ASK = (id: string) =>
-    `No reason is recorded for ${id}. Record the reason the person gave as why (kb_upsert or kb_record), in their words, or say they gave none.`;
+    `No reason is recorded for ${id}. Ask the person why, then record the reason they gave as why (kb_upsert or kb_record), in their words, or, only if they say they gave none, record that with their words.`;
   const document = (context: string) =>
     `---\nid: REQ-key-expiry\ntitle: t\nstatus: open\n---\n\n${STATEMENT}\n${context}`;
   const warnings = (

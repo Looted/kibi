@@ -17,18 +17,18 @@ const SOURCE = `export function expireKey(createdAt: number, now: number): boole
 }
 `;
 
-function requirement(id: string, context: string): string {
-  return `---\nid: ${id}\ntitle: API keys expire\nstatus: open\nsemantic_text: ${STATEMENT}\n---\n\n${STATEMENT}\n${context === "" ? "" : `\n## Context\n\n${context}\n`}`;
+function requirement(id: string, context: string, front = ""): string {
+  return `---\nid: ${id}\ntitle: API keys expire\nstatus: open\nsemantic_text: ${STATEMENT}\n${front}---\n\n${STATEMENT}\n${context === "" ? "" : `\n## Context\n\n${context}\n`}`;
 }
 
 /** A workspace whose firm requirement `REQ-key-expiry` has `context` as its reason. */
-function workspaceWith(context: string): ConsumerWorkspace {
+function workspaceWith(context: string, front = ""): ConsumerWorkspace {
   const workspace = createConsumerWorkspace("kibi-firm-reason-warning-");
   ws = workspace;
   workspace.write("src/keys.ts", SOURCE);
   workspace.write(
     ".kb/requirements/REQ-key-expiry.md",
-    requirement("REQ-key-expiry", context),
+    requirement("REQ-key-expiry", context, front),
   );
   workspace.write(
     ".kb/symbols.yaml",
@@ -88,7 +88,7 @@ describe("kibi check warns about a firm requirement with no recorded reason", ()
         blocking: false,
         entityId: "REQ-key-expiry",
         message:
-          "No reason is recorded for REQ-key-expiry. Record the reason the person gave as why (kb_upsert or kb_record), in their words, or say they gave none.",
+          "No reason is recorded for REQ-key-expiry. Ask the person why, then record the reason they gave as why (kb_upsert or kb_record), in their words, or, only if they say they gave none, record that with their words.",
       });
       expect(warnings[0]?.evidence).toMatchObject({
         reasonInput: { type: "req", id: "REQ-key-expiry" },
@@ -121,5 +121,55 @@ describe("kibi check warns about a firm requirement with no recorded reason", ()
       workspace.cleanup();
       ws = undefined;
     }
+  }, 120_000);
+
+  test("an import's 'Reason not stated' placeholder is no answer, so it warns, until the person's words are cited", () => {
+    const imported =
+      "origin:\n  kind: import\n  ref: docs/rules.md#L12\nfirmness: firm\n";
+    const cases: [string, string, number][] = [
+      ["import placeholder", imported, 1],
+      [
+        "import placeholder with the person's words cited",
+        `${imported}approval_ref: "Asked: no reason, they said"\n`,
+        0,
+      ],
+      [
+        "agent-recorded none quoting the person",
+        'origin:\n  kind: human\n  ref: "the person: keys expire"\nfirmness: firm\n',
+        0,
+      ],
+    ];
+    for (const [label, front, count] of cases) {
+      const workspace = workspaceWith("Reason not stated.", front);
+      expect(
+        reasonWarnings(workspace, ["check", "--staged"]).warnings,
+        label,
+      ).toHaveLength(count);
+      workspace.cleanup();
+      ws = undefined;
+    }
+  }, 120_000);
+
+  test("recording 'Reason not stated' with the person's words clears the warning for an import-origin requirement", () => {
+    const workspace = workspaceWith(
+      "Reason not stated.",
+      "origin:\n  kind: import\n  ref: docs/rules.md#L12\nfirmness: firm\n",
+    );
+    expect(
+      reasonWarnings(workspace, ["check", "--staged"]).warnings,
+    ).toHaveLength(1);
+    const run = workspace.kibi(["upsert", "--input", "-"], {
+      input: {
+        type: "req",
+        id: "REQ-key-expiry",
+        properties: { approval_ref: "The person: I gave no reason." },
+        why: "Reason not stated",
+      },
+    });
+    expect(run.status).toBe(0);
+    workspace.git("add", "-A");
+    expect(reasonWarnings(workspace, ["check", "--staged"]).warnings).toEqual(
+      [],
+    );
   }, 120_000);
 });

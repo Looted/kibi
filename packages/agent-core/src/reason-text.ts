@@ -147,7 +147,7 @@ export function missingReasonAsk(ids: readonly string[]): string | undefined {
  */
 export function recordReasonStep(ids: readonly string[]): string | undefined {
   if (ids.length === 0) return undefined;
-  return `No reason is recorded for ${ids.join(", ")}. Record the reason the person gave as why (kb_upsert or kb_record), in their words, or say they gave none.`;
+  return `No reason is recorded for ${ids.join(", ")}. Ask the person why, then record the reason they gave as why (kb_upsert or kb_record), in their words, or, only if they say they gave none, record that with their words.`;
 }
 
 /** The placeholder a ready `why` input holds until the person's words replace it. */

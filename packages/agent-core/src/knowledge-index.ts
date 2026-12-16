@@ -862,7 +862,8 @@ export function linkedCodeOf(
 /**
  * Why a requirement is what it is, as its document records it: the
  * `rationale` field, else a Why, Rationale or Context section (one that says
- * "Reason not stated" holds none), else the "Why this changed" section, with
+ * "Reason not stated" holds none; an import's placeholder is not even an
+ * answer), else the "Why this changed" section, with
  * lines that only note a split or supersede skipped, as at most MAX_REASON_CHARS characters of plain prose. `by` and `on`
  * say who it came from and when, read from the origin: the approver
  * (`approved_by`), else the origin's kind (`human`, `agent` or `import`),
@@ -886,8 +887,10 @@ export type EntityReason =
   | {
       recorded: false;
       /**
-       * The document says "Reason not stated": the person gave no reason,
-       * and that is on record. Absent when it says nothing about why.
+       * The document says "Reason not stated" as the person's answer: they
+       * gave no reason, and that is on record. Absent when it says nothing
+       * about why, and when an import wrote the placeholder without citing
+       * the person's words (`approval_ref`): nobody was asked.
        */
       gaveNone?: true;
     };
@@ -1497,8 +1500,9 @@ function readSummaryHead(
 /**
  * Whether a requirement document records why the requirement exists, read
  * from its text as `readEntitySummary` reads the file: `recorded` when a
- * reason is there, `none` when it only says "Reason not stated" (the person
- * gave none), `missing` when it says nothing about why. Undefined when the
+ * reason is there, `none` when it only says "Reason not stated" as the
+ * person's answer (they gave none; an import's placeholder with no
+ * `approval_ref` citing their words is no answer), `missing` when it says nothing about why. Undefined when the
  * text is not a requirement document.
  */
 export function requirementReasonState(
@@ -1541,6 +1545,7 @@ function summaryOfHead(
   let originKind: string | undefined;
   const origin: { approved_by?: string; recorded_at?: string } = {};
   let rationale: string | undefined;
+  let approvalRef = false;
   let closed = false;
   let bodyStart = lines.length;
   let pending: PendingLink | undefined;
@@ -1572,6 +1577,13 @@ function summaryOfHead(
     }
     if (scalar && SCALAR_VALUE_FIELDS.has(scalar[1] as string) && scalar[2]) {
       values.push(unquote(scalar[2]));
+    }
+    // A requirement's `approval_ref` quotes the person's words (a reason
+    // written after asking them cites it there); a bare key holds none.
+    const approval = /^approval_ref:\s*(.*)/.exec(line);
+    if (approval) {
+      const { value } = readScalar(lines, index, approval[1] as string);
+      approvalRef = value !== "" && value !== "null" && value !== "~";
     }
     const flowSet = /^value_set:\s*\[(.*)\]\s*$/.exec(line);
     if (flowSet !== null && (flowSet[1] as string).trim()) {
@@ -1667,7 +1679,12 @@ function summaryOfHead(
   if (requirement && closed) {
     const reason = recordedReason(rationale, lines.slice(bodyStart));
     if (reason && "none" in reason) {
-      summary.why = { recorded: false, gaveNone: true };
+      // An import writes "Reason not stated" as a placeholder without asking
+      // anyone; it is the person's answer only once their words are cited.
+      summary.why =
+        originKind === "import" && !approvalRef
+          ? { recorded: false }
+          : { recorded: false, gaveNone: true };
     } else if (reason) {
       const speaking = SPEAKING_ORIGINS.has(String(originKind));
       const by = origin.approved_by || (speaking ? originKind : undefined);

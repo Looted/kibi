@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-check-asks-missing-firm-reason",
+  "sourceFile": "packages/cli/src/public/impact/firm-edit-gate.ts",
+  "symbol": "missingReasonDiagnostics",
+  "verdict": "keeps",
+  "note": "The warning still asks for the person's reason in their words or a note that they gave none, now asking the person first, and stays non-blocking.",
+  "statementHash": "sha256:d80ea2b8928ae55bee130ed8ae230c0b0c1be8e837558574d2180e831d38f5c3",
+  "codeHash": "sha256:c437e122c28b59b08cdd7e3b0877566413df283256ce1f390eb8789ef0269ea8",
+  "startLine": 642,
+  "endLine": 686,
+  "recordedAt": "2026-12-16T21:19:58.504Z"
+}

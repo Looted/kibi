@@ -1,4 +1,5 @@
 import { KbRejection } from "../../cli-errors.js";
+import { assertReasonFieldsPlaced } from "./reason-placement.js";
 import type { UpsertInput } from "./types.js";
 
 /**
@@ -113,6 +114,7 @@ function foreign(
  * code entry, naming kb_upsert as the call that records it.
  */
 export function assertRecordFields(input: Readonly<Record<string, unknown>>) {
+  assertReasonFieldsPlaced(input, "kb_record");
   const top = foreign(input, RECORD_FIELDS);
   if (top.length > 0) refuseFields(top, "");
   const code = Array.isArray(input.code) ? input.code : [];
