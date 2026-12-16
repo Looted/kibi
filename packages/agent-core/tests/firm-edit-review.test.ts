@@ -10,7 +10,9 @@ import {
   FIRM_EDIT_REMOVED_CODE_HASH,
   FIRM_EDIT_REVIEWS_DIR,
   type FirmEditReceipt,
+  firmEditCode,
   firmEditCodeHash,
+  firmEditFile,
   firmEditFileHash,
   firmEditLegacyReceiptPath,
   firmEditReceiptMismatch,
@@ -605,5 +607,144 @@ describe("firmRequirementsTouched with receipts", () => {
         reviewed: (id, target) => id === "REQ-b" && target.title === "f",
       }).ids,
     ).toEqual(["REQ-a"]);
+  });
+});
+
+describe("receipts for JS and TS code without plain comments", () => {
+  const COMMENTED = [
+    "// header",
+    "export function expireKey(at: number, now: number): boolean {",
+    "  // ninety days, see REQ-a",
+    "  return now - at > 90; // days",
+    "}",
+  ].join("\n");
+  const recorded = firmEditCode(COMMENTED, 2, 5, { path: "src/keys.ts" });
+  const commented = (overrides: Partial<FirmEditReceipt> = {}) =>
+    receipt({
+      codeHash: recorded?.hash as string,
+      startLine: 2,
+      endLine: 5,
+      codeLines: recorded?.lines as number,
+      ...overrides,
+    });
+
+  test("the optional counts round-trip and are checked", () => {
+    const text = serializeFirmEditReceipt(commented({ stripFrom: 1 }));
+    expect(parseFirmEditReceipt(text)).toEqual(commented({ stripFrom: 1 }));
+    expect(Object.keys(JSON.parse(text)).slice(-4)).toEqual([
+      "endLine",
+      "codeLines",
+      "stripFrom",
+      "recordedAt",
+    ]);
+    for (const bad of [
+      { codeLines: -1 },
+      { stripFrom: 1.5 },
+      { codeLines: "3" },
+    ])
+      expect(
+        parseFirmEditReceipt(JSON.stringify({ ...commented(), ...bad })),
+      ).toBeUndefined();
+  });
+
+  test("a receipt still matches after a plain comment is edited, added or removed", () => {
+    const edits = [
+      COMMENTED.replace("see REQ-a", "see REQ-b"),
+      COMMENTED.replace("  // ninety days, see REQ-a\n", ""),
+      `// other header\n\n${COMMENTED}`,
+      COMMENTED.replace("  return", "  // extra\n  return"),
+    ];
+    for (const content of edits)
+      expect(
+        firmEditReceiptMismatch(commented(), { statement: STATEMENT, content }),
+      ).toBeUndefined();
+  });
+
+  test("a receipt stops matching when code, a guarded comment or a decorator changes", () => {
+    const edits = [
+      COMMENTED.replace("90", "91"),
+      COMMENTED.replace("// days", "// days: x"),
+      COMMENTED.replace("  // ninety", "  /* ninety */ // ninety"),
+      COMMENTED.replace("  return", "  // @ts-ignore\n  return"),
+    ];
+    for (const content of edits)
+      expect(
+        firmEditReceiptMismatch(commented(), { statement: STATEMENT, content }),
+      ).toBe("code-changed");
+  });
+
+  test("a receipt for a whole file counts comments above the first declaration", () => {
+    const whole = firmEditFile(COMMENTED, {
+      path: "src/keys.ts",
+      stripFrom: 2,
+    });
+    const wholeReceipt = receipt({
+      codeHash: whole.hash,
+      startLine: 1,
+      endLine: 5,
+      codeLines: whole.lines,
+      stripFrom: whole.stripFrom,
+    });
+    expect(
+      firmEditReceiptMismatch(wholeReceipt, {
+        statement: STATEMENT,
+        content: COMMENTED.replace("see REQ-a", "see REQ-b"),
+      }),
+    ).toBeUndefined();
+    expect(
+      firmEditReceiptMismatch(wholeReceipt, {
+        statement: STATEMENT,
+        content: COMMENTED.replace("// header", "// other"),
+      }),
+    ).toBe("code-changed");
+  });
+
+  test("a receipt recorded before comments were left out is read the new way, and one for another language as written", () => {
+    // Its hash covered the comments, so it asks for one more review of code
+    // that has plain comments, and still matches code that has none.
+    const bare = "export function f() {\n  return 1;\n}";
+    const legacy = receipt({
+      codeHash: firmEditCodeHash(bare, 1, 3) as string,
+      startLine: 1,
+      endLine: 3,
+    });
+    expect(
+      firmEditReceiptMismatch(legacy, { statement: STATEMENT, content: bare }),
+    ).toBeUndefined();
+    expect(
+      firmEditReceiptMismatch(
+        receipt({
+          codeHash: firmEditCodeHash(COMMENTED, 2, 5) as string,
+          startLine: 2,
+          endLine: 5,
+        }),
+        { statement: STATEMENT, content: COMMENTED },
+      ),
+    ).toBe("code-changed");
+    const python = receipt({
+      sourceFile: "src/keys.py",
+      codeHash: firmEditCodeHash(COMMENTED, 2, 5) as string,
+      startLine: 2,
+      endLine: 5,
+    });
+    expect(
+      firmEditReceiptMismatch(python, {
+        statement: STATEMENT,
+        content: COMMENTED,
+      }),
+    ).toBeUndefined();
+    expect(
+      firmEditReceiptMismatch(python, {
+        statement: STATEMENT,
+        content: COMMENTED.replace("see REQ-a", "see REQ-b"),
+      }),
+    ).toBe("code-changed");
+    // A removal matches no text, in any language.
+    expect(
+      firmEditReceiptMismatch(
+        commented({ codeHash: FIRM_EDIT_REMOVED_CODE_HASH, codeLines: 1 }),
+        { statement: STATEMENT, content: COMMENTED },
+      ),
+    ).toBe("code-changed");
   });
 });

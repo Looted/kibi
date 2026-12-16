@@ -886,6 +886,12 @@ change (`firm_edit_unreviewed`) until every edited symbol has a current
 The blocking finding prints the exact input to send, with the requirement,
 file and symbol filled and the note left empty.
 
+In JS and TS files, a change that only edits plain line comments (`//` followed
+by a space and prose, with no directive punctuation or tool keyword) needs no
+receipt. `kibi check` lists those files in a non-blocking note
+(`firm_edit_comment_only_skipped`). Block comments, documentation comments,
+decorators and comments before the file's first declaration still count as code.
+
 **Syntax:**
 ```bash
 kibi review-firm-edit --input <path|->

@@ -384,3 +384,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-16c6cad84872
+  - type: covered_by
+    from: SYM-agent-core-firm-edit-code
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:38:12.282Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4e8cab7c2d08

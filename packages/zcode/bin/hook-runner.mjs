@@ -7764,6 +7764,25 @@ import path5 from "node:path";
 import { createHash } from "node:crypto";
 import fs3 from "node:fs";
 import path4 from "node:path";
+
+// ../agent-core/dist/declaration-text.js
+var C_STYLE_LANGUAGES = new Set([
+  "c",
+  "cpp",
+  "c-or-cpp",
+  "csharp",
+  "go",
+  "java",
+  "javascript",
+  "kotlin",
+  "rust",
+  "swift",
+  "typescript"
+]);
+var REGEX_LITERAL_LANGUAGES = new Set(["javascript", "typescript"]);
+var memo = new Map;
+
+// ../agent-core/dist/firm-edit-review.js
 var REQUIREMENT_ID = /^REQ-[A-Za-z0-9._-]+$/;
 function sha256(text) {
   return `sha256:${createHash("sha256").update(text).digest("hex")}`;
@@ -8234,7 +8253,7 @@ function termsOf(text) {
     ...numbers
   ];
 }
-var memo = new Map;
+var memo2 = new Map;
 var anchorMemo = new Map;
 function recordAnchor(workspaceRoot, requirementId, documentText) {
   const head = git2(workspaceRoot, [
@@ -8382,7 +8401,7 @@ function codeChangedAfterRecord(workspaceRoot, requirementId, documentText, link
   if (!head)
     return;
   const key = `${path6.resolve(workspaceRoot)}\x00${head}\x00${requirementId}\x00${firmEditStatementHash(documentText)}`;
-  const cached = memo.get(key);
+  const cached = memo2.get(key);
   if (cached !== undefined)
     return cached ?? undefined;
   const anchor = recordAnchor(workspaceRoot, requirementId, documentText);
@@ -8408,7 +8427,7 @@ function codeChangedAfterRecord(workspaceRoot, requirementId, documentText, link
       result = { anchor: anchor.label, changes };
     }
   }
-  memo.set(key, result ?? null);
+  memo2.set(key, result ?? null);
   return result;
 }
 var RESTATED_SCAN = 20;

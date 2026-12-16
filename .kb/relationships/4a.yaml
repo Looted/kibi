@@ -188,3 +188,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1cde482a3cf8
+  - type: covered_by
+    from: SYM-cli-firm-edit-review-state
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:40:07.002Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-201a8a2786e4
+  - type: implements
+    from: SYM-cli-firm-edit-review-state
+    to: REQ-kibi-staged-firm-edit-gate-v2
+    created_at: 2026-12-16T13:58:08.812Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cc3361416ac9
