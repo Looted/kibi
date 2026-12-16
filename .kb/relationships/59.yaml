@@ -526,8 +526,8 @@ relationships:
     id: rel-08aa57b691a2
   - type: verified_by
     from: SCEN-kibi-mcp-tool-catalog-v2-lists-twenty
-    to: TEST-proof-mcp-default-tool-count
-    created_at: 2026-12-16T17:24:02.438Z
+    to: TEST-kibi-mcp-tool-consolidation
+    created_at: 2026-12-16T17:52:10.802Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-4dc68cb58def
+    id: rel-943fb5924d2d

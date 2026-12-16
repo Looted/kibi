@@ -27,15 +27,15 @@ id: TEST-proof-mcp-default-tool-count
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-13c005ba81f62a90857544fb
+    receipt_id: PR-6c8fd6cc8b133ec27b24864e
     test_id: TEST-proof-mcp-default-tool-count
     scope: unit
     outcome: passed
-    code_snapshot: c08ed5fe31aa9bf1466c95ea7f414bc78668fd71df1ac6d0ed78bf88b4a26845
+    code_snapshot: 9392c6e95a2d878a5503169f6d1f1f3ff25afe458f6eb9c575922a9739e5db97
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-16T17:22:28.285Z'
-    finished_at: '2026-12-16T17:22:44.513Z'
-    artifact_digest: c1bf9b4594433e098898a8234f96cc063f12d02f0932def7cacd43d261023269
+    started_at: '2026-12-16T17:52:28.297Z'
+    finished_at: '2026-12-16T17:52:42.980Z'
+    artifact_digest: d1e96e406d07d85e52af8bfbc1cbb967f64d8f09a910b11c62bfe8c8b5400354
     contract_hash: 2099c8d6769433555bfab5cd5ccf42532a0eda0a51df4324a8a11d656b8840fc
     binding_hash: 9cbf6cb6327129e1cb0c89dcee430d4100484ca5650025b1be4ca771ec19d4c1
     fingerprint: 4b2592e0ab192297a1f2c63170f5644ffa484d7e365b23d6cb23c57247075261
