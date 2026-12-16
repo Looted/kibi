@@ -31636,8 +31636,14 @@ symbols:
         target: TEST-proof-search-answer-max-bytes
       - type: covered_by
         target: TEST-proof-search-answer-reason-chars
+      - type: covered_by
+        target: TEST-proof-search-answer-statement-chars
+      - type: covered_by
+        target: TEST-search-answer-statement-length
       - type: implements
         target: REQ-kibi-search-answer-limits
+      - type: implements
+        target: REQ-search-answer-statement-length
   - id: SYM-proof-search-answer-max-bytes
     title: searchAnswerMaxBytesCertificate
     status: active
@@ -43959,8 +43965,12 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-search-answer-first-layer
+      - type: covered_by
+        target: TEST-search-answer-statement-length
       - type: implements
         target: REQ-search-answer-governing-statement
+      - type: implements
+        target: REQ-search-answer-statement-length
   - id: SYM-search-answer-reason-source
     title: reasonSource
     sourceFile: packages/cli/src/search-answer.ts
@@ -57155,8 +57165,12 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-search-answer-cuts-governing-last
+      - type: covered_by
+        target: TEST-search-answer-statement-length
       - type: implements
         target: REQ-search-answer-cuts-governing-last
+      - type: implements
+        target: REQ-search-answer-statement-length
   - id: SYM-discovery-lead-with-answer
     title: leadWithAnswer
     status: active
@@ -57165,19 +57179,6 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-16T09:47:09.240Z
-    relationships:
-      - type: covered_by
-        target: TEST-search-result-leads-with-governing
-      - type: implements
-        target: REQ-search-result-leads-with-governing
-  - id: SYM-search-answer-requirement-statement-clipped
-    title: requirementStatementClipped
-    status: active
-    sourceFile: packages/cli/src/search-answer.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-16T09:47:13.670Z
     relationships:
       - type: covered_by
         target: TEST-search-result-leads-with-governing
@@ -57375,3 +57376,46 @@ symbols:
         target: TEST-supersede-lists-every-source-tag
       - type: implements
         target: REQ-supersede-plan-list-every-source-line
+  - id: SYM-test-search-answer-statement-length
+    title: A governing statement is shown whole up to 1,200 characters suite
+    status: active
+    sourceFile: packages/cli/tests/search-answer.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T11:17:22.133Z
+    relationships:
+      - type: executable_for
+        target: TEST-search-answer-statement-length
+  - id: SYM-proof-search-answer-statement-chars
+    title: searchAnswerStatementCharsCertificate
+    status: active
+    sourceFile: packages/cli/tests/proofs/claims/search-answer-limits.proof.test.ts
+    symbol_role: behavioral
+    tags:
+      - proof
+      - arithmetic
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T11:17:25.552Z
+    relationships:
+      - type: executable_for
+        target: TEST-proof-search-answer-statement-chars
+  - id: SYM-search-answer-requirement-statement-cut
+    title: requirementStatementCut
+    status: active
+    sourceFile: packages/cli/src/search-answer.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T11:19:00.229Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-answer-statement-length
+      - type: covered_by
+        target: TEST-search-result-leads-with-governing
+      - type: implements
+        target: REQ-search-answer-statement-length
+      - type: implements
+        target: REQ-search-result-leads-with-governing

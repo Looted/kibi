@@ -748,3 +748,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ec50e35aec1d
+  - type: executable_for
+    from: SYM-proof-search-answer-statement-chars
+    to: TEST-proof-search-answer-statement-chars
+    created_at: 2026-12-16T11:19:20.788Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7aa64683dc80
