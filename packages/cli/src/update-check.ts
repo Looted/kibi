@@ -578,8 +578,8 @@ export async function checkKibiUpdates(input: {
     message: `@getkibi/cli ${cache.latest} is available; ${input.currentVersion} is installed${schemaNote}`,
     remediation:
       schemaNote === ""
-        ? `Run '${install}', and update kibi-mcp and the other Kibi packages to the same release.`
-        : `Run '${install}', update kibi-mcp and the other Kibi packages to the same release, then run 'kibi migrate'.`,
+        ? `Run '${install}', and update @getkibi/mcp and the other @getkibi packages to the same release.`
+        : `Run '${install}', update @getkibi/mcp and the other @getkibi packages to the same release, then run 'kibi migrate'.`,
     details,
   };
 }

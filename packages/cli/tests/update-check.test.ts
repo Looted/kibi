@@ -733,7 +733,7 @@ describe("checkKibiUpdates (kibi doctor)", () => {
       warning: true,
       message: "@getkibi/cli 2.42.0 is available; 2.41.0 is installed",
       remediation:
-        "Run 'npm install -g @getkibi/cli@latest', and update kibi-mcp and the other Kibi packages to the same release.",
+        "Run 'npm install -g @getkibi/cli@latest', and update @getkibi/mcp and the other @getkibi packages to the same release.",
       details: {
         enabled: true,
         current: "2.41.0",
@@ -752,6 +752,9 @@ describe("checkKibiUpdates (kibi doctor)", () => {
       "@getkibi/cli 3.0.0 is available; 2.41.0 is installed (KB schema 13 -> 14)",
     );
     expect(result.remediation).toContain("then run 'kibi migrate'");
+    // The retired unscoped package is not named; the scoped one is.
+    expect(result.remediation).toContain("update @getkibi/mcp and the other");
+    expect(result.remediation).not.toContain("kibi-mcp");
   });
 
   test("uses a fresh cache instead of the network", async () => {
