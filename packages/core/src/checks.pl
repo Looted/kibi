@@ -3056,7 +3056,8 @@ compute_domain_contradiction_witnesses(Witnesses) :-
 %% what_if_contradiction_witnesses(+Entries, -Witnesses)
 % Contradiction witnesses for the KB as it would be after staging Entries,
 % computed inside an RDF transaction that is always rolled back.  Entries are
-% upsert(Type, Props, Relationships) or relate(Relationships) terms, with
+% upsert(Type, Props, Relationships), relate(Relationships) or
+% unrelate(Relationships) (compiled edges the plan removes) terms, with
 % relationships as rel(Type, From, To, Metadata).  Staging validates entities
 % and relationships exactly as a commit would, so an invalid plan raises the
 % same error here before anything is written.  See what_if_analysis/2 for the
@@ -3170,6 +3171,7 @@ witness_field(Witness, Field, Value) :-
 what_if_entry_id(upsert(_, Props, _), Id) :- memberchk(id=Id, Props).
 what_if_entry_id(upsert(_, _, Rels), Id) :- what_if_relationship_id(Rels, Id).
 what_if_entry_id(relate(Rels), Id) :- what_if_relationship_id(Rels, Id).
+what_if_entry_id(unrelate(Rels), Id) :- what_if_relationship_id(Rels, Id).
 
 what_if_relationship_id(Rels, Id) :-
     member(rel(_, From, To, _), Rels),
@@ -3184,7 +3186,13 @@ what_if_stage(Entries) :-
         (   member(Entry, Entries),
             (Entry = upsert(_, _, Rels) ; Entry = relate(Rels))
         ),
-        what_if_stage_relationships(Rels)).
+        what_if_stage_relationships(Rels)),
+    forall(member(unrelate(Rels), Entries),
+        what_if_retract_relationships(Rels)).
+
+what_if_retract_relationships(Rels) :-
+    forall(member(rel(Type, From, To, _), Rels),
+        kb_retract_relationship_no_audit(Type, From, To)).
 
 what_if_stage_relationships(Rels) :-
     forall(member(rel(Type, From, To, Metadata), Rels),

@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { existsSync, readdirSync } from "node:fs";
+import path from "node:path";
 import {
   type ConsumerWorkspace,
   type Json,
@@ -30,6 +32,7 @@ const ALLOW_PROSE =
 const DENY_PROSE =
   "Coaches cannot read analysis requests that are not assigned to them.";
 const ASSIGNED_PROSE = "Coaches can read analysis requests assigned to them.";
+const PENDING_SOURCES = ".kb/recovery/pending-sources";
 const PERMISSION_SCHEMA = "FACT-SCHEMA-PERMISSION-RULE";
 const CONFLICT =
   "Decision conflict on default:permission_rule(coach,read,unassigned_analysis_request)";
@@ -214,7 +217,11 @@ describe("what-if before the fact exists", () => {
     expect(JSON.stringify(staged.data.errors)).toContain(CONFLICT);
     expect(JSON.stringify(staged.data.errors)).toContain("plannedFacts staged");
 
-    // 4. plannedFacts never rides a real write.
+    // 4. The same batch as a real write is refused before anything is
+    //    written: no fact, no requirement link, no pending-source receipt.
+    const receiptsBefore = existsSync(path.join(ws.root, PENDING_SOURCES))
+      ? readdirSync(path.join(ws.root, PENDING_SOURCES)).length
+      : 0;
     const written = requirementDryRun(
       ws,
       "REQ-coach-read-unassigned-denied",
@@ -224,10 +231,26 @@ describe("what-if before the fact exists", () => {
       false,
     );
     expect(written.status).not.toBe(0);
-    expect(JSON.stringify(written.data)).toContain("dryRun-only");
+    expect(JSON.stringify(written.data)).toContain("Contradiction detected");
+    expect(JSON.stringify(written.data)).toContain(CONFLICT);
+    expect(existsSync(path.join(ws.root, `.kb/facts/${deniedFactId}.md`))).toBe(
+      false,
+    );
     expect(
       ws.read(".kb/requirements/REQ-coach-read-unassigned-denied.md"),
     ).not.toContain("requires_predicate");
+    expect(
+      existsSync(path.join(ws.root, PENDING_SOURCES))
+        ? readdirSync(path.join(ws.root, PENDING_SOURCES)).length
+        : 0,
+    ).toBe(receiptsBefore);
+    expect(
+      (
+        ws.json(["query"], { id: deniedFactId }).data as {
+          entities: Json[];
+        }
+      ).entities,
+    ).toEqual([]);
 
     // 5. A grounding on another key: the plan is ready, the staged dry run is
     //    valid and reports what the batch introduces (nothing), and the plan

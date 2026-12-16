@@ -356,3 +356,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1ab7f52d482a
+  - type: assumes
+    from: SCEN-kb-upsert-plannedfacts-write-every-fact
+    to: FACT-PROP-6DE8AF56B44F54C5
+    created_at: 2026-12-16T14:11:33.284Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f829f72c4407
+  - type: verified_by
+    from: SCEN-kb-upsert-plannedfacts-write-every-fact
+    to: TEST-upsert-batch-atomic
+    created_at: 2026-12-16T14:11:33.318Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c50c9527619e

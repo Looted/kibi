@@ -552,3 +552,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3e81d8254957
+  - type: assumes
+    from: SCEN-kb-check-changed-return-one-kb
+    to: FACT-PROP-D3E816AEB9807B24
+    created_at: 2026-12-16T14:12:27.078Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b1b78fab0edc
+  - type: verified_by
+    from: SCEN-kb-check-changed-return-one-kb
+    to: TEST-check-firm-edit-review-plan
+    created_at: 2026-12-16T14:12:27.124Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bfa9d1998af8

@@ -15,6 +15,7 @@
     kb_assert_entity_no_audit/2,
     kb_commit_upsert/5,
     kb_commit_upsert_batch/2,
+    kb_commit_upsert_batch/3,
     kb_preview_upsert_contradiction/3,
     kb_preview_upsert_contradiction/4,
     kb_log_entity_upsert/3,
@@ -40,6 +41,7 @@
     kb_assert_relationships_reporting/2,
     kb_query_proof_contracts/4,
     kb_assert_relationship_no_audit/4,
+    kb_retract_relationship_no_audit/3,
     kb_log_relationship_upsert/4,
     kb_relationship/3,
     symbol_owns_requirement/2,
@@ -1425,12 +1427,18 @@ kb_preview_upsert_contradiction(Type, Props, Relationships, SkipContradiction) :
     ).
 
 %% kb_stage_upserts(+Entries, -ChangeKinds)
-% Stage every entry, then run the contradiction checks once against the
-% whole batch, so a kb_apply_plan that changes a fact and the requirement it
-% would conflict with commits together instead of refusing its first step.
-% Fact baselines are read before any entry is staged and include the
-% requirements any entry links to the fact.
+%% kb_stage_upserts(+Entries, +Retractions, -ChangeKinds)
+% Stage every entry, then retract the listed compiled edges, then run the
+% contradiction checks once against the whole batch, so a kb_apply_plan that
+% changes a fact and the requirement it would conflict with commits together
+% instead of refusing its first step. Fact baselines are read before any
+% entry is staged and include the requirements any entry links to the fact.
+% Retractions are rel(Type, From, To, Metadata) terms: a kb_upsert that
+% removes relationships changes them in the same transaction as its writes.
 kb_stage_upserts(Entries, Kinds) :-
+    kb_stage_upserts(Entries, [], Kinds).
+
+kb_stage_upserts(Entries, Retractions, Kinds) :-
     findall(Rel,
             ( member(upsert(_, _, Rels, _), Entries),
               member(Rel, Rels) ),
@@ -1441,8 +1449,31 @@ kb_stage_upserts(Entries, Kinds) :-
               upsert_contradiction_baseline(Type, Id, AllRelationships, Skip, Baseline) ),
             Checks),
     kb_stage_upsert_entries(Entries, Kinds),
+    kb_stage_relationship_retractions(Retractions),
     forall(member(check(Type, Id, Skip, Baseline), Checks),
            kb_check_upsert_contradiction(Type, Id, Skip, Baseline)).
+
+kb_stage_relationship_retractions([]).
+kb_stage_relationship_retractions([rel(RelType, FromId, ToId, _)|Rest]) :-
+    kb_retract_relationship_no_audit(RelType, FromId, ToId),
+    (   kb_storage_mode(journaled)
+    ->  format(atom(RelId), '~w->~w', [FromId, ToId]),
+        kb_assert_audit_event(delete_rel, RelId,
+                              RelType-[from=FromId, to=ToId])
+    ;   true
+    ),
+    kb_stage_relationship_retractions(Rest).
+
+%% kb_retract_relationship_no_audit(+Type, +From, +To)
+% Retract one compiled edge without recording audit side effects, inside the
+% caller's transaction.
+kb_retract_relationship_no_audit(RelType, FromId, ToId) :-
+    kb_graph(Graph),
+    entity_id_to_uri(FromId, FromURI),
+    entity_id_to_uri(ToId, ToURI),
+    kb_uri(BaseURI),
+    atom_concat(BaseURI, RelType, RelURI),
+    rdf_retractall(FromURI, RelURI, ToURI, Graph).
 
 kb_stage_upsert_entries([], []).
 kb_stage_upsert_entries([
@@ -1452,24 +1483,29 @@ kb_stage_upsert_entries([
     kb_stage_upsert_entries(Rest, Kinds).
 
 %% kb_commit_upsert_batch(+Entries, -ChangeKinds)
-% Commit many upserts in one RDF transaction and one journal flush.
+%% kb_commit_upsert_batch(+Entries, +Retractions, -ChangeKinds)
+% Commit many upserts, and the compiled edges they retract, in one RDF
+% transaction and one journal flush.
 % Entries are upsert(Type, Props, Relationships, SkipContradiction) terms.
 kb_commit_upsert_batch(Entries, ChangeKinds) :-
+    kb_commit_upsert_batch(Entries, [], ChangeKinds).
+
+kb_commit_upsert_batch(Entries, Retractions, ChangeKinds) :-
     (   kb_storage_mode(journaled)
-    ->  kb_commit_upsert_batch_journaled(Entries, ChangeKinds)
-    ;   kb_commit_upsert_batch_legacy(Entries, ChangeKinds)
+    ->  kb_commit_upsert_batch_journaled(Entries, Retractions, ChangeKinds)
+    ;   kb_commit_upsert_batch_legacy(Entries, Retractions, ChangeKinds)
     ).
 
-kb_commit_upsert_batch_journaled(Entries, ChangeKinds) :-
+kb_commit_upsert_batch_journaled(Entries, Retractions, ChangeKinds) :-
     with_kb_mutex((
         kb_run_journaled_mutation((
             kb_stage(rdf_mutation),
-            kb_stage_upserts(Entries, ChangeKinds)
+            kb_stage_upserts(Entries, Retractions, ChangeKinds)
         )),
         kb_save_journaled
     )).
 
-kb_commit_upsert_batch_legacy(Entries, ChangeKinds) :-
+kb_commit_upsert_batch_legacy(Entries, Retractions, ChangeKinds) :-
     kb_attached(Directory),
     atom_concat(Directory, '/kb.rdf', DataFile),
     kb_stage(runtime),
@@ -1480,7 +1516,7 @@ kb_commit_upsert_batch_legacy(Entries, ChangeKinds) :-
         ensure_snapshot_current(DataFile),
         rdf_transaction((
             kb_stage(rdf_mutation),
-            kb_stage_upserts(Entries, ChangeKinds),
+            kb_stage_upserts(Entries, Retractions, ChangeKinds),
             kb_save_legacy_locked(Directory)
         ))
     )).

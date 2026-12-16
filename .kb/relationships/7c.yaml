@@ -419,3 +419,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2feb6fbde85c
+  - type: executable_for
+    from: SYM-test-upsert-remove-relationships-cleans-shards
+    to: TEST-upsert-remove-relationships-cleans-shards
+    created_at: 2026-12-16T13:27:55.464Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dbbcc26a5ee5
