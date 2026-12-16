@@ -127,3 +127,21 @@ export function missingReasonAsk(ids: readonly string[]): string | undefined {
   if (ids.length === 0) return undefined;
   return `No reason is recorded for ${ids.join(", ")}. ${RECORD_REASON_ASK}`;
 }
+
+/**
+ * The step a firm-edit review puts first for firm requirements that record no
+ * reason: the person may have given one while asking for the change, and the
+ * agent is the one placed to record it. Undefined for none.
+ */
+export function recordReasonStep(ids: readonly string[]): string | undefined {
+  if (ids.length === 0) return undefined;
+  return `No reason is recorded for ${ids.join(", ")}. Record the reason the person gave as why (kb_upsert or kb_record), in their words, or say they gave none.`;
+}
+
+/** The placeholder a ready `why` input holds until the person's words replace it. */
+export const RECORD_REASON_PLACEHOLDER =
+  "<the reason the person gave, in their words>";
+
+/** The placeholder for the person's words a firm requirement's write cites as `approval_ref`. */
+export const RECORD_REASON_QUOTE_PLACEHOLDER =
+  "<the person's words that gave the reason, quoted>";

@@ -57062,3 +57062,41 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-search-shows-earlier-reasons
+  - id: SYM-firm-edit-review-missing-reason-steps
+    title: missingReasonSteps
+    sourceFile: packages/cli/src/public/operations/firm-edit-review.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T06:45:17.506Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-review-asks-missing-reason
+      - type: implements
+        target: REQ-firm-edit-review-asks-missing-reason
+  - id: SYM-reason-text-record-reason-step
+    title: recordReasonStep
+    sourceFile: packages/agent-core/src/reason-text.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T06:45:19.304Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-review-asks-missing-reason
+      - type: implements
+        target: REQ-firm-edit-review-asks-missing-reason
+  - id: SYM-test-firm-edit-review-asks-missing-reason
+    title: A firm-edit review asks for the reason a firm requirement lacks suite
+    status: active
+    sourceFile: packages/cli/tests/public-mutation/operations/firm-edit-review.mutation.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T06:45:58.920Z
+    relationships:
+      - type: executable_for
+        target: TEST-firm-edit-review-asks-missing-reason

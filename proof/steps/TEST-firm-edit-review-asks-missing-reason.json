@@ -1,0 +1,15 @@
+{
+  "test_id": "TEST-firm-edit-review-asks-missing-reason",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/agent-core/tests/reason-text.test.ts",
+      "./packages/cli/tests/public-mutation/operations/firm-edit-review.mutation.test.ts",
+      "./packages/cli/tests/public/operations/other-rules-results.test.ts",
+      "./packages/cli/tests/consumer/firm-edit-review.test.ts"
+    ]
+  ]
+}

@@ -234,6 +234,35 @@ describe("firm-edit receipts through the real CLI", () => {
     expect(firmFindings(workspace)).toEqual([]);
   }, 120_000);
 
+  test("a review of firm code with no recorded reason asks first for the reason the person gave", () => {
+    const workspace = firmWorkspace();
+    const asked = (result: Json) => {
+      const actions = (result.nextActions ?? []) as Json[];
+      return actions.filter((action) => action.operation === "kb_upsert");
+    };
+    const withoutReason = review(workspace, "keeps", false);
+    expect(withoutReason.status, JSON.stringify(withoutReason)).toBe("success");
+    const [step, ...rest] = asked(withoutReason);
+    expect(rest).toEqual([]);
+    expect((withoutReason.nextActions as Json[])[0]).toEqual(step);
+    expect(step).toMatchObject({
+      required: true,
+      input: { type: "req", id: "REQ-key-expiry" },
+    });
+    expect(String(step?.reason)).toBe(
+      "No reason is recorded for REQ-key-expiry. Record the reason the person gave as why (kb_upsert or kb_record), in their words, or say they gave none.",
+    );
+
+    // Once a reason is recorded, the review asks nothing.
+    workspace.write(
+      ".kb/requirements/REQ-key-expiry.md",
+      `${workspace.read(".kb/requirements/REQ-key-expiry.md")}\n## Context\n\nKeys that never expire stay valid after their holder leaves.\n`,
+    );
+    const withReason = review(workspace, "keeps", false);
+    expect(withReason.status, JSON.stringify(withReason)).toBe("success");
+    expect(asked(withReason)).toEqual([]);
+  }, 120_000);
+
   test("refuses a review of a requirement that is not firm", () => {
     const workspace = firmWorkspace();
     workspace.write(
