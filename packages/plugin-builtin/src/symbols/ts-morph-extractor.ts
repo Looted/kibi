@@ -43,8 +43,8 @@ import { createSyntacticProject, tsMorph } from "./ts-morph-runtime.js";
 import {
   SUPPORTED_SOURCE_EXTENSIONS,
   chooseScriptKind,
-  formatMethodSymbolName,
   declarationStart,
+  formatMethodSymbolName,
   isPrivateClassMember,
   variableDeclarationStart,
 } from "./ts-morph-shared.js";
@@ -522,7 +522,7 @@ function appendClassMembers(
           last,
           true,
           className,
-          () => declarationStart(first),
+          () => declarationStart(first, first.getNameNode()),
         );
         symbols.push({ ...symbol, nativeKind: "AccessorPair" });
         // Only the later partner can still come up in this loop: `one` is
@@ -572,7 +572,7 @@ function toSourceSymbolAnalysis(
   endNode: Node,
   includeV2Fields: boolean,
   containerName?: string,
-  startOffset: () => number = () => declarationStart(endNode),
+  startOffset: () => number = () => declarationStart(endNode, startNode),
 ): SourceSymbolAnalysisV2 {
   // `startNode` is the name; the span itself begins with the declaration's
   // decorators and JSDoc, not at its name.

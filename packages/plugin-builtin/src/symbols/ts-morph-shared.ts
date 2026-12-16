@@ -83,26 +83,37 @@ export function onlyCandidate<T>(candidates: readonly T[]): T | undefined {
   return candidates[0];
 }
 
+/** A node that may carry decorators and an attached JSDoc comment. */
+interface LeadingParts {
+  getDecorators?: () => readonly Node[];
+  getJsDocs?: () => readonly Node[];
+}
+
 /**
- * The offset where a declaration's span begins: its first leading decorator
- * or modifier, or the JSDoc comment attached to it, whichever comes first,
- * so the documentation and decorators of a declaration belong to its span
- * rather than to whatever precedes it.
+ * The offset where a declaration's span begins: the first of its leading
+ * decorators or its attached JSDoc comment, so documentation and decorators
+ * belong to the span; a declaration with neither starts at its name, as
+ * before, so its coordinates do not move.
  */
-export function declarationStart(node: Node): number {
-  return node.getStart(true);
+export function declarationStart(node: Node, nameNode: Node): number {
+  const parts = node as unknown as LeadingParts;
+  const starts = [
+    ...(parts.getDecorators?.() ?? []),
+    ...(parts.getJsDocs?.() ?? []),
+  ].map((part) => part.getStart());
+  return starts.length > 0 ? Math.min(...starts) : nameNode.getStart();
 }
 
 /**
  * Where a variable declaration's span begins: the first declaration of a
- * statement takes the statement's start (its `export const` and JSDoc);
- * later declarations of the same statement start at their own name.
+ * statement takes the statement's JSDoc; later declarations of the same
+ * statement, and declarations without JSDoc, start at their own name.
  */
 export function variableDeclarationStart(
   declaration: VariableDeclaration,
 ): number {
-  const statement = declaration.getVariableStatement();
+  const statement = declaration.getVariableStatement?.();
   return statement?.getDeclarations().at(0) === declaration
-    ? statement.getStart(true)
-    : declaration.getStart();
+    ? declarationStart(statement, declaration.getNameNode())
+    : declaration.getNameNode().getStart();
 }

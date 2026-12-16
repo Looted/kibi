@@ -147,7 +147,9 @@ export async function enrichSymbolCoordinatesWithTsMorph(
       }
 
       // ts-morph columns are 1-based; manifest columns are 0-based.
-      const startLc = sourceFile.getLineAndColumnAtPos(startOf(match.node));
+      const startLc = sourceFile.getLineAndColumnAtPos(
+        startOf(match.node, match.nameNode),
+      );
       const endLc = sourceFile.getLineAndColumnAtPos(match.node.getEnd());
 
       const coordinates: SymbolCoordinates = {
@@ -247,10 +249,10 @@ async function enrichWithTextFallback(
 }
 
 /** Where the span of a matched declaration begins (see `declarationStart`). */
-function startOf(node: Node): number {
+function startOf(node: Node, nameNode: Node): number {
   return tsMorph().Node.isVariableDeclaration(node)
     ? variableDeclarationStart(node)
-    : declarationStart(node);
+    : declarationStart(node, nameNode);
 }
 
 type ClassLike = ClassDeclaration | ClassExpression;
