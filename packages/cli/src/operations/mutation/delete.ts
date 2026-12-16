@@ -216,13 +216,166 @@ function relationshipDeleteDryRun(
   };
 }
 
-// covered_by TEST-cli-source-relationship-parity-unit
-async function executeRelationshipDeleteUnlocked(
+/** Replace one authored document with `body`, through a unique temporary file. */
+async function publishSourcePatch(
+  context: OperationContext,
+  relative: string,
+  body: string,
+): Promise<void> {
+  // Source patches are collected only for a runtime with a filesystem.
+  const fs = context.fs as FilesystemPort;
+  const absolute = resolveContainedSourcePath(context.workspaceRoot, relative);
+  await fs.mkdir(path.dirname(absolute));
+  const temporary = `${absolute}.kibi-relationship-${process.pid}-${randomUUID()}`;
+  try {
+    await fs.writeFile(temporary, body);
+    if (fs.rename) await fs.rename(temporary, absolute);
+    else {
+      await fs.writeFile(absolute, body);
+      await fs.unlink?.(temporary).catch(() => undefined);
+    }
+  } catch (error) {
+    // A failed rename must not leak the unique temp file into the authored
+    // tree; the published target (if any) is untouched at this point.
+    await fs.unlink?.(temporary).catch(() => undefined);
+    throw error;
+  }
+}
+
+/** The relationship removal's file effects, with the way back. */
+export type RelationshipRemovalFiles = Readonly<{
+  /** Workspace files the removal changed, as source-write receipts. */
+  sourceWrites: readonly {
+    path: string;
+    mode: "write";
+    beforeHash: string | null;
+    afterHash: string | null;
+    created: false;
+  }[];
+  /** Restore every file to the bytes it held before the removal. */
+  rollback: () => Promise<void>;
+}>;
+
+/**
+ * Remove the preflight's relationships from the relationship shards and the
+ * authored documents that declare them, keeping byte-level before-images so
+ * `rollback` restores comments, ordering and unrelated records exactly. A
+ * failure while publishing restores what it had already changed before it
+ * is raised. The compiled store is not touched.
+ */
+export async function publishRelationshipRemovalFiles(
+  removal: RelationshipRemovalPreflight,
+  context: OperationContext,
+): Promise<RelationshipRemovalFiles> {
+  const { shardRoot, preflight, sourcePatches } = removal;
+  const originalShardBytes = new Map(
+    listShards(shardRoot).map((shardPath) => [
+      shardPath,
+      readFileSync(shardPath).toString(),
+    ]),
+  );
+  const originalShardHashes = new Map(
+    listShards(shardRoot).map((shardPath) => [shardPath, fileHash(shardPath)]),
+  );
+  const restoreShards = () => {
+    for (const [shardPath, body] of originalShardBytes)
+      writeFileSync(shardPath, body);
+  };
+  let shardRemovals: ReturnType<typeof removeRelationshipsFromShards>;
+  try {
+    shardRemovals = removeRelationshipsFromShards(shardRoot, preflight);
+  } catch (error) {
+    try {
+      restoreShards();
+    } catch (rollbackError) {
+      throw new Error(
+        `reconciliation_required: relationship shard preflight failed and rollback failed (${rollbackError instanceof Error ? rollbackError.message : String(rollbackError)})`,
+      );
+    }
+    throw new Error(
+      `Relationship shard update failed before compiled mutation: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  const restoreSources = async () => {
+    for (const [relative, patch] of sourcePatches) {
+      await publishSourcePatch(context, relative, patch.before);
+    }
+  };
+  try {
+    for (const [relative, patch] of sourcePatches)
+      await publishSourcePatch(context, relative, patch.after);
+  } catch (error) {
+    try {
+      restoreShards();
+      await restoreSources();
+    } catch (rollbackError) {
+      throw new Error(
+        `reconciliation_required: relationship source update failed and rollback failed (${rollbackError instanceof Error ? rollbackError.message : String(rollbackError)})`,
+      );
+    }
+    throw new Error(
+      `Relationship source update failed before compiled mutation: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  const sourceWrites: {
+    path: string;
+    mode: "write";
+    beforeHash: string | null;
+    afterHash: string | null;
+    created: false;
+  }[] = [];
+  for (const shardPath of new Set(shardRemovals.flatMap((i) => i.shardPaths))) {
+    const before = originalShardHashes.get(shardPath) ?? null;
+    const after = fileHash(shardPath);
+    if (before === after) continue;
+    sourceWrites.push({
+      path: workspacePath(context.workspaceRoot, shardPath),
+      mode: "write",
+      beforeHash: before,
+      afterHash: after,
+      created: false,
+    });
+  }
+  for (const [relative, patch] of sourcePatches)
+    sourceWrites.push({
+      path: relative,
+      mode: "write",
+      beforeHash: sha256(patch.before),
+      afterHash: sha256(patch.after),
+      created: false,
+    });
+  return {
+    sourceWrites,
+    rollback: async () => {
+      restoreShards();
+      await restoreSources();
+    },
+  };
+}
+
+/** What a set of relationship selectors would remove, read without writing. */
+export type RelationshipRemovalPreflight = Readonly<{
+  shardRoot: string;
+  /** The selectors that name a relationship that exists. */
+  preflight: readonly RelationshipSelector[];
+  /** Whether each selector (keyed type\0from\0to) is a compiled edge. */
+  liveByKey: ReadonlyMap<string, boolean>;
+  /** Authored YAML or Markdown documents that declare a selected edge. */
+  sourcePatches: ReadonlyMap<string, { before: string; after: string }>;
+  errors: readonly string[];
+  errorCodes: readonly Readonly<Record<string, unknown>>[];
+}>;
+
+/**
+ * Read what removing `selectors` would change: the compiled edge, the
+ * relationship shard records and the authored source that declare each one.
+ * A selector that names no relationship, a duplicate and an unsupported type
+ * are reported as errors; nothing is written.
+ */
+export async function preflightRelationshipRemovals(
   selectors: readonly RelationshipSelector[],
   context: OperationContext,
-  onCommitted: () => void = () => undefined,
-  options: DeleteExecutionOptions = {},
-): Promise<DeletePayload> {
+): Promise<RelationshipRemovalPreflight> {
   const prolog = requireProlog(context);
   const allowed = new Set<string>(RELATIONSHIP_TYPES);
   const errors: string[] = [];
@@ -345,6 +498,26 @@ async function executeRelationshipDeleteUnlocked(
     liveByKey.set(selectorKey, liveExists);
     preflight.push(selector);
   }
+  return {
+    shardRoot,
+    preflight,
+    liveByKey,
+    sourcePatches,
+    errors,
+    errorCodes,
+  };
+}
+
+// covered_by TEST-cli-source-relationship-parity-unit
+async function executeRelationshipDeleteUnlocked(
+  selectors: readonly RelationshipSelector[],
+  context: OperationContext,
+  onCommitted: () => void = () => undefined,
+  options: DeleteExecutionOptions = {},
+): Promise<DeletePayload> {
+  const { shardRoot, preflight, liveByKey, sourcePatches, errors, errorCodes } =
+    await preflightRelationshipRemovals(selectors, context);
+  const prolog = requireProlog(context);
   if (errors.length > 0)
     return {
       deleted: 0,
@@ -398,32 +571,8 @@ async function executeRelationshipDeleteUnlocked(
       `Relationship shard update failed before compiled mutation: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
-  const writeSourcePatch = async (
-    relative: string,
-    body: string,
-  ): Promise<void> => {
-    // Source patches are collected only for a runtime with a filesystem.
-    const fs = context.fs as FilesystemPort;
-    const absolute = resolveContainedSourcePath(
-      context.workspaceRoot,
-      relative,
-    );
-    await fs.mkdir(path.dirname(absolute));
-    const temporary = `${absolute}.kibi-relationship-${process.pid}-${randomUUID()}`;
-    try {
-      await fs.writeFile(temporary, body);
-      if (fs.rename) await fs.rename(temporary, absolute);
-      else {
-        await fs.writeFile(absolute, body);
-        await fs.unlink?.(temporary).catch(() => undefined);
-      }
-    } catch (error) {
-      // A failed rename must not leak the unique temp file into the authored
-      // tree; the published target (if any) is untouched at this point.
-      await fs.unlink?.(temporary).catch(() => undefined);
-      throw error;
-    }
-  };
+  const writeSourcePatch = (relative: string, body: string) =>
+    publishSourcePatch(context, relative, body);
   try {
     for (const [relative, patch] of sourcePatches) {
       await writeSourcePatch(relative, patch.after);

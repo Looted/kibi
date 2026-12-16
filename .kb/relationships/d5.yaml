@@ -440,3 +440,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-db3db271f9e7
+  - type: verified_by
+    from: REQ-kb-check-changed-return-one-kb
+    to: TEST-check-firm-edit-review-plan
+    created_at: 2026-12-16T13:31:43.841Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8cc2aeba7ab3
+  - type: constrains
+    from: REQ-kb-check-changed-return-one-kb
+    to: FACT-SUBJECT-B98BFEA7EFAA740D
+    created_at: 2026-12-16T13:33:46.374Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c09d9163913e
+  - type: requires_property
+    from: REQ-kb-check-changed-return-one-kb
+    to: FACT-PROP-D3E816AEB9807B24
+    created_at: 2026-12-16T14:11:10.594Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6af4fab9a5e9
+  - type: specified_by
+    from: REQ-kb-check-changed-return-one-kb
+    to: SCEN-kb-check-changed-return-one-kb
+    created_at: 2026-12-16T14:12:41.270Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6855882b57f6
+  - type: specified_by
+    from: REQ-kb-check-changed-return-one-kb
+    to: SCEN-NEG-kb-check-changed-return-one-kb-PLAN
+    created_at: 2026-12-16T14:12:41.312Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6c77520ef6d4

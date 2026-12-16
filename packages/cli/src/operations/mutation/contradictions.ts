@@ -61,7 +61,11 @@ function upsertBatchEntry(input: TransactionInput): string {
 const ENSURE_CHECKS_LOADED =
   "(current_predicate(checks:what_if_analysis_json/2) -> true ; module_property(kb, file(KbFile)), file_directory_name(KbFile, KbDir), directory_file_path(KbDir, 'checks.pl', ChecksFile), use_module(ChecksFile))";
 
-type WhatIfInput = TransactionInput & { readonly relationshipsOnly?: boolean };
+type WhatIfInput = TransactionInput & {
+  readonly relationshipsOnly?: boolean;
+  /** The relationships are removed from the staged KB instead of added. */
+  readonly relationshipsRemoved?: boolean;
+};
 
 function whatIfEntries(inputs: readonly WhatIfInput[]): string {
   const entries = inputs.map((input) => {
@@ -69,6 +73,8 @@ function whatIfEntries(inputs: readonly WhatIfInput[]): string {
       (relationship) =>
         `rel(${String(relationship.type)}, '${escapeAtom(String(relationship.from))}', '${escapeAtom(String(relationship.to))}', ${buildRelationshipMetadata(relationship)})`,
     );
+    if (input.relationshipsRemoved === true)
+      return `unrelate([${relationships.join(", ")}])`;
     if (input.relationshipsOnly === true)
       return `relate([${relationships.join(", ")}])`;
     return `upsert(${String(input.entity.type)}, ${buildPropertyList(input.entity)}, [${relationships.join(", ")}])`;
@@ -99,12 +105,24 @@ export function buildWhatIfAnalysisGoal(
   return `(${ENSURE_CHECKS_LOADED}, call(checks:what_if_analysis_json(${whatIfEntries(inputs)}, JsonString)))`;
 }
 
-/** One transaction and one journal flush for a receipt campaign. */
+/**
+ * One transaction and one journal flush for a receipt campaign or a batch
+ * upsert. `retractions` are the compiled edges the batch removes; they are
+ * retracted in the same transaction, before the contradiction checks run.
+ */
 export function buildUpsertBatchCommitGoal(
   inputs: readonly TransactionInput[],
+  retractions: readonly RelationshipInput[] = [],
 ): string {
   const first = inputs[0];
   if (!first) throw new Error("Upsert batch requires at least one entity");
+  if (retractions.length > 0) {
+    const edges = retractions.map(
+      (relationship) =>
+        `rel(${String(relationship.type)}, '${escapeAtom(String(relationship.from))}', '${escapeAtom(String(relationship.to))}', ${buildRelationshipMetadata(relationship)})`,
+    );
+    return `kb_commit_upsert_batch([${inputs.map(upsertBatchEntry).join(", ")}], [${edges.join(", ")}], ChangeKinds)`;
+  }
   if (inputs.length === 1) return buildUpsertCommitGoal(first);
   return `kb_commit_upsert_batch([${inputs.map(upsertBatchEntry).join(", ")}], ChangeKinds)`;
 }

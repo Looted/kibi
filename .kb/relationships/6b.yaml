@@ -496,3 +496,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6c2ffffe75e2
+  - type: implements
+    from: SYM-delete-publish-relationship-removal-files
+    to: REQ-kb-upsert-removerelationships-remove-each-relationship
+    created_at: 2026-12-16T13:31:02.995Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b40889221d3f
+  - type: covered_by
+    from: SYM-delete-publish-relationship-removal-files
+    to: TEST-upsert-remove-relationships-cleans-shards
+    created_at: 2026-12-16T13:31:03.015Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-866e1ce865cb

@@ -52,7 +52,12 @@ import {
   entityContextWarnings,
   upsertDocumentBody,
 } from "./context-warning.js";
-import { buildUpsertCommitGoal, upsertFailure } from "./contradictions.js";
+import {
+  buildUpsertBatchCommitGoal,
+  buildUpsertCommitGoal,
+  parseUpsertChangeKinds,
+  upsertFailure,
+} from "./contradictions.js";
 import {
   type DerivedFieldReport,
   derivedFieldReport,
@@ -136,6 +141,12 @@ import {
   acquireWorkspaceMutationLock,
   releaseWorkspaceMutationLock,
 } from "./workspace-mutation-lock.js";
+
+function isBatchRequest(input: UpsertInput): boolean {
+  return (
+    input.plannedFacts !== undefined || input.removeRelationships !== undefined
+  );
+}
 
 function requireProlog(context: OperationContext) {
   if (context.prolog === undefined) {
@@ -896,11 +907,11 @@ export async function executeUpsert(
   }
   const input = carried.input;
   if (input.dryRun === true) return dryRunUpsert(input, context);
-  if (input.plannedFacts !== undefined)
-    throw new KbRejection(
-      "VALIDATION_FAILED",
-      `Upsert of ${input.id} rejected: plannedFacts is a dryRun-only input. Write the planned facts first (kb_upsert each, or kb_apply_plan with the kb_model plan), then upsert ${input.id} without plannedFacts.`,
-    );
+  // plannedFacts and removeRelationships make the write one atomic batch.
+  const batchModule = isBatchRequest(input)
+    ? await import("./batch-upsert.js")
+    : undefined;
+  batchModule?.assertBatchPayload(input);
   const branchAttachment =
     context.branchAttachment ?? resolveBranchAttachment(context.workspaceRoot);
   if ("error" in branchAttachment) {
@@ -968,6 +979,10 @@ export async function executeUpsert(
       // upserts cannot lose updates.
       compilerLock = await acquireSymbolCompilerLock(context.workspaceRoot);
     }
+    // The planned facts are validated in order, each against the store plus
+    // the facts before it, and staged under the payload's own validation.
+    const facts =
+      (await batchModule?.stagePlannedFacts(input, context)) ?? null;
     const {
       validated,
       relationships,
@@ -977,7 +992,31 @@ export async function executeUpsert(
       derivedFields,
     } = await validateUpsertForCommit(input, context, {
       allowReceiptsPrune: options.allowReceiptsPrune === true,
+      ...(facts === null ? {} : { staged: facts.staged }),
     });
+    const addedRelationships = [
+      ...validated.relationships,
+      ...(facts?.steps.flatMap((step) => step.relationships) ?? []),
+    ];
+    const plannedRemoval =
+      (await batchModule?.planBatchRemovals(
+        input,
+        context,
+        addedRelationships,
+      )) ?? null;
+    if (batchModule !== undefined) {
+      // One contradiction preview over the facts, the payload and the
+      // removals together, before the first write: a conflict between them
+      // refuses the batch with nothing written.
+      await batchModule.previewBatchContradictions(
+        prolog,
+        input,
+        validated.entity,
+        validated.relationships,
+        facts,
+        plannedRemoval,
+      );
+    }
     relationshipCount = validated.relationships.length;
     semanticAdvisor = semantic.receipt;
     const sourceScope = await sourceWriteScope(input, context);
@@ -993,6 +1032,33 @@ export async function executeUpsert(
             workspaceRoot: context.workspaceRoot,
           })
         : [];
+    // The planned facts are published ahead of the payload; each step
+    // registers its own rollback, so a later refusal restores every file.
+    const factEntities: Record<string, unknown>[] = [];
+    const factReceipts: NonNullable<UpsertPayload["sourceWrites"]>[number][] =
+      [];
+    for (const step of facts?.steps ?? []) {
+      const scope = await sourceWriteScope(step.input, context);
+      let entity: Record<string, unknown> = { ...step.entity };
+      if (scope !== null) {
+        const written = await writeSourceForUpsert(
+          step.input,
+          step.entity,
+          scope.existing,
+          context,
+        );
+        if (written !== null) {
+          saga.add({
+            name: "authored-source",
+            rollback: () => written.rollback(),
+            onError: "capture",
+          });
+          entity = { ...step.entity, source: written.receipt.path };
+          factReceipts.push(written.receipt);
+        }
+      }
+      factEntities.push(entity);
+    }
     if (sourceScope !== null) {
       priorEntity = sourceScope.existing;
       priorEntityRead = true;
@@ -1042,34 +1108,81 @@ export async function executeUpsert(
           }
         },
       });
-      for (const relationship of validated.relationships) {
-        const type =
-          typeof relationship.type === "string" ? relationship.type : "";
-        const from =
-          typeof relationship.from === "string" ? relationship.from : input.id;
-        const to = typeof relationship.to === "string" ? relationship.to : "";
-        if (!type || !from || !to) continue;
-        const shardPath = computeShardPath(
-          path.join(context.workspaceRoot, ".kb"),
-          from,
-        );
-        assertRelationshipShardContained(context.workspaceRoot, shardPath);
-        if (!relationshipShardBefore.has(shardPath)) {
-          relationshipShardBefore.set(
-            shardPath,
-            existsSync(shardPath) ? readFileSync(shardPath).toString() : null,
+      const shardOwners = [
+        { id: input.id, relationships: validated.relationships },
+        ...(facts?.steps ?? []).map((step) => ({
+          id: step.input.id,
+          relationships: step.relationships,
+        })),
+      ];
+      for (const { id: ownerId, relationships: owned } of shardOwners)
+        for (const relationship of owned) {
+          const type =
+            typeof relationship.type === "string" ? relationship.type : "";
+          const from =
+            typeof relationship.from === "string" ? relationship.from : ownerId;
+          const to = typeof relationship.to === "string" ? relationship.to : "";
+          if (!type || !from || !to) continue;
+          const shardPath = computeShardPath(
+            path.join(context.workspaceRoot, ".kb"),
+            from,
           );
-          relationshipShardBeforeTimes.set(shardPath, readFileTimes(shardPath));
+          assertRelationshipShardContained(context.workspaceRoot, shardPath);
+          if (!relationshipShardBefore.has(shardPath)) {
+            relationshipShardBefore.set(
+              shardPath,
+              existsSync(shardPath) ? readFileSync(shardPath).toString() : null,
+            );
+            relationshipShardBeforeTimes.set(
+              shardPath,
+              readFileTimes(shardPath),
+            );
+          }
+          appendRelationship(path.join(context.workspaceRoot, ".kb"), {
+            type,
+            from,
+            to,
+            created_at: context.clock().toISOString(),
+            created_by: "kibi/upsert",
+            source: "mcp://kibi/upsert",
+          });
+          relationshipShardAfterHash.set(shardPath, fileHash(shardPath));
         }
-        appendRelationship(path.join(context.workspaceRoot, ".kb"), {
-          type,
-          from,
-          to,
-          created_at: context.clock().toISOString(),
-          created_by: "kibi/upsert",
-          source: "mcp://kibi/upsert",
+    }
+
+    // The removals patch the relationship shards and the authored documents
+    // that declare the edges, read again now that this write's own files are
+    // published. They register their rollback like every other file.
+    let removalFiles:
+      | Awaited<
+          ReturnType<
+            typeof import("./delete.js").publishRelationshipRemovalFiles
+          >
+        >
+      | undefined;
+    let retractions: RelationshipInput[] = [];
+    if (batchModule !== undefined && plannedRemoval !== null) {
+      const current =
+        context.fs === undefined
+          ? plannedRemoval
+          : ((await batchModule.planBatchRemovals(
+              input,
+              context,
+              addedRelationships,
+            )) ?? plannedRemoval);
+      retractions = batchModule.retractedEdges(current);
+      if (context.fs !== undefined) {
+        const { publishRelationshipRemovalFiles } = await import("./delete.js");
+        const published = await publishRelationshipRemovalFiles(
+          current,
+          context,
+        );
+        removalFiles = published;
+        saga.add({
+          name: "relationship-removal",
+          rollback: () => published.rollback(),
+          onError: "capture",
         });
-        relationshipShardAfterHash.set(shardPath, fileHash(shardPath));
       }
     }
 
@@ -1190,11 +1303,27 @@ export async function executeUpsert(
         },
       };
     }
-    const transaction = buildUpsertCommitGoal({
+    const payloadEntry = {
       entity: commitEntity ?? validated.entity,
       relationships: validated.relationships,
       skipContradictionCheck: input._skipContradictionCheck === true,
-    });
+    };
+    // A batch commits its facts, the payload and the retracted edges in one
+    // store transaction that checks contradictions once, after all of them.
+    const transaction =
+      batchModule === undefined
+        ? buildUpsertCommitGoal(payloadEntry)
+        : buildUpsertBatchCommitGoal(
+            [
+              ...(facts?.steps ?? []).map((step, index) => ({
+                entity: factEntities[index] ?? step.entity,
+                relationships: step.relationships,
+                skipContradictionCheck: false,
+              })),
+              payloadEntry,
+            ],
+            retractions,
+          );
     const written = await prolog.query(transaction);
     if (!written.success) {
       throw upsertFailure(input.id, written.error, written.errorRecord);
@@ -1204,7 +1333,14 @@ export async function executeUpsert(
     // after Prolog reports success so a failed/rolled-back commit does not
     // disturb callers' view of the current snapshot.
     prolog.invalidateCache?.();
-    changeKind = parseChangeKind(written.bindings.ChangeKind);
+    let batchKinds: Array<"created" | "updated"> = [];
+    if (batchModule !== undefined) {
+      batchKinds = parseUpsertChangeKinds(
+        written.bindings,
+        (facts?.steps.length ?? 0) + 1,
+      );
+      changeKind = batchKinds[batchKinds.length - 1] ?? null;
+    } else changeKind = parseChangeKind(written.bindings.ChangeKind);
     if (changeKind === null) {
       throw new Error(
         `Upsert commit completed without a created/updated result for ${input.id}`,
@@ -1267,6 +1403,23 @@ export async function executeUpsert(
         beforeHash,
         afterHash,
         created: before === null,
+      });
+    }
+    // The files the removals changed are bound to pending-source receipts
+    // like every other published source.
+    for (const write of removalFiles?.sourceWrites ?? []) {
+      if (write.afterHash !== null)
+        writePendingSourceReceipt(
+          context.workspaceRoot,
+          write.path,
+          write.afterHash,
+        );
+      relationshipSourceWrites.push({
+        path: write.path,
+        mode: "write",
+        beforeHash: write.beforeHash,
+        afterHash: write.afterHash as string,
+        created: false,
       });
     }
     const writtenEntity = commitEntity ?? validated.entity;
@@ -1343,10 +1496,19 @@ export async function executeUpsert(
       before: created === 1 ? null : (priorEntity ?? writtenEntity),
       workspaceRoot: context.workspaceRoot,
     });
+    const factsCreated = batchKinds
+      .slice(0, -1)
+      .filter((kind) => kind === "created").length;
+    const factsUpdated = (facts?.steps.length ?? 0) - factsCreated;
     const payload: UpsertPayload = {
-      created,
-      updated: changeKind === "updated" ? 1 : 0,
-      relationships_created: validated.relationships.length,
+      created: created + factsCreated,
+      updated: (changeKind === "updated" ? 1 : 0) + factsUpdated,
+      relationships_created:
+        validated.relationships.length +
+        (facts?.steps.reduce(
+          (sum, step) => sum + step.relationships.length,
+          0,
+        ) ?? 0),
       warnings: [
         ...siblings.warnings,
         ...planRecoveryWarnings,
@@ -1415,10 +1577,24 @@ export async function executeUpsert(
             ],
           }
         : {}),
-      ...(sourceWrite ? { sourceWrites: [sourceWrite.receipt] } : {}),
+      ...(facts !== null
+        ? { stagedFacts: facts.steps.map((step) => step.input.id) }
+        : {}),
+      ...(plannedRemoval !== null
+        ? { removedRelationships: [...plannedRemoval.preflight] }
+        : {}),
+      ...(sourceWrite || factReceipts.length > 0
+        ? {
+            sourceWrites: [
+              ...factReceipts,
+              ...(sourceWrite ? [sourceWrite.receipt] : []),
+            ],
+          }
+        : {}),
       ...(relationshipSourceWrites.length > 0
         ? {
             sourceWrites: [
+              ...factReceipts,
               ...(sourceWrite ? [sourceWrite.receipt] : []),
               ...relationshipSourceWrites,
             ],
@@ -1443,7 +1619,7 @@ export async function executeUpsert(
       content: [
         {
           type: "text",
-          text: `Upserted ${input.id} (${created > 0 ? "created" : "updated"}) with ${relationships.length} relationship(s).`,
+          text: `Upserted ${input.id} (${created > 0 ? "created" : "updated"}) with ${relationships.length} relationship(s)${facts === null ? "" : `, after ${facts.steps.length} planned fact(s) in one atomic batch`}${plannedRemoval === null ? "" : `, removing ${plannedRemoval.preflight.length} relationship(s)`}.`,
         },
         ...siblingStepsText(siblings),
       ],

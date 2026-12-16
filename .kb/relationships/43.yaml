@@ -419,3 +419,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0086aaaca301
+  - type: implements
+    from: SYM-firm-edit-gate-firm-edit-review-plan
+    to: REQ-kb-check-changed-return-one-kb
+    created_at: 2026-12-16T13:31:46.837Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6b6759905a90
+  - type: covered_by
+    from: SYM-firm-edit-gate-firm-edit-review-plan
+    to: TEST-check-firm-edit-review-plan
+    created_at: 2026-12-16T13:31:46.856Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1ff020d77e9b

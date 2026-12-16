@@ -15,13 +15,13 @@ import {
   RELATIONSHIPS_SCHEMA,
 } from "./mutation-schemas.js";
 
-/** kb_upsert's plannedFacts (dryRun only); kb_validate_upsert takes it too. */
+/** kb_upsert's plannedFacts; kb_validate_upsert takes it too. */
 export const PLANNED_FACTS_SCHEMA = {
   type: "array",
   description:
-    "dryRun only. Fact upsert payloads (type, id, properties, optional relationships) that will be written before this payload, typically the applyPlan entries kb_model returned. They are validated in order and staged with the payload, so a requires_predicate or requires_property target that does not exist yet resolves, its claim_key is read from the plan, and the contradiction preview runs against the KB as it would be after the whole batch (result: stagedFacts, whatIf). A conflict the batch would introduce, such as an allow and a deny permission_rule on the same key, is refused as the commit would refuse it. Rejected without dryRun: write the facts first.",
+    "Fact upsert payloads (type, id, properties, optional relationships) written before this payload as one batch, typically the applyPlan entries kb_model returned. They are validated in order and staged with the payload, so a requires_predicate or requires_property target that does not exist yet resolves, its claim_key is read from the plan, and one contradiction preview runs against the KB as it would be after the whole batch (result: stagedFacts, whatIf). A conflict the batch would introduce, such as an allow and a deny permission_rule on the same key, is refused as the commit would refuse it. Without dryRun the batch is atomic: every fact and the payload are written together, or a refusal writes nothing (no files, no store change, no pending-source receipt).",
   [ADVERTISED_DESCRIPTION]:
-    "dryRun only: fact payloads (e.g. kb_model applyPlan entries) staged before this one, so their links resolve.",
+    "Fact payloads (e.g. kb_model applyPlan entries) written before this one as one atomic batch; with dryRun, only previewed.",
   items: {
     type: "object",
     required: ["type", "id", "properties"],
@@ -30,6 +30,26 @@ export const PLANNED_FACTS_SCHEMA = {
       id: { type: "string", minLength: 1 },
       properties: { type: "object" },
       relationships: RELATIONSHIPS_SCHEMA,
+    },
+  },
+} as const;
+
+/** kb_upsert's removeRelationships; kb_validate_upsert takes it too. */
+export const REMOVE_RELATIONSHIPS_SCHEMA = {
+  type: "array",
+  minItems: 1,
+  description:
+    "Relationships to remove in the same call, each {type, from, to} of an existing relationship. They are removed from the compiled store, the relationship shards (.kb/relationships) and the authored documents or symbol manifest that declare them, in one atomic write with this payload and plannedFacts, so a removed edge cannot come back at the next sync. A relationship that does not exist, a duplicate, or one this call also adds is refused and nothing is written. With dryRun, only previewed (the contradiction preview stages the removal).",
+  [ADVERTISED_DESCRIPTION]:
+    "Relationships {type, from, to} to remove in the same atomic write (store, shards, authored sources).",
+  items: {
+    type: "object",
+    additionalProperties: false,
+    required: ["type", "from", "to"],
+    properties: {
+      type: { type: "string", minLength: 1 },
+      from: { type: "string", minLength: 1 },
+      to: { type: "string", minLength: 1 },
     },
   },
 } as const;
@@ -96,7 +116,7 @@ export const upsertSpec = {
   name: "kb_upsert",
   cliName: "upsert",
   description:
-    "Create or update one entity and its relationships. Use it for modeling, updates and every write kb_record does not take (a newly stated rule is one kb_record call). dryRun:true validates without writing. Model prose with kb_model before hand-writing strict property or predicate facts. An update keeps what it leaves out, title and status too: send the changed fields and only the links to add. Kibi derives the semantic inventory fields. Relationship endpoints must already exist. A requirement that contradicts a current one on the same subject is rejected; to replace it, add a `supersedes` link from the new requirement and upsert the old one with status closed. For a requirement send the statement as `document.body` and the reason as `why` (never invent one: write 'Reason not stated'); give other entities a prose body. A requirement write returns its open kb_check steps as nextActions.",
+    "Create or update one entity and its relationships. Use it for modeling, updates and every write kb_record does not take (a newly stated rule is one kb_record call). dryRun:true validates without writing. plannedFacts writes facts and this payload as one atomic batch, and removeRelationships removes relationships in the same atomic write. Model prose with kb_model before hand-writing strict property or predicate facts. An update keeps what it leaves out, title and status too: send the changed fields and only the links to add. Kibi derives the semantic inventory fields. Relationship endpoints must already exist. A requirement that contradicts a current one on the same subject is rejected; to replace it, add a `supersedes` link from the new requirement and upsert the old one with status closed. For a requirement send the statement as `document.body` and the reason as `why` (never invent one: write 'Reason not stated'); give other entities a prose body. A requirement write returns its open kb_check steps as nextActions.",
   inputRecovery: upsertInputRecovery,
   businessInputSchema: {
     type: "object",
@@ -126,6 +146,7 @@ export const upsertSpec = {
           "Validate and preview; writes nothing. Use it as the preflight.",
       },
       plannedFacts: PLANNED_FACTS_SCHEMA,
+      removeRelationships: REMOVE_RELATIONSHIPS_SCHEMA,
       document: UPSERT_DOCUMENT_SCHEMA,
       implementedBy: IMPLEMENTED_BY_SCHEMA,
       dropsReason: DROPS_REASON_SCHEMA,

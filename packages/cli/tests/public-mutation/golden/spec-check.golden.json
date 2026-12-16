@@ -306,6 +306,11 @@
                 "type": "array",
                 "items": {}
               },
+              "firmEditReviewPlan": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "changed:true only. One kb_review_firm_edit input for every firm_edit_unreviewed finding (never firm_edit_breaks_rule): fill each note and statementVersion, then send it. Never cut to the size budget."
+              },
               "operationalError": {
                 "type": "string"
               },

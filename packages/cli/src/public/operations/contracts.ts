@@ -676,6 +676,7 @@ const BASE_DATA_SCHEMAS: Readonly<
     rejection: recordValue,
     stagedFacts: stringArray,
     whatIf: recordValue,
+    removedRelationships: recordArray,
     inventoryApplied: recordArray,
     derivedFields: recordArray,
     siblings: recordArray,
@@ -702,6 +703,16 @@ const BASE_DATA_SCHEMAS: Readonly<
         sourceWrites: recordArray,
         contradictionCheck: recordValue,
         siblings: recordArray,
+        stagedFacts: {
+          ...stringArray,
+          description:
+            "A batch write: the planned facts written ahead of the payload, in order.",
+        },
+        removedRelationships: {
+          ...recordArray,
+          description:
+            "A batch write: the relationships it removed, each {type, from, to}.",
+        },
         inventoryApplied: {
           ...recordArray,
           description:
@@ -743,6 +754,7 @@ const BASE_DATA_SCHEMAS: Readonly<
           rejection: recordValue,
           stagedFacts: stringArray,
           whatIf: recordValue,
+          removedRelationships: recordArray,
           inventoryApplied: recordArray,
           derivedFields: recordArray,
           aliasesApplied: stringArray,
@@ -849,6 +861,11 @@ const BASE_DATA_SCHEMAS: Readonly<
         messages: stringArray,
         staged: recordValue,
         ownerFindings: valueArray,
+        firmEditReviewPlan: {
+          ...recordValue,
+          description:
+            "changed:true only. One kb_review_firm_edit input for every firm_edit_unreviewed finding (never firm_edit_breaks_rule): fill each note and statementVersion, then send it. Never cut to the size budget.",
+        },
         operationalError: stringValue,
         symbolDebt: {
           ...objectData(

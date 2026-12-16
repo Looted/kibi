@@ -149,22 +149,6 @@ describe("validateUpsertForCommit", () => {
 });
 
 describe("executeUpsert", () => {
-  test("refuses planned facts outside a dry run", async () => {
-    await expect(
-      executeUpsert(
-        {
-          type: "req",
-          id: "REQ-1",
-          properties: { title: "R", status: "open" },
-          plannedFacts: [],
-        } as never,
-        ctx({ fs: null }),
-      ),
-    ).rejects.toThrow(
-      "Upsert of REQ-1 rejected: plannedFacts is a dryRun-only input. Write the planned facts first (kb_upsert each, or kb_apply_plan with the kb_model plan), then upsert REQ-1 without plannedFacts.",
-    );
-  });
-
   const prepare = async () => {
     const result = await executeUpsert(
       {

@@ -1,0 +1,15 @@
+{
+  "test_id": "TEST-upsert-batch-atomic",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/cli/tests/consumer/batch-upsert-atomic.test.ts",
+      "./packages/cli/tests/consumer/planned-facts-what-if.test.ts",
+      "./packages/cli/tests/operations-mutation/mutation/upsert.test.ts",
+      "./packages/cli/tests/operations-mutation/mutation/validate-upsert.test.ts"
+    ]
+  ]
+}

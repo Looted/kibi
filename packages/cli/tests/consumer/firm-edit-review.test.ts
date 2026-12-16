@@ -58,6 +58,16 @@ function firmFindings(workspace: ConsumerWorkspace): Json[] {
   );
 }
 
+/** The top-level firmEditReviewPlan of the staged gate's JSON, when it has one. */
+function firmPlan(workspace: ConsumerWorkspace): Json | undefined {
+  const run = workspace.kibi(["check", "--staged", "--format", "json"]);
+  return (
+    JSON.parse(run.stdout) as {
+      structuredContent: { firmEditReviewPlan?: Json };
+    }
+  ).structuredContent.firmEditReviewPlan;
+}
+
 function review(
   workspace: ConsumerWorkspace,
   verdict: "keeps" | "changes",
@@ -119,6 +129,21 @@ describe("firm-edit receipts through the real CLI", () => {
     }
     expect(firmFindings(workspace)).toHaveLength(1);
 
+    // The result carries one ready review input for the unreviewed edit,
+    // with the note and the statement version left for the agent to fill.
+    expect(firmPlan(workspace)).toEqual({
+      reviews: [
+        {
+          requirementId: "REQ-key-expiry",
+          sourceFile: "src/keys.ts",
+          symbol: "expireKey",
+          verdict: "keeps",
+          note: "",
+          statementVersion: "",
+        },
+      ],
+    });
+
     const recorded = review(workspace, "keeps");
     expect(recorded.status, JSON.stringify(recorded)).toBe("success");
     const receiptPath = firmEditReceiptPath(
@@ -143,6 +168,8 @@ describe("firm-edit receipts through the real CLI", () => {
     review(workspace, "changes");
     workspace.git("add", receiptPath);
     expect(firmFindings(workspace)[0]?.id).toBe("firm_edit_breaks_rule");
+    // A recorded "changes" verdict is never offered for a "keeps" overwrite.
+    expect(firmPlan(workspace)).toBeUndefined();
 
     const signoff = workspace.text(["signoff", "--staged"]);
     expect(signoff).toContain(

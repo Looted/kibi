@@ -525,11 +525,16 @@ describe("planned facts", () => {
       storeContext(),
     );
     expect(skipped.structuredContent.valid).toBe(true);
+    // A batch whose payload is not a requirement is checked as well: the
+    // facts it writes can make current requirements contradict.
     const other = await run(
       { ...fact("FACT-9"), plannedFacts: [fact("FACT-1")] },
       storeContext(),
     );
-    expect(other.structuredContent.whatIf?.introduced).toHaveLength(4);
+    expect(other.structuredContent.valid).toBe(false);
+    expect(other.structuredContent.errors?.[0]).toContain(
+      "Contradiction detected",
+    );
   });
 
   test("need a store", async () => {

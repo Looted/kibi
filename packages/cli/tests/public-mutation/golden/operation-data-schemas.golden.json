@@ -864,6 +864,13 @@
         "type": "object",
         "additionalProperties": true
       },
+      "removedRelationships": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
       "inventoryApplied": {
         "type": "array",
         "items": {
@@ -956,6 +963,21 @@
               "type": "object",
               "additionalProperties": true
             }
+          },
+          "stagedFacts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "A batch write: the planned facts written ahead of the payload, in order."
+          },
+          "removedRelationships": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "A batch write: the relationships it removed, each {type, from, to}."
           },
           "inventoryApplied": {
             "type": "array",
@@ -1056,6 +1078,13 @@
           "whatIf": {
             "type": "object",
             "additionalProperties": true
+          },
+          "removedRelationships": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
           },
           "inventoryApplied": {
             "type": "array",
@@ -1411,6 +1440,11 @@
           "ownerFindings": {
             "type": "array",
             "items": {}
+          },
+          "firmEditReviewPlan": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "changed:true only. One kb_review_firm_edit input for every firm_edit_unreviewed finding (never firm_edit_breaks_rule): fill each note and statementVersion, then send it. Never cut to the size budget."
           },
           "operationalError": {
             "type": "string"
