@@ -388,3 +388,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9dca76043a7d
+  - type: implements
+    from: SYM-git-sources-head-requirement-sources
+    to: REQ-kibi-migrate-derive-semantic-inventories-every
+    created_at: 2026-12-16T23:49:48.459Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8d6428f0fbaa
+  - type: covered_by
+    from: SYM-git-sources-head-requirement-sources
+    to: TEST-proof-inventory-rederive-code
+    created_at: 2026-12-16T23:59:04.974Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-600db2d07672
