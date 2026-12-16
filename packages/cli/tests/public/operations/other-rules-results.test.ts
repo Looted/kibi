@@ -46,7 +46,9 @@ function requirement(
 function workspace(others: string[], firmOthers = false): string {
   const root = mkdtempSync(path.join(os.tmpdir(), "kibi-other-rules-result-"));
   roots.push(root);
-  requirement(root, "REQ-refund-cap", CAP);
+  requirement(root, "REQ-refund-cap", CAP, {
+    why: "A refund above the amount paid loses the shop money.",
+  });
   const symbols = [
     ["capRefund", "REQ-refund-cap"],
     ...others.map((id, index) => [`rule${index}`, id] as const),
@@ -365,6 +367,17 @@ describe("kb_review_firm_edit beside a firm requirement", () => {
     ]);
     expect(found.text).toContain("- REQ-refund-audit:");
     expect(found.data.nextActions?.[0]?.reason).toContain(QUESTION);
+  });
+
+  test("puts the ask for a missing reason before the question to the person", async () => {
+    const root = workspace(["REQ-refund-audit"]);
+    requirement(root, "REQ-refund-cap", CAP);
+    const found = await review(root);
+    expect(found.text).toStartWith("No reason is recorded for REQ-refund-cap.");
+    expect(found.data.nextActions?.map((action) => action.operation)).toEqual([
+      "kb_upsert",
+      "ask_person",
+    ]);
   });
 
   test("adds no section when nothing else is on the code path", async () => {

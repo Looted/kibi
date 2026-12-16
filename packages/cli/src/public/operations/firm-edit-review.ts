@@ -41,8 +41,14 @@ import {
   type IndexedSymbol,
   linkedCodeOf,
   loadKnowledgeIndex,
+  readEntitySummary,
   supersedingRequirement,
 } from "@getkibi/agent-core/knowledge-index";
+import {
+  RECORD_REASON_PLACEHOLDER,
+  RECORD_REASON_QUOTE_PLACEHOLDER,
+  recordReasonStep,
+} from "@getkibi/agent-core/reason-text";
 import { KbRejection } from "../../cli-errors.js";
 import type { ExtractionResult } from "../../extractors/markdown.js";
 import { createMaintenanceSourceAnalysisService } from "../../plugins/maintenance-source-analysis.js";
@@ -954,6 +960,41 @@ function reviewsRefusal(
   );
 }
 
+/**
+ * The ask a review puts first for the reviewed firm requirements that record
+ * no reason: the person may have given one while asking for the change, and
+ * the agent is the one placed to record it. `text` names them all; `actions`
+ * holds one ready kb_upsert each, to be filled with the person's words (a
+ * firm requirement's write cites them as `approval_ref`). Undefined when
+ * every reviewed requirement records a reason.
+ */
+export function missingReasonSteps(
+  workspaceRoot: string,
+  requirementIds: readonly string[],
+): { text: string; actions: readonly Record<string, unknown>[] } | undefined {
+  const ids = [...new Set(requirementIds)].filter(
+    (id) =>
+      readEntitySummary(workspaceRoot, id, { doubt: false }).why?.recorded ===
+      false,
+  );
+  const text = recordReasonStep(ids);
+  if (text === undefined) return undefined;
+  return {
+    text,
+    actions: ids.map((id) => ({
+      operation: "kb_upsert",
+      input: {
+        type: "req",
+        id,
+        properties: { approval_ref: RECORD_REASON_QUOTE_PLACEHOLDER },
+        why: RECORD_REASON_PLACEHOLDER,
+      },
+      reason: recordReasonStep([id]) as string,
+      required: true,
+    })),
+  };
+}
+
 export async function executeReviewFirmEdit(
   input: ReviewFirmEditInput,
   context: OperationContext,
@@ -1027,11 +1068,16 @@ export async function executeReviewFirmEdit(
   const others = otherRulesOf(workspaceRoot, [
     ...new Set(planned.map((entry) => entry.receipt.requirementId)),
   ]);
+  const reasonAsk = missingReasonSteps(
+    workspaceRoot,
+    planned.map((entry) => entry.receipt.requirementId),
+  );
   return {
     content: [
       {
         type: "text",
         text: [
+          ...(reasonAsk === undefined ? [] : [reasonAsk.text]),
           `${dryRun ? "Would record" : "Recorded"} ${planned.length} firm-edit review${planned.length === 1 ? "" : "s"}: ${lines.join("; ")}.`,
           "A receipt is the agent's judgment, not the person's approval; it stops matching when the requirement or the code changes.",
           ...(inDoubt.length > 0
@@ -1072,9 +1118,15 @@ export async function executeReviewFirmEdit(
           }
         : {}),
       ...(check === undefined ? {} : check.fields),
-      ...(others === undefined
+      ...(others === undefined ? {} : { otherRules: others.rules }),
+      ...(reasonAsk === undefined && others === undefined
         ? {}
-        : { otherRules: others.rules, nextActions: [others.nextAction] }),
+        : {
+            nextActions: [
+              ...(reasonAsk?.actions ?? []),
+              ...(others === undefined ? [] : [others.nextAction]),
+            ],
+          }),
     },
   };
 }
