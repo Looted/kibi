@@ -1,10 +1,22 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import * as path from "node:path";
 import {
   describeMovedSymbolLinks,
   moveRenamedSymbolLinks,
 } from "../../../src/commands/sync/symbol-renames.js";
+import {
+  coordinateIdentityHash,
+  coordinateSourceHash,
+  writeCoordinateArtifact,
+} from "../../../src/extractors/symbol-coordinates.js";
 import {
   createTempDir,
   git,
@@ -190,6 +202,20 @@ export function countSentToday(userId: string): number {
     expect(readFileSync(manifest, "utf8")).toBe(MANIFEST);
   });
 
+  test("two records sharing a title are not told apart and not moved", () => {
+    write(
+      ".kb/symbols.yaml",
+      `${MANIFEST}${MANIFEST.split("\n").slice(1).join("\n").replace("SYM-service-count", "SYM-service-count-2")}`,
+    );
+    commit("duplicate titles");
+    write(
+      "src/service.ts",
+      SERVICE.replaceAll("countRefundsToday", "countRefundsSent"),
+    );
+
+    expect(moveRenamedSymbolLinks(manifest, root)).toEqual([]);
+  });
+
   test("a symbol with no links is not moved", () => {
     write(
       ".kb/symbols.yaml",
@@ -214,6 +240,233 @@ export function countSentToday(userId: string): number {
     expect(moveRenamedSymbolLinks(manifest, root)).toEqual([]);
     expect(
       moveRenamedSymbolLinks(path.join(root, ".kb/none.yaml"), root),
+    ).toEqual([]);
+  });
+});
+
+describe("moveRenamedSymbolLinks history reads", () => {
+  let log: string;
+  let originalPath: string | undefined;
+
+  /** Puts a `git` ahead on PATH that records the subcommand of every call. */
+  function recordGitCalls(): void {
+    const realGit = execFileSync("which", ["git"], { encoding: "utf8" }).trim();
+    const bin = path.join(root, "..", `${path.basename(root)}-bin`);
+    mkdirSync(bin, { recursive: true });
+    log = path.join(bin, "calls.log");
+    writeFileSync(log, "");
+    const shim = path.join(bin, "git");
+    writeFileSync(
+      shim,
+      `#!/bin/sh\necho "$1" >> "${log}"\nexec "${realGit}" "$@"\n`,
+    );
+    chmodSync(shim, 0o755);
+    originalPath = process.env.PATH;
+    process.env.PATH = `${bin}${path.delimiter}${originalPath}`;
+  }
+
+  function gitCalls(): string[] {
+    return readFileSync(log, "utf8").split("\n").filter(Boolean);
+  }
+
+  function bind(
+    items: Array<{ id: string; title: string; reason?: string }>,
+    file: string,
+    bytes: string,
+  ): void {
+    const records: Record<string, never> = {};
+    for (const item of items)
+      (records as Record<string, unknown>)[item.id] = {
+        sourceFile: file,
+        sourceLine: 1,
+        sourceColumn: 1,
+        sourceEndLine: 1,
+        sourceEndColumn: 2,
+        identityHash: coordinateIdentityHash({
+          id: item.id,
+          title: item.title,
+          sourceFile: file,
+          granularity_reason: item.reason,
+        }),
+        sourceHash: coordinateSourceHash(bytes),
+      };
+    write(".kb/symbol-coordinates.yaml", writeCoordinateArtifact(records));
+  }
+
+  afterEach(() => {
+    if (originalPath !== undefined) process.env.PATH = originalPath;
+    originalPath = undefined;
+  });
+
+  const COARSE_MANIFEST = `symbols:
+  - id: SYM-service-suite
+    title: refund service behaviour
+    sourceFile: src/service.ts
+    granularity_reason: module-level-behavior
+    status: active
+    relationships:
+      - type: implements
+        target: REQ-refund-limit
+`;
+
+  test("a file holding only whole-file records is not searched for renames", () => {
+    write(".kb/symbols.yaml", COARSE_MANIFEST);
+    commit("coarse only");
+    recordGitCalls();
+
+    expect(moveRenamedSymbolLinks(manifest, root)).toEqual([]);
+    expect(gitCalls()).toEqual([]);
+  });
+
+  test("a declaration renamed in a file that also holds a whole-file record keeps its links", () => {
+    write(
+      ".kb/symbols.yaml",
+      COARSE_MANIFEST + MANIFEST.replace("symbols:\n", ""),
+    );
+    commit("coarse and declarations");
+    write(
+      "src/service.ts",
+      SERVICE.replaceAll("countRefundsToday", "countRefundsSent"),
+    );
+    commit("rename");
+
+    const moved = moveRenamedSymbolLinks(manifest, root);
+
+    expect(moved.map((row) => [row.id, row.from, row.to])).toEqual([
+      ["SYM-service-count", "countRefundsToday", "countRefundsSent"],
+    ]);
+    expect(readFileSync(manifest, "utf8")).toContain(
+      "title: refund service behaviour",
+    );
+  });
+
+  test("a legacy-link record is still searched for a rename", () => {
+    write(
+      ".kb/symbols.yaml",
+      MANIFEST.replace(
+        "    status: active\n    relationships:\n      - type: implements\n        target: REQ-refund-limit\n  - id: SYM-service-count",
+        "    granularity_reason: legacy-link\n    status: active\n    relationships:\n      - type: implements\n        target: REQ-refund-limit\n  - id: SYM-service-count",
+      ),
+    );
+    commit("legacy link");
+    write(
+      "src/service.ts",
+      SERVICE.replaceAll(
+        "assertWithinRefundQuota",
+        "isWithinRefundQuota",
+      ).replaceAll("countRefundsToday", "countRefundsSent"),
+    );
+    commit("rename");
+
+    expect(moveRenamedSymbolLinks(manifest, root).map((row) => row.to)).toEqual(
+      ["isWithinRefundQuota", "countRefundsSent"],
+    );
+  });
+
+  test("a file whose every linked record is bound to its current bytes is not searched", () => {
+    bind(
+      [
+        { id: "SYM-service-check-limit", title: "assertWithinRefundQuota" },
+        { id: "SYM-service-count", title: "countRefundsToday" },
+      ],
+      "src/service.ts",
+      SERVICE,
+    );
+    recordGitCalls();
+
+    expect(moveRenamedSymbolLinks(manifest, root)).toEqual([]);
+    expect(gitCalls()).toEqual([]);
+  });
+
+  test("a rename is found when the coordinates were bound to the file before the change", () => {
+    bind(
+      [
+        { id: "SYM-service-check-limit", title: "assertWithinRefundQuota" },
+        { id: "SYM-service-count", title: "countRefundsToday" },
+      ],
+      "src/service.ts",
+      SERVICE,
+    );
+    write(
+      "src/service.ts",
+      SERVICE.replaceAll("countRefundsToday", "countRefundsSent"),
+    );
+    commit("rename");
+
+    expect(moveRenamedSymbolLinks(manifest, root).map((row) => row.to)).toEqual(
+      ["countRefundsSent"],
+    );
+  });
+
+  test("a rename is found when only some records are bound to the current bytes", () => {
+    const renamed = SERVICE.replaceAll("countRefundsToday", "countRefundsSent");
+    write("src/service.ts", renamed);
+    commit("rename");
+    // The file hash matches for the first record, whose record is bound; the
+    // second keeps its old title and has no coordinates of its own.
+    bind(
+      [{ id: "SYM-service-check-limit", title: "assertWithinRefundQuota" }],
+      "src/service.ts",
+      renamed,
+    );
+
+    expect(moveRenamedSymbolLinks(manifest, root).map((row) => row.to)).toEqual(
+      ["countRefundsSent"],
+    );
+  });
+
+  test("a rename is found when a bound record's title was changed after the coordinates were written", () => {
+    const renamed = SERVICE.replaceAll("countRefundsToday", "countRefundsSent");
+    write("src/service.ts", renamed);
+    commit("rename");
+    bind(
+      [
+        { id: "SYM-service-check-limit", title: "assertWithinRefundQuota" },
+        { id: "SYM-service-count", title: "countRefundsSent" },
+      ],
+      "src/service.ts",
+      renamed,
+    );
+
+    expect(existsSync(path.join(root, ".kb/symbol-coordinates.yaml"))).toBe(
+      true,
+    );
+    expect(moveRenamedSymbolLinks(manifest, root).map((row) => row.to)).toEqual(
+      ["countRefundsSent"],
+    );
+  });
+
+  test("an unreadable coordinates file does not hide a rename", () => {
+    write(".kb/symbol-coordinates.yaml", "coordinates: [unclosed");
+    write(
+      "src/service.ts",
+      SERVICE.replaceAll("countRefundsToday", "countRefundsSent"),
+    );
+    commit("rename");
+
+    expect(moveRenamedSymbolLinks(manifest, root)).toHaveLength(1);
+  });
+
+  test("a manifest with a YAML error or without symbols moves nothing", () => {
+    write(".kb/symbols-broken.yaml", `${MANIFEST}  - [broken\n`);
+    write(".kb/symbols-bad-root.yaml", "symbols: [\n");
+    write(".kb/symbols-scalar.yaml", "symbols: text\nother: [\n");
+    write(".kb/symbols-mixed.yaml", "symbols:\n  - plain\n  - [broken\n");
+    write(".kb/symbols.yaml", "other: 1\n");
+
+    for (const name of ["symbols-scalar", "symbols-mixed"])
+      expect(
+        moveRenamedSymbolLinks(path.join(root, `.kb/${name}.yaml`), root),
+      ).toEqual([]);
+    expect(moveRenamedSymbolLinks(manifest, root)).toEqual([]);
+    expect(
+      moveRenamedSymbolLinks(path.join(root, ".kb/symbols-broken.yaml"), root),
+    ).toEqual([]);
+    expect(
+      moveRenamedSymbolLinks(
+        path.join(root, ".kb/symbols-bad-root.yaml"),
+        root,
+      ),
     ).toEqual([]);
   });
 });
