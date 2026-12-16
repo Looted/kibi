@@ -11,9 +11,10 @@ tags:
 semantic_text: A governing requirement's reason in the kb_search answer shall be shown whole when it is at most 1,200 characters; a longer one is cut with the opening sentences and the closing sentence kept, and the answer shall say how many sentences were left out and the kb_query call that shows it whole.
 rationale: In a benchmark run kb_search cut a long reason, carried parts included, to about its first sentence, and the agent never saw the rest and could not tell it was cut. The owner approved showing a reason whole up to 1,200 characters and marking a longer cut with the sentences left out and the call that shows it whole. The earlier 280-character limit was chosen to hold the answer under its 16 KB budget across up to five governing requirements; that concern still holds, so five reasons of 1,200 characters (at most about 6,000) fit it and the byte-budget trim still cuts a reason, with a note, before dropping a requirement.
 origin:
-  kind: agent
-  ref: Statement relayed from the owner's approval of this wording (the earlier statement, at most 280 characters, was approved 2026-11-16); the owner records the approval of this one.
-  recorded_at: '2026-12-16T09:02:02.581Z'
+  kind: human
+  ref: 'Statement approved as written on 2026-12-16: "Approve the 1,200 rule". Statement: "A governing requirement''s reason in the kb_search answer shall be shown whole when it is at most 1,200 characters; a longer one is cut with the opening sentences and the closing sentence kept, and the answer shall say how many sentences were left out and the kb_query call that shows it whole."'
+  approved_by: maintainer
+  recorded_at: '2026-12-16T09:16:50.888Z'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
 semantic_source_hash: 6e40060dee4cf3225fe91042a65bbf65cb6cba8294df694c5f048e9e6181f9b3
@@ -46,4 +47,4 @@ In a benchmark run kb_search cut a long reason, carried parts included, to about
 
 ## Source
 
-> Statement relayed from the owner's approval of this wording; supersedes the 2026-11-16 statement "A requirement's reason in the kb_search answer shall be at most 280 characters", approved by the maintainer. The owner records the approval of this one.
+> Statement approved as written on 2026-12-16: "Approve the 1,200 rule". Statement: "A governing requirement's reason in the kb_search answer shall be shown whole when it is at most 1,200 characters; a longer one is cut with the opening sentences and the closing sentence kept, and the answer shall say how many sentences were left out and the kb_query call that shows it whole."
