@@ -924,3 +924,170 @@ describe("code contradictions", () => {
     ).toEqual([]);
   });
 });
+
+describe("a firm requirement with no recorded reason", () => {
+  const ASK = (id: string) =>
+    `No reason is recorded for ${id}. Record the reason the person gave as why (kb_upsert or kb_record), in their words, or say they gave none.`;
+  const document = (context: string) =>
+    `---\nid: REQ-key-expiry\ntitle: t\nstatus: open\n---\n\n${STATEMENT}\n${context}`;
+  const warnings = (
+    diagnostics: ReturnType<typeof gate>,
+  ): ReturnType<typeof gate> =>
+    diagnostics.filter((entry) => entry.id === "firm_reason_missing");
+  const withDocument = (
+    text: string | undefined,
+  ): Partial<FirmEditGateOptions> => ({
+    readRequirementText: () => text,
+  });
+
+  test("warns without blocking, naming the requirement, the ask and the call that records it", () => {
+    const [warning, ...rest] = warnings(
+      gate([symbol("expireKey"), symbol("renderKey")], {
+        extra: withDocument(document("")),
+      }),
+    );
+    expect(rest).toEqual([]);
+    expect(warning).toEqual({
+      id: "firm_reason_missing",
+      severity: "warning",
+      blocking: false,
+      category: "requirement",
+      entityId: "REQ-key-expiry",
+      files: ["src/keys.ts"],
+      docs: ["docs/entity-schema.md"],
+      message: ASK("REQ-key-expiry"),
+      suggestion: expect.stringContaining(
+        '"why":"<the reason the person gave, in their words>"',
+      ),
+      evidence: {
+        requirement: "REQ-key-expiry",
+        reasonInput: {
+          type: "req",
+          id: "REQ-key-expiry",
+          properties: {
+            approval_ref: "<the person's words that gave the reason, quoted>",
+          },
+          why: "<the reason the person gave, in their words>",
+        },
+      },
+    });
+    expect(warning?.suggestion).toContain('send why "Reason not stated"');
+    expect(warning?.suggestion).toContain("does not block the commit");
+  });
+
+  test("a recorded reason, or the person's recorded answer that they gave none, adds no warning", () => {
+    for (const context of [
+      "\n## Context\n\nKeys that never expire stay valid after their holder leaves.\n",
+      "\n## Context\n\nReason not stated.\n",
+    ])
+      expect(
+        warnings(
+          gate([symbol("expireKey")], {
+            extra: withDocument(document(context)),
+          }),
+        ),
+        context,
+      ).toEqual([]);
+  });
+
+  test("a requirement whose document cannot be read, or that is not firm or current, adds none", () => {
+    expect(
+      warnings(gate([symbol("expireKey")], { extra: withDocument(undefined) })),
+    ).toEqual([]);
+    expect(warnings(gate([symbol("expireKey")]))).toEqual([]);
+    for (const extra of [
+      { firmness: "default" },
+      { status: "superseded" },
+    ] as const)
+      expect(
+        warnings(
+          gate([symbol("expireKey")], {
+            requirements: { "REQ-key-expiry": req("REQ-key-expiry", extra) },
+            extra: withDocument(document("")),
+          }),
+        ),
+      ).toEqual([]);
+    expect(
+      warnings(
+        gate([symbol("expireKey")], {
+          extra: {
+            ...withDocument(document("")),
+            supersededBy: () => "REQ-new",
+          },
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  test("the document for the warning comes from readReasonDocument before readRequirementText", () => {
+    expect(
+      warnings(
+        gate([symbol("expireKey")], {
+          extra: {
+            readReasonDocument: () => document(""),
+            readRequirementText: () => document("\n## Context\n\nA reason.\n"),
+          },
+        }),
+      ),
+    ).toHaveLength(1);
+  });
+
+  test("it is warned about even when the change restates the requirement or the edit is reviewed", () => {
+    expect(
+      warnings(
+        gate([symbol("expireKey")], {
+          changed: ["REQ-key-expiry"],
+          extra: withDocument(document("")),
+        }),
+      ),
+    ).toHaveLength(1);
+  });
+
+  test("one warning per requirement, at most five, then one that counts the rest", () => {
+    const ids = Array.from({ length: 8 }, (_, index) => `REQ-r${index}`);
+    const symbols = ids.flatMap((id) => [
+      symbol(`f-${id}`, { reqLinks: [id] }),
+      symbol(`g-${id}`, { reqLinks: [id] }),
+    ]);
+    const found = warnings(
+      gate(symbols, {
+        requirements: Object.fromEntries(ids.map((id) => [id, req(id)])),
+        extra: withDocument(document("")),
+      }),
+    );
+    expect(found.map((entry) => entry.entityId)).toEqual([
+      "REQ-r0",
+      "REQ-r1",
+      "REQ-r2",
+      "REQ-r3",
+      "REQ-r4",
+      undefined,
+    ]);
+    expect(found.slice(0, 5).every((entry) => entry.blocking === false)).toBe(
+      true,
+    );
+    expect(found[5]).toMatchObject({
+      severity: "warning",
+      blocking: false,
+      message: "3 more firm requirements record no reason.",
+      files: ["src/keys.ts"],
+    });
+    const six = warnings(
+      gate(symbols.slice(0, 12), {
+        requirements: Object.fromEntries(ids.map((id) => [id, req(id)])),
+        extra: withDocument(document("")),
+      }),
+    );
+    expect(six[5]?.message).toBe("1 more firm requirement records no reason.");
+  });
+
+  test("the warnings follow the blocking findings", () => {
+    const found = gate([symbol("expireKey")], {
+      extra: withDocument(document("")),
+    });
+    expect(found.map((entry) => entry.id)).toEqual([
+      "firm_edit_unreviewed",
+      "firm_reason_missing",
+    ]);
+  });
+});

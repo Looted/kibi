@@ -552,3 +552,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-777dfb66173c
+  - type: assumes
+    from: SCEN-NEG-check-reason-warning-blocks
+    to: FACT-NEG-check-reason-warning-blocks
+    created_at: 2026-12-16T17:00:32.817Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ba30c9dfaf4f

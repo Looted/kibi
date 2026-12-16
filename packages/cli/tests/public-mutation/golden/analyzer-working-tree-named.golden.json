@@ -5,8 +5,12 @@
       "severity": "info",
       "blocking": false,
       "category": "requirement",
-      "files": ["src/fresh.ts"],
-      "docs": ["docs/symbol-traceability-taxonomy.md"],
+      "files": [
+        "src/fresh.ts"
+      ],
+      "docs": [
+        "docs/symbol-traceability-taxonomy.md"
+      ],
       "message": "No symbol in src/fresh.ts is linked to a requirement, so this check finds no owner for it; that does not mean no recorded rule covers the behavior it implements.",
       "suggestion": "kb_search({query:\"<the behavior>\", sourceLocations:[{path:\"src/fresh.ts\"}]}) for a requirement that already describes it. If none does and the change adds behavior, record a requirement with a scenario and link it with implements as part of this change; if behavior is unchanged, say so in the final report.",
       "evidence": {
@@ -18,8 +22,12 @@
       "severity": "info",
       "blocking": false,
       "category": "requirement",
-      "files": ["src/loose.ts"],
-      "docs": ["docs/symbol-traceability-taxonomy.md"],
+      "files": [
+        "src/loose.ts"
+      ],
+      "docs": [
+        "docs/symbol-traceability-taxonomy.md"
+      ],
       "message": "No symbol in src/loose.ts is linked to a requirement, so this check finds no owner for it; that does not mean no recorded rule covers the behavior it implements.",
       "suggestion": "kb_search({query:\"<the behavior>\", sourceLocations:[{path:\"src/loose.ts\"}]}) for a requirement that already describes it. If none does and the change adds behavior, record a requirement with a scenario and link it with implements as part of this change; if behavior is unchanged, say so in the final report.",
       "evidence": {
@@ -32,15 +40,21 @@
       "blocking": false,
       "category": "requirement",
       "entityId": "REQ-upload",
-      "files": ["src/upload.ts"],
-      "docs": ["docs/symbol-traceability-taxonomy.md"],
+      "files": [
+        "src/upload.ts"
+      ],
+      "docs": [
+        "docs/symbol-traceability-taxonomy.md"
+      ],
       "message": "The change edits upload, which implements REQ-upload [firm: ask before changing]: \"Uploads keep their name.\" Kibi compared links and facts, not the code with this statement, so no violation here does not mean the change keeps it.",
       "suggestion": "Confirm the changed code still does what REQ-upload says. If it no longer does, the request conflicts with a rule a person set: stop and ask whether to change REQ-upload; change it only with their words in origin.ref, and say in the final answer which rule changed.",
       "evidence": {
         "requirement": "REQ-upload",
         "firmness": "firm",
         "statement": "Uploads keep their name.",
-        "symbols": ["upload"]
+        "symbols": [
+          "upload"
+        ]
       }
     },
     {
@@ -49,8 +63,12 @@
       "blocking": true,
       "category": "requirement",
       "entityId": "REQ-upload",
-      "files": ["src/upload.ts"],
-      "docs": ["docs/entity-schema.md"],
+      "files": [
+        "src/upload.ts"
+      ],
+      "docs": [
+        "docs/entity-schema.md"
+      ],
       "message": "The change edits code that implements REQ-upload, a firm rule the person set, without a current review of that code: upload in src/upload.ts (no review recorded). Statement [version 6e2a2513]: \"Uploads keep their name.\"",
       "suggestion": "Read the changed code against the whole statement of REQ-upload. Only if it does everything the statement says, write a one-line note on why and the statement version 6e2a2513 into this input and send it to kb_review_firm_edit (without MCP: pipe it to kibi review-firm-edit --input -), then stage the receipt it writes: {\"reviews\":[{\"requirementId\":\"REQ-upload\",\"sourceFile\":\"src/upload.ts\",\"symbol\":\"upload\",\"verdict\":\"keeps\",\"note\":\"\",\"statementVersion\":\"\"}]}. The receipt is your judgment, not the person's approval. If this change makes any part of it false, set verdict \"changes\" and ask the person before keeping the change, naming that part. If the code before this change already said otherwise, the record may be stale: set verdict \"contradicted\" with the version and a note on what the code does, and ask the person which holds.",
       "evidence": {
@@ -79,12 +97,42 @@
       }
     },
     {
+      "id": "firm_reason_missing",
+      "severity": "warning",
+      "blocking": false,
+      "category": "requirement",
+      "entityId": "REQ-upload",
+      "files": [
+        "src/upload.ts"
+      ],
+      "docs": [
+        "docs/entity-schema.md"
+      ],
+      "message": "No reason is recorded for REQ-upload. Record the reason the person gave as why (kb_upsert or kb_record), in their words, or say they gave none.",
+      "suggestion": "Ask the person for the reason if they have not given one, then call kb_upsert (without MCP: pipe the input to kibi upsert --input -) with {\"type\":\"req\",\"id\":\"REQ-upload\",\"properties\":{\"approval_ref\":\"<the person's words that gave the reason, quoted>\"},\"why\":\"<the reason the person gave, in their words>\"}, replacing the placeholders with their words and the words that gave the reason. If they gave none, send why \"Reason not stated\" instead; that is their answer on record, and this warning stops. Never write a reason of your own. This warning does not block the commit.",
+      "evidence": {
+        "requirement": "REQ-upload",
+        "reasonInput": {
+          "type": "req",
+          "id": "REQ-upload",
+          "properties": {
+            "approval_ref": "<the person's words that gave the reason, quoted>"
+          },
+          "why": "<the reason the person gave, in their words>"
+        }
+      }
+    },
+    {
       "id": "symbol_semantic_review_needed",
       "severity": "warning",
       "blocking": false,
       "category": "symbol",
-      "files": ["src/fresh.ts"],
-      "docs": ["docs/symbol-traceability-taxonomy.md"],
+      "files": [
+        "src/fresh.ts"
+      ],
+      "docs": [
+        "docs/symbol-traceability-taxonomy.md"
+      ],
       "message": "Changed behavioral symbol fresh is in a file no requirement owns, so no recorded intent covers the behavior it has after this change",
       "suggestion": "If the change adds or alters behavior, record it as part of this change; that is part of finishing it, not a separate request, so it needs no permission: kb_search({query:\"<the behavior>\", sourceLocations:[{path:\"src/fresh.ts\"}]}) for a requirement that already describes it and link fresh to it; if none does, kb_upsert a requirement with a scenario and link the symbol with implements. If behavior is unchanged (a refactor, renaming), say so in the final report instead.",
       "evidence": {
@@ -96,8 +144,12 @@
       "severity": "warning",
       "blocking": false,
       "category": "symbol",
-      "files": ["src/loose.ts"],
-      "docs": ["docs/symbol-traceability-taxonomy.md"],
+      "files": [
+        "src/loose.ts"
+      ],
+      "docs": [
+        "docs/symbol-traceability-taxonomy.md"
+      ],
       "message": "Changed behavioral symbol loose is in a file no requirement owns, so no recorded intent covers the behavior it has after this change",
       "suggestion": "If the change adds or alters behavior, record it as part of this change; that is part of finishing it, not a separate request, so it needs no permission: kb_search({query:\"<the behavior>\", sourceLocations:[{path:\"src/loose.ts\"}]}) for a requirement that already describes it and link loose to it; if none does, kb_upsert a requirement with a scenario and link the symbol with implements. If behavior is unchanged (a refactor, renaming), say so in the final report instead.",
       "evidence": {
@@ -109,8 +161,12 @@
       "severity": "warning",
       "blocking": false,
       "category": "symbol",
-      "files": ["src/upload.ts"],
-      "docs": ["docs/symbol-traceability-taxonomy.md"],
+      "files": [
+        "src/upload.ts"
+      ],
+      "docs": [
+        "docs/symbol-traceability-taxonomy.md"
+      ],
       "message": "Changed behavioral symbol upload needs semantic review against linked Kibi coverage: REQ-upload",
       "suggestion": "Use kb_search and kb_query for src/upload.ts, then verify that REQ-upload actually describe and test the changed behavior or UI copy. Update Kibi links or requirements/tests while the edit context is fresh.",
       "evidence": {
@@ -118,7 +174,11 @@
       }
     }
   ],
-  "sourceFiles": ["src/fresh.ts", "src/loose.ts", "src/upload.ts"],
+  "sourceFiles": [
+    "src/fresh.ts",
+    "src/loose.ts",
+    "src/upload.ts"
+  ],
   "extractedSymbols": [
     {
       "id": "c1a094aaab0ffea5",
@@ -172,7 +232,9 @@
           "end": 4
         }
       ],
-      "linkedEntityIds": ["REQ-upload"]
+      "linkedEntityIds": [
+        "REQ-upload"
+      ]
     }
   ],
   "linkedEntities": [

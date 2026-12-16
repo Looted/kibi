@@ -1678,14 +1678,14 @@ symbols:
     status: active
     granularity_reason: legacy-link
     relationships:
-      - type: implements
-        target: REQ-kibi-impact-next-actions
       - type: covered_by
         target: TEST-cli-staged-impact-enforcement
       - type: covered_by
         target: TEST-search-answer-hygiene
       - type: implements
         target: REQ-kb-check-unverified-requirement-statements
+      - type: implements
+        target: REQ-kibi-impact-next-actions
   - id: SYM-cli-impact-buildNextActions
     title: buildNextActions
     sourceFile: packages/cli/src/public/impact/summaries.ts
@@ -42141,7 +42141,11 @@ symbols:
       recorded_at: 2026-11-16T19:29:17.773Z
     relationships:
       - type: covered_by
+        target: TEST-check-asks-missing-firm-reason
+      - type: covered_by
         target: TEST-check-changed-commit-verdict
+      - type: implements
+        target: REQ-check-asks-missing-firm-reason
       - type: implements
         target: REQ-check-changed-commit-verdict
   - id: SYM-changed-check-changed-check-summary
@@ -57225,3 +57229,54 @@ symbols:
         target: REQ-search-answer-statement-length
       - type: implements
         target: REQ-search-result-leads-with-governing
+  - id: SYM-test-check-asks-missing-firm-reason
+    title: kb_check asks for the reason a firm requirement lacks suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/firm-reason-warning.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T14:36:09.945Z
+    relationships:
+      - type: executable_for
+        target: TEST-check-asks-missing-firm-reason
+  - id: SYM-firm-edit-gate-record-reason-input
+    title: recordReasonInput
+    sourceFile: packages/cli/src/public/impact/firm-edit-gate.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T14:37:40.828Z
+    relationships:
+      - type: covered_by
+        target: TEST-check-asks-missing-firm-reason
+      - type: implements
+        target: REQ-check-asks-missing-firm-reason
+  - id: SYM-knowledge-index-requirement-reason-state
+    title: requirementReasonState
+    sourceFile: packages/agent-core/src/knowledge-index.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T14:37:43.007Z
+    relationships:
+      - type: covered_by
+        target: TEST-check-asks-missing-firm-reason
+      - type: implements
+        target: REQ-check-asks-missing-firm-reason
+  - id: SYM-firm-edit-gate-missing-reason-diagnostics
+    title: missingReasonDiagnostics
+    sourceFile: packages/cli/src/public/impact/firm-edit-gate.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T14:39:00.157Z
+    relationships:
+      - type: covered_by
+        target: TEST-check-asks-missing-firm-reason
+      - type: implements
+        target: REQ-check-asks-missing-firm-reason

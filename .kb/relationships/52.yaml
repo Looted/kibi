@@ -643,3 +643,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-acd0f60a1a9c
+  - type: validates
+    from: TEST-check-asks-missing-firm-reason
+    to: REQ-check-asks-missing-firm-reason
+    created_at: 2026-12-16T14:36:13.484Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0c6f4d3a7b93
+  - type: validates
+    from: TEST-check-asks-missing-firm-reason
+    to: SCEN-check-asks-missing-firm-reason
+    created_at: 2026-12-16T14:36:13.559Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1b4717c42b54
+  - type: validates
+    from: TEST-check-asks-missing-firm-reason
+    to: SCEN-NEG-check-asks-missing-firm-reason
+    created_at: 2026-12-16T14:36:13.613Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d5b43cb65a17
+  - type: validates
+    from: TEST-check-asks-missing-firm-reason
+    to: SCEN-check-reason-warning-not-blocking
+    created_at: 2026-12-16T17:00:37.820Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a45c95c833ad
+  - type: validates
+    from: TEST-check-asks-missing-firm-reason
+    to: SCEN-NEG-check-reason-warning-blocks
+    created_at: 2026-12-16T17:00:37.886Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2d6424e66514

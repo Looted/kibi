@@ -9510,6 +9510,7 @@ function recordedReason(rationale, body) {
   const field = proseExcerpt(withoutChangeNotes([rationale ?? ""]), MAX_REASON_CHARS);
   if (field && !NO_REASON_STATED.test(field))
     return withPurpose({ text: field, from: "rationale" }, withoutChangeNotes([rationale ?? ""]));
+  const gaveNone = Boolean(field && NO_REASON_STATED.test(field));
   const sections = [];
   let current;
   let fenced = false;
@@ -9536,7 +9537,8 @@ function recordedReason(rationale, body) {
     if (found)
       return withPurpose({ text: found.text, from }, found.content);
   }
-  return;
+  const statesNone = sections.some(([name, content]) => REASON_SECTIONS.some(([pattern]) => pattern.test(name)) && NO_REASON_STATED.test(proseExcerpt(withoutChangeNotes(content), MAX_REASON_CHARS) ?? ""));
+  return gaveNone || statesNone ? { none: true } : undefined;
 }
 var SPEAKING_ORIGINS = new Set(["human", "agent", "import"]);
 function firstParagraph(lines) {
@@ -9737,6 +9739,10 @@ function readSummaryHead(workspaceRoot, entityId, withShardLinks = true) {
   } catch {
     return { id: entityId };
   }
+  return summaryOfHead(workspaceRoot, entityId, head, whole, lane, withShardLinks);
+}
+function summaryOfHead(workspaceRoot, entityId, head, whole, lane, withShardLinks) {
+  const requirement = lane[1] === "requirements";
   const lines = head.split(/\r?\n/);
   if (lines[0].trim() !== "---")
     return { id: entityId };
@@ -9879,7 +9885,9 @@ function readSummaryHead(workspaceRoot, entityId, withShardLinks = true) {
   }
   if (requirement && closed) {
     const reason = recordedReason(rationale, lines.slice(bodyStart));
-    if (reason) {
+    if (reason && "none" in reason) {
+      summary.why = { recorded: false, gaveNone: true };
+    } else if (reason) {
       const speaking = SPEAKING_ORIGINS.has(String(originKind));
       const by = origin.approved_by || (speaking ? originKind : undefined);
       const on = /^\d{4}-\d{2}-\d{2}/.exec(String(origin.recorded_at))?.[0];

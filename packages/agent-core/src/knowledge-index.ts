@@ -883,7 +883,14 @@ export type EntityReason =
        */
       purpose?: string;
     }
-  | { recorded: false };
+  | {
+      recorded: false;
+      /**
+       * The document says "Reason not stated": the person gave no reason,
+       * and that is on record. Absent when it says nothing about why.
+       */
+      gaveNone?: true;
+    };
 
 /** Characters of a recorded reason a summary keeps. */
 export const MAX_REASON_CHARS = 280;
@@ -1076,6 +1083,7 @@ function recordedReason(
       from: "rationale" | "why_this_changed" | "section";
       purpose?: string;
     }
+  | { none: true }
   | undefined {
   const field = proseExcerpt(
     withoutChangeNotes([rationale ?? ""]),
@@ -1088,6 +1096,7 @@ function recordedReason(
       { text: field, from: "rationale" as const },
       withoutChangeNotes([rationale ?? ""]),
     );
+  const gaveNone = Boolean(field && NO_REASON_STATED.test(field));
   // rationale: a placeholder entry in place of the empty list is a string,
   // whose one-character name matches no reason heading.
   // Stryker disable next-line ArrayDeclaration
@@ -1119,7 +1128,14 @@ function recordedReason(
     if (found)
       return withPurpose({ text: found.text as string, from }, found.content);
   }
-  return undefined;
+  const statesNone = sections.some(
+    ([name, content]) =>
+      REASON_SECTIONS.some(([pattern]) => pattern.test(name)) &&
+      NO_REASON_STATED.test(
+        proseExcerpt(withoutChangeNotes(content), MAX_REASON_CHARS) ?? "",
+      ),
+  );
+  return gaveNone || statesNone ? { none: true } : undefined;
 }
 
 /** Origin kinds that name who a reason came from. */
@@ -1468,6 +1484,49 @@ function readSummaryHead(
     return { id: entityId };
   }
 
+  return summaryOfHead(
+    workspaceRoot,
+    entityId,
+    head,
+    whole,
+    lane,
+    withShardLinks,
+  );
+}
+
+/**
+ * Whether a requirement document records why the requirement exists, read
+ * from its text as `readEntitySummary` reads the file: `recorded` when a
+ * reason is there, `none` when it only says "Reason not stated" (the person
+ * gave none), `missing` when it says nothing about why. Undefined when the
+ * text is not a requirement document.
+ */
+export function requirementReasonState(
+  requirementId: string,
+  documentText: string,
+): "recorded" | "none" | "missing" | undefined {
+  const why = summaryOfHead(
+    "",
+    requirementId,
+    documentText,
+    true,
+    ["REQ-", "requirements"],
+    false,
+  ).why;
+  if (why === undefined) return undefined;
+  if (why.recorded) return "recorded";
+  return why.gaveNone === true ? "none" : "missing";
+}
+
+function summaryOfHead(
+  workspaceRoot: string,
+  entityId: string,
+  head: string,
+  whole: boolean,
+  lane: readonly [prefix: string, lane: string],
+  withShardLinks: boolean,
+): EntitySummary {
+  const requirement = lane[1] === "requirements";
   const lines = head.split(/\r?\n/);
   if ((lines[0] as string).trim() !== "---") return { id: entityId };
   const summary: EntitySummary = { id: entityId };
@@ -1607,7 +1666,9 @@ function readSummaryHead(
   }
   if (requirement && closed) {
     const reason = recordedReason(rationale, lines.slice(bodyStart));
-    if (reason) {
+    if (reason && "none" in reason) {
+      summary.why = { recorded: false, gaveNone: true };
+    } else if (reason) {
       const speaking = SPEAKING_ORIGINS.has(String(originKind));
       const by = origin.approved_by || (speaking ? originKind : undefined);
       const on = /^\d{4}-\d{2}-\d{2}/.exec(String(origin.recorded_at))?.[0];

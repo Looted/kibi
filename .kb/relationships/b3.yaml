@@ -566,3 +566,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-407c912668c6
+  - type: implements
+    from: SYM-firm-edit-gate-record-reason-input
+    to: REQ-check-asks-missing-firm-reason
+    created_at: 2026-12-16T14:37:42.329Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-084ff5970904
+  - type: covered_by
+    from: SYM-firm-edit-gate-record-reason-input
+    to: TEST-check-asks-missing-firm-reason
+    created_at: 2026-12-16T14:37:42.348Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-60d207ff12a4
