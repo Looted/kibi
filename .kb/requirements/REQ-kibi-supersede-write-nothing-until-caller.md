@@ -22,6 +22,7 @@ logic_claims:
   - CLAIM-C462C8D4EF38D8FF
 id: REQ-kibi-supersede-write-nothing-until-caller
 type: req
+required_evidence: tested
 ---
 `kibi supersede` must write nothing until the caller sends the hash of the plan it returned.
 

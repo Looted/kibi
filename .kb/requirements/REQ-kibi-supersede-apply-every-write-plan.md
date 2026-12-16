@@ -22,6 +22,7 @@ logic_claims:
   - CLAIM-A44485E1C4BA973F
 id: REQ-kibi-supersede-apply-every-write-plan
 type: req
+required_evidence: tested
 ---
 `kibi supersede` must apply every write of a plan or none of them.
 

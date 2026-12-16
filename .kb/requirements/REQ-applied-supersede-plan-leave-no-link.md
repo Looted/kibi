@@ -22,6 +22,7 @@ logic_claims:
   - CLAIM-C67618238A7342F7
 id: REQ-applied-supersede-plan-leave-no-link
 type: req
+required_evidence: tested
 ---
 An applied supersede plan must leave no link from a symbol, scenario or test to the superseded requirement, except a link the input names as kept.
 
