@@ -354,7 +354,12 @@ describe("analyzeStagedFileCoverage", () => {
       ".kb/requirements/REQ-a.md": req("REQ-a"),
     };
     const result = analyzeStagedFileCoverage(
-      [staged(SYMBOLS, { analysisDepth: "metadata" })],
+      [
+        staged(SYMBOLS, {
+          analysisDepth: "metadata",
+          content: head[SYMBOLS],
+        }),
+      ],
       reader(head),
     );
     expect(result.files[0]?.requirementIds).toStrictEqual(["REQ-a"]);
@@ -438,7 +443,8 @@ describe("analyzeStagedFileCoverage", () => {
     );
     expect(result.files[0]).toStrictEqual(
       record("src/a.py", {
-        requirementIds: ["REQ-a", "REQ-b", "REQ-c", "REQ-d"],
+        // The deleted and renamed-away shards no longer own the file.
+        requirementIds: ["REQ-c", "REQ-d"],
         evidencePaths: [
           ".kb/relationships/gone.yaml",
           ".kb/relationships/moved.yaml",
@@ -708,10 +714,11 @@ describe("analyzeStagedFileCoverage", () => {
         ],
         reader(head),
       );
-      // Head ownership still counts; the manifest change is the evidence.
+      // The file survives without the manifest, so it has no owner left; the
+      // manifest change is the evidence.
       expect(result.files[0]).toStrictEqual(
         record("src/a.py", {
-          requirementIds: ["REQ-a"],
+          requirementIds: [],
           evidencePaths: [SYMBOLS],
         }),
       );
@@ -831,7 +838,7 @@ describe("analyzeStagedFileCoverage default git reader", () => {
 });
 
 describe("analyzeStagedFileCoverage over a generated working tree", () => {
-  // The expected digest was produced by the analysis that re-parsed every
+  // The digest was produced by the analysis that re-parsed every
   // relationship shard and staged entity document once per staged file; it
   // now parses each once and must answer identically.
   function corpus() {
@@ -922,6 +929,6 @@ describe("analyzeStagedFileCoverage over a generated working tree", () => {
     expect(result.diagnostics.length).toBeGreaterThan(0);
     expect(
       createHash("sha256").update(JSON.stringify(result)).digest("hex"),
-    ).toBe("1e7339dbfc5cec208fa3b082494b1953fb65b09b93a9d258c7fbeee3c99f4ffd");
+    ).toBe("f35807b120ab07faeb198e323ac3b09bd779dbc83212947f18e3f400fae48d45");
   });
 });

@@ -41093,7 +41093,7 @@ symbols:
   - id: SYM-staged-declaration-stripCommentsAndWhitespace
     title: normalizeDeclarationText
     status: active
-    sourceFile: packages/cli/src/traceability/staged-declaration-change.ts
+    sourceFile: packages/agent-core/src/declaration-text.ts
     symbol_role: behavioral
     origin:
       kind: agent
@@ -41516,11 +41516,13 @@ symbols:
       - type: covered_by
         target: TEST-firm-edit-keeps-attests-statement
       - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: covered_by
         target: TEST-kibi-staged-firm-edit-gate
       - type: implements
         target: REQ-kibi-firm-edit-finding-names-tool
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate
+        target: REQ-kibi-staged-firm-edit-gate-v2
   - id: SYM-cli-firm-edit-review-state
     title: reviewState
     status: active
@@ -41531,9 +41533,13 @@ symbols:
       recorded_at: 2026-11-16T07:00:01.068Z
     relationships:
       - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: covered_by
         target: TEST-kibi-staged-firm-edit-gate
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
+      - type: implements
+        target: REQ-kibi-staged-firm-edit-gate-v2
   - id: SYM-test-kibi-signoff-firm-edit-receipts
     title: Signoff firm-edit receipt suite
     status: active
@@ -45296,9 +45302,13 @@ symbols:
       recorded_at: 2026-11-16T21:23:43.210Z
     relationships:
       - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: covered_by
         target: TEST-kibi-staged-firm-edit-gate
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
+      - type: implements
+        target: REQ-kibi-staged-firm-edit-gate-v2
   - id: SYM-cli-firm-requirement-restated
     title: firmRequirementRestated
     status: active
@@ -45309,9 +45319,13 @@ symbols:
       recorded_at: 2026-11-16T21:23:50.521Z
     relationships:
       - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: covered_by
         target: TEST-kibi-staged-firm-edit-gate
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
+      - type: implements
+        target: REQ-kibi-staged-firm-edit-gate-v2
   - id: SYM-cli-firm-symbol-edited
     title: firmSymbolEdited
     status: active
@@ -45322,9 +45336,13 @@ symbols:
       recorded_at: 2026-11-16T21:23:58.006Z
     relationships:
       - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: covered_by
         target: TEST-kibi-staged-firm-edit-gate
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
+      - type: implements
+        target: REQ-kibi-staged-firm-edit-gate-v2
   - id: SYM-cli-removed-symbol-records
     title: removedSymbolRecords
     status: active
@@ -45335,9 +45353,13 @@ symbols:
       recorded_at: 2026-11-16T21:24:05.483Z
     relationships:
       - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: covered_by
         target: TEST-kibi-staged-firm-edit-gate
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
+      - type: implements
+        target: REQ-kibi-staged-firm-edit-gate-v2
   - id: SYM-cli-removed-firm-symbol
     title: RemovedFirmSymbol
     status: active
@@ -45370,9 +45392,13 @@ symbols:
       recorded_at: 2026-11-16T21:24:26.898Z
     relationships:
       - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: covered_by
         target: TEST-kibi-staged-firm-edit-gate
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
+      - type: implements
+        target: REQ-kibi-staged-firm-edit-gate-v2
   - id: SYM-cli-staged-firm-edit-input
     title: StagedFirmEditInput
     status: active
@@ -45451,9 +45477,13 @@ symbols:
       recorded_at: 2026-11-16T21:25:00.750Z
     relationships:
       - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: covered_by
         target: TEST-kibi-staged-firm-edit-gate
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate
+      - type: implements
+        target: REQ-kibi-staged-firm-edit-gate-v2
   - id: SYM-merge-train-settings-from-env
     title: settingsFromEnv
     status: active
@@ -57184,6 +57214,319 @@ symbols:
         target: TEST-search-result-leads-with-governing
       - type: implements
         target: REQ-search-result-leads-with-governing
+  - id: SYM-test-kibi-staged-firm-edit-comment-only
+    title: Staged firm-edit comment-only suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/firm-edit-comment-only.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:34:40.624Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-staged-firm-edit-comment-only
+  - id: SYM-agent-core-plain-line-comment
+    title: plainLineComment
+    status: active
+    sourceFile: packages/agent-core/src/declaration-text.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:37:53.972Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: implements
+        target: REQ-kibi-plain-line-comment-classifier
+  - id: SYM-agent-core-plain-comment-language
+    title: plainCommentLanguage
+    status: active
+    sourceFile: packages/agent-core/src/declaration-text.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:37:59.786Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: implements
+        target: REQ-kibi-plain-line-comment-classifier
+  - id: SYM-agent-core-code-lines
+    title: CodeLines
+    status: active
+    sourceFile: packages/agent-core/src/declaration-text.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:38:05.463Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+  - id: SYM-agent-core-firm-edit-code
+    title: FirmEditCode
+    status: active
+    sourceFile: packages/agent-core/src/firm-edit-review.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:38:10.721Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+  - id: SYM-agent-core-firm-edit-code-hash
+    title: firmEditCodeHash
+    status: active
+    sourceFile: packages/agent-core/src/firm-edit-review.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:38:15.755Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: implements
+        target: REQ-kibi-firm-edit-gate-and-review-share-code-hash
+  - id: SYM-agent-core-firm-edit-file
+    title: firmEditFile
+    status: active
+    sourceFile: packages/agent-core/src/firm-edit-review.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:38:20.630Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: implements
+        target: REQ-kibi-firm-edit-gate-and-review-share-code-hash
+  - id: SYM-agent-core-firm-edit-file-hash
+    title: firmEditFileHash
+    status: active
+    sourceFile: packages/agent-core/src/firm-edit-review.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:38:25.906Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: implements
+        target: REQ-kibi-firm-edit-gate-and-review-share-code-hash
+  - id: SYM-agent-core-firm-edit-own-code
+    title: firmEditOwnCode
+    status: active
+    sourceFile: packages/agent-core/src/firm-edit-review.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:38:31.419Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-firm-edit-receipts
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: implements
+        target: REQ-kibi-firm-edit-receipts
+  - id: SYM-agent-core-plain-comment-only-edit
+    title: plainCommentOnlyEdit
+    status: active
+    sourceFile: packages/agent-core/src/firm-edit-review.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:38:36.766Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: implements
+        target: REQ-kibi-plain-line-comment-classifier
+  - id: SYM-agent-core-parse-firm-edit-receipt
+    title: parseFirmEditReceipt
+    status: active
+    sourceFile: packages/agent-core/src/firm-edit-review.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:38:41.935Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: implements
+        target: REQ-kibi-firm-edit-gate-and-review-share-code-hash
+  - id: SYM-agent-core-serialize-firm-edit-receipt
+    title: serializeFirmEditReceipt
+    status: active
+    sourceFile: packages/agent-core/src/firm-edit-review.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:38:47.160Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: implements
+        target: REQ-kibi-firm-edit-gate-and-review-share-code-hash
+  - id: SYM-cli-symbol-code
+    title: symbolCode
+    status: active
+    sourceFile: packages/cli/src/public/impact/firm-edit-code.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:38:52.857Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: implements
+        target: REQ-kibi-firm-edit-gate-and-review-share-code-hash
+  - id: SYM-cli-file-code
+    title: fileCode
+    status: active
+    sourceFile: packages/cli/src/public/impact/firm-edit-code.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:38:58.477Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: implements
+        target: REQ-kibi-firm-edit-gate-and-review-share-code-hash
+  - id: SYM-cli-plain-comment-only-change
+    title: plainCommentOnlyChange
+    status: active
+    sourceFile: packages/cli/src/public/impact/firm-edit-code.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:39:03.136Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: implements
+        target: REQ-kibi-plain-line-comment-classifier
+  - id: SYM-cli-plain-comment-only-file-change
+    title: plainCommentOnlyFileChange
+    status: active
+    sourceFile: packages/cli/src/public/impact/firm-edit-code.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:39:07.806Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: implements
+        target: REQ-kibi-plain-line-comment-classifier
+  - id: SYM-builtin-declaration-start
+    title: declarationStart
+    status: active
+    sourceFile: packages/plugin-builtin/src/symbols/ts-morph-shared.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:39:11.915Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: implements
+        target: REQ-kibi-plain-line-comment-classifier
+  - id: SYM-builtin-variable-declaration-start
+    title: variableDeclarationStart
+    status: active
+    sourceFile: packages/plugin-builtin/src/symbols/ts-morph-shared.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:39:16.082Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: implements
+        target: REQ-kibi-plain-line-comment-classifier
+  - id: SYM-agent-core-firm-edit-receipt
+    title: FirmEditReceipt
+    status: active
+    sourceFile: packages/agent-core/src/firm-edit-review.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:39:24.681Z
+  - id: SYM-agent-core-firm-edit-code-options
+    title: FirmEditCodeOptions
+    status: active
+    sourceFile: packages/agent-core/src/firm-edit-review.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:39:29.811Z
+  - id: SYM-builtin-test-r-i-c-h--v1--s-y-m-b-o-l-s
+    title: RICH_V1_SYMBOLS
+    status: active
+    sourceFile: packages/plugin-builtin/tests/symbols-fixtures.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:39:38.442Z
+  - id: SYM-builtin-test-r-i-c-h--v2--s-y-m-b-o-l-s
+    title: RICH_V2_SYMBOLS
+    status: active
+    sourceFile: packages/plugin-builtin/tests/symbols-fixtures.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:39:42.111Z
+  - id: SYM-builtin-test-p-a-i-r-s--v2--s-y-m-b-o-l-s
+    title: PAIRS_V2_SYMBOLS
+    status: active
+    sourceFile: packages/plugin-builtin/tests/symbols-fixtures.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:39:46.428Z
+  - id: SYM-builtin-test-a-n-o-n--v2--s-y-m-b-o-l-s
+    title: ANON_V2_SYMBOLS
+    status: active
+    sourceFile: packages/plugin-builtin/tests/symbols-fixtures.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:39:51.334Z
+  - id: SYM-builtin-test-t-y-p-e-d--j-s--v2
+    title: TYPED_JS_V2
+    status: active
+    sourceFile: packages/plugin-builtin/tests/symbols-fixtures.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:39:55.041Z
+  - id: SYM-agent-core-code-lines-fn
+    title: codeLines
+    status: active
+    sourceFile: packages/agent-core/src/declaration-text.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:43:07.190Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: implements
+        target: REQ-kibi-plain-line-comment-classifier
+  - id: SYM-agent-core-firm-edit-code-fn
+    title: firmEditCode
+    status: active
+    sourceFile: packages/agent-core/src/firm-edit-review.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:43:11.039Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-firm-edit-comment-only
+      - type: implements
+        target: REQ-kibi-firm-edit-gate-and-review-share-code-hash
   - id: SYM-test-upsert-batch-atomic
     title: A kb_upsert batch writes everything or nothing suite
     status: active

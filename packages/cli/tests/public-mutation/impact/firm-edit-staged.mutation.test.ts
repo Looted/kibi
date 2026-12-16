@@ -8,6 +8,9 @@ import { stagedFirmEditGateOptions } from "../../../src/public/impact/firm-edit-
 import type { StagedFile } from "../../../src/traceability/git-staged.js";
 import type { ExtractedSymbol } from "../../../src/traceability/symbol-extract.js";
 
+/** A symbol that links no requirement and owns no hunk. */
+const sym = (name: string) => ({ name, reqLinks: [], hunkRanges: [] });
+
 const REQ = ".kb/requirements/REQ-a.md";
 const doc = (statement: string, status = "open") =>
   `---\nid: REQ-a\ntitle: A\nstatus: ${status}\nsemantic_text: ${statement}\n---\n\n${statement}\n`;
@@ -51,7 +54,7 @@ function options(
       { path: "src/gone.ts", status: "D", hunkRanges: [] },
     ] as StagedFile[],
     extractAll: async (file) =>
-      [{ name: `all-${file.path}` }] as unknown as ExtractedSymbol[],
+      [sym(`all-${file.path}`)] as unknown as ExtractedSymbol[],
     extractBase: async () => [],
     changedPaths: new Set(["src/a.ts"]),
     knowledge: [result(requirement())],
@@ -71,8 +74,8 @@ describe("stagedFirmEditGateOptions", () => {
   test("every symbol of each staged file with text, and where lines were only removed", async () => {
     const gate = await options();
     expect([...gate.symbolsByFile]).toEqual([
-      ["src/a.ts", [{ name: "all-src/a.ts" }]],
-      ["src/b.ts", [{ name: "all-src/b.ts" }]],
+      ["src/a.ts", [sym("all-src/a.ts")]],
+      ["src/b.ts", [sym("all-src/b.ts")]],
     ] as never);
     expect([...(gate.deletedAfterByFile ?? [])]).toEqual([
       ["src/a.ts", [2]],
@@ -151,16 +154,16 @@ describe("stagedFirmEditGateOptions", () => {
       knowledge,
       extractAll: async (file) =>
         (file.path === "src/a.ts"
-          ? [{ name: "kept" }, { name: "plain" }]
-          : [{ name: "stray" }]) as unknown as ExtractedSymbol[],
+          ? [sym("kept"), sym("plain")]
+          : [sym("stray")]) as unknown as ExtractedSymbol[],
       extractBase: async (file) => {
         asked.push(file.oldPath ?? file.path);
         return [
-          { name: "kept" },
-          { name: "hidden" },
-          { name: "plain" },
-          { name: "dropped" },
-          { name: "stray" },
+          sym("kept"),
+          sym("hidden"),
+          sym("plain"),
+          sym("dropped"),
+          sym("stray"),
         ] as unknown as ExtractedSymbol[];
       },
     });
@@ -186,10 +189,8 @@ describe("stagedFirmEditGateOptions", () => {
         reads += 1;
         return [record("stray", "src/old.ts")];
       },
-      extractAll: async () =>
-        [{ name: "stray" }] as unknown as ExtractedSymbol[],
-      extractBase: async () =>
-        [{ name: "stray" }] as unknown as ExtractedSymbol[],
+      extractAll: async () => [sym("stray")] as unknown as ExtractedSymbol[],
+      extractBase: async () => [sym("stray")] as unknown as ExtractedSymbol[],
     });
     expect(moved.removedSymbols).toEqual([]);
     expect(reads).toBe(1);
@@ -264,14 +265,13 @@ describe("stagedFirmEditGateOptions", () => {
         record("retry", "src/calc.ts"),
         record("encoded", "src/bin.ts"),
       ],
-      extractAll: async () =>
-        [{ name: "kept" }] as unknown as ExtractedSymbol[],
+      extractAll: async () => [sym("kept")] as unknown as ExtractedSymbol[],
       extractBase: async (file) => {
         asked.push(file.oldPath ?? file.path);
         return [
-          { name: "kept" },
-          { name: "retry" },
-          { name: "encoded" },
+          sym("kept"),
+          sym("retry"),
+          sym("encoded"),
         ] as unknown as ExtractedSymbol[];
       },
     });

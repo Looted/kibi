@@ -26,10 +26,9 @@ import {
 import {
   FIRM_EDIT_RECEIPT_VERSION,
   FIRM_EDIT_REMOVED_CODE_HASH,
+  type FirmEditCode,
   type FirmEditReceipt,
   type FirmEditVerdict,
-  firmEditCodeHash,
-  firmEditFileHash,
   firmEditLegacyReceiptPath,
   firmEditReceiptPath,
   firmEditStatementHash,
@@ -61,6 +60,7 @@ import {
   normalizeRepoRelativePath,
   resolveWorkspaceSourceAbsolute,
 } from "../../utils/repo-relative-path.js";
+import { fileCode, symbolCode } from "../impact/firm-edit-code.js";
 import {
   implementedRequirementIds,
   isCurrentFirmRequirement,
@@ -285,6 +285,34 @@ type Planned = {
   };
 };
 
+type ReviewedCode = {
+  codeHash: string;
+  startLine: number;
+  endLine: number;
+  /** How the hash was taken (see `firmEditCode`); absent for a removal. */
+  codeLines?: number;
+  stripFrom?: number;
+};
+
+/**
+ * The reviewed span with what the receipt must say about how its hash was
+ * taken: only what differs from reading every line of the span, so a receipt
+ * for code with no plain comment taken out is the one recorded before.
+ */
+function reviewedSpan(
+  code: FirmEditCode,
+  startLine: number,
+  endLine: number,
+): ReviewedCode {
+  return {
+    codeHash: code.hash,
+    startLine,
+    endLine,
+    ...(code.lines === endLine - startLine + 1 ? {} : { codeLines: code.lines }),
+    ...(code.stripFrom === 0 ? {} : { stripFrom: code.stripFrom }),
+  };
+}
+
 /** The record of the knowledge that links the file's declaration to the requirement. */
 function linkingRecord(
   knowledge: readonly ExtractionResult[],
@@ -302,8 +330,6 @@ function linkingRecord(
       ),
   );
 }
-
-type ReviewedCode = { codeHash: string; startLine: number; endLine: number };
 
 /**
  * The code of the reviewed symbol: a placed declaration, else a coarse
@@ -328,17 +354,15 @@ async function reviewedCode(input: {
     implementedRequirementIds(symbol).includes(requirementId),
   );
   const symbol = implementing.find((candidate) => candidate.name === name);
-  if (symbol !== undefined)
-    return {
-      // The extractor's span always lies inside the text it read.
-      codeHash: firmEditCodeHash(
-        content as string,
-        symbol.location.startLine,
-        symbol.location.endLine,
-      ) as string,
-      startLine: symbol.location.startLine,
-      endLine: symbol.location.endLine,
-    };
+  if (symbol !== undefined) {
+    // The extractor's span always lies inside the text it read.
+    const code = symbolCode(content as string, symbol) as FirmEditCode;
+    return reviewedSpan(
+      code,
+      symbol.location.startLine,
+      symbol.location.endLine,
+    );
+  }
   // A declaration HEAD has that the file no longer declares (the file is
   // deleted, emptied or moved, or the declaration is gone or no longer
   // exported) is reviewed as removed, as the commit gate judges it. So is one
@@ -374,12 +398,10 @@ async function reviewedCode(input: {
   // gate judges it: an edit anywhere in the file is reviewed, and a file the
   // workspace removed is reviewed as removed.
   const coarse = indexed.find((candidate) => candidate.title === name);
-  if (coarse !== undefined && content !== undefined)
-    return {
-      codeHash: firmEditFileHash(content),
-      startLine: 1,
-      endLine: content.split(/\r?\n/).length,
-    };
+  if (coarse !== undefined && content !== undefined) {
+    const code = fileCode(content, sourceFile, declared);
+    return reviewedSpan(code, 1, content.split(/\r?\n/).length);
+  }
   if (
     coarse !== undefined &&
     deps.readHead(workspaceRoot, sourceFile) !== undefined

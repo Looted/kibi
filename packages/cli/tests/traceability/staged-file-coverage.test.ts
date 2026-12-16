@@ -234,4 +234,80 @@ describe("staged file-level coverage", () => {
       evidencePaths: [".kb/symbols.yaml"],
     });
   });
+
+  it("asks for an owner when the change removes the last link of a file it edits", () => {
+    const root = createRepo();
+    mkdirSync(join(root, ".kb", "requirements"), { recursive: true });
+    mkdirSync(join(root, "web"), { recursive: true });
+    writeFileSync(
+      join(root, ".kb", "requirements", "REQ-theme.md"),
+      "---\nid: REQ-theme\ntype: req\ntitle: Theme\nstatus: open\ncreated_at: 2026-09-14T00:00:00Z\nupdated_at: 2026-09-14T00:00:00Z\n---\nTheme behavior.\n",
+    );
+    writeFileSync(
+      join(root, ".kb", "symbols.yaml"),
+      "symbols:\n  - id: SYM-theme\n    title: Theme styles\n    sourceFile: web/theme.css\n    granularity_reason: config-artifact\n    links: [REQ-theme]\n",
+    );
+    writeFileSync(join(root, "web", "theme.css"), "a { color: red; }\n");
+    git(root, "add", ".");
+    git(root, "commit", "-m", "baseline");
+    process.chdir(root);
+
+    // The file survives and loses its only implements link in the same change.
+    writeFileSync(join(root, "web", "theme.css"), "a { color: blue; }\n");
+    writeFileSync(join(root, ".kb", "symbols.yaml"), "symbols: []\n");
+    git(root, "add", "web/theme.css", ".kb/symbols.yaml");
+    const result = analyzeStagedFileCoverage(getStagedInventory());
+    expect(
+      result.files.find((file) => file.path === "web/theme.css"),
+    ).toMatchObject({ status: "M", requirementIds: [] });
+    expect(result.diagnostics).toContainEqual(
+      expect.objectContaining({
+        id: "staged_file_ownership_missing",
+        path: "web/theme.css",
+      }),
+    );
+
+    // Another link left in place keeps the file owned and its evidence reviewed.
+    writeFileSync(
+      join(root, ".kb", "symbols.yaml"),
+      "symbols:\n  - id: SYM-theme\n    title: Theme styles\n    sourceFile: web/theme.css\n    granularity_reason: config-artifact\n    links: [REQ-theme]\n",
+    );
+    git(root, "add", ".kb/symbols.yaml");
+    const kept = analyzeStagedFileCoverage(getStagedInventory());
+    expect(
+      kept.files.find((file) => file.path === "web/theme.css"),
+    ).toMatchObject({ requirementIds: ["REQ-theme"] });
+    expect(kept.diagnostics).toContainEqual(
+      expect.objectContaining({
+        id: "staged_file_impact_review_needed",
+        path: "web/theme.css",
+      }),
+    );
+  });
+
+  it("still shows the head ownership of a deleted file", () => {
+    const root = createRepo();
+    mkdirSync(join(root, ".kb", "requirements"), { recursive: true });
+    mkdirSync(join(root, "web"), { recursive: true });
+    writeFileSync(
+      join(root, ".kb", "requirements", "REQ-theme.md"),
+      "---\nid: REQ-theme\ntype: req\ntitle: Theme\nstatus: open\ncreated_at: 2026-09-14T00:00:00Z\nupdated_at: 2026-09-14T00:00:00Z\n---\nTheme behavior.\n",
+    );
+    writeFileSync(
+      join(root, ".kb", "symbols.yaml"),
+      "symbols:\n  - id: SYM-theme\n    title: Theme styles\n    sourceFile: web/theme.css\n    granularity_reason: config-artifact\n    links: [REQ-theme]\n",
+    );
+    writeFileSync(join(root, "web", "theme.css"), "a { color: red; }\n");
+    git(root, "add", ".");
+    git(root, "commit", "-m", "baseline");
+    process.chdir(root);
+
+    writeFileSync(join(root, ".kb", "symbols.yaml"), "symbols: []\n");
+    git(root, "rm", "web/theme.css");
+    git(root, "add", ".kb/symbols.yaml");
+    const result = analyzeStagedFileCoverage(getStagedInventory());
+    expect(
+      result.files.find((file) => file.path === "web/theme.css"),
+    ).toMatchObject({ status: "D", requirementIds: ["REQ-theme"] });
+  });
 });
