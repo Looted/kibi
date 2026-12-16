@@ -22,9 +22,14 @@ interface CoverageOptions {
   migrationPredicateMinScore?: string;
   format?: "json" | "table";
   cases?: boolean;
+  exits?: boolean | string[];
 }
 
 export async function coverageCommand(options: CoverageOptions): Promise<void> {
+  if (options.exits !== undefined && options.exits !== false) {
+    await exitsReport(options);
+    return;
+  }
   // The command prints the whole report; kb_coverage keeps to its budget.
   const result = await executeReportingSpec(
     coverageSpec,
@@ -168,4 +173,40 @@ function mutantLines(report: MutantReport | undefined): string[] {
     );
   }
   return lines;
+}
+
+const EXITS_SHOWN = 10;
+
+// Report-only: the exits of the code implementing each requirement. Nothing
+// here reads or changes proof status, and nothing is written to the KB.
+async function exitsReport(options: CoverageOptions): Promise<void> {
+  const { auditClaimExits } = await import("../traceability/claim-exits.js");
+  const only = Array.isArray(options.exits) ? options.exits : [];
+  const audit = auditClaimExits(process.cwd(), { only });
+  if (options.format === "json") {
+    console.log(JSON.stringify(audit, null, 2));
+    return;
+  }
+  const lines: string[] = [
+    `${audit.requirements.length} requirements with implementing symbols (${audit.symbols.unresolved} of ${audit.symbols.implementing} symbols not walked)`,
+  ];
+  for (const report of audit.requirements) {
+    if (report.exits === 0) continue;
+    const done = Object.values(report.discharged).reduce((a, b) => a + b, 0);
+    lines.push(
+      `${report.requirement}: ${report.exits} exits, ${done} discharged (vacuous ${report.discharged.vacuous}, owned elsewhere ${report.discharged.owned_elsewhere}, claim condition ${report.discharged.claim_condition}), ${report.unaccounted} unaccounted`,
+    );
+    for (const row of report.rows
+      .filter((r) => !r.discharge)
+      .slice(0, EXITS_SHOWN)) {
+      lines.push(
+        `  #${row.rank} ${row.exitId} ${row.kind} ${row.file}:${row.line} ${row.predicate}`,
+        `    reads: ${row.reads
+          .slice(0, 8)
+          .map((read) => read.text)
+          .join(", ")}${row.reads.length > 8 ? ", ..." : ""}`,
+      );
+    }
+  }
+  console.log(lines.join("\n"));
 }

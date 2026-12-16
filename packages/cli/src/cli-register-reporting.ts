@@ -220,6 +220,10 @@ export function registerReportingCommands(program: Command): void {
       "Print the edge cases derived from each requirement's typed claims, with their predicted outcome and covering scenarios",
       false,
     )
+    .option(
+      "--exits [reqs...]",
+      "Report-only: list the exits of the code implementing each requirement (or the named ones) where a subject can stop being judged (skip, abort, miss), unaccounted first",
+    )
     .option("--format <format>", "Output format: json|table", "table")
     .option("--json", "Alias for --format json")
     .option("--kb <name>", KB_OPTION_DESCRIPTION)
