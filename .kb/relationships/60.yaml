@@ -328,3 +328,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-edfb3fff62fa
+  - type: executable_for
+    from: SYM-test-supersede-applies-every-write-or-none
+    to: TEST-supersede-applies-every-write-or-none
+    created_at: 2026-12-16T15:03:27.166Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2065665c775e

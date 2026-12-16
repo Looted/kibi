@@ -713,3 +713,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2dada9c90a8e
+  - type: verified_by
+    from: REQ-kibi-supersede-write-nothing-until-caller
+    to: TEST-supersede-writes-nothing-without-plan-hash
+    created_at: 2026-12-16T15:04:06.273Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9a3a6a33bbdf
+  - type: constrains
+    from: REQ-kibi-supersede-write-nothing-until-caller
+    to: FACT-SUBJECT-9B026964D414883C
+    created_at: 2026-12-16T15:08:08.613Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-66cabb6fa6fa
+  - type: requires_property
+    from: REQ-kibi-supersede-write-nothing-until-caller
+    to: FACT-PROP-C7DCC7425798814D
+    created_at: 2026-12-16T15:08:08.650Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c02f0ce9ab16
+  - type: specified_by
+    from: REQ-kibi-supersede-write-nothing-until-caller
+    to: SCEN-kibi-supersede-write-nothing-until-caller
+    created_at: 2026-12-16T15:09:24.763Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1411187dd7e2
+  - type: specified_by
+    from: REQ-kibi-supersede-write-nothing-until-caller
+    to: SCEN-NEG-kibi-supersede-write-nothing-until-caller-HASH
+    created_at: 2026-12-16T15:09:24.813Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ec50e35aec1d

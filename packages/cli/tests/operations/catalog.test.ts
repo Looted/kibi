@@ -23,6 +23,7 @@ const EXPECTED_CLI_NAMES = {
   kb_upsert: "upsert",
   kb_record: "record",
   kb_delete: "delete",
+  kb_supersede: "supersede",
   kb_check: "check",
   kb_sparql_remote: "sparql-remote",
   kb_compile_intent: "compile-intent",
@@ -57,9 +58,9 @@ const VALID_EFFECTS = new Set([
 ]);
 
 describe("public operation catalog", () => {
-  test("contains exactly the 27 unique operations and CLI routes", () => {
-    expect(OPERATION_CATALOG).toHaveLength(27);
-    expect(new Set(OPERATION_CATALOG.map(({ name }) => name)).size).toBe(27);
+  test("contains exactly the 28 unique operations and CLI routes", () => {
+    expect(OPERATION_CATALOG).toHaveLength(28);
+    expect(new Set(OPERATION_CATALOG.map(({ name }) => name)).size).toBe(28);
     expect(
       Object.fromEntries(
         OPERATION_CATALOG.map(({ name, cliName }) => [name, cliName]),

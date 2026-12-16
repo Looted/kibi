@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-supersede-leaves-no-link-to-superseded",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/cli/tests/consumer/supersede.test.ts"
+    ]
+  ]
+}

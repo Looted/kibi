@@ -619,3 +619,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a41eae7dd9dd
+  - type: executable_for
+    from: SYM-test-supersede-leaves-no-link-to-superseded
+    to: TEST-supersede-leaves-no-link-to-superseded
+    created_at: 2026-12-16T15:03:22.297Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5778ee3625a0

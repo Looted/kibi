@@ -1,10 +1,10 @@
 ---
-title: A Kibi catalog operation shall be one of the 27 operations the catalog names
+title: A Kibi catalog operation shall be one of the 28 operations the catalog names
 status: active
 fact_kind: property_value
 subject_key: kibi.operations.catalog_names
-claim_key: CLAIM-62E78938175836BF
-claim_text: A Kibi catalog operation shall be one of the 27 operations the catalog names
+claim_key: CLAIM-492A3D23C93CEB57
+claim_text: A Kibi catalog operation shall be one of the 28 operations the catalog names
 text_ref: REQ-kibi-operation-catalog-names
 property_key: operation_names
 operator: eq
@@ -37,6 +37,7 @@ value_set:
   - kb_compile_intent
   - kb_apply_plan
   - kb_ingest_proof
+  - kb_supersede
 origin:
   kind: agent
   recorded_at: '2026-10-28T22:38:27.937Z'

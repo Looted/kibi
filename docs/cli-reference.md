@@ -40,13 +40,14 @@ The input root must be a JSON object that matches the corresponding operation sc
 | `kb_upsert` | `kibi upsert --input <file|->` |
 | `kb_record` | `kibi record --input <file|->` |
 | `kb_delete` | `kibi delete --input <file|->` |
+| `kb_supersede` | `kibi supersede --input <file|->` |
 | `kb_check` | `kibi check --input <file|->` |
 | `kb_review_firm_edit` | `kibi review-firm-edit --input <file|->` |
 | `kb_prepare_impact_review` | `kibi prepare-impact-review --input <file|->` |
 | `kb_author_impact_review` | `kibi author-impact-review --input <file|->` |
 | `kb_sparql_remote` | `kibi sparql-remote --input <file|->` |
 
-The MCP catalog has 19 tools rather than one per operation, and a session
+The MCP catalog has 19 tools rather than one per operation (`kb_supersede` is a CLI route only), and a session
 lists all of them at level `test` unless the `core` profile is chosen (at level
 `remember`, `full` lists only the knowledge tools; see the
 [MCP reference](mcp-reference.md#tool-list)); under `core` or `remember`, the
@@ -102,6 +103,25 @@ rest run through the routes above with the same input. The consolidated routes `
   requirement returns `outcome: "supersession_required"` and a `kb_upsert`
   supersession next action instead. See the
   [MCP reference](mcp-reference.md#kb_delete) for every field.
+- `kibi supersede` replaces a requirement in two calls. The first call takes
+  `from` (the current requirement), `to` (a fresh id), `statement`, `why` and
+  `origin`, writes nothing and returns `outcome: "plan_returned"` with a
+  `planHash` and the plan: the new requirement (a `supersedes` link, the
+  firmness, reason and `rests_on` carried over, and `## Why this changed`),
+  the old requirement closed, every `implements`, `validates`, `specified_by`
+  and `verified_by` link moved with the old edge removed from the store, the
+  relationship shards and the symbol manifest, facts cloned for clauses whose
+  text is unchanged, the tests to prove again, and every source line that
+  names the old id (`supersede.sourceTags`; source files are never edited).
+  The second call repeats the input with `"approvedPlanHash"` set to the
+  `planHash`: the plan is recomputed and applied all or nothing through the
+  `kibi apply-plan` journal, and a stale or different hash fails with
+  `SUPERSEDE_PLAN_HASH_MISMATCH` and writes nothing. A link to the old
+  requirement that the plan neither moves nor finds in `keep` (`{type, from,
+  to}` triples) blocks the plan (`status: "blocked"`). A firm rule needs
+  `origin.kind: "human"` and the person's words in `origin.ref`. It refuses an
+  old requirement that is already closed or superseded and a `to` that exists.
+  See the [MCP reference](mcp-reference.md#kb_supersede) for every field.
 - `kibi apply-plan` with `"recoveryJournalId": "bootstrap-…"` resumes a
   bootstrap plan whose process died mid-action without journal edits: the
   interrupted action is re-applied and a source lock left by the dead process

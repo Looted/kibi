@@ -524,3 +524,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ee1d650776fe
+  - type: executable_for
+    from: SYM-test-supersede-lists-every-source-tag
+    to: TEST-supersede-lists-every-source-tag
+    created_at: 2026-12-16T15:03:31.867Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aac8b504be78
+  - type: verified_by
+    from: REQ-supersede-plan-list-every-source-line
+    to: TEST-supersede-lists-every-source-tag
+    created_at: 2026-12-16T15:06:18.332Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8b0f58168cfb
+  - type: constrains
+    from: REQ-supersede-plan-list-every-source-line
+    to: FACT-SUBJECT-D1F522308239862B
+    created_at: 2026-12-16T15:08:56.172Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-51647c373344
+  - type: requires_property
+    from: REQ-supersede-plan-list-every-source-line
+    to: FACT-PROP-68636E9F4D5DDFB1
+    created_at: 2026-12-16T15:08:56.200Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9e363bb9bdd5
+  - type: specified_by
+    from: REQ-supersede-plan-list-every-source-line
+    to: SCEN-supersede-plan-list-every-source-line
+    created_at: 2026-12-16T15:10:14.698Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-98b552ebc561
+  - type: specified_by
+    from: REQ-supersede-plan-list-every-source-line
+    to: SCEN-NEG-supersede-plan-list-every-source-line-TAGS
+    created_at: 2026-12-16T15:10:14.736Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8a1ee81e1cd1

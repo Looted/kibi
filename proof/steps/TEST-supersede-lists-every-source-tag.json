@@ -1,0 +1,13 @@
+{
+  "test_id": "TEST-supersede-lists-every-source-tag",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/cli/tests/operations/supersede-inventory.test.ts",
+      "./packages/cli/tests/consumer/supersede.test.ts"
+    ]
+  ]
+}

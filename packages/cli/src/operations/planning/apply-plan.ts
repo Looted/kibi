@@ -1936,7 +1936,7 @@ async function dispatchApplyPlan(
   return executeCompilePlan(args, context, onCommitted, recovered);
 }
 
-type ValidatedPlanStep = Readonly<{
+export type ValidatedPlanStep = Readonly<{
   input: UpsertInput;
   entity: Readonly<Record<string, unknown>>;
   relationships: readonly RelationshipInput[];
@@ -1950,7 +1950,7 @@ type ValidatedPlanStep = Readonly<{
  * relationships merge into a later upsert of the same entity, and their
  * predicate schemas govern later predicate facts.
  */
-async function validatePlanSteps(
+export async function validatePlanSteps(
   steps: readonly UpsertInput[],
   context: OperationContext,
 ): Promise<ValidatedPlanStep[]> {
@@ -2006,6 +2006,8 @@ async function planFileWrites(
 ): Promise<{ files: PlanApplyFileWrite[]; sources: Map<number, string> }> {
   const workspaceRoot = context.workspaceRoot;
   const files = new Map<string, MutablePlanFileWrite>();
+  // Plan writes that are the base the steps render into, not finished bytes.
+  const renderedOver = new Set<string>();
   for (const write of sourceWrites) {
     const target = await resolveSourceWriteTarget(workspaceRoot, fsPort, write);
     if (files.has(target.relative)) {
@@ -2013,6 +2015,7 @@ async function planFileWrites(
         `Apply plan failed: sourceWrites lists ${write.path} more than once`,
       );
     }
+    if (write.renderSteps === true) renderedOver.add(target.relative);
     if (target.mode === "delete" && !fsPort.unlink) {
       throw new Error(
         `Apply plan failed: delete requires filesystem unlink support: ${write.path}`,
@@ -2081,7 +2084,7 @@ async function planFileWrites(
     sources.set(index, relative);
     // A plan sourceWrite for the same file is approved, byte-exact content:
     // it is the document, not a base to render into.
-    if (file.origin === "plan") continue;
+    if (file.origin === "plan" && !renderedOver.has(relative)) continue;
     const after = renderSourceDocument(
       step.input,
       step.entity,
@@ -2196,8 +2199,14 @@ async function commitCompilePlan(
       };
     });
   let entries = storeEntries();
+  const retractions: readonly RelationshipInput[] = (
+    plan.retractions ?? []
+  ).map((edge) => ({ type: edge.type, from: edge.from, to: edge.to }));
   const entityIds = [
-    ...new Set(entries.map((entry) => String(entry.entity.id))),
+    ...new Set([
+      ...entries.map((entry) => String(entry.entity.id)),
+      ...retractions.map((edge) => String(edge.from)),
+    ]),
   ];
   const changedRelationships = entries.reduce(
     (sum, entry) => sum + entry.relationships.length,
@@ -2222,7 +2231,9 @@ async function commitCompilePlan(
     }
     // Without a filesystem there are no workspace files to coordinate: the
     // single store transaction is the whole application.
-    const written = await prolog.query(buildUpsertBatchCommitGoal(entries));
+    const written = await prolog.query(
+      buildUpsertBatchCommitGoal(entries, retractions),
+    );
     if (!written.success) {
       throw new Error(
         `Apply plan failed; no change was applied: ${storeRejection(written).message}`,
@@ -2265,7 +2276,7 @@ async function commitCompilePlan(
     now,
   );
   entries = storeEntries(sources);
-  const goal = buildUpsertBatchCommitGoal(entries);
+  const goal = buildUpsertBatchCommitGoal(entries, retractions);
   const documentPaths = [
     ...new Set([
       ...plan.sourceWrites.map((write) => write.path),
@@ -2543,7 +2554,9 @@ async function executeCompilePlan(
       `Apply plan failed before any write: ${errorMessage(error)}`,
     );
   }
-  const preflight = await prolog.query(planWhatIfGoal(args.plan.steps, now));
+  const preflight = await prolog.query(
+    planWhatIfGoal(args.plan.steps, now, args.plan.retractions ?? []),
+  );
   if (!preflight.success)
     throw new Error(
       `Apply plan failed before any write: the store rejected the staged plan: ${preflight.error ?? "unknown error"}`,

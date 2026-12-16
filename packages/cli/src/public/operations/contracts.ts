@@ -788,6 +788,27 @@ const BASE_DATA_SCHEMAS: Readonly<
     },
     ["id"],
   ),
+  kb_supersede: objectData(
+    {
+      outcome: {
+        type: "string",
+        enum: ["plan_returned", "plan_applied", "dry_run"],
+        description:
+          "plan_returned: the plan came back and nothing was written; nextActions[0].input is the call that applies it. plan_applied: approvedPlanHash matched and the plan was applied. dry_run: dryRun:true previewed the plan and nothing was written.",
+      },
+      from: stringValue,
+      to: stringValue,
+      planHash: stringValue,
+      status: { type: "string", enum: ["ready", "blocked"] },
+      plan: recordValue,
+      diagnostics: stringArray,
+      written: booleanValue,
+      skippedEffects: stringArray,
+      applied: recordValue,
+      nextActions: recordArray,
+    },
+    ["outcome", "from", "to", "planHash", "status", "plan", "written"],
+  ),
   kb_delete: objectData({
     deleted: integerValue,
     relationships_deleted: integerValue,
@@ -1080,6 +1101,10 @@ const EFFECT_OVERRIDES: Readonly<
     "workspace-write": { destructive: true, retrySafety: "unsafe" },
   },
   kb_record: {
+    "kb-write": { destructive: true, retrySafety: "unsafe" },
+    "workspace-write": { destructive: true, retrySafety: "unsafe" },
+  },
+  kb_supersede: {
     "kb-write": { destructive: true, retrySafety: "unsafe" },
     "workspace-write": { destructive: true, retrySafety: "unsafe" },
   },

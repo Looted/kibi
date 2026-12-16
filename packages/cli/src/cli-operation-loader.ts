@@ -77,6 +77,10 @@ export async function loadOperationSpec(
     case "kb_record":
       spec = (await import("./public/operations/specs/record.js")).recordSpec;
       break;
+    case "kb_supersede":
+      spec = (await import("./public/operations/specs/supersede.js"))
+        .supersedeSpec;
+      break;
     case "kb_delete":
       spec = (await import("./public/operations/specs/mutation.js")).deleteSpec;
       break;
