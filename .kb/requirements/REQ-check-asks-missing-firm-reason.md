@@ -9,9 +9,10 @@ tags:
   - firm-edit
 semantic_text: When kb_check covers code linked to a firm requirement that has no recorded reason, it must warn and ask for the person's reason in their words, or a note that they gave none. The warning does not block the commit.
 origin:
-  kind: agent
-  ref: 'Statement approved by the maintainer on 2026-12-16: "When kb_check covers code linked to a firm requirement that has no recorded reason, it must warn and ask for the person''s reason in their words, or a note that they gave none. The warning does not block the commit." Approval recorded by the session that relayed it; approved_by is set when it is recorded.'
-  recorded_at: '2026-12-16T14:35:03.843Z'
+  kind: human
+  ref: 'Statement approved as written on 2026-12-16: "Build it, rerun Kibi x3". Statement: "When kb_check covers code linked to a firm requirement that has no recorded reason, it must warn and ask for the person''s reason in their words, or a note that they gave none. The warning does not block the commit."'
+  approved_by: maintainer
+  recorded_at: '2026-12-16T17:22:48.747Z'
 rationale: The hooks and the firm-edit review each ask the agent to record the person's reason for a firm requirement, yet an agent that never records it still gets a kb_check with no findings and commits, so the reason is lost. kb_check is the one step every agent and every harness runs before a commit, so it carries the ask too, as a warning that never blocks.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
@@ -45,4 +46,4 @@ The hooks and the firm-edit review each ask the agent to record the person's rea
 
 ## Source
 
-> Statement approved by the maintainer on 2026-12-16: "When kb_check covers code linked to a firm requirement that has no recorded reason, it must warn and ask for the person's reason in their words, or a note that they gave none. The warning does not block the commit."
+> Statement approved as written on 2026-12-16: "Build it, rerun Kibi x3". Statement: "When kb_check covers code linked to a firm requirement that has no recorded reason, it must warn and ask for the person's reason in their words, or a note that they gave none. The warning does not block the commit."
