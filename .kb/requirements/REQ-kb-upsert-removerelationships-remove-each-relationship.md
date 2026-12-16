@@ -22,6 +22,7 @@ logic_claims:
   - CLAIM-54909F68F07BE9BF
 id: REQ-kb-upsert-removerelationships-remove-each-relationship
 type: req
+required_evidence: tested
 ---
 kb_upsert with removeRelationships must remove each relationship from the store, the relationship shards and the authored documents in the same atomic write.
 
