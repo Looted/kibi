@@ -342,19 +342,19 @@ describe("stagedFirmEditGateOptions finds plain-comment-only edits", () => {
       BASE,
       "src/a.ts",
     );
-    expect([...gate.plainCommentOnly].map((s) => s.name)).toEqual(["a"]);
+    expect([...(gate.plainCommentOnly ?? [])].map((s) => s.name)).toEqual(["a"]);
     const code = await options(
       BASE.replace("return 1", "return 3"),
       BASE,
       "src/a.ts",
     );
-    expect([...code.plainCommentOnly]).toEqual([]);
+    expect([...(code.plainCommentOnly ?? [])]).toEqual([]);
     const other = await options(
       BASE.replace("see REQ-a", "see REQ-b"),
       BASE,
       "src/a.py",
     );
-    expect([...other.plainCommentOnly]).toEqual([]);
+    expect([...(other.plainCommentOnly ?? [])]).toEqual([]);
   });
 
   test("a file-level record that changed only in plain comments is listed apart", async () => {
