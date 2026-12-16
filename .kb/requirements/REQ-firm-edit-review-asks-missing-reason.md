@@ -9,8 +9,9 @@ tags:
   - firm-edit
 origin:
   kind: human
-  ref: 'Statement as given by the owner: "When kb_review_firm_edit reviews code of a firm requirement with no recorded reason, its result must first ask the agent to record the person''s reason in their words, or to say none was given."'
-  recorded_at: '2026-12-16T06:45:15.865Z'
+  ref: 'Statement approved as written on 2026-12-16: "Approve as written". Statement: "When kb_review_firm_edit reviews code of a firm requirement with no recorded reason, its result must first ask the agent to record the person''s reason in their words, or to say none was given."'
+  approved_by: maintainer
+  recorded_at: '2026-12-16T07:11:07.311Z'
 semantic_text: When kb_review_firm_edit reviews code of a firm requirement with no recorded reason, its result must first ask the agent to record the person's reason in their words, or to say none was given.
 rationale: A firm rule recorded without its reason loses the reason when the person gave it in the request and the agent, which reviews the edit as the last step, records only a verdict and finishes; the review result is the step every agent reads, so the ask goes first there.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -37,4 +38,4 @@ A firm rule recorded without its reason loses the reason when the person gave it
 
 ## Source
 
-> Statement as given by the owner: "When kb_review_firm_edit reviews code of a firm requirement with no recorded reason, its result must first ask the agent to record the person's reason in their words, or to say none was given."
+> Statement approved as written on 2026-12-16: "Approve as written". Statement: "When kb_review_firm_edit reviews code of a firm requirement with no recorded reason, its result must first ask the agent to record the person's reason in their words, or to say none was given."
