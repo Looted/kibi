@@ -394,7 +394,11 @@ describe("upsert entry checks", () => {
           created: true,
         },
       };
-      commitAnswer = answer({ success: false, error: "store refused" });
+      commitAnswer = answer({
+        success: false,
+        bindings: {},
+        error: "store refused",
+      });
       const error = await failure(
         executeUpsert(
           fact({ plannedFacts: planned }),
