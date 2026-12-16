@@ -1822,8 +1822,28 @@ const ANCHORED_ABSTENTION_NOTE =
 const WEAK_ANCHORED_DECISION_NOTE =
   "No decision in this workspace's scope matches the question strongly, so no requirement is named as governing. That is not evidence that nothing governs it: the question names code the KB records, and the cards are the nearest decisions. Read what is linked to that code with kb_query sourceFile (see nextActions), or ask again in the KB's words.";
 
-function weakDecisionNote(namesCode: boolean): string {
-  return namesCode ? WEAK_ANCHORED_DECISION_NOTE : WEAK_DECISION_NOTE;
+/** The same two notes for a name that lives in several files: no file is chosen. */
+const ANCHORED_AMBIGUOUS_ABSTENTION_NOTE =
+  "The search abstained: no entity shares enough of the question's words, though the question names code the KB records in several files. That is not evidence that nothing is recorded: search again with sourceLocations for the file you will change (see nextActions), or ask again in the words the KB is written in.";
+
+const WEAK_ANCHORED_AMBIGUOUS_DECISION_NOTE =
+  "No decision in this workspace's scope matches the question strongly, so no requirement is named as governing. That is not evidence that nothing governs it: the question names code the KB records in several files, and the cards are the nearest decisions. Search again with sourceLocations for the file you will change (see nextActions), or ask again in the KB's words.";
+
+/** What the question's named code leaves to do: read a file, or pick one. */
+type NamedCode = "file" | "ambiguous" | "none";
+
+function weakDecisionNote(named: NamedCode): string {
+  if (named === "file") return WEAK_ANCHORED_DECISION_NOTE;
+  return named === "ambiguous"
+    ? WEAK_ANCHORED_AMBIGUOUS_DECISION_NOTE
+    : WEAK_DECISION_NOTE;
+}
+
+function abstentionNote(named: NamedCode): string {
+  if (named === "file") return ANCHORED_ABSTENTION_NOTE;
+  return named === "ambiguous"
+    ? ANCHORED_AMBIGUOUS_ABSTENTION_NOTE
+    : ABSTENTION_NOTE;
 }
 
 const EMPTY_KB_DECISION_NOTE =
@@ -2285,15 +2305,20 @@ async function executeDecisionSearch(
         otherScopes: found.retrieval.otherScopes,
       };
   const truncated = offset + rows.length < found.retrieval.ranking.length;
-  const namesCode =
-    shared.anchors.inferred.length > 0 || shared.anchors.ambiguous.length > 0;
+  // A named file is read with kb_query; an ambiguous name needs a file chosen.
+  const namesCode: NamedCode =
+    shared.anchors.inferred.length > 0
+      ? "file"
+      : shared.anchors.ambiguous.length > 0
+        ? "ambiguous"
+        : "none";
   const baseNotes =
     found.decisionCount === 0
       ? [EMPTY_KB_DECISION_NOTE]
       : found.cards.length === 0 && found.retrieval.ranking.length > 0
         ? [emptyPageNote(found.retrieval.ranking.length, offset)]
         : found.cards.length === 0
-          ? [namesCode ? ANCHORED_ABSTENTION_NOTE : ABSTENTION_NOTE]
+          ? [abstentionNote(namesCode)]
           : found.weak
             ? [weakDecisionNote(namesCode)]
             : undefined;

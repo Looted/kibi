@@ -258,6 +258,11 @@ describe("kb_search with a question that names code", () => {
         input: { type: "req" },
       }),
     ]);
+    // The note names the action that is there, not a kb_query of a file.
+    const note = weak.structured.notes?.join(" ") ?? "";
+    expect(note).toContain("several files");
+    expect(note).toContain("Search again with sourceLocations");
+    expect(note).not.toContain("kb_query sourceFile");
   });
 
   test("a weak search that names nothing still lists the titles", async () => {
