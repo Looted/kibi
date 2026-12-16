@@ -278,6 +278,47 @@ describe("validateSymbolGranularity", () => {
     });
   });
 
+  test("keeps the stored reason and role of the file the payload names again", async () => {
+    const stored = {
+      title: "Zeta",
+      sourceFile: "src/a.ts",
+      granularity_reason: "module-level-behavior",
+    };
+    expect(await outcome(symbol(), { stored })).toStrictEqual({
+      result: "ok",
+      calls: [],
+    });
+    // A reason the payload sets wins over the stored one.
+    expect(
+      (
+        await outcome(symbol({ granularity_reason: "not-a-reason" }), {
+          stored,
+        })
+      ).result,
+    ).toStrictEqual({
+      name: "InputError",
+      code: "SYMBOL_GRANULARITY_VIOLATION",
+      message: violation("Zeta.apply, Zeta.render"),
+    });
+  });
+
+  test("does not carry the stored reason to a different file", async () => {
+    const stored = {
+      title: "Zeta",
+      sourceFile: "src/other.ts",
+      granularity_reason: "module-level-behavior",
+    };
+    expect((await outcome(symbol(), { stored })).result).toStrictEqual({
+      name: "InputError",
+      code: "SYMBOL_GRANULARITY_VIOLATION",
+      message: violation("Zeta.apply, Zeta.render"),
+    });
+    // A reason the payload sends for the new file is honoured.
+    expect(
+      await outcome(symbol({ granularity_reason: "test-suite" }), { stored }),
+    ).toStrictEqual({ result: "ok", calls: [] });
+  });
+
   test("uses the payload alone when nothing is stored", async () => {
     for (const stored of [null, undefined]) {
       expect((await outcome(symbol(), { stored })).result).toStrictEqual({

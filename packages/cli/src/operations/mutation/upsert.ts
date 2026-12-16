@@ -514,13 +514,6 @@ export async function validateUpsertForCommit(
   const partialInventory = sendsPartialInventory(payload);
   const checked = validateSent(payload, context.clock(), partialInventory);
   validateRelationshipSources(payload.id, checked.relationships);
-  // Symbol granularity of a payload that names its source file reads only the
-  // payload and that file, so it runs before the store is read.
-  await validateSymbolGranularity(
-    checked.entity,
-    checked.relationships,
-    context,
-  );
   // One read of the entity this upsert replaces, shared by the ledger merge
   // and the stored origin below.
   // An entity missing from the store whose authored file exists (one sync
@@ -533,16 +526,16 @@ export async function validateUpsertForCommit(
       : await readUncompiledAuthoredSource(context, payload);
   if (uncompiledSource !== null)
     lookup = authoredEntityLookup(uncompiledSource);
-  // An update that only adds links keeps the stored sourceFile: judge the
-  // symbol as it will be stored, so a coarse link is refused here rather
-  // than later by the staged gate.
-  if (checked.entity.sourceFile === undefined)
-    await validateSymbolGranularity(
-      checked.entity,
-      checked.relationships,
-      context,
-      async () => staged?.entities.get(payload.id) ?? (await lookup.entity()),
-    );
+  // An update keeps what it leaves out (sourceFile, role and reason of a
+  // stored symbol): judge the symbol as it will be stored, so a coarse link is
+  // refused here rather than later by the staged gate. The stored entity is
+  // read only when the payload links a symbol to a requirement or test.
+  await validateSymbolGranularity(
+    checked.entity,
+    checked.relationships,
+    context,
+    async () => staged?.entities.get(payload.id) ?? (await lookup.entity()),
+  );
   const withSemantics = await withStoredRequirementSemantics(
     payload,
     prolog,

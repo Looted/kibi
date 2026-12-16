@@ -90,11 +90,16 @@ describe("validateUpsertForCommit", () => {
       ).mockImplementation(record("sources")),
       spyOn(granularity, "validateSymbolGranularity").mockImplementation(
         async (entity, relationships, _context, storedFn) => {
+          // The real check reads the stored entity only for a symbol.
           log.push([
             "granularity",
             entity,
             relationships,
-            storedFn === undefined ? "payload" : await storedFn(),
+            storedFn === undefined
+              ? "payload"
+              : entity.type === "symbol"
+                ? await storedFn()
+                : "unread",
           ]);
         },
       ),
@@ -203,7 +208,6 @@ describe("validateUpsertForCommit", () => {
       "lookup",
       "validate",
       "sources",
-      "granularity",
       "exists",
       "granularity",
       "omitted",
@@ -224,8 +228,8 @@ describe("validateUpsertForCommit", () => {
       [{ type: "relates_to", from: "FACT-a", to: "FACT-b" }],
     ]);
     expect(log[0]).toStrictEqual(["lookup", "FACT-a", "fact"]);
-    expect(log[5]?.[3]).toBeUndefined();
-    expect(log[12]).toStrictEqual(["semantics", [{ type: "merged" }]]);
+    expect(log[4]?.[3]).toBe("unread");
+    expect(log[11]).toStrictEqual(["semantics", [{ type: "merged" }]]);
     expect(result).toStrictEqual({
       validated: {
         entity: { id: "FACT-a", type: "fact", title: "A", status: "open" },
@@ -237,29 +241,35 @@ describe("validateUpsertForCommit", () => {
   });
 
   test("judges a linked symbol against its stored or staged state", async () => {
-    stored = { id: "FACT-a", sourceFile: "src/a.ts" };
-    await upsertModule.validateUpsertForCommit(payload(), context());
+    const symbolPayload = (properties: Row = { title: "A" }) =>
+      payload({ type: "symbol", properties });
+    stored = { id: "SYM-a", sourceFile: "src/a.ts" };
+    await upsertModule.validateUpsertForCommit(symbolPayload(), context());
     expect(
       log.filter((entry) => entry[0] === "granularity").map((e) => e[3]),
-    ).toStrictEqual(["payload", stored]);
+    ).toStrictEqual([stored]);
     log = [];
     const staged = {
       entities: new Map([["FACT-a", { id: "FACT-a", staged: true }]]),
       relationships: [],
     };
-    await upsertModule.validateUpsertForCommit(payload(), context(), {
+    await upsertModule.validateUpsertForCommit(symbolPayload(), context(), {
       staged,
     });
     expect(
-      log.filter((entry) => entry[0] === "granularity")[1]?.[3],
+      log.filter((entry) => entry[0] === "granularity")[0]?.[3],
     ).toStrictEqual({ id: "FACT-a", staged: true });
     expect(names()).not.toContain("exists");
     log = [];
+    // A payload that names its source file is judged against the stored
+    // symbol too: it keeps the role and reason it leaves out.
     await upsertModule.validateUpsertForCommit(
-      payload({ properties: { title: "A", sourceFile: "src/a.ts" } }),
+      symbolPayload({ title: "A", sourceFile: "src/a.ts" }),
       context(),
     );
-    expect(names().filter((name) => name === "granularity")).toHaveLength(1);
+    expect(
+      log.filter((entry) => entry[0] === "granularity").map((e) => e[3]),
+    ).toStrictEqual([stored]);
   });
 
   test("validates the merged input again only when it changed", async () => {
@@ -327,11 +337,15 @@ describe("validateUpsertForCommit", () => {
       { type: "authored" },
     ]);
     expect(result.uncompiledSource).toStrictEqual(uncompiledSource as never);
-    expect(
-      log.find(
-        (entry) => entry[0] === "granularity" && entry[3] !== "payload",
-      )?.[3],
-    ).toStrictEqual({ id: "authored" });
+    // A symbol is judged against the authored file's own state.
+    log = [];
+    await upsertModule.validateUpsertForCommit(
+      payload({ type: "symbol" }),
+      context({ fs: nodeFilesystem }),
+    );
+    expect(log.find((entry) => entry[0] === "granularity")?.[3]).toStrictEqual({
+      id: "authored",
+    });
   });
 
   test("treats a missing entity without an authored file as a create", async () => {
@@ -377,8 +391,8 @@ describe("validateUpsertForCommit", () => {
   });
 
   describe("firmness", () => {
-    // A named source file skips the stored-state granularity read, so only
-    // the firmness read loads the stored entity.
+    // Granularity reads the stored entity only for a symbol, so only the
+    // firmness read loads it here.
     const decision = (properties: Row, type = "req") =>
       ({
         type,

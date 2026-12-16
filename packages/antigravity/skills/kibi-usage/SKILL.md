@@ -5,7 +5,7 @@ license: AGPL-3.0-or-later
 metadata:
   displayName: Kibi Usage
   id: kibi-usage
-  version: 3.3.3
+  version: 3.3.4
   kibiCompatibility: ">=1.0.0"
   tags:
     - kibi
@@ -62,7 +62,9 @@ guess wrong (more in `resources/interfaces.md`, `operation-access.md`):
 - `kb_record {"statement", "why", "restsOn", "saidBy", "quote", "code": [{"file", "symbol"}]}`:
   `symbol` is the exported or top-level declaration holding the behaviour
 - `kb_review_firm_edit {"reviews": [{"requirementId", "sourceFile", "symbol", "verdict", "note", "statementVersion"}]}`
-  for the symbols the hook or finding names
+  for the symbols the hook or finding names; a `firm_edit_unreviewed` finding
+  in the `kb_check` JSON carries them ready to fill in `evidence.reviewInput`,
+  and the review's result already includes the changed check on those files
 
 ## 1. Search for prior intent
 
