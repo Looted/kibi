@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import type { KbRejection } from "../../../src/cli-errors.js";
+import { InputError, type KbRejection } from "../../../src/cli-errors.js";
 import * as firmGuard from "../../../src/operations/mutation/firm-decision-guard.js";
 import * as omitted from "../../../src/operations/mutation/omitted-properties.js";
 import * as origin from "../../../src/operations/mutation/origin.js";
@@ -90,16 +90,11 @@ describe("validateUpsertForCommit", () => {
       ).mockImplementation(record("sources")),
       spyOn(granularity, "validateSymbolGranularity").mockImplementation(
         async (entity, relationships, _context, storedFn) => {
-          // The real check reads the stored entity only for a symbol.
           log.push([
             "granularity",
             entity,
             relationships,
-            storedFn === undefined
-              ? "payload"
-              : entity.type === "symbol"
-                ? await storedFn()
-                : "unread",
+            storedFn === undefined ? "payload" : await storedFn(),
           ]);
         },
       ),
@@ -208,6 +203,7 @@ describe("validateUpsertForCommit", () => {
       "lookup",
       "validate",
       "sources",
+      "granularity",
       "exists",
       "granularity",
       "omitted",
@@ -228,8 +224,8 @@ describe("validateUpsertForCommit", () => {
       [{ type: "relates_to", from: "FACT-a", to: "FACT-b" }],
     ]);
     expect(log[0]).toStrictEqual(["lookup", "FACT-a", "fact"]);
-    expect(log[4]?.[3]).toBe("unread");
-    expect(log[11]).toStrictEqual(["semantics", [{ type: "merged" }]]);
+    expect(log[5]?.[3]).toBeUndefined();
+    expect(log[12]).toStrictEqual(["semantics", [{ type: "merged" }]]);
     expect(result).toStrictEqual({
       validated: {
         entity: { id: "FACT-a", type: "fact", title: "A", status: "open" },
@@ -241,35 +237,74 @@ describe("validateUpsertForCommit", () => {
   });
 
   test("judges a linked symbol against its stored or staged state", async () => {
-    const symbolPayload = (properties: Row = { title: "A" }) =>
-      payload({ type: "symbol", properties });
-    stored = { id: "SYM-a", sourceFile: "src/a.ts" };
-    await upsertModule.validateUpsertForCommit(symbolPayload(), context());
+    stored = { id: "FACT-a", sourceFile: "src/a.ts" };
+    await upsertModule.validateUpsertForCommit(payload(), context());
     expect(
       log.filter((entry) => entry[0] === "granularity").map((e) => e[3]),
-    ).toStrictEqual([stored]);
+    ).toStrictEqual(["payload", stored]);
     log = [];
     const staged = {
       entities: new Map([["FACT-a", { id: "FACT-a", staged: true }]]),
       relationships: [],
     };
-    await upsertModule.validateUpsertForCommit(symbolPayload(), context(), {
+    await upsertModule.validateUpsertForCommit(payload(), context(), {
       staged,
     });
     expect(
-      log.filter((entry) => entry[0] === "granularity")[0]?.[3],
+      log.filter((entry) => entry[0] === "granularity")[1]?.[3],
     ).toStrictEqual({ id: "FACT-a", staged: true });
     expect(names()).not.toContain("exists");
     log = [];
-    // A payload that names its source file is judged against the stored
-    // symbol too: it keeps the role and reason it leaves out.
     await upsertModule.validateUpsertForCommit(
-      symbolPayload({ title: "A", sourceFile: "src/a.ts" }),
+      payload({ properties: { title: "A", sourceFile: "src/a.ts" } }),
       context(),
     );
-    expect(
-      log.filter((entry) => entry[0] === "granularity").map((e) => e[3]),
-    ).toStrictEqual([stored]);
+    expect(names().filter((name) => name === "granularity")).toHaveLength(1);
+  });
+
+  describe("a payload that names its source file", () => {
+    const named = (extra: Row = {}) =>
+      payload({
+        type: "symbol",
+        properties: { title: "A", sourceFile: "src/a.ts", ...extra },
+      });
+    const refuseFirst = (error: unknown) =>
+      (
+        granularity.validateSymbolGranularity as unknown as {
+          mockImplementationOnce: (fn: () => Promise<void>) => void;
+        }
+      ).mockImplementationOnce(async () => {
+        log.push(["granularity", "refused"]);
+        throw error;
+      });
+    const violation = () =>
+      new InputError(granularity.SYMBOL_GRANULARITY_VIOLATION, "coarse");
+
+    test("is judged against the stored symbol when the payload alone is refused and sets no reason", async () => {
+      stored = { id: "SYM-a", granularity_reason: "legacy-link" };
+      refuseFirst(violation());
+      await upsertModule.validateUpsertForCommit(named(), context());
+      expect(
+        log.filter((entry) => entry[0] === "granularity").map((e) => e[3]),
+      ).toStrictEqual([undefined, stored]);
+    });
+
+    test("keeps the early refusal when the payload sets a reason or the error is another", async () => {
+      refuseFirst(violation());
+      await expect(
+        upsertModule.validateUpsertForCommit(
+          named({ granularity_reason: "legacy-link" }),
+          context(),
+        ),
+      ).rejects.toThrow("coarse");
+      refuseFirst(new InputError("OTHER", "other"));
+      await expect(
+        upsertModule.validateUpsertForCommit(named(), context()),
+      ).rejects.toThrow("other");
+      expect(
+        log.filter((entry) => entry[0] === "granularity").map((e) => e[1]),
+      ).toStrictEqual(["refused", "refused"]);
+    });
   });
 
   test("validates the merged input again only when it changed", async () => {
@@ -337,15 +372,11 @@ describe("validateUpsertForCommit", () => {
       { type: "authored" },
     ]);
     expect(result.uncompiledSource).toStrictEqual(uncompiledSource as never);
-    // A symbol is judged against the authored file's own state.
-    log = [];
-    await upsertModule.validateUpsertForCommit(
-      payload({ type: "symbol" }),
-      context({ fs: nodeFilesystem }),
-    );
-    expect(log.find((entry) => entry[0] === "granularity")?.[3]).toStrictEqual({
-      id: "authored",
-    });
+    expect(
+      log.find(
+        (entry) => entry[0] === "granularity" && entry[3] !== "payload",
+      )?.[3],
+    ).toStrictEqual({ id: "authored" });
   });
 
   test("treats a missing entity without an authored file as a create", async () => {
@@ -391,8 +422,8 @@ describe("validateUpsertForCommit", () => {
   });
 
   describe("firmness", () => {
-    // Granularity reads the stored entity only for a symbol, so only the
-    // firmness read loads it here.
+    // A named source file skips the stored-state granularity read, so only
+    // the firmness read loads the stored entity.
     const decision = (properties: Row, type = "req") =>
       ({
         type,
