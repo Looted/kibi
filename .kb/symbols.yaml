@@ -52325,6 +52325,11 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-04T15:55:41.131Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-result-leads-with-governing
+      - type: implements
+        target: REQ-search-result-leads-with-governing
   - id: SYM-search-hints-search-hints-analysis
     sourceFile: packages/cli/src/search-hints.ts
     status: active
@@ -57100,3 +57105,79 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-firm-edit-review-asks-missing-reason
+  - id: SYM-test-search-answer-cuts-governing-last
+    title: A kb_search answer cuts evidence before what governs suite
+    status: active
+    sourceFile: packages/cli/tests/search-answer.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T09:46:51.586Z
+    relationships:
+      - type: executable_for
+        target: TEST-search-answer-cuts-governing-last
+  - id: SYM-test-search-result-leads-with-governing
+    title: A kb_search result leads with what governs suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/search-leads-with-governing.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T09:46:55.867Z
+    relationships:
+      - type: executable_for
+        target: TEST-search-result-leads-with-governing
+  - id: SYM-search-answer-trim-evidence-step
+    title: trimEvidenceStep
+    status: active
+    sourceFile: packages/cli/src/search-answer.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T09:47:00.340Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-answer-cuts-governing-last
+      - type: implements
+        target: REQ-search-answer-cuts-governing-last
+  - id: SYM-search-answer-trim-governing-step
+    title: trimGoverningStep
+    status: active
+    sourceFile: packages/cli/src/search-answer.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T09:47:04.641Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-answer-cuts-governing-last
+      - type: implements
+        target: REQ-search-answer-cuts-governing-last
+  - id: SYM-discovery-lead-with-answer
+    title: leadWithAnswer
+    status: active
+    sourceFile: packages/cli/src/public/operations/discovery-executors.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T09:47:09.240Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-result-leads-with-governing
+      - type: implements
+        target: REQ-search-result-leads-with-governing
+  - id: SYM-search-answer-requirement-statement-clipped
+    title: requirementStatementClipped
+    status: active
+    sourceFile: packages/cli/src/search-answer.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T09:47:13.670Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-result-leads-with-governing
+      - type: implements
+        target: REQ-search-result-leads-with-governing

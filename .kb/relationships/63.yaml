@@ -353,3 +353,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d262bd3d3f87
+  - type: implements
+    from: SYM-search-answer-trim-governing-step
+    to: REQ-search-answer-cuts-governing-last
+    created_at: 2026-12-16T09:47:05.945Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-09bdd29a4b0b
+  - type: covered_by
+    from: SYM-search-answer-trim-governing-step
+    to: TEST-search-answer-cuts-governing-last
+    created_at: 2026-12-16T09:47:05.998Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2b175875e2a9

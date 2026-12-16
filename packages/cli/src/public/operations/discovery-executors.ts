@@ -1922,6 +1922,16 @@ function decisionSearchText(options: {
 }
 
 /**
+ * A kb_search result's data with the answer layer first, ahead of the ranked
+ * cards and the query analysis: an agent that reads only the first characters
+ * of a result still sees what governs.
+ */
+export function leadWithAnswer<T extends object>(data: T): T {
+  const { answer, ...rest } = data as T & { readonly answer?: unknown };
+  return (answer === undefined ? rest : { answer, ...rest }) as T;
+}
+
+/**
  * kb_search over decisions: five cards from the words of the question with
  * the meaning ranking fused in, the decisions related by meaning beside
  * them, and the answer layer over the cards unless the match is weak.
@@ -2219,7 +2229,7 @@ async function executeDecisionSearch(
             : undefined;
   return {
     content: [{ type: "text", text }],
-    structuredContent: {
+    structuredContent: leadWithAnswer({
       // A card whose statement the answer already quotes is cut to its
       // identity, score and reasons.
       results:
@@ -2250,7 +2260,7 @@ async function executeDecisionSearch(
         : {}),
       ...shared.branchFields,
       ...(staleMeta !== undefined ? { meta: staleMeta } : {}),
-    },
+    }),
   };
 }
 
@@ -2400,7 +2410,7 @@ export async function executeSearch(
       }${inferredAnchorHint(anchors)}${questionPathHint(unlocatedPaths)}${CONTRADICTION_QUESTION.test(trimmedQuery) ? CONTRADICTION_HINT : ""}${staleOrStoreNote}`;
       return {
         content: [{ type: "text", text }],
-        structuredContent: {
+        structuredContent: leadWithAnswer({
           results: slimAnsweredMatches(
             await projectMatches(prolog, paginated, fields),
             answerLayer !== undefined && fields !== "full"
@@ -2416,7 +2426,7 @@ export async function executeSearch(
           ...(nextActions.length > 0 ? { nextActions } : {}),
           ...branchFields,
           ...(freshness?.state === "stale" ? { meta: freshness.meta } : {}),
-        },
+        }),
       };
     }
     // Candidates are projected rows (no receipt histories or other large

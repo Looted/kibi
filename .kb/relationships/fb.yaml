@@ -720,3 +720,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-564c38b70e74
+  - type: assumes
+    from: SCEN-NEG-search-result-leads-with-governing
+    to: FACT-NEG-search-result-answer-after-cards
+    created_at: 2026-12-16T09:49:10.828Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4f423c272160
+  - type: assumes
+    from: SCEN-NEG-search-result-leads-with-governing
+    to: FACT-NEG-search-result-cut-reason-without-marker
+    created_at: 2026-12-16T09:52:02.676Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6458cddfabbb
