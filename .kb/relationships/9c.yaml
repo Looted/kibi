@@ -367,13 +367,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d14512862f4e
-  - type: implements
-    from: SYM-builtin-variable-declaration-start
-    to: REQ-kibi-staged-firm-edit-gate-v2
-    created_at: 2026-12-16T13:39:17.466Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-f55e37d44c60
   - type: covered_by
     from: SYM-builtin-variable-declaration-start
     to: TEST-kibi-staged-firm-edit-comment-only
@@ -381,3 +374,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-13b69e334b1a
+  - type: implements
+    from: SYM-builtin-variable-declaration-start
+    to: REQ-kibi-plain-line-comment-classifier
+    created_at: 2026-12-16T13:57:57.921Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-482c75a771f5

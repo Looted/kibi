@@ -41085,7 +41085,7 @@ symbols:
   - id: SYM-staged-declaration-stripCommentsAndWhitespace
     title: normalizeDeclarationText
     status: active
-    sourceFile: packages/cli/src/traceability/staged-declaration-change.ts
+    sourceFile: packages/agent-core/src/declaration-text.ts
     symbol_role: behavioral
     origin:
       kind: agent
@@ -41513,8 +41513,6 @@ symbols:
         target: TEST-kibi-staged-firm-edit-gate
       - type: implements
         target: REQ-kibi-firm-edit-finding-names-tool
-      - type: implements
-        target: REQ-kibi-staged-firm-edit-gate
       - type: implements
         target: REQ-kibi-staged-firm-edit-gate-v2
   - id: SYM-cli-firm-edit-review-state
@@ -57225,19 +57223,6 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-staged-firm-edit-comment-only
-  - id: SYM-agent-core-normalize-declaration-text
-    title: normalizeDeclarationText
-    status: active
-    sourceFile: packages/agent-core/src/declaration-text.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-16T13:37:48.547Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-staged-firm-edit-comment-only
-      - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
   - id: SYM-agent-core-plain-line-comment
     title: plainLineComment
     status: active
@@ -57250,7 +57235,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-comment-only
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
+        target: REQ-kibi-plain-line-comment-classifier
   - id: SYM-agent-core-plain-comment-language
     title: plainCommentLanguage
     status: active
@@ -57263,7 +57248,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-comment-only
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
+        target: REQ-kibi-plain-line-comment-classifier
   - id: SYM-agent-core-code-lines
     title: CodeLines
     status: active
@@ -57275,8 +57260,6 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-comment-only
-      - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
   - id: SYM-agent-core-firm-edit-code
     title: FirmEditCode
     status: active
@@ -57288,8 +57271,6 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-comment-only
-      - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
   - id: SYM-agent-core-firm-edit-code-hash
     title: firmEditCodeHash
     status: active
@@ -57302,7 +57283,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-comment-only
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
+        target: REQ-kibi-firm-edit-gate-and-review-share-code-hash
   - id: SYM-agent-core-firm-edit-file
     title: firmEditFile
     status: active
@@ -57315,7 +57296,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-comment-only
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
+        target: REQ-kibi-firm-edit-gate-and-review-share-code-hash
   - id: SYM-agent-core-firm-edit-file-hash
     title: firmEditFileHash
     status: active
@@ -57328,7 +57309,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-comment-only
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
+        target: REQ-kibi-firm-edit-gate-and-review-share-code-hash
   - id: SYM-agent-core-firm-edit-own-code
     title: firmEditOwnCode
     status: active
@@ -57339,9 +57320,11 @@ symbols:
       recorded_at: 2026-12-16T13:38:31.419Z
     relationships:
       - type: covered_by
+        target: TEST-kibi-firm-edit-receipts
+      - type: covered_by
         target: TEST-kibi-staged-firm-edit-comment-only
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
+        target: REQ-kibi-firm-edit-receipts
   - id: SYM-agent-core-plain-comment-only-edit
     title: plainCommentOnlyEdit
     status: active
@@ -57354,7 +57337,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-comment-only
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
+        target: REQ-kibi-plain-line-comment-classifier
   - id: SYM-agent-core-parse-firm-edit-receipt
     title: parseFirmEditReceipt
     status: active
@@ -57367,7 +57350,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-comment-only
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
+        target: REQ-kibi-firm-edit-gate-and-review-share-code-hash
   - id: SYM-agent-core-serialize-firm-edit-receipt
     title: serializeFirmEditReceipt
     status: active
@@ -57380,7 +57363,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-comment-only
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
+        target: REQ-kibi-firm-edit-gate-and-review-share-code-hash
   - id: SYM-cli-symbol-code
     title: symbolCode
     status: active
@@ -57393,7 +57376,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-comment-only
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
+        target: REQ-kibi-firm-edit-gate-and-review-share-code-hash
   - id: SYM-cli-file-code
     title: fileCode
     status: active
@@ -57406,7 +57389,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-comment-only
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
+        target: REQ-kibi-firm-edit-gate-and-review-share-code-hash
   - id: SYM-cli-plain-comment-only-change
     title: plainCommentOnlyChange
     status: active
@@ -57419,7 +57402,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-comment-only
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
+        target: REQ-kibi-plain-line-comment-classifier
   - id: SYM-cli-plain-comment-only-file-change
     title: plainCommentOnlyFileChange
     status: active
@@ -57432,7 +57415,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-comment-only
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
+        target: REQ-kibi-plain-line-comment-classifier
   - id: SYM-builtin-declaration-start
     title: declarationStart
     status: active
@@ -57445,7 +57428,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-comment-only
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
+        target: REQ-kibi-plain-line-comment-classifier
   - id: SYM-builtin-variable-declaration-start
     title: variableDeclarationStart
     status: active
@@ -57458,7 +57441,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-comment-only
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
+        target: REQ-kibi-plain-line-comment-classifier
   - id: SYM-agent-core-firm-edit-receipt
     title: FirmEditReceipt
     status: active
@@ -57527,7 +57510,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-comment-only
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
+        target: REQ-kibi-plain-line-comment-classifier
   - id: SYM-agent-core-firm-edit-code-fn
     title: firmEditCode
     status: active
@@ -57540,4 +57523,4 @@ symbols:
       - type: covered_by
         target: TEST-kibi-staged-firm-edit-comment-only
       - type: implements
-        target: REQ-kibi-staged-firm-edit-gate-v2
+        target: REQ-kibi-firm-edit-gate-and-review-share-code-hash

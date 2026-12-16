@@ -496,13 +496,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6c2ffffe75e2
-  - type: implements
-    from: SYM-agent-core-firm-edit-code-hash
-    to: REQ-kibi-staged-firm-edit-gate-v2
-    created_at: 2026-12-16T13:38:17.272Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-e0de41778b6d
   - type: covered_by
     from: SYM-agent-core-firm-edit-code-hash
     to: TEST-kibi-staged-firm-edit-comment-only
@@ -510,3 +503,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-04a7905fa295
+  - type: implements
+    from: SYM-agent-core-firm-edit-code-hash
+    to: REQ-kibi-firm-edit-gate-and-review-share-code-hash
+    created_at: 2026-12-16T13:58:05.155Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-01295dcc4fdb

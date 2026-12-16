@@ -503,13 +503,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-68af004f6ca0
-  - type: implements
-    from: SYM-agent-core-code-lines-fn
-    to: REQ-kibi-staged-firm-edit-gate-v2
-    created_at: 2026-12-16T13:43:08.353Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-e96cc1a6ad37
   - type: covered_by
     from: SYM-agent-core-code-lines-fn
     to: TEST-kibi-staged-firm-edit-comment-only
@@ -517,3 +510,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4d32ed6a3322
+  - type: implements
+    from: SYM-agent-core-code-lines-fn
+    to: REQ-kibi-plain-line-comment-classifier
+    created_at: 2026-12-16T14:18:59.776Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3737c1da6493

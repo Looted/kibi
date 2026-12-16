@@ -545,13 +545,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e1713bcec2c4
-  - type: implements
-    from: SYM-cli-removed-symbol-records
-    to: REQ-kibi-staged-firm-edit-gate-v2
-    created_at: 2026-12-16T13:35:36.729Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-83f743148708
   - type: covered_by
     from: SYM-cli-removed-symbol-records
     to: TEST-kibi-staged-firm-edit-comment-only
@@ -559,3 +552,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6dddfc66efe8
+  - type: implements
+    from: SYM-cli-removed-symbol-records
+    to: REQ-kibi-staged-firm-edit-gate-v2
+    created_at: 2026-12-16T13:58:16.594Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-83f743148708

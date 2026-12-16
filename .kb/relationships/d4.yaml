@@ -454,13 +454,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e8ea53f58c9b
-  - type: implements
-    from: SYM-cli-plain-comment-only-change
-    to: REQ-kibi-staged-firm-edit-gate-v2
-    created_at: 2026-12-16T13:39:04.568Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-844edd686fa8
   - type: covered_by
     from: SYM-cli-plain-comment-only-change
     to: TEST-kibi-staged-firm-edit-comment-only
@@ -468,3 +461,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ca87254ff455
+  - type: implements
+    from: SYM-cli-plain-comment-only-change
+    to: REQ-kibi-plain-line-comment-classifier
+    created_at: 2026-12-16T13:57:50.403Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-52b6405ac03d

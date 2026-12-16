@@ -393,13 +393,6 @@ relationships:
     id: rel-29ca3881a30c
   - type: assumes
     from: SCEN-kibi-staged-firm-edit-gate
-    to: FACT-staged-firm-edit-needs-keeps-receipt
-    created_at: 2026-11-16T06:59:49.243Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-8996cb2c9d9a
-  - type: assumes
-    from: SCEN-kibi-staged-firm-edit-gate
     to: FACT-staged-firm-edit-changes-blocks
     created_at: 2026-11-16T06:59:49.281Z
     created_by: kibi/upsert
@@ -503,3 +496,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-554560dfd57d
+  - type: assumes
+    from: SCEN-kibi-staged-firm-edit-gate
+    to: FACT-staged-firm-edit-passing-states
+    created_at: 2026-12-16T13:59:20.300Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-830a151421f4
