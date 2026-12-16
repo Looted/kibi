@@ -615,3 +615,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6d424b172afe
+  - type: requires_property
+    from: REQ-search-answer-statement-length
+    to: FACT-PROP-search-answer-statement-whole-max-chars
+    created_at: 2026-12-16T11:17:14.313Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-181c255fb6dc
+  - type: requires_property
+    from: REQ-search-answer-statement-length
+    to: FACT-PROP-search-answer-statement-cut-marker
+    created_at: 2026-12-16T11:17:14.355Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-64bbbdb93135
+  - type: constrains
+    from: REQ-search-answer-statement-length
+    to: FACT-search-answer-statements-subject
+    created_at: 2026-12-16T11:17:14.382Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3086ecd0bbbe
+  - type: specified_by
+    from: REQ-search-answer-statement-length
+    to: SCEN-search-answer-statement-length
+    created_at: 2026-12-16T11:17:14.401Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-824b849199fd
+  - type: specified_by
+    from: REQ-search-answer-statement-length
+    to: SCEN-NEG-search-answer-statement-clipped-silently
+    created_at: 2026-12-16T11:17:14.417Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bf68c5d68434
+  - type: verified_by
+    from: REQ-search-answer-statement-length
+    to: TEST-search-answer-statement-length
+    created_at: 2026-12-16T11:19:23.076Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1c06a4e7a7e9
+  - type: verified_by
+    from: REQ-search-answer-statement-length
+    to: TEST-proof-search-answer-statement-chars
+    created_at: 2026-12-16T11:19:23.133Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8fe7704ba6a0

@@ -21,6 +21,7 @@ import {
   reasonCutNote,
   reasonSource,
   requirementReason,
+  requirementStatementCut,
   requirementStatementOf,
   trimEvidenceStep,
   trimGoverningStep,
@@ -2315,22 +2316,41 @@ describe("a governing requirement's statement", () => {
     ).toBeUndefined();
   });
 
-  test("at most 300 characters", () => {
+  test("whole up to 1,200 characters, else cut", () => {
     const statement = requirementStatementOf(
-      { id: "REQ-A", semantic_text: "s".repeat(400) },
+      { id: "REQ-A", semantic_text: "s".repeat(1300) },
       null,
     );
     expect(Array.from(statement ?? "").length).toBe(
       SEARCH_ANSWER_LIMITS.statementChars,
     );
-    expect(SEARCH_ANSWER_LIMITS.statementChars).toBe(300);
+    expect(SEARCH_ANSWER_LIMITS.statementChars).toBe(1200);
     expect(statement?.endsWith("…")).toBe(true);
     expect(
       requirementStatementOf(
-        { id: "REQ-A", semantic_text: "s".repeat(300) },
+        { id: "REQ-A", semantic_text: "s".repeat(1200) },
         null,
       ),
-    ).toBe("s".repeat(300));
+    ).toBe("s".repeat(1200));
+  });
+
+  test("a cut statement names the kb_query call that shows it whole", () => {
+    const long = "s".repeat(1201);
+    expect(
+      requirementStatementCut({ id: "REQ-A", semantic_text: long }, null),
+    ).toBe('statement cut: kb_query {"id":"REQ-A"} shows it whole');
+    // A statement the body derives is returned only with the body.
+    expect(
+      requirementStatementCut({ id: "REQ-A" }, `# Title\n\n- ${long}\n`),
+    ).toBe(
+      'statement cut: kb_query {"id":"REQ-A","includeBody":true} shows it whole',
+    );
+    expect(
+      requirementStatementCut(
+        { id: "REQ-A", semantic_text: "s".repeat(1200) },
+        null,
+      ),
+    ).toBeUndefined();
   });
 
   test("the answer gives each governing requirement's statement", async () => {
@@ -2559,18 +2579,30 @@ describe("what governs leads the answer and only a governing cut truncates it", 
     expect(answer.droppedEvidence).toBe(0);
   });
 
-  test("a statement shortened at 300 characters flags the answer, one that fits does not", async () => {
+  test("a statement shortened at 1,200 characters is marked and flags the answer, one that fits is not", async () => {
     const long = await ask(
-      { "REQ-A": req("REQ-A", { semantic_text: "s".repeat(301) }) },
+      { "REQ-A": req("REQ-A", { semantic_text: "s".repeat(1201) }) },
       ["REQ-A"],
     );
     expect(long.governing[0]?.statement?.endsWith("…")).toBe(true);
+    expect(long.governing[0]?.statementCut).toBe(
+      'statement cut: kb_query {"id":"REQ-A"} shows it whole',
+    );
     expect(long.truncated).toBe(true);
     const exact = await ask(
-      { "REQ-A": req("REQ-A", { semantic_text: "s".repeat(300) }) },
+      { "REQ-A": req("REQ-A", { semantic_text: "s".repeat(1200) }) },
       ["REQ-A"],
     );
+    expect(exact.governing[0]?.statement).toBe("s".repeat(1200));
+    expect(exact.governing[0]).not.toHaveProperty("statementCut");
     expect(exact.truncated).toBe(false);
+    // A 301-character statement is now shown whole.
+    const mid = await ask(
+      { "REQ-A": req("REQ-A", { semantic_text: "s".repeat(301) }) },
+      ["REQ-A"],
+    );
+    expect(mid.governing[0]?.statement).toBe("s".repeat(301));
+    expect(mid.truncated).toBe(false);
   });
 
   test("a governing requirement left out flags the answer", async () => {
@@ -2647,12 +2679,14 @@ describe("the answer's trim steps", () => {
     const first = heavyWithoutFacts("s".repeat(300), {
       title: "t".repeat(400),
       via: "v".repeat(400),
+      statementCut: 'statement cut: kb_query {"id":"REQ-0"} shows it whole',
     });
     const reason = trimGoverningStep(first) as SearchAnswer;
     expect(reason.governing[0]?.why).toHaveProperty("cut");
     expect(reason.truncated).toBe(true);
     const statement = trimGoverningStep(reason) as SearchAnswer;
     expect(statement.governing[0]).not.toHaveProperty("statement");
+    expect(statement.governing[0]).not.toHaveProperty("statementCut");
     const clipped = trimGoverningStep(statement) as SearchAnswer;
     expect(clipped.governing[0]?.title).toHaveLength(160);
     expect(clipped.governing[0]?.via).toHaveLength(160);

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import type { KbRejection } from "../../../src/cli-errors.js";
+import { InputError, type KbRejection } from "../../../src/cli-errors.js";
 import * as firmGuard from "../../../src/operations/mutation/firm-decision-guard.js";
 import * as omitted from "../../../src/operations/mutation/omitted-properties.js";
 import * as origin from "../../../src/operations/mutation/origin.js";
@@ -260,6 +260,51 @@ describe("validateUpsertForCommit", () => {
       context(),
     );
     expect(names().filter((name) => name === "granularity")).toHaveLength(1);
+  });
+
+  describe("a payload that names its source file", () => {
+    const named = (extra: Row = {}) =>
+      payload({
+        type: "symbol",
+        properties: { title: "A", sourceFile: "src/a.ts", ...extra },
+      });
+    const refuseFirst = (error: unknown) =>
+      (
+        granularity.validateSymbolGranularity as unknown as {
+          mockImplementationOnce: (fn: () => Promise<void>) => void;
+        }
+      ).mockImplementationOnce(async () => {
+        log.push(["granularity", "refused"]);
+        throw error;
+      });
+    const violation = () =>
+      new InputError(granularity.SYMBOL_GRANULARITY_VIOLATION, "coarse");
+
+    test("is judged against the stored symbol when the payload alone is refused and sets no reason", async () => {
+      stored = { id: "SYM-a", granularity_reason: "legacy-link" };
+      refuseFirst(violation());
+      await upsertModule.validateUpsertForCommit(named(), context());
+      expect(
+        log.filter((entry) => entry[0] === "granularity").map((e) => e[3]),
+      ).toStrictEqual([undefined, stored]);
+    });
+
+    test("keeps the early refusal when the payload sets a reason or the error is another", async () => {
+      refuseFirst(violation());
+      await expect(
+        upsertModule.validateUpsertForCommit(
+          named({ granularity_reason: "legacy-link" }),
+          context(),
+        ),
+      ).rejects.toThrow("coarse");
+      refuseFirst(new InputError("OTHER", "other"));
+      await expect(
+        upsertModule.validateUpsertForCommit(named(), context()),
+      ).rejects.toThrow("other");
+      expect(
+        log.filter((entry) => entry[0] === "granularity").map((e) => e[1]),
+      ).toStrictEqual(["refused", "refused"]);
+    });
   });
 
   test("validates the merged input again only when it changed", async () => {
