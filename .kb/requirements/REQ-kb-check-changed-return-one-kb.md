@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-16T13:31:43.790Z'
+  ref: 'Owner decision 2026-12-16T16:32Z: asked "Approve the 8 new batch and supersede requirements, plus the operation count rising to 28?", answered "Approve all as written"'
+  approved_by: Piotr Franczyk
+  recorded_at: '2026-12-16T16:33:41.104Z'
 rationale: An agent that edits code under several firm requirements had to build one review input per requirement by hand and could overwrite a recorded changes verdict with keeps; the result now carries one ready input that leaves the judgment to the agent.
 semantic_text: kb_check with changed must return one kb_review_firm_edit input for every unreviewed firm edit and none for a firm edit a review recorded as changing the rule, leave its note and statementVersion blank, and never cut it to the size budget.
 semantic_inventory_version: kibi.semantic-inventory.v1

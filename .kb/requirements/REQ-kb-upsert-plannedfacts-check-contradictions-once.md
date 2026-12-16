@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-16T13:30:01.690Z'
+  ref: 'Owner decision 2026-12-16T16:32Z: asked "Approve the 8 new batch and supersede requirements, plus the operation count rising to 28?", answered "Approve all as written"'
+  approved_by: Piotr Franczyk
+  recorded_at: '2026-12-16T16:33:42.964Z'
 rationale: Checking each item alone lets two items that contradict each other pass; kb_apply_plan already checks once after all steps are staged, so a batch upsert must too.
 semantic_text: kb_upsert with plannedFacts must check contradictions once over every fact and the payload together, before it writes any of them.
 semantic_inventory_version: kibi.semantic-inventory.v1

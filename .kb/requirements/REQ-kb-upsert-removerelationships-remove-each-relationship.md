@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-16T13:31:00.082Z'
+  ref: 'Owner decision 2026-12-16T16:32Z: asked "Approve the 8 new batch and supersede requirements, plus the operation count rising to 28?", answered "Approve all as written"'
+  approved_by: Piotr Franczyk
+  recorded_at: '2026-12-16T16:33:49.080Z'
 rationale: A relationship removed only from the authored file or the store returns from a relationship shard at the next sync, so a removal has to reach every place that declares it together with the write that asks for it.
 semantic_text: kb_upsert with removeRelationships must remove each relationship from the store, the relationship shards and the authored documents in the same atomic write.
 semantic_inventory_version: kibi.semantic-inventory.v1
