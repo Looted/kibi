@@ -285,12 +285,12 @@ type Planned = {
   };
 };
 
-/** Whether a record of the knowledge links the file's declaration to the requirement. */
-function headRecordLinks(
+/** The record of the knowledge that links the file's declaration to the requirement. */
+function linkingRecord(
   knowledge: readonly ExtractionResult[],
   link: { sourceFile: string; name: string; requirementId: string },
-): boolean {
-  return knowledge.some(
+): ExtractionResult | undefined {
+  return knowledge.find(
     (result) =>
       result.entity.type === "symbol" &&
       result.entity.title === link.name &&
@@ -348,11 +348,11 @@ async function reviewedCode(input: {
   const stillDeclared = declared.some((candidate) => candidate.name === name);
   const headLinked =
     stillDeclared &&
-    headRecordLinks(deps.headKnowledge(workspaceRoot), {
+    linkingRecord(deps.headKnowledge(workspaceRoot), {
       sourceFile,
       name,
       requirementId,
-    });
+    }) !== undefined;
   if (!stillDeclared || headLinked) {
     const head = deps.readHead(workspaceRoot, sourceFile);
     if (
@@ -383,6 +383,25 @@ async function reviewedCode(input: {
   if (
     coarse !== undefined &&
     deps.readHead(workspaceRoot, sourceFile) !== undefined
+  )
+    return { codeHash: FIRM_EDIT_REMOVED_CODE_HASH, startLine: 0, endLine: 0 };
+  // A record of HEAD with a granularity reason stands for code the extractor
+  // did not list (a private helper): once no current record links this file
+  // and name to the requirement, the commit gate judges it as removed
+  // whether the record left the file or the file lost the declaration.
+  const repointed = linkingRecord(deps.headKnowledge(workspaceRoot), {
+    sourceFile,
+    name,
+    requirementId,
+  });
+  if (
+    coarse === undefined &&
+    repointed?.entity.granularity_reason !== undefined &&
+    linkingRecord(readImpactManifestResults(workspaceRoot), {
+      sourceFile,
+      name,
+      requirementId,
+    }) === undefined
   )
     return { codeHash: FIRM_EDIT_REMOVED_CODE_HASH, startLine: 0, endLine: 0 };
   const removed = removedSymbolRecords(

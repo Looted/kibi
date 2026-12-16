@@ -394,6 +394,72 @@ describe("firm-edit receipts through the real CLI", () => {
     }, 180_000);
   }
 
+  test("moving a module-private helper recorded with a granularity reason is reviewed with both receipts the gate lists", () => {
+    const workspace = createConsumerWorkspace("kibi-firm-edit-private-");
+    ws = workspace;
+    const dayStatement = "Dates are shown as year-month-day.";
+    const formatDay =
+      "function formatDay(d: Date): string {\n  return d.toISOString().slice(0, 10);\n}\n";
+    const metaLine =
+      "export function metaLine(d: Date): string {\n  return `on ${formatDay(d)}`;\n}\n";
+    workspace.write("src/components/card.ts", `${formatDay}\n${metaLine}`);
+    workspace.write(
+      ".kb/requirements/REQ-day-format.md",
+      `---\nid: REQ-day-format\ntitle: Day format\nstatus: open\nsemantic_text: ${dayStatement}\n---\n\n${dayStatement}\n`,
+    );
+    const records = (formatDayFile: string) =>
+      [
+        "symbols:",
+        "  - id: SYM-format-day",
+        "    title: formatDay",
+        `    sourceFile: ${formatDayFile}`,
+        "    symbol_role: module",
+        "    granularity_reason: extractor-miss",
+        "    relationships:",
+        "      - type: implements",
+        "        target: REQ-day-format",
+        "  - id: SYM-meta-line",
+        "    title: metaLine",
+        "    sourceFile: src/components/card.ts",
+        "    relationships:",
+        "      - type: implements",
+        "        target: REQ-day-format",
+        "",
+      ].join("\n");
+    workspace.write(".kb/symbols.yaml", records("src/components/card.ts"));
+    workspace.git("add", "-A");
+    workspace.git("commit", "-q", "-m", "base");
+
+    workspace.write("src/utils/format-day.ts", `export ${formatDay}`);
+    workspace.write(
+      "src/components/card.ts",
+      `import { formatDay } from "../utils/format-day";\n\n${metaLine}`,
+    );
+    workspace.write(".kb/symbols.yaml", records("src/utils/format-day.ts"));
+    workspace.git("add", "-A");
+
+    const [finding, ...more] = firmFindings(workspace);
+    expect(more).toEqual([]);
+    const input = (finding?.evidence as { reviewInput: { reviews: Json[] } })
+      .reviewInput;
+    expect(
+      input.reviews.map((entry) => `${entry.sourceFile}:${entry.symbol}`),
+    ).toEqual([
+      "src/components/card.ts:formatDay",
+      "src/utils/format-day.ts:formatDay",
+    ]);
+    const accepted = workspace.json(["review-firm-edit"], {
+      reviews: input.reviews.map((entry) => ({
+        ...entry,
+        note: "Moved unchanged; the rule still holds.",
+        statementVersion: firmEditStatementVersion(dayStatement),
+      })),
+    });
+    expect(accepted.status, JSON.stringify(accepted)).toBe("success");
+    workspace.git("add", ".kb/firm-edit-reviews");
+    expect(firmFindings(workspace)).toEqual([]);
+  }, 180_000);
+
   test("with unstaged edits in the file, a staged review clears the staged change", () => {
     const workspace = firmWorkspace();
     workspace.write("src/keys.ts", SOURCE.replace("90", "91"));

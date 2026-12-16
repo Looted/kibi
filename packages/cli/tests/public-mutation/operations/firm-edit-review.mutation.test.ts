@@ -683,6 +683,130 @@ describe("executeReviewFirmEdit", () => {
     ).toContain("oldKey in src/keys.ts does not implement REQ-key-expiry.");
   });
 
+  describe("a record with a granularity reason that no longer links the file", () => {
+    const record = (
+      title: string,
+      sourceFile: string,
+      granularityReason?: string,
+    ): ExtractionResult =>
+      ({
+        entity: {
+          id: `SYM-${title}`,
+          type: "symbol",
+          title,
+          source: ".kb/symbols.yaml",
+          ...(granularityReason === undefined
+            ? {}
+            : { granularity_reason: granularityReason }),
+        },
+        relationships: [
+          { type: "implements", from: `SYM-${title}`, to: "REQ-key-expiry" },
+        ],
+        sourceFile,
+      }) as ExtractionResult;
+    const manifest = (root: string, sourceFile: string) =>
+      write(
+        root,
+        ".kb/symbols.yaml",
+        [
+          "symbols:",
+          "  - id: SYM-helper",
+          "    title: helper",
+          `    sourceFile: ${sourceFile}`,
+          "    relationships:",
+          "      - type: implements",
+          "        target: REQ-key-expiry",
+          "",
+        ].join("\n"),
+      );
+    const withHead = (granularityReason?: string): ReviewFirmEditDeps => ({
+      ...deps,
+      headKnowledge: () => [record("helper", "src/keys.ts", granularityReason)],
+      // HEAD's text declares no listed symbol: the helper is private.
+      readHead: () => "function helper() {}\n",
+      symbolsOf: async (_root, _file, content) =>
+        content === "function helper() {}\n" ? [] : SYMBOLS,
+    });
+
+    test("is reviewed as removed once the record points at another file", async () => {
+      const root = workspace();
+      manifest(root, "src/utils.ts");
+      const result = await executeReviewFirmEdit(
+        { reviews: [entry({ symbol: "helper" })] },
+        context(root),
+        withHead("extractor-limitation"),
+      );
+      expect(
+        (
+          result.structuredContent as { receipts: Record<string, unknown>[] }
+        ).receipts.map((receipt) => [
+          receipt.symbol,
+          receipt.codeHash,
+          receipt.startLine,
+          receipt.endLine,
+        ]),
+      ).toEqual([["helper", FIRM_EDIT_REMOVED_CODE_HASH, 0, 0]]);
+    });
+
+    test("is refused without a reason, for another file, or while a record still links it", async () => {
+      const root = workspace();
+      manifest(root, "src/utils.ts");
+      const refused =
+        "helper in src/keys.ts does not implement REQ-key-expiry.";
+      // HEAD's record has no reason and HEAD's text does not list the name.
+      expect(
+        await refusal(root, [entry({ symbol: "helper" })], withHead()),
+      ).toContain(refused);
+      // HEAD's record is for another file.
+      expect(
+        await refusal(root, [entry({ symbol: "helper" })], {
+          ...withHead("extractor-limitation"),
+          headKnowledge: () => [
+            record("helper", "src/other.ts", "extractor-limitation"),
+          ],
+        }),
+      ).toContain(refused);
+      // The current manifest still links the name in this file.
+      manifest(root, "src/keys.ts");
+      expect(
+        await refusal(
+          root,
+          [entry({ symbol: "helper" })],
+          withHead("extractor-limitation"),
+        ),
+      ).toContain(refused);
+    });
+
+    test("a record kept in place with its file edited is bound to the whole file", async () => {
+      const root = workspace();
+      manifest(root, "src/keys.ts");
+      const result = await executeReviewFirmEdit(
+        { reviews: [entry({ symbol: "helper" })] },
+        context(root),
+        {
+          ...withHead("extractor-limitation"),
+          indexedSymbols: () => [
+            {
+              id: "SYM-helper",
+              title: "helper",
+              implements: ["REQ-key-expiry"],
+              coveredBy: [],
+              executableFor: [],
+            },
+          ],
+        },
+      );
+      expect(
+        (result.structuredContent as { receipts: Record<string, unknown>[] })
+          .receipts[0],
+      ).toMatchObject({
+        symbol: "helper",
+        codeHash: firmEditFileHash(SOURCE),
+        startLine: 1,
+      });
+    });
+  });
+
   test("staged reviews read the code and the requirement from the index", async () => {
     const root = workspace();
     const staged = SOURCE.replace("90", "91");
