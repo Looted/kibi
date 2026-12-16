@@ -3,7 +3,9 @@ import { EngineClient } from "../engine.js";
 import {
   classifyStoreLockHolder,
   describeLockHolderPid,
+  isProcessAlive,
   lockHolderProcess,
+  processInfo,
   readStoreLockOwner,
 } from "../prolog/store-lock.js";
 import {
@@ -75,6 +77,24 @@ function liveStoreLockHolder(root: string): number | null {
     : null;
 }
 
+/** How long an orphaned SWI-Prolog process is given to exit on its own. */
+const ORPHAN_EXIT_WAIT_MS = 3_000;
+
+/** Whether `pid` is a SWI-Prolog process whose daemon is gone (killed). */
+function isOrphanedProlog(pid: number): boolean {
+  const info = processInfo(pid);
+  return info !== null && /^swipl/.test(info.command) && !(info.parent > 1);
+}
+
+async function waitForExit(pid: number): Promise<boolean> {
+  const deadline = Date.now() + ORPHAN_EXIT_WAIT_MS;
+  while (isProcessAlive(pid)) {
+    if (Date.now() >= deadline) return false;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  return true;
+}
+
 export async function engineStopCommand(): Promise<void> {
   const engine = client();
   try {
@@ -91,7 +111,14 @@ export async function engineStopCommand(): Promise<void> {
       `No Kibi engine answered at ${engineSocketPath(workspaceRoot(), branch)}`,
     );
     const holder = liveStoreLockHolder(workspaceRoot());
-    if (holder !== null) {
+    if (holder !== null && isOrphanedProlog(holder)) {
+      // The daemon was killed; its SWI-Prolog child ends on its own. No other
+      // runtime directory is involved.
+      if (!(await waitForExit(holder)))
+        console.log(
+          `The branch store is still held by pid ${holder}, the SWI-Prolog process of an engine that is no longer running. It should exit on its own; if it does not, end pid ${holder}.`,
+        );
+    } else if (holder !== null) {
       const owner = lockHolderProcess(holder);
       console.log(
         `The branch store is still held by ${describeLockHolderPid(holder)}. That engine was likely started with a different KIBI_RUNTIME_DIR, XDG_RUNTIME_DIR or TMPDIR; stop it from the same environment, or end pid ${owner.pid}.`,

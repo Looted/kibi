@@ -5459,7 +5459,7 @@ function trackCloses(): string[] {
 }
 
 /** Advance Date.now by every 25 ms and 50 ms poll, and run the poll at once. */
-function fakePolls(start = 1_000_000): number[] {
+function fakePolls(start = 1_000_000, expireStopLimit = false): number[] {
   let now = start;
   spyOn(Date, "now").mockImplementation(() => now);
   const polls: number[] = [];
@@ -5474,6 +5474,7 @@ function fakePolls(start = 1_000_000): number[] {
       now += ms;
       return real(callback, 0);
     }
+    if (expireStopLimit && ms === 5_000) return real(callback, 0);
     return (real as (...args: unknown[]) => unknown)(callback, ms, ...rest);
   }) as never);
   return polls;
@@ -5802,6 +5803,28 @@ describe("client stop guards", () => {
       retryable: true,
     });
     expect(polls.filter((ms) => ms === 25)).toHaveLength(200);
+  });
+
+  test("give up on a daemon that is alive but never answers the stop request", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    engineFiles(workspace);
+    await fakeEngine(workspace, (request) =>
+      request.method === "stop" ? "silent" : undefined,
+    );
+    const c = client(workspace);
+    await c.start();
+    // The five-second limit on the request fires at once.
+    fakePolls(1_000_000, true);
+    const failure = (await c.stop().catch((error: unknown) => error)) as Error;
+    expect(failure).toMatchObject({
+      code: "ENGINE_STOP_TIMEOUT",
+      retryable: true,
+    });
+    expect(failure.message).toContain(
+      "the engine did not answer the stop request within 5 seconds",
+    );
+    expect(failure.message).toContain("It is still running as pid");
   });
 
   test("refuse a stop whose daemon keeps its pid file", async () => {
