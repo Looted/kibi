@@ -3,7 +3,7 @@ title: A governing requirement reaches the answer without its statement
 status: active
 fact_kind: property_value
 subject_key: kibi.search_answer.requirement_statements
-property_key: governing_requirements_without_statement_within_300_characters
+property_key: governing_requirements_without_statement
 operator: eq
 value_type: int
 value_int: 1

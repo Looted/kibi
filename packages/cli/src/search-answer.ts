@@ -181,6 +181,11 @@ export type SearchAnswerRequirement = SearchAnswerEntity &
      * holds prose or the byte bound cut it.
      */
     statement?: string;
+    /**
+     * Present when `statement` is shortened: the `kb_query` call that shows it
+     * whole. Absent with `statement`.
+     */
+    statementCut?: string;
     why: SearchAnswerReason;
     /**
      * What the requirement rests on (`rests_on`), in the stater's words.
@@ -228,6 +233,7 @@ export type CompactSearchAnswerRequirement = Omit<SearchAnswerEntity, "title"> &
     score: number;
     via: string;
     statement?: string;
+    statementCut?: string;
     why: SearchAnswerReason;
     restsOn?: readonly string[];
     stillRestedOn?: readonly StillRestedOn[];
@@ -448,7 +454,7 @@ export const SEARCH_ANSWER_LIMITS = {
   /** Characters of a governing requirement's reason shown whole. */
   reasonChars: 1200,
   /** Characters of a governing requirement's statement kept. */
-  statementChars: 300,
+  statementChars: 1200,
   /** Characters of a witness or unknown detail kept. */
   detailChars: 240,
 } as const;
@@ -1047,13 +1053,22 @@ export function requirementStatementOf(
     : clip(flat, SEARCH_ANSWER_LIMITS.statementChars);
 }
 
-/** True when the statement `requirementStatementOf` returns is shortened. */
-export function requirementStatementClipped(
+/**
+ * The note for a statement `requirementStatementOf` shortens: the `kb_query`
+ * call that returns it whole (with the body when the statement derives from
+ * it). Undefined when the statement is shown whole.
+ */
+export function requirementStatementCut(
   row: Row,
   body: string | null,
-): boolean {
+): string | undefined {
   const flat = flatStatementOf(row, body);
-  return clip(flat, SEARCH_ANSWER_LIMITS.statementChars) !== flat;
+  if (clip(flat, SEARCH_ANSWER_LIMITS.statementChars) === flat)
+    return undefined;
+  const call = text(row.semantic_text).trim()
+    ? { id: text(row.id) }
+    : { id: text(row.id), includeBody: true as const };
+  return `statement cut: kb_query ${JSON.stringify(call)} shows it whole`;
 }
 
 export async function rationaleOf(
@@ -1704,10 +1719,8 @@ export async function buildSearchAnswer(
       await Promise.all(adrRows.map(excerptOf)),
     );
     const statement = requirementStatementOf(req.entity, ownBody);
-    if (
-      requirementStatementClipped(req.entity, ownBody) ||
-      (why.recorded && why.cut !== undefined)
-    )
+    const statementCut = requirementStatementCut(req.entity, ownBody);
+    if (statementCut !== undefined || (why.recorded && why.cut !== undefined))
       governingCut = true;
     const entityBrief = brief(req.entity);
     const restsOn = assumptionList(req.entity.rests_on);
@@ -1746,6 +1759,7 @@ export async function buildSearchAnswer(
       id: entityBrief.id,
       title: entityBrief.title,
       ...(statement === undefined ? {} : { statement }),
+      ...(statementCut === undefined ? {} : { statementCut }),
       why,
       ...(entityBrief.status === undefined
         ? {}
@@ -2019,6 +2033,7 @@ export function compactSearchAnswer(answer: SearchAnswer): CompactSearchAnswer {
         exceptions,
         unknowns,
         statement,
+        statementCut,
         why,
         ...base
       } = req;
@@ -2029,6 +2044,7 @@ export function compactSearchAnswer(answer: SearchAnswer): CompactSearchAnswer {
         id,
         ...(statementOpensWithTitle(title, statement) ? {} : { title }),
         ...(statement === undefined ? {} : { statement }),
+        ...(statementCut === undefined ? {} : { statementCut }),
         why,
         ...base,
         ...(status && status !== "open" ? { status } : {}),
@@ -2264,7 +2280,11 @@ export function trimGoverningStep(answer: SearchAnswer): SearchAnswer | null {
       answer,
       index,
       (held) => {
-        const { statement: _statement, ...rest } = held;
+        const {
+          statement: _statement,
+          statementCut: _statementCut,
+          ...rest
+        } = held;
         return rest;
       },
       { governingCut: true },
