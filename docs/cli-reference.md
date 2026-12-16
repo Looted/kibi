@@ -72,7 +72,15 @@ rest run through the routes above with the same input. The consolidated routes `
   `applyPlan` entries of `kibi model`) the dry run stages those fact writes
   first, so a grounding link to a fact that does not exist yet validates and
   the contradiction preview sees the KB as it would be after the batch
-  (`stagedFacts`, `whatIf`). `plannedFacts` without `dryRun` is rejected.
+  (`stagedFacts`, `whatIf`). Without `dryRun` the same input is an atomic
+  batch: the facts and the payload are checked once together and written
+  together, and a refusal writes no file, no store entity and no pending-source
+  receipt. `"removeRelationships": [{"type", "from", "to"}]` removes those
+  relationships in the same atomic write, from the compiled store, the
+  relationship shards and the authored documents that declare them, so a
+  removed edge does not return at the next sync; a relationship that does not
+  exist, or that the same call adds, refuses the whole call. A symbol payload
+  is not batched.
 - `kibi record` records a stated rule (`statement`, `why`, `saidBy`,
   `quote`, `code`, `test`) as one `kibi upsert` payload, then runs
   `kibi check --changed` over the files `code` names and returns the payload,
@@ -877,6 +885,12 @@ change (`firm_edit_unreviewed`) until every edited symbol has a current
 `keeps` receipt. MCP lists it as `kb_review_firm_edit` in every tool profile.
 The blocking finding prints the exact input to send, with the requirement,
 file and symbol filled and the note left empty.
+
+In JS and TS files, a change that only edits plain line comments (`//` followed
+by a space and prose, with no directive punctuation or tool keyword) needs no
+receipt. `kibi check` lists those files in a non-blocking note
+(`firm_edit_comment_only_skipped`). Block comments, documentation comments,
+decorators and comments before the file's first declaration still count as code.
 
 **Syntax:**
 ```bash

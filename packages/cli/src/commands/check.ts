@@ -58,7 +58,9 @@ import {
 } from "../public/impact-diagnostics.js";
 import type { QualityDiagnostic } from "../public/impact-diagnostics.js";
 import {
+  type FirmEditReviewPlan,
   createFirmEditGateDiagnostics,
+  firmEditReviewPlan,
   treeCodeContradictions,
 } from "../public/impact/firm-edit-gate.js";
 import { stagedFirmEditGateOptions } from "../public/impact/firm-edit-staged.js";
@@ -556,6 +558,14 @@ export function tagStagedFindings(
   };
 }
 
+/** The top-level firmEditReviewPlan of a gate result, when a firm edit is unreviewed. */
+function firmEditReviewPlanField(diagnostics: readonly unknown[]): {
+  firmEditReviewPlan?: FirmEditReviewPlan;
+} {
+  const plan = firmEditReviewPlan(diagnostics as readonly object[]);
+  return plan === undefined ? {} : { firmEditReviewPlan: plan };
+}
+
 export function printStagedResult(input: {
   format: "text" | "json" | undefined;
   coverage: StagedFileCoverageResult | null;
@@ -578,6 +588,10 @@ export function printStagedResult(input: {
             qualityDiagnostics,
           ),
           staged: input.coverage,
+          ...firmEditReviewPlanField([
+            ...(input.coverage?.diagnostics ?? []),
+            ...qualityDiagnostics,
+          ]),
           messages: input.messages ?? [],
           ...(input.ownerFindings !== undefined &&
           input.ownerFindings.length > 0

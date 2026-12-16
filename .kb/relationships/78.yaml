@@ -384,3 +384,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0091b163ded9
+  - type: covered_by
+    from: SYM-cli-firm-requirement-restated
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:40:15.005Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b882a9a8259c
+  - type: implements
+    from: SYM-cli-firm-requirement-restated
+    to: REQ-kibi-staged-firm-edit-gate-v2
+    created_at: 2026-12-16T13:58:12.555Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1446a4c89ad2

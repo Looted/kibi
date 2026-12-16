@@ -629,6 +629,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-91c7d4652a69
+  - type: covered_by
+    from: SYM-cli-firm-edit-requirement-statement
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:40:11.075Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-92c732e7acac
+  - type: implements
+    from: SYM-cli-firm-edit-requirement-statement
+    to: REQ-kibi-staged-firm-edit-gate-v2
+    created_at: 2026-12-16T13:58:20.328Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ee7784925afb
   - type: validates
     from: TEST-proof-search-answer-statement-chars
     to: REQ-search-answer-statement-length

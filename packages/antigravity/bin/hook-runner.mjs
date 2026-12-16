@@ -7770,6 +7770,209 @@ import path5 from "node:path";
 import { createHash } from "node:crypto";
 import fs3 from "node:fs";
 import path4 from "node:path";
+
+// ../agent-core/dist/declaration-text.js
+var C_STYLE_LANGUAGES = new Set([
+  "c",
+  "cpp",
+  "c-or-cpp",
+  "csharp",
+  "go",
+  "java",
+  "javascript",
+  "kotlin",
+  "rust",
+  "swift",
+  "typescript"
+]);
+var REGEX_LITERAL_LANGUAGES = new Set(["javascript", "typescript"]);
+var REGEX_AFTER_WORD = /(?:^|[^\p{L}\p{N}_$])(?:return|typeof|instanceof|in|of|new|delete|void|throw|case|do|else|yield|await)$/u;
+var WORD_CHAR = /[\p{L}\p{N}_$]/u;
+function regexStarts(out) {
+  const previous = out[out.length - 1];
+  if (previous === undefined)
+    return true;
+  if (/[(,=:[!&|?{};+\-*%<>~^]/.test(previous))
+    return true;
+  return REGEX_AFTER_WORD.test(out);
+}
+function regexEnd(text, start) {
+  let index = start + 1;
+  let inClass = false;
+  while (index < text.length) {
+    const char = text[index];
+    if (char === `
+`)
+      return;
+    if (char === "\\")
+      index += 2;
+    else {
+      if (char === "[")
+        inClass = true;
+      else if (char === "]")
+        inClass = false;
+      else if (char === "/" && !inClass) {
+        index += 1;
+        while (index < text.length && WORD_CHAR.test(text[index]))
+          index += 1;
+        return index;
+      }
+      index += 1;
+    }
+  }
+  return;
+}
+function spaceNeeded(left, right) {
+  if (left === undefined)
+    return false;
+  if (WORD_CHAR.test(left) && WORD_CHAR.test(right))
+    return true;
+  return left === right && (left === "+" || left === "-");
+}
+function templateBalanced(template) {
+  let depth = 0;
+  for (let index = 1;index < template.length - 1; index++) {
+    const char = template[index];
+    if (char === "\\")
+      index += 1;
+    else if (char === "$" && template[index + 1] === "{") {
+      depth += 1;
+      index += 1;
+    } else if (char === "}" && depth > 0)
+      depth -= 1;
+  }
+  return depth === 0;
+}
+function scanSource(text, regexLiterals) {
+  let out = "";
+  let space = false;
+  let clean = true;
+  const lineComments = [];
+  const emit = (token) => {
+    if (space && spaceNeeded(out[out.length - 1], token[0]))
+      out += " ";
+    space = false;
+    out += token;
+  };
+  let index = 0;
+  while (index < text.length) {
+    const char = text[index];
+    const next = text[index + 1];
+    if (char === "/" && next === "/") {
+      const end = text.indexOf(`
+`, index);
+      lineComments.push({ start: index, end: end === -1 ? text.length : end });
+      index = end === -1 ? text.length : end;
+      continue;
+    }
+    if (char === "/" && next === "*") {
+      const end = text.indexOf("*/", index + 2);
+      if (end === -1)
+        clean = false;
+      index = end === -1 ? text.length : end + 2;
+      space = true;
+      continue;
+    }
+    if (char === '"' || char === "'" || char === "`") {
+      let end = index + 1;
+      while (end < text.length && text[end] !== char) {
+        end += text[end] === "\\" ? 2 : 1;
+      }
+      const literal = text.slice(index, end + 1);
+      if (end >= text.length)
+        clean = false;
+      else if (char === "`") {
+        if (!templateBalanced(literal))
+          clean = false;
+      } else if (literal.includes(`
+`) && !/\\\n/.test(literal))
+        clean = false;
+      emit(literal);
+      index = end + 1;
+      continue;
+    }
+    if (char === "/" && regexLiterals && regexStarts(out)) {
+      const end = regexEnd(text, index);
+      if (end !== undefined) {
+        emit(text.slice(index, end));
+        index = end;
+        continue;
+      }
+    }
+    if (char === "<" && next === "/" || char === "/" && next === ">")
+      clean = false;
+    if (/\s/.test(char))
+      space = true;
+    else
+      emit(char);
+    index++;
+  }
+  return { normalized: out, lineComments, clean };
+}
+var TOOL_WORDS = /ignore|disable|enable|pragma|noqa|nolint|fallthrough|fallthru|stryker|eslint|biome|prettier|v8|c8|istanbul|vite|webpack|ts-|tslint|jshint|jscs|sourcemappingurl|region|noinspection|nosonar|sonar|semgrep|codeql|lgtm|snyk|deno|oxlint|rome|swc|babel|terser|uglify|esbuild|rollup|coverage|cspell|jest|vitest|mocha/i;
+var DIRECTIVE_CHARS = /[@#:+!=\u0000-\u0008\u000b-\u001f\u007f\u0085\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/;
+function plainLineComment(comment) {
+  if (!comment.startsWith("// "))
+    return false;
+  const body = comment.slice(3);
+  return !DIRECTIVE_CHARS.test(body) && !TOOL_WORDS.test(body);
+}
+var STRIP_LANGUAGE_BY_EXTENSION = {
+  ts: "typescript",
+  tsx: "typescript",
+  mts: "typescript",
+  cts: "typescript",
+  js: "javascript",
+  jsx: "javascript",
+  mjs: "javascript",
+  cjs: "javascript"
+};
+function plainCommentLanguage(filePath) {
+  const name = filePath.slice(filePath.lastIndexOf("/") + 1);
+  const dot = name.lastIndexOf(".");
+  if (dot <= 0)
+    return;
+  return STRIP_LANGUAGE_BY_EXTENSION[name.slice(dot + 1).toLowerCase()];
+}
+var memo = new Map;
+var MEMO_LIMIT = 8;
+function codeLines(content, language) {
+  const key = `${language}\x00${content}`;
+  if (memo.has(key))
+    return memo.get(key);
+  const scan = scanSource(content.replace(/\r\n/g, `
+`), true);
+  let result;
+  if (scan.clean) {
+    const normalized = content.replace(/\r\n/g, `
+`);
+    const raw = normalized.split(`
+`);
+    const stripped = [...raw];
+    const starts = [];
+    let offset = 0;
+    for (const line of raw) {
+      starts.push(offset);
+      offset += line.length + 1;
+    }
+    let line = 0;
+    for (const comment of scan.lineComments) {
+      if (!plainLineComment(normalized.slice(comment.start, comment.end)))
+        continue;
+      while ((starts[line + 1] ?? Number.POSITIVE_INFINITY) <= comment.start)
+        line += 1;
+      const before = raw[line].slice(0, comment.start - starts[line]);
+      stripped[line] = before.trim() === "" ? null : before.trimEnd();
+    }
+    result = { raw, stripped };
+  }
+  if (memo.size >= MEMO_LIMIT)
+    memo.delete(memo.keys().next().value);
+  memo.set(key, result);
+  return result;
+}
+
+// ../agent-core/dist/firm-edit-review.js
 var FIRM_EDIT_REVIEWS_DIR = ".kb/firm-edit-reviews";
 var FIRM_EDIT_RECEIPT_VERSION = 1;
 var REQUIREMENT_ID = /^REQ-[A-Za-z0-9._-]+$/;
@@ -7783,12 +7986,34 @@ var STATEMENT_VERSION_LENGTH = 8;
 function firmEditStatementVersion(statement) {
   return firmEditStatementHash(statement).slice("sha256:".length, "sha256:".length + STATEMENT_VERSION_LENGTH);
 }
-function firmEditCodeHash(content, startLine, endLine) {
+function firmEditCodeSpanLines(content, startLine, endLine, options) {
   const lines = content.split(/\r?\n/);
   if (!Number.isInteger(startLine) || !Number.isInteger(endLine) || startLine < 1 || endLine < startLine || endLine > lines.length)
     return;
-  return sha256(lines.slice(startLine - 1, endLine).map((line) => line.trimEnd()).join(`
-`));
+  const stripFrom = Math.max(options.stripFrom ?? startLine, startLine);
+  const language = options.path === undefined ? undefined : plainCommentLanguage(options.path);
+  const model = language === undefined ? undefined : codeLines(content, language);
+  const out = [];
+  for (let line = startLine;line <= endLine; line++) {
+    const text = model !== undefined && line >= stripFrom ? model.stripped[line - 1] : lines[line - 1];
+    if (text !== null)
+      out.push(text.trimEnd());
+  }
+  return { lines: out, stripFrom };
+}
+function firmEditCode(content, startLine, endLine, options = {}) {
+  const span = firmEditCodeSpanLines(content, startLine, endLine, options);
+  if (span === undefined)
+    return;
+  return {
+    hash: sha256(span.lines.join(`
+`)),
+    lines: span.lines.length,
+    stripFrom: span.stripFrom - startLine
+  };
+}
+function firmEditCodeHash(content, startLine, endLine, options = {}) {
+  return firmEditCode(content, startLine, endLine, options)?.hash;
 }
 function fileSafe(text) {
   return text.replace(/\//g, "__").replace(/[^A-Za-z0-9._-]/g, "_");
@@ -7832,16 +8057,34 @@ function parseFirmEditReceipt(text) {
     value = JSON.parse(text);
   } catch {}
   const receipt = value ?? {};
-  if (receipt.version !== FIRM_EDIT_RECEIPT_VERSION || !isText(receipt.requirementId) || !REQUIREMENT_ID.test(receipt.requirementId) || !isText(receipt.sourceFile) || !isText(receipt.symbol) || receipt.verdict !== "keeps" && receipt.verdict !== "changes" || typeof receipt.note !== "string" || receipt.requestQuote !== undefined && typeof receipt.requestQuote !== "string" || !isText(receipt.statementHash) || !isText(receipt.codeHash) || !Number.isInteger(receipt.startLine) || !Number.isInteger(receipt.endLine) || typeof receipt.recordedAt !== "string")
+  if (receipt.version !== FIRM_EDIT_RECEIPT_VERSION || !isText(receipt.requirementId) || !REQUIREMENT_ID.test(receipt.requirementId) || !isText(receipt.sourceFile) || !isText(receipt.symbol) || receipt.verdict !== "keeps" && receipt.verdict !== "changes" || typeof receipt.note !== "string" || receipt.requestQuote !== undefined && typeof receipt.requestQuote !== "string" || !isText(receipt.statementHash) || !isText(receipt.codeHash) || !Number.isInteger(receipt.startLine) || !Number.isInteger(receipt.endLine) || receipt.codeLines !== undefined && !(Number.isInteger(receipt.codeLines) && receipt.codeLines >= 0) || receipt.stripFrom !== undefined && !(Number.isInteger(receipt.stripFrom) && receipt.stripFrom >= 0) || typeof receipt.recordedAt !== "string")
     return;
   return receipt;
 }
 function receiptCodeFound(receipt, content) {
+  const lines = content.split(/\r?\n/);
   const length = receipt.endLine - receipt.startLine;
-  const lineCount = content.split(/\r?\n/).length;
-  for (let start = 1;start + length <= lineCount; start += 1)
-    if (firmEditCodeHash(content, start, start + length) === receipt.codeHash)
+  const language = plainCommentLanguage(receipt.sourceFile);
+  const model = language === undefined ? undefined : codeLines(content, language);
+  if (model === undefined) {
+    for (let start = 1;start + length <= lines.length; start += 1)
+      if (firmEditCodeHash(content, start, start + length) === receipt.codeHash)
+        return true;
+    return false;
+  }
+  const count = receipt.codeLines ?? length + 1;
+  const offset = receipt.stripFrom ?? 0;
+  for (let start = 1;start <= lines.length; start += 1) {
+    const window = [];
+    for (let line = start;line <= lines.length && window.length < count; line++) {
+      const text = line >= start + offset ? model.stripped[line - 1] : lines[line - 1];
+      if (text !== null)
+        window.push(text.trimEnd());
+    }
+    if (window.length === count && sha256(window.join(`
+`)) === receipt.codeHash)
       return true;
+  }
   return false;
 }
 function firmEditReceiptMismatch(receipt, current) {
@@ -8326,7 +8569,7 @@ function termsOf(text) {
     ...numbers
   ];
 }
-var memo = new Map;
+var memo2 = new Map;
 var anchorMemo = new Map;
 function recordAnchor(workspaceRoot, requirementId, documentText) {
   const head = git2(workspaceRoot, [
@@ -8474,7 +8717,7 @@ function codeChangedAfterRecord(workspaceRoot, requirementId, documentText, link
   if (!head)
     return;
   const key = `${path6.resolve(workspaceRoot)}\x00${head}\x00${requirementId}\x00${firmEditStatementHash(documentText)}`;
-  const cached = memo.get(key);
+  const cached = memo2.get(key);
   if (cached !== undefined)
     return cached ?? undefined;
   const anchor = recordAnchor(workspaceRoot, requirementId, documentText);
@@ -8500,7 +8743,7 @@ function codeChangedAfterRecord(workspaceRoot, requirementId, documentText, link
       result = { anchor: anchor.label, changes };
     }
   }
-  memo.set(key, result ?? null);
+  memo2.set(key, result ?? null);
   return result;
 }
 var RESTATED_SCAN = 20;

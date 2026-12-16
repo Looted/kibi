@@ -573,3 +573,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3b6ca3d70ba3
+  - type: covered_by
+    from: SYM-git-staged-parse-deletion-points
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:40:29.762Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bbaeb57741bd
+  - type: implements
+    from: SYM-git-staged-parse-deletion-points
+    to: REQ-kibi-staged-firm-edit-gate-v2
+    created_at: 2026-12-16T13:58:28.083Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f6a00b1e9ce1

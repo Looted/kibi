@@ -55,6 +55,12 @@ export type ChangedCheckContent = Readonly<{
   >;
   staged?: unknown;
   ownerFindings?: unknown;
+  /**
+   * One ready kb_review_firm_edit input for every unreviewed firm edit
+   * (`firm_edit_unreviewed`, never `firm_edit_breaks_rule`), note and
+   * statementVersion left blank for the agent. Never cut to the budget.
+   */
+  firmEditReviewPlan?: unknown;
   operationalError?: string;
   /** Set when the result was cut to its size budget. */
   truncated?: true;
@@ -268,6 +274,9 @@ export function changedCheckContent(run: ChangedGateRun): ChangedCheckContent {
     ...(gate.ownerFindings !== undefined
       ? { ownerFindings: gate.ownerFindings }
       : {}),
+    ...(gate.firmEditReviewPlan !== undefined
+      ? { firmEditReviewPlan: gate.firmEditReviewPlan }
+      : {}),
     ...(typeof gate.operationalError === "string"
       ? { operationalError: gate.operationalError }
       : {}),
@@ -396,6 +405,8 @@ export function fitChangedCheckToBudget(
               : {}),
           },
         };
+  // firmEditReviewPlan rides in `content` and is counted in the base below:
+  // the lists give way to it, it is never cut.
   const base: ChangedCheckContent = {
     ...content,
     violations: [],

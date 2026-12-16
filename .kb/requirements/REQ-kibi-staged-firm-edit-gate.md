@@ -1,6 +1,6 @@
 ---
 title: kibi check --staged blocks an edit of firm code until the agent records that it keeps the rule
-status: open
+status: closed
 priority: must
 required_evidence: tested
 tags:

@@ -552,6 +552,34 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2aebf4c17046
+  - type: covered_by
+    from: SYM-agent-core-plain-line-comment
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:37:55.968Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5187506b662a
+  - type: implements
+    from: SYM-agent-core-plain-line-comment
+    to: REQ-kibi-plain-line-comment-classifier
+    created_at: 2026-12-16T13:57:43.579Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-43c8c9728697
+  - type: assumes
+    from: SCEN-NEG-CLASSIFIER
+    to: FACT-NEG-CLASSIFIER
+    created_at: 2026-12-16T14:06:51.418Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-da3839172991
+  - type: verified_by
+    from: SCEN-NEG-CLASSIFIER
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T14:06:51.476Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-64456071fc66
   - type: validates
     from: TEST-search-answer-statement-length
     to: REQ-search-answer-statement-length

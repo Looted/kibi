@@ -13,7 +13,7 @@ export const checkSpec = {
   name: "kb_check",
   cliName: "check",
   description:
-    "Run KB validation rules and return violations, quality diagnostics, and typed kibi.migration-plan.v2 actions. Use before or after mutations and after source edits; checks remain read-only and never infer or apply actions from prose suggestions.",
+    "Run KB validation rules and return violations, quality diagnostics and typed kibi.migration-plan.v2 actions. Read-only: use it before or after mutations and after source edits; it never infers or applies actions from prose.",
   businessInputSchema: {
     type: "object",
     properties: {
@@ -85,13 +85,13 @@ export const checkSpec = {
         description:
           "When true, include changed-file impact diagnostics such as symbol_granularity_violation, symbol_semantic_review_needed, source_file_unowned and requirement_statement_unverified (each current requirement the changed code implements, with its statement and firmness, since the check never compares code with a statement) in structured output.",
         [ADVERTISED_DESCRIPTION]:
-          "When true, include changed-file impact diagnostics (granularity, ownership, statements to verify) in the output.",
+          "Include changed-file impact diagnostics (granularity, ownership, statements to verify).",
       },
       maxDiagnostics: {
         type: "integer",
         minimum: 0,
         description:
-          "Optional maximum number of impact diagnostics to return. Graph validation violations are not capped by this value.",
+          "Maximum impact diagnostics to return; graph violations are never capped.",
       },
       workspaceRoot: {
         type: "string",

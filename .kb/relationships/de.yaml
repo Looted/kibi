@@ -493,3 +493,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b3697057e9bb
+  - type: covered_by
+    from: SYM-agent-core-firm-edit-file-hash
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:38:27.680Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-408dc1df8a4e
+  - type: implements
+    from: SYM-agent-core-firm-edit-file-hash
+    to: REQ-kibi-firm-edit-gate-and-review-share-code-hash
+    created_at: 2026-12-16T13:53:43.146Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f9803342e748

@@ -7,7 +7,6 @@ import {
 import {
   FIRM_EDIT_REMOVED_CODE_HASH,
   type FirmEditReceipt,
-  firmEditCodeHash,
   firmEditReceiptMismatch,
   firmEditStatementVersion,
   readFirmEditReceipt,
@@ -27,6 +26,7 @@ import type {
 } from "../../extractors/markdown.js";
 import type { KibiImpactDiagnostic } from "../../traceability/staged-diagnostics.js";
 import type { ExtractedSymbol } from "../../traceability/symbol-extract.js";
+import { symbolCode } from "./firm-edit-code.js";
 
 /**
  * A change to code that implements a firm requirement, a rule the person
@@ -152,13 +152,7 @@ function symbolCodeHash(
   symbol: ExtractedSymbol,
   content: string | undefined,
 ): string | undefined {
-  return content === undefined
-    ? undefined
-    : firmEditCodeHash(
-        content,
-        symbol.location.startLine,
-        symbol.location.endLine,
-      );
+  return content === undefined ? undefined : symbolCode(content, symbol)?.hash;
 }
 
 /**
@@ -263,6 +257,17 @@ export type FirmEditGateOptions = {
   readonly deletedAfterByFile?: ReadonlyMap<string, readonly number[]>;
   /** Symbol records the change removes. */
   readonly removedSymbols?: readonly RemovedFirmSymbol[];
+  /**
+   * Symbols of `symbolsByFile` whose edit only adds, removes or rewords
+   * plain `// ` prose comments (see `plainCommentOnlyChange`): not an edit
+   * of the code, so no review is asked for, and the check notes each.
+   */
+  readonly plainCommentOnly?: ReadonlySet<ExtractedSymbol>;
+  /**
+   * File-level records whose edit only touches plain comments (see
+   * `plainCommentOnlyFileChange`), with what they implemented.
+   */
+  readonly plainCommentOnlyRecords?: readonly RemovedFirmSymbol[];
   /** The changed text of a source file. */
   readonly readContent: (file: string) => string | undefined;
   /** The requirement entity for an id, or undefined when it is unknown. */
@@ -378,7 +383,10 @@ export function createCodeContradictionDiagnostics(
     const listed = open
       .map(
         (record) =>
-          `${record.symbol} in ${record.sourceFile} (${record.recordedAt.slice(0, 10)}): ${record.note.replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "")}`,
+          `${record.symbol} in ${record.sourceFile} (${record.recordedAt.slice(0, 10)}): ${record.note
+            .replace(/\s+/g, " ")
+            .trim()
+            .replace(/[.!?]+$/, "")}`,
       )
       .join("; ");
     return [
@@ -446,12 +454,21 @@ export function createFirmEditGateDiagnostics(
     list.push(symbol);
     symbolsByRequirement.set(id, list);
   };
+  // Edits of firm code that only touch plain comments, which are noted, not
+  // gated.
+  const skippedByRequirement = new Map<string, GatedSymbol[]>();
+  const skip = (id: string, symbol: GatedSymbol) => {
+    const list = skippedByRequirement.get(id) ?? [];
+    list.push(symbol);
+    skippedByRequirement.set(id, list);
+  };
   for (const [file, symbols] of options.symbolsByFile) {
     const deletedAfter = options.deletedAfterByFile?.get(file) ?? [];
     for (const symbol of symbols) {
       if (!firmSymbolEdited(symbol, symbols, deletedAfter)) continue;
+      const commentOnly = options.plainCommentOnly?.has(symbol) === true;
       for (const id of implementedRequirementIds(symbol))
-        gate(id, {
+        (commentOnly ? skip : gate)(id, {
           sourceFile: symbol.location.file,
           name: symbol.name,
           codeHash: () =>
@@ -466,8 +483,25 @@ export function createFirmEditGateDiagnostics(
         name: removed.symbol,
         codeHash: () => removed.codeHash ?? FIRM_EDIT_REMOVED_CODE_HASH,
       });
+  for (const record of options.plainCommentOnlyRecords ?? [])
+    for (const id of record.requirementIds)
+      skip(id, {
+        sourceFile: record.sourceFile,
+        name: record.symbol,
+        codeHash: () => record.codeHash,
+      });
   const diagnostics: KibiImpactDiagnostic[] = [];
   const withoutReason: { id: string; files: string[] }[] = [];
+  const skippedFirm: { id: string; symbol: GatedSymbol }[] = [];
+  for (const [id, skipped] of skippedByRequirement) {
+    const requirement = options.readRequirement(id);
+    if (
+      requirement !== undefined &&
+      isCurrentFirmRequirement(requirement, options.supersededBy) &&
+      !options.requirementChanged(requirement)
+    )
+      for (const symbol of skipped) skippedFirm.push({ id, symbol });
+  }
   for (const id of [...symbolsByRequirement.keys()].sort()) {
     const requirement = options.readRequirement(id);
     if (
@@ -582,6 +616,7 @@ export function createFirmEditGateDiagnostics(
   }
   return [
     ...diagnostics,
+    ...commentOnlyNote(skippedFirm),
     ...createCodeContradictionDiagnostics(options),
     ...missingReasonDiagnostics(withoutReason),
   ];
@@ -647,4 +682,112 @@ export function missingReasonDiagnostics(
         "Record the reasons listed above, then run kb_check again to see the next ones. This warning does not block the commit.",
     });
   return diagnostics;
+}
+
+/**
+ * The non-blocking note that names the edits of firm code the gate did not
+ * ask a review for because they only touch plain comments, so nothing is
+ * skipped silently.
+ */
+function commentOnlyNote(
+  skipped: readonly { id: string; symbol: GatedSymbol }[],
+): KibiImpactDiagnostic[] {
+  if (skipped.length === 0) return [];
+  const sorted = [...skipped].sort((left, right) =>
+    `${left.symbol.sourceFile}\0${left.symbol.name}\0${left.id}`.localeCompare(
+      `${right.symbol.sourceFile}\0${right.symbol.name}\0${right.id}`,
+    ),
+  );
+  const files = [...new Set(sorted.map(({ symbol }) => symbol.sourceFile))];
+  return [
+    {
+      id: "firm_edit_comment_only_skipped",
+      severity: "info",
+      blocking: false,
+      category: "requirement",
+      files,
+      docs: ["docs/entity-schema.md"],
+      message: `The change edits only plain \`// \` comments of code that implements a firm requirement, so no review was asked for: ${sorted
+        .map(
+          ({ id, symbol }) => `${symbol.name} in ${symbol.sourceFile} (${id})`,
+        )
+        .join("; ")}.`,
+      suggestion:
+        "Nothing to do if these really are prose comments. A block or documentation comment, a decorator, a comment with a tool directive (`@`, `#`, `:`, eslint, ignore and the like) or a comment above the file's first declaration is code, and its edit still needs a review.",
+      evidence: {
+        skipped: sorted.map(({ id, symbol }) => ({
+          requirement: id,
+          sourceFile: symbol.sourceFile,
+          symbol: symbol.name,
+        })),
+      },
+    },
+  ];
+}
+
+/** One review to record: the verdict, note and statement version are the agent's to fill. */
+export type FirmEditReviewPlanEntry = Readonly<{
+  requirementId: string;
+  sourceFile: string;
+  symbol: string;
+  verdict: "keeps";
+  note: "";
+  statementVersion: "";
+}>;
+
+/** The kb_review_firm_edit input that settles every unreviewed firm edit at once. */
+export type FirmEditReviewPlan = Readonly<{
+  reviews: readonly FirmEditReviewPlanEntry[];
+  staged?: true;
+}>;
+
+/**
+ * One review-firm-edit input built from every `firm_edit_unreviewed`
+ * finding, so an agent that edited code under several firm requirements
+ * sends one call instead of one per requirement. A `firm_edit_breaks_rule`
+ * finding (a review that recorded "changes") never contributes: sending
+ * "keeps" for it would overwrite the recorded verdict, and the person has
+ * to decide it. The note and the statement version stay blank: they are the
+ * agent's judgment, not something Kibi can supply. Undefined when no finding
+ * is unreviewed.
+ */
+export function firmEditReviewPlan(
+  diagnostics: readonly object[],
+): FirmEditReviewPlan | undefined {
+  const reviews = new Map<string, FirmEditReviewPlanEntry>();
+  let staged = false;
+  for (const diagnostic of diagnostics) {
+    const { id, evidence } = diagnostic as {
+      id?: unknown;
+      evidence?: { reviewInput?: { reviews?: unknown; staged?: unknown } };
+    };
+    if (id !== "firm_edit_unreviewed") continue;
+    const input = evidence?.reviewInput;
+    if (!Array.isArray(input?.reviews)) continue;
+    if (input.staged === true) staged = true;
+    for (const review of input.reviews as Record<string, unknown>[]) {
+      if (
+        typeof review.requirementId !== "string" ||
+        typeof review.sourceFile !== "string" ||
+        typeof review.symbol !== "string"
+      )
+        continue;
+      reviews.set(
+        `${review.requirementId}\0${review.sourceFile}\0${review.symbol}`,
+        {
+          requirementId: review.requirementId,
+          sourceFile: review.sourceFile,
+          symbol: review.symbol,
+          verdict: "keeps",
+          note: "",
+          statementVersion: "",
+        },
+      );
+    }
+  }
+  if (reviews.size === 0) return undefined;
+  const sorted = [...reviews.entries()]
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([, review]) => review);
+  return staged ? { reviews: sorted, staged: true } : { reviews: sorted };
 }

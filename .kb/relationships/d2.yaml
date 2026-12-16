@@ -657,3 +657,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4c204fcd9410
+  - type: implements
+    from: SYM-cli-firm-symbol-edited
+    to: REQ-kibi-staged-firm-edit-gate-v2
+    created_at: 2026-12-16T13:35:32.057Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-07c6d63f1fef
+  - type: covered_by
+    from: SYM-cli-firm-symbol-edited
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:40:18.945Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fec2320b81e7
+  - type: verified_by
+    from: REQ-kb-upsert-plannedfacts-write-every-fact
+    to: TEST-upsert-batch-atomic
+    created_at: 2026-12-16T13:28:21.129Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0c077c8654a8
+  - type: constrains
+    from: REQ-kb-upsert-plannedfacts-write-every-fact
+    to: FACT-SUBJECT-590BE6776A03489D
+    created_at: 2026-12-16T13:32:52.028Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4e9b4e1b522c
+  - type: requires_property
+    from: REQ-kb-upsert-plannedfacts-write-every-fact
+    to: FACT-PROP-6DE8AF56B44F54C5
+    created_at: 2026-12-16T14:10:18.234Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-77e9de98b809
+  - type: specified_by
+    from: REQ-kb-upsert-plannedfacts-write-every-fact
+    to: SCEN-kb-upsert-plannedfacts-write-every-fact
+    created_at: 2026-12-16T14:11:49.298Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3775893c89db
+  - type: specified_by
+    from: REQ-kb-upsert-plannedfacts-write-every-fact
+    to: SCEN-NEG-kb-upsert-plannedfacts-write-every-fact-WRITE
+    created_at: 2026-12-16T14:11:49.346Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fd7a95a2476d

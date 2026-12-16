@@ -1,0 +1,59 @@
+---
+title: kb_check changed returns one review input for every unreviewed firm edit
+status: pending
+priority: must
+verification_scope: end_to_end
+verification_perspective: internal
+tags:
+  - firm-edit
+text_ref: packages/cli/tests/public/impact/firm-edit-review-plan.test.ts
+proof_contract:
+  version: kibi.proof-contract.v1
+  integration: self-proof
+  required_proofs:
+    - symbol_id: SYM-test-check-firm-edit-review-plan
+      target: default
+  success_policy: all_required_first_attempt
+origin:
+  kind: agent
+  recorded_at: '2026-12-16T13:27:42.244Z'
+id: TEST-check-firm-edit-review-plan
+type: test
+proof_receipts:
+  - version: kibi.proof-receipt.v2
+    receipt_id: PR-4de561a93e03ecd4a5e4eb80
+    test_id: TEST-check-firm-edit-review-plan
+    scope: end_to_end
+    outcome: passed
+    code_snapshot: a294bacacef61294c8e2df0e06f8e0859af3959ff05b14c55d753504d9f7f3f5
+    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
+    started_at: '2026-12-16T17:40:48.648Z'
+    finished_at: '2026-12-16T17:43:11.893Z'
+    artifact_digest: 25b3dde0b1c37e2940f8d54d02a00f7477b28e74630eba895eb9aac575887e7f
+    contract_hash: 0f476e7a685cfd7a4ed7c9918afed0b03ff6815b7c66c3b10dc59880b5fa413c
+    binding_hash: 2a01e600125bb564d44acbf798f0954716a300c39a9f471e3f12cb7a91628a5b
+    fingerprint: 8e8eeff245d7750ecb295d6783a4878fb978e7abe53cae3eaccdc53d73708d3f
+    fingerprint_components:
+      contract: 0f476e7a685cfd7a4ed7c9918afed0b03ff6815b7c66c3b10dc59880b5fa413c
+      integration: 41d3ed0ab7afab1838edccfd3c24450bd77214cd1a41cdc82378e69a99b2e84f
+      command: 7c365191a875641a88c83d96feedbb95a8c54007a2602b1eaa2e7742d2ae0e24
+      bindings: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+      producer: 3f1ef45ea6f7a150dff44ba43ea098e729d8dcd4e35f67bb455191a7f38609be
+    integration_id: self-proof
+    producer:
+      name: kibi-command-producer
+    command_argv:
+      - node
+      - scripts/run-proof-producer.mjs
+    run_outcome: passed
+    proof_results:
+      - symbol_id: SYM-test-check-firm-edit-review-plan
+        target: default
+        outcome: passed
+        binding: aggregate_run
+        attempts:
+          status: unavailable
+    kind: e2e
+    evidence_level: tested
+---
+Proves REQ-kb-check-changed-return-one-kb: the plan merges every firm_edit_unreviewed finding with blank note and statementVersion, leaves out firm_edit_breaks_rule, is passed through the changed check and survives the size-budget cut whole; the consumer test shows it in the staged gate JSON of the built CLI and absent after a changes verdict.
