@@ -155,12 +155,17 @@ export type SearchAnswerReasonSource = Readonly<{ by: string; on?: string }>;
  * `said` (not on an ADR's reason) says who it came from and when.
  * `recorded: false` means none of them holds a reason; nothing else is
  * evidence of one. `text` is absent only when the answer was cut to its byte
- * budget; kb_query the requirement to read it.
+ * budget; `cut` then says so and names the kb_query that reads it.
  */
 export type SearchAnswerReason =
   | Readonly<{
       recorded: true;
       text?: string;
+      /**
+       * Present when `text` is not the whole reason: how much was left out
+       * and the call that shows it whole.
+       */
+      cut?: string;
       from: "rationale" | "why_this_changed" | "section" | "adr";
       said?: SearchAnswerReasonSource;
     }>
@@ -783,7 +788,23 @@ export function proseExcerpt(
   lines: readonly string[],
   maxChars: number = SEARCH_ANSWER_LIMITS.excerptChars,
 ): string | undefined {
-  const prose = lines
+  const prose = proseOf(lines);
+  if (!prose) return undefined;
+  const sentences = prose.split(/(?<=[.!?]) /);
+  let excerpt = "";
+  for (const sentence of sentences) {
+    const next = `${excerpt} ${sentence}`.trim();
+    if (excerpt !== "" && Array.from(next).length > maxChars) break;
+    excerpt = next;
+  }
+  return excerpt === prose
+    ? clip(excerpt, maxChars)
+    : (withClosingSentence(sentences, maxChars) ?? clip(excerpt, maxChars));
+}
+
+/** Markdown lines as one line of plain prose, whole: nothing is cut. */
+export function proseOf(lines: readonly string[]): string {
+  return lines
     .map((line) =>
       line
         .replace(/^\s*(?:[-*+]|\d+[.)])\s/, "")
@@ -796,17 +817,6 @@ export function proseExcerpt(
     .join(" ")
     .replace(/\s+/g, " ")
     .trim();
-  if (!prose) return undefined;
-  const sentences = prose.split(/(?<=[.!?]) /);
-  let excerpt = "";
-  for (const sentence of sentences) {
-    const next = `${excerpt} ${sentence}`.trim();
-    if (excerpt !== "" && Array.from(next).length > maxChars) break;
-    excerpt = next;
-  }
-  return excerpt === prose
-    ? clip(excerpt, maxChars)
-    : (withClosingSentence(sentences, maxChars) ?? clip(excerpt, maxChars));
 }
 
 /**
@@ -881,6 +891,31 @@ export function withoutChangeNotes(lines: readonly string[]): string[] {
   return lines.filter((line) => !CHANGE_NOTE.test(line.trim()));
 }
 
+/**
+ * The note for a reason shown as `shown` that holds more than that: how many
+ * sentences were left out, and the call that returns it whole. Undefined when
+ * `shown` is all of `lines`' prose.
+ */
+export function reasonCutNote(
+  id: string,
+  lines: readonly string[],
+  shown: string,
+): string | undefined {
+  const prose = proseOf(lines);
+  if (shown === prose) return undefined;
+  const total = prose.split(/(?<=[.!?]) /).length;
+  const kept = shown
+    .split("…")
+    .flatMap((piece) => piece.trim().split(/(?<=[.!?]) /))
+    .filter((sentence) => sentence !== "").length;
+  const left = Math.max(0, total - kept);
+  const what =
+    left === 0
+      ? "a sentence is clipped"
+      : `${left} more sentence${left === 1 ? "" : "s"}`;
+  return `reason cut: ${what}; kb_query ${JSON.stringify({ id })} shows it whole`;
+}
+
 /** Body sections that record a reason, in the order they are tried. */
 const REASON_SECTIONS = [
   [/^(?:rationale|why(?! this changed)|context)\b/, "section"],
@@ -906,17 +941,34 @@ export function requirementReason(
   const rationale = withoutChangeNotes(text(row.rationale).split(/\r?\n/));
   const field = proseExcerpt(rationale);
   // The whole field and section are read: the excerpt may cut the words off.
-  if (field && !NO_REASON_STATED.test(rationale.join(" ")))
-    return { recorded: true, text: field, from: "rationale", ...said };
+  if (field && !NO_REASON_STATED.test(rationale.join(" "))) {
+    const cut = reasonCutNote(text(row.id), rationale, field);
+    return {
+      recorded: true,
+      text: field,
+      ...(cut === undefined ? {} : { cut }),
+      from: "rationale",
+      ...said,
+    };
+  }
   const sections = body === null ? new Map() : markdownSections(body).sections;
   for (const [pattern, from] of REASON_SECTIONS) {
-    const excerpt = [...sections]
+    const found = [...sections]
       .filter(([name]) => pattern.test(name))
       .map(([, lines]) => withoutChangeNotes(lines))
       .filter((lines) => !NO_REASON_STATED.test(lines.join(" ")))
-      .map((lines) => proseExcerpt(lines))
-      .find((prose) => prose !== undefined);
-    if (excerpt) return { recorded: true, text: excerpt, from, ...said };
+      .map((lines) => ({ lines, excerpt: proseExcerpt(lines) }))
+      .find((entry) => entry.excerpt !== undefined);
+    if (found?.excerpt) {
+      const cut = reasonCutNote(text(row.id), found.lines, found.excerpt);
+      return {
+        recorded: true,
+        text: found.excerpt,
+        ...(cut === undefined ? {} : { cut }),
+        from,
+        ...said,
+      };
+    }
   }
   const adr = adrExcerpts.find((excerpt) => excerpt !== undefined);
   return adr === undefined
@@ -2079,7 +2131,11 @@ export function fitSearchAnswer(
       continue;
     }
     if (req.why.recorded && req.why.text !== undefined) {
-      const { text: _text, ...why } = req.why;
+      const { text: _text, ...rest } = req.why;
+      const why = {
+        ...rest,
+        cut: `reason cut to fit the answer; kb_query ${JSON.stringify({ id: req.id })} shows it whole`,
+      };
       current = { ...current, governing: [{ ...req, why }] };
       continue;
     }

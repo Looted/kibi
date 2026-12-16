@@ -17,6 +17,7 @@ import {
   fitSearchAnswer,
   governingLabel,
   projectVerdict,
+  reasonCutNote,
   reasonSource,
   requirementReason,
   requirementStatementOf,
@@ -1763,6 +1764,46 @@ describe("search answer byte ceiling", () => {
 describe("a governing requirement's recorded reason", () => {
   const body = (...sections: string[]) => sections.join("\n\n");
 
+  test("a reason cut to its limit says so and names the call that shows it whole", () => {
+    const sentence = (n: number) => `Part ${n} ${"w".repeat(120)}.`;
+    const rationale = [1, 2, 3, 4, 5].map(sentence).join(" ");
+    const why = requirementReason({ id: "REQ-LONG", rationale }, null, []);
+    expect(why).toMatchObject({ recorded: true, from: "rationale" });
+    if (!why.recorded) throw new Error("recorded");
+    expect(Array.from(why.text as string).length).toBeLessThanOrEqual(280);
+    expect(why.cut).toMatch(/^reason cut: [1-4] more sentences?; /);
+    expect(why.cut).toContain('kb_query {"id":"REQ-LONG"} shows it whole');
+    // A section's reason is marked the same way.
+    const fromSection = requirementReason(
+      { id: "REQ-LONG" },
+      `Statement.\n\n## Why\n\n${rationale}`,
+      [],
+    );
+    expect(fromSection).toMatchObject({ from: "section" });
+    expect((fromSection as { cut?: string }).cut).toContain("more sentence");
+  });
+
+  test("a single clipped sentence is marked, and a whole reason is not", () => {
+    const clipped = requirementReason(
+      { id: "REQ-ONE", rationale: `${"x".repeat(400)}.` },
+      null,
+      [],
+    );
+    expect((clipped as { cut?: string }).cut).toContain(
+      "a sentence is clipped",
+    );
+    expect(
+      requirementReason(
+        { id: "REQ-ONE", rationale: "Short. Whole." },
+        null,
+        [],
+      ),
+    ).not.toHaveProperty("cut");
+    expect(reasonCutNote("REQ-ONE", ["A. B. C."], "A. … C.")).toContain(
+      "1 more sentence;",
+    );
+  });
+
   test("the rationale field comes first", () => {
     expect(
       requirementReason(
@@ -2094,6 +2135,7 @@ describe("a governing requirement's recorded reason", () => {
     expect(answer.governing[0]?.why).toEqual({
       recorded: true,
       from: "rationale",
+      cut: 'reason cut to fit the answer; kb_query {"id":"REQ-0"} shows it whole',
     });
     expect(answer.governing[0]?.facts.length).toBe(4);
   });

@@ -162,3 +162,38 @@ describe("refused migration plans", () => {
     expect(envelope.error).toBeUndefined();
   });
 });
+
+describe("result envelope key order", () => {
+  const step = (required: boolean) => ({
+    operation: "kb_upsert",
+    input: {},
+    reason: "Record it.",
+    required,
+  });
+  const keys = (envelope: object) => Object.keys(envelope);
+
+  test("a required first next action is listed before the data", () => {
+    const envelope = toKibiResult(
+      mutationSpec,
+      { deleted: 1 },
+      { nextActions: [step(true)] },
+    );
+    expect(keys(envelope).indexOf("nextActions")).toBeLessThan(
+      keys(envelope).indexOf("data"),
+    );
+    expect(envelope.nextActions).toEqual([step(true)]);
+  });
+
+  test("an optional or absent next action leaves the data first", () => {
+    for (const nextActions of [[step(false)], []]) {
+      const envelope = toKibiResult(
+        mutationSpec,
+        { deleted: 1 },
+        { nextActions },
+      );
+      expect(keys(envelope).indexOf("data")).toBeLessThan(
+        keys(envelope).indexOf("nextActions"),
+      );
+    }
+  });
+});

@@ -366,33 +366,54 @@ export function toKibiResult<T>(
       ? { ...options, attempted: false }
       : options,
   );
-  return {
+  const envelopeData = withoutLiftedNextActions(spec, data);
+  const envelopeEffects = [
+    ...spec.effects.map((effect) => effectStatus(effect, row, outcome)),
+    ...extraFailedEffects(spec.effects, row),
+  ];
+  const envelopeDiagnostics = appended(
+    options.diagnostics ?? [
+      ...diagnostics(row?.diagnostics),
+      ...uncompiledStoreDiagnostics(String(spec.name), row),
+      ...staleStoreDiagnostics(String(spec.name), row),
+    ],
+    options.appendDiagnostics,
+  );
+  const envelopeActions = distinctActions([
+    ...(options.nextActions ??
+      (KEEPS_NEXT_ACTIONS_IN_DATA.has(spec.name)
+        ? []
+        : nextActions(row?.nextActions))),
+    ...(options.appendNextActions ?? []),
+  ]);
+  const head = {
     kibiProtocol: KIBI_PROTOCOL_VERSION,
     operation: spec.name as OperationName,
     resultVersion: resultVersion(spec),
     status,
-    data: withoutLiftedNextActions(spec, data),
-    effects: [
-      ...spec.effects.map((effect) => effectStatus(effect, row, outcome)),
-      ...extraFailedEffects(spec.effects, row),
-    ],
-    diagnostics: appended(
-      options.diagnostics ?? [
-        ...diagnostics(row?.diagnostics),
-        ...uncompiledStoreDiagnostics(String(spec.name), row),
-        ...staleStoreDiagnostics(String(spec.name), row),
-      ],
-      options.appendDiagnostics,
-    ),
-    nextActions: distinctActions([
-      ...(options.nextActions ??
-        (KEEPS_NEXT_ACTIONS_IN_DATA.has(spec.name)
-          ? []
-          : nextActions(row?.nextActions))),
-      ...(options.appendNextActions ?? []),
-    ]),
+  };
+  const tail = {
     ...(resultError ? { error: resultError } : {}),
   };
+  // A step the result requires first is read before the data: a long data
+  // would otherwise put it past what an agent reads.
+  return envelopeActions[0]?.required === true
+    ? {
+        ...head,
+        nextActions: envelopeActions,
+        data: envelopeData,
+        effects: envelopeEffects,
+        diagnostics: envelopeDiagnostics,
+        ...tail,
+      }
+    : {
+        ...head,
+        data: envelopeData,
+        effects: envelopeEffects,
+        diagnostics: envelopeDiagnostics,
+        nextActions: envelopeActions,
+        ...tail,
+      };
 }
 
 /**
