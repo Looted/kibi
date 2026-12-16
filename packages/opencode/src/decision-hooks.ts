@@ -402,7 +402,9 @@ export function createDecisionHooks(
       const kbCall = extractKbMcpToolCall(kibiToolName(tool) ?? tool, args);
       const kbOperation =
         kbCall?.toolName ??
-        (tool === "bash" ? hostKbOperation("Bash", args) : undefined);
+        (tool === "bash" || tool === "shell"
+          ? hostKbOperation("Bash", args)
+          : undefined);
       if (kbOperation === "kb_upsert") {
         markDecisionFlag(session, "kb-recorded");
         if (isRequirementUpsert(args)) {

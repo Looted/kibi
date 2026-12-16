@@ -332,6 +332,39 @@ describe("extractKbMcpToolCall", () => {
     );
   });
 
+  test("an applied kb_supersede is a kb_upsert write, a plan or dry run is not", () => {
+    const hash = "a".repeat(64);
+    expect(
+      effectiveKbOperation("kb_supersede", { approvedPlanHash: hash }),
+    ).toBe("kb_upsert");
+    expect(effectiveKbOperation("kb_supersede", {})).toBe("kb_supersede");
+    expect(
+      effectiveKbOperation("kb_supersede", {
+        approvedPlanHash: hash,
+        dryRun: true,
+      }),
+    ).toBe("kb_supersede");
+    expect(effectiveKbOperation("kb_supersede", { approvedPlanHash: "" })).toBe(
+      "kb_supersede",
+    );
+    expect(
+      extractKbMcpToolCall("mcp__kibi__kb_supersede", {
+        from: "REQ-a",
+        to: "REQ-b",
+        approvedPlanHash: hash,
+      })?.toolName,
+    ).toBe("kb_upsert");
+    expect(
+      extractKbMcpToolCall("mcp__kibi__kb_supersede", {
+        from: "REQ-a",
+        to: "REQ-b",
+      })?.toolName,
+    ).toBe("kb_supersede");
+    expect(kibiCliOperation("npx --no-install kibi supersede --input -")).toBe(
+      "kb_upsert",
+    );
+  });
+
   test("a tool named only inside the arguments", () => {
     expect(
       extractKbMcpToolCall("CallMcpTool", {

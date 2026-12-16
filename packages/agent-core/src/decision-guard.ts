@@ -14,7 +14,7 @@ import {
   firmEditStatementVersion,
   readRequirementStatement,
 } from "./firm-edit-review.js";
-import { kibiCliOperation } from "./kb-mcp-tools.js";
+import { isAppliedSupersede, kibiCliOperation } from "./kb-mcp-tools.js";
 import {
   type EntitySummary,
   type IndexedSymbol,
@@ -1301,7 +1301,8 @@ function record(value: unknown): Record<string, unknown> | null | undefined {
 
 /**
  * Whether a kb_upsert call's input writes a requirement (not a dry run). A
- * kb_record input (a statement and who said it) always writes one. Hosts
+ * kb_record input (a statement and who said it) always writes one, and so
+ * does an applied kb_supersede (a plan hash with `from` and `to`). Hosts
  * pass the MCP arguments, sometimes wrapped in `arguments`.
  */
 export function isRequirementUpsert(toolInput: unknown): boolean {
@@ -1316,6 +1317,12 @@ export function isRequirementUpsert(toolInput: unknown): boolean {
       /--dry-run\b|"dryRun"\s*:\s*true/.test(command)
     )
       return false;
+    // kibi supersede applies its plan with approvedPlanHash. Input read from
+    // a file or a pipe is not visible here and counts; inline JSON without
+    // the hash is the plan-only call.
+    if (/(?:^|[\s;&|(/])kibi\s+supersede\b/.test(command)) {
+      return !command.includes("{") || /"approvedPlanHash"\s*:/.test(command);
+    }
     return (
       /(?:^|[\s;&|(/])kibi\s+record\b/.test(command) ||
       /"type"\s*:\s*"req"/.test(command)
@@ -1324,7 +1331,12 @@ export function isRequirementUpsert(toolInput: unknown): boolean {
   const args = record(input?.arguments) ?? record(input?.args) ?? input;
   const recorded =
     typeof args?.statement === "string" && typeof args.saidBy === "string";
-  if (!args || (args.type !== "req" && !recorded)) return false;
+  const superseded =
+    typeof args?.from === "string" &&
+    typeof args.to === "string" &&
+    typeof args.statement === "string" &&
+    isAppliedSupersede(args);
+  if (!args || (args.type !== "req" && !recorded && !superseded)) return false;
   return args.dryRun !== true;
 }
 

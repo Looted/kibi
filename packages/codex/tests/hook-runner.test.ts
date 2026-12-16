@@ -1319,6 +1319,17 @@ describe("Codex decision guard", () => {
         { statement: "Guards never throw.", saidBy: "user" },
       ],
       ["Bash", { command: "kibi record --input rule.json" }],
+      [
+        "mcp__kibi__kb_supersede",
+        {
+          from: "REQ-a",
+          to: "REQ-b",
+          statement: "Guards never throw.",
+          why: "The person changed the rule after the review of the guard failures.",
+          approvedPlanHash: "c".repeat(64),
+        },
+      ],
+      ["Bash", { command: "npx --no-install kibi supersede --input sup.json" }],
     ] as const) {
       const event = session();
       await event({
@@ -1339,6 +1350,22 @@ describe("Codex decision guard", () => {
       if (toolName !== "Bash")
         expect(stop.reason).toContain("run `kibi signoff`");
     }
+    // A plan-only supersede writes nothing.
+    const planOnly = session();
+    await planOnly({
+      hook_event_name: "PostToolUse",
+      tool_name: "apply_patch",
+      tool_input: { command: GUARD_PATCH },
+    });
+    await planOnly({
+      hook_event_name: "PostToolUse",
+      tool_name: "mcp__kibi__kb_supersede",
+      tool_input: { from: "REQ-a", to: "REQ-b", statement: "x", why: "y" },
+    });
+    expect(
+      (await planOnly({ hook_event_name: "Stop", stop_hook_active: false }))
+        .reason,
+    ).toContain("recorded nothing");
     const dryRun = session();
     await dryRun({
       hook_event_name: "PostToolUse",

@@ -19,7 +19,9 @@ import {
   extractPatchFileOperations,
   legacyEventsFromToolExecution,
   legacyInputFromV2Context,
+  registerSkills,
 } from "../src/opencode-v2";
+import { bundledSkillsDirectory } from "../src/kibi-skills";
 import kibiOpencodePlugin from "../src/plugin";
 import type { Hooks, PluginInput } from "../src/plugin";
 
@@ -662,5 +664,41 @@ describe("OpenCode v2 after-hook note write-back", () => {
     const b = { output: "" };
     appendNoteToV2Result({ ...base, status: "completed", result: b }, "n");
     expect(b.output).toBe("n");
+  });
+});
+
+describe("OpenCode v2 native skills", () => {
+  function skillContext() {
+    const sources: unknown[] = [];
+    const disposed: string[] = [];
+    const { context } = fakeContext();
+    const withSkill: V2PluginContext = {
+      ...context,
+      skill: {
+        transform: async (callback) => {
+          await callback({ source: (source) => sources.push(source) });
+          return { dispose: () => void disposed.push("skill") };
+        },
+      },
+    };
+    return { context: withSkill, sources, disposed };
+  }
+
+  test("setup adds the skills folder this package ships as a directory source", async () => {
+    const { context, sources, disposed } = skillContext();
+    const cleanup = await createV2Setup(kibiOpencodePlugin)(context);
+    expect(sources).toEqual([
+      { type: "directory", path: bundledSkillsDirectory() },
+    ]);
+    await cleanup();
+    expect(disposed).toContain("skill");
+  });
+
+  test("a host without the skill domain, or no skills folder, registers nothing", async () => {
+    const { context } = fakeContext();
+    expect(await registerSkills(context, "/pkg/skills")).toBeUndefined();
+    const { context: withSkill, sources } = skillContext();
+    expect(await registerSkills(withSkill, undefined)).toBeUndefined();
+    expect(sources).toEqual([]);
   });
 });

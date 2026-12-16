@@ -20,6 +20,9 @@
  *   (v2 publishes no `file.*` bus events, so file lifecycle events are derived
  *   from completed `edit`, `write`, and `patch` tool calls)
  * - `config` (bootstrap command)         -> `command.transform(editor.add)`
+ * - `config` (native skills)             -> `skill.transform(draft.source)`
+ *   (OpenCode v2 has no config hook; its `skill` domain takes the bundled
+ *   skills folder as a directory source)
  * - `chat.params`                        -> dropped (the v1 hook only logs)
  *
  * Toasts and `client.app.log` have no v2 Context equivalent; the plugin already
@@ -30,6 +33,7 @@
  * does not need a dependency on the v2 plugin SDK.
  */
 import path from "node:path";
+import { bundledSkillsDirectory, skillDirectorySource } from "./kibi-skills.js";
 import { error as logOperationalError } from "./logger.js";
 import type { Hooks, Plugin, PluginInput } from "./plugin.js";
 
@@ -131,6 +135,16 @@ export interface V2PluginContext {
       callback: (editor: V2CommandEditor) => void,
     ): Promise<V2Registration>;
   };
+  readonly skill?: {
+    transform(
+      callback: (draft: V2SkillDraft) => Promise<void> | void,
+    ): Promise<V2Registration>;
+  };
+}
+
+/** The `SkillDraft` of the v2 `skill` domain: add a skill source. */
+export interface V2SkillDraft {
+  source(source: { readonly type: "directory"; readonly path: string }): void;
 }
 
 export type V2Cleanup = () => Promise<void> | void;
@@ -473,6 +487,17 @@ async function registerCommands(
   });
 }
 
+/** Adds the skills folder this package ships as a native OpenCode skill source. */
+export async function registerSkills(
+  context: V2PluginContext,
+  directory: string | undefined,
+): Promise<V2Registration | undefined> {
+  if (!context.skill || directory === undefined) return undefined;
+  return context.skill.transform((draft) => {
+    draft.source(skillDirectorySource(directory));
+  });
+}
+
 function describeError(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
@@ -522,6 +547,9 @@ export function createV2Setup(
         registerToolBridge(context, hooks, input.directory),
       );
     }
+    await attempt("skill.transform", () =>
+      registerSkills(context, bundledSkillsDirectory()),
+    );
     const configHook = hooks.config;
     if (configHook) {
       await attempt("command.transform", () =>

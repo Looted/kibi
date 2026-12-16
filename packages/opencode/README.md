@@ -183,9 +183,10 @@ The plugin injects guidance into OpenCode sessions to improve agent grounding. U
 ### Skills
 
 The plugin registers Kibi's bundled skills (`kibi-usage`, `kibi-decisions`,
-`kibi-bootstrap` and the rest) as native OpenCode skills: its config hook adds
-the `skills` folder the package ships to the `skills` setting, next to any
-paths or URLs you list yourself. The agent sees them in OpenCode's skill list
+`kibi-bootstrap` and the rest) as native OpenCode skills: on OpenCode v1 its config hook adds
+the `skills` folder the package ships to `skills.paths`, next to any paths or
+URLs you list yourself; on OpenCode v2 it registers the folder through the
+`skill` domain. The agent sees them in OpenCode's skill list
 and loads them by name. The folder is a generated mirror of the canonical
 skills (`scripts/sync-agent-skills.ts --target opencode`).
 
