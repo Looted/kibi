@@ -22,6 +22,7 @@ logic_claims:
   - CLAIM-3C9D5638F92C0636
 id: REQ-kb-check-changed-return-one-kb
 type: req
+required_evidence: tested
 ---
 kb_check with changed must return one kb_review_firm_edit input for every unreviewed firm edit and none for a firm edit a review recorded as changing the rule, leave its note and statementVersion blank, and never cut it to the size budget.
 

@@ -22,6 +22,7 @@ logic_claims:
   - CLAIM-74B2469B4E1D2CA1
 id: REQ-kb-upsert-plannedfacts-write-every-fact
 type: req
+required_evidence: tested
 ---
 kb_upsert with plannedFacts must write every fact and the payload, or write nothing when it refuses the batch.
 
