@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-16T15:04:06.218Z'
+  ref: 'Owner decision 2026-12-16: asked "Approve the 8 new batch and supersede requirements, plus the operation count rising to 28?", answered "Approve all as written".'
+  approved_by: maintainer
+  recorded_at: '2026-12-16T16:41:55.999Z'
 rationale: A supersede is a rewrite of several records at once, so the caller must see the whole plan and approve its hash before any of it is written.
 semantic_text: '`kibi supersede` must write nothing until the caller sends the hash of the plan it returned.'
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -29,3 +31,7 @@ required_evidence: tested
 ## Context
 
 A supersede is a rewrite of several records at once, so the caller must see the whole plan and approve its hash before any of it is written.
+
+## Source
+
+> Owner decision 2026-12-16: asked "Approve the 8 new batch and supersede requirements, plus the operation count rising to 28?", answered "Approve all as written".

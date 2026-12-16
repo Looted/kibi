@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-16T15:06:18.280Z'
+  ref: 'Owner decision 2026-12-16: asked "Approve the 8 new batch and supersede requirements, plus the operation count rising to 28?", answered "Approve all as written".'
+  approved_by: maintainer
+  recorded_at: '2026-12-16T16:41:59.006Z'
 rationale: Source tags are code the person owns; the plan names each one so they retag it, and Kibi never rewrites their code.
 semantic_text: A supersede plan must list every source line that tags the superseded requirement, and must not edit source files.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -29,3 +31,7 @@ A supersede plan must list every source line that tags the superseded requiremen
 ## Context
 
 Source tags are code the person owns; the plan names each one so they retag it, and Kibi never rewrites their code.
+
+## Source
+
+> Owner decision 2026-12-16: asked "Approve the 8 new batch and supersede requirements, plus the operation count rising to 28?", answered "Approve all as written".

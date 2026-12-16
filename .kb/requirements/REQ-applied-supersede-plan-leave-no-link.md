@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-16T15:04:58.910Z'
+  ref: 'Owner decision 2026-12-16: asked "Approve the 8 new batch and supersede requirements, plus the operation count rising to 28?", answered "Approve all as written".'
+  approved_by: maintainer
+  recorded_at: '2026-12-16T16:41:49.358Z'
 rationale: Superseding a requirement by hand left symbols, scenarios and tests pointing at the closed requirement, so code and proofs kept answering to a rule that no longer applied.
 semantic_text: An applied supersede plan must leave no link from a symbol, scenario or test to the superseded requirement, except a link the input names as kept.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -29,3 +31,7 @@ An applied supersede plan must leave no link from a symbol, scenario or test to 
 ## Context
 
 Superseding a requirement by hand left symbols, scenarios and tests pointing at the closed requirement, so code and proofs kept answering to a rule that no longer applied.
+
+## Source
+
+> Owner decision 2026-12-16: asked "Approve the 8 new batch and supersede requirements, plus the operation count rising to 28?", answered "Approve all as written".

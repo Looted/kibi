@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-16T15:05:40.307Z'
+  ref: 'Owner decision 2026-12-16: asked "Approve the 8 new batch and supersede requirements, plus the operation count rising to 28?", answered "Approve all as written".'
+  approved_by: maintainer
+  recorded_at: '2026-12-16T16:41:52.545Z'
 rationale: A supersede that stopped half way left the old requirement closed with its links unmoved, or the new one written without the old one closed.
 semantic_text: '`kibi supersede` must apply every write of a plan or none of them.'
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -29,3 +31,7 @@ required_evidence: tested
 ## Context
 
 A supersede that stopped half way left the old requirement closed with its links unmoved, or the new one written without the old one closed.
+
+## Source
+
+> Owner decision 2026-12-16: asked "Approve the 8 new batch and supersede requirements, plus the operation count rising to 28?", answered "Approve all as written".
