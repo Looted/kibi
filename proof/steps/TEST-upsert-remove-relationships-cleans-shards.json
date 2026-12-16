@@ -1,0 +1,13 @@
+{
+  "test_id": "TEST-upsert-remove-relationships-cleans-shards",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/cli/tests/consumer/batch-upsert-atomic.test.ts",
+      "./packages/cli/tests/operations-mutation/mutation/delete.test.ts"
+    ]
+  ]
+}

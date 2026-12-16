@@ -720,3 +720,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c65bfb518707
+  - type: executable_for
+    from: SYM-test-check-firm-edit-review-plan
+    to: TEST-check-firm-edit-review-plan
+    created_at: 2026-12-16T13:28:00.328Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e280a295bee7

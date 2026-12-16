@@ -514,3 +514,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b8f9e8315611
+  - type: implements
+    from: SYM-batch-upsert-plan-batch-removals
+    to: REQ-kb-upsert-removerelationships-remove-each-relationship
+    created_at: 2026-12-16T13:31:04.870Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-60d264aa809c
+  - type: covered_by
+    from: SYM-batch-upsert-plan-batch-removals
+    to: TEST-upsert-remove-relationships-cleans-shards
+    created_at: 2026-12-16T13:31:04.885Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5ab54636e478

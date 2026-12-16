@@ -1,7 +1,7 @@
 {
   "name": "kb_check",
   "cliName": "check",
-  "description": "Run KB validation rules and return violations, quality diagnostics, and typed kibi.migration-plan.v2 actions. Use before or after mutations and after source edits; checks remain read-only and never infer or apply actions from prose suggestions.",
+  "description": "Run KB validation rules and return violations, quality diagnostics and typed kibi.migration-plan.v2 actions. Read-only: use it before or after mutations and after source edits; it never infers or applies actions from prose.",
   "businessInputSchema": {
     "type": "object",
     "properties": {
@@ -131,12 +131,12 @@
       "includeImpactDiagnostics": {
         "type": "boolean",
         "description": "When true, include changed-file impact diagnostics such as symbol_granularity_violation, symbol_semantic_review_needed, source_file_unowned and requirement_statement_unverified (each current requirement the changed code implements, with its statement and firmness, since the check never compares code with a statement) in structured output.",
-        "x-kibi-advertised-description": "When true, include changed-file impact diagnostics (granularity, ownership, statements to verify) in the output."
+        "x-kibi-advertised-description": "Include changed-file impact diagnostics (granularity, ownership, statements to verify)."
       },
       "maxDiagnostics": {
         "type": "integer",
         "minimum": 0,
-        "description": "Optional maximum number of impact diagnostics to return. Graph validation violations are not capped by this value."
+        "description": "Maximum impact diagnostics to return; graph violations are never capped."
       },
       "workspaceRoot": {
         "type": "string",
@@ -189,7 +189,7 @@
         ]
       },
       "data": {
-        "description": "Synchronous check payload, or a kibi.job.v1 receipt when async:true detached the check into a background job (poll kb_job_status with the jobId).",
+        "description": "Check payload, or a kibi.job.v1 receipt when async:true (poll kb_job_status).",
         "anyOf": [
           {
             "type": "object",
@@ -232,7 +232,7 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "Advice that impact diagnostics share, once each. An impact diagnostic whose advice is an index into this list carries no suggestion of its own."
+                "description": "Advice that impact diagnostics share; a diagnostic whose advice is an index into this list has no suggestion of its own."
               },
               "sourceFiles": {
                 "type": "array",
@@ -306,6 +306,11 @@
                 "type": "array",
                 "items": {}
               },
+              "firmEditReviewPlan": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "changed:true only. One kb_review_firm_edit input per firm_edit_unreviewed finding; fill each note and statementVersion."
+              },
               "operationalError": {
                 "type": "string"
               },
@@ -349,7 +354,7 @@
                     "type": "integer"
                   }
                 },
-                "description": "Unscoped checks only. Declarations without a symbol record in source files that have at least one record, as counts; files lists them only with includeSymbolDebt. Non-blocking: the staged gate judges them only when a commit adds or changes them."
+                "description": "Unscoped checks only. Declarations without a symbol record, as counts; files lists them with includeSymbolDebt. Non-blocking."
               }
             }
           },

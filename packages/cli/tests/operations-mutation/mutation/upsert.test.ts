@@ -336,15 +336,91 @@ describe("upsert entry checks", () => {
     });
   });
 
-  test("refuses planned facts outside a dry run", async () => {
-    const error = await failure(
-      executeUpsert(fact({ plannedFacts: [] }), context()),
-    );
-    expect(error).toBeInstanceOf(KbRejection);
-    expect((error as KbRejection).code).toBe("VALIDATION_FAILED");
-    expect(error.message).toBe(
-      "Upsert of FACT-a rejected: plannedFacts is a dryRun-only input. Write the planned facts first (kb_upsert each, or kb_apply_plan with the kb_model plan), then upsert FACT-a without plannedFacts.",
-    );
+  describe("a batch with planned facts", () => {
+    const planned = [
+      { type: "fact", id: "FACT-b", properties: { title: "B" } },
+    ];
+    const analysis = JSON.stringify({
+      after: [],
+      introduced: [],
+      removed: [],
+      unchanged: [],
+    });
+    const answer = (commit: PrologQueryResult) => (): PrologQueryResult =>
+      goals.at(-1)?.includes("what_if_analysis_json") === true
+        ? { success: true, bindings: { JsonString: analysis } }
+        : commit;
+
+    test("publishes every fact and the payload, then commits them in one store transaction", async () => {
+      resolved = attachment();
+      scope = { existing: undefined };
+      sourceWrite = {
+        receipt: {
+          path: ".kb/facts/FACT-a.md",
+          mode: "write",
+          beforeHash: null,
+          afterHash: "h",
+          created: true,
+        },
+      };
+      commitAnswer = answer({
+        success: true,
+        bindings: { ChangeKinds: "[created,created]" },
+      });
+      const result = await executeUpsert(
+        fact({ plannedFacts: planned }),
+        context({ fs: nodeFilesystem }),
+      );
+      expect(sourceWriteCalls).toHaveLength(2);
+      const commits = goals.filter((goal) => goal.startsWith("kb_commit"));
+      expect(commits).toHaveLength(1);
+      expect(commits[0]).toContain("kb_commit_upsert_batch([");
+      expect(result.structuredContent).toMatchObject({
+        created: 2,
+        stagedFacts: ["FACT-b"],
+      });
+      expect(sourceRollbacks).toBe(0);
+    });
+
+    test("restores the facts' files and the payload's file when the store refuses the batch", async () => {
+      resolved = attachment();
+      scope = { existing: undefined };
+      sourceWrite = {
+        receipt: {
+          path: ".kb/facts/FACT-a.md",
+          mode: "write",
+          beforeHash: null,
+          afterHash: "h",
+          created: true,
+        },
+      };
+      commitAnswer = answer({
+        success: false,
+        bindings: {},
+        error: "store refused",
+      });
+      const error = await failure(
+        executeUpsert(
+          fact({ plannedFacts: planned }),
+          context({ fs: nodeFilesystem }),
+        ),
+      );
+      expect(error.message).toContain("store refused");
+      expect(sourceWriteCalls).toHaveLength(2);
+      expect(sourceRollbacks).toBe(2);
+      expect(invalidations).toBe(0);
+    });
+
+    test("refuses a symbol payload: a symbol write is never part of a batch", async () => {
+      const error = await failure(
+        executeUpsert(
+          { type: "symbol", id: "SYM-a", properties: {}, plannedFacts: [] },
+          context(),
+        ),
+      );
+      expect((error as KbRejection).code).toBe("VALIDATION_FAILED");
+      expect(sourceWriteCalls).toHaveLength(0);
+    });
   });
 
   test("needs a branch, a migrated one where storage is attached, and a store", async () => {

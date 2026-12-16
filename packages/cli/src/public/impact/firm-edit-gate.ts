@@ -364,7 +364,10 @@ export function createCodeContradictionDiagnostics(
     const listed = open
       .map(
         (record) =>
-          `${record.symbol} in ${record.sourceFile} (${record.recordedAt.slice(0, 10)}): ${record.note.replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "")}`,
+          `${record.symbol} in ${record.sourceFile} (${record.recordedAt.slice(0, 10)}): ${record.note
+            .replace(/\s+/g, " ")
+            .trim()
+            .replace(/[.!?]+$/, "")}`,
       )
       .join("; ");
     return [
@@ -549,4 +552,71 @@ export function createFirmEditGateDiagnostics(
     });
   }
   return [...diagnostics, ...createCodeContradictionDiagnostics(options)];
+}
+
+/** One review to record: the verdict, note and statement version are the agent's to fill. */
+export type FirmEditReviewPlanEntry = Readonly<{
+  requirementId: string;
+  sourceFile: string;
+  symbol: string;
+  verdict: "keeps";
+  note: "";
+  statementVersion: "";
+}>;
+
+/** The kb_review_firm_edit input that settles every unreviewed firm edit at once. */
+export type FirmEditReviewPlan = Readonly<{
+  reviews: readonly FirmEditReviewPlanEntry[];
+  staged?: true;
+}>;
+
+/**
+ * One review-firm-edit input built from every `firm_edit_unreviewed`
+ * finding, so an agent that edited code under several firm requirements
+ * sends one call instead of one per requirement. A `firm_edit_breaks_rule`
+ * finding (a review that recorded "changes") never contributes: sending
+ * "keeps" for it would overwrite the recorded verdict, and the person has
+ * to decide it. The note and the statement version stay blank: they are the
+ * agent's judgment, not something Kibi can supply. Undefined when no finding
+ * is unreviewed.
+ */
+export function firmEditReviewPlan(
+  diagnostics: readonly object[],
+): FirmEditReviewPlan | undefined {
+  const reviews = new Map<string, FirmEditReviewPlanEntry>();
+  let staged = false;
+  for (const diagnostic of diagnostics) {
+    const { id, evidence } = diagnostic as {
+      id?: unknown;
+      evidence?: { reviewInput?: { reviews?: unknown; staged?: unknown } };
+    };
+    if (id !== "firm_edit_unreviewed") continue;
+    const input = evidence?.reviewInput;
+    if (!Array.isArray(input?.reviews)) continue;
+    if (input.staged === true) staged = true;
+    for (const review of input.reviews as Record<string, unknown>[]) {
+      if (
+        typeof review.requirementId !== "string" ||
+        typeof review.sourceFile !== "string" ||
+        typeof review.symbol !== "string"
+      )
+        continue;
+      reviews.set(
+        `${review.requirementId}\0${review.sourceFile}\0${review.symbol}`,
+        {
+          requirementId: review.requirementId,
+          sourceFile: review.sourceFile,
+          symbol: review.symbol,
+          verdict: "keeps",
+          note: "",
+          statementVersion: "",
+        },
+      );
+    }
+  }
+  if (reviews.size === 0) return undefined;
+  const sorted = [...reviews.entries()]
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([, review]) => review);
+  return staged ? { reviews: sorted, staged: true } : { reviews: sorted };
 }

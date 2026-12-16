@@ -23,7 +23,9 @@
   },
   {
     "name": "find-gaps",
-    "aliases": ["gaps"],
+    "aliases": [
+      "gaps"
+    ],
     "description": "List KB entities by the relationships they lack or have. Use for questions like which requirements lack scenarios or tests; all filters must match, and a relationship counts in either direction. Use kb_coverage instead for proof status and repair plans, and kb_check for rule violations. No mutation side effects.",
     "summary": "List KB entities by the relationships they lack or have.",
     "arguments": [
@@ -400,8 +402,8 @@
   {
     "name": "check",
     "aliases": [],
-    "description": "Run KB validation rules and return violations, quality diagnostics, and typed kibi.migration-plan.v2 actions. Use before or after mutations and after source edits; checks remain read-only and never infer or apply actions from prose suggestions.",
-    "summary": "Run KB validation rules and return violations, quality diagnostics, and typed kibi.migration-plan.v2 actions.",
+    "description": "Run KB validation rules and return violations, quality diagnostics and typed kibi.migration-plan.v2 actions. Read-only: use it before or after mutations and after source edits; it never infers or applies actions from prose.",
+    "summary": "Run KB validation rules and return violations, quality diagnostics and typed kibi.migration-plan.v2 actions.",
     "arguments": [],
     "options": [
       {

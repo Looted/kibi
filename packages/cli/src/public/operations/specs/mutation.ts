@@ -10,7 +10,11 @@ import type { OperationSpec } from "../types.js";
 import { ENTITY_TYPES } from "./mutation-schemas.js";
 
 import { ADVERTISED_DESCRIPTION } from "../advertised-schema.js";
-import { PLANNED_FACTS_SCHEMA, UPSERT_DOCUMENT_SCHEMA } from "./upsert.js";
+import {
+  PLANNED_FACTS_SCHEMA,
+  REMOVE_RELATIONSHIPS_SCHEMA,
+  UPSERT_DOCUMENT_SCHEMA,
+} from "./upsert.js";
 
 export { upsertSpec } from "./upsert.js";
 
@@ -33,6 +37,7 @@ export const validateUpsertSpec = {
       relationships: { type: "array", items: { type: "object" } },
       // The same preview kb_upsert dryRun gives, so both accept one payload.
       plannedFacts: PLANNED_FACTS_SCHEMA,
+      removeRelationships: REMOVE_RELATIONSHIPS_SCHEMA,
       document: UPSERT_DOCUMENT_SCHEMA,
     },
   },
