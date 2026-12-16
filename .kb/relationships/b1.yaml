@@ -545,3 +545,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-be59358e620e
+  - type: requires_property
+    from: REQ-search-answer-reason-length
+    to: FACT-search-answer-reason-cut-note
+    created_at: 2026-12-16T09:01:51.049Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3e81d8254957

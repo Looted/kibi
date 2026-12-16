@@ -135,10 +135,24 @@ describe("earlierReasonsText", () => {
   test("a long reason is cut at a clause boundary", () => {
     const reason = `${"Owners forget to add themselves to the list, ".repeat(10)}so staff do it.`;
     const text = earlierReasonsText([{ id: "REQ-a", reason }]) as string;
-    expect(text.length).toBeLessThan(
-      "earlier reasons: REQ-a (superseded): ".length + EARLIER_REASON_CHARS + 4,
+    expect(text).toContain(
+      '…" (reason cut; kb_query {"id":"REQ-a"} shows it whole)',
     );
-    expect(text.endsWith('…"')).toBe(true);
+    expect(text.length).toBeLessThan(
+      "earlier reasons: REQ-a (superseded): ".length +
+        EARLIER_REASON_CHARS +
+        80,
+    );
+    // A reason cut before it reached this text says so with its own note.
+    expect(
+      earlierReasonsText([
+        { id: "REQ-a", reason: "Short.", cut: "cut: 2 more" },
+      ]),
+    ).toBe('earlier reasons: REQ-a (superseded): "Short." (cut: 2 more)');
+    // A whole reason carries no note.
+    expect(earlierReasonsText([{ id: "REQ-a", reason: "Short." }])).toBe(
+      'earlier reasons: REQ-a (superseded): "Short."',
+    );
   });
 
   test("a budget shortens each reason first, then lists fewer requirements", () => {
@@ -146,15 +160,15 @@ describe("earlierReasonsText", () => {
       { id: "REQ-a", reason: `${"Alpha beta gamma, ".repeat(12)}done.` },
       { id: "REQ-b", reason: `${"Delta epsilon zeta, ".repeat(12)}done.` },
     ];
-    const roomy = earlierReasonsText(rows, { maxChars: 260 }) as string;
+    const roomy = earlierReasonsText(rows, { maxChars: 420 }) as string;
     expect(roomy).toContain("REQ-a");
     expect(roomy).toContain("REQ-b");
-    expect(roomy.length).toBeLessThanOrEqual(260);
-    const tight = earlierReasonsText(rows, { maxChars: 120 }) as string;
+    expect(roomy.length).toBeLessThanOrEqual(420);
+    const tight = earlierReasonsText(rows, { maxChars: 200 }) as string;
     expect(tight).toContain("REQ-a");
     expect(tight).not.toContain("REQ-b");
     expect(tight.endsWith(" +1 more")).toBe(true);
-    expect(tight.length).toBeLessThanOrEqual(120);
+    expect(tight.length).toBeLessThanOrEqual(200);
     expect(earlierReasonsText(rows, { maxChars: 20 })).toBeUndefined();
   });
 });

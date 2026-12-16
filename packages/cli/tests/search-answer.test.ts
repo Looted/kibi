@@ -332,6 +332,23 @@ describe("search answer layer", () => {
       ]);
       expect(unrecorded.notGoverning[0]?.reason).toBe("reason not recorded");
     }
+    // A reason cut to its limit says so, in the earlier reasons and the entry.
+    const sentence = (n: number) => `Part ${n} ${"w".repeat(120)}.`;
+    const long = Array.from({ length: 14 }, (_, n) => sentence(n + 1)).join(
+      " ",
+    );
+    const cutEntities = {
+      ...entities,
+      "REQ-OLD": { ...(entities["REQ-OLD"] as Row), rationale: long },
+    };
+    const cutAnswer = await buildSearchAnswer(
+      fakeKb(cutEntities, EDGES),
+      matched(cutEntities),
+    );
+    expect(cutAnswer.governing[0]?.earlierReasons?.[0]?.cut).toMatch(
+      /^reason cut: \d+ more sentences; kb_query {"id":"REQ-OLD"} shows it whole$/,
+    );
+    expect(cutAnswer.notGoverning[0]?.reason).toContain("(reason cut: ");
     // A requirement that supersedes nothing lists none.
     const plain = await buildSearchAnswer(fakeKb(entities, []), [
       match(entities["REQ-NEW"] as Row, 0.9),
@@ -1766,12 +1783,14 @@ describe("a governing requirement's recorded reason", () => {
 
   test("a reason cut to its limit says so and names the call that shows it whole", () => {
     const sentence = (n: number) => `Part ${n} ${"w".repeat(120)}.`;
-    const rationale = [1, 2, 3, 4, 5].map(sentence).join(" ");
+    const rationale = Array.from({ length: 14 }, (_, n) => n + 1)
+      .map(sentence)
+      .join(" ");
     const why = requirementReason({ id: "REQ-LONG", rationale }, null, []);
     expect(why).toMatchObject({ recorded: true, from: "rationale" });
     if (!why.recorded) throw new Error("recorded");
-    expect(Array.from(why.text as string).length).toBeLessThanOrEqual(280);
-    expect(why.cut).toMatch(/^reason cut: [1-4] more sentences?; /);
+    expect(Array.from(why.text as string).length).toBeLessThanOrEqual(1200);
+    expect(why.cut).toMatch(/^reason cut: \d+ more sentences?; /);
     expect(why.cut).toContain('kb_query {"id":"REQ-LONG"} shows it whole');
     // A section's reason is marked the same way.
     const fromSection = requirementReason(
@@ -1780,12 +1799,24 @@ describe("a governing requirement's recorded reason", () => {
       [],
     );
     expect(fromSection).toMatchObject({ from: "section" });
-    expect((fromSection as { cut?: string }).cut).toContain("more sentence");
+    expect((fromSection as { cut?: string }).cut).toContain(
+      'kb_query {"id":"REQ-LONG","includeBody":true} shows it whole',
+    );
+    // A reason of up to 1,200 characters is shown whole.
+    const whole = requirementReason(
+      {
+        id: "REQ-LONG",
+        rationale: [1, 2, 3, 4, 5, 6, 7, 8].map(sentence).join(" "),
+      },
+      null,
+      [],
+    );
+    expect(whole).not.toHaveProperty("cut");
   });
 
   test("a single clipped sentence is marked, and a whole reason is not", () => {
     const clipped = requirementReason(
-      { id: "REQ-ONE", rationale: `${"x".repeat(400)}.` },
+      { id: "REQ-ONE", rationale: `${"x".repeat(1400)}.` },
       null,
       [],
     );
@@ -2043,16 +2074,16 @@ describe("a governing requirement's recorded reason", () => {
     ).toEqual({ recorded: false });
   });
 
-  test("the text is at most 280 characters", () => {
+  test("the text is at most the reason limit", () => {
     const reason = requirementReason(
-      { id: "REQ-A", rationale: `${"w".repeat(400)}. Next.` },
+      { id: "REQ-A", rationale: `${"w".repeat(1400)}. Next.` },
       null,
       [],
     );
     expect(reason.recorded).toBe(true);
     if (reason.recorded)
       expect(Array.from(reason.text ?? "").length).toBe(
-        SEARCH_ANSWER_LIMITS.excerptChars,
+        SEARCH_ANSWER_LIMITS.reasonChars,
       );
   });
 
