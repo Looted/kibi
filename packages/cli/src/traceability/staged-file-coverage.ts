@@ -1,5 +1,4 @@
 import { execFileSync } from "node:child_process";
-import { load as parseYaml } from "js-yaml";
 import { extractFromManifestString } from "../extractors/manifest.js";
 import { extractFromMarkdownString } from "../extractors/markdown.js";
 import {
@@ -7,6 +6,7 @@ import {
   KB_ROOT,
   isEntityLanePath,
 } from "../utils/kb-paths.js";
+import { loadYamlMemo as parseYaml } from "../utils/yaml-memo.js";
 import type { StagedPath } from "./git-staged.js";
 
 export const STAGED_FILE_COVERAGE_RESULT_VERSION =

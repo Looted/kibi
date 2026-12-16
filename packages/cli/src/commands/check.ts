@@ -160,7 +160,9 @@ import {
   cleanupTempKb,
   consultOverlay,
   createOverlayFacts,
+  projectStagedEntities,
   projectedTempKb,
+  symbolProjection,
 } from "../traceability/temp-kb.js";
 import {
   formatCoverageViolations,
@@ -1203,15 +1205,23 @@ export async function checkCommand(
                     schemaVersion: readTreeManifest(snapshot)?.schemaVersion,
                     stagedEntities: snapshotEntities,
                     rules: stagedRequirementProofRules(level),
+                    documentsRemoved: stagedInventory.some(
+                      (file) =>
+                        file.path.endsWith(".md") &&
+                        (file.status === "D" || file.oldPath !== undefined),
+                    ),
                   }),
                 async () => undefined,
               )
             : undefined;
-        // Only changed source files can bring symbols to validate.
+        // Only changed source files can bring symbols to validate, and the
+        // rules open only those symbols: the store starts with everything
+        // else and takes the changed symbols once they are known.
+        const symbolRules = symbolProjection(snapshotEntities);
         const takeSymbolsKb =
           sourceFiles.length > 0
             ? early.start(
-                () => projectedTempKb(snapshotEntities),
+                () => projectedTempKb(symbolRules.base),
                 (ctx) => cleanupTempKb(ctx.tempDir),
               )
             : undefined;
@@ -1691,8 +1701,16 @@ export async function checkCommand(
         > = [];
         if (allSymbols.length > 0 || activeStagedSymbolEntityIds.size > 0) {
           tempCtx = await (
-            takeSymbolsKb ?? (() => projectedTempKb(snapshotEntities))
+            takeSymbolsKb ?? (() => projectedTempKb(symbolRules.base))
           )();
+          await projectStagedEntities(
+            tempCtx.prolog,
+            symbolRules.select([
+              ...allSymbols.map((symbol) => symbol.id),
+              ...activeStagedSymbolEntityIds,
+            ]),
+            true,
+          );
 
           const overlayFacts = createOverlayFacts(allSymbols);
           const fs = await import("node:fs/promises");

@@ -424,6 +424,12 @@ function contextualProjectionGoal(goal: string, context: string): string {
 export async function projectStagedEntities(
   prolog: PrologProcess,
   results: ExtractionResult[],
+  /**
+   * True when the store holds no relationship of these entities yet (a
+   * scratch store that only this projection fills), so there is none to
+   * replace and the retraction is skipped.
+   */
+  fresh = false,
 ): Promise<void> {
   for (
     let offset = 0;
@@ -433,10 +439,14 @@ export async function projectStagedEntities(
     const batch = results.slice(offset, offset + PROJECTION_BATCH_SIZE);
     const goals = batch.flatMap(({ entity, sourceFile }) => [
       // Upserts preserve relationships, so replace them with snapshot edges.
-      contextualProjectionGoal(
-        `kb_retract_entity_relationships(${toPrologAtom(entity.id)})`,
-        `retract staged relationships for entity ${entity.id}`,
-      ),
+      ...(fresh
+        ? []
+        : [
+            contextualProjectionGoal(
+              `kb_retract_entity_relationships(${toPrologAtom(entity.id)})`,
+              `retract staged relationships for entity ${entity.id}`,
+            ),
+          ]),
       contextualProjectionGoal(
         buildEntityAssertionGoal(entity, sourceFile),
         `assert staged entity ${entity.id}`,
@@ -486,6 +496,58 @@ export async function projectStagedEntities(
 }
 
 /**
+ * The staged symbol rules read only a changed symbol, its own links and the
+ * requirements and tests they reach; no rule walks from one symbol to
+ * another. A scratch store therefore needs every entity that is not a symbol,
+ * the symbols a relationship of those names (a flag guards one), and only the
+ * symbols the check names: the rest is thousands of records no rule opens.
+ * `base` is what can be projected before the check knows its symbols;
+ * `select` returns the records still to project for those it names.
+ */
+export function symbolProjection(entities: readonly ExtractionResult[]): {
+  readonly base: ExtractionResult[];
+  select(symbolIds: Iterable<string>): ExtractionResult[];
+} {
+  const symbols = new Map<string, ExtractionResult>();
+  const base: ExtractionResult[] = [];
+  for (const result of entities) {
+    if (result.entity.type === "symbol") symbols.set(result.entity.id, result);
+    else base.push(result);
+  }
+  const taken = new Set<string>();
+  // Adding a symbol adds the symbols its own relationships name, until none
+  // is left, so no assertion finds a missing endpoint.
+  const take = (results: readonly ExtractionResult[]): ExtractionResult[] => {
+    const added: ExtractionResult[] = [];
+    const queue = [...results];
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      for (const { to } of next.relationships) {
+        const target = symbols.get(to);
+        if (target === undefined || taken.has(to)) continue;
+        taken.add(to);
+        added.push(target);
+        queue.push(target);
+      }
+    }
+    return added;
+  };
+  base.push(...take(base));
+  return {
+    base,
+    select(symbolIds) {
+      const chosen: ExtractionResult[] = [];
+      for (const id of symbolIds) {
+        const symbol = symbols.get(id);
+        if (symbol === undefined || taken.has(id)) continue;
+        taken.add(id);
+        chosen.push(symbol);
+      }
+      return [...chosen, ...take(chosen)];
+    },
+  };
+}
+
+/**
  * A scratch store holding `entities`; a failed projection removes it again,
  * so the caller owns the store only when this resolves.
  */
@@ -494,7 +556,7 @@ export async function projectedTempKb(
 ): Promise<TempKbContext> {
   const ctx = await createTempKb();
   try {
-    await projectStagedEntities(ctx.prolog, entities);
+    await projectStagedEntities(ctx.prolog, entities, true);
   } catch (error) {
     await cleanupTempKb(ctx.tempDir);
     throw error;

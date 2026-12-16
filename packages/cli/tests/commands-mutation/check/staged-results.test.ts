@@ -397,9 +397,10 @@ describe("staged rule run", () => {
       prolog: unknown;
       tempDir: string;
     };
-    expect(h.calls.projectStagedEntities?.[0]).toEqual([
-      context.prolog,
-      h.world.entities,
+    // Everything but the symbols first, then the changed symbols.
+    expect(h.calls.projectStagedEntities).toEqual([
+      [context.prolog, [], true],
+      [context.prolog, h.world.entities, true],
     ]);
     expect(h.calls.createOverlayFacts?.[0]).toEqual([symbols]);
     expect(h.calls.validateStagedSymbols?.[0]).toEqual([
