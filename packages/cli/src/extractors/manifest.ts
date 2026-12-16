@@ -19,7 +19,6 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import * as path from "node:path";
-import { load as parseYAML } from "js-yaml";
 import {
   type EntityOrigin,
   normalizeEntityOrigin,
@@ -29,6 +28,7 @@ import {
   normalizeRepoRelativePath,
   resolveWorkspaceSourceAbsolute,
 } from "../utils/repo-relative-path.js";
+import { loadYamlMemo as parseYAML } from "../utils/yaml-memo.js";
 import {
   type ParsedCoordinateArtifact,
   mergeCoordinatesWithManifest,

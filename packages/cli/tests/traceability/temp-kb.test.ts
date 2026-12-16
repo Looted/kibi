@@ -320,6 +320,50 @@ describe("temp-kb", () => {
       }
     });
 
+    it("projects entities and relationships into a fresh store without retracting first", async () => {
+      const ctx = await createTempKb();
+      try {
+        const results = [
+          makeExtractionResult({
+            id: "REQ-FRESH",
+            type: "req",
+            title: "Fresh requirement",
+            status: "open",
+            source: ".kb/requirements/REQ-FRESH.md",
+            relationships: [
+              { type: "verified_by", from: "REQ-FRESH", to: "TEST-FRESH" },
+            ],
+          }),
+          makeExtractionResult({
+            id: "TEST-FRESH",
+            type: "test",
+            title: "Fresh test",
+            status: "passing",
+            source: ".kb/tests/TEST-FRESH.md",
+          }),
+        ];
+        await projectStagedEntities(ctx.prolog, results, true);
+        expect(
+          await querySucceeds(
+            ctx.prolog,
+            "kb_relationship(verified_by, 'REQ-FRESH', 'TEST-FRESH')",
+          ),
+        ).toBe(true);
+        // A second projection of the same ids is not fresh: it replaces edges.
+        await projectStagedEntities(ctx.prolog, [
+          { ...results[0], relationships: [] } as (typeof results)[0],
+        ]);
+        expect(
+          await querySucceeds(
+            ctx.prolog,
+            "kb_relationship(verified_by, 'REQ-FRESH', 'TEST-FRESH')",
+          ),
+        ).toBe(false);
+      } finally {
+        await cleanupTempKb(ctx.tempDir);
+      }
+    });
+
     it("creates empty overlay file", async () => {
       const ctx = await createTempKb(baseKbDir);
       try {
