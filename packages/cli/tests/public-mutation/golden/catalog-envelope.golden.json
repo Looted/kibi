@@ -23,7 +23,11 @@
       "const": "kibi.kb_check.v1"
     },
     "status": {
-      "enum": ["success", "committed_with_repairs", "error"]
+      "enum": [
+        "success",
+        "committed_with_repairs",
+        "error"
+      ]
     },
     "effects": {
       "type": "array",
@@ -31,13 +35,20 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["kind", "status"],
+        "required": [
+          "kind",
+          "status"
+        ],
         "properties": {
           "kind": {
             "type": "string"
           },
           "status": {
-            "enum": ["completed", "failed", "not_applicable"]
+            "enum": [
+              "completed",
+              "failed",
+              "not_applicable"
+            ]
           },
           "detail": {},
           "errorCode": {
@@ -51,13 +62,19 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["message"],
+        "required": [
+          "message"
+        ],
         "properties": {
           "code": {
             "type": "string"
           },
           "severity": {
-            "enum": ["info", "warning", "error"]
+            "enum": [
+              "info",
+              "warning",
+              "error"
+            ]
           },
           "message": {
             "type": "string"
@@ -80,7 +97,11 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["operation", "reason", "required"],
+        "required": [
+          "operation",
+          "reason",
+          "required"
+        ],
         "properties": {
           "operation": {
             "type": "string"
@@ -98,7 +119,11 @@
     "error": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["code", "message", "retryable"],
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ],
       "properties": {
         "code": {
           "type": "string"

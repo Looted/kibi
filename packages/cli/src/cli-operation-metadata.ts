@@ -127,7 +127,7 @@ export const CLI_OPERATION_METADATA = [
     name: "kb_supersede",
     cliName: "supersede",
     description:
-      "Replace a requirement with a new one in two calls. The first call returns a hash-bound plan and writes nothing: the new requirement (supersedes link, carried firmness, rests_on and reason), the old one closed, every implements, validates, specified_by and verified_by link moved with the old edges removed from the store, the relationship shards and the symbol manifest, facts cloned for clauses whose text is unchanged, the tests to prove again, and every source line that tags the old id (source files are never edited). Repeat the call with approvedPlanHash to apply the freshly computed plan all-or-nothing through the kb_apply_plan journal; a stale hash writes nothing. A firm rule needs the person's words in origin.ref. Refused: from already closed or superseded, to already existing. Moved links and scenarios are listed as reviewRequired: confirm each against the new statement.",
+      "Replace a requirement with a new one in two calls. The first returns a hash-bound plan and writes nothing: moved links, tests to prove again, and every source line that tags the old id (source files are never edited). Repeat with approvedPlanHash to apply it all-or-nothing; a stale hash writes nothing. A firm rule needs the person's words in origin.ref. Moved links and scenarios are listed as reviewRequired: confirm each against the new statement.",
   },
   {
     name: "kb_check",
