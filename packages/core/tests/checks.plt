@@ -3105,6 +3105,22 @@ test(what_if_introduces_and_removes) :-
     chk_kinds(A.witnesses, Staged),
     Staged == [strict_property-['REQ-LO', 'REQ-NEW']].
 
+test(what_if_unrelate_stages_a_removed_edge_and_rolls_back) :-
+    chk_kb((
+        chk_cart_req('REQ-HI', 'FACT-HI', gt, 5),
+        chk_cart_req('REQ-LO', 'FACT-LO', lt, 3),
+        checks:what_if_analysis(
+            [unrelate([rel(requires_property, 'REQ-LO', 'FACT-LO', [])])], A),
+        % the edge is back after the rollback
+        kb_relationship(requires_property, 'REQ-LO', 'FACT-LO')
+    )),
+    chk_kinds(A.before, Before),
+    Before == [strict_property-['REQ-HI', 'REQ-LO']],
+    chk_kinds(A.after, After),
+    After == [],
+    chk_kinds(A.removed, Removed),
+    Removed == [strict_property-['REQ-HI', 'REQ-LO']].
+
 test(what_if_scenario_witness_text) :-
     chk_kb((
         chk_cart_req('REQ-POS', 'FACT-POS', gt, 0),

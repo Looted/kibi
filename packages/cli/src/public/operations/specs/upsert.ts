@@ -15,13 +15,13 @@ import {
   RELATIONSHIPS_SCHEMA,
 } from "./mutation-schemas.js";
 
-/** kb_upsert's plannedFacts (dryRun only); kb_validate_upsert takes it too. */
+/** kb_upsert's plannedFacts; kb_validate_upsert takes it too. */
 export const PLANNED_FACTS_SCHEMA = {
   type: "array",
   description:
-    "dryRun only. Fact upsert payloads (type, id, properties, optional relationships) that will be written before this payload, typically the applyPlan entries kb_model returned. They are validated in order and staged with the payload, so a requires_predicate or requires_property target that does not exist yet resolves, its claim_key is read from the plan, and the contradiction preview runs against the KB as it would be after the whole batch (result: stagedFacts, whatIf). A conflict the batch would introduce, such as an allow and a deny permission_rule on the same key, is refused as the commit would refuse it. Rejected without dryRun: write the facts first.",
+    "Fact upsert payloads (type, id, properties, optional relationships) written before this payload as one batch, typically the applyPlan entries kb_model returned. They are validated in order and staged with the payload, so a requires_predicate or requires_property target that does not exist yet resolves, its claim_key is read from the plan, and one contradiction preview runs against the KB as it would be after the whole batch (result: stagedFacts, whatIf). A conflict the batch would introduce, such as an allow and a deny permission_rule on the same key, is refused as the commit would refuse it. Without dryRun the batch is atomic: every fact and the payload are written together, or a refusal writes nothing (no files, no store change, no pending-source receipt).",
   [ADVERTISED_DESCRIPTION]:
-    "dryRun only: fact payloads (e.g. kb_model applyPlan entries) staged before this one, so their links resolve.",
+    "Fact payloads (e.g. kb_model applyPlan entries) written before this one, atomically; dryRun only previews.",
   items: {
     type: "object",
     required: ["type", "id", "properties"],
@@ -30,6 +30,26 @@ export const PLANNED_FACTS_SCHEMA = {
       id: { type: "string", minLength: 1 },
       properties: { type: "object" },
       relationships: RELATIONSHIPS_SCHEMA,
+    },
+  },
+} as const;
+
+/** kb_upsert's removeRelationships; kb_validate_upsert takes it too. */
+export const REMOVE_RELATIONSHIPS_SCHEMA = {
+  type: "array",
+  minItems: 1,
+  description:
+    "Relationships to remove in the same call, each {type, from, to} of an existing relationship. They are removed from the compiled store, the relationship shards (.kb/relationships) and the authored documents or symbol manifest that declare them, in one atomic write with this payload and plannedFacts, so a removed edge cannot come back at the next sync. A relationship that does not exist, a duplicate, or one this call also adds is refused and nothing is written. With dryRun, only previewed (the contradiction preview stages the removal).",
+  [ADVERTISED_DESCRIPTION]:
+    "Relationships {type, from, to} to remove in the same atomic write (store, shards, authored sources).",
+  items: {
+    type: "object",
+    additionalProperties: false,
+    required: ["type", "from", "to"],
+    properties: {
+      type: { type: "string" },
+      from: { type: "string" },
+      to: { type: "string" },
     },
   },
 } as const;
@@ -105,15 +125,14 @@ export const upsertSpec = {
       type: {
         type: "string",
         enum: ENTITY_TYPES,
-        description:
-          "Entity type to create/update. Allowed: req, scenario, test, adr, flag, event, symbol, fact. Example: 'req'.",
+        description: "Entity type to create or update.",
       },
       id: {
         type: "string",
         description:
           "Unique entity ID (string). Example: 'REQ-cli-gc'. Name entities by the behavior they govern (<TYPE>-<area>-<behavior>), never by the next free number. Existing ID updates the entity; new ID creates it.",
         [ADVERTISED_DESCRIPTION]:
-          "Unique entity ID named by the behavior it governs (<TYPE>-<area>-<behavior>); an existing ID updates the entity.",
+          "Entity ID named by the behavior it governs (<TYPE>-<area>-<behavior>); an existing ID updates it.",
       },
       properties: ENTITY_PROPERTIES_SCHEMA,
       relationships: RELATIONSHIPS_SCHEMA,
@@ -126,6 +145,7 @@ export const upsertSpec = {
           "Validate and preview; writes nothing. Use it as the preflight.",
       },
       plannedFacts: PLANNED_FACTS_SCHEMA,
+      removeRelationships: REMOVE_RELATIONSHIPS_SCHEMA,
       document: UPSERT_DOCUMENT_SCHEMA,
       implementedBy: IMPLEMENTED_BY_SCHEMA,
       dropsReason: DROPS_REASON_SCHEMA,

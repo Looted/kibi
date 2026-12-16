@@ -864,6 +864,13 @@
         "type": "object",
         "additionalProperties": true
       },
+      "removedRelationships": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
       "inventoryApplied": {
         "type": "array",
         "items": {
@@ -957,6 +964,21 @@
               "additionalProperties": true
             }
           },
+          "stagedFacts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Planned facts written ahead of the payload."
+          },
+          "removedRelationships": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "description": "Relationships removed, each {type, from, to}."
+          },
           "inventoryApplied": {
             "type": "array",
             "items": {
@@ -1002,7 +1024,7 @@
               "type": "object",
               "additionalProperties": true
             },
-            "description": "Decisions only a person can make before a requirement reaches its evidence floor, to ask in one question."
+            "description": "Decisions only a person can make before a requirement reaches its evidence floor."
           }
         }
       },
@@ -1056,6 +1078,13 @@
           "whatIf": {
             "type": "object",
             "additionalProperties": true
+          },
+          "removedRelationships": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
           },
           "inventoryApplied": {
             "type": "array",
@@ -1295,7 +1324,7 @@
     }
   },
   "kb_check": {
-    "description": "Synchronous check payload, or a kibi.job.v1 receipt when async:true detached the check into a background job (poll kb_job_status with the jobId).",
+    "description": "Check payload, or a kibi.job.v1 receipt when async:true (poll kb_job_status).",
     "anyOf": [
       {
         "type": "object",
@@ -1338,7 +1367,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Advice that impact diagnostics share, once each. An impact diagnostic whose advice is an index into this list carries no suggestion of its own."
+            "description": "Advice that impact diagnostics share; a diagnostic whose advice is an index into this list has no suggestion of its own."
           },
           "sourceFiles": {
             "type": "array",
@@ -1412,6 +1441,11 @@
             "type": "array",
             "items": {}
           },
+          "firmEditReviewPlan": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "changed:true only. One kb_review_firm_edit input per firm_edit_unreviewed finding; fill each note and statementVersion."
+          },
           "operationalError": {
             "type": "string"
           },
@@ -1455,7 +1489,7 @@
                 "type": "integer"
               }
             },
-            "description": "Unscoped checks only. Declarations without a symbol record in source files that have at least one record, as counts; files lists them only with includeSymbolDebt. Non-blocking: the staged gate judges them only when a commit adds or changes them."
+            "description": "Unscoped checks only. Declarations without a symbol record, as counts; files lists them with includeSymbolDebt. Non-blocking."
           }
         }
       },

@@ -58,7 +58,9 @@ import {
 } from "../public/impact-diagnostics.js";
 import type { QualityDiagnostic } from "../public/impact-diagnostics.js";
 import {
+  type FirmEditReviewPlan,
   createFirmEditGateDiagnostics,
+  firmEditReviewPlan,
   treeCodeContradictions,
 } from "../public/impact/firm-edit-gate.js";
 import { stagedFirmEditGateOptions } from "../public/impact/firm-edit-staged.js";
@@ -160,7 +162,9 @@ import {
   cleanupTempKb,
   consultOverlay,
   createOverlayFacts,
+  projectStagedEntities,
   projectedTempKb,
+  symbolProjection,
 } from "../traceability/temp-kb.js";
 import {
   formatCoverageViolations,
@@ -554,6 +558,14 @@ export function tagStagedFindings(
   };
 }
 
+/** The top-level firmEditReviewPlan of a gate result, when a firm edit is unreviewed. */
+function firmEditReviewPlanField(diagnostics: readonly unknown[]): {
+  firmEditReviewPlan?: FirmEditReviewPlan;
+} {
+  const plan = firmEditReviewPlan(diagnostics as readonly object[]);
+  return plan === undefined ? {} : { firmEditReviewPlan: plan };
+}
+
 export function printStagedResult(input: {
   format: "text" | "json" | undefined;
   coverage: StagedFileCoverageResult | null;
@@ -576,6 +588,10 @@ export function printStagedResult(input: {
             qualityDiagnostics,
           ),
           staged: input.coverage,
+          ...firmEditReviewPlanField([
+            ...(input.coverage?.diagnostics ?? []),
+            ...qualityDiagnostics,
+          ]),
           messages: input.messages ?? [],
           ...(input.ownerFindings !== undefined &&
           input.ownerFindings.length > 0
@@ -1203,15 +1219,23 @@ export async function checkCommand(
                     schemaVersion: readTreeManifest(snapshot)?.schemaVersion,
                     stagedEntities: snapshotEntities,
                     rules: stagedRequirementProofRules(level),
+                    documentsRemoved: stagedInventory.some(
+                      (file) =>
+                        file.path.endsWith(".md") &&
+                        (file.status === "D" || file.oldPath !== undefined),
+                    ),
                   }),
                 async () => undefined,
               )
             : undefined;
-        // Only changed source files can bring symbols to validate.
+        // Only changed source files can bring symbols to validate, and the
+        // rules open only those symbols: the store starts with everything
+        // else and takes the changed symbols once they are known.
+        const symbolRules = symbolProjection(snapshotEntities);
         const takeSymbolsKb =
           sourceFiles.length > 0
             ? early.start(
-                () => projectedTempKb(snapshotEntities),
+                () => projectedTempKb(symbolRules.base),
                 (ctx) => cleanupTempKb(ctx.tempDir),
               )
             : undefined;
@@ -1691,8 +1715,16 @@ export async function checkCommand(
         > = [];
         if (allSymbols.length > 0 || activeStagedSymbolEntityIds.size > 0) {
           tempCtx = await (
-            takeSymbolsKb ?? (() => projectedTempKb(snapshotEntities))
+            takeSymbolsKb ?? (() => projectedTempKb(symbolRules.base))
           )();
+          await projectStagedEntities(
+            tempCtx.prolog,
+            symbolRules.select([
+              ...allSymbols.map((symbol) => symbol.id),
+              ...activeStagedSymbolEntityIds,
+            ]),
+            true,
+          );
 
           const overlayFacts = createOverlayFacts(allSymbols);
           const fs = await import("node:fs/promises");

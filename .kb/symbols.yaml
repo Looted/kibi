@@ -3796,6 +3796,8 @@ symbols:
         target: TEST-record-notes-closing-word
       - type: covered_by
         target: TEST-rests-on-carried-on-supersede
+      - type: covered_by
+        target: TEST-upsert-batch-atomic
       - type: implements
         target: REQ-kibi-operation-interface-parity
       - type: implements
@@ -57525,6 +57527,107 @@ symbols:
         target: TEST-kibi-staged-firm-edit-comment-only
       - type: implements
         target: REQ-kibi-firm-edit-gate-and-review-share-code-hash
+  - id: SYM-test-upsert-batch-atomic
+    title: A kb_upsert batch writes everything or nothing suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/batch-upsert-atomic.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:27:49.598Z
+    relationships:
+      - type: executable_for
+        target: TEST-upsert-batch-atomic
+  - id: SYM-test-upsert-remove-relationships-cleans-shards
+    title: kb_upsert removeRelationships cleans shards suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/batch-upsert-atomic.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:27:53.721Z
+    relationships:
+      - type: executable_for
+        target: TEST-upsert-remove-relationships-cleans-shards
+  - id: SYM-test-check-firm-edit-review-plan
+    title: kb_check changed firm-edit review plan suite
+    status: active
+    sourceFile: packages/cli/tests/public/impact/firm-edit-review-plan.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:27:58.873Z
+    relationships:
+      - type: executable_for
+        target: TEST-check-firm-edit-review-plan
+  - id: SYM-batch-upsert-stage-planned-facts
+    title: stagePlannedFacts
+    sourceFile: packages/cli/src/operations/mutation/batch-upsert.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:28:23.871Z
+    relationships:
+      - type: covered_by
+        target: TEST-upsert-batch-atomic
+      - type: implements
+        target: REQ-kb-upsert-plannedfacts-write-every-fact
+  - id: SYM-batch-upsert-preview-batch-contradictions
+    title: previewBatchContradictions
+    sourceFile: packages/cli/src/operations/mutation/batch-upsert.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:30:03.753Z
+    relationships:
+      - type: covered_by
+        target: TEST-upsert-batch-atomic
+      - type: implements
+        target: REQ-kb-upsert-plannedfacts-check-contradictions-once
+  - id: SYM-delete-publish-relationship-removal-files
+    title: publishRelationshipRemovalFiles
+    sourceFile: packages/cli/src/operations/mutation/delete.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:31:01.790Z
+    relationships:
+      - type: covered_by
+        target: TEST-upsert-remove-relationships-cleans-shards
+      - type: implements
+        target: REQ-kb-upsert-removerelationships-remove-each-relationship
+  - id: SYM-batch-upsert-plan-batch-removals
+    title: planBatchRemovals
+    sourceFile: packages/cli/src/operations/mutation/batch-upsert.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:31:03.870Z
+    relationships:
+      - type: covered_by
+        target: TEST-upsert-remove-relationships-cleans-shards
+      - type: implements
+        target: REQ-kb-upsert-removerelationships-remove-each-relationship
+  - id: SYM-firm-edit-gate-firm-edit-review-plan
+    title: firmEditReviewPlan
+    sourceFile: packages/cli/src/public/impact/firm-edit-gate.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T13:31:45.387Z
+    relationships:
+      - type: covered_by
+        target: TEST-check-firm-edit-review-plan
+      - type: implements
+        target: REQ-kb-check-changed-return-one-kb
   - id: SYM-test-search-answer-statement-length
     title: A governing statement is shown whole up to 1,200 characters suite
     status: active

@@ -8,7 +8,7 @@
         "readOnlyHint": true,
         "title": "Query Kibi entities"
       },
-      "description": "Read entities with exact filters, or ask typed fact questions. Use for lookup by id, type, tags or sourceFile, and for precise questions about modeled facts: predicate facts by name with named arguments (predicate + where), property facts of a subject (subjectKey + propertyKey), the domain view of a subject (factKind 'subject' + subjectKey: its definition, broader and narrower subjects, current requirements, claims and scenarios), or the catalog of facts of one kind (factKind; 'predicate_schema' lists the predicates you can ask about with their argument names and constants). Typed answers return matching fact rows plus factQuery: the schema used, distinct counts, values that do exist when nothing matched, warnings about the question and the next call to make. Read-only. Tags filter by metadata tags only, not entity IDs.",
+      "description": "Read entities with exact filters, or ask typed fact questions. Use for lookup by id, type, tags or sourceFile, and for precise questions about modeled facts: predicate facts (predicate + where), property facts of a subject (subjectKey + propertyKey), the domain view of a subject (factKind 'subject' + subjectKey), or the catalog of facts of one kind (factKind; 'predicate_schema' lists the predicates and their argument names). Typed answers return matching fact rows plus factQuery: the schema used, distinct counts, values that exist when nothing matched, warnings and the next call. Read-only. Tags filter by metadata tags only, not entity IDs.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -727,7 +727,7 @@
         "readOnlyHint": true,
         "title": "Inspect Kibi branch status"
       },
-      "description": "Report current branch, KB snapshot, freshness metadata, schema status, and a typed kibi.migration-plan.v2 action graph. Call it first to orient on a branch or after a failed call; use kb_check for validation findings and kb_coverage for proof status. Read-only status inspection with no mutation side effects; damaged stores are diagnosed without starting the engine.",
+      "description": "Report current branch, KB snapshot, freshness metadata, schema status, and a typed kibi.migration-plan.v2 action graph. Call it first to orient on a branch or after a failed call; use kb_check for validation findings and kb_coverage for proof status. Read-only; damaged stores are diagnosed without starting the engine.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -2978,7 +2978,7 @@
             "type": "boolean"
           },
           "id": {
-            "description": "Unique entity ID named by the behavior it governs (<TYPE>-<area>-<behavior>); an existing ID updates the entity.",
+            "description": "Entity ID named by the behavior it governs (<TYPE>-<area>-<behavior>); an existing ID updates it.",
             "type": "string"
           },
           "implementedBy": {
@@ -3009,7 +3009,7 @@
             "type": "array"
           },
           "plannedFacts": {
-            "description": "dryRun only: fact payloads (e.g. kb_model applyPlan entries) staged before this one, so their links resolve.",
+            "description": "Fact payloads (e.g. kb_model applyPlan entries) written before this one, atomically; dryRun only previews.",
             "items": {
               "additionalProperties": {},
               "properties": {
@@ -3023,7 +3023,7 @@
                   "type": "object"
                 },
                 "relationships": {
-                  "description": "Optional relationship rows to create in the same call; asserts edges in the KB.",
+                  "description": "Relationship rows to create in this call.",
                   "items": {
                     "additionalProperties": {},
                     "properties": {
@@ -3036,7 +3036,7 @@
                         "type": "string"
                       },
                       "type": {
-                        "description": "Relationship type, e.g. implements (symbol->req), verified_by (req/scenario->test), executable_for (symbol->test).",
+                        "description": "Relationship type, e.g. implements (symbol->req), verified_by (req->test).",
                         "enum": [
                           "depends_on",
                           "specified_by",
@@ -3174,7 +3174,7 @@
                 "type": "string"
               },
               "status": {
-                "description": "Required lifecycle state; allowed values depend on the entity type. Examples: 'open', 'passing', 'accepted'.",
+                "description": "Lifecycle state; allowed values depend on the entity type (open, passing, accepted).",
                 "type": "string"
               },
               "symbol_role": {
@@ -3208,7 +3208,7 @@
             "type": "object"
           },
           "relationships": {
-            "description": "Optional relationship rows to create in the same call; asserts edges in the KB.",
+            "description": "Relationship rows to create in this call.",
             "items": {
               "additionalProperties": {},
               "properties": {
@@ -3221,7 +3221,7 @@
                   "type": "string"
                 },
                 "type": {
-                  "description": "Relationship type, e.g. implements (symbol->req), verified_by (req/scenario->test), executable_for (symbol->test).",
+                  "description": "Relationship type, e.g. implements (symbol->req), verified_by (req->test).",
                   "enum": [
                     "depends_on",
                     "specified_by",
@@ -3252,8 +3252,29 @@
             },
             "type": "array"
           },
+          "removeRelationships": {
+            "description": "Relationships {type, from, to} to remove in the same atomic write (store, shards, authored sources).",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "from": {
+                  "type": "string"
+                },
+                "to": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                }
+              },
+              "required": ["type", "from", "to"],
+              "type": "object"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
           "type": {
-            "description": "Entity type to create/update. Allowed: req, scenario, test, adr, flag, event, symbol, fact. Example: 'req'.",
+            "description": "Entity type to create or update.",
             "enum": [
               "req",
               "scenario",
@@ -3297,7 +3318,7 @@
                     "type": "array"
                   },
                   "approvalsNeeded": {
-                    "description": "Decisions only a person can make before a requirement reaches its evidence floor, to ask in one question.",
+                    "description": "Decisions only a person can make before a requirement reaches its evidence floor.",
                     "items": {
                       "additionalProperties": {},
                       "properties": {},
@@ -3376,6 +3397,15 @@
                     "minimum": -9007199254740991,
                     "type": "integer"
                   },
+                  "removedRelationships": {
+                    "description": "Relationships removed, each {type, from, to}.",
+                    "items": {
+                      "additionalProperties": {},
+                      "properties": {},
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
                   "semanticAdvisor": {
                     "additionalProperties": {},
                     "properties": {},
@@ -3394,6 +3424,13 @@
                       "additionalProperties": {},
                       "properties": {},
                       "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "stagedFacts": {
+                    "description": "Planned facts written ahead of the payload.",
+                    "items": {
+                      "type": "string"
                     },
                     "type": "array"
                   },
@@ -3480,6 +3517,14 @@
                     "additionalProperties": {},
                     "properties": {},
                     "type": "object"
+                  },
+                  "removedRelationships": {
+                    "items": {
+                      "additionalProperties": {},
+                      "properties": {},
+                      "type": "object"
+                    },
+                    "type": "array"
                   },
                   "semanticAdvisor": {
                     "anyOf": [
@@ -4330,7 +4375,7 @@
         "readOnlyHint": true,
         "title": "Validate Kibi knowledge base"
       },
-      "description": "Run KB validation rules and return violations, quality diagnostics, and typed kibi.migration-plan.v2 actions. Use before or after mutations and after source edits; checks remain read-only and never infer or apply actions from prose suggestions.",
+      "description": "Run KB validation rules and return violations, quality diagnostics and typed kibi.migration-plan.v2 actions. Read-only: use it before or after mutations and after source edits; it never infers or applies actions from prose.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -4381,7 +4426,7 @@
             "type": "boolean"
           },
           "includeImpactDiagnostics": {
-            "description": "When true, include changed-file impact diagnostics (granularity, ownership, statements to verify) in the output.",
+            "description": "Include changed-file impact diagnostics (granularity, ownership, statements to verify).",
             "type": "boolean"
           },
           "includeMigrationPlan": {
@@ -4397,7 +4442,7 @@
             "type": "boolean"
           },
           "maxDiagnostics": {
-            "description": "Optional maximum number of impact diagnostics to return. Graph validation violations are not capped by this value.",
+            "description": "Maximum impact diagnostics to return; graph violations are never capped.",
             "maximum": 9007199254740991,
             "minimum": 0,
             "type": "integer"
@@ -4478,8 +4523,14 @@
                     },
                     "type": "array"
                   },
+                  "firmEditReviewPlan": {
+                    "additionalProperties": {},
+                    "description": "changed:true only. One kb_review_firm_edit input per firm_edit_unreviewed finding; fill each note and statementVersion.",
+                    "properties": {},
+                    "type": "object"
+                  },
                   "impactAdvice": {
-                    "description": "Advice that impact diagnostics share, once each. An impact diagnostic whose advice is an index into this list carries no suggestion of its own.",
+                    "description": "Advice that impact diagnostics share; a diagnostic whose advice is an index into this list has no suggestion of its own.",
                     "items": {
                       "type": "string"
                     },
@@ -4554,7 +4605,7 @@
                   },
                   "symbolDebt": {
                     "additionalProperties": false,
-                    "description": "Unscoped checks only. Declarations without a symbol record in source files that have at least one record, as counts; files lists them only with includeSymbolDebt. Non-blocking: the staged gate judges them only when a commit adds or changes them.",
+                    "description": "Unscoped checks only. Declarations without a symbol record, as counts; files lists them with includeSymbolDebt. Non-blocking.",
                     "properties": {
                       "fileCount": {
                         "maximum": 9007199254740991,
@@ -4654,7 +4705,7 @@
                 "type": "object"
               }
             ],
-            "description": "Synchronous check payload, or a kibi.job.v1 receipt when async:true detached the check into a background job (poll kb_job_status with the jobId)."
+            "description": "Check payload, or a kibi.job.v1 receipt when async:true (poll kb_job_status)."
           },
           "diagnostics": {
             "items": {
@@ -5875,7 +5926,7 @@
         "readOnlyHint": true,
         "title": "Plan Kibi bootstrap"
       },
-      "description": "Generate a deterministic, snapshot-bound kibi.bootstrap-plan.v1 for repository onboarding. Use it only to onboard a repository whose KB is empty or incomplete (the kibi-bootstrap skill drives it); for a change in an onboarded project use kb_compile_intent. Read-only analysis of the repository plus any declared knowledge sources and cited intent claims returns evidence, bounded context questions, exact dependency-ordered actions, a canonical plan hash, and no mutation side effects.",
+      "description": "Generate a deterministic, snapshot-bound kibi.bootstrap-plan.v1 for repository onboarding. Use it only to onboard a repository whose KB is empty or incomplete (the kibi-bootstrap skill drives it); for a change in an onboarded project use kb_compile_intent. Read-only: returns evidence, bounded context questions, exact dependency-ordered actions and a canonical plan hash, with no mutation side effects.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -6909,7 +6960,7 @@
         "readOnlyHint": false,
         "title": "Apply an approved Kibi plan"
       },
-      "description": "Apply an explicitly approved kibi.bootstrap-plan.v1, kibi.compile-plan.v1, kibi.migration-plan.v2, or entity-deletion plan after revalidating its canonical hash and live snapshots. Compile plans apply all-or-nothing: a durable journal records every source write and store mutation before the first write, all steps commit in one store transaction, and an interrupted application is completed or rolled back by the next mutating call. Bootstrap actions are dependency-ordered, sequential, source-first, and recoverable from a typed journal.",
+      "description": "Apply an explicitly approved kibi.bootstrap-plan.v1, kibi.compile-plan.v1, kibi.migration-plan.v2, or entity-deletion plan after revalidating its canonical hash and live snapshots. Compile plans apply all-or-nothing: a durable journal records every write before the first one, all steps commit in one store transaction, and an interrupted application is completed or rolled back by the next mutating call. Bootstrap actions are dependency-ordered, sequential, source-first and recoverable.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},

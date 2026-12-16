@@ -44,7 +44,7 @@
           "type": "boolean"
         },
         "id": {
-          "description": "Unique entity ID named by the behavior it governs (<TYPE>-<area>-<behavior>); an existing ID updates the entity.",
+          "description": "Entity ID named by the behavior it governs (<TYPE>-<area>-<behavior>); an existing ID updates it.",
           "type": "string"
         },
         "implementedBy": {
@@ -75,7 +75,7 @@
           "type": "array"
         },
         "plannedFacts": {
-          "description": "dryRun only: fact payloads (e.g. kb_model applyPlan entries) staged before this one, so their links resolve.",
+          "description": "Fact payloads (e.g. kb_model applyPlan entries) written before this one, atomically; dryRun only previews.",
           "items": {
             "properties": {
               "id": {
@@ -86,7 +86,7 @@
                 "type": "object"
               },
               "relationships": {
-                "description": "Optional relationship rows to create in the same call; asserts edges in the KB.",
+                "description": "Relationship rows to create in this call.",
                 "items": {
                   "properties": {
                     "from": {
@@ -98,7 +98,7 @@
                       "type": "string"
                     },
                     "type": {
-                      "description": "Relationship type, e.g. implements (symbol->req), verified_by (req/scenario->test), executable_for (symbol->test).",
+                      "description": "Relationship type, e.g. implements (symbol->req), verified_by (req->test).",
                       "enum": [
                         "depends_on",
                         "specified_by",
@@ -235,7 +235,7 @@
               "type": "string"
             },
             "status": {
-              "description": "Required lifecycle state; allowed values depend on the entity type. Examples: 'open', 'passing', 'accepted'.",
+              "description": "Lifecycle state; allowed values depend on the entity type (open, passing, accepted).",
               "type": "string"
             },
             "symbol_role": {
@@ -269,7 +269,7 @@
           "type": "object"
         },
         "relationships": {
-          "description": "Optional relationship rows to create in the same call; asserts edges in the KB.",
+          "description": "Relationship rows to create in this call.",
           "items": {
             "properties": {
               "from": {
@@ -281,7 +281,7 @@
                 "type": "string"
               },
               "type": {
-                "description": "Relationship type, e.g. implements (symbol->req), verified_by (req/scenario->test), executable_for (symbol->test).",
+                "description": "Relationship type, e.g. implements (symbol->req), verified_by (req->test).",
                 "enum": [
                   "depends_on",
                   "specified_by",
@@ -312,8 +312,29 @@
           },
           "type": "array"
         },
+        "removeRelationships": {
+          "description": "Relationships {type, from, to} to remove in the same atomic write (store, shards, authored sources).",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "from": {
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              }
+            },
+            "required": ["type", "from", "to"],
+            "type": "object"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
         "type": {
-          "description": "Entity type to create/update. Allowed: req, scenario, test, adr, flag, event, symbol, fact. Example: 'req'.",
+          "description": "Entity type to create or update.",
           "enum": [
             "req",
             "scenario",

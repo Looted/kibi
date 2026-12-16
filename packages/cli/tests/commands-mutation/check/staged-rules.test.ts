@@ -44,7 +44,7 @@ describe("knowledge consistency", () => {
 
   test("introduced contradictions block unless dry-run", async () => {
     h.world.inventory = [md()];
-    h.world.entities = [{ entity: { id: "E" } }];
+    h.world.entities = [{ entity: { id: "E" }, relationships: [] }];
     h.set("stagesKnowledge", () => true);
     h.set("collectIntroducedConsistencyViolations", async () => [{ c: 1 }]);
     expect(await h.run()).toBe(1);
@@ -65,7 +65,7 @@ describe("knowledge consistency", () => {
 
   test("requirement-scoped rules ride the consistency check", async () => {
     h.world.inventory = [md(), entry("src/a.ts")];
-    h.world.entities = [{ entity: { id: "E" } }];
+    h.world.entities = [{ entity: { id: "E" }, relationships: [] }];
     h.set("stagesKnowledge", () => true);
     const rules = { rules: ["claim-subject-missing"] };
     h.set("stagedRequirementRules", () => rules);
@@ -97,6 +97,56 @@ describe("knowledge consistency", () => {
     h.set("collectStagedEvidenceFloorViolations", async () => [{ f: 1 }]);
     expect(await h.run()).toBe(0);
     expect(h.calls.collectStagedEvidenceFloorViolations).toBeUndefined();
+  });
+
+  test("the floor is told when the change deletes or renames an entity document", async () => {
+    const spies = [
+      spyOn(resolver, "resolveReadBranchAttachment").mockImplementation(
+        () =>
+          ({
+            kbBranch: "kb-main",
+            gitBranch: "main",
+            migrationRequired: false,
+          }) as never,
+      ),
+      spyOn(detached, "refreshDetachedSnapshot").mockImplementation(
+        async () => undefined as never,
+      ),
+      spyOn(autoCompile, "ensureBranchStoreCompiled").mockImplementation(
+        async () => undefined as never,
+      ),
+    ];
+    try {
+      const asked = async (inventory: Record<string, unknown>[]) => {
+        h.world.inventory = inventory;
+        h.world.entities = [
+          {
+            entity: { id: "REQ-1", type: "req", source: REQ },
+            relationships: [],
+          },
+        ] as never;
+        h.set("stagesKnowledge", () => true);
+        h.set("floorChangedRequirementIds", () => ["REQ-1"]);
+        h.set("readTreeManifest", () => ({ schemaVersion: 15 }));
+        h.set("collectStagedEvidenceFloorViolations", async () => []);
+        await h.run({ kbPath: undefined, dryRun: true });
+        const calls = h.calls.collectStagedEvidenceFloorViolations;
+        return (calls?.[calls.length - 1]?.[0] as { documentsRemoved: boolean })
+          .documentsRemoved;
+      };
+      expect(await asked([md()])).toBe(false);
+      expect(await asked([md(), src("src/gone.ts", { status: "D" })])).toBe(
+        false,
+      );
+      expect(await asked([md(), md("docs/gone.md", { status: "D" })])).toBe(
+        true,
+      );
+      expect(
+        await asked([md(), md("docs/new.md", { oldPath: "docs/old.md" })]),
+      ).toBe(true);
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
   });
 
   test("a requirement below its floor blocks unless dry-run", async () => {
@@ -139,6 +189,7 @@ describe("knowledge consistency", () => {
           ]),
           schemaVersion: 15,
           stagedEntities: [staged],
+          documentsRemoved: false,
         },
       ]);
       const [files, readBase] = h.calls.floorChangedRequirementIds?.[0] as [

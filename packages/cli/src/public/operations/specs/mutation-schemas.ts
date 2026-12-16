@@ -69,7 +69,7 @@ export const ENTITY_PROPERTIES_SCHEMA = {
       description:
         "Required lifecycle state. Allowed values depend on entity type; backward-compatible legacy statuses are also accepted. Examples: 'open', 'passing', 'accepted', 'active'.",
       [ADVERTISED_DESCRIPTION]:
-        "Required lifecycle state; allowed values depend on the entity type. Examples: 'open', 'passing', 'accepted'.",
+        "Lifecycle state; allowed values depend on the entity type (open, passing, accepted).",
     },
     source: {
       type: "string",
@@ -596,8 +596,7 @@ export const RELATIONSHIPS_SCHEMA = {
   type: "array",
   description:
     "Optional relationship rows to create in the same call. For requirement encoding, prefer `constrains` + `requires_property` for strict property facts or `requires_predicate` for ontology predicate facts. Side effect: asserts edges in KB.",
-  [ADVERTISED_DESCRIPTION]:
-    "Optional relationship rows to create in the same call; asserts edges in the KB.",
+  [ADVERTISED_DESCRIPTION]: "Relationship rows to create in this call.",
   items: {
     type: "object",
     required: ["type", "from", "to"],
@@ -629,7 +628,7 @@ export const RELATIONSHIPS_SCHEMA = {
         description:
           "Relationship type enum. Use only supported values. Direction semantics follow KB model (e.g., implements symbol->req, verified_by req/scenario->test, executable_for symbol->test).",
         [ADVERTISED_DESCRIPTION]:
-          "Relationship type, e.g. implements (symbol->req), verified_by (req/scenario->test), executable_for (symbol->test).",
+          "Relationship type, e.g. implements (symbol->req), verified_by (req->test).",
       },
       from: {
         type: "string",
