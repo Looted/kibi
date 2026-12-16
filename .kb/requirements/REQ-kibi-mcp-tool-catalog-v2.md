@@ -33,12 +33,13 @@ logic_claims:
   - CLAIM-86C95EB0D9054676
 id: REQ-kibi-mcp-tool-catalog-v2
 type: req
+required_evidence: tested
 ---
 The default Kibi MCP tool catalog shall hold 20 tools. The optional Kibi MCP tools shall be kb_sparql_remote and kb_job_status.
 
-## Why
+## Why this changed
 
-The owner asked to expose kb_supersede as an MCP tool, raising the default catalog from 19 to 20 tools, and to raise the size ceiling so it fits as tool 20. The tool registry (TOOLS and OPTIONAL_TOOL_NAMES in packages/mcp/src/tools-config.ts) fixes which tools the Kibi MCP server can expose. These claims were split from REQ-kibi-mcp-tool-consolidation so each is proved against the registry itself; how the composite tools answer and when the optional tools register stay there.
+The owner asked to expose kb_supersede as an MCP tool, raising the default catalog from 19 to 20 tools, and to raise the size ceiling so it fits as tool 20. The tool registry (TOOLS and OPTIONAL_TOOL_NAMES in packages/mcp/src/tools-config.ts) fixes which tools the Kibi MCP server can expose.
 
 ## Source
 

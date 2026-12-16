@@ -881,3 +881,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-07fd78845a3c
+  - type: specified_by
+    from: REQ-kibi-mcp-tool-catalog-v2
+    to: SCEN-kibi-mcp-tool-catalog-v2-lists-twenty
+    created_at: 2026-12-16T17:24:04.102Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-448765920372
