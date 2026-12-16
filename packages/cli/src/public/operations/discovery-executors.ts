@@ -37,6 +37,7 @@ import {
   type SourceLocation,
   executeIntentSearch,
   questionPaths,
+  relativizeQuestionPaths,
   validateIntentSearchInput,
 } from "../../intent-search.js";
 import type { NegativePathMarker } from "../../negative-path-facts.js";
@@ -2352,12 +2353,17 @@ export async function executeSearch(
     fields,
     answer,
   } = input;
-  const trimmedQuery = query.trim();
-  if (!trimmedQuery) {
+  if (!query.trim()) {
     throw new Error(
       "Search execution failed: query must be a non-empty string",
     );
   }
+  // A file named by absolute path or with backslashes is the workspace's
+  // own file, anchored like a relative one.
+  const trimmedQuery = relativizeQuestionPaths(
+    query.trim(),
+    context.workspaceRoot,
+  );
   validateEntityType(type);
   try {
     const prolog = requireProlog(context);
