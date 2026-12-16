@@ -1468,14 +1468,15 @@ function governed(
 
 function answerOf(over: Partial<SearchAnswer>): SearchAnswer {
   return {
-    version: "kibi.search-answer.v1",
     governing: [],
+    truncated: false,
+    droppedEvidence: 0,
+    version: "kibi.search-answer.v1",
     rationale: [],
     notGoverning: [],
     observations: [],
     ungoverned: [],
     scope: SCOPE,
-    truncated: false,
     note: GOVERNING_NOTE,
     ...over,
   };
@@ -1523,14 +1524,15 @@ describe("building an answer", () => {
           ten,
           flags.slice(0, 10).map((f) => hit(f)),
         )
-      ).truncated,
-    ).toBe(false);
+      ).droppedEvidence,
+    ).toBe(0);
     const eleven = fakeKb(kb(...flags), []);
     const answer = await buildSearchAnswer(
       eleven,
       flags.map((f) => hit(f)),
     );
-    expect(answer.truncated).toBe(true);
+    expect(answer.truncated).toBe(false);
+    expect(answer.droppedEvidence).toBe(1);
     expect(eleven.goals[0]).toBe(
       `${edgesQuery(flags.slice(0, 10).map((f) => String(f.id)))}, ${rowsQuery(flags.slice(0, 10).map((f) => String(f.id)))}`,
     );
@@ -1620,7 +1622,8 @@ describe("building an answer", () => {
       fakeKb(kb(...adrs), []),
       adrs.map((adr) => hit(adr)),
     );
-    expect(four.truncated).toBe(true);
+    expect(four.truncated).toBe(false);
+    expect(four.droppedEvidence).toBe(1);
     expect(four.rationale.map((adr) => adr.id)).toEqual(["A1", "A2", "A3"]);
   });
 
@@ -1661,7 +1664,8 @@ describe("building an answer", () => {
       ...notes.map((note) => hit(note)),
       hit(entities.N4 as Entity),
     ]);
-    expect(four.truncated).toBe(true);
+    expect(four.truncated).toBe(false);
+    expect(four.droppedEvidence).toBe(1);
     expect(four.observations.map((note) => note.id)).toEqual([
       "N1",
       "N2",
@@ -1831,24 +1835,28 @@ describe("reaching requirements through matches", () => {
       ...five.map((s) => hit(s)),
     ]);
     expect(listed(first)).toEqual(["F1@1", "S1@2", "S2@3", "S3@4", "S4@5"]);
-    expect(first.truncated).toBe(true);
+    expect(first.truncated).toBe(false);
+    expect(first.droppedEvidence).toBe(1);
     const test = await buildSearchAnswer(fakeKb(loose, looseEdges), [
       ...five.map((s) => hit(s)),
       hit(loose.T1 as Entity),
     ]);
     expect(listed(test)).toEqual(["S1@1", "S2@2", "S3@3", "S4@4", "S5@5"]);
-    expect(test.truncated).toBe(true);
+    expect(test.truncated).toBe(false);
+    expect(test.droppedEvidence).toBe(1);
     const assumed = await buildSearchAnswer(fakeKb(loose, looseEdges), [
       ...five.map((s) => hit(s)),
       hit(loose.F2 as Entity),
     ]);
     expect(listed(assumed)).toEqual(["S1@1", "S2@2", "S3@3", "S4@4", "S5@5"]);
-    expect(assumed.truncated).toBe(true);
+    expect(assumed.truncated).toBe(false);
+    expect(assumed.droppedEvidence).toBe(1);
     const scenario = await buildSearchAnswer(fakeKb(loose, looseEdges), [
       ...five.map((s) => hit(s)),
       hit(loose.SA as Entity),
     ]);
-    expect(scenario.truncated).toBe(true);
+    expect(scenario.truncated).toBe(false);
+    expect(scenario.droppedEvidence).toBe(1);
   });
 
   test("the fifth unowned test or assumed fact still fits", async () => {
@@ -2060,7 +2068,9 @@ describe("choosing governing requirements", () => {
       "R3",
       "R4",
     ]);
+    // A governing requirement was left out.
     expect(six.truncated).toBe(true);
+    expect(six.droppedEvidence).toBe(0);
   });
 
   test("other statuses are listed as not governing, five at most", async () => {
@@ -2092,7 +2102,8 @@ describe("choosing governing requirements", () => {
       drafts.map((r) => hit(r)),
     );
     expect(six.notGoverning).toHaveLength(5);
-    expect(six.truncated).toBe(true);
+    expect(six.truncated).toBe(false);
+    expect(six.droppedEvidence).toBe(1);
   });
 });
 
@@ -2272,7 +2283,8 @@ describe("what a governing requirement links to", () => {
       const cut = await buildSearchAnswer(fakeKb(over.entities, over.edges), [
         hit(over.entities.R as Entity),
       ]);
-      expect(cut.truncated).toBe(true);
+      expect(cut.truncated).toBe(false);
+      expect(cut.droppedEvidence).toBe(1);
       const [first] = cut.governing;
       const lists = first
         ? [first.scenarios, first.tests, first.exceptions, first.facts]
@@ -2318,7 +2330,8 @@ describe("what a governing requirement links to", () => {
       }),
       [hit(req("R"))],
     );
-    expect(answer.truncated).toBe(true);
+    expect(answer.truncated).toBe(false);
+    expect(answer.droppedEvidence).toBe(1);
     expect(answer.scope).toStrictEqual({
       branch: null,
       snapshotId: "unknown",
@@ -2453,6 +2466,24 @@ describe("fitting an answer into its byte budget", () => {
   /** The answer fitSearchAnswer returns when the budget is its own size. */
   const fitsAs = (answer: SearchAnswer, expected: SearchAnswer) =>
     expect(fitSearchAnswer(answer, byteSize(expected))).toStrictEqual(expected);
+  const entity = (id: string) => ({ id, title: id });
+  const witness = (detail: string) => ({
+    check: "domain-contradictions" as const,
+    status: "contradiction" as const,
+    facts: [],
+    detail,
+  });
+  const reasoned = (
+    id: string,
+    extra: Partial<SearchAnswerRequirement> = {},
+  ): SearchAnswerRequirement => ({
+    ...governed(id, 1, "m"),
+    statement: `${id} statement`,
+    why: { recorded: true, text: `${id} ${long("r", 300)}`, from: "rationale" },
+    ...extra,
+  });
+  const cutNote = (id: string) =>
+    `reason cut to fit the answer; kb_query ${JSON.stringify({ id })} shows it whole`;
 
   test("an answer within budget is returned as it is", () => {
     const answer = answerOf({ governing: [governed("R", 1, "matched")] });
@@ -2460,28 +2491,21 @@ describe("fitting an answer into its byte budget", () => {
     expect(fitSearchAnswer(answerOf({}))).toStrictEqual(answerOf({}));
   });
 
-  test("long titles, details and excerpts are clipped first", () => {
-    const entity = (id: string) => ({ id, title: long("t", 200) });
+  test("long evidence titles, details and excerpts are clipped first, a governing title is not", () => {
+    const row = (id: string) => ({ id, title: long("t", 200) });
     const answer = answerOf({
       governing: [
         {
           ...governed("R", 1, "matched"),
           title: long("r", 200),
-          facts: [entity("F")],
-          scenarios: [entity("S")],
-          tests: [{ ...entity("T"), via: "direct" }],
-          adrs: [entity("A")],
-          exceptions: [entity("E")],
+          facts: [row("F")],
+          scenarios: [row("S")],
+          tests: [{ ...row("T"), via: "direct" }],
+          adrs: [row("A")],
+          exceptions: [row("E")],
           verdict: {
             status: "contradiction",
-            witnesses: [
-              {
-                check: "domain-contradictions",
-                status: "contradiction",
-                facts: [],
-                detail: long("w", 300),
-              },
-            ],
+            witnesses: [witness(long("w", 300))],
           },
           unknowns: [
             {
@@ -2496,16 +2520,15 @@ describe("fitting an answer into its byte budget", () => {
         { id: "A", title: long("a", 200), excerpt: long("e", 300) },
         { id: "B", title: "b" },
       ],
-      notGoverning: [entity("N")],
-      observations: [entity("O")],
-      ungoverned: [{ ...entity("U"), type: "fact", rank: 1 }],
+      notGoverning: [row("N")],
+      observations: [row("O")],
+      ungoverned: [{ ...row("U"), type: "fact", rank: 1 }],
     });
     const expected = answerOf({
-      truncated: true,
       governing: [
         {
           ...governed("R", 1, "matched"),
-          title: clipped("r"),
+          title: long("r", 200),
           facts: [{ id: "F", title: clipped("t") }],
           scenarios: [{ id: "S", title: clipped("t") }],
           tests: [{ id: "T", title: clipped("t"), via: "direct" }],
@@ -2513,14 +2536,7 @@ describe("fitting an answer into its byte budget", () => {
           exceptions: [{ id: "E", title: clipped("t") }],
           verdict: {
             status: "contradiction",
-            witnesses: [
-              {
-                check: "domain-contradictions",
-                status: "contradiction",
-                facts: [],
-                detail: `${long("w", 239)}…`,
-              },
-            ],
+            witnesses: [witness(`${long("w", 239)}…`)],
           },
           unknowns: [
             {
@@ -2540,10 +2556,57 @@ describe("fitting an answer into its byte budget", () => {
       ungoverned: [{ id: "U", title: clipped("t"), type: "fact", rank: 1 }],
     });
     fitsAs(answer, expected);
+    expect(expected.truncated).toBe(false);
+    expect(expected.droppedEvidence).toBe(0);
   });
 
-  test("excerpts are dropped last entry first", () => {
+  test("look-alike rows go first, then superseded rows, then observations, each counted and none flagged", () => {
+    const req = reasoned("R");
+    const sides = {
+      ungoverned: [
+        { ...entity("U1"), type: "fact", rank: 1 },
+        { ...entity("U2"), type: "fact", rank: 2 },
+      ],
+      notGoverning: [entity("N1"), entity("N2")],
+      observations: [entity("O1"), entity("O2")],
+    };
+    const answer = answerOf({ governing: [req], ...sides });
+    const at = (over: Partial<SearchAnswer>, dropped: number) =>
+      fitsAs(
+        answer,
+        answerOf({
+          governing: [req],
+          ...sides,
+          ...over,
+          droppedEvidence: dropped,
+        }),
+      );
+    at({ ungoverned: [sides.ungoverned[0] as never] }, 1);
+    at({ ungoverned: [] }, 2);
+    at({ ungoverned: [], notGoverning: [entity("N1")] }, 3);
+    at({ ungoverned: [], notGoverning: [] }, 4);
+    at({ ungoverned: [], notGoverning: [], observations: [entity("O1")] }, 5);
+    at({ ungoverned: [], notGoverning: [], observations: [] }, 6);
+    expect(
+      fitSearchAnswer(
+        answer,
+        byteSize(
+          answerOf({
+            governing: [req],
+            ungoverned: [],
+            notGoverning: [],
+            observations: [],
+            droppedEvidence: 6,
+          }),
+        ),
+      ).truncated,
+    ).toBe(false);
+  });
+
+  test("ADR excerpts go after those rows and before a governing requirement's evidence, last entry first", () => {
+    const req = reasoned("R", { tests: [{ ...entity("T"), via: "direct" }] });
     const answer = answerOf({
+      governing: [req],
       rationale: [
         { id: "A", title: "a", excerpt: "first" },
         { id: "B", title: "b", excerpt: "second" },
@@ -2552,7 +2615,8 @@ describe("fitting an answer into its byte budget", () => {
     fitsAs(
       answer,
       answerOf({
-        truncated: true,
+        governing: [req],
+        droppedEvidence: 1,
         rationale: [
           { id: "A", title: "a", excerpt: "first" },
           { id: "B", title: "b" },
@@ -2562,7 +2626,8 @@ describe("fitting an answer into its byte budget", () => {
     fitsAs(
       answer,
       answerOf({
-        truncated: true,
+        governing: [req],
+        droppedEvidence: 2,
         rationale: [
           { id: "A", title: "a" },
           { id: "B", title: "b" },
@@ -2571,182 +2636,235 @@ describe("fitting an answer into its byte budget", () => {
     );
   });
 
-  const test2 = (id: string) => ({ id, title: id, via: "direct" });
-  const two = (id: string, extra: Partial<SearchAnswerRequirement> = {}) => ({
-    ...governed(id, 1, "matched"),
-    scenarios: [
-      { id: `${id}S1`, title: "s" },
-      { id: `${id}S2`, title: "s" },
-    ],
-    tests: [test2(`${id}T1`), test2(`${id}T2`)],
-    ...extra,
-  });
-  const one = (req: SearchAnswerRequirement) => ({
-    ...req,
-    scenarios: req.scenarios.slice(0, 1),
-    tests: req.tests.slice(0, 1),
-  });
-
-  test("second scenarios and tests go, last requirement first", () => {
-    const answer = answerOf({ governing: [two("R1"), two("R2")] });
-    fitsAs(
-      answer,
-      answerOf({ truncated: true, governing: [two("R1"), one(two("R2"))] }),
-    );
-    fitsAs(
-      answer,
-      answerOf({
-        truncated: true,
-        governing: [one(two("R1")), one(two("R2"))],
-      }),
-    );
-    const scenariosOnly = answerOf({
-      governing: [two("R1", { tests: [test2("T")] })],
-    });
-    fitsAs(
-      scenariosOnly,
-      answerOf({
-        truncated: true,
-        governing: [one(two("R1", { tests: [test2("T")] }))],
-      }),
-    );
-    const testsOnly = answerOf({
-      governing: [two("R1", { scenarios: [] })],
-    });
-    fitsAs(
-      testsOnly,
-      answerOf({
-        truncated: true,
-        governing: [one(two("R1", { scenarios: [] }))],
-      }),
-    );
-  });
-
-  test("then the least relevant requirements go, keeping the first", () => {
-    const answer = answerOf({
-      governing: [
-        governed("R1", 1, "m"),
-        governed("R2", 1, "m"),
-        governed("R3", 1, "m"),
-      ],
-    });
-    fitsAs(
-      answer,
-      answerOf({
-        truncated: true,
-        governing: [governed("R1", 1, "m"), governed("R2", 1, "m")],
-      }),
-    );
-    fitsAs(
-      answer,
-      answerOf({ truncated: true, governing: [governed("R1", 1, "m")] }),
-    );
-  });
-
-  const entity = (id: string) => ({ id, title: id });
-  const bigFact = (id: string) => ({ id, title: long("f", 80) });
-  const witness = (detail: string) => ({
-    check: "domain-contradictions" as const,
-    status: "contradiction" as const,
-    facts: [],
-    detail,
-  });
-
-  test("then side lists go, notes first, before the requirement's own lists", () => {
-    const req: SearchAnswerRequirement = {
-      ...governed("R", 1, "m"),
-      facts: [bigFact("F1"), bigFact("F2")],
-      scenarios: [entity("S")],
-      tests: [{ ...entity("T"), via: "direct" }],
-      adrs: [entity("A")],
-      exceptions: [entity("E")],
-      unknowns: [{ kind: "verdict_unavailable", detail: "u", entities: [] }],
-      verdict: {
-        status: "contradiction",
-        witnesses: [witness("w1"), witness("w2")],
-      },
-    };
-    const sides = {
-      observations: [entity("O1"), entity("O2")],
-      notGoverning: [entity("N")],
-      ungoverned: [{ ...entity("U"), type: "fact", rank: 1 }],
-      rationale: [entity("A")],
-    };
-    const answer = answerOf({ governing: [req], ...sides });
-    const steps: Partial<SearchAnswer>[] = [];
-    const at = (over: Partial<SearchAnswer>) => {
-      steps.push(over);
-      fitsAs(
-        answer,
-        answerOf({ truncated: true, governing: [req], ...sides, ...over }),
-      );
-    };
-    at({ observations: [entity("O1")] });
-    at({ observations: [] });
-    at({ observations: [], notGoverning: [] });
-    at({ observations: [], notGoverning: [], ungoverned: [] });
-    const bare = {
-      observations: [],
-      notGoverning: [],
-      ungoverned: [],
-      rationale: [],
-    };
-    at(bare);
-    const own = (over: Partial<SearchAnswerRequirement>) =>
-      fitsAs(
-        answer,
-        answerOf({
-          truncated: true,
-          ...bare,
-          governing: [{ ...req, ...over }],
-        }),
-      );
-    const stripped = {
-      unknowns: [],
-      exceptions: [],
-      adrs: [],
+  test("a governing requirement gives up its tests, then scenarios, then exceptions, then facts, last requirement first", () => {
+    const rich = (id: string) =>
+      reasoned(id, {
+        tests: [{ ...entity(`${id}T`), via: "direct" }],
+        scenarios: [entity(`${id}S`)],
+        exceptions: [entity(`${id}E`)],
+        facts: [{ id: `${id}F`, title: long("f", 100) }],
+      });
+    const none = (req: SearchAnswerRequirement) => ({
+      ...req,
       tests: [],
       scenarios: [],
-    };
-    own({ unknowns: [] });
-    own({ unknowns: [], exceptions: [] });
-    own({ unknowns: [], exceptions: [], adrs: [] });
-    own({ unknowns: [], exceptions: [], adrs: [], tests: [] });
-    own(stripped);
-    own({
-      ...stripped,
-      facts: [bigFact("F1")],
-      moreFacts: { count: 1, ask: 'kb_query({"id":"R"})' },
-    });
-    own({
-      ...stripped,
+      exceptions: [],
       facts: [],
-      moreFacts: { count: 2, ask: 'kb_query({"id":"R"})' },
     });
-    own({
-      ...stripped,
-      facts: [],
-      moreFacts: { count: 2, ask: 'kb_query({"id":"R"})' },
+    const answer = answerOf({ governing: [rich("R1"), rich("R2")] });
+    const stepped = (governing: SearchAnswerRequirement[], dropped: number) =>
+      fitsAs(answer, answerOf({ governing, droppedEvidence: dropped }));
+    stepped([rich("R1"), { ...rich("R2"), tests: [] }], 1);
+    stepped(
+      [
+        { ...rich("R1"), tests: [] },
+        { ...rich("R2"), tests: [] },
+      ],
+      2,
+    );
+    stepped(
+      [
+        { ...rich("R1"), tests: [], scenarios: [] },
+        { ...rich("R2"), tests: [], scenarios: [] },
+      ],
+      4,
+    );
+    const noExceptions = (req: SearchAnswerRequirement) => ({
+      ...req,
+      tests: [],
+      scenarios: [],
+      exceptions: [],
+    });
+    stepped([noExceptions(rich("R1")), noExceptions(rich("R2"))], 6);
+    // Facts go last requirement first, and say how many were left out.
+    const lastFactGone = fitSearchAnswer(
+      answer,
+      byteSize(
+        answerOf({
+          droppedEvidence: 6,
+          governing: [noExceptions(rich("R1")), noExceptions(rich("R2"))],
+        }),
+      ) - 5,
+    );
+    expect(lastFactGone.governing[1]?.facts).toEqual([]);
+    expect(lastFactGone.governing[1]?.moreFacts?.count).toBe(1);
+    expect(lastFactGone.truncated).toBe(false);
+    for (const req of lastFactGone.governing) {
+      expect(req.statement).toBe(rich(req.id).statement);
+      expect(req.why).toStrictEqual(rich(req.id).why);
+    }
+  });
+
+  test("a squeezed answer keeps every governing statement and reason while look-alikes are dropped", () => {
+    const requirements = ["R1", "R2", "R3", "R4", "R5"].map((id) =>
+      reasoned(id, {
+        statement: long("s", 300),
+        why: {
+          recorded: true,
+          text: long("w", 1200),
+          from: "rationale",
+        },
+        tests: [{ id: `${id}T`, title: long("T", 100), via: "direct" }],
+        facts: [{ id: `${id}F`, title: long("F", 100) }],
+      }),
+    );
+    const answer = answerOf({
+      governing: requirements,
+      ungoverned: [{ ...entity("U"), type: "fact", rank: 1 }],
+      notGoverning: [entity("N")],
+      observations: [entity("O")],
+      rationale: [{ id: "A", title: "a", excerpt: long("e", 280) }],
+    });
+    // Everything but the governing requirements' own text is gone.
+    const floor = byteSize(
+      answerOf({
+        droppedEvidence: 14,
+        governing: requirements.map((req) => ({
+          ...req,
+          tests: [],
+          facts: [],
+          moreFacts: { count: 1, ask: `kb_query({"id":"${req.id}"})` },
+        })),
+      }),
+    );
+    for (const budget of [floor + 600, floor]) {
+      const fitted = fitSearchAnswer(answer, budget);
+      expect(fitted.governing.map((req) => req.id)).toEqual(
+        requirements.map((req) => req.id),
+      );
+      for (const [index, req] of fitted.governing.entries()) {
+        expect(req.statement).toBe(requirements[index]?.statement);
+        expect(req.why).toStrictEqual(requirements[index]?.why);
+      }
+      expect(fitted.truncated).toBe(false);
+      expect(fitted.ungoverned).toEqual([]);
+      expect(fitted.notGoverning).toEqual([]);
+      expect(fitted.observations).toEqual([]);
+      expect(byteSize(fitted)).toBeLessThanOrEqual(budget);
+    }
+  });
+
+  test("a requirement's other evidence goes before its own text", () => {
+    const req = reasoned("R", {
+      adrs: [entity("A")],
+      unknowns: [{ kind: "verdict_unavailable", detail: "u", entities: [] }],
+      earlierReasons: [{ id: "OLD", reason: "old" }],
       verdict: { status: "contradiction", witnesses: [witness("w1")] },
     });
-    own({
-      ...stripped,
-      facts: [],
-      moreFacts: { count: 2, ask: 'kb_query({"id":"R"})' },
-      verdict: { status: "contradiction", witnesses: [] },
+    const answer = answerOf({
+      governing: [req],
+      rationale: [entity("A")],
     });
+    const base = answerOf({ governing: [req], rationale: [] });
+    const { earlierReasons: _earlier, ...withoutEarlier } = req;
+    const on = (
+      governing: SearchAnswerRequirement,
+      rationale: SearchAnswer["rationale"],
+      dropped: number,
+    ) =>
+      fitsAs(answer, {
+        ...base,
+        rationale,
+        droppedEvidence: dropped,
+        governing: [governing],
+      });
+    on({ ...req, adrs: [] }, [entity("A")], 1);
+    on({ ...req, adrs: [], unknowns: [] }, [entity("A")], 2);
+    on({ ...req, adrs: [], unknowns: [] }, [], 3);
+    on({ ...withoutEarlier, adrs: [], unknowns: [] }, [], 4);
+    on(
+      {
+        ...withoutEarlier,
+        adrs: [],
+        unknowns: [],
+        verdict: { status: "contradiction", witnesses: [] },
+      },
+      [],
+      5,
+    );
+  });
+
+  test("only when nothing else is left does a reason give way, last requirement first, and the answer is flagged", () => {
+    const answer = answerOf({
+      governing: [reasoned("R1"), reasoned("R2")],
+    });
+    const cutReason = (id: string): SearchAnswerRequirement => {
+      const req = reasoned(id);
+      return {
+        ...req,
+        why: {
+          recorded: true,
+          cut: cutNote(id),
+          from: "rationale",
+        },
+      };
+    };
+    fitsAs(
+      answer,
+      answerOf({
+        truncated: true,
+        governing: [reasoned("R1"), cutReason("R2")],
+      }),
+    );
+    fitsAs(
+      answer,
+      answerOf({
+        truncated: true,
+        governing: [cutReason("R1"), cutReason("R2")],
+      }),
+    );
+    // A body reason names the call with includeBody.
+    const body = answerOf({
+      governing: [
+        reasoned("R", {
+          why: { recorded: true, text: long("t", 300), from: "section" },
+        }),
+      ],
+    });
+    const fitted = fitSearchAnswer(body, byteSize(body) - 1);
+    expect(fitted.governing[0]?.why).toStrictEqual({
+      recorded: true,
+      cut: `reason cut to fit the answer; kb_query ${JSON.stringify({ id: "R", includeBody: true })} shows it whole`,
+      from: "section",
+    });
+    expect(Object.keys(fitted.governing[0]?.why ?? {})).toEqual([
+      "recorded",
+      "cut",
+      "from",
+    ]);
+  });
+
+  test("then a statement goes, and the answer stays flagged", () => {
+    const answer = answerOf({
+      governing: [reasoned("R1"), reasoned("R2")],
+    });
+    const noReason = (id: string): SearchAnswerRequirement => ({
+      ...reasoned(id),
+      why: { recorded: true, cut: cutNote(id), from: "rationale" },
+    });
+    const noText = (id: string) => {
+      const { statement: _statement, ...rest } = noReason(id);
+      return rest;
+    };
+    fitsAs(
+      answer,
+      answerOf({
+        truncated: true,
+        governing: [noReason("R1"), noText("R2")],
+      }),
+    );
   });
 
   test("a dropped fact adds to the count already left out", () => {
     const req = {
-      ...governed("R", 1, "m"),
+      ...reasoned("R"),
       facts: [entity("F1")],
       moreFacts: { count: 3, ask: "x" },
     };
     fitsAs(
       answerOf({ governing: [req] }),
       answerOf({
-        truncated: true,
+        droppedEvidence: 1,
         governing: [
           {
             ...req,
@@ -2758,49 +2876,50 @@ describe("fitting an answer into its byte budget", () => {
     );
   });
 
-  test("then the requirement's title and via are clipped", () => {
-    const req = { ...governed("R", 1, long("v", 10)), title: long("x", 50) };
+  test("a long title and via are clipped before a requirement is dropped", () => {
+    const req = {
+      ...governed("R", 1, long("v", 300)),
+      title: long("x", 300),
+    };
     const answer = answerOf({ governing: [req] });
-    fitsAs(
+    const fitted = fitSearchAnswer(
       answer,
-      answerOf({
-        truncated: true,
-        governing: [{ ...req, title: `${long("x", 37)}…` }],
-      }),
+      byteSize(
+        answerOf({
+          governing: [{ ...req, title: clipped("x"), via: clipped("v") }],
+        }),
+      ),
     );
-    const short = { ...governed("R", 1, long("v", 40)), title: long("x", 5) };
-    const tight = answerOf({ governing: [short] });
-    fitsAs(
-      tight,
-      answerOf({
-        truncated: true,
-        governing: [{ ...short, title: "…", via: `${long("v", 19)}…` }],
-      }),
-    );
+    expect(fitted.governing[0]?.title).toBe(clipped("x"));
+    expect(fitted.governing[0]?.via).toBe(clipped("v"));
+    expect(fitted.truncated).toBe(false);
   });
 
-  test("a requirement that cannot fit is dropped", () => {
-    const req = governed("R", 1, "v");
-    const answer = answerOf({ governing: [req] });
+  test("a requirement that cannot fit is dropped, last first, and the answer is flagged", () => {
+    const first = reasoned("R1");
+    const second = reasoned("R2");
+    const answer = answerOf({ governing: [first, second] });
+    const cutAll = (req: SearchAnswerRequirement) => {
+      const { statement: _statement, ...rest } = req;
+      return {
+        ...rest,
+        why: {
+          recorded: true as const,
+          cut: cutNote(req.id),
+          from: "rationale" as const,
+        },
+      };
+    };
+    fitsAs(answer, answerOf({ truncated: true, governing: [cutAll(first)] }));
     expect(fitSearchAnswer(answer, 10)).toStrictEqual(
-      answerOf({
-        truncated: true,
-        governing: [],
-      }),
+      answerOf({ truncated: true, governing: [] }),
     );
-    const titled = { ...req, title: "x" };
-    expect(
-      fitSearchAnswer(
-        answerOf({ governing: [titled] }),
-        byteSize(answerOf({ truncated: true, governing: [titled] })) - 1,
-      ),
-    ).toStrictEqual(answerOf({ truncated: true, governing: [] }));
   });
 
   test("an answer with nothing left to cut stays as clipped", () => {
     expect(
       fitSearchAnswer(answerOf({ note: long("n", 100) }), 10),
-    ).toStrictEqual(answerOf({ note: long("n", 100), truncated: true }));
+    ).toStrictEqual(answerOf({ note: long("n", 100) }));
   });
 });
 
@@ -2926,10 +3045,10 @@ describe("compact answer titles", () => {
     expect(Object.keys(kept ?? {})).toEqual([
       "id",
       "title",
-      "score",
-      "via",
       "statement",
       "why",
+      "score",
+      "via",
     ]);
     const dropped = compactSearchAnswer(answerOf("Whole.", "Whole."))
       .governing[0];

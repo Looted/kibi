@@ -615,3 +615,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-dae94be8c808
+  - type: validates
+    from: TEST-search-answer-cuts-governing-last
+    to: REQ-search-answer-cuts-governing-last
+    created_at: 2026-12-16T09:48:18.557Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-60ff51578633
+  - type: validates
+    from: TEST-search-answer-cuts-governing-last
+    to: SCEN-search-answer-cuts-governing-last
+    created_at: 2026-12-16T09:48:20.349Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9aa8d39b27c9
+  - type: validates
+    from: TEST-search-answer-cuts-governing-last
+    to: SCEN-NEG-search-answer-cuts-governing-last
+    created_at: 2026-12-16T09:48:22.164Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-146d7877a6e9

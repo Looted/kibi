@@ -426,3 +426,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d6c747e4e6f8
+  - type: assumes
+    from: SCEN-NEG-search-answer-cuts-governing-last
+    to: FACT-NEG-search-answer-governing-cut-before-evidence
+    created_at: 2026-12-16T09:48:16.811Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e7f951634b49

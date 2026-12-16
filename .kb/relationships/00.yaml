@@ -405,3 +405,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cf182ddfcb12
+  - type: assumes
+    from: SCEN-search-answer-cuts-governing-last
+    to: FACT-PROP-search-answer-governing-cut-before-evidence
+    created_at: 2026-12-16T09:48:15.043Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1d828afda298

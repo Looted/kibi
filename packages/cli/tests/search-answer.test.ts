@@ -14,12 +14,16 @@ import {
   type SearchAnswer,
   adrExcerpt,
   buildSearchAnswer,
+  compactSearchAnswer,
   fitSearchAnswer,
   governingLabel,
   projectVerdict,
+  reasonCutNote,
   reasonSource,
   requirementReason,
   requirementStatementOf,
+  trimEvidenceStep,
+  trimGoverningStep,
   withoutChangeNotes,
 } from "../src/search-answer.js";
 
@@ -331,6 +335,23 @@ describe("search answer layer", () => {
       ]);
       expect(unrecorded.notGoverning[0]?.reason).toBe("reason not recorded");
     }
+    // A reason cut to its limit says so, in the earlier reasons and the entry.
+    const sentence = (n: number) => `Part ${n} ${"w".repeat(120)}.`;
+    const long = Array.from({ length: 14 }, (_, n) => sentence(n + 1)).join(
+      " ",
+    );
+    const cutEntities = {
+      ...entities,
+      "REQ-OLD": { ...(entities["REQ-OLD"] as Row), rationale: long },
+    };
+    const cutAnswer = await buildSearchAnswer(
+      fakeKb(cutEntities, EDGES),
+      matched(cutEntities),
+    );
+    expect(cutAnswer.governing[0]?.earlierReasons?.[0]?.cut).toMatch(
+      /^reason cut: \d+ more sentences; kb_query {"id":"REQ-OLD"} shows it whole$/,
+    );
+    expect(cutAnswer.notGoverning[0]?.reason).toContain("(reason cut: ");
     // A requirement that supersedes nothing lists none.
     const plain = await buildSearchAnswer(fakeKb(entities, []), [
       match(entities["REQ-NEW"] as Row, 0.9),
@@ -759,7 +780,9 @@ describe("search answer layer", () => {
       count: 2,
       ask: 'kb_query({"id":"REQ-ADMIN"})',
     });
-    expect(answer.truncated).toBe(true);
+    // Facts left out are evidence: counted, not flagged.
+    expect(answer.truncated).toBe(false);
+    expect(answer.droppedEvidence).toBe(2);
   });
 
   test("a predicate fact's ask selects by the key arguments its schema declares", async () => {
@@ -1506,7 +1529,8 @@ describe("search answer byte ceiling", () => {
       match(huge["REQ-BIG"] as Row, 0.9),
     ]);
     expect(size(answer)).toBeLessThanOrEqual(maxBytes);
-    expect(answer.truncated).toBe(true);
+    // A clipped title is neither a statement nor a reason.
+    expect(answer.truncated).toBe(false);
     expect(answer.governing.map((req) => req.id)).toEqual(["REQ-BIG"]);
     expect(answer.governing[0]?.title.endsWith("…")).toBe(true);
   });
@@ -1544,7 +1568,8 @@ describe("search answer byte ceiling", () => {
       ...notes,
     ]);
     expect(size(answer)).toBeLessThanOrEqual(maxBytes);
-    expect(answer.truncated).toBe(true);
+    expect(answer.truncated).toBe(false);
+    expect(answer.droppedEvidence).toBeGreaterThan(0);
     expect(answer.governing[0]?.id).toBe("REQ-F");
     expect(answer.governing[0]?.facts.length).toBeGreaterThan(0);
     expect(answer.observations.length).toBeGreaterThan(0);
@@ -1575,30 +1600,27 @@ describe("search answer byte ceiling", () => {
       workspaceRoot: workspaceWith(files),
     });
     expect(size(answer)).toBeLessThanOrEqual(maxBytes);
+    // Each requirement's id alone is 2.6 KB, so even the governing
+    // requirements' own text had to give way in the end: the excerpts and
+    // the rest of the evidence went first, then reasons (named by a marker
+    // that shows them whole), and the answer says so.
     expect(answer.truncated).toBe(true);
-    // The excerpts gave way first. Each requirement's reason is its ADR's
-    // decision, so a requirement that stays keeps its reason and the last
-    // ones yield instead.
+    expect(answer.droppedEvidence).toBeGreaterThan(0);
     expect(answer.governing.length).toBeGreaterThan(0);
-    for (const req of answer.governing)
-      expect(req.why).toEqual({
-        recorded: true,
-        from: "adr",
-        text: expect.any(String),
-      });
-    expect(answer.rationale.map((adr) => adr.id)).toEqual([
-      "ADR-0",
-      "ADR-1",
-      "ADR-2",
-    ]);
+    expect(answer.governing[0]?.id.startsWith("REQ-0-")).toBe(true);
+    for (const req of answer.governing) {
+      expect(req.why.recorded).toBe(true);
+      expect(req.why).toMatchObject({ from: "adr" });
+      expect(
+        "text" in req.why || ("cut" in req.why && req.why.cut !== undefined),
+      ).toBe(true);
+      expect(req.tests).toEqual([]);
+      expect(req.facts).toEqual([]);
+    }
     for (const adr of answer.rationale) {
       expect(adr.source).toBe(`.kb/adr/${adr.id}.md`);
-      if (adr.excerpt !== undefined)
-        expect(Array.from(adr.excerpt).length).toBeLessThanOrEqual(
-          SEARCH_ANSWER_LIMITS.excerptChars,
-        );
+      expect(adr.excerpt).toBeUndefined();
     }
-    expect(answer.rationale.at(-1)?.excerpt).toBeUndefined();
   });
 
   test("a verdict keeps its status when its witnesses must be dropped", () => {
@@ -1637,12 +1659,14 @@ describe("search answer byte ceiling", () => {
         ungoverned: [],
         scope,
         truncated: false,
+        droppedEvidence: 0,
         note: "n",
       },
       maxBytes,
     );
     expect(size(answer)).toBeLessThanOrEqual(maxBytes);
-    expect(answer.truncated).toBe(true);
+    expect(answer.truncated).toBe(false);
+    expect(answer.droppedEvidence).toBeGreaterThan(0);
     expect(answer.governing[0]?.verdict.status).toBe("contradiction");
     const witnesses = answer.governing[0]?.verdict.witnesses ?? [];
     expect(witnesses.length).toBeGreaterThan(0);
@@ -1692,19 +1716,23 @@ describe("search answer byte ceiling", () => {
       ungoverned: [{ ...entity("FACT-LOOSE", 0), type: "fact", rank: 2 }],
       scope,
       truncated: false,
+      droppedEvidence: 0,
       note: "n",
     };
     const answer = fitSearchAnswer(input, maxBytes);
     expect(size(answer)).toBeLessThanOrEqual(maxBytes);
-    expect(answer.truncated).toBe(true);
+    expect(answer.truncated).toBe(false);
+    expect(answer.droppedEvidence).toBeGreaterThan(0);
     expect(answer.governing[0]?.id).toBe(long("REQ", 0));
     expect(answer.observations).toEqual([]);
     expect(answer.notGoverning).toEqual([]);
     expect(answer.ungoverned).toEqual([]);
-    expect(answer.rationale).toEqual([]);
-    expect(answer.governing[0]?.unknowns).toEqual([]);
     expect(answer.governing[0]?.exceptions).toEqual([]);
-    expect(answer.governing[0]?.facts.length).toBeGreaterThan(0);
+    expect(answer.governing[0]?.tests).toEqual([]);
+    expect(answer.governing[0]?.scenarios).toEqual([]);
+    // The facts are the last of the listed evidence to go.
+    expect(answer.governing[0]?.facts).toEqual([]);
+    expect(answer.governing[0]?.moreFacts?.count).toBe(4);
     expect(answer.scope).toEqual(scope);
   });
 
@@ -1740,15 +1768,20 @@ describe("search answer byte ceiling", () => {
       ungoverned: [],
       scope,
       truncated: false,
+      droppedEvidence: 0,
       note: "n",
     };
-    // Ten 2 KB links do not fit; one scenario and one test per requirement do.
+    // Ten 2 KB links do not fit: the last requirement's tests go first, then
+    // one of the first's; both requirements stay with their statement and
+    // reason.
     const answer = fitSearchAnswer(input, maxBytes);
     expect(size(answer)).toBeLessThanOrEqual(maxBytes);
-    expect(answer.truncated).toBe(true);
+    expect(answer.truncated).toBe(false);
+    expect(answer.droppedEvidence).toBe(3);
     expect(answer.governing.map((req) => req.id)).toEqual(["REQ-0", "REQ-1"]);
-    expect(answer.governing[1]?.scenarios).toHaveLength(1);
-    expect(answer.governing[1]?.tests).toHaveLength(1);
+    expect(answer.governing[1]?.tests).toHaveLength(0);
+    expect(answer.governing[1]?.scenarios).toHaveLength(3);
+    expect(answer.governing[0]?.tests).toHaveLength(1);
   });
 
   test("an answer already under the ceiling is returned unchanged", async () => {
@@ -1760,8 +1793,117 @@ describe("search answer byte ceiling", () => {
   });
 });
 
+/** A requirement with five 3 KB facts, a reason, and a superseded row. */
+const heavy = (statement?: string): SearchAnswer => ({
+  version: "kibi.search-answer.v1",
+  governing: [
+    {
+      id: "REQ-0",
+      title: "t",
+      score: 1,
+      via: "matched",
+      ...(statement === undefined ? {} : { statement }),
+      why: { recorded: true, text: "r".repeat(280), from: "rationale" },
+      facts: [0, 1, 2, 3, 4].map((index) => ({
+        id: `FACT-${index}-${"q".repeat(3_000)}`,
+        title: "t",
+      })),
+      scenarios: [],
+      tests: [],
+      adrs: [],
+      verdict: { status: "none", witnesses: [] },
+      exceptions: [],
+      unknowns: [],
+    },
+  ],
+  rationale: [],
+  notGoverning: [{ id: `REQ-9-${"q".repeat(3_000)}`, title: "t" }],
+  observations: [],
+  ungoverned: [],
+  scope: { branch: null, snapshotId: "s", syncedAt: null },
+  truncated: false,
+  droppedEvidence: 0,
+  note: "n",
+});
+
+/** `heavy` with its facts and the superseded row gone, as the fit leaves it. */
+const heavyWithoutFacts = (
+  statement?: string,
+  over: Partial<SearchAnswer["governing"][number]> = {},
+): SearchAnswer => {
+  const base = heavy(statement);
+  const [req] = base.governing;
+  return {
+    ...base,
+    notGoverning: [],
+    droppedEvidence: 6,
+    governing: [
+      {
+        ...(req as SearchAnswer["governing"][number]),
+        facts: [],
+        moreFacts: { count: 5, ask: 'kb_query({"id":"REQ-0"})' },
+        ...over,
+      },
+    ],
+  };
+};
+
 describe("a governing requirement's recorded reason", () => {
   const body = (...sections: string[]) => sections.join("\n\n");
+
+  test("a reason cut to its limit says so and names the call that shows it whole", () => {
+    const sentence = (n: number) => `Part ${n} ${"w".repeat(120)}.`;
+    const rationale = Array.from({ length: 14 }, (_, n) => n + 1)
+      .map(sentence)
+      .join(" ");
+    const why = requirementReason({ id: "REQ-LONG", rationale }, null, []);
+    expect(why).toMatchObject({ recorded: true, from: "rationale" });
+    if (!why.recorded) throw new Error("recorded");
+    expect(Array.from(why.text as string).length).toBeLessThanOrEqual(1200);
+    expect(why.cut).toMatch(/^reason cut: \d+ more sentences?; /);
+    expect(why.cut).toContain('kb_query {"id":"REQ-LONG"} shows it whole');
+    // A section's reason is marked the same way.
+    const fromSection = requirementReason(
+      { id: "REQ-LONG" },
+      `Statement.\n\n## Why\n\n${rationale}`,
+      [],
+    );
+    expect(fromSection).toMatchObject({ from: "section" });
+    expect((fromSection as { cut?: string }).cut).toContain(
+      'kb_query {"id":"REQ-LONG","includeBody":true} shows it whole',
+    );
+    // A reason of up to 1,200 characters is shown whole.
+    const whole = requirementReason(
+      {
+        id: "REQ-LONG",
+        rationale: [1, 2, 3, 4, 5, 6, 7, 8].map(sentence).join(" "),
+      },
+      null,
+      [],
+    );
+    expect(whole).not.toHaveProperty("cut");
+  });
+
+  test("a single clipped sentence is marked, and a whole reason is not", () => {
+    const clipped = requirementReason(
+      { id: "REQ-ONE", rationale: `${"x".repeat(1400)}.` },
+      null,
+      [],
+    );
+    expect((clipped as { cut?: string }).cut).toContain(
+      "a sentence is clipped",
+    );
+    expect(
+      requirementReason(
+        { id: "REQ-ONE", rationale: "Short. Whole." },
+        null,
+        [],
+      ),
+    ).not.toHaveProperty("cut");
+    expect(reasonCutNote("REQ-ONE", ["A. B. C."], "A. … C.")).toContain(
+      "1 more sentence;",
+    );
+  });
 
   test("the rationale field comes first", () => {
     expect(
@@ -2002,16 +2144,16 @@ describe("a governing requirement's recorded reason", () => {
     ).toEqual({ recorded: false });
   });
 
-  test("the text is at most 280 characters", () => {
+  test("the text is at most the reason limit", () => {
     const reason = requirementReason(
-      { id: "REQ-A", rationale: `${"w".repeat(400)}. Next.` },
+      { id: "REQ-A", rationale: `${"w".repeat(1400)}. Next.` },
       null,
       [],
     );
     expect(reason.recorded).toBe(true);
     if (reason.recorded)
       expect(Array.from(reason.text ?? "").length).toBe(
-        SEARCH_ANSWER_LIMITS.excerptChars,
+        SEARCH_ANSWER_LIMITS.reasonChars,
       );
   });
 
@@ -2056,46 +2198,32 @@ describe("a governing requirement's recorded reason", () => {
     ]);
   });
 
-  test("the reason text goes after side lists, before the requirement's links", () => {
-    const pad = "q".repeat(3_000);
-    const answer = fitSearchAnswer(
-      {
-        version: "kibi.search-answer.v1",
-        governing: [
-          {
-            id: "REQ-0",
-            title: "t",
-            score: 1,
-            via: "matched",
-            why: { recorded: true, text: "r".repeat(280), from: "rationale" },
-            facts: [0, 1, 2, 3, 4].map((index) => ({
-              id: `FACT-${index}-${pad}`,
-              title: "t",
-            })),
-            scenarios: [],
-            tests: [],
-            adrs: [],
-            verdict: { status: "none", witnesses: [] },
-            exceptions: [],
-            unknowns: [],
-          },
-        ],
-        rationale: [],
-        notGoverning: [{ id: `REQ-9-${pad}`, title: "t" }],
-        observations: [],
-        ungoverned: [],
-        scope: { branch: null, snapshotId: "s", syncedAt: null },
-        truncated: false,
-        note: "n",
-      },
-      15_500,
-    );
+  test("the requirement's facts go before its reason text", () => {
+    const answer = fitSearchAnswer(heavy(), 8_000);
     expect(answer.notGoverning).toEqual([]);
     expect(answer.governing[0]?.why).toEqual({
       recorded: true,
+      text: "r".repeat(280),
       from: "rationale",
     });
-    expect(answer.governing[0]?.facts.length).toBe(4);
+    expect(answer.governing[0]?.facts.length).toBe(2);
+    expect(answer.truncated).toBe(false);
+    expect(answer.droppedEvidence).toBe(4);
+  });
+
+  test("the reason text goes only once every fact is gone, and the cut names the call that shows it whole", () => {
+    const answer = fitSearchAnswer(
+      heavy(),
+      Buffer.byteLength(JSON.stringify(heavyWithoutFacts()), "utf8") - 1,
+    );
+    expect(answer.governing[0]?.facts).toEqual([]);
+    expect(answer.governing[0]?.moreFacts?.count).toBe(5);
+    expect(answer.governing[0]?.why).toEqual({
+      recorded: true,
+      cut: 'reason cut to fit the answer; kb_query {"id":"REQ-0"} shows it whole',
+      from: "rationale",
+    });
+    expect(answer.truncated).toBe(true);
   });
 });
 
@@ -2244,49 +2372,30 @@ describe("a governing requirement's statement", () => {
     expect("statement" in (answer.governing[2] as object)).toBe(false);
   });
 
-  test("the statement goes before the reason text when the answer must shrink", () => {
-    const pad = "q".repeat(3_000);
-    const answer = fitSearchAnswer(
-      {
-        version: "kibi.search-answer.v1",
-        governing: [
-          {
-            id: "REQ-0",
-            title: "t",
-            score: 1,
-            via: "matched",
-            statement: "s".repeat(300),
-            why: { recorded: true, text: "r".repeat(280), from: "rationale" },
-            facts: [0, 1, 2, 3, 4].map((index) => ({
-              id: `FACT-${index}-${pad}`,
-              title: "t",
-            })),
-            scenarios: [],
-            tests: [],
-            adrs: [],
-            verdict: { status: "none", witnesses: [] },
-            exceptions: [],
-            unknowns: [],
-          },
-        ],
-        rationale: [],
-        notGoverning: [{ id: `REQ-9-${pad}`, title: "t" }],
-        observations: [],
-        ungoverned: [],
-        scope: { branch: null, snapshotId: "s", syncedAt: null },
-        truncated: false,
-        note: "n",
+  test("the statement outlasts the reason text when the answer must shrink", () => {
+    const statement = "s".repeat(300);
+    const reasonCut = heavyWithoutFacts(statement, {
+      why: {
+        recorded: true,
+        cut: 'reason cut to fit the answer; kb_query {"id":"REQ-0"} shows it whole',
+        from: "rationale",
       },
-      15_900,
-    );
-    expect(answer.notGoverning).toEqual([]);
-    expect("statement" in (answer.governing[0] as object)).toBe(false);
-    expect(answer.governing[0]?.why).toEqual({
-      recorded: true,
-      text: "r".repeat(280),
-      from: "rationale",
     });
-    expect(answer.governing[0]?.facts.length).toBe(5);
+    const size = (value: unknown) =>
+      Buffer.byteLength(JSON.stringify(value), "utf8");
+    // Room for the statement and the cut reason, not for the whole reason.
+    const keepsStatement = fitSearchAnswer(heavy(statement), size(reasonCut));
+    expect(keepsStatement.governing[0]?.statement).toBe(statement);
+    expect(keepsStatement.governing[0]?.why).toHaveProperty("cut");
+    expect(keepsStatement.truncated).toBe(true);
+    // Less room: the statement goes too.
+    const noStatement = fitSearchAnswer(
+      heavy(statement),
+      size(reasonCut) - 100,
+    );
+    expect("statement" in (noStatement.governing[0] as object)).toBe(false);
+    expect(noStatement.truncated).toBe(true);
+    expect(noStatement.governing).toHaveLength(1);
   });
 });
 
@@ -2384,5 +2493,188 @@ describe("the digest's name for the governing list", () => {
   test("a clear ranking or an empty list keeps the governing name", () => {
     expect(governingLabel(false, 2)).toBe("Governing");
     expect(governingLabel(true, 0)).toBe("Governing");
+  });
+});
+
+describe("what governs leads the answer and only a governing cut truncates it", () => {
+  const sentence = (n: number) => `Part ${n} ${"w".repeat(120)}.`;
+  const longReason = Array.from({ length: 14 }, (_, n) => n + 1)
+    .map(sentence)
+    .join(" ");
+  const req = (id: string, over: Row = {}): Row => ({
+    id,
+    type: "req",
+    title: `${id} title`,
+    status: "open",
+    ...over,
+  });
+  const ask = (entities: Record<string, Row>, ids: string[]) =>
+    buildSearchAnswer(
+      fakeKb(entities, []),
+      ids.map((id, index) => match(entities[id] as Row, 0.9 - index / 100)),
+    ) as Promise<SearchAnswer>;
+
+  test("the answer opens with the governing requirements, each with its id, title, statement and reason", async () => {
+    const entities = {
+      "REQ-A": req("REQ-A", {
+        semantic_text: "A must hold.",
+        rationale: "Because of B.",
+      }),
+    };
+    const answer = await ask(entities, ["REQ-A"]);
+    expect(Object.keys(answer)[0]).toBe("governing");
+    expect(Object.keys(answer.governing[0] as object).slice(0, 4)).toEqual([
+      "id",
+      "title",
+      "statement",
+      "why",
+    ]);
+    expect(Object.keys(answer.governing[0]?.why as object)).toEqual([
+      "recorded",
+      "text",
+      "from",
+    ]);
+    // Evidence, look-alike rows and notes follow.
+    expect(Object.keys(answer).indexOf("rationale")).toBeGreaterThan(
+      Object.keys(answer).indexOf("governing"),
+    );
+    expect(Object.keys(answer).at(-1)).toBe("note");
+  });
+
+  test("a reason cut at 1,200 characters carries its marker right after the reason text and flags the answer", async () => {
+    const answer = await ask(
+      { "REQ-A": req("REQ-A", { rationale: longReason }) },
+      ["REQ-A"],
+    );
+    const why = answer.governing[0]?.why;
+    expect(Object.keys(why as object).slice(0, 3)).toEqual([
+      "recorded",
+      "text",
+      "cut",
+    ]);
+    expect((why as { cut: string }).cut).toContain(
+      'kb_query {"id":"REQ-A"} shows it whole',
+    );
+    expect(answer.truncated).toBe(true);
+    expect(answer.droppedEvidence).toBe(0);
+  });
+
+  test("a statement shortened at 300 characters flags the answer, one that fits does not", async () => {
+    const long = await ask(
+      { "REQ-A": req("REQ-A", { semantic_text: "s".repeat(301) }) },
+      ["REQ-A"],
+    );
+    expect(long.governing[0]?.statement?.endsWith("…")).toBe(true);
+    expect(long.truncated).toBe(true);
+    const exact = await ask(
+      { "REQ-A": req("REQ-A", { semantic_text: "s".repeat(300) }) },
+      ["REQ-A"],
+    );
+    expect(exact.truncated).toBe(false);
+  });
+
+  test("a governing requirement left out flags the answer", async () => {
+    const entities = Object.fromEntries(
+      [0, 1, 2, 3, 4, 5].map((index) => [`REQ-${index}`, req(`REQ-${index}`)]),
+    );
+    const answer = await ask(entities, Object.keys(entities).slice(0, 6));
+    expect(answer.governing).toHaveLength(SEARCH_ANSWER_LIMITS.governing);
+    expect(answer.truncated).toBe(true);
+  });
+
+  test("evidence left out is counted and does not flag the answer", async () => {
+    const entities: Record<string, Row> = {
+      "REQ-A": req("REQ-A", { semantic_text: "A must hold." }),
+    };
+    const edges: [string, string, string][] = [];
+    for (let index = 0; index < 6; index += 1) {
+      const id = `SCEN-${index}`;
+      entities[id] = { id, type: "scenario", title: id, status: "active" };
+      edges.push(["specified_by", "REQ-A", id]);
+    }
+    const answer = (await buildSearchAnswer(fakeKb(entities, edges), [
+      match(entities["REQ-A"] as Row, 0.9),
+    ])) as SearchAnswer;
+    expect(answer.governing[0]?.scenarios).toHaveLength(
+      SEARCH_ANSWER_LIMITS.perRequirement,
+    );
+    expect(answer.droppedEvidence).toBe(
+      6 - SEARCH_ANSWER_LIMITS.perRequirement,
+    );
+    expect(answer.truncated).toBe(false);
+  });
+
+  test("a summary answer keeps the same order and counts", () => {
+    const answer = fitSearchAnswer(heavy(), 8_000);
+    const compact = compactSearchAnswer(answer);
+    expect(Object.keys(compact)[0]).toBe("governing");
+    expect(compact.droppedEvidence).toBe(answer.droppedEvidence);
+    expect("truncated" in compact).toBe(false);
+    const cut = compactSearchAnswer({ ...answer, truncated: true });
+    expect(Object.keys(cut).slice(0, 3)).toEqual([
+      "governing",
+      "truncated",
+      "droppedEvidence",
+    ]);
+    const clean = compactSearchAnswer({ ...answer, droppedEvidence: 0 });
+    expect("droppedEvidence" in clean).toBe(false);
+  });
+});
+
+describe("the answer's trim steps", () => {
+  test("evidence goes one piece at a time, and nothing is left to take from a bare answer", () => {
+    const bare = fitSearchAnswer(heavyWithoutFacts("s"), 1_000_000);
+    const stripped = {
+      ...bare,
+      governing: bare.governing.map((req) => {
+        const { moreFacts: _more, ...rest } = req;
+        return rest;
+      }),
+    };
+    expect(trimEvidenceStep(stripped)).toBeNull();
+    const withRow = {
+      ...stripped,
+      observations: [{ id: "O", title: "o" }],
+    };
+    expect(trimEvidenceStep(withRow)).toMatchObject({
+      observations: [],
+      droppedEvidence: withRow.droppedEvidence + 1,
+      truncated: false,
+    });
+  });
+
+  test("a requirement is cut in the order reason, statement, title, requirement, and flags the answer", () => {
+    const first = heavyWithoutFacts("s".repeat(300), {
+      title: "t".repeat(400),
+      via: "v".repeat(400),
+    });
+    const reason = trimGoverningStep(first) as SearchAnswer;
+    expect(reason.governing[0]?.why).toHaveProperty("cut");
+    expect(reason.truncated).toBe(true);
+    const statement = trimGoverningStep(reason) as SearchAnswer;
+    expect(statement.governing[0]).not.toHaveProperty("statement");
+    const clipped = trimGoverningStep(statement) as SearchAnswer;
+    expect(clipped.governing[0]?.title).toHaveLength(160);
+    expect(clipped.governing[0]?.via).toHaveLength(160);
+    const gone = trimGoverningStep(clipped) as SearchAnswer;
+    expect(gone.governing).toEqual([]);
+    expect(trimGoverningStep(gone)).toBeNull();
+  });
+
+  test("an unrecorded reason and a reason already cut are skipped", () => {
+    const base = heavyWithoutFacts();
+    const bare = {
+      ...base,
+      governing: [
+        {
+          ...(base.governing[0] as SearchAnswer["governing"][number]),
+          why: { recorded: false as const },
+        },
+      ],
+    };
+    // No reason text, no statement and a short title: the requirement goes.
+    const next = trimGoverningStep(bare) as SearchAnswer;
+    expect(next.governing).toEqual([]);
+    expect(next.truncated).toBe(true);
   });
 });
