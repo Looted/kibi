@@ -532,9 +532,9 @@ describe("planned facts", () => {
       storeContext(),
     );
     expect(other.structuredContent.valid).toBe(false);
-    expect(other.structuredContent.errors?.[0]).toContain(
-      "Contradiction detected",
-    );
+    expect(
+      (other.structuredContent.errors as readonly string[] | undefined)?.[0],
+    ).toContain("Contradiction detected");
   });
 
   test("need a store", async () => {

@@ -10,9 +10,9 @@ const entry = (symbol: string, requirementId = "REQ-a", file = "src/a.ts") => ({
   requirementId,
   sourceFile: file,
   symbol,
-  verdict: "keeps",
-  note: "",
-  statementVersion: "",
+  verdict: "keeps" as const,
+  note: "" as const,
+  statementVersion: "" as const,
 });
 
 const unreviewed = (
