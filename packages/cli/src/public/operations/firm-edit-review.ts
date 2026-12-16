@@ -285,6 +285,24 @@ type Planned = {
   };
 };
 
+/** The record of the knowledge that links the file's declaration to the requirement. */
+function linkingRecord(
+  knowledge: readonly ExtractionResult[],
+  link: { sourceFile: string; name: string; requirementId: string },
+): ExtractionResult | undefined {
+  return knowledge.find(
+    (result) =>
+      result.entity.type === "symbol" &&
+      result.entity.title === link.name &&
+      (result.sourceFile ?? result.entity.source) === link.sourceFile &&
+      result.relationships.some(
+        (relationship) =>
+          relationship.type === "implements" &&
+          relationship.to === link.requirementId,
+      ),
+  );
+}
+
 type ReviewedCode = { codeHash: string; startLine: number; endLine: number };
 
 /**
@@ -323,8 +341,19 @@ async function reviewedCode(input: {
     };
   // A declaration HEAD has that the file no longer declares (the file is
   // deleted, emptied or moved, or the declaration is gone or no longer
-  // exported) is reviewed as removed, as the commit gate judges it.
-  if (!declared.some((candidate) => candidate.name === name)) {
+  // exported) is reviewed as removed, as the commit gate judges it. So is one
+  // the file still declares under the name but no longer as the code of the
+  // requirement: a record of HEAD linked that file and name to it, and the
+  // record now points elsewhere (the code moved and left a wrapper or alias).
+  const stillDeclared = declared.some((candidate) => candidate.name === name);
+  const headLinked =
+    stillDeclared &&
+    linkingRecord(deps.headKnowledge(workspaceRoot), {
+      sourceFile,
+      name,
+      requirementId,
+    }) !== undefined;
+  if (!stillDeclared || headLinked) {
     const head = deps.readHead(workspaceRoot, sourceFile);
     if (
       head !== undefined &&
@@ -354,6 +383,25 @@ async function reviewedCode(input: {
   if (
     coarse !== undefined &&
     deps.readHead(workspaceRoot, sourceFile) !== undefined
+  )
+    return { codeHash: FIRM_EDIT_REMOVED_CODE_HASH, startLine: 0, endLine: 0 };
+  // A record of HEAD with a granularity reason stands for code the extractor
+  // did not list (a private helper): once no current record links this file
+  // and name to the requirement, the commit gate judges it as removed
+  // whether the record left the file or the file lost the declaration.
+  const repointed = linkingRecord(deps.headKnowledge(workspaceRoot), {
+    sourceFile,
+    name,
+    requirementId,
+  });
+  if (
+    coarse === undefined &&
+    repointed?.entity.granularity_reason !== undefined &&
+    linkingRecord(readImpactManifestResults(workspaceRoot), {
+      sourceFile,
+      name,
+      requirementId,
+    }) === undefined
   )
     return { codeHash: FIRM_EDIT_REMOVED_CODE_HASH, startLine: 0, endLine: 0 };
   const removed = removedSymbolRecords(

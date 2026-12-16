@@ -358,7 +358,14 @@ export function greet() {
       }),
     ).rejects.toThrow(/granular symbols are available/i);
 
-    expect(query).not.toHaveBeenCalled();
+    // The stored symbol is read (a refusal without a granularity reason
+    // still consults it, since an update keeps what it leaves out); nothing
+    // is written.
+    expect(
+      query.mock.calls.filter(([goal]) =>
+        String(goal).startsWith("kb_commit_upsert("),
+      ),
+    ).toEqual([]);
   });
 
   test("accepts exact exported config variable traceability", async () => {
@@ -529,7 +536,14 @@ export class Beta {
       }),
     ).rejects.toThrow(/Alpha\.run.*Beta\.run/i);
 
-    expect(query).not.toHaveBeenCalled();
+    // The stored symbol is read (a refusal without a granularity reason
+    // still consults it, since an update keeps what it leaves out); nothing
+    // is written.
+    expect(
+      query.mock.calls.filter(([goal]) =>
+        String(goal).startsWith("kb_commit_upsert("),
+      ),
+    ).toEqual([]);
   });
 
   test("accepts justified coarse symbol traceability", async () => {

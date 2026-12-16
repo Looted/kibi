@@ -4,7 +4,7 @@ description: "Use when the person states a rule or decision (must, never, always
 license: AGPL-3.0-or-later
 metadata:
   id: kibi-decisions
-  version: 1.17.3
+  version: 1.17.4
   kibiCompatibility: ">=1.0.0"
   tags:
     - kibi
@@ -115,7 +115,11 @@ name the missing capability. Never read or edit `.kb/` files directly.
   the version shown beside the statement, to
   `kb_review_firm_edit` (without MCP, pipe it to
   `kibi review-firm-edit --input -`); stage the receipt under
-  `.kb/firm-edit-reviews/` when you commit. A `keeps` receipt recorded after
+  `.kb/firm-edit-reviews/` when you commit. The reviews to fill are in
+  `evidence.reviewInput` of the finding in `kb_check` / `kibi check --staged
+  --format json`; copy them from there, not from the `suggestion` text. The
+  result of the review already holds the changed check on the reviewed files,
+  so do not run another check right after it. A `keeps` receipt recorded after
   the Claude Code question lets the retry of that edit through in the same
   session; a later session is asked again. Record it again after a later
   edit, because a receipt stops matching once the code changes. When the

@@ -113,7 +113,10 @@ import {
   acquireSymbolCompilerLock,
   releaseSymbolCompilerLock,
 } from "./symbol-compiler-lock.js";
-import { validateSymbolGranularity } from "./symbol-granularity.js";
+import {
+  SYMBOL_GRANULARITY_VIOLATION,
+  validateSymbolGranularity,
+} from "./symbol-granularity.js";
 import { refreshSymbolCoordinatesForManifest } from "./symbol-refresh.js";
 import type {
   RelationshipInput,
@@ -525,13 +528,28 @@ export async function validateUpsertForCommit(
   const partialInventory = sendsPartialInventory(payload);
   const checked = validateSent(payload, context.clock(), partialInventory);
   validateRelationshipSources(payload.id, checked.relationships);
-  // Symbol granularity of a payload that names its source file reads only the
-  // payload and that file, so it runs before the store is read.
-  await validateSymbolGranularity(
-    checked.entity,
-    checked.relationships,
-    context,
-  );
+  // A payload that names its source file is judged on the payload and that
+  // file alone, before the store is read. The stored symbol can only add a
+  // granularity reason, so a refusal stands when the payload sets one itself;
+  // when it leaves the reason out, the stored symbol is consulted below.
+  let judgeStored = false;
+  try {
+    await validateSymbolGranularity(
+      checked.entity,
+      checked.relationships,
+      context,
+    );
+  } catch (error) {
+    if (
+      !(
+        error instanceof InputError &&
+        error.code === SYMBOL_GRANULARITY_VIOLATION &&
+        checked.entity.granularity_reason === undefined
+      )
+    )
+      throw error;
+    judgeStored = true;
+  }
   // One read of the entity this upsert replaces, shared by the ledger merge
   // and the stored origin below.
   // An entity missing from the store whose authored file exists (one sync
@@ -544,10 +562,10 @@ export async function validateUpsertForCommit(
       : await readUncompiledAuthoredSource(context, payload);
   if (uncompiledSource !== null)
     lookup = authoredEntityLookup(uncompiledSource);
-  // An update that only adds links keeps the stored sourceFile: judge the
-  // symbol as it will be stored, so a coarse link is refused here rather
-  // than later by the staged gate.
-  if (checked.entity.sourceFile === undefined)
+  // An update keeps what it leaves out (sourceFile, role and reason of a
+  // stored symbol): judge the symbol as it will be stored, so a coarse link is
+  // refused here rather than later by the staged gate.
+  if (checked.entity.sourceFile === undefined || judgeStored)
     await validateSymbolGranularity(
       checked.entity,
       checked.relationships,

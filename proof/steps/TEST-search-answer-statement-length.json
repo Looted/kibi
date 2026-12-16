@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-search-answer-statement-length",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/cli/tests/search-answer.test.ts"
+    ]
+  ]
+}

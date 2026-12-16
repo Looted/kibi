@@ -391,17 +391,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-072dd9b01078
-  - type: implements
-    from: SYM-search-answer-requirement-statement-clipped
-    to: REQ-search-result-leads-with-governing
-    created_at: 2026-12-16T09:47:14.985Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-7706c5eae522
-  - type: covered_by
-    from: SYM-search-answer-requirement-statement-clipped
-    to: TEST-search-result-leads-with-governing
-    created_at: 2026-12-16T09:47:15.009Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-a451f6a12ddb

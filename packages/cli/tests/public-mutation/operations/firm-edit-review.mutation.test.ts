@@ -597,6 +597,216 @@ describe("executeReviewFirmEdit", () => {
     expect(asked).toEqual([]);
   });
 
+  test("a name the file still declares but no longer as the rule's code is removed when HEAD linked it", async () => {
+    const root = workspace();
+    const head = "export function oldKey() {}\n";
+    const record = (
+      title: string,
+      sourceFile: string,
+      to = "REQ-key-expiry",
+    ): ExtractionResult =>
+      ({
+        entity: {
+          id: `SYM-${title}`,
+          type: "symbol",
+          title,
+          source: ".kb/symbols.yaml",
+        },
+        relationships: [{ type: "implements", from: `SYM-${title}`, to }],
+        sourceFile,
+      }) as ExtractionResult;
+    // The current record of oldKey stays in the file, so only HEAD's link
+    // and the declaration still read from HEAD make it removed.
+    write(
+      root,
+      ".kb/symbols.yaml",
+      [
+        "symbols:",
+        "  - id: SYM-oldKey",
+        "    title: oldKey",
+        "    sourceFile: src/keys.ts",
+        "    relationships:",
+        "      - type: implements",
+        "        target: REQ-key-expiry",
+        "",
+      ].join("\n"),
+    );
+    // The workspace file declares oldKey and renderKey, linked to no rule.
+    const left: ReviewFirmEditDeps = {
+      ...deps,
+      symbolsOf: async (_root, _file, content) =>
+        content === head
+          ? [symbol("oldKey", 1, 1, []), symbol("renderKey", 1, 1, [])]
+          : [
+              symbol("oldKey", 1, 3, []),
+              symbol("renderKey", 5, 7, ["REQ-other"]),
+              symbol("expireKey", 1, 3, ["REQ-key-expiry"]),
+            ],
+      readHead: () => head,
+      headKnowledge: () => [
+        record("oldKey", "src/keys.ts"),
+        record("renderKey", "src/keys.ts", "REQ-other"),
+        record("movedKey", "src/other.ts"),
+      ],
+    };
+    const result = await executeReviewFirmEdit(
+      { reviews: [entry({ symbol: "oldKey" })] },
+      context(root),
+      left,
+    );
+    expect(
+      (
+        result.structuredContent as { receipts: Record<string, unknown>[] }
+      ).receipts.map((receipt) => [receipt.symbol, receipt.codeHash]),
+    ).toEqual([["oldKey", FIRM_EDIT_REMOVED_CODE_HASH]]);
+    // A declaration HEAD never linked to the rule (no record, a record of
+    // another rule, or of another file) is still refused.
+    for (const symbolName of ["renderKey", "movedKey"])
+      expect(
+        await refusal(root, [entry({ symbol: symbolName })], left),
+      ).toContain(
+        `${symbolName} in src/keys.ts does not implement REQ-key-expiry.`,
+      );
+    // So is one HEAD linked but its file did not declare, or HEAD lacks.
+    expect(
+      await refusal(root, [entry({ symbol: "oldKey" })], {
+        ...left,
+        symbolsOf: async (_root, _file, content) =>
+          content === head ? [] : [symbol("oldKey", 1, 3, [])],
+      }),
+    ).toContain("oldKey in src/keys.ts does not implement REQ-key-expiry.");
+    expect(
+      await refusal(root, [entry({ symbol: "oldKey" })], {
+        ...left,
+        readHead: () => undefined,
+      }),
+    ).toContain("oldKey in src/keys.ts does not implement REQ-key-expiry.");
+  });
+
+  describe("a record with a granularity reason that no longer links the file", () => {
+    const record = (
+      title: string,
+      sourceFile: string,
+      granularityReason?: string,
+    ): ExtractionResult =>
+      ({
+        entity: {
+          id: `SYM-${title}`,
+          type: "symbol",
+          title,
+          source: ".kb/symbols.yaml",
+          ...(granularityReason === undefined
+            ? {}
+            : { granularity_reason: granularityReason }),
+        },
+        relationships: [
+          { type: "implements", from: `SYM-${title}`, to: "REQ-key-expiry" },
+        ],
+        sourceFile,
+      }) as ExtractionResult;
+    const manifest = (root: string, sourceFile: string) =>
+      write(
+        root,
+        ".kb/symbols.yaml",
+        [
+          "symbols:",
+          "  - id: SYM-helper",
+          "    title: helper",
+          `    sourceFile: ${sourceFile}`,
+          "    relationships:",
+          "      - type: implements",
+          "        target: REQ-key-expiry",
+          "",
+        ].join("\n"),
+      );
+    const withHead = (granularityReason?: string): ReviewFirmEditDeps => ({
+      ...deps,
+      headKnowledge: () => [record("helper", "src/keys.ts", granularityReason)],
+      // HEAD's text declares no listed symbol: the helper is private.
+      readHead: () => "function helper() {}\n",
+      symbolsOf: async (_root, _file, content) =>
+        content === "function helper() {}\n" ? [] : SYMBOLS,
+    });
+
+    test("is reviewed as removed once the record points at another file", async () => {
+      const root = workspace();
+      manifest(root, "src/utils.ts");
+      const result = await executeReviewFirmEdit(
+        { reviews: [entry({ symbol: "helper" })] },
+        context(root),
+        withHead("extractor-limitation"),
+      );
+      expect(
+        (
+          result.structuredContent as { receipts: Record<string, unknown>[] }
+        ).receipts.map((receipt) => [
+          receipt.symbol,
+          receipt.codeHash,
+          receipt.startLine,
+          receipt.endLine,
+        ]),
+      ).toEqual([["helper", FIRM_EDIT_REMOVED_CODE_HASH, 0, 0]]);
+    });
+
+    test("is refused without a reason, for another file, or while a record still links it", async () => {
+      const root = workspace();
+      manifest(root, "src/utils.ts");
+      const refused =
+        "helper in src/keys.ts does not implement REQ-key-expiry.";
+      // HEAD's record has no reason and HEAD's text does not list the name.
+      expect(
+        await refusal(root, [entry({ symbol: "helper" })], withHead()),
+      ).toContain(refused);
+      // HEAD's record is for another file.
+      expect(
+        await refusal(root, [entry({ symbol: "helper" })], {
+          ...withHead("extractor-limitation"),
+          headKnowledge: () => [
+            record("helper", "src/other.ts", "extractor-limitation"),
+          ],
+        }),
+      ).toContain(refused);
+      // The current manifest still links the name in this file.
+      manifest(root, "src/keys.ts");
+      expect(
+        await refusal(
+          root,
+          [entry({ symbol: "helper" })],
+          withHead("extractor-limitation"),
+        ),
+      ).toContain(refused);
+    });
+
+    test("a record kept in place with its file edited is bound to the whole file", async () => {
+      const root = workspace();
+      manifest(root, "src/keys.ts");
+      const result = await executeReviewFirmEdit(
+        { reviews: [entry({ symbol: "helper" })] },
+        context(root),
+        {
+          ...withHead("extractor-limitation"),
+          indexedSymbols: () => [
+            {
+              id: "SYM-helper",
+              title: "helper",
+              implements: ["REQ-key-expiry"],
+              coveredBy: [],
+              executableFor: [],
+            },
+          ],
+        },
+      );
+      expect(
+        (result.structuredContent as { receipts: Record<string, unknown>[] })
+          .receipts[0],
+      ).toMatchObject({
+        symbol: "helper",
+        codeHash: firmEditFileHash(SOURCE),
+        startLine: 1,
+      });
+    });
+  });
+
   test("staged reviews read the code and the requirement from the index", async () => {
     const root = workspace();
     const staged = SOURCE.replace("90", "91");

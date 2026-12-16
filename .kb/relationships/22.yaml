@@ -825,3 +825,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-459db0a53b4d
+  - type: assumes
+    from: SCEN-search-answer-statement-length
+    to: FACT-PROP-search-answer-statement-whole-max-chars
+    created_at: 2026-12-16T11:21:06.100Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-04a21c339985
