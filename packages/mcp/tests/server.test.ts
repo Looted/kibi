@@ -375,7 +375,7 @@ describe("MCP Server", () => {
     const result = response.result as Record<string, unknown>;
     expect(result.tools).toBeDefined();
     const tools = result.tools as Array<Record<string, unknown>>;
-    expect(tools.length).toBe(19);
+    expect(tools.length).toBe(20);
     expect(tools.map((tool) => tool.name)).toEqual([
       "kb_query",
       "kb_search",
@@ -395,6 +395,7 @@ describe("MCP Server", () => {
       "kb_plan_bootstrap",
       "kb_compile_intent",
       "kb_apply_plan",
+      "kb_supersede",
       "kb_ingest_proof",
     ]);
     expect(tools.map((tool) => tool.name)).not.toContain(

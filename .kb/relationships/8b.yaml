@@ -209,13 +209,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7ec291f937ff
-  - type: specified_by
-    from: REQ-kibi-mcp-tool-catalog
-    to: SCEN-kibi-mcp-tool-consolidation
-    created_at: 2026-10-28T09:26:59.387Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-6b691c70d867
   - type: constrains
     from: REQ-kibi-mcp-tool-catalog
     to: FACT-SUBJECT-kibi-mcp-tool-catalog

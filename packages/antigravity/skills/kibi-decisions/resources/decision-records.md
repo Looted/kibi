@@ -76,7 +76,7 @@ validation, not the write.
 
 Only when the person said to change that rule (firm), or on evidence (default).
 `kb_supersede` replaces a requirement in two calls and writes everything or
-nothing. It is not an MCP tool: run it through the project CLI
+nothing. Call the MCP tool `kb_supersede` or the project CLI
 (`kibi supersede --input -`). The old rule is `REQ-invitation-daily-cap-25`,
 the new one is `REQ-invitation-daily-cap-50`.
 

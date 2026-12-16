@@ -63,6 +63,7 @@ const MCP_TOOL_ORDER = [
   "kb_plan_bootstrap",
   "kb_compile_intent",
   "kb_apply_plan",
+  "kb_supersede",
   "kb_ingest_proof",
 ] as const satisfies readonly OperationName[];
 
@@ -304,6 +305,7 @@ const TOOL_TITLES: Readonly<
   kb_compile_intent: "Compile Kibi change intent",
   kb_plan_bootstrap: "Plan Kibi bootstrap",
   kb_apply_plan: "Apply an approved Kibi plan",
+  kb_supersede: "Supersede a Kibi requirement",
   kb_ingest_proof: "Ingest proof-run evidence",
 };
 

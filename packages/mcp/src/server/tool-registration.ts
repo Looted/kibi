@@ -421,6 +421,11 @@ export function registerConfiguredTools<TProlog>(
     },
   });
   register({
+    name: "kb_supersede",
+    execute: async (context, args) =>
+      getSpec("kb_supersede").execute(args, context),
+  });
+  register({
     name: "kb_ingest_proof",
     execute: async (context, args) =>
       runtime.handleKbIngestProof

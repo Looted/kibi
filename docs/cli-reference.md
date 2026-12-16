@@ -47,7 +47,7 @@ The input root must be a JSON object that matches the corresponding operation sc
 | `kb_author_impact_review` | `kibi author-impact-review --input <file|->` |
 | `kb_sparql_remote` | `kibi sparql-remote --input <file|->` |
 
-The MCP catalog has 19 tools rather than one per operation (`kb_supersede` is a CLI route only), and a session
+The MCP catalog has 20 tools rather than one per operation, and a session
 lists all of them at level `test` unless the `core` profile is chosen (at level
 `remember`, `full` lists only the knowledge tools; see the
 [MCP reference](mcp-reference.md#tool-list)); under `core` or `remember`, the

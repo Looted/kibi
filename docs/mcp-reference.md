@@ -80,10 +80,10 @@ report, since they do not hand it to an agent.
 
 ### Tool list
 
-The catalog has 19 tools, and a session lists all of them unless the `core`
+The catalog has 20 tools, and a session lists all of them unless the `core`
 profile is chosen:
 
-- **full** (the default): all 19.
+- **full** (the default): all 20.
 - **core**: the seven tools of every change, `kb_search`, `kb_query`,
   `kb_record`, `kb_upsert`, `kb_check`, `kb_status` and `kb_skills`, plus
   `kb_review_firm_edit`, which records the firm-edit receipt that a blocking
@@ -121,7 +121,7 @@ refuses an unknown one with `VALIDATION_FAILED`, listing the allowed names.
 | Discovery and reporting | `kb_query`, `kb_search`, `kb_status`, `kb_find_gaps`, `kb_coverage`, `kb_graph` |
 | Skills | `kb_skills` |
 | Modeling (read-only) | `kb_model` |
-| Mutation and validation | `kb_record`, `kb_upsert` (also the `dryRun: true` preflight), `kb_delete`, `kb_check`, `kb_review_firm_edit`, `kb_ingest_proof` |
+| Mutation and validation | `kb_record`, `kb_upsert` (also the `dryRun: true` preflight), `kb_delete`, `kb_check`, `kb_review_firm_edit`, `kb_supersede`, `kb_ingest_proof` |
 | Planning and review | `kb_prepare_impact_review`, `kb_author_impact_review`, `kb_plan_bootstrap`, `kb_compile_intent`, `kb_apply_plan` |
 
 At [Kibi level](cli-reference.md#kibi-level) `remember` neither profile
