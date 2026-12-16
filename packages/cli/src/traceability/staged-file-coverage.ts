@@ -443,7 +443,11 @@ export function analyzeStagedFileCoverage(
     const paths = sourcePaths(entry);
     const headOwned = entriesForPaths(headEntries, paths);
     const effectiveOwned = entriesForPaths(effectiveEntries, paths);
-    const owned = [...headOwned, ...effectiveOwned];
+    // A surviving file is owned by what the change leaves behind; a link the
+    // change removes no longer covers it. Only a deleted file keeps showing the
+    // ownership it had at head.
+    const deleted = entry.status === "D";
+    const owned = deleted ? headOwned : effectiveOwned;
     const symbolIds = new Set(owned.map((item) => item.entity.id));
     // A symbol's inline relationships all start at that symbol.
     const inlineEdges = owned
@@ -453,8 +457,7 @@ export function analyzeStagedFileCoverage(
       ...new Set(
         [
           ...inlineEdges,
-          ...edgesOf(headShards, symbolIds),
-          ...edgesOf(effectiveShards, symbolIds),
+          ...edgesOf(deleted ? headShards : effectiveShards, symbolIds),
         ]
           .filter((row) => actualRequirementIds.has(row.to))
           .map((row) => row.to),
