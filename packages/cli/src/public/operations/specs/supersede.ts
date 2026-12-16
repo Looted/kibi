@@ -1,8 +1,8 @@
-import { executeSupersede } from "../../../operations/supersede/execute.js";
-import type {
-  SupersedeInput,
-  SupersedePayload,
-} from "../../../operations/supersede/index.js";
+import {
+  type SupersedePayload,
+  executeSupersede,
+} from "../../../operations/supersede/execute.js";
+import type { SupersedeInput } from "../../../operations/supersede/plan.js";
 import { ADVERTISED_DESCRIPTION } from "../advertised-schema.js";
 import type { OperationSpec } from "../types.js";
 import { PLANNED_FACTS_SCHEMA } from "./upsert.js";
