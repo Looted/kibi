@@ -465,3 +465,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6d645f79ed9a
+  - type: implements
+    from: SYM-kb-mcp-tools-effective-kb-operation
+    to: REQ-every-agent-host-s-hooks-count
+    created_at: 2026-12-16T23:34:04.532Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d501e23219f7

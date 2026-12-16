@@ -834,7 +834,7 @@ describe("Codex decision guard", () => {
 
     const first = contextOf(await event(patch));
     expect(first).toStartWith(
-      "Kibi: this edit changes src/checkout.ts, which implements a firm requirement, a rule the person set: REQ-checkout-rounding: Checkout totals round to cents.\nUnless the edit keeps that rule, ask the person before making it and name the rule;",
+      "Kibi: this edit changes computeTotal in src/checkout.ts, which implements a firm requirement, a rule the person set: REQ-checkout-rounding: Checkout totals round to cents.\nUnless the edit keeps that rule, ask the person before making it and name the rule;",
     );
     expect(first).toContain("Kibi knowledge for src/checkout.ts");
     // The requirement's whole statement, with the version a keeps review carries.
@@ -1938,6 +1938,48 @@ describe("Codex hook runner result contracts", () => {
     expect(context).toContain(
       "The edit is inside roundCents, which implements REQ-checkout-rounding.",
     );
+  });
+
+  test("an apply_patch inside one symbol gets that symbol's firm requirement only", async () => {
+    const patch = (...hunk: string[]) => ({
+      command: [
+        "*** Begin Patch",
+        "*** Update File: src/money.ts",
+        "@@",
+        ...hunk,
+        "*** End Patch",
+      ].join("\n"),
+    });
+    const noticeOf = async (hunk: string[]) => {
+      const event = session(twoSymbolWorkspace());
+      const result = await event({
+        hook_event_name: "PreToolUse",
+        tool_name: "apply_patch",
+        tool_input: patch(...hunk),
+      });
+      return contextOf(result);
+    };
+    // A hunk in addTax names addTax and its requirement only.
+    const tax = await noticeOf([
+      " export function addTax(value: number) {",
+      "-  return value * 1.2;",
+      "+  return value * 1.25;",
+    ]);
+    expect(tax).toStartWith(
+      "Kibi: this edit changes addTax in src/money.ts, which implements a firm requirement",
+    );
+    expect(tax.split("\n\n")[0]).not.toContain("REQ-checkout-rounding");
+    // A hunk in roundCents names it and its requirement.
+    const round = await noticeOf([
+      " export function roundCents(value: number) {",
+      "-  return Math.round(value * 100) / 100;",
+      "+  return Math.floor(value * 100) / 100;",
+    ]);
+    expect(round).toStartWith(
+      "Kibi: this edit changes roundCents in src/money.ts, which implements a firm requirement",
+    );
+    expect(round.split("\n\n")[0]).not.toContain("REQ-tax-included");
+    expect(round.split("\n\n")[0]).toContain("REQ-checkout-rounding");
   });
 
   test("a file the coordinates bind but the manifest lost gets the unreadable note once per session", async () => {

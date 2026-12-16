@@ -17,6 +17,10 @@ when you want OpenCode-specific behavior.
 npm install @getkibi/opencode
 ```
 
+`@opentui/core`, which only the terminal-UI signoff card uses, is an optional
+dependency: npm skips it on a Node version older than 26.4 (OpenCode runs on
+Bun and installs it), so the install prints no engine warning.
+
 Or via OpenCode's plugin system in `opencode.json`:
 
 ```json

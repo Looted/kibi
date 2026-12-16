@@ -193,7 +193,7 @@ name the missing capability. Never read or edit `.kb/` files directly.
     kinds in kibi-usage `resources/proof.md`.
 - **The person changes a rule:** supersede it (recipe in
   `resources/decision-records.md`, "Supersede a rule"):
-  1. `kibi supersede --input -` (`kb_supersede`, a CLI route) with `from`, a
+  1. the MCP tool `kb_supersede` (CLI: `kibi supersede --input -`) with `from`, a
      fresh `to` id, `statement`, `why` (at least 12 words naming their
      instruction and answering the old reasoning) and `origin` with
      `kind: "human"` and their words in `ref`. It writes nothing and returns

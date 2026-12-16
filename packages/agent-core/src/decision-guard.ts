@@ -21,7 +21,11 @@ import {
   linkedCodeOf,
 } from "./knowledge-index.js";
 import type { GuardedChange } from "./level-guard.js";
-import { extractPatchTexts, normalizeWorkspacePath } from "./path-policy.js";
+import {
+  type PatchSection,
+  extractPatchTexts,
+  parsePatchSections,
+} from "./path-policy.js";
 import { missingReasonAsk } from "./reason-text.js";
 import {
   requestTopicWords,
@@ -407,49 +411,6 @@ function removesOnlyDeadComments(before: string, after: string): boolean {
     }
   }
   return removed > 0 && next === wanted.length;
-}
-
-type PatchSection = {
-  kind: string;
-  path: string;
-  lines: string[];
-};
-
-const PATCH_SECTION_HEADER = /^\*\*\* (Update|Add|Delete) File: (.+)$/;
-
-/**
- * The file sections of an `apply_patch` envelope, or undefined when the text
- * is not one envelope from `*** Begin Patch` to `*** End Patch`.
- */
-function parsePatchSections(patch: string): PatchSection[] | undefined {
-  const lines = patch.trim().split(/\r?\n/);
-  // rationale: split always yields at least one line, so the first and the
-  // last line exist.
-  // Stryker disable next-line OptionalChaining
-  if (lines[0]?.trim() !== "*** Begin Patch") return undefined;
-  // rationale: as above, the last line exists.
-  // Stryker disable next-line OptionalChaining
-  if (lines.at(-1)?.trim() !== "*** End Patch") return undefined;
-  const sections: PatchSection[] = [];
-  let current: PatchSection | undefined;
-  for (const line of lines.slice(1, -1)) {
-    const header = PATCH_SECTION_HEADER.exec(line.trim());
-    if (header?.[1] && header[2]) {
-      current = {
-        kind: header[1],
-        path: normalizeWorkspacePath(header[2]),
-        lines: [],
-      };
-      sections.push(current);
-    } else if (current === undefined) {
-      return undefined;
-    } else {
-      // A `*** Move to:` line lands here too, and no section that holds one
-      // only removes comments.
-      current.lines.push(line);
-    }
-  }
-  return sections;
 }
 
 /**

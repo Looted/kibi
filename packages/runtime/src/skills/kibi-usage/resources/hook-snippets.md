@@ -11,10 +11,23 @@ Before a file read, search (`Grep`/`grep_search`), or shell read (`cat`,
 `sed -n`, `head`, `tail`, `grep`, `rg`), Kibi injects a compact block scoped
 to the lines in view:
 
-- `Kibi requirements linked to the code in view:` followed by `- REQ-… [firm: ask
-  before changing]: <title> — <symbol>` rows (at most 3 rows per event, firm
-  requirements first, each requirement shown once per session unless it is
-  firm and directly in view).
+- `Kibi requirements linked to the code in view:` followed by one row per
+  requirement: firm requirements first, at most 3 rows per event (up to 5 when
+  a whole file implements that few), and 10 rows in a session. Each
+  requirement is shown once per session; a firm one in view is shown again
+  when a Kibi tool result already listed it. The row forms:
+  - `- REQ-… [firm: ask before changing]: <title> — <symbol>; why: <reason>`:
+    the code in view implements it. The reason is its recorded purpose,
+    clipped; `no reason recorded` means ask the person why.
+  - `- REQ-…: <title> — via <symbol> (<file>)`: the code in view calls a
+    symbol defined elsewhere that implements it.
+  - `- REQ-…: <title> — used by <symbol> (<file>)`: code that imports the file
+    in view implements it, so a change here can break it.
+  - A marker after the id: `[firm: ask before changing]`, `[exploratory]`,
+    `[firm, in doubt: <sha> changed …]` (a commit changed the code after the
+    rule was recorded: read the change before relying on the row), or
+    `[firm, contradicted]` (the code is recorded as contradicting the rule:
+    ask the person which holds).
 - When a whole file implements more than five requirements, Kibi summarizes it
   in one line: `- <path> implements N requirements: REQ-…; reading a line
   range narrows them to the code in view.`

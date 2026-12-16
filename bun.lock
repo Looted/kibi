@@ -230,12 +230,14 @@
         "@getkibi/agent-core": "^0.17.1",
         "@getkibi/runtime": "^2.35.1",
         "@opencode-ai/plugin": "^1.19.6",
-        "@opentui/core": "^0.9.9",
-        "@opentui/solid": "^0.9.9",
       },
       "devDependencies": {
+        "@opentui/solid": "^0.9.9",
         "@types/node": "latest",
         "typescript": "^5.0.0",
+      },
+      "optionalDependencies": {
+        "@opentui/core": "^0.9.9",
       },
     },
     "packages/plugin-builtin": {
