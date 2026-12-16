@@ -1,5 +1,5 @@
 ---
-title: The default MCP tool catalog holds 19 tools, by an arithmetic proof
+title: The default MCP tool catalog holds 20 tools, by an arithmetic proof
 status: passing
 tags:
   - proof
@@ -19,7 +19,7 @@ proof_contract:
     - symbol_id: SYM-TOOLS
       measure: count
   proves:
-    - CLAIM-AADF94FC9C4869B4
+    - CLAIM-DB92EA3128DE49B0
 origin:
   kind: agent
   recorded_at: '2026-10-28T09:29:59.255Z'
@@ -27,20 +27,20 @@ id: TEST-proof-mcp-default-tool-count
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-340b0bd0b70bf68b95eb041f
+    receipt_id: PR-6c8fd6cc8b133ec27b24864e
     test_id: TEST-proof-mcp-default-tool-count
     scope: unit
     outcome: passed
-    code_snapshot: 3b48ec20b546353a08268ef73d8f23655891bb0daeb5d73ea01858404caaca01
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-16T04:46:35.329Z'
-    finished_at: '2026-12-16T05:04:32.961Z'
-    artifact_digest: e923f3ca80424ee20f79674b243b77f2d7f1a91f534220a26934ff2fded6becd
-    contract_hash: a72734e9f9bb752140cebd5b74d1d7e0208d4fefb964c5821821b2292f02411d
-    binding_hash: 601e4b8303c487dc6cb406e75b9af29e001a8789de2280b90b90823189943bf2
-    fingerprint: a2f253be6202e1aa8aded84d4fae7e6e8be6b5f656ebbec88afb198edffb2191
+    code_snapshot: 9392c6e95a2d878a5503169f6d1f1f3ff25afe458f6eb9c575922a9739e5db97
+    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
+    started_at: '2026-12-16T17:52:28.297Z'
+    finished_at: '2026-12-16T17:52:42.980Z'
+    artifact_digest: d1e96e406d07d85e52af8bfbc1cbb967f64d8f09a910b11c62bfe8c8b5400354
+    contract_hash: 2099c8d6769433555bfab5cd5ccf42532a0eda0a51df4324a8a11d656b8840fc
+    binding_hash: 9cbf6cb6327129e1cb0c89dcee430d4100484ca5650025b1be4ca771ec19d4c1
+    fingerprint: 4b2592e0ab192297a1f2c63170f5644ffa484d7e365b23d6cb23c57247075261
     fingerprint_components:
-      contract: a72734e9f9bb752140cebd5b74d1d7e0208d4fefb964c5821821b2292f02411d
+      contract: 2099c8d6769433555bfab5cd5ccf42532a0eda0a51df4324a8a11d656b8840fc
       integration: 41d3ed0ab7afab1838edccfd3c24450bd77214cd1a41cdc82378e69a99b2e84f
       command: 7c365191a875641a88c83d96feedbb95a8c54007a2602b1eaa2e7742d2ae0e24
       bindings: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
@@ -69,21 +69,21 @@ proof_receipts:
       value_type: int
       assumptions:
         - operator: eq
-          value: 19
+          value: 20
       claim:
         operator: eq
-        value: 19
-    certificate_digest: fdd8ebc2680828a45bc298c5e3fff806819b04f5d34d0aa32448a9d6a6f60c2e
+        value: 20
+    certificate_digest: eaf7cc8340bd1318d1743a5c67170e88c3e78a090a964d130233bb7e122602fe
     claim_bindings:
-      - claim_key: CLAIM-AADF94FC9C4869B4
-        requirement_id: REQ-kibi-mcp-tool-catalog
-        fact_id: FACT-mcp-default-tool-count
+      - claim_key: CLAIM-DB92EA3128DE49B0
+        requirement_id: REQ-kibi-mcp-tool-catalog-v2
+        fact_id: FACT-mcp-default-tool-count-v2
         binding: derived
         scope: code
         obligation:
           kind: numeric_constraint
           operator: eq
-          value: 19
+          value: 20
           value_type: int
           variable: default_tool_count
 ---

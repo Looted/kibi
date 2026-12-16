@@ -191,22 +191,19 @@ name the missing capability. Never read or edit `.kb/` files directly.
     transitions, a pattern, a rule over roles, a config, route or schema
     read), a certificate test proves it instead: see Certificate proof
     kinds in kibi-usage `resources/proof.md`.
-- **The person changes a rule:** supersede it (recipe payloads in
+- **The person changes a rule:** supersede it (recipe in
   `resources/decision-records.md`, "Supersede a rule"):
-  1. Do not start with `kb_record`: it writes the new requirement as a firm
-     decision, and the `kb_upsert` that then adds the `supersedes` link and
-     `## Why this changed` changes that firm source and is refused unless it
-     cites new words. One `kb_upsert` creates the new requirement (a fresh
-     id): `title`, `firmness: "firm"`, `origin` with their words in `ref`,
-     `why`, the `supersedes` link new -> old, and a `document.body` holding
-     `## Why this changed` (at least 12 words naming their instruction and
-     answering the old reasoning); link the code that now enforces it
-     (`implements`, symbol -> requirement).
-  2. `kb_upsert` the old requirement: its stored `title`, `status: "closed"`.
-  3. Send the steps the first write's `nextActions` lists (its subject
-     step, at level `test` the scenario and test), then run `kb_check` with
-     `changed: true` and fix every blocking finding on what you wrote until
-     `commitAllowed` is true.
+  1. `kibi supersede --input -` (`kb_supersede`, a CLI route) with `from`, a
+     fresh `to` id, `statement`, `why` (at least 12 words naming their
+     instruction and answering the old reasoning) and `origin` with
+     `kind: "human"` and their words in `ref`. It writes nothing and returns
+     a plan: moved links, tests to prove again, source lines that tag the old
+     id (retag them yourself; Kibi never edits source files).
+  2. Read `plan.supersede` (`reviewRequired`, `unresolvedReferences`,
+     `openSlots`), then repeat the call with `approvedPlanHash` set to the
+     plan's `planHash`. It writes everything or nothing.
+  3. Run `kb_check` with `changed: true` and fix every blocking finding on
+     what you wrote until `commitAllowed` is true.
 
   A `kb_upsert` of a firm requirement's title, statement or body without
   `origin.ref` fails with `<ID> is a firm decision, so kb_upsert does not

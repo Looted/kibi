@@ -18,6 +18,7 @@ export type OperationName =
   | "kb_record"
   | "kb_validate_upsert"
   | "kb_delete"
+  | "kb_supersede"
   | "kb_check"
   | "kb_prepare_impact_review"
   | "kb_author_impact_review"

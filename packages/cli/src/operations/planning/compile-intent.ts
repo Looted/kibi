@@ -201,6 +201,11 @@ export type CompilePlanV1 = Readonly<{
   proposals: readonly TraceabilityProposal[];
   steps: readonly PlanStep[];
   sourceWrites: readonly SourceWritePlan[];
+  /**
+   * Relationships the plan removes from the store in the same transaction as
+   * its steps. Their authored and shard bytes are in sourceWrites.
+   */
+  retractions?: readonly Readonly<{ type: string; from: string; to: string }>[];
   diagnostics: readonly string[];
   /**
    * What to do next, beside the plan and outside its hash: a ready plan names
@@ -264,6 +269,12 @@ export type SourceWritePlan = Readonly<{
   beforeHash: string | null;
   afterHash: string | null;
   body?: string;
+  /**
+   * The body is the base the plan's own steps render into, not the finished
+   * document: set where a plan patches an authored document that one of its
+   * steps also writes.
+   */
+  renderSteps?: boolean;
 }>;
 
 const AUTO_UPDATE_SCORE = 0.85;
@@ -671,9 +682,33 @@ function generatedRequirementId(intent: string): string {
 }
 
 /** Rolled-back staging goal for a plan's steps (see what_if_analysis/2). */
-export function planWhatIfGoal(steps: readonly PlanStep[], now: Date): string {
-  return buildWhatIfAnalysisGoal(
-    steps.map((step) => {
+export function planWhatIfGoal(
+  steps: readonly PlanStep[],
+  now: Date,
+  retractions: readonly Readonly<{
+    type: string;
+    from: string;
+    to: string;
+  }>[] = [],
+): string {
+  const removal =
+    retractions.length === 0
+      ? []
+      : [
+          {
+            entity: { id: "retractions", type: "req" },
+            relationships: retractions.map((edge) => ({
+              type: edge.type,
+              from: edge.from,
+              to: edge.to,
+            })) as RelationshipInput[],
+            skipContradictionCheck: true,
+            relationshipsRemoved: true,
+          },
+        ];
+  return buildWhatIfAnalysisGoal([
+    ...removal,
+    ...steps.map((step) => {
       const relationships = relationshipRows(step).map((relationship) => ({
         type: text(relationship.type),
         from: text(relationship.from),
@@ -703,7 +738,7 @@ export function planWhatIfGoal(steps: readonly PlanStep[], now: Date): string {
         skipContradictionCheck: true,
       };
     }),
-  );
+  ]);
 }
 
 // Check the KB as it would be after this plan, not the KB as it is: stage every

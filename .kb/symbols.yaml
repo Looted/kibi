@@ -10590,7 +10590,7 @@ symbols:
       - type: implements
         target: REQ-013
       - type: implements
-        target: REQ-kibi-mcp-tool-catalog
+        target: REQ-kibi-mcp-tool-catalog-v2
   - id: SYM-ToolsRuntime
     title: ToolsRuntime
     status: active
@@ -30212,7 +30212,7 @@ symbols:
       - type: covered_by
         target: TEST-proof-mcp-optional-tools
       - type: implements
-        target: REQ-kibi-mcp-tool-catalog
+        target: REQ-kibi-mcp-tool-catalog-v2
   - id: SYM-proof-mcp-default-tool-count
     title: mcpDefaultToolCountCertificate
     status: active
@@ -57628,6 +57628,97 @@ symbols:
         target: TEST-check-firm-edit-review-plan
       - type: implements
         target: REQ-kb-check-changed-return-one-kb
+  - id: SYM-test-supersede-writes-nothing-without-plan-hash
+    title: A supersede call without the plan hash writes nothing suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/supersede.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T15:03:16.210Z
+    relationships:
+      - type: executable_for
+        target: TEST-supersede-writes-nothing-without-plan-hash
+  - id: SYM-test-supersede-leaves-no-link-to-superseded
+    title: An applied supersede plan leaves no link to the superseded requirement suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/supersede.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T15:03:21.217Z
+    relationships:
+      - type: executable_for
+        target: TEST-supersede-leaves-no-link-to-superseded
+  - id: SYM-test-supersede-applies-every-write-or-none
+    title: kibi supersede applies every write of a plan or none of them suite
+    status: active
+    sourceFile: packages/cli/tests/operations/apply-plan-atomic.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T15:03:26.094Z
+    relationships:
+      - type: executable_for
+        target: TEST-supersede-applies-every-write-or-none
+  - id: SYM-test-supersede-lists-every-source-tag
+    title: A supersede plan lists every source line that tags the superseded requirement suite
+    status: active
+    sourceFile: packages/cli/tests/operations/supersede-inventory.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T15:03:30.843Z
+    relationships:
+      - type: executable_for
+        target: TEST-supersede-lists-every-source-tag
+  - id: SYM-execute-execute-supersede
+    title: executeSupersede
+    sourceFile: packages/cli/src/operations/supersede/execute.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T15:04:07.185Z
+    relationships:
+      - type: covered_by
+        target: TEST-supersede-applies-every-write-or-none
+      - type: covered_by
+        target: TEST-supersede-writes-nothing-without-plan-hash
+      - type: implements
+        target: REQ-kibi-supersede-apply-every-write-plan
+      - type: implements
+        target: REQ-kibi-supersede-write-nothing-until-caller
+  - id: SYM-plan-build-supersede-plan
+    title: buildSupersedePlan
+    sourceFile: packages/cli/src/operations/supersede/plan.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T15:05:01.051Z
+    relationships:
+      - type: covered_by
+        target: TEST-supersede-leaves-no-link-to-superseded
+      - type: implements
+        target: REQ-applied-supersede-plan-leave-no-link
+  - id: SYM-inventory-inventory-requirement-references
+    title: inventoryRequirementReferences
+    sourceFile: packages/cli/src/operations/supersede/inventory.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T15:06:19.900Z
+    relationships:
+      - type: covered_by
+        target: TEST-supersede-lists-every-source-tag
+      - type: implements
+        target: REQ-supersede-plan-list-every-source-line
   - id: SYM-test-search-answer-statement-length
     title: A governing statement is shown whole up to 1,200 characters suite
     status: active

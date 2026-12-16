@@ -96,6 +96,7 @@ describe("tool annotations", () => {
       ["kb_plan_bootstrap", "Plan Kibi bootstrap", R],
       ["kb_compile_intent", "Compile Kibi change intent", R],
       ["kb_apply_plan", "Apply an approved Kibi plan", W],
+      ["kb_supersede", "Supersede a Kibi requirement", W],
       ["kb_ingest_proof", "Ingest proof-run evidence", W],
       ["kb_sparql_remote", "Run a remote SPARQL query", O],
     ];

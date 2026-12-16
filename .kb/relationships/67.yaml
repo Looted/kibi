@@ -846,3 +846,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ef97455f48db
+  - type: constrains
+    from: REQ-kibi-mcp-tool-catalog-v2
+    to: FACT-SUBJECT-kibi-mcp-tool-catalog
+    created_at: 2026-12-16T16:50:03.236Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0a5d8c6b82ad
+  - type: requires_property
+    from: REQ-kibi-mcp-tool-catalog-v2
+    to: FACT-mcp-default-tool-count-v2
+    created_at: 2026-12-16T16:50:03.236Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7c8429270a4f
+  - type: requires_property
+    from: REQ-kibi-mcp-tool-catalog-v2
+    to: FACT-mcp-optional-tool-names-7869d2f5
+    created_at: 2026-12-16T16:50:03.236Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-44f264e56023
+  - type: specified_by
+    from: REQ-kibi-mcp-tool-catalog-v2
+    to: SCEN-kibi-mcp-tool-consolidation
+    created_at: 2026-12-16T16:50:03.236Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2b981fa617fa
+  - type: supersedes
+    from: REQ-kibi-mcp-tool-catalog-v2
+    to: REQ-kibi-mcp-tool-catalog
+    created_at: 2026-12-16T16:50:03.236Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-07fd78845a3c
+  - type: specified_by
+    from: REQ-kibi-mcp-tool-catalog-v2
+    to: SCEN-kibi-mcp-tool-catalog-v2-lists-twenty
+    created_at: 2026-12-16T17:24:04.102Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-448765920372

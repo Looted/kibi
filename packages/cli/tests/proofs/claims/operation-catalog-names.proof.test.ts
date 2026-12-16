@@ -10,7 +10,7 @@ import {
  * The operations Kibi's catalog defines, read from the name of each catalog entry. Kibi reads every value itself at ingest, so the certificate is checked against the code.
  */
 
-/** A Kibi catalog operation shall be one of the 27 operations the catalog names. */
+/** A Kibi catalog operation shall be one of the 28 operations the catalog names. */
 export async function operationCatalogNamesCertificate(): Promise<CodeCertificate> {
   return exhaustiveCertificate({
     testId: "TEST-proof-operation-catalog-names",
@@ -26,7 +26,7 @@ export async function operationCatalogNamesCertificate(): Promise<CodeCertificat
 }
 
 describe("Kibi operation catalog names", () => {
-  test("A Kibi catalog operation shall be one of the 27 operations the catalog names", async () => {
+  test("A Kibi catalog operation shall be one of the 28 operations the catalog names", async () => {
     writeCodeCertificate(await operationCatalogNamesCertificate());
     expect(OPERATION_CATALOG.map((member) => member.name).sort()).toEqual([
       "kb_apply_plan",
@@ -54,6 +54,7 @@ describe("Kibi operation catalog names", () => {
       "kb_sparql_remote",
       "kb_status",
       "kb_suggest_predicates",
+      "kb_supersede",
       "kb_upsert",
       "kb_validate_upsert",
     ]);

@@ -10,6 +10,16 @@ export type ParityCase = {
   readonly input: JsonInput;
 };
 
+/**
+ * Operations the CLI runs and the MCP server does not list. The default MCP
+ * tool catalog is a firm, owner-approved count, so a tool joins it only with
+ * the owner's approval of the new count; until then the operation is reached
+ * through the CLI peer route and has no MCP twin to compare.
+ */
+export const CLI_ONLY_OPERATIONS: ReadonlySet<OperationName> = new Set([
+  "kb_supersede",
+]);
+
 const SEED_INPUTS = {
   kb_query: { type: "req", limit: 1, offset: 0 },
   kb_search: { query: "freeze contracts", type: "req", limit: 1, offset: 0 },
@@ -59,6 +69,7 @@ const SEED_INPUTS = {
     properties: { title: "Add parity test coverage", status: "open" },
   },
   kb_delete: { ids: ["REQ-CONTRACT-001"] },
+  kb_supersede: {},
   kb_check: { rules: [] },
   kb_model_requirement: {
     text: "Customer data must be retained for 7 years.",
@@ -156,7 +167,9 @@ const SEED_INPUTS = {
   },
 } as const satisfies Record<OperationName, JsonInput>;
 
-export const PARITY_CASES: readonly ParityCase[] = listSpecs().map((spec) => ({
-  operation: spec.name,
-  input: SEED_INPUTS[spec.name],
-}));
+export const PARITY_CASES: readonly ParityCase[] = listSpecs()
+  .filter((spec) => !CLI_ONLY_OPERATIONS.has(spec.name))
+  .map((spec) => ({
+    operation: spec.name,
+    input: SEED_INPUTS[spec.name],
+  }));
