@@ -27,15 +27,15 @@ id: TEST-proof-telemetry-retry-threshold
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-ceb9bfcab48714725380e4f6
+    receipt_id: PR-f40a7836c1159276a8257202
     test_id: TEST-proof-telemetry-retry-threshold
     scope: unit
     outcome: passed
-    code_snapshot: 2bc97b12e9d01a44e918c311f070f56100e363a559878c842137f11289060215
+    code_snapshot: 3b48ec20b546353a08268ef73d8f23655891bb0daeb5d73ea01858404caaca01
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-10T04:49:59.434Z'
-    finished_at: '2026-12-10T05:07:52.455Z'
-    artifact_digest: 5eca9aedb1d7af2ba2ff2ed42272ed9507895dccc59c0960e67b8123ed463651
+    started_at: '2026-12-16T04:46:35.329Z'
+    finished_at: '2026-12-16T05:04:32.961Z'
+    artifact_digest: e923f3ca80424ee20f79674b243b77f2d7f1a91f534220a26934ff2fded6becd
     contract_hash: 09c191395ded26c7062905eabc2f12c9c29f9d4b2b1ecfe9722eb6261a332b66
     binding_hash: 3eab04a4bf11b8c0154ec94c9f2ca0a9e0311b7b1d52a0e328547424f466a8b2
     fingerprint: 907c4e465d24a6d694cefcea5fb30a178c29046a47eab4065755b1d334a2a7d7
