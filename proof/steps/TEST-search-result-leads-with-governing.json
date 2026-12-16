@@ -1,0 +1,17 @@
+{
+  "test_id": "TEST-search-result-leads-with-governing",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "600000",
+      "--isolate",
+      "--max-concurrency=1",
+      "./packages/cli/tests/public-mutation/operations/discovery-search.mutation.test.ts",
+      "./packages/cli/tests/search-answer.test.ts",
+      "./packages/cli/tests/public/operations/result-budget.test.ts",
+      "./packages/cli/tests/consumer/search-leads-with-governing.test.ts"
+    ]
+  ]
+}

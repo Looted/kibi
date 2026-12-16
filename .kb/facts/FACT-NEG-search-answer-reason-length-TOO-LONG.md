@@ -6,10 +6,10 @@ origin:
   kind: agent
   recorded_at: '2026-11-16T10:21:01.264Z'
 subject_key: kibi.search_answer.requirement_reasons
-property_key: reason_text_max_chars
+property_key: reason_text_whole_max_chars
 operator: eq
 value_type: int
-value_int: 400
+value_int: 5000
 tags:
   - negative-path
 id: FACT-NEG-search-answer-reason-length-TOO-LONG

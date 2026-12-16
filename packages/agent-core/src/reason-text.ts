@@ -64,7 +64,14 @@ export type EarlierReason = {
   id: string;
   /** The recorded reason; absent when the requirement records none. */
   reason?: string;
+  /** Says `reason` is not the whole reason and the call that shows it whole. */
+  cut?: string;
 };
+
+/** The note for a reason shown cut, with the call that shows it whole. */
+export function reasonCutCall(id: string): string {
+  return `reason cut; kb_query ${JSON.stringify({ id })} shows it whole`;
+}
 
 /** Earlier requirements a result lists at most. */
 export const MAX_EARLIER_REASONS = 4;
@@ -74,17 +81,22 @@ export const EARLIER_REASON_CHARS = 160;
 /** One earlier requirement as `REQ-x (superseded): "reason"`. */
 function earlierEntry(row: EarlierReason, limit: number): string {
   const reason = recordedReasonText(row.reason);
-  return `${row.id} (superseded): ${
-    reason === undefined
-      ? REASON_NOT_RECORDED
-      : JSON.stringify(clipClause(reason, limit))
-  }`;
+  if (reason === undefined)
+    return `${row.id} (superseded): ${REASON_NOT_RECORDED}`;
+  const shown = clipClause(reason, limit);
+  // A reason cut here, or before it reached this text, says so.
+  const note =
+    shown !== reason || row.cut !== undefined
+      ? ` (${row.cut ?? reasonCutCall(row.id)})`
+      : "";
+  return `${row.id} (superseded): ${JSON.stringify(shown)}${note}`;
 }
 
 /**
  * `earlier reasons: REQ-x (superseded): "…"; REQ-y (superseded): reason not
  * recorded`, at most {@link MAX_EARLIER_REASONS} requirements, each reason cut
- * at a clause boundary to {@link EARLIER_REASON_CHARS}; with `maxChars` the
+ * at a clause boundary to {@link EARLIER_REASON_CHARS} and marked as cut with
+ * the call that shows it whole; with `maxChars` the
  * text fits it, shorter reasons first, then fewer requirements. Undefined for
  * none, or when not even the first fits.
  */

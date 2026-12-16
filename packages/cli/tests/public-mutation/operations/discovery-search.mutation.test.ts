@@ -11,6 +11,7 @@ import { CapabilityRegistry } from "../../../src/plugins/registry.js";
 import * as entities from "../../../src/public/operations/discovery-entities.js";
 import {
   executeSearch,
+  leadWithAnswer,
   titleOfCardLine,
   withoutFieldsOfLine,
 } from "../../../src/public/operations/discovery-executors.js";
@@ -381,6 +382,24 @@ describe("executeSearch lexical ranking", () => {
   });
 });
 
+describe("leadWithAnswer", () => {
+  test("puts the answer first and keeps the other keys in their order", () => {
+    const data = leadWithAnswer({
+      results: [],
+      count: 0,
+      answer: { governing: [] },
+      branch: "b",
+    });
+    expect(Object.keys(data)).toEqual(["answer", "results", "count", "branch"]);
+  });
+
+  test("leaves a result without an answer as it is", () => {
+    const data = { results: [], count: 0 };
+    expect(Object.keys(leadWithAnswer(data))).toEqual(["results", "count"]);
+    expect("answer" in leadWithAnswer(data)).toBe(false);
+  });
+});
+
 describe("executeSearch over decisions", () => {
   test("answers with the cards, the governing requirements and the meaning list", async () => {
     const cards = [
@@ -475,12 +494,13 @@ describe("executeSearch over decisions", () => {
         text: "Decisions for 'login':\nREQ-1 [firm]: Title REQ-1 (title words) +1 similar\nADR-2: Title ADR-2 (title words)\nGoverning: REQ-g1. Not in any card: zebra. 2 more in other scopes (REQ-x, REQ-y). Related by meaning: REQ-m.",
       },
     ]);
+    // What governs leads: the answer is the first key.
     expect(Object.keys(result.structuredContent)).toEqual([
+      "answer",
       "results",
       "count",
       "returned",
       "queryAnalysis",
-      "answer",
       "branch",
     ]);
     expect(result.structuredContent.results).toStrictEqual([
@@ -887,12 +907,12 @@ describe("executeSearch of typed rows", () => {
       },
     ]);
     expect(Object.keys(result.structuredContent)).toEqual([
+      "answer",
       "results",
       "count",
       "returned",
       "truncated",
       "queryAnalysis",
-      "answer",
       "nextActions",
       "branch",
     ]);

@@ -552,3 +552,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7e474f931adc
+  - type: implements
+    from: SYM-discovery-lead-with-answer
+    to: REQ-search-result-leads-with-governing
+    created_at: 2026-12-16T09:47:10.733Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-71c3f4fa3800
+  - type: covered_by
+    from: SYM-discovery-lead-with-answer
+    to: TEST-search-result-leads-with-governing
+    created_at: 2026-12-16T09:47:10.760Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-407c912668c6

@@ -755,3 +755,66 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-dd442a0028b8
+  - type: constrains
+    from: REQ-search-answer-cuts-governing-last
+    to: FACT-SUBJ-kibi-search-answer-trim
+    created_at: 2026-12-16T09:47:32.889Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c96fcc0ff821
+  - type: requires_property
+    from: REQ-search-answer-cuts-governing-last
+    to: FACT-PROP-search-answer-governing-cut-before-evidence
+    created_at: 2026-12-16T09:47:38.605Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-63bb0f5e0c15
+  - type: requires_property
+    from: REQ-search-answer-cuts-governing-last
+    to: FACT-PROP-search-answer-evidence-removal-order
+    created_at: 2026-12-16T09:47:44.082Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bc93910bc17a
+  - type: requires_property
+    from: REQ-search-answer-cuts-governing-last
+    to: FACT-PROP-search-answer-governing-text-removed-last
+    created_at: 2026-12-16T09:47:50.014Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-81cf8dcdd639
+  - type: requires_property
+    from: REQ-search-answer-cuts-governing-last
+    to: FACT-PROP-search-answer-cut-reason-marker
+    created_at: 2026-12-16T09:47:54.891Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4ad17c75b6f4
+  - type: specified_by
+    from: REQ-search-answer-cuts-governing-last
+    to: SCEN-search-answer-cuts-governing-last
+    created_at: 2026-12-16T09:48:03.767Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1cba0f3faa6b
+  - type: specified_by
+    from: REQ-search-answer-cuts-governing-last
+    to: SCEN-NEG-search-answer-cuts-governing-last
+    created_at: 2026-12-16T09:48:07.287Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-873a5e6c0e6a
+  - type: verified_by
+    from: REQ-search-answer-cuts-governing-last
+    to: TEST-search-answer-cuts-governing-last
+    created_at: 2026-12-16T09:48:11.427Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5a3fe7c888f0
+  - type: requires_property
+    from: REQ-search-answer-cuts-governing-last
+    to: FACT-PROP-search-answer-trim-order-fixed
+    created_at: 2026-12-16T09:51:44.791Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-29fce36e397a
