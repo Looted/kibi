@@ -8,8 +8,9 @@ tags:
   - check
 origin:
   kind: agent
-  ref: The owner's statement of REQ-kibi-staged-firm-edit-gate-v2 defines a plain line comment; this requirement owns the code that classifies it.
-  recorded_at: '2026-12-16T13:57:14.117Z'
+  ref: 'The owner''s statement of REQ-kibi-staged-firm-edit-gate-v2 defines a plain line comment; this requirement owns the code that classifies it. Approved by the owner on 2026-12-16: Approve both.'
+  approved_by: maintainer
+  recorded_at: '2026-12-16T16:35:30.890Z'
 rationale: The owner's rule skips only plain prose line comments and keeps decorators and documentation comments as code; the classifier and the declaration spans that carry decorators and documentation comments decide which edits the gate can skip.
 semantic_text: A line comment of JS or TS code shall count as plain, so that an edit of only plain line comments is no edit of the symbol's code, only when it is `//` followed by a space and prose with no directive punctuation or tool keyword, and a declaration's span shall start at its first decorator or documentation comment.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -36,4 +37,4 @@ The owner's statement of REQ-kibi-staged-firm-edit-gate-v2 defines a plain line 
 
 ## Source
 
-Derived from the owner's statement of REQ-kibi-staged-firm-edit-gate-v2; this requirement awaits the owner's approval.
+> The owner's statement of REQ-kibi-staged-firm-edit-gate-v2 defines a plain line comment; this requirement owns the code that classifies it. Approved by the owner on 2026-12-16: Approve both.
