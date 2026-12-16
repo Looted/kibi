@@ -552,3 +552,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-777dfb66173c
+  - type: implements
+    from: SYM-cli-create-firm-edit-gate-diagnostics
+    to: REQ-kibi-staged-firm-edit-gate-v2
+    created_at: 2026-12-16T13:35:20.120Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-de58df18d98b
+  - type: covered_by
+    from: SYM-cli-create-firm-edit-gate-diagnostics
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:40:02.711Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-838b8132cddc

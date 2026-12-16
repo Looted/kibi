@@ -657,3 +657,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4c204fcd9410
+  - type: implements
+    from: SYM-cli-firm-symbol-edited
+    to: REQ-kibi-staged-firm-edit-gate-v2
+    created_at: 2026-12-16T13:35:32.057Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-07c6d63f1fef
+  - type: covered_by
+    from: SYM-cli-firm-symbol-edited
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:40:18.945Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fec2320b81e7

@@ -531,3 +531,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fb32ddc6f6fc
+  - type: validates
+    from: TEST-kibi-staged-firm-edit-gate
+    to: REQ-kibi-staged-firm-edit-gate-v2
+    created_at: 2026-12-16T13:34:04.661Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-367d79f56578

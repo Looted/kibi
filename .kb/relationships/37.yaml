@@ -566,3 +566,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-36493771c55f
+  - type: implements
+    from: SYM-cli-file-code
+    to: REQ-kibi-staged-firm-edit-gate-v2
+    created_at: 2026-12-16T13:39:00.058Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f84d20c6b7b7
+  - type: covered_by
+    from: SYM-cli-file-code
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:39:00.107Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-935a35850499

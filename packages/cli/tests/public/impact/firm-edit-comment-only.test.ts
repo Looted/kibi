@@ -1,0 +1,397 @@
+import { describe, expect, test } from "bun:test";
+import { firmEditCode } from "@getkibi/agent-core/firm-edit-review";
+import type {
+  ExtractedEntity,
+  ExtractionResult,
+} from "../../../src/extractors/markdown.js";
+import {
+  fileCode,
+  plainCommentOnlyChange,
+  plainCommentOnlyFileChange,
+  symbolCode,
+} from "../../../src/public/impact/firm-edit-code.js";
+import {
+  createFirmEditGateDiagnostics,
+  firmEditStatementLabel,
+} from "../../../src/public/impact/firm-edit-gate.js";
+import { stagedFirmEditGateOptions } from "../../../src/public/impact/firm-edit-staged.js";
+import type { StagedFile } from "../../../src/traceability/git-staged.js";
+import type { ExtractedSymbol } from "../../../src/traceability/symbol-extract.js";
+
+const BASE = [
+  "// header",
+  "export function a() {",
+  "  // see REQ-a",
+  "  return 1; // one",
+  "}",
+  "export class B {",
+  "  m() {",
+  "    // inner note",
+  "    return 2;",
+  "  }",
+  "}",
+].join("\n");
+
+function symbol(
+  name: string,
+  startLine: number,
+  endLine: number,
+  extra: Partial<ExtractedSymbol> = {},
+): ExtractedSymbol {
+  return {
+    id: `SYM-${name}`,
+    name,
+    kind: "function",
+    role: "behavioral",
+    location: { file: "src/a.ts", startLine, endLine },
+    hunkRanges: [{ start: startLine + 1, end: startLine + 1 }],
+    reqLinks: ["REQ-a"],
+    ...extra,
+  };
+}
+
+const A = symbol("a", 2, 5);
+const CLASS_B = symbol("B", 6, 11);
+const METHOD_M = symbol("B.m", 7, 10);
+const ALL = [A, CLASS_B, METHOD_M];
+
+const change = (content: string, symbols = ALL) =>
+  plainCommentOnlyChange({
+    symbol: symbols.find((s) => s.name === "a") as ExtractedSymbol,
+    content,
+    symbols,
+    baseContent: BASE,
+    baseSymbols: ALL,
+  });
+
+describe("plainCommentOnlyChange", () => {
+  test("a reworded, added or removed plain comment is no edit of the code", () => {
+    expect(change(BASE.replace("see REQ-a", "see REQ-b"))).toBe(true);
+    // One line fewer: the declarations after it move up.
+    expect(
+      change(BASE.replace("  // see REQ-a\n", ""), [
+        symbol("a", 2, 4),
+        symbol("B", 5, 10),
+        symbol("B.m", 6, 9),
+      ]),
+    ).toBe(true);
+    expect(change(BASE.replace("// one", "// uno"))).toBe(true);
+  });
+
+  test("anything else is", () => {
+    expect(change(BASE)).toBe(false);
+    expect(change(BASE.replace("return 1", "return 3"))).toBe(false);
+    expect(change(BASE.replace("// one", "// one: x"))).toBe(false);
+    expect(change(BASE.replace("  // see REQ-a", "  /* see REQ-a */"))).toBe(
+      false,
+    );
+    expect(change(BASE.replace("  // see REQ-a", "  // eslint-disable"))).toBe(
+      false,
+    );
+  });
+
+  test("a doubt about which declaration is meant says no", () => {
+    const edited = BASE.replace("see REQ-a", "see REQ-b");
+    const twin = symbol("a", 6, 8);
+    expect(change(edited, [A, twin])).toBe(false);
+    expect(
+      plainCommentOnlyChange({
+        symbol: A,
+        content: edited,
+        symbols: ALL,
+        baseContent: undefined,
+        baseSymbols: ALL,
+      }),
+    ).toBe(false);
+    expect(
+      plainCommentOnlyChange({
+        symbol: A,
+        content: edited,
+        symbols: ALL,
+        baseContent: BASE,
+        baseSymbols: [CLASS_B],
+      }),
+    ).toBe(false);
+  });
+
+  test("a class is judged by its own lines, not its members'", () => {
+    const edited = BASE.replace("// inner note", "// inner words");
+    const klass = (symbols = ALL) =>
+      plainCommentOnlyChange({
+        symbol: CLASS_B,
+        content: edited,
+        symbols,
+        baseContent: BASE,
+        baseSymbols: ALL,
+      });
+    // The method's own comment is the method's edit; the class has none.
+    expect(klass()).toBe(false);
+    const inMember = plainCommentOnlyChange({
+      symbol: METHOD_M,
+      content: edited,
+      symbols: ALL,
+      baseContent: BASE,
+      baseSymbols: ALL,
+    });
+    expect(inMember).toBe(true);
+  });
+
+  test("a file in another language, or one it cannot read, says no", () => {
+    const python = (text: string) =>
+      plainCommentOnlyChange({
+        symbol: symbol("a", 1, 2, {
+          location: { file: "src/a.py", startLine: 1, endLine: 2 },
+        }),
+        content: text,
+        symbols: [],
+        baseContent: "a()\n# x",
+        baseSymbols: [
+          symbol("a", 1, 2, {
+            location: { file: "src/a.py", startLine: 1, endLine: 2 },
+          }),
+        ],
+      });
+    expect(python("a()\n# y")).toBe(false);
+  });
+});
+
+describe("whole-file records", () => {
+  const FILE = [
+    "// header",
+    "setup(); // boot",
+    "export function f() {",
+    "  return 1; // one",
+    "}",
+  ].join("\n");
+  const decl = (startLine: number) => [
+    { location: { file: "src/s.ts", startLine, endLine: startLine + 2 } },
+  ];
+  const fileChange = (content: string, base = FILE) =>
+    plainCommentOnlyFileChange({
+      filePath: "src/s.ts",
+      content,
+      declarations: decl(3),
+      baseContent: base,
+      baseDeclarations: decl(3),
+    });
+
+  test("only a plain comment below the first declaration is skipped", () => {
+    expect(fileChange(FILE.replace("// one", "// uno"))).toBe(true);
+    expect(fileChange(FILE.replace("// header", "// head"))).toBe(false);
+    expect(fileChange(FILE.replace("// boot", "// start"))).toBe(false);
+    expect(fileChange(FILE.replace("return 1", "return 2"))).toBe(false);
+  });
+
+  test("a change of layout alone is still an edit", () => {
+    expect(
+      fileChange(FILE.replace("export function", "export  function")),
+    ).toBe(false);
+    expect(fileChange(FILE.replace(/\n/g, "\r\n"))).toBe(false);
+    expect(fileChange(FILE.replace("// boot", "// boot  "))).toBe(false);
+    expect(fileChange(FILE.replace("return", "  return"))).toBe(false);
+  });
+
+  test("a file with no declaration keeps every comment", () => {
+    const none = (content: string) =>
+      plainCommentOnlyFileChange({
+        filePath: "src/s.ts",
+        content,
+        declarations: [],
+        baseContent: FILE,
+        baseDeclarations: [],
+      });
+    expect(none(FILE.replace("// one", "// uno"))).toBe(false);
+  });
+
+  test("another language is read as written", () => {
+    expect(
+      plainCommentOnlyFileChange({
+        filePath: "src/s.py",
+        content: "a  # x",
+        declarations: [],
+        baseContent: "a  # y",
+        baseDeclarations: [],
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("one code for the gate and the review", () => {
+  test("a symbol and a file hash the same lines the receipt will carry", () => {
+    const viaSymbol = symbolCode(BASE, A);
+    expect(viaSymbol).toEqual(firmEditCode(BASE, 2, 5, { path: "src/a.ts" }));
+    expect(viaSymbol?.lines).toBe(3);
+    const file = fileCode(BASE, "src/a.ts", ALL);
+    expect(file.stripFrom).toBe(1);
+    expect(fileCode(BASE, "src/a.ts", []).stripFrom).toBe(
+      BASE.split("\n").length,
+    );
+    expect(symbolCode(BASE, symbol("x", 0, 0))).toBeUndefined();
+  });
+});
+
+describe("the gate and its note", () => {
+  const requirement = (extra: Partial<ExtractedEntity> = {}) =>
+    ({
+      id: "REQ-a",
+      type: "req",
+      title: "A",
+      status: "open",
+      firmness: "firm",
+      semantic_text: "Keys expire.",
+      source: ".kb/requirements/REQ-a.md",
+      ...extra,
+    }) as ExtractedEntity;
+
+  const gate = (
+    options: Partial<Parameters<typeof createFirmEditGateDiagnostics>[0]>,
+    req = requirement(),
+  ) =>
+    createFirmEditGateDiagnostics({
+      symbolsByFile: new Map([["src/a.ts", [A]]]),
+      readContent: () => BASE,
+      readRequirement: () => req,
+      requirementChanged: () => false,
+      readReceipt: () => undefined,
+      ...options,
+    });
+
+  test("a plain-comment-only symbol is noted, not blocked", () => {
+    const found = gate({ plainCommentOnly: new Set([A]) });
+    expect(found.map((d) => [d.id, d.blocking, d.severity])).toEqual([
+      ["firm_edit_comment_only_skipped", false, "info"],
+    ]);
+    expect(found[0]).toMatchObject({ files: ["src/a.ts"] });
+    expect(found[0]?.message).toContain("a in src/a.ts (REQ-a)");
+    expect(gate({}).map((d) => d.id)).toEqual(["firm_edit_unreviewed"]);
+    expect(
+      gate({
+        plainCommentOnly: new Set([A]),
+        symbolsByFile: new Map([["src/a.ts", [A, CLASS_B]]]),
+      }).map((d) => d.id),
+    ).toEqual(["firm_edit_unreviewed", "firm_edit_comment_only_skipped"]);
+  });
+
+  test("whole-file records are noted too, sorted with the rest", () => {
+    const found = gate({
+      symbolsByFile: new Map(),
+      plainCommentOnlyRecords: [
+        { sourceFile: "src/z.ts", symbol: "z", requirementIds: ["REQ-a"] },
+        { sourceFile: "src/b.ts", symbol: "b", requirementIds: ["REQ-a"] },
+      ],
+    });
+    expect(found[0]?.files).toEqual(["src/b.ts", "src/z.ts"]);
+    expect(found[0]?.message).toContain(
+      "b in src/b.ts (REQ-a); z in src/z.ts (REQ-a)",
+    );
+  });
+
+  test("nothing is noted for a requirement that is not firm, or that the change restates", () => {
+    const skipped = { plainCommentOnly: new Set([A]) };
+    expect(
+      gate(skipped, requirement({ firmness: "default", origin: undefined })),
+    ).toEqual([]);
+    expect(gate({ ...skipped, requirementChanged: () => true })).toEqual([]);
+    expect(gate({ ...skipped, readRequirement: () => undefined })).toEqual([]);
+    expect(firmEditStatementLabel("Keys expire.")).toContain("Keys expire.");
+  });
+});
+
+describe("stagedFirmEditGateOptions finds plain-comment-only edits", () => {
+  const knowledge: ExtractionResult[] = [
+    {
+      entity: requirementEntity(),
+      relationships: [],
+    },
+  ];
+  function requirementEntity() {
+    return {
+      id: "REQ-a",
+      type: "req",
+      title: "A",
+      status: "open",
+      source: ".kb/requirements/REQ-a.md",
+    } as ExtractedEntity;
+  }
+  const options = (
+    content: string,
+    base: string | undefined,
+    file: string,
+    extra: Partial<Parameters<typeof stagedFirmEditGateOptions>[0]> = {},
+  ) =>
+    stagedFirmEditGateOptions({
+      sourceFiles: [
+        { path: file, status: "M", hunkRanges: [], content, diffText: "" },
+      ] as StagedFile[],
+      extractAll: async () => ALL.map((s) => ({ ...s })),
+      extractBase: async () => ALL.map((s) => ({ ...s })),
+      changedPaths: new Set([file]),
+      knowledge,
+      readBaseKnowledge: () => knowledge,
+      readChanged: (path) => (path === file ? content : undefined),
+      readBase: (path) => (path === file ? base : undefined),
+      readContent: () => content,
+      readReceipt: () => undefined,
+      hasUnstagedChanges: () => false,
+      ...extra,
+    });
+
+  test("an edited symbol with the same code without plain comments is listed", async () => {
+    const gate = await options(
+      BASE.replace("see REQ-a", "see REQ-b"),
+      BASE,
+      "src/a.ts",
+    );
+    expect([...gate.plainCommentOnly].map((s) => s.name)).toEqual(["a"]);
+    const code = await options(
+      BASE.replace("return 1", "return 3"),
+      BASE,
+      "src/a.ts",
+    );
+    expect([...code.plainCommentOnly]).toEqual([]);
+    const other = await options(
+      BASE.replace("see REQ-a", "see REQ-b"),
+      BASE,
+      "src/a.py",
+    );
+    expect([...other.plainCommentOnly]).toEqual([]);
+  });
+
+  test("a file-level record that changed only in plain comments is listed apart", async () => {
+    const record = {
+      entity: {
+        id: "SYM-setup",
+        type: "symbol",
+        title: "setup",
+        granularity_reason: "module-level-behavior",
+      } as unknown as ExtractedEntity,
+      relationships: [
+        { type: "implements", from: "SYM-setup", to: "REQ-a" },
+      ] as ExtractionResult["relationships"],
+      sourceFile: "src/a.ts",
+    };
+    const edited = BASE.replace("// one", "// uno");
+    const quiet = await options(edited, BASE, "src/a.ts", {
+      knowledge: [...knowledge, record],
+    });
+    expect(quiet.removedSymbols).toEqual([]);
+    expect(quiet.plainCommentOnlyRecords).toEqual([
+      {
+        sourceFile: "src/a.ts",
+        symbol: "setup",
+        requirementIds: ["REQ-a"],
+        codeHash: fileCode(edited, "src/a.ts", ALL).hash,
+      },
+    ]);
+    const loud = await options(
+      BASE.replace("return 1", "return 3"),
+      BASE,
+      "src/a.ts",
+      {
+        knowledge: [...knowledge, record],
+      },
+    );
+    expect(loud.plainCommentOnlyRecords).toEqual([]);
+    expect(loud.removedSymbols).toHaveLength(1);
+  });
+});

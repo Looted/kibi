@@ -447,3 +447,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a331fda6c5cd
+  - type: implements
+    from: SYM-agent-core-firm-edit-file
+    to: REQ-kibi-staged-firm-edit-gate-v2
+    created_at: 2026-12-16T13:38:22.172Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-db5cc7f8f326
+  - type: covered_by
+    from: SYM-agent-core-firm-edit-file
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:38:22.223Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6f4a553765f1

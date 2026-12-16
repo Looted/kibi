@@ -211,6 +211,62 @@ describe("v1 symbol extractor", () => {
     ]);
   });
 
+  test("a declaration's span starts at its first decorator or JSDoc, not its name", async () => {
+    const content = [
+      "// plain comment above",
+      "@Component({ selector: 'x' })",
+      "export class Widget {",
+      "  /** Handles clicks. */",
+      "  @HostListener('click')",
+      "  onClick() {}",
+      "  @Input()",
+      "  label = '';",
+      "  /** Accessor doc. */",
+      "  get size() { return 1; }",
+      "  set size(v) {}",
+      "}",
+      "/** Runs. */",
+      "export async function run() {}",
+      "/** Both. */",
+      "export const one = 1,",
+      "  two = 2;",
+    ].join("\n");
+    const spans = (
+      symbols: { name: string; startLine: number; startColumn: number }[],
+    ) =>
+      symbols.map(({ name, startLine, startColumn }) => [
+        name,
+        startLine,
+        startColumn,
+      ]);
+    const expected = [
+      ["run", 13, 0],
+      ["Widget", 2, 0],
+      ["Widget.onClick", 4, 2],
+      ["Widget.label", 7, 2],
+      ["Widget.size", 9, 2],
+      ["one", 15, 0],
+      ["two", 17, 2],
+    ];
+    expect(
+      spans(
+        createBuiltinTsMorphSymbolExtractor().analyze({
+          path: "src/w.ts",
+          content,
+        }).symbols,
+      ),
+    ).toStrictEqual([
+      ...expected.slice(0, 5),
+      ["Widget.size", 11, 2],
+      ...expected.slice(5),
+    ]);
+    const v2 = await createBuiltinTsMorphSymbolExtractorV2().analyze({
+      path: "src/w.ts",
+      content,
+    });
+    expect(spans(v2.symbols)).toStrictEqual(expected);
+  });
+
   test("tolerates declaration doubles that omit AST accessors", () => {
     const at = (offset: number) => ({
       getStart: () => offset,
@@ -224,6 +280,7 @@ describe("v1 symbol extractor", () => {
           isExported: () => true,
           getName: () => "bare",
           getNameNode: () => at(1),
+          getStart: () => 1,
           getEnd: () => 2,
         },
       ],
@@ -239,6 +296,7 @@ describe("v1 symbol extractor", () => {
           isExported: () => true,
           getName: () => "NoStart",
           getNameNode: () => at(5),
+          getStart: () => 5,
           getFullStart: () => 0,
           getEnd: () => 6,
         },
@@ -250,6 +308,7 @@ describe("v1 symbol extractor", () => {
           isExported: () => true,
           getName: () => "Flag",
           getNameNode: () => at(6),
+          getStart: () => 6,
           getEnd: () => 7,
           getText: () => "enum Flag {}",
         },
@@ -261,6 +320,8 @@ describe("v1 symbol extractor", () => {
             {
               getName: () => "value",
               getNameNode: () => at(8),
+              getVariableStatement: () => undefined,
+              getStart: () => 8,
               getEnd: () => 9,
               getText: () => "value = 1",
             },
@@ -315,7 +376,7 @@ describe("v1 symbol extractor", () => {
         name: "a",
         kind: "variable",
         startLine: 1,
-        startColumn: 13,
+        startColumn: 0,
         endLine: 1,
         endColumn: 18,
       },
@@ -593,6 +654,7 @@ describe("v2 symbol extractor", () => {
           getName: () => "Shell",
           getNameNode: () => node("Identifier", 1),
           getKindName: () => "ClassDeclaration",
+          getStart: () => 1,
           getEnd: () => 3,
         },
       ],
@@ -607,6 +669,8 @@ describe("v2 symbol extractor", () => {
               getName: () => "value",
               getNameNode: () => node("Identifier", 4),
               getKindName: () => "VariableDeclaration",
+              getVariableStatement: () => undefined,
+              getStart: () => 4,
               getEnd: () => 6,
               getText: () => "value = 1",
             },

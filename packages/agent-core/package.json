@@ -34,6 +34,10 @@
       "types": "./dist/bash-command.d.ts",
       "default": "./dist/bash-command.js"
     },
+    "./declaration-text": {
+      "types": "./dist/declaration-text.d.ts",
+      "default": "./dist/declaration-text.js"
+    },
     "./decision-guard": {
       "types": "./dist/decision-guard.d.ts",
       "default": "./dist/decision-guard.js"

@@ -503,3 +503,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bfff8538357c
+  - type: implements
+    from: SYM-agent-core-plain-comment-language
+    to: REQ-kibi-staged-firm-edit-gate-v2
+    created_at: 2026-12-16T13:38:01.669Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1c7e7651873d
+  - type: covered_by
+    from: SYM-agent-core-plain-comment-language
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:38:01.708Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-877e18bb5e2b

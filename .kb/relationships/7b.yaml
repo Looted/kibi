@@ -433,3 +433,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ee4c5564bfac
+  - type: implements
+    from: SYM-builtin-declaration-start
+    to: REQ-kibi-staged-firm-edit-gate-v2
+    created_at: 2026-12-16T13:39:13.083Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-108f8807966b
+  - type: covered_by
+    from: SYM-builtin-declaration-start
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:39:13.109Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c6de3b5dbbeb

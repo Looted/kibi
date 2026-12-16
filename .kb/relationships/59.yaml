@@ -517,3 +517,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-99448b3ce352
+  - type: implements
+    from: SYM-agent-core-serialize-firm-edit-receipt
+    to: REQ-kibi-staged-firm-edit-gate-v2
+    created_at: 2026-12-16T13:38:48.817Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cb5c2aa488cb
+  - type: covered_by
+    from: SYM-agent-core-serialize-firm-edit-receipt
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:38:48.851Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d6929e68c915

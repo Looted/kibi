@@ -552,3 +552,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2aebf4c17046
+  - type: implements
+    from: SYM-agent-core-plain-line-comment
+    to: REQ-kibi-staged-firm-edit-gate-v2
+    created_at: 2026-12-16T13:37:55.883Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aba07f78c068
+  - type: covered_by
+    from: SYM-agent-core-plain-line-comment
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:37:55.968Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5187506b662a

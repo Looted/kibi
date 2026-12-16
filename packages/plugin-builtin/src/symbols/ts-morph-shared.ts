@@ -16,7 +16,13 @@
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import type { Scope, ScriptKind, SyntaxKind } from "ts-morph";
+import type {
+  Node,
+  Scope,
+  ScriptKind,
+  SyntaxKind,
+  VariableDeclaration,
+} from "ts-morph";
 import { tsMorph } from "./ts-morph-runtime.js";
 
 export const SUPPORTED_SOURCE_EXTENSIONS = new Set([
@@ -75,4 +81,28 @@ export function isPrivateClassMember(member: {
 export function onlyCandidate<T>(candidates: readonly T[]): T | undefined {
   if (candidates.length !== 1) return undefined;
   return candidates[0];
+}
+
+/**
+ * The offset where a declaration's span begins: its first leading decorator
+ * or modifier, or the JSDoc comment attached to it, whichever comes first,
+ * so the documentation and decorators of a declaration belong to its span
+ * rather than to whatever precedes it.
+ */
+export function declarationStart(node: Node): number {
+  return node.getStart(true);
+}
+
+/**
+ * Where a variable declaration's span begins: the first declaration of a
+ * statement takes the statement's start (its `export const` and JSDoc);
+ * later declarations of the same statement start at their own name.
+ */
+export function variableDeclarationStart(
+  declaration: VariableDeclaration,
+): number {
+  const statement = declaration.getVariableStatement();
+  return statement?.getDeclarations().at(0) === declaration
+    ? statement.getStart(true)
+    : declaration.getStart();
 }

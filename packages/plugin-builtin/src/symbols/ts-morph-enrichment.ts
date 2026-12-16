@@ -28,8 +28,10 @@ import type {
 import { createSyntacticProject, tsMorph } from "./ts-morph-runtime.js";
 import {
   SUPPORTED_SOURCE_EXTENSIONS,
+  declarationStart,
   isPrivateClassMember,
   onlyCandidate,
+  variableDeclarationStart,
 } from "./ts-morph-shared.js";
 import { resolveWorkspaceSourceAbsolute } from "./workspace-path.js";
 
@@ -145,9 +147,7 @@ export async function enrichSymbolCoordinatesWithTsMorph(
       }
 
       // ts-morph columns are 1-based; manifest columns are 0-based.
-      const startLc = sourceFile.getLineAndColumnAtPos(
-        match.nameNode.getStart(),
-      );
+      const startLc = sourceFile.getLineAndColumnAtPos(startOf(match.node));
       const endLc = sourceFile.getLineAndColumnAtPos(match.node.getEnd());
 
       const coordinates: SymbolCoordinates = {
@@ -244,6 +244,13 @@ async function enrichWithTextFallback(
   } catch {
     return entry;
   }
+}
+
+/** Where the span of a matched declaration begins (see `declarationStart`). */
+function startOf(node: Node): number {
+  return tsMorph().Node.isVariableDeclaration(node)
+    ? variableDeclarationStart(node)
+    : declarationStart(node);
 }
 
 type ClassLike = ClassDeclaration | ClassExpression;

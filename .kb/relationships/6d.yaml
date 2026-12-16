@@ -510,3 +510,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d8a7c124e33a
+  - type: validates
+    from: TEST-kibi-staged-firm-edit-comment-only
+    to: REQ-kibi-staged-firm-edit-gate-v2
+    created_at: 2026-12-16T13:34:01.736Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f49b24c4b00b
+  - type: validates
+    from: TEST-kibi-staged-firm-edit-comment-only
+    to: SCEN-staged-firm-edit-gate-plain-comment
+    created_at: 2026-12-16T13:34:01.809Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3db3686cbc07
+  - type: validates
+    from: TEST-kibi-staged-firm-edit-comment-only
+    to: SCEN-NEG-staged-firm-edit-gate-DIRECTIVE-COMMENT
+    created_at: 2026-12-16T13:34:01.889Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-910df4c075de

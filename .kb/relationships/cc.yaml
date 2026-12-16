@@ -447,3 +447,129 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7dc094f924c3
+  - type: supersedes
+    from: REQ-kibi-staged-firm-edit-gate-v2
+    to: REQ-kibi-staged-firm-edit-gate
+    created_at: 2026-12-16T13:29:56.993Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b79a53a1e44f
+  - type: requires_property
+    from: REQ-kibi-staged-firm-edit-gate-v2
+    to: FACT-staged-firm-edit-changes-blocks
+    created_at: 2026-12-16T13:32:30.035Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d926648d530b
+  - type: requires_property
+    from: REQ-kibi-staged-firm-edit-gate-v2
+    to: FACT-staged-firm-edit-passing-states
+    created_at: 2026-12-16T13:32:35.256Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c101e8a36086
+  - type: constrains
+    from: REQ-kibi-staged-firm-edit-gate-v2
+    to: FACT-SUBJ-kibi-firm-edit-review
+    created_at: 2026-12-16T13:32:39.149Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0354d7dbd9f2
+  - type: relates_to
+    from: REQ-kibi-staged-firm-edit-gate-v2
+    to: REQ-kibi-firm-edit-receipts
+    created_at: 2026-12-16T13:32:39.194Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b1dd88f6d373
+  - type: requires_property
+    from: REQ-kibi-staged-firm-edit-gate-v2
+    to: FACT-staged-firm-edit-skips-plain-comment-only
+    created_at: 2026-12-16T13:34:15.971Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f4a7c6862b60
+  - type: requires_property
+    from: REQ-kibi-staged-firm-edit-gate-v2
+    to: FACT-staged-firm-edit-plain-line-comment-definition
+    created_at: 2026-12-16T13:34:16.000Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bc4b4bdc4966
+  - type: requires_property
+    from: REQ-kibi-staged-firm-edit-gate-v2
+    to: FACT-staged-firm-edit-guarded-comments-are-code
+    created_at: 2026-12-16T13:34:16.039Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-34cebec31ec0
+  - type: specified_by
+    from: REQ-kibi-staged-firm-edit-gate-v2
+    to: SCEN-kibi-staged-firm-edit-gate
+    created_at: 2026-12-16T13:34:16.091Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c749b59fd482
+  - type: specified_by
+    from: REQ-kibi-staged-firm-edit-gate-v2
+    to: SCEN-NEG-staged-firm-edit-gate-UNREVIEWED
+    created_at: 2026-12-16T13:34:16.128Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5b4fd412d6ee
+  - type: specified_by
+    from: REQ-kibi-staged-firm-edit-gate-v2
+    to: SCEN-NEG-staged-firm-edit-gate-CHANGES-VERDICT
+    created_at: 2026-12-16T13:34:16.148Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fece8532cd26
+  - type: specified_by
+    from: REQ-kibi-staged-firm-edit-gate-v2
+    to: SCEN-NEG-staged-firm-edit-gate-REMOVED-CODE
+    created_at: 2026-12-16T13:34:16.176Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fb0ab6752a9e
+  - type: specified_by
+    from: REQ-kibi-staged-firm-edit-gate-v2
+    to: SCEN-staged-firm-edit-gate-plain-comment
+    created_at: 2026-12-16T13:34:16.192Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3812e0211974
+  - type: specified_by
+    from: REQ-kibi-staged-firm-edit-gate-v2
+    to: SCEN-NEG-staged-firm-edit-gate-DIRECTIVE-COMMENT
+    created_at: 2026-12-16T13:34:16.213Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2268dbc72a91
+  - type: verified_by
+    from: REQ-kibi-staged-firm-edit-gate-v2
+    to: TEST-kibi-staged-firm-edit-gate
+    created_at: 2026-12-16T13:34:16.222Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5284c71f0d87
+  - type: verified_by
+    from: REQ-kibi-staged-firm-edit-gate-v2
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:34:16.231Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d26adadc72a1
+  - type: implements
+    from: SYM-agent-core-firm-edit-own-code
+    to: REQ-kibi-staged-firm-edit-gate-v2
+    created_at: 2026-12-16T13:38:33.135Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-792ccd2cbacf
+  - type: covered_by
+    from: SYM-agent-core-firm-edit-own-code
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:38:33.205Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-77eda6d3e344
