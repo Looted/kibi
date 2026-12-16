@@ -650,3 +650,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5d0f7f476831
+  - type: assumes
+    from: SCEN-NEG-search-answer-statement-clipped-silently
+    to: FACT-NEG-search-answer-statement-cut-without-marker
+    created_at: 2026-12-16T12:28:31.588Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-acd0f60a1a9c

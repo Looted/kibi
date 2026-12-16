@@ -580,3 +580,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-64456071fc66
+  - type: validates
+    from: TEST-search-answer-statement-length
+    to: REQ-search-answer-statement-length
+    created_at: 2026-12-16T11:18:56.184Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-530a7d1aa353
+  - type: validates
+    from: TEST-search-answer-statement-length
+    to: SCEN-search-answer-statement-length
+    created_at: 2026-12-16T11:18:56.230Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6d212690aace
+  - type: validates
+    from: TEST-search-answer-statement-length
+    to: SCEN-NEG-search-answer-statement-clipped-silently
+    created_at: 2026-12-16T11:18:56.264Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b771781c4854

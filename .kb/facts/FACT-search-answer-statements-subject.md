@@ -15,4 +15,4 @@ origin:
 id: FACT-search-answer-statements-subject
 type: fact
 ---
-The `statement` each governing requirement carries in the kb_search answer layer: its `semantic_text`, else the statement its body derives, cut to 300 characters.
+The `statement` each governing requirement carries in the kb_search answer layer: its `semantic_text`, else the statement its body derives, shown whole up to 1,200 characters and, when longer, cut with a marker (`statementCut`) naming the kb_query call that shows it whole.
