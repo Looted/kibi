@@ -70,19 +70,20 @@ export function withReasonFieldsMoved(
 }
 
 /**
- * Refuses an input that holds `why` or `dropsReason` in `properties`, naming
- * the top level as where it belongs and showing the input corrected. It does
- * not say the reason is missing: it was sent.
+ * The refusal for an input that holds `why` or `dropsReason` in `properties`,
+ * naming the top level as where it belongs and showing the input corrected;
+ * undefined when nothing is misplaced. It does not say the reason is missing:
+ * it was sent.
  */
-export function assertReasonFieldsPlaced(
+export function reasonFieldsMisplacedRefusal(
   input: Readonly<Record<string, unknown>>,
   tool: "kb_upsert" | "kb_record" = "kb_upsert",
-): void {
+): KbRejection | undefined {
   const found = misplacedKeys(input);
-  if (found.length === 0) return;
+  if (found.length === 0) return undefined;
   const names = found.map(([key]) => `'${key}'`).join(", ");
   const corrected = JSON.stringify(withReasonFieldsMoved(input));
-  throw new KbRejection(
+  return new KbRejection(
     "VALIDATION_FAILED",
     `${tool} rejected: ${names} sent inside properties. why and dropsReason are fields of the call, not of the entity: put ${found.length === 1 ? "it" : "them"} at the top level of the input, not inside properties. The reason is not missing from what you sent; it is in the wrong place. Corrected input: ${corrected}`,
     found.map(([key]) => ({
@@ -90,4 +91,13 @@ export function assertReasonFieldsPlaced(
       field: `properties.${key}`,
     })),
   );
+}
+
+/** Refuses an input that holds `why` or `dropsReason` in `properties`. */
+export function assertReasonFieldsPlaced(
+  input: Readonly<Record<string, unknown>>,
+  tool: "kb_upsert" | "kb_record" = "kb_upsert",
+): void {
+  const refusal = reasonFieldsMisplacedRefusal(input, tool);
+  if (refusal !== undefined) throw refusal;
 }

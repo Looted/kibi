@@ -1134,7 +1134,9 @@ default tool catalog is a fixed count of 19.
   the person's words in `ref`.
 - `firmness` (optional): Defaults to the old requirement's firmness.
 - `rests_on` (optional): What the new rule rests on. Left out, the old
-  assumptions are carried; `[]` clears them.
+  assumptions are carried. One that the list leaves out (`[]` included) is put
+  back, with a note, unless `origin.ref` quotes the person saying it no longer
+  holds.
 - `keep` (optional): Links to the old requirement that stay on it, each
   `{type, from, to}` exactly as the plan lists them.
 - `plannedFacts` (optional): Facts for clauses the new statement changes, as in

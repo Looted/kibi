@@ -19,6 +19,7 @@ import {
 } from "../../../src/operations/mutation/upsert-input.js";
 import { RETRY_REASON } from "../../../src/public/operations/input-recovery.js";
 import type { OperationContext } from "../../../src/public/operations/runtime-types.js";
+import { validateUpsertSpec } from "../../../src/public/operations/specs/mutation.js";
 import { upsertSpec } from "../../../src/public/operations/specs/upsert.js";
 import type { OperationResult } from "../../../src/public/operations/types.js";
 
@@ -103,6 +104,47 @@ describe("normalizeUpsertInput", () => {
       expect(result.input).toEqual(input);
       expect(result.applied).toEqual([]);
     }
+  });
+});
+
+describe("an update that only adds a link", () => {
+  const linkOnly = {
+    type: "req",
+    id: "REQ-a",
+    relationships: [{ from: "REQ-a", to: "SCEN-a", type: "specified_by" }],
+  };
+
+  test("is sent with empty properties, which keep what is stored", () => {
+    const result = normalizeUpsertInput(linkOnly);
+    expect(result.input).toEqual({ ...linkOnly, properties: {} });
+    expect(result.applied).toEqual([]);
+    // Without relationships too, and a {type, target} row is read as well.
+    expect(normalizeUpsertInput({ type: "req", id: "REQ-a" }).input).toEqual({
+      type: "req",
+      id: "REQ-a",
+      properties: {},
+    });
+    expect(
+      normalizeUpsertInput({
+        ...linkOnly,
+        relationships: [{ type: "specified_by", target: "SCEN-a" }],
+      }).input,
+    ).toEqual({ ...linkOnly, properties: {} });
+    // Properties that are sent stay as sent, whatever they hold.
+    expect(
+      normalizeUpsertInput({ ...linkOnly, properties: "x" }).input.properties,
+    ).toBe("x");
+  });
+
+  test("passes the schema of kb_upsert and kb_validate_upsert without a retry", () => {
+    for (const spec of [upsertSpec, validateUpsertSpec])
+      expect(
+        prepareOperationInput(
+          linkOnly,
+          spec.businessInputSchema,
+          spec.inputRecovery,
+        ),
+      ).toMatchObject({ valid: true });
   });
 });
 
@@ -409,5 +451,65 @@ describe("executeUpsertRequest with a {type, target} relationship", () => {
       deps(),
     );
     expect(result.structuredContent).toHaveProperty("aliasesApplied");
+  });
+});
+
+describe("executeUpsertRequest with a reason inside properties", () => {
+  const misplaced = (extra = {}) =>
+    ({
+      type: "req",
+      id: "REQ-a",
+      properties: { title: "A", why: "Because the audit asked.", tag: "x" },
+      document: { body: "A must hold.\n" },
+      ...extra,
+    }) as unknown as UpsertInput;
+
+  test("refuses the input as sent, with that input corrected as the retry", async () => {
+    const using = deps();
+    const error = await rejectionOf(
+      executeUpsertRequest(misplaced(), CONTEXT, using),
+    );
+    expect(using.executed).toEqual([]);
+    expect(error.code).toBe("VALIDATION_FAILED");
+    expect(error.issues).toEqual([
+      { rule: "reason_field_misplaced", field: "properties.why" },
+    ]);
+    const corrected = {
+      type: "req",
+      id: "REQ-a",
+      properties: { title: "A", tag: "x" },
+      document: { body: "A must hold.\n" },
+      why: "Because the audit asked.",
+    };
+    // Nothing the write would add (rationale, sections of the body) is in it.
+    expect(error.message).toContain(
+      `Corrected input: ${JSON.stringify(corrected)}`,
+    );
+    expect(error.retry).toMatchObject({
+      operation: "kb_upsert",
+      reason: RETRY_REASON,
+      input: corrected,
+    });
+  });
+
+  test("the dry run refuses the same way and lists the retry as its next action", async () => {
+    const using = deps();
+    const result = await executeUpsertRequest(
+      misplaced({ dryRun: true }),
+      CONTEXT,
+      using,
+    );
+    expect(using.executed).toEqual([]);
+    expect(result.structuredContent).toMatchObject({
+      valid: false,
+      errorCode: "VALIDATION_FAILED",
+      nextActions: [
+        {
+          operation: "kb_upsert",
+          required: true,
+          input: { why: "Because the audit asked.", dryRun: true },
+        },
+      ],
+    });
   });
 });

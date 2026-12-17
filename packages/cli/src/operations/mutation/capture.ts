@@ -5,6 +5,7 @@ import { requestTopicWords } from "@getkibi/agent-core/requirement-candidates";
 import { KbRejection } from "../../cli-errors.js";
 import { effectiveFirmness } from "../../decision-firmness.js";
 import {
+  contextHeadingKey,
   parseBodySections,
   reviseRequirementBody,
   withoutContextSections,
@@ -205,10 +206,8 @@ function readBody(workspaceRoot: string, source: unknown): string | undefined {
   }
 }
 
-/** The first word of a context section's heading. */
-function headingWord(heading: string): string {
-  return (heading.replace(/^[*_`\s]+/, "").split(/\W/)[0] ?? "").toLowerCase();
-}
+/** The section a context heading names ("Why this changed" is not "Why"). */
+const headingWord = contextHeadingKey;
 
 /**
  * The heading of the body's first reason section, if it has one. Only a

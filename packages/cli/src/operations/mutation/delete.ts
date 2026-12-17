@@ -7,6 +7,7 @@ import {
   OperationError,
   prefixedFailure,
 } from "../../cli-errors.js";
+import { QUERY_NO_SOLUTION_MESSAGE } from "../../prolog.js";
 import {
   parseEntityFromList,
   parseListOfLists,
@@ -475,9 +476,12 @@ export async function preflightRelationshipRemovals(
     // still safely removable through the public relationship-delete operation.
     // Only fail preflight when neither the compiled edge nor a canonical shard
     // record can prove that the requested relationship exists.
+    // A goal with no solution answers "Query failed": the relationship is not
+    // there, which the check below reports as such, not as an engine fault.
     if (
       !liveResult.success &&
       liveResult.error &&
+      liveResult.error !== QUERY_NO_SOLUTION_MESSAGE &&
       matchingShard.length === 0 &&
       !sourceRemoved
     ) {

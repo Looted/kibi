@@ -5,6 +5,7 @@ import type {
   UpsertInput,
   ValidateUpsertPayload,
 } from "../../../operations/mutation/types.js";
+import { upsertInputRecovery } from "../../../operations/mutation/upsert-input.js";
 import { executeValidateUpsert } from "../../../operations/mutation/validate-upsert.js";
 import type { OperationSpec } from "../types.js";
 import { ENTITY_TYPES } from "./mutation-schemas.js";
@@ -25,7 +26,7 @@ export const validateUpsertSpec = {
     "Validate a kb_upsert payload without mutating the KB. Use this read-only preflight before kb_upsert, especially for requirements, because it returns schema/modeling errors plus semantic advisor receipts that identify prose likely needing kb_model mode requirement or predicates, ambiguity review, or an ontology-gap observation.",
   businessInputSchema: {
     type: "object",
-    required: ["type", "id", "properties"],
+    required: ["type", "id"],
     properties: {
       type: { type: "string", enum: ENTITY_TYPES },
       id: { type: "string" },
@@ -43,6 +44,7 @@ export const validateUpsertSpec = {
   },
   requiresProlog: true,
   effects: ["kb-read"],
+  inputRecovery: upsertInputRecovery,
   execute: executeValidateUpsert,
 } as const satisfies OperationSpec<UpsertInput, ValidateUpsertPayload>;
 

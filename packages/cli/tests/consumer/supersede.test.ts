@@ -260,6 +260,24 @@ describe("kibi supersede", () => {
       approvedPlanHash: planned.data.planHash,
     });
     expect(applied.data.outcome).toBe("plan_applied");
+    // The new requirement explains why it replaced the old one, as `kibi
+    // check` requires, and the moved symbol is still compiled from the symbol
+    // manifest, not left as a transport write: both hold right after the apply,
+    // before any sync of this test.
+    const explained = ws.kibi([
+      "check",
+      "--rules",
+      "supersedes-reason-missing",
+    ]);
+    expect(explained.status, explained.stdout + explained.stderr).toBe(0);
+    expect(ws.read(`.kb/requirements/${NEW}.md`)).toMatch(
+      /## Why this changed\n\nOrganizers hit 25/,
+    );
+    const placed = (
+      ws.json(["query"], { type: "symbol" }).data as { entities: Json[] }
+    ).entities;
+    expect(placed.length).toBeGreaterThan(0);
+    for (const entity of placed) expect(entity.source).toBe(".kb/symbols.yaml");
     ws.sync();
 
     // Nothing current points at the old requirement: read the edges of every
@@ -363,6 +381,11 @@ describe("kibi supersede", () => {
     expect(
       refusal({ origin: { kind: "agent" } }).error?.message ?? "",
     ).toContain("needs the person's words");
+    // Sending firmness "default" does not lower a firm rule without them.
+    expect(
+      refusal({ origin: { kind: "agent" }, firmness: "default" }).error
+        ?.message ?? "",
+    ).toContain("needs the person's words");
     // The new id must be free; the old requirement must exist and be current.
     expect(refusal({ to: "REQ-invite-digest" }).error?.message ?? "").toContain(
       "already exists",
@@ -437,5 +460,73 @@ describe("kibi supersede", () => {
       call(ws, "supersede", { ...input, to: "REQ-invite-cap-75" }).error
         ?.message ?? "",
     ).toMatch(/already (closed|superseded)/);
+  }, 600_000);
+
+  test("leaves the old reason out when the person's words that end it are quoted", () => {
+    const ws = createConsumerWorkspace("kibi-supersede-drops-");
+    workspace = ws;
+    ws.write(
+      "src/invite.ts",
+      "export function inviteCap(): number {\n  return 25;\n}\n",
+    );
+    ws.git("add", "-A");
+    ws.git("commit", "-q", "-m", "invite fixture");
+    ws.sync();
+    const recorded = succeed(ws, "record", {
+      statement: "The invitation daily cap must be 25 per inviting user.",
+      why: "The mail provider bans senders that go over a hundred messages an hour.",
+      saidBy: "user",
+      quote: "cap the daily invites at 25 per inviting user",
+      code: [{ file: "src/invite.ts", symbol: "inviteCap" }],
+    });
+    const old = recorded.data.id as string;
+    const input: Json = {
+      from: old,
+      to: NEW,
+      statement: "The invitation daily cap must be 50 per inviting user.",
+      why: "The new mail provider has no hourly limit, so organizers can send more invitations.",
+      origin: {
+        kind: "human",
+        ref: "raise it to 50, the new mail provider does not ban anyone, the hourly limit worry is gone",
+      },
+    };
+    const reasonOf = (result: Result): string => {
+      const steps = (result.data.plan as { steps: Json[] }).steps;
+      const step = steps.find((row) => row.id === NEW) as Json;
+      return String((step.properties as Json).rationale);
+    };
+    // Without dropsReason the old reason is carried onto the new one.
+    expect(reasonOf(succeed(ws, "supersede", input))).toContain(
+      "The mail provider bans senders",
+    );
+    // With the person's words that end it, quoted in origin.ref, it is left out.
+    const dropped = succeed(ws, "supersede", {
+      ...input,
+      dropsReason: "the hourly limit worry is gone",
+    });
+    expect(reasonOf(dropped)).not.toContain("The mail provider bans senders");
+    expect(JSON.stringify(dropped.data.plan)).toContain(
+      "on the words it cites",
+    );
+
+    // A rule the agent chose becomes firm only with the person's words.
+    const chosen = succeed(ws, "record", {
+      statement: "The digest email must be sent at 08:00 UTC.",
+      why: "Organizers read their mail at the start of the day.",
+      saidBy: "agent",
+      code: [{ file: "src/invite.ts", symbol: "inviteCap" }],
+    });
+    const firmAgent = call(ws, "supersede", {
+      from: chosen.data.id,
+      to: "REQ-digest-at-nine",
+      statement: "The digest email must be sent at 09:00 UTC.",
+      why: "Organizers read their mail a little later than the agent assumed.",
+      origin: { kind: "agent" },
+      firmness: "firm",
+    });
+    expect(firmAgent.status).toBe("error");
+    expect(firmAgent.error?.message ?? "").toContain(
+      "REQ-digest-at-nine is firm, a rule the person set",
+    );
   }, 600_000);
 });

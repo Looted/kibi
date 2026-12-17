@@ -10,6 +10,7 @@ import {
   assessContext,
   bodySnippetLine,
   contextFinding,
+  contextHeadingKey,
   contextProse,
   contextSectionText,
   hasContext,
@@ -196,6 +197,41 @@ describe("reviseRequirementBody", () => {
       }),
     ).toBe(
       "New.\n\n## Context\n\nWhy it exists.\n\n### Constraint\n\nKeep nested text.\n\n## Source\n\n> fresh quote\n\nSource: T-2\n",
+    );
+  });
+
+  test("a Why this changed section is its own section, not the Why section", () => {
+    expect(contextHeadingKey("Why this changed")).toBe("why this changed");
+    expect(contextHeadingKey("**Why   This Changed**")).toBe(
+      "why this changed",
+    );
+    expect(contextHeadingKey("Why")).toBe("why");
+    expect(contextHeadingKey("Why not")).toBe("why");
+    expect(contextHeadingKey("Source: the quote")).toBe("source");
+    const body =
+      "Old.\n\n## Why this changed\n\nThe cap was too tight for launch week.\n\n## Why\n\nOld why.\n";
+    // Context goes into the Why section; the change reason stays untouched.
+    expect(
+      reviseRequirementBody({
+        existingBody: body,
+        statement: "New.",
+        context: "New why.",
+        contextHeading: "Why",
+      }),
+    ).toBe(
+      "New.\n\n## Why this changed\n\nThe cap was too tight for launch week.\n\n## Why\n\nNew why.\n",
+    );
+    // Without a Why section, context is a new Context section and the change
+    // reason is kept as written.
+    expect(
+      reviseRequirementBody({
+        existingBody:
+          "Old.\n\n## Why this changed\n\nThe cap was too tight for launch week.\n",
+        statement: "New.",
+        context: "New why.",
+      }),
+    ).toBe(
+      "New.\n\n## Why this changed\n\nThe cap was too tight for launch week.\n\n## Context\n\nNew why.\n",
     );
   });
 
