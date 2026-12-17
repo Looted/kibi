@@ -169,14 +169,27 @@ export type CaseExplain = {
   /** covered, uncovered, unspecified or waived */
   readonly coverage: string;
   readonly scenarios: readonly string[];
+  /** Tests whose recorded observations witness the case (report-only). */
+  readonly witnessedBy: readonly string[];
   /** The assumes fact a scenario would state to land in the case. */
   readonly assumption: Readonly<Record<string, unknown>>;
   readonly waiver?: { readonly reason: string; readonly approvedBy?: string };
 };
 
+/** A test saw a value in a case's class with an outcome the claim does not predict. */
+export type ContradictingWitnessExplain = {
+  readonly testId: string;
+  readonly caseId: string;
+  readonly factId: string;
+  readonly value: unknown;
+  readonly observed: string;
+  readonly predicted: string;
+};
+
 export type CasesExplain = {
   readonly status: string;
   readonly cases: readonly CaseExplain[];
+  readonly contradictingWitnesses: readonly ContradictingWitnessExplain[];
   readonly summary: Readonly<Record<string, number>>;
   readonly limitReached: boolean;
 };
@@ -446,8 +459,22 @@ function casesField(stage: unknown): { cases?: CasesExplain } {
           predicted: asString(entry.predicted),
           coverage: asString(entry.coverage),
           scenarios: asStringArray(entry.scenarios),
+          witnessedBy: asStringArray(entry.witnessedBy),
           assumption: asRecord(entry.assumption),
           ...waiverField(entry.waiver),
+        };
+      })
+    : [];
+  const contradictingWitnesses = Array.isArray(record.contradictingWitnesses)
+    ? record.contradictingWitnesses.map((item): ContradictingWitnessExplain => {
+        const entry = asRecord(item);
+        return {
+          testId: asString(entry.testId),
+          caseId: asString(entry.caseId),
+          factId: asString(entry.factId),
+          value: entry.value,
+          observed: asString(entry.observed),
+          predicted: asString(entry.predicted),
         };
       })
     : [];
@@ -456,6 +483,7 @@ function casesField(stage: unknown): { cases?: CasesExplain } {
     cases: {
       status: asString(record.status),
       cases,
+      contradictingWitnesses,
       summary: Object.fromEntries(
         Object.entries(summary).filter(
           (entry): entry is [string, number] => typeof entry[1] === "number",
@@ -477,8 +505,12 @@ function renderCases(view: RequirementProofExplainView): string[] {
   for (const row of cases.cases) {
     const where =
       row.coverage === "covered" ? ` by ${row.scenarios.join(", ")}` : "";
+    const observed =
+      row.witnessedBy.length > 0
+        ? `; observed by ${row.witnessedBy.join(", ")}`
+        : "";
     lines.push(
-      `  ${row.caseId} ${row.factId} ${row.constraint} -> ${row.predicted}: ${row.coverage}${where}`,
+      `  ${row.caseId} ${row.factId} ${row.constraint} -> ${row.predicted}: ${row.coverage}${where}${observed}`,
     );
     if (row.coverage === "uncovered" && row.predicted === "rejection")
       lines.push(
@@ -491,6 +523,29 @@ function renderCases(view: RequirementProofExplainView): string[] {
   }
   if (cases.limitReached)
     lines.push("  (some facts have more cases than the per-fact limit of 12)");
+  lines.push(...renderWitnesses(cases));
+  return lines;
+}
+
+/**
+ * Report-only: what tests observed, never part of the status.  A requirement
+ * whose tests recorded no observation gets no line, so the report says
+ * nothing about a practice the project has not adopted.
+ */
+function renderWitnesses(cases: CasesExplain): string[] {
+  const rejection = cases.cases.filter((row) => row.predicted === "rejection");
+  const lines: string[] = [];
+  const observed =
+    cases.cases.some((row) => row.witnessedBy.length > 0) ||
+    cases.contradictingWitnesses.length > 0;
+  if (observed && rejection.length > 0)
+    lines.push(
+      `  Tests observed ${rejection.filter((row) => row.witnessedBy.length > 0).length} of ${rejection.length} rejection cases`,
+    );
+  for (const row of cases.contradictingWitnesses)
+    lines.push(
+      `  ${row.testId} saw ${row.observed} at ${JSON.stringify(row.value)} for ${row.caseId} (${row.factId}), where the claim predicts ${row.predicted}`,
+    );
   return lines;
 }
 

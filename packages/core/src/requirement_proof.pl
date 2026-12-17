@@ -31,8 +31,10 @@
 :- use_module('code_certificates.pl', [code_certificate_check/2, code_certificate_digest/2]).
 :- use_module('claim_obligations.pl', [claim_obligation/3, obligation_equal/2]).
 :- use_module('model_check.pl', [model_check_obligation/4]).
-:- use_module('cases.pl', [fact_cases/3, case_covering_scenarios/3, case_dict/2, fact_case_waiver/2]).
-:- use_module('claim_mutants.pl', [fact_mutants/3, mutant_dict/2]).
+:- use_module('cases.pl', [fact_cases/3, case_covering_scenarios/3, case_dict/2, fact_case_waiver/2,
+                           observation_witnesses_case/2, observation_contradicts_case/2,
+                           observation_outcome/2]).
+:- use_module('claim_mutants.pl', [fact_mutants/3, mutant_dict/2, mutant_witnessed_by/3]).
 
 proof_version('kibi.requirement-proof.v5').
 
@@ -884,14 +886,16 @@ cases_stage(ReqId, ScenarioStage, ScenarioTestStage, Context, Stage) :-
     sort(Facts0, Facts),
     certified_claim_keys(ReqId, ScenarioTestStage, Context, Certified),
     (   get_dict(scenarios, ScenarioStage, ScenarioIds) -> true ; ScenarioIds = [] ),
-    foldl(fact_case_rows(Certified, ScenarioIds), Facts, rows([], false), rows(Rows0, LimitReached)),
+    case_witness_observations(ScenarioTestStage, Context, Observations),
+    foldl(fact_case_rows(Certified, ScenarioIds, Observations), Facts, rows([], false), rows(Rows0, LimitReached)),
     reverse(Rows0, Rows),
     include(case_row_blocking, Rows, Blocking),
     partition(case_row_waived, Blocking, WaivedRows, OpenRows),
     findall(Key, (member(Row, OpenRows), get_dict(claimKey, Row, Key)), OpenKeys),
     pending_certified_claim_keys(ScenarioTestStage, Context, OpenKeys, Pending),
     case_summary(Rows, Summary),
-    claim_mutant_report(Facts, Certified, ScenarioIds, Mutants),
+    claim_mutant_report(Facts, Certified, ScenarioIds, Observations, Mutants),
+    contradicting_witnesses(Facts, Certified, Observations, Contradicting),
     (   \+ (member(Row, Rows), get_dict(predicted, Row, rejection))
     ->  Status = not_required
     ;   OpenRows == [],
@@ -909,15 +913,19 @@ cases_stage(ReqId, ScenarioStage, ScenarioTestStage, Context, Stage) :-
         summary: Summary,
         limitReached: LimitReached,
         pendingReproofClaims: Pending,
-        mutants: Mutants
+        mutants: Mutants,
+        contradictingWitnesses: Contradicting
     }.
 
 % Mutants of the same claims (claim_mutants.pl), reported beside the cases
 % and never part of the status: how many each fact yields, how many no
 % value tells apart from the claim, how many a linked scenario kills, and
 % each survivor with the assumption and expects a scenario would need.
+% A survivor a passed test observed apart from the claim (a value in the
+% region that tells the two apart, with the outcome the claim predicts)
+% carries witnessedBy; it still counts as survived.
 % Claims a fresh certificate proves are decided at code scope already.
-claim_mutant_report(Facts, Certified, ScenarioIds, Report) :-
+claim_mutant_report(Facts, Certified, ScenarioIds, Observations, Report) :-
     findall(Mutant,
         (   member(FactId, Facts),
             fact_mutants(FactId, ScenarioIds, FactMutants),
@@ -927,32 +935,42 @@ claim_mutant_report(Facts, Certified, ScenarioIds, Report) :-
         ),
         Mutants),
     maplist(mutant_dict, Mutants, Rows),
-    include(mutant_row_status(survived), Rows, Survivors),
+    pairs_keys_values(Pairs, Mutants, Rows),
+    findall(Survivor,
+        (   member(Mutant-Row, Pairs),
+            mutant_row_status(survived, Row),
+            mutant_witnessed_by(Mutant, Observations, WitnessedBy),
+            Survivor = Row.put(witnessedBy, WitnessedBy)
+        ),
+        Survivors),
     length(Rows, Generated),
     aggregate_all(count, member(_, Survivors), Survived),
+    aggregate_all(count, (member(Survivor, Survivors), get_dict(witnessedBy, Survivor, [_|_])), Witnessed),
     aggregate_all(count, (member(Row, Rows), mutant_row_status(equivalent, Row)), Equivalent),
     aggregate_all(count, (member(Row, Rows), mutant_row_status(killed, Row)), Killed),
     Report = _{
-        summary: _{generated: Generated, equivalent: Equivalent, killed: Killed, survived: Survived},
+        summary: _{generated: Generated, equivalent: Equivalent, killed: Killed, survived: Survived,
+                   witnessed: Witnessed},
         survivors: Survivors
     }.
 
 mutant_row_status(Status, Row) :- get_dict(status, Row, Status).
 
-fact_case_rows(Certified, ScenarioIds, FactId, rows(Acc0, Limit0), rows(Acc, Limit)) :-
+fact_case_rows(Certified, ScenarioIds, Observations, FactId, rows(Acc0, Limit0), rows(Acc, Limit)) :-
     (   fact_cases(FactId, Cases, FactLimit),
         Cases = [case(_, ClaimKey, _, _, _, _, _)|_],
         \+ memberchk(ClaimKey, Certified)
     ->  fact_case_waiver(FactId, Waiver),
-        foldl(case_row(ScenarioIds, Waiver), Cases, Acc0, Acc),
+        foldl(case_row(ScenarioIds, Observations, Waiver), Cases, Acc0, Acc),
         (   FactLimit == true -> Limit = true ; Limit = Limit0 )
     ;   Acc = Acc0,
         Limit = Limit0
     ).
 
-case_row(ScenarioIds, Waiver, Case, Acc, [Row|Acc]) :-
+case_row(ScenarioIds, Observations, Waiver, Case, Acc, [Row|Acc]) :-
     case_dict(Case, Dict),
     case_covering_scenarios(ScenarioIds, Case, Covering),
+    case_witnessed_by(Observations, Case, WitnessedBy),
     (   Covering \== []
     ->  Coverage = covered
     ;   get_dict(predicted, Dict, unspecified)
@@ -961,7 +979,7 @@ case_row(ScenarioIds, Waiver, Case, Acc, [Row|Acc]) :-
     ->  Coverage = waived
     ;   Coverage = uncovered
     ),
-    Row0 = Dict.put(_{coverage: Coverage, scenarios: Covering}),
+    Row0 = Dict.put(_{coverage: Coverage, scenarios: Covering, witnessedBy: WitnessedBy}),
     % Unification, not ==: two empty dicts differ in their unbound tags.
     (   Waiver = _{} -> Row = Row0 ; Row = Row0.put(waiver, Waiver) ).
 
@@ -975,12 +993,71 @@ case_row_blocking(Row) :-
 case_row_waived(Row) :- get_dict(coverage, Row, waived).
 
 case_summary(Rows, _{generated: Generated, covered: Covered, uncovered: Uncovered,
-                     unspecified: Unspecified, waived: Waived}) :-
+                     unspecified: Unspecified, waived: Waived, witnessed: Witnessed,
+                     unwitnessedRejection: UnwitnessedRejection}) :-
     length(Rows, Generated),
+    aggregate_all(count, (member(Row, Rows), get_dict(witnessedBy, Row, [_|_])), Witnessed),
+    aggregate_all(count, (member(Row, Rows), get_dict(predicted, Row, rejection),
+                          get_dict(witnessedBy, Row, [])), UnwitnessedRejection),
     coverage_count(Rows, covered, Covered),
     coverage_count(Rows, uncovered, Uncovered),
     coverage_count(Rows, unspecified, Unspecified),
     coverage_count(Rows, waived, Waived).
+
+%% case_witness_observations(+ScenarioTestStage, +Context, -Observations)
+% What the requirement's tests observed: each case witness of a fresh, passed
+% receipt at any scope, as a dict with the test's id added.  A stale or
+% failed receipt's witnesses do not count.
+case_witness_observations(ScenarioTestStage, Context, Observations) :-
+    (   get_dict(tests, ScenarioTestStage, Tests) -> true ; Tests = [] ),
+    findall(Observation,
+        (   member(TestId, Tests),
+            test_receipt_evidence(Context, [unit, integration, end_to_end], TestId, Evidence),
+            get_dict(state, Evidence, passed),
+            get_dict(case_witnesses, Evidence, Witnesses),
+            member(Witness, Witnesses),
+            is_dict(Witness),
+            Observation = Witness.put(testId, TestId)
+        ),
+        Observations).
+
+% The tests with an observation that witnesses the case, sorted.
+case_witnessed_by(Observations, Case, TestIds) :-
+    findall(TestId,
+        (   member(Observation, Observations),
+            observation_witnesses_case(Observation, Case),
+            get_dict(testId, Observation, TestId)
+        ),
+        TestIds0),
+    sort(TestIds0, TestIds).
+
+%% contradicting_witnesses(+Facts, +Certified, +Observations, -Contradicting)
+% Observations whose value lies in a case's class but whose outcome is not
+% the one the claim predicts: the test saw the code disagree with the claim.
+contradicting_witnesses(Facts, Certified, Observations, Contradicting) :-
+    findall(Contradiction,
+        (   member(FactId, Facts),
+            fact_cases(FactId, Cases, _),
+            Cases = [case(_, ClaimKey, _, _, _, _, _)|_],
+            \+ memberchk(ClaimKey, Certified),
+            member(Case, Cases),
+            member(Observation, Observations),
+            observation_contradicts_case(Observation, Case),
+            contradiction_tuple(Observation, Case, Contradiction)
+        ),
+        Tuples0),
+    sort(Tuples0, Tuples),
+    maplist(contradiction_dict, Tuples, Contradicting).
+
+contradiction_tuple(Observation, case(CaseId, _, FactId, _, _, _, Predicted),
+                    contradiction(TestId, CaseId, FactId, Value, Outcome, Predicted)) :-
+    get_dict(testId, Observation, TestId),
+    get_dict(value, Observation, Value),
+    observation_outcome(Observation, Outcome).
+
+contradiction_dict(contradiction(TestId, CaseId, FactId, Value, Outcome, Predicted),
+                   _{testId: TestId, caseId: CaseId, factId: FactId,
+                     value: Value, observed: Outcome, predicted: Predicted}).
 
 coverage_count(Rows, Coverage, Count) :-
     aggregate_all(count, (member(Row, Rows), get_dict(coverage, Row, Coverage)), Count).
@@ -1828,7 +1905,19 @@ receipt_evidence_dict(TestId, Scope, Receipt, State, AgeSeconds, Evidence) :-
         artifactDigest: ArtifactDigest,
         ageSeconds: AgeSeconds
     },
-    receipt_kind_evidence(Receipt, State, Evidence0, Evidence).
+    receipt_kind_evidence(Receipt, State, Evidence0, Evidence1),
+    receipt_witness_fields(Receipt, Evidence1, Evidence).
+
+% The observations the receipt's test recorded (kibi.case-witness.v1), as
+% ingested onto the receipt.  An absent or empty field leaves the evidence
+% as it was.
+receipt_witness_fields(Receipt, Evidence0, Evidence) :-
+    (   inventory_entry_field(Receipt, case_witnesses, RawWitnesses),
+        inventory_entries(RawWitnesses, Witnesses),
+        Witnesses \== []
+    ->  Evidence = Evidence0.put(case_witnesses, Witnesses)
+    ;   Evidence = Evidence0
+    ).
 
 % A v2 receipt adds its contract kind and the evidence level it supports.
 % proved needs the certificate to re-check now, not only when it was
