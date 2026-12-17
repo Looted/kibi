@@ -248,7 +248,11 @@ def apply_trim(root: Path, trim: dict) -> None:
     for entry in trim["files"]:
         target = root / entry
         if not target.is_file():
-            raise ValueError(f"trim file does not exist (upstream layout changed?): {entry}")
+            siblings = sorted(p.name for p in target.parent.iterdir()) if target.parent.is_dir() else []
+            raise ValueError(
+                f"trim file does not exist (upstream layout changed?): {entry}; "
+                f"{target.parent.relative_to(root).as_posix() or '.'} holds: {', '.join(siblings)}"
+            )
         target.unlink()
 
 

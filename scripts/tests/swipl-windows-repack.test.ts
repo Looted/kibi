@@ -231,6 +231,31 @@ describe("trim and archive", () => {
     }
   });
 
+  test("apply_trim names what the folder holds when a pinned file is missing", () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "repack-trim-file-"));
+    try {
+      mkdirSync(path.join(dir, "bin"));
+      writeFileSync(path.join(dir, "bin", "b.dll"), "");
+      writeFileSync(path.join(dir, "bin", "a.dll"), "");
+      writeFileSync(path.join(dir, "README.md"), "");
+      const nested = pyError(
+        `m.apply_trim(__import__("pathlib").Path(${JSON.stringify(dir)}), {"dirs": [], "files": ["bin/gone.dll"]})`,
+      );
+      expect(nested).toContain("trim file does not exist");
+      expect(nested).toContain("bin holds: a.dll, b.dll");
+      const top = pyError(
+        `m.apply_trim(__import__("pathlib").Path(${JSON.stringify(dir)}), {"dirs": [], "files": ["Uninstall.exe"]})`,
+      );
+      expect(top).toContain(". holds: README.md, bin");
+      const noParent = pyError(
+        `m.apply_trim(__import__("pathlib").Path(${JSON.stringify(dir)}), {"dirs": [], "files": ["gone/x.dll"]})`,
+      );
+      expect(noParent).toContain("gone holds:");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test("write_archive packs regular files only, 0755 on .exe/.dll, with a sidecar", () => {
     const dir = mkdtempSync(path.join(tmpdir(), "repack-tar-"));
     try {
