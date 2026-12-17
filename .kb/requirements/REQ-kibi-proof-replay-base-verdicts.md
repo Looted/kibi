@@ -9,7 +9,8 @@ semantic_text: 'Kibi proof replay-base must give each replayed test one verdict:
 required_evidence: tested
 origin:
   kind: agent
-  ref: 'Owner request, 2026-12-17: make the replay-base output precise enough that a future gate could block on one verdict class, and measure it on Kibi''s own history before any gate.'
+  ref: 'Owner request, 2026-12-17: make the replay-base output precise enough that a future gate could block on one verdict class, and measure it on Kibi''s own history before any gate. Maintainer decision, 2026-12-17, approving the replay verdicts requirement as written: "Approve it as is".'
+  approved_by: maintainer
   recorded_at: '2026-12-17T15:21:15.256Z'
 rationale: 'Owner request, 2026-12-17: make the replay-base output precise enough that a future gate could block on one verdict class, and measure it on Kibi''s own history before any gate.'
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -68,4 +69,4 @@ Owner request, 2026-12-17: make the replay-base output precise enough that a fut
 
 ## Source
 
-> Owner request, 2026-12-17: make the replay-base output precise enough that a future gate could block on one verdict class, and measure it on Kibi's own history before any gate.
+> Owner request, 2026-12-17: make the replay-base output precise enough that a future gate could block on one verdict class, and measure it on Kibi's own history before any gate. Maintainer decision, 2026-12-17, approving the replay verdicts requirement as written: "Approve it as is".
