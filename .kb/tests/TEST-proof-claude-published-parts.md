@@ -26,23 +26,23 @@ proof_contract:
     path: /files
     select: items
   proves:
-    - CLAIM-C3823F88987EFA0A
+    - CLAIM-1C2FDAB0B06F6128
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-d3754626d97bebeb386e1eb3
+    receipt_id: PR-04bd9016ca8f968800f1e0bd
     test_id: TEST-proof-claude-published-parts
     scope: unit
     outcome: passed
-    code_snapshot: 3b48ec20b546353a08268ef73d8f23655891bb0daeb5d73ea01858404caaca01
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-16T04:46:35.329Z'
-    finished_at: '2026-12-16T05:04:32.961Z'
-    artifact_digest: e923f3ca80424ee20f79674b243b77f2d7f1a91f534220a26934ff2fded6becd
-    contract_hash: 477809eead8721206575139bbf6e79c88190e6c4164ad0769dae276740919545
-    binding_hash: 0fb7ec376f82f199f6b4a50640f53fd41ec473435e39d1080b03cd66760ca423
-    fingerprint: 22f89ba9717627f5869f842e2e3d0f70489ac6032459565f4ded2e942c8cf11d
+    code_snapshot: 62e9a1842cc5070e1a1670baaaa54c18b5b0bb051eeaf1c6716a3e90d1617550
+    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
+    started_at: '2026-12-17T14:10:17.583Z'
+    finished_at: '2026-12-17T14:10:17.796Z'
+    artifact_digest: 83fdb3266d74e3e60a1245515899ce88e4722b882d5acb711e8af3458443fc28
+    contract_hash: b889d653f467e75ae9bf59976c84a3039640b2154448329b8e76a458017fac2d
+    binding_hash: 28fef34a299d6f6999d043146c54f6c86fa5dcfee3f6438aab24a8fa0c7888b8
+    fingerprint: 945cabdffcd6d70312a3e954a95a5f05556d8014f9b88b3e2374cbf65fd61b18
     fingerprint_components:
-      contract: 477809eead8721206575139bbf6e79c88190e6c4164ad0769dae276740919545
+      contract: b889d653f467e75ae9bf59976c84a3039640b2154448329b8e76a458017fac2d
       integration: 41d3ed0ab7afab1838edccfd3c24450bd77214cd1a41cdc82378e69a99b2e84f
       command: 7c365191a875641a88c83d96feedbb95a8c54007a2602b1eaa2e7742d2ae0e24
       bindings: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
@@ -81,27 +81,27 @@ proof_receipts:
           - README.md
           - SECURITY.md
           - assets
-          - bin
           - commands
           - dist
           - hooks
+          - lib
           - skills
         sequence:
           - .claude-plugin
           - .mcp.json
           - assets
-          - bin
           - commands
           - hooks
+          - lib
           - skills
           - dist
           - README.md
           - CHANGELOG.md
           - LICENSE
           - SECURITY.md
-    certificate_digest: 4a6c5ae89a6e4b47ed5dabbb47f916a248520815f67c5c066630578eaba3361a
+    certificate_digest: df1d9ade1c899881063855b81d24501a0fdc88fcb95945708c5e81282437db30
     claim_bindings:
-      - claim_key: CLAIM-C3823F88987EFA0A
+      - claim_key: CLAIM-1C2FDAB0B06F6128
         requirement_id: REQ-claude-plugin-package
         fact_id: FACT-claude-package-published-parts
         binding: derived
@@ -111,8 +111,8 @@ proof_receipts:
           members:
             - .claude-plugin
             - .mcp.json
-            - bin
             - hooks
+            - lib
             - skills
           operator: includes
 ---

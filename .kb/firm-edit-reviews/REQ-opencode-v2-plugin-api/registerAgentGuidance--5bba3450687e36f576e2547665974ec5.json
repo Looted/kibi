@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-opencode-v2-plugin-api",
+  "sourceFile": "packages/opencode/src/opencode-v2.ts",
+  "symbol": "registerAgentGuidance",
+  "verdict": "keeps",
+  "note": "Keeps the statement and tightens its last sentence: the setup still registers on both hosts' domains, and each transform callback now logs and swallows its own failure so one domain cannot stop the others or disable the plugin; skills use whichever editor OpenCode 1.19 or 2.x offers.",
+  "statementHash": "sha256:11b484410b4cf478773b7c2c30c2d0420c24c2f0133a8db8fdd3784afe9a680a",
+  "codeHash": "sha256:2e23a1428cb79cf64b6621991e3149f4e9f49e6ae556c36c01d0d49967377ee7",
+  "startLine": 570,
+  "endLine": 603,
+  "recordedAt": "2026-12-17T16:23:57.615Z"
+}

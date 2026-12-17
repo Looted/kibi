@@ -13,7 +13,7 @@ import type { SourceSpec } from "../../../src/public/proof-sources.js";
  */
 const WORKSPACE = `${import.meta.dir}/../../../../..`;
 
-/** The kibi-claude package must publish its .claude-plugin manifest directory, its .mcp.json configuration and its bin, hooks and skills directories. */
+/** The kibi-claude package must publish its .claude-plugin manifest directory, its .mcp.json configuration and its lib, hooks and skills directories. */
 export function claudePublishedPartsCertificate(): CodeCertificate {
   return sourceCertificate({ testId: "TEST-proof-claude-published-parts" });
 }
@@ -50,7 +50,7 @@ async function expectSource(
 }
 
 describe("What the published kibi-claude package contains", () => {
-  test("The kibi-claude package must publish its .claude-plugin manifest directory, its .mcp.json configuration and its bin, hooks and skills directories", async () => {
+  test("The kibi-claude package must publish its .claude-plugin manifest directory, its .mcp.json configuration and its lib, hooks and skills directories", async () => {
     writeCodeCertificate(claudePublishedPartsCertificate());
     await expectSource(
       {
@@ -60,7 +60,7 @@ describe("What the published kibi-claude package contains", () => {
         select: "items",
       },
       "includes",
-      [".claude-plugin", ".mcp.json", "bin", "hooks", "skills"],
+      [".claude-plugin", ".mcp.json", "lib", "hooks", "skills"],
     );
   });
   test("The kibi-claude plugin must bundle the kibi-bootstrap, kibi-commit-review, kibi-decisions, kibi-freshness, kibi-provable-code, kibi-traceability and kibi-usage skills, and no others", async () => {
@@ -93,7 +93,7 @@ describe("What the published kibi-claude package contains", () => {
         select: "items",
       },
       "eq",
-      ["${CLAUDE_PLUGIN_ROOT}/bin/mcp-launcher.cjs"],
+      ["${CLAUDE_PLUGIN_ROOT}/lib/mcp-launcher.cjs"],
     );
   });
   test("The kibi-claude hooks configuration must register the SessionStart, UserPromptSubmit, PreToolUse, PostToolUse and Stop lifecycle hooks", async () => {

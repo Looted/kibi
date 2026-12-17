@@ -704,6 +704,258 @@ describe("OpenCode v2 native skills", () => {
   });
 });
 
+describe("OpenCode v2 skills through the 2.x skill editor", () => {
+  type Info = {
+    id: string;
+    name: string;
+    description?: string;
+    path: string;
+    content: string;
+  };
+  const bundledIds = () =>
+    fs
+      .readdirSync(bundledSkillsDirectory() as string)
+      .filter((name) =>
+        fs.existsSync(
+          path.join(bundledSkillsDirectory() as string, name, "SKILL.md"),
+        ),
+      )
+      .sort();
+
+  /** `@opencode/plugin` 2.4 `SkillEditor`: list, get, add, update, remove. */
+  function editorContext() {
+    const skills: Info[] = [];
+    const editor = {
+      list: () => skills,
+      get: (id: string) => skills.find((skill) => skill.id === id),
+      add: (skill: Info) => void skills.push(skill),
+      update: () => {},
+      remove: () => {},
+    };
+    const context = {
+      skill: {
+        transform: async (callback: (draft: typeof editor) => void) => {
+          callback(editor);
+          return { dispose: () => {} };
+        },
+      },
+    } as unknown as V2PluginContext;
+    return { context, skills, editor };
+  }
+
+  test("adds every bundled skill with its name, description, absolute path and body", async () => {
+    const { context, skills } = editorContext();
+    await registerSkills(context, bundledSkillsDirectory());
+    expect(skills.map((skill) => skill.id)).toEqual(bundledIds());
+    const usage = skills.find((skill) => skill.id === "kibi-usage") as Info;
+    expect(usage.name).toBe("kibi-usage");
+    expect(usage.description).toStartWith("Load before changing code");
+    expect(path.isAbsolute(usage.path)).toBe(true);
+    expect(usage.path.endsWith(path.join("kibi-usage", "SKILL.md"))).toBe(true);
+    expect(usage.content.startsWith("---")).toBe(false);
+    expect(usage.content.length).toBeGreaterThan(100);
+    // A plain (unquoted) front-matter description is read as written.
+    expect(
+      skills.find((skill) => skill.id === "kibi-freshness")?.description,
+    ).toStartWith("Check exact Git attachment");
+  });
+
+  test("a second transform adds nothing twice", async () => {
+    const { context, skills } = editorContext();
+    await registerSkills(context, bundledSkillsDirectory());
+    await registerSkills(context, bundledSkillsDirectory());
+    expect(skills).toHaveLength(bundledIds().length);
+  });
+
+  test("an editor without list still skips a skill it already has through get", async () => {
+    const { context, skills, editor } = editorContext();
+    const { list: _list, ...withoutList } = editor;
+    const bare = {
+      skill: {
+        transform: async (callback: (draft: object) => void) => {
+          callback(withoutList);
+          return { dispose: () => {} };
+        },
+      },
+    } as unknown as V2PluginContext;
+    await registerSkills(bare, bundledSkillsDirectory());
+    await registerSkills(bare, bundledSkillsDirectory());
+    expect(skills).toHaveLength(bundledIds().length);
+    expect(context).toBeDefined();
+  });
+
+  test("an editor with neither source nor add is left alone", async () => {
+    const touched: string[] = [];
+    const context = {
+      skill: {
+        transform: async (callback: (draft: object) => void) => {
+          callback({
+            list: () => {
+              touched.push("list");
+              return [];
+            },
+          });
+          return { dispose: () => {} };
+        },
+      },
+    } as unknown as V2PluginContext;
+    expect(
+      await registerSkills(context, bundledSkillsDirectory()),
+    ).toBeDefined();
+    expect(touched).toEqual([]);
+  });
+
+  test("a skills folder is read for SKILL.md files with a name only", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-skills-"));
+    try {
+      const write = (dir: string, text: string) => {
+        fs.mkdirSync(path.join(root, dir));
+        fs.writeFileSync(path.join(root, dir, "SKILL.md"), text);
+      };
+      write("a", "---\nname: alpha\ndescription: 'single'\n---\nBody A\n");
+      write("b", '---\nname: beta\ndescription: "unterminated\n---\nBody B');
+      write("c", "no front matter");
+      write("d", "---\nid: d\n---\nnameless");
+      fs.mkdirSync(path.join(root, "e"));
+      fs.writeFileSync(path.join(root, "loose.txt"), "x");
+      const { context, skills } = editorContext();
+      await registerSkills(context, root);
+      expect(
+        skills.map((skill) => [skill.id, skill.description, skill.content]),
+      ).toEqual([
+        ["alpha", "single", "Body A\n"],
+        ["beta", '"unterminated', "Body B"],
+      ]);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("a throwing editor is logged and does not reach OpenCode, and the other domains still register", async () => {
+    resetV1Loaded();
+    const lines: string[] = [];
+    _setConsoleError((...args: unknown[]) => void lines.push(args.join(" ")));
+    try {
+      const { context, registered } = fakeContext();
+      const thrown: unknown[] = [];
+      const hostile = {
+        ...context,
+        skill: {
+          transform: async (callback: (draft: object) => unknown) => {
+            try {
+              callback({
+                add: () => {
+                  throw new Error("add exploded");
+                },
+              });
+            } catch (err) {
+              thrown.push(err);
+            }
+            return { dispose: () => {} };
+          },
+        },
+        agent: {
+          transform: async (callback: (draft: object) => unknown) => {
+            try {
+              await callback({
+                list: () => {
+                  throw new Error("list exploded");
+                },
+                update: () => {},
+              });
+            } catch (err) {
+              thrown.push(err);
+            }
+            return { dispose: () => {} };
+          },
+        },
+        command: {
+          transform: async (callback: (draft: object) => unknown) => {
+            try {
+              callback({
+                add: () => {
+                  throw new Error("command exploded");
+                },
+              });
+            } catch (err) {
+              thrown.push(err);
+            }
+            return { dispose: () => {} };
+          },
+        },
+      } as unknown as V2PluginContext;
+      const plugin: typeof kibiOpencodePlugin = async () => ({
+        "experimental.chat.system.transform": async () => {},
+        "tool.execute.after": async () => {},
+        config: async (config) => {
+          (config as { command?: object }).command = {
+            "kibi-bootstrap": { template: "t" },
+          };
+        },
+      });
+      await createV2Setup(plugin)(hostile);
+      expect(thrown).toEqual([]);
+      for (const message of ["skill.transform", "command.transform"]) {
+        expect(
+          lines.some((line) => line.includes(`${message} transform failed`)),
+        ).toBe(true);
+      }
+      expect(registered.context).toBeDefined();
+      expect(registered.tool).toBeDefined();
+    } finally {
+      _setConsoleError(null);
+    }
+  });
+
+  test("an asynchronous agent callback that rejects is logged, not left unhandled", async () => {
+    const lines: string[] = [];
+    _setConsoleError((...args: unknown[]) => void lines.push(args.join(" ")));
+    try {
+      const { registerAgentGuidance } = await import("../src/opencode-v2");
+      let result: unknown;
+      const context = {
+        agent: {
+          transform: async (callback: (draft: object) => unknown) => {
+            result = callback({
+              list: () => [{ id: "build" }],
+              update: () => {
+                throw new Error("update exploded");
+              },
+            });
+            await result;
+            return { dispose: () => {} };
+          },
+        },
+      } as unknown as V2PluginContext;
+      await registerAgentGuidance(context, async (_input, output) => {
+        output.system.push("G");
+      });
+      expect(
+        lines.some((line) => line.includes("agent.transform transform failed")),
+      ).toBe(true);
+    } finally {
+      _setConsoleError(null);
+    }
+  });
+
+  test("an agent editor without list and update is left alone", async () => {
+    const { registerAgentGuidance } = await import("../src/opencode-v2");
+    let called = false;
+    const context = {
+      agent: {
+        transform: async (callback: (draft: object) => unknown) => {
+          await callback({});
+          return { dispose: () => {} };
+        },
+      },
+    } as unknown as V2PluginContext;
+    await registerAgentGuidance(context, async () => {
+      called = true;
+    });
+    expect(called).toBe(false);
+  });
+});
+
 describe("OpenCode v2 as the released plugin API offers it", () => {
   /** The domains `@opencode-ai/plugin` 1.19.6 passes to `setup`: no location, session, tool or command editor. */
   function publishedContext() {

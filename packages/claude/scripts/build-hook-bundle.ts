@@ -14,12 +14,12 @@ const bundles = [
 const checkOnly = process.argv.includes("--check");
 const outputDirectory = checkOnly
   ? await fs.mkdtemp(path.join(os.tmpdir(), "kibi-claude-hook-bundle-"))
-  : path.join(packageRoot, "bin");
+  : path.join(packageRoot, "lib");
 
 try {
   await fs.mkdir(outputDirectory, { recursive: true });
   for (const bundle of bundles) {
-    const bundlePath = path.join(packageRoot, "bin", bundle.name);
+    const bundlePath = path.join(packageRoot, "lib", bundle.name);
     const outputPath = path.join(outputDirectory, bundle.name);
     const result = await Bun.build({
       entrypoints: [path.join(packageRoot, "src", bundle.source)],
@@ -47,7 +47,7 @@ try {
       const actual = await fs.readFile(outputPath);
       if (!expected.equals(actual)) {
         throw new Error(
-          `bin/${bundle.name} is out of date; run \`bun run build:hook-bundle\``,
+          `lib/${bundle.name} is out of date; run \`bun run build:hook-bundle\``,
         );
       }
     }

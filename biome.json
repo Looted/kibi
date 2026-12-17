@@ -8,13 +8,13 @@
   "files": {
     "ignore": [
       "packages/cli/src/schemas/entity.schema.json",
-      "packages/codex/bin/hook-runner.mjs",
-      "packages/cursor/bin/hook-runner.mjs",
-      "packages/claude/bin/hook-runner.mjs",
-      "packages/claude/bin/signoff-display.mjs",
+      "packages/codex/lib/hook-runner.mjs",
+      "packages/cursor/lib/hook-runner.mjs",
+      "packages/claude/lib/hook-runner.mjs",
+      "packages/claude/lib/signoff-display.mjs",
       "packages/vibe/bin/hooks/kibi-guard.mjs",
-      "packages/antigravity/bin/hook-runner.mjs",
-      "packages/zcode/bin/hook-runner.mjs",
+      "packages/antigravity/lib/hook-runner.mjs",
+      "packages/zcode/lib/hook-runner.mjs",
       "proof/**"
     ]
   },
