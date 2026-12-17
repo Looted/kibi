@@ -321,3 +321,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0698c01423cd
+  - type: implements
+    from: SYM-record-execute-code-problems
+    to: REQ-kb-record-code-needs-symbol
+    created_at: 2026-12-13T19:33:51.721Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-29516928a241
+  - type: covered_by
+    from: SYM-record-execute-code-problems
+    to: TEST-kb-record-stated-shapes
+    created_at: 2026-12-13T19:40:07.233Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-38e656114336
+  - type: assumes
+    from: SCEN-hooks-install-sets-merge-driver
+    to: FACT-PROP-hooks-install-merge-driver-set
+    created_at: 2026-12-14T15:53:02.357Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a1967b95a7ce

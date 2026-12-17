@@ -29,6 +29,14 @@ export async function runChangedCheck(
   changed: boolean | string[],
   checkOptions: Parameters<typeof checkCommand>[0],
 ): Promise<Awaited<ReturnType<typeof checkCommand>>> {
+  // Outside a Git repository there is no index to copy: refuse like the
+  // staged gate does, with the Git-free alternative.
+  const refusal = (await import("./vcs/git-boundary.js")).refuseWithoutGit(
+    process.cwd(),
+    "commit_gate",
+    "kibi check --changed",
+  );
+  if (refusal !== null) return refusal;
   const { withChangedIndex } = await import("./traceability/changed-index.js");
   return withChangedIndex(
     process.cwd(),

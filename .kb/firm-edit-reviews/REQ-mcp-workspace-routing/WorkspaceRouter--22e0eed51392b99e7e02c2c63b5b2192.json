@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-mcp-workspace-routing",
+  "sourceFile": "packages/mcp/src/server/workspace-router.ts",
+  "symbol": "WorkspaceRouter",
+  "verdict": "keeps",
+  "note": "An attached server routes exactly as before; the added unattached mode starts only with KIBI_MCP_NO_WORKSPACE=1 and has no attached workspace to fall back to, so it refuses instead of answering from one.",
+  "statementHash": "sha256:de057c7cb4236dced57dee853fcf8ea2c40f515cc44bf6556eca9ae189a30f92",
+  "codeHash": "sha256:da714e686d1954b05b6d497c2f577a65d1c709657a016d34985ed2be1de8d590",
+  "startLine": 362,
+  "endLine": 881,
+  "recordedAt": "2026-12-15T11:27:17.914Z"
+}

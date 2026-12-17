@@ -44,7 +44,11 @@ async function packedCliEnforcesPropositionCompleteIngestion(
         title: "Direct incomplete requirement",
         status: "open",
         text_ref: "Service must retain audit records.",
-        semantic_inventory_version: "kibi.semantic-inventory.v1",
+        // A stale or missing contract field is replaced by Kibi; an inventory
+        // entry for a claim the prose does not state is still refused.
+        semantic_inventory: [
+          { claim_key: "CLAIM-0000000000000000", status: "ambiguous" },
+        ],
       },
     }),
   );
@@ -107,10 +111,20 @@ async function packedCliEnforcesPropositionCompleteIngestion(
     "Service must retain audit records.",
   );
   const incompleteSync = await kibi(sandbox, ["sync"]);
-  assert.notStrictEqual(incompleteSync.exitCode, 0);
+  // The requirement is quarantined: the rest compiles, the sync exits 0, and
+  // the output names the source and its cause.
+  assert.strictEqual(
+    incompleteSync.exitCode,
+    0,
+    `${incompleteSync.stdout}${incompleteSync.stderr}`,
+  );
   assert.match(
     `${incompleteSync.stdout}${incompleteSync.stderr}`,
-    /proposition-complete ingestion failed/,
+    /new-requirement\.md \[INVENTORY_INGESTION_FAILED\]/,
+  );
+  assert.match(
+    `${incompleteSync.stdout}${incompleteSync.stderr}`,
+    /roposition-complete ingestion failed/,
   );
 
   const requirementDir = join(sandbox.repoDir, ".kb/requirements");
@@ -339,8 +353,8 @@ async function packedSyncEnforcesLedgerOnChangedLegacyRequirement(
   );
   const changed = await kibi(sandbox, ["sync"]);
   const output = `${changed.stdout}${changed.stderr}`;
-  assert.notStrictEqual(changed.exitCode, 0, output);
-  assert.match(output, /legacy\.md: proposition-complete ingestion failed/);
+  assert.strictEqual(changed.exitCode, 0, output);
+  assert.match(output, /legacy\.md \[INVENTORY_INGESTION_FAILED\]/);
   assert.doesNotMatch(output, /untouched\.md|REQ-UNTOUCHED/);
 }
 
@@ -438,7 +452,7 @@ if (RUN_NODE_TEST_SUITE) {
       await packedCliEnforcesPropositionCompleteIngestion(sandbox);
     });
 
-    it("refuses a legacy requirement whose prose changed after the baseline", async (testContext) => {
+    it("quarantines a legacy requirement whose prose changed after the baseline", async (testContext) => {
       if (!hasProlog) {
         testContext.skip("SWI-Prolog is unavailable");
         return;

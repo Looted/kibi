@@ -306,4 +306,38 @@ describe("firm-edit reviews", () => {
     f.write(RECEIPT, keeps(UPLOAD));
     expect(firmIds(await run())).toEqual([]);
   });
+
+  test("an edit of firm code whose requirement records no reason warns, staged or in the working tree", async () => {
+    const reasonIds = (result: {
+      impactDiagnostics: readonly { id: string; blocking?: boolean }[];
+    }) =>
+      result.impactDiagnostics
+        .filter((entry) => entry.id === "firm_reason_missing")
+        .map((entry) => entry.blocking);
+    const f = repo();
+    f.write("src/upload.ts", UPLOAD);
+    const workingTree = () =>
+      analyzeChangedFileImpact({
+        workspaceRoot: f.root,
+        includeWorkingTreeDiff: true,
+      });
+    expect(reasonIds(await workingTree())).toEqual([false]);
+    f.git("add", "-A");
+    expect(
+      reasonIds(
+        await analyzeChangedFileImpact({ workspaceRoot: f.root, staged: true }),
+      ),
+    ).toEqual([false]);
+    // The reason, or the person's answer that they gave none, is on record.
+    for (const reason of [
+      "Names are how users find files.",
+      "Reason not stated.",
+    ]) {
+      f.write(
+        ".kb/requirements/REQ-upload.md",
+        `${BASE[".kb/requirements/REQ-upload.md"]}\n## Context\n\n${reason}\n`,
+      );
+      expect(reasonIds(await workingTree()), reason).toEqual([]);
+    }
+  });
 });

@@ -1,6 +1,6 @@
 ---
 title: kb_record translation, executor and equivalence tests
-status: active
+status: pending
 priority: must
 verification_scope: end_to_end
 verification_perspective: internal
@@ -20,17 +20,17 @@ id: TEST-kb-record
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-92d3ea95853b898534d2d403
+    receipt_id: PR-90f12f96afdb2739d4ed2de3
     test_id: TEST-kb-record
     scope: end_to_end
     outcome: passed
-    code_snapshot: c4e4e12fc2077ced06df16bf1e002e584ab648cae2684bb975d6db1c7d42db2c
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-09T22:48:20.495Z'
-    finished_at: '2026-12-09T22:49:08.321Z'
-    artifact_digest: 9fa822d8ebb6cebbbec1d064709fc081bb3239dd54e3a1ea82e4c11fde66a909
+    code_snapshot: 7308b992e565aaf71a02f66c8e2fbed052a1bdef62d4a5776c65f3ade02997b3
+    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
+    started_at: '2026-12-16T21:25:12.774Z'
+    finished_at: '2026-12-16T21:35:45.945Z'
+    artifact_digest: 8451b7fa94db2145f49bd8fe45a447ad6c6fc0f11f7b3780f06d282a7d5d6dd9
     contract_hash: 49cc43b4a82e92363709f289ffd169d15dfdb5202391960424bf41b3667cda4d
-    binding_hash: 577df6888f9ae793f130ffdd2993af56a899a1a03cb728580fa5be4514b5a539
+    binding_hash: 81ce4f7d50b3e6d8278139a72721c37e7ee74f5eb6eafffdf441c7be7e909baf
     fingerprint: 175adc2b64368c27e9a9cb43aeaa73208b33a68455480c05d5d42059e117d172
     fingerprint_components:
       contract: 49cc43b4a82e92363709f289ffd169d15dfdb5202391960424bf41b3667cda4d

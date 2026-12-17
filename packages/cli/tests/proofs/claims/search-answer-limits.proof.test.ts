@@ -68,14 +68,27 @@ export function searchAnswerExcerptCharsCertificate(): CodeCertificate {
   });
 }
 
-/** A requirement's reason in the kb_search answer shall be at most 280 characters. */
+/** A governing requirement's reason in the kb_search answer shall be shown whole when it is at most 1,200 characters. */
 export function searchAnswerReasonCharsCertificate(): CodeCertificate {
   return arithmeticCertificate({
     testId: "TEST-proof-search-answer-reason-chars",
-    variable: "reason_text_max_chars",
+    variable: "reason_text_whole_max_chars",
     valueType: "int",
-    assumptions: [{ operator: "eq", value: SEARCH_ANSWER_LIMITS.excerptChars }],
-    claim: { operator: "lte", value: 280 },
+    assumptions: [{ operator: "eq", value: SEARCH_ANSWER_LIMITS.reasonChars }],
+    claim: { operator: "eq", value: 1200 },
+  });
+}
+
+/** A governing requirement's statement in the kb_search answer shall be shown whole when it is at most 1,200 characters. */
+export function searchAnswerStatementCharsCertificate(): CodeCertificate {
+  return arithmeticCertificate({
+    testId: "TEST-proof-search-answer-statement-chars",
+    variable: "statement_whole_max_chars",
+    valueType: "int",
+    assumptions: [
+      { operator: "eq", value: SEARCH_ANSWER_LIMITS.statementChars },
+    ],
+    claim: { operator: "eq", value: 1200 },
   });
 }
 
@@ -105,8 +118,13 @@ describe("Search answer size limits", () => {
     expect(SEARCH_ANSWER_LIMITS.excerptChars).toBe(280);
   });
 
-  test("A requirement's reason in the kb_search answer shall be at most 280 characters", () => {
+  test("A governing requirement's reason in the kb_search answer shall be shown whole up to 1,200 characters", () => {
     writeCodeCertificate(searchAnswerReasonCharsCertificate());
-    expect(SEARCH_ANSWER_LIMITS.excerptChars).toBeLessThanOrEqual(280);
+    expect(SEARCH_ANSWER_LIMITS.reasonChars).toBe(1200);
+  });
+
+  test("A governing requirement's statement in the kb_search answer shall be shown whole up to 1,200 characters", () => {
+    writeCodeCertificate(searchAnswerStatementCharsCertificate());
+    expect(SEARCH_ANSWER_LIMITS.statementChars).toBe(1200);
   });
 });

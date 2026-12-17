@@ -26,6 +26,7 @@ import {
 } from "node:fs";
 import * as path from "node:path";
 import { sessionBriefFor } from "@getkibi/agent-core/session-brief";
+import { operationInputShapeLines } from "../public/operations/input-shapes.js";
 
 /**
  * Agent instructions travel with the repository: AGENTS.md is read by Codex,
@@ -51,7 +52,7 @@ const INSTRUCTIONS_LEAD =
  * it: whom to ask, firm-code edits, hand edits and the skill to load.
  */
 const INSTRUCTIONS_RULES: readonly string[] = [
-  "- Ask the person only for a decision: a request that conflicts with a recorded rule, a choice between behaviours, an exception, or a rule you recorded in words that say more or less than theirs. Do the steps a Kibi result lists (`nextActions`, `kb_check` findings about your change) without asking, then report them.",
+  "- Ask the person only for a decision: a request that would make a recorded rule false or defeat its why, a choice between behaviours, or a rule you recorded in words that say more or less than theirs. Do the steps a Kibi result lists (`nextActions`, `kb_check` findings about your change) without asking, then report them.",
   '- Before editing code that implements a firm requirement (a rule the person set), ask the person unless the edit keeps that rule. After the edit, record your verdict for each edited symbol with `kb_review_firm_edit` (without MCP: `kibi review-firm-edit --input -`), "keeps" or "changes"; the commit is blocked until each has a current keeps receipt.',
   "- Do not edit `.kb/` files by hand.",
 ];
@@ -83,6 +84,7 @@ export function agentInstructionsFor(noGit: boolean): string {
     "",
     ...steps,
     ...INSTRUCTIONS_RULES,
+    ...operationInputShapeLines().map((line) => `- Input: \`${line}\``),
     noGit ? NO_GIT_COMMIT_LINE : COMMIT_GATE_LINE,
     SKILL_LINE,
   ].join("\n");

@@ -1,6 +1,6 @@
 ---
 title: The Kibi MCP tool catalog holds 19 default tools and two optional ones
-status: open
+status: closed
 priority: must
 firmness: firm
 semantic_text: The default Kibi MCP tool catalog shall hold 19 tools. The optional Kibi MCP tools shall be kb_sparql_remote and kb_job_status.
@@ -32,6 +32,8 @@ logic_claims:
   - CLAIM-86C95EB0D9054676
 id: REQ-kibi-mcp-tool-catalog
 type: req
+tags:
+  - historical-status:superseded
 ---
 The default Kibi MCP tool catalog shall hold 19 tools. The optional Kibi MCP tools shall be kb_sparql_remote and kb_job_status.
 

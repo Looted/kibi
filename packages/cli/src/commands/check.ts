@@ -58,7 +58,9 @@ import {
 } from "../public/impact-diagnostics.js";
 import type { QualityDiagnostic } from "../public/impact-diagnostics.js";
 import {
+  type FirmEditReviewPlan,
   createFirmEditGateDiagnostics,
+  firmEditReviewPlan,
   treeCodeContradictions,
 } from "../public/impact/firm-edit-gate.js";
 import { stagedFirmEditGateOptions } from "../public/impact/firm-edit-staged.js";
@@ -68,9 +70,14 @@ import { EVIDENCE_FLOOR_RULE } from "../public/operations/evidence-floor.js";
 import { tagBlocks } from "../public/operations/finding-blocks.js";
 import type { MigrationPlan } from "../public/operations/migration-plan.js";
 import { nodeFilesystem, nodeGit } from "../public/operations/node-ports.js";
+import {
+  quarantineViolations,
+  recordedQuarantine,
+} from "../public/operations/source-quarantine.js";
 import type { SymbolDebt } from "../public/operations/symbol-debt.js";
 import { refreshDetachedSnapshot } from "../runtime/detached-snapshot.js";
 import { amendsRootCommit } from "../traceability/commit-amend.js";
+import { createEarlyWork } from "../traceability/early-work.js";
 import {
   KIBI_SYMBOLS_MANIFEST_PATH,
   type KibiEntityType,
@@ -155,8 +162,9 @@ import {
   cleanupTempKb,
   consultOverlay,
   createOverlayFacts,
-  createTempKb,
   projectStagedEntities,
+  projectedTempKb,
+  symbolProjection,
 } from "../traceability/temp-kb.js";
 import {
   formatCoverageViolations,
@@ -550,6 +558,14 @@ export function tagStagedFindings(
   };
 }
 
+/** The top-level firmEditReviewPlan of a gate result, when a firm edit is unreviewed. */
+function firmEditReviewPlanField(diagnostics: readonly unknown[]): {
+  firmEditReviewPlan?: FirmEditReviewPlan;
+} {
+  const plan = firmEditReviewPlan(diagnostics as readonly object[]);
+  return plan === undefined ? {} : { firmEditReviewPlan: plan };
+}
+
 export function printStagedResult(input: {
   format: "text" | "json" | undefined;
   coverage: StagedFileCoverageResult | null;
@@ -572,6 +588,10 @@ export function printStagedResult(input: {
             qualityDiagnostics,
           ),
           staged: input.coverage,
+          ...firmEditReviewPlanField([
+            ...(input.coverage?.diagnostics ?? []),
+            ...qualityDiagnostics,
+          ]),
           messages: input.messages ?? [],
           ...(input.ownerFindings !== undefined &&
           input.ownerFindings.length > 0
@@ -911,6 +931,7 @@ export async function checkCommand(
         overlayPath: string;
         prolog: PrologProcess;
       } | null = null;
+      const early = createEarlyWork();
       try {
         const snapshot = captureStagedSnapshot(process.cwd());
         // The commit gate judges the commit itself, so the Kibi level comes
@@ -1067,6 +1088,27 @@ export async function checkCommand(
             );
           clearResolvedImpactReviewAdvisories(stagedCoverage);
         }
+        // A quarantined source is a problem the project already has, so it
+        // blocks every commit, whether or not the commit touches it.
+        const quarantinedSources = recordedQuarantine(process.cwd());
+        if (quarantinedSources.length > 0) {
+          const findings = quarantineViolations(quarantinedSources);
+          printSnapshotResult({
+            format: options.format,
+            coverage: stagedCoverage,
+            violations: findings.map((finding) => ({
+              rule: finding.rule,
+              message: finding.description,
+            })),
+            messages: [
+              `${quarantinedSources.length} quarantined source(s) block this commit; kibi sync left them out of the compiled KB:`,
+              ...quarantinedSources.map(
+                (item) => `${item.source} [${item.code}]: ${item.fix}`,
+              ),
+            ],
+          });
+          return { exitCode: options.dryRun ? 0 : 1 };
+        }
         const stagedFiles = supportedStagedFiles(stagedInventory);
         if (stagedInventory.length === 0) {
           printSnapshotResult({
@@ -1132,19 +1174,76 @@ export async function checkCommand(
           snapshot.headTree,
           snapshot.readBlobs,
         );
+        // The gate's swipl processes (consistency, evidence floor, symbol
+        // rules) are independent, so they start together; each result is
+        // awaited where the sequential gate used it, and `early.settle()`
+        // disposes whatever an earlier exit left untaken.
+        const readStagedBase = (filePath: string): string | null => {
+          try {
+            return snapshot
+              .readGit(["show", `${snapshot.baseTree}:${filePath}`])
+              .toString("utf8");
+          } catch {
+            return null;
+          }
+        };
+        const stagesKb = stagesKnowledge(
+          stagedInventory.map((file) => file.path),
+        );
+        const takeConsistency = stagesKb
+          ? early.start(
+              () =>
+                collectIntroducedConsistencyViolations(
+                  snapshot,
+                  snapshotEntities,
+                  stagedRequirementRules(snapshot, {
+                    stagedPaths: markdownFiles.map((file) => file.path),
+                    knowledge: snapshotEntities,
+                    level,
+                  }) ?? undefined,
+                ),
+              async () => undefined,
+            )
+          : undefined;
+        const takeFloor =
+          "branch" in store
+            ? early.start(
+                () =>
+                  collectStagedEvidenceFloorViolations({
+                    workspaceRoot: process.cwd(),
+                    branch: store.branch,
+                    requirementIds: floorChangedRequirementIds(
+                      markdownFiles,
+                      readStagedBase,
+                    ),
+                    schemaVersion: readTreeManifest(snapshot)?.schemaVersion,
+                    stagedEntities: snapshotEntities,
+                    rules: stagedRequirementProofRules(level),
+                    documentsRemoved: stagedInventory.some(
+                      (file) =>
+                        file.path.endsWith(".md") &&
+                        (file.status === "D" || file.oldPath !== undefined),
+                    ),
+                  }),
+                async () => undefined,
+              )
+            : undefined;
+        // Only changed source files can bring symbols to validate, and the
+        // rules open only those symbols: the store starts with everything
+        // else and takes the changed symbols once they are known.
+        const symbolRules = symbolProjection(snapshotEntities);
+        const takeSymbolsKb =
+          sourceFiles.length > 0
+            ? early.start(
+                () => projectedTempKb(symbolRules.base),
+                (ctx) => cleanupTempKb(ctx.tempDir),
+              )
+            : undefined;
         // A commit must not introduce a contradiction or an infeasible
         // scenario that full `kibi check` would report on the same tree, nor
         // a requirement-scoped blocking finding on an entity it stages.
-        if (stagesKnowledge(stagedInventory.map((file) => file.path))) {
-          const consistency = await collectIntroducedConsistencyViolations(
-            snapshot,
-            snapshotEntities,
-            stagedRequirementRules(snapshot, {
-              stagedPaths: markdownFiles.map((file) => file.path),
-              knowledge: snapshotEntities,
-              level,
-            }) ?? undefined,
-          );
+        if (takeConsistency !== undefined) {
+          const consistency = await takeConsistency();
           if (consistency.length > 0) {
             printSnapshotResult({
               format: options.format,
@@ -1163,15 +1262,6 @@ export async function checkCommand(
           markdownFiles.map((file) => file.path),
           snapshotEntities,
         );
-        const readStagedBase = (filePath: string): string | null => {
-          try {
-            return snapshot
-              .readGit(["show", `${snapshot.baseTree}:${filePath}`])
-              .toString("utf8");
-          } catch {
-            return null;
-          }
-        };
         const inventoryDrift = stagedInventoryDriftViolations({
           stagedPaths: new Set(markdownFiles.map((file) => file.path)),
           snapshotEntities,
@@ -1215,20 +1305,7 @@ export async function checkCommand(
         // store holds. The floor is a verification rule: it runs at level
         // test only, and a requirement the commit adds is reported there,
         // not refused.
-        const floorFindings =
-          "branch" in store
-            ? await collectStagedEvidenceFloorViolations({
-                workspaceRoot: process.cwd(),
-                branch: store.branch,
-                requirementIds: floorChangedRequirementIds(
-                  markdownFiles,
-                  readStagedBase,
-                ),
-                schemaVersion: readTreeManifest(snapshot)?.schemaVersion,
-                stagedEntities: snapshotEntities,
-                rules: stagedRequirementProofRules(level),
-              })
-            : [];
+        const floorFindings = (await takeFloor?.()) ?? [];
         const { blocking: floor, reported: reportedFloor } =
           partitionStagedFloorFindings(
             floorFindings,
@@ -1637,8 +1714,17 @@ export async function checkCommand(
           ReturnType<typeof validateStagedSymbolCoverage>
         > = [];
         if (allSymbols.length > 0 || activeStagedSymbolEntityIds.size > 0) {
-          tempCtx = await createTempKb();
-          await projectStagedEntities(tempCtx.prolog, snapshotEntities);
+          tempCtx = await (
+            takeSymbolsKb ?? (() => projectedTempKb(symbolRules.base))
+          )();
+          await projectStagedEntities(
+            tempCtx.prolog,
+            symbolRules.select([
+              ...allSymbols.map((symbol) => symbol.id),
+              ...activeStagedSymbolEntityIds,
+            ]),
+            true,
+          );
 
           const overlayFacts = createOverlayFacts(allSymbols);
           const fs = await import("node:fs/promises");
@@ -1797,6 +1883,8 @@ export async function checkCommand(
           operationalError: message,
         });
         return { exitCode: 1 };
+      } finally {
+        await early.settle();
       }
     }
 

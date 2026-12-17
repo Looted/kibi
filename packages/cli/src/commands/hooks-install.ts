@@ -19,6 +19,11 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import * as path from "node:path";
 import { resolveGitRepository } from "../utils/git-repository-context.js";
+import {
+  MERGE_DRIVER_GAP,
+  mergeDriverSetup,
+  setMergeDriver,
+} from "../utils/merge-driver-setup.js";
 import { refuseWithoutGit } from "../vcs/git-boundary.js";
 import { detectHookManager } from "./hook-managers.js";
 import {
@@ -241,10 +246,13 @@ function isCi(env: NodeJS.ProcessEnv): boolean {
 }
 
 /**
- * `kibi hooks install`: Kibi's git hooks for this checkout, and nothing else.
+ * `kibi hooks install`: Kibi's git hooks for this checkout, and the one piece
+ * of repository config the checked-in `.gitattributes` needs: the
+ * `merge.kibi.driver` it routes the manifests to, set when it is unset.
  * With --quiet (the `prepare` script) it never fails the install that runs it
- * and prints only when it installed something: outside a Git work tree, in CI,
- * before `kibi init`, or where a hook manager owns the hooks, it does nothing.
+ * and prints only when it installed or set something: outside a Git work tree,
+ * in CI, or before `kibi init`, it does nothing, and where a hook manager owns
+ * the hooks it installs none.
  */
 export async function hooksInstallCommand(
   options: { quiet?: boolean } = {},
@@ -280,6 +288,17 @@ export async function hooksInstallCommand(
     note("Kibi is not initialized in this repository; run 'kibi init' first.");
     return done("not-initialized", quiet ? 0 : 1);
   }
+  // Not a hook: a fresh clone has the .gitattributes routing but not the
+  // repository config that names the driver, so this is where it is set.
+  const driver = setMergeDriver(context.worktreeRoot);
+  if (driver.status === "set")
+    console.log(
+      `${quiet ? "kibi: " : ""}Set merge.kibi.driver in this repository's Git config to "${driver.command}", so .kb/symbols.yaml merges resolve by record id.`,
+    );
+  else if (driver.status === "failed")
+    note(
+      `Could not set merge.kibi.driver. ${mergeDriverSetup(context.worktreeRoot, [MERGE_DRIVER_GAP])}`,
+    );
   const manager = detectHookManager(
     context.worktreeRoot,
     context.effectiveHooksDir,

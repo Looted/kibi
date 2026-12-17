@@ -61,6 +61,14 @@ import {
  * `workspace_mismatch` diagnostic in the result, so a wrong-branch answer is
  * never silent. `KIBI_WORKSPACE` (or an alias) pins the server and disables
  * routing; a routed child is itself pinned and never routes further.
+ *
+ * A server started with `KIBI_MCP_NO_WORKSPACE=1` has no workspace of its own
+ * (a host that sends no MCP roots and starts it outside any project). It
+ * still lists its tools, and answers each call from the Kibi workspace that
+ * owns the call's `workspaceRoot` (else the client's roots), through the same
+ * child pool; a call that names no workspace, or a workspace it cannot serve,
+ * is refused with an answer that says to pass `workspaceRoot`, never answered
+ * from some other workspace.
  */
 
 export const WORKSPACE_ROOT_ARGUMENT = "workspaceRoot";
@@ -68,7 +76,7 @@ export const WORKSPACE_ROOT_ARGUMENT = "workspaceRoot";
 export const WORKSPACE_ROOT_SCHEMA = {
   type: "string",
   description:
-    "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+    "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
 } as const;
 
 /** Mirror of the runtime's workspace env keys; any of them pins the server. */
@@ -79,6 +87,8 @@ const WORKSPACE_PIN_KEYS = [
 ] as const;
 const ROUTED_CHILD_ENV = "KIBI_MCP_ROUTED";
 const ROUTING_SWITCH_ENV = "KIBI_MCP_ROUTING";
+/** Set to "1" to start a server that has no workspace of its own. */
+export const NO_WORKSPACE_ENV = "KIBI_MCP_NO_WORKSPACE";
 const ROUTABLE_ROOTS_ENV = "KIBI_MCP_ROUTABLE_ROOTS";
 const KIBI_MCP_BIN = "kibi-mcp";
 /** The server's package names: the scoped one, then its earlier name. */
@@ -106,6 +116,11 @@ export type WorkspaceMismatchDiagnostic = {
 };
 
 export type RoutingDecision =
+  | {
+      /** The call was refused; `result` is the tool error that says why. */
+      readonly kind: "refused";
+      readonly result: CallToolResult;
+    }
   | {
       readonly kind: "local";
       readonly args: Record<string, unknown>;
@@ -144,6 +159,8 @@ export interface WorkspaceRouterOptions {
     workspaceRoot: string,
     name: string,
   ) => ResolvedKbDependency;
+  /** The server has no workspace of its own; see the module doc. */
+  readonly unattached?: boolean;
   readonly maxChildren?: number;
   readonly idleRetireMs?: number;
   readonly rootsTimeoutMs?: number;
@@ -389,11 +406,17 @@ export class WorkspaceRouter {
     return !isPinned(this.env);
   }
 
+  /** Whether every call must be routed because the server has no workspace. */
+  get unattached(): boolean {
+    return this.options.unattached === true && this.enabled;
+  }
+
   /** Decide where `toolName(args)` is answered; strips `workspaceRoot`. */
   async route(
     toolName: string,
     args: Record<string, unknown>,
   ): Promise<RoutingDecision> {
+    if (this.unattached) return this.routeUnattached(toolName, args);
     // Callers that never mention a workspace get their argument object back
     // untouched, so handlers see exactly what the client sent.
     if (!(WORKSPACE_ROOT_ARGUMENT in args)) {
@@ -448,6 +471,59 @@ export class WorkspaceRouter {
     const desired = workspaceFromRoots(roots, this.resolveWorkspace);
     if (!desired) return { kind: "local", args: rest };
     return this.routeTo(desired, roots[0] as string, toolName, rest);
+  }
+
+  /**
+   * Routing for a server with no workspace: the call's `workspaceRoot`, else
+   * the client's roots, names the workspace; nothing is answered locally.
+   */
+  private async routeUnattached(
+    toolName: string,
+    args: Record<string, unknown>,
+  ): Promise<RoutingDecision> {
+    const { [WORKSPACE_ROOT_ARGUMENT]: requestedRaw, ...rest } = args;
+    if (toolName === "kb_job_status") return this.routeJobPoll(rest);
+    const requested =
+      typeof requestedRaw === "string" && requestedRaw.trim().length > 0
+        ? requestedRaw.trim()
+        : undefined;
+    let resolved: string | null;
+    if (requested === undefined) {
+      const roots = await this.clientRoots();
+      resolved = workspaceFromRoots(roots, this.resolveWorkspace);
+      if (!resolved) {
+        return this.refuse(
+          `${toolName} needs a workspace: this Kibi server is not attached to a project and the client sent no MCP roots that hold one. Call it again with workspaceRoot set to the absolute path of the project (the directory that holds .kb/manifest.json).`,
+        );
+      }
+    } else {
+      resolved = this.resolveWorkspace(requested);
+      if (!resolved) {
+        return this.refuse(
+          `${toolName} was not run: no Kibi workspace (.kb/manifest.json) owns ${requested}. Call it again with workspaceRoot set to the absolute path of the Kibi project, or run the Kibi CLI from that directory.`,
+        );
+      }
+    }
+    const target = realpathOrSelf(resolved);
+    try {
+      const child = await this.childFor(target);
+      if (child) return await this.callChild(child, toolName, rest);
+      return this.refuse(
+        `${toolName} was not run: no kibi-mcp entry resolves for ${target}. Run the Kibi CLI from that directory.`,
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return this.refuse(
+        `${toolName} was not run: kibi-mcp could not be started for ${target}: ${message}`,
+      );
+    }
+  }
+
+  private refuse(text: string): RoutingDecision {
+    return {
+      kind: "refused",
+      result: { content: [{ type: "text", text }], isError: true },
+    };
   }
 
   /**
@@ -713,6 +789,7 @@ export class WorkspaceRouter {
       ...dependencyEnv,
       KIBI_WORKSPACE: root,
       [ROUTED_CHILD_ENV]: "1",
+      [NO_WORKSPACE_ENV]: undefined,
     };
     const transport = new StdioClientTransport({
       command: command.command,

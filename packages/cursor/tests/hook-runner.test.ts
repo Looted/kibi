@@ -1000,6 +1000,53 @@ describe("Cursor hook command pre-edit knowledge (end to end)", () => {
     );
   });
 
+  test("the preToolUse command also names the firm requirements of code that imports the edited file, once", async () => {
+    const workspace = cursorLinkedWorkspace();
+    const pluginData = createTempRoot("kibi-cursor-e2e-data-");
+    tempRoots.push(pluginData);
+    const write = (relativePath: string, content: string) => {
+      const target = path.join(workspace, relativePath);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, content);
+    };
+    write(
+      "src/report.ts",
+      'import { computeTotal } from "./checkout.js";\nexport const report = computeTotal;\n',
+    );
+    write(
+      ".kb/symbols.yaml",
+      `${fs.readFileSync(path.join(workspace, ".kb/symbols.yaml"), "utf8")}  - id: SYM-report\n    title: report\n    sourceFile: src/report.ts\n    relationships:\n      - type: implements\n        target: REQ-report-totals\n`,
+    );
+    write(
+      ".kb/requirements/REQ-report-totals.md",
+      "---\nid: REQ-report-totals\ntitle: Reports show checkout totals unchanged\nstatus: open\n---\n",
+    );
+    const preEdit = () =>
+      runCursorHookCommand(
+        "preToolUse",
+        {
+          hook_event_name: "preToolUse",
+          conversation_id: "cursor-down-1",
+          workspace_roots: [workspace],
+          tool_name: "StrReplace",
+          tool_input: {
+            file_path: path.join(workspace, "src/checkout.ts"),
+            old_string: "  return Math.round(total * 100) / 100;",
+            new_string: "  return total;",
+          },
+        },
+        pluginData,
+      );
+    const message =
+      (JSON.parse((await preEdit()).stdout) as CursorHookResult)
+        .agent_message ?? "";
+    expect(message).toContain(
+      "Downstream consumers with firm requirements:\n- REQ-report-totals [firm: ask before changing]: Reports show checkout totals unchanged — used by report (src/report.ts)",
+    );
+    expect(message).toEndWith(PRE_EDIT_FOLLOWUP);
+    expect(JSON.parse((await preEdit()).stdout)).toEqual({});
+  }, 30_000);
+
   test("the preToolUse command gives an edit of linked code its requirement, what it must keep true and its decision within the snippet budget", async () => {
     const workspace = cursorLinkedWorkspace();
     const pluginData = createTempRoot("kibi-cursor-e2e-data-");

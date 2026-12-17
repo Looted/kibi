@@ -8,7 +8,7 @@
         "readOnlyHint": true,
         "title": "Query Kibi entities"
       },
-      "description": "Read entities from the KB with exact filters, or ask typed fact questions. Use for lookup by id, type, tags or sourceFile, and for precise questions about modeled facts: predicate facts by name with named arguments (predicate + where), property facts of a subject (subjectKey + propertyKey), the domain view of a subject (factKind 'subject' + subjectKey: its definition, broader and narrower subjects, every current requirement about it and the claims and scenarios on it), or the catalog of facts of one kind (factKind; 'predicate_schema' lists the predicates you can ask about with their argument names and constants). Typed answers return matching fact rows plus factQuery: the schema used, distinct counts, values that do exist when nothing matched, warnings about the question and the next call to make. Read-only. Tags filter by metadata tags only, not entity IDs.",
+      "description": "Read entities with exact filters, or ask typed fact questions. Use for lookup by id, type, tags or sourceFile, and for precise questions about modeled facts: predicate facts (predicate + where), property facts of a subject (subjectKey + propertyKey), the domain view of a subject (factKind 'subject' + subjectKey), or the catalog of facts of one kind (factKind; 'predicate_schema' lists the predicates and their argument names). Typed answers return matching fact rows plus factQuery: the schema used, distinct counts, values that exist when nothing matched, warnings and the next call. Read-only. Tags filter by metadata tags only, not entity IDs.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -162,7 +162,7 @@
             "type": "object"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -209,6 +209,7 @@
                 "properties": {},
                 "type": "object"
               },
+              "otherRules": {},
               "truncated": {
                 "type": "boolean"
               },
@@ -528,7 +529,7 @@
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -572,6 +573,7 @@
                 },
                 "type": "array"
               },
+              "otherRules": {},
               "queryAnalysis": {
                 "additionalProperties": {},
                 "properties": {},
@@ -725,7 +727,7 @@
         "readOnlyHint": true,
         "title": "Inspect Kibi branch status"
       },
-      "description": "Report current branch, KB snapshot, freshness metadata, schema status, and a typed kibi.migration-plan.v2 action graph. Call it first to orient on a branch or after a failed call; use kb_check for validation findings and kb_coverage for proof status. Read-only status inspection with no mutation side effects; damaged stores are diagnosed without starting the engine.",
+      "description": "Report current branch, KB snapshot, freshness metadata, schema status, and a typed kibi.migration-plan.v2 action graph. Call it first to orient on a branch or after a failed call; use kb_check for validation findings and kb_coverage for proof status. Read-only; damaged stores are diagnosed without starting the engine.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -775,7 +777,7 @@
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -1110,7 +1112,7 @@
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -1412,7 +1414,7 @@
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -1710,7 +1712,7 @@
             "type": "array"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -2026,7 +2028,7 @@
             "type": "array"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -2454,7 +2456,7 @@
             "description": "Optional claim value: string, number, boolean, or a list of strings for a set claim."
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -2915,7 +2917,7 @@
         "readOnlyHint": false,
         "title": "Create or update Kibi entities"
       },
-      "description": "Create or update one entity and its relationships. Use it for modeling, updates and every write kb_record does not take (a newly stated rule is one kb_record call). dryRun:true validates without writing. Model prose with kb_model before hand-writing strict property or predicate facts. An update keeps what it leaves out: send the changed fields (with title and status) and only the links to add. Relationship endpoints must already exist. A requirement that contradicts a current one on the same subject is rejected; to replace it, add a `supersedes` link from the new requirement and upsert the old one with status closed. For a requirement send the statement as `document.body` and the reason as `why` (never invent one: write 'Reason not stated'); give other entities a prose body. A requirement write returns its open kb_check steps as nextActions. Side effects: writes KB; dryRun:true writes nothing.",
+      "description": "Create or update one entity and its relationships. Use it for modeling, updates and every write kb_record does not take (a newly stated rule is one kb_record call). dryRun:true validates without writing. Model prose with kb_model before hand-writing strict property or predicate facts. An update keeps what it leaves out, title and status too: send the changed fields and only the links to add. Kibi derives the semantic inventory fields. Relationship endpoints must already exist. A requirement that contradicts a current one on the same subject is rejected; to replace it, add a `supersedes` link from the new requirement and upsert the old one with status closed. For a requirement send the statement as `document.body` and the reason as `why` (never invent one: write 'Reason not stated'); give other entities a prose body. A requirement write returns its open kb_check steps as nextActions.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -2972,11 +2974,11 @@
             "type": "object"
           },
           "dryRun": {
-            "description": "Validate and preview without writing the KB or workspace; use it as the preflight before the real write.",
+            "description": "Validate and preview; writes nothing. Use it as the preflight.",
             "type": "boolean"
           },
           "id": {
-            "description": "Unique entity ID named by the behavior it governs (<TYPE>-<area>-<behavior>); an existing ID updates the entity.",
+            "description": "Entity ID named by the behavior it governs (<TYPE>-<area>-<behavior>); an existing ID updates it.",
             "type": "string"
           },
           "implementedBy": {
@@ -3007,7 +3009,7 @@
             "type": "array"
           },
           "plannedFacts": {
-            "description": "dryRun only: fact payloads (e.g. kb_model applyPlan entries) staged before this one, so their links resolve.",
+            "description": "Fact payloads (e.g. kb_model applyPlan entries) written before this one, atomically; dryRun only previews.",
             "items": {
               "additionalProperties": {},
               "properties": {
@@ -3021,20 +3023,20 @@
                   "type": "object"
                 },
                 "relationships": {
-                  "description": "Optional relationship rows to create in the same call; asserts edges in the KB.",
+                  "description": "Relationship rows to create in this call.",
                   "items": {
                     "additionalProperties": {},
                     "properties": {
                       "from": {
-                        "description": "Source entity ID (must exist). Example: 'SYM-login-handler'.",
+                        "description": "Source entity ID (must exist).",
                         "type": "string"
                       },
                       "to": {
-                        "description": "Target entity ID (must exist). Example: 'REQ-cli-gc'.",
+                        "description": "Target entity ID (must exist).",
                         "type": "string"
                       },
                       "type": {
-                        "description": "Relationship type, e.g. implements (symbol->req), verified_by (req/scenario->test), executable_for (symbol->test).",
+                        "description": "Relationship type, e.g. implements (symbol->req), verified_by (req->test).",
                         "enum": [
                           "depends_on",
                           "specified_by",
@@ -3095,7 +3097,7 @@
                 }
               }
             ],
-            "description": "Entity fields; must include title and status. Fact, symbol, test and proof fields: kibi-usage resource operation-fields.",
+            "description": "Entity fields; title, status (kept on update). Fact, symbol, test, proof fields: kibi-usage resource operation-fields.",
             "properties": {
               "approval_ref": {
                 "description": "Requirement-only. Optional reference to the exception's approval decision record.",
@@ -3113,7 +3115,7 @@
                 "type": "string"
               },
               "links": {
-                "description": "Optional references. Example: ['REQ-cli-gc','https://example.com/spec'].",
+                "description": "Optional references (entity ids, URLs).",
                 "items": {
                   "type": "string"
                 },
@@ -3150,11 +3152,11 @@
                 "type": "object"
               },
               "priority": {
-                "description": "Optional priority label. Example: 'high'.",
+                "description": "Optional priority label.",
                 "type": "string"
               },
               "rationale": {
-                "description": "Requirement-only: why it exists, in the stater's words; send it in the same write when they gave one, never invent one.",
+                "description": "Requirement-only: why it exists, in their words; never invent one.",
                 "minLength": 1,
                 "type": "string"
               },
@@ -3172,11 +3174,11 @@
                 "type": "string"
               },
               "status": {
-                "description": "Required lifecycle state; allowed values depend on the entity type. Examples: 'open', 'passing', 'accepted'.",
+                "description": "Lifecycle state; allowed values depend on the entity type (open, passing, accepted).",
                 "type": "string"
               },
               "symbol_role": {
-                "description": "Optional role classification for symbol entities. Example: 'behavioral'.",
+                "description": "Optional role of a symbol entity.",
                 "enum": [
                   "behavioral",
                   "structural",
@@ -3188,14 +3190,14 @@
                 "type": "string"
               },
               "tags": {
-                "description": "Optional categorization tags. Example: ['security','api'].",
+                "description": "Optional categorization tags.",
                 "items": {
                   "type": "string"
                 },
                 "type": "array"
               },
               "text_ref": {
-                "description": "Optional text anchor/reference. Example: 'requirements.md#L40'.",
+                "description": "Optional text anchor, e.g. requirements.md#L40.",
                 "type": "string"
               },
               "title": {
@@ -3203,24 +3205,23 @@
                 "type": "string"
               }
             },
-            "required": ["title", "status"],
             "type": "object"
           },
           "relationships": {
-            "description": "Optional relationship rows to create in the same call; asserts edges in the KB.",
+            "description": "Relationship rows to create in this call.",
             "items": {
               "additionalProperties": {},
               "properties": {
                 "from": {
-                  "description": "Source entity ID (must exist). Example: 'SYM-login-handler'.",
+                  "description": "Source entity ID (must exist).",
                   "type": "string"
                 },
                 "to": {
-                  "description": "Target entity ID (must exist). Example: 'REQ-cli-gc'.",
+                  "description": "Target entity ID (must exist).",
                   "type": "string"
                 },
                 "type": {
-                  "description": "Relationship type, e.g. implements (symbol->req), verified_by (req/scenario->test), executable_for (symbol->test).",
+                  "description": "Relationship type, e.g. implements (symbol->req), verified_by (req->test).",
                   "enum": [
                     "depends_on",
                     "specified_by",
@@ -3251,8 +3252,29 @@
             },
             "type": "array"
           },
+          "removeRelationships": {
+            "description": "Relationships {type, from, to} to remove in the same atomic write (store, shards, authored sources).",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "from": {
+                  "type": "string"
+                },
+                "to": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                }
+              },
+              "required": ["type", "from", "to"],
+              "type": "object"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
           "type": {
-            "description": "Entity type to create/update. Allowed: req, scenario, test, adr, flag, event, symbol, fact. Example: 'req'.",
+            "description": "Entity type to create or update.",
             "enum": [
               "req",
               "scenario",
@@ -3271,7 +3293,7 @@
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -3288,8 +3310,15 @@
               {
                 "additionalProperties": false,
                 "properties": {
+                  "aliasesApplied": {
+                    "description": "Input read in another shape, one line each (a {type, target} relationship read as {from, to, type}).",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
                   "approvalsNeeded": {
-                    "description": "For a requirement below its evidence floor: every decision only a person can make before it reaches the floor, to ask in one question.",
+                    "description": "Decisions only a person can make before a requirement reaches its evidence floor.",
                     "items": {
                       "additionalProperties": {},
                       "properties": {},
@@ -3298,7 +3327,7 @@
                     "type": "array"
                   },
                   "claimKey": {
-                    "description": "For a fact with claim_text: the stored claim_key, derived from claim_text when the payload did not supply it.",
+                    "description": "A fact's stored claim_key, derived from claim_text when not sent.",
                     "type": "string"
                   },
                   "contradictionCheck": {
@@ -3310,6 +3339,15 @@
                     "maximum": 9007199254740991,
                     "minimum": -9007199254740991,
                     "type": "integer"
+                  },
+                  "derivedFields": {
+                    "description": "Each value Kibi computed instead of refusing the write: {field, action: filled|replaced|ignored}.",
+                    "items": {
+                      "additionalProperties": {},
+                      "properties": {},
+                      "type": "object"
+                    },
+                    "type": "array"
                   },
                   "effectFailures": {
                     "items": {
@@ -3359,6 +3397,15 @@
                     "minimum": -9007199254740991,
                     "type": "integer"
                   },
+                  "removedRelationships": {
+                    "description": "Relationships removed, each {type, from, to}.",
+                    "items": {
+                      "additionalProperties": {},
+                      "properties": {},
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
                   "semanticAdvisor": {
                     "additionalProperties": {},
                     "properties": {},
@@ -3380,6 +3427,13 @@
                     },
                     "type": "array"
                   },
+                  "stagedFacts": {
+                    "description": "Planned facts written ahead of the payload.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
                   "status": {
                     "type": "string"
                   },
@@ -3398,6 +3452,20 @@
               {
                 "additionalProperties": false,
                 "properties": {
+                  "aliasesApplied": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "derivedFields": {
+                    "items": {
+                      "additionalProperties": {},
+                      "properties": {},
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
                   "dryRun": {
                     "const": true,
                     "type": "boolean"
@@ -3449,6 +3517,14 @@
                     "additionalProperties": {},
                     "properties": {},
                     "type": "object"
+                  },
+                  "removedRelationships": {
+                    "items": {
+                      "additionalProperties": {},
+                      "properties": {},
+                      "type": "object"
+                    },
+                    "type": "array"
                   },
                   "semanticAdvisor": {
                     "anyOf": [
@@ -3628,7 +3704,7 @@
         "readOnlyHint": false,
         "title": "Record a stated rule"
       },
-      "description": "Record a rule as it is stated: statement, why, restsOn, saidBy, quote, code and an optional test. Kibi writes it as one kb_upsert payload and returns the commit gate's verdict (commitAllowed, findings with blocks) and the steps left as nextActions. dryRun:true returns the payload and writes nothing. Facts, links, updates and other modeling: kb_upsert.",
+      "description": "Record a rule as it is stated. Kibi writes it as one kb_upsert payload and returns the commit gate's verdict and the steps left as nextActions. A duplicate returns the existing requirement. Facts, links, updates and other modeling: kb_upsert.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -3673,7 +3749,7 @@
           "code": {
             "description": "Declarations that implement it, each {file, symbol}.",
             "items": {
-              "additionalProperties": {},
+              "additionalProperties": false,
               "properties": {
                 "file": {
                   "minLength": 1,
@@ -3684,14 +3760,14 @@
                   "type": "string"
                 }
               },
-              "required": ["file", "symbol"],
+              "required": ["file"],
               "type": "object"
             },
             "minItems": 1,
             "type": "array"
           },
           "dryRun": {
-            "description": "Return the kb_upsert payload; write nothing.",
+            "description": "Write nothing; return the payload.",
             "type": "boolean"
           },
           "quote": {
@@ -3717,8 +3793,15 @@
             "pattern": "\\S",
             "type": "string"
           },
+          "supersedes": {
+            "description": "Replaced ids.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "test": {
-            "description": "An existing TEST id that checks it.",
+            "description": "An existing TEST entity id (TEST-...), not a file path.",
             "minLength": 1,
             "type": "string"
           },
@@ -3728,7 +3811,7 @@
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -3743,6 +3826,12 @@
           "data": {
             "additionalProperties": false,
             "properties": {
+              "aliasesApplied": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
               "approvalsNeeded": {
                 "items": {
                   "additionalProperties": {},
@@ -3770,6 +3859,17 @@
                   "additionalProperties": {},
                   "properties": {},
                   "type": "object"
+                },
+                "type": "array"
+              },
+              "normalizedInput": {
+                "additionalProperties": {},
+                "properties": {},
+                "type": "object"
+              },
+              "notRecorded": {
+                "items": {
+                  "type": "string"
                 },
                 "type": "array"
               },
@@ -3809,7 +3909,7 @@
                 "type": "object"
               }
             },
-            "required": ["id", "upsert"],
+            "required": ["id"],
             "type": "object"
           },
           "diagnostics": {
@@ -4023,7 +4123,7 @@
             "type": "array"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -4275,7 +4375,7 @@
         "readOnlyHint": true,
         "title": "Validate Kibi knowledge base"
       },
-      "description": "Run KB validation rules and return violations, quality diagnostics, and typed kibi.migration-plan.v2 actions. Use before or after mutations and after source edits; checks remain read-only and never infer or apply actions from prose suggestions.",
+      "description": "Run KB validation rules and return violations, quality diagnostics and typed kibi.migration-plan.v2 actions. Read-only: use it before or after mutations and after source edits; it never infers or applies actions from prose.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -4326,7 +4426,7 @@
             "type": "boolean"
           },
           "includeImpactDiagnostics": {
-            "description": "When true, include changed-file impact diagnostics (granularity, ownership, statements to verify) in the output.",
+            "description": "Include changed-file impact diagnostics (granularity, ownership, statements to verify).",
             "type": "boolean"
           },
           "includeMigrationPlan": {
@@ -4342,7 +4442,7 @@
             "type": "boolean"
           },
           "maxDiagnostics": {
-            "description": "Optional maximum number of impact diagnostics to return. Graph validation violations are not capped by this value.",
+            "description": "Maximum impact diagnostics to return; graph violations are never capped.",
             "maximum": 9007199254740991,
             "minimum": 0,
             "type": "integer"
@@ -4372,7 +4472,7 @@
             "type": "boolean"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -4423,8 +4523,14 @@
                     },
                     "type": "array"
                   },
+                  "firmEditReviewPlan": {
+                    "additionalProperties": {},
+                    "description": "changed:true only. One kb_review_firm_edit input per firm_edit_unreviewed finding; fill each note and statementVersion.",
+                    "properties": {},
+                    "type": "object"
+                  },
                   "impactAdvice": {
-                    "description": "Advice that impact diagnostics share, once each. An impact diagnostic whose advice is an index into this list carries no suggestion of its own.",
+                    "description": "Advice that impact diagnostics share; a diagnostic whose advice is an index into this list has no suggestion of its own.",
                     "items": {
                       "type": "string"
                     },
@@ -4499,7 +4605,7 @@
                   },
                   "symbolDebt": {
                     "additionalProperties": false,
-                    "description": "Unscoped checks only. Declarations without a symbol record in source files that have at least one record, as counts; files lists them only with includeSymbolDebt. Non-blocking: the staged gate judges them only when a commit adds or changes them.",
+                    "description": "Unscoped checks only. Declarations without a symbol record, as counts; files lists them with includeSymbolDebt. Non-blocking.",
                     "properties": {
                       "fileCount": {
                         "maximum": 9007199254740991,
@@ -4599,7 +4705,7 @@
                 "type": "object"
               }
             ],
-            "description": "Synchronous check payload, or a kibi.job.v1 receipt when async:true detached the check into a background job (poll kb_job_status with the jobId)."
+            "description": "Check payload, or a kibi.job.v1 receipt when async:true (poll kb_job_status)."
           },
           "diagnostics": {
             "items": {
@@ -4823,7 +4929,7 @@
             "type": "boolean"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -4859,6 +4965,7 @@
               "dryRun": {
                 "type": "boolean"
               },
+              "otherRules": {},
               "receipts": {
                 "items": {
                   "additionalProperties": {},
@@ -5057,7 +5164,7 @@
             "description": "{\"kind\":\"staged\"} for the staged snapshot, or {\"kind\":\"diff\",\"baseCommit\",\"headCommit\"} with full hashes."
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -5625,7 +5732,7 @@
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -5819,7 +5926,7 @@
         "readOnlyHint": true,
         "title": "Plan Kibi bootstrap"
       },
-      "description": "Generate a deterministic, snapshot-bound kibi.bootstrap-plan.v1 for repository onboarding. Use it only to onboard a repository whose KB is empty or incomplete (the kibi-bootstrap skill drives it); for a change in an onboarded project use kb_compile_intent. Read-only analysis of the repository plus any declared knowledge sources and cited intent claims returns evidence, bounded context questions, exact dependency-ordered actions, a canonical plan hash, and no mutation side effects.",
+      "description": "Generate a deterministic, snapshot-bound kibi.bootstrap-plan.v1 for repository onboarding. Use it only to onboard a repository whose KB is empty or incomplete (the kibi-bootstrap skill drives it); for a change in an onboarded project use kb_compile_intent. Read-only: returns evidence, bounded context questions, exact dependency-ordered actions and a canonical plan hash, with no mutation side effects.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -6065,7 +6172,7 @@
             "type": "number"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -6342,7 +6449,7 @@
         "readOnlyHint": true,
         "title": "Compile Kibi change intent"
       },
-      "description": "Compile complete change intent into a deterministic, snapshot-bound read-only plan. Use it before editing code for a change request that may touch several requirements; use kb_model for one requirement's prose and kb_plan_bootstrap for first-time onboarding. Reuses intent-aware discovery and semantic modeling, accounts for every proposition, reports contradiction witnesses, proposes traceability links, and emits dependency-ordered kb_upsert-style steps only for resolved typed claims. contradictionAnalysis.outcome is no_conflict only when the check could decide: an unmodeled proposition or a related current requirement without logic leaves it unresolved with reasons and reviewCandidates to compare and judge through conflictReviews. No mutation side effects.",
+      "description": "Compile complete change intent into a deterministic, snapshot-bound read-only plan. Use it before editing code for a change request that may touch several requirements; use kb_model for one requirement's prose and kb_plan_bootstrap for first-time onboarding. Reuses intent-aware discovery and semantic modeling, accounts for every proposition, reports contradiction witnesses, proposes traceability links, and emits dependency-ordered kb_upsert-style steps only for resolved typed claims. A plan that rewrites a firm requirement's statement is needs_review, never ready: ask the person. Apply a ready plan with kb_apply_plan {approvedPlanHash}. contradictionAnalysis.outcome is no_conflict only when the check could decide: an unmodeled proposition or a related current requirement without logic leaves it unresolved with reasons and reviewCandidates to compare and judge through conflictReviews. No mutation side effects.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -6640,7 +6747,7 @@
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -6680,6 +6787,14 @@
                 "additionalProperties": {},
                 "properties": {},
                 "type": "object"
+              },
+              "nextActions": {
+                "items": {
+                  "additionalProperties": {},
+                  "properties": {},
+                  "type": "object"
+                },
+                "type": "array"
               },
               "planHash": {
                 "type": "string"
@@ -6845,7 +6960,7 @@
         "readOnlyHint": false,
         "title": "Apply an approved Kibi plan"
       },
-      "description": "Apply an explicitly approved kibi.bootstrap-plan.v1, kibi.compile-plan.v1, kibi.migration-plan.v2, or entity-deletion plan after revalidating its canonical hash and live snapshots. Compile plans apply all-or-nothing: a durable journal records every source write and store mutation before the first write, all steps commit in one store transaction, and an interrupted application is completed or rolled back by the next mutating call. Bootstrap actions are dependency-ordered, sequential, source-first, and recoverable from a typed journal.",
+      "description": "Apply an explicitly approved kibi.bootstrap-plan.v1, kibi.compile-plan.v1, kibi.migration-plan.v2, or entity-deletion plan after revalidating its canonical hash and live snapshots. Compile plans apply all-or-nothing: a durable journal records every write before the first one, all steps commit in one store transaction, and an interrupted application is completed or rolled back by the next mutating call. Bootstrap actions are dependency-ordered, sequential, source-first and recoverable.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": {},
@@ -6896,7 +7011,7 @@
             "type": "array"
           },
           "approvedPlanHash": {
-            "description": "Exact SHA-256 planHash returned by kb_plan_bootstrap, kb_compile_intent, or another approved plan after human review.",
+            "description": "The planHash kb_compile_intent returned; alone, it applies that kept plan.",
             "pattern": "^[a-fA-F0-9]{64}$",
             "type": "string"
           },
@@ -6916,7 +7031,7 @@
             "type": "string"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },
@@ -7164,6 +7279,409 @@
           },
           "resultVersion": {
             "const": "kibi.kb_apply_plan.v1",
+            "type": "string"
+          },
+          "status": {
+            "enum": ["success", "committed_with_repairs", "error"],
+            "type": "string"
+          }
+        },
+        "required": [
+          "kibiProtocol",
+          "operation",
+          "resultVersion",
+          "status",
+          "data",
+          "effects",
+          "diagnostics",
+          "nextActions"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Supersede a Kibi requirement"
+      },
+      "description": "Replace a requirement with a new one in two calls. The first returns a hash-bound plan and writes nothing: moved links, tests to prove again, and every source line that tags the old id (source files are never edited). Repeat with approvedPlanHash to apply it all-or-nothing; a stale hash writes nothing. A firm rule needs the person's words in origin.ref. Moved links and scenarios are listed as reviewRequired: confirm each against the new statement.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "_diagnostic_telemetry": {
+            "additionalProperties": {},
+            "description": "REQUIRED when diagnostic mode is on. Provide self-reflection metadata about this tool call.",
+            "properties": {
+              "actor_id": {
+                "description": "Optional opaque actor identifier used to prevent evidence from a different actor being correlated with this call. Do not put personal data in this field.",
+                "type": "string"
+              },
+              "attempt_number": {
+                "description": "If you are retrying this exact task because a previous tool call failed or returned empty results, increment this number (start at 1).",
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer"
+              },
+              "confidence_score": {
+                "description": "A score from 0.0 to 1.0 representing your confidence that the exact parameters, IDs, or tags you provided will yield a successful result.",
+                "type": "number"
+              },
+              "is_autonomous": {
+                "description": "Set to TRUE if you are calling this tool on your own initiative to retrieve context. Set to FALSE if the user explicitly commanded you to use the knowledge base.",
+                "type": "boolean"
+              },
+              "missing_context": {
+                "description": "If you had to split your task into multiple steps because this tool lacks a specific filtering or querying capability, describe what parameter is missing. Otherwise, leave empty.",
+                "type": "string"
+              },
+              "reasoning": {
+                "description": "A brief, 1-2 sentence internal thought explaining exactly why you are calling this tool right now and what information you expect to get.",
+                "type": "string"
+              },
+              "session_id": {
+                "description": "Optional opaque workflow-session identifier used to correlate advisor, preflight, mutation, coverage, and verification evidence. Do not put personal data in this field.",
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "approvedPlanHash": {
+            "description": "The planHash a prior call returned; applied only while the hash still matches.",
+            "pattern": "^[a-fA-F0-9]{64}$",
+            "type": "string"
+          },
+          "dropsReason": {
+            "description": "Words the person said that end the old requirement's reason; quoted in origin.ref.",
+            "type": "string"
+          },
+          "dryRun": {
+            "description": "Preview the plan and write nothing (the call without approvedPlanHash does the same).",
+            "type": "boolean"
+          },
+          "firmness": {
+            "description": "Defaults to the old requirement's firmness.",
+            "enum": ["firm", "default", "exploratory"],
+            "type": "string"
+          },
+          "from": {
+            "description": "The current requirement being replaced.",
+            "pattern": "^REQ-[A-Za-z0-9._-]+$",
+            "type": "string"
+          },
+          "keep": {
+            "description": "Links to the old requirement that stay on it instead of moving, each {type, from, to} exactly as the plan lists them.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "from": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "to": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "type": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": ["type", "from", "to"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "origin": {
+            "additionalProperties": false,
+            "description": "Where the new rule comes from. A firm rule needs kind human and the person's words in ref.",
+            "properties": {
+              "approved_by": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": ["human", "agent"],
+                "type": "string"
+              },
+              "ref": {
+                "type": "string"
+              }
+            },
+            "required": ["kind"],
+            "type": "object"
+          },
+          "plannedFacts": {
+            "description": "Fact payloads (e.g. kb_model applyPlan entries) written before this one, atomically; dryRun only previews.",
+            "items": {
+              "additionalProperties": {},
+              "properties": {
+                "id": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "properties": {
+                  "additionalProperties": {},
+                  "properties": {},
+                  "type": "object"
+                },
+                "relationships": {
+                  "description": "Relationship rows to create in this call.",
+                  "items": {
+                    "additionalProperties": {},
+                    "properties": {
+                      "from": {
+                        "description": "Source entity ID (must exist).",
+                        "type": "string"
+                      },
+                      "to": {
+                        "description": "Target entity ID (must exist).",
+                        "type": "string"
+                      },
+                      "type": {
+                        "description": "Relationship type, e.g. implements (symbol->req), verified_by (req->test).",
+                        "enum": [
+                          "depends_on",
+                          "specified_by",
+                          "verified_by",
+                          "validates",
+                          "implements",
+                          "covered_by",
+                          "executable_for",
+                          "constrained_by",
+                          "constrains",
+                          "requires_property",
+                          "requires_predicate",
+                          "requires_rule",
+                          "guards",
+                          "publishes",
+                          "consumes",
+                          "supersedes",
+                          "restates",
+                          "assumes",
+                          "exempts",
+                          "relates_to"
+                        ],
+                        "type": "string"
+                      }
+                    },
+                    "required": ["type", "from", "to"],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "type": {
+                  "const": "fact",
+                  "type": "string"
+                }
+              },
+              "required": ["type", "id", "properties"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "rests_on": {
+            "description": "What the rule rests on. Left out, the old assumptions carry over; [] clears them.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "statement": {
+            "description": "The new rule as one statement; it becomes the new requirement's body.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "to": {
+            "description": "The id of the new requirement. It must not exist yet.",
+            "pattern": "^REQ-[A-Za-z0-9._-]+$",
+            "type": "string"
+          },
+          "why": {
+            "description": "Why the rule changed, in at least 12 words naming the evidence or the person's instruction.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "workspaceRoot": {
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
+            "type": "string"
+          }
+        },
+        "required": ["from", "to", "statement", "why", "origin"],
+        "type": "object"
+      },
+      "name": "kb_supersede",
+      "outputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "additionalProperties": false,
+            "properties": {
+              "applied": {
+                "additionalProperties": {},
+                "properties": {},
+                "type": "object"
+              },
+              "diagnostics": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "from": {
+                "type": "string"
+              },
+              "nextActions": {
+                "items": {
+                  "additionalProperties": {},
+                  "properties": {},
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              "outcome": {
+                "description": "plan_returned: the plan came back and nothing was written; nextActions[0].input is the call that applies it. plan_applied: approvedPlanHash matched and the plan was applied. dry_run: dryRun:true previewed the plan and nothing was written.",
+                "enum": ["plan_returned", "plan_applied", "dry_run"],
+                "type": "string"
+              },
+              "plan": {
+                "additionalProperties": {},
+                "properties": {},
+                "type": "object"
+              },
+              "planHash": {
+                "type": "string"
+              },
+              "skippedEffects": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "status": {
+                "enum": ["ready", "blocked"],
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              },
+              "written": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "outcome",
+              "from",
+              "to",
+              "planHash",
+              "status",
+              "plan",
+              "written"
+            ],
+            "type": "object"
+          },
+          "diagnostics": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "category": {
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                },
+                "detail": {},
+                "file": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "severity": {
+                  "enum": ["info", "warning", "error"],
+                  "type": "string"
+                },
+                "suggestion": {
+                  "type": "string"
+                }
+              },
+              "required": ["message"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "effects": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "detail": {},
+                "errorCode": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "status": {
+                  "enum": ["completed", "failed", "not_applicable"],
+                  "type": "string"
+                }
+              },
+              "required": ["kind", "status"],
+              "type": "object"
+            },
+            "minItems": 2,
+            "type": "array"
+          },
+          "error": {
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "details": {},
+              "message": {
+                "type": "string"
+              },
+              "retryable": {
+                "type": "boolean"
+              }
+            },
+            "required": ["code", "message", "retryable"],
+            "type": "object"
+          },
+          "kibiProtocol": {
+            "const": 1,
+            "type": "number"
+          },
+          "nextActions": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "input": {},
+                "operation": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "required": {
+                  "type": "boolean"
+                }
+              },
+              "required": ["operation", "reason", "required"],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "operation": {
+            "const": "kb_supersede",
+            "type": "string"
+          },
+          "resultVersion": {
+            "const": "kibi.kb_supersede.v1",
             "type": "string"
           },
           "status": {
@@ -7440,7 +7958,7 @@
             "type": "array"
           },
           "workspaceRoot": {
-            "description": "Optional absolute path of the workspace this call is about, such as your git worktree, when it is not the server's.",
+            "description": "Absolute path of this call's workspace, such as your git worktree, when it is not the server's.",
             "type": "string"
           }
         },

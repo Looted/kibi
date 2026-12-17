@@ -42,14 +42,28 @@ import {
 import {
   carrySupersededAssumptions,
   droppedStopgapNote,
+  exceptionFootingAction,
+  exceptionFootingInput,
   noteActions,
   stopgapNote,
 } from "./assumptions.js";
+import { closingWordNote } from "./closing-words.js";
 import {
   entityContextWarnings,
   upsertDocumentBody,
 } from "./context-warning.js";
-import { buildUpsertCommitGoal, upsertFailure } from "./contradictions.js";
+import {
+  buildUpsertBatchCommitGoal,
+  buildUpsertCommitGoal,
+  parseUpsertChangeKinds,
+  upsertFailure,
+} from "./contradictions.js";
+import {
+  type DerivedFieldReport,
+  derivedFieldReport,
+  inheritStoredIdentity,
+  withoutDerivedContract,
+} from "./derived-fields.js";
 import { assertFirmDecisionUnchanged } from "./firm-decision-guard.js";
 import { inventoryCommitWarnings } from "./inventory-commit-warning.js";
 import { assertRequiredEvidenceFitsLevel } from "./level-evidence-guard.js";
@@ -63,6 +77,7 @@ import {
 import { assertPredicateArgumentVocabulary } from "./predicate-vocabulary-guard.js";
 import { quantityWarnings } from "./quantity-warnings.js";
 import { reasonNotes } from "./reason-note.js";
+import { assertReasonFieldsPlaced } from "./reason-placement.js";
 import {
   existingRelationships,
   validateLiveRelationshipTargets,
@@ -93,12 +108,16 @@ import {
   storedEntityLookup,
 } from "./stored-entity.js";
 import { subjectLayerWarnings } from "./subject-warnings.js";
+import { assertSupersededReasons } from "./supersede-reason.js";
 import {
   type SymbolCompilerLockHandle,
   acquireSymbolCompilerLock,
   releaseSymbolCompilerLock,
 } from "./symbol-compiler-lock.js";
-import { validateSymbolGranularity } from "./symbol-granularity.js";
+import {
+  SYMBOL_GRANULARITY_VIOLATION,
+  validateSymbolGranularity,
+} from "./symbol-granularity.js";
 import { refreshSymbolCoordinatesForManifest } from "./symbol-refresh.js";
 import type {
   RelationshipInput,
@@ -126,6 +145,12 @@ import {
   acquireWorkspaceMutationLock,
   releaseWorkspaceMutationLock,
 } from "./workspace-mutation-lock.js";
+
+function isBatchRequest(input: UpsertInput): boolean {
+  return (
+    input.plannedFacts !== undefined || input.removeRelationships !== undefined
+  );
+}
 
 function requireProlog(context: OperationContext) {
   if (context.prolog === undefined) {
@@ -438,6 +463,8 @@ export type UpsertValidation = Readonly<{
   readonly semantic: UpsertSemanticAnalysis;
   /** The inventory contract the server filled in for a requirement sent without one. */
   readonly inventoryApplied?: readonly ServerInventoryEntry[];
+  /** The values Kibi filled in or replaced because it computes them itself. */
+  readonly derivedFields?: readonly DerivedFieldReport[];
 }>;
 
 /**
@@ -480,26 +507,52 @@ function validateSent(
  * passing the earlier steps' writes as `staged`.
  */
 export async function validateUpsertForCommit(
-  payload: UpsertInput,
+  sentPayload: UpsertInput,
   context: OperationContext,
   options: UpsertValidationOptions = {},
 ): Promise<UpsertValidation> {
   const prolog = requireProlog(context);
   const staged = options.staged;
+  // Values Kibi computes from the entity are never judged as sent: the
+  // inventory contract fields are derived from the prose, and an update
+  // inherits the stored title and status it leaves out.
+  const withoutContract = withoutDerivedContract(sentPayload);
+  let lookup = storedEntityLookup(prolog, sentPayload.id, sentPayload.type);
+  const inherited = await inheritStoredIdentity(
+    withoutContract.input,
+    context,
+    lookup,
+    staged,
+  );
+  const payload = inherited.input;
   // The payload must be valid on its own before the store is read.
   const partialInventory = sendsPartialInventory(payload);
   const checked = validateSent(payload, context.clock(), partialInventory);
   validateRelationshipSources(payload.id, checked.relationships);
-  // Symbol granularity of a payload that names its source file reads only the
-  // payload and that file, so it runs before the store is read.
-  await validateSymbolGranularity(
-    checked.entity,
-    checked.relationships,
-    context,
-  );
+  // A payload that names its source file is judged on the payload and that
+  // file alone, before the store is read. The stored symbol can only add a
+  // granularity reason, so a refusal stands when the payload sets one itself;
+  // when it leaves the reason out, the stored symbol is consulted below.
+  let judgeStored = false;
+  try {
+    await validateSymbolGranularity(
+      checked.entity,
+      checked.relationships,
+      context,
+    );
+  } catch (error) {
+    if (
+      !(
+        error instanceof InputError &&
+        error.code === SYMBOL_GRANULARITY_VIOLATION &&
+        checked.entity.granularity_reason === undefined
+      )
+    )
+      throw error;
+    judgeStored = true;
+  }
   // One read of the entity this upsert replaces, shared by the ledger merge
   // and the stored origin below.
-  let lookup = storedEntityLookup(prolog, payload.id, payload.type);
   // An entity missing from the store whose authored file exists (one sync
   // could not extract, or one written since the last sync) is an update of
   // that file, not a create: the writer merges into it. Judge the write
@@ -510,10 +563,10 @@ export async function validateUpsertForCommit(
       : await readUncompiledAuthoredSource(context, payload);
   if (uncompiledSource !== null)
     lookup = authoredEntityLookup(uncompiledSource);
-  // An update that only adds links keeps the stored sourceFile: judge the
-  // symbol as it will be stored, so a coarse link is refused here rather
-  // than later by the staged gate.
-  if (checked.entity.sourceFile === undefined)
+  // An update keeps what it leaves out (sourceFile, role and reason of a
+  // stored symbol): judge the symbol as it will be stored, so a coarse link is
+  // refused here rather than later by the staged gate.
+  if (checked.entity.sourceFile === undefined || judgeStored)
     await validateSymbolGranularity(
       checked.entity,
       checked.relationships,
@@ -668,6 +721,12 @@ export async function validateUpsertForCommit(
     lookup,
   );
   const decided = await resolveUpsertFirmness(recorded, staged, lookup);
+  const derivedFields = derivedFieldReport(
+    withoutContract.sent,
+    input.properties ?? {},
+    inherited.filled,
+    inventoryApplied !== undefined,
+  );
   return {
     validated:
       decided === input
@@ -676,9 +735,16 @@ export async function validateUpsertForCommit(
     relationships,
     semantic,
     ...(inventoryApplied !== undefined ? { inventoryApplied } : {}),
+    ...(derivedFields.length > 0 ? { derivedFields } : {}),
     ...(uncompiledSource !== null ? { uncompiledSource } : {}),
   };
 }
+
+/** The refusal of a firm decision that names no human words. */
+export const FIRM_REF_ISSUE = {
+  rule: "firm_origin_ref_missing",
+  field: "properties.origin.ref",
+} as const;
 
 /**
  * The firmness a requirement or ADR write records. An update that omits
@@ -715,6 +781,7 @@ async function resolveUpsertFirmness(
     throw new KbRejection(
       "ENTITY_VALIDATION_FAILED",
       `Entity validation failed: firmness: firm needs origin.ref${input.type === "req" ? " (or approval_ref)" : ""} pointing at the human words that state the rule; use firmness: default for a delegated or agent choice`,
+      [FIRM_REF_ISSUE],
     );
   }
   return properties.firmness === firmness
@@ -808,7 +875,9 @@ async function dryRunUpsert(
 }
 
 /** A dry run of a write Kibi refuses before validation: the preview that says so. */
-function refusedDryRun(error: KbRejection): OperationResult<UpsertPayload> {
+export function refusedDryRun(
+  error: KbRejection,
+): OperationResult<UpsertPayload> {
   return {
     content: [
       {
@@ -839,7 +908,19 @@ export async function executeUpsert(
   // it, so the write is completed before it is validated or previewed.
   let carried: Awaited<ReturnType<typeof carrySupersededAssumptions>>;
   try {
+    // A reason sent inside properties is a placement error, not a missing one.
+    assertReasonFieldsPlaced(requested as unknown as Record<string, unknown>);
+    // The reason of what it replaces is carried or dropped first: the
+    // assumptions below are completed from the same superseded records.
+    const reasonNotes =
+      context.prolog === undefined
+        ? []
+        : await assertSupersededReasons(requested, {
+            prolog: context.prolog,
+            workspaceRoot: context.workspaceRoot,
+          });
     carried = await carrySupersededAssumptions(requested, context.prolog);
+    carried = { ...carried, notes: [...reasonNotes, ...carried.notes] };
   } catch (error) {
     if (requested.dryRun === true && error instanceof KbRejection)
       return refusedDryRun(error);
@@ -847,11 +928,11 @@ export async function executeUpsert(
   }
   const input = carried.input;
   if (input.dryRun === true) return dryRunUpsert(input, context);
-  if (input.plannedFacts !== undefined)
-    throw new KbRejection(
-      "VALIDATION_FAILED",
-      `Upsert of ${input.id} rejected: plannedFacts is a dryRun-only input. Write the planned facts first (kb_upsert each, or kb_apply_plan with the kb_model plan), then upsert ${input.id} without plannedFacts.`,
-    );
+  // plannedFacts and removeRelationships make the write one atomic batch.
+  const batchModule = isBatchRequest(input)
+    ? await import("./batch-upsert.js")
+    : undefined;
+  batchModule?.assertBatchPayload(input);
   const branchAttachment =
     context.branchAttachment ?? resolveBranchAttachment(context.workspaceRoot);
   if ("error" in branchAttachment) {
@@ -919,15 +1000,44 @@ export async function executeUpsert(
       // upserts cannot lose updates.
       compilerLock = await acquireSymbolCompilerLock(context.workspaceRoot);
     }
+    // The planned facts are validated in order, each against the store plus
+    // the facts before it, and staged under the payload's own validation.
+    const facts =
+      (await batchModule?.stagePlannedFacts(input, context)) ?? null;
     const {
       validated,
       relationships,
       semantic,
       uncompiledSource,
       inventoryApplied,
+      derivedFields,
     } = await validateUpsertForCommit(input, context, {
       allowReceiptsPrune: options.allowReceiptsPrune === true,
+      ...(facts === null ? {} : { staged: facts.staged }),
     });
+    const addedRelationships = [
+      ...validated.relationships,
+      ...(facts?.steps.flatMap((step) => step.relationships) ?? []),
+    ];
+    const plannedRemoval =
+      (await batchModule?.planBatchRemovals(
+        input,
+        context,
+        addedRelationships,
+      )) ?? null;
+    if (batchModule !== undefined) {
+      // One contradiction preview over the facts, the payload and the
+      // removals together, before the first write: a conflict between them
+      // refuses the batch with nothing written.
+      await batchModule.previewBatchContradictions(
+        prolog,
+        input,
+        validated.entity,
+        validated.relationships,
+        facts,
+        plannedRemoval,
+      );
+    }
     relationshipCount = validated.relationships.length;
     semanticAdvisor = semantic.receipt;
     const sourceScope = await sourceWriteScope(input, context);
@@ -943,6 +1053,33 @@ export async function executeUpsert(
             workspaceRoot: context.workspaceRoot,
           })
         : [];
+    // The planned facts are published ahead of the payload; each step
+    // registers its own rollback, so a later refusal restores every file.
+    const factEntities: Record<string, unknown>[] = [];
+    const factReceipts: NonNullable<UpsertPayload["sourceWrites"]>[number][] =
+      [];
+    for (const step of facts?.steps ?? []) {
+      const scope = await sourceWriteScope(step.input, context);
+      let entity: Record<string, unknown> = { ...step.entity };
+      if (scope !== null) {
+        const written = await writeSourceForUpsert(
+          step.input,
+          step.entity,
+          scope.existing,
+          context,
+        );
+        if (written !== null) {
+          saga.add({
+            name: "authored-source",
+            rollback: () => written.rollback(),
+            onError: "capture",
+          });
+          entity = { ...step.entity, source: written.receipt.path };
+          factReceipts.push(written.receipt);
+        }
+      }
+      factEntities.push(entity);
+    }
     if (sourceScope !== null) {
       priorEntity = sourceScope.existing;
       priorEntityRead = true;
@@ -992,34 +1129,81 @@ export async function executeUpsert(
           }
         },
       });
-      for (const relationship of validated.relationships) {
-        const type =
-          typeof relationship.type === "string" ? relationship.type : "";
-        const from =
-          typeof relationship.from === "string" ? relationship.from : input.id;
-        const to = typeof relationship.to === "string" ? relationship.to : "";
-        if (!type || !from || !to) continue;
-        const shardPath = computeShardPath(
-          path.join(context.workspaceRoot, ".kb"),
-          from,
-        );
-        assertRelationshipShardContained(context.workspaceRoot, shardPath);
-        if (!relationshipShardBefore.has(shardPath)) {
-          relationshipShardBefore.set(
-            shardPath,
-            existsSync(shardPath) ? readFileSync(shardPath).toString() : null,
+      const shardOwners = [
+        { id: input.id, relationships: validated.relationships },
+        ...(facts?.steps ?? []).map((step) => ({
+          id: step.input.id,
+          relationships: step.relationships,
+        })),
+      ];
+      for (const { id: ownerId, relationships: owned } of shardOwners)
+        for (const relationship of owned) {
+          const type =
+            typeof relationship.type === "string" ? relationship.type : "";
+          const from =
+            typeof relationship.from === "string" ? relationship.from : ownerId;
+          const to = typeof relationship.to === "string" ? relationship.to : "";
+          if (!type || !from || !to) continue;
+          const shardPath = computeShardPath(
+            path.join(context.workspaceRoot, ".kb"),
+            from,
           );
-          relationshipShardBeforeTimes.set(shardPath, readFileTimes(shardPath));
+          assertRelationshipShardContained(context.workspaceRoot, shardPath);
+          if (!relationshipShardBefore.has(shardPath)) {
+            relationshipShardBefore.set(
+              shardPath,
+              existsSync(shardPath) ? readFileSync(shardPath).toString() : null,
+            );
+            relationshipShardBeforeTimes.set(
+              shardPath,
+              readFileTimes(shardPath),
+            );
+          }
+          appendRelationship(path.join(context.workspaceRoot, ".kb"), {
+            type,
+            from,
+            to,
+            created_at: context.clock().toISOString(),
+            created_by: "kibi/upsert",
+            source: "mcp://kibi/upsert",
+          });
+          relationshipShardAfterHash.set(shardPath, fileHash(shardPath));
         }
-        appendRelationship(path.join(context.workspaceRoot, ".kb"), {
-          type,
-          from,
-          to,
-          created_at: context.clock().toISOString(),
-          created_by: "kibi/upsert",
-          source: "mcp://kibi/upsert",
+    }
+
+    // The removals patch the relationship shards and the authored documents
+    // that declare the edges, read again now that this write's own files are
+    // published. They register their rollback like every other file.
+    let removalFiles:
+      | Awaited<
+          ReturnType<
+            typeof import("./delete.js").publishRelationshipRemovalFiles
+          >
+        >
+      | undefined;
+    let retractions: RelationshipInput[] = [];
+    if (batchModule !== undefined && plannedRemoval !== null) {
+      const current =
+        context.fs === undefined
+          ? plannedRemoval
+          : ((await batchModule.planBatchRemovals(
+              input,
+              context,
+              addedRelationships,
+            )) ?? plannedRemoval);
+      retractions = batchModule.retractedEdges(current);
+      if (context.fs !== undefined) {
+        const { publishRelationshipRemovalFiles } = await import("./delete.js");
+        const published = await publishRelationshipRemovalFiles(
+          current,
+          context,
+        );
+        removalFiles = published;
+        saga.add({
+          name: "relationship-removal",
+          rollback: () => published.rollback(),
+          onError: "capture",
         });
-        relationshipShardAfterHash.set(shardPath, fileHash(shardPath));
       }
     }
 
@@ -1140,11 +1324,27 @@ export async function executeUpsert(
         },
       };
     }
-    const transaction = buildUpsertCommitGoal({
+    const payloadEntry = {
       entity: commitEntity ?? validated.entity,
       relationships: validated.relationships,
       skipContradictionCheck: input._skipContradictionCheck === true,
-    });
+    };
+    // A batch commits its facts, the payload and the retracted edges in one
+    // store transaction that checks contradictions once, after all of them.
+    const transaction =
+      batchModule === undefined
+        ? buildUpsertCommitGoal(payloadEntry)
+        : buildUpsertBatchCommitGoal(
+            [
+              ...(facts?.steps ?? []).map((step, index) => ({
+                entity: factEntities[index] ?? step.entity,
+                relationships: step.relationships,
+                skipContradictionCheck: false,
+              })),
+              payloadEntry,
+            ],
+            retractions,
+          );
     const written = await prolog.query(transaction);
     if (!written.success) {
       throw upsertFailure(input.id, written.error, written.errorRecord);
@@ -1154,7 +1354,14 @@ export async function executeUpsert(
     // after Prolog reports success so a failed/rolled-back commit does not
     // disturb callers' view of the current snapshot.
     prolog.invalidateCache?.();
-    changeKind = parseChangeKind(written.bindings.ChangeKind);
+    let batchKinds: Array<"created" | "updated"> = [];
+    if (batchModule !== undefined) {
+      batchKinds = parseUpsertChangeKinds(
+        written.bindings,
+        (facts?.steps.length ?? 0) + 1,
+      );
+      changeKind = batchKinds[batchKinds.length - 1] ?? null;
+    } else changeKind = parseChangeKind(written.bindings.ChangeKind);
     if (changeKind === null) {
       throw new Error(
         `Upsert commit completed without a created/updated result for ${input.id}`,
@@ -1219,6 +1426,23 @@ export async function executeUpsert(
         created: before === null,
       });
     }
+    // The files the removals changed are bound to pending-source receipts
+    // like every other published source.
+    for (const write of removalFiles?.sourceWrites ?? []) {
+      if (write.afterHash !== null)
+        writePendingSourceReceipt(
+          context.workspaceRoot,
+          write.path,
+          write.afterHash,
+        );
+      relationshipSourceWrites.push({
+        path: write.path,
+        mode: "write",
+        beforeHash: write.beforeHash,
+        afterHash: write.afterHash as string,
+        created: false,
+      });
+    }
     const writtenEntity = commitEntity ?? validated.entity;
     const subjectWarnings = await subjectLayerWarnings(
       input,
@@ -1236,6 +1460,10 @@ export async function executeUpsert(
             id: input.id,
             before: created === 1 ? undefined : priorEntity,
             after: writtenEntity,
+            supersededIds: validated.relationships
+              .filter((r) => r.type === "supersedes")
+              .map((r) => r.to)
+              .filter((t): t is string => typeof t === "string"),
             prolog: requireProlog(context),
             workspaceRoot: context.workspaceRoot,
           })
@@ -1256,10 +1484,32 @@ export async function executeUpsert(
               created === 1 ? undefined : (priorEntity ?? writtenEntity),
               writtenEntity,
             ),
+            closingWordNote(
+              input.id,
+              created === 1 ? undefined : (priorEntity ?? writtenEntity),
+              writtenEntity,
+            ),
           ].filter((note): note is string => note !== undefined)
         : []),
     ];
-    const assumptionActions = noteActions(assumptionNotes);
+    const exceptionFooting =
+      input.type === "req"
+        ? exceptionFootingAction(
+            exceptionFootingInput(
+              input,
+              created === 1,
+              priorEntity,
+              writtenEntity,
+              upsertDocumentBody(input, writtenEntity, context.workspaceRoot, {
+                writtenPath: sourceWrite?.receipt.path,
+              }),
+            ),
+          )
+        : undefined;
+    const assumptionActions = [
+      ...noteActions(assumptionNotes),
+      ...(exceptionFooting === undefined ? [] : [exceptionFooting]),
+    ];
     const siblings = siblingRequirements({
       type: input.type,
       id: input.id,
@@ -1267,10 +1517,19 @@ export async function executeUpsert(
       before: created === 1 ? null : (priorEntity ?? writtenEntity),
       workspaceRoot: context.workspaceRoot,
     });
+    const factsCreated = batchKinds
+      .slice(0, -1)
+      .filter((kind) => kind === "created").length;
+    const factsUpdated = (facts?.steps.length ?? 0) - factsCreated;
     const payload: UpsertPayload = {
-      created,
-      updated: changeKind === "updated" ? 1 : 0,
-      relationships_created: validated.relationships.length,
+      created: created + factsCreated,
+      updated: (changeKind === "updated" ? 1 : 0) + factsUpdated,
+      relationships_created:
+        validated.relationships.length +
+        (facts?.steps.reduce(
+          (sum, step) => sum + step.relationships.length,
+          0,
+        ) ?? 0),
       warnings: [
         ...siblings.warnings,
         ...planRecoveryWarnings,
@@ -1307,11 +1566,13 @@ export async function executeUpsert(
             })),
         ...requirementReasonNotes,
         ...assumptionNotes,
+        ...(exceptionFooting === undefined ? [] : [exceptionFooting.reason]),
         ...shardWarnings,
         ...coordinateWarnings,
       ],
       ...advisorReceipt(semantic.receipt),
       ...(inventoryApplied !== undefined ? { inventoryApplied } : {}),
+      ...(derivedFields !== undefined ? { derivedFields } : {}),
       ...storedClaimKey(commitEntity ?? validated.entity),
       ...(siblings.siblings.length > 0 ? { siblings: siblings.siblings } : {}),
       ...(siblings.nextActions.length + assumptionActions.length > 0
@@ -1337,10 +1598,24 @@ export async function executeUpsert(
             ],
           }
         : {}),
-      ...(sourceWrite ? { sourceWrites: [sourceWrite.receipt] } : {}),
+      ...(facts !== null
+        ? { stagedFacts: facts.steps.map((step) => step.input.id) }
+        : {}),
+      ...(plannedRemoval !== null
+        ? { removedRelationships: [...plannedRemoval.preflight] }
+        : {}),
+      ...(sourceWrite || factReceipts.length > 0
+        ? {
+            sourceWrites: [
+              ...factReceipts,
+              ...(sourceWrite ? [sourceWrite.receipt] : []),
+            ],
+          }
+        : {}),
       ...(relationshipSourceWrites.length > 0
         ? {
             sourceWrites: [
+              ...factReceipts,
               ...(sourceWrite ? [sourceWrite.receipt] : []),
               ...relationshipSourceWrites,
             ],
@@ -1365,7 +1640,7 @@ export async function executeUpsert(
       content: [
         {
           type: "text",
-          text: `Upserted ${input.id} (${created > 0 ? "created" : "updated"}) with ${relationships.length} relationship(s).`,
+          text: `Upserted ${input.id} (${created > 0 ? "created" : "updated"}) with ${relationships.length} relationship(s)${facts === null ? "" : `, after ${facts.steps.length} planned fact(s) in one atomic batch`}${plannedRemoval === null ? "" : `, removing ${plannedRemoval.preflight.length} relationship(s)`}.`,
         },
         ...siblingStepsText(siblings),
       ],

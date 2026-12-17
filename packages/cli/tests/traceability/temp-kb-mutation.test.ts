@@ -24,6 +24,7 @@ import {
   createOverlayFacts,
   createTempKb,
   projectStagedEntities,
+  projectedTempKb,
   resetModuleState,
   skipNonIntegerFactNumber,
 } from "../../src/traceability/temp-kb.js";
@@ -466,6 +467,33 @@ describe("projectStagedEntities", () => {
     ).toBe(
       "Failed to assert staged relationship relates_to E0 -> E0: late edge",
     );
+  });
+});
+
+describe("projectedTempKb", () => {
+  test("hands over a store holding the entities", async () => {
+    const fake = useFake();
+    const ctx = await projectedTempKb([
+      { entity: entity(), relationships: [] },
+    ] as ExtractionResult[]);
+    expect(existsSync(ctx.tempDir)).toBe(true);
+    expect(
+      fake.queries.some((goal) => String(goal).includes("kb_assert_entity")),
+    ).toBe(true);
+    await cleanupTempKb(ctx.tempDir);
+  });
+
+  test("removes the store again when the projection fails", async () => {
+    const fake = useFake((goal) =>
+      String(goal).includes("kb_assert_entity") ? new Error("projection") : ok,
+    );
+    expect(
+      await projectedTempKb([
+        { entity: entity(), relationships: [] },
+      ] as ExtractionResult[]).catch((e: Error) => e.message),
+    ).toBe("projection");
+    expect(readdirSync(sandbox)).toStrictEqual([]);
+    expect(fake.events).toContain("terminate");
   });
 });
 

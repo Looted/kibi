@@ -1,6 +1,7 @@
 import {
   ADVERTISED_DESCRIPTION,
   ADVERTISED_FIELDS,
+  ADVERTISED_HIDDEN,
 } from "./advertised-schema.js";
 import type { OperationSpec } from "./types.js";
 
@@ -42,8 +43,8 @@ export function shortenedFields(schema: unknown): [string, string][] {
         for (const [name, field] of Object.entries(child)) {
           const fieldPath = at === "" ? name : `${at}.${name}`;
           if (
-            Array.isArray(kept) &&
-            !kept.includes(name) &&
+            ((Array.isArray(kept) && !kept.includes(name)) ||
+              (isNode(field) && field[ADVERTISED_HIDDEN] === true)) &&
             isNode(field) &&
             typeof field.description === "string" &&
             !found.has(fieldPath)

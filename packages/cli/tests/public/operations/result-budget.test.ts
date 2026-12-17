@@ -409,6 +409,49 @@ describe("fitOperationResult", () => {
     );
   });
 
+  test("a kb_search result over the budget loses ranked rows, never the answer, and the answer stays first", () => {
+    const answer = {
+      governing: [
+        {
+          id: "REQ-A",
+          title: "A",
+          statement: "A must hold.",
+          why: { recorded: true, text: "r".repeat(1_200), from: "rationale" },
+        },
+      ],
+      truncated: false,
+      droppedEvidence: 3,
+      version: "kibi.search-answer.v1",
+      note: "n".repeat(14_000),
+    };
+    const results = Array.from({ length: 10 }, (_, n) => row(`R${n}`, 2_000));
+    const fitted = fitOperationResult(
+      { name: "kb_search", effects: ["kb-read"] },
+      { query: "q" },
+      {
+        content: [],
+        structuredContent: {
+          answer,
+          results,
+          count: 30,
+          returned: 10,
+          truncated: true,
+          queryAnalysis: { rankingMode: "intent-v1" },
+        },
+      },
+    );
+    const data = fitted.result.structuredContent as Record<string, unknown>;
+    expect(Object.keys(data)[0]).toBe("answer");
+    expect(data.answer).toStrictEqual(answer);
+    const kept = (data.results as unknown[]).length;
+    expect(kept).toBeGreaterThan(0);
+    expect(kept).toBeLessThan(10);
+    expect(data.returned).toBe(kept);
+    expect(size(data)).toBeLessThanOrEqual(RESULT_BUDGET_CHARS);
+    // The paging flag is the result's own, as it was.
+    expect(data.truncated).toBe(true);
+  });
+
   test("pages a list without a count by the rows it read", () => {
     const fitted = fitOperationResult(
       read,

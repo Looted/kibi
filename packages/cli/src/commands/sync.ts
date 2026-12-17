@@ -93,11 +93,11 @@ import {
   SYNC_CACHE_TTL_MS,
   SYNC_CACHE_VERSION,
   SYNC_COMPILER_FINGERPRINT,
-  failedSourceKeepsSemanticBaseline,
   hashFile,
   hashManifestWithCoordinates,
   hashNormalized,
   readSyncCache,
+  semanticBoundaryEnforced,
   toCacheKey,
   writeSyncCache,
 } from "./sync/cache.js";
@@ -119,6 +119,12 @@ import {
   processExtractions,
 } from "./sync/extraction.js";
 import {
+  anotherBranchStoreSynced,
+  gitEntries,
+  gitText,
+  stagedNewSourceKeys,
+} from "./sync/git-sources.js";
+import {
   normalizeManifestLayout,
   refreshManifestCoordinates,
 } from "./sync/manifest.js";
@@ -131,6 +137,18 @@ import {
   retractEntityRelationshipsById,
   retractRelationships,
 } from "./sync/persistence.js";
+import {
+  type SourceQuarantine,
+  countBlockedRelationships,
+  extractionQuarantine,
+  formatQuarantine,
+  inventoryQuarantine,
+  inventoryRefusalMessage,
+  pendingDriftQuarantine,
+  pendingMissingQuarantine,
+  quarantineCategory,
+  quarantineRecord,
+} from "./sync/quarantine.js";
 import {
   atomicPublish,
   atomicPublishGeneration,
@@ -148,19 +166,7 @@ import {
 } from "./sync/untracked-targets.js";
 
 export { SyncError };
-
-/** The output of a git command run in `cwd`; throws when git fails. */
-export function gitText(cwd: string, command: string): string {
-  return execSync(command, {
-    cwd,
-    encoding: "utf8",
-    timeout: 5000,
-    // rationale: stdio only keeps git's stderr off the terminal; the output
-    // read here is the same either way, so no test can observe it.
-    // Stryker disable next-line ArrayDeclaration,StringLiteral
-    stdio: ["pipe", "pipe", "pipe"],
-  });
-}
+export { anotherBranchStoreSynced, gitText, stagedNewSourceKeys };
 
 export function relationshipKey(relationship: ExtractedRelationship): string {
   return `${relationship.type}\0${relationship.from}\0${relationship.to}`;
@@ -176,15 +182,6 @@ export function relationshipFromKey(key: string): ExtractedRelationship {
   }
   const [type, from, to] = parts as [string, string, string];
   return { type, from, to };
-}
-
-/** The non-empty entries of a git command's output, or none when git fails. */
-function gitEntries(cwd: string, command: string, separator: string): string[] {
-  try {
-    return gitText(cwd, command).split(separator).filter(Boolean);
-  } catch {
-    return [];
-  }
 }
 
 export function assertNoUnresolvedGitConflicts(workspaceRoot: string): void {
@@ -203,65 +200,12 @@ export function assertNoUnresolvedGitConflicts(workspaceRoot: string): void {
   }
 }
 
-/**
- * Sources staged as new files (renames included) that HEAD does not contain yet. An empty branch
- * store compiles its first sync as a semantic baseline, which accepts
- * requirements without an inventory. Once another branch of the workspace has
- * synced, that grace covers committed history only: a new branch must not
- * accept a staged requirement its parent branch would refuse. Without a HEAD
- * commit (or outside Git) there is no history to tell apart, and the set is
- * empty.
- */
-export function stagedNewSourceKeys(workspaceRoot: string): Set<string> {
-  // Git prints forward-slash paths on every platform.
-  return new Set(
-    gitEntries(
-      workspaceRoot,
-      // --no-renames: a staged rename is a new source key too, judged on
-      // the parent branch like any other addition.
-      "git diff --cached --no-renames --name-only --relative --diff-filter=A -z HEAD",
-      "\0",
-    ),
-  );
-}
-
-/** Whether a branch store other than `livePath` has a non-empty sync cache. */
-export function anotherBranchStoreSynced(
-  workspaceRoot: string,
-  livePath: string,
-): boolean {
-  const root = branchStoresRoot(workspaceRoot);
-  let entries: string[];
-  try {
-    entries = readdirSync(root);
-  } catch {
-    return false;
-  }
-  for (const entry of entries) {
-    const storePath = path.join(root, entry);
-    if (path.resolve(storePath) === path.resolve(livePath)) continue;
-    try {
-      const cache = JSON.parse(
-        readFileSync(path.join(storePath, "sync-cache.json"), "utf8"),
-      ) as { hashes?: unknown };
-      // Null hashes throw here: such a cache is unreadable too.
-      if (
-        typeof cache.hashes === "object" &&
-        Object.keys(cache.hashes as object).length > 0
-      )
-        return true;
-    } catch {
-      // A store without a readable cache has not synced.
-    }
-  }
-  return false;
-}
-
 export function trackedRelationshipFiles(
   workspaceRoot: string,
   relationshipsDir: string,
   recoverMissingPendingSources = false,
   recoveredPendingReceiptPaths?: PendingSourceReceiptSnapshot[],
+  quarantined?: SourceQuarantine[],
 ): string[] {
   const shards = (): string[] => {
     try {
@@ -345,12 +289,24 @@ export function trackedRelationshipFiles(
           }
           continue;
         }
+        if (quarantined !== undefined) {
+          quarantined.push(
+            pendingMissingQuarantine(relative, receipt.afterHash),
+          );
+          continue;
+        }
         throw pendingSourceMissingError(relative);
       }
       const actual = createHash("sha256")
         .update(readFileSync(absolute))
         .digest("hex");
       if (actual !== receipt.afterHash) {
+        if (quarantined !== undefined) {
+          quarantined.push(
+            pendingDriftQuarantine(relative, receipt.afterHash, actual),
+          );
+          continue;
+        }
         throw pendingSourceHashDriftError(relative, receipt.afterHash, actual);
       }
       pending.add(relative);
@@ -641,6 +597,7 @@ export interface NextSyncCache {
   sourceEntityIds: Record<string, string[]>;
   shardRelationships: Record<string, string[]>;
   extractionFailures: NonNullable<SyncCache["extractionFailures"]>;
+  quarantined: NonNullable<SyncCache["quarantined"]>;
   nowIso: string;
 }
 
@@ -686,6 +643,7 @@ export function compiledSyncCache(
     semanticContracts,
     compilerFingerprint: SYNC_COMPILER_FINGERPRINT,
     extractionFailures: next.extractionFailures,
+    quarantined: next.quarantined,
   };
 }
 
@@ -725,6 +683,8 @@ export async function syncCommand(
   const workspaceRoot = path.resolve(options.workspaceRoot ?? process.cwd());
   const startTime = Date.now();
   const diagnostics: Diagnostic[] = [];
+  /** Sources left out of the compiled store; everything else compiles. */
+  const sourceQuarantine: SourceQuarantine[] = [];
   const entityCounts: Record<string, number> = {};
   let currentBranch: string | undefined;
   let stagingPath: string | undefined;
@@ -741,6 +701,28 @@ export async function syncCommand(
   ): T & { commit?: string } =>
     commit !== undefined ? { ...value, commit } : value;
 
+  /** The quarantine a sync reports in its summary and result. */
+  const quarantineSummary = (): {
+    quarantined?: SourceQuarantine[];
+    quarantineCount?: number;
+  } =>
+    sourceQuarantine.length > 0
+      ? {
+          quarantined: sourceQuarantine,
+          quarantineCount: sourceQuarantine.length,
+        }
+      : {};
+
+  /**
+   * Tell the user which sources were left out and how to fix each. It goes to
+   * stderr, so a hook or an agent that discards stdout still sees it.
+   */
+  const reportQuarantine = (): void => {
+    for (const line of formatQuarantine(sourceQuarantine)) {
+      console.warn(line);
+    }
+  };
+
   /** The result of a sync that published nothing. */
   const unpublished = (branch: string, success: boolean): SyncResult =>
     withOptionalCommit(
@@ -752,6 +734,12 @@ export async function syncCommand(
         success,
         published: false,
         failures: diagnostics,
+        ...(sourceQuarantine.length > 0
+          ? {
+              quarantined: sourceQuarantine,
+              quarantineCount: sourceQuarantine.length,
+            }
+          : {}),
         durationMs: Date.now() - startTime,
         exitCode: success ? 0 : 1,
       },
@@ -904,6 +892,8 @@ export async function syncCommand(
     } = await discoverSourceFiles(workspaceRoot, {
       trackedOnly: true,
       recoverMissingPendingSources: recoveryBackupPath !== undefined,
+      // --validate-only keeps refusing; a compile quarantines the source.
+      ...(validateOnly ? {} : { quarantined: sourceQuarantine }),
     });
 
     if (isCliDebugEnabled()) {
@@ -929,8 +919,24 @@ export async function syncCommand(
           relationshipsDir,
           recoveryBackupPath !== undefined,
           recoveredPendingReceiptPaths,
+          validateOnly ? undefined : sourceQuarantine,
         )
       : [];
+    // A pending source whose file drifted or is gone is not compiled and not
+    // deleted either: what it last compiled stays in the store.
+    // Discovery and the shard check both judge a receipt's file.
+    for (let index = sourceQuarantine.length - 1; index >= 0; index -= 1) {
+      const item = sourceQuarantine[index] as SourceQuarantine;
+      if (
+        sourceQuarantine.findIndex(({ source }) => source === item.source) !==
+        index
+      ) {
+        sourceQuarantine.splice(index, 1);
+      }
+    }
+    const pendingQuarantinedKeys = new Set(
+      sourceQuarantine.map(({ source }) => source),
+    );
 
     // A linked declaration a commit renamed keeps its links: the symbol
     // record takes the new name before anything reads or hashes the manifest.
@@ -999,6 +1005,9 @@ export async function syncCommand(
       !options.refreshSymbolCoordinates &&
       runtime.createProlog === undefined &&
       compilerCacheHasEntityDelta(syncCache) &&
+      // A quarantine is judged again, and recorded, on every sync.
+      sourceQuarantine.length === 0 &&
+      Object.keys(syncCache.quarantined ?? {}).length === 0 &&
       compilerCacheIsFresh(syncCache, workspaceRoot, sourceFiles, nowMs) &&
       compilerCacheFilesMatch(
         syncCache,
@@ -1096,10 +1105,23 @@ export async function syncCommand(
     // malformed current files remain authoritative until a later successful
     // sync rather than deleting their last known-good entities.
     const deletedSourceFiles = Object.keys(syncCache.hashes)
-      .filter((key) => !currentSourceKeys.has(key))
+      .filter(
+        (key) =>
+          !currentSourceKeys.has(key) && !pendingQuarantinedKeys.has(key),
+      )
       .map((key) => path.resolve(workspaceRoot, key));
 
     const currentRelationshipKeys = new Set<string>();
+    // A quarantined shard keeps the edges it last compiled.
+    for (const key of pendingQuarantinedKeys) {
+      if (!key.startsWith(".kb/relationships/")) continue;
+      currentRelationshipKeys.add(key);
+      nextShardRelationships[key] = syncCache.shardRelationships?.[key] ?? [];
+      const previousHash = syncCache.relationshipHashes?.[key];
+      if (previousHash !== undefined) {
+        nextRelationshipHashes[key] = previousHash;
+      }
+    }
     for (const shardPath of relationshipShardFiles) {
       const key = toCacheKey(workspaceRoot, shardPath);
       currentRelationshipKeys.add(key);
@@ -1229,6 +1251,7 @@ export async function syncCommand(
       const key = toCacheKey(workspaceRoot, failure.file);
       const hash = nextHashes[key];
       if (hash === undefined) continue;
+      sourceQuarantine.push(extractionQuarantine(key, failure.message, hash));
       const previousFailure = previousExtractionFailures[key];
       const semanticHash =
         syncCache.semanticHashes[key] ?? previousFailure?.semanticHash;
@@ -1244,7 +1267,7 @@ export async function syncCommand(
         ...(semanticContract !== undefined ? { semanticContract } : {}),
       };
     }
-    const extractedResults = normalizeExtractionSources(
+    const extractedAll = normalizeExtractionSources(
       extraction.results,
       workspaceRoot,
     );
@@ -1274,6 +1297,117 @@ export async function syncCommand(
     const allRelationships = Object.values(nextShardRelationships)
       .flat()
       .map(relationshipFromKey);
+
+    // Every drifted inventory is reported in one run, not one per sync attempt.
+    const inventoryFailures = new Map<
+      string,
+      { id: string; errors: string[]; uninventoried: boolean }
+    >();
+    for (const result of extractedAll) {
+      if (result.entity.type !== "req") continue;
+      const key = toCacheKey(workspaceRoot, result.entity.source);
+      const relationships = semanticBoundaryRelationships(
+        result,
+        allRelationships,
+      );
+      const payload = {
+        type: result.entity.type,
+        id: result.entity.id,
+        properties: result.entity,
+        relationships,
+      };
+      const semantic = analyzeSemanticAdvisorInput({ payload });
+      const boundary = validateSemanticInventoryBoundary(
+        payload,
+        relationships,
+        semantic.receipt,
+      );
+      const previousSemanticHash = syncCache.semanticHashes[key];
+      const advertisedContract =
+        result.entity.semantic_inventory_version !== undefined ||
+        result.entity.semantic_source_hash !== undefined ||
+        result.entity.semantic_inventory !== undefined;
+      const previousFailure =
+        syncCache.hashes[key] === undefined
+          ? previousExtractionFailures[key]
+          : undefined;
+      const enforceBoundary = semanticBoundaryEnforced({
+        advertisedContract,
+        cached: syncCache.hashes[key] !== undefined,
+        inBaseline: inSemanticBaseline(key),
+        previousFailure,
+        previousContract: syncCache.semanticContracts[key],
+        previousSemanticHash,
+        sourceHash: boundary.sourceHash,
+      });
+      if (enforceBoundary && boundary.errors.length > 0) {
+        // The requirement is quarantined, not the sync refused: the source
+        // stays out of the compiled store (a requirement that compiled
+        // before keeps its last compiled entity) and every other source
+        // compiles. kibi migrate derives an inventory for a requirement
+        // with none, and re-derives one that drifted.
+        inventoryFailures.set(key, {
+          id: result.entity.id,
+          errors: [...boundary.errors],
+          // A requirement that advertises no contract states no inventory.
+          uninventoried: !advertisedContract,
+        });
+        continue;
+      }
+      nextSemanticHashes[key] = boundary.sourceHash;
+      nextSemanticContracts[key] = advertisedContract;
+    }
+    for (const [key, failure] of inventoryFailures) {
+      failedCacheKeys.add(key);
+      sourceQuarantine.push(
+        inventoryQuarantine(
+          key,
+          failure.errors,
+          failure.uninventoried,
+          nextHashes[key] as string,
+        ),
+      );
+    }
+    const extractedResults = extractedAll.filter(
+      (result) =>
+        !inventoryFailures.has(toCacheKey(workspaceRoot, result.entity.source)),
+    );
+    if (validateOnly && inventoryFailures.size > 0) {
+      throw new SyncError(
+        inventoryRefusalMessage(inventoryFailures),
+        "INVENTORY_INGESTION_FAILED",
+      );
+    }
+    // The relationships a quarantined source blocks: edges whose endpoint it
+    // declares, by the entities it last compiled or declares now.
+    const quarantinedIds = new Set<string>();
+    for (const item of sourceQuarantine) {
+      const declared = new Set(syncCache.sourceEntityIds?.[item.source] ?? []);
+      for (const result of extractedAll) {
+        if (toCacheKey(workspaceRoot, result.entity.source) === item.source) {
+          declared.add(result.entity.id);
+        }
+      }
+      for (const id of declared) quarantinedIds.add(id);
+      item.blockedRelationships = countBlockedRelationships(declared, [
+        ...allRelationships,
+        ...extractedResults.flatMap(({ relationships }) => relationships),
+      ]);
+    }
+    sourceQuarantine.sort((left, right) =>
+      left.source.localeCompare(right.source),
+    );
+    // A relationship left out because its endpoint is quarantined is counted
+    // on the quarantine, not reported again as dangling.
+    const notQuarantinedEndpointErrors = (
+      errors: ReturnType<typeof validateRelationships>,
+    ): ReturnType<typeof validateRelationships> =>
+      errors.filter(
+        ({ relationship, error }) =>
+          !quarantinedIds.has(
+            error === "missing_from" ? relationship.from : relationship.to,
+          ),
+      );
 
     for (const deletedSource of deletedSourceFiles) {
       const sourceKey = toCacheKey(workspaceRoot, deletedSource);
@@ -1324,82 +1458,6 @@ export async function syncCommand(
       ? extractedResults.filter(({ entity }) => changedEntityIds.has(entity.id))
       : extractedResults;
 
-    // Every drifted inventory is reported in one run, not one per sync attempt.
-    const inventoryFailures: string[] = [];
-    // Requirements with no inventory at all: kibi migrate re-derives only an
-    // inventory a requirement already states, so they need the advisor.
-    const uninventoried: string[] = [];
-    for (const result of extractedResults) {
-      if (result.entity.type !== "req") continue;
-      const key = toCacheKey(workspaceRoot, result.entity.source);
-      const relationships = semanticBoundaryRelationships(
-        result,
-        allRelationships,
-      );
-      const payload = {
-        type: result.entity.type,
-        id: result.entity.id,
-        properties: result.entity,
-        relationships,
-      };
-      const semantic = analyzeSemanticAdvisorInput({ payload });
-      const boundary = validateSemanticInventoryBoundary(
-        payload,
-        relationships,
-        semantic.receipt,
-      );
-      const previousSemanticHash = syncCache.semanticHashes[key];
-      const advertisedContract =
-        result.entity.semantic_inventory_version !== undefined ||
-        result.entity.semantic_source_hash !== undefined ||
-        result.entity.semantic_inventory !== undefined;
-      // A source the last sync could not extract is judged by what it last
-      // compiled with, by the rule kb_upsert applies to that file.
-      const previousFailure =
-        syncCache.hashes[key] === undefined
-          ? previousExtractionFailures[key]
-          : undefined;
-      const enforceBoundary =
-        advertisedContract ||
-        (previousFailure !== undefined
-          ? !failedSourceKeepsSemanticBaseline(
-              previousFailure,
-              boundary.sourceHash,
-            )
-          : (syncCache.hashes[key] === undefined && !inSemanticBaseline(key)) ||
-            syncCache.semanticContracts[key] === true ||
-            (previousSemanticHash !== undefined &&
-              previousSemanticHash !== boundary.sourceHash));
-      if (enforceBoundary && boundary.errors.length > 0) {
-        inventoryFailures.push(
-          `${key}: proposition-complete ingestion failed: ${boundary.errors.join("; ")}.`,
-        );
-        if (!advertisedContract) uninventoried.push(result.entity.id);
-        continue;
-      }
-      nextSemanticHashes[key] = boundary.sourceHash;
-      nextSemanticContracts[key] = advertisedContract;
-    }
-    if (inventoryFailures.length > 0) {
-      throw new SyncError(
-        [
-          `${inventoryFailures.length} requirement(s) failed proposition-complete ingestion:`,
-          ...inventoryFailures.map((failure) => `  ${failure}`),
-          ...(uninventoried.length > 0
-            ? [
-                `${uninventoried.join(", ")} state(s) no inventory, which 'kibi migrate' does not derive: for each, run kb_model mode analyze (CLI: kibi model) with the requirement's id and its complete semantic_text, then write the returned inventory contract into the requirement (kb_upsert with semantic_inventory, semantic_inventory_version, semantic_source_field, semantic_source_hash and logic_claims), or retire it through a superseding requirement.`,
-              ]
-            : []),
-          ...(uninventoried.length < inventoryFailures.length
-            ? [
-                "Run 'kibi migrate' to re-derive inventories that drifted with the semantic advisor (it lists any that need a manual fix), or run kb_model mode analyze with the requirement's id and complete prose and preserve its inventory contract.",
-              ]
-            : []),
-        ].join("\n"),
-        "INVENTORY_INGESTION_FAILED",
-      );
-    }
-
     // Collect INVALID_AUTHORING diagnostics
     for (const err of errors) {
       const embeddedTypes = embeddedEntityTypes(err.message);
@@ -1428,6 +1486,7 @@ export async function syncCommand(
       sourceEntityIds: nextSourceEntityIds,
       shardRelationships: nextShardRelationships,
       extractionFailures: nextExtractionFailures,
+      quarantined: quarantineRecord(sourceQuarantine),
       nowIso,
     };
     if (
@@ -1452,6 +1511,7 @@ export async function syncCommand(
       );
 
       info("✓ Imported 0 entities, 0 relationships (no changes)");
+      reportQuarantine();
       return unpublished(currentBranch, true);
     }
 
@@ -1571,8 +1631,9 @@ export async function syncCommand(
         const validationErrors = useEntityDelta
           ? []
           : validateRelationships(allRelationships, entityIds);
-        if (validationErrors.length > 0) {
-          reportDanglingRelationships(workspaceRoot, validationErrors);
+        const reportable = notQuarantinedEndpointErrors(validationErrors);
+        if (reportable.length > 0) {
+          reportDanglingRelationships(workspaceRoot, reportable);
         }
         const danglingKeys = new Set(
           validationErrors.map(
@@ -1655,11 +1716,13 @@ export async function syncCommand(
             success: true,
             published: true,
             failures: diagnostics,
+            ...quarantineSummary(),
             durationMs: Date.now() - startTime,
           },
           commit,
         );
         info(formatSyncSummary(summary));
+        reportQuarantine();
         return { ...summary, exitCode: 0 };
       } finally {
         await engine.terminate();
@@ -1737,8 +1800,9 @@ export async function syncCommand(
     );
 
     const validationErrors = validateRelationships(allRelationships, entityIds);
-    if (validationErrors.length > 0) {
-      reportDanglingRelationships(workspaceRoot, validationErrors);
+    const reportable = notQuarantinedEndpointErrors(validationErrors);
+    if (reportable.length > 0) {
+      reportDanglingRelationships(workspaceRoot, reportable);
     }
     const danglingKeys = new Set(
       validationErrors.map(
@@ -1872,12 +1936,14 @@ export async function syncCommand(
         success: true,
         published: true,
         failures: diagnostics,
+        ...quarantineSummary(),
         durationMs: Date.now() - startTime,
       },
       commit,
     );
 
     info(formatSyncSummary(summary));
+    reportQuarantine();
     return { ...summary, exitCode: 0 };
   } catch (error) {
     operationFailure = { error };

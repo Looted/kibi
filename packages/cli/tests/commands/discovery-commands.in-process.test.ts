@@ -184,6 +184,52 @@ describe("discovery command wrappers", () => {
     expect(io.logText()).toContain("status ok");
   });
 
+  test("queryCommand shows the other rules beside a firm requirement, as kb_query does", async () => {
+    const restoreEnv = isolateKibiEnv();
+    restores.push(restoreEnv);
+    const io = captureIo();
+    restores.push(io.restore);
+    const structured = {
+      entities: [
+        {
+          id: "REQ-refund-cap",
+          type: "req",
+          title: "Refund cap",
+          status: "open",
+        },
+      ],
+      otherRules: [
+        {
+          id: "REQ-export-rows",
+          statement: "An export holds at most the maximum number of rows.",
+          reason: "Large exports time out.",
+          via: {
+            kind: "setting",
+            symbol: "maxExportRows",
+            file: "src/exports.config.ts",
+          },
+        },
+      ],
+      nextActions: [{ operation: "ask_person" }],
+    };
+    const opSpy = spyOn(runtimeTypes, "executeOperation")
+      .mockResolvedValueOnce({ content: [], structuredContent: structured })
+      .mockResolvedValueOnce({ content: [], structuredContent: structured });
+    restores.push(() => opSpy.mockRestore());
+
+    await queryCommand("req", { id: "REQ-refund-cap", format: "json" });
+    const printed = JSON.parse(io.logText());
+    expect(printed.entities[0].id).toBe("REQ-refund-cap");
+    expect(printed.otherRules[0].id).toBe("REQ-export-rows");
+    expect(printed.nextActions[0].operation).toBe("ask_person");
+
+    await queryCommand("req", { id: "REQ-refund-cap", format: "table" });
+    expect(io.logText()).toContain(
+      "Other current requirements on the same code path:",
+    );
+    expect(io.logText()).toContain("setting read: maxExportRows");
+  });
+
   test("queryCommand validates inputs, prints entities, and maps relationship rows", async () => {
     const restoreEnv = isolateKibiEnv();
     restores.push(restoreEnv);

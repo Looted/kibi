@@ -5,7 +5,9 @@
   "businessInputSchema": {
     "type": "object",
     "additionalProperties": false,
-    "required": ["scope"],
+    "required": [
+      "scope"
+    ],
     "properties": {
       "scope": {
         "description": "What to review: {\"kind\":\"staged\"} for the staged snapshot, or {\"kind\":\"diff\",\"baseCommit\":\"<sha>\",\"headCommit\":\"<sha>\"} with full commit hashes.",
@@ -14,7 +16,9 @@
           {
             "type": "object",
             "additionalProperties": false,
-            "required": ["kind"],
+            "required": [
+              "kind"
+            ],
             "properties": {
               "kind": {
                 "const": "staged"
@@ -24,7 +28,11 @@
           {
             "type": "object",
             "additionalProperties": false,
-            "required": ["kind", "baseCommit", "headCommit"],
+            "required": [
+              "kind",
+              "baseCommit",
+              "headCommit"
+            ],
             "properties": {
               "kind": {
                 "const": "diff"
@@ -57,7 +65,10 @@
     }
   },
   "requiresProlog": false,
-  "effects": ["workspace-read", "kb-read"],
+  "effects": [
+    "workspace-read",
+    "kb-read"
+  ],
   "agentVisibleStructuredData": true,
   "execute": "[function executePrepareImpactReview]",
   "resultVersion": "kibi.kb_prepare_impact_review.v1",
@@ -86,7 +97,11 @@
         "const": "kibi.kb_prepare_impact_review.v1"
       },
       "status": {
-        "enum": ["success", "committed_with_repairs", "error"]
+        "enum": [
+          "success",
+          "committed_with_repairs",
+          "error"
+        ]
       },
       "data": {
         "type": "object",
@@ -122,7 +137,10 @@
             ],
             "properties": {
               "kind": {
-                "enum": ["staged", "diff"]
+                "enum": [
+                  "staged",
+                  "diff"
+                ]
               },
               "baseCommit": {
                 "oneOf": [
@@ -155,14 +173,22 @@
                 "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
               },
               "headTreeSource": {
-                "enum": ["index", "commit"]
+                "enum": [
+                  "index",
+                  "commit"
+                ]
               }
             }
           },
           "recordHeaders": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["contractVersion", "policy", "evaluator", "scope"],
+            "required": [
+              "contractVersion",
+              "policy",
+              "evaluator",
+              "scope"
+            ],
             "properties": {
               "contractVersion": {
                 "const": "kibi.impact-review.v1"
@@ -170,7 +196,11 @@
               "policy": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["id", "version", "fingerprint"],
+                "required": [
+                  "id",
+                  "version",
+                  "fingerprint"
+                ],
                 "properties": {
                   "id": {
                     "type": "string"
@@ -187,7 +217,10 @@
               "evaluator": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["contractVersion", "fingerprint"],
+                "required": [
+                  "contractVersion",
+                  "fingerprint"
+                ],
                 "properties": {
                   "contractVersion": {
                     "const": "kibi.impact-evaluator.v1"
@@ -245,24 +278,55 @@
                   "type": "string"
                 },
                 "status": {
-                  "enum": ["A", "M", "R", "C", "T", "D"]
+                  "enum": [
+                    "A",
+                    "M",
+                    "R",
+                    "C",
+                    "T",
+                    "D"
+                  ]
                 },
                 "disposition": {
-                  "enum": ["checked", "advisory", "skipped"]
+                  "enum": [
+                    "checked",
+                    "advisory",
+                    "skipped"
+                  ]
                 },
                 "analysisDepth": {
-                  "enum": ["symbol", "metadata", "file", "none"]
+                  "enum": [
+                    "symbol",
+                    "metadata",
+                    "file",
+                    "none"
+                  ]
                 },
                 "analysis": {
                   "type": "object",
                   "additionalProperties": false,
-                  "required": ["before", "after"],
+                  "required": [
+                    "before",
+                    "after"
+                  ],
                   "properties": {
                     "before": {
-                      "enum": ["ok", "partial", "unsupported", "failed", null]
+                      "enum": [
+                        "ok",
+                        "partial",
+                        "unsupported",
+                        "failed",
+                        null
+                      ]
                     },
                     "after": {
-                      "enum": ["ok", "partial", "unsupported", "failed", null]
+                      "enum": [
+                        "ok",
+                        "partial",
+                        "unsupported",
+                        "failed",
+                        null
+                      ]
                     }
                   }
                 },
@@ -289,7 +353,11 @@
             "items": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["id", "before", "after"],
+              "required": [
+                "id",
+                "before",
+                "after"
+              ],
               "properties": {
                 "id": {
                   "type": "string"
@@ -408,7 +476,10 @@
                       "type": "string"
                     },
                     "side": {
-                      "enum": ["before", "after"]
+                      "enum": [
+                        "before",
+                        "after"
+                      ]
                     },
                     "status": {
                       "const": "unsupported"
@@ -448,7 +519,10 @@
                       "type": "string"
                     },
                     "side": {
-                      "enum": ["before", "after"]
+                      "enum": [
+                        "before",
+                        "after"
+                      ]
                     },
                     "status": {
                       "const": "partial"
@@ -525,7 +599,14 @@
                   "type": "string"
                 },
                 "status": {
-                  "enum": ["A", "M", "R", "C", "T", "D"]
+                  "enum": [
+                    "A",
+                    "M",
+                    "R",
+                    "C",
+                    "T",
+                    "D"
+                  ]
                 },
                 "oldPath": {
                   "type": "string"
@@ -534,10 +615,19 @@
                   "type": "string"
                 },
                 "analysisDepth": {
-                  "enum": ["symbol", "metadata", "file", "none"]
+                  "enum": [
+                    "symbol",
+                    "metadata",
+                    "file",
+                    "none"
+                  ]
                 },
                 "disposition": {
-                  "enum": ["checked", "advisory", "skipped"]
+                  "enum": [
+                    "checked",
+                    "advisory",
+                    "skipped"
+                  ]
                 },
                 "skipReason": {
                   "enum": [
@@ -558,7 +648,10 @@
                   "items": {
                     "type": "object",
                     "additionalProperties": false,
-                    "required": ["start", "end"],
+                    "required": [
+                      "start",
+                      "end"
+                    ],
                     "properties": {
                       "start": {
                         "type": "integer"
@@ -574,7 +667,10 @@
                   "items": {
                     "type": "object",
                     "additionalProperties": false,
-                    "required": ["start", "end"],
+                    "required": [
+                      "start",
+                      "end"
+                    ],
                     "properties": {
                       "start": {
                         "type": "integer"
@@ -599,7 +695,12 @@
                       ],
                       "properties": {
                         "mode": {
-                          "enum": ["100644", "100755", "120000", "160000"]
+                          "enum": [
+                            "100644",
+                            "100755",
+                            "120000",
+                            "160000"
+                          ]
                         },
                         "objectId": {
                           "oneOf": [
@@ -617,7 +718,11 @@
                           "pattern": "^sha256:[0-9a-f]{64}$"
                         },
                         "kind": {
-                          "enum": ["regular", "symlink", "gitlink"]
+                          "enum": [
+                            "regular",
+                            "symlink",
+                            "gitlink"
+                          ]
                         },
                         "contentProjection": {
                           "const": "proof_receipts_stripped"
@@ -659,7 +764,10 @@
                                   "type": "string"
                                 },
                                 "providerId": {
-                                  "type": ["string", "null"]
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
                                 },
                                 "providerStamp": {},
                                 "providerFingerprint": {
@@ -746,7 +854,12 @@
                       ],
                       "properties": {
                         "mode": {
-                          "enum": ["100644", "100755", "120000", "160000"]
+                          "enum": [
+                            "100644",
+                            "100755",
+                            "120000",
+                            "160000"
+                          ]
                         },
                         "objectId": {
                           "oneOf": [
@@ -764,7 +877,11 @@
                           "pattern": "^sha256:[0-9a-f]{64}$"
                         },
                         "kind": {
-                          "enum": ["regular", "symlink", "gitlink"]
+                          "enum": [
+                            "regular",
+                            "symlink",
+                            "gitlink"
+                          ]
                         },
                         "contentProjection": {
                           "const": "proof_receipts_stripped"
@@ -806,7 +923,10 @@
                                   "type": "string"
                                 },
                                 "providerId": {
-                                  "type": ["string", "null"]
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
                                 },
                                 "providerStamp": {},
                                 "providerFingerprint": {
@@ -882,7 +1002,10 @@
                 "requirements": {
                   "type": "object",
                   "additionalProperties": false,
-                  "required": ["before", "after"],
+                  "required": [
+                    "before",
+                    "after"
+                  ],
                   "properties": {
                     "before": {
                       "type": "array",
@@ -921,7 +1044,11 @@
                                 "items": {
                                   "type": "object",
                                   "additionalProperties": false,
-                                  "required": ["type", "from", "to"],
+                                  "required": [
+                                    "type",
+                                    "from",
+                                    "to"
+                                  ],
                                   "properties": {
                                     "type": {
                                       "type": "string"
@@ -1048,7 +1175,11 @@
                                 "items": {
                                   "type": "object",
                                   "additionalProperties": false,
-                                  "required": ["type", "from", "to"],
+                                  "required": [
+                                    "type",
+                                    "from",
+                                    "to"
+                                  ],
                                   "properties": {
                                     "type": {
                                       "type": "string"
@@ -1169,7 +1300,11 @@
                                 "items": {
                                   "type": "object",
                                   "additionalProperties": false,
-                                  "required": ["type", "from", "to"],
+                                  "required": [
+                                    "type",
+                                    "from",
+                                    "to"
+                                  ],
                                   "properties": {
                                     "type": {
                                       "type": "string"
@@ -1296,7 +1431,11 @@
                                 "items": {
                                   "type": "object",
                                   "additionalProperties": false,
-                                  "required": ["type", "from", "to"],
+                                  "required": [
+                                    "type",
+                                    "from",
+                                    "to"
+                                  ],
                                   "properties": {
                                     "type": {
                                       "type": "string"
@@ -1398,7 +1537,12 @@
                       ],
                       "properties": {
                         "mode": {
-                          "enum": ["100644", "100755", "120000", "160000"]
+                          "enum": [
+                            "100644",
+                            "100755",
+                            "120000",
+                            "160000"
+                          ]
                         },
                         "objectId": {
                           "oneOf": [
@@ -1416,7 +1560,11 @@
                           "pattern": "^sha256:[0-9a-f]{64}$"
                         },
                         "kind": {
-                          "enum": ["regular", "symlink", "gitlink"]
+                          "enum": [
+                            "regular",
+                            "symlink",
+                            "gitlink"
+                          ]
                         },
                         "contentProjection": {
                           "const": "proof_receipts_stripped"
@@ -1458,7 +1606,10 @@
                                   "type": "string"
                                 },
                                 "providerId": {
-                                  "type": ["string", "null"]
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
                                 },
                                 "providerStamp": {},
                                 "providerFingerprint": {
@@ -1542,7 +1693,12 @@
                       ],
                       "properties": {
                         "mode": {
-                          "enum": ["100644", "100755", "120000", "160000"]
+                          "enum": [
+                            "100644",
+                            "100755",
+                            "120000",
+                            "160000"
+                          ]
                         },
                         "objectId": {
                           "oneOf": [
@@ -1560,7 +1716,11 @@
                           "pattern": "^sha256:[0-9a-f]{64}$"
                         },
                         "kind": {
-                          "enum": ["regular", "symlink", "gitlink"]
+                          "enum": [
+                            "regular",
+                            "symlink",
+                            "gitlink"
+                          ]
                         },
                         "contentProjection": {
                           "const": "proof_receipts_stripped"
@@ -1602,7 +1762,10 @@
                                   "type": "string"
                                 },
                                 "providerId": {
-                                  "type": ["string", "null"]
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
                                 },
                                 "providerStamp": {},
                                 "providerFingerprint": {
@@ -1701,7 +1864,11 @@
               "schema": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["id", "skill", "resource"],
+                "required": [
+                  "id",
+                  "skill",
+                  "resource"
+                ],
                 "properties": {
                   "id": {
                     "type": "string"
@@ -1734,13 +1901,20 @@
         "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["kind", "status"],
+          "required": [
+            "kind",
+            "status"
+          ],
           "properties": {
             "kind": {
               "type": "string"
             },
             "status": {
-              "enum": ["completed", "failed", "not_applicable"]
+              "enum": [
+                "completed",
+                "failed",
+                "not_applicable"
+              ]
             },
             "detail": {},
             "errorCode": {
@@ -1754,13 +1928,19 @@
         "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["message"],
+          "required": [
+            "message"
+          ],
           "properties": {
             "code": {
               "type": "string"
             },
             "severity": {
-              "enum": ["info", "warning", "error"]
+              "enum": [
+                "info",
+                "warning",
+                "error"
+              ]
             },
             "message": {
               "type": "string"
@@ -1783,7 +1963,11 @@
         "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["operation", "reason", "required"],
+          "required": [
+            "operation",
+            "reason",
+            "required"
+          ],
           "properties": {
             "operation": {
               "type": "string"
@@ -1801,7 +1985,11 @@
       "error": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["code", "message", "retryable"],
+        "required": [
+          "code",
+          "message",
+          "retryable"
+        ],
         "properties": {
           "code": {
             "type": "string"

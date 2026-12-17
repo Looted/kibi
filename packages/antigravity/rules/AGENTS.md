@@ -12,7 +12,7 @@ When working in a repository with a Kibi knowledge base (`.kb/manifest.json`), u
 ## Workflow
 
 - **Discover before changing behavior:** run `kb_search` (with `sourceLocations` when editing a file) and `kb_query({id})` for the governing requirement. Read the requirement's statement and `why` before modifying code.
-- **Respect firm rules:** a request that would make a recorded `firm` requirement or ADR false is a question, not a task. Name the rule and confirm with the user before changing the code or superseding the rule.
+- **Respect firm rules:** a request that would make a recorded `firm` requirement or ADR false is a question, not a task. Name every recorded rule the change touches, in one question, and confirm with the user before changing the code or superseding a rule.
 - **Record decisions:** record new user-stated rules with `kb_record` (or `kb_upsert` for updates, facts, scenarios, and symbol links). Create endpoints before linking and mutate sequentially.
 - **Check before finishing:** run `kb_check({changed: true, sourceFiles: [...]})` on changed source files and resolve blocking findings before handing off.
 - **Load Kibi skills when needed:** `kibi-usage`, `kibi-decisions`, `kibi-traceability`, `kibi-commit-review`, `kibi-freshness`, `kibi-bootstrap`, and `kibi-provable-code`.

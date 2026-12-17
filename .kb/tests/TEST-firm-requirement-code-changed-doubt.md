@@ -22,17 +22,17 @@ id: TEST-firm-requirement-code-changed-doubt
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-4dc5a0cb9519f3f953dce8ed
+    receipt_id: PR-ede2733f61f5e615dc2a1572
     test_id: TEST-firm-requirement-code-changed-doubt
     scope: end_to_end
     outcome: passed
-    code_snapshot: 37c52f6208bd0fc02266ecf714172e74d4bd503bc02f34e2975e62d70720c621
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-10T14:59:22.782Z'
-    finished_at: '2026-12-10T14:59:32.882Z'
-    artifact_digest: 06cc0d688a8c4738e770e71586442e4a4910caf876dbd93a53ace86bd80dc09f
+    code_snapshot: 47147d3de271f6c574addfe020a6b6bc6f953b4dbddc8ee0da8149bc73071c1f
+    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
+    started_at: '2026-12-16T20:48:30.351Z'
+    finished_at: '2026-12-16T21:11:38.204Z'
+    artifact_digest: a2d0d011aa0bb2487dd097b1516605c18a759277dd44c72ff209401e113b9584
     contract_hash: a2fa5c2a5fc33fa75eb1014d346d6b0ce415d097507e350415cb12bf9ee06914
-    binding_hash: cba085aeee62d8482801f704f7a4aa35d5ff14948fbebccb6642c6e022e7c57d
+    binding_hash: b5c25b7a799f27bbfe97153a1fc9e84503b013fda4b71def437cc12ac3da7cd3
     fingerprint: c4f01c81086e4230c890776af5140e21580123524edad9446e6561204925aee0
     fingerprint_components:
       contract: a2fa5c2a5fc33fa75eb1014d346d6b0ce415d097507e350415cb12bf9ee06914
@@ -57,4 +57,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-Proves REQ-firm-requirement-code-changed-doubt over throwaway Git repositories: the newest behaviour commit after the cited pull request is named with its changeset, chores are skipped, the summary and its description carry the doubt, a requirement citing nothing is anchored on the commit that added it, a confirmed holds verdict clears it, and a workspace without Git knows nothing. Added after the Dec 3 2026 benchmark run with Mistral Vibe, in which every Kibi session was shown a stale firm requirement as current.
+Proves REQ-firm-requirement-code-changed-doubt over throwaway Git repositories: the newest behaviour commit after the cited pull request is named with its changeset, chores are skipped, the summary and its description carry the doubt, a requirement citing nothing is anchored on the commit that added it, a confirmed holds verdict clears it, a commit that only renames identifiers (functions, nested helpers and callers in other files) is skipped while one that also changes something else still counts, and a workspace without Git knows nothing. Added after the Dec 3 2026 benchmark run with Mistral Vibe, in which every Kibi session was shown a stale firm requirement as current.

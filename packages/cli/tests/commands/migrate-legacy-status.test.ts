@@ -252,10 +252,10 @@ describe("legacy requirement statuses and uncompiled sources", () => {
       ).structuredContent.violations;
       expect(violations).toContainEqual(
         expect.objectContaining({
-          rule: "source-relationship-parity",
+          rule: "source-quarantined",
           source: ".kb/requirements/REQ-EDITOR-006.md",
           description: expect.stringContaining(
-            ".kb/requirements/REQ-EDITOR-006.md cannot be compiled, so the entities and relationships it declares are missing from the KB: Entity validation failed: /status",
+            ".kb/requirements/REQ-EDITOR-006.md is quarantined (SOURCE_EXTRACTION_FAILED), so the entities and relationships it declares are left out of the compiled KB: Entity validation failed: /status",
           ),
           suggestion: expect.stringContaining("kibi migrate --yes"),
         }),
@@ -327,7 +327,9 @@ describe("legacy requirement statuses and uncompiled sources", () => {
 
       // One written after the first compilation is new authoring: closing it
       // must not leave a current requirement without an inventory. A write
-      // that sends a ledger field for other prose is refused as sent...
+      // whose inventory entries name claims the prose does not state is
+      // refused as sync refuses them (a stale contract field is not: Kibi
+      // replaces it)...
       const later = writeLegacyRequirement(root, "REQ-EDITOR-008", "wip", [
         `semantic_text: ${JSON.stringify(TABLE_BODY)}`,
       ]);
@@ -342,13 +344,18 @@ describe("legacy requirement statuses and uncompiled sources", () => {
           properties: {
             title: "Editor saves drafts",
             status: "closed",
-            semantic_source_hash: "0".repeat(64),
+            semantic_inventory: [
+              {
+                claim_key: "CLAIM-0000000000000000",
+                status: "ambiguous",
+              },
+            ],
           },
         }),
       );
       expect(refusedClose.status).not.toBe(0);
       expect(`${refusedClose.stdout}${refusedClose.stderr}`).toContain(
-        "Proposition-complete ingestion failed: REQ-EDITOR-008 would be written as a current requirement without a complete proposition inventory",
+        "Proposition-complete ingestion failed: semantic_inventory names claim key(s) CLAIM-0000000000000000 that the prose of REQ-EDITOR-008 does not state",
       );
       expect(readFileSync(later, "utf8")).toBe(before);
 
@@ -522,9 +529,13 @@ describe("legacy requirement statuses and uncompiled sources", () => {
         committed.replaceAll("every 30 seconds", "every 10 seconds"),
       );
       const changed = runKibi(["sync"], root);
-      expect(changed.status).not.toBe(0);
+      // The requirement is quarantined, not the sync refused.
+      expect(changed.status).toBe(0);
       expect(`${changed.stdout}${changed.stderr}`).toContain(
-        "REQ-EDITOR-004.md: proposition-complete ingestion failed",
+        ".kb/requirements/REQ-EDITOR-004.md [INVENTORY_INGESTION_FAILED]",
+      );
+      expect(`${changed.stdout}${changed.stderr}`).toContain(
+        "Proposition-complete ingestion failed",
       );
     },
     TIMEOUT_MS,

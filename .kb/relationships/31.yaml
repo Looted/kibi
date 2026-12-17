@@ -710,3 +710,80 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-de802dd943b4
+  - type: validates
+    from: TEST-kb-record-stated-shapes
+    to: SCEN-record-stated-shapes
+    created_at: 2026-12-13T19:39:35.974Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ab24fd7dd729
+  - type: validates
+    from: TEST-kb-record-stated-shapes
+    to: SCEN-NEG-record-stated-shapes
+    created_at: 2026-12-13T19:39:36.110Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aee36774dee7
+  - type: validates
+    from: TEST-kb-record-stated-shapes
+    to: SCEN-record-code-needs-symbol
+    created_at: 2026-12-13T19:39:36.194Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-53b76f247873
+  - type: validates
+    from: TEST-kb-record-stated-shapes
+    to: SCEN-NEG-record-code-needs-symbol
+    created_at: 2026-12-13T19:39:36.255Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-571155317a07
+  - type: validates
+    from: TEST-kb-record-stated-shapes
+    to: SCEN-record-duplicate-statement
+    created_at: 2026-12-13T19:39:36.282Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-56ab2e5ee725
+  - type: validates
+    from: TEST-kb-record-stated-shapes
+    to: SCEN-NEG-record-duplicate-statement
+    created_at: 2026-12-13T19:39:36.296Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c67b52ed0855
+  - type: validates
+    from: TEST-kb-record-stated-shapes
+    to: SCEN-record-duplicate-differences
+    created_at: 2026-12-13T19:39:36.333Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7da82e57e151
+  - type: validates
+    from: TEST-kb-record-stated-shapes
+    to: SCEN-NEG-record-duplicate-differences
+    created_at: 2026-12-13T19:39:36.367Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5e63cc4177ad
+  - type: covered_by
+    from: SYM-const-search-answer-limits
+    to: TEST-proof-search-answer-statement-chars
+    created_at: 2026-12-16T11:19:09.157Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-14540bacae07
+  - type: implements
+    from: SYM-const-search-answer-limits
+    to: REQ-search-answer-statement-length
+    created_at: 2026-12-16T11:19:09.208Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-41948d567124
+  - type: covered_by
+    from: SYM-const-search-answer-limits
+    to: TEST-search-answer-statement-length
+    created_at: 2026-12-16T12:28:34.226Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cb39db940d02

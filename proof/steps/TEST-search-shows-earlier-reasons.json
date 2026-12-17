@@ -1,0 +1,15 @@
+{
+  "test_id": "TEST-search-shows-earlier-reasons",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/cli/tests/search-answer.test.ts",
+      "./packages/cli/tests/public/operations/discovery-query-earlier-reasons.test.ts",
+      "./packages/agent-core/tests/agent-core.test.ts",
+      "./packages/agent-core/tests/reason-text.test.ts"
+    ]
+  ]
+}

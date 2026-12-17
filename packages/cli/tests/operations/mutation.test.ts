@@ -582,10 +582,16 @@ describe("shared mutation operation specs", () => {
     expect(invalid.structuredContent?.errors.join(" ")).toContain(
       "must have required property 'claim_text'",
     );
-    // Entries Kibi does not complete (the write sends a contract field) are
-    // validated as the entity they would be.
+    // A contract field sent along is derived like one left out, so the
+    // entries are still completed from the prose.
+    const withField = await sent("ontology_gap", "REQ-PARTIAL-AS-SENT", {
+      semantic_source_field: "semantic_text",
+    });
+    expect(withField.structuredContent?.errors ?? []).toEqual([]);
+    expect(withField.structuredContent).toMatchObject({ valid: true });
+    expect(withField.structuredContent?.inventoryApplied).toHaveLength(1);
+    // Entries Kibi does not complete are validated as the entity they would be.
     for (const extra of [
-      { semantic_source_field: "semantic_text" },
       // A retired requirement is not current: Kibi derives no inventory.
       { status: "retired", retired_reason: "Replaced." },
     ]) {
@@ -598,7 +604,7 @@ describe("shared mutation operation specs", () => {
     expect(save).not.toHaveBeenCalled();
   });
 
-  test("a requirement that sends part of its inventory is judged as sent", async () => {
+  test("a requirement that sends part of its inventory has the rest derived, and says what was filled in", async () => {
     const { context, save } = createContext((goal) =>
       goal.startsWith("kb_preview_upsert_contradiction(")
         ? { success: true, bindings: {} }
@@ -615,31 +621,97 @@ describe("shared mutation operation specs", () => {
       { type: "req", id: "REQ-LEDGER-RESEND", properties },
       context,
     );
-    expect(first.structuredContent).toMatchObject({ valid: false });
-    expect(first.structuredContent?.inventoryApplied).toBeUndefined();
-    const error = first.structuredContent?.errors.join(" ") ?? "";
-    expect(error).toContain("Proposition-complete ingestion failed");
-    expect(error).toContain("to merge into properties and resend");
-    const contract = JSON.parse(error.slice(error.indexOf("{"))) as Record<
+    expect(first.structuredContent?.errors ?? []).toEqual([]);
+    expect(first.structuredContent).toMatchObject({ valid: true });
+    expect(first.structuredContent?.inventoryApplied).toHaveLength(2);
+    // The version was sent right: only what was left out is reported.
+    expect(first.structuredContent?.derivedFields).toEqual([
+      { field: "semantic_source_field", action: "filled" },
+      { field: "semantic_source_hash", action: "filled" },
+      { field: "logic_claims", action: "filled" },
+    ]);
+
+    // Sending back the whole contract Kibi derived reports nothing replaced.
+    const preview = first.structuredContent?.normalizedPreview as Record<
       string,
       unknown
     >;
-    expect(contract.semantic_inventory).toHaveLength(2);
-
     const second = await validateUpsertSpec.execute(
       {
         type: "req",
         id: "REQ-LEDGER-RESEND",
-        properties: { ...properties, ...contract },
+        properties: {
+          ...properties,
+          semantic_source_field: preview.semantic_source_field,
+          semantic_source_hash: preview.semantic_source_hash,
+          logic_claims: preview.logic_claims,
+          semantic_inventory: preview.semantic_inventory,
+        },
       },
       context,
     );
     expect(second.structuredContent?.errors ?? []).toEqual([]);
     expect(second.structuredContent).toMatchObject({ valid: true });
-    expect(
-      Object.hasOwn(second.structuredContent ?? {}, "inventoryApplied"),
-    ).toBe(false);
+    expect(second.structuredContent?.derivedFields).toBeUndefined();
     expect(save).not.toHaveBeenCalled();
+  });
+
+  test("a stale or malformed derived field is replaced, and a status stays the writer's", async () => {
+    const { context } = createContext((goal) =>
+      goal.startsWith("kb_preview_upsert_contradiction(")
+        ? { success: true, bindings: {} }
+        : { success: false, bindings: {} },
+    );
+    const text = "System must support OAuth2 authentication.";
+    const [claim] = analyzeSemanticAdvisorInput({
+      payload: {
+        type: "req",
+        id: "REQ-STALE-DERIVED",
+        properties: {
+          title: "OAuth support",
+          status: "open",
+          semantic_text: text,
+        },
+        relationships: [],
+      },
+    }).receipt.propositions;
+    const result = await validateUpsertSpec.execute(
+      {
+        type: "req",
+        id: "REQ-STALE-DERIVED",
+        properties: {
+          title: "OAuth support",
+          status: "open",
+          semantic_text: text,
+          semantic_inventory_version: "v0",
+          semantic_source_field: "title",
+          semantic_source_hash: "not a hash",
+          logic_claims: ["CLAIM-STALE"],
+          semantic_inventory: [
+            { claim_key: claim?.claim_key, status: "ambiguous" },
+          ],
+        },
+      },
+      context,
+    );
+    expect(result.structuredContent?.errors ?? []).toEqual([]);
+    expect(result.structuredContent).toMatchObject({ valid: true });
+    expect(result.structuredContent?.derivedFields).toEqual([
+      { field: "semantic_inventory_version", action: "replaced" },
+      { field: "semantic_source_field", action: "replaced" },
+      { field: "semantic_source_hash", action: "replaced" },
+      { field: "logic_claims", action: "replaced" },
+    ]);
+    expect(result.structuredContent?.normalizedPreview).toMatchObject({
+      semantic_inventory_version: "kibi.semantic-inventory.v1",
+      semantic_source_field: "semantic_text",
+      semantic_inventory: [
+        expect.objectContaining({
+          claim_key: claim?.claim_key,
+          status: "ambiguous",
+        }),
+      ],
+    });
   });
 
   test("a filled-in inventory still refuses a grounding link that names no claim", async () => {

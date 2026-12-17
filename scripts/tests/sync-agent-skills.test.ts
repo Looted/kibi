@@ -79,6 +79,7 @@ describe("sync-agent-skills argument parsing", () => {
         "claude",
         "vibe",
         "antigravity",
+        "opencode",
       ],
     });
     expect(parseArgs(["--write"])).toEqual({
@@ -91,12 +92,16 @@ describe("sync-agent-skills argument parsing", () => {
         "claude",
         "vibe",
         "antigravity",
+        "opencode",
       ],
     });
     expect(parseArgs(["--check", "--target", "cursor"])).toEqual({
       mode: "check",
       targets: ["cursor"],
     });
+    expect(parseArgs(["--check", "--target", "opencode"]).targets).toEqual([
+      "opencode",
+    ]);
     expect(parseArgs(["--check", "--target", "vibe"])).toEqual({
       mode: "check",
       targets: ["vibe"],
@@ -136,6 +141,9 @@ describe("sync-agent-skills planning and drift", () => {
     );
     expect(mirrorSkillsDir("/repo", "cursor")).toBe(
       resolve("/repo", "packages", "cursor", "skills"),
+    );
+    expect(mirrorSkillsDir("/repo", "opencode")).toBe(
+      resolve("/repo", "packages", "opencode", "skills"),
     );
     expect(mirrorSkillsDir("/repo", "vibe")).toBe(
       resolve("/repo", "packages", "vibe", "skills"),

@@ -26,15 +26,15 @@ id: TEST-proof-entity-query-chunk-size
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-2044dc8d86e2a35f37cade94
+    receipt_id: PR-86e40b8604a8fc2818b7ef3c
     test_id: TEST-proof-entity-query-chunk-size
     scope: unit
     outcome: passed
-    code_snapshot: 2bc97b12e9d01a44e918c311f070f56100e363a559878c842137f11289060215
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-10T04:49:59.434Z'
-    finished_at: '2026-12-10T05:07:52.455Z'
-    artifact_digest: 5eca9aedb1d7af2ba2ff2ed42272ed9507895dccc59c0960e67b8123ed463651
+    code_snapshot: 518283f7a25383f1e58e1a0cdc86028a7fca3cdd42d6d8c30cfe8632b1b4d9bd
+    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
+    started_at: '2026-12-16T15:17:17.382Z'
+    finished_at: '2026-12-16T15:19:00.439Z'
+    artifact_digest: 5a29b8e3e54bae0424959e0a6670ddfcab10a8a237526b2302284852108455f0
     contract_hash: 19b3aa22464bcadce86903b6bc2db303d221ce6d74a9c90aa55dc9fbf1f605d4
     binding_hash: 4f12ab99d11608b3c9aaeed3012a7613c14ba2f8fa867c1d0b9754557e33ab8a
     fingerprint: 209f1ed5e7dbb897c435fa81d6c8378f29e0131dd338e5ccd7dc4406bce77da4

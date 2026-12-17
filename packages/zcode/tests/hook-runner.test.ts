@@ -1682,6 +1682,32 @@ describe("ZCode pre-edit knowledge", () => {
     );
   }
 
+  test("an edit also names the firm requirements of code that imports the edited file, once", async () => {
+    const fixture = linkedWorkspace();
+    writeFile(
+      fixture.cwd,
+      "src/report.ts",
+      'import { computeTotal } from "./checkout.js";\nexport const report = computeTotal;\n',
+    );
+    writeFile(
+      fixture.cwd,
+      ".kb/symbols.yaml",
+      `${fs.readFileSync(path.join(fixture.cwd, ".kb/symbols.yaml"), "utf8")}  - id: SYM-report\n    title: report\n    sourceFile: src/report.ts\n    relationships:\n      - type: implements\n        target: REQ-report-totals\n`,
+    );
+    writeFile(
+      fixture.cwd,
+      ".kb/requirements/REQ-report-totals.md",
+      "---\nid: REQ-report-totals\ntitle: Reports show checkout totals unchanged\nstatus: open\n---\n",
+    );
+    const first = expectAdditionalContext(await preEdit(fixture), "PreToolUse");
+    expect(first).toContain(
+      "Downstream consumers with firm requirements:\n- REQ-report-totals [firm: ask before changing]: Reports show checkout totals unchanged — used by report (src/report.ts)",
+    );
+    expect(JSON.stringify(await preEdit(fixture))).not.toContain(
+      "REQ-report-totals",
+    );
+  });
+
   test("an edit of linked code names what its requirement must keep true and why", async () => {
     const fixture = linkedWorkspace();
     const context = expectAdditionalContext(

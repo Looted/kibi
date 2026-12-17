@@ -39,6 +39,12 @@ import {
   releaseMismatches,
 } from "../kibi-release.js";
 import { cliVersion, kibiPackageVersions } from "../package-versions.js";
+import {
+  type HostPluginInstall,
+  findHostPluginInstalls,
+  hostPluginSkew,
+  hostPluginUpgrade,
+} from "../plugins/host-plugin-install.js";
 import { pluginInstallProblems } from "../plugins/plugin-install-check.js";
 import {
   describeConfiguredCapabilityPlugins,
@@ -56,6 +62,7 @@ import {
   buildMigrationPlan,
   migrationAction,
 } from "../public/operations/migration-plan.js";
+import { recordedQuarantine } from "../public/operations/source-quarantine.js";
 import { checkKibiUpdates } from "../update-check.js";
 import { noteCliErrorCategory } from "../usage-telemetry.js";
 import {
@@ -173,6 +180,10 @@ export async function doctorCommand(
       check: () => checkKibiRelease(),
     },
     {
+      name: "Host plugins",
+      check: () => checkHostPlugins(),
+    },
+    {
       name: "Kibi updates",
       check: () =>
         checkKibiUpdates({
@@ -207,6 +218,10 @@ export async function doctorCommand(
     {
       name: "Branch store",
       check: checkBranchStore,
+    },
+    {
+      name: "Source quarantine",
+      check: checkSourceQuarantine,
     },
     {
       name: "Git hooks",
@@ -838,6 +853,68 @@ export function checkKibiRelease(
 }
 
 /**
+ * The host plugins that install themselves outside this CLI's packages
+ * (OpenCode's plugin array and cache), against the versions the Kibi release
+ * lists. A plugin older or newer than the CLI's release can read this CLI's
+ * output wrongly or keep restarting the shared engine, so a mismatch is a
+ * warning with the step that fixes it.
+ */
+export function checkHostPlugins(
+  release: KibiReleaseManifest | null = readKibiRelease() ?? null,
+  installs: readonly HostPluginInstall[] = findHostPluginInstalls(
+    path.resolve(
+      process.env.KIBI_WORKSPACE ??
+        process.env.KIBI_PROJECT_ROOT ??
+        process.env.KIBI_ROOT ??
+        process.cwd(),
+    ),
+  ),
+): DoctorCheckResult {
+  const details = {
+    installed: installs.map(({ host, packageName, version, source }) => ({
+      host,
+      packageName,
+      version,
+      source,
+    })),
+  };
+  if (installs.length === 0)
+    return {
+      passed: true,
+      message: "No OpenCode plugin install found",
+      details,
+    };
+  if (release === null)
+    return {
+      passed: true,
+      message: `OpenCode plugin ${installs.map((install) => install.version).join(", ")} (no release manifest to compare with)`,
+      details,
+    };
+  const skews = hostPluginSkew(release, installs);
+  if (skews.length === 0)
+    return {
+      passed: true,
+      message: `OpenCode plugin matches Kibi ${release.release}`,
+      details,
+    };
+  return {
+    passed: true,
+    warning: true,
+    message: `Version skew for Kibi ${release.release}: ${skews
+      .map(
+        ({ install, listed }) =>
+          `${install.packageName} ${install.version} (${install.source === "pinned_entry" ? "pinned" : "installed"}; release lists ${listed})`,
+      )
+      .join(", ")}`,
+    remediation: skews.map(hostPluginUpgrade).join(" "),
+    details: {
+      ...details,
+      skews: skews.map(({ listed, direction }) => ({ listed, direction })),
+    },
+  };
+}
+
+/**
  * The package versions and SWI-Prolog of the engine daemon serving this
  * workspace and branch, read through its handshake without starting one. A
  * daemon with other versions is replaced by the next Kibi command, so it is
@@ -1189,6 +1266,32 @@ function checkBranchStore(): DoctorCheckResult {
     message: withTakeover(String(reason.detail)),
     remediation: "Run: kibi sync",
     details: reasonDetails,
+  };
+}
+
+/**
+ * Authored sources the last sync left out of the compiled store. Each is a
+ * blocking finding of kibi check, so it fails here too, naming the source,
+ * its error code and the fix.
+ */
+function checkSourceQuarantine(): DoctorCheckResult {
+  const quarantined = recordedQuarantine(process.cwd());
+  if (quarantined.length === 0) {
+    return { passed: true, message: "No source is quarantined" };
+  }
+  return {
+    passed: false,
+    message: `${quarantined.length} source(s) quarantined, left out of the compiled KB: ${quarantined.map((item) => `${item.source} (${item.code})`).join(", ")}`,
+    remediation: quarantined
+      .map((item) => `${item.source}: ${item.fix}`)
+      .join(" "),
+    details: {
+      quarantined: quarantined.map((item) => ({
+        source: item.source,
+        code: item.code,
+        blockedRelationships: item.blockedRelationships,
+      })),
+    },
   };
 }
 

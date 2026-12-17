@@ -433,3 +433,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-adcbd15ec6ae
+  - type: executable_for
+    from: SYM-test-kb-search-anchors-unit
+    to: TEST-kb-search-anchors-on-named-code
+    created_at: 2026-12-11T14:26:30.024Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c01185b6ee7b
+  - type: covered_by
+    from: SYM-agent-core-code-lines
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:38:07.084Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5af06328d96d

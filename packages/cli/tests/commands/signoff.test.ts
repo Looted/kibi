@@ -432,6 +432,9 @@ describe("kibi signoff summary", () => {
     await expect(
       signoffCommand({ format: "pdf" }, { cwd: () => root }),
     ).rejects.toThrow('Unknown signoff format "pdf"');
+    await expect(
+      signoffCommand({ format: "pdf" }, { cwd: () => root }),
+    ).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
   });
 });
 
@@ -553,6 +556,56 @@ describe("kibi signoff --questions", () => {
     expect(markdown).toContain(
       "Note: Question 2: REQ-missing is not a recorded requirement.",
     );
+  });
+
+  test("refuses a questions file that is missing with a typed error", async () => {
+    const error = await signoffCommand(
+      { questions: "nope/questions.json" },
+      { cwd: () => root },
+    ).catch((caught: unknown) => caught);
+    expect(error).toMatchObject({ code: "INPUT_READ_FAILED" });
+    expect((error as Error).message).toContain("nope/questions.json");
+    expect((error as Error).message).toContain("it does not exist");
+  });
+
+  test("refuses unreadable standard input with a typed error", async () => {
+    const error = await signoffCommand(
+      { questions: "-" },
+      {
+        cwd: () => root,
+        readStdin: () => {
+          throw new Error("EAGAIN: resource temporarily unavailable");
+        },
+      },
+    ).catch((caught: unknown) => caught);
+    expect(error).toMatchObject({ code: "INPUT_READ_FAILED" });
+    expect((error as Error).message).toContain("standard input");
+    const odd = await signoffCommand(
+      { questions: "-" },
+      {
+        cwd: () => root,
+        readStdin: () => {
+          throw "closed";
+        },
+      },
+    ).catch((caught: unknown) => caught);
+    expect((odd as Error).message).toContain("closed");
+  });
+
+  test("refuses invalid questions with a typed error", () => {
+    for (const raw of [
+      "nope",
+      "[]",
+      '[{"quote":"x"}]',
+      "[1]",
+      '[{"statement":"x","firmness":"strong"}]',
+      '[{"statement":"x","governs":"a.ts"}]',
+      '[{"statement":5}]',
+    ]) {
+      expect(() => parseSignoffQuestionsInput(raw)).toThrow(
+        expect.objectContaining({ code: "VALIDATION_FAILED" }),
+      );
+    }
   });
 
   test("validates the questions input", () => {

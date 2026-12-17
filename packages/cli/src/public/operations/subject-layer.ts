@@ -410,9 +410,16 @@ function keyWords(subjectKey: string): string[] {
  * `report.export.pdf`.
  */
 export function isAncestorKey(left: string, right: string): boolean {
-  const [shorter, longer] = [keyWords(left), keyWords(right)].sort(
+  return areAncestorWords(keyWords(left), keyWords(right));
+}
+
+function areAncestorWords(
+  leftWords: readonly string[],
+  rightWords: readonly string[],
+): boolean {
+  const [shorter, longer] = [leftWords, rightWords].sort(
     (a, b) => a.length - b.length,
-  ) as [string[], string[]];
+  ) as [readonly string[], readonly string[]];
   return (
     shorter.length < longer.length &&
     shorter.every((word, index) => longer[index] === word)
@@ -426,8 +433,13 @@ export function isAncestorKey(left: string, right: string): boolean {
  * different parents are siblings, not one subject.
  */
 export function underDifferentParents(left: string, right: string): boolean {
-  const a = keySegments(left);
-  const b = keySegments(right);
+  return segmentsUnderDifferentParents(keySegments(left), keySegments(right));
+}
+
+function segmentsUnderDifferentParents(
+  a: readonly string[],
+  b: readonly string[],
+): boolean {
   const split = a.findIndex((segment, index) => b[index] !== segment);
   return split >= 0 && split < a.length - 1 && split < b.length - 1;
 }
@@ -457,6 +469,46 @@ function comparedWords(
   ]);
 }
 
+type SimilarityFields = Pick<
+  SubjectEntry,
+  "subjectKey" | "title" | "distinctFrom" | "broader"
+>;
+
+/**
+ * What a subject is compared by, derived once so that a pass over every pair
+ * of subjects tokenizes each key and title once, not once per pair.
+ */
+type SubjectProfile = Readonly<{
+  subject: SimilarityFields;
+  keyWords: readonly string[];
+  keyWordsText: string;
+  segments: readonly string[];
+  compared: ReadonlySet<string>;
+}>;
+
+function subjectProfile(subject: SimilarityFields): SubjectProfile {
+  const words = keyWords(subject.subjectKey);
+  return {
+    subject,
+    keyWords: words,
+    keyWordsText: words.join(" "),
+    segments: keySegments(subject.subjectKey),
+    compared: comparedWords(subject),
+  };
+}
+
+function profileSimilarity(
+  left: SubjectProfile,
+  right: SubjectProfile,
+): number | null {
+  if (left.subject.subjectKey === right.subject.subjectKey) return 1;
+  if (declaredRelated(left.subject, right.subject)) return null;
+  if (areAncestorWords(left.keyWords, right.keyWords)) return null;
+  if (left.keyWordsText === right.keyWordsText) return 1;
+  if (segmentsUnderDifferentParents(left.segments, right.segments)) return null;
+  return jaccard(left.compared, right.compared);
+}
+
 /**
  * How alike two subjects read, from 0 to 1, or null when the pair is never a
  * duplicate: the same subject_key on two facts is 1; a pair either side
@@ -466,21 +518,10 @@ function comparedWords(
  * their key and title words, plural endings and function words removed.
  */
 export function subjectSimilarity(
-  left: Pick<SubjectEntry, "subjectKey" | "title" | "distinctFrom" | "broader">,
-  right: Pick<
-    SubjectEntry,
-    "subjectKey" | "title" | "distinctFrom" | "broader"
-  >,
+  left: SimilarityFields,
+  right: SimilarityFields,
 ): number | null {
-  if (left.subjectKey === right.subjectKey) return 1;
-  if (declaredRelated(left, right)) return null;
-  if (isAncestorKey(left.subjectKey, right.subjectKey)) return null;
-  if (
-    keyWords(left.subjectKey).join(" ") === keyWords(right.subjectKey).join(" ")
-  )
-    return 1;
-  if (underDifferentParents(left.subjectKey, right.subjectKey)) return null;
-  return jaccard(comparedWords(left), comparedWords(right));
+  return profileSimilarity(subjectProfile(left), subjectProfile(right));
 }
 
 export type SubjectDuplicatePair = {
@@ -501,11 +542,16 @@ export function subjectDuplicatePairs(
   subjects: readonly SubjectEntry[],
 ): SubjectDuplicatePair[] {
   const pairs: SubjectDuplicatePair[] = [];
+  const profiles = subjects.map(subjectProfile);
   for (let i = 0; i < subjects.length; i += 1) {
     const left = subjects[i] as SubjectEntry;
+    const leftProfile = profiles[i] as SubjectProfile;
     for (let j = i + 1; j < subjects.length; j += 1) {
       const right = subjects[j] as SubjectEntry;
-      const similarity = subjectSimilarity(left, right);
+      const similarity = profileSimilarity(
+        leftProfile,
+        profiles[j] as SubjectProfile,
+      );
       if (similarity !== null && similarity >= SUBJECT_DUPLICATE_JACCARD) {
         pairs.push({
           left,

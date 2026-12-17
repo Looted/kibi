@@ -16,6 +16,8 @@ const recordArray: OperationJsonSchema = {
   type: "array",
   items: recordValue,
 };
+/** The other requirements on a firm requirement's code path; each row is an `OtherRule`. */
+const otherRulesValue: OperationJsonSchema = anyValue;
 const valueArray: OperationJsonSchema = {
   type: "array",
   items: anyValue,
@@ -441,6 +443,7 @@ const BASE_DATA_SCHEMAS: Readonly<
       body: recordValue,
       truncated: booleanValue,
       truncation: recordValue,
+      otherRules: otherRulesValue,
     },
     ["entities", "count"],
   ),
@@ -457,6 +460,7 @@ const BASE_DATA_SCHEMAS: Readonly<
       branchStore: recordValue,
       meta: recordValue,
       truncation: recordValue,
+      otherRules: otherRulesValue,
     },
     ["results", "count"],
   ),
@@ -672,7 +676,9 @@ const BASE_DATA_SCHEMAS: Readonly<
     rejection: recordValue,
     stagedFacts: stringArray,
     whatIf: recordValue,
+    removedRelationships: recordArray,
     inventoryApplied: recordArray,
+    derivedFields: recordArray,
     siblings: recordArray,
     nextActions: recordArray,
   }),
@@ -689,7 +695,7 @@ const BASE_DATA_SCHEMAS: Readonly<
         claimKey: {
           ...stringValue,
           description:
-            "For a fact with claim_text: the stored claim_key, derived from claim_text when the payload did not supply it.",
+            "A fact's stored claim_key, derived from claim_text when not sent.",
         },
         status: stringValue,
         effectFailures: recordArray,
@@ -697,10 +703,28 @@ const BASE_DATA_SCHEMAS: Readonly<
         sourceWrites: recordArray,
         contradictionCheck: recordValue,
         siblings: recordArray,
+        stagedFacts: {
+          ...stringArray,
+          description: "Planned facts written ahead of the payload.",
+        },
+        removedRelationships: {
+          ...recordArray,
+          description: "Relationships removed, each {type, from, to}.",
+        },
         inventoryApplied: {
           ...recordArray,
           description:
             "Each claim recorded for a requirement sent without its inventory contract.",
+        },
+        derivedFields: {
+          ...recordArray,
+          description:
+            "Each value Kibi computed instead of refusing the write: {field, action: filled|replaced|ignored}.",
+        },
+        aliasesApplied: {
+          ...stringArray,
+          description:
+            "Input read in another shape, one line each (a {type, target} relationship read as {from, to, type}).",
         },
         implementedBy: {
           ...recordArray,
@@ -714,7 +738,7 @@ const BASE_DATA_SCHEMAS: Readonly<
         approvalsNeeded: {
           ...recordArray,
           description:
-            "For a requirement below its evidence floor: every decision only a person can make before it reaches the floor, to ask in one question.",
+            "Decisions only a person can make before a requirement reaches its evidence floor.",
         },
       }),
       objectData(
@@ -728,7 +752,10 @@ const BASE_DATA_SCHEMAS: Readonly<
           rejection: recordValue,
           stagedFacts: stringArray,
           whatIf: recordValue,
+          removedRelationships: recordArray,
           inventoryApplied: recordArray,
+          derivedFields: recordArray,
+          aliasesApplied: stringArray,
           implementedBy: recordArray,
           siblings: recordArray,
           nextActions: recordArray,
@@ -743,6 +770,9 @@ const BASE_DATA_SCHEMAS: Readonly<
     {
       id: stringValue,
       upsert: recordValue,
+      normalizedInput: recordValue,
+      aliasesApplied: stringArray,
+      notRecorded: stringArray,
       written: recordValue,
       verdict: recordValue,
       verdictError: stringValue,
@@ -756,7 +786,28 @@ const BASE_DATA_SCHEMAS: Readonly<
       errors: valueArray,
       skippedEffects: stringArray,
     },
-    ["id", "upsert"],
+    ["id"],
+  ),
+  kb_supersede: objectData(
+    {
+      outcome: {
+        type: "string",
+        enum: ["plan_returned", "plan_applied", "dry_run"],
+        description:
+          "plan_returned: the plan came back and nothing was written; nextActions[0].input is the call that applies it. plan_applied: approvedPlanHash matched and the plan was applied. dry_run: dryRun:true previewed the plan and nothing was written.",
+      },
+      from: stringValue,
+      to: stringValue,
+      planHash: stringValue,
+      status: { type: "string", enum: ["ready", "blocked"] },
+      plan: recordValue,
+      diagnostics: stringArray,
+      written: booleanValue,
+      skippedEffects: stringArray,
+      applied: recordValue,
+      nextActions: recordArray,
+    },
+    ["outcome", "from", "to", "planHash", "status", "plan", "written"],
   ),
   kb_delete: objectData({
     deleted: integerValue,
@@ -792,7 +843,7 @@ const BASE_DATA_SCHEMAS: Readonly<
   }),
   kb_check: {
     description:
-      "Synchronous check payload, or a kibi.job.v1 receipt when async:true detached the check into a background job (poll kb_job_status with the jobId).",
+      "Check payload, or a kibi.job.v1 receipt when async:true (poll kb_job_status).",
     anyOf: [
       objectData({
         violations: valueArray,
@@ -804,7 +855,7 @@ const BASE_DATA_SCHEMAS: Readonly<
         impactAdvice: {
           ...stringArray,
           description:
-            "Advice that impact diagnostics share, once each. An impact diagnostic whose advice is an index into this list carries no suggestion of its own.",
+            "Advice that impact diagnostics share; a diagnostic whose advice is an index into this list has no suggestion of its own.",
         },
         sourceFiles: stringArray,
         extractedSymbols: recordArray,
@@ -829,6 +880,11 @@ const BASE_DATA_SCHEMAS: Readonly<
         messages: stringArray,
         staged: recordValue,
         ownerFindings: valueArray,
+        firmEditReviewPlan: {
+          ...recordValue,
+          description:
+            "changed:true only. One kb_review_firm_edit input per firm_edit_unreviewed finding; fill each note and statementVersion.",
+        },
         operationalError: stringValue,
         symbolDebt: {
           ...objectData(
@@ -847,7 +903,7 @@ const BASE_DATA_SCHEMAS: Readonly<
             ["total", "fileCount"],
           ),
           description:
-            "Unscoped checks only. Declarations without a symbol record in source files that have at least one record, as counts; files lists them only with includeSymbolDebt. Non-blocking: the staged gate judges them only when a commit adds or changes them.",
+            "Unscoped checks only. Declarations without a symbol record, as counts; files lists them with includeSymbolDebt. Non-blocking.",
         },
       }),
       jobReceiptData,
@@ -918,6 +974,7 @@ const BASE_DATA_SCHEMAS: Readonly<
     steps: valueArray,
     sourceWrites: recordArray,
     diagnostics: stringArray,
+    nextActions: recordArray,
     capabilityPlugins: recordValue,
   }),
   kb_apply_plan: {
@@ -960,6 +1017,7 @@ const BASE_DATA_SCHEMAS: Readonly<
       ...stringValue,
       description: "Why that verdict could not be computed.",
     },
+    otherRules: otherRulesValue,
   }),
   kb_ingest_proof: objectData({
     artifactDigest: stringValue,
@@ -1043,6 +1101,10 @@ const EFFECT_OVERRIDES: Readonly<
     "workspace-write": { destructive: true, retrySafety: "unsafe" },
   },
   kb_record: {
+    "kb-write": { destructive: true, retrySafety: "unsafe" },
+    "workspace-write": { destructive: true, retrySafety: "unsafe" },
+  },
+  kb_supersede: {
     "kb-write": { destructive: true, retrySafety: "unsafe" },
     "workspace-write": { destructive: true, retrySafety: "unsafe" },
   },

@@ -6,6 +6,7 @@
       "test",
       "--timeout",
       "180000",
+      "./packages/agent-core/tests/assumption-text.test.ts",
       "./packages/cli/tests/consumer/upsert-assumptions.test.ts"
     ]
   ]

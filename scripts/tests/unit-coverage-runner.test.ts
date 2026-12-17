@@ -142,7 +142,9 @@ describe("unit coverage runner contract", () => {
     ).toEqual([
       "./packages/cli/tests/commands/sync-coverage.test.ts",
       "./packages/cli/tests/commands/sync-errors-mutation.test.ts",
+      "./packages/cli/tests/commands/sync-quarantine.test.ts",
       "./packages/cli/tests/commands/sync-remaining.coverage.test.ts",
+      "./packages/cli/tests/commands/sync-workspace-faults.test.ts",
       "./packages/cli/tests/commands/sync.in-process.test.ts",
     ]);
     expect(

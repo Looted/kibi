@@ -1,0 +1,13 @@
+{
+  "test_id": "TEST-supersede-applies-every-write-or-none",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/cli/tests/operations/apply-plan-atomic.test.ts",
+      "./packages/cli/tests/consumer/supersede.test.ts"
+    ]
+  ]
+}

@@ -67,8 +67,11 @@ function write(root: string, file: string, content: string): void {
   writeFileSync(path.join(root, file), content);
 }
 
-function requirement(id: string, frontmatter = ""): string {
-  return `---\nid: ${id}\ntitle: API keys expire\nstatus: open\nsemantic_text: ${STATEMENT}\n${frontmatter}---\n\n${STATEMENT}\n`;
+const REASON = "Keys that never expire stay valid after their holder leaves.";
+
+function requirement(id: string, frontmatter = "", reason = REASON): string {
+  const context = reason === "" ? "" : `\n## Context\n\n${reason}\n`;
+  return `---\nid: ${id}\ntitle: API keys expire\nstatus: open\nsemantic_text: ${STATEMENT}\n${frontmatter}---\n\n${STATEMENT}\n${context}`;
 }
 
 function workspace(): string {
@@ -594,6 +597,216 @@ describe("executeReviewFirmEdit", () => {
     expect(asked).toEqual([]);
   });
 
+  test("a name the file still declares but no longer as the rule's code is removed when HEAD linked it", async () => {
+    const root = workspace();
+    const head = "export function oldKey() {}\n";
+    const record = (
+      title: string,
+      sourceFile: string,
+      to = "REQ-key-expiry",
+    ): ExtractionResult =>
+      ({
+        entity: {
+          id: `SYM-${title}`,
+          type: "symbol",
+          title,
+          source: ".kb/symbols.yaml",
+        },
+        relationships: [{ type: "implements", from: `SYM-${title}`, to }],
+        sourceFile,
+      }) as ExtractionResult;
+    // The current record of oldKey stays in the file, so only HEAD's link
+    // and the declaration still read from HEAD make it removed.
+    write(
+      root,
+      ".kb/symbols.yaml",
+      [
+        "symbols:",
+        "  - id: SYM-oldKey",
+        "    title: oldKey",
+        "    sourceFile: src/keys.ts",
+        "    relationships:",
+        "      - type: implements",
+        "        target: REQ-key-expiry",
+        "",
+      ].join("\n"),
+    );
+    // The workspace file declares oldKey and renderKey, linked to no rule.
+    const left: ReviewFirmEditDeps = {
+      ...deps,
+      symbolsOf: async (_root, _file, content) =>
+        content === head
+          ? [symbol("oldKey", 1, 1, []), symbol("renderKey", 1, 1, [])]
+          : [
+              symbol("oldKey", 1, 3, []),
+              symbol("renderKey", 5, 7, ["REQ-other"]),
+              symbol("expireKey", 1, 3, ["REQ-key-expiry"]),
+            ],
+      readHead: () => head,
+      headKnowledge: () => [
+        record("oldKey", "src/keys.ts"),
+        record("renderKey", "src/keys.ts", "REQ-other"),
+        record("movedKey", "src/other.ts"),
+      ],
+    };
+    const result = await executeReviewFirmEdit(
+      { reviews: [entry({ symbol: "oldKey" })] },
+      context(root),
+      left,
+    );
+    expect(
+      (
+        result.structuredContent as { receipts: Record<string, unknown>[] }
+      ).receipts.map((receipt) => [receipt.symbol, receipt.codeHash]),
+    ).toEqual([["oldKey", FIRM_EDIT_REMOVED_CODE_HASH]]);
+    // A declaration HEAD never linked to the rule (no record, a record of
+    // another rule, or of another file) is still refused.
+    for (const symbolName of ["renderKey", "movedKey"])
+      expect(
+        await refusal(root, [entry({ symbol: symbolName })], left),
+      ).toContain(
+        `${symbolName} in src/keys.ts does not implement REQ-key-expiry.`,
+      );
+    // So is one HEAD linked but its file did not declare, or HEAD lacks.
+    expect(
+      await refusal(root, [entry({ symbol: "oldKey" })], {
+        ...left,
+        symbolsOf: async (_root, _file, content) =>
+          content === head ? [] : [symbol("oldKey", 1, 3, [])],
+      }),
+    ).toContain("oldKey in src/keys.ts does not implement REQ-key-expiry.");
+    expect(
+      await refusal(root, [entry({ symbol: "oldKey" })], {
+        ...left,
+        readHead: () => undefined,
+      }),
+    ).toContain("oldKey in src/keys.ts does not implement REQ-key-expiry.");
+  });
+
+  describe("a record with a granularity reason that no longer links the file", () => {
+    const record = (
+      title: string,
+      sourceFile: string,
+      granularityReason?: string,
+    ): ExtractionResult =>
+      ({
+        entity: {
+          id: `SYM-${title}`,
+          type: "symbol",
+          title,
+          source: ".kb/symbols.yaml",
+          ...(granularityReason === undefined
+            ? {}
+            : { granularity_reason: granularityReason }),
+        },
+        relationships: [
+          { type: "implements", from: `SYM-${title}`, to: "REQ-key-expiry" },
+        ],
+        sourceFile,
+      }) as ExtractionResult;
+    const manifest = (root: string, sourceFile: string) =>
+      write(
+        root,
+        ".kb/symbols.yaml",
+        [
+          "symbols:",
+          "  - id: SYM-helper",
+          "    title: helper",
+          `    sourceFile: ${sourceFile}`,
+          "    relationships:",
+          "      - type: implements",
+          "        target: REQ-key-expiry",
+          "",
+        ].join("\n"),
+      );
+    const withHead = (granularityReason?: string): ReviewFirmEditDeps => ({
+      ...deps,
+      headKnowledge: () => [record("helper", "src/keys.ts", granularityReason)],
+      // HEAD's text declares no listed symbol: the helper is private.
+      readHead: () => "function helper() {}\n",
+      symbolsOf: async (_root, _file, content) =>
+        content === "function helper() {}\n" ? [] : SYMBOLS,
+    });
+
+    test("is reviewed as removed once the record points at another file", async () => {
+      const root = workspace();
+      manifest(root, "src/utils.ts");
+      const result = await executeReviewFirmEdit(
+        { reviews: [entry({ symbol: "helper" })] },
+        context(root),
+        withHead("extractor-limitation"),
+      );
+      expect(
+        (
+          result.structuredContent as { receipts: Record<string, unknown>[] }
+        ).receipts.map((receipt) => [
+          receipt.symbol,
+          receipt.codeHash,
+          receipt.startLine,
+          receipt.endLine,
+        ]),
+      ).toEqual([["helper", FIRM_EDIT_REMOVED_CODE_HASH, 0, 0]]);
+    });
+
+    test("is refused without a reason, for another file, or while a record still links it", async () => {
+      const root = workspace();
+      manifest(root, "src/utils.ts");
+      const refused =
+        "helper in src/keys.ts does not implement REQ-key-expiry.";
+      // HEAD's record has no reason and HEAD's text does not list the name.
+      expect(
+        await refusal(root, [entry({ symbol: "helper" })], withHead()),
+      ).toContain(refused);
+      // HEAD's record is for another file.
+      expect(
+        await refusal(root, [entry({ symbol: "helper" })], {
+          ...withHead("extractor-limitation"),
+          headKnowledge: () => [
+            record("helper", "src/other.ts", "extractor-limitation"),
+          ],
+        }),
+      ).toContain(refused);
+      // The current manifest still links the name in this file.
+      manifest(root, "src/keys.ts");
+      expect(
+        await refusal(
+          root,
+          [entry({ symbol: "helper" })],
+          withHead("extractor-limitation"),
+        ),
+      ).toContain(refused);
+    });
+
+    test("a record kept in place with its file edited is bound to the whole file", async () => {
+      const root = workspace();
+      manifest(root, "src/keys.ts");
+      const result = await executeReviewFirmEdit(
+        { reviews: [entry({ symbol: "helper" })] },
+        context(root),
+        {
+          ...withHead("extractor-limitation"),
+          indexedSymbols: () => [
+            {
+              id: "SYM-helper",
+              title: "helper",
+              implements: ["REQ-key-expiry"],
+              coveredBy: [],
+              executableFor: [],
+            },
+          ],
+        },
+      );
+      expect(
+        (result.structuredContent as { receipts: Record<string, unknown>[] })
+          .receipts[0],
+      ).toMatchObject({
+        symbol: "helper",
+        codeHash: firmEditFileHash(SOURCE),
+        startLine: 1,
+      });
+    });
+  });
+
   test("staged reviews read the code and the requirement from the index", async () => {
     const root = workspace();
     const staged = SOURCE.replace("90", "91");
@@ -681,6 +894,344 @@ describe("executeReviewFirmEdit", () => {
     expect(existsSync(path.join(root, ".kb/firm-edit-reviews"))).toBe(false);
   });
 
+  test("the refusal carries the same reviews with the current statement version filled in", async () => {
+    const root = workspace();
+    write(
+      root,
+      ".kb/requirements/REQ-other.md",
+      requirement("REQ-other").replaceAll(
+        STATEMENT,
+        "Rendered keys show only their last four characters.",
+      ),
+    );
+    const other = firmEditStatementVersion(
+      "Rendered keys show only their last four characters.",
+    );
+    const good = entry({
+      requirementId: "REQ-other",
+      symbol: "renderKey",
+      statementVersion: other,
+    });
+    const lacking = entry({ statementVersion: undefined });
+    const stale = entry({ symbol: "renderKey", statementVersion: "0000abcd" });
+    const error = await executeReviewFirmEdit(
+      { reviews: [lacking, good, stale], dryRun: true },
+      context(root),
+      deps,
+    ).catch((failure: unknown) => failure);
+    const retry = (error as KbRejection).retry;
+    expect(retry?.operation).toBe("kb_review_firm_edit");
+    expect(retry?.reason).toContain(
+      "Send them only after reading each statement",
+    );
+    expect(retry?.input).toEqual({
+      dryRun: true,
+      reviews: [
+        { ...lacking, statementVersion: VERSION },
+        good,
+        { ...stale, statementVersion: VERSION },
+      ],
+    });
+  });
+
+  test("every failing review is listed in one refusal with one retry", async () => {
+    const root = workspace();
+    const lacking = entry({ statementVersion: undefined });
+    const noNote = entry({ note: " " });
+    const missing = entry({ requirementId: "REQ-absent" });
+    const wrongSymbol = entry({ symbol: "nosuch" });
+    const error = (await executeReviewFirmEdit(
+      { reviews: [lacking, noNote, missing, wrongSymbol] },
+      context(root),
+      {
+        ...deps,
+        symbolsOf: async () => [SYMBOLS[0] as ExtractedSymbol],
+      },
+    ).catch((failure: unknown) => failure)) as KbRejection;
+    const lines = error.message.split("\n");
+    expect(lines[0]).toContain("Review 2: The review of expireKey");
+    expect(lines).toContain(
+      "Review 3: REQ-absent is not a requirement in .kb/requirements.",
+    );
+    expect(error.message).toContain(
+      "Review 4: nosuch in src/keys.ts does not implement REQ-key-expiry.",
+    );
+    expect(error.message).toContain("[statement version");
+    expect(error.retry?.input).toEqual({
+      reviews: [
+        { ...lacking, statementVersion: VERSION },
+        {
+          ...noNote,
+          note: "<why the change keeps or changes the rule, or what contradicts it>",
+        },
+        { ...missing, requirementId: "<the REQ id the review is about>" },
+        { ...wrongSymbol, symbol: "<one of expireKey>" },
+      ],
+    });
+  });
+
+  test("a failure that is not a refusal is not collected into the refusal", async () => {
+    const root = workspace();
+    await expect(
+      executeReviewFirmEdit({ reviews: [entry()] }, context(root), {
+        ...deps,
+        symbolsOf: async () => {
+          throw new Error("extractor crashed");
+        },
+      }),
+    ).rejects.toThrow("extractor crashed");
+  });
+
+  describe("each failing field gets its placeholder", () => {
+    const retried = async (
+      root: string,
+      reviews: FirmEditReviewEntry[],
+      withDeps: ReviewFirmEditDeps = deps,
+    ) =>
+      (
+        (await executeReviewFirmEdit(
+          { reviews },
+          context(root),
+          withDeps,
+        ).catch((failure: unknown) => failure)) as KbRejection
+      ).retry?.input;
+
+    test("a requirement that is superseded or not firm", async () => {
+      const root = workspace();
+      for (const requirementId of ["REQ-old", "REQ-agent-pick"])
+        expect(await retried(root, [entry({ requirementId })])).toEqual({
+          reviews: [
+            {
+              ...entry({ requirementId }),
+              requirementId: "<the REQ id the review is about>",
+            },
+          ],
+        });
+    });
+
+    test("a requirement a current one supersedes", async () => {
+      const root = workspace();
+      write(
+        root,
+        ".kb/requirements/REQ-key-expiry.md",
+        requirement("REQ-key-expiry").replace("status: open", "status: closed"),
+      );
+      write(
+        root,
+        ".kb/requirements/REQ-key-expiry-v2.md",
+        requirement("REQ-key-expiry-v2").replace(
+          "status: open",
+          "status: open\nlinks:\n  - type: supersedes\n    target: REQ-key-expiry",
+        ),
+      );
+      expect(await retried(root, [entry()])).toEqual({
+        reviews: [
+          { ...entry(), requirementId: "<the REQ id the review is about>" },
+        ],
+      });
+    });
+
+    test("a file outside the workspace", async () => {
+      const root = workspace();
+      expect(
+        await retried(root, [entry({ sourceFile: "../keys.ts" })]),
+      ).toEqual({
+        reviews: [
+          {
+            ...entry({ sourceFile: "../keys.ts" }),
+            sourceFile: "<the edited file>",
+          },
+        ],
+      });
+    });
+
+    test("a holds review without the person's words", async () => {
+      const root = workspace();
+      await executeReviewFirmEdit(
+        {
+          reviews: [
+            entry({
+              verdict: "contradicted",
+              note: "The code expires keys after 90 milliseconds.",
+            }),
+          ],
+        },
+        context(root),
+        deps,
+      );
+      const holds = entry({
+        verdict: "holds",
+        note: "The person says ninety days stands.",
+        statementVersion: undefined,
+      });
+      expect(await retried(root, [holds])).toEqual({
+        reviews: [
+          {
+            ...holds,
+            requestQuote:
+              "<the person's own words that the requirement holds as stated>",
+          },
+        ],
+      });
+    });
+
+    test("a refusal no field explains leaves the others' fixes alone", async () => {
+      const root = workspace();
+      write(root, "src/keys.ts", `${SOURCE}\u0000`);
+      const refusedAlone = (await executeReviewFirmEdit(
+        { reviews: [entry()] },
+        context(root),
+        deps,
+      ).catch((failure: unknown) => failure)) as KbRejection;
+      expect(refusedAlone.retry).toBeUndefined();
+      expect(refusedAlone.code).toBe("VALIDATION_FAILED");
+    });
+
+    test("a review that holds is sent again unchanged beside the one that fails", async () => {
+      const root = workspace();
+      const good = entry();
+      const noNote = entry({ symbol: "renderKey", note: " " });
+      expect(await retried(root, [good, noNote])).toEqual({
+        reviews: [
+          good,
+          {
+            ...noNote,
+            note: "<why the change keeps or changes the rule, or what contradicts it>",
+          },
+        ],
+      });
+    });
+
+    test("no symbol that implements the rule is a placeholder that says so", async () => {
+      const root = workspace();
+      const wrong = entry({ symbol: "nosuch" });
+      const message = await refusal(root, [wrong], {
+        ...deps,
+        symbolsOf: async () => [],
+      });
+      expect(message).toContain(
+        "No symbol in src/keys.ts implements REQ-key-expiry.",
+      );
+      expect(
+        await retried(root, [wrong], { ...deps, symbolsOf: async () => [] }),
+      ).toEqual({
+        reviews: [{ ...wrong, symbol: "<the declaration that was edited>" }],
+      });
+    });
+
+    test("at most eight symbols are named", async () => {
+      const root = workspace();
+      const wrong = entry({ symbol: "nosuch" });
+      const many = Array.from({ length: 10 }, (_, index) => ({
+        title: `s${index}`,
+        implements: ["REQ-key-expiry"],
+      })) as never[];
+      const input = await retried(root, [wrong], {
+        ...deps,
+        symbolsOf: async () => [],
+        indexedSymbols: () => many,
+      });
+      expect(input).toEqual({
+        reviews: [
+          {
+            ...wrong,
+            symbol: "<one of s0, s1, s2, s3, s4, s5, s6, s7>",
+          },
+        ],
+      });
+    });
+  });
+
+  describe("the refusal says which review each line is about", () => {
+    test("a failing review beside an unattested one is a review line of its own", async () => {
+      const root = workspace();
+      const message = await refusal(root, [
+        entry({ statementVersion: undefined }),
+        entry({ symbol: "renderKey", note: " " }),
+      ]);
+      expect(message.split("\n")[0]).toStartWith("Review 2: ");
+    });
+
+    test("two failing reviews beside an unattested one are each a review line", async () => {
+      const root = workspace();
+      const message = await refusal(root, [
+        entry({ statementVersion: undefined }),
+        entry({ symbol: "renderKey", note: " " }),
+        entry({ requirementId: "REQ-absent" }),
+      ]);
+      const lines = message.split("\n");
+      expect(lines[0]).toStartWith("Review 2: ");
+      expect(lines[1]).toStartWith("Review 3: ");
+    });
+
+    test("a single failing review is stated without a review number", async () => {
+      const root = workspace();
+      const message = await refusal(root, [entry({ note: " " })]);
+      expect(message).toStartWith("The review of expireKey");
+    });
+  });
+
+  test("a refusal that no review field explains is a plain refusal, not a field's", async () => {
+    const root = workspace();
+    const first = entry({ statementVersion: VERSION });
+    const error = (await executeReviewFirmEdit(
+      { reviews: [first, first] },
+      context(root),
+      deps,
+    ).catch((failure: unknown) => failure)) as KbRejection;
+    expect(error.constructor).toBe(KbRejection);
+    expect(error.code).toBe("VALIDATION_FAILED");
+    expect(error.issues).toEqual([
+      { rule: "firm_edit_review_invalid", field: "reviews" },
+    ]);
+  });
+
+  test("several symbols that implement the rule are offered as a placeholder", async () => {
+    const root = workspace();
+    const wrong = entry({ symbol: "nosuch" });
+    const error = (await executeReviewFirmEdit(
+      { reviews: [wrong] },
+      context(root),
+      {
+        ...deps,
+        indexedSymbols: () => [
+          { title: "a", implements: ["REQ-key-expiry"] } as never,
+          { title: "b", implements: ["REQ-key-expiry"] } as never,
+        ],
+      },
+    ).catch((failure: unknown) => failure)) as KbRejection;
+    expect(error.retry?.input).toEqual({
+      reviews: [{ ...wrong, symbol: "<one of expireKey, renderKey, a, b>" }],
+    });
+  });
+
+  test("a refusal no field explains has no retry", async () => {
+    const root = workspace();
+    const first = entry({ statementVersion: VERSION });
+    const error = (await executeReviewFirmEdit(
+      { reviews: [first, first] },
+      context(root),
+      deps,
+    ).catch((failure: unknown) => failure)) as KbRejection;
+    expect(error.message).toContain("Two reviews name the same");
+    expect(error.retry).toBeUndefined();
+  });
+
+  test("a retry too large to repeat is left out", async () => {
+    const root = workspace();
+    const error = await executeReviewFirmEdit(
+      {
+        reviews: [
+          entry({ statementVersion: undefined, note: "n".repeat(3000) }),
+        ],
+      },
+      context(root),
+      deps,
+    ).catch((failure: unknown) => failure);
+    expect(error).toBeInstanceOf(KbRejection);
+    expect((error as KbRejection).retry).toBeUndefined();
+  });
+
   test("groups every unattested review of one requirement on its line", async () => {
     const root = workspace();
     const message = await refusal(root, [
@@ -744,6 +1295,126 @@ describe("executeReviewFirmEdit", () => {
         "A receipt is the agent's judgment, not the person's approval; it stops matching when the requirement or the code changes.",
       ].join("\n"),
     );
+  });
+
+  describe("a firm requirement with no recorded reason", () => {
+    const ASK = (ids: string) =>
+      `No reason is recorded for ${ids}. Ask the person why, then record the reason they gave as why (kb_upsert or kb_record), in their words, or, only if they say they gave none, record that with their words.`;
+    const unreasoned = (root: string, id: string) =>
+      write(root, `.kb/requirements/${id}.md`, requirement(id, "", ""));
+    type Step = {
+      operation: string;
+      reason: string;
+      required: boolean;
+      input: unknown;
+    };
+    const stepsOf = (result: { structuredContent?: unknown }) =>
+      (result.structuredContent as { nextActions?: Step[] }).nextActions;
+
+    test("asks first, in the text and as the first step, for the reason the person gave", async () => {
+      const root = workspace();
+      unreasoned(root, "REQ-key-expiry");
+      const result = await executeReviewFirmEdit(
+        { reviews: [entry()], dryRun: true },
+        context(root),
+        deps,
+      );
+      const lines = (result.content[0] as { text: string }).text.split("\n");
+      expect(lines[0]).toBe(ASK("REQ-key-expiry"));
+      expect(lines[1]).toStartWith("Would record 1 firm-edit review");
+      expect(stepsOf(result)).toEqual([
+        {
+          operation: "kb_upsert",
+          input: {
+            type: "req",
+            id: "REQ-key-expiry",
+            properties: {
+              approval_ref: "<the person's words that gave the reason, quoted>",
+            },
+            why: "<the reason the person gave, in their words>",
+          },
+          reason: ASK("REQ-key-expiry"),
+          required: true,
+        },
+      ]);
+    });
+
+    test("a requirement with a recorded reason adds no ask", async () => {
+      const root = workspace();
+      const result = await executeReviewFirmEdit(
+        { reviews: [entry()], dryRun: true },
+        context(root),
+        deps,
+      );
+      expect((result.content[0] as { text: string }).text).not.toContain(
+        "No reason is recorded",
+      );
+      expect(stepsOf(result)).toBeUndefined();
+    });
+
+    test("the import placeholder counts as no reason", async () => {
+      const root = workspace();
+      write(
+        root,
+        ".kb/requirements/REQ-key-expiry.md",
+        requirement("REQ-key-expiry", "", "Reason not stated."),
+      );
+      const result = await executeReviewFirmEdit(
+        { reviews: [entry()], dryRun: true },
+        context(root),
+        deps,
+      );
+      expect((result.content[0] as { text: string }).text).toStartWith(
+        ASK("REQ-key-expiry"),
+      );
+    });
+
+    test("a mix names only the requirements without a reason, one step each", async () => {
+      const root = workspace();
+      unreasoned(root, "REQ-other");
+      const result = await executeReviewFirmEdit(
+        {
+          reviews: [
+            entry(),
+            entry({ requirementId: "REQ-other", symbol: "renderKey" }),
+            entry({ symbol: "renderKey" }),
+          ],
+          dryRun: true,
+        },
+        context(root),
+        deps,
+      );
+      expect((result.content[0] as { text: string }).text).toStartWith(
+        `${ASK("REQ-other")}\nWould record 3`,
+      );
+      expect(stepsOf(result)?.map((step) => step.reason)).toEqual([
+        ASK("REQ-other"),
+      ]);
+    });
+
+    test("several requirements are named together in the text and get a step each", async () => {
+      const root = workspace();
+      unreasoned(root, "REQ-key-expiry");
+      unreasoned(root, "REQ-other");
+      const result = await executeReviewFirmEdit(
+        {
+          reviews: [
+            entry(),
+            entry({ requirementId: "REQ-other", symbol: "renderKey" }),
+          ],
+          dryRun: true,
+        },
+        context(root),
+        deps,
+      );
+      expect((result.content[0] as { text: string }).text).toStartWith(
+        ASK("REQ-key-expiry, REQ-other"),
+      );
+      expect(stepsOf(result)?.map((step) => step.input)).toEqual([
+        expect.objectContaining({ id: "REQ-key-expiry" }),
+        expect.objectContaining({ id: "REQ-other" }),
+      ]);
+    });
   });
 
   test("refuses a requirement that is unknown, not firm or not current", async () => {

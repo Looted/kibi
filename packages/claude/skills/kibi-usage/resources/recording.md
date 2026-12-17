@@ -90,7 +90,9 @@ exists in `rationale`, or link the ADR that explains it. Record what it rests
 on in `rests_on` (`restsOn` in `kb_record`), one entry per assumption in the
 person's words: the condition itself, what must stay true for the rule to
 hold ("every customer has under 200 records"), not the cue ("for now",
-"until", "since") that signalled it. A requirement that supersedes it keeps
+"until", "since") that signalled it. When the rule leaves something out
+("left untouched", "except"), the reason the person gave for that goes in
+too, in their words. A requirement that supersedes it keeps
 them, so the next change can see when the decision stops holding. Drop one
 only when the person says it no longer holds; send `[]` when they say none of
 them holds any more.
@@ -165,8 +167,11 @@ Search answers, `kb_query` rows and hook snippets show it (snippets label only
 
 **A request that conflicts with a recorded rule is a question, whatever the
 rule's firmness.** A conflict means the request would make the rule's
-statement false, including narrowing it or adding an exception; touching the
-same code is not a conflict, and when you cannot tell, ask. The request is not
+statement false or defeat its why. A rule holds what the person said or its
+test checks, no more: a change its why allows that only goes past words nobody
+said (a list the person left open, an operation its test does not cover) is a
+task; make it and correct the record's wording. Touching the same code is not
+a conflict, and when you cannot tell whether the why allows it, ask. The request is not
 evidence against the rule: it is the conflict a person has to decide. Name the rule (id and what it requires) and
 ask whether to change it; do not implement the request and do not supersede
 the rule. Go ahead only when the person has said to change that rule, in this
@@ -194,7 +199,13 @@ read `unresolved` as consistent. Compare the intent with each candidate's
 (`{requirementId, verdict: "conflict" | "no_conflict", note}`). On a conflict
 the plan is `blocked`: ask the human which rule holds (a firm requirement is
 theirs), then supersede or change it, or change the intent (see
-`kibi-decisions`).
+`kibi-decisions`). An update that rewrites a firm requirement's statement
+comes back `needs_review`, never `ready`: ask the person first.
+
+Apply a `ready` plan with `kb_apply_plan` and only `{approvedPlanHash}`, the
+plan's `planHash` as its `nextActions` shows: Kibi kept the compiled plan, so
+never copy it back (a retyped plan fails its hash). An unknown or expired hash
+fails and says to compile again.
 
 ## Semantic and proof guardrails
 

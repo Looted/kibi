@@ -391,3 +391,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-88203beef896
+  - type: assumes
+    from: SCEN-record-duplicate-statement
+    to: FACT-PROP-record-duplicate-statement
+    created_at: 2026-12-13T19:39:16.707Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-69c81f604401
+  - type: implements
+    from: SYM-search-answer-requirement-statement-cut
+    to: REQ-search-answer-statement-length
+    created_at: 2026-12-16T11:19:01.392Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aab0740aa31c
+  - type: covered_by
+    from: SYM-search-answer-requirement-statement-cut
+    to: TEST-search-answer-statement-length
+    created_at: 2026-12-16T11:19:01.422Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1433ed0e0e17
+  - type: implements
+    from: SYM-search-answer-requirement-statement-cut
+    to: REQ-search-result-leads-with-governing
+    created_at: 2026-12-16T11:21:57.876Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f11bee24495c
+  - type: covered_by
+    from: SYM-search-answer-requirement-statement-cut
+    to: TEST-search-result-leads-with-governing
+    created_at: 2026-12-16T11:21:57.909Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8db963fb674c

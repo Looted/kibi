@@ -524,3 +524,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6b1fb6b4a11a
+  - type: verified_by
+    from: SCEN-NEG-kb-search-weak-names-code-file-TITLES-BEFORE-NAMED-CODE
+    to: TEST-kb-search-anchors-on-named-code
+    created_at: 2026-12-11T14:26:27.514Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-df88bf3b3d98
+  - type: assumes
+    from: SCEN-NEG-kb-search-weak-names-code-file-TITLES-BEFORE-NAMED-CODE
+    to: FACT-NEG-search-next-step-TITLES-BEFORE-NAMED-CODE
+    created_at: 2026-12-11T14:26:27.567Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4781a7365481
+  - type: executable_for
+    from: SYM-test-search-answer-cuts-governing-last
+    to: TEST-search-answer-cuts-governing-last
+    created_at: 2026-12-16T09:46:52.950Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-52dfb06cce40

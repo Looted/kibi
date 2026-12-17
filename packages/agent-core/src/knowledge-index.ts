@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { type StillRestedOn, stillRestedOn } from "./assumption-text.js";
 import { openWorkspaceContradictions } from "./code-contradictions.js";
 import {
   type CodeChangedAfter,
@@ -8,6 +9,11 @@ import {
   codeChangedAfterRecord,
   readRequirementDocument,
 } from "./code-drift.js";
+import {
+  type EarlierReason,
+  MAX_EARLIER_REASONS,
+  recordedReasonText,
+} from "./reason-text.js";
 
 /**
  * File-keyed view of the Kibi symbol manifest, built for hook latency.
@@ -763,6 +769,17 @@ export type EntitySummary = {
    */
   supersededBy?: string;
   /**
+   * For a current requirement that supersedes closed ones: what each of them
+   * rested on that this one's `rests_on` does not hold.
+   */
+  stillRestedOn?: StillRestedOn[];
+  /**
+   * For a current requirement that supersedes others: the reason each of them
+   * recorded, so a replaced reason is not lost; an entry without `reason`
+   * records none.
+   */
+  earlierReasons?: EarlierReason[];
+  /**
    * A current firm requirement the agent recorded the code as contradicting
    * (see `openWorkspaceContradictions`): the first open contradiction's
    * symbol, file and note. The requirement is in doubt until the person
@@ -780,11 +797,13 @@ export type EntitySummary = {
 /** The last index `linkedCodeOf` built, by manifest and coordinates file state. */
 const linkedIndexMemo = new Map<string, KnowledgeIndex>();
 
-/** The code of the symbols that implement a requirement, with line ranges when the coordinates know them. */
-export function linkedCodeOf(
+/**
+ * The index of the workspace's symbol manifest, read once while the manifest
+ * and the coordinates keep their size and mtime; undefined without a manifest.
+ */
+export function workspaceKnowledgeIndex(
   workspaceRoot: string,
-  requirementId: string,
-): LinkedCode[] {
+): KnowledgeIndex | undefined {
   const manifestPath = path.join(workspaceRoot, SYMBOLS_MANIFEST);
   const coordinatesPath = path.join(workspaceRoot, SYMBOL_COORDINATES);
   const stamp = (file: string) => {
@@ -802,7 +821,7 @@ export function linkedCodeOf(
     try {
       manifest = fs.readFileSync(manifestPath, "utf8");
     } catch {
-      return [];
+      return undefined;
     }
     let coordinates: Coordinates = {};
     try {
@@ -816,6 +835,16 @@ export function linkedCodeOf(
     linkedIndexMemo.clear();
     linkedIndexMemo.set(key, index);
   }
+  return index;
+}
+
+/** The code of the symbols that implement a requirement, with line ranges when the coordinates know them. */
+export function linkedCodeOf(
+  workspaceRoot: string,
+  requirementId: string,
+): LinkedCode[] {
+  const index = workspaceKnowledgeIndex(workspaceRoot);
+  if (index === undefined) return [];
   const linked: LinkedCode[] = [];
   for (const [sourceFile, symbols] of Object.entries(index.files)) {
     for (const symbol of symbols) {
@@ -833,7 +862,8 @@ export function linkedCodeOf(
 /**
  * Why a requirement is what it is, as its document records it: the
  * `rationale` field, else a Why, Rationale or Context section (one that says
- * "Reason not stated" holds none), else the "Why this changed" section, with
+ * "Reason not stated" holds none; an import's placeholder is not even an
+ * answer), else the "Why this changed" section, with
  * lines that only note a split or supersede skipped, as at most MAX_REASON_CHARS characters of plain prose. `by` and `on`
  * say who it came from and when, read from the origin: the approver
  * (`approved_by`), else the origin's kind (`human`, `agent` or `import`),
@@ -854,7 +884,16 @@ export type EntityReason =
        */
       purpose?: string;
     }
-  | { recorded: false };
+  | {
+      recorded: false;
+      /**
+       * The document says "Reason not stated" as the person's answer: they
+       * gave no reason, and that is on record. Absent when it says nothing
+       * about why, and when an import wrote the placeholder without citing
+       * the person's words (`approval_ref`): nobody was asked.
+       */
+      gaveNone?: true;
+    };
 
 /** Characters of a recorded reason a summary keeps. */
 export const MAX_REASON_CHARS = 280;
@@ -1047,6 +1086,7 @@ function recordedReason(
       from: "rationale" | "why_this_changed" | "section";
       purpose?: string;
     }
+  | { none: true }
   | undefined {
   const field = proseExcerpt(
     withoutChangeNotes([rationale ?? ""]),
@@ -1059,6 +1099,7 @@ function recordedReason(
       { text: field, from: "rationale" as const },
       withoutChangeNotes([rationale ?? ""]),
     );
+  const gaveNone = Boolean(field && NO_REASON_STATED.test(field));
   // rationale: a placeholder entry in place of the empty list is a string,
   // whose one-character name matches no reason heading.
   // Stryker disable next-line ArrayDeclaration
@@ -1090,7 +1131,14 @@ function recordedReason(
     if (found)
       return withPurpose({ text: found.text as string, from }, found.content);
   }
-  return undefined;
+  const statesNone = sections.some(
+    ([name, content]) =>
+      REASON_SECTIONS.some(([pattern]) => pattern.test(name)) &&
+      NO_REASON_STATED.test(
+        proseExcerpt(withoutChangeNotes(content), MAX_REASON_CHARS) ?? "",
+      ),
+  );
+  return gaveNone || statesNone ? { none: true } : undefined;
 }
 
 /** Origin kinds that name who a reason came from. */
@@ -1300,6 +1348,7 @@ function flushLink(links: EntityLink[], pending: PendingLink | undefined) {
 export function readEntitySummary(
   workspaceRoot: string,
   entityId: string,
+  options: { doubt?: boolean } = {},
 ): EntitySummary {
   const summary = readSummaryHead(workspaceRoot, entityId);
   // Only a closed requirement can be a replaced one (an open one is flagged
@@ -1308,7 +1357,17 @@ export function readEntitySummary(
     const successor = supersedingRequirement(workspaceRoot, entityId);
     if (successor !== undefined) summary.supersededBy = successor;
   }
-  if (entityId.startsWith("REQ-") && isCurrentFirmSummary(summary)) {
+  const closed = predecessorsRestingOn(workspaceRoot, summary);
+  const rested = stillRestedOn(summary.restsOn, closed);
+  if (rested.length > 0) summary.stillRestedOn = rested;
+  const earlier = earlierReasonsOf(workspaceRoot, summary);
+  if (earlier.length > 0) summary.earlierReasons = earlier;
+  // `doubt: false` skips the Git history and contradiction reads that decide whether a firm requirement is in doubt.
+  if (
+    options.doubt !== false &&
+    entityId.startsWith("REQ-") &&
+    isCurrentFirmSummary(summary)
+  ) {
     const open = openWorkspaceContradictions(workspaceRoot, entityId)[0];
     if (open !== undefined)
       summary.contradicted = {
@@ -1331,6 +1390,70 @@ export function readEntitySummary(
     }
   }
   return summary;
+}
+
+/** Closed requirements a current requirement supersedes, read at most this many. */
+const MAX_PREDECESSORS = 4;
+
+/**
+ * The closed requirements that a current requirement supersedes and the
+ * `rests_on` each records. A requirement that is retired or replaced itself
+ * has none.
+ */
+function predecessorsRestingOn(
+  workspaceRoot: string,
+  summary: EntitySummary,
+): { id: string; restsOn: string[] }[] {
+  if (
+    !summary.id.startsWith("REQ-") ||
+    isRetiredStatus(summary.status) ||
+    summary.supersededBy !== undefined
+  )
+    return [];
+  const found: { id: string; restsOn: string[] }[] = [];
+  for (const link of summary.links ?? []) {
+    if (link.type !== "supersedes" || !link.target.startsWith("REQ-")) continue;
+    const old = readSummaryHead(workspaceRoot, link.target, false);
+    if (
+      (old.status === "closed" || isRetiredStatus(old.status)) &&
+      old.restsOn !== undefined
+    )
+      found.push({ id: old.id, restsOn: old.restsOn });
+    if (found.length >= MAX_PREDECESSORS) break;
+  }
+  return found;
+}
+
+/**
+ * The reason each requirement a current requirement supersedes recorded, at
+ * most {@link MAX_EARLIER_REASONS}; one that records none (or only the
+ * import's "Reason not stated") has no `reason`. A requirement that is
+ * retired or replaced itself has none.
+ */
+function earlierReasonsOf(
+  workspaceRoot: string,
+  summary: EntitySummary,
+): EarlierReason[] {
+  if (
+    !summary.id.startsWith("REQ-") ||
+    isRetiredStatus(summary.status) ||
+    summary.supersededBy !== undefined
+  )
+    return [];
+  const found: EarlierReason[] = [];
+  for (const link of summary.links ?? []) {
+    if (link.type !== "supersedes" || !link.target.startsWith("REQ-")) continue;
+    const old = readSummaryHead(workspaceRoot, link.target, false);
+    const reason = recordedReasonText(
+      old.why?.recorded ? old.why.text : undefined,
+    );
+    found.push({
+      id: link.target,
+      ...(reason === undefined ? {} : { reason }),
+    });
+    if (found.length >= MAX_EARLIER_REASONS) break;
+  }
+  return found;
 }
 
 function readSummaryHead(
@@ -1364,6 +1487,50 @@ function readSummaryHead(
     return { id: entityId };
   }
 
+  return summaryOfHead(
+    workspaceRoot,
+    entityId,
+    head,
+    whole,
+    lane,
+    withShardLinks,
+  );
+}
+
+/**
+ * Whether a requirement document records why the requirement exists, read
+ * from its text as `readEntitySummary` reads the file: `recorded` when a
+ * reason is there, `none` when it only says "Reason not stated" as the
+ * person's answer (they gave none; an import's placeholder with no
+ * `approval_ref` citing their words is no answer), `missing` when it says nothing about why. Undefined when the
+ * text is not a requirement document.
+ */
+export function requirementReasonState(
+  requirementId: string,
+  documentText: string,
+): "recorded" | "none" | "missing" | undefined {
+  const why = summaryOfHead(
+    "",
+    requirementId,
+    documentText,
+    true,
+    ["REQ-", "requirements"],
+    false,
+  ).why;
+  if (why === undefined) return undefined;
+  if (why.recorded) return "recorded";
+  return why.gaveNone === true ? "none" : "missing";
+}
+
+function summaryOfHead(
+  workspaceRoot: string,
+  entityId: string,
+  head: string,
+  whole: boolean,
+  lane: readonly [prefix: string, lane: string],
+  withShardLinks: boolean,
+): EntitySummary {
+  const requirement = lane[1] === "requirements";
   const lines = head.split(/\r?\n/);
   if ((lines[0] as string).trim() !== "---") return { id: entityId };
   const summary: EntitySummary = { id: entityId };
@@ -1378,6 +1545,7 @@ function readSummaryHead(
   let originKind: string | undefined;
   const origin: { approved_by?: string; recorded_at?: string } = {};
   let rationale: string | undefined;
+  let approvalRef = false;
   let closed = false;
   let bodyStart = lines.length;
   let pending: PendingLink | undefined;
@@ -1409,6 +1577,13 @@ function readSummaryHead(
     }
     if (scalar && SCALAR_VALUE_FIELDS.has(scalar[1] as string) && scalar[2]) {
       values.push(unquote(scalar[2]));
+    }
+    // A requirement's `approval_ref` quotes the person's words (a reason
+    // written after asking them cites it there); a bare key holds none.
+    const approval = /^approval_ref:\s*(.*)/.exec(line);
+    if (approval) {
+      const { value } = readScalar(lines, index, approval[1] as string);
+      approvalRef = value !== "" && value !== "null" && value !== "~";
     }
     const flowSet = /^value_set:\s*\[(.*)\]\s*$/.exec(line);
     if (flowSet !== null && (flowSet[1] as string).trim()) {
@@ -1503,7 +1678,14 @@ function readSummaryHead(
   }
   if (requirement && closed) {
     const reason = recordedReason(rationale, lines.slice(bodyStart));
-    if (reason) {
+    if (reason && "none" in reason) {
+      // An import writes "Reason not stated" as a placeholder without asking
+      // anyone; it is the person's answer only once their words are cited.
+      summary.why =
+        originKind === "import" && !approvalRef
+          ? { recorded: false }
+          : { recorded: false, gaveNone: true };
+    } else if (reason) {
       const speaking = SPEAKING_ORIGINS.has(String(originKind));
       const by = origin.approved_by || (speaking ? originKind : undefined);
       const on = /^\d{4}-\d{2}-\d{2}/.exec(String(origin.recorded_at))?.[0];

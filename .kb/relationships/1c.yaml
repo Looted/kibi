@@ -363,3 +363,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5173b51428f5
+  - type: implements
+    from: SYM-read-context-other-rules-on-code-path
+    to: REQ-firm-requirement-other-rules-on-code-path
+    created_at: 2026-12-10T16:28:36.239Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7b84b39fcc90
+  - type: covered_by
+    from: SYM-read-context-other-rules-on-code-path
+    to: TEST-firm-requirement-other-rules
+    created_at: 2026-12-10T16:28:36.257Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-82770ec46256
+  - type: executable_for
+    from: SYM-test-hook-asks-missing-firm-reason
+    to: TEST-hook-asks-missing-firm-reason
+    created_at: 2026-12-15T16:25:53.310Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cd6a9dda3e7a
+  - type: assumes
+    from: SCEN-kb-upsert-plannedfacts-check-contradictions-once
+    to: FACT-PROP-A464C14506F0ABF8
+    created_at: 2026-12-16T14:11:52.401Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4f3f007073ec
+  - type: verified_by
+    from: SCEN-kb-upsert-plannedfacts-check-contradictions-once
+    to: TEST-upsert-batch-atomic
+    created_at: 2026-12-16T14:11:52.439Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ba60dec80aa4

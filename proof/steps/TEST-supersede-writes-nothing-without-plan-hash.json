@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-supersede-writes-nothing-without-plan-hash",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/cli/tests/consumer/supersede.test.ts"
+    ]
+  ]
+}

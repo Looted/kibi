@@ -524,3 +524,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e5c49660b186
+  - type: verified_by
+    from: SCEN-hook-downstream-firm-rows
+    to: TEST-hook-downstream-firm-rows
+    created_at: 2026-12-11T17:53:52.416Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-36d711a02386
+  - type: assumes
+    from: SCEN-hook-downstream-firm-rows
+    to: FACT-PROP-hook-downstream-firm-rows
+    created_at: 2026-12-11T17:53:52.448Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-61628c29b305
+  - type: assumes
+    from: SCEN-hook-downstream-firm-rows
+    to: FACT-PROP-hook-downstream-firm-rows-shared-terms
+    created_at: 2026-12-12T11:10:35.649Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e1713bcec2c4
+  - type: covered_by
+    from: SYM-cli-removed-symbol-records
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:40:22.724Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6dddfc66efe8
+  - type: implements
+    from: SYM-cli-removed-symbol-records
+    to: REQ-kibi-staged-firm-edit-gate-v2
+    created_at: 2026-12-16T13:58:16.594Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-83f743148708

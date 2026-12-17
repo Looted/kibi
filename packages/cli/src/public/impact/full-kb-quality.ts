@@ -54,6 +54,14 @@ type FullKbQualityDiagnosticsOptions = {
    * lazily so a check without proof evidence never pays for it.
    */
   readonly proofTestBindings?: () => Promise<string | null>;
+  /**
+   * The caller discards `coverage_depth_review` findings (a project at the
+   * remember level never lists them), so they are not computed and the proof
+   * evidence they read is not queried. Ignored when `maxDiagnostics` is set:
+   * the cap counts the findings, so leaving them out would change which
+   * others fit.
+   */
+  readonly omitCoverageDepth?: boolean;
 };
 
 type CoverageEvidencePayload = Readonly<{
@@ -663,17 +671,20 @@ export async function collectFullKbQualityDiagnostics(
     loadKbExtractionResults(options.prolog),
     collectTelemetryDiagnostics(options.workspaceRoot, options.now),
   ]);
-  const proofEvidence = await loadCoverageProofEvidence(
-    options.prolog,
-    manifestResults.filter((result) => result.entity.type === "req").length,
-    options.proofSnapshot,
-    options.checkedAt,
-    options.proofTestBindings,
-  );
-  const coverageDepthDiagnostics = createCoverageDepthQualityDiagnostics(
-    manifestResults,
-    proofEvidence,
-  );
+  const coverageDepthDiagnostics =
+    options.omitCoverageDepth === true && options.maxDiagnostics === undefined
+      ? []
+      : createCoverageDepthQualityDiagnostics(
+          manifestResults,
+          await loadCoverageProofEvidence(
+            options.prolog,
+            manifestResults.filter((result) => result.entity.type === "req")
+              .length,
+            options.proofSnapshot,
+            options.checkedAt,
+            options.proofTestBindings,
+          ),
+        );
   const diagnostics = [
     ...telemetryDiagnostics,
     // The requirement review reads only manifestResults and

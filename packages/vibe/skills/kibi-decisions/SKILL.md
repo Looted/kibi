@@ -2,7 +2,7 @@
 id: kibi-decisions
 name: kibi-decisions
 description: "Use when the person states a rule or decision (must, never, always, from now on, we decided), when a Kibi hook asks to confirm or warns about an edit to code that implements a firm requirement, when the Stop hook says source files changed but nothing was recorded, when kb_check quotes requirement_statement_unverified, or when a request conflicts with a recorded requirement or ADR. Covers reading firmness and origin, recording a person's rule as firm with origin.ref, superseding with a Why this changed section, the kb_compile_intent unresolved/reviewCandidates/conflictReviews loop, asking before overriding a firm rule, putting decisions to the person as one numbered kibi signoff --questions view, and getting a batch of statement changes, splits, reasons or retirements approved during a knowledge base cleanup."
-version: 1.17.2
+version: 1.17.4
 kibiCompatibility: ">=1.0.0"
 tags:
   - kibi
@@ -91,9 +91,12 @@ name the missing capability. Never read or edit `.kb/` files directly.
 ## Decide
 
 - **Request conflicts with a recorded rule (any firmness):** the request would
-  make the rule's statement false, including narrowing it or adding an
-  exception (touching the same code is not a conflict; when you cannot tell,
-  ask). Name the rule (id and what it requires) and ask whether to change it. Do not implement the
+  make the rule's statement false or defeat its why. A rule holds what the
+  person said or its test checks, no more: a change its why allows that only
+  goes past words nobody said (a list the person left open, an operation its
+  test does not cover) is a task; make it and correct the record's wording.
+  Touching the same code is not a conflict; when you cannot tell, ask.
+  Name the rule (id and what it requires) and ask whether to change it. Do not implement the
   request and do not supersede the rule until the person says to change that
   rule. A message in which they say they are changing it is that decision:
   supersede, do not ask again.
@@ -110,7 +113,11 @@ name the missing capability. Never read or edit `.kb/` files directly.
   the version shown beside the statement, to
   `kb_review_firm_edit` (without MCP, pipe it to
   `kibi review-firm-edit --input -`); stage the receipt under
-  `.kb/firm-edit-reviews/` when you commit. A `keeps` receipt recorded after
+  `.kb/firm-edit-reviews/` when you commit. The reviews to fill are in
+  `evidence.reviewInput` of the finding in `kb_check` / `kibi check --staged
+  --format json`; copy them from there, not from the `suggestion` text. The
+  result of the review already holds the changed check on the reviewed files,
+  so do not run another check right after it. A `keeps` receipt recorded after
   the Claude Code question lets the retry of that edit through in the same
   session; a later session is asked again. Record it again after a later
   edit, because a receipt stops matching once the code changes. When the
@@ -181,22 +188,19 @@ name the missing capability. Never read or edit `.kb/` files directly.
     transitions, a pattern, a rule over roles, a config, route or schema
     read), a certificate test proves it instead: see Certificate proof
     kinds in kibi-usage `resources/proof.md`.
-- **The person changes a rule:** supersede it (recipe payloads in
+- **The person changes a rule:** supersede it (recipe in
   `resources/decision-records.md`, "Supersede a rule"):
-  1. Do not start with `kb_record`: it writes the new requirement as a firm
-     decision, and the `kb_upsert` that then adds the `supersedes` link and
-     `## Why this changed` changes that firm source and is refused unless it
-     cites new words. One `kb_upsert` creates the new requirement (a fresh
-     id): `title`, `firmness: "firm"`, `origin` with their words in `ref`,
-     `why`, the `supersedes` link new -> old, and a `document.body` holding
-     `## Why this changed` (at least 12 words naming their instruction and
-     answering the old reasoning); link the code that now enforces it
-     (`implements`, symbol -> requirement).
-  2. `kb_upsert` the old requirement: its stored `title`, `status: "closed"`.
-  3. Send the steps the first write's `nextActions` lists (its subject
-     step, at level `test` the scenario and test), then run `kb_check` with
-     `changed: true` and fix every blocking finding on what you wrote until
-     `commitAllowed` is true.
+  1. `kibi supersede --input -` (`kb_supersede`, a CLI route) with `from`, a
+     fresh `to` id, `statement`, `why` (at least 12 words naming their
+     instruction and answering the old reasoning) and `origin` with
+     `kind: "human"` and their words in `ref`. It writes nothing and returns
+     a plan: moved links, tests to prove again, source lines that tag the old
+     id (retag them yourself; Kibi never edits source files).
+  2. Read `plan.supersede` (`reviewRequired`, `unresolvedReferences`,
+     `openSlots`), then repeat the call with `approvedPlanHash` set to the
+     plan's `planHash`. It writes everything or nothing.
+  3. Run `kb_check` with `changed: true` and fix every blocking finding on
+     what you wrote until `commitAllowed` is true.
 
   A `kb_upsert` of a firm requirement's title, statement or body without
   `origin.ref` fails with `<ID> is a firm decision, so kb_upsert does not

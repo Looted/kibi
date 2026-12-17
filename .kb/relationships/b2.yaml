@@ -545,3 +545,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d999a093d5e2
+  - type: executable_for
+    from: SYM-test-opencode-registers-bundled-skills
+    to: TEST-opencode-registers-bundled-skills
+    created_at: 2026-12-14T08:11:26.458Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6281d6ec7b0e
+  - type: verified_by
+    from: SCEN-kibi-sync-telemetry-quarantine
+    to: TEST-kibi-sync-telemetry-quarantine
+    created_at: 2026-12-14T11:14:04.453Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4bd65ea34b6d
+  - type: assumes
+    from: SCEN-kibi-sync-telemetry-quarantine
+    to: FACT-kibi-quarantine-carries-quarantine-count-and-category-without-paths
+    created_at: 2026-12-14T11:14:04.530Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ae6e8dba5d12
+  - type: verified_by
+    from: SCEN-NEG-rests-on-closed-requirement-shown
+    to: TEST-rests-on-closed-requirement-shown
+    created_at: 2026-12-13T08:39:50.755Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-01d014f63785
+  - type: assumes
+    from: SCEN-NEG-rests-on-closed-requirement-shown
+    to: FACT-NEG-rests-on-closed-requirement-shown
+    created_at: 2026-12-13T09:08:27.379Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7c4ba2cac7ab

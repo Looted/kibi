@@ -26,10 +26,9 @@ import {
 import {
   FIRM_EDIT_RECEIPT_VERSION,
   FIRM_EDIT_REMOVED_CODE_HASH,
+  type FirmEditCode,
   type FirmEditReceipt,
   type FirmEditVerdict,
-  firmEditCodeHash,
-  firmEditFileHash,
   firmEditLegacyReceiptPath,
   firmEditReceiptPath,
   firmEditStatementHash,
@@ -41,8 +40,14 @@ import {
   type IndexedSymbol,
   linkedCodeOf,
   loadKnowledgeIndex,
+  readEntitySummary,
   supersedingRequirement,
 } from "@getkibi/agent-core/knowledge-index";
+import {
+  RECORD_REASON_PLACEHOLDER,
+  RECORD_REASON_QUOTE_PLACEHOLDER,
+  recordReasonStep,
+} from "@getkibi/agent-core/reason-text";
 import { KbRejection } from "../../cli-errors.js";
 import type { ExtractionResult } from "../../extractors/markdown.js";
 import { createMaintenanceSourceAnalysisService } from "../../plugins/maintenance-source-analysis.js";
@@ -55,6 +60,7 @@ import {
   normalizeRepoRelativePath,
   resolveWorkspaceSourceAbsolute,
 } from "../../utils/repo-relative-path.js";
+import { fileCode, symbolCode } from "../impact/firm-edit-code.js";
 import {
   implementedRequirementIds,
   isCurrentFirmRequirement,
@@ -71,6 +77,12 @@ import {
   executeChangedCheck,
   runChangedGate,
 } from "./changed-check.js";
+import {
+  type RetryAction,
+  placeholder,
+  retryAction,
+} from "./input-recovery.js";
+import { otherRulesOf } from "./other-rules.js";
 import type { OperationContext, OperationResult } from "./types.js";
 
 /**
@@ -224,10 +236,30 @@ export const REVIEW_FIRM_EDIT_DEPS: ReviewFirmEditDeps = {
   now: () => new Date(),
 };
 
-function refuse(message: string): never {
-  throw new KbRejection("VALIDATION_FAILED", message, [
-    { rule: "firm_edit_review_invalid", field: "reviews" },
+const REVIEW_ISSUE = { rule: "firm_edit_review_invalid", field: "reviews" };
+
+/** What a retry puts in a review field only the caller can supply. */
+export const REVIEW_PLACEHOLDERS = {
+  note: "why the change keeps or changes the rule, or what contradicts it",
+  requirementId: "the REQ id the review is about",
+  requestQuote: "the person's own words that the requirement holds as stated",
+  sourceFile: "the edited file",
+  symbol: "the declaration that was edited",
+} as const;
+
+type ReviewField = keyof typeof REVIEW_PLACEHOLDERS;
+
+/** The field that fails a refused review and, when Kibi can fix it, the value to put there. */
+type ReviewFix = Readonly<{ field: ReviewField; fix?: string | undefined }>;
+
+const REVIEW_FIXES = new WeakMap<KbRejection, ReviewFix>();
+
+function refuse(message: string, field?: ReviewField, fix?: string): never {
+  const rejection = new KbRejection("VALIDATION_FAILED", message, [
+    REVIEW_ISSUE,
   ]);
+  if (field !== undefined) REVIEW_FIXES.set(rejection, { field, fix });
+  throw rejection;
 }
 
 type Planned = {
@@ -253,7 +285,51 @@ type Planned = {
   };
 };
 
-type ReviewedCode = { codeHash: string; startLine: number; endLine: number };
+type ReviewedCode = {
+  codeHash: string;
+  startLine: number;
+  endLine: number;
+  /** How the hash was taken (see `firmEditCode`); absent for a removal. */
+  codeLines?: number;
+  stripFrom?: number;
+};
+
+/**
+ * The reviewed span with what the receipt must say about how its hash was
+ * taken: only what differs from reading every line of the span, so a receipt
+ * for code with no plain comment taken out is the one recorded before.
+ */
+function reviewedSpan(
+  code: FirmEditCode,
+  startLine: number,
+  endLine: number,
+): ReviewedCode {
+  return {
+    codeHash: code.hash,
+    startLine,
+    endLine,
+    ...(code.lines === endLine - startLine + 1 ? {} : { codeLines: code.lines }),
+    ...(code.stripFrom === 0 ? {} : { stripFrom: code.stripFrom }),
+  };
+}
+
+/** The record of the knowledge that links the file's declaration to the requirement. */
+function linkingRecord(
+  knowledge: readonly ExtractionResult[],
+  link: { sourceFile: string; name: string; requirementId: string },
+): ExtractionResult | undefined {
+  return knowledge.find(
+    (result) =>
+      result.entity.type === "symbol" &&
+      result.entity.title === link.name &&
+      (result.sourceFile ?? result.entity.source) === link.sourceFile &&
+      result.relationships.some(
+        (relationship) =>
+          relationship.type === "implements" &&
+          relationship.to === link.requirementId,
+      ),
+  );
+}
 
 /**
  * The code of the reviewed symbol: a placed declaration, else a coarse
@@ -278,21 +354,30 @@ async function reviewedCode(input: {
     implementedRequirementIds(symbol).includes(requirementId),
   );
   const symbol = implementing.find((candidate) => candidate.name === name);
-  if (symbol !== undefined)
-    return {
-      // The extractor's span always lies inside the text it read.
-      codeHash: firmEditCodeHash(
-        content as string,
-        symbol.location.startLine,
-        symbol.location.endLine,
-      ) as string,
-      startLine: symbol.location.startLine,
-      endLine: symbol.location.endLine,
-    };
+  if (symbol !== undefined) {
+    // The extractor's span always lies inside the text it read.
+    const code = symbolCode(content as string, symbol) as FirmEditCode;
+    return reviewedSpan(
+      code,
+      symbol.location.startLine,
+      symbol.location.endLine,
+    );
+  }
   // A declaration HEAD has that the file no longer declares (the file is
   // deleted, emptied or moved, or the declaration is gone or no longer
-  // exported) is reviewed as removed, as the commit gate judges it.
-  if (!declared.some((candidate) => candidate.name === name)) {
+  // exported) is reviewed as removed, as the commit gate judges it. So is one
+  // the file still declares under the name but no longer as the code of the
+  // requirement: a record of HEAD linked that file and name to it, and the
+  // record now points elsewhere (the code moved and left a wrapper or alias).
+  const stillDeclared = declared.some((candidate) => candidate.name === name);
+  const headLinked =
+    stillDeclared &&
+    linkingRecord(deps.headKnowledge(workspaceRoot), {
+      sourceFile,
+      name,
+      requirementId,
+    }) !== undefined;
+  if (!stillDeclared || headLinked) {
     const head = deps.readHead(workspaceRoot, sourceFile);
     if (
       head !== undefined &&
@@ -313,15 +398,32 @@ async function reviewedCode(input: {
   // gate judges it: an edit anywhere in the file is reviewed, and a file the
   // workspace removed is reviewed as removed.
   const coarse = indexed.find((candidate) => candidate.title === name);
-  if (coarse !== undefined && content !== undefined)
-    return {
-      codeHash: firmEditFileHash(content),
-      startLine: 1,
-      endLine: content.split(/\r?\n/).length,
-    };
+  if (coarse !== undefined && content !== undefined) {
+    const code = fileCode(content, sourceFile, declared);
+    return reviewedSpan(code, 1, content.split(/\r?\n/).length);
+  }
   if (
     coarse !== undefined &&
     deps.readHead(workspaceRoot, sourceFile) !== undefined
+  )
+    return { codeHash: FIRM_EDIT_REMOVED_CODE_HASH, startLine: 0, endLine: 0 };
+  // A record of HEAD with a granularity reason stands for code the extractor
+  // did not list (a private helper): once no current record links this file
+  // and name to the requirement, the commit gate judges it as removed
+  // whether the record left the file or the file lost the declaration.
+  const repointed = linkingRecord(deps.headKnowledge(workspaceRoot), {
+    sourceFile,
+    name,
+    requirementId,
+  });
+  if (
+    coarse === undefined &&
+    repointed?.entity.granularity_reason !== undefined &&
+    linkingRecord(readImpactManifestResults(workspaceRoot), {
+      sourceFile,
+      name,
+      requirementId,
+    }) === undefined
   )
     return { codeHash: FIRM_EDIT_REMOVED_CODE_HASH, startLine: 0, endLine: 0 };
   const removed = removedSymbolRecords(
@@ -348,6 +450,10 @@ async function reviewedCode(input: {
         ? `No symbol in ${sourceFile} implements ${requirementId}.`
         : `Symbols there that implement it: ${names.join(", ")}.`
     }`,
+    "symbol",
+    names.length > 0
+      ? placeholder(`one of ${names.slice(0, 8).join(", ")}`)
+      : undefined,
   );
 }
 
@@ -370,18 +476,26 @@ async function planReceipt(
   const requirementId = entry.requirementId.trim();
   const requirement = readWorkspaceRequirement(workspaceRoot, requirementId);
   if (requirement === undefined)
-    refuse(`${requirementId} is not a requirement in .kb/requirements.`);
+    refuse(
+      `${requirementId} is not a requirement in .kb/requirements.`,
+      "requirementId",
+    );
   const successor = supersedingRequirement(workspaceRoot, requirementId);
   if (successor !== undefined)
     refuse(
       `${requirementId} is superseded by ${successor}, so it no longer guards its code; review the edit against ${successor} if that one is firm.`,
+      "requirementId",
     );
   if (!isCurrentFirmRequirement(requirement))
     refuse(
       `${requirementId} is not a current firm requirement, so an edit of its code needs no review.`,
+      "requirementId",
     );
   const outside = () =>
-    refuse(`${entry.sourceFile} is not a file inside the workspace.`);
+    refuse(
+      `${entry.sourceFile} is not a file inside the workspace.`,
+      "sourceFile",
+    );
   const sourceFile =
     normalizeRepoRelativePath(workspaceRoot, entry.sourceFile) ?? outside();
   const absolute =
@@ -416,6 +530,7 @@ async function planReceipt(
   if (note === "")
     refuse(
       `The review of ${name} for ${requirementId} needs a note saying why the change keeps or changes the rule, or what in the code contradicts it.`,
+      "note",
     );
   const requestQuote = entry.requestQuote?.trim();
   const conflictQuestion = entry.conflictQuestion?.trim();
@@ -508,6 +623,7 @@ async function planReceipt(
     else if (verdict === "holds" && !requestQuote)
       refuse(
         `A holds review of ${name} for ${requirementId} needs requestQuote: the person's own words that ${requirementId} holds as stated.`,
+        "requestQuote",
       );
     if (verdict === "holds" && open === undefined)
       refuse(
@@ -843,6 +959,112 @@ async function reviewedFilesCheck(
   }
 }
 
+const REVIEWS_RETRY_REASON =
+  "The same reviews with Kibi's fixes applied: statementVersion set to the current version of each statement shown above, and a placeholder listing the symbols that implement a requirement where the symbol named is not one of them. Replace each <placeholder> with the real value (never invent one only the person can give). Send them only after reading each statement and confirming the verdict is true of the code.";
+
+/**
+ * The same reviews with every fix Kibi can make itself: the current
+ * statement version on each keeps or contradicted review that lacked it or
+ * held a stale one (the refusal shows every statement in full, so the
+ * caller reads each beside its version before sending this), and a
+ * placeholder for each value only the caller can supply, such as the
+ * symbol to choose among those that implement the requirement.
+ */
+export function reviewsRetry(
+  input: ReviewFirmEditInput,
+  results: readonly (Planned | KbRejection)[],
+): RetryAction | undefined {
+  let changed = false;
+  const reviews = input.reviews.map((entry, index) => {
+    const result = results[index] as Planned | KbRejection;
+    const failing =
+      result instanceof KbRejection ? REVIEW_FIXES.get(result) : undefined;
+    if (failing !== undefined) {
+      changed = true;
+      return {
+        ...entry,
+        [failing.field]:
+          failing.fix ?? placeholder(REVIEW_PLACEHOLDERS[failing.field]),
+      };
+    }
+    const version =
+      result instanceof KbRejection ? undefined : result.unattested?.version;
+    if (version === undefined) return entry;
+    changed = true;
+    return { ...entry, statementVersion: version };
+  });
+  return changed
+    ? retryAction(
+        "kb_review_firm_edit",
+        { ...input, reviews },
+        REVIEWS_RETRY_REASON,
+      )
+    : undefined;
+}
+
+/**
+ * One refusal for every review that fails, each line naming its review, so
+ * the caller fixes them all in one call instead of one per call.
+ */
+function reviewsRefusal(
+  input: ReviewFirmEditInput,
+  results: readonly (Planned | KbRejection)[],
+  unattested: readonly Planned[],
+): KbRejection {
+  const refused = results.flatMap((result, index) =>
+    result instanceof KbRejection ? [{ index, rejection: result }] : [],
+  );
+  const parts = [
+    ...refused.map(({ index, rejection }) =>
+      refused.length + (unattested.length > 0 ? 1 : 0) === 1
+        ? rejection.message
+        : `Review ${index + 1}: ${rejection.message}`,
+    ),
+    ...(unattested.length > 0 ? [unattestedKeepsMessage(unattested)] : []),
+  ];
+  return new KbRejection(
+    "VALIDATION_FAILED",
+    parts.join("\n"),
+    [REVIEW_ISSUE],
+    reviewsRetry(input, results),
+  );
+}
+
+/**
+ * The ask a review puts first for the reviewed firm requirements that record
+ * no reason: the person may have given one while asking for the change, and
+ * the agent is the one placed to record it. `text` names them all; `actions`
+ * holds one ready kb_upsert each, to be filled with the person's words (a
+ * firm requirement's write cites them as `approval_ref`). Undefined when
+ * every reviewed requirement records a reason.
+ */
+export function missingReasonSteps(
+  workspaceRoot: string,
+  requirementIds: readonly string[],
+): { text: string; actions: readonly Record<string, unknown>[] } | undefined {
+  const ids = [...new Set(requirementIds)].filter(
+    (id) =>
+      readEntitySummary(workspaceRoot, id, { doubt: false }).why?.recorded ===
+      false,
+  );
+  const text = recordReasonStep(ids);
+  if (text === undefined) return undefined;
+  return {
+    text,
+    actions: ids.map((id) => ({
+      operation: "kb_upsert",
+      input: {
+        type: "req",
+        id,
+        properties: { approval_ref: RECORD_REASON_QUOTE_PLACEHOLDER },
+        why: RECORD_REASON_PLACEHOLDER,
+      },
+      reason: recordReasonStep([id]) as string,
+      required: true,
+    })),
+  };
+}
+
 export async function executeReviewFirmEdit(
   input: ReviewFirmEditInput,
   context: OperationContext,
@@ -850,25 +1072,33 @@ export async function executeReviewFirmEdit(
 ): Promise<OperationResult<Record<string, unknown>>> {
   const workspaceRoot = context.workspaceRoot;
   const recordedAt = deps.now().toISOString();
-  const planned: Planned[] = [];
+  const results: (Planned | KbRejection)[] = [];
   for (const entry of input.reviews)
-    planned.push(
+    results.push(
       await planReceipt(
         entry,
         workspaceRoot,
         deps,
         recordedAt,
         input.staged === true,
-      ),
+      ).catch((error: unknown) => {
+        if (error instanceof KbRejection) return error;
+        throw error;
+      }),
     );
+  const planned = results.filter(
+    (result): result is Planned => !(result instanceof KbRejection),
+  );
+  const refused = planned.length < results.length;
   const paths = planned.map((entry) => entry.path);
   const duplicate = paths.find(
     (entry, index) => paths.indexOf(entry) !== index,
   );
-  if (duplicate !== undefined)
+  if (duplicate !== undefined && !refused)
     refuse(`Two reviews name the same requirement and symbol (${duplicate}).`);
   const unattested = planned.filter((entry) => entry.unattested !== undefined);
-  if (unattested.length > 0) refuse(unattestedKeepsMessage(unattested));
+  if (refused || unattested.length > 0)
+    throw reviewsRefusal(input, results, unattested);
   const contradicted = new Set(
     planned
       .filter((entry) => entry.receipt.verdict === "contradicted")
@@ -903,11 +1133,21 @@ export async function executeReviewFirmEdit(
   const check = dryRun
     ? undefined
     : await reviewedFilesCheck(planned, workspaceRoot, deps);
+  // The other current requirements on the reviewed code path, so the question
+  // to the person can name every one the change touches.
+  const others = otherRulesOf(workspaceRoot, [
+    ...new Set(planned.map((entry) => entry.receipt.requirementId)),
+  ]);
+  const reasonAsk = missingReasonSteps(
+    workspaceRoot,
+    planned.map((entry) => entry.receipt.requirementId),
+  );
   return {
     content: [
       {
         type: "text",
         text: [
+          ...(reasonAsk === undefined ? [] : [reasonAsk.text]),
           `${dryRun ? "Would record" : "Recorded"} ${planned.length} firm-edit review${planned.length === 1 ? "" : "s"}: ${lines.join("; ")}.`,
           "A receipt is the agent's judgment, not the person's approval; it stops matching when the requirement or the code changes.",
           ...(inDoubt.length > 0
@@ -925,6 +1165,7 @@ export async function executeReviewFirmEdit(
                 `A "changes" verdict keeps kibi check --staged blocked until the requirement is superseded with the person's words: ask them about ${[...new Set(changes.map((entry) => entry.receipt.requirementId))].join(", ")}.`,
               ]
             : []),
+          ...(others === undefined ? [] : [others.text]),
           ...(check === undefined ? [] : [check.text]),
         ].join("\n"),
       },
@@ -947,6 +1188,15 @@ export async function executeReviewFirmEdit(
           }
         : {}),
       ...(check === undefined ? {} : check.fields),
+      ...(others === undefined ? {} : { otherRules: others.rules }),
+      ...(reasonAsk === undefined && others === undefined
+        ? {}
+        : {
+            nextActions: [
+              ...(reasonAsk?.actions ?? []),
+              ...(others === undefined ? [] : [others.nextAction]),
+            ],
+          }),
     },
   };
 }

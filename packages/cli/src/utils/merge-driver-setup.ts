@@ -115,3 +115,44 @@ export function manifestMergeDriverGaps(cwd: string): string[] | null {
     ...(driver ? [] : [MERGE_DRIVER_GAP]),
   ];
 }
+
+/** Whether `.gitattributes` routes the Kibi manifests to merge=kibi. */
+function routesManifests(cwd: string): boolean {
+  return gitOutput(cwd, ["check-attr", "merge", ".kb/symbols.yaml"]).endsWith(
+    ": merge: kibi",
+  );
+}
+
+/** What {@link setMergeDriver} did. */
+export type MergeDriverOutcome =
+  | { readonly status: "set"; readonly command: string }
+  | { readonly status: "present" | "unrouted" | "unavailable" | "failed" };
+
+/**
+ * Wires the driver `.gitattributes` already routes the manifests to: when
+ * `merge=kibi` is set for `.kb/symbols.yaml` and no `merge.kibi.driver` is
+ * configured at any level, it sets it in this repository's own Git config to
+ * the project-local `kibi merge-driver` command. A value already set, in the
+ * repository or globally, is never overwritten, and the global config is
+ * never written.
+ */
+export function setMergeDriver(cwd: string): MergeDriverOutcome {
+  if (gitOutput(cwd, ["rev-parse", "--is-inside-work-tree"]) !== "true")
+    return { status: "unavailable" };
+  if (!routesManifests(cwd)) return { status: "unrouted" };
+  if (gitOutput(cwd, ["config", "--get", "merge.kibi.driver"]) !== "")
+    return { status: "present" };
+  const command = `${localKibiCommand(cwd)} merge-driver %O %A %B`;
+  try {
+    execFileSync("git", ["config", "--local", "merge.kibi.driver", command], {
+      cwd,
+      // rationale: only keeps git's output off the console.
+      // Stryker disable next-line ArrayDeclaration
+      stdio: ["ignore", "ignore", "ignore"],
+    });
+  } catch {
+    // A read-only config: the person is told how to set it.
+    return { status: "failed" };
+  }
+  return { status: "set", command };
+}

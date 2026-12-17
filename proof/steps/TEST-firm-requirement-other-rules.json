@@ -1,0 +1,13 @@
+{
+  "test_id": "TEST-firm-requirement-other-rules",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/agent-core/tests/other-rules.test.ts",
+      "./packages/cli/tests/public/operations/other-rules-results.test.ts"
+    ]
+  ]
+}

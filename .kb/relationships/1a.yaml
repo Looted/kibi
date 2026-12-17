@@ -426,3 +426,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-de0458e29201
+  - type: implements
+    from: SYM-snippets-claim-downstream-note
+    to: REQ-hook-downstream-firm-rows
+    created_at: 2026-12-11T17:54:14.889Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9c19e6d26480
+  - type: covered_by
+    from: SYM-snippets-claim-downstream-note
+    to: TEST-hook-downstream-firm-rows
+    created_at: 2026-12-11T17:54:39.213Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-043f32fc0e67

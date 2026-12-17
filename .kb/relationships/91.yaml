@@ -267,20 +267,6 @@ relationships:
     id: rel-ee24f665783f
   - type: assumes
     from: SCEN-kibi-uncompiled-source-visibility
-    to: FACT-kibi-uncompiled-source-visibility-check-blocks
-    created_at: 2026-11-04T12:00:00.000Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-7e9c37c0c51c
-  - type: assumes
-    from: SCEN-kibi-uncompiled-source-visibility
-    to: FACT-kibi-uncompiled-source-visibility-status-not-fresh
-    created_at: 2026-11-04T12:00:00.000Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-9ecce96a4d60
-  - type: assumes
-    from: SCEN-kibi-uncompiled-source-visibility
     to: FACT-kibi-uncompiled-source-visibility-upsert-reads-authored-file
     created_at: 2026-11-04T12:00:00.000Z
     created_by: kibi/upsert
@@ -503,3 +489,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ad19c3c3a6e7
+  - type: implements
+    from: SYM-supersede-reason-assert-superseded-reasons
+    to: REQ-supersede-reason-carried-or-dropped
+    created_at: 2026-12-15T16:24:04.563Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-51bba077a82e
+  - type: covered_by
+    from: SYM-supersede-reason-assert-superseded-reasons
+    to: TEST-supersede-reason-carried-or-dropped
+    created_at: 2026-12-15T16:34:46.409Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-11d79d359755
+  - type: implements
+    from: SYM-firm-edit-gate-missing-reason-diagnostics
+    to: REQ-check-asks-missing-firm-reason
+    created_at: 2026-12-16T14:39:01.230Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-082f1da190cc
+  - type: covered_by
+    from: SYM-firm-edit-gate-missing-reason-diagnostics
+    to: TEST-check-asks-missing-firm-reason
+    created_at: 2026-12-16T14:39:01.254Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b771ccc2c5e9

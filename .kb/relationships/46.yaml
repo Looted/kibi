@@ -615,3 +615,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6639ee05966e
+  - type: covered_by
+    from: SYM-executeUpsert
+    to: TEST-record-notes-closing-word
+    created_at: 2026-12-11T07:35:34.611Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-08580f59c409
+  - type: implements
+    from: SYM-supersede-reason-supersede-reasons
+    to: REQ-supersede-reason-carried-or-dropped
+    created_at: 2026-12-15T16:24:06.230Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5a9c21a3b430
+  - type: covered_by
+    from: SYM-supersede-reason-supersede-reasons
+    to: TEST-supersede-reason-carried-or-dropped
+    created_at: 2026-12-15T16:35:07.675Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bf23c4bdb1ae
+  - type: validates
+    from: TEST-search-result-leads-with-governing
+    to: REQ-search-result-leads-with-governing
+    created_at: 2026-12-16T09:49:12.437Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d83f5f45cf2b
+  - type: validates
+    from: TEST-search-result-leads-with-governing
+    to: SCEN-search-result-leads-with-governing
+    created_at: 2026-12-16T09:49:14.000Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-52f1039adef8
+  - type: validates
+    from: TEST-search-result-leads-with-governing
+    to: SCEN-NEG-search-result-leads-with-governing
+    created_at: 2026-12-16T09:49:15.531Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dc24c24baa2b
+  - type: covered_by
+    from: SYM-executeUpsert
+    to: TEST-upsert-batch-atomic
+    created_at: 2026-12-16T13:28:23.070Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-22dc6347ef13

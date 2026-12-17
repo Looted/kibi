@@ -313,6 +313,157 @@ describe("atomic compile plan application against a real store", () => {
     expect(journalState(root, plan)).toBe("rolled_back");
   }, 60_000);
 
+  describe("a plan that retracts relationships", () => {
+    const SHARD_BEFORE =
+      "relationships:\n  - id: rel-old-edge\n    type: specified_by\n    from: REQ-r-old\n    to: SCEN-r\n    created_at: 2026-10-01T00:00:00Z\n    created_by: test\n    source: test://atomic\n";
+    const SHARD_AFTER = "relationships: []\n";
+
+    async function seedOldEdge(root: string): Promise<RealStore> {
+      const store = await realStore();
+      await seedScenario(store, "SCEN-r");
+      const seeded = await store.run(
+        `kb_assert_entity(req, [id='REQ-r-old', title="Old", status=open, created_at="${NOW}", updated_at="${NOW}", source="test://atomic"])`,
+      );
+      expect(seeded.success).toBe(true);
+      const edge = await store.run(
+        "kb_assert_relationship(specified_by, 'REQ-r-old', 'SCEN-r', [])",
+      );
+      expect(edge.success).toBe(true);
+      mkdirSync(path.join(root, ".kb", "relationships"), { recursive: true });
+      writeFileSync(
+        path.join(root, ".kb", "relationships", "old.yaml"),
+        SHARD_BEFORE,
+      );
+      return store;
+    }
+
+    function movePlan(): CompilePlanV1 {
+      return compilePlan({
+        steps: [
+          {
+            type: "req",
+            id: "REQ-r-new",
+            properties: { title: "New", status: "open" },
+            relationships: [
+              { type: "specified_by", from: "REQ-r-new", to: "SCEN-r" },
+            ],
+          },
+        ],
+        sourceWrites: [
+          {
+            path: ".kb/relationships/old.yaml",
+            mode: "write",
+            beforeHash: sha(SHARD_BEFORE),
+            afterHash: sha(SHARD_AFTER),
+            body: SHARD_AFTER,
+          },
+          {
+            path: "docs/second.md",
+            mode: "write",
+            beforeHash: null,
+            afterHash: sha("second\n"),
+            body: "second\n",
+          },
+        ],
+        retractions: [
+          { type: "specified_by", from: "REQ-r-old", to: "SCEN-r" },
+        ],
+      });
+    }
+
+    test("removes the edge from the store in the same commit as its steps", async () => {
+      const root = workspace();
+      const store = await seedOldEdge(root);
+      const plan = movePlan();
+
+      await executeApplyPlan(
+        { plan, approvedPlanHash: plan.planHash },
+        context(root, store.port),
+      );
+
+      expect(
+        await store.relationship("specified_by", "REQ-r-old", "SCEN-r"),
+      ).toBe(false);
+      expect(
+        await store.relationship("specified_by", "REQ-r-new", "SCEN-r"),
+      ).toBe(true);
+      expect(
+        readFileSync(
+          path.join(root, ".kb", "relationships", "old.yaml"),
+          "utf8",
+        ),
+      ).toBe(SHARD_AFTER);
+      expect(journalState(root, plan)).toBe("committed");
+    }, 60_000);
+
+    test("a write that fails midway leaves the edge, the shard and the store as they were", async () => {
+      const root = workspace();
+      const store = await seedOldEdge(root);
+      const plan = movePlan();
+      const failing: FilesystemPort = {
+        ...nodeFilesystem,
+        rename: async (from, to) => {
+          if (to.endsWith(path.join("docs", "second.md")))
+            throw new Error("disk full");
+          return nodeFilesystem.rename?.(from, to);
+        },
+      };
+
+      await expect(
+        executeApplyPlan(
+          { plan, approvedPlanHash: plan.planHash },
+          context(root, store.port, { fs: failing }),
+        ),
+      ).rejects.toThrow(/no change was applied/);
+
+      expect(
+        await store.relationship("specified_by", "REQ-r-old", "SCEN-r"),
+      ).toBe(true);
+      expect(await store.exists("REQ-r-new")).toBe(false);
+      expect(
+        readFileSync(
+          path.join(root, ".kb", "relationships", "old.yaml"),
+          "utf8",
+        ),
+      ).toBe(SHARD_BEFORE);
+      expect(existsSync(path.join(root, "docs", "second.md"))).toBe(false);
+      expect(journalState(root, plan)).toBe("rolled_back");
+    }, 60_000);
+
+    test("a store that refuses the commit keeps the retracted edge", async () => {
+      const root = workspace();
+      const store = await seedOldEdge(root);
+      const plan = movePlan();
+      // Another writer removes the scenario after the preflight validated it.
+      const port: PrologPort = {
+        ...store.port,
+        query: async (goal) => {
+          if (goal.startsWith("kb_commit_upsert_batch(")) {
+            const removed = await store.run("kb_retract_entity('SCEN-r')");
+            expect(removed.success).toBe(true);
+          }
+          return store.port.query(goal);
+        },
+      };
+
+      await expect(
+        executeApplyPlan(
+          { plan, approvedPlanHash: plan.planHash },
+          context(root, port),
+        ),
+      ).rejects.toThrow(/no change was applied/);
+
+      expect(await store.exists("REQ-r-new")).toBe(false);
+      expect(
+        readFileSync(
+          path.join(root, ".kb", "relationships", "old.yaml"),
+          "utf8",
+        ),
+      ).toBe(SHARD_BEFORE);
+      expect(journalState(root, plan)).toBe("rolled_back");
+    }, 60_000);
+  });
+
   test("a step may reference an entity an earlier step creates; both commit in one batch", async () => {
     const root = workspace();
     const store = await realStore();

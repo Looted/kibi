@@ -44,6 +44,7 @@ const UPSERT_INPUT_FIELDS = [
   "document",
   "dryRun",
   "plannedFacts",
+  "removeRelationships",
 ] as const;
 
 const SCHEMA_FIELD_NAMES: ReadonlySet<string> = (() => {

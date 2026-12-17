@@ -130,7 +130,7 @@ describe("executeCompileIntent leftover planning branches", () => {
           success: true,
           bindings: {
             Results:
-              '[[REQ-KEEP,req,[title="Keep",status=open,source="mcp://kibi/compile-intent"]]]',
+              '[[REQ-KEEP,req,[title="Keep",status=open,firmness=default,source="mcp://kibi/compile-intent"]]]',
           },
         };
       if (goal.includes("kb_relationship"))
@@ -178,7 +178,7 @@ describe("executeCompileIntent leftover planning branches", () => {
           success: true,
           bindings: {
             Results:
-              '[[REQ-KEEP,req,[title="Keep",status=open,source="docs/REQ.md"]]]',
+              '[[REQ-KEEP,req,[title="Keep",status=open,firmness=default,source="docs/REQ.md"]]]',
           },
         };
       if (goal.includes("kb_relationship"))
@@ -286,7 +286,7 @@ describe("executeCompileIntent leftover planning branches", () => {
           success: true,
           bindings: {
             Results:
-              '[[REQ-KEEP,req,[title="Keep",status=open,source="docs\\\\REQ.md"]]]',
+              '[[REQ-KEEP,req,[title="Keep",status=open,firmness=default,source="docs\\\\REQ.md"]]]',
           },
         };
       if (goal.includes("kb_relationship"))
@@ -350,7 +350,7 @@ describe("executeCompileIntent leftover planning branches", () => {
           success: true,
           bindings: {
             Results:
-              '[[REQ-KEEP,req,[title="Keep",status=open,source="../outside.md"]]]',
+              '[[REQ-KEEP,req,[title="Keep",status=open,firmness=default,source="../outside.md"]]]',
           },
         };
       if (goal.includes("kb_relationship"))

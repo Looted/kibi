@@ -4,7 +4,11 @@ import os from "node:os";
 import path from "node:path";
 
 import { SESSION_BRIEF } from "@getkibi/agent-core/session-brief";
-import { type OperationName, getSpec } from "@getkibi/runtime";
+import {
+  type OperationName,
+  getSpec,
+  operationInputShapeLines,
+} from "@getkibi/runtime";
 import { serverInstructions } from "../../src/server.js";
 import {
   BOOTSTRAP_TOOLS,
@@ -172,6 +176,7 @@ describe("MCP tool profile", () => {
       "kb_author_impact_review",
       "kb_plan_bootstrap",
       "kb_compile_intent",
+      "kb_supersede",
     ]);
     // Every hidden tool is named as reachable through the CLI peer route.
     expect(instructions).toContain(
@@ -193,6 +198,7 @@ describe("MCP tool profile", () => {
       "author-impact-review",
       "plan-bootstrap",
       "compile-intent",
+      "supersede",
       "ingest-proof",
     ]);
   });
@@ -337,12 +343,21 @@ describe("MCP tool profile", () => {
       [
         SESSION_BRIEF,
         "kb_search answers a question with the governing requirements, facts, ADRs and tests; kb_query looks up an exact id or sourceFile; kb_record records a stated rule; kb_upsert writes and models; kb_check validates; kb_status reports freshness.",
+        ...operationInputShapeLines(),
         "Workflow guidance: kb_skills with action load and id kibi-usage. For first-time repository setup, use the kibi-bootstrap prompt.",
       ].join("\n"),
     );
+    // The write shapes come from the operation schemas and stay in a session
+    // that lists neither write: the CLI route takes the same input.
+    expect(full).toContain(
+      "kb_record {statement, why, saidBy: user|maintainer|agent, code: [{file, symbol}]",
+    );
+    expect(full).toContain('kb_upsert a requirement {type: "req", id,');
+    expect(full).toContain("kb_upsert relationships [{from, to, type: ");
     const listed = serverInstructions(new Set(["kb_search", "kb_query"]));
+    expect(listed).toContain(operationInputShapeLines().join("\n"));
     expect(listed).toBe(
-      `${full}\nThis server lists kb_search, kb_query. The other Kibi operations (kb_status, kb_skills, kb_find_gaps, kb_coverage, kb_graph, kb_model, kb_upsert, kb_record, kb_delete, kb_check, kb_review_firm_edit, kb_prepare_impact_review, kb_author_impact_review, kb_plan_bootstrap, kb_compile_intent, kb_apply_plan, kb_ingest_proof) run through the project CLI with the same input: npx --no-install kibi <command> (kibi --help lists them; JSON routes read --input -).`,
+      `${full}\nThis server lists kb_search, kb_query. The other Kibi operations (kb_status, kb_skills, kb_find_gaps, kb_coverage, kb_graph, kb_model, kb_upsert, kb_record, kb_delete, kb_check, kb_review_firm_edit, kb_prepare_impact_review, kb_author_impact_review, kb_plan_bootstrap, kb_compile_intent, kb_apply_plan, kb_supersede, kb_ingest_proof) run through the project CLI with the same input: npx --no-install kibi <command> (kibi --help lists them; JSON routes read --input -).`,
     );
     // An optional tool enabled by name is listed, so it is not sent to the CLI.
     const withSparql = serverInstructions(

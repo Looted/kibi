@@ -1,5 +1,5 @@
 ---
-title: A requirement's reason in the kb_search answer shall be at most 280 characters, by an arithmetic proof
+title: A governing requirement's reason in the kb_search answer is shown whole up to 1,200 characters, by an arithmetic proof
 status: passing
 tags:
   - proof
@@ -17,9 +17,9 @@ proof_contract:
   kind: arithmetic
   value_source:
     - symbol_id: SYM-const-search-answer-limits
-      export: SEARCH_ANSWER_LIMITS.excerptChars
+      export: SEARCH_ANSWER_LIMITS.reasonChars
   proves:
-    - CLAIM-CE95957228E6BE42
+    - CLAIM-A81768E884694B73
 origin:
   kind: agent
   recorded_at: '2026-11-16T13:12:53.001Z'
@@ -27,20 +27,20 @@ id: TEST-proof-search-answer-reason-chars
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-fc6abb161487043797ccd463
+    receipt_id: PR-98432099d0662609f64ce5f4
     test_id: TEST-proof-search-answer-reason-chars
     scope: unit
     outcome: passed
-    code_snapshot: 2bc97b12e9d01a44e918c311f070f56100e363a559878c842137f11289060215
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-10T04:49:59.434Z'
-    finished_at: '2026-12-10T05:07:52.455Z'
-    artifact_digest: 5eca9aedb1d7af2ba2ff2ed42272ed9507895dccc59c0960e67b8123ed463651
-    contract_hash: d576ff8cd8f1d109c9b20eabd85326a1f3db7fd012f1d7cb1f1a49203a984e56
-    binding_hash: b48e9295c6da0ce92c1759a9c2916729394dc22d4d603eb9b8e191769048be8d
-    fingerprint: 5cd2f2f95eefbf913eca8baaafdbd9ebc822817a1783711460068e21c4d7cdcd
+    code_snapshot: b843ed62643bf78f42c0156e30b1a01e677136c76ae7447d1ee3edf3b6f5663f
+    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
+    started_at: '2026-12-16T12:25:37.604Z'
+    finished_at: '2026-12-16T12:26:58.625Z'
+    artifact_digest: edcae3357cc2d015c7d5aef8e27cd21c90dc53ad3575135aa52da92bdc08b890
+    contract_hash: fdc11edf8d532bf8dfb7c3a9a06bd2cf93dfeb973d41e1640054263d545bd4d2
+    binding_hash: 7c148ba833d2147f269f7248546ba38724e63ad6dd087b831d0d22e72deedca7
+    fingerprint: 7ecb4ba39e42daf37f42709d742d45c78998f95c85fd7bd0cb025c1da571033a
     fingerprint_components:
-      contract: d576ff8cd8f1d109c9b20eabd85326a1f3db7fd012f1d7cb1f1a49203a984e56
+      contract: fdc11edf8d532bf8dfb7c3a9a06bd2cf93dfeb973d41e1640054263d545bd4d2
       integration: 41d3ed0ab7afab1838edccfd3c24450bd77214cd1a41cdc82378e69a99b2e84f
       command: 7c365191a875641a88c83d96feedbb95a8c54007a2602b1eaa2e7742d2ae0e24
       bindings: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
@@ -65,26 +65,26 @@ proof_receipts:
       version: kibi.code-certificate.v1
       kind: arithmetic
       test_id: TEST-proof-search-answer-reason-chars
-      variable: reason_text_max_chars
+      variable: reason_text_whole_max_chars
       value_type: int
       assumptions:
         - operator: eq
-          value: 280
+          value: 1200
       claim:
-        operator: lte
-        value: 280
-    certificate_digest: a3a1a72463438e52bf7aeb06d58bfabeee5a04099c17d129c0fe5cb72e516b54
+        operator: eq
+        value: 1200
+    certificate_digest: 21610413873cd5b72ca0f75d5a3eaf9951dbaaf4adcaf7b7d4769e8da73e6bef
     claim_bindings:
-      - claim_key: CLAIM-CE95957228E6BE42
+      - claim_key: CLAIM-A81768E884694B73
         requirement_id: REQ-search-answer-reason-length
         fact_id: FACT-search-answer-reason-length
         binding: derived
         scope: code
         obligation:
           kind: numeric_constraint
-          operator: lte
-          value: 280
+          operator: eq
+          value: 1200
           value_type: int
-          variable: reason_text_max_chars
+          variable: reason_text_whole_max_chars
 ---
 Proves that a requirement's reason in the kb_search answer is at most 280 characters, against the clip length Kibi reads at ingest.

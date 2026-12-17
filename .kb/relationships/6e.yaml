@@ -356,3 +356,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-069532802029
+  - type: implements
+    from: SYM-derived-fields-inherit-stored-identity
+    to: REQ-upsert-fills-derived-fields
+    created_at: 2026-12-14T08:15:16.490Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aad028b94c4b
+  - type: covered_by
+    from: SYM-derived-fields-inherit-stored-identity
+    to: TEST-upsert-fills-derived-fields
+    created_at: 2026-12-14T08:15:35.811Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-34338c4ab977

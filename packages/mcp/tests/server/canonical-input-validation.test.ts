@@ -17,6 +17,7 @@ type ToolResult = {
   structuredContent?: {
     status?: string;
     error?: { code?: string; message?: string; retryable?: boolean };
+    nextActions?: unknown[];
   };
 };
 
@@ -81,6 +82,48 @@ describe("MCP canonical input validation", () => {
       expect(result.structuredContent?.error?.message).toBe(
         "/ must NOT have additional properties: legacyAlias; /maxCandidates must be integer: integer",
       );
+    });
+  });
+
+  test("a refused kb_record lists every failing field and carries the call to send again", async () => {
+    await withClient(async (client) => {
+      const result = (await client.callTool({
+        name: "kb_record",
+        arguments: {
+          statement: "Keys rotate.",
+          type: "req",
+          title: "Keys",
+          code: [{ file: "a.ts", symbol: "x", line: 3 }],
+        },
+      })) as ToolResult;
+      expect(result.structuredContent?.error?.code).toBe("VALIDATION_FAILED");
+      expect(result.structuredContent?.error?.message).toBe(
+        "/ must have required property 'why': why; / must have required property 'saidBy': saidBy; /code/0 must NOT have additional properties: line",
+      );
+      expect(result.structuredContent?.nextActions).toEqual([
+        {
+          operation: "kb_record",
+          input: {
+            statement: "Keys rotate.",
+            code: [{ file: "a.ts", symbol: "x" }],
+            why: "<why it exists, in their words>",
+            saidBy:
+              "<user, maintainer or agent: who stated the rule; a person's rule also needs quote, their words>",
+          },
+          reason: expect.stringContaining("replace each <placeholder>"),
+          required: true,
+        },
+      ]);
+    });
+  });
+
+  test("an operation without a recovery contract offers no retry", async () => {
+    await withClient(async (client) => {
+      const plain = (await client.callTool({
+        name: "kb_plan_bootstrap",
+        arguments: { maxCandidates: "many" },
+      })) as ToolResult;
+      expect(plain.structuredContent?.nextActions).toEqual([]);
     });
   });
 

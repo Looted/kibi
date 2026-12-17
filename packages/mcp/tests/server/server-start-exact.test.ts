@@ -2,6 +2,7 @@ import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { SESSION_BRIEF } from "@getkibi/agent-core/session-brief";
+import { operationInputShapeLines } from "@getkibi/runtime";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import * as diagnostics from "../../src/diagnostics.js";
@@ -111,8 +112,9 @@ describe("startServer", () => {
       [
         SESSION_BRIEF,
         "kb_search answers a question with the governing requirements, facts, ADRs and tests; kb_query looks up an exact id or sourceFile; kb_record records a stated rule; kb_upsert writes and models; kb_check validates; kb_status reports freshness.",
+        ...operationInputShapeLines(),
         "Workflow guidance: kb_skills with action load and id kibi-usage. For first-time repository setup, use the kibi-bootstrap prompt.",
-        "This server lists kb_search, kb_query, kb_record, kb_upsert, kb_check, kb_status, kb_skills, kb_review_firm_edit. The other Kibi operations (kb_find_gaps, kb_coverage, kb_graph, kb_model, kb_delete, kb_prepare_impact_review, kb_author_impact_review, kb_plan_bootstrap, kb_compile_intent, kb_apply_plan, kb_ingest_proof) run through the project CLI with the same input: npx --no-install kibi <command> (kibi --help lists them; JSON routes read --input -).",
+        "This server lists kb_search, kb_query, kb_record, kb_upsert, kb_check, kb_status, kb_skills, kb_review_firm_edit. The other Kibi operations (kb_find_gaps, kb_coverage, kb_graph, kb_model, kb_delete, kb_prepare_impact_review, kb_author_impact_review, kb_plan_bootstrap, kb_compile_intent, kb_apply_plan, kb_supersede, kb_ingest_proof) run through the project CLI with the same input: npx --no-install kibi <command> (kibi --help lists them; JSON routes read --input -).",
       ].join("\n"),
     );
     expect(
@@ -139,5 +141,63 @@ describe("startServer", () => {
     ).mock.calls[0]?.[1];
     expect(connect.mock.calls[0]?.[1] as unknown).toBe(transportArg);
     expect(transportArg).toBeDefined();
+  });
+});
+
+describe("a server started with no workspace", () => {
+  function stubStart() {
+    for (const [target, key] of [
+      [transport, "keepStdoutForProtocol"],
+      [env, "loadDefaultEnvFile"],
+      [diagnostics, "initializeDiagnosticMode"],
+      [telemetry, "startMcpTelemetry"],
+      [docs, "setupDocsAndPrompts"],
+      [tools, "registerAllTools"],
+      [transport, "setupTransportHandlers"],
+      [transport, "connectTransport"],
+    ] as const) {
+      spies.push(
+        spyOn(target as never, key as never).mockImplementation(
+          (() => undefined) as never,
+        ),
+      );
+    }
+    const setRouter = spyOn(router, "setWorkspaceRouter");
+    spies.push(setRouter);
+    return setRouter;
+  }
+
+  test("routes every call and tells the agent to pass workspaceRoot", async () => {
+    const setRouter = stubStart();
+    process.env[router.NO_WORKSPACE_ENV] = "1";
+    try {
+      await startServer();
+    } finally {
+      Reflect.deleteProperty(process.env, router.NO_WORKSPACE_ENV);
+    }
+    const installed = setRouter.mock.calls[0]?.[0] as router.WorkspaceRouter;
+    expect(installed.unattached).toBe(true);
+  });
+
+  test("a server without the switch keeps its workspace", async () => {
+    const setRouter = stubStart();
+    await startServer();
+    const installed = setRouter.mock.calls[0]?.[0] as router.WorkspaceRouter;
+    expect(installed.unattached).toBe(false);
+  });
+
+  test("its instructions name workspaceRoot", () => {
+    const plain = serverInstructions();
+    const unattached = serverInstructions(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      true,
+    );
+    expect(plain).not.toContain("not attached to a project");
+    expect(unattached).toContain(
+      "This server is not attached to a project: pass workspaceRoot (the absolute path of the Kibi project) on every call; a call without it is refused.",
+    );
   });
 });

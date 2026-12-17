@@ -14,8 +14,10 @@ import {
 } from "./knowledge-index.js";
 
 export { isCurrentFirmSummary, isRetiredStatus };
-import { chooseAssumptions } from "./assumption-text.js";
+import { chooseAssumptions, describeStillRestedOn } from "./assumption-text.js";
 import { describeCodeChange, describeCodeChangeShort } from "./code-drift.js";
+import { downstreamFirmRequirements } from "./downstream-consumers.js";
+import { RECORD_REASON_ASK } from "./reason-text.js";
 import type { RequirementHead } from "./requirement-candidates.js";
 
 /**
@@ -85,6 +87,19 @@ export function focusedSymbols(
   return symbols
     .filter((symbol) => focus.some((range) => overlaps(symbol, range)))
     .sort((left, right) => span(left) - span(right));
+}
+
+/**
+ * Names of the symbols a read or edit has in view: those the focus touches,
+ * else every symbol of the file (a whole-file view, or a focus no symbol
+ * covers).
+ */
+export function symbolNamesInView(
+  symbols: readonly IndexedSymbol[],
+  focus: readonly LineRange[] | undefined,
+): string[] {
+  const focused = focusedSymbols(symbols, focus);
+  return (focused.length > 0 ? focused : symbols).map((symbol) => symbol.title);
 }
 
 /**
@@ -190,7 +205,7 @@ export function describeEntity(
   // stopgap that is easy to miss in its reason is what a later change breaks.
   const restsOn = retired
     ? ""
-    : describeAssumptions(summary.restsOn, whyOption(summary));
+    : `${describeAssumptions(summary.restsOn, whyOption(summary))}${describeStillRestedOn(summary.stillRestedOn)}`;
   return title
     ? `${summary.id}${notable}: ${truncate(title, maxTitle)}${restsOn}`
     : `${summary.id}${notable}${restsOn}`;
@@ -220,21 +235,21 @@ export function describeAssumptions(
   const chosen = chooseAssumptions(restsOn, {
     ...(cuedOnly ? { cuedOnly } : {}),
     ...(why !== undefined ? { why } : {}),
-    ...(maxChars !== undefined
-      ? { maxChars: maxChars - overhead - MORE_CHARS }
-      : {}),
+    ...(maxChars !== undefined ? { maxChars: maxChars - overhead } : {}),
   });
   if (chosen.items.length === 0) return "";
   const shown = chosen.items.map((value) => JSON.stringify(value)).join("; ");
   const more = chosen.more > 0 ? ` +${chosen.more} more` : "";
-  return ` (rests on: ${shown}${more})`;
+  // The condition comes before the count: a budget that has no room for
+  // both drops `+N more`, not a clause.
+  const withMore = ` (rests on: ${shown}${more})`;
+  return maxChars === undefined || withMore.length <= maxChars
+    ? withMore
+    : ` (rests on: ${shown})`;
 }
 
 /** The least room a row's assumptions are shown in. */
 const MIN_ASSUMPTION_ROOM = 40;
-
-/** Room kept for ` +N more` when a budget limits the assumptions. */
-const MORE_CHARS = " +99 more".length;
 
 /**
  * The title, completed from the statement when an older title was cut at a
@@ -421,7 +436,8 @@ export function reasonLine(
   const why = summary.why;
   if (!why) return undefined;
   const of = requirementId ? ` for ${requirementId}` : "";
-  if (!why.recorded) return `Why: no reason is recorded${of}.`;
+  if (!why.recorded)
+    return `Why: no reason is recorded${of}.${summary.firmness === "firm" ? ` ${RECORD_REASON_ASK}` : ""}`;
   // A recorded reason always holds prose, so the excerpt is never empty.
   const text = proseExcerpt([why.text], maxChars) as string;
   const said = why.by ? `; ${why.by}${why.on ? `, ${why.on}` : ""}` : "";
@@ -693,6 +709,123 @@ function fitLayouts(
   return fits ?? truncate(texts.at(-1) as string, maxChars);
 }
 
+/** Where an edit's downstream consumers are looked up, and the session whose read rows the note shares. */
+export type DownstreamEditInput = {
+  relativePath: string;
+  summarize: Summarize;
+  workspaceRoot: string;
+  /** Workspace-relative source file -> symbols with relationships. */
+  files: Readonly<Record<string, readonly IndexedSymbol[]>>;
+  /** Where the once-per-session markers live; undefined shows every time. */
+  stateDir: string | undefined;
+  /** The key the read hooks scope their rows to (`sessionKey` of `readContext`). */
+  sessionKey: string | undefined;
+  /** Most characters the note may take; defaults to {@link MAX_SNIPPET_CHARS}. */
+  maxChars?: number | undefined;
+  /** Lines the edit targets; the symbols they touch rank the rows. Whole file when absent. */
+  focus?: readonly LineRange[] | undefined;
+};
+
+/** Firm requirements of the code that imports an edited file, ready to show. */
+export type DownstreamNote = { text: string; ids: readonly string[] };
+
+const DOWNSTREAM_HEADER = "Downstream consumers with firm requirements:";
+const MAX_DOWNSTREAM_TITLE = 60;
+/** Most downstream rows an edit names. */
+const MAX_DOWNSTREAM_EDIT_ROWS = 2;
+
+/** The marker of a once-per-session slot, shared with the read rows (see `slotKey` in read-context). */
+function readRowSlot(sessionKey: string | undefined, id: string): string {
+  return [String(sessionKey), "read-row", id].join("\u0000");
+}
+
+/**
+ * The firm requirements of code that imports the edited file, as a note
+ * within `maxChars`, or undefined when none does, each was already shown (by
+ * a read row or an earlier edit) or none fits. They live in the consumers,
+ * so the edited file's own snippet never mentions them. Building the note
+ * claims nothing: {@link claimDownstreamNote} does, once it is shown.
+ */
+export function downstreamEditNote(
+  input: DownstreamEditInput,
+): DownstreamNote | undefined {
+  const maxChars = input.maxChars ?? MAX_SNIPPET_CHARS;
+  const rows: string[] = [];
+  const ids: string[] = [];
+  let length = DOWNSTREAM_HEADER.length;
+  for (const hit of downstreamFirmRequirements({
+    workspaceRoot: input.workspaceRoot,
+    relativePath: input.relativePath,
+    files: input.files,
+    summarize: input.summarize,
+    maxResults: MAX_DOWNSTREAM_EDIT_ROWS,
+    inView: symbolNamesInView(
+      input.files[input.relativePath] ?? [],
+      input.focus,
+    ),
+    contextTerms: [path.posix.basename(input.relativePath)],
+  })) {
+    if (snippetSlotTaken(input.stateDir, readRowSlot(input.sessionKey, hit.id)))
+      continue;
+    const row = `- ${describeEntity(input.summarize(hit.id), undefined, MAX_DOWNSTREAM_TITLE, true)} — used by ${truncate(hit.symbol, MAX_DOWNSTREAM_TITLE)} (${hit.relativePath})`;
+    if (length + 1 + row.length > maxChars) continue;
+    rows.push(row);
+    ids.push(hit.id);
+    length += 1 + row.length;
+  }
+  return rows.length > 0
+    ? { text: [DOWNSTREAM_HEADER, ...rows].join("\n"), ids }
+    : undefined;
+}
+
+/**
+ * Marks the note's requirements as shown this session, so neither a read row
+ * nor a later edit names them again. True when every one was still unshown;
+ * a note a parallel hook already showed is not shown twice.
+ */
+export function claimDownstreamNote(
+  note: DownstreamNote,
+  slots: { stateDir: string | undefined; sessionKey: string | undefined },
+): boolean {
+  let fresh = true;
+  for (const id of note.ids)
+    if (!claimSnippetSlot(slots.stateDir, readRowSlot(slots.sessionKey, id)))
+      fresh = false;
+  return fresh;
+}
+
+/**
+ * The downstream note's text for hosts that add it as a block of its own,
+ * with its requirements claimed as shown; undefined when there is none.
+ */
+export function downstreamEditText(
+  input: DownstreamEditInput,
+): string | undefined {
+  const note = downstreamEditNote(input);
+  return note && claimDownstreamNote(note, input) ? note.text : undefined;
+}
+
+/**
+ * `text` followed by the downstream note when the note fits what is left of
+ * `maxChars` after `text`; the note's requirements are then claimed. `text`
+ * alone otherwise.
+ */
+export function withDownstreamNote(
+  text: string,
+  note: DownstreamNote | undefined,
+  slots: { stateDir: string | undefined; sessionKey: string | undefined },
+  maxChars: number = MAX_SNIPPET_CHARS,
+): string {
+  if (!note || text.length + 1 + note.text.length > maxChars) return text;
+  claimDownstreamNote(note, slots);
+  return `${text}\n${note.text}`;
+}
+
+/** The edit snippet budget left once `note` is reserved room. */
+export function snippetBudgetWith(note: DownstreamNote | undefined): number {
+  return MAX_SNIPPET_CHARS - (note ? note.text.length + 1 : 0);
+}
+
 /**
  * Knowledge snippet for a file with requirement-linked symbols, or undefined
  * when the manifest links nothing to it. An edit snippet gives the lead
@@ -859,6 +992,13 @@ export type EditKnowledgeInput = {
    * file), shown under the same once-per-file-per-session rule.
    */
   noteFor?: ((relativePath: string) => string | undefined) | undefined;
+  /**
+   * Workspace root and KB-linked files, to also name the firm requirements
+   * of code that imports an edited file. Each is shown once per session,
+   * counting the read rows that named it.
+   */
+  workspaceRoot?: string | undefined;
+  files?: Readonly<Record<string, readonly IndexedSymbol[]>> | undefined;
 };
 
 /**
@@ -874,22 +1014,57 @@ export function editKnowledgeContext(
   for (const relativePath of new Set(input.relativePaths)) {
     if (snippets.length >= (input.maxFiles ?? 3)) break;
     const symbols = input.symbolsFor(relativePath);
-    // A file without symbols has no snippet.
+    // A requirement a read row named is not named again.
+    const slots = { stateDir: input.stateDir, sessionKey: input.sessionId };
+    const maxChars = input.maxChars ?? MAX_SNIPPET_CHARS;
+    const note =
+      input.workspaceRoot !== undefined && input.files !== undefined
+        ? downstreamEditNote({
+            relativePath,
+            summarize: input.summarize,
+            workspaceRoot: input.workspaceRoot,
+            files: input.files,
+            focus: input.focusFor?.(relativePath),
+            ...slots,
+            maxChars,
+          })
+        : undefined;
+    // A file without symbols has no snippet; the note's room is kept back.
     const snippet = fileKnowledgeSnippet({
       relativePath,
       symbols,
       surface: "edit",
       focus: input.focusFor?.(relativePath),
       summarize: input.summarize,
-      maxChars: input.maxChars,
+      maxChars: note ? maxChars - note.text.length - 1 : input.maxChars,
     });
     const text = snippet ?? input.noteFor?.(relativePath);
-    if (!text) continue;
     const key = `${String(input.sessionId)}\u0000edit\u0000${relativePath}`;
-    if (!claimSnippetSlot(input.stateDir, key)) continue;
-    snippets.push(text);
+    let pending = note;
+    if (text && claimSnippetSlot(input.stateDir, key)) {
+      const joined = withDownstreamNote(text, note, slots, maxChars);
+      snippets.push(joined);
+      if (joined !== text) pending = undefined;
+    }
+    if (pending && claimDownstreamNote(pending, slots))
+      snippets.push(pending.text);
   }
   return snippets.length > 0 ? snippets.join("\n\n") : undefined;
+}
+
+/** True when the slot for `key` was claimed before, without claiming it. */
+export function snippetSlotTaken(
+  stateDir: string | undefined,
+  key: string,
+): boolean {
+  if (!stateDir) return false;
+  return fs.existsSync(
+    path.join(
+      stateDir,
+      "shown-snippets",
+      createHash("sha256").update(key).digest("hex").slice(0, 32),
+    ),
+  );
 }
 
 /**

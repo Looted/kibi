@@ -23,16 +23,22 @@
  * if the replacement drops it, a later session never learns the stopgap
  * exists. So a requirement write that adds a `supersedes` link and does not
  * set `rests_on` itself keeps what every requirement it supersedes rested on
- * (their `rests_on` and the stopgap sentences of their reasons), and a write
- * that does set `rests_on` and leaves one out is refused unless it cites the
- * person's words. Only the person can say an assumption no longer holds.
+ * (their `rests_on` and the stopgap sentences of their reasons). A write that
+ * does set `rests_on` and leaves one out gets it back, unless `origin.ref`
+ * quotes the person saying it no longer holds. Only the person can say an
+ * assumption no longer holds.
  */
 
 import {
+  exceptionClauses,
+  holdsAssumption,
+  restsOnCoversException,
+  sameAssumption,
+  saysNoLongerHolds,
   sentencesOf,
   stopgapSentences,
 } from "@getkibi/agent-core/assumption-text";
-import { KbRejection } from "../../cli-errors.js";
+import { requirementSemanticText } from "../../extractors/markdown.js";
 import { loadEntities } from "../../public/operations/discovery-entities.js";
 import type { PrologPort } from "../../public/operations/runtime-types.js";
 import type { UpsertInput } from "./types.js";
@@ -49,16 +55,6 @@ export function assumptionsOf(entity: Entity | undefined): string[] {
     .filter((value): value is string => typeof value === "string")
     .map((value) => value.trim())
     .filter((value) => value.length > 0);
-}
-
-function sameAssumption(left: string, right: string): boolean {
-  const norm = (text: string) =>
-    text
-      .toLowerCase()
-      .replace(/\s+/g, " ")
-      .replace(/[.;]+$/, "")
-      .trim();
-  return norm(left) === norm(right);
 }
 
 function includes(list: readonly string[], value: string): boolean {
@@ -126,10 +122,7 @@ function originRef(entity: Entity | undefined): string | undefined {
 /** Whether a list of assumptions keeps an inherited item, word for word or inside one entry. */
 function keeps(given: readonly string[], item: Inherited): boolean {
   if (includes(given, item.assumption)) return true;
-  if (!item.fromReason) return false;
-  const norm = (text: string) => text.toLowerCase().replace(/\s+/g, " ");
-  const wanted = norm(item.assumption).replace(/[.;]+$/, "");
-  return given.some((entry) => norm(entry).includes(wanted));
+  return item.fromReason && holdsAssumption(given, item.assumption);
 }
 
 const names = (rows: readonly Inherited[]) =>
@@ -149,8 +142,9 @@ function reasonClause(rows: readonly Inherited[]): string {
  * record no assumptions comes back unchanged with no notes.
  *
  * What a requirement rested on is its `rests_on` and the stopgap sentences of
- * its reason. A write that sets `rests_on` and leaves one out is refused
- * unless it cites the person's words, as a new `origin.ref`, for dropping it.
+ * its reason. A write that sets `rests_on` and leaves one out keeps it in the
+ * written list, unless `origin.ref` quotes the person saying it no longer
+ * holds ({@link saysNoLongerHolds}).
  */
 export async function carrySupersededAssumptions(
   input: UpsertInput,
@@ -168,18 +162,31 @@ export async function carrySupersededAssumptions(
     const left = inherited.filter((row) => !keeps(given, row));
     if (left.length === 0) return { input, notes: [] };
     const sent = originRef(input.properties as Entity);
-    const cited = sent !== undefined && sent !== originRef(stored);
-    if (!cited)
-      throw new KbRejection(
-        "VALIDATION_FAILED",
-        `Upsert of ${input.id} rejected: it leaves out what ${names(left)} rested on: ${quoted(left.map((row) => row.assumption))}.${reasonClause(left)} Keep each in ${input.id}'s rests_on, or cite the person's words saying it no longer holds in origin.ref.`,
-        [{ rule: "rests_on_drop_uncited", field: "properties.rests_on" }],
+    const released = left.filter(
+      (row) => sent !== undefined && saysNoLongerHolds(sent, row.assumption),
+    );
+    const kept = left.filter((row) => !released.includes(row));
+    const notes: string[] = [];
+    if (kept.length > 0)
+      notes.push(
+        `${input.id} keeps what ${names(kept)} rested on, though the rests_on sent left it out: ${quoted(kept.map((row) => row.assumption))}.${reasonClause(kept)} Only the person can say it no longer holds: quote their words saying so in origin.ref to leave it out of ${input.id}'s rests_on.`,
+      );
+    if (released.length > 0)
+      notes.push(
+        `${input.id} leaves out what ${names(released)} rested on: ${quoted(released.map((row) => row.assumption))}, on the words cited in origin.ref. Those words are the only record that it no longer holds.`,
       );
     return {
-      input,
-      notes: [
-        `${input.id} leaves out what ${names(left)} rested on: ${quoted(left.map((row) => row.assumption))}, on the words cited in origin.ref. Those words are the only record that it no longer holds.`,
-      ],
+      input:
+        kept.length === 0
+          ? input
+          : {
+              ...input,
+              properties: {
+                ...input.properties,
+                rests_on: [...given, ...kept.map((row) => row.assumption)],
+              },
+            },
+      notes,
     };
   }
 
@@ -241,6 +248,86 @@ export function droppedStopgapNote(
   if (dropped.length === 0) return undefined;
   return `${id}'s new reason drops what it rested on: ${quoted(dropped)}. If it still holds, record it in ${id}'s rests_on; if the person said it no longer holds, cite their words in origin.ref.`;
 }
+
+/** What an exception footing step needs of a requirement write. */
+export type ExceptionFootingInput = {
+  id: string;
+  /** The statement the write leaves the requirement with. */
+  statement: string;
+  /** Whether the write sets or changes the statement or `rests_on`. */
+  changed: boolean;
+  /** The requirement as written. */
+  after: Entity;
+};
+
+/**
+ * The step a requirement write gets when its statement leaves something out
+ * of its rule ("left untouched", "except") and its `rests_on` holds nothing
+ * the person said about that: the person's reason for leaving it out is the
+ * footing that stops being true later, and it is usually dropped. Only a
+ * write that sets or changes the statement or `rests_on` is asked, so a
+ * write that only links is not. A requirement the agent chose itself has no
+ * person to ask. It is required, so an agent that skips advice still asks.
+ */
+export function exceptionFootingAction(
+  input: ExceptionFootingInput,
+): ExceptionFootingStep | undefined {
+  if (!input.changed) return undefined;
+  const origin = input.after.origin;
+  const kind =
+    typeof origin === "object" && origin !== null
+      ? (origin as Record<string, unknown>).kind
+      : undefined;
+  if (kind === "agent") return undefined;
+  const held = assumptionsOf(input.after);
+  const quote = originRef(input.after);
+  const clause = exceptionClauses(input.statement).find(
+    (candidate) => !restsOnCoversException(candidate, held, quote),
+  );
+  if (clause === undefined) return undefined;
+  const { id } = input;
+  return {
+    operation: "kb_upsert",
+    reason: `${id} leaves "${clause}" out of its rule, and its rests_on holds nothing the person said about that. Ask for, or quote from what they said, their reason for leaving it out (how many, whose, for how long, who handles it) and record it in ${id}'s rests_on in their words; a reason that may not last is what a later change needs to know.`,
+    required: true,
+  };
+}
+
+/**
+ * What {@link exceptionFootingAction} needs of a requirement write: the
+ * statement is the body the requirement ends with, and the write counts as
+ * changing it when the requirement is new, sends a body or `rests_on`, or
+ * has a title or semantic text that differs from the stored one.
+ */
+export function exceptionFootingInput(
+  input: UpsertInput,
+  created: boolean,
+  before: Entity | undefined,
+  after: Entity,
+  body: string,
+): ExceptionFootingInput {
+  const text = (value: unknown) => (typeof value === "string" ? value : "");
+  const fromBody = requirementSemanticText(body).trim();
+  const statement = fromBody || text(after.semantic_text) || text(after.title);
+  const differs = (key: string) => text(before?.[key]) !== text(after[key]);
+  return {
+    id: input.id,
+    statement,
+    after,
+    changed:
+      created ||
+      input.document?.body !== undefined ||
+      input.properties.rests_on !== undefined ||
+      differs("title") ||
+      differs("semantic_text"),
+  };
+}
+
+export type ExceptionFootingStep = {
+  operation: "kb_upsert";
+  reason: string;
+  required: true;
+};
 
 /**
  * The notes of a requirement write as `nextActions` entries, so a client that

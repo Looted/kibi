@@ -4,7 +4,11 @@
   "description": "Validate a kb_upsert payload without mutating the KB. Use this read-only preflight before kb_upsert, especially for requirements, because it returns schema/modeling errors plus semantic advisor receipts that identify prose likely needing kb_model mode requirement or predicates, ambiguity review, or an ontology-gap observation.",
   "businessInputSchema": {
     "type": "object",
-    "required": ["type", "id", "properties"],
+    "required": [
+      "type",
+      "id",
+      "properties"
+    ],
     "properties": {
       "type": {
         "type": "string",
@@ -34,11 +38,15 @@
       },
       "plannedFacts": {
         "type": "array",
-        "description": "dryRun only. Fact upsert payloads (type, id, properties, optional relationships) that will be written before this payload, typically the applyPlan entries kb_model returned. They are validated in order and staged with the payload, so a requires_predicate or requires_property target that does not exist yet resolves, its claim_key is read from the plan, and the contradiction preview runs against the KB as it would be after the whole batch (result: stagedFacts, whatIf). A conflict the batch would introduce, such as an allow and a deny permission_rule on the same key, is refused as the commit would refuse it. Rejected without dryRun: write the facts first.",
-        "x-kibi-advertised-description": "dryRun only: fact payloads (e.g. kb_model applyPlan entries) staged before this one, so their links resolve.",
+        "description": "Fact upsert payloads (type, id, properties, optional relationships) written before this payload as one batch, typically the applyPlan entries kb_model returned. They are validated in order and staged with the payload, so a requires_predicate or requires_property target that does not exist yet resolves, its claim_key is read from the plan, and one contradiction preview runs against the KB as it would be after the whole batch (result: stagedFacts, whatIf). A conflict the batch would introduce, such as an allow and a deny permission_rule on the same key, is refused as the commit would refuse it. Without dryRun the batch is atomic: every fact and the payload are written together, or a refusal writes nothing (no files, no store change, no pending-source receipt).",
+        "x-kibi-advertised-description": "Fact payloads (e.g. kb_model applyPlan entries) written before this one, atomically; dryRun only previews.",
         "items": {
           "type": "object",
-          "required": ["type", "id", "properties"],
+          "required": [
+            "type",
+            "id",
+            "properties"
+          ],
           "properties": {
             "type": {
               "type": "string",
@@ -54,10 +62,14 @@
             "relationships": {
               "type": "array",
               "description": "Optional relationship rows to create in the same call. For requirement encoding, prefer `constrains` + `requires_property` for strict property facts or `requires_predicate` for ontology predicate facts. Side effect: asserts edges in KB.",
-              "x-kibi-advertised-description": "Optional relationship rows to create in the same call; asserts edges in the KB.",
+              "x-kibi-advertised-description": "Relationship rows to create in this call.",
               "items": {
                 "type": "object",
-                "required": ["type", "from", "to"],
+                "required": [
+                  "type",
+                  "from",
+                  "to"
+                ],
                 "properties": {
                   "type": {
                     "type": "string",
@@ -84,18 +96,46 @@
                       "relates_to"
                     ],
                     "description": "Relationship type enum. Use only supported values. Direction semantics follow KB model (e.g., implements symbol->req, verified_by req/scenario->test, executable_for symbol->test).",
-                    "x-kibi-advertised-description": "Relationship type, e.g. implements (symbol->req), verified_by (req/scenario->test), executable_for (symbol->test)."
+                    "x-kibi-advertised-description": "Relationship type, e.g. implements (symbol->req), verified_by (req->test)."
                   },
                   "from": {
                     "type": "string",
-                    "description": "Source entity ID (must exist). Example: 'SYM-login-handler'."
+                    "description": "Source entity ID (must exist). Example: 'SYM-login-handler'.",
+                    "x-kibi-advertised-description": "Source entity ID (must exist)."
                   },
                   "to": {
                     "type": "string",
-                    "description": "Target entity ID (must exist). Example: 'REQ-cli-gc'."
+                    "description": "Target entity ID (must exist). Example: 'REQ-cli-gc'.",
+                    "x-kibi-advertised-description": "Target entity ID (must exist)."
                   }
                 }
               }
+            }
+          }
+        }
+      },
+      "removeRelationships": {
+        "type": "array",
+        "minItems": 1,
+        "description": "Relationships to remove in the same call, each {type, from, to} of an existing relationship. They are removed from the compiled store, the relationship shards (.kb/relationships) and the authored documents or symbol manifest that declare them, in one atomic write with this payload and plannedFacts, so a removed edge cannot come back at the next sync. A relationship that does not exist, a duplicate, or one this call also adds is refused and nothing is written. With dryRun, only previewed (the contradiction preview stages the removal).",
+        "x-kibi-advertised-description": "Relationships {type, from, to} to remove in the same atomic write (store, shards, authored sources).",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "from",
+            "to"
+          ],
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "from": {
+              "type": "string"
+            },
+            "to": {
+              "type": "string"
             }
           }
         }
@@ -118,7 +158,9 @@
     }
   },
   "requiresProlog": true,
-  "effects": ["kb-read"],
+  "effects": [
+    "kb-read"
+  ],
   "execute": "[function executeValidateUpsert]",
   "resultVersion": "kibi.kb_validate_upsert.v1",
   "outputSchema": {
@@ -146,7 +188,11 @@
         "const": "kibi.kb_validate_upsert.v1"
       },
       "status": {
-        "enum": ["success", "committed_with_repairs", "error"]
+        "enum": [
+          "success",
+          "committed_with_repairs",
+          "error"
+        ]
       },
       "data": {
         "type": "object",
@@ -164,11 +210,17 @@
             "items": {}
           },
           "semanticAdvisor": {
-            "type": ["object", "null"],
+            "type": [
+              "object",
+              "null"
+            ],
             "additionalProperties": true
           },
           "normalizedPreview": {
-            "type": ["object", "null"],
+            "type": [
+              "object",
+              "null"
+            ],
             "additionalProperties": true
           },
           "errorCode": {
@@ -188,7 +240,21 @@
             "type": "object",
             "additionalProperties": true
           },
+          "removedRelationships": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
           "inventoryApplied": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "derivedFields": {
             "type": "array",
             "items": {
               "type": "object",
@@ -217,13 +283,20 @@
         "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["kind", "status"],
+          "required": [
+            "kind",
+            "status"
+          ],
           "properties": {
             "kind": {
               "type": "string"
             },
             "status": {
-              "enum": ["completed", "failed", "not_applicable"]
+              "enum": [
+                "completed",
+                "failed",
+                "not_applicable"
+              ]
             },
             "detail": {},
             "errorCode": {
@@ -237,13 +310,19 @@
         "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["message"],
+          "required": [
+            "message"
+          ],
           "properties": {
             "code": {
               "type": "string"
             },
             "severity": {
-              "enum": ["info", "warning", "error"]
+              "enum": [
+                "info",
+                "warning",
+                "error"
+              ]
             },
             "message": {
               "type": "string"
@@ -266,7 +345,11 @@
         "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["operation", "reason", "required"],
+          "required": [
+            "operation",
+            "reason",
+            "required"
+          ],
           "properties": {
             "operation": {
               "type": "string"
@@ -284,7 +367,11 @@
       "error": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["code", "message", "retryable"],
+        "required": [
+          "code",
+          "message",
+          "retryable"
+        ],
         "properties": {
           "code": {
             "type": "string"

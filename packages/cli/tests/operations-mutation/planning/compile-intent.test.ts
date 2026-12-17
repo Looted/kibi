@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import * as contradictions from "../../../src/operations/mutation/contradictions.js";
 import * as whatIf from "../../../src/operations/mutation/what-if.js";
@@ -11,6 +11,7 @@ import {
   parseWhatIfAnalysis,
   planWhatIfGoal,
 } from "../../../src/operations/planning/compile-intent.js";
+import { loadStoredCompilePlan } from "../../../src/operations/planning/plan-store.js";
 import { removeTempWorkspaces } from "../workspace.js";
 import {
   GROUNDINGS,
@@ -19,6 +20,7 @@ import {
   compileScenario,
   groundScenario,
   scenarioContext,
+  stubCollaborators,
 } from "./compile-intent.corpus.js";
 
 afterEach(removeTempWorkspaces);
@@ -160,5 +162,116 @@ describe("compile entry points", () => {
     } finally {
       staged.mockRestore();
     }
+  });
+});
+
+describe("compiled plan handles", () => {
+  const compileIn = async (name: string, mutate = (_root: string) => {}) => {
+    const scenario = SCENARIOS[name] as never;
+    const captured = {
+      searches: [],
+      loads: [],
+      reviewLoads: [],
+      advisorInputs: [],
+      goals: [],
+    };
+    const context = scenarioContext(scenario, captured);
+    mutate(context.workspaceRoot);
+    const spies = stubCollaborators(scenario, captured);
+    try {
+      const result = await executeCompileIntent(
+        (scenario as { args: never }).args,
+        context,
+      );
+      return { context, plan: result.structuredContent };
+    } finally {
+      for (const spy of spies.reverse()) spy.mockRestore();
+    }
+  };
+
+  test("a ready plan is kept by hash and offers the short apply", async () => {
+    const { context, plan } = await compileIn("create a strict property");
+    expect(plan.status).toBe("ready");
+    expect(plan.nextActions).toEqual([
+      expect.objectContaining({
+        operation: "kb_apply_plan",
+        input: { approvedPlanHash: plan.planHash },
+      }),
+    ]);
+    const stored = loadStoredCompilePlan(context, plan.planHash);
+    expect(stored.planHash).toBe(plan.planHash);
+    expect(stored).not.toHaveProperty("nextActions");
+    // The hash binds the plan, not the actions that travel beside it.
+    expect(compilePlanHash(plan as never)).toBe(plan.planHash);
+  });
+
+  test("an unwritable store offers the full plan instead", async () => {
+    const { plan } = await compileIn("create a strict property", (root) => {
+      mkdirSync(path.join(root, ".kb"), { recursive: true });
+      writeFileSync(path.join(root, ".kb", "recovery"), "a file");
+    });
+    expect(plan.nextActions).toEqual([
+      expect.objectContaining({
+        operation: "kb_apply_plan",
+        input: {
+          plan: expect.objectContaining({ planHash: plan.planHash }),
+          approvedPlanHash: plan.planHash,
+        },
+      }),
+    ]);
+  });
+
+  test("a plan that is not ready offers no apply", async () => {
+    const { plan } = await compileIn("update restating a firm requirement");
+    expect(plan.status).toBe("needs_review");
+    expect(plan).not.toHaveProperty("nextActions");
+  });
+});
+
+describe("firm requirement guard", () => {
+  const statusOf = async (name: string) => {
+    const outcome = (await compileScenario(SCENARIOS[name] as never)) as {
+      outcome: {
+        structuredContent: {
+          status: string;
+          diagnostics: string[];
+          contradictionAnalysis: { outcome: string };
+        };
+      };
+    };
+    return outcome.outcome.structuredContent;
+  };
+
+  test("rewriting a firm statement needs the person's review", async () => {
+    for (const name of [
+      "update restating a firm requirement",
+      "update restating a requirement that is firm by origin",
+      "update restating a firm requirement from its document",
+    ]) {
+      const plan = await statusOf(name);
+      expect(plan.status).toBe("needs_review");
+      expect(plan.contradictionAnalysis.outcome).toBe("unresolved");
+      expect(plan.diagnostics.join(" ")).toContain("firm requirement");
+      expect(plan.diagnostics.join(" ")).toContain("ask whether they agree");
+    }
+  });
+
+  test("a conflict stays blocked and still names the firm requirement", async () => {
+    const plan = await statusOf(
+      "update restating a firm requirement the plan also conflicts with",
+    );
+    expect(plan.status).toBe("blocked");
+    expect(plan.contradictionAnalysis.outcome).toBe("conflict");
+    expect(plan.diagnostics.join(" ")).toContain("firm requirement");
+  });
+
+  test("anything else stays ready", async () => {
+    for (const name of [
+      "update keeping the statement of a firm requirement",
+      "update restating a default requirement",
+      "update restating an agent requirement without a firmness",
+      "update restating a closed firm requirement",
+    ])
+      expect((await statusOf(name)).status).toBe("ready");
   });
 });

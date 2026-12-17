@@ -19,6 +19,7 @@ import {
   type CompilePlanV1,
   compilePlanHash,
 } from "../../src/operations/planning/compile-intent.js";
+import { analyzeSemanticAdvisorInput } from "../../src/operations/semantic-advisor/analyze-prose.js";
 import {
   type MigrationAction,
   buildMigrationPlan,
@@ -599,6 +600,19 @@ describe("compile plan application", () => {
   test("refuses a plan whose later step fails the upsert validation chain with zero writes", async () => {
     const root = makeTempDir();
     const valid = sourceWritingPlan();
+    const semanticText = "The service must reject expired tokens.";
+    const [claim] = analyzeSemanticAdvisorInput({
+      payload: {
+        type: "req",
+        id: "REQ-normative",
+        properties: {
+          title: "Token expiry",
+          status: "open",
+          semantic_text: semanticText,
+        },
+        relationships: [],
+      },
+    }).receipt.propositions;
     const plan = compilePlan({
       steps: [
         ...valid.steps,
@@ -608,10 +622,12 @@ describe("compile plan application", () => {
           properties: {
             title: "Token expiry",
             status: "open",
-            // Current normative prose with an incomplete inventory: a sent
-            // contract is judged as sent, never completed by the server.
-            semantic_text: "The service must reject expired tokens.",
-            semantic_inventory_version: "kibi.semantic-inventory.v1",
+            semantic_text: semanticText,
+            // The writer's own judgment is never derived: a claim marked
+            // modeled with no grounding link is a coherence failure.
+            semantic_inventory: [
+              { claim_key: claim?.claim_key, status: "modeled" },
+            ],
           },
           relationships: [],
         },
@@ -622,7 +638,7 @@ describe("compile plan application", () => {
     await expect(
       executeApplyPlan({ plan, approvedPlanHash: plan.planHash }, context),
     ).rejects.toThrow(
-      /failed before any write: step REQ-normative is invalid: Proposition-complete ingestion failed/,
+      /failed before any write: step REQ-normative is invalid: Proposition-complete ingestion failed: modeled semantic_inventory entries \(1\) must equal logical grounding relationships \(0\)/,
     );
     expect(commits()).toBe(0);
     expect(existsSync(path.join(root, "requirements", "REQ-apply.md"))).toBe(

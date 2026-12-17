@@ -489,3 +489,80 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4f10ca590f6f
+  - type: covered_by
+    from: SYM-plan-store-store-compile-plan
+    to: TEST-kb-apply-plan-by-hash
+    created_at: 2026-12-11T15:47:45.143Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5f6391125232
+  - type: implements
+    from: SYM-plan-store-store-compile-plan
+    to: REQ-kb-apply-plan-by-hash
+    created_at: 2026-12-11T15:47:45.167Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9937057e89f6
+  - type: assumes
+    from: SCEN-NEG-upsert-reads-manifest-relationship-shape
+    to: FACT-NEG-upsert-manifest-row-not-recorded
+    created_at: 2026-12-14T15:11:55.979Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-19dbcde5ff45
+  - type: assumes
+    from: SCEN-NEG-upsert-reads-manifest-relationship-shape
+    to: FACT-NEG-upsert-manifest-row-refused-without-retry
+    created_at: 2026-12-14T15:11:56.060Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-46c313f1d58c
+  - type: requires_property
+    from: REQ-firm-edit-review-asks-missing-reason
+    to: FACT-PROP-firm-edit-review-asks-missing-reason
+    created_at: 2026-12-16T06:45:55.938Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e887e765ec17
+  - type: constrains
+    from: REQ-firm-edit-review-asks-missing-reason
+    to: FACT-SUBJ-kibi-requirement-reason
+    created_at: 2026-12-16T06:45:55.962Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-523fef268da3
+  - type: specified_by
+    from: REQ-firm-edit-review-asks-missing-reason
+    to: SCEN-firm-edit-review-asks-missing-reason
+    created_at: 2026-12-16T06:45:55.985Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dd199f918d5d
+  - type: specified_by
+    from: REQ-firm-edit-review-asks-missing-reason
+    to: SCEN-NEG-firm-edit-review-asks-missing-reason
+    created_at: 2026-12-16T06:45:56.003Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-69f551a96120
+  - type: verified_by
+    from: REQ-firm-edit-review-asks-missing-reason
+    to: TEST-firm-edit-review-asks-missing-reason
+    created_at: 2026-12-16T06:45:56.016Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b8b9bf2e7b7a
+  - type: assumes
+    from: SCEN-staged-firm-edit-gate-plain-comment
+    to: FACT-staged-firm-edit-skips-plain-comment-only
+    created_at: 2026-12-16T13:33:43.886Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e0e3a43f9827
+  - type: verified_by
+    from: SCEN-staged-firm-edit-gate-plain-comment
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:33:43.980Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-463e9dcefc0e

@@ -48,7 +48,7 @@
       "default": "./dist/tui.js"
     }
   },
-  "files": ["dist", "index.js", "tui.js", "LICENSE"],
+  "files": ["dist", "skills", "index.js", "tui.js", "LICENSE"],
   "engines": {
     "node": ">=22"
   },
@@ -66,7 +66,8 @@
     "access": "public"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && bun run scripts/generate-version-metadata.ts && bun run scripts/build-tui.ts && tsc -p tsconfig.tui-types.json",
+    "build": "tsc -p tsconfig.json && bun run scripts/generate-version-metadata.ts && bun run scripts/build-tui.ts && tsc -p tsconfig.tui-types.json && bun run ../../scripts/sync-agent-skills.ts --write --target opencode",
+    "check:skills": "bun run ../../scripts/sync-agent-skills.ts --check --target opencode",
     "build:tui": "bun run scripts/build-tui.ts && tsc -p tsconfig.tui-types.json",
     "dev": "tsc -p tsconfig.json --watch",
     "clean": "rm -rf dist",

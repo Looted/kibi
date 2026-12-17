@@ -30,7 +30,12 @@
  *    differ in polarity.
  */
 
-import { chooseAssumptions } from "./assumption-text.js";
+import {
+  type StillRestedOn,
+  chooseAssumptions,
+  stillRestedOn,
+  stillRestedOnTexts,
+} from "./assumption-text.js";
 import { isStopToken, signalTokens, words } from "./retrieval-tokens.js";
 
 export type RetrievalEntity = Readonly<Record<string, unknown>> & {
@@ -54,6 +59,8 @@ export type DecisionCardData = Readonly<{
   statement: string;
   status: string;
   firm: boolean;
+  /** True when origin.kind is "human" (person-stated rule). */
+  humanOrigin?: boolean;
   /** Files of the symbols that implement the decision. */
   files: readonly string[];
   /** Titles of the symbols that implement the decision. */
@@ -62,6 +69,8 @@ export type DecisionCardData = Readonly<{
   supersededBy?: string;
   /** What a requirement rests on (`rests_on`), in the stater's words. */
   restsOn?: readonly string[];
+  /** What closed requirements it supersedes rested on that its `rests_on` does not hold. */
+  stillRestedOn?: readonly StillRestedOn[];
   scope: RetrievalScope;
   /** Why the scope was given, for the card's evidence. */
   scopeReason: string;
@@ -79,7 +88,7 @@ export type RetrievalIndex = Readonly<{
   averageLength: number;
 }>;
 
-export const INDEX_FORMAT = "kibi-agent-core.retrieval-index.v2";
+export const INDEX_FORMAT = "kibi-agent-core.retrieval-index.v3";
 
 // Field weights, fixed before measuring: a title says what the decision is
 // about; its identifier, owned facts and implementing symbols are strong
@@ -153,6 +162,7 @@ export function buildRetrievalIndex(
   const factsOf = new Map<string, RetrievalEntity[]>();
   const symbolsOf = new Map<string, RetrievalEntity[]>();
   const successorOf = new Map<string, string>();
+  const predecessorsOf = new Map<string, string[]>();
   for (const edge of edges) {
     if (FACT_LINKS.has(edge.relationship)) {
       const fact = byId.get(edge.to);
@@ -162,6 +172,7 @@ export function buildRetrievalIndex(
       if (symbol) push(symbolsOf, edge.to, symbol);
     } else if (edge.relationship === "supersedes") {
       successorOf.set(edge.to, edge.from);
+      push(predecessorsOf, edge.from, edge.to);
     }
   }
 
@@ -220,6 +231,22 @@ export function buildRetrievalIndex(
     const facts = factsOf.get(decision.id) ?? [];
     const successor = successorOf.get(decision.id);
     const restsOn = assumptionsOf(decision);
+    const closedRests =
+      decision.type === "req" &&
+      successor === undefined &&
+      !NON_GOVERNING.has(text(decision.status).trim().toLowerCase())
+        ? stillRestedOn(
+            restsOn,
+            (predecessorsOf.get(decision.id) ?? []).flatMap((id) => {
+              const old = byId.get(id);
+              const status = text(old?.status).trim().toLowerCase();
+              return old !== undefined &&
+                (status === "closed" || NON_GOVERNING.has(status))
+                ? [{ id, restsOn: assumptionsOf(old) }]
+                : [];
+            }),
+          )
+        : [];
     const factsText = facts
       .map((fact) =>
         [
@@ -234,6 +261,12 @@ export function buildRetrievalIndex(
           .join(" "),
       )
       .join(" ");
+    const originKind =
+      decision.origin && typeof decision.origin === "object"
+        ? text((decision.origin as { kind?: unknown }).kind)
+            .trim()
+            .toLowerCase()
+        : "";
     cards.push({
       id: decision.id,
       type: decision.type as "req" | "adr",
@@ -241,10 +274,12 @@ export function buildRetrievalIndex(
       statement: statementOf(decision),
       status: text(decision.status).trim().toLowerCase(),
       firm: text(decision.firmness).trim().toLowerCase() === "firm",
+      ...(originKind === "human" ? { humanOrigin: true } : {}),
       files,
       symbols: [...new Set(symbols.map((symbol) => text(symbol.title)))],
       ...(successor !== undefined ? { supersededBy: successor } : {}),
       ...(restsOn.length > 0 ? { restsOn } : {}),
+      ...(closedRests.length > 0 ? { stillRestedOn: closedRests } : {}),
       scope,
       scopeReason,
     });
@@ -441,6 +476,8 @@ export type DecisionCard = Readonly<{
   folded: readonly string[];
   /** What a requirement rests on (`rests_on`), in the stater's words. */
   restsOn?: readonly string[];
+  /** What closed requirements it supersedes rested on that its `rests_on` does not hold. */
+  stillRestedOn?: readonly StillRestedOn[];
 }>;
 
 export type RetrievalResult = Readonly<{
@@ -472,6 +509,13 @@ const NON_GOVERNING_FACTOR = 0.5;
 const NEAR_FILE_BOOST = 0.5;
 const NEAR_DIRECTORY_BOOST = 0.25;
 const EDITED_SYMBOL_BOOST = 1;
+/**
+ * Scores closer than this (relative) count as tied. Fused scores are sums of
+ * reciprocal ranks, so equal rank positions give equal scores up to float
+ * rounding of the summation order (about 1e-16 relative); 1e-12 absorbs that
+ * noise and stays far below the smallest real gap between distinct ranks.
+ */
+const TIE_EPSILON = 1e-12;
 /** The best match on relevance alone is shown at this rank or higher. */
 const RELEVANCE_SLOT = 2;
 /** Rankings fused: each list contributes at most this many candidates. */
@@ -635,7 +679,12 @@ export function retrieve(
 
   const fused = fuse(lists, weights);
   const types = new Set(context.types ?? ["req", "adr"]);
-  const scored: Array<{ card: number; score: number; evidence: string[] }> = [];
+  const scored: Array<{
+    card: number;
+    score: number;
+    authored: boolean;
+    evidence: string[];
+  }> = [];
   for (const [position, base] of fused) {
     const card = index.cards[position] as DecisionCardData;
     if (!types.has(card.type)) continue;
@@ -667,13 +716,29 @@ export function retrieve(
       boost += EDITED_SYMBOL_BOOST;
       evidence.push(`owns ${symbol}`);
     }
-    scored.push({ card: position, score: score * (1 + boost), evidence });
+    // Current person-stated firm rules win exact score ties over bulk-imported
+    // baseline entries; they never outscore a better match.
+    const authored =
+      !!card.humanOrigin &&
+      card.firm &&
+      !NON_GOVERNING.has(card.status) &&
+      !card.supersededBy;
+    scored.push({
+      card: position,
+      score: score * (1 + boost),
+      authored,
+      evidence,
+    });
   }
   const byScore = (
-    a: { card: number; score: number },
-    b: { card: number; score: number },
+    a: { card: number; score: number; authored?: boolean },
+    b: { card: number; score: number; authored?: boolean },
   ) =>
-    b.score - a.score ||
+    (Math.abs(a.score - b.score) <=
+    TIE_EPSILON * Math.max(Math.abs(a.score), Math.abs(b.score))
+      ? 0
+      : b.score - a.score) ||
+    Number(!!b.authored) - Number(!!a.authored) ||
     compare(
       (index.cards[a.card] as DecisionCardData).id,
       (index.cards[b.card] as DecisionCardData).id,
@@ -771,6 +836,9 @@ export function retrieve(
       evidence: entry.evidence,
       folded: entry.folded,
       ...(card.restsOn !== undefined ? { restsOn: card.restsOn } : {}),
+      ...(card.stillRestedOn !== undefined
+        ? { stillRestedOn: card.stillRestedOn }
+        : {}),
     };
   });
 
@@ -877,10 +945,16 @@ export function formatCardLine(card: DecisionCard): string {
     !NON_GOVERNING.has(card.status) &&
     card.status !== "closed" &&
     !card.evidence.includes("superseded");
-  if (restsOn.length === 0 || !current) return line;
-  const chosen = chooseAssumptions(restsOn, { maxItems: CARD_ASSUMPTIONS });
-  const more = chosen.more > 0 ? ` +${chosen.more} more` : "";
-  return `${line}\n  rests on: ${chosen.items.map((value) => JSON.stringify(value)).join("; ")}${more}`;
+  if (!current) return line;
+  let out = line;
+  if (restsOn.length > 0) {
+    const chosen = chooseAssumptions(restsOn, { maxItems: CARD_ASSUMPTIONS });
+    const more = chosen.more > 0 ? ` +${chosen.more} more` : "";
+    out += `\n  rests on: ${chosen.items.map((value) => JSON.stringify(value)).join("; ")}${more}`;
+  }
+  for (const text of stillRestedOnTexts(card.stillRestedOn))
+    out += `\n  ${text}`;
+  return out;
 }
 
 /** Assumptions a card line shows before `+N more`. */

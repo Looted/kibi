@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/public/impact/analyzer.ts",
   "symbol": "analyzeChangedFileImpact",
   "verdict": "keeps",
-  "note": "Passes recorded contradictions to the gate; the new blocking firm_requirement_contradicted diagnostic carries a suggestion that clears it, and linked entities are listed as before.",
+  "note": "The change only passes the firm-edit gate a reader for the requirement document in the working-tree path; the linked entities listed per changed symbol and each blocking diagnostic's suggestion are unchanged.",
   "statementHash": "sha256:1e680d241efda0bec58c3490da18cdbd11aa54f2335203bc483cd6159d75741a",
-  "codeHash": "sha256:d6ce94033ec1de48ec362b49f5af856fb58ebb5c35cc17383930c463d88aa66d",
+  "codeHash": "sha256:e3d6f0a0d0772791aa8b82f18770b0fc00512b6560a71a0e5ae3b5ba5558b2f9",
   "startLine": 54,
-  "endLine": 354,
-  "recordedAt": "2026-12-02T20:02:03.126Z"
+  "endLine": 365,
+  "recordedAt": "2026-12-16T16:48:02.691Z"
 }

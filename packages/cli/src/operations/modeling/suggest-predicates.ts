@@ -6,6 +6,7 @@ import type {
 } from "../../public/operations/runtime-types.js";
 import { parsePrologList } from "../mutation/serialization.js";
 import { compileGroundingPlan } from "../planning/compile-intent.js";
+import { storeCompilePlan } from "../planning/plan-store.js";
 import { analyzeSemanticAdvisorInput } from "../semantic-advisor/analyze-prose.js";
 import { semanticClaimKey } from "../semantic-advisor/clauses.js";
 import { composeOntologyCatalogForOperation } from "../semantic-advisor/plugin-orchestration.js";
@@ -933,6 +934,8 @@ async function groundingPlan(
         },
       ],
     });
+    // Kept by hash, so kb_apply_plan applies it from approvedPlanHash alone.
+    storeCompilePlan(context, plan);
     if (plan.status === "blocked") {
       const reasons = plan.contradictionAnalysis.witnesses
         .map((witness) => witness.reason)

@@ -1,0 +1,13 @@
+{
+  "test_id": "TEST-check-firm-edit-review-plan",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "180000",
+      "./packages/cli/tests/public/impact/firm-edit-review-plan.test.ts",
+      "./packages/cli/tests/consumer/firm-edit-review.test.ts"
+    ]
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-check-asks-missing-firm-reason",
+  "sourceFile": "packages/agent-core/src/knowledge-index.ts",
+  "symbol": "requirementReasonState",
+  "verdict": "keeps",
+  "note": "An import's Reason not stated placeholder with no approval_ref now reads as missing, so the warning asks for the reason; a recorded answer citing the person's words still reads as none.",
+  "statementHash": "sha256:d80ea2b8928ae55bee130ed8ae230c0b0c1be8e837558574d2180e831d38f5c3",
+  "codeHash": "sha256:b0f45103e5b7c4ac43b8f8091023bedf9753d24b70f6d9b8db92157b5ccc71f4",
+  "startLine": 1500,
+  "endLine": 1523,
+  "recordedAt": "2026-12-16T21:19:58.504Z"
+}

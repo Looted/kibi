@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { codeLines, plainCommentLanguage } from "./declaration-text.js";
 
 /**
  * Firm-edit review receipts: the agent's recorded verdict that its change to
@@ -32,6 +33,18 @@ export type FirmEditReceipt = {
   /** The symbol's 1-based line span when the receipt was recorded. */
   startLine: number;
   endLine: number;
+  /**
+   * How many lines the code hash covers: the span's lines less the plain
+   * comment lines taken out of it (see `firmEditCode`). Absent on a receipt
+   * recorded before comments were left out, which covers the whole span.
+   */
+  codeLines?: number;
+  /**
+   * How many lines into the span the plain-comment rule begins: 0 for a
+   * declaration, the lines before the first declaration for a whole file.
+   * Absent means 0.
+   */
+  stripFrom?: number;
   recordedAt: string;
 };
 
@@ -67,25 +80,41 @@ export function firmEditStatementVersion(statement: string): string {
   );
 }
 
-/**
- * The code hash of a whole file: the code a file-level symbol record (a
- * config artifact, or a file no extractor reads declarations from) stands
- * for.
- */
-export function firmEditFileHash(content: string): string {
-  return firmEditCodeHash(content, 1, content.split(/\r?\n/).length) as string;
-}
+/** How the code of a span is read for hashing. */
+export type FirmEditCodeOptions = {
+  /**
+   * The file's path. The text of a JS or TS file is hashed without its plain
+   * `// ` prose comments (see `plainLineComment`); any other file as written.
+   */
+  path?: string | undefined;
+  /**
+   * The line (1-based) from which plain comments are left out; the span's
+   * first line when absent. A whole-file record passes the file's first
+   * declaration, so a header comment above it stays part of the code.
+   */
+  stripFrom?: number | undefined;
+};
+
+/** What a span of code hashes to, and how many lines went into the hash. */
+export type FirmEditCode = {
+  hash: string;
+  lines: number;
+  /** Lines of the span before the plain-comment rule began. */
+  stripFrom: number;
+};
 
 /**
- * Hash of the code on lines `startLine`..`endLine` (1-based, inclusive) of
- * `content`, ignoring line endings and trailing whitespace. Undefined when
- * the span is not inside the text.
+ * The lines of a span as they are hashed: as written (trailing whitespace
+ * dropped), except that from `stripFrom` on a plain `// ` comment is taken
+ * out of a JS or TS file, and a line left empty by it is dropped. Undefined
+ * when the span is not inside the text.
  */
-export function firmEditCodeHash(
+function firmEditCodeSpanLines(
   content: string,
   startLine: number,
   endLine: number,
-): string | undefined {
+  options: FirmEditCodeOptions,
+): { lines: string[]; stripFrom: number } | undefined {
   const lines = content.split(/\r?\n/);
   if (
     !Number.isInteger(startLine) ||
@@ -95,11 +124,134 @@ export function firmEditCodeHash(
     endLine > lines.length
   )
     return undefined;
-  return sha256(
-    lines
-      .slice(startLine - 1, endLine)
-      .map((line) => line.trimEnd())
-      .join("\n"),
+  const stripFrom = Math.max(options.stripFrom ?? startLine, startLine);
+  const language =
+    options.path === undefined ? undefined : plainCommentLanguage(options.path);
+  const model =
+    language === undefined ? undefined : codeLines(content, language);
+  const out: string[] = [];
+  for (let line = startLine; line <= endLine; line++) {
+    const text =
+      model !== undefined && line >= stripFrom
+        ? model.stripped[line - 1]
+        : lines[line - 1];
+    if (text !== null) out.push((text as string).trimEnd());
+  }
+  return { lines: out, stripFrom };
+}
+
+/**
+ * Hash of the code on lines `startLine`..`endLine` (1-based, inclusive) of
+ * `content`, ignoring line endings, trailing whitespace and, in a JS or TS
+ * file, plain `// ` prose comments (see `FirmEditCodeOptions`). Undefined
+ * when the span is not inside the text.
+ */
+export function firmEditCode(
+  content: string,
+  startLine: number,
+  endLine: number,
+  options: FirmEditCodeOptions = {},
+): FirmEditCode | undefined {
+  const span = firmEditCodeSpanLines(content, startLine, endLine, options);
+  if (span === undefined) return undefined;
+  return {
+    hash: sha256(span.lines.join("\n")),
+    lines: span.lines.length,
+    stripFrom: span.stripFrom - startLine,
+  };
+}
+
+/** `firmEditCode`'s hash alone. */
+export function firmEditCodeHash(
+  content: string,
+  startLine: number,
+  endLine: number,
+  options: FirmEditCodeOptions = {},
+): string | undefined {
+  return firmEditCode(content, startLine, endLine, options)?.hash;
+}
+
+/**
+ * The code a file-level symbol record (a config artifact, or a file no
+ * extractor reads declarations from) stands for: the whole file.
+ */
+export function firmEditFile(
+  content: string,
+  options: FirmEditCodeOptions = {},
+): FirmEditCode {
+  // The whole file always lies inside the text.
+  return firmEditCode(
+    content,
+    1,
+    content.split(/\r?\n/).length,
+    options,
+  ) as FirmEditCode;
+}
+
+/** `firmEditFile`'s hash alone. */
+export function firmEditFileHash(
+  content: string,
+  options: FirmEditCodeOptions = {},
+): string {
+  return firmEditFile(content, options).hash;
+}
+
+/**
+ * A symbol's own code in two forms, as written and without plain comments,
+ * leaving out the lines of declarations nested in it. Undefined when the
+ * span is not inside the text or the file is not JS or TS that reads
+ * cleanly.
+ */
+export function firmEditOwnCode(
+  content: string,
+  span: { startLine: number; endLine: number },
+  nested: readonly { startLine: number; endLine: number }[],
+  filePath: string,
+): { asWritten: string; withoutPlainComments: string } | undefined {
+  const language = plainCommentLanguage(filePath);
+  const lines = content.split(/\r?\n/);
+  if (
+    language === undefined ||
+    span.startLine < 1 ||
+    span.endLine < span.startLine ||
+    span.endLine > lines.length
+  )
+    return undefined;
+  const model = codeLines(content, language);
+  if (model === undefined) return undefined;
+  const written: string[] = [];
+  const plain: string[] = [];
+  for (let line = span.startLine; line <= span.endLine; line++) {
+    if (
+      nested.some((other) => other.startLine <= line && line <= other.endLine)
+    )
+      continue;
+    written.push((lines[line - 1] as string).trimEnd());
+    const text = model.stripped[line - 1];
+    if (text !== null) plain.push((text as string).trimEnd());
+  }
+  return {
+    asWritten: written.join("\n"),
+    withoutPlainComments: plain.join("\n"),
+  };
+}
+
+/**
+ * Whether two versions of a symbol's code differ only in plain `// `
+ * comments (see `firmEditOwnCode`): they differ as written, and are the same
+ * without those comments. A block or documentation comment, a decorator, a
+ * directive comment or any change to code is not a plain-comment edit, and
+ * neither is anything in a file whose comments cannot be read reliably.
+ */
+export function plainCommentOnlyEdit(
+  before: ReturnType<typeof firmEditOwnCode>,
+  after: ReturnType<typeof firmEditOwnCode>,
+): boolean {
+  return (
+    before !== undefined &&
+    after !== undefined &&
+    before.asWritten !== after.asWritten &&
+    before.withoutPlainComments === after.withoutPlainComments
   );
 }
 
@@ -221,6 +373,16 @@ export function parseFirmEditReceipt(
     !isText(receipt.codeHash) ||
     !Number.isInteger(receipt.startLine) ||
     !Number.isInteger(receipt.endLine) ||
+    (receipt.codeLines !== undefined &&
+      !(
+        Number.isInteger(receipt.codeLines) &&
+        (receipt.codeLines as number) >= 0
+      )) ||
+    (receipt.stripFrom !== undefined &&
+      !(
+        Number.isInteger(receipt.stripFrom) &&
+        (receipt.stripFrom as number) >= 0
+      )) ||
     typeof receipt.recordedAt !== "string"
   )
     return undefined;
@@ -242,6 +404,9 @@ export function serializeFirmEditReceipt(receipt: FirmEditReceipt): string {
     codeHash: receipt.codeHash,
     startLine: receipt.startLine,
     endLine: receipt.endLine,
+    // JSON.stringify leaves out a count that is undefined.
+    codeLines: receipt.codeLines as number,
+    stripFrom: receipt.stripFrom as number,
     recordedAt: receipt.recordedAt,
   };
   return `${JSON.stringify(ordered, null, 2)}\n`;
@@ -254,11 +419,38 @@ export function serializeFirmEditReceipt(receipt: FirmEditReceipt): string {
  * removed symbol matches no text.
  */
 function receiptCodeFound(receipt: FirmEditReceipt, content: string): boolean {
+  const lines = content.split(/\r?\n/);
   const length = receipt.endLine - receipt.startLine;
-  const lineCount = content.split(/\r?\n/).length;
-  for (let start = 1; start + length <= lineCount; start += 1)
-    if (firmEditCodeHash(content, start, start + length) === receipt.codeHash)
+  const language = plainCommentLanguage(receipt.sourceFile);
+  const model =
+    language === undefined ? undefined : codeLines(content, language);
+  if (model === undefined) {
+    for (let start = 1; start + length <= lines.length; start += 1)
+      if (firmEditCodeHash(content, start, start + length) === receipt.codeHash)
+        return true;
+    return false;
+  }
+  // The receipt hashed `count` lines, the plain comment lines of its span
+  // not among them, from the line `offset` lines into the span on.
+  const count = receipt.codeLines ?? length + 1;
+  const offset = receipt.stripFrom ?? 0;
+  for (let start = 1; start <= lines.length; start += 1) {
+    const window: string[] = [];
+    for (
+      let line = start;
+      line <= lines.length && window.length < count;
+      line++
+    ) {
+      const text =
+        line >= start + offset ? model.stripped[line - 1] : lines[line - 1];
+      if (text !== null) window.push((text as string).trimEnd());
+    }
+    if (
+      window.length === count &&
+      sha256(window.join("\n")) === receipt.codeHash
+    )
       return true;
+  }
   return false;
 }
 

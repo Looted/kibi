@@ -145,7 +145,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "654f50e9712511e9963f484252fa6be2b4c68df6c6810230bd3a63a298ebd141"
+        "planHash": "654f50e9712511e9963f484252fa6be2b4c68df6c6810230bd3a63a298ebd141",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "654f50e9712511e9963f484252fa6be2b4c68df6c6810230bd3a63a298ebd141"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -402,7 +412,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose has a typed interpretation candidate; validate and persist it as a safe kibi.logic.v1 rule. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "3c6eb26efeea19ce7f6d1bb1a5ff6207da512b9e95b747bacb1b590c5f080289"
+        "planHash": "3c6eb26efeea19ce7f6d1bb1a5ff6207da512b9e95b747bacb1b590c5f080289",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "3c6eb26efeea19ce7f6d1bb1a5ff6207da512b9e95b747bacb1b590c5f080289"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -589,7 +609,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain relational or behavioral logic that should be modeled with ontology predicates. Next action: call kb_model (mode predicates) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "134d1de58a26851583f84a2f5f6318384c11b01f04f38a217c60d26756e3d3e4"
+        "planHash": "134d1de58a26851583f84a2f5f6318384c11b01f04f38a217c60d26756e3d3e4",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "134d1de58a26851583f84a2f5f6318384c11b01f04f38a217c60d26756e3d3e4"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -979,7 +1009,17 @@
         ],
         "sourceWrites": [],
         "diagnostics": [],
-        "planHash": "0c29679d590f43750e185bcfe14393cbf73d43f86f6c1edd41bae91ea3670458"
+        "planHash": "0c29679d590f43750e185bcfe14393cbf73d43f86f6c1edd41bae91ea3670458",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "0c29679d590f43750e185bcfe14393cbf73d43f86f6c1edd41bae91ea3670458"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -1170,7 +1210,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "b7870c33100f1ea92ee14d89622479b568134d1516ea0b59be29a0b3078f5503"
+        "planHash": "b7870c33100f1ea92ee14d89622479b568134d1516ea0b59be29a0b3078f5503",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "b7870c33100f1ea92ee14d89622479b568134d1516ea0b59be29a0b3078f5503"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -1374,7 +1424,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "403f92c205d909f734c2fefef89b18475fdf1382c5621bb0a34a4e3fc92deb20"
+        "planHash": "403f92c205d909f734c2fefef89b18475fdf1382c5621bb0a34a4e3fc92deb20",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "403f92c205d909f734c2fefef89b18475fdf1382c5621bb0a34a4e3fc92deb20"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -1578,7 +1638,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "db84237cca0fffbbdb47dbb2ce5062962ec255d580c957c2e2a47a32afedaa30"
+        "planHash": "db84237cca0fffbbdb47dbb2ce5062962ec255d580c957c2e2a47a32afedaa30",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "db84237cca0fffbbdb47dbb2ce5062962ec255d580c957c2e2a47a32afedaa30"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -1770,7 +1840,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "b920e7b49aa79ec54a5d144983553aecb5c63445d3b631f91ca9e2c65e9e0fa7"
+        "planHash": "b920e7b49aa79ec54a5d144983553aecb5c63445d3b631f91ca9e2c65e9e0fa7",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "b920e7b49aa79ec54a5d144983553aecb5c63445d3b631f91ca9e2c65e9e0fa7"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -2139,7 +2219,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "d7f06f2aba0ec0348663ea758f32a2ab913f368c79ac67b9343a4f27fbade836"
+        "planHash": "d7f06f2aba0ec0348663ea758f32a2ab913f368c79ac67b9343a4f27fbade836",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "d7f06f2aba0ec0348663ea758f32a2ab913f368c79ac67b9343a4f27fbade836"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -2336,7 +2426,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "0cb13189858748de9980a8d59d212e44028abc2c6de2d405344734cc19e806a2"
+        "planHash": "0cb13189858748de9980a8d59d212e44028abc2c6de2d405344734cc19e806a2",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "0cb13189858748de9980a8d59d212e44028abc2c6de2d405344734cc19e806a2"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -2558,7 +2658,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "6a4f6063843daceeeadad2a984fafd903a0682d6cbbcc21557a22847669e1d7c"
+        "planHash": "6a4f6063843daceeeadad2a984fafd903a0682d6cbbcc21557a22847669e1d7c",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "6a4f6063843daceeeadad2a984fafd903a0682d6cbbcc21557a22847669e1d7c"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -3152,7 +3262,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "641dc007422a00557f1b3830d458e6452e23d00f8cc71f336d2d2b521ab03360"
+        "planHash": "641dc007422a00557f1b3830d458e6452e23d00f8cc71f336d2d2b521ab03360",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "641dc007422a00557f1b3830d458e6452e23d00f8cc71f336d2d2b521ab03360"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -3560,6 +3680,1579 @@
     ],
     "goals": ["1aa340ff03d6b9de"]
   },
+  "update restating a firm requirement": {
+    "outcome": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Compiled 42 characters into needs_review plan 7fe1ec105c4c with 3 step(s)."
+        }
+      ],
+      "structuredContent": {
+        "version": "kibi.compile-plan.v1",
+        "status": "needs_review",
+        "expected": {
+          "branch": "develop",
+          "kbSnapshotId": "stamp:test",
+          "workspaceSnapshot": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "sourceHashes": {}
+        },
+        "target": {
+          "mode": "update",
+          "requirementId": "REQ-firm",
+          "selectionReason": "Caller supplied requirementId."
+        },
+        "discovery": {
+          "candidates": [],
+          "abstained": true
+        },
+        "propositions": [
+          {
+            "claimKey": "CLAIM-BE5D60231EE8A50E",
+            "text": "Users must keep at most 3 active sessions",
+            "span": {
+              "start": 0,
+              "end": 41
+            },
+            "disposition": "strict_property",
+            "status": "modeled",
+            "origin": "deterministic"
+          }
+        ],
+        "contradictionAnalysis": {
+          "outcome": "unresolved",
+          "witnesses": [],
+          "introduced": [],
+          "removed": [],
+          "unchanged": [],
+          "reasons": [
+            {
+              "reason": "firm_requirement_change",
+              "ids": ["REQ-firm"]
+            }
+          ],
+          "reviewCandidates": [],
+          "nextAction": "REQ-firm is a firm requirement, a rule the person set, and this plan would change its statement. Do not apply it. Show the person the current statement and the new one and ask whether they agree. With their agreement, supersede REQ-firm with kb_upsert (a new requirement with a supersedes link and a \"Why this changed\" section quoting their words); without it, keep the statement and change the intent."
+        },
+        "proposals": [],
+        "steps": [
+          {
+            "type": "fact",
+            "id": "FACT-PROP-04fb0aca8cba",
+            "properties": {
+              "title": "user.session active_count",
+              "status": "active",
+              "source": "mcp://kibi/compile-intent",
+              "fact_kind": "property_value",
+              "subject_key": "user.session",
+              "property_key": "active_count",
+              "operator": "lte",
+              "value_type": "int",
+              "value_int": 3,
+              "canonical_key": "user.session.active_count.lte.3",
+              "tags": ["lane:strict", "semantic-advisor-suggestion"],
+              "claim_key": "CLAIM-BE5D60231EE8A50E",
+              "claim_text": "Users must keep at most 3 active sessions",
+              "claim_span_start": 0,
+              "claim_span_end": 41
+            },
+            "relationships": []
+          },
+          {
+            "type": "fact",
+            "id": "FACT-SUBJECT-c36e9003855e",
+            "properties": {
+              "title": "user.session subject",
+              "status": "active",
+              "source": "mcp://kibi/compile-intent",
+              "fact_kind": "subject",
+              "subject_key": "user.session",
+              "canonical_key": "user.session",
+              "tags": ["lane:strict", "semantic-advisor-suggestion"],
+              "claim_key": "CLAIM-BE5D60231EE8A50E",
+              "claim_text": "Users must keep at most 3 active sessions",
+              "claim_span_start": 0,
+              "claim_span_end": 41
+            },
+            "relationships": [],
+            "document": {
+              "body": "Definition not stated: the subject user.session is named by requirement REQ-firm (\"Users must keep at most 3 active sessions.\"). The people who own that source can say what it is in the product and what it is not.\n"
+            }
+          },
+          {
+            "type": "req",
+            "id": "REQ-firm",
+            "properties": {
+              "title": "Firm",
+              "status": "open",
+              "source": "mcp://kibi/compile-intent",
+              "semantic_text": "Users must keep at most 3 active sessions.",
+              "tags": ["semantic-advisor-suggestion"],
+              "logic_claims": ["CLAIM-BE5D60231EE8A50E"],
+              "semantic_clauses": ["Users must keep at most 3 active sessions"],
+              "semantic_inventory_version": "kibi.semantic-inventory.v1",
+              "semantic_source_field": "semantic_text",
+              "semantic_source_hash": "19761a33cc05a901c868120d21bf281ab4711c16204e2e8d43dfd3f3240f86df",
+              "semantic_inventory": [
+                {
+                  "claim_key": "CLAIM-BE5D60231EE8A50E",
+                  "claim_text": "Users must keep at most 3 active sessions",
+                  "role": "normative",
+                  "status": "modeled",
+                  "span": {
+                    "start": 0,
+                    "end": 41
+                  }
+                }
+              ]
+            },
+            "relationships": [
+              {
+                "type": "constrains",
+                "from": "REQ-firm",
+                "to": "FACT-SUBJECT-c36e9003855e"
+              },
+              {
+                "type": "requires_property",
+                "from": "REQ-firm",
+                "to": "FACT-PROP-04fb0aca8cba"
+              }
+            ]
+          }
+        ],
+        "sourceWrites": [],
+        "diagnostics": [
+          "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable.",
+          "REQ-firm is a firm requirement, a rule the person set, and this plan would change its statement. Do not apply it. Show the person the current statement and the new one and ask whether they agree. With their agreement, supersede REQ-firm with kb_upsert (a new requirement with a supersedes link and a \"Why this changed\" section quoting their words); without it, keep the statement and change the intent."
+        ],
+        "planHash": "7fe1ec105c4c1334c0aabfbe37921bd35ea3f65804cd16a235c49049922fa9a8"
+      }
+    },
+    "searches": [
+      {
+        "query": "Users must keep at most 3 active sessions.",
+        "type": "req",
+        "minScore": 0.05
+      }
+    ],
+    "loads": [
+      {
+        "id": "REQ-firm",
+        "type": "req"
+      }
+    ],
+    "reviewLoads": [[]],
+    "advisorInputs": [
+      {
+        "input": {
+          "payload": {
+            "type": "req",
+            "id": "REQ-firm",
+            "properties": {
+              "title": "Firm",
+              "status": "open",
+              "source": "mcp://kibi/compile-intent",
+              "semantic_text": "Users must keep at most 3 active sessions."
+            }
+          }
+        },
+        "options": {
+          "operationName": "kb_compile_intent",
+          "ensurePlugins": "undefined"
+        }
+      }
+    ],
+    "goals": ["2819b599353e8f78"]
+  },
+  "update restating a requirement that is firm by origin": {
+    "outcome": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Compiled 42 characters into needs_review plan f6d8bca0b1ff with 3 step(s)."
+        }
+      ],
+      "structuredContent": {
+        "version": "kibi.compile-plan.v1",
+        "status": "needs_review",
+        "expected": {
+          "branch": "develop",
+          "kbSnapshotId": "stamp:test",
+          "workspaceSnapshot": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "sourceHashes": {}
+        },
+        "target": {
+          "mode": "update",
+          "requirementId": "REQ-theirs",
+          "selectionReason": "Caller supplied requirementId."
+        },
+        "discovery": {
+          "candidates": [],
+          "abstained": true
+        },
+        "propositions": [
+          {
+            "claimKey": "CLAIM-BE5D60231EE8A50E",
+            "text": "Users must keep at most 3 active sessions",
+            "span": {
+              "start": 0,
+              "end": 41
+            },
+            "disposition": "strict_property",
+            "status": "modeled",
+            "origin": "deterministic"
+          }
+        ],
+        "contradictionAnalysis": {
+          "outcome": "unresolved",
+          "witnesses": [],
+          "introduced": [],
+          "removed": [],
+          "unchanged": [],
+          "reasons": [
+            {
+              "reason": "firm_requirement_change",
+              "ids": ["REQ-theirs"]
+            }
+          ],
+          "reviewCandidates": [],
+          "nextAction": "REQ-theirs is a firm requirement, a rule the person set, and this plan would change its statement. Do not apply it. Show the person the current statement and the new one and ask whether they agree. With their agreement, supersede REQ-theirs with kb_upsert (a new requirement with a supersedes link and a \"Why this changed\" section quoting their words); without it, keep the statement and change the intent."
+        },
+        "proposals": [],
+        "steps": [
+          {
+            "type": "fact",
+            "id": "FACT-PROP-04fb0aca8cba",
+            "properties": {
+              "title": "user.session active_count",
+              "status": "active",
+              "source": "mcp://kibi/compile-intent",
+              "fact_kind": "property_value",
+              "subject_key": "user.session",
+              "property_key": "active_count",
+              "operator": "lte",
+              "value_type": "int",
+              "value_int": 3,
+              "canonical_key": "user.session.active_count.lte.3",
+              "tags": ["lane:strict", "semantic-advisor-suggestion"],
+              "claim_key": "CLAIM-BE5D60231EE8A50E",
+              "claim_text": "Users must keep at most 3 active sessions",
+              "claim_span_start": 0,
+              "claim_span_end": 41
+            },
+            "relationships": []
+          },
+          {
+            "type": "fact",
+            "id": "FACT-SUBJECT-c36e9003855e",
+            "properties": {
+              "title": "user.session subject",
+              "status": "active",
+              "source": "mcp://kibi/compile-intent",
+              "fact_kind": "subject",
+              "subject_key": "user.session",
+              "canonical_key": "user.session",
+              "tags": ["lane:strict", "semantic-advisor-suggestion"],
+              "claim_key": "CLAIM-BE5D60231EE8A50E",
+              "claim_text": "Users must keep at most 3 active sessions",
+              "claim_span_start": 0,
+              "claim_span_end": 41
+            },
+            "relationships": [],
+            "document": {
+              "body": "Definition not stated: the subject user.session is named by requirement REQ-theirs (\"Users must keep at most 3 active sessions.\"). The people who own that source can say what it is in the product and what it is not.\n"
+            }
+          },
+          {
+            "type": "req",
+            "id": "REQ-theirs",
+            "properties": {
+              "title": "Theirs",
+              "status": "open",
+              "source": "mcp://kibi/compile-intent",
+              "semantic_text": "Users must keep at most 3 active sessions.",
+              "tags": ["semantic-advisor-suggestion"],
+              "logic_claims": ["CLAIM-BE5D60231EE8A50E"],
+              "semantic_clauses": ["Users must keep at most 3 active sessions"],
+              "semantic_inventory_version": "kibi.semantic-inventory.v1",
+              "semantic_source_field": "semantic_text",
+              "semantic_source_hash": "19761a33cc05a901c868120d21bf281ab4711c16204e2e8d43dfd3f3240f86df",
+              "semantic_inventory": [
+                {
+                  "claim_key": "CLAIM-BE5D60231EE8A50E",
+                  "claim_text": "Users must keep at most 3 active sessions",
+                  "role": "normative",
+                  "status": "modeled",
+                  "span": {
+                    "start": 0,
+                    "end": 41
+                  }
+                }
+              ]
+            },
+            "relationships": [
+              {
+                "type": "constrains",
+                "from": "REQ-theirs",
+                "to": "FACT-SUBJECT-c36e9003855e"
+              },
+              {
+                "type": "requires_property",
+                "from": "REQ-theirs",
+                "to": "FACT-PROP-04fb0aca8cba"
+              }
+            ]
+          }
+        ],
+        "sourceWrites": [],
+        "diagnostics": [
+          "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable.",
+          "REQ-theirs is a firm requirement, a rule the person set, and this plan would change its statement. Do not apply it. Show the person the current statement and the new one and ask whether they agree. With their agreement, supersede REQ-theirs with kb_upsert (a new requirement with a supersedes link and a \"Why this changed\" section quoting their words); without it, keep the statement and change the intent."
+        ],
+        "planHash": "f6d8bca0b1ffbcf948534282c5f74e4169c0aba58dd893b3cc6ef80bc3c53b5a"
+      }
+    },
+    "searches": [
+      {
+        "query": "Users must keep at most 3 active sessions.",
+        "type": "req",
+        "minScore": 0.05
+      }
+    ],
+    "loads": [
+      {
+        "id": "REQ-theirs",
+        "type": "req"
+      }
+    ],
+    "reviewLoads": [[]],
+    "advisorInputs": [
+      {
+        "input": {
+          "payload": {
+            "type": "req",
+            "id": "REQ-theirs",
+            "properties": {
+              "title": "Theirs",
+              "status": "open",
+              "source": "mcp://kibi/compile-intent",
+              "semantic_text": "Users must keep at most 3 active sessions."
+            }
+          }
+        },
+        "options": {
+          "operationName": "kb_compile_intent",
+          "ensurePlugins": "undefined"
+        }
+      }
+    ],
+    "goals": ["9c733cb24f767a6a"]
+  },
+  "update restating a firm requirement from its document": {
+    "outcome": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Compiled 42 characters into needs_review plan b75cfb12ef9f with 3 step(s)."
+        }
+      ],
+      "structuredContent": {
+        "version": "kibi.compile-plan.v1",
+        "status": "needs_review",
+        "expected": {
+          "branch": "develop",
+          "kbSnapshotId": "stamp:test",
+          "workspaceSnapshot": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "sourceHashes": {}
+        },
+        "target": {
+          "mode": "update",
+          "requirementId": "REQ-firm-doc",
+          "selectionReason": "Caller supplied requirementId."
+        },
+        "discovery": {
+          "candidates": [],
+          "abstained": true
+        },
+        "propositions": [
+          {
+            "claimKey": "CLAIM-BE5D60231EE8A50E",
+            "text": "Users must keep at most 3 active sessions",
+            "span": {
+              "start": 0,
+              "end": 41
+            },
+            "disposition": "strict_property",
+            "status": "modeled",
+            "origin": "deterministic"
+          }
+        ],
+        "contradictionAnalysis": {
+          "outcome": "unresolved",
+          "witnesses": [],
+          "introduced": [],
+          "removed": [],
+          "unchanged": [],
+          "reasons": [
+            {
+              "reason": "firm_requirement_change",
+              "ids": ["REQ-firm-doc"]
+            }
+          ],
+          "reviewCandidates": [],
+          "nextAction": "REQ-firm-doc is a firm requirement, a rule the person set, and this plan would change its statement. Do not apply it. Show the person the current statement and the new one and ask whether they agree. With their agreement, supersede REQ-firm-doc with kb_upsert (a new requirement with a supersedes link and a \"Why this changed\" section quoting their words); without it, keep the statement and change the intent."
+        },
+        "proposals": [],
+        "steps": [
+          {
+            "type": "fact",
+            "id": "FACT-PROP-04fb0aca8cba",
+            "properties": {
+              "title": "user.session active_count",
+              "status": "active",
+              "source": ".kb/requirements/REQ-firm-doc.md",
+              "fact_kind": "property_value",
+              "subject_key": "user.session",
+              "property_key": "active_count",
+              "operator": "lte",
+              "value_type": "int",
+              "value_int": 3,
+              "canonical_key": "user.session.active_count.lte.3",
+              "tags": ["lane:strict", "semantic-advisor-suggestion"],
+              "claim_key": "CLAIM-BE5D60231EE8A50E",
+              "claim_text": "Users must keep at most 3 active sessions",
+              "claim_span_start": 0,
+              "claim_span_end": 41
+            },
+            "relationships": []
+          },
+          {
+            "type": "fact",
+            "id": "FACT-SUBJECT-c36e9003855e",
+            "properties": {
+              "title": "user.session subject",
+              "status": "active",
+              "source": ".kb/requirements/REQ-firm-doc.md",
+              "fact_kind": "subject",
+              "subject_key": "user.session",
+              "canonical_key": "user.session",
+              "tags": ["lane:strict", "semantic-advisor-suggestion"],
+              "claim_key": "CLAIM-BE5D60231EE8A50E",
+              "claim_text": "Users must keep at most 3 active sessions",
+              "claim_span_start": 0,
+              "claim_span_end": 41
+            },
+            "relationships": [],
+            "document": {
+              "body": "Definition not stated: the subject user.session is named by requirement REQ-firm-doc (\"Users must keep at most 3 active sessions.\"). The people who own that source can say what it is in the product and what it is not.\n"
+            }
+          },
+          {
+            "type": "req",
+            "id": "REQ-firm-doc",
+            "properties": {
+              "title": "Firm doc",
+              "status": "open",
+              "source": ".kb/requirements/REQ-firm-doc.md",
+              "semantic_text": "Users must keep at most 3 active sessions.",
+              "tags": ["semantic-advisor-suggestion"],
+              "logic_claims": ["CLAIM-BE5D60231EE8A50E"],
+              "semantic_clauses": ["Users must keep at most 3 active sessions"],
+              "semantic_inventory_version": "kibi.semantic-inventory.v1",
+              "semantic_source_field": "semantic_text",
+              "semantic_source_hash": "19761a33cc05a901c868120d21bf281ab4711c16204e2e8d43dfd3f3240f86df",
+              "semantic_inventory": [
+                {
+                  "claim_key": "CLAIM-BE5D60231EE8A50E",
+                  "claim_text": "Users must keep at most 3 active sessions",
+                  "role": "normative",
+                  "status": "modeled",
+                  "span": {
+                    "start": 0,
+                    "end": 41
+                  }
+                }
+              ]
+            },
+            "relationships": [
+              {
+                "type": "constrains",
+                "from": "REQ-firm-doc",
+                "to": "FACT-SUBJECT-c36e9003855e"
+              },
+              {
+                "type": "requires_property",
+                "from": "REQ-firm-doc",
+                "to": "FACT-PROP-04fb0aca8cba"
+              }
+            ]
+          }
+        ],
+        "sourceWrites": [],
+        "diagnostics": [
+          "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable.",
+          "REQ-firm-doc is a firm requirement, a rule the person set, and this plan would change its statement. Do not apply it. Show the person the current statement and the new one and ask whether they agree. With their agreement, supersede REQ-firm-doc with kb_upsert (a new requirement with a supersedes link and a \"Why this changed\" section quoting their words); without it, keep the statement and change the intent."
+        ],
+        "planHash": "b75cfb12ef9f57e1167c2c28b7d93640be67b1ae445d7f885f618103c6f343e7"
+      }
+    },
+    "searches": [
+      {
+        "query": "Users must keep at most 3 active sessions.",
+        "type": "req",
+        "minScore": 0.05
+      }
+    ],
+    "loads": [
+      {
+        "id": "REQ-firm-doc",
+        "type": "req"
+      }
+    ],
+    "reviewLoads": [[]],
+    "advisorInputs": [
+      {
+        "input": {
+          "payload": {
+            "type": "req",
+            "id": "REQ-firm-doc",
+            "properties": {
+              "title": "Firm doc",
+              "status": "open",
+              "source": ".kb/requirements/REQ-firm-doc.md",
+              "semantic_text": "Users must keep at most 3 active sessions."
+            }
+          }
+        },
+        "options": {
+          "operationName": "kb_compile_intent",
+          "ensurePlugins": "undefined"
+        }
+      }
+    ],
+    "goals": ["b9bd06a45cc55acf"]
+  },
+  "update keeping the statement of a firm requirement": {
+    "outcome": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Compiled 42 characters into ready plan 2a31597257f2 with 3 step(s)."
+        }
+      ],
+      "structuredContent": {
+        "version": "kibi.compile-plan.v1",
+        "status": "ready",
+        "expected": {
+          "branch": "develop",
+          "kbSnapshotId": "stamp:test",
+          "workspaceSnapshot": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "sourceHashes": {}
+        },
+        "target": {
+          "mode": "update",
+          "requirementId": "REQ-firm-same",
+          "selectionReason": "Caller supplied requirementId."
+        },
+        "discovery": {
+          "candidates": [],
+          "abstained": true
+        },
+        "propositions": [
+          {
+            "claimKey": "CLAIM-BE5D60231EE8A50E",
+            "text": "Users must keep at most 3 active sessions",
+            "span": {
+              "start": 0,
+              "end": 41
+            },
+            "disposition": "strict_property",
+            "status": "modeled",
+            "origin": "deterministic"
+          }
+        ],
+        "contradictionAnalysis": {
+          "outcome": "no_conflict",
+          "witnesses": [],
+          "introduced": [],
+          "removed": [],
+          "unchanged": [],
+          "reasons": [],
+          "reviewCandidates": []
+        },
+        "proposals": [],
+        "steps": [
+          {
+            "type": "fact",
+            "id": "FACT-PROP-04fb0aca8cba",
+            "properties": {
+              "title": "user.session active_count",
+              "status": "active",
+              "source": "mcp://kibi/compile-intent",
+              "fact_kind": "property_value",
+              "subject_key": "user.session",
+              "property_key": "active_count",
+              "operator": "lte",
+              "value_type": "int",
+              "value_int": 3,
+              "canonical_key": "user.session.active_count.lte.3",
+              "tags": ["lane:strict", "semantic-advisor-suggestion"],
+              "claim_key": "CLAIM-BE5D60231EE8A50E",
+              "claim_text": "Users must keep at most 3 active sessions",
+              "claim_span_start": 0,
+              "claim_span_end": 41
+            },
+            "relationships": [],
+            "document": {
+              "path": ".kb/facts/FACT-PROP-04fb0aca8cba.md"
+            }
+          },
+          {
+            "type": "fact",
+            "id": "FACT-SUBJECT-c36e9003855e",
+            "properties": {
+              "title": "user.session subject",
+              "status": "active",
+              "source": "mcp://kibi/compile-intent",
+              "fact_kind": "subject",
+              "subject_key": "user.session",
+              "canonical_key": "user.session",
+              "tags": ["lane:strict", "semantic-advisor-suggestion"],
+              "claim_key": "CLAIM-BE5D60231EE8A50E",
+              "claim_text": "Users must keep at most 3 active sessions",
+              "claim_span_start": 0,
+              "claim_span_end": 41
+            },
+            "relationships": [],
+            "document": {
+              "body": "Definition not stated: the subject user.session is named by requirement REQ-firm-same (\"Users must keep at most 3 active sessions.\"). The people who own that source can say what it is in the product and what it is not.\n",
+              "path": ".kb/facts/FACT-SUBJECT-c36e9003855e.md"
+            }
+          },
+          {
+            "type": "req",
+            "id": "REQ-firm-same",
+            "properties": {
+              "title": "Same",
+              "status": "open",
+              "source": "mcp://kibi/compile-intent",
+              "semantic_text": "Users must keep at most 3 active sessions.",
+              "tags": ["semantic-advisor-suggestion"],
+              "logic_claims": ["CLAIM-BE5D60231EE8A50E"],
+              "semantic_clauses": ["Users must keep at most 3 active sessions"],
+              "semantic_inventory_version": "kibi.semantic-inventory.v1",
+              "semantic_source_field": "semantic_text",
+              "semantic_source_hash": "19761a33cc05a901c868120d21bf281ab4711c16204e2e8d43dfd3f3240f86df",
+              "semantic_inventory": [
+                {
+                  "claim_key": "CLAIM-BE5D60231EE8A50E",
+                  "claim_text": "Users must keep at most 3 active sessions",
+                  "role": "normative",
+                  "status": "modeled",
+                  "span": {
+                    "start": 0,
+                    "end": 41
+                  }
+                }
+              ]
+            },
+            "relationships": [
+              {
+                "type": "constrains",
+                "from": "REQ-firm-same",
+                "to": "FACT-SUBJECT-c36e9003855e"
+              },
+              {
+                "type": "requires_property",
+                "from": "REQ-firm-same",
+                "to": "FACT-PROP-04fb0aca8cba"
+              }
+            ],
+            "document": {
+              "path": ".kb/requirements/REQ-firm-same.md"
+            }
+          }
+        ],
+        "sourceWrites": [],
+        "diagnostics": [
+          "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
+        ],
+        "planHash": "2a31597257f24014dba9efb25b0ce94f1bdb2c0a0f69db22c6bb4ab45e63298f",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "2a31597257f24014dba9efb25b0ce94f1bdb2c0a0f69db22c6bb4ab45e63298f"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
+      }
+    },
+    "searches": [
+      {
+        "query": "Users must keep at most 3 active sessions.",
+        "type": "req",
+        "minScore": 0.05
+      }
+    ],
+    "loads": [
+      {
+        "id": "REQ-firm-same",
+        "type": "req"
+      },
+      {
+        "id": "FACT-PROP-04fb0aca8cba",
+        "type": "fact"
+      },
+      {
+        "id": "FACT-SUBJECT-c36e9003855e",
+        "type": "fact"
+      },
+      {
+        "id": "REQ-firm-same",
+        "type": "req"
+      }
+    ],
+    "reviewLoads": [[]],
+    "advisorInputs": [
+      {
+        "input": {
+          "payload": {
+            "type": "req",
+            "id": "REQ-firm-same",
+            "properties": {
+              "title": "Same",
+              "status": "open",
+              "source": "mcp://kibi/compile-intent",
+              "semantic_text": "Users must keep at most 3 active sessions."
+            }
+          }
+        },
+        "options": {
+          "operationName": "kb_compile_intent",
+          "ensurePlugins": "undefined"
+        }
+      }
+    ],
+    "goals": ["39fa2f451da2fa44"]
+  },
+  "update restating a default requirement": {
+    "outcome": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Compiled 42 characters into ready plan 6fae93305de9 with 3 step(s)."
+        }
+      ],
+      "structuredContent": {
+        "version": "kibi.compile-plan.v1",
+        "status": "ready",
+        "expected": {
+          "branch": "develop",
+          "kbSnapshotId": "stamp:test",
+          "workspaceSnapshot": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "sourceHashes": {}
+        },
+        "target": {
+          "mode": "update",
+          "requirementId": "REQ-soft",
+          "selectionReason": "Caller supplied requirementId."
+        },
+        "discovery": {
+          "candidates": [],
+          "abstained": true
+        },
+        "propositions": [
+          {
+            "claimKey": "CLAIM-BE5D60231EE8A50E",
+            "text": "Users must keep at most 3 active sessions",
+            "span": {
+              "start": 0,
+              "end": 41
+            },
+            "disposition": "strict_property",
+            "status": "modeled",
+            "origin": "deterministic"
+          }
+        ],
+        "contradictionAnalysis": {
+          "outcome": "no_conflict",
+          "witnesses": [],
+          "introduced": [],
+          "removed": [],
+          "unchanged": [],
+          "reasons": [],
+          "reviewCandidates": []
+        },
+        "proposals": [],
+        "steps": [
+          {
+            "type": "fact",
+            "id": "FACT-PROP-04fb0aca8cba",
+            "properties": {
+              "title": "user.session active_count",
+              "status": "active",
+              "source": "mcp://kibi/compile-intent",
+              "fact_kind": "property_value",
+              "subject_key": "user.session",
+              "property_key": "active_count",
+              "operator": "lte",
+              "value_type": "int",
+              "value_int": 3,
+              "canonical_key": "user.session.active_count.lte.3",
+              "tags": ["lane:strict", "semantic-advisor-suggestion"],
+              "claim_key": "CLAIM-BE5D60231EE8A50E",
+              "claim_text": "Users must keep at most 3 active sessions",
+              "claim_span_start": 0,
+              "claim_span_end": 41
+            },
+            "relationships": [],
+            "document": {
+              "path": ".kb/facts/FACT-PROP-04fb0aca8cba.md"
+            }
+          },
+          {
+            "type": "fact",
+            "id": "FACT-SUBJECT-c36e9003855e",
+            "properties": {
+              "title": "user.session subject",
+              "status": "active",
+              "source": "mcp://kibi/compile-intent",
+              "fact_kind": "subject",
+              "subject_key": "user.session",
+              "canonical_key": "user.session",
+              "tags": ["lane:strict", "semantic-advisor-suggestion"],
+              "claim_key": "CLAIM-BE5D60231EE8A50E",
+              "claim_text": "Users must keep at most 3 active sessions",
+              "claim_span_start": 0,
+              "claim_span_end": 41
+            },
+            "relationships": [],
+            "document": {
+              "body": "Definition not stated: the subject user.session is named by requirement REQ-soft (\"Users must keep at most 3 active sessions.\"). The people who own that source can say what it is in the product and what it is not.\n",
+              "path": ".kb/facts/FACT-SUBJECT-c36e9003855e.md"
+            }
+          },
+          {
+            "type": "req",
+            "id": "REQ-soft",
+            "properties": {
+              "title": "Soft",
+              "status": "open",
+              "source": "mcp://kibi/compile-intent",
+              "semantic_text": "Users must keep at most 3 active sessions.",
+              "tags": ["semantic-advisor-suggestion"],
+              "logic_claims": ["CLAIM-BE5D60231EE8A50E"],
+              "semantic_clauses": ["Users must keep at most 3 active sessions"],
+              "semantic_inventory_version": "kibi.semantic-inventory.v1",
+              "semantic_source_field": "semantic_text",
+              "semantic_source_hash": "19761a33cc05a901c868120d21bf281ab4711c16204e2e8d43dfd3f3240f86df",
+              "semantic_inventory": [
+                {
+                  "claim_key": "CLAIM-BE5D60231EE8A50E",
+                  "claim_text": "Users must keep at most 3 active sessions",
+                  "role": "normative",
+                  "status": "modeled",
+                  "span": {
+                    "start": 0,
+                    "end": 41
+                  }
+                }
+              ]
+            },
+            "relationships": [
+              {
+                "type": "constrains",
+                "from": "REQ-soft",
+                "to": "FACT-SUBJECT-c36e9003855e"
+              },
+              {
+                "type": "requires_property",
+                "from": "REQ-soft",
+                "to": "FACT-PROP-04fb0aca8cba"
+              }
+            ],
+            "document": {
+              "path": ".kb/requirements/REQ-soft.md"
+            }
+          }
+        ],
+        "sourceWrites": [],
+        "diagnostics": [
+          "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
+        ],
+        "planHash": "6fae93305de9accab95988dd8f61e469c02225164aa3ea193720ba7a70db05ef",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "6fae93305de9accab95988dd8f61e469c02225164aa3ea193720ba7a70db05ef"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
+      }
+    },
+    "searches": [
+      {
+        "query": "Users must keep at most 3 active sessions.",
+        "type": "req",
+        "minScore": 0.05
+      }
+    ],
+    "loads": [
+      {
+        "id": "REQ-soft",
+        "type": "req"
+      },
+      {
+        "id": "FACT-PROP-04fb0aca8cba",
+        "type": "fact"
+      },
+      {
+        "id": "FACT-SUBJECT-c36e9003855e",
+        "type": "fact"
+      },
+      {
+        "id": "REQ-soft",
+        "type": "req"
+      }
+    ],
+    "reviewLoads": [[]],
+    "advisorInputs": [
+      {
+        "input": {
+          "payload": {
+            "type": "req",
+            "id": "REQ-soft",
+            "properties": {
+              "title": "Soft",
+              "status": "open",
+              "source": "mcp://kibi/compile-intent",
+              "semantic_text": "Users must keep at most 3 active sessions."
+            }
+          }
+        },
+        "options": {
+          "operationName": "kb_compile_intent",
+          "ensurePlugins": "undefined"
+        }
+      }
+    ],
+    "goals": ["753d7d4d3173b6a3"]
+  },
+  "update restating an agent requirement without a firmness": {
+    "outcome": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Compiled 42 characters into ready plan 6a6ebd5c879e with 3 step(s)."
+        }
+      ],
+      "structuredContent": {
+        "version": "kibi.compile-plan.v1",
+        "status": "ready",
+        "expected": {
+          "branch": "develop",
+          "kbSnapshotId": "stamp:test",
+          "workspaceSnapshot": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "sourceHashes": {}
+        },
+        "target": {
+          "mode": "update",
+          "requirementId": "REQ-agent",
+          "selectionReason": "Caller supplied requirementId."
+        },
+        "discovery": {
+          "candidates": [],
+          "abstained": true
+        },
+        "propositions": [
+          {
+            "claimKey": "CLAIM-BE5D60231EE8A50E",
+            "text": "Users must keep at most 3 active sessions",
+            "span": {
+              "start": 0,
+              "end": 41
+            },
+            "disposition": "strict_property",
+            "status": "modeled",
+            "origin": "deterministic"
+          }
+        ],
+        "contradictionAnalysis": {
+          "outcome": "no_conflict",
+          "witnesses": [],
+          "introduced": [],
+          "removed": [],
+          "unchanged": [],
+          "reasons": [],
+          "reviewCandidates": []
+        },
+        "proposals": [],
+        "steps": [
+          {
+            "type": "fact",
+            "id": "FACT-PROP-04fb0aca8cba",
+            "properties": {
+              "title": "user.session active_count",
+              "status": "active",
+              "source": "mcp://kibi/compile-intent",
+              "fact_kind": "property_value",
+              "subject_key": "user.session",
+              "property_key": "active_count",
+              "operator": "lte",
+              "value_type": "int",
+              "value_int": 3,
+              "canonical_key": "user.session.active_count.lte.3",
+              "tags": ["lane:strict", "semantic-advisor-suggestion"],
+              "claim_key": "CLAIM-BE5D60231EE8A50E",
+              "claim_text": "Users must keep at most 3 active sessions",
+              "claim_span_start": 0,
+              "claim_span_end": 41
+            },
+            "relationships": [],
+            "document": {
+              "path": ".kb/facts/FACT-PROP-04fb0aca8cba.md"
+            }
+          },
+          {
+            "type": "fact",
+            "id": "FACT-SUBJECT-c36e9003855e",
+            "properties": {
+              "title": "user.session subject",
+              "status": "active",
+              "source": "mcp://kibi/compile-intent",
+              "fact_kind": "subject",
+              "subject_key": "user.session",
+              "canonical_key": "user.session",
+              "tags": ["lane:strict", "semantic-advisor-suggestion"],
+              "claim_key": "CLAIM-BE5D60231EE8A50E",
+              "claim_text": "Users must keep at most 3 active sessions",
+              "claim_span_start": 0,
+              "claim_span_end": 41
+            },
+            "relationships": [],
+            "document": {
+              "body": "Definition not stated: the subject user.session is named by requirement REQ-agent (\"Users must keep at most 3 active sessions.\"). The people who own that source can say what it is in the product and what it is not.\n",
+              "path": ".kb/facts/FACT-SUBJECT-c36e9003855e.md"
+            }
+          },
+          {
+            "type": "req",
+            "id": "REQ-agent",
+            "properties": {
+              "title": "Agent",
+              "status": "open",
+              "source": "mcp://kibi/compile-intent",
+              "semantic_text": "Users must keep at most 3 active sessions.",
+              "tags": ["semantic-advisor-suggestion"],
+              "logic_claims": ["CLAIM-BE5D60231EE8A50E"],
+              "semantic_clauses": ["Users must keep at most 3 active sessions"],
+              "semantic_inventory_version": "kibi.semantic-inventory.v1",
+              "semantic_source_field": "semantic_text",
+              "semantic_source_hash": "19761a33cc05a901c868120d21bf281ab4711c16204e2e8d43dfd3f3240f86df",
+              "semantic_inventory": [
+                {
+                  "claim_key": "CLAIM-BE5D60231EE8A50E",
+                  "claim_text": "Users must keep at most 3 active sessions",
+                  "role": "normative",
+                  "status": "modeled",
+                  "span": {
+                    "start": 0,
+                    "end": 41
+                  }
+                }
+              ]
+            },
+            "relationships": [
+              {
+                "type": "constrains",
+                "from": "REQ-agent",
+                "to": "FACT-SUBJECT-c36e9003855e"
+              },
+              {
+                "type": "requires_property",
+                "from": "REQ-agent",
+                "to": "FACT-PROP-04fb0aca8cba"
+              }
+            ],
+            "document": {
+              "path": ".kb/requirements/REQ-agent.md"
+            }
+          }
+        ],
+        "sourceWrites": [],
+        "diagnostics": [
+          "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
+        ],
+        "planHash": "6a6ebd5c879e48d97d259520f9eba1efe65fb94aa280ee377726f4182681e72e",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "6a6ebd5c879e48d97d259520f9eba1efe65fb94aa280ee377726f4182681e72e"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
+      }
+    },
+    "searches": [
+      {
+        "query": "Users must keep at most 3 active sessions.",
+        "type": "req",
+        "minScore": 0.05
+      }
+    ],
+    "loads": [
+      {
+        "id": "REQ-agent",
+        "type": "req"
+      },
+      {
+        "id": "FACT-PROP-04fb0aca8cba",
+        "type": "fact"
+      },
+      {
+        "id": "FACT-SUBJECT-c36e9003855e",
+        "type": "fact"
+      },
+      {
+        "id": "REQ-agent",
+        "type": "req"
+      }
+    ],
+    "reviewLoads": [[]],
+    "advisorInputs": [
+      {
+        "input": {
+          "payload": {
+            "type": "req",
+            "id": "REQ-agent",
+            "properties": {
+              "title": "Agent",
+              "status": "open",
+              "source": "mcp://kibi/compile-intent",
+              "semantic_text": "Users must keep at most 3 active sessions."
+            }
+          }
+        },
+        "options": {
+          "operationName": "kb_compile_intent",
+          "ensurePlugins": "undefined"
+        }
+      }
+    ],
+    "goals": ["c3defea8af1329c1"]
+  },
+  "update restating a closed firm requirement": {
+    "outcome": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Compiled 42 characters into ready plan b906584a36dc with 3 step(s)."
+        }
+      ],
+      "structuredContent": {
+        "version": "kibi.compile-plan.v1",
+        "status": "ready",
+        "expected": {
+          "branch": "develop",
+          "kbSnapshotId": "stamp:test",
+          "workspaceSnapshot": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "sourceHashes": {}
+        },
+        "target": {
+          "mode": "update",
+          "requirementId": "REQ-old-firm",
+          "selectionReason": "Caller supplied requirementId."
+        },
+        "discovery": {
+          "candidates": [],
+          "abstained": true
+        },
+        "propositions": [
+          {
+            "claimKey": "CLAIM-BE5D60231EE8A50E",
+            "text": "Users must keep at most 3 active sessions",
+            "span": {
+              "start": 0,
+              "end": 41
+            },
+            "disposition": "strict_property",
+            "status": "modeled",
+            "origin": "deterministic"
+          }
+        ],
+        "contradictionAnalysis": {
+          "outcome": "no_conflict",
+          "witnesses": [],
+          "introduced": [],
+          "removed": [],
+          "unchanged": [],
+          "reasons": [],
+          "reviewCandidates": []
+        },
+        "proposals": [],
+        "steps": [
+          {
+            "type": "fact",
+            "id": "FACT-PROP-04fb0aca8cba",
+            "properties": {
+              "title": "user.session active_count",
+              "status": "active",
+              "source": "mcp://kibi/compile-intent",
+              "fact_kind": "property_value",
+              "subject_key": "user.session",
+              "property_key": "active_count",
+              "operator": "lte",
+              "value_type": "int",
+              "value_int": 3,
+              "canonical_key": "user.session.active_count.lte.3",
+              "tags": ["lane:strict", "semantic-advisor-suggestion"],
+              "claim_key": "CLAIM-BE5D60231EE8A50E",
+              "claim_text": "Users must keep at most 3 active sessions",
+              "claim_span_start": 0,
+              "claim_span_end": 41
+            },
+            "relationships": [],
+            "document": {
+              "path": ".kb/facts/FACT-PROP-04fb0aca8cba.md"
+            }
+          },
+          {
+            "type": "fact",
+            "id": "FACT-SUBJECT-c36e9003855e",
+            "properties": {
+              "title": "user.session subject",
+              "status": "active",
+              "source": "mcp://kibi/compile-intent",
+              "fact_kind": "subject",
+              "subject_key": "user.session",
+              "canonical_key": "user.session",
+              "tags": ["lane:strict", "semantic-advisor-suggestion"],
+              "claim_key": "CLAIM-BE5D60231EE8A50E",
+              "claim_text": "Users must keep at most 3 active sessions",
+              "claim_span_start": 0,
+              "claim_span_end": 41
+            },
+            "relationships": [],
+            "document": {
+              "body": "Definition not stated: the subject user.session is named by requirement REQ-old-firm (\"Users must keep at most 3 active sessions.\"). The people who own that source can say what it is in the product and what it is not.\n",
+              "path": ".kb/facts/FACT-SUBJECT-c36e9003855e.md"
+            }
+          },
+          {
+            "type": "req",
+            "id": "REQ-old-firm",
+            "properties": {
+              "title": "Old firm",
+              "status": "open",
+              "source": "mcp://kibi/compile-intent",
+              "semantic_text": "Users must keep at most 3 active sessions.",
+              "tags": ["semantic-advisor-suggestion"],
+              "logic_claims": ["CLAIM-BE5D60231EE8A50E"],
+              "semantic_clauses": ["Users must keep at most 3 active sessions"],
+              "semantic_inventory_version": "kibi.semantic-inventory.v1",
+              "semantic_source_field": "semantic_text",
+              "semantic_source_hash": "19761a33cc05a901c868120d21bf281ab4711c16204e2e8d43dfd3f3240f86df",
+              "semantic_inventory": [
+                {
+                  "claim_key": "CLAIM-BE5D60231EE8A50E",
+                  "claim_text": "Users must keep at most 3 active sessions",
+                  "role": "normative",
+                  "status": "modeled",
+                  "span": {
+                    "start": 0,
+                    "end": 41
+                  }
+                }
+              ]
+            },
+            "relationships": [
+              {
+                "type": "constrains",
+                "from": "REQ-old-firm",
+                "to": "FACT-SUBJECT-c36e9003855e"
+              },
+              {
+                "type": "requires_property",
+                "from": "REQ-old-firm",
+                "to": "FACT-PROP-04fb0aca8cba"
+              }
+            ],
+            "document": {
+              "path": ".kb/requirements/REQ-old-firm.md"
+            }
+          }
+        ],
+        "sourceWrites": [],
+        "diagnostics": [
+          "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
+        ],
+        "planHash": "b906584a36dc35282fa228bc9b4fa49b7312d808464a6a09d2b363b0780adefd",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "b906584a36dc35282fa228bc9b4fa49b7312d808464a6a09d2b363b0780adefd"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
+      }
+    },
+    "searches": [
+      {
+        "query": "Users must keep at most 3 active sessions.",
+        "type": "req",
+        "minScore": 0.05
+      }
+    ],
+    "loads": [
+      {
+        "id": "REQ-old-firm",
+        "type": "req"
+      },
+      {
+        "id": "FACT-PROP-04fb0aca8cba",
+        "type": "fact"
+      },
+      {
+        "id": "FACT-SUBJECT-c36e9003855e",
+        "type": "fact"
+      },
+      {
+        "id": "REQ-old-firm",
+        "type": "req"
+      }
+    ],
+    "reviewLoads": [[]],
+    "advisorInputs": [
+      {
+        "input": {
+          "payload": {
+            "type": "req",
+            "id": "REQ-old-firm",
+            "properties": {
+              "title": "Old firm",
+              "status": "superseded",
+              "source": "mcp://kibi/compile-intent",
+              "semantic_text": "Users must keep at most 3 active sessions."
+            }
+          }
+        },
+        "options": {
+          "operationName": "kb_compile_intent",
+          "ensurePlugins": "undefined"
+        }
+      }
+    ],
+    "goals": ["1b88469a3c98453c"]
+  },
+  "update restating a firm requirement the plan also conflicts with": {
+    "outcome": {
+      "content": [
+        {
+          "type": "text",
+          "text": "Compiled 42 characters into blocked plan 87c8fe304d91 with 3 step(s)."
+        }
+      ],
+      "structuredContent": {
+        "version": "kibi.compile-plan.v1",
+        "status": "blocked",
+        "expected": {
+          "branch": "develop",
+          "kbSnapshotId": "stamp:test",
+          "workspaceSnapshot": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "sourceHashes": {}
+        },
+        "target": {
+          "mode": "update",
+          "requirementId": "REQ-firm",
+          "selectionReason": "Caller supplied requirementId."
+        },
+        "discovery": {
+          "candidates": [],
+          "abstained": true
+        },
+        "propositions": [
+          {
+            "claimKey": "CLAIM-BE5D60231EE8A50E",
+            "text": "Users must keep at most 3 active sessions",
+            "span": {
+              "start": 0,
+              "end": 41
+            },
+            "disposition": "strict_property",
+            "status": "modeled",
+            "origin": "deterministic"
+          }
+        ],
+        "contradictionAnalysis": {
+          "outcome": "conflict",
+          "witnesses": [
+            {
+              "requirements": ["REQ-firm"],
+              "reason": "overlap",
+              "status": "contradiction"
+            }
+          ],
+          "introduced": [
+            {
+              "requirements": ["REQ-firm"],
+              "reason": "overlap",
+              "status": "contradiction"
+            }
+          ],
+          "removed": [],
+          "unchanged": [],
+          "reasons": [
+            {
+              "reason": "firm_requirement_change",
+              "ids": ["REQ-firm"]
+            }
+          ],
+          "reviewCandidates": [],
+          "nextAction": "REQ-firm is a firm requirement, a rule the person set, and this plan would change its statement. Do not apply it. Show the person the current statement and the new one and ask whether they agree. With their agreement, supersede REQ-firm with kb_upsert (a new requirement with a supersedes link and a \"Why this changed\" section quoting their words); without it, keep the statement and change the intent."
+        },
+        "proposals": [],
+        "steps": [
+          {
+            "type": "fact",
+            "id": "FACT-PROP-04fb0aca8cba",
+            "properties": {
+              "title": "user.session active_count",
+              "status": "active",
+              "source": "mcp://kibi/compile-intent",
+              "fact_kind": "property_value",
+              "subject_key": "user.session",
+              "property_key": "active_count",
+              "operator": "lte",
+              "value_type": "int",
+              "value_int": 3,
+              "canonical_key": "user.session.active_count.lte.3",
+              "tags": ["lane:strict", "semantic-advisor-suggestion"],
+              "claim_key": "CLAIM-BE5D60231EE8A50E",
+              "claim_text": "Users must keep at most 3 active sessions",
+              "claim_span_start": 0,
+              "claim_span_end": 41
+            },
+            "relationships": []
+          },
+          {
+            "type": "fact",
+            "id": "FACT-SUBJECT-c36e9003855e",
+            "properties": {
+              "title": "user.session subject",
+              "status": "active",
+              "source": "mcp://kibi/compile-intent",
+              "fact_kind": "subject",
+              "subject_key": "user.session",
+              "canonical_key": "user.session",
+              "tags": ["lane:strict", "semantic-advisor-suggestion"],
+              "claim_key": "CLAIM-BE5D60231EE8A50E",
+              "claim_text": "Users must keep at most 3 active sessions",
+              "claim_span_start": 0,
+              "claim_span_end": 41
+            },
+            "relationships": [],
+            "document": {
+              "body": "Definition not stated: the subject user.session is named by requirement REQ-firm (\"Users must keep at most 3 active sessions.\"). The people who own that source can say what it is in the product and what it is not.\n"
+            }
+          },
+          {
+            "type": "req",
+            "id": "REQ-firm",
+            "properties": {
+              "title": "Firm",
+              "status": "open",
+              "source": "mcp://kibi/compile-intent",
+              "semantic_text": "Users must keep at most 3 active sessions.",
+              "tags": ["semantic-advisor-suggestion"],
+              "logic_claims": ["CLAIM-BE5D60231EE8A50E"],
+              "semantic_clauses": ["Users must keep at most 3 active sessions"],
+              "semantic_inventory_version": "kibi.semantic-inventory.v1",
+              "semantic_source_field": "semantic_text",
+              "semantic_source_hash": "19761a33cc05a901c868120d21bf281ab4711c16204e2e8d43dfd3f3240f86df",
+              "semantic_inventory": [
+                {
+                  "claim_key": "CLAIM-BE5D60231EE8A50E",
+                  "claim_text": "Users must keep at most 3 active sessions",
+                  "role": "normative",
+                  "status": "modeled",
+                  "span": {
+                    "start": 0,
+                    "end": 41
+                  }
+                }
+              ]
+            },
+            "relationships": [
+              {
+                "type": "constrains",
+                "from": "REQ-firm",
+                "to": "FACT-SUBJECT-c36e9003855e"
+              },
+              {
+                "type": "requires_property",
+                "from": "REQ-firm",
+                "to": "FACT-PROP-04fb0aca8cba"
+              }
+            ]
+          }
+        ],
+        "sourceWrites": [],
+        "diagnostics": [
+          "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable.",
+          "Current requirement conflicts must be resolved with an explicit supersedes relationship before applying this plan.",
+          "REQ-firm is a firm requirement, a rule the person set, and this plan would change its statement. Do not apply it. Show the person the current statement and the new one and ask whether they agree. With their agreement, supersede REQ-firm with kb_upsert (a new requirement with a supersedes link and a \"Why this changed\" section quoting their words); without it, keep the statement and change the intent."
+        ],
+        "planHash": "87c8fe304d9136aa50d1b59831c0aa331077586b15f8002be753fee899eea74c"
+      }
+    },
+    "searches": [
+      {
+        "query": "Users must keep at most 3 active sessions.",
+        "type": "req",
+        "minScore": 0.05
+      }
+    ],
+    "loads": [
+      {
+        "id": "REQ-firm",
+        "type": "req"
+      }
+    ],
+    "reviewLoads": [[]],
+    "advisorInputs": [
+      {
+        "input": {
+          "payload": {
+            "type": "req",
+            "id": "REQ-firm",
+            "properties": {
+              "title": "Firm",
+              "status": "open",
+              "source": "mcp://kibi/compile-intent",
+              "semantic_text": "Users must keep at most 3 active sessions."
+            }
+          }
+        },
+        "options": {
+          "operationName": "kb_compile_intent",
+          "ensurePlugins": "undefined"
+        }
+      }
+    ],
+    "goals": ["2819b599353e8f78"]
+  },
   "update an existing id from its own document": {
     "outcome": {
       "content": [
@@ -3708,7 +5401,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "4e49d515c601e08b29be80532c6692537ad6de0a5498a140dd4b0be6d09c7c8a"
+        "planHash": "4e49d515c601e08b29be80532c6692537ad6de0a5498a140dd4b0be6d09c7c8a",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "4e49d515c601e08b29be80532c6692537ad6de0a5498a140dd4b0be6d09c7c8a"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -3905,7 +5608,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "7248374d3d048ae9e234ded0ae7ad2eaa847ace9311aa4190b703875ed9add33"
+        "planHash": "7248374d3d048ae9e234ded0ae7ad2eaa847ace9311aa4190b703875ed9add33",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "7248374d3d048ae9e234ded0ae7ad2eaa847ace9311aa4190b703875ed9add33"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -4101,7 +5814,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "edaffa9153ee30d543616ec2138564312db42346a6a849e240409b47100e3480"
+        "planHash": "edaffa9153ee30d543616ec2138564312db42346a6a849e240409b47100e3480",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "edaffa9153ee30d543616ec2138564312db42346a6a849e240409b47100e3480"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -4298,7 +6021,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "f94c147591173a6bb9155115c047893a71eb30e875da9fa8e90e95ab9af22c04"
+        "planHash": "f94c147591173a6bb9155115c047893a71eb30e875da9fa8e90e95ab9af22c04",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "f94c147591173a6bb9155115c047893a71eb30e875da9fa8e90e95ab9af22c04"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -4557,7 +6290,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "af49f084dc97362fc68db8445f2e009f87934360b53608c7e54ba9a54ddd19de"
+        "planHash": "af49f084dc97362fc68db8445f2e009f87934360b53608c7e54ba9a54ddd19de",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "af49f084dc97362fc68db8445f2e009f87934360b53608c7e54ba9a54ddd19de"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -5418,7 +7161,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "8f828063000165fb684a7d37277f63ce486726bcecbe45a0849747584529c8a1"
+        "planHash": "8f828063000165fb684a7d37277f63ce486726bcecbe45a0849747584529c8a1",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "8f828063000165fb684a7d37277f63ce486726bcecbe45a0849747584529c8a1"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -5615,7 +7368,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "654f50e9712511e9963f484252fa6be2b4c68df6c6810230bd3a63a298ebd141"
+        "planHash": "654f50e9712511e9963f484252fa6be2b4c68df6c6810230bd3a63a298ebd141",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "654f50e9712511e9963f484252fa6be2b4c68df6c6810230bd3a63a298ebd141"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -5991,7 +7754,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "654f50e9712511e9963f484252fa6be2b4c68df6c6810230bd3a63a298ebd141"
+        "planHash": "654f50e9712511e9963f484252fa6be2b4c68df6c6810230bd3a63a298ebd141",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "654f50e9712511e9963f484252fa6be2b4c68df6c6810230bd3a63a298ebd141"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -6191,7 +7964,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "73a398a11ec96430150711799c81778d9d05fb67c52a643652e34da436ac9da7"
+        "planHash": "73a398a11ec96430150711799c81778d9d05fb67c52a643652e34da436ac9da7",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "73a398a11ec96430150711799c81778d9d05fb67c52a643652e34da436ac9da7"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -6391,7 +8174,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "ccd4c88948b377cc071a4ad2e8b67273f2d239615cf1ebd118bd52ec73f4e0bb"
+        "planHash": "ccd4c88948b377cc071a4ad2e8b67273f2d239615cf1ebd118bd52ec73f4e0bb",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "ccd4c88948b377cc071a4ad2e8b67273f2d239615cf1ebd118bd52ec73f4e0bb"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -6595,7 +8388,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "8d88d7e90ddf67abef84fe6e5562faf199ed958ec9aa2884c12d032b59a72953"
+        "planHash": "8d88d7e90ddf67abef84fe6e5562faf199ed958ec9aa2884c12d032b59a72953",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "8d88d7e90ddf67abef84fe6e5562faf199ed958ec9aa2884c12d032b59a72953"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -6792,7 +8595,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "137605bb5880f94334f9e8f146145c437df7300d253e7f01c3c458af7f594a87"
+        "planHash": "137605bb5880f94334f9e8f146145c437df7300d253e7f01c3c458af7f594a87",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "137605bb5880f94334f9e8f146145c437df7300d253e7f01c3c458af7f594a87"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -7283,7 +9096,17 @@
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable.",
           "Contradiction analysis could not run against the attached KB snapshot with this plan staged."
         ],
-        "planHash": "9dde2777df1301fcbdeabe2ace3bab6422138b745ffc8def989f0c5cddcc3a13"
+        "planHash": "9dde2777df1301fcbdeabe2ace3bab6422138b745ffc8def989f0c5cddcc3a13",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "9dde2777df1301fcbdeabe2ace3bab6422138b745ffc8def989f0c5cddcc3a13"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -7408,7 +9231,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "f5d0489e5bffd9d688303e01accd2e703a6f9bea2801a2a3f40aaf42be1a9cf0"
+        "planHash": "f5d0489e5bffd9d688303e01accd2e703a6f9bea2801a2a3f40aaf42be1a9cf0",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "f5d0489e5bffd9d688303e01accd2e703a6f9bea2801a2a3f40aaf42be1a9cf0"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -7597,7 +9430,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "94017fcddb799f3a0613cb8e9b0d0ae8ae1e701d52e10fd749f0d91c5557a429"
+        "planHash": "94017fcddb799f3a0613cb8e9b0d0ae8ae1e701d52e10fd749f0d91c5557a429",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "94017fcddb799f3a0613cb8e9b0d0ae8ae1e701d52e10fd749f0d91c5557a429"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -8225,7 +10068,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "395afe99af8f26ce13c7a234b125355be20ef856b49109225babeeba6300997d"
+        "planHash": "395afe99af8f26ce13c7a234b125355be20ef856b49109225babeeba6300997d",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "395afe99af8f26ce13c7a234b125355be20ef856b49109225babeeba6300997d"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -9115,7 +10968,17 @@
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable.",
           "Contradiction analysis could not run against the attached KB snapshot with this plan staged."
         ],
-        "planHash": "64afe59aa7e4216c4fcb38d86e81c7399eb86901d26745110cc4b20bcda4339f"
+        "planHash": "64afe59aa7e4216c4fcb38d86e81c7399eb86901d26745110cc4b20bcda4339f",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "64afe59aa7e4216c4fcb38d86e81c7399eb86901d26745110cc4b20bcda4339f"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -9318,7 +11181,17 @@
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable.",
           "Contradiction analysis could not run against the attached KB snapshot with this plan staged."
         ],
-        "planHash": "64afe59aa7e4216c4fcb38d86e81c7399eb86901d26745110cc4b20bcda4339f"
+        "planHash": "64afe59aa7e4216c4fcb38d86e81c7399eb86901d26745110cc4b20bcda4339f",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "64afe59aa7e4216c4fcb38d86e81c7399eb86901d26745110cc4b20bcda4339f"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -9521,7 +11394,17 @@
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable.",
           "Contradiction analysis could not run against the attached KB snapshot with this plan staged."
         ],
-        "planHash": "64afe59aa7e4216c4fcb38d86e81c7399eb86901d26745110cc4b20bcda4339f"
+        "planHash": "64afe59aa7e4216c4fcb38d86e81c7399eb86901d26745110cc4b20bcda4339f",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "64afe59aa7e4216c4fcb38d86e81c7399eb86901d26745110cc4b20bcda4339f"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -10990,7 +12873,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "dcd698121082d55830b0b9254645e76f9e32ee79f1e4d5dd13674dd6e60e204e"
+        "planHash": "dcd698121082d55830b0b9254645e76f9e32ee79f1e4d5dd13674dd6e60e204e",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "dcd698121082d55830b0b9254645e76f9e32ee79f1e4d5dd13674dd6e60e204e"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -11217,7 +13110,17 @@
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable.",
           "Contradiction check incomplete: Kibi could not compare this intent logically with current requirement REQ-u. Compare them (contradictionAnalysis.reviewCandidates) and send your verdicts in conflictReviews."
         ],
-        "planHash": "1f580b186be0a0bcf5c571cf70cd9275e33d3be9ce691f9a1a66c8fd69993ad6"
+        "planHash": "1f580b186be0a0bcf5c571cf70cd9275e33d3be9ce691f9a1a66c8fd69993ad6",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "1f580b186be0a0bcf5c571cf70cd9275e33d3be9ce691f9a1a66c8fd69993ad6"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -11414,7 +13317,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "e175882eed1f5355a6c7e522d30d1af157b7acccc971c7e4b1477ab64bbd989d"
+        "planHash": "e175882eed1f5355a6c7e522d30d1af157b7acccc971c7e4b1477ab64bbd989d",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "e175882eed1f5355a6c7e522d30d1af157b7acccc971c7e4b1477ab64bbd989d"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -11624,6 +13537,7 @@
           "Semantic classifier shadow comparisons observed (1); canonical compile plan unchanged.",
           "Ontology pack shadow matches observed (1); canonical compile plan unchanged."
         ],
+        "planHash": "424a1e5b64c98db95629f029955ccdfdf6764c018ef9aa1948be8b4722b655c6",
         "capabilityPlugins": {
           "stamps": [
             {
@@ -11689,7 +13603,16 @@
             ]
           }
         },
-        "planHash": "424a1e5b64c98db95629f029955ccdfdf6764c018ef9aa1948be8b4722b655c6"
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "424a1e5b64c98db95629f029955ccdfdf6764c018ef9aa1948be8b4722b655c6"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -11887,6 +13810,7 @@
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable.",
           "Semantic classifier shadow comparisons observed (1); canonical compile plan unchanged."
         ],
+        "planHash": "710ddf664fc8b5c1cff550f356c49aea30e0ba5c446c506be660e337a899f6d4",
         "capabilityPlugins": {
           "stamps": [],
           "classification": {
@@ -11912,7 +13836,16 @@
             "shadowMatches": []
           }
         },
-        "planHash": "710ddf664fc8b5c1cff550f356c49aea30e0ba5c446c506be660e337a899f6d4"
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "710ddf664fc8b5c1cff550f356c49aea30e0ba5c446c506be660e337a899f6d4"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -12110,6 +14043,7 @@
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable.",
           "Ontology pack shadow matches observed (1); canonical compile plan unchanged."
         ],
+        "planHash": "e263e6560867602669113ecbcacfdf34da96d16861b5d3eae7d9d5466fb0ac56",
         "capabilityPlugins": {
           "stamps": [],
           "classification": null,
@@ -12127,7 +14061,16 @@
             ]
           }
         },
-        "planHash": "e263e6560867602669113ecbcacfdf34da96d16861b5d3eae7d9d5466fb0ac56"
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "e263e6560867602669113ecbcacfdf34da96d16861b5d3eae7d9d5466fb0ac56"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -12325,6 +14268,7 @@
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable.",
           "Capability plugins consulted: p/c."
         ],
+        "planHash": "22adf0f0c4e818228f63486d52565c5e1db83691c223899a9570ab643035e19d",
         "capabilityPlugins": {
           "stamps": [
             {
@@ -12345,7 +14289,16 @@
             "shadowMatches": []
           }
         },
-        "planHash": "22adf0f0c4e818228f63486d52565c5e1db83691c223899a9570ab643035e19d"
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "22adf0f0c4e818228f63486d52565c5e1db83691c223899a9570ab643035e19d"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -12540,7 +14493,17 @@
         ],
         "sourceWrites": [],
         "diagnostics": ["advisor warning"],
-        "planHash": "31fa018a52a9acfc445f178f424c9d3aaf37ca8d958c9d868268facb0345a333"
+        "planHash": "31fa018a52a9acfc445f178f424c9d3aaf37ca8d958c9d868268facb0345a333",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "31fa018a52a9acfc445f178f424c9d3aaf37ca8d958c9d868268facb0345a333"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -13425,7 +15388,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "0dd4963b9c1caa387223f0b8643f339b3c549586be0157a8807e820d149fe923"
+        "planHash": "0dd4963b9c1caa387223f0b8643f339b3c549586be0157a8807e820d149fe923",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "0dd4963b9c1caa387223f0b8643f339b3c549586be0157a8807e820d149fe923"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -13737,7 +15710,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose has a typed interpretation candidate; validate and persist it as a safe kibi.logic.v1 rule. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "c584983c34350b2f1d92f04289117d7545d87e9b1810485648de5c8b1efcafc7"
+        "planHash": "c584983c34350b2f1d92f04289117d7545d87e9b1810485648de5c8b1efcafc7",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "c584983c34350b2f1d92f04289117d7545d87e9b1810485648de5c8b1efcafc7"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [
@@ -14503,7 +16486,17 @@
         "diagnostics": [
           "Semantic advisor: Requirement prose appears to contain scalar, threshold, or cardinality logic that should be modeled with strict facts. Next action: call kb_model (mode requirement) before treating this requirement as Prolog-checkable."
         ],
-        "planHash": "124f6eba249b9884facfd2ada072859140f3ea5bce13bb84bf851ca9414b70c7"
+        "planHash": "124f6eba249b9884facfd2ada072859140f3ea5bce13bb84bf851ca9414b70c7",
+        "nextActions": [
+          {
+            "operation": "kb_apply_plan",
+            "input": {
+              "approvedPlanHash": "124f6eba249b9884facfd2ada072859140f3ea5bce13bb84bf851ca9414b70c7"
+            },
+            "reason": "Apply this ready plan once its steps are reviewed; the plan is kept by hash, so the hash alone applies it.",
+            "required": false
+          }
+        ]
       }
     },
     "searches": [

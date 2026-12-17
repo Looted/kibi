@@ -42,7 +42,7 @@ export const querySpec = {
   name: "kb_query",
   cliName: "query",
   description:
-    "Read entities from the KB with exact filters, or ask typed fact questions. Use for lookup by id, type, tags or sourceFile, and for precise questions about modeled facts: predicate facts by name with named arguments (predicate + where), property facts of a subject (subjectKey + propertyKey), the domain view of a subject (factKind 'subject' + subjectKey: its definition, broader and narrower subjects, every current requirement about it and the claims and scenarios on it), or the catalog of facts of one kind (factKind; 'predicate_schema' lists the predicates you can ask about with their argument names and constants). Typed answers return matching fact rows plus factQuery: the schema used, distinct counts, values that do exist when nothing matched, warnings about the question and the next call to make. Read-only. Tags filter by metadata tags only, not entity IDs.",
+    "Read entities with exact filters, or ask typed fact questions. Use for lookup by id, type, tags or sourceFile, and for precise questions about modeled facts: predicate facts (predicate + where), property facts of a subject (subjectKey + propertyKey), the domain view of a subject (factKind 'subject' + subjectKey), or the catalog of facts of one kind (factKind; 'predicate_schema' lists the predicates and their argument names). Typed answers return matching fact rows plus factQuery: the schema used, distinct counts, values that exist when nothing matched, warnings and the next call. Read-only. Tags filter by metadata tags only, not entity IDs.",
   businessInputSchema: {
     type: "object",
     properties: {
@@ -311,7 +311,7 @@ export const statusSpec = {
   name: "kb_status",
   cliName: "status",
   description:
-    "Report current branch, KB snapshot, freshness metadata, schema status, and a typed kibi.migration-plan.v2 action graph. Call it first to orient on a branch or after a failed call; use kb_check for validation findings and kb_coverage for proof status. Read-only status inspection with no mutation side effects; damaged stores are diagnosed without starting the engine.",
+    "Report current branch, KB snapshot, freshness metadata, schema status, and a typed kibi.migration-plan.v2 action graph. Call it first to orient on a branch or after a failed call; use kb_check for validation findings and kb_coverage for proof status. Read-only; damaged stores are diagnosed without starting the engine.",
   businessInputSchema: {
     type: "object",
     properties: { kb: KB_DEPENDENCY_INPUT_SCHEMA },

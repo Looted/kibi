@@ -2,7 +2,7 @@
 id: kibi-usage
 name: Kibi Usage
 description: "Load before changing code in a repository that has a `.kb/` folder or `kb_*` tools, and whenever a Kibi hook, check or write result leaves you unsure what to do next. Covers the change arc over MCP or the trusted local CLI: find the requirement that governs the code, edit, record a stated rule with kb_record, run the linked tests and the changed-files check, finish without asking, commit with the `.kb` files and Git-stages them yourself, plus partial-completion repair. Also use for knowledge base quality work: cleaning up or auditing a KB, clearing kibi check review findings (broad_requirement_review, multi_requirement_symbol_review, coarse_anchor_only_review, entity-context-missing), splitting a requirement that covers several behaviors, choosing which function owns a behavior, writing why a requirement exists, and retiring knowledge whose behavior is gone."
-version: 3.3.2
+version: 3.3.3
 kibiCompatibility: ">=1.0.0"
 tags:
   - kibi
@@ -41,8 +41,8 @@ resources:
 
 Kibi records what the code must do and why. These steps expand the brief
 every Kibi surface opens with. Ask the person only for a decision: a
-conflict with a recorded rule, a choice between behaviours, an exception,
-or wording of a rule that says more or less than theirs. Do the steps a
+request that would make a recorded rule false or defeat its why, a choice
+between behaviours, or wording of a rule that says more or less than theirs. Do the steps a
 Kibi result lists without asking, then report them.
 
 ## Interface Selection
@@ -80,10 +80,9 @@ Hook snippets (`resources/hook-snippets.md`) name the requirements a file
 implements, what they keep true, and their tests. Their rows are the
 rules of the code in view, not of the task: a rule governs only if its
 statement covers the request; name what differs when you ask. A request that
-would make a recorded requirement or ADR false (narrowing it or adding an
-exception counts; touching its code does not) is a question, not a task: name
-the rule and ask; change the code or the rule only when the person says so.
-Load `kibi-decisions` when a request conflicts with a rule.
+would make a recorded rule false or defeat its why is a question, not a task:
+name the rule and ask. A change its why allows past what the person said or
+its test checks is a task: make it, correct the record. Load `kibi-decisions` when a request conflicts with a rule.
 
 ## 3. Record
 

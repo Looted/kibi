@@ -272,3 +272,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b7803a564d94
+  - type: executable_for
+    from: SYM-test-kibi-source-quarantine-unit
+    to: TEST-kibi-check-source-quarantined
+    created_at: 2026-12-14T11:13:24.571Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9647595dfec7
+  - type: implements
+    from: SYM-workspace-router-workspace-router-unattached
+    to: REQ-mcp-launcher-routes-without-workspace
+    created_at: 2026-12-15T08:42:52.708Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f9cce5643eb1
+  - type: covered_by
+    from: SYM-workspace-router-workspace-router-unattached
+    to: TEST-mcp-launcher-routes-without-workspace
+    created_at: 2026-12-15T08:42:52.728Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e97593e4acba

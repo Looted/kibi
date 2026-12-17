@@ -1053,12 +1053,13 @@ The system must greet the user by name.
       });
       const output = `${result.stdout}${result.stderr}`;
 
-      expect(result.status, output).not.toBe(0);
+      // The staged requirement is quarantined and the sync still succeeds.
+      expect(result.status, output).toBe(0);
       expect(output).toContain(
-        ".kb/requirements/staged.md: proposition-complete ingestion failed",
+        ".kb/requirements/staged.md [INVENTORY_INGESTION_FAILED]",
       );
       expect(output).not.toContain(
-        ".kb/requirements/committed.md: proposition-complete ingestion failed",
+        ".kb/requirements/committed.md [INVENTORY_INGESTION_FAILED]",
       );
     },
     TEST_TIMEOUT_MS,

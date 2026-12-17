@@ -356,3 +356,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-86b0687e29f3
+  - type: verified_by
+    from: SCEN-kb-compile-firm-statement-needs-review
+    to: TEST-kb-compile-firm-statement-needs-review
+    created_at: 2026-12-11T15:47:26.585Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5435469b8b73
+  - type: assumes
+    from: SCEN-kb-compile-firm-statement-needs-review
+    to: FACT-compile-firm-statement-needs-review
+    created_at: 2026-12-11T15:47:26.642Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b097c79cebb9
+  - type: implements
+    from: SYM-telemetry-signals-telemetryQuarantineCount
+    to: REQ-kibi-sync-telemetry-quarantine
+    created_at: 2026-12-14T11:15:55.764Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ade473c5843b
+  - type: covered_by
+    from: SYM-telemetry-signals-telemetryQuarantineCount
+    to: TEST-kibi-sync-telemetry-quarantine
+    created_at: 2026-12-14T11:15:55.783Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-16c6cad84872
+  - type: covered_by
+    from: SYM-agent-core-firm-edit-code
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:38:12.282Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4e8cab7c2d08

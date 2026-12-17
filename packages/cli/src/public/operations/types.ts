@@ -1,3 +1,4 @@
+import type { InputRecovery } from "./input-recovery.js";
 import type { OperationContext } from "./runtime-types.js";
 export type { OperationContext };
 export type OperationName =
@@ -17,6 +18,7 @@ export type OperationName =
   | "kb_record"
   | "kb_validate_upsert"
   | "kb_delete"
+  | "kb_supersede"
   | "kb_check"
   | "kb_prepare_impact_review"
   | "kb_author_impact_review"
@@ -100,6 +102,12 @@ export interface OperationSpec<
   readonly cliName: string;
   readonly description: string;
   readonly businessInputSchema: Readonly<Record<string, unknown>>;
+  /**
+   * Input the operation accepts in a shape its schema does not advertise,
+   * and the placeholders of a retry built for a refused call. See
+   * {@link InputRecovery}.
+   */
+  readonly inputRecovery?: InputRecovery;
   readonly requiresProlog: boolean;
   readonly effects: readonly OperationEffect[];
   /**

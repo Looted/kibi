@@ -1,8 +1,10 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
-import { sourceExtractionRemediation } from "../../commands/sync/cache.js";
+import { toCacheKey } from "../../commands/sync/cache.js";
 import { discoverSourceFiles } from "../../commands/sync/discovery.js";
 import { processExtractions } from "../../commands/sync/extraction.js";
+import type { SourceQuarantine } from "../../commands/sync/quarantine.js";
+import { extractionQuarantine } from "../../commands/sync/quarantine.js";
 import { findUntrackedDocumentMatches } from "../../commands/sync/untracked-targets.js";
 import type {
   ExtractedRelationship,
@@ -13,6 +15,11 @@ import { parseListOfLists, parsePrologValue } from "../../prolog/codec.js";
 import { readAllShards } from "../../relationships/shards.js";
 import type { Violation } from "../check-types.js";
 import type { PrologPort } from "./runtime-types.js";
+import {
+  isGitWorkspace,
+  quarantinedEntityIds,
+  recordedQuarantine,
+} from "./source-quarantine.js";
 
 export type RelationshipParityRecord = Readonly<{
   type: string;
@@ -93,25 +100,6 @@ export function compareRelationshipParity(
   );
 }
 
-function isGitWorkspace(workspaceRoot: string): boolean {
-  let answer: string | undefined;
-  try {
-    answer = execFileSync(
-      "git",
-      ["-C", workspaceRoot, "rev-parse", "--is-inside-work-tree"],
-      {
-        encoding: "utf8",
-        // rationale: the streams only keep git's own complaint off the console
-        // Stryker disable next-line ArrayDeclaration
-        stdio: ["ignore", "pipe", "ignore"],
-      },
-    );
-  } catch {
-    // Outside a work tree git fails, which reads as no work tree.
-  }
-  return answer?.trim() === "true";
-}
-
 async function compiledRelationships(
   prolog: PrologPort,
 ): Promise<RelationshipParityRecord[]> {
@@ -169,17 +157,10 @@ function authoredRelationship(
 }
 
 /**
- * The repair that works for a source-discovery failure. There is no separate
- * receipt repair tool: a rewrite through kb_upsert republishes a receipt,
- * and `kibi branch recover` retires receipts of files removed on purpose.
+ * The repair that works for a source-discovery failure: a receipt path that
+ * escapes the workspace, the one discovery refusal that quarantines nothing.
  */
-function sourceDiscoverySuggestion(message: string): string {
-  if (/Pending source hash drift/.test(message)) {
-    return "A pending-source receipt no longer matches its untracked file. Rewrite that entity with kb_upsert (its current title and status are enough) so the receipt is republished against the file's current bytes, or 'git add' the file to retire the receipt; then rerun kb_check. Do not ignore missing authored inputs.";
-  }
-  if (/Pending source is missing/.test(message)) {
-    return "A pending-source receipt binds an untracked file that no longer exists. If the file was deleted on purpose, run 'kibi branch recover --apply' to rebuild the branch KB from the sources that remain; otherwise restore the file (or rewrite the entity with kb_upsert); then rerun kb_check.";
-  }
+function sourceDiscoverySuggestion(): string {
   return "Repair the authored sources named in the message (restore or rewrite the entity with kb_upsert, or run 'kibi branch recover --apply' for sources removed on purpose), then rerun kb_check; do not ignore missing authored inputs.";
 }
 
@@ -188,11 +169,16 @@ export async function collectSourceRelationshipParityViolations(
   prolog: PrologPort,
 ): Promise<Violation[]> {
   if (!isGitWorkspace(workspaceRoot)) return [];
+  // Sources sync quarantines (a pending file that drifted or is gone, a file
+  // that fails extraction, a requirement whose inventory fails) are reported
+  // by source-quarantined; parity judges the sources that compile.
+  const quarantined: SourceQuarantine[] = [];
   let discovery: Awaited<ReturnType<typeof discoverSourceFiles>>;
   try {
     discovery = await discoverSourceFiles(workspaceRoot, {
       trackedOnly: true,
       consumeTrackedPendingReceipts: false,
+      quarantined,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -201,7 +187,7 @@ export async function collectSourceRelationshipParityViolations(
         rule: "source-relationship-parity",
         entityId: "source-discovery",
         description: `Authored relationship parity could not establish a complete source view: ${message}`,
-        suggestion: sourceDiscoverySuggestion(message),
+        suggestion: sourceDiscoverySuggestion(),
         evidence: {
           direction: "source_discovery",
           message,
@@ -215,28 +201,20 @@ export async function collectSourceRelationshipParityViolations(
     true,
     workspaceRoot,
   );
-  // A source sync cannot extract is missing from the compiled KB with every
-  // entity and relationship it declares: one blocking finding per file names
-  // it, the extraction error and the fix.
-  if (extraction.errors.length > 0) {
-    return extraction.errors.map(({ file, message }) => {
-      const relative = path
-        .relative(workspaceRoot, file)
-        .replaceAll(path.sep, "/");
-      return {
-        rule: "source-relationship-parity",
-        entityId: relative,
-        source: relative,
-        description: `${relative} cannot be compiled, so the entities and relationships it declares are missing from the KB: ${message}`,
-        suggestion: `${sourceExtractionRemediation(relative, message)} Then rerun kb_check.`,
-        evidence: {
-          direction: "source_extraction",
-          file: relative,
-          error: message,
-        },
-      };
-    });
+  for (const { file, message } of extraction.errors) {
+    quarantined.push(
+      extractionQuarantine(toCacheKey(workspaceRoot, file), message, undefined),
+    );
   }
+  // A relationship with an endpoint in a quarantined source is blocked by
+  // that quarantine, not a parity gap of its own.
+  const quarantinedIds = quarantinedEntityIds(
+    workspaceRoot,
+    quarantined.concat(recordedQuarantine(workspaceRoot)),
+  );
+  const outsideQuarantine = (relationship: RelationshipParityRecord): boolean =>
+    !quarantinedIds.has(relationship.from) &&
+    !quarantinedIds.has(relationship.to);
 
   const duplicates = duplicateEntityViolations(
     workspaceRoot,
@@ -261,7 +239,10 @@ export async function collectSourceRelationshipParityViolations(
 
   return explainUntrackedEndpoints(
     workspaceRoot,
-    compareRelationshipParity(authored, await compiledRelationships(prolog)),
+    compareRelationshipParity(
+      authored.filter(outsideQuarantine),
+      (await compiledRelationships(prolog)).filter(outsideQuarantine),
+    ),
   );
 }
 

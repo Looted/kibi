@@ -26,15 +26,15 @@ id: TEST-proof-vscode-focus-command
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-bd0d5cfa223e904fe807855b
+    receipt_id: PR-0f64fae0aff0ac0fe20e2287
     test_id: TEST-proof-vscode-focus-command
     scope: unit
     outcome: passed
-    code_snapshot: 2bc97b12e9d01a44e918c311f070f56100e363a559878c842137f11289060215
+    code_snapshot: 3b48ec20b546353a08268ef73d8f23655891bb0daeb5d73ea01858404caaca01
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-10T04:49:59.434Z'
-    finished_at: '2026-12-10T05:07:52.455Z'
-    artifact_digest: 5eca9aedb1d7af2ba2ff2ed42272ed9507895dccc59c0960e67b8123ed463651
+    started_at: '2026-12-16T04:46:35.329Z'
+    finished_at: '2026-12-16T05:04:32.961Z'
+    artifact_digest: e923f3ca80424ee20f79674b243b77f2d7f1a91f534220a26934ff2fded6becd
     contract_hash: f3a6a1dedfb9cc2eb9688ee78b7ef0cc27ca133a898b799828d3acd077f5aad5
     binding_hash: 9574f668572d16bd3d6f6676893d8be82a67e4a1ead8d45821138bcd5b715787
     fingerprint: 93e3a3711b47f9216ee76482d57183ce542adc71f6f8cd81bd645beb848fc489

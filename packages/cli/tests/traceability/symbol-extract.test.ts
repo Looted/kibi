@@ -584,7 +584,9 @@ describe("symbol-extract (cache and failure branches)", () => {
       getEnd: () => 4,
       getFullText: () =>
         "// implements: REQ-INLINE\nexport function fnWithInlineReq() {}",
-      getJsDocs: () => [{ getFullText: () => "/** ignored */" }],
+      getJsDocs: () => [
+        { getFullText: () => "/** ignored */", getStart: () => 1 },
+      ],
     };
     const brokenFunction = {
       isExported: () => true,
@@ -601,7 +603,9 @@ describe("symbol-extract (cache and failure branches)", () => {
       getStart: () => 5,
       getEnd: () => 8,
       getText: () => "export class ManifestClass {}",
-      getJsDocs: () => [{ getFullText: () => "/** docs */" }],
+      getJsDocs: () => [
+        { getFullText: () => "/** docs */", getStart: () => 5 },
+      ],
     };
     const brokenClass = {
       isExported: () => true,

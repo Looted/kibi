@@ -29,7 +29,8 @@
  * recorded contradiction, or a requirement that supersedes this one).
  *
  * Commits whose Conventional Commits type says they change no behaviour
- * (chore, style, refactor, ci, build, docs, test) are not counted. Every Git
+ * (chore, style, refactor, ci, build, docs, test) are not counted, nor are
+ * commits that only rename identifiers in the code. Every Git
  * failure reads as "nothing known": this never blocks and never throws.
  */
 
@@ -37,6 +38,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { readCodeContradictions } from "./code-contradictions.js";
+import { detectNameRenames, renameWords } from "./declaration-names.js";
 import {
   firmEditStatementHash,
   readRequirementStatement,
@@ -186,6 +188,8 @@ function changesSince(
     const [commit, date, subject = ""] = header.split("\x1f");
     if (!commit || !date || NO_BEHAVIOUR.test(subject)) continue;
     const lines = changedCodeLines(body);
+    // A commit that only renames identifiers in the code leaves its behaviour as it was.
+    if (onlyRenamesIdentifiers(workspaceRoot, commit, body)) continue;
     // A change counts for this requirement only when its changed code shares a term with the statement: a
     // commit that changed one field of a shared symbol leaves the requirements about its other fields alone.
     if (
@@ -203,6 +207,81 @@ function changesSince(
     });
   }
   return changes;
+}
+
+/** Most files of a commit read to find the names it renamed. */
+const RENAME_FILES = 20;
+
+/** `path` of a commit as it was before the commit (`before`) and after it, with each file's text. */
+function commitFileTexts(
+  workspaceRoot: string,
+  commit: string,
+): { before: string[]; after: string[] } | undefined {
+  const listed = git(workspaceRoot, [
+    "show",
+    "--name-status",
+    "--format=",
+    "-M",
+    commit,
+  ]);
+  if (listed === undefined) return undefined;
+  const before: string[] = [];
+  const after: string[] = [];
+  for (const row of listed
+    .split("\n")
+    .filter((line) => line.trim() !== "")
+    .slice(0, RENAME_FILES)) {
+    const [status = "", from = "", to = from] = row.split("\t");
+    const old = status.startsWith("A")
+      ? ""
+      : git(workspaceRoot, ["show", `${commit}^:${from}`]);
+    const now = status.startsWith("D")
+      ? ""
+      : git(workspaceRoot, ["show", `${commit}:${to}`]);
+    if (old === undefined || now === undefined) return undefined;
+    before.push(old);
+    after.push(now);
+  }
+  return { before, after };
+}
+
+/**
+ * True when a commit's changes to the code are the same once the names it
+ * renamed (functions, constants, classes, methods and helpers in any file the
+ * commit touches) are written as their new names: removed lines, with each
+ * old name replaced, equal the added lines. A commit that also changes
+ * anything else is not a rename.
+ */
+function onlyRenamesIdentifiers(
+  workspaceRoot: string,
+  commit: string,
+  patch: readonly string[],
+): boolean {
+  const { added, removed } = patchSides(patch);
+  if (added.length === 0 || removed.length === 0) return false;
+  const texts = commitFileTexts(workspaceRoot, commit);
+  if (texts === undefined) return false;
+  const renames = detectNameRenames(texts.before, texts.after);
+  if (renames.length === 0) return false;
+  const mapped = removed.map((line) => renameWords(line, renames));
+  return (
+    plainCode(mapped) !== plainCode(removed) &&
+    plainCode(mapped) === plainCode(added)
+  );
+}
+
+/** The added lines and the removed lines of a patch, each only where they hold code. */
+function patchSides(patch: readonly string[]): {
+  added: string[];
+  removed: string[];
+} {
+  const side = (mark: string) =>
+    changedCodeLines(
+      patch.filter(
+        (line) => line.startsWith(mark) && !/^(\+\+\+|---)( |$)/.test(line),
+      ),
+    );
+  return { added: side("+"), removed: side("-") };
 }
 
 /** The added and removed lines of a patch that hold code, not only a comment or whitespace. */
@@ -343,14 +422,7 @@ function plainCode(lines: readonly string[]): string {
  * ignored, or the same lines in another order, or only comments and blank lines.
  */
 function isFormattingOnly(patch: readonly string[]): boolean {
-  const side = (mark: string) =>
-    changedCodeLines(
-      patch.filter(
-        (line) => line.startsWith(mark) && !/^(\+\+\+|---)( |$)/.test(line),
-      ),
-    );
-  const added = side("+");
-  const removed = side("-");
+  const { added, removed } = patchSides(patch);
   if (added.length === 0 && removed.length === 0) return true;
   if (plainCode(added) === plainCode(removed)) return true;
   const sorted = (lines: readonly string[]) =>

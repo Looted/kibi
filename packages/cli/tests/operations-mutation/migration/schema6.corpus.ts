@@ -31,6 +31,7 @@ const plan = (
   requirementId: id,
   path: `.kb/requirements/${id}.md`,
   errors: [`${id} drifted`],
+  derived: false,
   safe,
   reasons: safe ? [] : [`${id} grounding is orphaned`, "second reason"],
   summary: {

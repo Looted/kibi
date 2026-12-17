@@ -2,11 +2,21 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-import { clipClause, clipClauseAtLeast } from "./assumption-text.js";
+import {
+  clipClause,
+  clipClauseAtLeast,
+  conditionRoom,
+  describeStillRestedOn,
+} from "./assumption-text.js";
 import { type ShellGrep, type ShellRead, readText } from "./bash-command.js";
 import { describeCodeChangeShort } from "./code-drift.js";
 import { isConfigurationFile, settingKeys } from "./config-settings.js";
+import {
+  type DownstreamCandidate,
+  downstreamFirmRequirements,
+} from "./downstream-consumers.js";
 import { type IndexedSymbol, purposeSentence } from "./knowledge-index.js";
+import { missingReasonAsk } from "./reason-text.js";
 
 export { purposeSentence };
 import {
@@ -19,6 +29,7 @@ import {
   focusedSymbols,
   implementedRequirementIds,
   isRetiredStatus,
+  symbolNamesInView,
 } from "./snippets.js";
 
 /**
@@ -105,7 +116,15 @@ export type ReadContextInput = {
   sessionKey: string | undefined;
   /** Requirement ids a Kibi tool result already showed this session. */
   alreadyShown?: ReadonlySet<string> | undefined;
+  /**
+   * Firm requirements of code that imports a file in view (see
+   * `downstreamFirmRequirements`), named after the rows of the code itself.
+   */
+  downstream?: readonly ReadDownstream[] | undefined;
 };
+
+/** A downstream firm requirement and the file in view it was found for. */
+export type ReadDownstream = DownstreamCandidate & { readonly of: string };
 
 export type ReadContext = {
   text: string;
@@ -125,6 +144,8 @@ type Candidate = {
   via?: string;
   /** How many requirements the called symbol implements. */
   shared?: number;
+  /** The row is a firm requirement of code that consumes the code in view. */
+  downstream?: boolean;
   /** The row is reached through a setting key, not a call. */
   setting?: boolean;
   /** Words the requirement's title shares with the called name. */
@@ -146,7 +167,11 @@ function isFirm(summarize: Summarize, id: string): boolean {
 
 /** Whether a requirement records what it rests on. */
 function hasRestsOn(summarize: Summarize, id: string): boolean {
-  return (summarize(id).restsOn?.length ?? 0) > 0;
+  const summary = summarize(id);
+  return (
+    (summary.restsOn?.length ?? 0) > 0 ||
+    (summary.stillRestedOn?.length ?? 0) > 0
+  );
 }
 
 /** Symbols that hold at least one of the lines, with how many they hold. */
@@ -433,6 +458,8 @@ function calledMarker(summary: ReturnType<Summarize>): string {
 /** The reason a row keeps before anything optional, and the most it shows. */
 const MIN_ROW_WHY = 120;
 const MAX_ROW_WHY = 160;
+/** The reason a row falls back to when its assumption needs the room. */
+const SHORT_ROW_WHY = 60;
 /** Room a row gives its assumptions at least, when it has any. */
 const MIN_ROW_ASSUMPTIONS = 100;
 /** The title a row keeps when its room is short. */
@@ -442,7 +469,7 @@ const COMPACT_ROW_TITLE = 30;
 function withoutAssumptions(
   summary: ReturnType<Summarize>,
 ): ReturnType<Summarize> {
-  const { restsOn: _restsOn, ...rest } = summary;
+  const { restsOn: _restsOn, stillRestedOn: _stillRestedOn, ...rest } = summary;
   return rest;
 }
 
@@ -453,6 +480,10 @@ function rowHead(
   withPath: boolean,
   maxTitle: number,
 ): string {
+  if (candidate.downstream) {
+    const title = displayTitle(summary);
+    return `- ${summary.id}${calledMarker(summary)}${title ? `: ${truncate(title, maxTitle)}` : ""} — used by ${truncate(candidate.symbol, MAX_TITLE_SYMBOL)} (${path.basename(candidate.relativePath)})`;
+  }
   if (candidate.via) {
     const title = displayTitle(summary);
     return `- ${summary.id}${calledMarker(summary)}${title ? `: ${truncate(title, maxTitle)}` : ""} — via ${truncate(candidate.symbol, MAX_TITLE_SYMBOL)} (${path.basename(candidate.relativePath)})`;
@@ -489,38 +520,68 @@ function rowText(
       : summary.restsOn;
   const hasWhy = why !== undefined;
   const floor = hasWhy ? clipClauseAtLeast(why, MIN_ROW_WHY, MAX_ROW_WHY) : "";
+  // What a row rests on is worth more than the reason's length: when the
+  // condition does not fit beside the whole floor, a shorter floor is tried.
+  const shortFloor = hasWhy ? clipClause(why, SHORT_ROW_WHY) : "";
+  const floors =
+    shortFloor.length < floor.length ? [floor, shortFloor] : [floor];
   const whyCost = hasWhy ? "; why: ".length : 0;
   const heads = [
     rowHead(candidate, summary, withPath, MAX_ROW_TITLE),
     rowHead(candidate, summary, false, COMPACT_ROW_TITLE),
   ];
+  const wanted = restsOn !== undefined && restsOn.length > 0;
+  const closedRests =
+    isRetiredStatus(summary.status) || summary.supersededBy !== undefined
+      ? undefined
+      : summary.stillRestedOn;
+  const needed = wanted
+    ? conditionRoom(restsOn, {
+        cuedOnly: true,
+        ...(why !== undefined ? { why } : {}),
+      })
+    : 0;
   for (const head of heads) {
-    const base = head.length + whyCost + floor.length;
-    if (base > hard) continue;
-    const wanted = restsOn !== undefined && restsOn.length > 0;
-    // What a row rests on needs room for a clause, not a stub.
-    if (wanted && hard - base < MIN_ROW_ASSUMPTIONS) continue;
-    const assumptions = wanted
-      ? describeAssumptions(restsOn, {
-          cuedOnly: true,
-          ...(why !== undefined ? { why } : {}),
-          maxChars: Math.min(
-            hard - base,
-            Math.max(room - base, MIN_ROW_ASSUMPTIONS),
-          ),
-        })
-      : "";
-    // A row that cannot show what it rests on is left to a roomier event.
-    if (wanted && assumptions === "") continue;
-    const spare = Math.min(room, hard) - base - assumptions.length;
-    const wider =
-      hasWhy && spare > 0
-        ? clipClause(why, Math.min(MAX_ROW_WHY, floor.length + spare))
-        : floor;
-    const reason = hasWhy
-      ? `; why: ${wider.length > floor.length ? wider : floor}`
-      : "";
-    return `${head}${assumptions}${reason}`;
+    for (const [attempt, floorText] of floors.entries()) {
+      const base = head.length + whyCost + floorText.length;
+      if (base > hard) continue;
+      // What a row rests on needs room for a clause, not a stub.
+      if (wanted && hard - base < MIN_ROW_ASSUMPTIONS) continue;
+      if (wanted && hard - base < needed && attempt < floors.length - 1)
+        continue;
+      const assumptions = wanted
+        ? describeAssumptions(restsOn, {
+            cuedOnly: true,
+            ...(why !== undefined ? { why } : {}),
+            maxChars: Math.min(
+              hard - base,
+              Math.max(room - base, MIN_ROW_ASSUMPTIONS, needed),
+            ),
+          })
+        : "";
+      // A row that cannot show what it rests on is left to a roomier event.
+      if (wanted && assumptions === "") continue;
+      // What a closed predecessor rested on goes before a longer reason.
+      const closed = describeStillRestedOn(closedRests, {
+        maxChars: hard - base - assumptions.length,
+      });
+      if (
+        closedRests !== undefined &&
+        closed === "" &&
+        attempt < floors.length - 1
+      )
+        continue;
+      const spare =
+        Math.min(room, hard) - base - assumptions.length - closed.length;
+      const wider =
+        hasWhy && spare > 0
+          ? clipClause(why, Math.min(MAX_ROW_WHY, floorText.length + spare))
+          : floorText;
+      const reason = hasWhy
+        ? `; why: ${wider.length > floorText.length ? wider : floorText}`
+        : "";
+      return `${head}${assumptions}${closed}${reason}`;
+    }
   }
   return undefined;
 }
@@ -549,8 +610,24 @@ export function orderCalled(
 
 /** The one-line id list a busy whole file gets in place of its rows. */
 export function busyLine(view: ReadView, ids: readonly string[]): string {
-  const line = `- ${view.relativePath} implements ${ids.length} requirements: ${ids.join(", ")}; reading a line range narrows them to the code in view.`;
-  return truncate(line, MAX_BUSY_LINE);
+  const prefix = `- ${view.relativePath} implements ${ids.length} requirements: `;
+  const suffix = "; reading a line range narrows them to the code in view.";
+  const full = `${prefix}${ids.join(", ")}${suffix}`;
+  if (full.length <= MAX_BUSY_LINE) return full;
+  // Over budget: drop trailing ids, never the narrowing suffix.
+  const kept: string[] = [];
+  for (const id of ids) {
+    const remaining = ids.length - (kept.length + 1);
+    const tail = remaining > 0 ? ` (+${remaining} more)${suffix}` : suffix;
+    if (`${prefix}${[...kept, id].join(", ")}${tail}`.length > MAX_BUSY_LINE)
+      break;
+    kept.push(id);
+  }
+  if (kept.length === 0)
+    return truncate(`${prefix}+${ids.length} more${suffix}`, MAX_BUSY_LINE);
+  const remaining = ids.length - kept.length;
+  const tail = remaining > 0 ? ` (+${remaining} more)${suffix}` : suffix;
+  return `${prefix}${kept.join(", ")}${tail}`;
 }
 
 /** What {@link appendRows} reads and extends while an event's rows are built. */
@@ -708,6 +785,23 @@ export function readContext(input: ReadContextInput): ReadContext | undefined {
   const withPath =
     new Set(input.views.map((view) => view.relativePath)).size > 1;
 
+  // A firm requirement without a recorded reason asks for the person's in
+  // one line after the rows: its room is kept back from the rows, so a full
+  // event does not lose the ask.
+  const lacksReason = (id: string): boolean => {
+    const shown = summarize(id);
+    return shown.firmness === "firm" && shown.why?.recorded === false;
+  };
+  const askable = [
+    ...new Set(
+      [...candidates, ...called, ...(input.downstream ?? [])]
+        .map((candidate) => candidate.id)
+        .filter(lacksReason),
+    ),
+  ];
+  const reserved = missingReasonAsk(askable);
+  const askRoom = reserved === undefined ? 0 : reserved.length + 1;
+
   const lines: string[] = [HEADER];
   const ids: string[] = [];
   const paths = new Set<string>();
@@ -721,7 +815,7 @@ export function readContext(input: ReadContextInput): ReadContext | undefined {
     ledger,
     rowsShown: 0,
     perEvent,
-    eventChars,
+    eventChars: eventChars - askRoom,
     withPath,
     seen,
     lines,
@@ -749,7 +843,7 @@ export function readContext(input: ReadContextInput): ReadContext | undefined {
   for (const { view, ids: busyIds } of busy) {
     if (ledger.rows + rows >= MAX_SESSION_ROWS) break;
     const line = busyLine(view, busyIds);
-    const length = fixed(line.length + 1);
+    const length = fixed(line.length + 1) + askRoom;
     if (
       length > MAX_WHOLE_FILE_EVENT_CHARS ||
       ledger.chars + length > MAX_SESSION_CHARS
@@ -766,7 +860,23 @@ export function readContext(input: ReadContextInput): ReadContext | undefined {
     paths.add(view.relativePath);
     rows++;
   }
+  // Firm requirements of code that consumes the code in view come last, so
+  // they take only the room the code's own rows leave.
+  rows += appendRows(
+    (input.downstream ?? []).map((hit) => ({
+      id: hit.id,
+      symbol: hit.symbol,
+      relativePath: hit.relativePath,
+      firmFocus: false,
+      via: hit.of,
+      downstream: true,
+    })),
+    { ...state, rowsShown: rows },
+  );
   if (rows === 0) return undefined;
+  // The ask names only the requirements whose rows were shown.
+  const ask = missingReasonAsk(ids.filter(lacksReason));
+  if (ask !== undefined) lines.push(ask);
   // The hint goes only where it still fits; rows come first.
   const withHint = fixed((hint?.length ?? 0) + 1);
   if (
@@ -1177,7 +1287,8 @@ export function hookReadRows(
   input: HookRowsInput,
 ): ReadContext | undefined {
   const views = resolveReadViews(reads, input);
-  if (views.length === 0) return undefined;
+  const downstream = downstreamForReads(reads, input);
+  if (views.length === 0 && downstream.length === 0) return undefined;
   const alreadyShown = new Set(input.shownIds ?? []);
   for (const view of views)
     if (
@@ -1196,7 +1307,46 @@ export function hookReadRows(
     stateDir: input.stateDir,
     sessionKey: input.sessionKey,
     alreadyShown,
+    downstream,
   });
+}
+
+/** Most downstream rows one read event names. */
+const MAX_DOWNSTREAM_ROWS = 2;
+
+/**
+ * Firm requirements of code that imports a file the reads open directly
+ * (not a search or a directory), at most {@link MAX_DOWNSTREAM_ROWS}.
+ */
+function downstreamForReads(
+  reads: readonly ShellRead[],
+  input: HookRowsInput,
+): ReadDownstream[] {
+  const found: ReadDownstream[] = [];
+  const seen = new Set<string>();
+  const opened = new Set<string>();
+  for (const read of reads) {
+    if (read.directory || read.grep) continue;
+    const relative = relativeTo(input.workspaceRoot, read.absolute);
+    if (relative === undefined || opened.has(relative)) continue;
+    opened.add(relative);
+    if (!input.isSource(relative) || !(input.admits?.(relative) ?? true))
+      continue;
+    for (const hit of downstreamFirmRequirements({
+      workspaceRoot: input.workspaceRoot,
+      relativePath: relative,
+      files: input.files,
+      summarize: input.summarize,
+      maxResults: MAX_DOWNSTREAM_ROWS,
+      inView: symbolNamesInView(input.files[relative] ?? [], read.focus),
+    })) {
+      if (seen.has(hit.id)) continue;
+      seen.add(hit.id);
+      found.push({ ...hit, of: relative });
+      if (found.length >= MAX_DOWNSTREAM_ROWS) return found;
+    }
+  }
+  return found;
 }
 
 /**
@@ -1236,4 +1386,204 @@ export function searchToolRead(search: {
       word: false,
     },
   };
+}
+
+/** Most other requirements a result lists for the code path of a firm one. */
+export const MAX_OTHER_RULES = 5;
+
+/** Characters the listing may take in a result, rows included. */
+export const MAX_OTHER_RULES_CHARS = 1500;
+
+const MAX_OTHER_STATEMENT = 110;
+const MAX_OTHER_REASON = 130;
+
+/** How the code path of a firm requirement reaches another requirement. */
+export type OtherRuleVia = {
+  /**
+   * `same_file`: a symbol in the same file as the firm requirement's code
+   * implements it. `call`: code of the firm requirement calls a symbol that
+   * implements it. `setting`: that code reads a setting it is linked to.
+   */
+  kind: "same_file" | "call" | "setting";
+  symbol: string;
+  file: string;
+};
+
+/** A current requirement on the same code path as a firm one. */
+export type OtherRule = {
+  id: string;
+  firmness?: string;
+  /** The statement, cut to a line. */
+  statement: string;
+  /** The purpose sentence of its recorded reason; absent when none is recorded. */
+  reason?: string;
+  via: OtherRuleVia;
+};
+
+export type OtherRulesInput = {
+  workspaceRoot: string;
+  /** The firm requirements whose code path is listed. */
+  requirementIds: readonly string[];
+  /** Workspace-relative source file -> symbols with relationships. */
+  files: Readonly<Record<string, readonly IndexedSymbol[]>>;
+  summarize: Summarize;
+};
+
+/** True for a symbol of the firm requirements' code, and for lines it holds. */
+function ownLines(
+  symbols: readonly IndexedSymbol[],
+  own: ReadonlySet<string>,
+): (line: number) => boolean {
+  const ranges = symbols
+    .filter((symbol) => symbol.implements.some((id) => own.has(id)))
+    .map((symbol) =>
+      symbol.line === undefined
+        ? undefined
+        : { start: symbol.line, end: symbol.endLine ?? symbol.line },
+    );
+  // A symbol without coordinates stands for the whole file.
+  if (ranges.some((range) => range === undefined)) return () => true;
+  return (line) =>
+    ranges.some(
+      (range) =>
+        range !== undefined && range.start <= line && line <= range.end,
+    );
+}
+
+/**
+ * The other current requirements on the code path of firm requirements, best
+ * first, at most MAX_OTHER_RULES within MAX_OTHER_RULES_CHARS: those
+ * implemented by symbols in the same files as the firm requirements' symbols
+ * (ranked as the rows of a whole file are: most symbols, firm, then what the
+ * requirement rests on), then those the firm requirements' code calls or
+ * reads settings for (ranked as the rows of called symbols are). A setting the
+ * firm requirement's own symbols read comes before the rest of the file, and
+ * one that other code of the same files reads comes last. A row that
+ * does not fit loses its reason, then the listing ends.
+ */
+export function otherRulesOnCodePath(input: OtherRulesInput): OtherRule[] {
+  const own = new Set(input.requirementIds);
+  const sameFile: Candidate[] = [];
+  const called: Candidate[] = [];
+  // Settings read by code of these files outside the firm requirements' own
+  // symbols: a requirement linked only to the setting is still on the path.
+  const elsewhere: Candidate[] = [];
+  const index = calledIndex(input.files, input.workspaceRoot);
+  for (const [file, symbols] of Object.entries(input.files)) {
+    if (!symbols.some((symbol) => symbol.implements.some((id) => own.has(id))))
+      continue;
+    sameFile.push(
+      ...wholeFileCandidates(
+        { relativePath: file, symbols },
+        input.summarize,
+      ).filter((candidate) => !own.has(candidate.id)),
+    );
+    const content = viewText(path.join(input.workspaceRoot, file));
+    const calls = calledSymbols(
+      index,
+      file,
+      symbols,
+      content,
+      ownLines(symbols, own),
+    );
+    called.push(
+      ...calledCandidates(
+        { relativePath: file, symbols, called: calls },
+        input.summarize,
+      ).filter((candidate) => !own.has(candidate.id)),
+    );
+    const everywhere = calledSymbols(
+      index,
+      file,
+      symbols,
+      content,
+      () => true,
+    ).filter(
+      (reached) =>
+        reached.kind === "setting" &&
+        !calls.some((own) => own.name === reached.name),
+    );
+    elsewhere.push(
+      ...calledCandidates(
+        { relativePath: file, symbols, called: everywhere },
+        input.summarize,
+      ).filter((candidate) => !own.has(candidate.id)),
+    );
+  }
+  const ordered = orderCalled(called, input.summarize);
+  const rules: OtherRule[] = [];
+  let used = 0;
+  for (const candidate of [
+    // A setting read by the firm requirement's own code is the surest link.
+    ...ordered.filter((candidate) => candidate.setting === true),
+    ...sameFile,
+    ...ordered.filter((candidate) => candidate.setting !== true),
+    ...orderCalled(elsewhere, input.summarize),
+  ]) {
+    if (rules.length >= MAX_OTHER_RULES) break;
+    if (rules.some((rule) => rule.id === candidate.id)) continue;
+    const summary = input.summarize(candidate.id);
+    const reason = firstSentence(summary);
+    const rule: OtherRule = {
+      id: candidate.id,
+      ...(summary.firmness === undefined ? {} : { firmness: summary.firmness }),
+      statement: clipClause(
+        (summary.statement ?? displayTitle(summary) ?? candidate.id)
+          .replace(/\s+/g, " ")
+          .trim(),
+        MAX_OTHER_STATEMENT,
+      ),
+      ...(reason === undefined
+        ? {}
+        : { reason: clipClause(reason, MAX_OTHER_REASON) }),
+      via: {
+        kind:
+          candidate.via === undefined
+            ? "same_file"
+            : candidate.setting === true
+              ? "setting"
+              : "call",
+        symbol: candidate.symbol,
+        file: candidate.relativePath,
+      },
+    };
+    const fits = (row: OtherRule) =>
+      used + otherRuleLine(row).length + 1 <= MAX_OTHER_RULES_CHARS;
+    if (fits(rule)) {
+      rules.push(rule);
+      used += otherRuleLine(rule).length + 1;
+      continue;
+    }
+    const { reason: _dropped, ...bare } = rule;
+    if (!fits(bare)) break;
+    rules.push(bare);
+    used += otherRuleLine(bare).length + 1;
+  }
+  return rules;
+}
+
+/** One listed requirement as a line: id, statement, reason and how the code path reaches it. */
+export function otherRuleLine(rule: OtherRule): string {
+  const where =
+    rule.via.kind === "same_file"
+      ? `same file as ${rule.via.symbol} (${rule.via.file})`
+      : `${rule.via.kind === "setting" ? "setting read" : "called"}: ${rule.via.symbol} (${rule.via.file})`;
+  const firm = rule.firmness === "firm" ? " [firm]" : "";
+  return `- ${rule.id}${firm}: ${rule.statement}; why: ${rule.reason ?? "no reason recorded"} (${where})`;
+}
+
+/**
+ * The line that asks for one question: the change touches several rules on
+ * one code path, and the person is asked once about all of them, not once
+ * per rule.
+ */
+export function otherRulesQuestion(rules: readonly OtherRule[]): string {
+  return `Ask the person one question that names every requirement here the change touches (${rules.map((rule) => rule.id).join(", ")}), together with the firm one; not one question per rule.`;
+}
+
+/** The listing of other requirements as text, with the question to ask; empty for none. */
+export function describeOtherRules(rules: readonly OtherRule[]): string {
+  return rules.length === 0
+    ? ""
+    : `Other current requirements on the same code path:\n${rules.map(otherRuleLine).join("\n")}\n${otherRulesQuestion(rules)}`;
 }

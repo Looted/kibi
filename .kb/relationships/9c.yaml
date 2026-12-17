@@ -332,3 +332,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fa1ba70aa885
+  - type: requires_property
+    from: REQ-search-shows-earlier-reasons
+    to: FACT-PROP-search-shows-earlier-reasons
+    created_at: 2026-12-15T16:34:24.400Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f8ccd264e70e
+  - type: constrains
+    from: REQ-search-shows-earlier-reasons
+    to: FACT-SUBJ-kibi-requirement-reason
+    created_at: 2026-12-15T16:34:24.423Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-931301019592
+  - type: specified_by
+    from: REQ-search-shows-earlier-reasons
+    to: SCEN-search-shows-earlier-reasons
+    created_at: 2026-12-15T16:34:35.684Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9b9425888e2c
+  - type: specified_by
+    from: REQ-search-shows-earlier-reasons
+    to: SCEN-NEG-search-shows-earlier-reasons
+    created_at: 2026-12-15T16:34:35.714Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aab72b0f8e37
+  - type: verified_by
+    from: REQ-search-shows-earlier-reasons
+    to: TEST-search-shows-earlier-reasons
+    created_at: 2026-12-15T16:34:35.734Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d14512862f4e
+  - type: covered_by
+    from: SYM-builtin-variable-declaration-start
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:39:17.492Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-13b69e334b1a
+  - type: implements
+    from: SYM-builtin-variable-declaration-start
+    to: REQ-kibi-plain-line-comment-classifier
+    created_at: 2026-12-16T13:57:57.921Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-482c75a771f5

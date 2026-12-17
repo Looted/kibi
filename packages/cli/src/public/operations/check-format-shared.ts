@@ -24,7 +24,11 @@ import { withoutQuotedStatement } from "../impact/requirement-statements.js";
 import { sharedAdviceOf } from "../impact/shared-advice.js";
 import type { OmittedViolations } from "./check-helpers.js";
 import type { MigrationPlan } from "./migration-plan.js";
-import { RESULT_BUDGET_CHARS, type ResultTruncation } from "./result-budget.js";
+import {
+  RESULT_BUDGET_CHARS,
+  RESULT_CEILING_CHARS,
+  type ResultTruncation,
+} from "./result-budget.js";
 import type { SymbolDebt } from "./symbol-debt.js";
 
 export interface CheckDiagnostic {
@@ -198,6 +202,36 @@ const GROUP_ENTITY_IDS_SHOWN = 20;
 const sizeOf = (value: unknown) => JSON.stringify(value).length;
 
 /**
+ * What a result that keeps its full plan may take. Past it the result would
+ * be refused at the ceiling after the check ran, losing all of its work, so
+ * the plan is summarized instead; the margin is for what is added after the
+ * cut (symbol debt counts, tags).
+ */
+const KEPT_PLAN_RESULT_CHARS = RESULT_CEILING_CHARS - 4_000;
+
+const PLAN_LEFT_OUT_HINT =
+  "The migration plan is too large to return whole, so only its summary is listed. Fix the findings it lists by rule, then ask again for the plan of what remains.";
+
+/**
+ * A result cut without its plan, as the full plan was asked for: the
+ * summary and the truncation both say why the plan is not there.
+ */
+function planLeftOut(content: CheckStructuredContent): CheckStructuredContent {
+  const { migrationPlanSummary: summary, truncation } = content;
+  return {
+    ...content,
+    migrationPlanSummary: {
+      ...(summary as MigrationPlanSummary),
+      hint: PLAN_LEFT_OUT_HINT,
+    },
+    truncation: {
+      ...(truncation as NonNullable<typeof truncation>),
+      hint: `${(truncation as NonNullable<typeof truncation>).hint} ${PLAN_LEFT_OUT_HINT}`,
+    },
+  };
+}
+
+/**
  * `content` cut to `budget` characters for a check without a rule
  * selection, scoped to sourceFiles or not: advisory quality diagnostics are
  * reduced to counts first, then a migration plan nobody asked for in full
@@ -211,6 +245,22 @@ export function fitScopedCheckToBudget(
   budget: number = SCOPED_CHECK_BUDGET_CHARS,
   scoped = true,
   keepPlan = false,
+): CheckStructuredContent {
+  const fitted = fitKeepingPlan(content, budget, scoped, keepPlan);
+  // A plan asked for in full stays while the result is within what a tool
+  // result may carry; beyond that only its summary is listed.
+  return keepPlan &&
+    fitted.migrationPlan !== undefined &&
+    sizeOf(fitted) > KEPT_PLAN_RESULT_CHARS
+    ? planLeftOut(fitKeepingPlan(content, budget, scoped, false))
+    : fitted;
+}
+
+function fitKeepingPlan(
+  content: CheckStructuredContent,
+  budget: number,
+  scoped: boolean,
+  keepPlan: boolean,
 ): CheckStructuredContent {
   if (sizeOf(content) <= budget) return content;
   const truncation = {

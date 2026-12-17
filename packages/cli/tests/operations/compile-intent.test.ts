@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import {
   SEMANTIC_CLASSIFIER_CAPABILITY_ID,
   defineKibiPlugin,
@@ -15,6 +18,9 @@ import type {
 } from "../../src/public/operations/runtime-types.js";
 import { compileIntentSpec } from "../../src/public/operations/specs/planning.js";
 import { whatIfResult } from "../helpers/what-if.js";
+
+// Compiled plans are kept under the workspace root, so each run has its own.
+const workspaceRoot = mkdtempSync(path.join(tmpdir(), "kibi-compile-intent-"));
 
 function contextFor(
   query: (goal: string) => Promise<PrologQueryResult>,
@@ -37,7 +43,7 @@ function contextFor(
     save: async () => ({ success: true, bindings: {} }),
   };
   return {
-    workspaceRoot: process.cwd(),
+    workspaceRoot,
     signal: new AbortController().signal,
     clock: () => new Date("2026-08-13T00:00:00Z"),
     prolog,

@@ -40,13 +40,14 @@ The input root must be a JSON object that matches the corresponding operation sc
 | `kb_upsert` | `kibi upsert --input <file|->` |
 | `kb_record` | `kibi record --input <file|->` |
 | `kb_delete` | `kibi delete --input <file|->` |
+| `kb_supersede` | `kibi supersede --input <file|->` |
 | `kb_check` | `kibi check --input <file|->` |
 | `kb_review_firm_edit` | `kibi review-firm-edit --input <file|->` |
 | `kb_prepare_impact_review` | `kibi prepare-impact-review --input <file|->` |
 | `kb_author_impact_review` | `kibi author-impact-review --input <file|->` |
 | `kb_sparql_remote` | `kibi sparql-remote --input <file|->` |
 
-The MCP catalog has 19 tools rather than one per operation, and a session
+The MCP catalog has 20 tools rather than one per operation, and a session
 lists all of them at level `test` unless the `core` profile is chosen (at level
 `remember`, `full` lists only the knowledge tools; see the
 [MCP reference](mcp-reference.md#tool-list)); under `core` or `remember`, the
@@ -72,7 +73,15 @@ rest run through the routes above with the same input. The consolidated routes `
   `applyPlan` entries of `kibi model`) the dry run stages those fact writes
   first, so a grounding link to a fact that does not exist yet validates and
   the contradiction preview sees the KB as it would be after the batch
-  (`stagedFacts`, `whatIf`). `plannedFacts` without `dryRun` is rejected.
+  (`stagedFacts`, `whatIf`). Without `dryRun` the same input is an atomic
+  batch: the facts and the payload are checked once together and written
+  together, and a refusal writes no file, no store entity and no pending-source
+  receipt. `"removeRelationships": [{"type", "from", "to"}]` removes those
+  relationships in the same atomic write, from the compiled store, the
+  relationship shards and the authored documents that declare them, so a
+  removed edge does not return at the next sync; a relationship that does not
+  exist, or that the same call adds, refuses the whole call. A symbol payload
+  is not batched.
 - `kibi record` records a stated rule (`statement`, `why`, `saidBy`,
   `quote`, `code`, `test`) as one `kibi upsert` payload, then runs
   `kibi check --changed` over the files `code` names and returns the payload,
@@ -94,6 +103,25 @@ rest run through the routes above with the same input. The consolidated routes `
   requirement returns `outcome: "supersession_required"` and a `kb_upsert`
   supersession next action instead. See the
   [MCP reference](mcp-reference.md#kb_delete) for every field.
+- `kibi supersede` replaces a requirement in two calls. The first call takes
+  `from` (the current requirement), `to` (a fresh id), `statement`, `why` and
+  `origin`, writes nothing and returns `outcome: "plan_returned"` with a
+  `planHash` and the plan: the new requirement (a `supersedes` link, the
+  firmness, reason and `rests_on` carried over, and `## Why this changed`),
+  the old requirement closed, every `implements`, `validates`, `specified_by`
+  and `verified_by` link moved with the old edge removed from the store, the
+  relationship shards and the symbol manifest, facts cloned for clauses whose
+  text is unchanged, the tests to prove again, and every source line that
+  names the old id (`supersede.sourceTags`; source files are never edited).
+  The second call repeats the input with `"approvedPlanHash"` set to the
+  `planHash`: the plan is recomputed and applied all or nothing through the
+  `kibi apply-plan` journal, and a stale or different hash fails with
+  `SUPERSEDE_PLAN_HASH_MISMATCH` and writes nothing. A link to the old
+  requirement that the plan neither moves nor finds in `keep` (`{type, from,
+  to}` triples) blocks the plan (`status: "blocked"`). A firm rule needs
+  `origin.kind: "human"` and the person's words in `origin.ref`. It refuses an
+  old requirement that is already closed or superseded and a `to` that exists.
+  See the [MCP reference](mcp-reference.md#kb_supersede) for every field.
 - `kibi apply-plan` with `"recoveryJournalId": "bootstrap-…"` resumes a
   bootstrap plan whose process died mid-action without journal edits: the
   interrupted action is re-applied and a source lock left by the dead process
@@ -213,8 +241,10 @@ The bootstrap skill has the agent ask the person for the level before it runs `k
 
 Installs Kibi's git hooks in this checkout, with the same guards as `kibi init`: only into a hooks directory inside the repository, never over a hook Kibi did not write, and not at all when a hook manager owns the hooks. It needs a repository where `kibi init` already ran.
 
+It also wires the manifest merge driver a fresh clone lacks: when `.gitattributes` routes `.kb/symbols.yaml` to `merge=kibi` and `merge.kibi.driver` is set at no level, it sets it in this repository's Git config (never the global one) to the project-local `kibi merge-driver %O %A %B` command (the package manager of the project's lockfile decides how `kibi` is run), and says so. A value already set, here or globally, is never overwritten. A hook manager owning the hooks does not stop this.
+
 **Flags:**
-- `--quiet` - What the `prepare` script runs: print only when hooks were installed and always exit 0. It does nothing in CI (`CI` set), outside a Git work tree, before `kibi init`, or where a hook manager owns the hooks.
+- `--quiet` - What the `prepare` script runs: print only when hooks were installed or the merge driver was set, and always exit 0. It does nothing in CI (`CI` set), outside a Git work tree or before `kibi init`, and installs no hooks where a hook manager owns them.
 
 ## `kibi sync`
 
@@ -246,7 +276,18 @@ Extracts entities and relationships from project documents and updates the knowl
 - **Modeling:** Use `flag` for runtime/config gates; record bugs and workarounds as `fact` entities, usually with `fact_kind: observation` or `meta`. **Strict facts** (subject, property_value) drive contradiction checks, while observation/meta facts are non-blocking notes.
 - Symbol manifests must be in YAML format
 - Changes are committed to the branch KB's audit log
-- A requirement whose stored semantic inventory no longer matches the current semantic advisor fails proposition-complete ingestion. Sync checks every requirement before it stops and lists all failing files in one error, then points at `kibi migrate`, which re-derives the inventories it can and lists the ones that need a manual fix.
+- A requirement whose stored semantic inventory no longer matches the current semantic advisor fails proposition-complete ingestion. Sync quarantines that requirement (see Quarantine below) and points at `kibi migrate`, which derives or re-derives the inventories it can and lists the ones that need a manual fix.
+
+**Quarantine:**
+
+One source that cannot compile never stops the rest. `kibi sync` quarantines a source that fails extraction (`SOURCE_EXTRACTION_FAILED`), a requirement that fails proposition-complete ingestion (`INVENTORY_INGESTION_FAILED`), and a pending source (an untracked file `kb_upsert` wrote) that was edited outside Kibi (`PENDING_SOURCE_HASH_DRIFT`) or is missing (`PENDING_SOURCE_MISSING`). A quarantined source is left out of the compiled store: a source that compiled before keeps the entities it last compiled, and a fresh clone gets nothing from it. Every other source compiles and publishes, and no other source is refused because of it.
+
+- Sync prints each quarantined source on stderr with its error code, its message and the command or edit that fixes it, and carries `quarantined` (and `quarantineCount`) in its result. It exits 0: a post-checkout or post-merge hook runs `kibi sync` last, and a non-zero exit would make a checkout look failed. There is no flag that changes this.
+- `kibi check`, `kb_check`, the staged gate and CI report each quarantined source as a blocking `source-quarantined` violation that names the source, its error code and the fix. The pre-commit gate blocks every commit while any source is quarantined, whether or not the commit touches it. `kb_status` reports `syncState: "stale"` with a blocking stale reason (`source_extraction_failed`, or `source_quarantined` with the `errorCode`), and `kibi doctor` lists the sources under "Source quarantine". Quarantine never hides a problem: it only stops one source from blocking the rest.
+- A relationship with an endpoint in a quarantined source is not asserted and is not reported again as dangling: the quarantine finding counts the relationships it blocks.
+- Quarantine lifts on the next sync that finds the source compilable, whether the fix was an edit, a `git add` or a `kb_upsert`; the relationships that pointed at its entities are asserted again on that sync.
+- Still all-or-nothing: unresolved Git conflicts, a branch that cannot be resolved, a legacy branch store or a store newer than the CLI, engine, lock, save and publish failures, a damaged coordinate artifact, and a receipt path that escapes the workspace stop the whole sync.
+- The anonymous sync usage event carries `quarantine_count` (capped at 100) and `quarantine_category` (one fixed code, or `mixed`), never a path or message.
 
 Normal sync is a delta compile into the running Node engine: unchanged source
 files are skipped, changed/deleted source entities are retracted and reasserted
@@ -865,6 +906,12 @@ change (`firm_edit_unreviewed`) until every edited symbol has a current
 The blocking finding prints the exact input to send, with the requirement,
 file and symbol filled and the note left empty.
 
+In JS and TS files, a change that only edits plain line comments (`//` followed
+by a space and prose, with no directive punctuation or tool keyword) needs no
+receipt. `kibi check` lists those files in a non-blocking note
+(`firm_edit_comment_only_skipped`). Block comments, documentation comments,
+decorators and comments before the file's first declaration still count as code.
+
 **Syntax:**
 ```bash
 kibi review-firm-edit --input <path|->
@@ -1124,6 +1171,7 @@ Verifies environment setup and diagnostics.
 - Validates `.kb/manifest.json` syntax
 - Recognizes leftover `.kb/config.json` and recommends `kibi migrate --yes`
 - Checks git repository presence: outside any repository it is a warning carrying the `no_git_repository` advisory (what is off until there is a repository, and `git init`, then `kibi init`), not a failure
+- Lists each quarantined source ("Source quarantine"): fails naming the source, its error code and the fix while `kibi sync` has left any source out of the compiled store.
 - Checks the current branch's KB store ("Branch store"): when `.kb/` holds authored sources but the store is missing or empty (journal sequence 0, nothing compiled), it warns that the next Kibi query or check compiles it when auto-sync is on (`kibi.setup.autoSync`, the default), and fails naming `kibi sync` when auto-sync is off (`KIBI_AUTO_SYNC=0` or `autoSync: false`) or the attachment is read-only, detached or awaiting migration; an incomplete or unreadable store points at `kibi branch recover`
 - Verifies git hooks are installed and executable, reading them from the directory Git uses (`git rev-parse --git-path hooks`). Missing hooks are a warning (`!`, `"warning": true` in JSON, counted in the top-level `warnings`), not a failure: without them a new branch is not compiled on checkout and commits skip `kibi check --staged`
 - When a hook manager owns the hooks (lefthook, husky, the pre-commit framework), reads the commands from its configuration instead of the generated hook files. A hook whose configuration visibly runs Kibi's commands passes; one that does not (for example because it calls a task runner) is a warning with `kibi init --print-hook <hook> --format <manager>` as the remediation, since doctor cannot see through the runner
@@ -1267,6 +1315,8 @@ flags, it is a read-only preview; `--format json` returns the complete
 - Offers `predicate_schema_alignment` actions for `predicate-schema-conformance` findings with a mechanical repair: moving a predicate fact to the only namespace whose schema matches its name and arity, and rewriting argument aliases to their declared constants (with the matching `canonical_key`). Each action is `automatic`, carries the exact `kb_upsert` input, and re-reads the fact before writing; a fact that changed since planning fails the action instead of being overwritten. Ambiguous namespaces and undeclared values stay review actions.
 - Schema 6 (from 5 or older): the `entity_origin_backfill` action records `origin: {kind: migration, ref: "kibi migrate v5->v6", recorded_at}` as the last frontmatter key of every authored entity that has no `origin`; every other byte of the file stays as it was, and entities that already carry an `origin` are left alone. Its evidence lists the count, the count per type, and any file it cannot stamp safely (with the reason).
 - Schema 8 (from 7 or older): the `entity_body_context` step edits front matter only; every body stays byte-identical. Its `semantic_text_pin` action writes `semantic_text` on each requirement that lacks it, using the pre-schema-8 derivation from the body, so claim spans and hashes do not move once context sections are excluded from derived meaning. Its `context_missing_tag` action adds the tag `review:context-missing` to each current `req`, `scenario`, `test`, `adr` and observation/meta `fact` that fails the body-context test and records those ids (and any already tagged) in `.kb/manifest.json` as `contextAcknowledged`; it never writes prose. Both are idempotent, and `--dry-run` reports the counts (tagged entities per type). `kibi check` treats tagged entities as acknowledged legacy and counts them in the advisory `entity-context-acknowledged` diagnostic.
+- Derives the inventory of a requirement that states none when `kibi sync` would refuse it. Sync accepts a requirement without an inventory only as legacy content: one the store compiled before with its prose unchanged, or one in the first compilation's baseline. A requirement written since by an older Kibi, or staged as new while another branch store has synced, fails proposition-complete ingestion with `INVENTORY_INGESTION_FAILED`. `kibi migrate` reads the current branch store's sync cache with the rule sync applies, and a `semantic_inventory_rederive` action (automatic) writes the contract `kb_upsert` derives from the prose: a claim a grounding link already names is `modeled`, every other assertive claim is recorded as `missing`, context claims are `nonlogical`, and `logic_claims` and `semantic_source_hash` follow. Legacy content sync already accepts is left byte for byte. A requirement with a grounding link no claim of its prose matches gets a `semantic_inventory_review` action instead.
+- Folds stray pending-source receipts. A receipt is filed under the hash of the path it names, and every write rebinds the receipt of that name. A legacy storage move that rewrote the path inside a receipt without renaming it left a second receipt for the file, which kept the old bytes' hash after the next rewrite and made `kibi sync` refuse the untracked file with `PENDING_SOURCE_HASH_DRIFT`. A `pending_source_receipts_fold` action (automatic) keeps the receipt filed under the file's own path and removes or renames the strays; no authored source changes. The storage move itself now files each receipt under its new path.
 - Re-derives drifted semantic inventories at any schema version. When the current semantic advisor reads a requirement's prose differently from its stored `semantic_inventory` (for example a claim it used to call `rationale` is now `normative`), `kibi sync` rejects the requirement. `kibi migrate` lists every such requirement. A `semantic_inventory_rederive` action (automatic) rewrites the inventory with the current advisor: a claim whose `claim_key` and `claim_text` still match keeps its status, so a modeled claim stays modeled with its grounding; a new or reclassified claim becomes unresolved (`ontology_gap`, `ambiguous` or `missing`), never modeled; `logic_claims` and `semantic_source_hash` are rewritten to match. Only the contract fields change. The action re-checks the contract hash it was planned with before writing. A requirement Kibi cannot re-derive safely (a grounding fact whose `claim_key` is no longer a modeled claim, or a modeled claim that is now context) gets a `semantic_inventory_review` action instead. Its evidence carries the re-derived `contract` (inventory, `logic_claims`, source hash) and its instruction says to write that contract into the requirement's front matter and re-ground or remove the listed grounding links in the file itself, because `kibi sync` rejects the requirement and store-backed tools cannot see it yet. It also gives a `kibi model --input -` analyze input (`{"mode":"analyze","type":"req","id":...,"text":...}`) that passes the public schema. When the requirement would pass ingestion once the orphaned grounding links are gone (each link in its own front matter `links`, pointing at a fact whose `claim_key` is no longer a modeled claim), the plan also offers `semantic_inventory_rederive_drop_grounding` (id `semantic-inventory-rederive-drop-grounding-<REQ>`, safety `review`): it writes the re-derived contract and removes exactly the grounding links listed in its evidence (`droppedGrounding`); the facts stay. It drops modeled logic, so `--apply-safe` never selects it on its own: approve it by id with `--approved-action`. It re-checks the contract hash and the link list it was planned with, and verifies that the rewritten requirement passes ingestion before writing anything. `kibi sync` stays fail-closed: it still rejects the whole sync while any requirement fails.
 - Maps the legacy delivery statuses `implemented`, `done` and `completed` to `status: closed` plus the tag `implemented` in one automatic `req_status_delivered_map` action (id `req-status-delivered-map`). These statuses are outside the entity schema, so `kibi sync` cannot compile such a requirement and store-backed tools do not see it; closed with the tag `implemented` keeps the meaning (delivered, and a must-priority requirement still owes its scenario and test). The evidence lists each mapping (`{requirementId, path, from, to, tag}`); the edit replaces the `status` line and adds the tag to `tags` when it is missing, leaving every other byte of the file alone. `kibi migrate --yes` applies it and prints `Mapped legacy status implemented -> closed (tag implemented) on N requirement(s): ...`.
 - States the folder-implied `type` (`req` under `.kb/requirements/`, `scenario` under `.kb/scenarios/`, and so on) as the last front matter key of every authored entity file that has none, at any schema version, in one automatic `entity_type_backfill` action (id `entity-type-backfill`). Such files were written before Kibi stated the type in front matter; sync already reads the type from the folder, but every Kibi write states it, so without this the first `kb_upsert` after a migration would add an unrelated `type:` line to the user's change. Only that line is added. `kibi migrate --yes` applies it and prints `Stated the folder-implied type on N entity file(s) without one (...)`; a KB migrated by an earlier version gets it from its next `kibi migrate`.

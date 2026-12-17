@@ -621,3 +621,36 @@ describe("long cells wrap instead of being cut", () => {
     expect(text).toContain("│   total                │ 1");
   });
 });
+
+describe("a card row without its title", () => {
+  test("the title column shows the title its line spells out", () => {
+    const row = (entity: Record<string, unknown>, extra = {}) => ({
+      entity,
+      score: 0.01,
+      reasons: [],
+      line: "REQ-card-1 [firm]: Spelled title (linked to code here)",
+      ...extra,
+    });
+    const text = render({
+      count: 2,
+      queryAnalysis: { unit: "decision" },
+      results: [
+        row({ id: "REQ-card-1", type: "req" }),
+        row({ id: "REQ-card-2", type: "req", title: "Own title" }),
+      ],
+    });
+    expect(text).toContain("Spelled title");
+    expect(text).toContain("Own title");
+    const forbidden = render({
+      count: 1,
+      queryAnalysis: { unit: "decision" },
+      results: [
+        row(
+          { id: "REQ-card-1", type: "req" },
+          { negativePath: { scenarioIds: [] } },
+        ),
+      ],
+    });
+    expect(forbidden).toContain("Forbidden: Spelled title");
+  });
+});

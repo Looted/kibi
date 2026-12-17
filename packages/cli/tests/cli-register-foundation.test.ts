@@ -10,6 +10,7 @@ import * as search from "../src/commands/search.js";
 import * as status from "../src/commands/status.js";
 import * as sync from "../src/commands/sync.js";
 import * as kbDependency from "../src/dependencies/kb-dependency-cli.js";
+import * as telemetry from "../src/usage-telemetry.js";
 import {
   goldenSurface,
   plainCalls,
@@ -70,6 +71,41 @@ describe("registerFoundationCommands", () => {
     await run("sync", "--rebuild");
     expect(plainCalls(syncSpy)).toStrictEqual([[{ rebuild: true }]]);
     expect(process.exitCode).toBe(6);
+  });
+
+  test("sync notes how many sources it quarantined and why, never which", async () => {
+    const noted = spyOn(telemetry, "noteCliDetail").mockImplementation(
+      () => undefined,
+    );
+    restores.push(() => noted.mockRestore());
+    const quarantined = (code: string) => ({
+      source: ".kb/requirements/REQ-A.md",
+      code,
+      message: "m",
+      fix: "f",
+      blockedRelationships: 0,
+    });
+    stub(sync, "syncCommand", {
+      exitCode: 0,
+      quarantined: [
+        quarantined("PENDING_SOURCE_MISSING"),
+        quarantined("PENDING_SOURCE_MISSING"),
+      ],
+    });
+    await run("sync");
+    expect(noted.mock.calls).toStrictEqual([
+      [
+        {
+          quarantineCount: 2,
+          quarantineCategory: "pending_source_missing",
+        },
+      ],
+    ]);
+    stub(sync, "syncCommand", { exitCode: 0, quarantined: [] });
+    await run("sync");
+    stub(sync, "syncCommand", { exitCode: 0 });
+    await run("sync");
+    expect(noted.mock.calls).toHaveLength(1);
   });
 
   test("hooks install passes its options and sets the exit code", async () => {

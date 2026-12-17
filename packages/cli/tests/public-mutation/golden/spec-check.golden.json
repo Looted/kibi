@@ -1,7 +1,7 @@
 {
   "name": "kb_check",
   "cliName": "check",
-  "description": "Run KB validation rules and return violations, quality diagnostics, and typed kibi.migration-plan.v2 actions. Use before or after mutations and after source edits; checks remain read-only and never infer or apply actions from prose suggestions.",
+  "description": "Run KB validation rules and return violations, quality diagnostics and typed kibi.migration-plan.v2 actions. Read-only: use it before or after mutations and after source edits; it never infers or applies actions from prose.",
   "businessInputSchema": {
     "type": "object",
     "properties": {
@@ -18,6 +18,7 @@
             "no-dangling-refs",
             "source-relationship-parity",
             "branch-store-not-compiled",
+            "source-quarantined",
             "source-path-dangling",
             "no-cycles",
             "required-fields",
@@ -84,7 +85,7 @@
           ],
           "x-kibi-advertised-open": true
         },
-        "description": "Optional rule subset. Allowed: must-priority-coverage, symbol-coverage, symbol-traceability, symbol-granularity, symbol-coordinates-missing, no-dangling-refs, source-relationship-parity, branch-store-not-compiled, source-path-dangling, no-cycles, required-fields, deprecated-adr-no-successor, superseded-requirement-open, scenario-feasibility, scenario-feasibility-unknown, scenario-outcome-mismatch, exception-claim-keys, numeric-string-value, rule-key-arguments-missing, domain-contradictions, logic-coverage, rule-safety, rule-verifiability, query-plan-safety, req-status-vocabulary, retired-reason-missing, retired-owner-only, strict-fact-shape, strict-req-fact-pairing, predicate-verifiability, strict-readiness, semantic-completeness, related-requirement-unmodeled, claim-subject-missing, claim-subject-undefined, proof-contract-symbols, entity-id-style, domain-redundancy, domain-implication, subject-key-identity, subject-key-shape, ontology-quality, exception-unapproved, exception-approval-self-attested, agent-requirement-unapproved, required-evidence-above-level, requirement-rationale-missing, symbol-owner-superseded, adr-unlinked, adr-proposed, predicate-schema-conformance, entity-context-missing, subject-definition-missing, subject-duplicate, quantity-duplicate, subject-hierarchy-invalid, entity-context-acknowledged, decision-firm-unreferenced, decision-firm-superseded, decision-firm-edited, firm-requirement-contradicted, supersedes-reason-missing, supersedes-reason-acknowledged, policy-ownership, policy-markers, kb-consistency, kb-consistency-unresolved, evidence-floor, agent-requirement-unapproved-implemented, must-positive-scenario, proof-contract-claims. If omitted, server runs the canonical and advisory rules of the project's Kibi level (level remember skips the verification rules) plus the full-KB qualityDiagnostics audit scan, including usage telemetry acceptance when evidence exists; migration rules run only when explicitly selected. Advisory and migration findings are non-blocking qualityDiagnostics. If supplied, server preserves scoped validation and skips the full-KB advisory scan.",
+        "description": "Optional rule subset. Allowed: must-priority-coverage, symbol-coverage, symbol-traceability, symbol-granularity, symbol-coordinates-missing, no-dangling-refs, source-relationship-parity, branch-store-not-compiled, source-quarantined, source-path-dangling, no-cycles, required-fields, deprecated-adr-no-successor, superseded-requirement-open, scenario-feasibility, scenario-feasibility-unknown, scenario-outcome-mismatch, exception-claim-keys, numeric-string-value, rule-key-arguments-missing, domain-contradictions, logic-coverage, rule-safety, rule-verifiability, query-plan-safety, req-status-vocabulary, retired-reason-missing, retired-owner-only, strict-fact-shape, strict-req-fact-pairing, predicate-verifiability, strict-readiness, semantic-completeness, related-requirement-unmodeled, claim-subject-missing, claim-subject-undefined, proof-contract-symbols, entity-id-style, domain-redundancy, domain-implication, subject-key-identity, subject-key-shape, ontology-quality, exception-unapproved, exception-approval-self-attested, agent-requirement-unapproved, required-evidence-above-level, requirement-rationale-missing, symbol-owner-superseded, adr-unlinked, adr-proposed, predicate-schema-conformance, entity-context-missing, subject-definition-missing, subject-duplicate, quantity-duplicate, subject-hierarchy-invalid, entity-context-acknowledged, decision-firm-unreferenced, decision-firm-superseded, decision-firm-edited, firm-requirement-contradicted, supersedes-reason-missing, supersedes-reason-acknowledged, policy-ownership, policy-markers, kb-consistency, kb-consistency-unresolved, evidence-floor, agent-requirement-unapproved-implemented, must-positive-scenario, proof-contract-claims. If omitted, server runs the canonical and advisory rules of the project's Kibi level (level remember skips the verification rules) plus the full-KB qualityDiagnostics audit scan, including usage telemetry acceptance when evidence exists; migration rules run only when explicitly selected. Advisory and migration findings are non-blocking qualityDiagnostics. If supplied, server preserves scoped validation and skips the full-KB advisory scan.",
         "x-kibi-advertised-description": "Optional rule names (an unknown one is refused with the list). Omit to run every rule plus the full-KB audit."
       },
       "sourceFiles": {
@@ -130,12 +131,12 @@
       "includeImpactDiagnostics": {
         "type": "boolean",
         "description": "When true, include changed-file impact diagnostics such as symbol_granularity_violation, symbol_semantic_review_needed, source_file_unowned and requirement_statement_unverified (each current requirement the changed code implements, with its statement and firmness, since the check never compares code with a statement) in structured output.",
-        "x-kibi-advertised-description": "When true, include changed-file impact diagnostics (granularity, ownership, statements to verify) in the output."
+        "x-kibi-advertised-description": "Include changed-file impact diagnostics (granularity, ownership, statements to verify)."
       },
       "maxDiagnostics": {
         "type": "integer",
         "minimum": 0,
-        "description": "Optional maximum number of impact diagnostics to return. Graph validation violations are not capped by this value."
+        "description": "Maximum impact diagnostics to return; graph violations are never capped."
       },
       "workspaceRoot": {
         "type": "string",
@@ -150,7 +151,10 @@
     }
   },
   "requiresProlog": true,
-  "effects": ["kb-read", "workspace-read"],
+  "effects": [
+    "kb-read",
+    "workspace-read"
+  ],
   "execute": "[function executeCheck]",
   "resultVersion": "kibi.kb_check.v1",
   "outputSchema": {
@@ -178,10 +182,14 @@
         "const": "kibi.kb_check.v1"
       },
       "status": {
-        "enum": ["success", "committed_with_repairs", "error"]
+        "enum": [
+          "success",
+          "committed_with_repairs",
+          "error"
+        ]
       },
       "data": {
-        "description": "Synchronous check payload, or a kibi.job.v1 receipt when async:true detached the check into a background job (poll kb_job_status with the jobId).",
+        "description": "Check payload, or a kibi.job.v1 receipt when async:true (poll kb_job_status).",
         "anyOf": [
           {
             "type": "object",
@@ -224,7 +232,7 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "Advice that impact diagnostics share, once each. An impact diagnostic whose advice is an index into this list carries no suggestion of its own."
+                "description": "Advice that impact diagnostics share; a diagnostic whose advice is an index into this list has no suggestion of its own."
               },
               "sourceFiles": {
                 "type": "array",
@@ -298,13 +306,21 @@
                 "type": "array",
                 "items": {}
               },
+              "firmEditReviewPlan": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "changed:true only. One kb_review_firm_edit input per firm_edit_unreviewed finding; fill each note and statementVersion."
+              },
               "operationalError": {
                 "type": "string"
               },
               "symbolDebt": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["total", "fileCount"],
+                "required": [
+                  "total",
+                  "fileCount"
+                ],
                 "properties": {
                   "total": {
                     "type": "integer"
@@ -317,7 +333,10 @@
                     "items": {
                       "type": "object",
                       "additionalProperties": false,
-                      "required": ["path", "unrecorded"],
+                      "required": [
+                        "path",
+                        "unrecorded"
+                      ],
                       "properties": {
                         "path": {
                           "type": "string"
@@ -335,7 +354,7 @@
                     "type": "integer"
                   }
                 },
-                "description": "Unscoped checks only. Declarations without a symbol record in source files that have at least one record, as counts; files lists them only with includeSymbolDebt. Non-blocking: the staged gate judges them only when a commit adds or changes them."
+                "description": "Unscoped checks only. Declarations without a symbol record, as counts; files lists them with includeSymbolDebt. Non-blocking."
               }
             }
           },
@@ -379,13 +398,20 @@
         "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["kind", "status"],
+          "required": [
+            "kind",
+            "status"
+          ],
           "properties": {
             "kind": {
               "type": "string"
             },
             "status": {
-              "enum": ["completed", "failed", "not_applicable"]
+              "enum": [
+                "completed",
+                "failed",
+                "not_applicable"
+              ]
             },
             "detail": {},
             "errorCode": {
@@ -399,13 +425,19 @@
         "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["message"],
+          "required": [
+            "message"
+          ],
           "properties": {
             "code": {
               "type": "string"
             },
             "severity": {
-              "enum": ["info", "warning", "error"]
+              "enum": [
+                "info",
+                "warning",
+                "error"
+              ]
             },
             "message": {
               "type": "string"
@@ -428,7 +460,11 @@
         "items": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["operation", "reason", "required"],
+          "required": [
+            "operation",
+            "reason",
+            "required"
+          ],
           "properties": {
             "operation": {
               "type": "string"
@@ -446,7 +482,11 @@
       "error": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["code", "message", "retryable"],
+        "required": [
+          "code",
+          "message",
+          "retryable"
+        ],
         "properties": {
           "code": {
             "type": "string"

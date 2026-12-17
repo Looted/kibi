@@ -16,7 +16,8 @@
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
 import type { KibiLevel } from "@getkibi/agent-core/kibi-level";
 import type { ExtractionResult } from "../extractors/markdown.js";
 import type { PrologProcess } from "../prolog.js";
@@ -149,6 +150,53 @@ async function heldRequirementIds(
 }
 
 /**
+ * False only when the synced store certainly holds none of `ids`, so the rules
+ * have nothing to judge and the store need not be copied. A store holds a
+ * requirement it synced from a document (the last sync recorded the document
+ * in sync-cache.json) or one a write put there before that sync ran (it left
+ * a pending source). Neither can be ruled out when the cache is missing or
+ * unreadable, a pending source exists, a document the change deletes or
+ * renames might have carried the id under another name, or a recorded
+ * document is named for the id.
+ */
+export function storeMayHoldRequirements(
+  input: Readonly<{
+    workspaceRoot: string;
+    storePath: string;
+    ids: readonly string[];
+    documentsRemoved: boolean;
+  }>,
+): boolean {
+  if (input.documentsRemoved) return true;
+  try {
+    const pending = path.join(
+      input.workspaceRoot,
+      ".kb",
+      "recovery",
+      "pending-sources",
+    );
+    if (existsSync(pending) && readdirSync(pending).length > 0) return true;
+    const cache = JSON.parse(
+      readFileSync(path.join(input.storePath, "sync-cache.json"), "utf8"),
+    ) as { hashes?: unknown };
+    if (
+      typeof cache.hashes !== "object" ||
+      cache.hashes === null ||
+      Array.isArray(cache.hashes)
+    )
+      return true;
+    const names = new Set(
+      Object.keys(cache.hashes).map((file) =>
+        path.posix.basename(file).replace(/\.md$/, ""),
+      ),
+    );
+    return input.ids.some((id) => names.has(id));
+  } catch {
+    return true;
+  }
+}
+
+/**
  * evidence-floor and agent-requirement-unapproved-implemented for the given
  * requirements, judged on the staged bytes of their documents. Their
  * evidence (tests, symbols and proof receipts) lives in the synced branch
@@ -167,6 +215,8 @@ export async function collectStagedEvidenceFloorViolations(
     stagedEntities: readonly ExtractionResult[];
     /** The requirement-proof rules the project's Kibi level runs. */
     rules: ReadonlySet<string>;
+    /** True when the change deletes or renames an entity document. */
+    documentsRemoved?: boolean;
   }>,
 ): Promise<Violation[]> {
   if (
@@ -178,6 +228,15 @@ export async function collectStagedEvidenceFloorViolations(
     return [];
   const storePath = branchStorePath(input.workspaceRoot, input.branch);
   if (!existsSync(storePath)) return [];
+  if (
+    !storeMayHoldRequirements({
+      workspaceRoot: input.workspaceRoot,
+      storePath,
+      ids: input.requirementIds,
+      documentsRemoved: input.documentsRemoved ?? true,
+    })
+  )
+    return [];
   const ctx = await createTempKb(storePath);
   try {
     const held = await heldRequirementIds(ctx.prolog, input.requirementIds);

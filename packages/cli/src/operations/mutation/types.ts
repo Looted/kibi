@@ -21,12 +21,19 @@ export type UpsertInput = {
   /** Validate and preview the write without mutating the KB. */
   readonly dryRun?: boolean;
   /**
-   * Dry run only: fact upserts an earlier step will write before this one
-   * (the kb_model applyPlan entries). They are validated in order and staged
-   * with the payload, so grounding targets resolve and the contradiction
-   * preview sees the KB as it would be after the whole batch.
+   * Fact upserts written with this payload as one batch (the kb_model
+   * applyPlan entries). They are validated in order and staged with the
+   * payload, so grounding targets resolve and one contradiction preview sees
+   * the KB as it would be after the whole batch. A dry run only previews
+   * them; a write applies every fact and the payload, or none of them.
    */
   readonly plannedFacts?: readonly PlannedFactInput[];
+  /**
+   * Relationships this write removes in the same call: from the compiled
+   * store, the relationship shards and the authored documents that declare
+   * them. With the payload and plannedFacts they form one atomic batch.
+   */
+  readonly removeRelationships?: readonly RelationshipSelectorInput[];
   /**
    * Requirement upserts only: the code that implements the requirement, as
    * source file and declaration name. Each entry is resolved to one granular
@@ -40,6 +47,13 @@ export type UpsertInput = {
    * section, with origin.ref as its Source.
    */
   readonly why?: string;
+  /**
+   * Requirement upserts that add a `supersedes` link only: the person's
+   * words that say the reason of a superseded requirement no longer applies,
+   * the same words origin.ref cites. Without them the reason must be carried
+   * in `why`.
+   */
+  readonly dropsReason?: string;
   readonly _skipContradictionCheck?: boolean;
   readonly _requestId?: string;
 };
@@ -58,6 +72,13 @@ export type ImplementedByLink = {
   readonly symbol: string;
   readonly symbolId: string;
   readonly created: boolean;
+};
+
+/** One relationship to remove: its type, source and target entity ids. */
+export type RelationshipSelectorInput = {
+  readonly type: string;
+  readonly from: string;
+  readonly to: string;
 };
 
 /** One planned fact write staged ahead of a dry run. */
@@ -114,6 +135,20 @@ export type UpsertPayload = {
     readonly claim_text: string;
     readonly advisor_status?: string;
   }[];
+  /**
+   * What Kibi filled in or replaced because it computes the value from the
+   * entity: the stored title and status of an update that left them out, and
+   * the inventory version, source field, source hash and logic claims.
+   */
+  readonly derivedFields?: readonly {
+    readonly field: string;
+    readonly action: "filled" | "replaced" | "ignored";
+  }[];
+  /**
+   * What the write read in another shape than the canonical input, one line
+   * each: a relationship written as {type, target} read as {from, to, type}.
+   */
+  readonly aliasesApplied?: readonly string[];
   /** For a requirement sent with implementedBy: the symbol each entry linked. */
   readonly implementedBy?: readonly ImplementedByLink[];
   readonly status?: "committed_with_repairs";
@@ -148,6 +183,10 @@ export type UpsertPayload = {
     readonly id: string;
     readonly statement: string;
   }[];
+  /** Batch writes: the planned facts written ahead of the payload, in order. */
+  readonly stagedFacts?: readonly string[];
+  /** The relationships a write removed, as type, from and to. */
+  readonly removedRelationships?: readonly RelationshipSelectorInput[];
   readonly sourceWrites?: readonly {
     readonly path: string;
     readonly mode?: "write" | "delete";
@@ -184,6 +223,8 @@ export type DeferredUpsertCommit = {
 };
 
 export type ValidateUpsertPayload = {
+  /** The relationships a batch dry run would remove. */
+  readonly removedRelationships?: readonly RelationshipSelectorInput[];
   readonly valid: boolean;
   readonly errors: readonly string[];
   readonly warnings: readonly string[];
@@ -213,6 +254,15 @@ export type ValidateUpsertPayload = {
     readonly status: string;
     readonly claim_text: string;
     readonly advisor_status?: string;
+  }[];
+  /**
+   * What Kibi filled in or replaced because it computes the value from the
+   * entity: the stored title and status of an update that left them out, and
+   * the inventory version, source field, source hash and logic claims.
+   */
+  readonly derivedFields?: readonly {
+    readonly field: string;
+    readonly action: "filled" | "replaced" | "ignored";
   }[];
   /**
    * When the payload is invalid and the write would refuse it with a coded

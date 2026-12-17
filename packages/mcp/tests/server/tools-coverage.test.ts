@@ -89,6 +89,7 @@ const TOOL_NAMES = [
   "kb_plan_bootstrap",
   "kb_compile_intent",
   "kb_apply_plan",
+  "kb_supersede",
   "kb_ingest_proof",
 ] as const;
 
@@ -128,7 +129,8 @@ test("kb_upsert advertises the capture fields and leaves the specialist ones to 
   expect(String(propertiesSchema.description)).toContain(
     "kibi-usage resource operation-fields",
   );
-  expect(propertiesSchema.required).toEqual(["title", "status"]);
+  // title and status are required of a new entity; an update keeps the stored ones.
+  expect(propertiesSchema.required).toBeUndefined();
 
   // Fact, test and semantic-source fields are still valid input.
   const full = objectRecord(
@@ -892,6 +894,48 @@ describe.serial("server tools coverage", () => {
       message: "wrapper",
       retryable: false,
     });
+  });
+
+  test("addTool offers the corrected call a refusal carries as the next action", async () => {
+    const { runtime } = createRuntime();
+    const { server, registered } = createCapturingServer();
+    const retry = {
+      operation: "kb_record",
+      input: { quote: "<the person's words>" },
+      reason: "send it again",
+    };
+    const refusal = new KbRejection(
+      "VALIDATION_FAILED",
+      "needs words",
+      [],
+      retry,
+    );
+    for (const [index, failure] of [
+      refusal,
+      new Error("wrapper", { cause: refusal }),
+      new KbRejection("VALIDATION_FAILED", "no retry"),
+    ].entries()) {
+      addTool(
+        server,
+        `retry_tool_${index}`,
+        "retry tool",
+        {},
+        mock(async (): Promise<unknown> => {
+          throw failure;
+        }),
+        runtime,
+      );
+    }
+    const results = (await Promise.all(
+      [0, 1, 2].map((index) =>
+        invokeTool(getRegisteredTool(registered, `retry_tool_${index}`), {}),
+      ),
+    )) as unknown as { structuredContent: { nextActions: unknown[] } }[];
+    for (const index of [0, 1])
+      expect(results[index]?.structuredContent.nextActions).toEqual([
+        { ...retry, required: true },
+      ]);
+    expect(results[2]?.structuredContent.nextActions).toEqual([]);
   });
 
   test("addTool still fails a tool whose error carries no Kibi code", async () => {

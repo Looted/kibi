@@ -40,7 +40,7 @@ export function advertisedDescriptionLimitCertificate(): CodeCertificate {
   });
 }
 
-/** The ledger fields whose presence makes a kb_upsert be checked as sent. */
+/** The ledger fields that kb_upsert derives from the prose and replaces when a write sends them. */
 export async function checkedAsSentFieldsCertificate(): Promise<CodeCertificate> {
   return exhaustiveCertificate({
     testId: "TEST-proof-checked-as-sent-ledger-fields",

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { formatCardLine } from "@getkibi/agent-core/retrieval";
 import {
   KIBI_PLUGIN_API_VERSION,
   type KibiPluginV1,
@@ -8,7 +9,14 @@ import * as decisionSearch from "../../../src/decision-search.js";
 import * as intent from "../../../src/intent-search.js";
 import { CapabilityRegistry } from "../../../src/plugins/registry.js";
 import * as entities from "../../../src/public/operations/discovery-entities.js";
-import { executeSearch } from "../../../src/public/operations/discovery-executors.js";
+import {
+  executeSearch,
+  leadWithAnswer,
+  titleOfCardLine,
+  withoutFieldsOfLine,
+} from "../../../src/public/operations/discovery-executors.js";
+import * as otherRules from "../../../src/public/operations/other-rules.js";
+import { distinctActions } from "../../../src/public/operations/result-envelope.js";
 import { toKibiResult } from "../../../src/public/operations/result-envelope.js";
 import * as answers from "../../../src/search-answer.js";
 import * as hints from "../../../src/search-hints.js";
@@ -374,6 +382,24 @@ describe("executeSearch lexical ranking", () => {
   });
 });
 
+describe("leadWithAnswer", () => {
+  test("puts the answer first and keeps the other keys in their order", () => {
+    const data = leadWithAnswer({
+      results: [],
+      count: 0,
+      answer: { governing: [] },
+      branch: "b",
+    });
+    expect(Object.keys(data)).toEqual(["answer", "results", "count", "branch"]);
+  });
+
+  test("leaves a result without an answer as it is", () => {
+    const data = { results: [], count: 0 };
+    expect(Object.keys(leadWithAnswer(data))).toEqual(["results", "count"]);
+    expect("answer" in leadWithAnswer(data)).toBe(false);
+  });
+});
+
 describe("executeSearch over decisions", () => {
   test("answers with the cards, the governing requirements and the meaning list", async () => {
     const cards = [
@@ -468,23 +494,18 @@ describe("executeSearch over decisions", () => {
         text: "Decisions for 'login':\nREQ-1 [firm]: Title REQ-1 (title words) +1 similar\nADR-2: Title ADR-2 (title words)\nGoverning: REQ-g1. Not in any card: zebra. 2 more in other scopes (REQ-x, REQ-y). Related by meaning: REQ-m.",
       },
     ]);
+    // What governs leads: the answer is the first key.
     expect(Object.keys(result.structuredContent)).toEqual([
+      "answer",
       "results",
       "count",
       "returned",
       "queryAnalysis",
-      "answer",
       "branch",
     ]);
     expect(result.structuredContent.results).toStrictEqual([
       {
-        entity: {
-          id: "REQ-1",
-          type: "req",
-          title: "Title REQ-1",
-          status: "open",
-          firmness: "firm",
-        },
+        entity: { id: "REQ-1", type: "req", status: "open" },
         score: 0.1235,
         reasons: ["title words"],
         line: "REQ-1 [firm]: Title REQ-1 (title words) +1 similar",
@@ -492,12 +513,7 @@ describe("executeSearch over decisions", () => {
         folded: ["REQ-old"],
       },
       {
-        entity: {
-          id: "ADR-2",
-          type: "adr",
-          title: "Title ADR-2",
-          status: "open",
-        },
+        entity: { id: "ADR-2", type: "adr", status: "open" },
         score: 0.1235,
         reasons: ["title words"],
         line: "ADR-2: Title ADR-2 (title words)",
@@ -891,12 +907,12 @@ describe("executeSearch of typed rows", () => {
       },
     ]);
     expect(Object.keys(result.structuredContent)).toEqual([
+      "answer",
       "results",
       "count",
       "returned",
       "truncated",
       "queryAnalysis",
-      "answer",
       "nextActions",
       "branch",
     ]);
@@ -1273,5 +1289,218 @@ describe("executeSearch with the bundled search hints provider", () => {
     expect(
       result.structuredContent.queryAnalysis.hints.diagnostics,
     ).toHaveLength(1);
+  });
+});
+
+describe("kb_search next actions", () => {
+  test("each action is listed once, in the order first seen", () => {
+    const a = { operation: "kb_query", input: { type: "req" }, reason: "r" };
+    const b = { operation: "kb_check", input: { rules: ["x"] }, reason: "r" };
+    const sameInputOtherReason = { ...a, reason: "other" };
+    expect(distinctActions([a, b, { ...a }, sameInputOtherReason, b])).toEqual([
+      a,
+      b,
+      sameInputOtherReason,
+    ]);
+    expect(distinctActions([])).toEqual([]);
+  });
+
+  test("the question to the person comes once, names no id twice and is asked for the first firm card", async () => {
+    decisionFakes({ cards: [card("REQ-1", { firm: true })] });
+    const ask = {
+      operation: "ask_person",
+      input: { requirementIds: ["REQ-1", "REQ-2"] },
+      reason: "Ask.",
+      required: false,
+    };
+    const others = spy(otherRules, "otherRulesOf").mockReturnValue({
+      rules: [{ id: "REQ-2", statement: "Two.", via: { kind: "same_file" } }],
+      text: "Other.",
+      nextAction: ask,
+    });
+    const result = await search({ query: "q" });
+    expect(others.mock.calls).toEqual([
+      ["/ws", ["REQ-1"], { questionByInput: true }],
+    ]);
+    // The weak search's own next action is not repeated by the question, and
+    // an action equal to one already listed is listed once.
+    const weak = result.structuredContent.nextActions[0];
+    expect(weak.operation).toBe("kb_query");
+    expect(result.structuredContent.nextActions).toStrictEqual([weak, ask]);
+    expect(result.structuredContent.otherRules).toStrictEqual([
+      { id: "REQ-2", statement: "Two.", via: { kind: "same_file" } },
+    ]);
+    others.mockReturnValue({
+      rules: [{ id: "REQ-2", statement: "Two.", via: { kind: "same_file" } }],
+      text: "Other.",
+      nextAction: weak,
+    });
+    const again = await search({ query: "q" });
+    expect(again.structuredContent.nextActions).toStrictEqual([weak]);
+    // Only the first page's first result, when it is a firm requirement,
+    // asks for the others on its code path.
+    others.mockClear();
+    await search({ query: "q", offset: 1 });
+    decisionFakes({ cards: [card("ADR-1", { type: "adr", firm: true })] });
+    await search({ query: "q" });
+    expect(others).not.toHaveBeenCalled();
+  });
+});
+
+describe("a card row says its text once", () => {
+  /** The entity a card row carries before the line's fields are left out. */
+  const rowOf = (extra: Record<string, unknown> = {}) => {
+    const source = card("REQ-1", extra);
+    return {
+      entity: {
+        id: source.id,
+        type: source.type,
+        title: source.title,
+        status: source.status,
+        ...(source.firm ? { firmness: "firm" } : {}),
+      },
+      score: 0.5,
+      reasons: source.evidence,
+      line: formatCardLine(source as never),
+      scope: "in",
+    };
+  };
+
+  /** What a reader rebuilds from the row alone. */
+  const restored = (row: { entity: Record<string, unknown>; line: string }) => {
+    const head = /^([^\s:]+)((?: \[[a-z][a-z-]*\])*): /.exec(row.line);
+    const tags = head?.[2] ?? "";
+    const entity: Record<string, unknown> = { ...row.entity };
+    entity.title ??= titleOfCardLine(row.line);
+    entity.status ??= /\[(?!firm\])([a-z-]+)\]/.exec(tags)?.[1];
+    if (tags.includes(" [firm]")) entity.firmness ??= "firm";
+    return {
+      id: entity.id,
+      type: entity.type,
+      title: entity.title,
+      status: entity.status,
+      ...(entity.firmness === undefined ? {} : { firmness: entity.firmness }),
+    };
+  };
+
+  const cases: [
+    string,
+    Record<string, unknown>,
+    ("title" | "status" | "firmness")[],
+  ][] = [
+    ["a plain card", {}, ["title"]],
+    ["a firm card", { firm: true }, ["title", "firmness"]],
+    [
+      "a card with a statement, a folded decision and a long statement",
+      {
+        firm: true,
+        statement: "It must hold. ".repeat(40),
+        folded: ["REQ-old", "REQ-older"],
+      },
+      ["title", "firmness"],
+    ],
+    [
+      "a card with a line break behind the title (rests on)",
+      { restsOn: ["nobody is in two organizations"] },
+      ["title"],
+    ],
+    ["a closed card", { status: "closed" }, ["title", "status"]],
+    [
+      "a card with no evidence",
+      { evidence: [], folded: ["REQ-old"] },
+      ["title"],
+    ],
+    ["a title with a dash in it", { title: "A — B" }, []],
+    ["a title with a bracket in it", { title: "Exports (CSV)" }, []],
+    [
+      "a superseded card, whose status the line does not tag",
+      {
+        evidence: ["superseded"],
+      },
+      ["title"],
+    ],
+    [
+      "a title too long for its line",
+      { title: "w".repeat(400), evidence: ["x"] },
+      [],
+    ],
+  ];
+
+  for (const [name, extra, dropped] of cases) {
+    test(`${name}: leaves out ${dropped.join(", ") || "nothing"} and the line gives it back`, () => {
+      const row = rowOf(extra);
+      const slim = withoutFieldsOfLine(row);
+      const gone = (["title", "status", "firmness"] as const).filter(
+        (key) => row.entity[key] !== undefined && !(key in slim.entity),
+      );
+      expect(gone).toEqual(dropped);
+      expect(slim.entity.id).toBe("REQ-1");
+      expect(slim.entity.type).toBe("req");
+      expect(slim.line).toBe(row.line);
+      expect(slim.score).toBe(row.score);
+      expect(restored(slim)).toEqual(restored(row));
+      expect(restored(slim)).toEqual({
+        id: row.entity.id,
+        type: row.entity.type,
+        title: row.entity.title,
+        status:
+          row.entity.status === "open" && !gone.includes("status")
+            ? "open"
+            : row.entity.status,
+        ...(row.entity.firmness ? { firmness: "firm" } : {}),
+      });
+    });
+  }
+
+  test("keeps the order id, type, title, status, firmness", () => {
+    const row = rowOf({ firm: true, title: "A — B" });
+    expect(Object.keys(withoutFieldsOfLine(row).entity)).toEqual([
+      "id",
+      "type",
+      "title",
+      "status",
+    ]);
+  });
+
+  test("leaves a row without a line, or whose line names another id, as it is", () => {
+    const answered = {
+      entity: { id: "REQ-1", type: "req", title: "T" },
+      score: 1,
+      reasons: [],
+    };
+    expect(withoutFieldsOfLine(answered)).toBe(answered);
+    const other = { ...rowOf(), line: rowOf().line.replace("REQ-1", "REQ-2") };
+    expect(withoutFieldsOfLine(other)).toBe(other);
+    const headless = { ...rowOf(), line: "no head here" };
+    expect(withoutFieldsOfLine(headless)).toBe(headless);
+    expect(titleOfCardLine("no head here")).toBeUndefined();
+    expect(titleOfCardLine("REQ-1: Whole line")).toBe("Whole line");
+    expect(titleOfCardLine("REQ-1:  (reason)")).toBe("");
+    expect(titleOfCardLine("REQ-1: Title +12 similar")).toBe("Title");
+    expect(titleOfCardLine("see REQ-1: Title")).toBeUndefined();
+    const inner = { ...rowOf(), line: `see ${rowOf().line}` };
+    expect(withoutFieldsOfLine(inner)).toBe(inner);
+  });
+
+  test("a title that is blank or not a string stays", () => {
+    const blank = rowOf();
+    blank.entity.title = "";
+    blank.line = "REQ-1: ";
+    expect(withoutFieldsOfLine(blank).entity.title).toBe("");
+    const odd = rowOf() as Loose;
+    odd.entity.title = 7;
+    expect(withoutFieldsOfLine(odd).entity.title).toBe(7);
+  });
+
+  test("a firmness the line does not tag stays", () => {
+    const row = rowOf();
+    row.entity.firmness = "firm";
+    expect(withoutFieldsOfLine(row).entity.firmness).toBe("firm");
+  });
+
+  test("a firmness other than firm stays even beside a [firm] tag", () => {
+    const row = rowOf({ firm: true });
+    row.entity.firmness = "default";
+    expect(withoutFieldsOfLine(row).entity.firmness).toBe("default");
   });
 });

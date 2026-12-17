@@ -423,3 +423,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b74736b20fb0
+  - type: executable_for
+    from: SYM-test-packed-plan-handle-by-hash
+    to: TEST-kb-apply-plan-by-hash
+    created_at: 2026-12-11T18:02:35.334Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8c475a20d916
+  - type: executable_for
+    from: SYM-test-packed-plan-handle-by-hash
+    to: TEST-kb-compile-firm-statement-needs-review
+    created_at: 2026-12-11T18:02:35.358Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f8ecff9b5f6b
+  - type: relates_to
+    from: ADR-kibi-sync-quarantines-per-source
+    to: ADR-012
+    created_at: 2026-12-14T11:18:40.611Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-098c935e02d6
+  - type: relates_to
+    from: ADR-kibi-sync-quarantines-per-source
+    to: ADR-009
+    created_at: 2026-12-14T11:18:40.669Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8443db6c03df
+  - type: executable_for
+    from: SYM-test-search-result-leads-with-governing
+    to: TEST-search-result-leads-with-governing
+    created_at: 2026-12-16T09:46:57.194Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-faa41b59cec5

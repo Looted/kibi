@@ -30,6 +30,7 @@ import {
   skillsReadSpec,
 } from "./specs/skills.js";
 import { sparqlRemoteSpec } from "./specs/sparql.js";
+import { supersedeSpec } from "./specs/supersede.js";
 import type {
   OperationName,
   OperationSpec,
@@ -56,6 +57,7 @@ export const OPERATION_CATALOG = [
   upsertSpec,
   recordSpec,
   deleteSpec,
+  supersedeSpec,
   checkSpec,
   prepareImpactReviewSpec,
   authorImpactReviewSpec,

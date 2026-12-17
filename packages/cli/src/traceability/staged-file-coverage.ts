@@ -1,5 +1,4 @@
 import { execFileSync } from "node:child_process";
-import { load as parseYaml } from "js-yaml";
 import { extractFromManifestString } from "../extractors/manifest.js";
 import { extractFromMarkdownString } from "../extractors/markdown.js";
 import {
@@ -7,6 +6,7 @@ import {
   KB_ROOT,
   isEntityLanePath,
 } from "../utils/kb-paths.js";
+import { loadYamlMemo as parseYaml } from "../utils/yaml-memo.js";
 import type { StagedPath } from "./git-staged.js";
 
 export const STAGED_FILE_COVERAGE_RESULT_VERSION =
@@ -98,30 +98,48 @@ function manifestEntries(
   }
 }
 
+/** A shard's `implements` edges, keyed by the symbol each one starts at. */
+type EdgeIndex = ReadonlyMap<string, readonly Edge[]>;
+
 /**
- * The `implements` edges of a relationship shard from one of `symbolIds`.
- * A missing, blank, malformed or non-list shard has none.
+ * The `implements` edges of a relationship shard, by the symbol they start
+ * at. A missing, blank, malformed or non-list shard has none.
  */
-function implementsEdges(
-  content: string | undefined,
-  symbolIds: ReadonlySet<string>,
-): Edge[] {
+function implementsIndex(content: string | undefined): EdgeIndex {
   try {
     const parsed = parseYaml(content as string) as {
       relationships: unknown[];
     };
-    return parsed.relationships.filter((value): value is Edge => {
+    const index = new Map<string, Edge[]>();
+    for (const value of parsed.relationships) {
       // Reading a property of a primitive yields undefined.
       const row = value as Record<string, unknown> | null | undefined;
-      return (
-        row?.type === "implements" &&
-        symbolIds.has(row.from as string) &&
-        typeof row.to === "string"
-      );
-    });
+      if (row?.type !== "implements" || typeof row.to !== "string") continue;
+      const edges = index.get(row.from as string);
+      if (edges === undefined) index.set(row.from as string, [row as Edge]);
+      else edges.push(row as Edge);
+    }
+    return index;
   } catch {
-    return [];
+    return new Map();
   }
+}
+
+/** Each shard of a path-keyed set, parsed once per analysis. */
+function indexShards(
+  files: ReadonlyMap<string, string>,
+): ReadonlyMap<string, EdgeIndex> {
+  return new Map(
+    [...files].map(([path, content]) => [path, implementsIndex(content)]),
+  );
+}
+
+/** The `implements` edges of an indexed shard from one of `symbolIds`. */
+function edgesFrom(index: EdgeIndex, symbolIds: ReadonlySet<string>): Edge[] {
+  return [...symbolIds]
+    .map((id) => index.get(id))
+    .filter((edges) => edges !== undefined)
+    .flat();
 }
 
 function headKbPaths(reader: GitReader): Set<string> {
@@ -252,12 +270,10 @@ function effectiveRequirementIds(
 }
 
 function edgesOf(
-  files: ReadonlyMap<string, string>,
+  shards: ReadonlyMap<string, EdgeIndex>,
   symbolIds: ReadonlySet<string>,
 ): Edge[] {
-  return [...files.values()].flatMap((content) =>
-    implementsEdges(content, symbolIds),
-  );
+  return [...shards.values()].flatMap((index) => edgesFrom(index, symbolIds));
 }
 
 function stagedManifestContent(
@@ -289,32 +305,49 @@ function entriesForPaths(
   );
 }
 
-function relevantEntityEvidence(
+function requirementEntity(entry: StagedPath) {
+  try {
+    // Without staged content the extraction throws.
+    return extractFromMarkdownString(entry.content as string, entry.path)
+      .entity;
+  } catch {
+    return null;
+  }
+}
+
+function requirementDocument(
+  entry: StagedPath,
+): { path: string; id: string } | undefined {
+  if (
+    entry.status === "D" ||
+    !entry.path.endsWith(".md") ||
+    !isEntityLanePath(entry.path)
+  ) {
+    return undefined;
+  }
+  const entity = requirementEntity(entry);
+  if (entity === null) return undefined;
+  return entity.type === "req"
+    ? { path: entry.path, id: entity.id }
+    : undefined;
+}
+
+/** The staged entity documents that are requirements, with their ids. */
+function stagedRequirementDocuments(
   inventory: readonly StagedPath[],
+): { path: string; id: string }[] {
+  return inventory
+    .map(requirementDocument)
+    .filter((document) => document !== undefined);
+}
+
+function relevantEntityEvidence(
+  documents: readonly { path: string; id: string }[],
   requirementIds: ReadonlySet<string>,
 ): string[] {
-  return inventory.flatMap((entry): string[] => {
-    if (
-      entry.status === "D" ||
-      !entry.path.endsWith(".md") ||
-      !isEntityLanePath(entry.path)
-    ) {
-      return [];
-    }
-    try {
-      // Without staged content the extraction throws.
-      const parsed = extractFromMarkdownString(
-        entry.content as string,
-        entry.path,
-      );
-      return parsed.entity.type === "req" &&
-        requirementIds.has(parsed.entity.id)
-        ? [entry.path]
-        : [];
-    } catch {
-      return [];
-    }
-  });
+  return documents
+    .filter((document) => requirementIds.has(document.id))
+    .map((document) => document.path);
 }
 
 function stableEntry(
@@ -351,18 +384,18 @@ function changedManifestEvidence(
 
 function changedRelationshipEvidence(
   symbolIds: ReadonlySet<string>,
-  headFiles: ReadonlyMap<string, string>,
-  effectiveFiles: ReadonlyMap<string, string>,
+  paths: readonly string[],
+  head: ReadonlyMap<string, EdgeIndex>,
+  effective: ReadonlyMap<string, EdgeIndex>,
 ): string[] {
-  const paths = new Set([...headFiles.keys(), ...effectiveFiles.keys()]);
-  return [...paths].filter((path) => {
-    const select = (content: string | undefined) =>
-      implementsEdges(content, symbolIds)
+  return paths.filter((path) => {
+    const select = (index: EdgeIndex | undefined) =>
+      edgesFrom(index ?? new Map(), symbolIds)
         .map((row) => `${row.from}\0${row.to}`)
         .sort();
     return (
-      JSON.stringify(select(headFiles.get(path))) !==
-      JSON.stringify(select(effectiveFiles.get(path)))
+      JSON.stringify(select(head.get(path))) !==
+      JSON.stringify(select(effective.get(path)))
     );
   });
 }
@@ -394,6 +427,15 @@ export function analyzeStagedFileCoverage(
     headPaths,
     readHead,
   );
+  const headShards = indexShards(relationshipFiles.head);
+  const effectiveShards = indexShards(relationshipFiles.effective);
+  const relationshipPaths = [
+    ...new Set([
+      ...relationshipFiles.head.keys(),
+      ...relationshipFiles.effective.keys(),
+    ]),
+  ];
+  const requirementDocuments = stagedRequirementDocuments(inventory);
   const files: StagedFileCoverageRecord[] = [];
   const diagnostics: StagedFileCoverageDiagnostic[] = [];
 
@@ -401,7 +443,11 @@ export function analyzeStagedFileCoverage(
     const paths = sourcePaths(entry);
     const headOwned = entriesForPaths(headEntries, paths);
     const effectiveOwned = entriesForPaths(effectiveEntries, paths);
-    const owned = [...headOwned, ...effectiveOwned];
+    // A surviving file is owned by what the change leaves behind; a link the
+    // change removes no longer covers it. Only a deleted file keeps showing the
+    // ownership it had at head.
+    const deleted = entry.status === "D";
+    const owned = deleted ? headOwned : effectiveOwned;
     const symbolIds = new Set(owned.map((item) => item.entity.id));
     // A symbol's inline relationships all start at that symbol.
     const inlineEdges = owned
@@ -411,8 +457,7 @@ export function analyzeStagedFileCoverage(
       ...new Set(
         [
           ...inlineEdges,
-          ...edgesOf(relationshipFiles.head, symbolIds),
-          ...edgesOf(relationshipFiles.effective, symbolIds),
+          ...edgesOf(deleted ? headShards : effectiveShards, symbolIds),
         ]
           .filter((row) => actualRequirementIds.has(row.to))
           .map((row) => row.to),
@@ -424,10 +469,11 @@ export function analyzeStagedFileCoverage(
       ...changedManifestEvidence(paths, headEntries, effectiveEntries),
       ...changedRelationshipEvidence(
         symbolIds,
-        relationshipFiles.head,
-        relationshipFiles.effective,
+        relationshipPaths,
+        headShards,
+        effectiveShards,
       ),
-      ...relevantEntityEvidence(inventory, new Set(requirementIds)),
+      ...relevantEntityEvidence(requirementDocuments, new Set(requirementIds)),
     ].sort();
 
     files.push({

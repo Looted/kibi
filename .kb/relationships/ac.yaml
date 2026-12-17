@@ -391,3 +391,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a0e66064b80f
+  - type: verified_by
+    from: SCEN-kb-search-anchors-on-named-code
+    to: TEST-kb-search-anchors-on-named-code
+    created_at: 2026-12-11T14:26:21.695Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b3ce4ab94ae6
+  - type: assumes
+    from: SCEN-kb-search-anchors-on-named-code
+    to: FACT-search-anchor-searches-named-files
+    created_at: 2026-12-11T14:26:21.740Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-63f0db3471bb
+  - type: assumes
+    from: SCEN-kb-search-anchors-on-named-code
+    to: FACT-search-anchor-lists-files
+    created_at: 2026-12-11T14:26:21.759Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5cc54aed58c5

@@ -11,6 +11,7 @@ import {
   MAX_SESSION_CHARS,
   MAX_SESSION_ROWS,
   type ReadView,
+  busyLine,
   globFilter,
   grepRegExp,
   hookReadRows,
@@ -161,7 +162,7 @@ describe("rows for the code in view", () => {
     expect(context?.paths).toEqual(["src/busy.ts"]);
   });
 
-  test("a busy file's id line is cut to its budget", () => {
+  test("a busy file's id line stays within its budget without cutting ids or the narrowing suffix", () => {
     const busy = Array.from({ length: 60 }, (_, index) =>
       symbol(`fn${index}`, index * 10 + 1, index * 10 + 5, [
         `REQ-long-requirement-identifier-${index}`,
@@ -169,9 +170,25 @@ describe("rows for the code in view", () => {
     );
     const line = rows([
       { relativePath: "src/busy.ts", symbols: busy },
-    ])?.text.split("\n")[1];
-    expect(line?.length).toBe(600);
-    expect(line?.endsWith("…")).toBe(true);
+    ])?.text.split("\n")[1] as string;
+    expect(line.length).toBeLessThanOrEqual(600);
+    expect(line).toMatch(
+      / \(\+\d+ more\); reading a line range narrows them to the code in view\.$/,
+    );
+    expect(line).not.toContain("…");
+    const shown = line.match(/REQ-long-requirement-identifier-\d+/g) ?? [];
+    expect(line).toContain(`(+${60 - shown.length} more)`);
+  });
+
+  test("a busy file whose ids cannot fit still names the count and keeps the suffix", () => {
+    const long = `REQ-${"x".repeat(700)}`;
+    const line = busyLine({ relativePath: "src/busy.ts", symbols: [] }, [
+      long,
+      long,
+    ]);
+    expect(line).toBe(
+      "- src/busy.ts implements 2 requirements: +2 more; reading a line range narrows them to the code in view.",
+    );
   });
 
   test("rows from several files name each file", () => {
@@ -2005,6 +2022,75 @@ describe("a row's reason keeps its room", () => {
     expect(text).not.toContain("Last quarter");
   });
 
+  test("the condition clause of an assumption is never clipped away, however many rows share the event", () => {
+    const WORKSPACES =
+      "Nobody on the team is in more than one workspace, so counting per user across all their workspaces is fine for now.";
+    const LONGER = `${WORKSPACES.slice(0, -1)}, and teams that share one account would be counted once, which is why the count is per user.`;
+    const run = (ids: string[], condition: string) =>
+      readContext({
+        views: [
+          {
+            relativePath: "src/exports.ts",
+            symbols: [symbol("exportRows", 1, 9, ids)],
+            focus: [{ start: 2, end: 2 }],
+          },
+        ],
+        summarize: (id) => ({
+          id,
+          title: `Exports are counted per user and never per account or per workspace, for ${id}, which is the rule that billing relies on`,
+          status: "open",
+          firmness: "firm",
+          why: { recorded: true, text: WHY, from: "rationale" },
+          restsOn: [condition, "Billing runs nightly after the exports."],
+        }),
+        stateDir: undefined,
+        sessionKey: "s",
+      });
+    for (const condition of [WORKSPACES, LONGER])
+      for (const ids of [
+        ["REQ-1"],
+        ["REQ-1", "REQ-2"],
+        ["REQ-1", "REQ-2", "REQ-3"],
+      ]) {
+        const text = run(ids, condition)?.text ?? "";
+        for (const row of text
+          .split("\n")
+          .filter((l) => l.startsWith("- REQ-")))
+          expect(row).toContain(JSON.stringify(condition));
+      }
+  });
+
+  test("a row names what a closed predecessor rested on that it does not hold, before a longer reason", () => {
+    const closed =
+      "The pallets still on the dock are left untouched: only three, and they are staff test pallets.";
+    const context = readContext({
+      views: [
+        {
+          relativePath: "src/refunds.ts",
+          symbols: [symbol("refund", 1, 9, ["REQ-1"])],
+          focus: [{ start: 2, end: 2 }],
+        },
+      ],
+      summarize: (id) => ({
+        id,
+        title: "Refunds are capped per account per day",
+        status: "open",
+        firmness: "firm",
+        why: { recorded: true, text: WHY, from: "rationale" },
+        stillRestedOn: [{ from: "REQ-old", items: [closed] }],
+      }),
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    const row = (context?.text ?? "")
+      .split("\n")
+      .find((line) => line.startsWith("- REQ-1")) as string;
+    expect(row).toContain(
+      `(still rested on by REQ-old (closed): ${JSON.stringify(closed)})`,
+    );
+    expect(row.indexOf("still rested on")).toBeLessThan(row.indexOf("; why: "));
+  });
+
   test("a short purpose sentence is kept whole", () => {
     const context = readContext({
       views: [
@@ -2030,5 +2116,125 @@ describe("a row's reason keeps its room", () => {
     expect(context?.text).toContain(
       "; why: Keeps a burst from draining the float",
     );
+  });
+});
+
+describe("a firm requirement with no recorded reason asks for the person's", () => {
+  const ASK = (ids: string) =>
+    `No reason is recorded for ${ids}. If the person has given one, record it as why (kb_upsert or kb_record), in their words.`;
+  const WHY =
+    "The limit exists to bound how much money one account can move out in a day so that a single burst of refunds cannot drain the float that pays every other customer and it is checked on every refund";
+  const CONDITION =
+    "Counting per account across all stores was kept for now, since no account uses more than one store, and the limit is revisited when that changes";
+  const read = (
+    by: (id: string) => EntitySummary,
+    ids: string[],
+  ): ReturnType<typeof readContext> =>
+    readContext({
+      views: [
+        {
+          relativePath: "src/refunds.ts",
+          symbols: [symbol("refund", 1, 9, ids)],
+          focus: [{ start: 2, end: 2 }],
+        },
+      ],
+      summarize: by,
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+
+  test("one line after the rows names the firm requirements without a reason, before the hint", () => {
+    const lines = (
+      read(
+        (id) => ({
+          id,
+          title: `Rule ${id}`,
+          status: "open",
+          firmness: id === "REQ-default" ? "default" : "firm",
+          why:
+            id === "REQ-said"
+              ? { recorded: true, text: "Audit.", from: "rationale" }
+              : { recorded: false },
+        }),
+        ["REQ-a", "REQ-said", "REQ-default"],
+      )?.text ?? ""
+    ).split("\n");
+    expect(lines).toHaveLength(6);
+    expect(lines[4]).toBe(ASK("REQ-a"));
+    expect(lines[5]).toBe(HINT);
+  });
+
+  test("a reason that is unknown, recorded, or on a default requirement asks nothing", () => {
+    const text = (summary: Partial<EntitySummary>) =>
+      read(
+        (id) => ({ id, title: "Rule", status: "open", ...summary }),
+        ["REQ-a"],
+      )?.text ?? "";
+    expect(text({ firmness: "firm" })).not.toContain("No reason");
+    expect(
+      text({
+        firmness: "firm",
+        why: { recorded: true, text: "Audit.", from: "rationale" },
+      }),
+    ).not.toContain("No reason");
+    expect(text({ why: { recorded: false } })).not.toContain("No reason");
+  });
+
+  test("the ask keeps its room when the rows would fill the event", () => {
+    const context = read(
+      (id) =>
+        id === "REQ-1"
+          ? {
+              id,
+              title: `Rule ${id} ${"y".repeat(80)}`,
+              status: "open",
+              firmness: "firm",
+              why: { recorded: false },
+            }
+          : {
+              id,
+              title: `Refunds capped for ${id} ${"x".repeat(50)}`,
+              status: "open",
+              firmness: "firm",
+              why: { recorded: true, text: WHY, from: "rationale" },
+              restsOn: [CONDITION],
+            },
+      ["REQ-1", "REQ-2", "REQ-3"],
+    );
+    expect(context?.ids).toEqual(["REQ-2", "REQ-3", "REQ-1"]);
+    expect(context?.text.split("\n").at(-1)).toBe(ASK("REQ-1"));
+    expect(context?.text.length).toBeLessThanOrEqual(MAX_EVENT_CHARS);
+  });
+
+  test("a requirement of a called function or a consumer is asked about too", () => {
+    const context = readContext({
+      views: [
+        {
+          relativePath: "src/refunds.ts",
+          symbols: [symbol("refund", 1, 9, ["REQ-own"])],
+          focus: [{ start: 2, end: 2 }],
+        },
+      ],
+      summarize: (id) => ({
+        id,
+        title: `Rule ${id}`,
+        status: "open",
+        firmness: "firm",
+        why: { recorded: false },
+      }),
+      downstream: [
+        {
+          id: "REQ-consumer",
+          symbol: "caller",
+          relativePath: "src/caller.ts",
+          tier: "direct",
+          of: "refund",
+        },
+      ],
+      stateDir: undefined,
+      sessionKey: "s",
+    });
+    expect(context?.ids).toEqual(["REQ-own", "REQ-consumer"]);
+    expect(context?.text).toContain(ASK("REQ-own, REQ-consumer"));
   });
 });

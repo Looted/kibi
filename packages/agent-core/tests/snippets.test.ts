@@ -184,7 +184,7 @@ describe("requirement grounding", () => {
     );
     expect(lines).toEqual([
       "REQ-GREET must keep true: The greet function must not call console.log or eval.",
-      "Why: no reason is recorded for REQ-GREET.",
+      "Why: no reason is recorded for REQ-GREET. If the person has given one, record it as why (kb_upsert or kb_record), in their words.",
     ]);
     expect(lines.join("\n")).not.toContain("FACT-");
   });
@@ -255,7 +255,7 @@ describe("requirement grounding", () => {
       requirementGroundingLines("REQ-cut", createEntitySummarizer(root)),
     ).toEqual([
       "REQ-cut must keep true: The matcher in src/match.c must never call malloc. It runs in a signal handler.",
-      "Why: no reason is recorded for REQ-cut.",
+      "Why: no reason is recorded for REQ-cut. If the person has given one, record it as why (kb_upsert or kb_record), in their words.",
     ]);
   });
 });
@@ -759,6 +759,20 @@ describe("the recorded reason on the Why line", () => {
       "Why: no reason is recorded.",
     );
     expect(reasonLine({ id: "REQ-x" })).toBeUndefined();
+  });
+
+  test("a firm requirement with no reason asks for the person's, when they gave one", () => {
+    const missing = (firmness: string): EntitySummary => ({
+      id: "REQ-x",
+      firmness,
+      why: { recorded: false },
+    });
+    expect(reasonLine(missing("firm"), 240, "REQ-x")).toBe(
+      "Why: no reason is recorded for REQ-x. If the person has given one, record it as why (kb_upsert or kb_record), in their words.",
+    );
+    expect(reasonLine(missing("default"), 240, "REQ-x")).toBe(
+      "Why: no reason is recorded for REQ-x.",
+    );
   });
 
   test("the reason is cut to the line's characters at a sentence, keeping its closing sentence", () => {

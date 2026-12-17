@@ -510,3 +510,94 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-404963437237
+  - type: specified_by
+    from: REQ-input-refusal-carries-retry
+    to: SCEN-input-refusal-retry
+    created_at: 2026-12-13T19:37:20.078Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-69e1bbf600ad
+  - type: specified_by
+    from: REQ-input-refusal-carries-retry
+    to: SCEN-NEG-input-refusal-retry
+    created_at: 2026-12-13T19:37:20.110Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c0592ba9b5f1
+  - type: verified_by
+    from: REQ-input-refusal-carries-retry
+    to: TEST-input-refusal-carries-retry
+    created_at: 2026-12-13T19:37:20.128Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a9aab23a4807
+  - type: constrains
+    from: REQ-input-refusal-carries-retry
+    to: FACT-SUBJECT-kibi-operation-result
+    created_at: 2026-12-13T19:37:20.142Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-47ad4490605c
+  - type: requires_property
+    from: REQ-input-refusal-carries-retry
+    to: FACT-PROP-input-refusal-fields-listed
+    created_at: 2026-12-13T23:29:53.274Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f96fe681fd50
+  - type: constrains
+    from: REQ-check-asks-missing-firm-reason
+    to: FACT-SUBJ-kibi-requirement-reason
+    created_at: 2026-12-16T14:35:43.643Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-31145e171b84
+  - type: requires_property
+    from: REQ-check-asks-missing-firm-reason
+    to: FACT-PROP-check-asks-missing-firm-reason
+    created_at: 2026-12-16T14:35:43.687Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0eec265d9ae4
+  - type: requires_property
+    from: REQ-check-asks-missing-firm-reason
+    to: FACT-PROP-check-reason-warning-not-blocking
+    created_at: 2026-12-16T14:35:43.738Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8cf0007cca84
+  - type: specified_by
+    from: REQ-check-asks-missing-firm-reason
+    to: SCEN-check-asks-missing-firm-reason
+    created_at: 2026-12-16T14:36:06.530Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-38c033506387
+  - type: specified_by
+    from: REQ-check-asks-missing-firm-reason
+    to: SCEN-NEG-check-asks-missing-firm-reason
+    created_at: 2026-12-16T14:36:06.586Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1cd3371c534d
+  - type: verified_by
+    from: REQ-check-asks-missing-firm-reason
+    to: TEST-check-asks-missing-firm-reason
+    created_at: 2026-12-16T14:36:19.295Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-75e611743019
+  - type: specified_by
+    from: REQ-check-asks-missing-firm-reason
+    to: SCEN-check-reason-warning-not-blocking
+    created_at: 2026-12-16T17:00:34.525Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9dfe877e5c96
+  - type: specified_by
+    from: REQ-check-asks-missing-firm-reason
+    to: SCEN-NEG-check-reason-warning-blocks
+    created_at: 2026-12-16T17:00:34.566Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c47ddbbb0b26

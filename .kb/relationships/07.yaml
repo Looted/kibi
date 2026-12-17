@@ -727,3 +727,108 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a8bc740da77a
+  - type: implements
+    from: SYM-discovery-executors-title-of-card-line
+    to: REQ-kb-search-result-text-once
+    created_at: 2026-12-13T19:34:39.655Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8a7889d1de41
+  - type: covered_by
+    from: SYM-discovery-executors-title-of-card-line
+    to: TEST-kb-search-result-text-once
+    created_at: 2026-12-13T19:38:38.060Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8b20686d47ce
+  - type: validates
+    from: TEST-upsert-reads-manifest-relationship-shape
+    to: SCEN-upsert-reads-manifest-relationship-shape
+    created_at: 2026-12-14T15:53:03.469Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e88fea07ed37
+  - type: validates
+    from: TEST-upsert-reads-manifest-relationship-shape
+    to: SCEN-NEG-upsert-reads-manifest-relationship-shape
+    created_at: 2026-12-14T15:53:03.530Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dd442a0028b8
+  - type: constrains
+    from: REQ-search-answer-cuts-governing-last
+    to: FACT-SUBJ-kibi-search-answer-trim
+    created_at: 2026-12-16T09:47:32.889Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c96fcc0ff821
+  - type: requires_property
+    from: REQ-search-answer-cuts-governing-last
+    to: FACT-PROP-search-answer-governing-cut-before-evidence
+    created_at: 2026-12-16T09:47:38.605Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-63bb0f5e0c15
+  - type: requires_property
+    from: REQ-search-answer-cuts-governing-last
+    to: FACT-PROP-search-answer-evidence-removal-order
+    created_at: 2026-12-16T09:47:44.082Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bc93910bc17a
+  - type: requires_property
+    from: REQ-search-answer-cuts-governing-last
+    to: FACT-PROP-search-answer-governing-text-removed-last
+    created_at: 2026-12-16T09:47:50.014Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-81cf8dcdd639
+  - type: requires_property
+    from: REQ-search-answer-cuts-governing-last
+    to: FACT-PROP-search-answer-cut-reason-marker
+    created_at: 2026-12-16T09:47:54.891Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4ad17c75b6f4
+  - type: specified_by
+    from: REQ-search-answer-cuts-governing-last
+    to: SCEN-search-answer-cuts-governing-last
+    created_at: 2026-12-16T09:48:03.767Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1cba0f3faa6b
+  - type: specified_by
+    from: REQ-search-answer-cuts-governing-last
+    to: SCEN-NEG-search-answer-cuts-governing-last
+    created_at: 2026-12-16T09:48:07.287Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-873a5e6c0e6a
+  - type: verified_by
+    from: REQ-search-answer-cuts-governing-last
+    to: TEST-search-answer-cuts-governing-last
+    created_at: 2026-12-16T09:48:11.427Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5a3fe7c888f0
+  - type: requires_property
+    from: REQ-search-answer-cuts-governing-last
+    to: FACT-PROP-search-answer-trim-order-fixed
+    created_at: 2026-12-16T09:51:44.791Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-29fce36e397a
+  - type: implements
+    from: SYM-plan-build-supersede-plan
+    to: REQ-applied-supersede-plan-leave-no-link
+    created_at: 2026-12-16T15:05:02.437Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ca6772340a80
+  - type: covered_by
+    from: SYM-plan-build-supersede-plan
+    to: TEST-supersede-leaves-no-link-to-superseded
+    created_at: 2026-12-16T15:05:02.481Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c9f75567f6e9

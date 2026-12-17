@@ -1,0 +1,18 @@
+{
+  "test_id": "TEST-kibi-staged-firm-edit-comment-only",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "600000",
+      "./packages/cli/tests/consumer/firm-edit-comment-only.test.ts",
+      "./packages/cli/tests/public/impact/firm-edit-comment-only.test.ts",
+      "./packages/cli/tests/public-mutation/impact/firm-edit-staged.mutation.test.ts",
+      "./packages/agent-core/tests/declaration-text.test.ts",
+      "./packages/agent-core/tests/firm-edit-review.test.ts",
+      "./packages/plugin-builtin/tests/symbols-extractor.test.ts",
+      "./packages/plugin-builtin/tests/symbols-enrichment.test.ts"
+    ]
+  ]
+}

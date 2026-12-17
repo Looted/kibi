@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import type { KbRejection } from "../../../src/cli-errors.js";
+import { InputError, type KbRejection } from "../../../src/cli-errors.js";
 import * as firmGuard from "../../../src/operations/mutation/firm-decision-guard.js";
 import * as omitted from "../../../src/operations/mutation/omitted-properties.js";
 import * as origin from "../../../src/operations/mutation/origin.js";
@@ -191,7 +191,7 @@ describe("validateUpsertForCommit", () => {
     ({
       type: "fact",
       id: "FACT-a",
-      properties: { title: "A" },
+      properties: { title: "A", status: "open" },
       relationships: [{ type: "relates_to", from: "FACT-a", to: "FACT-b" }],
       ...extra,
     }) as never;
@@ -200,10 +200,10 @@ describe("validateUpsertForCommit", () => {
     const input = payload();
     const result = await upsertModule.validateUpsertForCommit(input, context());
     expect(names()).toStrictEqual([
+      "lookup",
       "validate",
       "sources",
       "granularity",
-      "lookup",
       "exists",
       "granularity",
       "omitted",
@@ -218,17 +218,17 @@ describe("validateUpsertForCommit", () => {
       "vocabulary",
       "firm",
     ]);
-    expect(log[1]).toStrictEqual([
+    expect(log[2]).toStrictEqual([
       "sources",
       "FACT-a",
       [{ type: "relates_to", from: "FACT-a", to: "FACT-b" }],
     ]);
-    expect(log[3]).toStrictEqual(["lookup", "FACT-a", "fact"]);
+    expect(log[0]).toStrictEqual(["lookup", "FACT-a", "fact"]);
     expect(log[5]?.[3]).toBeUndefined();
     expect(log[12]).toStrictEqual(["semantics", [{ type: "merged" }]]);
     expect(result).toStrictEqual({
       validated: {
-        entity: { id: "FACT-a", type: "fact", title: "A" },
+        entity: { id: "FACT-a", type: "fact", title: "A", status: "open" },
         relationships: [{ type: "relates_to", from: "FACT-a", to: "FACT-b" }],
       } as never,
       relationships: [{ type: "merged" }] as never,
@@ -262,6 +262,51 @@ describe("validateUpsertForCommit", () => {
     expect(names().filter((name) => name === "granularity")).toHaveLength(1);
   });
 
+  describe("a payload that names its source file", () => {
+    const named = (extra: Row = {}) =>
+      payload({
+        type: "symbol",
+        properties: { title: "A", sourceFile: "src/a.ts", ...extra },
+      });
+    const refuseFirst = (error: unknown) =>
+      (
+        granularity.validateSymbolGranularity as unknown as {
+          mockImplementationOnce: (fn: () => Promise<void>) => void;
+        }
+      ).mockImplementationOnce(async () => {
+        log.push(["granularity", "refused"]);
+        throw error;
+      });
+    const violation = () =>
+      new InputError(granularity.SYMBOL_GRANULARITY_VIOLATION, "coarse");
+
+    test("is judged against the stored symbol when the payload alone is refused and sets no reason", async () => {
+      stored = { id: "SYM-a", granularity_reason: "legacy-link" };
+      refuseFirst(violation());
+      await upsertModule.validateUpsertForCommit(named(), context());
+      expect(
+        log.filter((entry) => entry[0] === "granularity").map((e) => e[3]),
+      ).toStrictEqual([undefined, stored]);
+    });
+
+    test("keeps the early refusal when the payload sets a reason or the error is another", async () => {
+      refuseFirst(violation());
+      await expect(
+        upsertModule.validateUpsertForCommit(
+          named({ granularity_reason: "legacy-link" }),
+          context(),
+        ),
+      ).rejects.toThrow("coarse");
+      refuseFirst(new InputError("OTHER", "other"));
+      await expect(
+        upsertModule.validateUpsertForCommit(named(), context()),
+      ).rejects.toThrow("other");
+      expect(
+        log.filter((entry) => entry[0] === "granularity").map((e) => e[1]),
+      ).toStrictEqual(["refused", "refused"]);
+    });
+  });
+
   test("validates the merged input again only when it changed", async () => {
     omittedProps = (input) => ({
       ...input,
@@ -276,6 +321,7 @@ describe("validateUpsertForCommit", () => {
       id: "FACT-a",
       type: "fact",
       title: "A",
+      status: "open",
       kept: "stored",
     });
   });
@@ -290,12 +336,14 @@ describe("validateUpsertForCommit", () => {
       id: "FACT-a",
       type: "fact",
       title: "A",
+      status: "open",
       proof_receipts: [{ id: "r1" }],
     });
     expect(
       (log.find((entry) => entry[0] === "effective")?.[1] as Row).properties,
     ).toStrictEqual({
       title: "A",
+      status: "open",
       proof_receipts: [{ id: "r1" }],
     });
     log = [];
@@ -318,7 +366,7 @@ describe("validateUpsertForCommit", () => {
     expect(log.find((entry) => entry[0] === "compiles")).toStrictEqual([
       "compiles",
       payload(),
-      { id: "FACT-a", type: "fact", title: "A" },
+      { id: "FACT-a", type: "fact", title: "A", status: "open" },
     ]);
     expect(log.find((entry) => entry[0] === "effective")?.[3]).toStrictEqual([
       { type: "authored" },
@@ -359,6 +407,7 @@ describe("validateUpsertForCommit", () => {
       id: "FACT-a",
       type: "fact",
       title: "A",
+      status: "open",
       origin: { kind: "human" },
     });
   });
@@ -379,7 +428,12 @@ describe("validateUpsertForCommit", () => {
       ({
         type,
         id: "REQ-a",
-        properties: { sourceFile: "src/a.ts", ...properties },
+        properties: {
+          title: "A",
+          status: "open",
+          sourceFile: "src/a.ts",
+          ...properties,
+        },
       }) as never;
     const firmness = async (input: never, staged?: Row) =>
       (
@@ -428,6 +482,20 @@ describe("validateUpsertForCommit", () => {
         }
         return [(error as KbRejection).code, (error as Error).message];
       };
+      const issued = async (input: never) => {
+        try {
+          await firmness(input);
+        } catch (caught) {
+          return (caught as KbRejection).issues;
+        }
+        return undefined;
+      };
+      expect(await issued(decision({ firmness: "firm" }))).toStrictEqual([
+        {
+          rule: "firm_origin_ref_missing",
+          field: "properties.origin.ref",
+        },
+      ]);
       expect(await refused(decision({ firmness: "firm" }))).toStrictEqual([
         "ENTITY_VALIDATION_FAILED",
         "Entity validation failed: firmness: firm needs origin.ref (or approval_ref) pointing at the human words that state the rule; use firmness: default for a delegated or agent choice",

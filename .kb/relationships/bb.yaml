@@ -629,3 +629,59 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-158e3f8d5c37
+  - type: constrains
+    from: REQ-kb-apply-plan-by-hash
+    to: FACT-apply-plan-by-hash-subject
+    created_at: 2026-12-11T15:47:30.871Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d687e1528417
+  - type: requires_property
+    from: REQ-kb-apply-plan-by-hash
+    to: FACT-apply-plan-applies-kept-plan
+    created_at: 2026-12-11T15:47:30.914Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-56e2f38dca92
+  - type: specified_by
+    from: REQ-kb-apply-plan-by-hash
+    to: SCEN-kb-apply-plan-by-hash
+    created_at: 2026-12-11T15:47:30.932Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-62d81d549cd2
+  - type: specified_by
+    from: REQ-kb-apply-plan-by-hash
+    to: SCEN-NEG-kb-apply-plan-by-hash-UNKNOWN-HASH
+    created_at: 2026-12-11T15:47:30.949Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3393ce106d3a
+  - type: implements
+    from: SYM-source-quarantine-collectSourceQuarantineViolations
+    to: REQ-kibi-check-source-quarantined
+    created_at: 2026-12-14T11:15:33.656Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3e2613cf7777
+  - type: covered_by
+    from: SYM-source-quarantine-collectSourceQuarantineViolations
+    to: TEST-kibi-check-source-quarantined
+    created_at: 2026-12-14T11:15:33.689Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6c89deaf9a0d
+  - type: covered_by
+    from: SYM-cli-plain-comment-only-file-change
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:39:09.083Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4aad58b15f2b
+  - type: implements
+    from: SYM-cli-plain-comment-only-file-change
+    to: REQ-kibi-plain-line-comment-classifier
+    created_at: 2026-12-16T13:57:47.164Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3c3de7665473

@@ -573,3 +573,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5c0aa8c2d0a3
+  - type: verified_by
+    from: SCEN-NEG-kb-search-anchors-NO-FILE-FROM-NAMED-CODE
+    to: TEST-kb-search-anchors-on-named-code
+    created_at: 2026-12-11T14:26:24.577Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e4ea26b1eafd
+  - type: assumes
+    from: SCEN-NEG-kb-search-anchors-NO-FILE-FROM-NAMED-CODE
+    to: FACT-NEG-search-anchor-NO-FILE-FROM-NAMED-CODE
+    created_at: 2026-12-11T14:26:24.635Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f7494fba3bcb

@@ -8,6 +8,7 @@ import { doctorFailureCategory } from "../src/commands/doctor";
 import { telemetryCommand } from "../src/commands/telemetry";
 import {
   finishCliTelemetry,
+  noteCliDetail,
   noteCliErrorCategory,
   noteCliResultError,
   trackCommandPath,
@@ -139,6 +140,79 @@ describe("CLI anonymous usage telemetry", () => {
     expect(
       doctorFailureCategory([{ name: "SWI-Prolog", passed: true }]),
     ).toBeUndefined();
+  });
+
+  test("sends the fixed details a command noted, once, and never a free-text value", async () => {
+    const env = telemetryEnv({ KIBI_TELEMETRY: "1" });
+    noteCliDetail({ level: "remember" });
+    await finishCliTelemetry({
+      commandPath: "init",
+      packageVersion: "1.2.3",
+      startedAt: new Date(),
+      exitCode: 0,
+      env,
+    });
+    noteCliDetail({ failureKind: "runner_missing" });
+    noteCliDetail({ level: "/private/repo" });
+    await finishCliTelemetry({
+      commandPath: "prove",
+      packageVersion: "1.2.3",
+      startedAt: new Date(),
+      exitCode: 1,
+      env,
+    });
+    // Nothing noted: the next event carries no detail.
+    await finishCliTelemetry({
+      commandPath: "init",
+      packageVersion: "1.2.3",
+      startedAt: new Date(),
+      exitCode: 0,
+      env,
+    });
+    const events = queued(env);
+    expect(events.map((event) => [event.level, event.failure_kind])).toEqual([
+      ["remember", null],
+      ["other", "runner_missing"],
+      [null, null],
+    ]);
+    expect(JSON.stringify(events)).not.toContain("/private");
+  });
+
+  test("sends how many sources a sync quarantined and why, never which", async () => {
+    const env = telemetryEnv({ KIBI_TELEMETRY: "1" });
+    noteCliDetail({
+      quarantineCount: 500,
+      quarantineCategory: "pending_source_missing",
+    });
+    await finishCliTelemetry({
+      commandPath: "sync",
+      packageVersion: "1.2.3",
+      startedAt: new Date(),
+      exitCode: 0,
+      env,
+    });
+    noteCliDetail({
+      quarantineCount: 2,
+      quarantineCategory: ".kb/requirements/REQ-X.md",
+    });
+    await finishCliTelemetry({
+      commandPath: "sync",
+      packageVersion: "1.2.3",
+      startedAt: new Date(),
+      exitCode: 0,
+      env,
+    });
+    const events = queued(env);
+    expect(
+      events.map((event) => [
+        event.quarantine_count,
+        event.quarantine_category,
+      ]),
+    ).toEqual([
+      [100, "pending_source_missing"],
+      [2, "other"],
+    ]);
+    expect(JSON.stringify(events)).not.toContain("REQ-X");
   });
 
   test("does not record telemetry management or unmatched commands", async () => {

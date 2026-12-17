@@ -560,9 +560,35 @@ describe("pending relationship shards", () => {
     ]);
   });
 
-  test("a compile refuses a receipt whose shard is missing", async () => {
+  test("a quarantined shard keeps the hash and edges it last compiled", async () => {
     pendingMissingShard();
     sources([A]);
-    await expect(h.run({}, staged())).rejects.toThrow("new.yaml");
+    h.world.cache = emptyCache({
+      hashes: { [A]: "old" },
+      relationshipHashes: { ".kb/relationships/new.yaml": "shard-hash" },
+      shardRelationships: {
+        ".kb/relationships/new.yaml": ["depends_on\0REQ-1\0REQ-2"],
+      },
+    });
+    const result = await h.run({}, staged());
+    expect(result.quarantined?.[0]?.code).toBe("PENDING_SOURCE_MISSING");
+    expect(h.written()[0]?.relationshipHashes).toMatchObject({
+      ".kb/relationships/new.yaml": "shard-hash",
+    });
+    expect(h.written()[0]?.shardRelationships).toMatchObject({
+      ".kb/relationships/new.yaml": ["depends_on\0REQ-1\0REQ-2"],
+    });
+  });
+
+  test("a compile quarantines a receipt whose shard is missing", async () => {
+    pendingMissingShard();
+    sources([A]);
+    const result = await h.run({}, staged());
+    expect(result.quarantined).toEqual([
+      expect.objectContaining({
+        source: ".kb/relationships/new.yaml",
+        code: "PENDING_SOURCE_MISSING",
+      }),
+    ]);
   });
 });

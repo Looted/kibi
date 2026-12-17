@@ -405,3 +405,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a5313d14afa6
+  - type: executable_for
+    from: SYM-test-packed-source-quarantine
+    to: TEST-kibi-sync-quarantine
+    created_at: 2026-12-14T13:27:18.690Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fd3557217a2e
+  - type: executable_for
+    from: SYM-test-packed-source-quarantine
+    to: TEST-kibi-check-source-quarantined
+    created_at: 2026-12-14T13:27:28.401Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4732b828a72a
+  - type: executable_for
+    from: SYM-test-packed-source-quarantine
+    to: TEST-kibi-sync-workspace-faults
+    created_at: 2026-12-14T13:27:33.192Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9e756db772b9
+  - type: executable_for
+    from: SYM-test-packed-source-quarantine
+    to: TEST-kibi-sync-telemetry-quarantine
+    created_at: 2026-12-14T13:27:37.935Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ee4c5564bfac
+  - type: covered_by
+    from: SYM-builtin-declaration-start
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:39:13.109Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c6de3b5dbbeb
+  - type: implements
+    from: SYM-builtin-declaration-start
+    to: REQ-kibi-plain-line-comment-classifier
+    created_at: 2026-12-16T13:57:54.053Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9c3041fad8dd

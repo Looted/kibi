@@ -832,3 +832,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-032151695fad
+  - type: implements
+    from: SYM-cli-processExtractions
+    to: REQ-kibi-check-source-quarantined
+    created_at: 2026-12-14T11:25:40.067Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3fe49f3b0861
+  - type: covered_by
+    from: SYM-cli-processExtractions
+    to: TEST-kibi-check-source-quarantined
+    created_at: 2026-12-14T13:27:46.679Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b6d12f5aa2e4
+  - type: assumes
+    from: SCEN-search-shows-earlier-reasons
+    to: FACT-PROP-search-shows-earlier-reasons
+    created_at: 2026-12-15T16:34:27.799Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dc20ae0ee18d

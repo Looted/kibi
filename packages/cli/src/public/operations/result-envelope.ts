@@ -11,9 +11,12 @@ export {
   KbRejection,
   codedErrorOf,
   isKbRejection,
+  retryOf,
 } from "../../cli-errors.js";
 export { prepareOperationInput } from "../../cli-validate.js";
 export { withInputAliases } from "./input-aliases.js";
+export { RETRY_REASON, retryAction } from "./input-recovery.js";
+export type { InputRecovery, RetryAction } from "./input-recovery.js";
 export type { CodedErrorFields } from "../../cli-errors.js";
 
 export const KIBI_PROTOCOL_VERSION = 1 as const;
@@ -280,6 +283,17 @@ function refusalDetail(row: Record<string, unknown>): string {
 }
 
 /** `list` with `more` after it; `list` itself when there is nothing more. */
+/** Each next action once: one equal to an earlier action is left out. */
+export function distinctActions<T>(actions: readonly T[]): T[] {
+  const seen = new Set<string>();
+  return actions.filter((action) => {
+    const key = JSON.stringify(action);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 function appended<T>(list: readonly T[], more: readonly T[] | undefined) {
   return more === undefined || more.length === 0 ? list : [...list, ...more];
 }
@@ -352,42 +366,89 @@ export function toKibiResult<T>(
       ? { ...options, attempted: false }
       : options,
   );
-  return {
+  const envelopeData = withoutLiftedNextActions(spec, data);
+  const envelopeEffects = [
+    ...spec.effects.map((effect) => effectStatus(effect, row, outcome)),
+    ...extraFailedEffects(spec.effects, row),
+  ];
+  const envelopeDiagnostics = appended(
+    options.diagnostics ?? [
+      ...diagnostics(row?.diagnostics),
+      ...uncompiledStoreDiagnostics(String(spec.name), row),
+      ...staleStoreDiagnostics(String(spec.name), row),
+    ],
+    options.appendDiagnostics,
+  );
+  const envelopeActions = distinctActions([
+    ...(options.nextActions ??
+      (KEEPS_NEXT_ACTIONS_IN_DATA.has(spec.name)
+        ? []
+        : nextActions(row?.nextActions))),
+    ...(options.appendNextActions ?? []),
+  ]);
+  const head = {
     kibiProtocol: KIBI_PROTOCOL_VERSION,
     operation: spec.name as OperationName,
     resultVersion: resultVersion(spec),
     status,
-    data: withoutLiftedNextActions(spec, data),
-    effects: [
-      ...spec.effects.map((effect) => effectStatus(effect, row, outcome)),
-      ...extraFailedEffects(spec.effects, row),
-    ],
-    diagnostics: appended(
-      options.diagnostics ?? [
-        ...diagnostics(row?.diagnostics),
-        ...uncompiledStoreDiagnostics(String(spec.name), row),
-        ...staleStoreDiagnostics(String(spec.name), row),
-      ],
-      options.appendDiagnostics,
-    ),
-    nextActions: appended(
-      options.nextActions ?? nextActions(row?.nextActions),
-      options.appendNextActions,
-    ),
+  };
+  const tail = {
     ...(resultError ? { error: resultError } : {}),
   };
+  // A step the result requires first is read before the data: a long data
+  // would otherwise put it past what an agent reads.
+  return envelopeActions[0]?.required === true
+    ? {
+        ...head,
+        nextActions: envelopeActions,
+        data: envelopeData,
+        effects: envelopeEffects,
+        diagnostics: envelopeDiagnostics,
+        ...tail,
+      }
+    : {
+        ...head,
+        data: envelopeData,
+        effects: envelopeEffects,
+        diagnostics: envelopeDiagnostics,
+        nextActions: envelopeActions,
+        ...tail,
+      };
 }
 
 /**
- * A kb_search payload names its next calls in `nextActions`, and the envelope
- * lifts them to its own top-level field. The copy in the data would show the
- * same calls twice to a host that reads the whole result, so it is dropped.
+ * A kb_upsert or kb_record result names its next steps once, in
+ * `data.nextActions`, where each step also carries the `code` of the check
+ * rule it answers; the envelope does not repeat them.
+ */
+const KEEPS_NEXT_ACTIONS_IN_DATA: ReadonlySet<string> = new Set([
+  "kb_upsert",
+  "kb_record",
+]);
+
+/** Operations whose payload names its next steps in `nextActions`, which the envelope lifts. */
+const LIFTS_NEXT_ACTIONS: ReadonlySet<string> = new Set([
+  "kb_search",
+  "kb_query",
+  "kb_review_firm_edit",
+  "kb_compile_intent",
+]);
+
+/**
+ * A kb_search, kb_query, kb_review_firm_edit or kb_compile_intent payload names its next steps
+ * in `nextActions`, and the envelope lifts them to its own top-level field.
+ * The copy in the data would show the same steps twice to a host that reads
+ * the whole result, so it is dropped.
  */
 function withoutLiftedNextActions<T>(
   spec: { readonly name: string },
   data: T,
 ): T {
-  if (spec.name !== "kb_search" || !record(data) || !("nextActions" in data))
+  if (
+    !LIFTS_NEXT_ACTIONS.has(spec.name) ||
+    !record(data) ||
+    !("nextActions" in data)
+  )
     return data;
   const { nextActions: _lifted, ...rest } = data;
   return rest as T;

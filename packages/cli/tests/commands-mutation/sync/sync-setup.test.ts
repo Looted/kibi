@@ -52,7 +52,14 @@ describe("a sync with nothing to compile", () => {
     expect(h.calls.ensureJournaledBranchStoreAsync).toEqual([[live]]);
     expect(h.calls.adoptUpsertOnlySymbolManifest?.[0]?.[0]).toBe(root);
     expect(h.calls.discoverSourceFiles).toEqual([
-      [root, { trackedOnly: true, recoverMissingPendingSources: false }],
+      [
+        root,
+        {
+          trackedOnly: true,
+          recoverMissingPendingSources: false,
+          quarantined: [],
+        },
+      ],
     ]);
     expect(h.calls.readSyncCache).toEqual([
       [
@@ -322,6 +329,7 @@ describe("exclusive publication", () => {
     expect(h.calls.discoverSourceFiles?.[0]?.[1]).toEqual({
       trackedOnly: true,
       recoverMissingPendingSources: true,
+      quarantined: [],
     });
   });
 

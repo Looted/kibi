@@ -538,3 +538,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-36436947254f
+  - type: verified_by
+    from: SCEN-NEG-record-notes-closing-word-not-said-SILENT
+    to: TEST-record-notes-closing-word
+    created_at: 2026-12-11T07:41:12.189Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3536b4fceff3
+  - type: assumes
+    from: SCEN-NEG-record-notes-closing-word-not-said-SILENT
+    to: FACT-NEG-record-notes-closing-word-not-said
+    created_at: 2026-12-11T07:42:05.662Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a0c9b18f1c71

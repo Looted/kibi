@@ -397,9 +397,10 @@ describe("staged rule run", () => {
       prolog: unknown;
       tempDir: string;
     };
-    expect(h.calls.projectStagedEntities?.[0]).toEqual([
-      context.prolog,
-      h.world.entities,
+    // Everything but the symbols first, then the changed symbols.
+    expect(h.calls.projectStagedEntities).toEqual([
+      [context.prolog, [], true],
+      [context.prolog, h.world.entities, true],
     ]);
     expect(h.calls.createOverlayFacts?.[0]).toEqual([symbols]);
     expect(h.calls.validateStagedSymbols?.[0]).toEqual([
@@ -449,10 +450,15 @@ describe("staged rule run", () => {
     ).toEqual([1, 2]);
   });
 
-  test("without changed symbols no store is made", async () => {
+  test("without changed symbols the store started beside the gate is disposed unused", async () => {
     h.world.inventory = [src()];
     expect(await h.run()).toBe(0);
-    expect(h.calls.createTempKb).toBeUndefined();
+    expect(h.calls.createTempKb).toHaveLength(1);
+    expect(h.calls.cleanupTempKb).toHaveLength(1);
+    expect(String(h.calls.cleanupTempKb?.[0]?.[0])).toMatch(
+      /^\/tmp\/kibi-staged-kb-/,
+    );
+    expect(h.calls.validateStagedSymbols).toBeUndefined();
     expect(h.calls.assertUnchanged).toHaveLength(1);
   });
 
@@ -476,13 +482,16 @@ describe("staged rule run", () => {
     });
   });
 
-  test("a failure before the store needs no cleanup", async () => {
+  test("a failure before the symbol rules disposes the store started beside the gate", async () => {
     h.world.inventory = [src()];
     h.set("collectStagedKibiDiagnostics", () => {
       throw new Error("early");
     });
     expect(await h.run()).toBe(1);
-    expect(h.calls.cleanupTempKb).toBeUndefined();
+    expect(h.calls.cleanupTempKb).toHaveLength(1);
+    expect(String(h.calls.cleanupTempKb?.[0]?.[0])).toMatch(
+      /^\/tmp\/kibi-staged-kb-/,
+    );
     expect(h.output().operationalError).toBe(
       "Error running staged validation: early",
     );

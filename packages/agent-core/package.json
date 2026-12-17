@@ -26,9 +26,17 @@
       "types": "./dist/assumption-text.d.ts",
       "default": "./dist/assumption-text.js"
     },
+    "./reason-text": {
+      "types": "./dist/reason-text.d.ts",
+      "default": "./dist/reason-text.js"
+    },
     "./bash-command": {
       "types": "./dist/bash-command.d.ts",
       "default": "./dist/bash-command.js"
+    },
+    "./declaration-text": {
+      "types": "./dist/declaration-text.d.ts",
+      "default": "./dist/declaration-text.js"
     },
     "./decision-guard": {
       "types": "./dist/decision-guard.d.ts",
@@ -69,6 +77,10 @@
     "./code-contradictions": {
       "types": "./dist/code-contradictions.d.ts",
       "default": "./dist/code-contradictions.js"
+    },
+    "./declaration-names": {
+      "types": "./dist/declaration-names.d.ts",
+      "default": "./dist/declaration-names.js"
     },
     "./code-drift": {
       "types": "./dist/code-drift.d.ts",

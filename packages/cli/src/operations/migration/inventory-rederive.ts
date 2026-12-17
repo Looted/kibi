@@ -21,6 +21,7 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { load as loadYaml } from "js-yaml";
 import { type YAMLMap, type YAMLSeq, parseDocument } from "yaml";
+import { syncInventoryDemand } from "../../commands/sync/inventory-demand.js";
 import {
   type ExtractedEntity,
   type ExtractedRelationship,
@@ -92,6 +93,7 @@ export type InventoryClaimChange = Readonly<{
     | "role_changed"
     | "span_changed"
     | "new_unresolved"
+    | "new_modeled"
     | "new_context"
     | "now_unresolved"
     | "now_context"
@@ -122,6 +124,12 @@ export type InventoryRederivation = Readonly<{
   path: string;
   /** Ingestion errors the stored inventory produces today. */
   errors: readonly string[];
+  /**
+   * True when the requirement states no inventory contract at all: the
+   * ledger is derived from its prose (as kb_upsert derives it) instead of
+   * re-derived from a stored one.
+   */
+  derived: boolean;
   safe: boolean;
   /** Why re-derivation is left to a person (empty when safe). */
   reasons: readonly string[];
@@ -263,6 +271,7 @@ function unresolvedStatus(proposition: SemanticProposition): string {
 function rederive(
   stored: readonly InventoryEntry[],
   propositions: readonly SemanticProposition[],
+  grounded: ReadonlySet<string> | null,
 ): {
   inventory: InventoryEntry[];
   changes: InventoryClaimChange[];
@@ -284,8 +293,22 @@ function rederive(
     let change: InventoryClaimChange["change"];
     let semanticKey: string | undefined;
     if (previous === undefined) {
-      status = context ? "nonlogical" : unresolvedStatus(proposition);
-      change = context ? "new_context" : "new_unresolved";
+      // A requirement that states no ledger gets the one kb_upsert derives:
+      // a claim a grounding link already names is modeled, any other
+      // assertive claim nobody classified is `missing`.
+      const groundedClaim = grounded?.has(proposition.claim_key) === true;
+      status = context
+        ? "nonlogical"
+        : groundedClaim
+          ? "modeled"
+          : grounded === null
+            ? unresolvedStatus(proposition)
+            : "missing";
+      change = context
+        ? "new_context"
+        : groundedClaim
+          ? "new_modeled"
+          : "new_unresolved";
     } else {
       carried.add(previous.claim_key);
       if (context) {
@@ -388,8 +411,10 @@ function planOne(
   extracted: readonly ExtractedRelationship[],
   shards: readonly ExtractedRelationship[],
   facts: FactClaimIndex,
+  demand: (relativePath: string, sourceHash: string) => boolean,
 ): InventoryRederivation | null {
-  if (entity.type !== "req" || !advertisesContract(entity)) return null;
+  if (entity.type !== "req") return null;
+  const derived = !advertisesContract(entity);
   const relationships = relationshipsFor(entity.id, extracted, shards);
   const payload = {
     type: entity.type,
@@ -404,11 +429,25 @@ function planOne(
     receipt,
   );
   if (!before.applicable || before.errors.length === 0) return null;
+  // A requirement that states no contract is derived only when kibi sync
+  // would refuse it; one sync already accepts keeps its legacy treatment.
+  if (derived && !demand(relativePath, before.sourceHash)) return null;
 
   const stored = storedInventory(entity);
+  const grounded = derived
+    ? new Set(
+        relationships
+          .filter((relationship) =>
+            GROUNDING_RELATIONSHIPS.has(relationship.type),
+          )
+          .map((relationship) => facts.claimKey(relationship.to))
+          .filter((key): key is string => key !== undefined),
+      )
+    : null;
   const { inventory, changes, contextReasons } = rederive(
     stored,
     receipt.propositions,
+    grounded,
   );
   const contract: InventoryContract = {
     semantic_inventory_version: SEMANTIC_INVENTORY_VERSION,
@@ -486,6 +525,7 @@ function planOne(
     requirementId: entity.id,
     path: relativePath,
     errors: before.errors,
+    derived,
     safe: reasons.length === 0,
     reasons: [...new Set(reasons)],
     summary: summarize(changes, inventory),
@@ -531,6 +571,12 @@ export function planInventoryRederivation(
   onlyId?: string,
   options: Readonly<{
     /**
+     * Whether kibi sync demands an inventory of a requirement that states
+     * none (given its path and semantic source hash). Defaults to what the
+     * current branch store's sync cache says.
+     */
+    demand?: (relativePath: string, sourceHash: string) => boolean;
+    /**
      * Plan as if the requirement had this status: a requirement whose status
      * is outside the current vocabulary is not validated, so its drift only
      * shows once the status is mapped.
@@ -541,6 +587,14 @@ export function planInventoryRederivation(
   const shards = readShardRelationships(workspaceRoot);
   const facts = new FactClaimIndex(workspaceRoot);
   const plans: InventoryRederivation[] = [];
+  // Read the sync cache once, and only when a requirement states no contract.
+  let cachedDemand: ReturnType<typeof syncInventoryDemand> | undefined;
+  const demand =
+    options.demand ??
+    ((relativePath: string, sourceHash: string) => {
+      cachedDemand ??= syncInventoryDemand(workspaceRoot);
+      return cachedDemand(relativePath, sourceHash);
+    });
   const files = listLaneMarkdownFiles(workspaceRoot, ["requirements"]);
   // The canonical file stem is the id; fall back to every file otherwise.
   const preferred = files.filter(
@@ -563,6 +617,7 @@ export function planInventoryRederivation(
       result.relationships,
       shards,
       facts,
+      demand,
     );
     if (plan !== null) plans.push(plan);
   }
@@ -798,6 +853,8 @@ export function applyInventoryRederivationDroppingGrounding(
     reread.relationships,
     readShardRelationships(workspaceRoot),
     new FactClaimIndex(workspaceRoot),
+    // The rewritten requirement states a contract.
+    () => false,
   );
   if (remaining !== null) {
     throw new Error(

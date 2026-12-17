@@ -230,6 +230,8 @@ function preEditContext(
     summarize,
     stateDir,
     sessionId: input.sessionId,
+    workspaceRoot,
+    files: files,
     focusFor: (relativePath) => {
       const target = targets.find(
         (candidate) => candidate.relative === relativePath,

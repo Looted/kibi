@@ -52,6 +52,15 @@ export interface V2SessionContextHookInput {
   [key: string]: unknown;
 }
 
+export type V2ToolExecuteBeforeInput = {
+  readonly tool: string;
+  readonly sessionID: string;
+  readonly agent?: string;
+  readonly messageID?: string;
+  readonly id?: string;
+  readonly input: unknown;
+};
+
 export type V2ToolExecuteAfterInput = {
   readonly tool: string;
   readonly sessionID: string;
@@ -108,6 +117,10 @@ export interface V2PluginContext {
     }): Promise<unknown>;
   };
   readonly tool?: {
+    hook(
+      name: "execute.before",
+      callback: (input: V2ToolExecuteBeforeInput) => Promise<void> | void,
+    ): Promise<V2Registration>;
     hook(
       name: "execute.after",
       callback: (input: V2ToolExecuteAfterInput) => Promise<void> | void,
@@ -303,6 +316,62 @@ export function legacyToolOutput(
     : { status: "error", error: input.error };
 }
 
+/**
+ * Appends a Kibi note to a completed v2 tool result so the agent sees it.
+ *
+ * A v2 tool result is `{ output?, content?, metadata? }` where `content` is a
+ * string or an array of `{ type: "text" | "file", ... }` parts and is what the
+ * model reads. Errored executions and empty notes leave the result untouched.
+ * Returns whether the note was written.
+ */
+export function appendNoteToV2Result(
+  execution: V2ToolExecuteAfterInput,
+  note: string,
+): boolean {
+  if (note.trim() === "" || execution.status !== "completed") return false;
+  const result = execution.result;
+  if (result === null || typeof result !== "object") return false;
+  const target = result as {
+    content?: unknown;
+    output?: unknown;
+  };
+  if (Array.isArray(target.content)) {
+    target.content.push({ type: "text", text: note });
+  } else if (typeof target.content === "string") {
+    target.content =
+      target.content === "" ? note : `${target.content}\n\n${note}`;
+  } else if (typeof target.output === "string") {
+    target.output = target.output === "" ? note : `${target.output}\n\n${note}`;
+  } else if (target.output === undefined) {
+    target.content = [{ type: "text", text: note }];
+  } else {
+    // Structured output without text content: keep it visible next to the note.
+    target.content = [
+      { type: "text", text: JSON.stringify(target.output) },
+      { type: "text", text: note },
+    ];
+  }
+  return true;
+}
+
+async function registerToolBeforeBridge(
+  context: V2PluginContext,
+  beforeHook: NonNullable<Hooks["tool.execute.before"]>,
+): Promise<V2Registration | undefined> {
+  if (!context.tool) return undefined;
+  return context.tool.hook("execute.before", async (execution) => {
+    // Let intentional firm-edit / guarded-change throws propagate so OpenCode
+    // holds the edit once before it touches governed source code.
+    await beforeHook(
+      {
+        tool: execution.tool,
+        sessionID: execution.sessionID,
+      },
+      { args: execution.input },
+    );
+  });
+}
+
 async function registerToolBridge(
   context: V2PluginContext,
   hooks: Pick<Hooks, "event" | "tool.execute.after">,
@@ -315,14 +384,20 @@ async function registerToolBridge(
     "execute.after",
     guardHook("tool.execute.after", async (execution) => {
       if (afterHook) {
+        const legacyOut = legacyToolOutput(execution);
         await afterHook(
           {
             tool: execution.tool,
             sessionID: execution.sessionID,
             args: execution.input,
           },
-          legacyToolOutput(execution),
+          legacyOut,
         );
+        // The legacy hook appends its note to a fresh object; carry it over
+        // to the result OpenCode v2 hands to the model.
+        if (typeof legacyOut.output === "string") {
+          appendNoteToV2Result(execution, legacyOut.output);
+        }
       }
       if (eventHook) {
         for (const event of legacyEventsFromToolExecution(
@@ -434,6 +509,12 @@ export function createV2Setup(
     if (systemTransform) {
       await attempt("session.context", () =>
         registerSystemTransform(context, systemTransform),
+      );
+    }
+    const beforeTool = hooks["tool.execute.before"];
+    if (beforeTool) {
+      await attempt("tool.execute.before", () =>
+        registerToolBeforeBridge(context, beforeTool),
       );
     }
     if (hooks.event || hooks["tool.execute.after"]) {

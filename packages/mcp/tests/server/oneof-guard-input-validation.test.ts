@@ -32,8 +32,14 @@ describe("oneOf guard branches over MCP", () => {
     });
     expect(oneOfIssue(result)).toBe(true);
     expect(String(JSON.stringify(result.error))).toContain(
-      "{plan, approvedPlanHash}",
+      "{approvedPlanHash}",
     );
+  });
+
+  test("kb_apply_plan accepts approvedPlanHash alone", () => {
+    expect(
+      toolInput("kb_apply_plan").safeParse({ approvedPlanHash: HASH }).success,
+    ).toBe(true);
   });
 
   test("kb_apply_plan accepts a plan with approvedPlanHash", () => {

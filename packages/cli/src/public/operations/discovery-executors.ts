@@ -1,10 +1,14 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { stillRestedOnTexts } from "@getkibi/agent-core/assumption-text";
 import { describeCodeChange } from "@getkibi/agent-core/code-drift";
 import {
   type EntitySummary,
+  isRetiredStatus,
   readEntitySummary,
 } from "@getkibi/agent-core/knowledge-index";
+import type { OtherRule } from "@getkibi/agent-core/read-context";
+import { earlierReasonsText } from "@getkibi/agent-core/reason-text";
 import {
   type DecisionCard,
   formatCardLine,
@@ -15,6 +19,7 @@ import {
   compilerFingerprintReason,
   sourceExtractionFailureReasons,
 } from "../../commands/sync/cache.js";
+import { sourceQuarantineReasons } from "../../commands/sync/quarantine.js";
 import { effectiveFirmness } from "../../decision-firmness.js";
 import {
   type AnswerSeed,
@@ -37,6 +42,17 @@ import type { NegativePathMarker } from "../../negative-path-facts.js";
 import { classifyActivation } from "../../operations/bootstrap/activation.js";
 import { normalizeEntityId, parseAtomList } from "../../prolog/codec.js";
 import { SwiplResolutionError } from "../../prolog/swipl-resolver.js";
+import {
+  type AmbiguousSymbol,
+  type InferredSourceLocation,
+  type SourceAnchors,
+  anchorAnalysis,
+  anchorLocations,
+  inferSourceAnchors,
+  inferredAnchorHint,
+  weakAnchorActions,
+  withAnchorAnalysis,
+} from "../../search-anchors.js";
 import {
   type CompactSearchAnswer,
   type SearchAnswer,
@@ -89,11 +105,13 @@ import {
   buildActionsFromStatus,
   readMigrationConfigStatus,
 } from "./migration-plan.js";
+import { type OtherRulesAction, otherRulesOf } from "./other-rules.js";
 import {
   OperationJsonDecodeError,
   runOperationJsonQuery,
   toPrologAtom,
 } from "./prolog-json.js";
+import { distinctActions } from "./result-envelope.js";
 import type {
   CapabilityRegistry,
   OperationContext,
@@ -168,6 +186,13 @@ export type QueryPayload = {
   readonly meta?: Readonly<Record<string, unknown>>;
   /** Present when `includeBody` was requested for an `id`. */
   readonly body?: QueryBody;
+  /**
+   * Present when the page shows a firm requirement: the other current
+   * requirements on its code path (see `otherRulesOnCodePath`).
+   */
+  readonly otherRules?: readonly OtherRule[];
+  /** The one question to the person that names every rule listed. */
+  readonly nextActions?: readonly OtherRulesAction[];
 };
 
 /**
@@ -254,6 +279,13 @@ export type SearchPayload = {
   readonly truncated?: boolean;
   readonly queryAnalysis?: (IntentSearchAnalysis | DecisionSearchAnalysis) & {
     readonly hints?: SearchHintsAnalysis;
+    /**
+     * Files the question named (a file path, or a symbol the KB records) that
+     * the search used as `sourceLocations` because none were passed.
+     */
+    readonly inferredSourceLocations?: readonly InferredSourceLocation[];
+    /** Symbol names the question used that live in several files: no file was chosen. */
+    readonly ambiguousSymbols?: readonly AmbiguousSymbol[];
   };
   readonly answer?: SearchAnswer | CompactSearchAnswer;
   /**
@@ -265,6 +297,11 @@ export type SearchPayload = {
   readonly nextActions?: readonly SearchNextAction[];
   /** Sentences the text digest holds that the structured result must hold too. */
   readonly notes?: readonly string[];
+  /**
+   * Present when the first result is a firm requirement: the other current
+   * requirements on its code path (see `otherRulesOnCodePath`).
+   */
+  readonly otherRules?: readonly OtherRule[];
   /** The Kibi branch whose store was searched, when the runtime attached one. */
   readonly branch?: string | null;
   /** Present when the searched store was never compiled for this branch. */
@@ -312,7 +349,7 @@ export type DecisionSearchAnalysis = {
 };
 
 export type SearchNextAction = {
-  readonly operation: "kb_query" | "kb_search" | "kb_check";
+  readonly operation: "kb_query" | "kb_search" | "kb_check" | "ask_person";
   readonly input: Record<string, unknown>;
   readonly reason: string;
   readonly required: false;
@@ -454,7 +491,7 @@ function sortReasons(
 type HealthyStoreEvidence = Readonly<{
   confirmed: ReturnType<typeof confirmSourceNewerReasons>;
   compilerReason: ReturnType<typeof compilerFingerprintReason>;
-  extractionReasons: ReturnType<typeof sourceExtractionFailureReasons>;
+  extractionReasons: Record<string, unknown>[];
   missingShardReasons: ReturnType<typeof missingCachedKbSourceReasons>;
 }>;
 
@@ -478,11 +515,14 @@ function collectHealthyStoreEvidence(
     ),
     compilerReason: compilerFingerprintReason(storePath, ...depCacheArgs),
     extractionReasons: includeHealthyOnlyReasons
-      ? sourceExtractionFailureReasons(
-          workspaceRoot,
-          storePath,
-          ...depCacheArgs,
-        )
+      ? [
+          ...sourceExtractionFailureReasons(
+            workspaceRoot,
+            storePath,
+            ...depCacheArgs,
+          ),
+          ...sourceQuarantineReasons(workspaceRoot, storePath, syncCache),
+        ]
       : [],
     missingShardReasons: includeHealthyOnlyReasons
       ? missingCachedKbSourceReasons(
@@ -1228,6 +1268,9 @@ async function executeSubjectDomainQuery(
   };
 }
 
+/** A page with more firm requirements than this is a listing, which lists no other rules. */
+const MAX_FIRM_ON_PAGE = 5;
+
 export async function executeQuery(
   input: QueryInput,
   context: OperationContext,
@@ -1287,6 +1330,37 @@ export async function executeQuery(
         : undefined;
     if (doubt !== undefined && paginated[0] !== undefined)
       paginated[0] = { ...paginated[0], doubt: doubt.reason };
+    // A current requirement that supersedes others also shows what a closed
+    // one rested on that it does not hold, and the reason each of them
+    // recorded ("reason not recorded" for one without). Rows that carry no
+    // `rests_on` (list pages) and long pages skip the read.
+    const closedRests: string[] = [];
+    if (
+      !summaryRows &&
+      paginated.filter((entity) => entity.type === "req").length <=
+        MAX_FIRM_ON_PAGE
+    )
+      for (const [index, entity] of paginated.entries()) {
+        if (entity.type !== "req") continue;
+        const { stillRestedOn: rested, earlierReasons: earlier } =
+          readEntitySummary(context.workspaceRoot, String(entity.id), {
+            doubt: false,
+          });
+        // A requirement that supersedes nothing has no earlier reasons.
+        if (earlier === undefined) continue;
+        paginated[index] = {
+          ...entity,
+          ...(rested === undefined ? {} : { stillRestedOn: rested }),
+          earlierReasons: earlier,
+        };
+        if (rested !== undefined)
+          closedRests.push(
+            `${String(entity.id)}: ${stillRestedOnTexts(rested).join("; ")}.`,
+          );
+        closedRests.push(
+          `${String(entity.id)}: ${earlierReasonsText(earlier)}.`,
+        );
+      }
     // An empty page from a never-compiled store says nothing about the
     // authored entities, so the answer names the store state.
     const storeNotice =
@@ -1309,12 +1383,30 @@ export async function executeQuery(
               return `${entityId} (${String(entity.title ?? "")}, status=${String(entity.status ?? "")})`;
             })
             .join(", ")}`;
+    // A page that shows firm requirements also lists the other current
+    // requirements on their code path; a listing of many is a title list.
+    const firmShown = paginated
+      .filter(
+        (entity) =>
+          entity.type === "req" &&
+          entity.firmness === "firm" &&
+          !isRetiredStatus(String(entity.status ?? "")),
+      )
+      .map((entity) => String(entity.id ?? ""));
+    const others =
+      firmShown.length > 0 && firmShown.length <= MAX_FIRM_ON_PAGE
+        ? otherRulesOf(context.workspaceRoot, firmShown)
+        : undefined;
     const doubtText =
       doubt === undefined ? baseText : `${baseText} ${id} is ${doubt.reason}.`;
+    const restedText =
+      closedRests.length > 0
+        ? `${doubtText} ${closedRests.join(" ")}`
+        : doubtText;
     const staleText =
       freshness?.state === "stale"
-        ? `${doubtText} ${freshness.note}`
-        : doubtText;
+        ? `${restedText} ${freshness.note}`
+        : restedText;
     // An id lookup returns metadata only; say that the authored body is one
     // flag away so the reader does not have to know the parameter exists.
     const text =
@@ -1333,13 +1425,20 @@ export async function executeQuery(
             context,
           )
         : undefined;
+    const bodyText = body ? `${text}\n${queryBodyText(body)}` : text;
     return {
       content: [
-        { type: "text", text: body ? `${text}\n${queryBodyText(body)}` : text },
+        {
+          type: "text",
+          text: others ? `${bodyText}\n${others.text}` : bodyText,
+        },
       ],
       structuredContent: {
         entities: paginated,
         count: indexedPage.count,
+        ...(others
+          ? { otherRules: others.rules, nextActions: [others.nextAction] }
+          : {}),
         ...(storeNotice ? { branchStore: storeNotice } : {}),
         ...(freshness?.state === "stale" ? { meta: freshness.meta } : {}),
         ...(body ? { body } : {}),
@@ -1483,6 +1582,55 @@ export function slimAnsweredMatches<
   });
 }
 
+const LINE_HEAD = /^([^\s:]+)((?: \[[a-z][a-z-]*\])*): /;
+const LINE_TITLE_END = / — | \(|\n| \+\d+ similar/;
+
+/**
+ * The title a card line spells out after its head (`ID [tags]: `): the text up
+ * to the first ` — `, ` (`, line break or ` +N similar`. Undefined when the
+ * line has no such head.
+ */
+export function titleOfCardLine(line: string): string | undefined {
+  const head = LINE_HEAD.exec(line);
+  if (head === null) return undefined;
+  const rest = line.slice(head[0].length);
+  const end = rest.search(LINE_TITLE_END);
+  return end < 0 ? rest : rest.slice(0, end);
+}
+
+/**
+ * A card row says its text once: the entity fields its `line` already spells
+ * out are left out. `id` and `type` stay. `firmness` goes when the line
+ * carries `[firm]`, `status` when it carries `[status]`, and `title` when
+ * the line reads back as exactly that title (a clipped line, or a title with
+ * ` — `, ` (` or a line break in it, keeps the title).
+ */
+export function withoutFieldsOfLine<
+  TRow extends { readonly entity: Record<string, unknown>; line?: string },
+>(row: TRow): TRow {
+  const head = row.line?.match(LINE_HEAD);
+  if (!head || head[1] !== row.entity.id) return row;
+  const tags = head[2] as string;
+  const { title, status, firmness, ...kept } = row.entity;
+  const stays = (field: string, value: unknown, spelledOut: boolean) =>
+    value === undefined || spelledOut ? {} : { [field]: value };
+  const entity: Record<string, unknown> = {
+    ...kept,
+    ...stays(
+      "title",
+      title,
+      title !== "" && titleOfCardLine(row.line as string) === title,
+    ),
+    ...stays("status", status, tags.includes(` [${status}]`)),
+    ...stays(
+      "firmness",
+      firmness,
+      firmness === "firm" && tags.includes(" [firm]"),
+    ),
+  };
+  return { ...row, entity };
+}
+
 // Candidates are projected rows, so `fields: "full"` reloads the final page's
 // complete entities by id (one bounded query each).
 async function projectMatches<
@@ -1543,8 +1691,20 @@ export function searchNextActions(options: {
   readonly listTitles: boolean;
   readonly unlocatedPaths: readonly string[];
   readonly sourceLocations: readonly SourceLocation[] | undefined;
+  /** Anchors the question named; a weak search points at them before it lists titles. */
+  readonly anchors?: SourceAnchors;
 }): SearchNextAction[] {
   const actions: SearchNextAction[] = [];
+  // A weak search whose question names code the KB records points at that code
+  // first; listing the titles stays the last resort.
+  if (options.listTitles)
+    actions.push(
+      ...weakAnchorActions({
+        anchors: options.anchors,
+        query: options.query,
+        abstained: options.abstained,
+      }),
+    );
   if (options.listTitles)
     actions.push({
       operation: "kb_query",
@@ -1572,7 +1732,7 @@ export function searchNextActions(options: {
       reason: CONTRADICTION_HINT.trim(),
       required: false,
     });
-  return actions;
+  return distinctActions(actions);
 }
 
 /**
@@ -1604,6 +1764,18 @@ function emptyPageNote(ranked: number, offset: number): string {
  */
 const WEAK_DECISION_NOTE =
   "No decision in this workspace's scope matches the question strongly, so no requirement is named as governing. That is not evidence that nothing governs it: the cards are the nearest decisions, and the words listed in queryAnalysis.uncoveredTerms appear in none of them. Ask again in the KB's words, or read the nearest card with kb_query.";
+
+/** The abstention note when the question names code, so the way on is that code. */
+const ANCHORED_ABSTENTION_NOTE =
+  "The search abstained: no entity shares enough of the question's words, though the question names code the KB records. That is not evidence that nothing is recorded: read what is linked to that code with kb_query sourceFile (see nextActions), or ask again in the words the KB is written in.";
+
+/** The weak-search note when the question names code, so the way on is that code. */
+const WEAK_ANCHORED_DECISION_NOTE =
+  "No decision in this workspace's scope matches the question strongly, so no requirement is named as governing. That is not evidence that nothing governs it: the question names code the KB records, and the cards are the nearest decisions. Read what is linked to that code with kb_query sourceFile (see nextActions), or ask again in the KB's words.";
+
+function weakDecisionNote(namesCode: boolean): string {
+  return namesCode ? WEAK_ANCHORED_DECISION_NOTE : WEAK_DECISION_NOTE;
+}
 
 const EMPTY_KB_DECISION_NOTE =
   "No decisions (requirements or ADRs) are recorded in this knowledge base yet.";
@@ -1750,6 +1922,16 @@ function decisionSearchText(options: {
 }
 
 /**
+ * A kb_search result's data with the answer layer first, ahead of the ranked
+ * cards and the query analysis: an agent that reads only the first characters
+ * of a result still sees what governs.
+ */
+export function leadWithAnswer<T extends object>(data: T): T {
+  const { answer, ...rest } = data as T & { readonly answer?: unknown };
+  return (answer === undefined ? rest : { answer, ...rest }) as T;
+}
+
+/**
  * kb_search over decisions: five cards from the words of the question with
  * the meaning ranking fused in, the decisions related by meaning beside
  * them, and the answer layer over the cards unless the match is weak.
@@ -1763,6 +1945,7 @@ async function executeDecisionSearch(
     readonly storeNotice: SearchBranchStoreNotice | null;
     readonly branchFields: Record<string, unknown>;
     readonly storeNote: string;
+    readonly anchors: SourceAnchors;
   },
 ): Promise<OperationResult<SearchPayload>> {
   const {
@@ -1926,8 +2109,22 @@ async function executeDecisionSearch(
     listTitles: offset === 0 && found.weak,
     unlocatedPaths,
     sourceLocations,
+    anchors: shared.anchors,
   });
   const doubts = contradictedCards(context.workspaceRoot, found.cards);
+  // When the first result is a firm requirement, the others on its code path
+  // follow it, so the change is not weighed against that one rule alone.
+  const first = found.cards[0];
+  const others =
+    offset === 0 &&
+    first !== undefined &&
+    first.type === "req" &&
+    first.firm &&
+    !isRetiredStatus(first.status)
+      ? otherRulesOf(context.workspaceRoot, [first.id], {
+          questionByInput: true,
+        })
+      : undefined;
   // A governing requirement in doubt says so in the answer too, not only in
   // its card's reasons.
   const answerWithDoubts =
@@ -1987,7 +2184,7 @@ async function executeDecisionSearch(
     hints: compactHints,
     offset,
     ambiguous,
-  })}${questionPathHint(unlocatedPaths)}${CONTRADICTION_QUESTION.test(query) ? CONTRADICTION_HINT : ""}${doubtNote}${staleOrStoreNote}`;
+  })}${inferredAnchorHint(shared.anchors)}${questionPathHint(unlocatedPaths)}${CONTRADICTION_QUESTION.test(query) ? CONTRADICTION_HINT : ""}${doubtNote}${others ? `\n${others.text}` : ""}${staleOrStoreNote}`;
   const analysis: DecisionSearchAnalysis = summaryMode
     ? {
         rankingMode: "intent-v1",
@@ -2018,19 +2215,21 @@ async function executeDecisionSearch(
         otherScopes: found.retrieval.otherScopes,
       };
   const truncated = offset + rows.length < found.retrieval.ranking.length;
+  const namesCode =
+    shared.anchors.inferred.length > 0 || shared.anchors.ambiguous.length > 0;
   const weakNotes =
     found.decisionCount === 0
       ? [EMPTY_KB_DECISION_NOTE]
       : found.cards.length === 0 && found.retrieval.ranking.length > 0
         ? [emptyPageNote(found.retrieval.ranking.length, offset)]
         : found.cards.length === 0
-          ? [ABSTENTION_NOTE]
+          ? [namesCode ? ANCHORED_ABSTENTION_NOTE : ABSTENTION_NOTE]
           : found.weak
-            ? [WEAK_DECISION_NOTE]
+            ? [weakDecisionNote(namesCode)]
             : undefined;
   return {
     content: [{ type: "text", text }],
-    structuredContent: {
+    structuredContent: leadWithAnswer({
       // A card whose statement the answer already quotes is cut to its
       // identity, score and reasons.
       results:
@@ -2039,20 +2238,29 @@ async function executeDecisionSearch(
           : slimAnsweredMatches(
               rows,
               answerLayer ? answerQuotedIds(answerLayer) : new Set<string>(),
-            ),
+            ).map(withoutFieldsOfLine),
       count: found.retrieval.ranking.length,
       returned: rows.length,
       ...(!summaryMode || truncated ? { truncated } : {}),
-      queryAnalysis:
-        compactHints !== undefined
-          ? { ...analysis, hints: compactHints }
-          : analysis,
+      queryAnalysis: {
+        ...analysis,
+        ...(compactHints !== undefined ? { hints: compactHints } : {}),
+        ...anchorAnalysis(shared.anchors),
+      },
       ...(answerWithDoubts ? { answer: answerWithDoubts } : {}),
       ...(weakNotes ? { notes: weakNotes } : {}),
-      ...(nextActions.length > 0 ? { nextActions } : {}),
+      ...(others ? { otherRules: others.rules } : {}),
+      ...(nextActions.length > 0 || others
+        ? {
+            nextActions: distinctActions([
+              ...nextActions,
+              ...(others ? [others.nextAction] : []),
+            ]),
+          }
+        : {}),
       ...shared.branchFields,
       ...(staleMeta !== undefined ? { meta: staleMeta } : {}),
-    },
+    }),
   };
 }
 
@@ -2067,7 +2275,6 @@ export async function executeSearch(
     offset = 0,
     rankingMode = "intent-v1",
     semanticFacets,
-    sourceLocations,
     minScore,
     fields,
     answer,
@@ -2093,16 +2300,35 @@ export async function executeSearch(
     const intentMode =
       rankingMode === "intent-v1" ||
       semanticFacets !== undefined ||
-      sourceLocations !== undefined;
+      input.sourceLocations !== undefined;
+    // A question that names code the KB records is searched as if its files
+    // had been passed as sourceLocations.
+    const anchors: SourceAnchors =
+      intentMode && (input.sourceLocations?.length ?? 0) === 0
+        ? inferSourceAnchors(context.workspaceRoot, trimmedQuery)
+        : { inferred: [], ambiguous: [] };
+    const sourceLocations =
+      anchors.inferred.length > 0
+        ? anchorLocations(anchors)
+        : input.sourceLocations;
     // Requirements and ADRs are ranked as decisions; scenarios, tests, facts
     // and symbols are rows of their own only when the caller asks for them.
     if (intentMode && (type === undefined || type === "req" || type === "adr"))
-      return await executeDecisionSearch(input, context, prolog, {
-        query: trimmedQuery,
-        storeNotice,
-        branchFields,
-        storeNote,
-      });
+      return await executeDecisionSearch(
+        {
+          ...input,
+          ...(sourceLocations !== undefined ? { sourceLocations } : {}),
+        },
+        context,
+        prolog,
+        {
+          query: trimmedQuery,
+          storeNotice,
+          branchFields,
+          storeNote,
+          anchors,
+        },
+      );
     if (intentMode) {
       const intentInput = {
         query: trimmedQuery,
@@ -2168,6 +2394,7 @@ export async function executeSearch(
             (intentResult.analysis.topScore ?? 0) < WEAK_TOP_SCORE),
         unlocatedPaths,
         sourceLocations,
+        anchors,
       });
       const staleOrStoreNote =
         storeNote || (freshness?.state === "stale" ? ` ${freshness.note}` : "");
@@ -2180,10 +2407,10 @@ export async function executeSearch(
               .join(
                 ", ",
               )}${answerLayer ? `. ${governingLabel(intentResult.analysis.ambiguous, answerLayer.governing.length)}: ${answerLayer.governing.map((req) => req.id).join(", ") || "none found"}` : ""}${topUngoverned ? ` (the top match ${topUngoverned.id} is linked to no requirement)` : ""}.`
-      }${questionPathHint(unlocatedPaths)}${CONTRADICTION_QUESTION.test(trimmedQuery) ? CONTRADICTION_HINT : ""}${staleOrStoreNote}`;
+      }${inferredAnchorHint(anchors)}${questionPathHint(unlocatedPaths)}${CONTRADICTION_QUESTION.test(trimmedQuery) ? CONTRADICTION_HINT : ""}${staleOrStoreNote}`;
       return {
         content: [{ type: "text", text }],
-        structuredContent: {
+        structuredContent: leadWithAnswer({
           results: slimAnsweredMatches(
             await projectMatches(prolog, paginated, fields),
             answerLayer !== undefined && fields !== "full"
@@ -2193,13 +2420,13 @@ export async function executeSearch(
           count: intentResult.matches.length,
           returned: paginated.length,
           truncated: offset + paginated.length < intentResult.matches.length,
-          queryAnalysis: intentResult.analysis,
+          queryAnalysis: withAnchorAnalysis(intentResult.analysis, anchors),
           ...(answerLayer ? { answer: answerLayer } : {}),
           ...(abstained ? { notes: [ABSTENTION_NOTE] } : {}),
           ...(nextActions.length > 0 ? { nextActions } : {}),
           ...branchFields,
           ...(freshness?.state === "stale" ? { meta: freshness.meta } : {}),
-        },
+        }),
       };
     }
     // Candidates are projected rows (no receipt histories or other large

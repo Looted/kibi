@@ -6970,6 +6970,32 @@ test(batch_checks_contradictions_once_after_every_entry, [setup(setup_kb), clean
     memberchk(value_int=ValueB, StoredB),
     assertion(kb:unwrap_rdf_value(ValueB, 6)).
 
+test(batch_retraction_commits_with_the_batch_and_is_refused_with_it, [setup(setup_kb), cleanup(cleanup_kb), nondet]) :-
+    assert_fixture_entity(fact, 'FACT-RETRACT-A', "Retract A", active, []),
+    assert_fixture_entity(fact, 'FACT-RETRACT-B', "Retract B", active, []),
+    kb_assert_relationship(relates_to, 'FACT-RETRACT-B', 'FACT-RETRACT-A', []),
+    % A refused batch keeps the edge it would have retracted.
+    assert_contradicting_requirement_pair('REQ-RETRACT-A', 5, 'REQ-RETRACT-B', 5),
+    conflict_fact_props('FACT-CONFLICT-A', "CLAIM-AAAAAAAAAAAAAAAA", 6, Moving),
+    catch(
+        (kb_commit_upsert_batch([upsert(fact, Moving, [], false)],
+             [rel(relates_to, 'FACT-RETRACT-B', 'FACT-RETRACT-A', [])], _),
+         Refused = false),
+        error(kb_fact_contradiction(_, _), _),
+        Refused = true
+    ),
+    assertion(Refused == true),
+    assertion(kb_relationship(relates_to, 'FACT-RETRACT-B', 'FACT-RETRACT-A')),
+    % The accepted batch writes its entity and retracts the edge together.
+    kb_commit_upsert_batch(
+        [upsert(fact, [id='FACT-RETRACT-B', title="Retract B again", status=active,
+                       created_at="2026-02-01T00:00:00Z", updated_at="2026-02-01T00:00:00Z",
+                       source="test://kb.plt"], [], false)],
+        [rel(relates_to, 'FACT-RETRACT-B', 'FACT-RETRACT-A', [])],
+        Kinds),
+    assertion(Kinds == [updated]),
+    assertion(\+ kb_relationship(relates_to, 'FACT-RETRACT-B', 'FACT-RETRACT-A')).
+
 test(check_req_contradiction_allows_direct_supersession, [setup(setup_kb), cleanup(cleanup_kb), nondet]) :-
     assert_contradicting_requirement_pair('REQ-SUPERSEDES-A', 5, 'REQ-SUPERSEDES-B', 6),
     kb_assert_relationship(supersedes, 'REQ-SUPERSEDES-A', 'REQ-SUPERSEDES-B', []),

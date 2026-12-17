@@ -224,3 +224,73 @@ test("a rename whose helper is a nested, unexported function of a factory in ano
   expect(manifest.match(/^ {4}title: /gm)).toHaveLength(1);
   expect(manifest).toContain("title: assertWithinRefundQuota");
 }, 120_000);
+
+test("a rename of an exported function whose name is also a wrapper property and many test stubs keeps the links (kibi sync)", () => {
+  const ws = createConsumerWorkspace("kibi-sync-rename-wrappers-");
+  workspace = ws;
+  ws.write("package.json", '{"name":"refunds","version":"1.0.0"}\n');
+  ws.write(
+    "src/refunds.usecases.ts",
+    "export function checkRefundLimit(userId: string): boolean {\n  return repo.countSentToday(userId) < 5;\n}\n",
+  );
+  ws.write(
+    "src/repo.ts",
+    "export function createRepo() {\n  async function countSentToday(userId: string) {\n    return userId.length;\n  }\n  return { countSentToday };\n}\n",
+  );
+  for (const route of ["a", "b"])
+    ws.write(
+      `src/routes-${route}.ts`,
+      "const deps = {\n  checkRefundLimit: async ({ userId, now }) => checkRefundLimit({ userId, now }),\n};\n",
+    );
+  ws.write(
+    "src/refunds.usecases.test.ts",
+    Array.from(
+      { length: 14 },
+      (_, i) =>
+        `const stub${i} = {\n  checkRefundLimit: async () => ${i < 10 ? "{}" : i},\n};\n`,
+    ).join(""),
+  );
+  ws.git("add", "-A");
+  ws.git("commit", "-q", "-m", "init");
+  ws.json(["upsert"], {
+    type: "test",
+    id: "TEST-refund-wrappers",
+    properties: { title: "Refund limit wrapper test", status: "passing" },
+    document: {
+      body: "Checks that the refund limit allows fewer than five refunds a day, by calling it with one user and reading the answer.\n",
+    },
+  });
+  ws.json(["record"], {
+    statement: "Refunds per account are limited each day.",
+    why: "The limit bounds how much money one account can move out in a day.",
+    saidBy: "agent",
+    code: [{ file: "src/refunds.usecases.ts", symbol: "checkRefundLimit" }],
+    test: "TEST-refund-wrappers",
+  });
+  ws.git("add", "-A");
+  ws.git("commit", "-q", "-m", "base");
+
+  for (const file of [
+    "src/refunds.usecases.ts",
+    "src/repo.ts",
+    "src/routes-a.ts",
+    "src/routes-b.ts",
+    "src/refunds.usecases.test.ts",
+  ])
+    ws.write(
+      file,
+      ws
+        .read(file)
+        .replaceAll("checkRefundLimit", "assertRefundLimit")
+        .replaceAll("countSentToday", "countSent"),
+    );
+  const sync = ws.kibi(["sync"]);
+  expect(sync.status).toBe(0);
+  expect(sync.stdout).toContain(
+    "checkRefundLimit renamed to assertRefundLimit (links kept: ",
+  );
+  const manifest = ws.read(".kb/symbols.yaml");
+  expect(manifest.match(/^ {4}title: /gm)).toHaveLength(1);
+  expect(manifest).toContain("title: assertRefundLimit");
+  expect(manifest).not.toContain("checkRefundLimit");
+}, 120_000);

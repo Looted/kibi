@@ -64,8 +64,15 @@ export type ConflictReviewCandidate = Readonly<{
 
 /** Why the contradiction check could not decide, with the ids involved. */
 export type UncheckedReason = Readonly<{
-  reason: "unmodeled_target" | "unmodeled_related" | "analysis_unavailable";
-  /** Claim keys for unmodeled_target, requirement ids for unmodeled_related. */
+  reason:
+    | "unmodeled_target"
+    | "unmodeled_related"
+    | "analysis_unavailable"
+    | "firm_requirement_change";
+  /**
+   * Claim keys for unmodeled_target, requirement ids for unmodeled_related and
+   * firm_requirement_change.
+   */
   ids: readonly string[];
 }>;
 

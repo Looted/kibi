@@ -517,3 +517,80 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a4739b41615f
+  - type: constrains
+    from: REQ-kibi-sync-names-quarantine
+    to: FACT-kibi-sync-quarantine-report-subject
+    created_at: 2026-12-14T11:14:47.501Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8526efcfe0c2
+  - type: requires_property
+    from: REQ-kibi-sync-names-quarantine
+    to: FACT-kibi-quarantine-exits-zero-with-quarantined-list-and-count
+    created_at: 2026-12-14T11:14:47.571Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9eba7c2a9871
+  - type: specified_by
+    from: REQ-kibi-sync-names-quarantine
+    to: SCEN-kibi-sync-names-quarantine
+    created_at: 2026-12-14T11:14:47.593Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b2ffb57f44e6
+  - type: specified_by
+    from: REQ-kibi-sync-names-quarantine
+    to: SCEN-NEG-kibi-sync-names-quarantine-SILENT-OR-FAILING
+    created_at: 2026-12-14T11:14:47.619Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b2eaeeb7bf97
+  - type: requires_property
+    from: REQ-kibi-sync-names-quarantine
+    to: FACT-kibi-quarantine-sources-missing-code-message-fix
+    created_at: 2026-12-14T13:37:22.016Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7e474f931adc
+  - type: implements
+    from: SYM-discovery-lead-with-answer
+    to: REQ-search-result-leads-with-governing
+    created_at: 2026-12-16T09:47:10.733Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-71c3f4fa3800
+  - type: covered_by
+    from: SYM-discovery-lead-with-answer
+    to: TEST-search-result-leads-with-governing
+    created_at: 2026-12-16T09:47:10.760Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-407c912668c6
+  - type: implements
+    from: SYM-firm-edit-gate-record-reason-input
+    to: REQ-check-asks-missing-firm-reason
+    created_at: 2026-12-16T14:37:42.329Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-084ff5970904
+  - type: covered_by
+    from: SYM-firm-edit-gate-record-reason-input
+    to: TEST-check-asks-missing-firm-reason
+    created_at: 2026-12-16T14:37:42.348Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-60d207ff12a4
+  - type: covered_by
+    from: SYM-cli-symbol-code
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:38:54.681Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-71efd873c379
+  - type: implements
+    from: SYM-cli-symbol-code
+    to: REQ-kibi-firm-edit-gate-and-review-share-code-hash
+    created_at: 2026-12-16T13:53:53.825Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8e52a8494f69

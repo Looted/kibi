@@ -19,7 +19,7 @@
  * `tags`, `resources`) are preserved verbatim, nested under `metadata:`.
  * The claude mirror uses the same layout but sets `name` to the skill id,
  * because Claude Code turns a plugin skill's `name` into its slash command.
- * The vibe mirror likewise sets `name` to the skill id, because Vibe requires
+ * The vibe and opencode mirrors likewise set `name` to the skill id, because Vibe requires
  * the frontmatter `name` to match the skill directory name. Skill bodies and
  * resource files stay byte-identical.
  *
@@ -28,7 +28,7 @@
  *   --check            Non-mutating: exit 0 if mirrors match canonical
  *                      source; exit 1 with a diff summary on drift.
  *   --target <name>    Limit to a single mirror ("cli", "cursor", "codex",
- *                      "zcode", "claude", "vibe", or "antigravity"). When omitted, all mirrors are
+ *                      "zcode", "claude", "vibe", "antigravity", or "opencode"). When omitted, all mirrors are
  *                      processed.
  *
  * The generator must fail loudly when any expected canonical skill ID is
@@ -70,7 +70,8 @@ type Target =
   | "zcode"
   | "claude"
   | "vibe"
-  | "antigravity";
+  | "antigravity"
+  | "opencode";
 
 const ALL_TARGETS: readonly Target[] = [
   "cli",
@@ -80,6 +81,7 @@ const ALL_TARGETS: readonly Target[] = [
   "claude",
   "vibe",
   "antigravity",
+  "opencode",
 ];
 
 const ZCODE_SKILL_LICENSE = "AGPL-3.0-or-later";
@@ -251,7 +253,9 @@ function transformMirrorFile(
   }
   if (target === "zcode") return transformZcodeSkillFrontmatter(content);
   if (target === "claude") return transformClaudeSkillFrontmatter(content);
-  if (target === "vibe") return transformVibeSkillFrontmatter(content);
+  // OpenCode, like Vibe, wants `name` to equal the skill directory name.
+  if (target === "vibe" || target === "opencode")
+    return transformVibeSkillFrontmatter(content);
   if (target === "antigravity") {
     return rewriteSkillFrontmatter(content, "antigravity");
   }
@@ -290,10 +294,11 @@ function parseArgs(argv: string[]): ParsedArgs {
         next !== "zcode" &&
         next !== "claude" &&
         next !== "vibe" &&
-        next !== "antigravity"
+        next !== "antigravity" &&
+        next !== "opencode"
       ) {
         throw new UsageError(
-          `--target requires one of: cli, cursor, codex, zcode, claude, vibe, antigravity (got: ${String(next)})`,
+          `--target requires one of: cli, cursor, codex, zcode, claude, vibe, antigravity, opencode (got: ${String(next)})`,
         );
       }
       limitTargets ??= [];
@@ -633,7 +638,7 @@ export async function main(argv: string[]): Promise<void> {
     const message = error instanceof Error ? error.message : String(error);
     process.stderr.write(`sync-agent-skills: ${message}\n`);
     process.stderr.write(
-      "Usage: sync-agent-skills.ts [--write|--check] [--target cli|cursor|codex|zcode|claude|vibe|antigravity]\n",
+      "Usage: sync-agent-skills.ts [--write|--check] [--target cli|cursor|codex|zcode|claude|vibe|antigravity|opencode]\n",
     );
     process.exit(2);
   }

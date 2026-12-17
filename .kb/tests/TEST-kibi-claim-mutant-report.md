@@ -17,15 +17,15 @@ id: TEST-kibi-claim-mutant-report
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-76277a0474ca12d53fda436d
+    receipt_id: PR-1e762dd5ab304eac29c7ee41
     test_id: TEST-kibi-claim-mutant-report
     scope: end_to_end
     outcome: passed
-    code_snapshot: e7b76b85f5272eb4148c764d4c899ceda27aff09278854df69ff5269cc5ad731
-    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-08T18:21:51.678Z'
-    finished_at: '2026-12-08T18:21:56.664Z'
-    artifact_digest: 863a17819421af309bca69aeb245b5a28ea6d353cd8f10f34112085dd66f571f
+    code_snapshot: dcd7ea1bf380f9aaf2a6b66eb142b73e16ad551d3a423b7ef62c06f7fc1e183e
+    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
+    started_at: '2026-12-14T04:52:42.973Z'
+    finished_at: '2026-12-14T04:54:36.985Z'
+    artifact_digest: 537053258d4c828bcc9150a362184174c87592347e4c472ba97e4536ef359ed4
     contract_hash: 7d8ee4783173f927cb4282bac7ca5417f5ce459e998656a6ebf6e58654686208
     binding_hash: a161b2555fd937a427e8c37cb719da6aa85e48a18684ccea6f5ba307bf7277a1
     fingerprint: e5559ec1ca3ae51aa0bc9b2fc193384b46fe96ec7261268f1d15084965865c4c

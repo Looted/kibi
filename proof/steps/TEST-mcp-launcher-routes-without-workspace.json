@@ -1,0 +1,15 @@
+{
+  "test_id": "TEST-mcp-launcher-routes-without-workspace",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "--isolate",
+      "--max-concurrency=1",
+      "./packages/antigravity/tests/workspace-routing.test.ts",
+      "./packages/mcp/tests/server/workspace-router-unattached.test.ts"
+    ]
+  ]
+}

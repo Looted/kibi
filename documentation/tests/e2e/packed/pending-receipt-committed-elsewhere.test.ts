@@ -145,7 +145,7 @@ if (RUN_NODE_TEST_SUITE) {
       );
 
       it(
-        "still fails as missing when no local branch holds the file",
+        "quarantines the receipt as missing when no local branch holds the file",
         { timeout: 180000 },
         async (t) => {
           if (!hasProlog) {
@@ -179,10 +179,14 @@ if (RUN_NODE_TEST_SUITE) {
           await git("branch", "-q", "-D", "doomed");
 
           const result = await kibi(sandbox, ["sync"]);
-          assert.notStrictEqual(result.exitCode, 0, result.stdout);
+          assert.strictEqual(
+            result.exitCode,
+            0,
+            `${result.stdout}${result.stderr}`,
+          );
           assert.match(
             `${result.stdout}${result.stderr}`,
-            /Pending source is missing: \.kb\/scenarios\/SCEN-LOST-FILE\.md/,
+            /\.kb\/scenarios\/SCEN-LOST-FILE\.md \[PENDING_SOURCE_MISSING\]/,
           );
         },
       );

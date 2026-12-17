@@ -82,6 +82,38 @@ describe("changedCheckContent", () => {
     });
   });
 
+  test("lists the record-the-reason step of each firm_reason_missing warning, not required", () => {
+    const input = { type: "req", id: "REQ-a", why: "<reason>" };
+    const content = changedCheckContent({
+      exitCode: 0,
+      stdout: gateJson({
+        qualityDiagnostics: [
+          {
+            id: "firm_reason_missing",
+            severity: "warning",
+            blocking: false,
+            message: "No reason is recorded for REQ-a.",
+            evidence: { reasonInput: input },
+          },
+          { id: "firm_reason_missing", severity: "warning", blocking: false },
+          { id: "other", severity: "warning", evidence: { reasonInput: 1 } },
+        ],
+      }),
+    });
+    expect(content.commitAllowed).toBe(true);
+    expect(content.nextActions).toEqual([
+      {
+        operation: "kb_upsert",
+        input,
+        reason: "No reason is recorded for REQ-a.",
+        required: false,
+      },
+    ]);
+    expect(
+      changedCheckContent({ exitCode: 0, stdout: "{}" }).nextActions,
+    ).toBeUndefined();
+  });
+
   test("a passing gate with nothing to say allows the commit", () => {
     expect(
       changedCheckContent({ exitCode: 0, stdout: gateJson({ messages: "x" }) }),
@@ -189,10 +221,10 @@ describe("runChangedGate", () => {
   test("rejects with the CLI's error when it prints no result", async () => {
     const root = mkdtempSync(path.join(tmpdir(), "kibi-changed-gate-"));
     try {
-      // Not a git repository, so there is no index to build on.
+      // Not a git repository, so the changed check refuses it.
       writeFileSync(path.join(root, "a.ts"), "export const a = 1;\n");
       await expect(runChangedGate(root, ["a.ts"])).rejects.toThrow(
-        /^kibi check --changed printed no result \(exit 1\): .*git rev-parse --git-path index/,
+        /^kibi check --changed printed no result \(exit 1\): .*GIT_REQUIRED.*needs a Git repository/,
       );
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -439,7 +471,7 @@ describe("runChangedGate finds the kibi CLI", () => {
           moduleUrl: pathToFileURL(path.join(dir, "none/a/b/c/x.js")).href,
         }),
       ).rejects.toThrow(
-        /^kibi check --changed printed no result \(exit 1\): .*git rev-parse --git-path index/,
+        /^kibi check --changed printed no result \(exit 1\): .*GIT_REQUIRED.*needs a Git repository/,
       );
     } finally {
       rmSync(dir, { recursive: true, force: true });

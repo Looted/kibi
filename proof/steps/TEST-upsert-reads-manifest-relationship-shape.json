@@ -1,0 +1,16 @@
+{
+  "test_id": "TEST-upsert-reads-manifest-relationship-shape",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "--isolate",
+      "--max-concurrency=1",
+      "./packages/cli/tests/operations-mutation/mutation/upsert-input.test.ts",
+      "./packages/cli/tests/operations-mutation/mutation/implemented-by.test.ts",
+      "./packages/cli/tests/operations/input-recovery.test.ts"
+    ]
+  ]
+}

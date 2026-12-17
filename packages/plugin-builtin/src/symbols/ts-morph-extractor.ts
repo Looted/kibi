@@ -43,8 +43,10 @@ import { createSyntacticProject, tsMorph } from "./ts-morph-runtime.js";
 import {
   SUPPORTED_SOURCE_EXTENSIONS,
   chooseScriptKind,
+  declarationStart,
   formatMethodSymbolName,
   isPrivateClassMember,
+  variableDeclarationStart,
 } from "./ts-morph-shared.js";
 
 const EXTRACTOR_ID = "kibi-plugin-builtin.ts-morph";
@@ -374,6 +376,8 @@ function collectSourceSymbols(
           declaration.getNameNode(),
           declaration,
           includeV2Fields,
+          undefined,
+          () => variableDeclarationStart(declaration),
         );
         return includeV2Fields && hasCallableInitializer(declaration)
           ? { ...analysis, callable: true }
@@ -518,6 +522,7 @@ function appendClassMembers(
           last,
           true,
           className,
+          () => declarationStart(first, first.getNameNode()),
         );
         symbols.push({ ...symbol, nativeKind: "AccessorPair" });
         // Only the later partner can still come up in this loop: `one` is
@@ -567,10 +572,13 @@ function toSourceSymbolAnalysis(
   endNode: Node,
   includeV2Fields: boolean,
   containerName?: string,
+  startOffset: () => number = () => declarationStart(endNode, startNode),
 ): SourceSymbolAnalysisV2 {
+  // `startNode` is the name; the span itself begins with the declaration's
+  // decorators and JSDoc, not at its name.
   const span = sourceRangeAtOffsets(
     sourceFile,
-    startNode.getStart(),
+    startOffset(),
     endNode.getEnd(),
   );
 

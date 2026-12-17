@@ -734,3 +734,73 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3961f480a7f5
+  - type: verified_by
+    from: SCEN-kb-search-anchors-ambiguous-symbol
+    to: TEST-kb-search-anchors-on-named-code
+    created_at: 2026-12-11T14:26:23.133Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-36d6b6923518
+  - type: assumes
+    from: SCEN-kb-search-anchors-ambiguous-symbol
+    to: FACT-search-anchor-ambiguous-symbol
+    created_at: 2026-12-11T14:26:23.223Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4016bddfaf69
+  - type: executable_for
+    from: SYM-test-kibi-check-staged-quarantine-integration
+    to: TEST-kibi-check-source-quarantined
+    created_at: 2026-12-14T11:13:20.931Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c54e5100b654
+  - type: constrains
+    from: REQ-kibi-quarantine-lifts-on-fix
+    to: FACT-kibi-sync-quarantine-lift-subject
+    created_at: 2026-12-14T11:14:55.495Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-259ae816b92e
+  - type: requires_property
+    from: REQ-kibi-quarantine-lifts-on-fix
+    to: FACT-kibi-quarantine-leaves-quarantine-on-next-compilable-sync
+    created_at: 2026-12-14T11:14:55.557Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c2ba437e4bcf
+  - type: requires_property
+    from: REQ-kibi-quarantine-lifts-on-fix
+    to: FACT-kibi-quarantine-reasserts-relationships-on-lift
+    created_at: 2026-12-14T11:14:55.618Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-40ca8c313c92
+  - type: specified_by
+    from: REQ-kibi-quarantine-lifts-on-fix
+    to: SCEN-kibi-quarantine-lifts-on-fix
+    created_at: 2026-12-14T11:14:55.647Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f61521211efd
+  - type: specified_by
+    from: REQ-kibi-quarantine-lifts-on-fix
+    to: SCEN-NEG-kibi-quarantine-lifts-on-fix-STILL-BROKEN
+    created_at: 2026-12-14T11:14:55.672Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1f10e01200c2
+  - type: implements
+    from: SYM-reason-text-recorded-reason-text
+    to: REQ-search-shows-earlier-reasons
+    created_at: 2026-12-15T16:24:21.151Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-21b195214c39
+  - type: covered_by
+    from: SYM-reason-text-recorded-reason-text
+    to: TEST-search-shows-earlier-reasons
+    created_at: 2026-12-15T16:35:21.531Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5b86e83848c2

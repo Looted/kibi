@@ -6,8 +6,10 @@ import {
   ADVERTISED_DESCRIPTION,
   ADVERTISED_DESCRIPTION_LIMIT,
   ADVERTISED_FIELDS,
+  ADVERTISED_HIDDEN,
   ADVERTISED_OPEN,
   ADVERTISED_SUMMARY,
+  SHAPE_GLOSS,
   advertisedFieldSchemaHints,
   advertisedInputSchema,
 } from "../../src/public/operations/advertised-schema.js";
@@ -132,6 +134,24 @@ describe("advertised input schemas", () => {
     );
   });
 
+  test("leave out a hidden field and its marker", () => {
+    expect(
+      advertisedInputSchema({
+        type: "object",
+        properties: {
+          shown: { type: "string" },
+          hidden: { type: "string", [ADVERTISED_HIDDEN]: true },
+          // Only a marker set to true hides a field.
+          other: { type: "string", [ADVERTISED_HIDDEN]: false },
+        },
+      }) as unknown,
+    ).toEqual({
+      type: "object",
+      properties: { shown: { type: "string" }, other: { type: "string" } },
+    });
+    expect(ADVERTISED_HIDDEN).toBe("x-kibi-advertised-hidden");
+  });
+
   test("advertise only the fields an object names and drop the marker", () => {
     const advertised = advertisedInputSchema({
       type: "object",
@@ -249,6 +269,18 @@ describe("advertised input schemas", () => {
     expect(ADVERTISED_DESCRIPTION).toBe("x-kibi-advertised-description");
     expect(ADVERTISED_FIELDS).toBe("x-kibi-advertised-fields");
     expect(ADVERTISED_OPEN).toBe("x-kibi-advertised-open");
+  });
+
+  test("leave a field's shape gloss out of the advertised schema", () => {
+    expect(SHAPE_GLOSS).toBe("x-kibi-shape");
+    const schema = {
+      type: "object",
+      properties: { a: { type: "string", [SHAPE_GLOSS]: "TEST-id" } },
+    };
+    expect(advertisedInputSchema(schema) as unknown).toEqual({
+      type: "object",
+      properties: { a: { type: "string" } },
+    });
   });
 
   test("advertise an open choice as a plain string and refuse an unknown value with the list", () => {

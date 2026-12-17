@@ -261,6 +261,7 @@ if (RUN_NODE_TEST_SUITE) {
                 "kb_search",
                 "kb_skills",
                 "kb_status",
+                "kb_supersede",
                 "kb_upsert",
               ];
 

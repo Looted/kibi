@@ -1,5 +1,5 @@
 ---
-title: The ledger fields that make a kb_upsert be checked as sent, by an exhaustive proof
+title: The ledger fields that kb_upsert derives and replaces when a write sends them, by an exhaustive proof
 status: passing
 tags:
   - proof
@@ -18,7 +18,7 @@ proof_contract:
   domain_source:
     symbol_id: SYM-const-ledger-contract-fields
   proves:
-    - CLAIM-5519F3DAE9238E3D
+    - CLAIM-2811869BCED204D6
 origin:
   kind: agent
   recorded_at: '2026-11-16T11:03:11.951Z'
@@ -26,20 +26,20 @@ id: TEST-proof-checked-as-sent-ledger-fields
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-1814a65e8f01026b448da349
+    receipt_id: PR-e2c2637d1e18265bacb2ef69
     test_id: TEST-proof-checked-as-sent-ledger-fields
     scope: unit
     outcome: passed
-    code_snapshot: 2bc97b12e9d01a44e918c311f070f56100e363a559878c842137f11289060215
+    code_snapshot: 7c6c8913a4a11c036d7f8733fc1611cb8cb2e842627862ed15bcfb14aeb5080e
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-10T04:49:59.434Z'
-    finished_at: '2026-12-10T05:07:52.455Z'
-    artifact_digest: 5eca9aedb1d7af2ba2ff2ed42272ed9507895dccc59c0960e67b8123ed463651
-    contract_hash: 0cd99172c8c37e163c793bd029a00e99bedc2f6dc17c61aefc8aec80b60daa57
-    binding_hash: 7401f4bbaa4248ca7a3d46e0cd93d16ff3d3c30d08e8f502c0be72a9a161e0c2
-    fingerprint: 8778e82f8ebad3205337fe884dad64db86f5bf28bbd0ba9de425e1bd7fd0c579
+    started_at: '2026-12-14T08:29:40.666Z'
+    finished_at: '2026-12-14T08:29:40.868Z'
+    artifact_digest: 30af655c573015c9a48a4d1f38c865b19f8074f3f52068265c612e3dffc15675
+    contract_hash: fcc528e1775889af70b5ea2a4948f6b88dca4fbe9a5afe402227e508e0847d6e
+    binding_hash: 63c1fbeadf1417ddbd7145c21d622b78c264cc8a417ed8a652a4da62e8e43fc9
+    fingerprint: c301ea643e62cddfa19b400d9086cad1b4fd7620d79f09d57f04f5b28fe955be
     fingerprint_components:
-      contract: 0cd99172c8c37e163c793bd029a00e99bedc2f6dc17c61aefc8aec80b60daa57
+      contract: fcc528e1775889af70b5ea2a4948f6b88dca4fbe9a5afe402227e508e0847d6e
       integration: 41d3ed0ab7afab1838edccfd3c24450bd77214cd1a41cdc82378e69a99b2e84f
       command: 7c365191a875641a88c83d96feedbb95a8c54007a2602b1eaa2e7742d2ae0e24
       bindings: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
@@ -82,7 +82,7 @@ proof_receipts:
           outcome: passed
     certificate_digest: 5f1f69d7b75f7d5ed90948fa66fd3120f6acf76e113e467857e209a60b8d4c2b
     claim_bindings:
-      - claim_key: CLAIM-5519F3DAE9238E3D
+      - claim_key: CLAIM-2811869BCED204D6
         requirement_id: REQ-kb-upsert-derives-proposition-ledger
         fact_id: FACT-kb-upsert-checked-as-sent-fields
         binding: derived
@@ -95,4 +95,4 @@ proof_receipts:
             - semantic_source_field
             - semantic_source_hash
 ---
-Proves that the ledger fields whose presence makes a kb_upsert be checked as sent are exactly semantic_inventory_version, semantic_source_field, semantic_source_hash and logic_claims, against the code Kibi reads at ingest.
+Proves that the ledger fields that kb_upsert derives from the prose, and replaces when a write sends them, are exactly semantic_inventory_version, semantic_source_field, semantic_source_hash and logic_claims, against the code Kibi reads at ingest.

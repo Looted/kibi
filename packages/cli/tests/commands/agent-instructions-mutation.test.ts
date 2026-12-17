@@ -24,6 +24,7 @@ import {
   upsertManagedSection,
   writeAgentInstructions,
 } from "../../src/commands/agent-instructions.js";
+import { operationInputShapeLines } from "../../src/public/operations/input-shapes.js";
 import {
   createTempDir,
   removeTempDir,
@@ -74,6 +75,14 @@ describe("agentInstructionsFor", () => {
     // The OpenCode plugin reads both names as the project's Kibi posture.
     expect(text).toContain("kb_search");
     expect(text).toContain("kb_query");
+  });
+
+  test("gives the input of kb_record and a requirement's kb_upsert, in both Git and no-Git sections", () => {
+    for (const noGit of [false, true]) {
+      const lines = agentInstructionsFor(noGit).split("\n");
+      for (const shape of operationInputShapeLines())
+        expect(lines).toContain(`- Input: \`${shape}\``);
+    }
   });
 
   test("outside Git says there is no commit gate and never names --staged", () => {

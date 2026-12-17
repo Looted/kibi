@@ -776,3 +776,59 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ace80df1778c
+  - type: executable_for
+    from: SYM-test-record-closing-word-e2e
+    to: TEST-record-notes-closing-word
+    created_at: 2026-12-11T07:34:45.001Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9958688c572d
+  - type: executable_for
+    from: SYM-test-compile-intent-firm-guard-unit
+    to: TEST-kb-compile-firm-statement-needs-review
+    created_at: 2026-12-11T15:47:42.079Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-429edb440fca
+  - type: verified_by
+    from: SCEN-kibi-check-source-quarantined
+    to: TEST-kibi-check-source-quarantined
+    created_at: 2026-12-14T11:13:52.964Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-10ee3816a07f
+  - type: assumes
+    from: SCEN-kibi-check-source-quarantined
+    to: FACT-kibi-quarantine-quarantined-sources-not-blocking
+    created_at: 2026-12-14T13:35:11.660Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ded074180811
+  - type: validates
+    from: TEST-search-shows-earlier-reasons
+    to: SCEN-search-shows-earlier-reasons
+    created_at: 2026-12-15T16:34:30.928Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-28c90441ff7e
+  - type: validates
+    from: TEST-search-shows-earlier-reasons
+    to: SCEN-NEG-search-shows-earlier-reasons
+    created_at: 2026-12-15T16:34:30.989Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-634188ef73e4
+  - type: validates
+    from: TEST-search-shows-earlier-reasons
+    to: REQ-search-shows-earlier-reasons
+    created_at: 2026-12-15T16:34:31.049Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-459db0a53b4d
+  - type: assumes
+    from: SCEN-search-answer-statement-length
+    to: FACT-PROP-search-answer-statement-whole-max-chars
+    created_at: 2026-12-16T11:21:06.100Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-04a21c339985

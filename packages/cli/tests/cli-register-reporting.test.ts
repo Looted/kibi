@@ -1,4 +1,7 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import * as jsonCommand from "../src/cli-json-command.js";
 import * as registerJson from "../src/cli-register-json.js";
 import { registerReportingCommands } from "../src/cli-register-reporting.js";
@@ -268,6 +271,31 @@ describe("kibi check", () => {
     ]);
     // The staged check still runs, so its findings are listed too.
     expect(checkSpy.mock.calls.length).toBe(2);
+  });
+
+  test("--changed outside a Git repository refuses without building an index", async () => {
+    const wrap = spyOn(changedIndex, "withChangedIndex");
+    restores.push(() => wrap.mockRestore());
+    const previous = process.cwd();
+    const plain = mkdtempSync(path.join(tmpdir(), "kibi-no-git-"));
+    const saved = { ...process.env };
+    // A parent directory's repository must not count as this workspace.
+    process.env.GIT_CEILING_DIRECTORIES = path.dirname(plain);
+    process.chdir(plain);
+    const errors = spyOn(console, "error").mockImplementation(() => {});
+    restores.push(() => errors.mockRestore());
+    try {
+      await run("check", "--changed", "a.ts");
+    } finally {
+      process.chdir(previous);
+      rmSync(plain, { recursive: true, force: true });
+      process.env.GIT_CEILING_DIRECTORIES = saved.GIT_CEILING_DIRECTORIES;
+      if (saved.GIT_CEILING_DIRECTORIES === undefined)
+        Reflect.deleteProperty(process.env, "GIT_CEILING_DIRECTORIES");
+    }
+    expect(process.exitCode).toBe(1);
+    expect(wrap.mock.calls.length).toBe(0);
+    expect(String(errors.mock.calls[0]?.[0])).toContain("GIT_REQUIRED");
   });
 
   test("--changed runs the staged check over the changed index", async () => {

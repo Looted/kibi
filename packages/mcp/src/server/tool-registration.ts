@@ -10,7 +10,11 @@ import {
   executeUpsertRequest,
   preflightApplyPlan,
 } from "@getkibi/runtime";
-import type { OperationContext, RuntimeOperationSpec } from "@getkibi/runtime";
+import type {
+  InputRecovery,
+  OperationContext,
+  RuntimeOperationSpec,
+} from "@getkibi/runtime";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 
@@ -48,6 +52,7 @@ type ToolRegistrar<TProlog> = (
   annotations?: ToolAnnotations,
   outputSchema?: object,
   businessInputSchema?: object,
+  inputRecovery?: InputRecovery,
 ) => void;
 
 type ToolRegistration = {
@@ -175,6 +180,7 @@ export function registerConfiguredTools<TProlog>(
       definition.annotations,
       definition.outputSchema,
       publicSpec.businessInputSchema,
+      publicSpec.inputRecovery,
     );
   };
 
@@ -413,6 +419,11 @@ export function registerConfiguredTools<TProlog>(
         return result;
       });
     },
+  });
+  register({
+    name: "kb_supersede",
+    execute: async (context, args) =>
+      getSpec("kb_supersede").execute(args, context),
   });
   register({
     name: "kb_ingest_proof",

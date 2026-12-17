@@ -27,6 +27,7 @@ export const REQUIRED_KIBI_TOOLS = [
   "kb_plan_bootstrap",
   "kb_compile_intent",
   "kb_apply_plan",
+  "kb_supersede",
   "kb_ingest_proof",
 ] as const;
 

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-edit-review-asks-missing-reason",
+  "sourceFile": "packages/agent-core/src/reason-text.ts",
+  "symbol": "recordReasonStep",
+  "verdict": "keeps",
+  "note": "The step still first asks to record the person's reason in their words or that none was given, now saying to ask the person first.",
+  "statementHash": "sha256:e8329925f20f56e28be55397d057dd0606a9359b7857cf749b87f2a0fc47ab3c",
+  "codeHash": "sha256:cd742e76404e90b0494cd898d5409cf97e2653eda589fc447eecd3a3cc56d7ef",
+  "startLine": 143,
+  "endLine": 151,
+  "recordedAt": "2026-12-16T21:19:58.504Z"
+}

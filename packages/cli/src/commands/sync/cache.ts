@@ -24,6 +24,8 @@ import entitySchema from "../../schemas/entity.schema.json" with {
   type: "json",
 };
 
+import type { SourceQuarantineEntry } from "./quarantine.js";
+
 interface SyncCacheDeps {
   createHash: typeof createHash;
   existsSync: typeof existsSync;
@@ -66,6 +68,12 @@ export type SyncCache = {
    * their entities are missing from the store, so kb_status reports them.
    */
   extractionFailures?: Record<string, SourceExtractionFailure>;
+  /**
+   * Every authored source the last sync quarantined, keyed like `hashes`:
+   * left out of the compiled store (a source that compiled before keeps its
+   * last compiled entities), reported by kibi check as `source-quarantined`.
+   */
+  quarantined?: Record<string, SourceQuarantineEntry>;
 };
 
 /** One authored source the last sync could not extract. */
@@ -105,6 +113,51 @@ export function failedSourceKeepsSemanticBaseline(
   return failure.semanticHash === undefined
     ? failure.baseline === true
     : failure.semanticHash === sourceHash;
+}
+
+/** What `kibi sync` knows about a requirement source when it judges it. */
+export type SemanticBoundaryFacts = Readonly<{
+  /** The requirement states an inventory contract of its own. */
+  advertisedContract: boolean;
+  /** The sync cache holds the source (an earlier sync compiled it). */
+  cached: boolean;
+  /** The source joined the store's first-compilation semantic baseline. */
+  inBaseline: boolean;
+  /** What the last sync recorded when it could not extract the source. */
+  previousFailure: SourceExtractionFailure | undefined;
+  /** Whether the last successful compilation stated a contract. */
+  previousContract: boolean | undefined;
+  /** The semantic source hash the last successful compilation accepted. */
+  previousSemanticHash: string | undefined;
+  /** The semantic source hash of the prose now. */
+  sourceHash: string;
+}>;
+
+/**
+ * Whether `kibi sync` refuses a requirement source that lacks a complete
+ * proposition inventory. Stored requirements that were accepted before keep
+ * that treatment while their prose is unchanged; a source the store has not
+ * compiled, outside the first compilation's baseline, is new authoring and
+ * needs the inventory. `kibi migrate` asks the same question to derive
+ * exactly the inventories sync demands.
+ */
+export function semanticBoundaryEnforced(
+  facts: SemanticBoundaryFacts,
+): boolean {
+  if (facts.advertisedContract) return true;
+  // A source the last sync could not extract is judged by what it last
+  // compiled with, by the rule kb_upsert applies to that file.
+  if (facts.previousFailure !== undefined)
+    return !failedSourceKeepsSemanticBaseline(
+      facts.previousFailure,
+      facts.sourceHash,
+    );
+  return (
+    (!facts.cached && !facts.inBaseline) ||
+    facts.previousContract === true ||
+    (facts.previousSemanticHash !== undefined &&
+      facts.previousSemanticHash !== facts.sourceHash)
+  );
 }
 
 function readExtractionFailures(
@@ -418,6 +471,7 @@ const OPTIONAL_CACHE_FIELDS = [
   "shardRelationships",
   "compilerFingerprint",
   "extractionFailures",
+  "quarantined",
 ] as const;
 
 export function readSyncCache(

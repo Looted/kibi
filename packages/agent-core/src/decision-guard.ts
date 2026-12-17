@@ -6,8 +6,8 @@ import { openWorkspaceContradictions } from "./code-contradictions.js";
 import {
   codeChangedAfterRecord,
   codeHistoryBeforeRecord,
-  describeLastTouch,
   describeCodeChange,
+  describeLastTouch,
   readRequirementDocument,
 } from "./code-drift.js";
 import {
@@ -22,6 +22,7 @@ import {
 } from "./knowledge-index.js";
 import type { GuardedChange } from "./level-guard.js";
 import { extractPatchTexts, normalizeWorkspacePath } from "./path-policy.js";
+import { missingReasonAsk } from "./reason-text.js";
 import {
   requestTopicWords,
   restatedRequirement,
@@ -951,9 +952,15 @@ export function firmEditNotice(
       ? ` (+${requirements.length - shown.length} more)`
       : "";
   const one = requirements.length === 1;
+  const unrecorded = missingReasonAsk(
+    requirements
+      .filter((summary) => summary.why?.recorded === false)
+      .map((summary) => summary.id),
+  );
   return [
     `Kibi: this edit changes ${where}, which implements ${one ? "a firm requirement" : "firm requirements"}, a rule the person set: ${shown.join("; ")}${more}.`,
     `Unless the edit keeps ${one ? "that rule" : "those rules"}, ask the person before making it and name the rule; change the requirement with kb_upsert in this change only when they say so. After the edit, record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
+    ...(unrecorded === undefined ? [] : [unrecorded]),
     ...(reviewInput === undefined ? [] : [reviewInput]),
   ].join("\n");
 }

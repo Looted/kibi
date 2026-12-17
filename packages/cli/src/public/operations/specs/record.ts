@@ -1,16 +1,18 @@
 import { executeRecord } from "../../../operations/mutation/record-execute.js";
 import type { RecordPayload } from "../../../operations/mutation/record-execute.js";
+import { recordInputRecovery } from "../../../operations/mutation/record-input.js";
 import {
   type RecordInput,
   SAID_BY,
 } from "../../../operations/mutation/record.js";
+import { ADVERTISED_HIDDEN, SHAPE_GLOSS } from "../advertised-schema.js";
 import type { OperationSpec } from "../types.js";
 
 export const recordSpec = {
   name: "kb_record",
   cliName: "record",
   description:
-    "Record a rule as it is stated: statement, why, restsOn, saidBy, quote, code and an optional test. Kibi writes it as one kb_upsert payload and returns the commit gate's verdict (commitAllowed, findings with blocks) and the steps left as nextActions. dryRun:true returns the payload and writes nothing. Facts, links, updates and other modeling: kb_upsert.",
+    "Record a rule as it is stated. Kibi writes it as one kb_upsert payload and returns the commit gate's verdict and the steps left as nextActions. A duplicate returns the existing requirement. Facts, links, updates and other modeling: kb_upsert.",
   businessInputSchema: {
     type: "object",
     required: ["statement", "why", "saidBy", "code"],
@@ -32,6 +34,18 @@ export const recordSpec = {
         items: { type: "string" },
         description: "Assumptions as said; [] clears.",
       },
+      supersedes: {
+        type: "array",
+        items: { type: "string" },
+        description: "Replaced ids.",
+      },
+      dropsReason: {
+        type: "string",
+        minLength: 1,
+        description:
+          "Instead of keeping a replaced reason: the person's words, also in quote, that drop it.",
+        [ADVERTISED_HIDDEN]: true,
+      },
       saidBy: {
         type: "string",
         enum: [...SAID_BY],
@@ -49,7 +63,8 @@ export const recordSpec = {
         description: "Declarations that implement it, each {file, symbol}.",
         items: {
           type: "object",
-          required: ["file", "symbol"],
+          required: ["file"],
+          additionalProperties: false,
           properties: {
             file: { type: "string", minLength: 1 },
             symbol: { type: "string", minLength: 1 },
@@ -59,14 +74,16 @@ export const recordSpec = {
       test: {
         type: "string",
         minLength: 1,
-        description: "An existing TEST id that checks it.",
+        description: "An existing TEST entity id (TEST-...), not a file path.",
+        [SHAPE_GLOSS]: "TEST-id",
       },
       dryRun: {
         type: "boolean",
-        description: "Return the kb_upsert payload; write nothing.",
+        description: "Write nothing; return the payload.",
       },
     },
   },
+  inputRecovery: recordInputRecovery,
   requiresProlog: true,
   effects: ["kb-write", "workspace-write"],
   execute: executeRecord,

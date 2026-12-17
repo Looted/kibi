@@ -117,6 +117,67 @@ describe("withRequirementCapture", () => {
     ]);
   });
 
+  test("'Reason not stated' on a stored firm requirement needs the person's words", async () => {
+    const stored = {
+      "REQ-snippet-cap": {
+        id: "REQ-snippet-cap",
+        firmness: "firm",
+        origin: { kind: "human", ref: "The person said: keep it short" },
+      },
+    } as unknown as Record<string, Entity>;
+    const bare = req({ why: "Reason not stated" });
+    const refused = await refusal(
+      withRequirementCapture(
+        { ...bare, properties: { title: "T" } } as UpsertInput,
+        context(),
+        store({ entities: stored }),
+      ),
+    );
+    expect(refused.message).toContain("Ask the person for the reason");
+    expect(refused.message).toContain("properties.approval_ref");
+    const sameRef = {
+      ...bare,
+      properties: { origin: { ref: "The person said: keep it short" } },
+    };
+    await refusal(
+      withRequirementCapture(
+        sameRef as UpsertInput,
+        context(),
+        store({ entities: stored }),
+      ),
+    );
+    const cited = {
+      ...bare,
+      properties: { approval_ref: "The person: I have no reason" },
+    };
+    expect(
+      (
+        await withRequirementCapture(
+          cited as UpsertInput,
+          context(),
+          store({ entities: stored }),
+        )
+      ).properties?.rationale,
+    ).toBe("Reason not stated");
+    // A new rule, a requirement that is not firm and a real reason need no quote.
+    for (const input of [bare, req({ why: "Long ones get skipped." })])
+      await withRequirementCapture(
+        input,
+        context(),
+        store({ entities: stored }),
+      );
+    await withRequirementCapture(bare, context(), store());
+    await withRequirementCapture(
+      bare,
+      context(),
+      store({
+        entities: {
+          "REQ-snippet-cap": { id: "REQ-snippet-cap", firmness: "default" },
+        } as unknown as Record<string, Entity>,
+      }),
+    );
+  });
+
   test("why must be text, and must agree with a rationale sent beside it", async () => {
     for (const why of ["  ", 3])
       expect(

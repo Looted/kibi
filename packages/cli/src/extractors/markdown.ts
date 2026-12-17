@@ -19,7 +19,6 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import Ajv, { type ErrorObject, type ValidateFunction } from "ajv";
-import { load as yamlLoad } from "js-yaml";
 import {
   FIRMNESS_VALUES,
   type Firmness,
@@ -47,6 +46,7 @@ import {
   proofReceiptHistoryErrors,
 } from "../public/proof-receipt.js";
 import entitySchema from "../schemas/entity.schema.json" with { type: "json" };
+import { loadYamlMemo as yamlLoad } from "../utils/yaml-memo.js";
 
 // Typed fact field constants for extraction
 const FACT_STRING_FIELDS = [

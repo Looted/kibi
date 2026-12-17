@@ -216,13 +216,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-849e9039a57a
-  - type: implements
-    from: SYM-TOOLS
-    to: REQ-kibi-mcp-tool-catalog
-    created_at: 2026-10-28T09:29:56.611Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-e32699d9241d
   - type: covered_by
     from: SYM-TOOLS
     to: TEST-proof-mcp-default-tool-count
@@ -440,3 +433,87 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2d4d31747382
+  - type: specified_by
+    from: REQ-kb-record-duplicate-lists-differences
+    to: SCEN-record-duplicate-differences
+    created_at: 2026-12-13T19:39:48.925Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e7b89fda0ef5
+  - type: specified_by
+    from: REQ-kb-record-duplicate-lists-differences
+    to: SCEN-NEG-record-duplicate-differences
+    created_at: 2026-12-13T19:39:48.972Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b4b384bdf00e
+  - type: verified_by
+    from: REQ-kb-record-duplicate-lists-differences
+    to: TEST-kb-record-stated-shapes
+    created_at: 2026-12-13T19:39:48.989Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-30ddb3081e9c
+  - type: constrains
+    from: REQ-kb-record-duplicate-lists-differences
+    to: FACT-SUBJECT-KIBI-KB-RECORD
+    created_at: 2026-12-13T19:39:49.004Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7b50d9ee830b
+  - type: requires_property
+    from: REQ-kb-record-duplicate-lists-differences
+    to: FACT-PROP-record-duplicate-statement-matched
+    created_at: 2026-12-13T19:39:49.035Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d74afd1d6c15
+  - type: requires_property
+    from: REQ-kb-record-duplicate-lists-differences
+    to: FACT-PROP-record-duplicate-writes-nothing
+    created_at: 2026-12-13T19:39:49.051Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8a0e468722aa
+  - type: requires_property
+    from: REQ-kb-record-duplicate-lists-differences
+    to: FACT-PROP-record-duplicate-differences-unlisted
+    created_at: 2026-12-13T23:30:28.468Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-862705efecc3
+  - type: implements
+    from: SYM-supersede-reason-supersede-reason-refusal
+    to: REQ-supersede-reason-carried-or-dropped
+    created_at: 2026-12-15T16:24:10.983Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6e5c736797e0
+  - type: covered_by
+    from: SYM-supersede-reason-supersede-reason-refusal
+    to: TEST-supersede-reason-carried-or-dropped
+    created_at: 2026-12-15T16:35:03.470Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-93ef7fe21507
+  - type: assumes
+    from: SCEN-NEG-kb-check-changed-return-one-kb-PLAN
+    to: FACT-NEG-kb-check-changed-return-one-kb-PLAN
+    created_at: 2026-12-16T14:12:39.496Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c4bb787f1085
+  - type: verified_by
+    from: SCEN-NEG-kb-check-changed-return-one-kb-PLAN
+    to: TEST-check-firm-edit-review-plan
+    created_at: 2026-12-16T14:12:39.540Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5200c0954581
+  - type: implements
+    from: SYM-TOOLS
+    to: REQ-kibi-mcp-tool-catalog-v2
+    created_at: 2026-12-16T16:50:03.236Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-098f6ad44e0e

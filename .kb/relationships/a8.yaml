@@ -405,13 +405,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-336a3b73110c
-  - type: implements
-    from: SYM-cli-create-firm-edit-gate-diagnostics
-    to: REQ-kibi-staged-firm-edit-gate
-    created_at: 2026-11-16T06:59:57.583Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-1d52c63deb2c
   - type: covered_by
     from: SYM-cli-create-firm-edit-gate-diagnostics
     to: TEST-kibi-staged-firm-edit-gate
@@ -482,3 +475,94 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a694f44603b5
+  - type: validates
+    from: TEST-upsert-fills-derived-fields
+    to: SCEN-upsert-fills-derived-fields
+    created_at: 2026-12-14T08:14:57.604Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a231bd8dc812
+  - type: validates
+    from: TEST-upsert-fills-derived-fields
+    to: SCEN-NEG-upsert-fills-derived-fields
+    created_at: 2026-12-14T08:14:57.663Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-898e7d481b8b
+  - type: verified_by
+    from: SCEN-NEG-rests-on-exception-reason-asked
+    to: TEST-rests-on-exception-reason-asked
+    created_at: 2026-12-13T09:18:28.610Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4bfbfc915b7d
+  - type: assumes
+    from: SCEN-NEG-rests-on-exception-reason-asked
+    to: FACT-NEG-rests-on-exception-reason-asked
+    created_at: 2026-12-13T09:18:28.656Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1f5aec6ba6d2
+  - type: assumes
+    from: SCEN-NEG-rests-on-exception-reason-asked
+    to: FACT-NEG-rests-on-exception-detected
+    created_at: 2026-12-13T10:17:47.280Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-416012721e42
+  - type: implements
+    from: SYM-quarantine-formatQuarantine
+    to: REQ-kibi-sync-names-quarantine
+    created_at: 2026-12-14T11:15:26.964Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-61196a8299e7
+  - type: covered_by
+    from: SYM-quarantine-formatQuarantine
+    to: TEST-kibi-sync-quarantine
+    created_at: 2026-12-14T11:15:26.991Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1ad4b026e141
+  - type: assumes
+    from: SCEN-search-result-leads-with-governing
+    to: FACT-PROP-search-result-leads-with-governing
+    created_at: 2026-12-16T09:49:09.186Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-81c4271324db
+  - type: assumes
+    from: SCEN-search-result-leads-with-governing
+    to: FACT-PROP-search-result-answer-first
+    created_at: 2026-12-16T09:51:58.662Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-10118a28a4eb
+  - type: assumes
+    from: SCEN-search-result-leads-with-governing
+    to: FACT-PROP-search-answer-cut-reason-marker-follows-text
+    created_at: 2026-12-16T09:52:00.680Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-777dfb66173c
+  - type: assumes
+    from: SCEN-NEG-check-reason-warning-blocks
+    to: FACT-NEG-check-reason-warning-blocks
+    created_at: 2026-12-16T17:00:32.817Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ba30c9dfaf4f
+  - type: implements
+    from: SYM-cli-create-firm-edit-gate-diagnostics
+    to: REQ-kibi-staged-firm-edit-gate-v2
+    created_at: 2026-12-16T13:35:20.120Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-de58df18d98b
+  - type: covered_by
+    from: SYM-cli-create-firm-edit-gate-diagnostics
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:40:02.711Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-838b8132cddc

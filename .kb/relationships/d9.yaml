@@ -279,3 +279,66 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-dbc8e31f7ce5
+  - type: verified_by
+    from: SCEN-session-brief-asks-when-why-is-defeated
+    to: TEST-session-brief
+    created_at: 2026-12-11T07:35:50.030Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cceaf3bd070b
+  - type: assumes
+    from: SCEN-session-brief-asks-when-why-is-defeated
+    to: FACT-session-brief-asks-when-why-defeated
+    created_at: 2026-12-11T07:38:46.270Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5b4b9c7cdbb3
+  - type: verified_by
+    from: SCEN-kibi-sync-quarantines-failed-sources
+    to: TEST-kibi-sync-quarantine
+    created_at: 2026-12-14T11:13:46.982Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fdfc6f927387
+  - type: assumes
+    from: SCEN-kibi-sync-quarantines-failed-sources
+    to: FACT-kibi-quarantine-leaves-quarantined-source-out-of-store
+    created_at: 2026-12-14T11:13:47.111Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1342ab101d05
+  - type: implements
+    from: SYM-telemetry-signals-telemetryQuarantineCategory
+    to: REQ-kibi-sync-telemetry-quarantine
+    created_at: 2026-12-14T11:15:59.133Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b955ff6f1914
+  - type: covered_by
+    from: SYM-telemetry-signals-telemetryQuarantineCategory
+    to: TEST-kibi-sync-telemetry-quarantine
+    created_at: 2026-12-14T11:15:59.151Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-714ec24ec5e9
+  - type: assumes
+    from: SCEN-kibi-sync-quarantines-failed-sources
+    to: FACT-kibi-quarantine-compilable-sources-left-out
+    created_at: 2026-12-14T13:35:01.992Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-293960010091
+  - type: verified_by
+    from: SCEN-kibi-supersede-apply-every-write-plan
+    to: TEST-supersede-applies-every-write-or-none
+    created_at: 2026-12-16T15:09:44.937Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0ff6e2ca5ff3
+  - type: assumes
+    from: SCEN-kibi-supersede-apply-every-write-plan
+    to: FACT-PROP-26C440C5FC4B124D
+    created_at: 2026-12-16T15:22:15.737Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1f7f0a7e68b5

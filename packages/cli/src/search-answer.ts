@@ -1,3 +1,11 @@
+import {
+  type StillRestedOn,
+  stillRestedOn,
+} from "@getkibi/agent-core/assumption-text";
+import {
+  type EarlierReason,
+  REASON_NOT_RECORDED,
+} from "@getkibi/agent-core/reason-text";
 import { type Firmness, effectiveFirmness } from "./decision-firmness.js";
 import { requirementSemanticText } from "./extractors/markdown.js";
 import {
@@ -147,12 +155,17 @@ export type SearchAnswerReasonSource = Readonly<{ by: string; on?: string }>;
  * `said` (not on an ADR's reason) says who it came from and when.
  * `recorded: false` means none of them holds a reason; nothing else is
  * evidence of one. `text` is absent only when the answer was cut to its byte
- * budget; kb_query the requirement to read it.
+ * budget; `cut` then says so and names the kb_query that reads it.
  */
 export type SearchAnswerReason =
   | Readonly<{
       recorded: true;
       text?: string;
+      /**
+       * Present when `text` is not the whole reason: how much was left out
+       * and the call that shows it whole.
+       */
+      cut?: string;
       from: "rationale" | "why_this_changed" | "section" | "adr";
       said?: SearchAnswerReasonSource;
     }>
@@ -168,12 +181,28 @@ export type SearchAnswerRequirement = SearchAnswerEntity &
      * holds prose or the byte bound cut it.
      */
     statement?: string;
+    /**
+     * Present when `statement` is shortened: the `kb_query` call that shows it
+     * whole. Absent with `statement`.
+     */
+    statementCut?: string;
     why: SearchAnswerReason;
     /**
      * What the requirement rests on (`rests_on`), in the stater's words.
      * Absent when it records none.
      */
     restsOn?: readonly string[];
+    /**
+     * What closed requirements this one supersedes rested on that its own
+     * `rests_on` does not hold. Absent when there is none.
+     */
+    stillRestedOn?: readonly StillRestedOn[];
+    /**
+     * The reason each requirement this one supersedes recorded, so a
+     * replaced reason is not lost; an entry without `reason` records none.
+     * Absent when it supersedes none.
+     */
+    earlierReasons?: readonly EarlierReason[];
     facts: readonly SearchAnswerFact[];
     /**
      * Linked facts the answer left out (over the per-requirement limit or
@@ -193,13 +222,22 @@ export type SearchAnswerRequirement = SearchAnswerEntity &
     doubt?: string;
   }>;
 
-export type CompactSearchAnswerRequirement = SearchAnswerEntity &
+export type CompactSearchAnswerRequirement = Omit<SearchAnswerEntity, "title"> &
   Readonly<{
+    /**
+     * Absent when `statement` begins with it (compared with whitespace runs
+     * collapsed): the title is that opening, and the result row of the same
+     * id gives it as well.
+     */
+    title?: string;
     score: number;
     via: string;
     statement?: string;
+    statementCut?: string;
     why: SearchAnswerReason;
     restsOn?: readonly string[];
+    stillRestedOn?: readonly StillRestedOn[];
+    earlierReasons?: readonly EarlierReason[];
     facts?: readonly SearchAnswerFact[];
     moreFacts?: Readonly<{ count: number; ask: string }>;
     scenarios?: readonly SearchAnswerEntity[];
@@ -248,27 +286,46 @@ export type SearchAnswerUngoverned = SearchAnswerFact &
     negativePath?: NegativePathMarker;
   }>;
 
+/**
+ * A requirement the question matched that no longer governs, with the
+ * requirement that replaced it and, for a requirement, its recorded reason
+ * ("reason not recorded" when it has none).
+ */
+export type SearchAnswerNotGoverning = SearchAnswerEntity & {
+  supersededBy?: string;
+  reason?: string;
+};
+
+/**
+ * The answer layer. Its keys are in reading order: what governs first, then
+ * the flags that say whether it was cut, then evidence, look-alike rows and
+ * notes. `truncated` is true only when a governing requirement's statement or
+ * reason was shortened or a governing requirement was left out; evidence left
+ * out is counted in `droppedEvidence`.
+ */
 export type SearchAnswer = Readonly<{
-  version: "kibi.search-answer.v1";
   governing: readonly SearchAnswerRequirement[];
+  truncated: boolean;
+  droppedEvidence: number;
+  version: "kibi.search-answer.v1";
   rationale: readonly SearchAnswerRationale[];
-  notGoverning: readonly (SearchAnswerEntity & { supersededBy?: string })[];
+  notGoverning: readonly SearchAnswerNotGoverning[];
   observations: readonly SearchAnswerEntity[];
   ungoverned: readonly SearchAnswerUngoverned[];
   scope: SearchAnswerScope;
-  truncated: boolean;
   note: string;
 }>;
 
 export type CompactSearchAnswer = Readonly<{
-  version: "kibi.search-answer.v1";
   governing: readonly CompactSearchAnswerRequirement[];
+  truncated?: boolean;
+  droppedEvidence?: number;
+  version: "kibi.search-answer.v1";
   rationale?: readonly SearchAnswerRationale[];
-  notGoverning?: readonly (SearchAnswerEntity & { supersededBy?: string })[];
+  notGoverning?: readonly SearchAnswerNotGoverning[];
   observations?: readonly SearchAnswerEntity[];
   ungoverned?: readonly SearchAnswerUngoverned[];
   scope: SearchAnswerScope;
-  truncated?: boolean;
   note?: string;
 }>;
 
@@ -327,6 +384,8 @@ export type SearchAnswerOptions = Readonly<{
  * replacement to be proposed.
  */
 export const SUCCESSOR_PULL_RATIO = 0.8;
+/** Closed requirements a governing one is read against, at most. */
+const MAX_PREDECESSORS = 4;
 const ANSWER_RELATIONSHIPS = [
   "specified_by",
   "verified_by",
@@ -392,8 +451,10 @@ export const SEARCH_ANSWER_LIMITS = {
   titleChars: 160,
   /** Characters of an ADR decision kept as its excerpt. */
   excerptChars: 280,
+  /** Characters of a governing requirement's reason shown whole. */
+  reasonChars: 1200,
   /** Characters of a governing requirement's statement kept. */
-  statementChars: 300,
+  statementChars: 1200,
   /** Characters of a witness or unknown detail kept. */
   detailChars: 240,
 } as const;
@@ -744,7 +805,23 @@ export function proseExcerpt(
   lines: readonly string[],
   maxChars: number = SEARCH_ANSWER_LIMITS.excerptChars,
 ): string | undefined {
-  const prose = lines
+  const prose = proseOf(lines);
+  if (!prose) return undefined;
+  const sentences = prose.split(/(?<=[.!?]) /);
+  let excerpt = "";
+  for (const sentence of sentences) {
+    const next = `${excerpt} ${sentence}`.trim();
+    if (excerpt !== "" && Array.from(next).length > maxChars) break;
+    excerpt = next;
+  }
+  return excerpt === prose
+    ? clip(excerpt, maxChars)
+    : (withClosingSentence(sentences, maxChars) ?? clip(excerpt, maxChars));
+}
+
+/** Markdown lines as one line of plain prose, whole: nothing is cut. */
+export function proseOf(lines: readonly string[]): string {
+  return lines
     .map((line) =>
       line
         .replace(/^\s*(?:[-*+]|\d+[.)])\s/, "")
@@ -757,17 +834,6 @@ export function proseExcerpt(
     .join(" ")
     .replace(/\s+/g, " ")
     .trim();
-  if (!prose) return undefined;
-  const sentences = prose.split(/(?<=[.!?]) /);
-  let excerpt = "";
-  for (const sentence of sentences) {
-    const next = `${excerpt} ${sentence}`.trim();
-    if (excerpt !== "" && Array.from(next).length > maxChars) break;
-    excerpt = next;
-  }
-  return excerpt === prose
-    ? clip(excerpt, maxChars)
-    : (withClosingSentence(sentences, maxChars) ?? clip(excerpt, maxChars));
 }
 
 /**
@@ -842,6 +908,35 @@ export function withoutChangeNotes(lines: readonly string[]): string[] {
   return lines.filter((line) => !CHANGE_NOTE.test(line.trim()));
 }
 
+/**
+ * The note for a reason shown as `shown` that holds more than that: how many
+ * sentences were left out, and the call that returns it whole. Undefined when
+ * `shown` is all of `lines`' prose.
+ */
+export function reasonCutNote(
+  id: string,
+  lines: readonly string[],
+  shown: string,
+  from: "rationale" | "why_this_changed" | "section" = "rationale",
+): string | undefined {
+  const prose = proseOf(lines);
+  if (shown === prose) return undefined;
+  const total = prose.split(/(?<=[.!?]) /).length;
+  const kept = shown
+    .split("…")
+    .flatMap((piece) => piece.trim().split(/(?<=[.!?]) /))
+    .filter((sentence) => sentence !== "").length;
+  const left = Math.max(0, total - kept);
+  const what =
+    left === 0
+      ? "a sentence is clipped"
+      : `${left} more sentence${left === 1 ? "" : "s"}`;
+  // A reason from the body is returned only with the body.
+  const call =
+    from === "rationale" ? { id } : { id, includeBody: true as const };
+  return `reason cut: ${what}; kb_query ${JSON.stringify(call)} shows it whole`;
+}
+
 /** Body sections that record a reason, in the order they are tried. */
 const REASON_SECTIONS = [
   [/^(?:rationale|why(?! this changed)|context)\b/, "section"],
@@ -865,19 +960,39 @@ export function requirementReason(
   const source = reasonSource(row.origin);
   const said = source ? { said: source } : {};
   const rationale = withoutChangeNotes(text(row.rationale).split(/\r?\n/));
-  const field = proseExcerpt(rationale);
+  const field = proseExcerpt(rationale, SEARCH_ANSWER_LIMITS.reasonChars);
   // The whole field and section are read: the excerpt may cut the words off.
-  if (field && !NO_REASON_STATED.test(rationale.join(" ")))
-    return { recorded: true, text: field, from: "rationale", ...said };
+  if (field && !NO_REASON_STATED.test(rationale.join(" "))) {
+    const cut = reasonCutNote(text(row.id), rationale, field);
+    return {
+      recorded: true,
+      text: field,
+      ...(cut === undefined ? {} : { cut }),
+      from: "rationale",
+      ...said,
+    };
+  }
   const sections = body === null ? new Map() : markdownSections(body).sections;
   for (const [pattern, from] of REASON_SECTIONS) {
-    const excerpt = [...sections]
+    const found = [...sections]
       .filter(([name]) => pattern.test(name))
       .map(([, lines]) => withoutChangeNotes(lines))
       .filter((lines) => !NO_REASON_STATED.test(lines.join(" ")))
-      .map((lines) => proseExcerpt(lines))
-      .find((prose) => prose !== undefined);
-    if (excerpt) return { recorded: true, text: excerpt, from, ...said };
+      .map((lines) => ({
+        lines,
+        excerpt: proseExcerpt(lines, SEARCH_ANSWER_LIMITS.reasonChars),
+      }))
+      .find((entry) => entry.excerpt !== undefined);
+    if (found?.excerpt) {
+      const cut = reasonCutNote(text(row.id), found.lines, found.excerpt, from);
+      return {
+        recorded: true,
+        text: found.excerpt,
+        ...(cut === undefined ? {} : { cut }),
+        from,
+        ...said,
+      };
+    }
   }
   const adr = adrExcerpts.find((excerpt) => excerpt !== undefined);
   return adr === undefined
@@ -921,17 +1036,39 @@ export function reasonSource(
  * body derives (context sections left out). Undefined when neither holds
  * prose.
  */
+function flatStatementOf(row: Row, body: string | null): string {
+  const authored = text(row.semantic_text).trim();
+  const derived =
+    authored || (body === null ? "" : requirementSemanticText(body));
+  return derived.replace(/\s+/g, " ");
+}
+
 export function requirementStatementOf(
   row: Row,
   body: string | null,
 ): string | undefined {
-  const authored = text(row.semantic_text).trim();
-  const derived =
-    authored || (body === null ? "" : requirementSemanticText(body));
-  const flat = derived.replace(/\s+/g, " ");
+  const flat = flatStatementOf(row, body);
   return flat === ""
     ? undefined
     : clip(flat, SEARCH_ANSWER_LIMITS.statementChars);
+}
+
+/**
+ * The note for a statement `requirementStatementOf` shortens: the `kb_query`
+ * call that returns it whole (with the body when the statement derives from
+ * it). Undefined when the statement is shown whole.
+ */
+export function requirementStatementCut(
+  row: Row,
+  body: string | null,
+): string | undefined {
+  const flat = flatStatementOf(row, body);
+  if (clip(flat, SEARCH_ANSWER_LIMITS.statementChars) === flat)
+    return undefined;
+  const call = text(row.semantic_text).trim()
+    ? { id: text(row.id) }
+    : { id: text(row.id), includeBody: true as const };
+  return `statement cut: kb_query ${JSON.stringify(call)} shows it whole`;
 }
 
 export async function rationaleOf(
@@ -1008,6 +1145,23 @@ export function projectVerdict(
   verdict: SearchAnswerVerdict;
   unknowns: SearchAnswerUnknown[];
   truncated: boolean;
+} {
+  const { omitted: _omitted, ...projected } = projectVerdictCounted(
+    raw,
+    perRequirement,
+  );
+  return projected;
+}
+
+/** `projectVerdict` with the number of witnesses and unknowns left out. */
+function projectVerdictCounted(
+  raw: RawVerdict | undefined,
+  perRequirement: number,
+): {
+  verdict: SearchAnswerVerdict;
+  unknowns: SearchAnswerUnknown[];
+  truncated: boolean;
+  omitted: number;
 } {
   const detail = (value: unknown) =>
     clip(text(value), SEARCH_ANSWER_LIMITS.detailChars);
@@ -1110,6 +1264,9 @@ export function projectVerdict(
     unknowns: unknowns.slice(0, perRequirement),
     truncated:
       witnesses.length > perRequirement || unknowns.length > perRequirement,
+    omitted:
+      Math.max(0, witnesses.length - perRequirement) +
+      Math.max(0, unknowns.length - perRequirement),
   };
 }
 
@@ -1226,7 +1383,10 @@ export async function buildSearchAnswer(
   const limits = SEARCH_ANSWER_LIMITS;
   const graph = new AnswerGraph(prolog, limits.entityLoads);
   const seeds = matches.slice(0, limits.seeds);
-  let truncated = matches.length > limits.seeds;
+  // `governingCut` is true when a governing requirement was left out or its
+  // statement or reason shortened; `dropped` counts evidence left out.
+  let governingCut = false;
+  let dropped = Math.max(0, matches.length - limits.seeds);
   const seedIds = seeds.map((match) => text(match.entity.id));
   // Search rows are projected without fact_kind or approved_by, so the
   // matched entities' own rows are loaded with their edges: notes are told
@@ -1300,7 +1460,7 @@ export async function buildSearchAnswer(
       // A fact's claim and ask are filled in once its schema is known.
       if (ungoverned.length < limits.ungoverned)
         ungoverned.push({ ...brief(entity), type, rank: index + 1 });
-      else truncated = true;
+      else dropped += 1;
       continue;
     }
     for (const owner of owners)
@@ -1326,7 +1486,7 @@ export async function buildSearchAnswer(
       const rank = seedIds.indexOf(test.id) + 1;
       if (row !== null && ungoverned.length < limits.ungoverned)
         ungoverned.push({ ...brief(row), type: "test", rank });
-      else if (row !== null) truncated = true;
+      else if (row !== null) dropped += 1;
       continue;
     }
     for (const lifted of liftTestTargets(test.id, test.targets, targetEdges)) {
@@ -1345,7 +1505,7 @@ export async function buildSearchAnswer(
       const rank = seedIds.indexOf(fact.id) + 1;
       if (row !== null && ungoverned.length < limits.ungoverned)
         ungoverned.push({ ...brief(row), type: "fact", rank });
-      else if (row !== null) truncated = true;
+      else if (row !== null) dropped += 1;
       continue;
     }
     for (const { owner, via } of owners) propose(owner, fact.score * 0.85, via);
@@ -1396,7 +1556,7 @@ export async function buildSearchAnswer(
 
   type Chosen = { id: string; entity: Row; score: number; via: string };
   const chosen: Chosen[] = [];
-  const notGoverning: (SearchAnswerEntity & { supersededBy?: string })[] = [];
+  const notGoverning: SearchAnswerNotGoverning[] = [];
   // A closed requirement reached through a matched fact, scenario or test
   // ranks as a matched one does: below a current requirement reached as
   // well. A matched one already carries the factor from the search.
@@ -1422,11 +1582,11 @@ export async function buildSearchAnswer(
           ...brief(entity),
           ...(replacement !== undefined ? { supersededBy: replacement } : {}),
         });
-      else truncated = true;
+      else dropped += 1;
       continue;
     }
     if (chosen.length >= limits.governing) {
-      truncated = true;
+      governingCut = true;
       continue;
     }
     chosen.push({ id, entity, ...candidate });
@@ -1435,7 +1595,7 @@ export async function buildSearchAnswer(
   // What each governing requirement links to, from the edges fetched above.
   const firstOf = (ids: readonly string[]) => {
     const distinct = unique(ids);
-    if (distinct.length > limits.perRequirement) truncated = true;
+    dropped += Math.max(0, distinct.length - limits.perRequirement);
     return distinct.slice(0, limits.perRequirement);
   };
   const plans = chosen.map((req) => {
@@ -1461,7 +1621,7 @@ export async function buildSearchAnswer(
         )
         .map((edge) => edge.to),
     );
-    if (linked.length > limits.factsPerRequirement) truncated = true;
+    dropped += Math.max(0, linked.length - limits.factsPerRequirement);
     return {
       req,
       facts: linked.slice(0, limits.factsPerRequirement),
@@ -1469,6 +1629,7 @@ export async function buildSearchAnswer(
       scenarios: traversed,
       directTests: unique([...from("verified_by"), ...into("validates")]),
       related: firstOf([...from("relates_to"), ...into("relates_to")]),
+      predecessors: unique(from("supersedes")).slice(0, MAX_PREDECESSORS),
       exceptions: firstOf(into("exempts")),
     };
   });
@@ -1484,6 +1645,7 @@ export async function buildSearchAnswer(
       ...plan.facts,
       ...plan.scenarios,
       ...plan.related,
+      ...plan.predecessors,
       ...plan.exceptions,
       ...plan.directTests.slice(0, limits.perRequirement),
     ]),
@@ -1543,8 +1705,11 @@ export async function buildSearchAnswer(
         !SUPERSEDED_ADR_STATUSES.has(text(row.status)),
     );
     for (const adr of adrRows) rationaleRows.set(text(adr.id), adr);
-    const projected = projectVerdict(verdictById.get(req.id));
-    if (projected.truncated) truncated = true;
+    const projected = projectVerdictCounted(
+      verdictById.get(req.id),
+      limits.perRequirement,
+    );
+    dropped += projected.omitted;
     const testVia = testVias[index] as Map<string, string>;
     const ownSource = text(req.entity.source);
     const ownBody = ownSource ? await bodyOf(ownSource) : null;
@@ -1554,14 +1719,59 @@ export async function buildSearchAnswer(
       await Promise.all(adrRows.map(excerptOf)),
     );
     const statement = requirementStatementOf(req.entity, ownBody);
+    const statementCut = requirementStatementCut(req.entity, ownBody);
+    if (statementCut !== undefined || (why.recorded && why.cut !== undefined))
+      governingCut = true;
+    const entityBrief = brief(req.entity);
     const restsOn = assumptionList(req.entity.rests_on);
+    const closedRests = stillRestedOn(
+      restsOn,
+      rowsOf(plan.predecessors)
+        .filter(
+          (row) =>
+            text(row.status) === "closed" ||
+            !CURRENT_REQ_STATUSES.has(text(row.status)),
+        )
+        .map((row) => ({
+          id: text(row.id),
+          restsOn: assumptionList(row.rests_on),
+        })),
+    );
+    const earlierReasons: EarlierReason[] = [];
+    for (const row of rowsOf(plan.predecessors)) {
+      const source = text(row.source);
+      const reason = requirementReason(
+        row,
+        source ? await bodyOf(source) : null,
+        [],
+      );
+      earlierReasons.push({
+        id: text(row.id),
+        // A reason read here keeps its text; `cut` says when it is not whole.
+        ...(reason.recorded ? { reason: reason.text as string } : {}),
+        ...(reason.recorded && reason.cut !== undefined
+          ? { cut: reason.cut }
+          : {}),
+      });
+    }
+    // Keys in reading order: id, title, statement and reason open the entry.
     governing.push({
-      ...brief(req.entity),
+      id: entityBrief.id,
+      title: entityBrief.title,
+      ...(statement === undefined ? {} : { statement }),
+      ...(statementCut === undefined ? {} : { statementCut }),
+      why,
+      ...(entityBrief.status === undefined
+        ? {}
+        : { status: entityBrief.status }),
+      ...(entityBrief.firmness === undefined
+        ? {}
+        : { firmness: entityBrief.firmness }),
       score: req.score,
       via: req.via,
-      ...(statement === undefined ? {} : { statement }),
-      why,
       ...(restsOn.length > 0 ? { restsOn } : {}),
+      ...(closedRests.length > 0 ? { stillRestedOn: closedRests } : {}),
+      ...(earlierReasons.length > 0 ? { earlierReasons } : {}),
       facts: rowsOf(plan.facts).map((fact) =>
         detailed({
           ...brief(fact),
@@ -1586,9 +1796,28 @@ export async function buildSearchAnswer(
     });
   }
 
+  // A requirement that no longer governs still says why it did: its recorded
+  // reason, or that none is recorded, so the answer never has to guess.
+  for (const [index, entry] of notGoverning.entries()) {
+    // Every entry was listed from a row the graph holds.
+    const row = graph.row(entry.id) as Row;
+    const source = text(row.source);
+    const reason = requirementReason(
+      row,
+      source ? await bodyOf(source) : null,
+      [],
+    );
+    notGoverning[index] = {
+      ...entry,
+      reason: reason.recorded
+        ? `${reason.text as string}${reason.cut === undefined ? "" : ` (${reason.cut})`}`
+        : REASON_NOT_RECORDED,
+    };
+  }
+
   const rationaleList = [...rationaleRows.values()];
-  if (rationaleList.length > limits.rationale) truncated = true;
-  if (observations.length > limits.observations) truncated = true;
+  dropped += Math.max(0, rationaleList.length - limits.rationale);
+  dropped += Math.max(0, observations.length - limits.observations);
   const rationale = await Promise.all(
     rationaleList
       .slice(0, limits.rationale)
@@ -1658,14 +1887,15 @@ export async function buildSearchAnswer(
     .map(markNegativePath)
     .sort((left, right) => left.rank - right.rank);
   const answer: SearchAnswer = {
-    version: "kibi.search-answer.v1",
     governing,
+    truncated: governingCut,
+    droppedEvidence: dropped + (graph.truncated ? 1 : 0),
+    version: "kibi.search-answer.v1",
     rationale,
     notGoverning,
     observations: observations.slice(0, limits.observations),
     ungoverned: ungovernedAnswer,
     scope,
-    truncated: truncated || graph.truncated,
     note: answerNote(
       governing.length,
       ungovernedAnswer,
@@ -1758,6 +1988,25 @@ function clipTitle<T extends { readonly title?: string }>(
     : { ...entity, title: clip(entity.title, chars) };
 }
 
+const collapseSpace = (text: string): string =>
+  text.replace(/\s+/g, " ").trim();
+
+/**
+ * True when the statement opens with the title, so the title is shown by the
+ * statement and need not be said twice.
+ */
+export function statementOpensWithTitle(
+  title: string,
+  statement: string | undefined,
+): boolean {
+  const opening = collapseSpace(title);
+  return (
+    statement !== undefined &&
+    opening !== "" &&
+    collapseSpace(statement).startsWith(opening)
+  );
+}
+
 function dropActiveStatus<T extends SearchAnswerEntity>(entity: T): T {
   if (entity.status !== "active") return entity;
   const { status: _status, ...rest } = entity;
@@ -1772,6 +2021,8 @@ export function compactSearchAnswer(answer: SearchAnswer): CompactSearchAnswer {
   const governing: CompactSearchAnswerRequirement[] = answer.governing.map(
     (req) => {
       const {
+        id,
+        title,
         status,
         firmness,
         facts,
@@ -1781,12 +2032,20 @@ export function compactSearchAnswer(answer: SearchAnswer): CompactSearchAnswer {
         verdict,
         exceptions,
         unknowns,
+        statement,
+        statementCut,
+        why,
         ...base
       } = req;
       const compactScenarios = scenarios.map(dropActiveStatus);
       const keepVerdict =
         verdict.status !== "none" || verdict.witnesses.length > 0;
       return {
+        id,
+        ...(statementOpensWithTitle(title, statement) ? {} : { title }),
+        ...(statement === undefined ? {} : { statement }),
+        ...(statementCut === undefined ? {} : { statementCut }),
+        why,
         ...base,
         ...(status && status !== "open" ? { status } : {}),
         ...(firmness && firmness !== "default" ? { firmness } : {}),
@@ -1801,8 +2060,12 @@ export function compactSearchAnswer(answer: SearchAnswer): CompactSearchAnswer {
     },
   );
   return {
-    version: answer.version,
     governing,
+    ...(answer.truncated ? { truncated: true } : {}),
+    ...(answer.droppedEvidence > 0
+      ? { droppedEvidence: answer.droppedEvidence }
+      : {}),
+    version: answer.version,
     ...(answer.rationale.length > 0 ? { rationale: answer.rationale } : {}),
     ...(answer.notGoverning.length > 0
       ? { notGoverning: answer.notGoverning }
@@ -1812,7 +2075,6 @@ export function compactSearchAnswer(answer: SearchAnswer): CompactSearchAnswer {
       : {}),
     ...(answer.ungoverned.length > 0 ? { ungoverned: answer.ungoverned } : {}),
     scope: answer.scope,
-    ...(answer.truncated ? { truncated: true } : {}),
     ...(answer.note.length > 0 ? { note: answer.note } : {}),
   };
 }
@@ -1835,12 +2097,6 @@ function withoutExcerpt<T extends SearchAnswerRationale>(entity: T): T {
   return rest as T;
 }
 
-const ANSWER_TRIM_ORDER = [
-  "observations",
-  "notGoverning",
-  "ungoverned",
-  "rationale",
-] as const;
 /** Where a linked fact of a governing requirement sorts in its list. */
 export function factRank(edge: Edge, seedIds: readonly string[]): number {
   const matched = seedIds.indexOf(edge.to);
@@ -1856,45 +2112,229 @@ export function moreFactsOf(
   return { count, ask: `kb_query(${JSON.stringify({ id: requirementId })})` };
 }
 
+/**
+ * What each governing requirement gives up first, in order, once the look-alike
+ * rows, observations and ADR excerpts are gone: its tests, scenarios,
+ * exceptions and extra facts. Its other evidence follows, the requirement's id,
+ * title, statement and reason never before it.
+ */
 const REQUIREMENT_TRIM_ORDER = [
-  "unknowns",
-  "exceptions",
-  "adrs",
   "tests",
   "scenarios",
+  "exceptions",
   "facts",
+  "adrs",
+  "unknowns",
 ] as const;
 
+/** The answer with `change` applied, `dropped` evidence entries counted. */
+function counted(
+  answer: SearchAnswer,
+  change: Partial<SearchAnswer>,
+  { dropped = 0, governingCut = false } = {},
+): SearchAnswer {
+  return {
+    ...answer,
+    ...change,
+    droppedEvidence: answer.droppedEvidence + dropped,
+    truncated: answer.truncated || governingCut,
+  };
+}
+
+function withGoverning(
+  answer: SearchAnswer,
+  index: number,
+  change: (req: SearchAnswerRequirement) => SearchAnswerRequirement,
+  counts?: { dropped?: number; governingCut?: boolean },
+): SearchAnswer {
+  const governing = [...answer.governing];
+  governing[index] = change(governing[index] as SearchAnswerRequirement);
+  return counted(answer, { governing }, counts);
+}
+
+/** Indexes of the governing requirements, the last (least relevant) first. */
+function lastFirst(answer: SearchAnswer): number[] {
+  return Array.from({ length: answer.governing.length }, (_, i) => i).reverse();
+}
+
 /**
- * Hold the whole answer under `maxBytes`, marking it truncated when anything
- * is cut. In order: long titles, excerpts and details are clipped; ADR
- * excerpts are dropped, last rationale entry first; each governing
- * requirement keeps only its first scenario and test, last requirement first;
- * the least relevant governing requirements are dropped;
- * list items are dropped (notes and side lists, then the remaining
- * requirement's statement, then its recorded reason text, then its own
- * lists, its verdict
- * witnesses last); then the remaining
- * requirement's title and `via` are clipped. A verdict keeps its status when
- * its witnesses are dropped. If even that cannot fit, the requirement itself
- * is dropped.
+ * Remove one piece of evidence from a search answer, and say whether there
+ * was one; evidence goes before anything a governing requirement says. In
+ * order: a look-alike row (`ungoverned`), a superseded row (`notGoverning`),
+ * an observation, an ADR excerpt, then each governing requirement's tests,
+ * scenarios, exceptions and extra facts (last requirement first), then its
+ * other evidence (linked ADRs, unknowns, the ADR digest, earlier reasons,
+ * verdict witnesses). Each piece removed is counted in `droppedEvidence`; the
+ * answer is not marked truncated.
+ */
+export function trimEvidenceStep(answer: SearchAnswer): SearchAnswer | null {
+  for (const side of ["ungoverned", "notGoverning", "observations"] as const) {
+    if (answer[side].length > 0)
+      return counted(
+        answer,
+        { [side]: answer[side].slice(0, -1) },
+        { dropped: 1 },
+      );
+  }
+  for (let index = answer.rationale.length - 1; index >= 0; index -= 1) {
+    const entry = answer.rationale[index] as SearchAnswerRationale;
+    if (entry.excerpt === undefined) continue;
+    const rationale = [...answer.rationale];
+    rationale[index] = withoutExcerpt(entry);
+    return counted(answer, { rationale }, { dropped: 1 });
+  }
+  for (const own of REQUIREMENT_TRIM_ORDER) {
+    for (const index of lastFirst(answer)) {
+      const req = answer.governing[index] as SearchAnswerRequirement;
+      if (req[own].length === 0) continue;
+      return withGoverning(
+        answer,
+        index,
+        (held) => ({
+          ...held,
+          [own]: held[own].slice(0, -1),
+          ...(own === "facts"
+            ? {
+                moreFacts: moreFactsOf(
+                  held.id,
+                  (held.moreFacts?.count ?? 0) + 1,
+                ),
+              }
+            : {}),
+        }),
+        { dropped: 1 },
+      );
+    }
+  }
+  if (answer.rationale.length > 0)
+    return counted(
+      answer,
+      { rationale: answer.rationale.slice(0, -1) },
+      { dropped: 1 },
+    );
+  for (const index of lastFirst(answer)) {
+    const req = answer.governing[index] as SearchAnswerRequirement;
+    for (const own of ["earlierReasons", "stillRestedOn"] as const) {
+      const held = req[own];
+      if (held === undefined) continue;
+      return withGoverning(
+        answer,
+        index,
+        (found) => {
+          const { [own]: _own, ...rest } = found;
+          return rest;
+        },
+        { dropped: held.length },
+      );
+    }
+    if (req.verdict.witnesses.length > 0)
+      return withGoverning(
+        answer,
+        index,
+        (found) => ({
+          ...found,
+          verdict: {
+            ...found.verdict,
+            witnesses: found.verdict.witnesses.slice(0, -1),
+          },
+        }),
+        { dropped: 1 },
+      );
+  }
+  return null;
+}
+
+/**
+ * Cut what a governing requirement says, once no evidence is left, one step
+ * at a time and last requirement first: a reason becomes the marker naming
+ * the `kb_query` call that shows it whole; then a statement goes; then long
+ * titles and `via` lines are clipped; then a whole requirement is left out.
+ * A reason, statement or requirement cut marks the answer truncated.
+ */
+export function trimGoverningStep(answer: SearchAnswer): SearchAnswer | null {
+  const order = lastFirst(answer);
+  for (const index of order) {
+    const req = answer.governing[index] as SearchAnswerRequirement;
+    if (!req.why.recorded || req.why.text === undefined) continue;
+    const { text: _text, cut: _cut, recorded, ...rest } = req.why;
+    const why = {
+      recorded,
+      cut: `reason cut to fit the answer; kb_query ${JSON.stringify(
+        rest.from === "rationale"
+          ? { id: req.id }
+          : { id: req.id, includeBody: true },
+      )} shows it whole`,
+      ...rest,
+    };
+    return withGoverning(answer, index, (held) => ({ ...held, why }), {
+      governingCut: true,
+    });
+  }
+  for (const index of order) {
+    if (
+      (answer.governing[index] as SearchAnswerRequirement).statement ===
+      undefined
+    )
+      continue;
+    return withGoverning(
+      answer,
+      index,
+      (held) => {
+        const {
+          statement: _statement,
+          statementCut: _statementCut,
+          ...rest
+        } = held;
+        return rest;
+      },
+      { governingCut: true },
+    );
+  }
+  const titleChars = SEARCH_ANSWER_LIMITS.titleChars;
+  for (const index of order) {
+    const req = answer.governing[index] as SearchAnswerRequirement;
+    const clippedReq = {
+      ...clipTitle(req, titleChars),
+      via: clip(req.via, titleChars),
+    };
+    if (clippedReq.title === req.title && clippedReq.via === req.via) continue;
+    return withGoverning(answer, index, () => clippedReq);
+  }
+  if (answer.governing.length === 0) return null;
+  return counted(
+    answer,
+    { governing: answer.governing.slice(0, -1) },
+    { governingCut: true },
+  );
+}
+
+/**
+ * Hold the whole answer under `maxBytes`. A governing requirement is never
+ * cut before what merely relates to it: long evidence titles and details are
+ * clipped, then `trimEvidenceStep` removes evidence until the answer fits,
+ * and only when the governing requirements' id, title, statement and reason
+ * alone exceed the budget does `trimGoverningStep` cut them (reasons, then
+ * statements, then titles, then whole requirements, last first).
+ *
+ * `droppedEvidence` counts what was left out of the evidence; `truncated`
+ * is set only when a governing statement or reason was shortened or a
+ * governing requirement was left out. A verdict keeps its `status` when its
+ * witnesses are dropped.
  */
 export function fitSearchAnswer(
   answer: SearchAnswer,
   maxBytes: number = SEARCH_ANSWER_LIMITS.maxBytes,
 ): SearchAnswer {
-  let current = answer;
-  const over = () => byteSize(current) > maxBytes;
-  if (!over()) return current;
-  const titleChars = SEARCH_ANSWER_LIMITS.titleChars;
+  if (byteSize(answer) <= maxBytes) return answer;
   const detailChars = SEARCH_ANSWER_LIMITS.detailChars;
+  const titleChars = SEARCH_ANSWER_LIMITS.titleChars;
   const clipAll = <T extends { readonly title?: string }>(rows: readonly T[]) =>
     rows.map((row) => clipTitle(row, titleChars));
-  current = {
-    ...current,
-    truncated: true,
-    governing: current.governing.map((req) => ({
-      ...clipTitle(req, titleChars),
+  // Evidence is clipped before any of it is dropped; a governing
+  // requirement's own title, statement and reason are not touched here.
+  let current = counted(answer, {
+    governing: answer.governing.map((req) => ({
+      ...req,
       facts: clipAll(req.facts),
       scenarios: clipAll(req.scenarios),
       tests: clipAll(req.tests),
@@ -1912,117 +2352,15 @@ export function fitSearchAnswer(
         detail: clip(unknown.detail, detailChars),
       })),
     })),
-    rationale: current.rationale.map((adr) => clipRationale(adr, titleChars)),
-    notGoverning: clipAll(current.notGoverning),
-    observations: clipAll(current.observations),
-    ungoverned: clipAll(current.ungoverned),
-  };
-
-  // Excerpts are the most expendable text: drop them before any entry.
-  for (
-    let index = current.rationale.length - 1;
-    index >= 0 && over();
-    index -= 1
-  ) {
-    const rationale = [...current.rationale];
-    rationale[index] = withoutExcerpt(
-      rationale[index] as SearchAnswerRationale,
-    );
-    current = { ...current, rationale };
+    rationale: answer.rationale.map((adr) => clipRationale(adr, titleChars)),
+    notGoverning: clipAll(answer.notGoverning),
+    observations: clipAll(answer.observations),
+    ungoverned: clipAll(answer.ungoverned),
+  });
+  while (byteSize(current) > maxBytes) {
+    const next = trimEvidenceStep(current) ?? trimGoverningStep(current);
+    if (next === null) break;
+    current = next;
   }
-
-  // A requirement's second scenario or test matters less than another
-  // governing requirement: keep one of each, last requirement first, before
-  // dropping a requirement.
-  for (
-    let index = current.governing.length - 1;
-    index >= 0 && over();
-    index -= 1
-  ) {
-    // A requirement with at most one of each is left as it was.
-    const governing = [...current.governing];
-    const req = governing[index] as SearchAnswerRequirement;
-    governing[index] = {
-      ...req,
-      scenarios: req.scenarios.slice(0, 1),
-      tests: req.tests.slice(0, 1),
-    };
-    current = { ...current, governing };
-  }
-
-  while (over() && current.governing.length > 1)
-    current = { ...current, governing: current.governing.slice(0, -1) };
-
-  while (over()) {
-    const side = ANSWER_TRIM_ORDER.find((key) => current[key].length > 0);
-    if (side) {
-      current = { ...current, [side]: current[side].slice(0, -1) };
-      continue;
-    }
-    const [req] = current.governing;
-    if (!req) break;
-    // The statement and then the recorded reason outlast the side lists
-    // but not the requirement's own facts and links.
-    if (req.statement !== undefined) {
-      const { statement: _statement, ...rest } = req;
-      current = { ...current, governing: [rest] };
-      continue;
-    }
-    if (req.why.recorded && req.why.text !== undefined) {
-      const { text: _text, ...why } = req.why;
-      current = { ...current, governing: [{ ...req, why }] };
-      continue;
-    }
-    const own = REQUIREMENT_TRIM_ORDER.find((key) => req[key].length > 0);
-    if (own) {
-      current = {
-        ...current,
-        governing: [
-          {
-            ...req,
-            [own]: req[own].slice(0, -1),
-            ...(own === "facts"
-              ? {
-                  moreFacts: moreFactsOf(
-                    req.id,
-                    (req.moreFacts?.count ?? 0) + 1,
-                  ),
-                }
-              : {}),
-          },
-        ],
-      };
-      continue;
-    }
-    if (req.verdict.witnesses.length === 0) break;
-    current = {
-      ...current,
-      governing: [
-        {
-          ...req,
-          verdict: {
-            ...req.verdict,
-            witnesses: req.verdict.witnesses.slice(0, -1),
-          },
-        },
-      ],
-    };
-  }
-
-  for (const field of ["title", "via"] as const) {
-    while (over()) {
-      const [req] = current.governing;
-      const chars = req ? Array.from(req[field]).length : 0;
-      if (!req || chars <= 1) break;
-      // Each removed code point frees at least one byte; one more makes room
-      // for the ellipsis.
-      const keep = Math.max(1, chars - (byteSize(current) - maxBytes) - 2);
-      current = {
-        ...current,
-        governing: [{ ...req, [field]: clip(req[field], keep) }],
-      };
-    }
-  }
-  if (over()) current = { ...current, governing: [] };
   return current;
 }

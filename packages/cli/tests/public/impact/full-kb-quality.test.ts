@@ -470,6 +470,69 @@ describe("collectFullKbQualityDiagnostics", () => {
     expect(diagnostics.length).toBeGreaterThan(1);
   });
 
+  describe("leaving out coverage-depth findings the caller discards", () => {
+    const proofInput = {
+      proofSnapshot: "a".repeat(64),
+      checkedAt: "2026-08-14T12:00:00.000Z",
+    };
+
+    async function collect(extra: Record<string, unknown>): Promise<{
+      ids: unknown[];
+      diagnostics: readonly unknown[];
+      goals: string[];
+    }> {
+      const prolog = makeProlog();
+      const query = prolog.query.bind(prolog);
+      const goals: string[] = [];
+      prolog.query = async (goal) => {
+        goals.push(Array.isArray(goal) ? goal.join(",") : String(goal));
+        return query(goal);
+      };
+      const diagnostics = await collectFullKbQualityDiagnostics({
+        prolog,
+        ...proofInput,
+        ...extra,
+      });
+      return { ids: diagnostics.map((d) => d.id), diagnostics, goals };
+    }
+    const queriedEvidence = (goals: string[]) =>
+      goals.some((goal) => goal.includes("coverage_evidence_json"));
+
+    it("answers the same as the full scan minus those findings, without querying proof evidence", async () => {
+      const full = await collect({});
+      expect(full.ids).toContain("coverage_depth_review");
+      expect(queriedEvidence(full.goals)).toBe(true);
+
+      const omitted = await collect({ omitCoverageDepth: true });
+      expect(omitted.ids).not.toContain("coverage_depth_review");
+      expect(omitted.diagnostics).toEqual(
+        full.diagnostics.filter(
+          (diagnostic) =>
+            (diagnostic as { id: string }).id !== "coverage_depth_review",
+        ),
+      );
+      expect(queriedEvidence(omitted.goals)).toBe(false);
+    });
+
+    it("keeps them when not asked to leave them out", async () => {
+      const kept = await collect({ omitCoverageDepth: false });
+      expect(kept.ids).toContain("coverage_depth_review");
+      expect(queriedEvidence(kept.goals)).toBe(true);
+    });
+
+    it("computes them under a cap, which counts them", async () => {
+      for (const maxDiagnostics of [0, 2, 5]) {
+        const capped = await collect({ maxDiagnostics });
+        const omitted = await collect({
+          maxDiagnostics,
+          omitCoverageDepth: true,
+        });
+        expect(omitted.diagnostics).toEqual(capped.diagnostics);
+        expect(queriedEvidence(omitted.goals)).toBe(true);
+      }
+    });
+  });
+
   it("uses the same live receipt proof as coverage to suppress stale depth review", async () => {
     const diagnostics = await collectFullKbQualityDiagnostics({
       prolog: makeProlog({ coverageProof: true }),

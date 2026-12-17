@@ -1,5 +1,5 @@
 ---
-title: A Kibi catalog operation shall be one of the 25 operations the catalog names, by an exhaustive proof
+title: A Kibi catalog operation shall be one of the 28 operations the catalog names, by an exhaustive proof
 status: passing
 tags:
   - proof
@@ -19,7 +19,7 @@ proof_contract:
     symbol_id: SYM-operation-catalog
     field: name
   proves:
-    - CLAIM-62E78938175836BF
+    - CLAIM-492A3D23C93CEB57
 origin:
   kind: agent
   recorded_at: '2026-10-28T22:38:38.832Z'
@@ -27,20 +27,20 @@ id: TEST-proof-operation-catalog-names
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-27815229511e939cc3afb3bf
+    receipt_id: PR-a9c5fb63336450fa68d3e1ef
     test_id: TEST-proof-operation-catalog-names
     scope: unit
     outcome: passed
-    code_snapshot: 2bc97b12e9d01a44e918c311f070f56100e363a559878c842137f11289060215
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-10T04:49:59.434Z'
-    finished_at: '2026-12-10T05:07:52.455Z'
-    artifact_digest: 5eca9aedb1d7af2ba2ff2ed42272ed9507895dccc59c0960e67b8123ed463651
-    contract_hash: 798dceba719eb2e27df7a9779d2686765151e9c2ad711287ccc118b79bb3ed4f
-    binding_hash: 5470fed7fa0b089b739b9fa43335299c76922609a0a25f203a4a9e2a694b3f96
-    fingerprint: a3d560499a01c2ea46dd98d2ce9f3e7f49a48c69ddbc2de86cd85f6a8a9a5c43
+    code_snapshot: 518283f7a25383f1e58e1a0cdc86028a7fca3cdd42d6d8c30cfe8632b1b4d9bd
+    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
+    started_at: '2026-12-16T15:17:17.382Z'
+    finished_at: '2026-12-16T15:19:00.439Z'
+    artifact_digest: 5a29b8e3e54bae0424959e0a6670ddfcab10a8a237526b2302284852108455f0
+    contract_hash: cb432cb66692eaf57ab9d3428fdad336489248d3b9c223ae9b5aa08c3e2c65fa
+    binding_hash: 1351b91f73b965956edc166e9b9b91d01150eb937f6f8ec30d74e042dd6a19ac
+    fingerprint: 513654844e3372fc6197bcb0d0a6bc3bf4f1b798870e498e04a1e06b43aae91c
     fingerprint_components:
-      contract: 798dceba719eb2e27df7a9779d2686765151e9c2ad711287ccc118b79bb3ed4f
+      contract: cb432cb66692eaf57ab9d3428fdad336489248d3b9c223ae9b5aa08c3e2c65fa
       integration: 41d3ed0ab7afab1838edccfd3c24450bd77214cd1a41cdc82378e69a99b2e84f
       command: 7c365191a875641a88c83d96feedbb95a8c54007a2602b1eaa2e7742d2ae0e24
       bindings: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
@@ -87,6 +87,7 @@ proof_receipts:
           - kb_upsert
           - kb_record
           - kb_delete
+          - kb_supersede
           - kb_check
           - kb_prepare_impact_review
           - kb_author_impact_review
@@ -134,6 +135,8 @@ proof_receipts:
           outcome: passed
         - member: kb_delete
           outcome: passed
+        - member: kb_supersede
+          outcome: passed
         - member: kb_check
           outcome: passed
         - member: kb_prepare_impact_review
@@ -150,9 +153,9 @@ proof_receipts:
           outcome: passed
         - member: kb_ingest_proof
           outcome: passed
-    certificate_digest: deffcda611b5f97312d3bea084b7273546cc7b3cd331d7804d30d172c109a0f8
+    certificate_digest: f4de376628600bd89e08f248044d9db669e214827ac79b44187cf73b3349fa89
     claim_bindings:
-      - claim_key: CLAIM-62E78938175836BF
+      - claim_key: CLAIM-492A3D23C93CEB57
         requirement_id: REQ-kibi-operation-catalog-names
         fact_id: FACT-operation-catalog-names
         binding: derived
@@ -185,6 +188,7 @@ proof_receipts:
             - kb_sparql_remote
             - kb_status
             - kb_suggest_predicates
+            - kb_supersede
             - kb_upsert
             - kb_validate_upsert
 ---

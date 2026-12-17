@@ -203,7 +203,7 @@ describe("kb_upsert judges a requirement update as its file will read", () => {
   const ID = "REQ-export-retention";
   const PROSE = "Each export must stay downloadable for thirty days.";
 
-  test("derives the ledger of an inventory-less requirement made current, and refuses a stale sent contract", () => {
+  test("derives the ledger of an inventory-less requirement made current, and replaces a stale sent contract field", () => {
     const workspace = createConsumerWorkspace("kibi-upsert-stored-boundary-");
     ws = workspace;
     workspace.write(
@@ -212,10 +212,10 @@ describe("kb_upsert judges a requirement update as its file will read", () => {
     );
     workspace.sync();
 
-    // A contract field sent with the write is judged as sent: a hash for
-    // other prose leaves the closed (current) file without a valid
-    // inventory, so the write is refused and the file is unchanged.
-    const stale = workspace.json(["upsert"], {
+    // A derived contract field sent with the write is recomputed, not
+    // judged as sent: a hash for other prose is replaced by the real one and
+    // the result says so; the claim nobody classified is recorded missing.
+    const closed = workspace.json(["upsert"], {
       type: "req",
       id: ID,
       properties: {
@@ -224,24 +224,12 @@ describe("kb_upsert judges a requirement update as its file will read", () => {
         semantic_source_hash: "0".repeat(64),
       },
     });
-    expect(stale.status).toBe("error");
-    const message = JSON.stringify(stale.error);
-    expect(message).toContain("Proposition-complete ingestion failed");
-    expect(message).toContain(
-      `${ID} would be written as a current requirement`,
-    );
-    expect(workspace.read(`.kb/requirements/${ID}.md`)).toContain(
-      "status: draft",
-    );
-
-    // Without contract fields Kibi derives the ledger from the prose; the
-    // claim nobody classified is recorded missing.
-    const closed = workspace.json(["upsert"], {
-      type: "req",
-      id: ID,
-      properties: { title: "Export retention", status: "closed" },
-    });
     expect(closed).toMatchObject({ status: "success" });
+    expect((closed.data as Json).derivedFields).toEqual(
+      expect.arrayContaining([
+        { field: "semantic_source_hash", action: "replaced" },
+      ]),
+    );
     const applied = (closed.data as Json).inventoryApplied as Json[];
     expect(applied).toHaveLength(1);
     expect(applied[0]?.status).toBe("missing");
@@ -259,6 +247,39 @@ describe("kb_upsert judges a requirement update as its file will read", () => {
         properties: { title: "Export retention", status: "open" },
       }),
     ).toMatchObject({ status: "success" });
+  }, 120_000);
+  test("an update that only adds a link keeps the stored title and status, and says it filled them in", () => {
+    const workspace = createConsumerWorkspace("kibi-upsert-link-only-");
+    ws = workspace;
+    const other = "REQ-export-retention-peer";
+    for (const id of [ID, other])
+      workspace.write(
+        `.kb/requirements/${id}.md`,
+        `---\nid: ${id}\ntitle: ${id} title\nstatus: open\npriority: must\n---\n\nA descriptive note.\n\n## Context\n\nSupport asked.\n`,
+      );
+    workspace.sync();
+    const linked = workspace.json(["upsert"], {
+      type: "req",
+      id: ID,
+      properties: {},
+      relationships: [{ type: "relates_to", from: ID, to: other }],
+    });
+    expect(linked).toMatchObject({ status: "success" });
+    expect((linked.data as Json).derivedFields).toEqual([
+      { field: "title", action: "filled" },
+      { field: "status", action: "filled" },
+    ]);
+    expect(workspace.read(`.kb/requirements/${ID}.md`)).toContain(
+      `title: ${ID} title`,
+    );
+    // A new requirement still needs them: nothing stored to inherit.
+    const created = workspace.json(["upsert"], {
+      type: "req",
+      id: "REQ-export-retention-new",
+      properties: {},
+    });
+    expect(created.status).toBe("error");
+    expect(JSON.stringify(created.error)).toContain("title");
   }, 120_000);
   test("completes partial semantic_inventory entries the writer sends for the claims it classifies", () => {
     const workspace = createConsumerWorkspace("kibi-upsert-partial-inventory-");

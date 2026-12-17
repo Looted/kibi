@@ -241,13 +241,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-515f281517a7
-  - type: implements
-    from: SYM-mcp-optional-tool-names
-    to: REQ-kibi-mcp-tool-catalog
-    created_at: 2026-10-28T09:29:50.071Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-167b82bda410
   - type: covered_by
     from: SYM-mcp-optional-tool-names
     to: TEST-proof-mcp-optional-tools
@@ -556,3 +549,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0c1b0001bed9
+  - type: verified_by
+    from: SCEN-NEG-kb-apply-plan-by-hash-UNKNOWN-HASH
+    to: TEST-kb-apply-plan-by-hash
+    created_at: 2026-12-11T15:47:24.826Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7f563f4a5e45
+  - type: assumes
+    from: SCEN-NEG-kb-apply-plan-by-hash-UNKNOWN-HASH
+    to: FACT-NEG-apply-plan-by-hash-UNKNOWN-HASH
+    created_at: 2026-12-11T18:07:47.949Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-38f3ea5638df
+  - type: implements
+    from: SYM-search-answer-compact-search-answer
+    to: REQ-kb-search-result-text-once
+    created_at: 2026-12-13T19:34:44.668Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-18c171830acc
+  - type: covered_by
+    from: SYM-search-answer-compact-search-answer
+    to: TEST-kb-search-result-text-once
+    created_at: 2026-12-13T19:38:55.159Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7d7d938a84a2
+  - type: implements
+    from: SYM-mcp-optional-tool-names
+    to: REQ-kibi-mcp-tool-catalog-v2
+    created_at: 2026-12-16T16:50:03.236Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-631832b70e9a

@@ -24,6 +24,7 @@ import {
   _resetKibiBootstrapCapabilityCacheForTests,
   getKibiBootstrapCommandCapability,
 } from "../src/kibi-bootstrap-capability.js";
+import { bundledSkillsDirectory } from "../src/kibi-skills.js";
 import kibiOpencodePlugin, {
   type Hooks,
   lintRequirementDoc,
@@ -313,20 +314,20 @@ describe("lintRequirementDoc", () => {
 });
 
 describe("plugin hook registration", () => {
-  test("registers the config hook exactly when the host supports the command", async () => {
+  test("registers the config hook, which adds the bootstrap command where the host supports it", async () => {
     const run = await start(workspace());
     const supported = getKibiBootstrapCommandCapability().supported;
-    expect("config" in run.hooks).toBe(supported);
-    if (supported) {
-      const configInput: Record<string, unknown> = {};
-      await run.hooks.config?.(configInput);
+    expect("config" in run.hooks).toBe(true);
+    const configInput: Record<string, unknown> = {};
+    await run.hooks.config?.(configInput);
+    expect("command" in configInput).toBe(supported);
+    if (supported)
       expect(Object.keys(configInput.command as object)).toContain(
         "kibi-bootstrap",
       );
-    }
   });
 
-  test("registers no config hook when the host lacks the command", async () => {
+  test("registers the skills but no command when the host lacks the command", async () => {
     const host = tempDir("kibi-plugin-host-");
     for (const name of ["plugin", "sdk"]) {
       write(
@@ -356,7 +357,10 @@ describe("plugin hook registration", () => {
       Reflect.deleteProperty(process.env, "GITHUB_WORKSPACE");
       expect(getKibiBootstrapCommandCapability().supported).toBe(false);
       const run = await start(workspace());
-      expect("config" in run.hooks).toBe(false);
+      const configInput: Record<string, unknown> = {};
+      await run.hooks.config?.(configInput);
+      expect("command" in configInput).toBe(false);
+      expect(configInput.skills).toEqual([bundledSkillsDirectory()]);
     } finally {
       process.chdir(cwd);
       if (pwd === undefined) Reflect.deleteProperty(process.env, "PWD");

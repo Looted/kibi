@@ -475,6 +475,12 @@ the plugin, use an exact semver entry in the plugin array:
 Set `autoUpdate: false` in `.opencode/kibi.json` or
 `~/.config/opencode/kibi.json` to disable the startup updater entirely.
 
+A pinned or stale plugin can drift from the CLI beside it, so `kibi doctor` reads
+the plugin array of the OpenCode config files and OpenCode's plugin cache and
+warns ("Host plugins") when the `@getkibi/opencode` version differs from the one
+the installed Kibi release lists, with the entry to change or the command to
+run.
+
 A `plugin` array entry always installs from npm into OpenCode's cache, never
 from the project's `node_modules`, and a `file://` path there does not load.
 To run the version installed in the project instead, drop the array entry and
@@ -529,7 +535,7 @@ On OpenCode v2:
   reports plugin errors on stderr with a `[kibi-opencode]` prefix.
 - **Code Mode:** v2 exposes MCP tools through Code Mode by default. On
   OpenCode v2.0.32 the catalog lists
-  `kibi (19 tools, 1 shown)` at level `test` (fewer at level `remember`, or eight with the `core` profile), `search({ query:
+  `kibi (20 tools, 1 shown)` at level `test` (fewer at level `remember`, or eight with the `core` profile), `search({ query:
   "kibi" })` finds all of them, and the tools are reachable
   through `execute` under `tools.kibi`. To call the native `kibi_*` tools
   directly, set `codemode: false` on a v2-native server entry under
@@ -901,7 +907,7 @@ repository's `.claude/settings.json` (the exact snippet is in
 
 `kibi-antigravity` is an optional Google Antigravity plugin (`packages/antigravity`). It builds on `@getkibi/core`, `@getkibi/cli`, and `@getkibi/mcp` and does not replace them. It contributes:
 
-- the workspace-gated Kibi MCP server (which resolves project-local `@getkibi/mcp` immediately in workspace-scoped installs and via MCP `roots/list` in globally installed Marketplace setups, staying silent with zero tools in non-Kibi repositories);
+- the workspace-gated Kibi MCP server (which resolves project-local `@getkibi/mcp` immediately in workspace-scoped installs and via MCP `roots/list` in globally installed Marketplace setups; when the client sends no roots and the working directory is not a Kibi project, it still lists Kibi's tools and runs each call in the workspace named by that call's `workspaceRoot`, asking for one when a call names none);
 - the seven bundled Kibi skills (`kibi-usage`, `kibi-bootstrap`, `kibi-decisions`, `kibi-traceability`, `kibi-commit-review`, `kibi-freshness`, `kibi-provable-code`);
 - always-on workflow rules (`rules/AGENTS.md`);
 - lifecycle hooks (`SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`, `Stop`) that inject progressive-disclosure requirement snippets, stamp `workspaceRoot` onto Kibi MCP calls, ask before edits that change code implementing a `firm` requirement (`KIBI_CONFIRM_FIRM_EDITS=0` disables), and remind once at stop about unchecked edits, unrecorded decisions, or pending signoff.

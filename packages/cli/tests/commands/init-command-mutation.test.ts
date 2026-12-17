@@ -408,9 +408,19 @@ describe("initCommand infrastructure", () => {
     const root = tempRoot();
     resolveTo({ status: "ok", context: context(root) });
     levelWritten = "package.json";
-    expect(await initCommand({ level: "Remember" })).toStrictEqual({
-      exitCode: 0,
-    });
+    // Not called through: a note left behind would reach the next test file.
+    const detail = spyOn(telemetry, "noteCliDetail").mockImplementation(
+      () => {},
+    );
+    try {
+      expect(await initCommand({ level: "Remember" })).toStrictEqual({
+        exitCode: 0,
+      });
+      // The level the init recorded is noted for its telemetry event.
+      expect(detail.mock.calls).toStrictEqual([[{ level: "test" }]]);
+    } finally {
+      detail.mockRestore();
+    }
     expect(named("settleKibiLevel")[0]?.slice(0, 2)).toStrictEqual([
       root,
       "Remember",

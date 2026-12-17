@@ -1,4 +1,3 @@
-import { load as parseYaml } from "js-yaml";
 import { extractFromManifestString } from "../extractors/manifest.js";
 import {
   type ExtractionResult,
@@ -7,6 +6,7 @@ import {
 import { convertRecordToRelationship } from "../extractors/relationships.js";
 import type { RelationshipRecord } from "../relationships/shards.js";
 import { isEntityLanePath } from "../utils/kb-paths.js";
+import { loadYamlMemo as parseYaml } from "../utils/yaml-memo.js";
 
 type KnowledgeKind = "manifest" | "entity" | "shard";
 

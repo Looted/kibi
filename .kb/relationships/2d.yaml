@@ -608,3 +608,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2ec933ce4e64
+  - type: implements
+    from: SYM-read-context-read-downstream
+    to: REQ-hook-downstream-firm-rows
+    created_at: 2026-12-11T17:58:03.910Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6cb43d60ff96
+  - type: covered_by
+    from: SYM-read-context-read-downstream
+    to: TEST-hook-downstream-firm-rows
+    created_at: 2026-12-11T17:58:03.936Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f4d4a96b3bc1

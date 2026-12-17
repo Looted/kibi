@@ -4,6 +4,11 @@ import {
   WHOLE_ASSUMPTION_CHARS,
   chooseAssumptions,
   clipClause,
+  conditionRoom,
+  exceptionClauses,
+  meaningfulTerms,
+  restsOnCoversException,
+  saysNoLongerHolds,
   stopgapSentences,
 } from "../src/assumption-text";
 import { describeAssumptions } from "../src/snippets";
@@ -125,5 +130,169 @@ describe("stopgapSentences", () => {
     expect(
       stopgapSentences("Held until a review. Kept for now. Plain."),
     ).toEqual(["Kept for now.", "Held until a review."]);
+  });
+});
+
+describe("the condition clause of a long assumption", () => {
+  const WORKSPACES =
+    "Nobody on the team is in more than one workspace, so counting per user across all their workspaces is fine for now.";
+
+  test("shows every clause that carries a cue, whole, when they fit", () => {
+    const long = `Per-user counts were chosen after a long review of the exports, ${WORKSPACES.charAt(0).toLowerCase()}${WORKSPACES.slice(1)}`;
+    const shown = chooseAssumptions([long], { maxChars: 160 }).items[0];
+    expect(shown).toBe(
+      "…nobody on the team is in more than one workspace, so counting per user across all their workspaces is fine for now.",
+    );
+  });
+
+  test("marks clauses left out between two that are kept", () => {
+    const text =
+      "Nobody has more than one workspace, which the sign-up flow enforces by design, so counting per user is fine for now.";
+    expect(chooseAssumptions([text], { maxChars: 100 }).items[0]).toBe(
+      "Nobody has more than one workspace… so counting per user is fine for now.",
+    );
+  });
+
+  test("keeps the shortest cue clause that fits, then cuts at a word", () => {
+    expect(chooseAssumptions([WORKSPACES], { maxChars: 62 }).items[0]).toBe(
+      "Nobody on the team is in more than one workspace…",
+    );
+    const shown = chooseAssumptions([WORKSPACES], { maxChars: 30 }).items[0];
+    expect(shown?.startsWith("Nobody on the team")).toBe(true);
+    expect(shown?.endsWith("…")).toBe(true);
+    const head = (shown as string).slice(0, -1);
+    expect(WORKSPACES.startsWith(head)).toBe(true);
+    expect(WORKSPACES[head.length]).toBe(" ");
+  });
+
+  test("a clause that is not the first is cut after a leading ellipsis", () => {
+    const text =
+      "The counting was settled in a long review with the whole team, so exports are counted per user as long as every user belongs to one workspace only.";
+    const shown = chooseAssumptions([text], { maxChars: 45 })
+      .items[0] as string;
+    expect(shown.startsWith("…so exports")).toBe(true);
+    expect(shown.length).toBeLessThanOrEqual(45);
+  });
+
+  test("conditionRoom is the room the first condition needs, zero for none", () => {
+    expect(conditionRoom([WORKSPACES])).toBe(
+      JSON.stringify(WORKSPACES).length + " (rests on: )".length,
+    );
+    expect(conditionRoom(undefined)).toBe(0);
+  });
+});
+
+describe("saysNoLongerHolds", () => {
+  const ITEM = "Pallets that are already labelled keep the bay they have.";
+
+  test("a sentence with an ending cue that shares two meaningful terms releases the item", () => {
+    expect(
+      saysNoLongerHolds(
+        'Ops lead: "Labelled pallets keeping a bay is no longer true."',
+        ITEM,
+      ),
+    ).toBe(true);
+    expect(
+      saysNoLongerHolds("Bay rule is gone. The pallet bay was removed.", ITEM),
+    ).toBe(true);
+  });
+
+  test("a cue without shared terms, or shared terms without a cue, releases nothing", () => {
+    expect(saysNoLongerHolds("The old scanner is gone.", ITEM)).toBe(false);
+    expect(saysNoLongerHolds("Pallets keep their bay from now on.", ITEM)).toBe(
+      false,
+    );
+    expect(saysNoLongerHolds("", ITEM)).toBe(false);
+  });
+
+  test("terms are stems of non-stopwords of three letters or more", () => {
+    expect([
+      ...meaningfulTerms("The keys were deleted, and it is an end."),
+    ]).toEqual(["key", "delet", "end"]);
+  });
+});
+
+describe("exceptionClauses", () => {
+  const BINS =
+    "Existing warehouse bins are left untouched. Every new bin gets a label.";
+
+  test("each cue finds the sentence that leaves something out", () => {
+    for (const sentence of [
+      "Existing warehouse bins are left untouched.",
+      "Old bins are left alone.",
+      "Every bin gets a label, except the ones on the dock.",
+      "Every bin gets a label apart from the dock bins.",
+      "Every bin gets a label other than dock bins.",
+      "Labelling excluding dock bins.",
+      "The label rule does not apply to dock bins.",
+      "The job does not touch old bins.",
+      "Leave the old bins as they are.",
+      "The job keeps old labels as it is.",
+    ])
+      expect(exceptionClauses(sentence)).toEqual([sentence]);
+  });
+
+  test("a statement without a cue, or with a cue inside another word, has none", () => {
+    expect(exceptionClauses("Every bin gets a label.")).toEqual([]);
+    expect(exceptionClauses("An exception is logged per bin.")).toEqual([]);
+    expect(exceptionClauses("")).toEqual([]);
+  });
+
+  test("only the sentence with the cue is returned, cut at a clause when long", () => {
+    expect(exceptionClauses(BINS)).toEqual([
+      "Existing warehouse bins are left untouched.",
+    ]);
+    const long = `Every bin gets a label, ${"and the night shift checks the label against the manifest, ".repeat(4)}except the dock bins.`;
+    const [clause] = exceptionClauses(long);
+    expect((clause as string).length).toBeLessThanOrEqual(160);
+  });
+});
+
+describe("restsOnCoversException", () => {
+  const CLAUSE = "Existing warehouse bins are left untouched.";
+  const QUOTE =
+    "Label every new bin. Don't touch the existing warehouse bins: there are only two and the night shift clears them by hand.";
+  const SAID = "there are only two and the night shift clears them by hand";
+
+  test("an entry the person said that shares two terms with the clause covers it", () => {
+    expect(
+      restsOnCoversException(
+        CLAUSE,
+        ["the existing warehouse bins: there are only two"],
+        QUOTE,
+      ),
+    ).toBe(true);
+    expect(
+      restsOnCoversException(
+        CLAUSE,
+        ["Don't touch the existing warehouse bins"],
+        QUOTE,
+      ),
+    ).toBe(true);
+  });
+
+  test("an entry the person did not say never covers it", () => {
+    expect(
+      restsOnCoversException(
+        CLAUSE,
+        ["A bin past its scan date is treated as if it does not exist"],
+        QUOTE,
+      ),
+    ).toBe(false);
+    expect(
+      restsOnCoversException(CLAUSE, ["Existing warehouse bins exist"], QUOTE),
+    ).toBe(false);
+  });
+
+  test("a said entry that shares fewer than two terms with the clause covers nothing", () => {
+    expect(restsOnCoversException(CLAUSE, [SAID], QUOTE)).toBe(false);
+  });
+
+  test("no quote, no entries or a blank entry cover nothing", () => {
+    expect(restsOnCoversException(CLAUSE, ["Existing bins"], undefined)).toBe(
+      false,
+    );
+    expect(restsOnCoversException(CLAUSE, [], QUOTE)).toBe(false);
+    expect(restsOnCoversException(CLAUSE, [" "], "")).toBe(false);
   });
 });

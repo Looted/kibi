@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  type DecisionCard,
   INDEX_FORMAT,
   type RetrievalEdge,
   type RetrievalEntity,
@@ -403,6 +404,77 @@ test("ties on score order by id", () => {
   ]);
 });
 
+test("human-authored current firm rules break exact ties ahead of imported entries", () => {
+  const index = buildRetrievalIndex(
+    [
+      req("REQ-a-imp", "Daily invitation quota", {
+        firmness: "firm",
+        origin: { kind: "import" },
+      }),
+      req("REQ-z-hum", "Daily invitation quota", {
+        firmness: "firm",
+        origin: { kind: "human" },
+      }),
+    ],
+    [],
+  );
+  // The vector ranking reverses the word ranking, so the fused scores tie
+  // (each card gets the same two reciprocal-rank terms, summed in a
+  // different order); the person-stated rule goes first despite its id.
+  expect(
+    retrieve(index, {
+      text: "daily invitation quota",
+      vectorScores: [0.1, 0.9],
+    }).ranking,
+  ).toEqual(["REQ-z-hum", "REQ-a-imp"]);
+});
+
+test("a human-origin card with a slightly lower score stays below an imported one", () => {
+  const index = buildRetrievalIndex(
+    [
+      req("REQ-a-imp", "Daily invitation quota", {
+        firmness: "firm",
+        origin: { kind: "import" },
+      }),
+      req("REQ-z-hum", "Daily invitation quota", {
+        firmness: "firm",
+        origin: { kind: "human" },
+      }),
+    ],
+    [],
+  );
+  // The words rank the imported card first by a small, real gap (one rank):
+  // no tie, so the person-stated origin must not lift the other card.
+  expect(retrieve(index, { text: "daily invitation quota" }).ranking).toEqual([
+    "REQ-a-imp",
+    "REQ-z-hum",
+  ]);
+});
+
+test("the human-origin tie-breaker needs a firm, current decision", () => {
+  const index = buildRetrievalIndex(
+    [
+      req("REQ-a-agent", "Daily invitation quota", {
+        firmness: "firm",
+        origin: { kind: "agent" },
+      }),
+      req("REQ-m-soft", "Daily invitation quota", {
+        origin: { kind: "human" },
+      }),
+      req("REQ-z-human", "Daily invitation quota", {
+        firmness: "firm",
+        origin: "human",
+      }),
+    ],
+    [],
+  );
+  expect(retrieve(index, { text: "daily invitation quota" }).ranking).toEqual([
+    "REQ-a-agent",
+    "REQ-m-soft",
+    "REQ-z-human",
+  ]);
+});
+
 describe("formatCardLine", () => {
   const base = {
     id: "REQ-x",
@@ -507,6 +579,42 @@ describe("formatCardLine", () => {
       expect(
         formatCardLine({ ...(card as NonNullable<typeof card>), ...closed }),
       ).not.toContain("rests on");
+  });
+
+  test("a current card names what the closed requirement it supersedes rested on and it does not hold", () => {
+    const stopgap = "Only three test pallets are left on the dock";
+    const index = buildRetrievalIndex(
+      [
+        req("REQ-bay-old", "Pallets are assigned a bay", {
+          status: "closed",
+          rests_on: [stopgap, "Bays are numbered"],
+        }),
+        req("REQ-bay-new", "Pallets are assigned a bay and a lane", {
+          rests_on: ["Bays are numbered"],
+        }),
+      ],
+      [
+        {
+          from: "REQ-bay-new",
+          to: "REQ-bay-old",
+          relationship: "supersedes",
+        },
+      ],
+      { fileExists: () => false },
+    );
+    const card = retrieve(index, { text: "pallets bay lane" }).cards.find(
+      (found) => found.id === "REQ-bay-new",
+    ) as DecisionCard;
+    expect(card.stillRestedOn).toEqual([
+      { from: "REQ-bay-old", items: [stopgap] },
+    ]);
+    expect(formatCardLine(card)).toBe(
+      `REQ-bay-new: Pallets are assigned a bay and a lane +1 similar\n  rests on: "Bays are numbered"\n  still rested on by REQ-bay-old (closed): "${stopgap}"`,
+    );
+    // A card that is itself replaced shows nothing of the kind.
+    expect(formatCardLine({ ...card, evidence: ["superseded"] })).not.toContain(
+      "still rested on",
+    );
   });
 
   test("statementOf skips rationale sections and retrieve reports best card coverage", () => {

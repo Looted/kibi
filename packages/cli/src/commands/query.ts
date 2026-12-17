@@ -1,3 +1,4 @@
+import { describeOtherRules } from "@getkibi/agent-core/read-context";
 import Table from "cli-table3";
 import { parseListOfLists, parsePrologValue } from "../prolog/codec.js";
 import { VALID_ENTITY_TYPES } from "../public/operations/discovery-entities.js";
@@ -74,7 +75,28 @@ export async function queryCommand(
       },
       { workspaceRoot: process.cwd() },
     );
-    printEntities(result.structuredContent?.entities ?? [], options.format);
+    const entities = result.structuredContent?.entities ?? [];
+    const otherRules = result.structuredContent?.otherRules ?? [];
+    // Beside a firm requirement kb_query lists the other requirements on its
+    // code path; the command shows them too, so both routes answer alike.
+    if (otherRules.length === 0) {
+      printEntities(entities, options.format);
+    } else if (options.format === "table") {
+      printEntities(entities, options.format);
+      console.log(describeOtherRules(otherRules));
+    } else {
+      console.log(
+        JSON.stringify(
+          {
+            entities,
+            otherRules,
+            nextActions: result.structuredContent?.nextActions ?? [],
+          },
+          null,
+          2,
+        ),
+      );
+    }
     return { exitCode: 0 };
   } catch (error) {
     noteCliFailure(error);

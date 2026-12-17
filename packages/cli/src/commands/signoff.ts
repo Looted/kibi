@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { InputError } from "../cli-errors.js";
 import type { RuntimeOperationSpec } from "../public/operations/runtime-types.js";
 import {
   coverageSpec,
@@ -173,9 +174,24 @@ function readQuestionsSource(
   cwd: string,
   readStdin: () => string,
 ): string {
-  return source === "-"
-    ? readStdin()
-    : readFileSync(path.resolve(cwd, source), "utf8");
+  try {
+    return source === "-"
+      ? readStdin()
+      : readFileSync(path.resolve(cwd, source), "utf8");
+  } catch (error) {
+    const reason =
+      (error as NodeJS.ErrnoException | null)?.code === "ENOENT"
+        ? "it does not exist"
+        : error instanceof Error
+          ? error.message
+          : String(error);
+    throw new InputError(
+      "INPUT_READ_FAILED",
+      source === "-"
+        ? `Unable to read the questions from standard input: ${reason}. Pipe the JSON in, for example: echo '{"questions":[{"statement":"..."}]}' | kibi signoff --questions -`
+        : `Unable to read the questions file '${source}': ${reason}. Pass the path of a JSON file ({"questions":[{"statement":"..."}]}), or - to read standard input.`,
+    );
+  }
 }
 
 /**
@@ -195,7 +211,8 @@ export async function signoffCommand(
     .trim()
     .toLowerCase();
   if (!FORMATS.has(format)) {
-    throw new Error(
+    throw new InputError(
+      "VALIDATION_FAILED",
       `Unknown signoff format "${options.format}": use chat, md, html or json`,
     );
   }

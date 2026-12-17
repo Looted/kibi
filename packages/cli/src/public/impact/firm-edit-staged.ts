@@ -1,4 +1,4 @@
-import { firmEditFileHash } from "@getkibi/agent-core/firm-edit-review";
+import { plainCommentLanguage } from "@getkibi/agent-core/declaration-text";
 import { isRetiredStatus } from "@getkibi/agent-core/snippets";
 import type { ExtractionResult } from "../../extractors/markdown.js";
 import {
@@ -7,9 +7,16 @@ import {
 } from "../../traceability/git-staged.js";
 import type { ExtractedSymbol } from "../../traceability/symbol-extract.js";
 import {
+  fileCode,
+  plainCommentOnlyChange,
+  plainCommentOnlyFileChange,
+} from "./firm-edit-code.js";
+import {
   type FirmEditGateOptions,
   type RemovedFirmSymbol,
   firmRequirementRestated,
+  firmSymbolEdited,
+  implementedRequirementIds,
   removedSymbolRecords,
 } from "./firm-edit-gate.js";
 
@@ -70,7 +77,11 @@ async function vanishedDeclarations(
   input: StagedFirmEditInput,
   symbolsByFile: ReadonlyMap<string, readonly ExtractedSymbol[]>,
   readBaseRecords: () => readonly ExtractionResult[],
-): Promise<RemovedFirmSymbol[]> {
+): Promise<{
+  vanished: RemovedFirmSymbol[];
+  /** File-level records whose file changed only in plain comments. */
+  commentOnly: RemovedFirmSymbol[];
+}> {
   const current = new Map(
     input.knowledge
       .filter((result) => result.entity.type === "symbol")
@@ -81,6 +92,7 @@ async function vanishedDeclarations(
       result.entity.type === "symbol" && current.has(result.entity.id),
   );
   const vanished: RemovedFirmSymbol[] = [];
+  const commentOnly: RemovedFirmSymbol[] = [];
   const byFile = new Map<
     string,
     { result: ExtractionResult; requirementIds: string[] }[]
@@ -110,12 +122,10 @@ async function vanishedDeclarations(
     const basePath = file.oldPath ?? file.path;
     const records = byFile.get(basePath) ?? [];
     if (records.length === 0) continue;
-    const before = new Set(
-      (await input.extractBase(file)).map((symbol) => symbol.name),
-    );
-    const after = new Set(
-      (symbolsByFile.get(file.path) ?? []).map((symbol) => symbol.name),
-    );
+    const baseSymbols = await input.extractBase(file);
+    const before = new Set(baseSymbols.map((symbol) => symbol.name));
+    const afterSymbols = symbolsByFile.get(file.path) ?? [];
+    const after = new Set(afterSymbols.map((symbol) => symbol.name));
     for (const { result, requirementIds } of records) {
       const title = result.entity.title;
       const now = current.get(result.entity.id) as ExtractionResult;
@@ -126,19 +136,80 @@ async function vanishedDeclarations(
         // not list before the change is left out.
         if (result.entity.granularity_reason === undefined) continue;
         const text = kept ? input.readChanged(file.path) : undefined;
-        vanished.push({
+        const baseText = input.readBase(basePath);
+        const entry = {
           sourceFile: basePath,
           symbol: title,
           requirementIds,
-          ...(text === undefined ? {} : { codeHash: firmEditFileHash(text) }),
-        });
+          ...(text === undefined
+            ? {}
+            : { codeHash: fileCode(text, file.path, afterSymbols).hash }),
+        };
+        // A file that changed only in plain comments below its first
+        // declaration is not an edit of the code its record stands for.
+        if (
+          text !== undefined &&
+          baseText !== undefined &&
+          plainCommentOnlyFileChange({
+            filePath: file.path,
+            content: text,
+            declarations: afterSymbols,
+            baseContent: baseText,
+            baseDeclarations: baseSymbols,
+          })
+        )
+          commentOnly.push(entry);
+        else vanished.push(entry);
         continue;
       }
       if (kept && after.has(title)) continue;
       vanished.push({ sourceFile: basePath, symbol: title, requirementIds });
     }
   }
-  return vanished;
+  return { vanished, commentOnly };
+}
+
+/**
+ * The symbols of the change whose edit only touches plain `// ` comments:
+ * each implements a requirement, is edited by the change's hunks, and has
+ * the same code before and after without those comments.
+ */
+async function plainCommentOnlySymbols(
+  input: StagedFirmEditInput,
+  symbolsByFile: ReadonlyMap<string, readonly ExtractedSymbol[]>,
+  deletedAfterByFile: ReadonlyMap<string, readonly number[]>,
+): Promise<Set<ExtractedSymbol>> {
+  const found = new Set<ExtractedSymbol>();
+  for (const file of input.sourceFiles) {
+    if (plainCommentLanguage(file.path) === undefined) continue;
+    const symbols = symbolsByFile.get(file.path) ?? [];
+    const content = input.readContent(file.path);
+    if (content === undefined) continue;
+    const edited = symbols.filter(
+      (symbol) =>
+        implementedRequirementIds(symbol).length > 0 &&
+        firmSymbolEdited(
+          symbol,
+          symbols,
+          deletedAfterByFile.get(file.path) ?? [],
+        ),
+    );
+    if (edited.length === 0) continue;
+    const baseSymbols = await input.extractBase(file);
+    const baseContent = input.readBase(file.oldPath ?? file.path);
+    for (const symbol of edited)
+      if (
+        plainCommentOnlyChange({
+          symbol,
+          content,
+          symbols,
+          baseContent,
+          baseSymbols,
+        })
+      )
+        found.add(symbol);
+  }
+  return found;
 }
 
 /**
@@ -185,13 +256,23 @@ export async function stagedFirmEditGateOptions(
     baseKnowledge ??= input.readBaseKnowledge();
     return baseKnowledge;
   };
+  const vanishedResult = await vanishedDeclarations(
+    input,
+    symbolsByFile,
+    readBaseRecords,
+  );
   // Removing a record, or its link, needs a manifest or shard change.
   const removedSymbols = [
     ...(manifestChanged || shardChanged
       ? removedSymbolRecords(readBaseRecords(), input.knowledge)
       : []),
-    ...(await vanishedDeclarations(input, symbolsByFile, readBaseRecords)),
+    ...vanishedResult.vanished,
   ];
+  const plainCommentOnly = await plainCommentOnlySymbols(
+    input,
+    symbolsByFile,
+    deletedAfterByFile,
+  );
   const supersededInChange = (id: string) =>
     input.knowledge.some(
       (result) =>
@@ -205,6 +286,8 @@ export async function stagedFirmEditGateOptions(
     symbolsByFile,
     deletedAfterByFile,
     removedSymbols,
+    plainCommentOnly,
+    plainCommentOnlyRecords: vanishedResult.commentOnly,
     supersededBy: (id) => currentSuccessor(input.knowledge, id),
     readContent: input.readContent,
     readRequirement: (id) =>

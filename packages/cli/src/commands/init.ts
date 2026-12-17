@@ -29,7 +29,7 @@ import { BranchResolutionFailure } from "../cli-errors.js";
 import { classifyActivation } from "../operations/bootstrap/activation.js";
 import { workspaceReferenceLanguageNote } from "../plugins/reference-language-suggestion.js";
 import { nodeFilesystem } from "../public/operations/node-ports.js";
-import { noteCliErrorCategory } from "../usage-telemetry.js";
+import { noteCliDetail, noteCliErrorCategory } from "../usage-telemetry.js";
 import { resolveBranchAttachment } from "../utils/branch-resolver.js";
 import { readLegacyKbConfig } from "../utils/config.js";
 import {
@@ -411,6 +411,7 @@ export async function initCommand(
       console.error(`Error: ${level.error}`);
       return { exitCode: 1 };
     }
+    noteCliDetail({ level: level.level });
     if (level.warning !== undefined) console.warn(level.warning);
     if (level.written !== null)
       console.log(`✓ Recorded Kibi level ${level.level} in ${level.written}`);

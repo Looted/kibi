@@ -475,3 +475,73 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b983d3ba8b85
+  - type: implements
+    from: SYM-knowledge-index-workspace-knowledge-index
+    to: REQ-firm-requirement-other-rules-on-code-path
+    created_at: 2026-12-10T16:29:01.141Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d7120fbd9395
+  - type: covered_by
+    from: SYM-knowledge-index-workspace-knowledge-index
+    to: TEST-firm-requirement-other-rules
+    created_at: 2026-12-10T16:29:01.167Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-281dc9972adf
+  - type: implements
+    from: SYM-snippets-downstream-edit-note
+    to: REQ-hook-downstream-firm-rows
+    created_at: 2026-12-11T17:54:13.653Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a8c45b4f9306
+  - type: covered_by
+    from: SYM-snippets-downstream-edit-note
+    to: TEST-hook-downstream-firm-rows
+    created_at: 2026-12-11T17:54:36.123Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8cb5f467b701
+  - type: verified_by
+    from: SCEN-rests-on-closed-requirement-shown
+    to: TEST-rests-on-closed-requirement-shown
+    created_at: 2026-12-13T08:39:51.547Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8ef020af8eca
+  - type: assumes
+    from: SCEN-rests-on-closed-requirement-shown
+    to: FACT-PROP-rests-on-closed-requirement-shown
+    created_at: 2026-12-13T09:08:26.573Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-99448b3ce352
+  - type: assumes
+    from: SCEN-kibi-mcp-tool-catalog-v2-lists-twenty
+    to: FACT-mcp-default-tool-count-v2
+    created_at: 2026-12-16T17:24:02.389Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-08aa57b691a2
+  - type: verified_by
+    from: SCEN-kibi-mcp-tool-catalog-v2-lists-twenty
+    to: TEST-kibi-mcp-tool-consolidation
+    created_at: 2026-12-16T17:52:10.802Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-943fb5924d2d
+  - type: covered_by
+    from: SYM-agent-core-serialize-firm-edit-receipt
+    to: TEST-kibi-staged-firm-edit-comment-only
+    created_at: 2026-12-16T13:38:48.851Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d6929e68c915
+  - type: implements
+    from: SYM-agent-core-serialize-firm-edit-receipt
+    to: REQ-kibi-firm-edit-gate-and-review-share-code-hash
+    created_at: 2026-12-16T13:54:07.042Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d00325b44aee

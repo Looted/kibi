@@ -447,3 +447,122 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3916fedb232a
+  - type: executable_for
+    from: SYM-test-rests-on-exception-reason-asked
+    to: TEST-rests-on-exception-reason-asked
+    created_at: 2026-12-13T09:17:58.621Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-214b29d3f268
+  - type: verified_by
+    from: SCEN-NEG-kibi-quarantine-relationships-DUPLICATE-FINDINGS
+    to: TEST-kibi-sync-quarantine
+    created_at: 2026-12-14T11:14:00.129Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-be787a93ebbc
+  - type: assumes
+    from: SCEN-NEG-kibi-quarantine-relationships-DUPLICATE-FINDINGS
+    to: FACT-NEG-kibi-quarantine-does-not-assert-relationship-to-quarantined-endpoint
+    created_at: 2026-12-14T13:33:30.333Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3079a8cfc53a
+  - type: assumes
+    from: SCEN-NEG-kibi-quarantine-relationships-DUPLICATE-FINDINGS
+    to: FACT-NEG-kibi-quarantine-counts-blocked-relationships-on-quarantine-finding
+    created_at: 2026-12-14T13:33:30.365Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b333d4d750fa
+  - type: assumes
+    from: SCEN-NEG-kibi-quarantine-relationships-DUPLICATE-FINDINGS
+    to: FACT-NEG-kibi-quarantine-blocked-relationships-not-reported-as-dangling-or-parity
+    created_at: 2026-12-14T13:33:30.381Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-228c8f46a5aa
+  - type: constrains
+    from: REQ-search-result-leads-with-governing
+    to: FACT-SUBJ-kibi-search-result-order
+    created_at: 2026-12-16T09:48:24.297Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bd4617b96b40
+  - type: requires_property
+    from: REQ-search-result-leads-with-governing
+    to: FACT-PROP-search-result-leads-with-governing
+    created_at: 2026-12-16T09:48:29.467Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e4634e096413
+  - type: requires_property
+    from: REQ-search-result-leads-with-governing
+    to: FACT-PROP-search-result-answer-first
+    created_at: 2026-12-16T09:48:34.178Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-21846efefe30
+  - type: requires_property
+    from: REQ-search-result-leads-with-governing
+    to: FACT-PROP-search-answer-governing-entry-order
+    created_at: 2026-12-16T09:48:39.030Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9580811a3b74
+  - type: requires_property
+    from: REQ-search-result-leads-with-governing
+    to: FACT-PROP-search-result-truncated-means-more-rows
+    created_at: 2026-12-16T09:48:49.194Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a7cce5094f53
+  - type: specified_by
+    from: REQ-search-result-leads-with-governing
+    to: SCEN-search-result-leads-with-governing
+    created_at: 2026-12-16T09:48:57.791Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bdad5c3935e3
+  - type: specified_by
+    from: REQ-search-result-leads-with-governing
+    to: SCEN-NEG-search-result-leads-with-governing
+    created_at: 2026-12-16T09:49:01.431Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3d4591b1d003
+  - type: verified_by
+    from: REQ-search-result-leads-with-governing
+    to: TEST-search-result-leads-with-governing
+    created_at: 2026-12-16T09:49:05.730Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-75ce2a1a3728
+  - type: requires_property
+    from: REQ-search-result-leads-with-governing
+    to: FACT-PROP-search-answer-truncated-only-for-governing
+    created_at: 2026-12-16T09:51:49.577Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-824377f0a751
+  - type: requires_property
+    from: REQ-search-result-leads-with-governing
+    to: FACT-PROP-search-answer-cut-reason-marker-follows-text
+    created_at: 2026-12-16T09:51:54.873Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-33cabec391b3
+  - type: implements
+    from: SYM-knowledge-index-requirement-reason-state
+    to: REQ-check-asks-missing-firm-reason
+    created_at: 2026-12-16T14:37:44.322Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d78881f86cdf
+  - type: covered_by
+    from: SYM-knowledge-index-requirement-reason-state
+    to: TEST-check-asks-missing-firm-reason
+    created_at: 2026-12-16T14:37:44.333Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1d74ff8eedbb

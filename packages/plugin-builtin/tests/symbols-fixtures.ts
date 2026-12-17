@@ -72,8 +72,8 @@ export const RICH_V1_SYMBOLS = [
   {
     name: "run",
     kind: "function",
-    startLine: 3,
-    startColumn: 16,
+    startLine: 2,
+    startColumn: 0,
     endLine: 3,
     endColumn: 24,
   },
@@ -88,8 +88,8 @@ export const RICH_V1_SYMBOLS = [
   {
     name: "Box",
     kind: "class",
-    startLine: 8,
-    startColumn: 13,
+    startLine: 6,
+    startColumn: 0,
     endLine: 18,
     endColumn: 1,
   },
@@ -104,7 +104,7 @@ export const RICH_V1_SYMBOLS = [
   {
     name: "Box.size",
     kind: "property",
-    startLine: 13,
+    startLine: 12,
     startColumn: 2,
     endLine: 13,
     endColumn: 11,
@@ -128,8 +128,8 @@ export const RICH_V1_SYMBOLS = [
   {
     name: "Shape",
     kind: "interface",
-    startLine: 22,
-    startColumn: 17,
+    startLine: 21,
+    startColumn: 0,
     endLine: 22,
     endColumn: 37,
   },
@@ -178,8 +178,8 @@ export const RICH_V2_SYMBOLS = [
   {
     name: "run",
     kind: "function",
-    startLine: 3,
-    startColumn: 16,
+    startLine: 2,
+    startColumn: 0,
     endLine: 3,
     endColumn: 24,
     qualifiedName: "run",
@@ -199,8 +199,8 @@ export const RICH_V2_SYMBOLS = [
   {
     name: "Box",
     kind: "class",
-    startLine: 8,
-    startColumn: 13,
+    startLine: 6,
+    startColumn: 0,
     endLine: 18,
     endColumn: 1,
     qualifiedName: "Box",
@@ -222,7 +222,7 @@ export const RICH_V2_SYMBOLS = [
   {
     name: "Box.size",
     kind: "property",
-    startLine: 13,
+    startLine: 12,
     startColumn: 2,
     endLine: 13,
     endColumn: 11,
@@ -246,8 +246,8 @@ export const RICH_V2_SYMBOLS = [
   {
     name: "Shape",
     kind: "interface",
-    startLine: 22,
-    startColumn: 17,
+    startLine: 21,
+    startColumn: 0,
     endLine: 22,
     endColumn: 37,
     qualifiedName: "Shape",
