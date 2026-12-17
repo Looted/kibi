@@ -587,3 +587,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f7494fba3bcb
+  - type: implements
+    from: SYM-supersede-reason-why-too-short-refusal
+    to: REQ-kb-upsert-kb-supersede-keep-why
+    created_at: 2026-12-17T18:14:20.634Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-304bb68b9c13
+  - type: covered_by
+    from: SYM-supersede-reason-why-too-short-refusal
+    to: TEST-kb-upsert-capture-with-why
+    created_at: 2026-12-17T18:14:20.651Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bd10e2a0cc8d

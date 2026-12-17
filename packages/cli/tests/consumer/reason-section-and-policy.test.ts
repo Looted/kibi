@@ -116,8 +116,7 @@ describe("a replacement says why under the heading kb_check reads", () => {
     });
     expect(violations("supersedes-reason-missing")).toEqual([]);
 
-    // A short why on a dropped reason is lengthened by the note that records
-    // the person's words, so the section still reaches the minimum.
+    // A short why on a dropped reason is refused as kb_supersede refuses it.
     const short = call(
       "upsert",
       requirement("REQ-c-new", "Owners asked for it.", {
@@ -130,13 +129,11 @@ describe("a replacement says why under the heading kb_check reads", () => {
         },
       }),
     );
-    expect(short.status, JSON.stringify(short.error)).toBe("success");
-    call("upsert", {
-      type: "req",
-      id: "REQ-b-new",
-      properties: { status: "closed" },
-    });
-    expect(violations("supersedes-reason-missing")).toEqual([]);
+    expect(short.status).toBe("error");
+    expect(short.error?.message).toContain(
+      "The reason for replacing REQ-b-new is 4 words and must be at least 12",
+    );
+    expect(short.error?.message).toContain("so none is carried");
   }, 300_000);
 
   test("kb_record with supersedes writes the section and closes the old requirement", () => {
@@ -159,6 +156,21 @@ describe("a replacement says why under the heading kb_check reads", () => {
     expect(second.status, JSON.stringify(second.error)).toBe("success");
     expect(violations("supersedes-reason-missing")).toEqual([]);
     expect(violations("superseded-requirement-open")).toEqual([]);
+
+    const short = call("record", {
+      statement: "Ledger exports must list every row once, sorted by id.",
+      why: "Reviewers asked for it.",
+      saidBy: "user",
+      quote: "sort it by id instead, forget the date order",
+      dropsReason: "forget the date order",
+      supersedes: [(second.data as Json).id as string],
+      code: [{ file: "src/intake.ts", symbol: "acceptMail" }],
+    });
+    expect(short.status).toBe("error");
+    expect(short.error?.message).toContain(
+      "is 4 words and must be at least 12",
+    );
+    expect(short.error?.message).toContain("so none is carried");
   }, 300_000);
 });
 

@@ -40,7 +40,7 @@ import {
   claimSubjectMissingPrefix,
   pairReviewPartners,
 } from "./subject-warnings.js";
-import { droppedReasonNote, supersedeReasons } from "./supersede-reason.js";
+import { supersedeReasons, whyTooShortRefusal } from "./supersede-reason.js";
 import type { UpsertInput, UpsertPayload } from "./types.js";
 import { symbolCoverageWarning } from "./warnings.js";
 
@@ -344,30 +344,33 @@ export async function withRequirementCapture(
     whyThisChangedWords(body) === 0
   ) {
     // A reason that leaves the replaced one out is refused by the write with
-    // the call that carries it, which also makes this one long enough; one
-    // dropped on the person's words adds the note that records them.
+    // the call that carries it, which also makes this one long enough.
     const short = wordCount(why) < MIN_WHY_CHANGED_WORDS;
-    const reasons =
-      short && context.prolog !== undefined
-        ? await supersedeReasons(input, {
-            prolog: context.prolog,
-            workspaceRoot: context.workspaceRoot,
-          })
-        : undefined;
-    const carryPending = (reasons?.gaps.length ?? 0) > 0;
-    const dropNote =
-      reasons === undefined || reasons.dropped.length === 0
-        ? ""
-        : ` ${droppedReasonNote(input.id, reasons.dropped, text((input as { dropsReason?: unknown }).dropsReason))}`;
-    const section = `${why}${dropNote}`;
-    if (wordCount(section) < MIN_WHY_CHANGED_WORDS && !carryPending)
-      refuse(
-        `Upsert of ${input.id} rejected: it supersedes another requirement, so its reason becomes the '## ${WHY_THIS_CHANGED_HEADING}' section kb_check requires, and the why sent is ${wordCount(why)} words, under the ${MIN_WHY_CHANGED_WORDS} it needs. Send why with the evidence or the person's instruction that changed the rule.`,
-      );
+    const carryPending =
+      short &&
+      context.prolog !== undefined &&
+      (
+        await supersedeReasons(input, {
+          prolog: context.prolog,
+          workspaceRoot: context.workspaceRoot,
+        })
+      ).gaps.length > 0;
+    if (short && !carryPending)
+      throw whyTooShortRefusal({
+        replaced: (input.relationships ?? [])
+          .filter(
+            (link) => link.type === "supersedes" && link.from === input.id,
+          )
+          .map((link) => link.to)
+          .join(", "),
+        replacement: input.id,
+        why,
+        dropped: (input as { dropsReason?: unknown }).dropsReason !== undefined,
+      });
     body = reviseRequirementBody({
       existingBody: body,
       statement: withoutContextSections(body).trim(),
-      context: section,
+      context: why,
       contextHeading: WHY_THIS_CHANGED_HEADING,
     });
   }

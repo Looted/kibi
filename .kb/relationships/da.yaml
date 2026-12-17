@@ -822,13 +822,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bd5cac5a4c7d
-  - type: implements
-    from: SYM-impact-policy-load-base-impact-policy
-    to: REQ-kibi-impact-review-content-bound
-    created_at: 2026-12-17T16:46:50.751Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-62bf592855e2
   - type: covered_by
     from: SYM-impact-policy-load-base-impact-policy
     to: TEST-impact-policy-stage-e-installed-e2e
@@ -836,3 +829,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-002ce64f1453
+  - type: implements
+    from: SYM-impact-policy-load-base-impact-policy
+    to: REQ-impact-review-public-preparation
+    created_at: 2026-12-17T18:06:08.417Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f5205738a198

@@ -3794,7 +3794,7 @@
             "type": "string"
           },
           "supersedes": {
-            "description": "Replaced ids.",
+            "description": "Ids it replaces and closes.",
             "items": {
               "type": "string"
             },
@@ -5682,10 +5682,74 @@
                 },
                 "decision": {
                   "additionalProperties": {},
+                  "allOf": [
+                    {
+                      "if": {
+                        "properties": {
+                          "kind": {
+                            "const": "no_impact"
+                          }
+                        },
+                        "required": ["kind"]
+                      },
+                      "then": {
+                        "required": ["reason", "rationale"]
+                      }
+                    },
+                    {
+                      "if": {
+                        "properties": {
+                          "kind": {
+                            "const": "not_applicable"
+                          }
+                        },
+                        "required": ["kind"]
+                      },
+                      "then": {
+                        "required": ["policyReason", "rationale"]
+                      }
+                    },
+                    {
+                      "if": {
+                        "properties": {
+                          "kind": {
+                            "const": "impact"
+                          }
+                        },
+                        "required": ["kind"]
+                      },
+                      "then": {
+                        "required": ["requirementIds", "knowledge"]
+                      }
+                    }
+                  ],
                   "properties": {
                     "kind": {
                       "enum": ["impact", "no_impact", "not_applicable"],
                       "type": "string"
+                    },
+                    "knowledge": {
+                      "additionalProperties": {},
+                      "properties": {},
+                      "type": "object"
+                    },
+                    "policyReason": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "rationale": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "reason": {
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "requirementIds": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
                     }
                   },
                   "required": ["kind"],

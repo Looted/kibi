@@ -58265,7 +58265,7 @@ symbols:
       - type: covered_by
         target: TEST-kb-record
       - type: implements
-        target: REQ-kb-record-capture
+        target: REQ-kb-record-upsert-equivalence
   - id: SYM-impact-policy-load-base-impact-policy
     title: loadBaseImpactPolicy
     sourceFile: packages/cli/src/traceability/impact-policy.ts
@@ -58278,4 +58278,17 @@ symbols:
       - type: covered_by
         target: TEST-impact-policy-stage-e-installed-e2e
       - type: implements
-        target: REQ-kibi-impact-review-content-bound
+        target: REQ-impact-review-public-preparation
+  - id: SYM-supersede-reason-why-too-short-refusal
+    title: whyTooShortRefusal
+    sourceFile: packages/cli/src/operations/mutation/supersede-reason.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:14:19.907Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-upsert-capture-with-why
+      - type: implements
+        target: REQ-kb-upsert-kb-supersede-keep-why

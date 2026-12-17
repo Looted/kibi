@@ -59,27 +59,27 @@ describe("a short reason on a replacement", () => {
     expect(written.document?.body).toContain("## Why this changed");
   });
 
-  test("is lengthened by the note of a reason dropped on the person's words", async () => {
+  test("is refused with the same rule as kb_supersede when its reason is dropped", async () => {
     STATE.gaps = [];
     STATE.dropped = [{ id: "REQ-old", reason: "Owners forget." }];
-    const written = await withRequirementCapture(
+    const refused = await withRequirementCapture(
       {
         ...replacement("Owners asked."),
         dropsReason: "forget the owners",
       } as Parameters<typeof withRequirementCapture>[0],
       CONTEXT,
       reads,
-    );
+    ).catch((error) => error);
     STATE.dropped = [];
-    expect(written.document?.body).toContain(
-      "leaves out the reason of REQ-old",
-    );
+    expect(refused.message).toContain("must be at least 12");
+    expect(refused.message).toContain("so none is carried");
+    expect(refused.issues).toEqual([{ rule: "why_too_short", field: "why" }]);
   });
 
   test("is refused when nothing is left to carry", async () => {
     STATE.gaps = [];
     await expect(
       withRequirementCapture(replacement("Owners asked."), CONTEXT, reads),
-    ).rejects.toThrow("under the 12 it needs");
+    ).rejects.toThrow("words and must be at least 12");
   });
 });

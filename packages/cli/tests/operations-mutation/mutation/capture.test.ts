@@ -367,7 +367,7 @@ describe("withRequirementCapture", () => {
         context(),
         store(),
       ),
-    ).rejects.toThrow("is 4 words, under the 12 it needs");
+    ).rejects.toThrow("is 4 words and must be at least 12");
   });
 
   test("an update without a body revises the stored file, keeping its statement and semantic_text", async () => {
