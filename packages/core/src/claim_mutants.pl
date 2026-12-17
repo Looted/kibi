@@ -25,7 +25,8 @@
     mutant_dict/2,
     claim_holds/2,
     claim_verdict/3,
-    mutant_witnessed_by/3
+    mutant_witnessed_by/3,
+    resolve_observation/3
 ]).
 
 :- use_module(library(crypto)).
@@ -39,7 +40,8 @@
 :- use_module('cases.pl', [claim_key_of/2, effective_operator/3, scenario_expects/2,
                            outcome_matches/2, draft_scenario/1,
                            observation_targets/3, observation_outcome/2,
-                           observation_value/2, observed_members/2]).
+                           observation_value/2, observed_members/2,
+                           observation_expectation/3]).
 
 % mutant(Id, ClaimKey, FactId, Subject-Property, Generator, Original,
 %        Mutated, Status, Witness, Predicted, KilledBy)
@@ -378,10 +380,52 @@ mutant_witnessed_by(mutant(_, _, FactId, Key, _, Original, Mutated, _, _, _, _),
             claim_outcome(Mutated, Value, MutantOutcome),
             Outcome \== MutantOutcome,
             observation_outcome(Obs, Observed),
-            outcome_matches(Outcome, Observed)
+            observation_expected_outcome(Obs, Outcome, Expected),
+            outcome_matches(Expected, Observed)
         ),
         TestIds0),
     sort(TestIds0, TestIds).
+
+% An observation that names no fact is judged against all of the property's
+% facts together, so the outcome it must show is the combined one; a named
+% one shows the original claim's.
+observation_expected_outcome(Obs, Own, Expected) :-
+    (   observation_expectation(Obs, Combined, _)
+    ->  Expected = Combined
+    ;   Expected = Own
+    ).
+
+%% resolve_observation(+Observation, +FactIds, -Resolved)
+% An observation that names no fact gains the outcome all of the claims of
+% FactIds on its subject and property together expect for its value
+% (expected: rejection when any claim refuses it, success when all accept
+% it) and the facts that decide that (deciders: the refusing facts, or all
+% when it succeeds).  A named observation, or one no claim can judge, is
+% left as it is.
+resolve_observation(Obs, FactIds, Resolved) :-
+    findall(FactId-Holds,
+        (   \+ get_dict(fact, Obs, _),
+            member(FactId, FactIds),
+            kb:fact_property_tuple(FactId, Subject, Property, AuthoredOp, Type, Value, _, _, Polarity),
+            observation_targets(Obs, _, Subject-Property),
+            effective_operator(Polarity, AuthoredOp, Op),
+            decidable_claim(Type, Op, Value, Claim),
+            observation_value(Obs, Raw),
+            observed_claim_value(Claim, Raw, Observed),
+            claim_truth(Claim, Observed, Holds)
+        ),
+        Verdicts),
+    (   Verdicts == []
+    ->  Resolved = Obs
+    ;   findall(Refuser, member(Refuser-false, Verdicts), Refusers),
+        (   Refusers == []
+        ->  pairs_keys(Verdicts, Deciders),
+            Expected = success
+        ;   Deciders = Refusers,
+            Expected = rejection
+        ),
+        Resolved = Obs.put(_{expected: Expected, deciders: Deciders})
+    ).
 
 % A numeric claim compares numbers (whole ones for an int property); a set
 % claim compares the set of members, as atoms like the claim's.

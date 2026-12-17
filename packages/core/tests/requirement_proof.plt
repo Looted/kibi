@@ -3136,6 +3136,77 @@ test(a_witness_the_claim_does_not_predict_is_a_contradiction) :-
         get_dict(unwitnessedRejection, Summary, 1)
     )).
 
+% A range: timeout_ms gte 1 and lte 120000 on one subject.
+rqp_range_fixture :-
+    pf_entity(req, 'REQ-R', [status=open]),
+    pf_entity(fact, 'F-GTE', [fact_kind=property_value, subject_key="job", property_key="timeout_ms",
+        operator=gte, value_type=int, value_int=1, claim_key="CLAIM-GTE",
+        claim_text="A timeout is at least 1 ms"]),
+    pf_entity(fact, 'F-LTE', [fact_kind=property_value, subject_key="job", property_key="timeout_ms",
+        operator=lte, value_type=int, value_int=120000, claim_key="CLAIM-LTE",
+        claim_text="A timeout is at most 120000 ms"]),
+    pf_raw_rel(requires_property, 'REQ-R', 'F-GTE'),
+    pf_raw_rel(requires_property, 'REQ-R', 'F-LTE').
+
+rqp_range_w(Value, Outcome, _{subject: "job", property: "timeout_ms", value: Value, outcome: Outcome}).
+
+rqp_range_stage(Witnesses, Stage) :-
+    rqp_hash(0'e, Fresh),
+    rqp_witness_test('T-R', passed, Fresh, Witnesses),
+    rqp_stage_context(C),
+    once(requirement_proof:cases_stage('REQ-R', _{scenarios: []}, _{tests: ['T-R']}, C, Stage)).
+
+rqp_range_witnessed(Stage, Witnessed) :-
+    findall(Fact-Constraint-Tests,
+        (   member(Row, Stage.cases), get_dict(witnessedBy, Row, Tests), Tests = [_|_],
+            get_dict(factId, Row, Fact), get_dict(constraint, Row, Constraint)
+        ),
+        Witnessed).
+
+test(an_unnamed_rejection_of_a_value_the_other_bound_refuses_is_no_contradiction) :-
+    rqp_kb((
+        rqp_range_fixture,
+        rqp_range_w(0, "rejection", Zero),
+        rqp_range_stage([Zero], Stage),
+        get_dict(contradictingWitnesses, Stage, []),
+        rqp_range_witnessed(Stage, Witnessed),
+        Witnessed == ['F-GTE'-"lt 1"-['T-R']]
+    )).
+
+test(an_unnamed_success_every_bound_accepts_witnesses_the_cases_of_both_facts) :-
+    rqp_kb((
+        rqp_range_fixture,
+        rqp_range_w(1, "success", One),
+        rqp_range_stage([One], Stage),
+        get_dict(contradictingWitnesses, Stage, []),
+        rqp_range_witnessed(Stage, Witnessed),
+        Witnessed == ['F-GTE'-"eq 1"-['T-R'], 'F-LTE'-"eq 1"-['T-R']]
+    )).
+
+test(an_unnamed_success_of_a_value_a_bound_refuses_is_one_contradiction) :-
+    rqp_kb((
+        rqp_range_fixture,
+        rqp_range_w(0, "success", Zero),
+        rqp_range_stage([Zero], Stage),
+        findall(Fact-Test-Value-Observed-Predicted,
+            (   member(Row, Stage.contradictingWitnesses),
+                get_dict(factId, Row, Fact), get_dict(testId, Row, Test), get_dict(value, Row, Value),
+                get_dict(observed, Row, Observed), get_dict(predicted, Row, Predicted)
+            ),
+            Contradictions),
+        Contradictions == ['F-GTE'-'T-R'-0-success-rejection],
+        rqp_range_witnessed(Stage, [])
+    )).
+
+test(a_named_observation_keeps_its_per_fact_judgement) :-
+    rqp_kb((
+        rqp_range_fixture,
+        rqp_range_w(0, "rejection", Zero),
+        rqp_range_stage([Zero.put(fact, "F-LTE")], Stage),
+        findall(Fact, (member(Row, Stage.contradictingWitnesses), get_dict(factId, Row, Fact)), Facts),
+        Facts == ['F-LTE']
+    )).
+
 test(a_certified_claim_has_no_case_witnesses) :-
     rqp_kb((
         rqp_derived_binding(B), rqp_cert_fixture([B]),

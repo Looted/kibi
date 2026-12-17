@@ -408,6 +408,10 @@ line; TypeScript tests call `recordCaseWitness` from
   `case_witnesses_truncated: true` past that). A malformed line, or a line for a
   test outside the run, is reported as `case_witness_rejections` on the run in
   the `kibi prove` summary; it never fails the proof.
+- Name `fact` when a test checks one bound of a range on purpose; without it,
+  Kibi judges the value against all of the property's facts together (a value
+  that `timeout_ms lte 120000` accepts but `timeout_ms gte 1` refuses is
+  expected to be rejected).
 
 ### Binding a certificate to claims
 

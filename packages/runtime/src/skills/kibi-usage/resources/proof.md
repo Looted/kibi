@@ -423,7 +423,9 @@ directory `kibi prove` sets in `KIBI_PROOF_CASE_WITNESSES`, and does nothing
 elsewhere. The format is plain JSON lines, so a test in any language appends the
 line itself. Kibi stores the observations on the test's receipt as
 `case_witnesses`; `steps` is stored and not checked yet. A malformed line is
-reported as `case_witness_rejections` and never fails the proof.
+reported as `case_witness_rejections` and never fails the proof. Name `fact`
+when a test checks one bound of a range on purpose; without it, Kibi judges the
+value against all of the property's facts together.
 
 ## Evidence floors
 

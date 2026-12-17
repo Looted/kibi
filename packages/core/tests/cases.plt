@@ -578,4 +578,60 @@ test(observation_accessors) :-
     observation_targets(Obs.put(fact, "F-9"), Fact, _),
     Fact == 'F-9'.
 
+% An observation that names no fact arrives resolved against the property's
+% facts together (expected, deciders), as requirement_proof resolves it.
+combined(Value, Outcome, Expected, Deciders, Obs) :-
+    obs(Value, Outcome, Obs0),
+    Obs = Obs0.put(_{expected: Expected, deciders: Deciders}).
+
+range_case(FactId, Constraint, Predicted,
+           case('CASE-1', 'K-1', FactId, 'svc.api'-limit, boundary, Constraint, Predicted)).
+
+test(a_rejection_the_other_bound_decides_witnesses_only_the_deciding_case) :-
+    combined(0, "rejection", rejection, ['F-GTE'], Obs),
+    range_case('F-GTE', num(int, lt, 1), rejection, Below),
+    range_case('F-LTE', num(int, eq, 0), success, Zero),
+    observation_witnesses_case(Obs, Below),
+    \+ observation_witnesses_case(Obs, Zero),
+    \+ observation_contradicts_case(Obs, Below),
+    \+ observation_contradicts_case(Obs, Zero).
+
+test(a_success_the_combined_claims_refuse_contradicts_the_deciding_fact_only) :-
+    combined(0, "success", rejection, ['F-GTE'], Obs),
+    range_case('F-GTE', num(int, lt, 1), rejection, Below),
+    range_case('F-LTE', num(int, eq, 0), success, Zero),
+    observation_contradicts_case(Obs, Below),
+    \+ observation_contradicts_case(Obs, Zero),
+    \+ observation_witnesses_case(Obs, Below),
+    \+ observation_witnesses_case(Obs, Zero).
+
+test(a_success_every_claim_accepts_witnesses_the_success_cases_of_all_facts) :-
+    combined(1, "success", success, ['F-GTE', 'F-LTE'], Obs),
+    range_case('F-GTE', num(int, eq, 1), success, One),
+    range_case('F-LTE', num(int, eq, 1), success, Other),
+    observation_witnesses_case(Obs, One),
+    observation_witnesses_case(Obs, Other),
+    \+ observation_contradicts_case(Obs, One),
+    \+ observation_contradicts_case(Obs, Other).
+
+test(a_rejection_the_combined_claims_accept_contradicts_every_deciding_fact) :-
+    combined(1, "error", success, ['F-GTE', 'F-LTE'], Obs),
+    range_case('F-GTE', num(int, eq, 1), success, One),
+    range_case('F-LTE', num(int, eq, 1), success, Other),
+    range_case('F-OTHER', num(int, eq, 1), success, Third),
+    observation_contradicts_case(Obs, One),
+    observation_contradicts_case(Obs, Other),
+    \+ observation_contradicts_case(Obs, Third),
+    \+ observation_witnesses_case(Obs, One).
+
+test(a_named_observation_ignores_the_combined_expectation) :-
+    combined(0, "success", rejection, ['F-GTE'], Obs),
+    range_case('F-LTE', num(int, eq, 0), success, Zero),
+    Named = Obs.put(fact, "F-LTE"),
+    observation_witnesses_case(Named, Zero),
+    \+ observation_contradicts_case(Named, Zero),
+    \+ observation_expectation(Named, _, _),
+    observation_expectation(Obs, Expected, Deciders),
+    Expected-Deciders == rejection-['F-GTE'].
+
 :- end_tests(cases_witnesses).

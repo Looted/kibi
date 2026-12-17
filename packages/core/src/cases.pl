@@ -18,6 +18,11 @@
 % case's subject and property (and its fact, when it names one), its value
 % lies in the case constraint and the outcome it saw is the predicted one.
 % One that lies in the class but saw another outcome contradicts the claim.
+% An observation that names no fact is judged against all of the property's
+% facts together: the requirement resolves it to the outcome the conjunction
+% of their claims expects (expected) and the facts whose claims decide that
+% (deciders), so one bound of a range does not contradict a value the other
+% bound refuses.
 % Nothing here changes a status: witnesses are reported beside the coverage.
 :- module(cases, [
     requirement_cases/2,
@@ -33,6 +38,7 @@
     draft_scenario/1,
     observation_witnesses_case/2,
     observation_contradicts_case/2,
+    observation_expectation/3,
     observation_targets/3,
     observation_outcome/2,
     observation_value/2,
@@ -388,16 +394,38 @@ observation_witnesses_case(Obs, Case) :-
     ->  true
     ;   observation_outcome(Obs, Outcome),
         outcome_matches(Predicted, Outcome)
+    ),
+    (   observation_expectation(Obs, Expected, _)
+    ->  observation_outcome(Obs, Observed),
+        outcome_matches(Expected, Observed)
+    ;   true
     ).
 
 %% observation_contradicts_case(+Observation, +Case)
 % The observation lies in the case's class but the outcome it saw is not the
-% one the claim predicts: the test saw the code disagree with the claim.
+% one the claim predicts: the test saw the code disagree with the claim.  An
+% observation that names no fact is resolved against the facts together: it
+% contradicts only when it disagrees with their combined expected outcome,
+% and then only the cases of the facts that decide that outcome.
 observation_contradicts_case(Obs, Case) :-
     observation_in_case(Obs, Case, Predicted),
     Predicted \== unspecified,
     observation_outcome(Obs, Outcome),
-    \+ outcome_matches(Predicted, Outcome).
+    (   observation_expectation(Obs, Expected, Deciders)
+    ->  arg(3, Case, FactId),
+        memberchk(FactId, Deciders),
+        \+ outcome_matches(Expected, Outcome)
+    ;   \+ outcome_matches(Predicted, Outcome)
+    ).
+
+%% observation_expectation(+Observation, -Expected, -Deciders)
+% The combined expectation the requirement resolved for an observation that
+% names no fact: the outcome all of the property's claims together give its
+% value, and the facts whose claims decide it.
+observation_expectation(Obs, Expected, Deciders) :-
+    \+ get_dict(fact, Obs, _),
+    get_dict(expected, Obs, Expected),
+    get_dict(deciders, Obs, Deciders).
 
 observation_in_case(Obs, case(_, _, FactId, Key, _, Constraint, Predicted), Predicted) :-
     observation_targets(Obs, FactId, Key),

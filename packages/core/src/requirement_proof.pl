@@ -34,7 +34,8 @@
 :- use_module('cases.pl', [fact_cases/3, case_covering_scenarios/3, case_dict/2, fact_case_waiver/2,
                            observation_witnesses_case/2, observation_contradicts_case/2,
                            observation_outcome/2]).
-:- use_module('claim_mutants.pl', [fact_mutants/3, mutant_dict/2, mutant_witnessed_by/3]).
+:- use_module('claim_mutants.pl', [fact_mutants/3, mutant_dict/2, mutant_witnessed_by/3,
+                                 resolve_observation/3]).
 
 proof_version('kibi.requirement-proof.v5').
 
@@ -886,7 +887,8 @@ cases_stage(ReqId, ScenarioStage, ScenarioTestStage, Context, Stage) :-
     sort(Facts0, Facts),
     certified_claim_keys(ReqId, ScenarioTestStage, Context, Certified),
     (   get_dict(scenarios, ScenarioStage, ScenarioIds) -> true ; ScenarioIds = [] ),
-    case_witness_observations(ScenarioTestStage, Context, Observations),
+    case_witness_observations(ScenarioTestStage, Context, Observed),
+    maplist(resolve_observation_in(Facts), Observed, Observations),
     foldl(fact_case_rows(Certified, ScenarioIds, Observations), Facts, rows([], false), rows(Rows0, LimitReached)),
     reverse(Rows0, Rows),
     include(case_row_blocking, Rows, Blocking),
@@ -1003,6 +1005,9 @@ case_summary(Rows, _{generated: Generated, covered: Covered, uncovered: Uncovere
     coverage_count(Rows, uncovered, Uncovered),
     coverage_count(Rows, unspecified, Unspecified),
     coverage_count(Rows, waived, Waived).
+
+resolve_observation_in(Facts, Observation, Resolved) :-
+    resolve_observation(Observation, Facts, Resolved).
 
 %% case_witness_observations(+ScenarioTestStage, +Context, -Observations)
 % What the requirement's tests observed: each case witness of a fresh, passed
