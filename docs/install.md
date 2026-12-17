@@ -430,8 +430,9 @@ background sync/check maintenance. When the file being edited implements a
 requirement, the guidance names it, what it must keep true, and the decision
 behind it.
 
-On OpenCode v1 the plugin also runs the decision hooks the other host plugins
-run. A message that states a rule is noted, and the note and a fill-in
+On OpenCode v1 and on OpenCode 2.x the plugin also runs the decision hooks the
+other host plugins run (see [OpenCode v1 and v2](#opencode-v1-and-v2) for what
+each version needs). A message that states a rule is noted, and the note and a fill-in
 `kb_record` capture template are added to the result of the session's first
 source edit. An edit of code that implements a firm requirement is stopped once
 with the notice to ask the person first and, after the edit, to record a verdict
@@ -439,9 +440,12 @@ with `kb_review_firm_edit` (the same edit tried again goes through;
 `KIBI_CONFIRM_FIRM_EDITS=0` turns the stop off, never the commit gate). When a
 session that changed source and recorded nothing goes idle, the plugin asks once
 for the capture, or for `kibi signoff` after requirement writes. Shell in-place
-edits (`sed -i`, `>`, `tee`) count as source edits. These need the v1 plugin
-hooks `chat.message`, `tool.execute.before` and `session.idle`, which the v2
-plugin API does not expose yet, so they are off under OpenCode v2.
+edits (`sed -i`, `>`, `tee`) count as source edits. v1 runs them from the
+plugin hooks `chat.message`, `tool.execute.before` and `session.idle`; OpenCode
+2.x runs them from its `tool` hooks and from the session hooks `prompt` and
+`experimental.idle`, which the plugin bridges to the same behaviour. They are
+off only on the 1.19 preview of the v2 API (`@opencode-ai/plugin` 1.19.6),
+which has no tool or session domain.
 
 Canonical bootstrap behavior lives in the
 bundled `kibi-bootstrap` skill (`kb_plan_bootstrap`, preview, apply via the approved plan).
@@ -482,17 +486,28 @@ the installed Kibi release lists, with the entry to change or the command to
 run. The plugins of the other hosts live in host-managed caches and are not
 version-checked.
 
-A `plugin` array entry always installs from npm into OpenCode's cache, never
-from the project's `node_modules`, and a `file://` path there does not load.
-To run the version installed in the project instead, drop the array entry and
-re-export it from `.opencode/plugins/kibi.js`:
+On OpenCode 1.x a `plugin` array entry always installs from npm into OpenCode's
+cache, never from the project's `node_modules`, and a `file://` path there does
+not load. To run the version installed in the project instead, drop the array
+entry and re-export it from `.opencode/plugins/kibi.js`:
 
 ```js
 export { default } from "../../node_modules/@getkibi/opencode/dist/index.js";
 ```
 
 The local file is not auto-updated; it follows the project's installed
-version. See `packages/opencode/README.md`.
+version. On OpenCode 2.x the same re-export file works in the project
+directory, but a session started in a git worktree (`opencode run -w`, a worktree
+created by OpenCode) runs in a directory that has no `node_modules`, so the
+relative re-export loads nothing and says nothing. For 2.x, list the installed
+package by absolute path in the `plugins` array instead, which also works in a
+worktree:
+
+```json
+{ "plugins": ["/absolute/path/to/project/node_modules/@getkibi/opencode"] }
+```
+
+See `packages/opencode/README.md`.
 
 The plugin's internal maintenance expects a `kibi` CLI command to be available
 from the project context or `PATH`; the canonical setup above satisfies that by
@@ -503,7 +518,17 @@ installing `@getkibi/cli` project-locally.
 The same `@getkibi/opencode` package loads on OpenCode v1 (1.4 and later) and on
 OpenCode v2. The default export carries both plugin shapes: v1 reads
 `{ id, server }` (and `{ id, tui }` for the TUI entry), and v2 reads
-`{ id, setup }`. Install and configure it the same way on either version.
+`{ id, setup }`. Install it the same way on either version; only the config
+key differs:
+
+| OpenCode | Config key for the plugin | Entry forms |
+| --- | --- | --- |
+| 1.x | `plugin` | npm package name (installed into OpenCode's cache), `file://` path |
+| 2.x | `plugins` (`plugin` is deprecated) | package name, or an absolute directory path |
+
+On 2.x a `.opencode/plugins/` file and the `plugins` array both load the plugin;
+use the array with an absolute directory path when the session may run in a git
+worktree (see below).
 
 A directory install (a distro package or a local folder) does not read
 `package.json` `"exports"`. The package ships root `index.js` and `tui.js`
@@ -512,11 +537,20 @@ Without `tui.js`, that install reports the server plugin only.
 
 On OpenCode v2:
 
-- Kibi guidance, background sync/check maintenance, and `/kibi-bootstrap`
-  work as on v1. The decision hooks (stated-rule capture, the firm-edit stop
-  and the idle capture request) are off, because v2 exposes none of the hooks
-  they need. Syncs triggered by file changes come from completed `edit`,
-  `write`, and `patch` tool calls. On OpenCode v2.0.32 a plugin can async-iterate
+- Kibi guidance, background sync/check maintenance, `/kibi-bootstrap`, the
+  seven bundled skills (each added once to OpenCode's skill list) and the
+  decision hooks work as on v1: the firm-edit stop and the requirement rows
+  after reads run from the `tool` `execute.before` and `execute.after` hooks
+  (they also cover `write`, `shell` edits such as `sed -i`, and `edit` calls
+  made inside Code Mode `execute`), the stated-rule note comes from the
+  `prompt` session hook, and the idle capture or signoff request is sent from
+  the `experimental.idle` hook as a synthetic message. An OpenCode that
+  refuses one of those hooks is named in the notice Kibi prints once at load.
+  This needs `@opencode/plugin` 2.x (the hooks were checked on 2.4.4 and 2.6.1; the plugin loads on 2.0.32 and later); the 1.19
+  preview of the v2 API has no tool or session domain, so there only the
+  skills and the prompt guidance load. Syncs triggered by file changes come from completed `edit`,
+  `write`, and `patch` tool calls; a `write` is a new file (`file.created`)
+  when the file did not exist just before the call. On OpenCode v2.0.32 a plugin can async-iterate
   `event.subscribe()` and will see public bus events, including
   `filesystem.changed`, but the host publishes that event only for the VCS HEAD
   file (creating a branch delivered
@@ -532,8 +566,14 @@ On OpenCode v2:
   `kibi sync` reads only documents Git tracks (staged is enough), so a new
   document written outside the agent needs `git add` before `kibi sync`
   imports it. Documents written through `kb_upsert` are covered until then.
-- v2 has no toast or structured plugin log, so @getkibi/opencode shows no toasts and
-  reports plugin errors on stderr with a `[kibi-opencode]` prefix.
+- v2 has no toast or structured plugin log, so @getkibi/opencode shows no toasts.
+  It prints its messages on stderr with a `[kibi-opencode]` prefix, which is the
+  server's stderr: you see it with `opencode serve --print-logs` or
+  `opencode run --print-logs`, not in `opencode.log` or the TUI. The same
+  messages (a failed hook or skill and command registration, and what the v2
+  API does not offer) are also appended to
+  `kibi-opencode-<uid>/kibi-opencode.log` under the system temp directory
+  (`/tmp` unless `TMPDIR` says otherwise); the notice names the exact path.
 - **Code Mode:** v2 exposes MCP tools through Code Mode by default. On
   OpenCode v2.0.32 the catalog lists
   `kibi (20 tools, 1 shown)` at level `test` (fewer at level `remember`, or eight with the `core` profile), `search({ query:

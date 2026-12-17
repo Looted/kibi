@@ -608,3 +608,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a289a9eda14c
+  - type: specified_by
+    from: REQ-opencode-decision-hooks
+    to: SCEN-opencode-v2-decision-hooks
+    created_at: 2026-12-17T18:30:42.929Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-89f317361f8b

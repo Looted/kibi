@@ -24,11 +24,16 @@
  *   `@opencode/plugin` 2.x, `skill.transform(draft.source)` on the
  *   `@opencode-ai/plugin` 1.19 preview (OpenCode v2 has no config hook; the
  *   editor is feature-detected, and an editor with neither is left alone)
+ * - `chat.message`                       -> `session.hook("prompt")`
+ * - `event` `session.idle`               -> `session.hook("experimental.idle")`
+ *   (the reminder goes out through `session.synthetic`, else `session.prompt`)
  * - `chat.params`                        -> dropped (the v1 hook only logs)
  *
  * Toasts and `client.app.log` have no v2 Context equivalent; the plugin already
  * treats a missing `client` as "no UI/log transport" and degrades to its local
- * logger without toasts.
+ * logger without toasts. OpenCode 2.x does not show a plugin's stderr in its
+ * log file or TUI either, so the v2 setup also appends Kibi's operational
+ * messages to a log file (`operationalLogFile()`) and names it in its notice.
  *
  * OpenCode 2.x (2.4 and later) publishes its plugin API as `@opencode/plugin`
  * (scope `@opencode`); `@opencode-ai/plugin` 1.19 only previews v2 and its
@@ -40,6 +45,7 @@
  * The v2 types below are deliberately structural and minimal so the package
  * does not need a dependency on the v2 plugin SDK.
  */
+import fs from "node:fs";
 import path from "node:path";
 import {
   bundledSkills,
@@ -47,7 +53,11 @@ import {
   skillDirectorySource,
 } from "./kibi-skills.js";
 import { isV1Loaded, resetV1Loaded } from "./load-state.js";
-import { error as logOperationalError } from "./logger.js";
+import {
+  error as logOperationalError,
+  operationalLogFile,
+  setLogFile,
+} from "./logger.js";
 import type { Hooks, Plugin, PluginInput } from "./plugin.js";
 
 export const KIBI_OPENCODE_PLUGIN_ID = "kibi-opencode";
@@ -60,6 +70,18 @@ export interface V2SystemPart {
   type: string;
   text?: string;
   [key: string]: unknown;
+}
+
+export interface V2SessionPromptHookInput {
+  readonly sessionID: string;
+  readonly messageID?: string;
+  readonly prompt?: { readonly text?: string; readonly files?: unknown };
+  readonly delivery?: unknown;
+}
+
+export interface V2SessionIdleHookInput {
+  readonly sessionID: string;
+  readonly background?: ReadonlyArray<unknown>;
 }
 
 export interface V2SessionContextHookInput {
@@ -136,6 +158,20 @@ export interface V2PluginContext {
       name: "context",
       callback: (input: V2SessionContextHookInput) => Promise<void> | void,
     ): Promise<V2Registration>;
+    hook(
+      name: "prompt",
+      callback: (input: V2SessionPromptHookInput) => Promise<void> | void,
+    ): Promise<V2Registration>;
+    hook(
+      name: "experimental.idle",
+      callback: (input: V2SessionIdleHookInput) => Promise<void> | void,
+    ): Promise<V2Registration>;
+    /** A message that does not count as the person's prompt (`SessionApi.synthetic`). */
+    synthetic?(input: {
+      sessionID: string;
+      text: string;
+      delivery?: unknown;
+    }): Promise<unknown>;
     prompt?(input: {
       sessionID: string;
       text: string;
@@ -214,7 +250,17 @@ export function legacyInputFromV2Context(
 ): PluginInput {
   const directory = context.location?.directory ?? process.cwd();
   const worktree = context.location?.project?.directory ?? directory;
-  return { worktree, directory };
+  const session = context.session;
+  const sendPrompt = async (sessionID: string, text: string) => {
+    // A synthetic message is not taken for the person's own prompt, so the
+    // reminder is not read back as a stated rule.
+    if (typeof session?.synthetic === "function") {
+      await session.synthetic({ sessionID, text });
+    } else if (typeof session?.prompt === "function") {
+      await session.prompt({ sessionID, text });
+    }
+  };
+  return { worktree, directory, sendPrompt };
 }
 
 function stringField(value: unknown, key: string): string | undefined {
@@ -265,9 +311,24 @@ export function extractPatchFileOperations(
 }
 
 type CompletedToolResult =
-  | { output?: { existed?: unknown } | null }
+  | { output?: { existed?: unknown } | string | null }
   | null
   | undefined;
+
+/**
+ * Whether a completed `write` made a new file. The check made before the
+ * call (`existedBefore`) is what to trust; without it the result's own
+ * `existed` flag, then OpenCode 2.x's "Created file ..." output line.
+ */
+function writeCreatedFile(
+  result: CompletedToolResult,
+  existedBefore: boolean | undefined,
+): boolean {
+  if (existedBefore !== undefined) return !existedBefore;
+  const output = result?.output;
+  if (typeof output === "string") return output.startsWith("Created file");
+  return output?.existed === false;
+}
 
 /**
  * Translates a v2 `tool.execute.after` hook payload into the legacy bus events
@@ -281,6 +342,7 @@ type CompletedToolResult =
 export function legacyEventsFromToolExecution(
   input: V2ToolExecuteAfterInput,
   directory: string,
+  existedBefore?: boolean,
 ): LegacyEvent[] {
   const events: LegacyEvent[] = [
     {
@@ -303,10 +365,9 @@ export function legacyEventsFromToolExecution(
     const file =
       stringField(input.input, "path") ?? stringField(input.input, "filePath");
     if (file) {
-      // The v2 write tool reports whether the file existed before the call.
-      const result = input.result as CompletedToolResult;
       const created =
-        input.tool === "write" && result?.output?.existed === false;
+        input.tool === "write" &&
+        writeCreatedFile(input.result as CompletedToolResult, existedBefore);
       events.push({
         type: created ? "file.created" : "file.edited",
         properties: { file: resolve(file) },
@@ -440,15 +501,62 @@ export function appendNoteToV2Result(
   return true;
 }
 
+const WRITE_TRACKER_LIMIT = 256;
+
+/**
+ * Notes, before each `write`, whether its file already exists, so the call's
+ * outcome says "created" without reading the tool's output text. A call the
+ * before hook held never reaches the after hook, so the notes are capped.
+ */
+export interface WriteTracker {
+  note(execution: V2ToolExecuteBeforeInput): void;
+  take(execution: V2ToolExecuteAfterInput): boolean | undefined;
+}
+
+export function createWriteTracker(directory: string): WriteTracker {
+  const existed = new Map<string, boolean>();
+  const keyOf = (execution: V2ToolExecuteBeforeInput, file: string) =>
+    execution.id ?? `${execution.sessionID}\0${file}`;
+  const fileOf = (execution: V2ToolExecuteBeforeInput) =>
+    stringField(execution.input, "path") ??
+    stringField(execution.input, "filePath");
+  return {
+    note(execution) {
+      if (execution.tool !== "write") return;
+      const file = fileOf(execution);
+      if (file === undefined) return;
+      const absolute = path.isAbsolute(file)
+        ? file
+        : path.resolve(directory, file);
+      existed.set(keyOf(execution, file), fs.existsSync(absolute));
+      if (existed.size > WRITE_TRACKER_LIMIT) {
+        // A Map iterates in insertion order: drop the oldest note.
+        existed.delete(existed.keys().next().value as string);
+      }
+    },
+    take(execution) {
+      if (execution.tool !== "write") return undefined;
+      const file = fileOf(execution);
+      if (file === undefined) return undefined;
+      const key = keyOf(execution, file);
+      const before = existed.get(key);
+      existed.delete(key);
+      return before;
+    },
+  };
+}
+
 async function registerToolBeforeBridge(
   context: V2PluginContext,
-  beforeHook: NonNullable<Hooks["tool.execute.before"]>,
+  beforeHook: Hooks["tool.execute.before"] | undefined,
+  tracker: WriteTracker,
 ): Promise<V2Registration | undefined> {
   if (!context.tool) return undefined;
   return context.tool.hook("execute.before", async (execution) => {
+    tracker.note(execution);
     // Let intentional firm-edit / guarded-change throws propagate so OpenCode
     // holds the edit once before it touches governed source code.
-    await beforeHook(
+    await beforeHook?.(
       {
         tool: execution.tool,
         sessionID: execution.sessionID,
@@ -462,6 +570,7 @@ async function registerToolBridge(
   context: V2PluginContext,
   hooks: Pick<Hooks, "event" | "tool.execute.after">,
   directory: string,
+  tracker: WriteTracker,
 ): Promise<V2Registration | undefined> {
   if (!context.tool) return undefined;
   const eventHook = hooks.event;
@@ -469,6 +578,7 @@ async function registerToolBridge(
   return context.tool.hook(
     "execute.after",
     guardHook("tool.execute.after", async (execution) => {
+      const existedBefore = tracker.take(execution);
       if (afterHook) {
         const legacyOut = legacyToolOutput(execution);
         await afterHook(
@@ -489,6 +599,7 @@ async function registerToolBridge(
         for (const event of legacyEventsFromToolExecution(
           execution,
           directory,
+          existedBefore,
         )) {
           await eventHook({ event } as unknown as Parameters<
             typeof eventHook
@@ -602,8 +713,95 @@ export async function registerAgentGuidance(
   );
 }
 
-/** What this OpenCode lacks, as one line, or undefined when nothing is missing. */
-export function missingV2Domains(context: V2PluginContext): string | undefined {
+/** The session hooks that carry the decision capture, and what each one does. */
+const SESSION_DECISION_HOOKS = {
+  prompt: "the prompt hook (rule capture notes)",
+  "experimental.idle": "the idle hook (the record-or-signoff reminders)",
+} as const;
+
+type SessionDecisionHook = keyof typeof SESSION_DECISION_HOOKS;
+
+/**
+ * Bridges the v1 `chat.message` and `session.idle` behaviour: a stated rule is
+ * noted when the person's prompt is admitted, and the record or signoff
+ * reminder goes out when the session is about to go idle. Returns what was
+ * registered and the hooks this OpenCode refused.
+ */
+export async function registerSessionDecisionBridge(
+  context: V2PluginContext,
+  hooks: Pick<Hooks, "chat.message" | "event">,
+): Promise<{
+  registrations: V2Registration[];
+  unavailable: SessionDecisionHook[];
+}> {
+  const registrations: V2Registration[] = [];
+  const unavailable: SessionDecisionHook[] = [];
+  const session = context.session;
+  const chatMessage = hooks["chat.message"];
+  const event = hooks.event;
+  const register = async (
+    name: SessionDecisionHook,
+    add: (() => Promise<V2Registration>) | undefined,
+  ) => {
+    try {
+      if (typeof session?.hook !== "function" || add === undefined) {
+        throw new Error(`session.hook("${name}") is not offered`);
+      }
+      registrations.push(await add());
+    } catch (err) {
+      unavailable.push(name);
+      logOperationalError(`OpenCode v2 session.${name} registration failed`, {
+        hook: name,
+        error: describeError(err),
+      });
+    }
+  };
+  if (chatMessage) {
+    await register(
+      "prompt",
+      session &&
+        (() =>
+          session.hook(
+            "prompt",
+            guardHook("session.prompt", async (input) => {
+              await chatMessage({ sessionID: input.sessionID }, {
+                parts: [{ type: "text", text: input.prompt?.text ?? "" }],
+              } as unknown as Parameters<typeof chatMessage>[1]);
+            }),
+          )),
+    );
+  }
+  if (event) {
+    await register(
+      "experimental.idle",
+      session &&
+        (() =>
+          session.hook(
+            "experimental.idle",
+            guardHook("session.idle", async (input) => {
+              // Work still running wakes the session again; remind then.
+              if ((input.background?.length ?? 0) > 0) return;
+              await event({
+                event: {
+                  type: "session.idle",
+                  properties: { sessionID: input.sessionID },
+                },
+              } as unknown as Parameters<typeof event>[0]);
+            }),
+          )),
+    );
+  }
+  return { registrations, unavailable };
+}
+
+/**
+ * What this OpenCode lacks, as one line, or undefined when nothing is missing.
+ * `unavailableHooks` are session hooks the host refused when Kibi registered them.
+ */
+export function missingV2Domains(
+  context: V2PluginContext,
+  unavailableHooks: readonly SessionDecisionHook[] = [],
+): string | undefined {
   const missing: string[] = [];
   if (!context.tool)
     missing.push(
@@ -613,6 +811,11 @@ export function missingV2Domains(context: V2PluginContext): string | undefined {
     missing.push(
       "prompt and idle hooks (rule capture notes and the record-or-signoff reminders)",
     );
+  else {
+    for (const hook of unavailableHooks) {
+      missing.push(SESSION_DECISION_HOOKS[hook]);
+    }
+  }
   if (!context.command)
     missing.push("a command registry (the /kibi-bootstrap command)");
   return missing.length === 0 ? undefined : missing.join("; ");
@@ -665,6 +868,10 @@ export function createV2Setup(
     const input = legacyInputFromV2Context(context);
     // Read before the plugin runs below: that run marks the process too.
     const v1Covers = v1Loaded();
+    // OpenCode 2.x shows a plugin's stderr nowhere a person looks, so what
+    // Kibi reports is also written to a file the notice below names.
+    const logFile = operationalLogFile();
+    if (!v1Covers) setLogFile(logFile);
     const hooks = await plugin(input);
     if (!v1Covers) resetV1Loaded();
     const registrations: V2Registration[] = [];
@@ -692,15 +899,25 @@ export function createV2Setup(
       );
     }
     const beforeTool = hooks["tool.execute.before"];
-    if (beforeTool) {
+    // The before hook also notes whether a file a `write` targets exists, which
+    // is how the after hook tells a new file from an overwrite.
+    const tracker = createWriteTracker(input.directory);
+    if (beforeTool || hooks.event) {
       await attempt("tool.execute.before", () =>
-        registerToolBeforeBridge(context, beforeTool),
+        registerToolBeforeBridge(context, beforeTool, tracker),
       );
     }
     if (hooks.event || hooks["tool.execute.after"]) {
       await attempt("tool.execute.after", () =>
-        registerToolBridge(context, hooks, input.directory),
+        registerToolBridge(context, hooks, input.directory, tracker),
       );
+    }
+    let unavailableHooks: SessionDecisionHook[] = [];
+    // OpenCode 1.19 has no session domain and its v1 hooks carry the decisions.
+    if (!v1Covers && context.session) {
+      const bridge = await registerSessionDecisionBridge(context, hooks);
+      registrations.push(...bridge.registrations);
+      unavailableHooks = bridge.unavailable;
     }
     // OpenCode 1.19 loads both entries in one process. The v1 hooks then carry
     // the guidance and the guards, so v2 adds only what v1 cannot: its skills.
@@ -709,12 +926,14 @@ export function createV2Setup(
         registerAgentGuidance(context, systemTransform),
       );
     }
-    const missing = v1Covers ? undefined : missingV2Domains(context);
+    const missing = v1Covers
+      ? undefined
+      : missingV2Domains(context, unavailableHooks);
     if (missing !== undefined) {
       // Said once, where the person can see it, so a v2 session is not
       // mistaken for one with the v1 guards.
       logOperationalError(
-        `kibi-opencode: this OpenCode's v2 plugin API does not offer ${missing}. Skills and prompt guidance still load; run Kibi's guards through OpenCode v1 or the Kibi CLI and kibi check --staged.`,
+        `kibi-opencode: this OpenCode's v2 plugin API does not offer ${missing}. Skills and prompt guidance still load; run Kibi's guards through OpenCode v1 or the Kibi CLI and kibi check --staged. Kibi's own messages on this OpenCode are appended to ${logFile}.`,
         { domain: "v2-capabilities" },
       );
     }
