@@ -15,6 +15,7 @@ import {
   messageText,
   toolReads,
 } from "../src/decision-hooks";
+import { type V2PluginContext, createV2Setup } from "../src/opencode-v2.js";
 import kibiOpencodePlugin from "../src/plugin.js";
 
 const roots: string[] = [];
@@ -530,5 +531,59 @@ describe("OpenCode Kibi level and required evidence guard", () => {
         properties: { required_evidence: "proved" },
       }),
     ).not.toThrow();
+  });
+});
+
+describe("the decision hooks on OpenCode 2.x", () => {
+  test("a stated rule is noted at the prompt hook, held until a read, and reminded at the idle hook", async () => {
+    const root = linkedWorkspace();
+    const hooks: Record<string, (input: never) => Promise<void> | void> = {};
+    const sent: Array<{ sessionID: string; text: string }> = [];
+    const context: V2PluginContext = {
+      location: { directory: root, project: { directory: root } },
+      session: {
+        hook: (async (name: string, callback: never) => {
+          hooks[name] = callback;
+          return { dispose: () => {} };
+        }) as NonNullable<V2PluginContext["session"]>["hook"],
+        synthetic: async (input) => {
+          sent.push(input);
+        },
+      },
+      tool: {
+        hook: (async (name: string, callback: never) => {
+          hooks[name] = callback;
+          return { dispose: () => {} };
+        }) as NonNullable<V2PluginContext["tool"]>["hook"],
+      },
+    };
+    await createV2Setup(kibiOpencodePlugin, () => false)(context);
+    await hooks.prompt?.({
+      sessionID: "ses-v2",
+      messageID: "msg-1",
+      prompt: { text: "Guests should never see totals.", files: [] },
+      delivery: "steer",
+    } as never);
+    const input = { filePath: path.join(root, "src/checkout.ts") };
+    const call = { tool: "write", sessionID: "ses-v2", id: "c1", input };
+    await expect(hooks["execute.before"]?.(call as never)).rejects.toThrow(
+      "which implements a firm requirement",
+    );
+    const result = { output: "Wrote file." };
+    await hooks["execute.after"]?.({
+      ...call,
+      status: "completed",
+      result,
+    } as never);
+    expect(result.output).toStartWith(
+      `Wrote file.\n\n${rulePromptNote("should never")}`,
+    );
+    await hooks["experimental.idle"]?.({
+      sessionID: "ses-v2",
+      background: [],
+    } as never);
+    expect(sent).toEqual([
+      { sessionID: "ses-v2", text: captureReminder("should never") },
+    ]);
   });
 });

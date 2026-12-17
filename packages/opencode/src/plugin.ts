@@ -151,6 +151,11 @@ export interface PluginInput {
   workspace?: string;
   project?: unknown;
   $?: unknown;
+  /**
+   * Sends text to a session as a follow-up message. A host without the v1
+   * `client` (OpenCode 2.x) supplies this instead.
+   */
+  sendPrompt?: (sessionId: string, text: string) => Promise<void>;
   client?: {
     tui?: {
       toast?: (payload: {
@@ -609,6 +614,10 @@ const kibiOpencodePlugin: Plugin = async (
     ? createDecisionHooks({
         workspaceRoot: rootWorkContext.worktreeRoot,
         prompt: async (sessionId, text) => {
+          if (input.sendPrompt) {
+            await input.sendPrompt(sessionId, text);
+            return;
+          }
           await input.client?.session?.prompt?.({
             path: { id: sessionId },
             body: { parts: [{ type: "text", text }] },
