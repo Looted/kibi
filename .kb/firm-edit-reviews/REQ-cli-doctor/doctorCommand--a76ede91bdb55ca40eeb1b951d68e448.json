@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/commands/doctor.ts",
   "symbol": "doctorCommand",
   "verdict": "keeps",
-  "note": "The command still runs the same checks with remediation; it now also reports a merge driver whose command does not run.",
+  "note": "Adds one more diagnostic check (Codex hook trust) with a message and a remediation step; the existing checks and exit behaviour are unchanged.",
   "statementHash": "sha256:a5e375ec89b77691766f2ef2d9bc9c1ec6cbfa2fbd31d4195e74505ebf6a2d41",
-  "codeHash": "sha256:c0436b9c0dba860a6d37b71120df93f0a7a080f220770df92ece2a9899487b73",
-  "startLine": 171,
-  "endLine": 318,
-  "recordedAt": "2026-12-16T23:57:57.426Z"
+  "codeHash": "sha256:272651c68ff1bb8d5967ac3045a43881d4e9e94022a3e4d7feda797b4484315f",
+  "startLine": 176,
+  "endLine": 327,
+  "recordedAt": "2026-12-17T18:35:52.313Z"
 }

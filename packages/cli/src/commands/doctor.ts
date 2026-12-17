@@ -40,6 +40,11 @@ import {
 } from "../kibi-release.js";
 import { cliVersion, kibiPackageVersions } from "../package-versions.js";
 import {
+  CODEX_PLUGIN_HOOK_COUNT,
+  type CodexHookTrust,
+  readCodexHookTrust,
+} from "../plugins/codex-hook-trust.js";
+import {
   type HostPluginInstall,
   findHostPluginInstalls,
   hostPluginSkew,
@@ -183,6 +188,10 @@ export async function doctorCommand(
     {
       name: "OpenCode plugin",
       check: () => checkHostPlugins(),
+    },
+    {
+      name: "Codex hook trust",
+      check: () => checkCodexHookTrust(),
     },
     {
       name: "Kibi updates",
@@ -913,6 +922,45 @@ export function checkHostPlugins(
       ...details,
       skews: skews.map(({ listed, direction }) => ({ listed, direction })),
     },
+  };
+}
+
+/**
+ * Whether Codex trusts the hooks of the Kibi Codex plugin. Codex skips
+ * untrusted hooks without a message (`codex exec` included), so a plugin that
+ * is installed with no trusted hook looks active through its MCP tools and
+ * skills while no session brief, read rows or edit notices arrive.
+ */
+export function checkCodexHookTrust(
+  trust: CodexHookTrust | undefined = readCodexHookTrust(),
+): DoctorCheckResult {
+  if (!trust?.installed)
+    return {
+      passed: true,
+      message: "The Kibi Codex plugin is not enabled in Codex's config.toml",
+      details: { installed: false },
+    };
+  const details = {
+    installed: true,
+    configPath: trust.configPath,
+    trustedHooks: trust.trustedHooks,
+  };
+  if (trust.trustedHooks >= CODEX_PLUGIN_HOOK_COUNT)
+    return {
+      passed: true,
+      message: `${trust.trustedHooks} hooks trusted (an update of the plugin asks for the review again)`,
+      details,
+    };
+  return {
+    passed: true,
+    warning: true,
+    message:
+      trust.trustedHooks === 0
+        ? "The Kibi Codex plugin is enabled but none of its hooks is trusted, so Codex skips them silently (no session brief, read rows or edit notices)"
+        : `Only ${trust.trustedHooks} of ${CODEX_PLUGIN_HOOK_COUNT} Kibi hooks are trusted, so Codex skips the rest silently`,
+    remediation:
+      "Start Codex and choose Trust all and continue at the hooks review prompt, then restart the session. For codex exec, trust the hooks in the interactive client first; codex exec --dangerously-bypass-hook-trust skips the review for a plugin you have vetted. A plugin update asks again.",
+    details,
   };
 }
 

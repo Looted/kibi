@@ -58317,3 +58317,70 @@ symbols:
         target: TEST-opencode-v2-plugin-api
       - type: implements
         target: REQ-opencode-v2-plugin-api
+  - id: SYM-codex-hook-trust-codex-plugin-hook-count
+    title: CODEX_PLUGIN_HOOK_COUNT
+    status: active
+    sourceFile: packages/cli/src/plugins/codex-hook-trust.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:35:14.233Z
+  - id: SYM-codex-hook-trust-codex-hook-trust
+    title: CodexHookTrust
+    status: active
+    sourceFile: packages/cli/src/plugins/codex-hook-trust.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:35:16.923Z
+  - id: SYM-test-doctor-codex-hook-trust
+    title: Codex hook trust suite
+    status: active
+    sourceFile: packages/cli/tests/plugins/codex-hook-trust.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:35:31.671Z
+    relationships:
+      - type: executable_for
+        target: TEST-doctor-codex-hook-trust
+  - id: SYM-codex-hook-trust-read-codex-hook-trust
+    title: readCodexHookTrust
+    sourceFile: packages/cli/src/plugins/codex-hook-trust.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:35:38.403Z
+    relationships:
+      - type: covered_by
+        target: TEST-doctor-codex-hook-trust
+      - type: implements
+        target: REQ-doctor-codex-hook-trust
+  - id: SYM-codex-hook-trust-codex-home
+    title: codexHome
+    sourceFile: packages/cli/src/plugins/codex-hook-trust.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:35:39.987Z
+    relationships:
+      - type: covered_by
+        target: TEST-doctor-codex-hook-trust
+      - type: implements
+        target: REQ-doctor-codex-hook-trust
+  - id: SYM-doctor-check-codex-hook-trust
+    title: checkCodexHookTrust
+    sourceFile: packages/cli/src/commands/doctor.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:35:41.888Z
+    relationships:
+      - type: covered_by
+        target: TEST-doctor-codex-hook-trust
+      - type: implements
+        target: REQ-doctor-codex-hook-trust
