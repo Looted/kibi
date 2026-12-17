@@ -194,7 +194,7 @@ describe("documentation site discovery", () => {
   test("one opening line: the hero heading, llms.txt, README, AGENTS.md and the brand guide all say SITE_TAGLINE", () => {
     const { SITE_TAGLINE } = catalog;
     expect(SITE_TAGLINE).toBe(
-      "Say what the software should do. Your agent won't forget why.",
+      "Requirements your agent maintains, backed by fresh tests. Break one, and the commit fails.",
     );
     // The hero heading is the tagline's two sentences; it is the h1 text.
     const heading = /<h1 class="hero-title">([\s\S]*?)<\/h1>/.exec(
