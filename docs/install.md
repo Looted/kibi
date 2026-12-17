@@ -746,7 +746,7 @@ Install through the **Kibi** repo marketplace:
 1. In ZCode, open **Settings → Plugin Management → Discover**, use the **`+`**
    button, and add the `Looted/kibi` GitHub repository — or a local checkout
    through **local directory**, selecting the repository root — the directory
-   that contains `.claude-plugin/marketplace.json` (the manifest points ZCode
+   that contains `marketplace.json` (the manifest points ZCode
    at `./packages/zcode`).
 2. Install `kibi-zcode` from the **Kibi** marketplace. New installs are
    enabled by default.

@@ -145,12 +145,12 @@ describe("Claude Code dogfood", () => {
       for (const group of groups) {
         for (const hook of group.hooks) {
           expect(hook.command).toBe(
-            `node "$CLAUDE_PROJECT_DIR/packages/claude/bin/${bundle}"`,
+            `node "$CLAUDE_PROJECT_DIR/packages/claude/lib/${bundle}"`,
           );
         }
       }
     }
-    expectFile("packages/claude/bin/hook-runner.mjs");
+    expectFile("packages/claude/lib/hook-runner.mjs");
   });
 
   test("the released plugin is disabled here so dogfood hooks never double up", () => {

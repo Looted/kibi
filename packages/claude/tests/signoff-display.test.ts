@@ -90,11 +90,11 @@ describe("signoff display hook", () => {
       readFileSync(path.join(packageRoot, "hooks", "hooks.json"), "utf8"),
     ) as { hooks: Record<string, { hooks: { command: string }[] }[]> };
     expect(hooks.hooks.MessageDisplay?.[0]?.hooks[0]?.command).toBe(
-      'node "${CLAUDE_PLUGIN_ROOT}/bin/signoff-display.mjs"',
+      'node "${CLAUDE_PLUGIN_ROOT}/lib/signoff-display.mjs"',
     );
     const result = spawnSync(
       "node",
-      [path.join(packageRoot, "bin", "signoff-display.mjs")],
+      [path.join(packageRoot, "lib", "signoff-display.mjs")],
       {
         input: batch("standalone", "```kibi-questions\n## Q\n```\n", true),
         encoding: "utf8",
