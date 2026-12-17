@@ -9,7 +9,8 @@ tags:
   - commit-gate
 origin:
   kind: agent
-  ref: 'Owner decision, 2026-12-17: "Warn at commit first". The pre-commit hook prints possible-weakening warnings without blocking; after about 40 more merges the warning''s precision is checked, and only then may it become a hard gate, which needs the owner''s approval.'
+  ref: 'Owner decision, 2026-12-17: "Warn at commit first". The pre-commit hook prints possible-weakening warnings without blocking; after about 40 more merges the warning''s precision is checked, and only then may it become a hard gate, which needs the owner''s approval. Maintainer decision, 2026-12-17, approving the commit-time warning requirement as written: "Approve it as is".'
+  approved_by: maintainer
   recorded_at: '2026-12-17T17:45:44.003Z'
 rationale: 'Owner decision, 2026-12-17: "Warn at commit first". The pre-commit hook prints possible-weakening warnings without blocking; after about 40 more merges the warning''s precision is checked, and only then may it become a hard gate, which needs the owner''s approval.'
 semantic_text: The commit gate kibi check --staged must warn without blocking the commit when a test that verifies a current firm requirement loses or loosens a check in the same commit as the code it covers, the commit leaves the requirement alone, and the test as it is at HEAD fails on the staged code. The gate must keep its exit code, and write no proof receipt, requirement status or knowledge file, when it warns. The gate must replay a test only when the comparison of its checks finds a lost or loosened check, and must bound the replay in time. The gate must list the warning as a non-blocking advisory in its JSON output.
@@ -61,4 +62,4 @@ Owner decision, 2026-12-17: "Warn at commit first". The pre-commit hook prints p
 
 ## Source
 
-> Owner decision, 2026-12-17: "Warn at commit first". The pre-commit hook prints possible-weakening warnings without blocking; after about 40 more merges the warning's precision is checked, and only then may it become a hard gate, which needs the owner's approval.
+> Owner decision, 2026-12-17: "Warn at commit first". The pre-commit hook prints possible-weakening warnings without blocking; after about 40 more merges the warning's precision is checked, and only then may it become a hard gate, which needs the owner's approval. Maintainer decision, 2026-12-17, approving the commit-time warning requirement as written: "Approve it as is".
