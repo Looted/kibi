@@ -8901,7 +8901,13 @@ function canonicalKbToolName(toolName) {
   const operation = lastSegment.replace(/^kibi_/, "");
   return operation.startsWith("kb_") ? operation : undefined;
 }
+function isAppliedSupersede(payload) {
+  return typeof payload.approvedPlanHash === "string" && payload.approvedPlanHash.length > 0 && payload.dryRun !== true;
+}
 function effectiveKbOperation(operation, payload) {
+  if (operation === "kb_supersede") {
+    return isAppliedSupersede(payload) ? "kb_upsert" : operation;
+  }
   const write = operation === "kb_record" ? "kb_upsert" : operation;
   return write === "kb_upsert" && payload.dryRun === true ? "kb_validate_upsert" : write;
 }
@@ -10236,6 +10242,36 @@ function extractPatchFilePaths(patch) {
   }
   return [...new Set(paths)];
 }
+function extractPatchTexts(toolInput) {
+  const fields = isRecord(toolInput) ? toolInput : {};
+  return patchTextKeys.map((key) => fields[key]).filter((value) => typeof value === "string");
+}
+var PATCH_SECTION_HEADER = /^\*\*\* (Update|Add|Delete) File: (.+)$/;
+function parsePatchSections(patch) {
+  const lines = patch.trim().split(/\r?\n/);
+  if (lines[0]?.trim() !== "*** Begin Patch")
+    return;
+  if (lines.at(-1)?.trim() !== "*** End Patch")
+    return;
+  const sections = [];
+  let current;
+  for (const line of lines.slice(1, -1)) {
+    const header = PATCH_SECTION_HEADER.exec(line.trim());
+    if (header?.[1] && header[2]) {
+      current = {
+        kind: header[1],
+        path: normalizeWorkspacePath(header[2]),
+        lines: []
+      };
+      sections.push(current);
+    } else if (current === undefined) {
+      return;
+    } else {
+      current.lines.push(line);
+    }
+  }
+  return sections;
+}
 function extractEditedPaths(toolInput) {
   const paths = extractExplicitPathFields(toolInput);
   if (isRecord(toolInput)) {
@@ -10861,7 +10897,128 @@ function symbolNamesInView(symbols, focus) {
   const focused = focusedSymbols(symbols, focus);
   return (focused.length > 0 ? focused : symbols).map((symbol) => symbol.title);
 }
-function editFocus(absolutePath, toolInput) {
+function readFocusLines(absolutePath) {
+  try {
+    if (fs9.statSync(absolutePath).size > MAX_FOCUS_SCAN_BYTES)
+      return;
+    return fs9.readFileSync(absolutePath, "utf8").split(/\r?\n/);
+  } catch {
+    return;
+  }
+}
+function findBlock(lines, block, from) {
+  const same = (at) => block.every((line, offset) => lines[at + offset]?.trimEnd() === line.trimEnd());
+  for (let at = from;at + block.length <= lines.length; at += 1)
+    if (same(at))
+      return at;
+  return -1;
+}
+function patchSectionFocus(lines, patchLines) {
+  const hunks = [[]];
+  for (const line of patchLines) {
+    if (line.startsWith("@@"))
+      hunks.push([]);
+    else
+      hunks.at(-1).push(line);
+  }
+  const ranges = [];
+  let cursor = 0;
+  for (const hunk of hunks) {
+    const body = hunk.filter((line) => line !== "" && line !== "*** End of File");
+    const old = body.filter((line) => line.startsWith(" ") || line.startsWith("-")).map((line) => line.slice(1));
+    if (body.length === 0)
+      continue;
+    if (old.length === 0)
+      return;
+    let start = findBlock(lines, old, cursor);
+    if (start < 0)
+      start = findBlock(lines, old, 0);
+    if (start < 0)
+      return;
+    cursor = start + old.length;
+    let position = 0;
+    let removed = 0;
+    let changed = false;
+    const close = () => {
+      if (!changed)
+        return;
+      if (removed > 0) {
+        ranges.push({
+          start: start + position - removed + 1,
+          end: start + position
+        });
+      } else {
+        ranges.push({
+          start: start + Math.max(position - 1, 0) + 1,
+          end: start + Math.min(position, old.length - 1) + 1
+        });
+      }
+      removed = 0;
+      changed = false;
+    };
+    for (const line of body) {
+      if (line.startsWith("-")) {
+        position += 1;
+        removed += 1;
+        changed = true;
+      } else if (line.startsWith("+")) {
+        changed = true;
+      } else {
+        close();
+        position += 1;
+      }
+    }
+    close();
+  }
+  return ranges.length > 0 ? ranges : undefined;
+}
+function patchFocus(absolutePath, toolInput, base) {
+  const patches = extractPatchTexts(toolInput);
+  if (patches.length === 0)
+    return;
+  const target = path11.resolve(absolutePath);
+  const sections = patches.flatMap((patch) => parsePatchSections(patch) ?? []);
+  const own = sections.filter((section) => base === undefined ? target === path11.resolve(section.path) || target.endsWith(`${path11.sep}${path11.normalize(section.path)}`) : path11.resolve(base, section.path) === target);
+  if (own.length === 0 || own.some((section) => section.kind !== "Update" || section.lines.some((line) => line.startsWith("*** Move to:"))))
+    return;
+  const lines = readFocusLines(absolutePath);
+  if (!lines)
+    return;
+  const ranges = [];
+  for (const section of own) {
+    const focus = patchSectionFocus(lines, section.lines);
+    if (!focus)
+      return;
+    ranges.push(...focus);
+  }
+  return ranges;
+}
+function writeFocus(absolutePath, toolInput) {
+  const content = toolInput?.content;
+  if (typeof content !== "string")
+    return;
+  const before = readFocusLines(absolutePath);
+  if (!before)
+    return;
+  const after = content.split(/\r?\n/);
+  let head = 0;
+  while (head < before.length && head < after.length && before[head] === after[head])
+    head += 1;
+  let tail = 0;
+  while (tail < before.length - head && tail < after.length - head && before[before.length - 1 - tail] === after[after.length - 1 - tail])
+    tail += 1;
+  if (head === before.length && head === after.length)
+    return;
+  const start = head + 1;
+  const end = before.length - tail;
+  return end >= start ? [{ start, end }] : [
+    {
+      start: Math.max(head, 1),
+      end: Math.min(head + 1, before.length)
+    }
+  ];
+}
+function editFocus(absolutePath, toolInput, base) {
   const input = toolInput ?? {};
   const edits = Array.isArray(input.edits) ? input.edits : [];
   const usable = [input, ...edits.map((edit) => edit ?? {})].flatMap((record) => [record.old_string, record.oldString].map((needle) => ({
@@ -10869,7 +11026,7 @@ function editFocus(absolutePath, toolInput) {
     all: record.replace_all === true || record.replaceAll === true
   }))).filter((entry) => typeof entry.needle === "string" && entry.needle.length > 0);
   if (usable.length === 0)
-    return;
+    return patchFocus(absolutePath, toolInput, base) ?? writeFocus(absolutePath, toolInput);
   let content;
   try {
     if (fs9.statSync(absolutePath).size > MAX_FOCUS_SCAN_BYTES)

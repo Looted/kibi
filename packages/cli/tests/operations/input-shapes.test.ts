@@ -72,9 +72,13 @@ describe("operationInputShapeLines", () => {
     const relationship = lines[2];
     const items = upsertSpec.businessInputSchema.properties.relationships.items;
     expect(relationship).toBe(
-      `kb_upsert relationships [{from, to, type: ${items.properties.type.enum.join("|")}}]`,
+      `kb_upsert {type, id, properties, relationships: [{from, to, type: ${items.properties.type.enum.join("|")}}]}`,
     );
     expect(Object.keys(items.properties)).toEqual(["type", "from", "to"]);
+    // The line is one entity write that carries the relationships, so it
+    // names every field the schema requires of such a call.
+    for (const name of upsertSpec.businessInputSchema.required)
+      expect(relationship).toContain(name);
   });
 
   test("refuses to print a relationship line for a field the schema no longer has", () => {

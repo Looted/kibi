@@ -20,6 +20,9 @@
  *   (v2 publishes no `file.*` bus events, so file lifecycle events are derived
  *   from completed `edit`, `write`, and `patch` tool calls)
  * - `config` (bootstrap command)         -> `command.transform(editor.add)`
+ * - `config` (native skills)             -> `skill.transform(draft.source)`
+ *   (OpenCode v2 has no config hook; its `skill` domain takes the bundled
+ *   skills folder as a directory source)
  * - `chat.params`                        -> dropped (the v1 hook only logs)
  *
  * Toasts and `client.app.log` have no v2 Context equivalent; the plugin already
@@ -30,6 +33,8 @@
  * does not need a dependency on the v2 plugin SDK.
  */
 import path from "node:path";
+import { bundledSkillsDirectory, skillDirectorySource } from "./kibi-skills.js";
+import { isV1Loaded, resetV1Loaded } from "./load-state.js";
 import { error as logOperationalError } from "./logger.js";
 import type { Hooks, Plugin, PluginInput } from "./plugin.js";
 
@@ -93,12 +98,24 @@ export interface V2CommandDefinition {
 }
 
 export interface V2CommandEditor {
-  add(definition: V2CommandDefinition): void;
+  /** Absent on the published `CommandDraft`, which can only list, update and remove. */
+  add?(definition: V2CommandDefinition): void;
+}
+
+/** The part of the published v2 `AgentDraft` Kibi uses to carry its guidance. */
+export interface V2AgentDraft {
+  list(): ReadonlyArray<{
+    readonly id: string;
+    readonly system?: string;
+    readonly hidden?: boolean;
+  }>;
+  update(id: string, update: (agent: { system?: string }) => void): void;
 }
 
 /** Subset of the OpenCode v2 plugin `Context` used by kibi-opencode. */
 export interface V2PluginContext {
-  readonly location: {
+  /** Not offered by `@opencode-ai/plugin` 1.19.6; the working directory then stands in. */
+  readonly location?: {
     readonly directory: string;
     readonly project?: { readonly directory?: string };
   };
@@ -131,6 +148,21 @@ export interface V2PluginContext {
       callback: (editor: V2CommandEditor) => void,
     ): Promise<V2Registration>;
   };
+  readonly agent?: {
+    transform(
+      callback: (draft: V2AgentDraft) => Promise<void> | void,
+    ): Promise<V2Registration>;
+  };
+  readonly skill?: {
+    transform(
+      callback: (draft: V2SkillDraft) => Promise<void> | void,
+    ): Promise<V2Registration>;
+  };
+}
+
+/** The `SkillDraft` of the v2 `skill` domain: add a skill source. */
+export interface V2SkillDraft {
+  source(source: { readonly type: "directory"; readonly path: string }): void;
 }
 
 export type V2Cleanup = () => Promise<void> | void;
@@ -151,8 +183,8 @@ type LegacyEvent = { type: string; properties: Record<string, unknown> };
 export function legacyInputFromV2Context(
   context: V2PluginContext,
 ): PluginInput {
-  const directory = context.location.directory;
-  const worktree = context.location.project?.directory ?? directory;
+  const directory = context.location?.directory ?? process.cwd();
+  const worktree = context.location?.project?.directory ?? directory;
   return { worktree, directory };
 }
 
@@ -450,6 +482,8 @@ async function registerCommands(
   if (entries.length === 0) return undefined;
   const session = context.session;
   return context.command.transform((editor) => {
+    // The published CommandDraft cannot add a command.
+    if (typeof editor.add !== "function") return;
     for (const [name, template, description] of entries) {
       editor.add({
         name,
@@ -473,6 +507,61 @@ async function registerCommands(
   });
 }
 
+/**
+ * OpenCode v2 offers no per-request context hook, so Kibi's prompt guidance
+ * becomes part of each visible agent's system text instead: the legacy hook
+ * runs on that text and what it adds is kept (it skips text that already
+ * carries its marker, so a reload adds nothing twice).
+ */
+export async function registerAgentGuidance(
+  context: V2PluginContext,
+  hook: NonNullable<Hooks["experimental.chat.system.transform"]>,
+): Promise<V2Registration | undefined> {
+  if (!context.agent) return undefined;
+  return context.agent.transform(async (draft) => {
+    for (const agent of draft.list()) {
+      if (agent.hidden === true) continue;
+      const existing = agent.system === undefined ? [] : [agent.system];
+      const output = { system: [...existing] };
+      await hook({}, output);
+      const added = output.system
+        .slice(existing.length)
+        .filter((text) => typeof text === "string" && text !== "");
+      if (added.length === 0) continue;
+      draft.update(agent.id, (target) => {
+        target.system = [...existing, ...added].join("\n\n");
+      });
+    }
+  });
+}
+
+/** What this OpenCode lacks, as one line, or undefined when nothing is missing. */
+export function missingV2Domains(context: V2PluginContext): string | undefined {
+  const missing: string[] = [];
+  if (!context.tool)
+    missing.push(
+      "tool before/after hooks (the firm-requirement edit hold, requirement rows after reads and the held-rule notes)",
+    );
+  if (!context.session)
+    missing.push(
+      "prompt and idle hooks (rule capture notes and the record-or-signoff reminders)",
+    );
+  if (!context.command)
+    missing.push("a command registry (the /kibi-bootstrap command)");
+  return missing.length === 0 ? undefined : missing.join("; ");
+}
+
+/** Adds the skills folder this package ships as a native OpenCode skill source. */
+export async function registerSkills(
+  context: V2PluginContext,
+  directory: string | undefined,
+): Promise<V2Registration | undefined> {
+  if (!context.skill || directory === undefined) return undefined;
+  return context.skill.transform((draft) => {
+    draft.source(skillDirectorySource(directory));
+  });
+}
+
 function describeError(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
@@ -483,10 +572,14 @@ function describeError(err: unknown): string {
  */
 export function createV2Setup(
   plugin: Plugin,
+  v1Loaded: () => boolean = isV1Loaded,
 ): (context: V2PluginContext) => Promise<V2Cleanup> {
   return async (context) => {
     const input = legacyInputFromV2Context(context);
+    // Read before the plugin runs below: that run marks the process too.
+    const v1Covers = v1Loaded();
     const hooks = await plugin(input);
+    if (!v1Covers) resetV1Loaded();
     const registrations: V2Registration[] = [];
     const attempt = async (
       domain: string,
@@ -522,6 +615,25 @@ export function createV2Setup(
         registerToolBridge(context, hooks, input.directory),
       );
     }
+    // OpenCode 1.19 loads both entries in one process. The v1 hooks then carry
+    // the guidance and the guards, so v2 adds only what v1 cannot: its skills.
+    if (!v1Covers && systemTransform && !context.session) {
+      await attempt("agent.transform", () =>
+        registerAgentGuidance(context, systemTransform),
+      );
+    }
+    const missing = v1Covers ? undefined : missingV2Domains(context);
+    if (missing !== undefined) {
+      // Said once, where the person can see it, so a v2 session is not
+      // mistaken for one with the v1 guards.
+      logOperationalError(
+        `kibi-opencode: this OpenCode's v2 plugin API does not offer ${missing}. Skills and prompt guidance still load; run Kibi's guards through OpenCode v1 or the Kibi CLI and kibi check --staged.`,
+        { domain: "v2-capabilities" },
+      );
+    }
+    await attempt("skill.transform", () =>
+      registerSkills(context, bundledSkillsDirectory()),
+    );
     const configHook = hooks.config;
     if (configHook) {
       await attempt("command.transform", () =>

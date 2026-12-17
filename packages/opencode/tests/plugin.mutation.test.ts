@@ -360,7 +360,9 @@ describe("plugin hook registration", () => {
       const configInput: Record<string, unknown> = {};
       await run.hooks.config?.(configInput);
       expect("command" in configInput).toBe(false);
-      expect(configInput.skills).toEqual([bundledSkillsDirectory()]);
+      expect(configInput.skills).toEqual({
+        paths: [bundledSkillsDirectory()],
+      });
     } finally {
       process.chdir(cwd);
       if (pwd === undefined) Reflect.deleteProperty(process.env, "PWD");

@@ -236,7 +236,9 @@ function preEditContext(
       const target = targets.find(
         (candidate) => candidate.relative === relativePath,
       );
-      return target ? editFocus(target.absolute, input.toolInput) : undefined;
+      return target
+        ? editFocus(target.absolute, input.toolInput, target.base)
+        : undefined;
     },
   });
   // Empty when there is neither, which the caller treats as no context.
@@ -390,7 +392,7 @@ function firmNotice(
   if (!confirmFirmEdits(env)) return undefined;
   const settled = settledFirmRequirements(session);
   for (const target of targets) {
-    const focus = editFocus(target.absolute, input.toolInput);
+    const focus = editFocus(target.absolute, input.toolInput, target.base);
     const {
       ids,
       symbol,

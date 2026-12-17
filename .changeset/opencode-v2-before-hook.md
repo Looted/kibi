@@ -4,4 +4,4 @@
 
 <!-- release: fix -->
 
-**The firm-requirement edit guard now runs on OpenCode v2.** The v2 plugin entry registered only the session context, `tool.execute.after` and command hooks, so the pre-edit stop for code that implements a firm requirement never fired there. It now bridges `tool.execute.before` to the same handler OpenCode v1 uses, and the hold propagates so the edit is stopped once. The `shell` tool is treated like `bash`, and `read` accepts a `path` argument as well as `filePath`, so shell edits and reads under v2 are guarded and linked too.
+**The `shell` tool is guarded like `bash` in OpenCode.** The plugin's firm-requirement edit stop treats the `shell` tool like `bash`, so shell edits are held once, and `read` accepts a `path` argument as well as `filePath`. The v2 entry carries a `tool.execute.before` bridge for hosts whose v2 context offers a tool domain; OpenCode's published v2 plugin API (1.19.6) has none, so the stop runs through the v1 entry (see the `opencode-v2-published-api` changeset).

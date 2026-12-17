@@ -13,11 +13,13 @@
  *   `notifications/roots/list_changed`), and if an opened root owns
  *   `.kb/manifest.json`, spawns that project's `kibi-mcp`, replays the
  *   handshake, and proxies all traffic transparently;
- * - no workspace found (the client sends no roots, or its roots own no Kibi
- *   project) -> starts `kibi-mcp` with no workspace of its own
+ * - no workspace found (the client sends no roots, or none could be asked)
+ *   -> starts `kibi-mcp` with no workspace of its own
  *   (`KIBI_MCP_NO_WORKSPACE=1`): it lists Kibi's tools and runs each call in the
  *   workspace named by that call's `workspaceRoot`, or refuses a call that names
  *   none with an answer that asks for it;
+ * - roots sent and none owns a Kibi project -> a silent server with zero tools
+ *   (a project that does not use Kibi is not shown its tools);
  * - configured but missing     -> serves a silent MCP server with zero tools and
  *   an instructions hint instead of failing the MCP handshake.
  *
@@ -882,6 +884,12 @@ function serveDeferred(options = {}) {
         const workspaceRoot = resolveWorkspaceFromRoots(roots, env);
         if (workspaceRoot) {
           void attachChildWorkspace(workspaceRoot);
+        } else if (Array.isArray(roots) && roots.length > 0) {
+          // The client named its roots and none is a Kibi project: list no
+          // tools (a call that carries a Kibi workspaceRoot still attaches).
+          discoveryState = "silent";
+          silentReason = UNCONFIGURED_WORKSPACE_TOOL_MESSAGE;
+          flushPendingSilently();
         } else {
           void attachWorkspaceRouter();
         }

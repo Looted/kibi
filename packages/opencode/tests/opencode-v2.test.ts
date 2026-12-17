@@ -19,7 +19,10 @@ import {
   extractPatchFileOperations,
   legacyEventsFromToolExecution,
   legacyInputFromV2Context,
+  registerSkills,
 } from "../src/opencode-v2";
+import { bundledSkillsDirectory } from "../src/kibi-skills";
+import { markV1Loaded, resetV1Loaded } from "../src/load-state";
 import kibiOpencodePlugin from "../src/plugin";
 import type { Hooks, PluginInput } from "../src/plugin";
 
@@ -662,5 +665,161 @@ describe("OpenCode v2 after-hook note write-back", () => {
     const b = { output: "" };
     appendNoteToV2Result({ ...base, status: "completed", result: b }, "n");
     expect(b.output).toBe("n");
+  });
+});
+
+describe("OpenCode v2 native skills", () => {
+  function skillContext() {
+    const sources: unknown[] = [];
+    const disposed: string[] = [];
+    const { context } = fakeContext();
+    const withSkill: V2PluginContext = {
+      ...context,
+      skill: {
+        transform: async (callback) => {
+          await callback({ source: (source) => sources.push(source) });
+          return { dispose: () => void disposed.push("skill") };
+        },
+      },
+    };
+    return { context: withSkill, sources, disposed };
+  }
+
+  test("setup adds the skills folder this package ships as a directory source", async () => {
+    const { context, sources, disposed } = skillContext();
+    const cleanup = await createV2Setup(kibiOpencodePlugin)(context);
+    expect(sources).toEqual([
+      { type: "directory", path: bundledSkillsDirectory() },
+    ]);
+    await cleanup();
+    expect(disposed).toContain("skill");
+  });
+
+  test("a host without the skill domain, or no skills folder, registers nothing", async () => {
+    const { context } = fakeContext();
+    expect(await registerSkills(context, "/pkg/skills")).toBeUndefined();
+    const { context: withSkill, sources } = skillContext();
+    expect(await registerSkills(withSkill, undefined)).toBeUndefined();
+    expect(sources).toEqual([]);
+  });
+});
+
+describe("OpenCode v2 as the released plugin API offers it", () => {
+  /** The domains `@opencode-ai/plugin` 1.19.6 passes to `setup`: no location, session, tool or command editor. */
+  function publishedContext() {
+    const agents = [
+      { id: "build", system: "Build agent." },
+      { id: "title", hidden: true },
+      { id: "plan" },
+    ];
+    const sources: unknown[] = [];
+    const context = {
+      agent: {
+        transform: async (
+          callback: Parameters<
+            NonNullable<NonNullable<V2PluginContext["agent"]>["transform"]>
+          >[0],
+        ) => {
+          await callback({
+            list: () => agents,
+            update: (id, update) =>
+              update(agents.find((agent) => agent.id === id) as never),
+          });
+          return { dispose: () => {} };
+        },
+      },
+      command: {
+        transform: async (callback: (draft: object) => void) => {
+          // The published CommandDraft lists, updates and removes only.
+          callback({ list: () => [], get: () => undefined });
+          return { dispose: () => {} };
+        },
+      },
+      skill: {
+        transform: async (
+          callback: (draft: { source(source: unknown): void }) => void,
+        ) => {
+          callback({ source: (source) => sources.push(source) });
+          return { dispose: () => {} };
+        },
+      },
+    } as unknown as V2PluginContext;
+    return { context, agents, sources };
+  }
+
+  const guide: typeof kibiOpencodePlugin = async () => ({
+    "experimental.chat.system.transform": async (_input, output) => {
+      output.system.push("KIBI GUIDE");
+    },
+    config: async (config) => {
+      (config as { command?: object }).command = {
+        "kibi-bootstrap": { template: "t" },
+      };
+    },
+  });
+
+  test("setup runs without a location, carries the guidance in each visible agent's system text and says what is missing once", async () => {
+    resetV1Loaded();
+    const lines: string[] = [];
+    _setConsoleError((...args: unknown[]) => void lines.push(args.join(" ")));
+    try {
+      const { context, agents, sources } = publishedContext();
+      const cleanup = await createV2Setup(guide)(context);
+      expect(agents[0]?.system).toBe("Build agent.\n\nKIBI GUIDE");
+      expect((agents[1] as { system?: string }).system).toBeUndefined();
+      expect((agents[2] as { system?: string }).system).toBe("KIBI GUIDE");
+      expect(sources).toEqual([
+        { type: "directory", path: bundledSkillsDirectory() },
+      ]);
+      const notices = lines.filter((line) => line.includes("v2 plugin API"));
+      expect(notices).toHaveLength(1);
+      expect(notices[0]).toContain("tool before/after hooks");
+      expect(notices[0]).toContain("prompt and idle hooks");
+      await cleanup();
+    } finally {
+      _setConsoleError(null);
+    }
+  });
+
+  test("when the v1 entry is loaded in the process the v2 setup adds only skills and stays quiet", async () => {
+    markV1Loaded();
+    const lines: string[] = [];
+    _setConsoleError((...args: unknown[]) => void lines.push(args.join(" ")));
+    try {
+      const { context, agents, sources } = publishedContext();
+      await createV2Setup(guide)(context);
+      expect(agents[0]?.system).toBe("Build agent.");
+      expect(sources).toHaveLength(1);
+      expect(lines.filter((line) => line.includes("v2 plugin API"))).toEqual(
+        [],
+      );
+    } finally {
+      _setConsoleError(null);
+      resetV1Loaded();
+    }
+  });
+
+  test("the working directory stands in for a missing location", () => {
+    expect(legacyInputFromV2Context({} as V2PluginContext)).toEqual({
+      directory: process.cwd(),
+      worktree: process.cwd(),
+    });
+  });
+
+  test("a system text the hook adds nothing to, and a missing agent domain, change nothing", async () => {
+    resetV1Loaded();
+    const quiet: typeof kibiOpencodePlugin = async () => ({
+      "experimental.chat.system.transform": async () => {},
+    });
+    const { context, agents } = publishedContext();
+    const lines: string[] = [];
+    _setConsoleError((...args: unknown[]) => void lines.push(args.join(" ")));
+    try {
+      await createV2Setup(quiet)(context);
+      expect(agents[0]?.system).toBe("Build agent.");
+      await createV2Setup(guide)({} as V2PluginContext);
+    } finally {
+      _setConsoleError(null);
+    }
   });
 });

@@ -129,14 +129,33 @@ export function stampKibiWorkspace(
 }
 
 /**
+ * True for a kb_supersede payload that applies a plan: a plan-only call
+ * (no approvedPlanHash) and a dry run write nothing.
+ */
+export function isAppliedSupersede(
+  payload: Readonly<Record<string, unknown>>,
+): boolean {
+  return (
+    typeof payload.approvedPlanHash === "string" &&
+    payload.approvedPlanHash.length > 0 &&
+    payload.dryRun !== true
+  );
+}
+
+/**
  * The operation a Kibi call amounts to for the hooks: kb_record is one
- * kb_upsert payload run through kb_upsert, so it is a kb_upsert; a dry run
- * of either only validates, so it is kb_validate_upsert and writes nothing.
+ * kb_upsert payload run through kb_upsert, and an applied kb_supersede writes
+ * the new requirement, so both are a kb_upsert; a dry run of either only
+ * validates, so it is kb_validate_upsert and writes nothing. A kb_supersede
+ * that only returns its plan stays kb_supersede.
  */
 export function effectiveKbOperation(
   operation: string,
   payload: Readonly<Record<string, unknown>>,
 ): string {
+  if (operation === "kb_supersede") {
+    return isAppliedSupersede(payload) ? "kb_upsert" : operation;
+  }
   const write = operation === "kb_record" ? "kb_upsert" : operation;
   return write === "kb_upsert" && payload.dryRun === true
     ? "kb_validate_upsert"
@@ -277,6 +296,9 @@ const KIBI_CLI_ROUTES: Readonly<Record<string, string>> = {
   upsert: "kb_upsert",
   // kibi record runs its one payload through kb_upsert.
   record: "kb_upsert",
+  // kibi supersede applies its plan when given approvedPlanHash (see
+  // isRequirementUpsert for the shell form).
+  supersede: "kb_upsert",
   sync: "kb_sync",
 };
 

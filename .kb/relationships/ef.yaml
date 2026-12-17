@@ -363,3 +363,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f7e05832c1c6
+  - type: implements
+    from: SYM-agent-core-is-requirement-upsert
+    to: REQ-every-agent-host-s-hooks-count
+    created_at: 2026-12-16T23:34:06.284Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-715896fe3ca0

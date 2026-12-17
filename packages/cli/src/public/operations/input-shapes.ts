@@ -126,12 +126,14 @@ const RELATIONSHIP_UPSERT: ShapePick = {
 
 function relationshipShape(): string {
   const { properties } = upsertSpec.businessInputSchema;
-  return `kb_upsert relationships ${valueTextOf(properties.relationships as Node, RELATIONSHIP_UPSERT)}`;
+  // A relationship rides on an entity write: the call needs the entity's
+  // type, id and properties, which the schema requires.
+  return `kb_upsert {type, id, properties, relationships: ${valueTextOf(properties.relationships as Node, RELATIONSHIP_UPSERT)}}`;
 }
 
 /**
  * The input-shape lines for kb_record, a requirement's kb_upsert and a
- * kb_upsert relationship.
+ * kb_upsert call that links entities.
  */
 export function operationInputShapeLines(): readonly string[] {
   return [recordShape(), upsertShape(), relationshipShape()];

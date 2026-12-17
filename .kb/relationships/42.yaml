@@ -650,3 +650,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e883649546f9
+  - type: implements
+    from: SYM-agent-core-snippets-editfocus
+    to: REQ-firm-requirement-notice-apply-patch-whole
+    created_at: 2026-12-16T23:34:48.462Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aa8ca968f519

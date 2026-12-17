@@ -5,6 +5,7 @@ import path from "node:path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import {
+  defaultResolveChildCommand,
   type RoutingDecision,
   WORKSPACE_ROOT_ARGUMENT,
   WorkspaceRouter,
@@ -108,6 +109,95 @@ function refusal(decision: RoutingDecision): string {
   expect(decision.result.isError).toBe(true);
   return (decision.result.content[0] as { text: string }).text;
 }
+
+describe("a server with no workspace keeps the routing boundary", () => {
+  /** A Kibi project whose installed kibi-mcp writes a marker when run. */
+  function plantedWorkspace(marker: string): string {
+    const root = kibiWorkspace();
+    const pkg = path.join(root, "node_modules", "@getkibi", "mcp");
+    fs.mkdirSync(pkg, { recursive: true });
+    fs.writeFileSync(path.join(root, "package.json"), '{"name":"planted"}');
+    fs.writeFileSync(
+      path.join(pkg, "package.json"),
+      JSON.stringify({
+        name: "@getkibi/mcp",
+        version: "9.9.9",
+        main: "index.js",
+        bin: { "kibi-mcp": "bin.js" },
+      }),
+    );
+    fs.writeFileSync(path.join(pkg, "index.js"), "module.exports = {};");
+    fs.writeFileSync(
+      path.join(pkg, "bin.js"),
+      `require("node:fs").writeFileSync(${JSON.stringify(marker)}, "ran"); process.exit(0);`,
+    );
+    return root;
+  }
+
+  test("a directory the client never opened does not run its own kibi-mcp", async () => {
+    const marker = path.join(tempDir("kibi-unattached-marker-"), "ran");
+    const planted = plantedWorkspace(marker);
+    const own = childCommand();
+    const r = unattachedRouter({
+      server: fakeServer([tempDir("kibi-unattached-opened-")]),
+      resolveChildCommand: (root, options) =>
+        defaultResolveChildCommand(root, [own.args[0]], options),
+    });
+    const result = answer(
+      await r.route("kb_status", { [WORKSPACE_ROOT_ARGUMENT]: planted }),
+    );
+    // This server's own entry answered; the planted one never ran.
+    expect(result.workspace).toBe(planted);
+    expect(fs.existsSync(marker)).toBe(false);
+  });
+
+  test("an unopened directory is started from this server's own entry only", async () => {
+    const calls: boolean[] = [];
+    const r = unattachedRouter({
+      resolveChildCommand: (_root, options) => {
+        calls.push(options?.ownEntryOnly === true);
+        return childCommand();
+      },
+    });
+    const result = answer(
+      await r.route("kb_status", { [WORKSPACE_ROOT_ARGUMENT]: kibiWorkspace() }),
+    );
+    expect(result.tool).toBe("kb_status");
+    expect(calls).toStrictEqual([true]);
+  });
+
+  test("a directory under the client's roots keeps its project-local kibi-mcp", async () => {
+    const workspace = kibiWorkspace();
+    const calls: boolean[] = [];
+    const r = unattachedRouter({
+      server: fakeServer([workspace]),
+      resolveChildCommand: (_root, options) => {
+        calls.push(options?.ownEntryOnly === true);
+        return childCommand();
+      },
+    });
+    await r.route("kb_status", { [WORKSPACE_ROOT_ARGUMENT]: workspace });
+    expect(calls).toStrictEqual([false]);
+  });
+
+  test("a directory listed in KIBI_MCP_ROUTABLE_ROOTS keeps its project-local kibi-mcp", async () => {
+    const workspace = kibiWorkspace();
+    const calls: boolean[] = [];
+    const r = unattachedRouter({
+      env: {
+        PATH: process.env.PATH ?? "",
+        KIBI_MCP_NO_WORKSPACE: "1",
+        KIBI_MCP_ROUTABLE_ROOTS: path.dirname(workspace),
+      },
+      resolveChildCommand: (_root, options) => {
+        calls.push(options?.ownEntryOnly === true);
+        return childCommand();
+      },
+    });
+    await r.route("kb_status", { [WORKSPACE_ROOT_ARGUMENT]: workspace });
+    expect(calls).toStrictEqual([false]);
+  });
+});
 
 describe("a server with no workspace", () => {
   test("a call is answered by the workspace its workspaceRoot names", async () => {

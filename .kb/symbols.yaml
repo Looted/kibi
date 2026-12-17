@@ -21845,6 +21845,8 @@ symbols:
       - type: covered_by
         target: TEST-mcp-workspace-routing
       - type: implements
+        target: REQ-kibi-mcp-server-started-without-workspace
+      - type: implements
         target: REQ-mcp-launcher-routes-without-workspace
       - type: implements
         target: REQ-mcp-workspace-routing
@@ -26461,10 +26463,12 @@ symbols:
       kind: agent
       recorded_at: 2026-10-14T10:07:55.280Z
     relationships:
-      - type: implements
-        target: REQ-claude-linked-requirement-context
       - type: covered_by
         target: TEST-claude-code-kibi-plugin-v1
+      - type: implements
+        target: REQ-claude-linked-requirement-context
+      - type: implements
+        target: REQ-firm-requirement-notice-apply-patch-whole
   - id: SYM-agent-core-snippets-grounding-link-types
     title: GROUNDING_LINK_TYPES
     status: active
@@ -28233,6 +28237,8 @@ symbols:
         target: TEST-kibi-signoff-views
       - type: implements
         target: REQ-agent-hosts-first-write-record
+      - type: implements
+        target: REQ-every-agent-host-s-hooks-count
       - type: implements
         target: REQ-kibi-signoff-host-rendering-and-ask
   - id: SYM-agent-core-signoff-reminder
@@ -45984,6 +45990,8 @@ symbols:
         target: TEST-agent-hosts-first-write-record
       - type: implements
         target: REQ-agent-hosts-first-write-record
+      - type: implements
+        target: REQ-every-agent-host-s-hooks-count
   - id: SYM-record-execute-record-deps
     title: RECORD_DEPS
     sourceFile: packages/cli/src/operations/mutation/record-execute.ts
