@@ -91,8 +91,10 @@ type ToolCall = { name: string; input: Record<string, unknown> };
 
 /** How one bundled hook runner is spoken to. */
 type BundleSpec = {
-  /** The package whose `bin/hook-runner.mjs` is run. */
+  /** The package whose hook runner bundle is run. */
   readonly directory: string;
+  /** The bundle's path inside the package, `bin/hook-runner.mjs` unless set. */
+  readonly bundle?: string;
   readonly events: {
     readonly sessionStart: string;
     readonly prompt: string;
@@ -158,6 +160,7 @@ const claudeLike = {
 const BUNDLES: Readonly<Record<string, BundleSpec>> = {
   claude: {
     directory: "claude",
+    bundle: "lib/hook-runner.mjs",
     events: claudeEvents,
     dataEnv: "CLAUDE_PLUGIN_DATA",
     ...claudeLike,
@@ -287,7 +290,7 @@ export function openBundleSession(host: keyof typeof BUNDLES): HostSession {
     repoRoot,
     "packages",
     spec.directory,
-    "bin/hook-runner.mjs",
+    spec.bundle ?? "bin/hook-runner.mjs",
   );
   const env: NodeJS.ProcessEnv = {
     ...process.env,
