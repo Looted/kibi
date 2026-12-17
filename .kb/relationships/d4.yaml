@@ -468,3 +468,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-52b6405ac03d
+  - type: executable_for
+    from: SYM-test-doctor-host-plugin-check
+    to: TEST-doctor-host-plugin-check-wording
+    created_at: 2026-12-17T00:06:34.191Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c3241a8cf4aa

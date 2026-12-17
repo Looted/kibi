@@ -174,6 +174,7 @@ describe("kibi branch lifecycle", () => {
       "---\nid: REQ-RECOVER-001\ntitle: Recover branch storage\nstatus: open\n---\n\nRecovery is explicit.\n",
     );
     execSync(`bun ${kibiBin} init`, { cwd: tmpDir, stdio: "pipe" });
+    execSync("git add .kb/requirements", { cwd: tmpDir, stdio: "pipe" });
     execSync(`bun ${kibiBin} sync`, { cwd: tmpDir, stdio: "pipe" });
     const store = branchStorePath(tmpDir, "main");
     writeFileSync(path.join(store, "CURRENT"), "corrupted-pointer\n");

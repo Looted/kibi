@@ -1298,7 +1298,7 @@ describe("plan apply with a legacy branch attachment", () => {
     ]),
   };
   const refusal =
-    "Legacy branch attachment requires explicit migration before 'kb_apply_plan'; approve the plan's legacy_branch_storage action from kb_status, or run kibi branch migrate --from develop --to develop --apply";
+    "Legacy branch attachment requires explicit migration before 'kb_apply_plan'; approve the plan's legacy_branch_storage action from kb_status, or run kibi branch migrate --from develop --to develop to preview it, then add --apply --approval-hash <hash>";
 
   test("only a plan approving the legacy migration may apply", async () => {
     statuses(live());

@@ -510,3 +510,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1cb7c7356f85
+  - type: covered_by
+    from: SYM-inventory-demand-commit-inventory-demand
+    to: TEST-migrate-derives-inventories-new-requirements
+    created_at: 2026-12-17T00:05:41.808Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-475f63950bab

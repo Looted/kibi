@@ -944,7 +944,7 @@ export async function executeUpsert(
   ) {
     throw new KbRejection(
       "LEGACY_BRANCH_STORAGE",
-      `Upsert blocked: KB is attached through legacy branch storage (${branchAttachment.gitBranch} -> ${branchAttachment.kbBranch}). Run 'kibi branch migrate --from ${branchAttachment.kbBranch} --to ${branchAttachment.gitBranch} --apply' first.`,
+      `Upsert blocked: KB is attached through legacy branch storage (${branchAttachment.gitBranch} -> ${branchAttachment.kbBranch}). Run 'kibi branch migrate --from ${branchAttachment.kbBranch} --to ${branchAttachment.gitBranch}' to preview it, then add '--apply --approval-hash <hash>' first.`,
     );
   }
   const prolog = requireProlog(context);

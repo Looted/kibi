@@ -531,3 +531,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-364b87412558
+  - type: covered_by
+    from: SYM-cache-source-extraction-remediation
+    to: TEST-search-quarantined-source-visible
+    created_at: 2026-12-17T00:05:02.217Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9dcc9c457382

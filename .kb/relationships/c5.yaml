@@ -419,3 +419,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-70d608f60b03
+  - type: executable_for
+    from: SYM-test-sync-inventory-demand
+    to: TEST-migrate-derives-inventories-new-requirements
+    created_at: 2026-12-17T00:05:26.412Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-17a1a3965e86

@@ -566,3 +566,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-81d610a5cd6e
+  - type: covered_by
+    from: SYM-merge-driver-setup-resolve-kibi-driver-command
+    to: TEST-merge-driver-command-runs
+    created_at: 2026-12-17T00:06:28.024Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2dcaeca3dba3

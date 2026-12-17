@@ -273,7 +273,7 @@ export async function branchEnsureCommand(
 
   if (branchResult.migrationRequired) {
     throw new Error(
-      `Branch ensure blocked by legacy storage at ${branchResult.storePath}. Run an explicit 'kibi branch migrate --from ${branchResult.kbBranch} --to ${branchResult.gitBranch} --apply' first.`,
+      `Branch ensure blocked by legacy storage at ${branchResult.storePath}. Run an explicit 'kibi branch migrate --from ${branchResult.kbBranch} --to ${branchResult.gitBranch}' to preview it, then add '--apply --approval-hash <hash>' first.`,
     );
   }
   const currentBranch = branchResult.kbBranch;

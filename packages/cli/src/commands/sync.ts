@@ -801,7 +801,7 @@ export async function syncCommand(
 
     if (branchResult.migrationRequired && !validateOnly) {
       throw new SyncError(
-        `Sync blocked: KB is attached through legacy branch storage for '${branchResult.gitBranch}'. Run 'kibi branch migrate --from ${branchResult.kbBranch} --to ${branchResult.gitBranch} --apply' first.`,
+        `Sync blocked: KB is attached through legacy branch storage for '${branchResult.gitBranch}'. Run 'kibi branch migrate --from ${branchResult.kbBranch} --to ${branchResult.gitBranch}' to preview it, then add '--apply --approval-hash <hash>' first.`,
         "LEGACY_BRANCH_STORAGE",
       );
     }

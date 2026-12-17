@@ -594,3 +594,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-37069d1f8c30
+  - type: covered_by
+    from: SYM-untracked-targets-untracked-authored-source-reasons
+    to: TEST-sync-names-untracked-source
+    created_at: 2026-12-17T00:05:20.939Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c358d65824a9

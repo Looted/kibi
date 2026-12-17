@@ -342,3 +342,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-53d2c6efa7f7
+  - type: executable_for
+    from: SYM-test-untracked-authored-sources
+    to: TEST-sync-names-untracked-source
+    created_at: 2026-12-17T00:05:09.299Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-15d1257715c7
+  - type: covered_by
+    from: SYM-intent-search-relativize-question-paths
+    to: TEST-search-reads-absolute-and-backslash-paths
+    created_at: 2026-12-17T00:06:07.748Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0ef3fb1d197d
+  - type: implements
+    from: SYM-delete-preflight-relationship-removals
+    to: REQ-kb-upsert-removerelationships-remove-each-relationship
+    created_at: 2026-12-17T00:13:41.685Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3299eae1cebb
+  - type: covered_by
+    from: SYM-delete-preflight-relationship-removals
+    to: TEST-upsert-remove-relationships-cleans-shards
+    created_at: 2026-12-17T00:13:41.700Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-48c2f3780e01

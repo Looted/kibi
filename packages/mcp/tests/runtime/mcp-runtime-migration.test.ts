@@ -64,7 +64,7 @@ describe("legacy branch attachments", () => {
     const context = await runtime.open(read);
     expect(warnings).toStrictEqual([
       [
-        "[KIBI-MCP] Legacy branch attachment: Git 'feature' is reading KB 'main'. Run 'kibi branch migrate --from main --to feature --apply'; writes are blocked until then.",
+        "[KIBI-MCP] Legacy branch attachment: Git 'feature' is reading KB 'main'. Run 'kibi branch migrate --from main --to feature' to preview it, then add '--apply --approval-hash <hash>'; writes are blocked until then.",
       ],
     ]);
     expect(context.branchAttachment).toStrictEqual(legacy as never);
@@ -74,7 +74,7 @@ describe("legacy branch attachments", () => {
     const { runtime } = runtimeWith(legacy);
     await expect(runtime.open(write)).rejects.toThrow(
       new Error(
-        "Legacy branch attachment requires explicit migration before 'kb_upsert'; run kibi branch migrate --from main --to feature --apply",
+        "Legacy branch attachment requires explicit migration before 'kb_upsert'; run kibi branch migrate --from main --to feature to preview it, then add --apply --approval-hash <hash>",
       ),
     );
   });

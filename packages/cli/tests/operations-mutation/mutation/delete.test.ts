@@ -468,7 +468,7 @@ describe("relationship delete preflight", () => {
     );
     expect(quiet.errors).toStrictEqual([]);
     const message =
-      "Delete blocked: migrate legacy branch storage first with 'kibi branch migrate --from legacy --to develop --apply'";
+      "Delete blocked: migrate legacy branch storage first with 'kibi branch migrate --from legacy --to develop' to preview it, then add '--apply --approval-hash <hash>'";
     for (const fields of [
       { branchAttachment: attachment(true) },
       {
@@ -1331,7 +1331,7 @@ describe("entity delete input", () => {
       context({ branchAttachment: undefined }),
     );
     const message =
-      "Delete blocked: KB is attached through legacy branch storage (develop -> legacy). Run 'kibi branch migrate --from legacy --to develop --apply' first.";
+      "Delete blocked: KB is attached through legacy branch storage (develop -> legacy). Run 'kibi branch migrate --from legacy --to develop' to preview it, then add '--apply --approval-hash <hash>' first.";
     for (const fields of [
       { branchAttachment: attachment(true) },
       {

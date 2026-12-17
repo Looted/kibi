@@ -1,0 +1,13 @@
+{
+  "test_id": "TEST-search-reads-absolute-and-backslash-paths",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "120000",
+      "./packages/cli/tests/intent-search.test.ts",
+      "./packages/cli/tests/public/operations/discovery-search-anchors.test.ts"
+    ]
+  ]
+}

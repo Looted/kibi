@@ -692,3 +692,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c873c6fc3adc
+  - type: executable_for
+    from: SYM-test-engine-stop-unresponsive
+    to: TEST-engine-stop-bounded
+    created_at: 2026-12-17T00:04:27.426Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-521dbd4526ae

@@ -524,3 +524,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7e807458e412
+  - type: verified_by
+    from: REQ-kibi-engine-stop-end-engine-stop
+    to: TEST-engine-stop-bounded
+    created_at: 2026-12-17T00:09:31.806Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-61ba0810c2d6
