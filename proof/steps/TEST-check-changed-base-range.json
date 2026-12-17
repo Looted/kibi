@@ -8,7 +8,6 @@
       "200000",
       "./packages/cli/tests/traceability/base-range.test.ts",
       "./packages/cli/tests/traceability/base-range-check.test.ts",
-      "./packages/cli/tests/traceability/base-unowned.test.ts",
       "./packages/cli/tests/cli-register-reporting.test.ts",
       "./packages/cli/tests/consumer/changed-check-base.test.ts"
     ]

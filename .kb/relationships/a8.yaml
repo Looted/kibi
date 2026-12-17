@@ -573,3 +573,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-66ceb6f3f860
+  - type: assumes
+    from: SCEN-NEG-check-changed-base-range-DIFFERS
+    to: FACT-NEG-check-changed-base-range-DIFFERS
+    created_at: 2026-12-17T16:51:21.379Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2f427d8e316c

@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/traceability/staged-symbols-manifest.ts",
   "symbol": "assessStagedSymbolsManifest",
   "verdict": "keeps",
-  "note": "The new inheritUnrecorded option compares declaration and record titles of the base and staged manifests; coordinates are never read, and without the option nothing changes.",
+  "note": "This restores assessStagedSymbolsManifest to its earlier form; the staged check still judges symbol evidence by declaration titles and never by coordinates.",
   "statementHash": "sha256:201c86e5ee4e66d300d6ecf7402f47dd6a2cf6eda6a2e9b0c36ce755586f792c",
-  "codeHash": "sha256:37157af63e544bb6b0d699e42db13257e6bfc06583a09fcc2c2a3c5e77b318fc",
+  "codeHash": "sha256:671ce865a3f4a1b8bf147d8c2fd6a3afdc78e511d29ce558a730ade58156fdaa",
   "startLine": 489,
-  "endLine": 652,
-  "codeLines": 161,
-  "recordedAt": "2026-12-17T15:57:51.595Z"
+  "endLine": 639,
+  "codeLines": 148,
+  "recordedAt": "2026-12-17T17:10:52.144Z"
 }

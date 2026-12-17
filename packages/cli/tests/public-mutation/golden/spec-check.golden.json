@@ -126,7 +126,7 @@
       "base": {
         "type": "string",
         "minLength": 1,
-        "description": "With changed:true: a git ref (for example origin/main). Judges merge-base(base, HEAD)..HEAD as one commit, for CI; symbols already unowned at the merge-base are inherited. Not with sourceFiles.",
+        "description": "With changed:true: a git ref (for example origin/main). Judges merge-base(base, HEAD)..HEAD as one commit, exactly as kibi check --staged would judge that diff; for CI. Not with sourceFiles.",
         "x-kibi-advertised-description": "With changed:true: judge merge-base(base, HEAD)..HEAD as one commit.",
         "x-kibi-advertised-hidden": true
       },

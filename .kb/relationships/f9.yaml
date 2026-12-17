@@ -612,17 +612,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6293935768cf
-  - type: implements
-    from: SYM-base-unowned-owned-symbol-titles
-    to: REQ-kibi-check-changed-base-ref-kb
-    created_at: 2026-12-17T15:49:18.863Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-9b68469bf26b
-  - type: covered_by
-    from: SYM-base-unowned-owned-symbol-titles
-    to: TEST-check-changed-base-range
-    created_at: 2026-12-17T15:53:36.206Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-23a2cc636d65

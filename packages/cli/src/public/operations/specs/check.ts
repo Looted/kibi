@@ -78,7 +78,7 @@ export const checkSpec = {
         type: "string",
         minLength: 1,
         description:
-          "With changed:true: a git ref (for example origin/main). Judges merge-base(base, HEAD)..HEAD as one commit, for CI; symbols already unowned at the merge-base are inherited. Not with sourceFiles.",
+          "With changed:true: a git ref (for example origin/main). Judges merge-base(base, HEAD)..HEAD as one commit, exactly as kibi check --staged would judge that diff; for CI. Not with sourceFiles.",
         [ADVERTISED_DESCRIPTION]:
           "With changed:true: judge merge-base(base, HEAD)..HEAD as one commit.",
         // rationale: the tool list is size-budgeted for every session, and

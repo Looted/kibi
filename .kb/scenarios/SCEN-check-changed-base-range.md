@@ -7,8 +7,8 @@ origin:
 id: SCEN-check-changed-base-range
 type: scenario
 ---
-Given a branch whose commits add a function no requirement owns and edit another function that already had no owner at the merge-base, when kibi check --changed --base main --json runs, then it exits 1, lists only the new function as an owner finding, names the edited one as inherited, and leaves the real index, HEAD and working tree as they were; once the new function is gone the same range passes with exit 0.
+Given a branch whose commits edit a function that already had no owner at the merge-base and add another function no requirement owns, when kibi check --changed --base main --json runs, then it exits 1 with exactly the owner findings kibi check --staged gives for the same diff squashed onto main (the edited function and the new one, not an untouched one), and leaves the real index, HEAD and working tree as they were; once those changes are gone the same range passes with exit 0.
 
 ## Context
 
-The scenario of REQ-kibi-check-changed-base-ref-kb. A base that names no commit is refused with VALIDATION_FAILED, which is not retryable. Assumes the repository's history holds a commit shared by the base and HEAD.
+The scenario of REQ-kibi-check-changed-base-ref-kb. A base that names no commit is refused with VALIDATION_FAILED, which is not retryable. Assumes the repository's history holds a commit shared by the base and HEAD, and the count of range verdicts that differ from the staged gate's is 0.

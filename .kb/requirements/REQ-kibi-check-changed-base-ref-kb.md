@@ -5,28 +5,29 @@ firmness: default
 origin:
   kind: agent
   recorded_at: '2026-12-17T15:49:12.546Z'
-rationale: 'The commit gate ran only in a pre-commit hook that a fresh clone lacks and --no-verify skips: pull request 1026 added five functions no requirement owned and the released gate refuses that diff when replayed. Running the same rules over a pull request''s range in CI enforces them where they cannot be skipped; letting edits to symbols that were already unowned pass keeps the existing debt from blocking unrelated pull requests, while the count of unowned symbols cannot grow.'
-semantic_text: kibi check --changed --base <ref> and kb_check with changed:true and base must judge the commits merge-base(ref, HEAD)..HEAD as one commit onto the merge-base by the commit gate's rules, in a scratch repository that never writes the real index, HEAD or working tree; a symbol that already had no owner at the merge-base must be reported as inherited and not refuse, while a new unowned symbol, an unreviewed firm edit and every other refusal of the commit gate must refuse with exit code 1 and their codes.
+rationale: 'The commit gate ran only in a pre-commit hook that a fresh clone lacks and --no-verify skips: pull request 1026 added functions no requirement owned and the released gate refuses that diff when replayed. Judging a pull request''s range with the same gate in CI enforces it where it cannot be skipped; the gate stays the primary check and CI its backstop, so the verdict must be the staged gate''s own.'
+semantic_text: kibi check --changed --base <ref> and kb_check with changed:true and base must judge the commits merge-base(ref, HEAD)..HEAD as one commit onto the merge-base exactly as kibi check --staged would judge the same diff, in a scratch repository that never writes the real index, HEAD or working tree, and must refuse with exit code 1 and the gate's own codes whenever that gate would refuse.
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
-semantic_source_hash: 210faa0aa26724a644d0090ae1fcd616b6c86e5a596311bd83381d881a62898e
+semantic_source_hash: d32028b5107b99d0397a88b372f16cb53fdff501aada1bdb43b147d57b392ef3
 semantic_inventory:
-  - claim_key: CLAIM-0F9424E8091A1CCB
-    claim_text: kibi check --changed --base <ref> and kb_check with changed:true and base must judge the commits merge-base(ref, HEAD)..HEAD as one commit onto the merge-base by the commit gate's rules, in a scratch repository that never writes the real index, HEAD or working tree; a symbol that already had no owner at the merge-base must be reported as inherited and not refuse, while a new unowned symbol, an unreviewed firm edit and every other refusal of the commit gate must refuse with exit code 1 and their codes
+  - claim_key: CLAIM-11C9113AB80BEAD9
+    claim_text: kibi check --changed --base <ref> and kb_check with changed:true and base must judge the commits merge-base(ref, HEAD)..HEAD as one commit onto the merge-base exactly as kibi check --staged would judge the same diff, in a scratch repository that never writes the real index, HEAD or working tree, and must refuse with exit code 1 and the gate's own codes whenever that gate would refuse
     role: normative
     status: modeled
     span:
       start: 0
-      end: 505
+      end: 386
 logic_claims:
-  - CLAIM-0F9424E8091A1CCB
+  - CLAIM-11C9113AB80BEAD9
 id: REQ-kibi-check-changed-base-ref-kb
 type: req
 semantic_clauses:
-  - kibi check --changed --base <ref> and kb_check with changed:true and base must judge the commits merge-base(ref, HEAD)..HEAD as one commit onto the merge-base by the commit gate's rules, in a scratch repository that never writes the real index, HEAD or working tree; a symbol that already had no owner at the merge-base must be reported as inherited and not refuse, while a new unowned symbol, an unreviewed firm edit and every other refusal of the commit gate must refuse with exit code 1 and their codes.
+  - kibi check --changed --base <ref> and kb_check with changed:true and base must judge the commits merge-base(ref, HEAD)..HEAD as one commit onto the merge-base exactly as kibi check --staged would judge the same diff, in a scratch repository that never writes the real index, HEAD or working tree, and must refuse with exit code 1 and the gate's own codes whenever that gate would refuse.
+required_evidence: tested
 ---
-kibi check --changed --base <ref> and kb_check with changed:true and base must judge the commits merge-base(ref, HEAD)..HEAD as one commit onto the merge-base by the commit gate's rules, in a scratch repository that never writes the real index, HEAD or working tree; a symbol that already had no owner at the merge-base must be reported as inherited and not refuse, while a new unowned symbol, an unreviewed firm edit and every other refusal of the commit gate must refuse with exit code 1 and their codes.
+kibi check --changed --base <ref> and kb_check with changed:true and base must judge the commits merge-base(ref, HEAD)..HEAD as one commit onto the merge-base exactly as kibi check --staged would judge the same diff, in a scratch repository that never writes the real index, HEAD or working tree, and must refuse with exit code 1 and the gate's own codes whenever that gate would refuse.
 
 ## Context
 
-The commit gate ran only in a pre-commit hook that a fresh clone lacks and --no-verify skips: pull request 1026 added five functions no requirement owned and the released gate refuses that diff when replayed. Running the same rules over a pull request's range in CI enforces them where they cannot be skipped; letting edits to symbols that were already unowned pass keeps the existing debt from blocking unrelated pull requests, while the count of unowned symbols cannot grow.
+The commit gate ran only in a pre-commit hook that a fresh clone lacks and --no-verify skips: pull request 1026 added functions no requirement owned and the released gate refuses that diff when replayed. Judging a pull request's range with the same gate in CI enforces it where it cannot be skipped. The gate stays the primary check and CI its backstop, so base mode judges exactly what kibi check --staged judges for the same diff as one commit; debt a commit does not add or change stays non-blocking there, which is how existing debt is kept from growing without blocking unrelated pull requests. Reason given by the maintainer when the work was assigned: the gate must run where it cannot be skipped.

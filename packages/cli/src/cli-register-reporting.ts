@@ -55,7 +55,7 @@ export async function runChangedCheck(
           await import("./commands/check-generated.js")
         ).checkGeneratedManifests({ changedOnly: true, quiet: true });
         const result = await (await import("./commands/check.js")).checkCommand(
-          { ...checkOptions, staged: true, inheritUnowned: true },
+          { ...checkOptions, staged: true },
         );
         return generated.exitCode === 0 ? result : { exitCode: 1 };
       });
@@ -335,7 +335,7 @@ export function registerReportingCommands(program: Command): void {
     )
     .option(
       "--base <ref>",
-      "With --changed: judge the commits merge-base(<ref>, HEAD)..HEAD as one commit onto the merge-base, by the commit gate's rules (for CI, where the pre-commit hook cannot be skipped). Symbols that already lacked an owner at the merge-base are reported as inherited and do not fail",
+      "With --changed: judge the commits merge-base(<ref>, HEAD)..HEAD as one commit onto the merge-base, exactly as kibi check --staged would judge that diff (for CI, where the pre-commit hook cannot be skipped)",
     )
     .option(
       "--min-links <n>",

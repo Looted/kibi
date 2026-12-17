@@ -831,7 +831,6 @@ describe("assessStagedSymbolsManifest with a base", () => {
     baseManifest: string;
     base?: { content: string; symbols: object[] } | null;
     file?: StagedFile;
-    inheritUnrecorded?: boolean;
   }) {
     const file = options.file ?? staged(FILE, options.content);
     const stagedFiles =
@@ -843,7 +842,6 @@ describe("assessStagedSymbolsManifest with a base", () => {
         ? { content: BASE_CONTENT, symbols: baseSymbols }
         : options.base;
     return assessStagedSymbolsManifest({
-      ...(options.inheritUnrecorded ? { inheritUnrecorded: true } : {}),
       symbolsManifestPath: SYMBOLS,
       sourceFiles: [file],
       stagedFiles,
@@ -916,71 +914,6 @@ describe("assessStagedSymbolsManifest with a base", () => {
       { title: "deleteTag", line: 5 },
     ]);
     expect(result.fileDetails?.[0]?.inherited?.missing).toEqual([
-      { title: "tagIdSchema", line: 1 },
-    ]);
-  });
-
-  test("a changed declaration that had no record at the base stays inherited when the base is a range's merge-base", () => {
-    const content = [
-      "const tagIdSchema = 2;",
-      "function createTag() {",
-      "  return 1;",
-      "}",
-    ].join("\n");
-    const result = judge({
-      content,
-      symbols: baseSymbols,
-      baseManifest: recorded,
-      inheritUnrecorded: true,
-    });
-    expect(result.state).toBe("fresh");
-    expect(result.fileDetails?.[0]?.missing).toEqual([]);
-    expect(result.fileDetails?.[0]?.inherited?.missing).toEqual([
-      { title: "tagIdSchema", line: 1 },
-    ]);
-  });
-
-  test("a new declaration and a declaration whose record the range removed are still judged for a range", () => {
-    const added = judge({
-      content: `${BASE_CONTENT}\nfunction deleteTag() {}`,
-      symbols: [
-        ...baseSymbols,
-        {
-          name: "deleteTag",
-          kind: "function",
-          startLine: 5,
-          startColumn: 0,
-          endLine: 5,
-          endColumn: 1,
-        },
-      ],
-      baseManifest: recorded,
-      inheritUnrecorded: true,
-    });
-    expect(added.state).toBe("stale");
-    expect(added.fileDetails?.[0]?.missing).toEqual([
-      { title: "deleteTag", line: 5 },
-    ]);
-    const unrecorded = judge({
-      content: BASE_CONTENT,
-      symbols: baseSymbols,
-      baseManifest: manifest(rec("createTag", FILE), rec("tagIdSchema", FILE)),
-      stagedManifest: recorded,
-      inheritUnrecorded: true,
-    });
-    expect(unrecorded.state).toBe("stale");
-    expect(unrecorded.fileDetails?.[0]?.missing).toEqual([
-      { title: "tagIdSchema", line: 1 },
-    ]);
-    // Without a base declaration to inherit from, an edit is judged.
-    const noBase = judge({
-      content: BASE_CONTENT,
-      symbols: baseSymbols,
-      baseManifest: recorded,
-      base: null,
-      inheritUnrecorded: true,
-    });
-    expect(noBase.fileDetails?.[0]?.missing).toEqual([
       { title: "tagIdSchema", line: 1 },
     ]);
   });

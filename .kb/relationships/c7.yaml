@@ -552,3 +552,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2acf7d63d36e
+  - type: validates
+    from: TEST-check-changed-base-range
+    to: SCEN-NEG-check-changed-base-range-DIFFERS
+    created_at: 2026-12-17T16:51:25.572Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b2769817b42a

@@ -343,7 +343,7 @@ describe("kibi check", () => {
       [{ changedOnly: true, quiet: true }],
     ]);
     expect(plainCalls(checkSpy)).toStrictEqual([
-      [{ minLinks: "1", format: "json", staged: true, inheritUnowned: true }],
+      [{ minLinks: "1", format: "json", staged: true }],
     ]);
     expect(process.exitCode).toBe(1);
   });

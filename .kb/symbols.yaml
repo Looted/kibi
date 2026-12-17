@@ -58266,32 +58266,6 @@ symbols:
         target: TEST-check-changed-base-range
       - type: implements
         target: REQ-kibi-check-changed-base-ref-kb
-  - id: SYM-base-unowned-already-unowned-at-base
-    title: alreadyUnownedAtBase
-    sourceFile: packages/cli/src/traceability/base-unowned.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-17T15:49:16.455Z
-    relationships:
-      - type: covered_by
-        target: TEST-check-changed-base-range
-      - type: implements
-        target: REQ-kibi-check-changed-base-ref-kb
-  - id: SYM-base-unowned-owned-symbol-titles
-    title: ownedSymbolTitles
-    sourceFile: packages/cli/src/traceability/base-unowned.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-17T15:49:18.017Z
-    relationships:
-      - type: covered_by
-        target: TEST-check-changed-base-range
-      - type: implements
-        target: REQ-kibi-check-changed-base-ref-kb
   - id: SYM-test-check-changed-base-range
     title: changed base range suite
     status: active

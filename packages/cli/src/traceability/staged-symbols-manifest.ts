@@ -505,11 +505,6 @@ export function assessStagedSymbolsManifest(options: {
   readBaseFile?: (filePath: string) => string | null;
   analyzeSource?: (filePath: string, content: string) => SourceAnalysisResult;
   baseSource?: StagedSymbolsBaseSource;
-  /**
-   * A declaration the base version already had without a record stays
-   * inherited when the commit edits it (a commit range's staged diff).
-   */
-  inheritUnrecorded?: boolean;
 }): StagedSymbolsManifestAssessment {
   const { sourceFiles, stagedFiles, symbolsManifestPath } = options;
   const paths = resolveRelativeManifestPaths(symbolsManifestPath);
@@ -588,19 +583,11 @@ export function assessStagedSymbolsManifest(options: {
         ))
           baseDeclarationTitles.add(symbol.title);
       }
-      const changed = declarationsInChange(before, {
-        analysis: afterAnalysis,
-        content: sourceFile.content ?? "",
-      });
-      if (options.inheritUnrecorded)
-        for (const symbol of expectedSymbols)
-          if (
-            baseDeclarationTitles.has(symbol.title) &&
-            !baseRecordTitles.has(symbol.title)
-          )
-            changed.delete(symbol.declaration);
       base = {
-        changed,
+        changed: declarationsInChange(before, {
+          analysis: afterAnalysis,
+          content: sourceFile.content ?? "",
+        }),
         baseDeclarationTitles,
         baseRecordTitles,
       };
