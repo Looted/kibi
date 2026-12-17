@@ -110,7 +110,9 @@ jobs:
           gdb -batch -ex run -ex bt --args "$BUILD_DIR"/relocated/bin/swipl --version 2>&1 | tail -25
           LD_DEBUG=init,libs "$BUILD_DIR"/relocated/bin/swipl --version 2>&1 | tail -30
           gdb -batch -ex run -ex "info sharedlibrary" -ex "x/6i \$pc" --args "$BUILD_DIR"/relocated/bin/swipl --version 2>&1 | tail -30
-          for f in "$BUILD_DIR"/relocated/lib/vendor/* "$BUILD_DIR"/relocated/lib/swipl/lib/x86_64-linux/libswipl.so*; do echo "== $f"; readelf -lW "$f" | grep -E "LOAD|RELRO|GNU_PROPERTY|NOTE" ; done
+          for f in "$BUILD_DIR"/relocated/lib/swipl/lib/x86_64-linux/rdf_db.so "$BUILD_DIR"/relocated/lib/swipl/lib/x86_64-linux/libswipl.so.11; do echo "== $f"; readelf -dW "$f" | grep -iE "RELR|FLAGS|INIT"; readelf -SW "$f" | grep -iE "relr|init_array|\.rela"; readelf -lW "$f" | grep -E "LOAD|RELRO"; done
+          LD_DEBUG=init "$BUILD_DIR"/relocated/bin/swipl -q -g "use_module(library('semweb/rdf_db')), halt(0)" 2>&1 | tail -6
+          gdb -batch -ex run -ex bt -ex "info sharedlibrary" --args "$BUILD_DIR"/relocated/bin/swipl -q -g "use_module(library('semweb/rdf_db')), halt(0)" 2>&1 | tail -30
           true
       - name: Record archive cache status
         if: success()
