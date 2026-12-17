@@ -643,3 +643,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a9da469995db
+  - type: covered_by
+    from: SYM-agent-core-decision-guard-firmeditnotice
+    to: TEST-codex-firm-edit-hold
+    created_at: 2026-12-17T23:00:17.692Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9186dfd2dd70
