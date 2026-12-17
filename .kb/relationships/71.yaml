@@ -601,3 +601,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e060c62dfb38
+  - type: implements
+    from: SYM-drivers-cleanup-all
+    to: REQ-one-host-event-script-run-against
+    created_at: 2026-12-17T16:25:39.424Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-61d67d89a965
+  - type: covered_by
+    from: SYM-drivers-cleanup-all
+    to: TEST-host-matrix-event-script
+    created_at: 2026-12-17T16:30:28.452Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-225e4c057db0

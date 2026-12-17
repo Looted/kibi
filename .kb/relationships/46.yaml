@@ -664,3 +664,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-22dc6347ef13
+  - type: validates
+    from: TEST-operation-kb-effect-registry
+    to: REQ-every-operation-spec-catalog-declare-required
+    created_at: 2026-12-17T16:18:13.291Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c4e7f18cabc8

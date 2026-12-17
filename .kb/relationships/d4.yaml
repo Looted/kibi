@@ -475,3 +475,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c3241a8cf4aa
+  - type: implements
+    from: SYM-host-plugin-install-host-plugin-skew
+    to: REQ-doctor-host-plugins-check-compare-installed
+    created_at: 2026-12-17T16:25:25.940Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3f81c0526600
+  - type: covered_by
+    from: SYM-host-plugin-install-host-plugin-skew
+    to: TEST-doctor-host-plugin-versions
+    created_at: 2026-12-17T16:30:48.041Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2989a43c8821

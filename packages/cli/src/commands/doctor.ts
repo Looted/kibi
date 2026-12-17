@@ -40,7 +40,9 @@ import {
 } from "../kibi-release.js";
 import { cliVersion, kibiPackageVersions } from "../package-versions.js";
 import {
+  CHECKED_PLUGIN_HOSTS,
   type HostPluginInstall,
+  UNCHECKED_PLUGIN_HOSTS,
   findHostPluginInstalls,
   hostPluginSkew,
   hostPluginUpgrade,
@@ -855,8 +857,9 @@ export function checkKibiRelease(
 
 /**
  * The host plugins that install themselves outside this CLI's packages
- * (OpenCode's plugin array and cache), against the versions the Kibi release
- * lists. A plugin older or newer than the CLI's release can read this CLI's
+ * (OpenCode's plugin array and cache, the Codex and Cursor plugin
+ * directories), against the versions the Kibi release lists. The hosts the
+ * release lists no plugin version for are named as not checked. A plugin older or newer than the CLI's release can read this CLI's
  * output wrongly or keep restarting the shared engine, so a mismatch is a
  * warning with the step that fixes it.
  */
@@ -872,6 +875,8 @@ export function checkHostPlugins(
   ),
 ): DoctorCheckResult {
   const details = {
+    checkedHosts: [...CHECKED_PLUGIN_HOSTS],
+    uncheckedHosts: [...UNCHECKED_PLUGIN_HOSTS],
     installed: installs.map(({ host, packageName, version, source }) => ({
       host,
       packageName,
@@ -879,24 +884,29 @@ export function checkHostPlugins(
       source,
     })),
   };
+  // The hosts the release lists no plugin version for are named in every
+  // answer, so a pass is never read as covering them.
+  const unchecked = `not version-checked: ${UNCHECKED_PLUGIN_HOSTS.join(", ")}`;
   if (installs.length === 0)
     return {
       passed: true,
-      message:
-        "No install found (the plugins of the other hosts are not version-checked)",
+      message: `No ${CHECKED_PLUGIN_HOSTS.join(", ")} plugin install found (${unchecked})`,
       details,
     };
+  const found = installs
+    .map((install) => `${install.host} ${install.version}`)
+    .join(", ");
   if (release === null)
     return {
       passed: true,
-      message: `${installs.map((install) => install.version).join(", ")} (no release manifest to compare with; the plugins of the other hosts are not version-checked)`,
+      message: `${found} (no release manifest to compare with; ${unchecked})`,
       details,
     };
   const skews = hostPluginSkew(release, installs);
   if (skews.length === 0)
     return {
       passed: true,
-      message: `Matches Kibi ${release.release} (the plugins of the other hosts are not version-checked)`,
+      message: `${found} match Kibi ${release.release} (${unchecked})`,
       details,
     };
   return {
@@ -905,9 +915,9 @@ export function checkHostPlugins(
     message: `Version skew for Kibi ${release.release}: ${skews
       .map(
         ({ install, listed }) =>
-          `${install.packageName} ${install.version} (${install.source === "pinned_entry" ? "pinned" : "installed"}; release lists ${listed})`,
+          `${install.host} ${install.packageName} ${install.version} (${install.source === "pinned_entry" ? "pinned" : "installed"}; release lists ${listed})`,
       )
-      .join(", ")}`,
+      .join(", ")} (${unchecked})`,
     remediation: skews.map(hostPluginUpgrade).join(" "),
     details: {
       ...details,

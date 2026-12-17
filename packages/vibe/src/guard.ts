@@ -40,8 +40,10 @@ import {
 import { firmEditReviewed } from "@getkibi/agent-core/firm-edit-review";
 import { parseHookInput } from "@getkibi/agent-core/hook-input";
 import {
+  KB_WRITING_OPERATIONS,
   canonicalKbToolName,
   effectiveKbOperation,
+  kbCallEffect,
 } from "@getkibi/agent-core/kb-mcp-tools";
 import {
   type EntitySummary,
@@ -271,7 +273,8 @@ function findRequirementFileById(workspaceRoot: string, id: string): string {
   return direct;
 }
 
-const GUARDED_KB_OPS = new Set(["kb_upsert", "kb_delete", "kb_apply_plan"]);
+/** The Kibi operations that write the knowledge base, from the catalog. */
+const GUARDED_KB_OPS: ReadonlySet<string> = new Set(KB_WRITING_OPERATIONS);
 
 function effectiveKbOp(
   toolName: string | undefined,
@@ -283,11 +286,12 @@ function effectiveKbOp(
 }
 
 function guardedRequirementIdsOfKbOp(kbOp: string, fields: Fields): string[] {
-  if (fields.dryRun === true) return [];
-  if (kbOp === "kb_upsert") {
-    return typeof fields.id === "string" && fields.id.trim() !== ""
-      ? [fields.id.trim()]
-      : [];
+  // A dry run, and a supersede that only returns its plan, write nothing.
+  if (kbCallEffect(kbOp, fields) === "read") return [];
+  if (kbOp === "kb_supersede") {
+    return [fields.from, fields.to].flatMap((id) =>
+      typeof id === "string" && id.trim() !== "" ? [id.trim()] : [],
+    );
   }
   if (kbOp === "kb_delete") {
     const ids: string[] = [];
@@ -328,7 +332,10 @@ function guardedRequirementIdsOfKbOp(kbOp: string, fields: Fields): string[] {
     collect(plan.requirements);
     return [...ids];
   }
-  return [];
+  // kb_upsert and kb_record name the one entity they write by id.
+  return typeof fields.id === "string" && fields.id.trim() !== ""
+    ? [fields.id.trim()]
+    : [];
 }
 
 function committedKibiLevel(workspaceRoot: string): {

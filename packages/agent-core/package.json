@@ -46,6 +46,10 @@
       "types": "./dist/hook-usage-log.d.ts",
       "default": "./dist/hook-usage-log.js"
     },
+    "./operation-registry": {
+      "types": "./dist/operation-registry.generated.d.ts",
+      "default": "./dist/operation-registry.generated.js"
+    },
     "./kb-mcp-tools": {
       "types": "./dist/kb-mcp-tools.d.ts",
       "default": "./dist/kb-mcp-tools.js"

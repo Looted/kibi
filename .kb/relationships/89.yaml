@@ -538,3 +538,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-34228574e15c
+  - type: constrains
+    from: REQ-every-operation-spec-catalog-declare-required
+    to: FACT-SUBJ-kibi-agent-hooks-kb-write-count
+    created_at: 2026-12-17T16:15:59.789Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d6db5bb51070
+  - type: requires_property
+    from: REQ-every-operation-spec-catalog-declare-required
+    to: FACT-PROP-EA4CEF83E2E51151
+    created_at: 2026-12-17T16:15:59.820Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-23769f39efdf

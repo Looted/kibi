@@ -58029,6 +58029,8 @@ symbols:
         target: TEST-doctor-host-plugin-check-wording
       - type: implements
         target: REQ-cli-doctor
+      - type: implements
+        target: REQ-doctor-host-plugins-check-compare-installed
   - id: SYM-test-engine-stop-unresponsive
     title: Engine client stop suite
     status: active
@@ -58240,3 +58242,489 @@ symbols:
         target: TEST-mcp-launcher-routes-without-workspace
       - type: implements
         target: REQ-kibi-mcp-server-started-without-workspace
+  - id: SYM-types-operation-spec
+    title: OperationSpec
+    sourceFile: packages/cli/src/public/operations/types.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:05:27.643Z
+    relationships:
+      - type: covered_by
+        target: TEST-operation-kb-effect-registry
+      - type: implements
+        target: REQ-every-operation-spec-catalog-declare-required
+  - id: SYM-kb-mcp-tools-host-kb-effect
+    title: hostKbEffect
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:05:29.118Z
+    relationships:
+      - type: covered_by
+        target: TEST-operation-kb-effect-registry
+      - type: implements
+        target: REQ-every-operation-spec-catalog-declare-required
+  - id: SYM-kb-mcp-tools-kb-call-effect
+    title: kbCallEffect
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:05:30.508Z
+    relationships:
+      - type: covered_by
+        target: TEST-operation-kb-effect-registry
+      - type: implements
+        target: REQ-every-operation-spec-catalog-declare-required
+  - id: SYM-host-plugin-install-listed-plugin-version
+    title: listedPluginVersion
+    sourceFile: packages/cli/src/plugins/host-plugin-install.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:06:17.901Z
+    relationships:
+      - type: covered_by
+        target: TEST-doctor-host-plugin-versions
+      - type: implements
+        target: REQ-doctor-host-plugins-check-compare-installed
+  - id: SYM-capabilities-host-capabilities
+    title: HOST_CAPABILITIES
+    sourceFile: test/host-matrix/capabilities.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:07:04.277Z
+    relationships:
+      - type: covered_by
+        target: TEST-host-matrix-event-script
+      - type: implements
+        target: REQ-one-host-event-script-run-against
+  - id: SYM-bash-command-shell-tool-names
+    title: SHELL_TOOL_NAMES
+    status: active
+    sourceFile: packages/agent-core/src/bash-command.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:23:32.766Z
+  - id: SYM-kb-mcp-tools-requirement-writing-operations
+    title: REQUIREMENT_WRITING_OPERATIONS
+    status: active
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:23:35.732Z
+  - id: SYM-kb-mcp-tools-kb-writing-operations
+    title: KB_WRITING_OPERATIONS
+    status: active
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:23:38.650Z
+  - id: SYM-kb-mcp-tools-requirement-writing-cli-routes
+    title: REQUIREMENT_WRITING_CLI_ROUTES
+    status: active
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:23:41.690Z
+  - id: SYM-kb-mcp-tools-kb-mcp-tool-call
+    title: KbMcpToolCall
+    status: active
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:23:44.812Z
+  - id: SYM-operation-registry-generated-kb-effect
+    title: KbEffect
+    status: active
+    sourceFile: packages/agent-core/src/operation-registry.generated.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:23:47.680Z
+  - id: SYM-operation-registry-generated-operation-registry-entry
+    title: OperationRegistryEntry
+    status: active
+    sourceFile: packages/agent-core/src/operation-registry.generated.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:23:50.950Z
+  - id: SYM-operation-registry-generated-operation-registry
+    title: OPERATION_REGISTRY
+    status: active
+    sourceFile: packages/agent-core/src/operation-registry.generated.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:23:53.774Z
+  - id: SYM-src-kb-tools-kb-usage
+    title: KbUsage
+    status: active
+    sourceFile: packages/claude/src/kb-tools.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:23:56.602Z
+  - id: SYM-host-plugin-install-checked-plugin-hosts
+    title: CHECKED_PLUGIN_HOSTS
+    status: active
+    sourceFile: packages/cli/src/plugins/host-plugin-install.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:23:59.384Z
+  - id: SYM-host-plugin-install-checked-plugin-host
+    title: CheckedPluginHost
+    status: active
+    sourceFile: packages/cli/src/plugins/host-plugin-install.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:02.775Z
+  - id: SYM-host-plugin-install-unchecked-plugin-hosts
+    title: UNCHECKED_PLUGIN_HOSTS
+    status: active
+    sourceFile: packages/cli/src/plugins/host-plugin-install.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:05.924Z
+  - id: SYM-host-plugin-install-host-plugin-source
+    title: HostPluginSource
+    status: active
+    sourceFile: packages/cli/src/plugins/host-plugin-install.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:08.988Z
+  - id: SYM-host-plugin-install-host-plugin-install
+    title: HostPluginInstall
+    status: active
+    sourceFile: packages/cli/src/plugins/host-plugin-install.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:11.731Z
+  - id: SYM-composite-skills-spec
+    title: skillsSpec
+    status: active
+    sourceFile: packages/cli/src/public/operations/specs/composite.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:14.526Z
+  - id: SYM-composite-model-spec
+    title: modelSpec
+    status: active
+    sourceFile: packages/cli/src/public/operations/specs/composite.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:17.284Z
+  - id: SYM-proof-ingest-proof-spec
+    title: ingestProofSpec
+    status: active
+    sourceFile: packages/cli/src/public/operations/specs/proof.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:20.449Z
+  - id: SYM-supersede-supersede-spec
+    title: supersedeSpec
+    status: active
+    sourceFile: packages/cli/src/public/operations/specs/supersede.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:23.158Z
+  - id: SYM-types-operation-kb-effect
+    title: OperationKbEffect
+    status: active
+    sourceFile: packages/cli/src/public/operations/types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:26.209Z
+  - id: SYM-kb-freshness-state-kb-freshness-evidence-store
+    title: KbFreshnessEvidenceStore
+    status: active
+    sourceFile: packages/opencode/src/kb-freshness-state.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:29.169Z
+  - id: SYM-smart-enforcement-events-kibi-event-env
+    title: KibiEventEnv
+    status: active
+    sourceFile: packages/opencode/src/smart-enforcement-events.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:32.193Z
+  - id: SYM-capabilities-host-events
+    title: HOST_EVENTS
+    status: active
+    sourceFile: test/host-matrix/capabilities.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:35.557Z
+  - id: SYM-capabilities-host-event
+    title: HostEvent
+    status: active
+    sourceFile: test/host-matrix/capabilities.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:38.916Z
+  - id: SYM-capabilities-host-name
+    title: HostName
+    status: active
+    sourceFile: test/host-matrix/capabilities.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:42.849Z
+  - id: SYM-capabilities-event-support
+    title: EventSupport
+    status: active
+    sourceFile: test/host-matrix/capabilities.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:46.568Z
+  - id: SYM-capabilities-shared-with-entry
+    title: SHARED_WITH_ENTRY
+    status: active
+    sourceFile: test/host-matrix/capabilities.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:49.902Z
+  - id: SYM-drivers-host-session
+    title: HostSession
+    status: active
+    sourceFile: test/host-matrix/drivers.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:53.245Z
+  - id: SYM-drivers-firm-file
+    title: FIRM_FILE
+    status: active
+    sourceFile: test/host-matrix/drivers.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:56.192Z
+  - id: SYM-drivers-source-file
+    title: SOURCE_FILE
+    status: active
+    sourceFile: test/host-matrix/drivers.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:58.943Z
+  - id: SYM-drivers-bundle-hosts
+    title: BUNDLE_HOSTS
+    status: active
+    sourceFile: test/host-matrix/drivers.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:01.822Z
+  - id: SYM-kb-mcp-tools-kb-effect-of
+    title: kbEffectOf
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:08.438Z
+    relationships:
+      - type: covered_by
+        target: TEST-operation-kb-effect-registry
+      - type: implements
+        target: REQ-every-operation-spec-catalog-declare-required
+  - id: SYM-kb-mcp-tools-is-kb-write-operation
+    title: isKbWriteOperation
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:10.118Z
+    relationships:
+      - type: covered_by
+        target: TEST-operation-kb-effect-registry
+      - type: implements
+        target: REQ-every-operation-spec-catalog-declare-required
+  - id: SYM-kb-mcp-tools-is-requirement-writing-operation
+    title: isRequirementWritingOperation
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:11.546Z
+    relationships:
+      - type: covered_by
+        target: TEST-operation-kb-effect-registry
+      - type: implements
+        target: REQ-every-operation-spec-catalog-declare-required
+  - id: SYM-kb-mcp-tools-kibi-cli-operation
+    title: kibiCliOperation
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:12.794Z
+    relationships:
+      - type: covered_by
+        target: TEST-operation-kb-effect-registry
+      - type: implements
+        target: REQ-every-operation-spec-catalog-declare-required
+  - id: SYM-kb-mcp-tools-kibi-cli-effect
+    title: kibiCliEffect
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:14.474Z
+    relationships:
+      - type: covered_by
+        target: TEST-operation-kb-effect-registry
+      - type: implements
+        target: REQ-every-operation-spec-catalog-declare-required
+  - id: SYM-kb-mcp-tools-host-kb-operation
+    title: hostKbOperation
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:15.804Z
+    relationships:
+      - type: covered_by
+        target: TEST-operation-kb-effect-registry
+      - type: implements
+        target: REQ-every-operation-spec-catalog-declare-required
+  - id: SYM-host-plugin-install-find-host-plugin-installs
+    title: findHostPluginInstalls
+    sourceFile: packages/cli/src/plugins/host-plugin-install.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:22.430Z
+    relationships:
+      - type: covered_by
+        target: TEST-doctor-host-plugin-versions
+      - type: implements
+        target: REQ-doctor-host-plugins-check-compare-installed
+  - id: SYM-host-plugin-install-host-plugin-skew
+    title: hostPluginSkew
+    sourceFile: packages/cli/src/plugins/host-plugin-install.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:24.840Z
+    relationships:
+      - type: covered_by
+        target: TEST-doctor-host-plugin-versions
+      - type: implements
+        target: REQ-doctor-host-plugins-check-compare-installed
+  - id: SYM-host-plugin-install-host-plugin-upgrade
+    title: hostPluginUpgrade
+    sourceFile: packages/cli/src/plugins/host-plugin-install.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:26.499Z
+    relationships:
+      - type: covered_by
+        target: TEST-doctor-host-plugin-versions
+      - type: implements
+        target: REQ-doctor-host-plugins-check-compare-installed
+  - id: SYM-kibi-skills-skill-directory-source
+    title: skillDirectorySource
+    sourceFile: packages/opencode/src/kibi-skills.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:32.722Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-registers-bundled-skills
+      - type: implements
+        target: REQ-opencode-registers-bundled-skills
+  - id: SYM-drivers-cleanup-all
+    title: cleanupAll
+    sourceFile: test/host-matrix/drivers.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:38.585Z
+    relationships:
+      - type: covered_by
+        target: TEST-host-matrix-event-script
+      - type: implements
+        target: REQ-one-host-event-script-run-against
+  - id: SYM-drivers-create-workspace
+    title: createWorkspace
+    sourceFile: test/host-matrix/drivers.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:39.986Z
+    relationships:
+      - type: covered_by
+        target: TEST-host-matrix-event-script
+      - type: implements
+        target: REQ-one-host-event-script-run-against
+  - id: SYM-drivers-open-bundle-session
+    title: openBundleSession
+    sourceFile: test/host-matrix/drivers.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:41.263Z
+    relationships:
+      - type: covered_by
+        target: TEST-host-matrix-event-script
+      - type: implements
+        target: REQ-one-host-event-script-run-against
+  - id: SYM-opencode-driver-open-open-code-session
+    title: openOpenCodeSession
+    sourceFile: test/host-matrix/opencode-driver.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:42.338Z
+    relationships:
+      - type: covered_by
+        target: TEST-host-matrix-event-script
+      - type: implements
+        target: REQ-one-host-event-script-run-against

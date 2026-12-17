@@ -517,3 +517,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3737c1da6493
+  - type: implements
+    from: SYM-kb-mcp-tools-host-kb-operation
+    to: REQ-every-operation-spec-catalog-declare-required
+    created_at: 2026-12-17T16:25:16.811Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8e53b36813ca
+  - type: covered_by
+    from: SYM-kb-mcp-tools-host-kb-operation
+    to: TEST-operation-kb-effect-registry
+    created_at: 2026-12-17T16:30:55.813Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f6a0b328f2d3

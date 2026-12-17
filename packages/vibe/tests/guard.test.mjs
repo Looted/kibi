@@ -846,3 +846,54 @@ test("postEditNote catches post-tool kibi init --level and kb_delete ids", () =>
     ws.cleanup();
   }
 });
+
+test("postEditNote guards the requirements an applied kb_supersede replaces, not a plan-only call", () => {
+  const ws = workspace();
+  try {
+    const reqPath = join(ws.root, ".kb/requirements/REQ-old.md");
+    writeFileSync(
+      reqPath,
+      "---\nid: REQ-old\ntitle: Old\nstatus: open\nrequired_evidence: tested\n---\nBody.\n",
+    );
+    execFileSync("git", ["init", "-q"], { cwd: ws.root });
+    execFileSync("git", ["add", "."], { cwd: ws.root });
+    execFileSync(
+      "git",
+      [
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@example.com",
+        "commit",
+        "-qm",
+        "init",
+      ],
+      { cwd: ws.root },
+    );
+    rmSync(reqPath);
+    const call = (toolInput) =>
+      postEditNote(
+        ws.root,
+        {
+          hook_event_name: "post_tool",
+          session_id: "s-sup",
+          cwd: ws.root,
+          tool_name: "mcp_kibi.kb_supersede",
+          tool_input: toolInput,
+          tool_status: "success",
+        },
+        ws.env,
+      );
+    assert.equal(call({ from: "REQ-old", to: "REQ-new" }), undefined);
+    assert.match(
+      call({ from: "REQ-old", to: "REQ-new", approvedPlanHash: "abc" }) ?? "",
+      /REQ-old/,
+    );
+    assert.equal(
+      call({ from: " ", to: 3, approvedPlanHash: "abc" }),
+      undefined,
+    );
+  } finally {
+    ws.cleanup();
+  }
+});

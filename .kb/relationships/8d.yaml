@@ -853,3 +853,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-dc20ae0ee18d
+  - type: implements
+    from: SYM-host-plugin-install-find-host-plugin-installs
+    to: REQ-doctor-host-plugins-check-compare-installed
+    created_at: 2026-12-17T16:25:23.851Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-54934382b12b
+  - type: covered_by
+    from: SYM-host-plugin-install-find-host-plugin-installs
+    to: TEST-doctor-host-plugin-versions
+    created_at: 2026-12-17T16:30:43.999Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7e6bafda97d9

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import type { Config, SkillV2DirectorySource } from "@opencode-ai/sdk/v2";
 
 /**
  * Registers Kibi's bundled skills (kibi-usage, kibi-decisions, ...) as native
@@ -22,6 +23,14 @@ export function bundledSkillsDirectory(
   return fs.existsSync(directory) ? directory : undefined;
 }
 
+/**
+ * The `skills` setting as OpenCode's configuration types it. Every value this
+ * module writes is declared with it, so a shape the SDK does not have fails
+ * the type check rather than a user's OpenCode (the setting was once written
+ * as a list, which OpenCode does not read).
+ */
+type SkillsSetting = NonNullable<Config["skills"]>;
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
@@ -31,7 +40,10 @@ export function skillDirectorySource(directory: string): {
   readonly type: "directory";
   readonly path: string;
 } {
-  return { type: "directory", path: directory };
+  return {
+    type: "directory",
+    path: directory,
+  } satisfies SkillV2DirectorySource;
 }
 
 /**
@@ -47,16 +59,22 @@ export function registerKibiSkills(
   if (directory === undefined || !isRecord(configInput)) return false;
   const existing = configInput.skills;
   if (existing === undefined) {
-    configInput.skills = { paths: [directory] };
+    const created: SkillsSetting = { paths: [directory] };
+    configInput.skills = created;
     return true;
   }
   if (
     isRecord(existing) &&
     (existing.paths === undefined || Array.isArray(existing.paths))
   ) {
-    const paths = (existing.paths ?? []) as unknown[];
-    if (!paths.includes(directory))
-      configInput.skills = { ...existing, paths: [...paths, directory] };
+    const paths = (existing.paths ?? []) as string[];
+    if (!paths.includes(directory)) {
+      const extended: SkillsSetting = {
+        ...(existing as SkillsSetting),
+        paths: [...paths, directory],
+      };
+      configInput.skills = extended;
+    }
     return true;
   }
   return false;

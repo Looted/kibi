@@ -131,6 +131,7 @@ export const skillsListSpec = {
   businessInputSchema: { type: "object", properties: {} },
   requiresProlog: false,
   effects: ["local-read"],
+  kbEffect: "read",
   execute: executeSkillsList,
 } as const satisfies OperationSpec;
 
@@ -151,6 +152,7 @@ export const skillsLoadSpec = {
   },
   requiresProlog: false,
   effects: ["local-read"],
+  kbEffect: "read",
   execute: executeSkillsLoad,
 } as const satisfies OperationSpec;
 
@@ -176,5 +178,6 @@ export const skillsReadSpec = {
   },
   requiresProlog: false,
   effects: ["local-read"],
+  kbEffect: "read",
   execute: executeSkillsRead,
 } as const satisfies OperationSpec;

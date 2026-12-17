@@ -110,5 +110,6 @@ export const checkSpec = {
   },
   requiresProlog: true,
   effects: ["kb-read", "workspace-read"],
+  kbEffect: "read",
   execute: executeCheck,
 } as const satisfies OperationSpec;

@@ -46,6 +46,7 @@ import {
   readPackageVersion,
 } from "@getkibi/agent-core/hook-usage-log";
 import {
+  hostKbEffect,
   isKibiMcpToolName,
   stampKibiWorkspace,
 } from "@getkibi/agent-core/kb-mcp-tools";
@@ -731,6 +732,7 @@ export async function runHook(
         if (kbToolCall) {
           recordKbMcpTool(stateDir, kbToolCall.toolName, {
             impactCheckRun: kbToolCall.impactCheckRun,
+            effect: kbToolCall.effect,
             sourceFiles: kbToolCall.sourceFiles,
           });
         }
@@ -769,12 +771,12 @@ export async function runHook(
             if (parts.length > 0) shellNote = parts.join("\n\n");
           }
         }
-        // An MCP call is judged by its parsed name, under which a dry-run
-        // upsert is a validation; other calls by the CLI route they ran.
-        const kbOperation = kbToolCall
-          ? kbToolCall.toolName
-          : kbUsageTrace(input.toolName, input.toolInput)?.kbOperation;
-        if (kbOperation === "kb_upsert") {
+        // A call is judged by what the catalog says its operation writes: a
+        // dry run writes nothing, and a shell command is judged by the CLI
+        // route it ran.
+        if (
+          hostKbEffect(input.toolName, input.toolInput) === "writes-requirement"
+        ) {
           markDecisionFlag(session, "kb-recorded");
           if (isRequirementUpsert(input.toolInput)) {
             markDecisionFlag(session, "requirement-recorded");

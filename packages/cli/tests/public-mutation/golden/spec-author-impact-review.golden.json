@@ -1,4 +1,5 @@
 {
+  "kbEffect": "writes-kb",
   "name": "kb_author_impact_review",
   "cliName": "author-impact-review",
   "description": "Write .kibi/impact-review.json for the staged snapshot from your per-file decisions. Kibi captures the evidence itself, keeps an earlier decision only while its file and requirements are unchanged, validates the whole record and writes it atomically. Pass scopeFingerprint from kb_prepare_impact_review. It does not stage the record, decide for you or prove anything; the record schema is the kibi-commit-review skill's impact-review.schema.json resource.",

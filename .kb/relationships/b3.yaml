@@ -629,3 +629,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-99c71ef9e7e0
+  - type: constrains
+    from: REQ-one-host-event-script-run-against
+    to: FACT-SUBJ-REQ-ROOT-SUITE-BATCH-DIAGNOSTICS
+    created_at: 2026-12-17T16:16:11.775Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-62a4e133d556
+  - type: requires_property
+    from: REQ-one-host-event-script-run-against
+    to: FACT-PROP-46972306E9E6BF52
+    created_at: 2026-12-17T16:16:11.798Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f42092cde069

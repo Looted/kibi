@@ -580,3 +580,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cbf60a4b7514
+  - type: implements
+    from: SYM-doctor-check-host-plugins
+    to: REQ-doctor-host-plugins-check-compare-installed
+    created_at: 2026-12-17T16:06:20.348Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b1eac13dcfba

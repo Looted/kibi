@@ -4,10 +4,11 @@
   "sourceFile": "packages/codex/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "Only updated workspace import specifier from kibi-agent-core to @getkibi/agent-core and sorted imports; hook behavior is unchanged.",
+  "note": "The hook still only adds reminders and asks to continue at Stop and writes nothing to .kb; only the write test reads the effect class instead of a tool-name literal.",
   "statementHash": "sha256:65c8862d5e46a0935a1bf3470846f47e0fa2bbe9054cb0116a208766de2dbf10",
-  "codeHash": "sha256:513bc27e3c36b2d190f241e35a94e4636a211e7e656500e9aec440980d977044",
+  "codeHash": "sha256:14fe4ab24f35ec4a0ba14d33304fab6519bcc14847bff1a88fee42fd54c9a343",
   "startLine": 1,
-  "endLine": 945,
-  "recordedAt": "2026-12-07T21:45:27.165Z"
+  "endLine": 948,
+  "stripFrom": 948,
+  "recordedAt": "2026-12-17T16:22:09.609Z"
 }

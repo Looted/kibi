@@ -87,5 +87,6 @@ export const recordSpec = {
   inputRecovery: recordInputRecovery,
   requiresProlog: true,
   effects: ["kb-write", "workspace-write"],
+  kbEffect: "writes-requirement",
   execute: executeRecord,
 } as const satisfies OperationSpec<RecordInput, RecordPayload>;
