@@ -6,7 +6,11 @@ import { createDecisionHooks } from "../src/decision-hooks";
 import pluginDefinition from "../src/index";
 import { bundledSkillsDirectory } from "../src/kibi-skills";
 import { markV1Loaded, resetV1Loaded } from "../src/load-state";
-import { _setConsoleError } from "../src/logger";
+import {
+  _setConsoleError,
+  operationalLogFile,
+  setLogFile,
+} from "../src/logger";
 import {
   KIBI_OPENCODE_PLUGIN_ID,
   type V2CommandDefinition,
@@ -18,9 +22,12 @@ import {
   commandText,
   createPluginDefinition,
   createV2Setup,
+  createWriteTracker,
   extractPatchFileOperations,
   legacyEventsFromToolExecution,
   legacyInputFromV2Context,
+  missingV2Domains,
+  registerSessionDecisionBridge,
   registerSkills,
 } from "../src/opencode-v2";
 import kibiOpencodePlugin from "../src/plugin";
@@ -106,13 +113,18 @@ describe("legacyInputFromV2Context", () => {
     expect(legacyInputFromV2Context(context)).toEqual({
       worktree: "/repo",
       directory: "/repo/app",
+      sendPrompt: expect.any(Function),
     });
   });
 
   test("falls back to the location directory without project info", () => {
     expect(
       legacyInputFromV2Context({ location: { directory: "/solo" } }),
-    ).toEqual({ worktree: "/solo", directory: "/solo" });
+    ).toEqual({
+      worktree: "/solo",
+      directory: "/solo",
+      sendPrompt: expect.any(Function),
+    });
   });
 });
 
@@ -252,7 +264,11 @@ describe("createV2Setup", () => {
     });
     const { context, registered } = fakeContext();
     await setup(context);
-    expect(seen).toEqual({ worktree: "/repo", directory: "/repo/app" });
+    expect(seen).toEqual({
+      worktree: "/repo",
+      directory: "/repo/app",
+      sendPrompt: expect.any(Function),
+    });
     expect(registered.context).toBeUndefined();
     expect(registered.tool).toBeUndefined();
     expect(registered.commands).toEqual([]);
@@ -488,15 +504,23 @@ describe("createV2Setup", () => {
       logged.push(args);
     });
     try {
-      await createV2Setup(async () => hooks)(broken);
+      await createV2Setup(
+        async () => hooks,
+        () => false,
+      )(broken);
     } finally {
       _setConsoleError(null);
     }
     expect(typeof registered.tool).toBe("function");
-    expect(logged).toHaveLength(1);
     expect(String(logged[0]?.[1])).toContain(
       "OpenCode v2 session.context registration failed",
     );
+    // The idle hook is refused too, and the one notice says so.
+    expect(logged.map((line) => String(line[1]))).toEqual([
+      expect.stringContaining("session.context registration failed"),
+      expect.stringContaining("session.experimental.idle registration failed"),
+      expect.stringContaining("the idle hook (the record-or-signoff"),
+    ]);
   });
 
   test("cleanup disposes every registration", async () => {
@@ -509,9 +533,18 @@ describe("createV2Setup", () => {
       },
     };
     const { context, registered } = fakeContext();
-    const cleanup = await createV2Setup(async () => hooks)(context);
+    const cleanup = await createV2Setup(
+      async () => hooks,
+      () => false,
+    )(context);
     await cleanup();
-    expect(registered.disposed.sort()).toEqual(["command", "session", "tool"]);
+    expect(registered.disposed.sort()).toEqual([
+      "command",
+      "session",
+      "session",
+      "tool",
+      "tool.before",
+    ]);
   });
 });
 
@@ -1027,6 +1060,7 @@ describe("OpenCode v2 as the released plugin API offers it", () => {
       expect(notices).toHaveLength(1);
       expect(notices[0]).toContain("tool before/after hooks");
       expect(notices[0]).toContain("prompt and idle hooks");
+      expect(notices[0]).toContain(operationalLogFile());
       await cleanup();
     } finally {
       _setConsoleError(null);
@@ -1055,6 +1089,7 @@ describe("OpenCode v2 as the released plugin API offers it", () => {
     expect(legacyInputFromV2Context({} as V2PluginContext)).toEqual({
       directory: process.cwd(),
       worktree: process.cwd(),
+      sendPrompt: expect.any(Function),
     });
   });
 
@@ -1072,6 +1107,387 @@ describe("OpenCode v2 as the released plugin API offers it", () => {
       await createV2Setup(guide)({} as V2PluginContext);
     } finally {
       _setConsoleError(null);
+    }
+  });
+});
+
+/** A setup as OpenCode 2.x runs it: no v1 entry loaded in the process. */
+const setupFresh = (plugin: Parameters<typeof createV2Setup>[0]) =>
+  createV2Setup(plugin, () => false);
+
+describe("OpenCode v2 session hooks carry the v1 decision behaviour", () => {
+  type SessionHookName = "context" | "prompt" | "experimental.idle";
+  function sessionContext(options: {
+    refuse?: SessionHookName[];
+    synthetic?: boolean;
+    withPrompt?: boolean;
+  }) {
+    const callbacks = new Map<string, (input: never) => Promise<void> | void>();
+    const sent: Array<{ via: string; sessionID: string; text: string }> = [];
+    const disposed: string[] = [];
+    const context: V2PluginContext = {
+      location: { directory: "/repo" },
+      session: {
+        hook: (async (name: SessionHookName, callback: never) => {
+          if (options.refuse?.includes(name)) throw new Error("unknown hook");
+          callbacks.set(name, callback);
+          return { dispose: () => void disposed.push(name) };
+        }) as NonNullable<V2PluginContext["session"]>["hook"],
+        ...(options.synthetic
+          ? {
+              synthetic: async (input: { sessionID: string; text: string }) => {
+                sent.push({ via: "synthetic", ...input });
+              },
+            }
+          : {}),
+        ...(options.withPrompt
+          ? {
+              prompt: async (input: { sessionID: string; text: string }) => {
+                sent.push({ via: "prompt", ...input });
+              },
+            }
+          : {}),
+      },
+    };
+    return { context, callbacks, sent, disposed };
+  }
+
+  function recordingHooks() {
+    const messages: unknown[] = [];
+    const events: unknown[] = [];
+    const hooks: Hooks = {
+      "chat.message": async (message, output) => {
+        messages.push({ message, parts: output?.parts });
+      },
+      event: async ({ event }) => {
+        events.push(event);
+      },
+    };
+    return { hooks, messages, events };
+  }
+
+  test("the admitted prompt reaches chat.message as a text part", async () => {
+    const { context, callbacks } = sessionContext({});
+    const { hooks, messages } = recordingHooks();
+    await setupFresh(async () => hooks)(context);
+    await (callbacks.get("prompt") as (input: unknown) => Promise<void>)({
+      sessionID: "ses_1",
+      messageID: "msg_1",
+      prompt: { text: "Totals must not be rounded", files: [] },
+      delivery: "steer",
+    });
+    expect(messages).toEqual([
+      {
+        message: { sessionID: "ses_1" },
+        parts: [{ type: "text", text: "Totals must not be rounded" }],
+      },
+    ]);
+  });
+
+  test("a prompt without text reaches chat.message as an empty text part", async () => {
+    const { context, callbacks } = sessionContext({});
+    const { hooks, messages } = recordingHooks();
+    await setupFresh(async () => hooks)(context);
+    await (callbacks.get("prompt") as (input: unknown) => Promise<void>)({
+      sessionID: "ses_1",
+    });
+    expect(messages).toEqual([
+      { message: { sessionID: "ses_1" }, parts: [{ type: "text", text: "" }] },
+    ]);
+  });
+
+  test("the idle hook reaches the event hook as session.idle, and waits while background work runs", async () => {
+    const { context, callbacks } = sessionContext({});
+    const { hooks, events } = recordingHooks();
+    await setupFresh(async () => hooks)(context);
+    const idle = callbacks.get("experimental.idle") as (
+      input: unknown,
+    ) => Promise<void>;
+    await idle({
+      sessionID: "ses_1",
+      background: [{ kind: "shell", sessionID: "ses_1" }],
+    });
+    expect(events).toEqual([]);
+    await idle({ sessionID: "ses_1", background: [] });
+    await idle({ sessionID: "ses_2" });
+    expect(events).toEqual([
+      { type: "session.idle", properties: { sessionID: "ses_1" } },
+      { type: "session.idle", properties: { sessionID: "ses_2" } },
+    ]);
+  });
+
+  test("a throwing decision hook is reported, not raised into the host", async () => {
+    const { context, callbacks } = sessionContext({});
+    const lines: string[] = [];
+    _setConsoleError((...args: unknown[]) => void lines.push(args.join(" ")));
+    try {
+      await setupFresh(async () => ({
+        "chat.message": async () => {
+          throw new Error("capture broke");
+        },
+      }))(context);
+      await (callbacks.get("prompt") as (input: unknown) => Promise<void>)({
+        sessionID: "s",
+      });
+    } finally {
+      _setConsoleError(null);
+    }
+    expect(lines.join("\n")).toContain(
+      "OpenCode v2 session.prompt hook failed",
+    );
+  });
+
+  test("a plugin without decision hooks registers neither session hook", async () => {
+    const { context, callbacks } = sessionContext({});
+    await setupFresh(async () => ({}))(context);
+    expect([...callbacks.keys()]).toEqual([]);
+  });
+
+  test("the v1 entry loaded in the process keeps the decisions on the v1 hooks", async () => {
+    markV1Loaded();
+    try {
+      const { context, callbacks } = sessionContext({});
+      const { hooks } = recordingHooks();
+      await createV2Setup(async () => hooks)(context);
+      expect([...callbacks.keys()]).toEqual([]);
+    } finally {
+      resetV1Loaded();
+    }
+  });
+
+  test("a hook this OpenCode refuses is named in the notice", async () => {
+    const lines: string[] = [];
+    _setConsoleError((...args: unknown[]) => void lines.push(args.join(" ")));
+    try {
+      const { context, callbacks } = sessionContext({
+        refuse: ["experimental.idle"],
+      });
+      const { hooks } = recordingHooks();
+      await setupFresh(async () => hooks)(context);
+      expect([...callbacks.keys()]).toEqual(["prompt"]);
+    } finally {
+      _setConsoleError(null);
+    }
+    const notice = lines.find((line) => line.includes("v2 plugin API"));
+    expect(notice).toContain("the idle hook (the record-or-signoff reminders)");
+    expect(notice).not.toContain("the prompt hook");
+    expect(notice).not.toContain("prompt and idle hooks");
+  });
+
+  test("a refused prompt hook is named in the notice", () => {
+    const { context } = fakeContext();
+    expect(missingV2Domains(context, ["prompt"])).toContain(
+      "the prompt hook (rule capture notes)",
+    );
+    expect(missingV2Domains(context)).toBeUndefined();
+  });
+
+  test("without a session domain the bridge registers nothing and refuses both hooks", async () => {
+    const { hooks } = recordingHooks();
+    const result = await registerSessionDecisionBridge({}, hooks);
+    expect(result).toEqual({
+      registrations: [],
+      unavailable: ["prompt", "experimental.idle"],
+    });
+  });
+
+  test("the follow-up message goes out as a synthetic message, else as a prompt, else nowhere", async () => {
+    for (const [options, via] of [
+      [{ synthetic: true, withPrompt: true }, "synthetic"],
+      [{ withPrompt: true }, "prompt"],
+      [{}, undefined],
+    ] as const) {
+      const { context, sent } = sessionContext(options);
+      const input = legacyInputFromV2Context(context);
+      await input.sendPrompt?.("ses_1", "remember to record");
+      expect(sent).toEqual(
+        via === undefined
+          ? []
+          : [{ via, sessionID: "ses_1", text: "remember to record" }],
+      );
+    }
+  });
+
+  test("the decision hooks' reminder reaches the session through the synthetic message", async () => {
+    const { context, sent } = sessionContext({ synthetic: true });
+    let seen: PluginInput | undefined;
+    await setupFresh(async (input) => {
+      seen = input;
+      return {};
+    })(context);
+    await seen?.sendPrompt?.("ses_1", "reminder");
+    expect(sent).toEqual([
+      { via: "synthetic", sessionID: "ses_1", text: "reminder" },
+    ]);
+  });
+});
+
+describe("OpenCode v2 write of a new file", () => {
+  const base = { sessionID: "s", id: "c1", input: { path: "src/new.ts" } };
+
+  test("the existence check made before the call decides, whatever the result says", () => {
+    const completed = {
+      ...base,
+      tool: "write",
+      status: "completed" as const,
+      result: { output: "Created file successfully: src/new.ts" },
+    };
+    expect(
+      legacyEventsFromToolExecution(completed, "/repo", false)[1]?.type,
+    ).toBe("file.created");
+    expect(
+      legacyEventsFromToolExecution(completed, "/repo", true)[1]?.type,
+    ).toBe("file.edited");
+  });
+
+  test("without a check, a 'Created file' output line or the existed flag says created", () => {
+    const withOutput = (output: unknown) =>
+      legacyEventsFromToolExecution(
+        {
+          ...base,
+          tool: "write",
+          status: "completed",
+          result: { output },
+        },
+        "/repo",
+      )[1]?.type;
+    expect(withOutput("Created file successfully: src/new.ts")).toBe(
+      "file.created",
+    );
+    expect(withOutput("Wrote file successfully: src/new.ts")).toBe(
+      "file.edited",
+    );
+    expect(withOutput({ existed: false })).toBe("file.created");
+    expect(withOutput(undefined)).toBe("file.edited");
+  });
+
+  test("a real write through the before and after hooks is created once and edited after", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-v2-write-"));
+    try {
+      fs.writeFileSync(path.join(root, "old.ts"), "x");
+      const events: Array<{ type: string; properties?: { file?: string } }> =
+        [];
+      const { context, registered } = fakeContext(root, root);
+      await setupFresh(async () => ({
+        event: async ({ event }) => void events.push(event as never),
+      }))(context);
+      const write = async (file: string, id?: string) => {
+        const call = {
+          tool: "write",
+          sessionID: "s",
+          ...(id ? { id } : {}),
+          input: { path: file },
+        };
+        await registered.toolBefore?.(call);
+        // The tool creates the file between the two hooks.
+        fs.writeFileSync(path.join(root, file), "y");
+        await registered.tool?.({
+          ...call,
+          status: "completed",
+          result: { output: "Wrote" },
+        });
+      };
+      await write("fresh.ts", "c1");
+      await write("old.ts", "c2");
+      await write("fresh2.ts");
+      await write("fresh.ts", "c3");
+      expect(
+        events
+          .filter((event) => event.type.startsWith("file."))
+          .map((event) => [
+            event.type,
+            path.basename(event.properties?.file ?? ""),
+          ]),
+      ).toEqual([
+        ["file.created", "fresh.ts"],
+        ["file.edited", "old.ts"],
+        ["file.created", "fresh2.ts"],
+        ["file.edited", "fresh.ts"],
+      ]);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  test("other tools, calls without a path and held calls leave no stale note", async () => {
+    const tracker = createWriteTracker("/repo");
+    const call = { sessionID: "s", id: "c", input: {} };
+    tracker.note({ ...call, tool: "edit", input: { path: "a" } });
+    expect(
+      tracker.take({
+        ...call,
+        tool: "edit",
+        input: { path: "a" },
+        status: "completed",
+      }),
+    ).toBeUndefined();
+    tracker.note({ ...call, tool: "write" });
+    expect(
+      tracker.take({ ...call, tool: "write", status: "completed" }),
+    ).toBeUndefined();
+    for (let n = 0; n < 300; n++) {
+      tracker.note({
+        sessionID: "s",
+        id: `held-${n}`,
+        tool: "write",
+        input: { filePath: `/nonexistent/${n}` },
+      });
+    }
+    const take = (n: number) =>
+      tracker.take({
+        sessionID: "s",
+        id: `held-${n}`,
+        tool: "write",
+        input: { filePath: `/nonexistent/${n}` },
+        status: "completed",
+      });
+    expect(take(0)).toBeUndefined();
+    expect(take(299)).toBe(false);
+  });
+
+  test("a before hook the plugin does not provide still lets the bridge note the file", async () => {
+    const { context, registered } = fakeContext();
+    await setupFresh(async () => ({ event: async () => {} }))(context);
+    await expect(
+      registered.toolBefore?.({
+        tool: "edit",
+        sessionID: "s",
+        input: {},
+      }),
+    ).resolves.toBeUndefined();
+  });
+});
+
+describe("OpenCode v2 operational messages reach a file", () => {
+  test("setup names the log file and what Kibi reports is appended to it", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-v2-log-"));
+    const file = path.join(dir, "nested", "kibi.log");
+    const lines: string[] = [];
+    _setConsoleError((...args: unknown[]) => void lines.push(args.join(" ")));
+    try {
+      setLogFile(file);
+      const { context } = fakeContext();
+      const broken: V2PluginContext = {
+        ...context,
+        skill: {
+          transform: async (callback) => {
+            callback({
+              add: () => {
+                throw new Error("editor refused the skill");
+              },
+            } as never);
+            return { dispose: () => {} };
+          },
+        },
+      };
+      await setupFresh(async () => ({}))(broken);
+      expect(fs.readFileSync(operationalLogFile(), "utf8")).toContain(
+        "OpenCode v2 skill.transform transform failed",
+      );
+    } finally {
+      _setConsoleError(null);
+      setLogFile(null);
+      fs.rmSync(dir, { recursive: true, force: true });
     }
   });
 });

@@ -10,13 +10,18 @@ const packageRoot = path.resolve(
 const repoRoot = path.resolve(packageRoot, "..", "..");
 
 /**
- * ZCode discovers marketplaces through a `marketplace.json` at the repository
- * root (https://zcode.z.ai/en/docs/plugin), and each plugin entry resolves its
- * `source` relative to the marketplace root. The `.claude-plugin/` marketplace
- * is Claude-only and must not list kibi-zcode.
+ * ZCode (verified against the 4.2.1 client) resolves a marketplace added by
+ * GitHub repository, git URL or directory by reading
+ * `.claude-plugin/marketplace.json` before a root `marketplace.json`, so the
+ * Kibi repository's Claude marketplace would shadow a root ZCode manifest. The
+ * ZCode marketplace is therefore a separate `zcode-marketplace.json`, added to
+ * ZCode by its raw URL (a `url` source) or as a local file, and its plugin
+ * entry names the plugin directory with an object source because a marketplace
+ * added by URL has no checkout to resolve a relative path against. The
+ * `.claude-plugin/` marketplace is Claude-only and must not list kibi-zcode.
  */
 describe("kibi-zcode ZCode marketplace", () => {
-  const marketplacePath = path.join(repoRoot, "marketplace.json");
+  const marketplacePath = path.join(repoRoot, "zcode-marketplace.json");
   const claudeMarketplacePath = path.join(
     repoRoot,
     ".claude-plugin",
@@ -30,7 +35,7 @@ describe("kibi-zcode ZCode marketplace", () => {
       description?: string;
       plugins?: Array<{
         name?: string;
-        source?: string;
+        source?: { source?: string; repo?: string; path?: string };
         description?: string;
         category?: string;
       }>;
@@ -43,7 +48,11 @@ describe("kibi-zcode ZCode marketplace", () => {
       (entry) => entry.name === "kibi-zcode",
     );
     expect(plugin).toBeTruthy();
-    expect(plugin?.source).toBe("./packages/zcode");
+    expect(plugin?.source).toEqual({
+      source: "github",
+      repo: "Looted/kibi",
+      path: "packages/zcode",
+    });
     expect(plugin?.category).toBe("Productivity");
     expect(plugin?.description).toEqual(expect.stringContaining("Kibi"));
   });
@@ -55,7 +64,9 @@ describe("kibi-zcode ZCode marketplace", () => {
     };
     expect(zcode.owner?.name).toBeTruthy();
     expect(zcode.plugins.map((entry) => entry.name)).toEqual(["kibi-zcode"]);
-    expect(zcode.plugins[0]?.icon).toBeUndefined();
+    expect(zcode.plugins[0]?.icon).toBe(
+      "https://raw.githubusercontent.com/Looted/kibi/master/packages/vscode/icon.png",
+    );
 
     const claude = JSON.parse(
       fs.readFileSync(claudeMarketplacePath, "utf8"),
@@ -63,6 +74,10 @@ describe("kibi-zcode ZCode marketplace", () => {
     expect(claude.plugins.map((entry) => entry.name)).not.toContain(
       "kibi-zcode",
     );
+  });
+
+  test("a root marketplace.json does not exist to be shadowed or confused", () => {
+    expect(fs.existsSync(path.join(repoRoot, "marketplace.json"))).toBe(false);
   });
 
   test("marketplace has no unsupported npm/pip source kinds", () => {
