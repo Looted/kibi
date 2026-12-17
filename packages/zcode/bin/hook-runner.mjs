@@ -14579,7 +14579,7 @@ function preEditContext(workspaceRoot, stateDir, input, env, trace = {}) {
     files,
     focusFor: (relativePath) => {
       const target = targets.find((candidate) => candidate.relative === relativePath);
-      return target ? editFocus(target.absolute, input.toolInput, target.base) : undefined;
+      return target && editFocus(target.absolute, input.toolInput, target.base);
     }
   });
   return [notice, knowledge].filter((part) => part !== undefined).join(`
