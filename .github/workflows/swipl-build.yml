@@ -103,13 +103,18 @@ jobs:
         if: failure()
         env:
           BUILD_DIR: ${{ steps.paths.outputs.dir }}
+        shell: bash {0}
         run: |
           set -x
-          dnf install -y gdb || true
-          grep -E "VMI_FUNCTIONS|USE_TCMALLOC|LIBTCMALLOC_LIBRARY:|CMAKE_C_COMPILER:|O_LABEL" $(find "$BUILD_DIR" -name CMakeCache.txt -path "*swipl*" | head -1) || true
-          for b in "$BUILD_DIR"/original-install/bin/swipl "$BUILD_DIR"/relocated/bin/swipl; do
-            "$b" --version; echo "rc=$?"
-            gdb -batch -ex run -ex bt -ex "info registers rip" --args "$b" --version 2>&1 | tail -40
+          ls "$BUILD_DIR" "$BUILD_DIR"/source
+          SRC=$(ls -d "$BUILD_DIR"/source/swipl-* | head -1)
+          for vmi in ON OFF; do
+            B=/tmp/core-$vmi
+            CC=clang CXX=clang++ cmake -G Ninja -S "$SRC" -B $B -DCMAKE_BUILD_TYPE=Release -DSWIPL_PACKAGES=OFF -DVMI_FUNCTIONS=$vmi -DINSTALL_DOCUMENTATION=OFF -DBUILD_TESTING=OFF > $B.cfg 2>&1
+            grep -E "VMI_FUNCTIONS|USE_TCMALLOC|LIBTCMALLOC_LIBRARY:" $B/CMakeCache.txt
+            ninja -C $B > $B.log 2>&1 || tail -30 $B.log
+            $B/src/swipl --version; echo "VMI=$vmi rc=$?"
+            gdb -batch -ex run -ex bt --args $B/src/swipl --version 2>&1 | tail -25
           done
           true
       - name: Record archive cache status
