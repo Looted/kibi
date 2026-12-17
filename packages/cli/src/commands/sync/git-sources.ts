@@ -64,7 +64,10 @@ export function stagedNewSourceKeys(workspaceRoot: string): Set<string> {
 /**
  * The requirement sources HEAD contains, or null without a HEAD commit (or
  * outside Git): the first commit has no parent to tell a new source apart
- * from, so every source is part of its baseline.
+ * from, so every source is part of its baseline. A requirement HEAD holds in
+ * another directory (the legacy `documentation/requirements/`) is the same
+ * source under its `.kb/requirements/` name: the layout migration moves it,
+ * and Git judges the move as a rename, not as a new requirement.
  */
 export function headRequirementSources(
   workspaceRoot: string,
@@ -74,13 +77,20 @@ export function headRequirementSources(
   } catch {
     return null;
   }
-  return new Set(
-    gitEntries(
-      workspaceRoot,
-      "git ls-tree -r --name-only -z HEAD -- .kb/requirements",
-      "\0",
-    ),
-  );
+  const sources = new Set<string>();
+  for (const file of gitEntries(
+    workspaceRoot,
+    "git ls-tree -r --name-only -z HEAD",
+    "\0",
+  )) {
+    if (file.startsWith(".kb/requirements/")) {
+      sources.add(file);
+      continue;
+    }
+    const moved = /(?:^|\/)requirements\/([^/]+\.md)$/.exec(file);
+    if (moved !== null) sources.add(`.kb/requirements/${moved[1]}`);
+  }
+  return sources;
 }
 
 /** Whether a branch store other than `livePath` has a non-empty sync cache. */

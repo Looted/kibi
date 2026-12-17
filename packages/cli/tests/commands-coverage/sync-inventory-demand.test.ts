@@ -156,6 +156,24 @@ describe("commitInventoryDemand", () => {
     expect(demand(SOURCE, "changed")).toBe(true);
   });
 
+  test("a requirement HEAD holds in the legacy layout is the one the migration moved", () => {
+    compiled();
+    mkdirSync(path.join(root, "documentation/requirements"), {
+      recursive: true,
+    });
+    writeFileSync(
+      path.join(root, "documentation/requirements/REQ-NEW.md"),
+      "req\n",
+    );
+    git("add", "documentation");
+    git("commit", "-q", "-m", "legacy layout");
+    const demand = commitInventoryDemand(root);
+    // Moved, not new: sync's own rule applies.
+    expect(demand(SOURCE, "h")).toBe(false);
+    // A requirement of another name is new.
+    expect(demand(".kb/requirements/REQ-OTHER.md", "h")).toBe(true);
+  });
+
   test("a repository without a commit has no HEAD to be new against", () => {
     const fresh = mkdtempSync(path.join(os.tmpdir(), "kibi-no-head-"));
     try {
