@@ -20,17 +20,17 @@ proof_bindings:
     native_id: documentation/tests/e2e/capability-plugins.e2e.ts::capability plugin e2e
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-c5d0a5500f4a9c8f2fca9134
+    receipt_id: PR-05bbbcd6879dba555458b19a
     test_id: TEST-e2e-capability-plugins
     scope: end_to_end
     outcome: passed
-    code_snapshot: afe5905de48c7d4f044f833e6b228f736096366a76f45ed733c4e73e876dc979
+    code_snapshot: 663c31472c37493d4c0058a01564a0e93b230c6d49dfc69b1876cfaba734ba7e
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-17T03:26:47.572Z'
-    finished_at: '2026-12-17T04:10:43.983Z'
-    artifact_digest: 0da8ae1c2c62790bf55c6327176017fef09ee10d993291cdf5cfe63f11479bd3
+    started_at: '2026-12-17T16:04:01.365Z'
+    finished_at: '2026-12-17T16:04:03.713Z'
+    artifact_digest: 35d2ad571852f2c6bb86ed8ec65a8fd86fa86bfe2fb78d157cbda854b2b2146b
     contract_hash: f6d6ffef7afb404c969f85b63a2da379197e4d59593d58329a581ff267c11047
-    binding_hash: 0bd6d78245f55521e35fe5ca7299c6c8e5a2b8d88702e13da6e4252515d09a0f
+    binding_hash: 35848af65e2e396614057112dcbcefd0b3953179186600cf0eea18a025501745
     fingerprint: ce2fe4dc187f6e941f0ef40030042e4ba378ba652b20424de848aee001dd81c9
     fingerprint_components:
       contract: f6d6ffef7afb404c969f85b63a2da379197e4d59593d58329a581ff267c11047
@@ -54,6 +54,39 @@ proof_receipts:
           status: unavailable
     kind: e2e
     evidence_level: tested
+    case_witnesses:
+      - subject: kibi.capability_plugins.providers
+        property: replace_providers_per_capability
+        value: 0
+        outcome: success
+      - subject: kibi.capability_plugins.providers
+        property: replace_providers_per_capability
+        value: 1
+        outcome: success
+      - subject: kibi.capability_plugins.providers
+        property: replace_providers_per_capability
+        value: 2
+        outcome: rejection
+      - subject: kibi.plugin.jev
+        property: timeout_ms
+        value: 0
+        outcome: rejection
+        fact: FACT-PRED-4F2880B080A3
+      - subject: kibi.plugin.jev
+        property: timeout_ms
+        value: 4000
+        outcome: success
+        fact: FACT-PRED-4F2880B080A3
+      - subject: kibi.plugin.jev
+        property: timeout_ms
+        value: 120001
+        outcome: rejection
+        fact: FACT-PRED-61EC1F54D4EB
+      - subject: kibi.plugin.jev
+        property: timeout_ms
+        value: 4000
+        outcome: success
+        fact: FACT-PRED-61EC1F54D4EB
 origin:
   kind: migration
   ref: kibi migrate v5->v6
