@@ -24,7 +24,8 @@
     fact_mutants/3,
     mutant_dict/2,
     claim_holds/2,
-    claim_verdict/3
+    claim_verdict/3,
+    mutant_witnessed_by/3
 ]).
 
 :- use_module(library(crypto)).
@@ -36,7 +37,9 @@
 :- use_module('intervals.pl', [numeric_constraint_entailed/3, numeric_constraint_holds/3,
                                numeric_constraint_negation/2]).
 :- use_module('cases.pl', [claim_key_of/2, effective_operator/3, scenario_expects/2,
-                           outcome_matches/2, draft_scenario/1]).
+                           outcome_matches/2, draft_scenario/1,
+                           observation_targets/3, observation_outcome/2,
+                           observation_value/2, observed_members/2]).
 
 % mutant(Id, ClaimKey, FactId, Subject-Property, Generator, Original,
 %        Mutated, Status, Witness, Predicted, KilledBy)
@@ -357,4 +360,38 @@ claim_text(claim(Type, Op, Value), Text) :-
     ->  atomic_list_concat(Value, ', ', Joined),
         format(string(Text), '~w [~w]', [Op, Joined])
     ;   format(string(Text), '~w ~w', [Op, Value])
+    ).
+
+%% mutant_witnessed_by(+Mutant, +Observations, -TestIds)
+% The tests whose observations tell the mutant apart from the original claim
+% by input: an observed value the two claims decide differently, with the
+% outcome the original claim gives it.  Observations carry testId.  TestIds
+% is sorted.
+mutant_witnessed_by(mutant(_, _, FactId, Key, _, Original, Mutated, _, _, _, _), Observations, TestIds) :-
+    findall(TestId,
+        (   member(Obs, Observations),
+            get_dict(testId, Obs, TestId),
+            observation_targets(Obs, FactId, Key),
+            observation_value(Obs, Raw),
+            observed_claim_value(Original, Raw, Value),
+            claim_outcome(Original, Value, Outcome),
+            claim_outcome(Mutated, Value, MutantOutcome),
+            Outcome \== MutantOutcome,
+            observation_outcome(Obs, Observed),
+            outcome_matches(Outcome, Observed)
+        ),
+        TestIds0),
+    sort(TestIds0, TestIds).
+
+% A numeric claim compares numbers (whole ones for an int property); a set
+% claim compares the set of members, as atoms like the claim's.
+observed_claim_value(claim(Type, _, _), Raw, Value) :-
+    (   Type == set
+    ->  observed_members(Raw, Value)
+    ;   number(Raw),
+        (   Type == int
+        ->  Raw =:= round(Raw)
+        ;   true
+        ),
+        Value = Raw
     ).

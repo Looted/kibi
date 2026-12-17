@@ -398,3 +398,82 @@ test(a_set_mutant_reports_its_members) :-
     Mutation == "includes [a, b]".
 
 :- end_tests(claim_mutants_reporting).
+
+:- begin_tests(claim_mutants_witnesses).
+
+% A survivor of lte 5 that is lt 5: only 5 tells them apart, and the
+% original gives it success.
+mutant_of(Original, Mutated,
+          mutant('MUT-1', 'K-1', 'F-1', 'svc.api'-limit, relational, Original, Mutated, survived, 0, success, [])).
+
+obs(Test, Value, Outcome, _{testId: Test, subject: "svc.api", property: "limit", value: Value, outcome: Outcome}).
+
+witnessed_by(Original, Mutated, Observations, Tests) :-
+    mutant_of(Original, Mutated, Mutant),
+    mutant_witnessed_by(Mutant, Observations, Tests).
+
+test(an_observation_in_the_distinguishing_region_with_the_original_outcome_witnesses) :-
+    obs('T-B', 5, "success", B),
+    obs('T-A', 5.0, success, A),
+    witnessed_by(claim(int, lte, 5), claim(int, lt, 5), [B, A, B], Tests),
+    Tests == ['T-A', 'T-B'].
+
+test(an_observation_the_two_claims_decide_alike_witnesses_nothing) :-
+    obs('T-1', 4, "success", Inside),
+    obs('T-2', 6, "rejection", Outside),
+    witnessed_by(claim(int, lte, 5), claim(int, lt, 5), [Inside, Outside], []).
+
+test(an_observation_against_the_original_claim_witnesses_nothing) :-
+    obs('T-1', 5, "rejection", Rejected),
+    obs('T-2', 5, "error", Errored),
+    obs('T-3', 5, "bogus", Bogus),
+    witnessed_by(claim(int, lte, 5), claim(int, lt, 5), [Rejected, Errored, Bogus], []).
+
+test(a_rejection_the_original_predicts_is_witnessed_by_a_rejection_or_error) :-
+    obs('T-1', 5, "rejection", Rejected),
+    obs('T-2', 5, "error", Errored),
+    obs('T-3', 5, "success", Succeeded),
+    witnessed_by(claim(int, gt, 4), claim(int, gt, 5), [Rejected, Errored, Succeeded], ['T-3']),
+    witnessed_by(claim(int, lt, 5), claim(int, lte, 5), [Rejected, Errored, Succeeded], ['T-1', 'T-2']).
+
+test(an_int_claim_is_observed_on_whole_numbers_only) :-
+    obs('T-1', 4.5, "success", Fraction),
+    witnessed_by(claim(int, lte, 4), claim(int, lt, 4), [Fraction], []),
+    obs('T-4', 4.5, "rejection", Rejected),
+    witnessed_by(claim(int, lte, 4), claim(int, lte, 5), [Rejected], []),
+    witnessed_by(claim(number, lte, 4), claim(number, lte, 5), [Rejected], ['T-4']),
+    witnessed_by(claim(number, lte, 4), claim(number, lt, 4), [Fraction], []),
+    obs('T-2', 4.0, "success", Whole),
+    witnessed_by(claim(number, lte, 4), claim(number, lt, 4), [Whole], ['T-2']),
+    obs('T-3', 4, "success", Four),
+    witnessed_by(claim(number, lte, 4), claim(number, lt, 4), [Four], ['T-3']).
+
+test(a_number_claim_is_observed_on_fractions) :-
+    obs('T-1', 4.5, "rejection", Fraction),
+    witnessed_by(claim(number, lt, 5), claim(number, lt, 4), [Fraction], []),
+    obs('T-2', 4.5, "success", Fine),
+    witnessed_by(claim(number, lt, 5), claim(number, lt, 4), [Fine], ['T-2']).
+
+test(a_value_that_is_no_number_is_no_witness_of_a_numeric_claim) :-
+    obs('T-1', "5", "success", Text),
+    obs('T-2', [5], "success", List),
+    witnessed_by(claim(int, lte, 5), claim(int, lt, 5), [Text, List], []).
+
+test(a_set_observation_is_judged_on_its_members) :-
+    obs('T-1', ["csv", "json"], "success", Both),
+    obs('T-2', [csv], "success", One),
+    obs('T-3', ["csv"], "rejection", Refused),
+    obs('T-4', "csv", "success", NotASet),
+    witnessed_by(claim(set, includes, [csv]), claim(set, eq, [csv]), [Both, One, Refused, NotASet], ['T-1']),
+    witnessed_by(claim(set, eq, [csv]), claim(set, includes, [csv]), [Both], []).
+
+test(an_observation_on_another_property_or_fact_witnesses_nothing) :-
+    Base = _{testId: 'T-1', subject: "svc.api", property: "limit", value: 5, outcome: "success"},
+    witnessed_by(claim(int, lte, 5), claim(int, lt, 5), [Base.put(property, "rate")], []),
+    witnessed_by(claim(int, lte, 5), claim(int, lt, 5), [Base.put(subject, "svc.x")], []),
+    witnessed_by(claim(int, lte, 5), claim(int, lt, 5), [Base.put(fact, "F-2")], []),
+    witnessed_by(claim(int, lte, 5), claim(int, lt, 5), [Base.put(fact, "F-1")], ['T-1']),
+    del_dict(testId, Base, _, Anonymous),
+    witnessed_by(claim(int, lte, 5), claim(int, lt, 5), [Anonymous], []).
+
+:- end_tests(claim_mutants_witnesses).

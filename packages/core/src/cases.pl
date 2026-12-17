@@ -12,6 +12,13 @@
 % of its assumes facts on the same subject and property entails the case
 % constraint.  Cases are generated per fact, never across facts, in a
 % deterministic order and capped per fact.
+%
+% A test can also record the inputs it ran and the outcome it saw (a case
+% witness observation).  An observation witnesses a case when it names the
+% case's subject and property (and its fact, when it names one), its value
+% lies in the case constraint and the outcome it saw is the predicted one.
+% One that lies in the class but saw another outcome contradicts the claim.
+% Nothing here changes a status: witnesses are reported beside the coverage.
 :- module(cases, [
     requirement_cases/2,
     fact_cases/3,
@@ -23,14 +30,20 @@
     effective_operator/3,
     scenario_expects/2,
     outcome_matches/2,
-    draft_scenario/1
+    draft_scenario/1,
+    observation_witnesses_case/2,
+    observation_contradicts_case/2,
+    observation_targets/3,
+    observation_outcome/2,
+    observation_value/2,
+    observed_members/2
 ]).
 
 :- use_module(library(crypto)).
 :- use_module(library(lists)).
 :- use_module(library(apply)).
 :- use_module('kb.pl').
-:- use_module('intervals.pl', [numeric_constraint_entailed/3]).
+:- use_module('intervals.pl', [numeric_constraint_entailed/2, numeric_constraint_entailed/3]).
 
 %% case_limit(-Limit)
 % Most cases one fact yields.  Beyond it the requirement reports
@@ -331,3 +344,87 @@ constraint_format(member(Member), 'includes ~w', [Member]).
 constraint_format(excluded(Member), 'includes ~w', [Member]).
 constraint_format(non_member(Allowed), 'includes a value outside [~w]', [Joined]) :-
     atomic_list_concat(Allowed, ', ', Joined).
+
+% An observation is a dict with subject, property, value and outcome, and
+% fact when the test names the fact it observed.  Text arrives as strings or
+% atoms, so every comparison is on the printed form.
+text_atom(Text, Atom) :- format(atom(Atom), '~w', [Text]).
+
+%% observation_targets(+Observation, +FactId, +Subject-Property)
+% The observation is about this property, and about this fact when it names one.
+observation_targets(Obs, FactId, Subject-Property) :-
+    get_dict(subject, Obs, ObsSubject),
+    text_atom(ObsSubject, Subject),
+    get_dict(property, Obs, ObsProperty),
+    text_atom(ObsProperty, Property),
+    (   get_dict(fact, Obs, ObsFact)
+    ->  text_atom(ObsFact, FactId)
+    ;   true
+    ).
+
+%% observation_outcome(+Observation, -Outcome)
+% success, rejection or error, as an atom.
+observation_outcome(Obs, Outcome) :-
+    get_dict(outcome, Obs, Raw),
+    text_atom(Raw, Outcome).
+
+%% observation_value(+Observation, -Value)
+observation_value(Obs, Value) :-
+    get_dict(value, Obs, Value).
+
+%% observed_members(+Value, -Members)
+% The members a set-valued observation names, as an ordered set of atoms.
+observed_members(Value, Members) :-
+    maplist(text_atom, Value, Atoms),
+    sort(Atoms, Members).
+
+%% observation_witnesses_case(+Observation, +Case)
+% The observation lies in the case's class and the outcome it saw is the one
+% the case predicts (error counts as rejection).  A case no claim decides
+% (unspecified) is witnessed by the value alone.
+observation_witnesses_case(Obs, Case) :-
+    observation_in_case(Obs, Case, Predicted),
+    (   Predicted == unspecified
+    ->  true
+    ;   observation_outcome(Obs, Outcome),
+        outcome_matches(Predicted, Outcome)
+    ).
+
+%% observation_contradicts_case(+Observation, +Case)
+% The observation lies in the case's class but the outcome it saw is not the
+% one the claim predicts: the test saw the code disagree with the claim.
+observation_contradicts_case(Obs, Case) :-
+    observation_in_case(Obs, Case, Predicted),
+    Predicted \== unspecified,
+    observation_outcome(Obs, Outcome),
+    \+ outcome_matches(Predicted, Outcome).
+
+observation_in_case(Obs, case(_, _, FactId, Key, _, Constraint, Predicted), Predicted) :-
+    observation_targets(Obs, FactId, Key),
+    observation_value(Obs, Value),
+    value_in_constraint(Constraint, Value).
+
+% A numeric class holds the numbers that satisfy it; an int property holds
+% whole numbers only.  A set class holds the sets that name the member (or,
+% for non_member, a value outside the allowed ones).
+value_in_constraint(Constraint, Value) :-
+    (   Constraint = num(Type, Op, Bound)
+    ->  number(Value),
+        (   Type == int
+        ->  Value =:= round(Value)
+        ;   true
+        ),
+        numeric_constraint_entailed([c(eq, Var, Value)], c(Op, Var, Bound))
+    ;   observed_members(Value, Members),
+        constraint_atoms(Constraint, Normalized),
+        set_constraint_entailed(Normalized, Members)
+    ).
+
+constraint_atoms(non_member(Allowed), non_member(Atoms)) :-
+    % mutalog-disable-next-line cut_insert: the constraint kinds are distinct and the clauses' first arguments tell them apart
+    maplist(text_atom, Allowed, Atoms).
+constraint_atoms(member(Member), member(Atom)) :-
+    % mutalog-disable-next-line cut_insert: the constraint kinds are distinct and the clauses' first arguments tell them apart
+    text_atom(Member, Atom).
+constraint_atoms(excluded(Member), excluded(Atom)) :-
+    text_atom(Member, Atom).

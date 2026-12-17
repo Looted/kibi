@@ -442,3 +442,140 @@ test(an_empty_reason_is_no_waiver) :-
     same(Waiver, _{}).
 
 :- end_tests(cases_waivers).
+
+:- begin_tests(cases_witnesses).
+
+% Observations as a receipt carries them: strings for text, the value as
+% JSON read it.
+obs(Value, Outcome, Obs) :-
+    Obs = _{testId: 'T-1', subject: "svc.api", property: "limit", value: Value, outcome: Outcome}.
+
+int_case(Constraint, Predicted, case('CASE-1', 'K-1', 'F-1', 'svc.api'-limit, boundary, Constraint, Predicted)).
+
+witnesses(Value, Outcome, Case) :-
+    obs(Value, Outcome, Obs),
+    observation_witnesses_case(Obs, Case).
+
+contradicts(Value, Outcome, Case) :-
+    obs(Value, Outcome, Obs),
+    observation_contradicts_case(Obs, Case).
+
+test(a_value_in_the_class_with_the_predicted_outcome_witnesses_it) :-
+    int_case(num(int, eq, 5), success, Case),
+    witnesses(5, "success", Case),
+    witnesses(5.0, success, Case),
+    \+ contradicts(5, "success", Case).
+
+test(a_value_outside_the_class_witnesses_nothing) :-
+    int_case(num(int, eq, 5), success, Case),
+    \+ witnesses(4, "success", Case),
+    \+ witnesses(6, "success", Case),
+    \+ contradicts(4, "rejection", Case).
+
+test(an_int_class_holds_whole_numbers_only) :-
+    int_case(num(int, gt, 5), rejection, Case),
+    witnesses(6, "rejection", Case),
+    \+ witnesses(5.5, "rejection", Case),
+    \+ contradicts(5.5, "success", Case),
+    witnesses(6.0, "rejection", Case).
+
+test(a_number_class_holds_fractions) :-
+    int_case(num(number, lt, 5), success, Case),
+    witnesses(4.5, "success", Case),
+    witnesses(-3, "success", Case),
+    \+ witnesses(5, "success", Case).
+
+test(a_value_that_is_no_number_is_in_no_numeric_class) :-
+    int_case(num(int, eq, 5), success, Case),
+    \+ witnesses("5", "success", Case),
+    \+ witnesses([5], "success", Case),
+    \+ contradicts("5", "rejection", Case).
+
+test(an_observed_rejection_or_error_witnesses_a_rejection_case) :-
+    int_case(num(int, gt, 5), rejection, Case),
+    witnesses(6, "rejection", Case),
+    witnesses(6, error, Case),
+    \+ witnesses(6, "success", Case),
+    \+ witnesses(6, "unknown", Case),
+    \+ contradicts(6, "rejection", Case),
+    \+ contradicts(6, "error", Case),
+    contradicts(6, "success", Case).
+
+test(an_observed_rejection_or_error_contradicts_a_success_case) :-
+    int_case(num(int, eq, 5), success, Case),
+    contradicts(5, "rejection", Case),
+    contradicts(5, "error", Case),
+    \+ contradicts(5, "success", Case).
+
+test(an_observation_without_an_outcome_witnesses_nothing_decided) :-
+    int_case(num(int, eq, 5), success, Case),
+    Obs = _{testId: 'T-1', subject: "svc.api", property: "limit", value: 5},
+    \+ observation_witnesses_case(Obs, Case),
+    \+ observation_contradicts_case(Obs, Case),
+    int_case(num(int, eq, 5), unspecified, Open),
+    observation_witnesses_case(Obs, Open).
+
+test(an_unspecified_case_is_witnessed_by_the_value_alone) :-
+    int_case(non_member([csv]), unspecified, Case),
+    witnesses([xml], "success", Case),
+    witnesses(["xml", "csv"], "rejection", Case),
+    \+ contradicts([xml], "success", Case),
+    \+ contradicts([xml], "rejection", Case).
+
+test(subject_property_and_fact_must_match) :-
+    int_case(num(int, eq, 5), success, Case),
+    Base = _{testId: 'T-1', subject: "svc.api", property: "limit", value: 5, outcome: "success"},
+    observation_witnesses_case(Base.put(fact, "F-1"), Case),
+    observation_witnesses_case(Base.put(fact, 'F-1'), Case),
+    \+ observation_witnesses_case(Base.put(fact, "F-2"), Case),
+    \+ observation_witnesses_case(Base.put(subject, "svc.other"), Case),
+    \+ observation_witnesses_case(Base.put(property, "rate"), Case),
+    \+ observation_contradicts_case(Base.put(fact, "F-2").put(outcome, "rejection"), Case),
+    del_dict(subject, Base, _, NoSubject),
+    \+ observation_witnesses_case(NoSubject, Case),
+    del_dict(property, Base, _, NoProperty),
+    \+ observation_witnesses_case(NoProperty, Case),
+    del_dict(value, Base, _, NoValue),
+    \+ observation_witnesses_case(NoValue, Case).
+
+test(a_member_class_holds_the_sets_that_name_the_member) :-
+    int_case(member(csv), success, Case),
+    witnesses(["csv"], "success", Case),
+    witnesses([csv, "json"], "success", Case),
+    \+ witnesses(["json"], "success", Case),
+    \+ witnesses("csv", "success", Case),
+    \+ witnesses([], "success", Case),
+    contradicts(["csv"], "rejection", Case).
+
+test(an_excluded_class_holds_the_sets_that_name_the_member) :-
+    int_case(excluded(csv), rejection, Case),
+    witnesses(["csv", "x"], "rejection", Case),
+    \+ witnesses(["x"], "rejection", Case),
+    contradicts(["csv"], "success", Case).
+
+test(a_non_member_class_holds_the_sets_naming_a_value_outside) :-
+    int_case(non_member([csv, json]), rejection, Case),
+    witnesses(["csv", "xml"], "rejection", Case),
+    witnesses(["xml"], error, Case),
+    \+ witnesses(["csv", "json"], "rejection", Case),
+    \+ witnesses([], "rejection", Case),
+    \+ witnesses("xml", "rejection", Case),
+    \+ contradicts(["json"], "success", Case).
+
+test(observed_members_are_a_sorted_set_of_atoms) :-
+    observed_members(["b", a, "b", 3], Members),
+    Members == ['3', a, b],
+    \+ observed_members("a", _).
+
+test(observation_accessors) :-
+    obs(7, "error", Obs),
+    observation_outcome(Obs, Outcome),
+    Outcome == error,
+    observation_value(Obs, Value),
+    Value == 7,
+    observation_targets(Obs, _, Key),
+    Key == 'svc.api'-limit,
+    observation_targets(Obs.put(fact, "F-9"), Fact, _),
+    Fact == 'F-9'.
+
+:- end_tests(cases_witnesses).
