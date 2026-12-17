@@ -595,6 +595,26 @@ describe("fitOperationResult", () => {
     expect(envelope.nextActions.at(-1)?.reason).toBe("next");
   });
 
+  test("counts the stale reasons of cut kb_query text when the answer carries only their count", () => {
+    const counted = fitOperationResult(
+      read,
+      {},
+      {
+        content: [{ type: "text", text: "original" }],
+        structuredContent: {
+          entities: Array.from({ length: 40 }, (_, index) =>
+            row(`REQ-${index}`, 900),
+          ),
+          count: 40,
+          meta: { syncState: "stale", dirty: true, staleReasonCount: 3 },
+        },
+      },
+    );
+    expect(counted.result.content[0]?.text ?? "").toContain(
+      "KB store is stale (3 uncompiled changes",
+    );
+  });
+
   test("preserves stale and not-compiled notes when rebuilding cut kb_query text", () => {
     const staleCut = fitOperationResult(
       read,

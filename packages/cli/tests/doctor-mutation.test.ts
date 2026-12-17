@@ -1309,6 +1309,20 @@ describe("merge driver check", () => {
     });
     expect(s.mergeSetup).toHaveBeenCalledWith(cwd, ["a", "b"]);
   });
+
+  test("report a configured driver whose command does not run as a conflict on every merge", async () => {
+    s.gaps.mockReturnValue([mergeDriver.MERGE_DRIVER_BROKEN_GAP]);
+    expect(await check("Manifest merge driver")).toStrictEqual({
+      name: "Manifest merge driver",
+      passed: true,
+      warning: true,
+      message: `${mergeDriver.MERGE_DRIVER_BROKEN_GAP}. Every merge of .kb/symbols.yaml reports a conflict.`,
+      remediation: "Run: setup",
+    });
+    expect(s.mergeSetup).toHaveBeenCalledWith(cwd, [
+      mergeDriver.MERGE_DRIVER_BROKEN_GAP,
+    ]);
+  });
 });
 
 describe("branch store check", () => {
