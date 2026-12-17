@@ -58436,3 +58436,116 @@ symbols:
         target: TEST-kibi-schema-22-case-witnesses
       - type: implements
         target: REQ-kibi-schema-22-case-witnesses
+  - id: SYM-logger-operational-log-file
+    title: operationalLogFile
+    sourceFile: packages/opencode/src/logger.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:32:25.355Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-kibi-plugin-v1
+      - type: covered_by
+        target: TEST-test-journaled-engine-harness
+      - type: implements
+        target: REQ-opencode-kibi-plugin-v1
+  - id: SYM-logger-set-log-file
+    title: setLogFile
+    sourceFile: packages/opencode/src/logger.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:32:26.909Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-kibi-plugin-v1
+      - type: covered_by
+        target: TEST-test-journaled-engine-harness
+      - type: implements
+        target: REQ-opencode-kibi-plugin-v1
+  - id: SYM-opencode-v2-create-write-tracker
+    title: createWriteTracker
+    sourceFile: packages/opencode/src/opencode-v2.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:32:28.686Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-kibi-plugin-v1
+      - type: covered_by
+        target: TEST-test-journaled-engine-harness
+      - type: implements
+        target: REQ-opencode-kibi-plugin-v1
+  - id: SYM-opencode-v2-missing-v2-domains
+    title: missingV2Domains
+    sourceFile: packages/opencode/src/opencode-v2.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:32:30.307Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-kibi-plugin-v1
+      - type: covered_by
+        target: TEST-test-journaled-engine-harness
+      - type: implements
+        target: REQ-opencode-kibi-plugin-v1
+  - id: SYM-opencode-v2-register-session-decision-bridge
+    title: registerSessionDecisionBridge
+    sourceFile: packages/opencode/src/opencode-v2.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:32:37.433Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-decision-hooks
+      - type: implements
+        target: REQ-opencode-decision-hooks
+  - id: SYM-opencode-v2-v2-session-prompt-hook-input
+    title: V2SessionPromptHookInput
+    status: active
+    sourceFile: packages/opencode/src/opencode-v2.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:32:41.263Z
+  - id: SYM-opencode-v2-v2-session-idle-hook-input
+    title: V2SessionIdleHookInput
+    status: active
+    sourceFile: packages/opencode/src/opencode-v2.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:32:45.307Z
+  - id: SYM-opencode-v2-v2-plugin-context
+    title: V2PluginContext
+    status: active
+    sourceFile: packages/opencode/src/opencode-v2.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:32:49.737Z
+  - id: SYM-opencode-v2-write-tracker
+    title: WriteTracker
+    status: active
+    sourceFile: packages/opencode/src/opencode-v2.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:32:53.338Z
+  - id: SYM-plugin-plugin-input
+    title: PluginInput
+    status: active
+    sourceFile: packages/opencode/src/plugin.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:32:57.601Z

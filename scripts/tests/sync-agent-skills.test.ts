@@ -269,6 +269,33 @@ describe("sync-agent-skills planning and drift", () => {
     expect(checked.driftedTargets).toEqual([]);
   });
 
+  test("Codex mirror names each skill by its id, as its skill list and mentions need", async () => {
+    const root = tempRoot();
+    writeCanonical(root);
+    const canonical = join(
+      root,
+      "packages/runtime/src/skills/kibi-usage/SKILL.md",
+    );
+    writeFileSync(
+      canonical,
+      "---\nid: kibi-usage\nname: Kibi Usage\ndescription: Guidance\n---\n# body\n",
+    );
+    await syncAgentSkills(root, { mode: "write", targets: ["codex"] });
+    expect(
+      readFileSync(
+        join(mirrorSkillsDir(root, "codex"), "kibi-usage/SKILL.md"),
+        "utf8",
+      ),
+    ).toBe(
+      "---\nid: kibi-usage\nname: kibi-usage\ndescription: Guidance\n---\n# body\n",
+    );
+    const checked = await syncAgentSkills(root, {
+      mode: "check",
+      targets: ["codex"],
+    });
+    expect(checked.driftedTargets).toEqual([]);
+  });
+
   test("win32 mirror sync runs unlocked without native flock", async () => {
     const root = tempRoot();
     writeCanonical(root);

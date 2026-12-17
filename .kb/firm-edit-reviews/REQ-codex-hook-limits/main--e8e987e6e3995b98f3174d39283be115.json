@@ -4,10 +4,11 @@
   "sourceFile": "packages/codex/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "Only updated workspace import specifier from kibi-agent-core to @getkibi/agent-core and sorted imports; hook behavior is unchanged.",
+  "note": "Only the text of the firm-edit notice changed (it says the edit is applied); the hook still never denies a call and writes nothing to .kb.",
   "statementHash": "sha256:65c8862d5e46a0935a1bf3470846f47e0fa2bbe9054cb0116a208766de2dbf10",
-  "codeHash": "sha256:513bc27e3c36b2d190f241e35a94e4636a211e7e656500e9aec440980d977044",
+  "codeHash": "sha256:92dadc7dec16a5eed773b26b0d5855ec4aa056637b2fc41771c0544457af3314",
   "startLine": 1,
-  "endLine": 945,
-  "recordedAt": "2026-12-07T21:45:27.165Z"
+  "endLine": 950,
+  "stripFrom": 950,
+  "recordedAt": "2026-12-17T18:35:52.313Z"
 }

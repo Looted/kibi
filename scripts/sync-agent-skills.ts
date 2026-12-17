@@ -11,7 +11,7 @@
  * hash manifest at `<target>/.canon-hash.json` so drift can be detected
  * deterministically.
  *
- * The cli, cursor and codex mirrors are byte-identical copies. The zcode mirror
+ * The cli and cursor mirrors are byte-identical copies. The zcode mirror
  * rewrites each SKILL.md frontmatter for the ZCode skill loader, which marks a
  * skill `safeToAutoLoad` only when every top-level frontmatter key belongs to
  * its recognized set (`name`, `description`, `when_to_use`, `license`,
@@ -19,7 +19,7 @@
  * `tags`, `resources`) are preserved verbatim, nested under `metadata:`.
  * The claude mirror uses the same layout but sets `name` to the skill id,
  * because Claude Code turns a plugin skill's `name` into its slash command.
- * The vibe and opencode mirrors likewise set `name` to the skill id, because Vibe requires
+ * The vibe, opencode and codex mirrors likewise set `name` to the skill id, because Vibe requires
  * the frontmatter `name` to match the skill directory name. Skill bodies and
  * resource files stay byte-identical.
  *
@@ -253,8 +253,10 @@ function transformMirrorFile(
   }
   if (target === "zcode") return transformZcodeSkillFrontmatter(content);
   if (target === "claude") return transformClaudeSkillFrontmatter(content);
-  // OpenCode, like Vibe, wants `name` to equal the skill directory name.
-  if (target === "vibe" || target === "opencode")
+  // OpenCode and Codex, like Vibe, want `name` to equal the skill directory
+  // name (Codex lists a plugin skill as `<plugin>:<name>`, and a name with a
+  // space cannot be mentioned).
+  if (target === "vibe" || target === "opencode" || target === "codex")
     return transformVibeSkillFrontmatter(content);
   if (target === "antigravity") {
     return rewriteSkillFrontmatter(content, "antigravity");

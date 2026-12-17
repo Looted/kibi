@@ -3,7 +3,7 @@
 OpenCode plugin for Kibi, the requirements framework for AI coding agents.
 
 `@getkibi/opencode` is optional. It provides OpenCode-specific guidance, startup UX,
-background sync/check maintenance and, on OpenCode v1, the decision hooks the
+background sync/check maintenance and, on OpenCode v1 and 2.x, the decision hooks the
 other Kibi host plugins run (stated-rule capture with a `kb_record` template, a
 one-time stop before an edit of code that implements a firm requirement, and a
 capture or signoff request when a session goes idle), but it does not ship a replacement `kibi`
@@ -65,8 +65,20 @@ export { default } from "../../node_modules/@getkibi/opencode/dist/index.js";
 ```
 
 Then remove `@getkibi/opencode` from the `plugin` array, or OpenCode loads both
-copies. A `file://` path in the `plugin` array does not load the package. The
-local file is not auto-updated: it follows the project's `npm install`.
+copies. On OpenCode 1.x a `file://` path in the `plugin` array does not load
+the package. The local file is not auto-updated: it follows the project's
+`npm install`.
+
+**OpenCode 2.x:** the config key is `plugins` (`plugin` is deprecated), and a
+directory entry is valid there. The re-export file above works in the project
+directory, but a session in a git worktree (`opencode run -w`, or a worktree
+OpenCode creates) runs in a directory without `node_modules`, so the relative
+re-export loads nothing, with no error. Use an absolute directory entry
+instead, which loads in a worktree too:
+
+```json
+{ "plugins": ["/absolute/path/to/project/node_modules/@getkibi/opencode"] }
+```
 
 Configure the MCP server separately with the project-local `@getkibi/mcp` binary.
 The plugin may run internal maintenance commands such as `kibi sync` and
@@ -88,7 +100,7 @@ The plugin now uses a posture-aware, low-token smart-enforcement model before em
 - **Low-token prompt policy**: docs-only and test-only edits avoid unnecessary discovery prompts; vendored-only repos suppress operational bootstrap nudges; at most one contextual block is injected per prompt (≤120 words, ≤5 bullets)
 - **Completion reminder**: when `completionReminder` is enabled, risky code edits append a single prompt-visible impact-enabled `kb_check` reminder exactly once per cached context
 - **Runtime maintenance overlay**: static `maintenanceDegraded` from posture is merged with a latched runtime overlay (sync disabled/unavailable/failing) so degraded state is consistently reflected in prompts, logs, and mode decisions
-- **Decisions and firm rules**: the first edit of code that implements a firm requirement (a rule the person set) is stopped once via `tool.execute.before` so the agent asks the person (`KIBI_CONFIRM_FIRM_EDITS=0` turns that off); this guard runs through OpenCode v1's `tool.execute.before`. On OpenCode v1, a prompt that states a rule also gets a `chat.message` note with a `kb_record` capture template after the first source edit, and `session.idle` asks to record unrecorded decisions; OpenCode's published v2 plugin API (`@opencode-ai/plugin` 1.19.6) has no tool before/after, prompt or idle hook, so on v2 the plugin registers only the skills and, when the v1 entry is not loaded, the prompt guidance (in each agent's system text); the firm-requirement stop and the rule and signoff reminders need OpenCode v1.
+- **Decisions and firm rules**: the first edit of code that implements a firm requirement (a rule the person set) is stopped once via `tool.execute.before` so the agent asks the person (`KIBI_CONFIRM_FIRM_EDITS=0` turns that off); this guard runs through `tool.execute.before` on OpenCode v1 and through the `tool` domain's `execute.before` hook on OpenCode 2.x. A prompt that states a rule also gets a note with a `kb_record` capture template after the first source edit (v1 `chat.message`; the `prompt` session hook on 2.x), and an idle session asks to record unrecorded decisions (v1 `session.idle`; the `experimental.idle` session hook on 2.x, sent as a synthetic message). `@opencode/plugin` 2.x (the hooks were checked on 2.4.4 and 2.6.1; the plugin loads on 2.0.32 and later) has all of these. The 1.19 preview of the v2 API (`@opencode-ai/plugin` 1.19.6) has no tool or session domain, so there the plugin registers only the skills and, when the v1 entry is not loaded, the prompt guidance (in each agent's system text); the firm-requirement stop and the rule and signoff reminders need OpenCode v1 or 2.x. If an OpenCode 2.x refuses one of the hooks, the notice Kibi prints at load names it. Kibi's messages on 2.x also go to `<temp dir>/kibi-opencode-<uid>/kibi-opencode.log`, because 2.x shows a plugin's stderr only with `--print-logs`.
 - **Three-mode enforcement**: `advisory` by default keeps guidance non-blocking; opt-in `strict` adds elevated validation cues; `hard` blocks the prompt for authoritative workspaces until the checkpoint cycle succeeds. Git hooks and KB validation checks remain the durable enforcement boundary for all modes.
 - **Structured observability**: posture, risk, cache, degraded-mode, targeted-check, and guidance events flow through structured plugin logs
 
@@ -189,8 +201,9 @@ The plugin injects guidance into OpenCode sessions to improve agent grounding. U
 The plugin registers Kibi's bundled skills (`kibi-usage`, `kibi-decisions`,
 `kibi-bootstrap` and the rest) as native OpenCode skills: on OpenCode v1 its config hook adds
 the `skills` folder the package ships to `skills.paths`, next to any paths or
-URLs you list yourself; on OpenCode v2 it registers the folder through the
-`skill` domain. The agent sees them in OpenCode's skill list
+URLs you list yourself; on OpenCode 2.x it adds each skill once through the
+`skill` domain's editor (the 1.19 preview of the v2 API takes the folder as one
+directory source). The agent sees them in OpenCode's skill list
 and loads them by name. The folder is a generated mirror of the canonical
 skills (`scripts/sync-agent-skills.ts --target opencode`).
 
