@@ -1157,7 +1157,7 @@ describe("OpenCode v2 session hooks carry the v1 decision behaviour", () => {
     const events: unknown[] = [];
     const hooks: Hooks = {
       "chat.message": async (message, output) => {
-        messages.push({ message, parts: output.parts });
+        messages.push({ message, parts: output?.parts });
       },
       event: async ({ event }) => {
         events.push(event);

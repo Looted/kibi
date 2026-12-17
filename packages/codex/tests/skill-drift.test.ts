@@ -45,7 +45,10 @@ function walkFiles(rootDir: string): string[] {
  * SKILL.md `name` is the skill id (Codex lists the skill by it and a name
  * with a space cannot be mentioned).
  */
-function expectedMirrorBytes(filePath: string, id: string): Buffer {
+function expectedMirrorBytes(
+  filePath: string,
+  id: string,
+): Buffer<ArrayBuffer> {
   const bytes = readFileSync(filePath);
   if (!filePath.endsWith("/SKILL.md")) return bytes;
   return Buffer.from(
