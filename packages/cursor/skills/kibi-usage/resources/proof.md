@@ -415,6 +415,16 @@ explain` list it under `certificateRejections`. Use a
 certificate kind only when the domain or claim is genuinely finite or
 decidable; an e2e test that samples cases stays `tested`.
 
+A test can also record the inputs it ran and the outcome it saw as case
+witnesses: `recordCaseWitness` (same module) appends one `kibi.case-witness.v1`
+JSON line (`test_id`, `subject`, `property`, `value`, `outcome` of `success`,
+`rejection` or `error`, optional `fact` and `steps`) to a `.jsonl` file in the
+directory `kibi prove` sets in `KIBI_PROOF_CASE_WITNESSES`, and does nothing
+elsewhere. The format is plain JSON lines, so a test in any language appends the
+line itself. Kibi stores the observations on the test's receipt as
+`case_witnesses`; `steps` is stored and not checked yet. A malformed line is
+reported as `case_witness_rejections` and never fails the proof.
+
 ## Evidence floors
 
 Each current requirement accepts a weakest level, its floor: the

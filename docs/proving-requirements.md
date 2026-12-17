@@ -381,6 +381,34 @@ A certificate only counts when the KB links it to the requirement it proves:
 `kibi proof explain REQ-...` shows each link it found, and
 `certificateRejections` says why a certificate did not count.
 
+### Case witnesses
+
+A test can also record the inputs it actually ran and the outcome it saw, so a
+case is "observed" rather than assumed. `kibi prove` sets
+`KIBI_PROOF_CASE_WITNESSES` to an empty directory of its own (never the
+certificate directory). The test appends one JSON object per line to
+`<test_id with characters outside A-Za-z0-9._- replaced by _>.jsonl` there. The
+format is plain JSON lines, so a test in any language writes it by appending a
+line; TypeScript tests call `recordCaseWitness` from
+`@getkibi/cli/proof-certificates`, which does nothing outside `kibi prove`.
+
+```json
+{"version":"kibi.case-witness.v1","test_id":"TEST-x","subject":"workspace","property":"owned_count","value":5,"outcome":"rejection","fact":"FACT-x","steps":[{"action":"create_workspace","input":{"n":5},"outcome":"rejection"}]}
+```
+
+- `version`, `test_id`, `subject`, `property`, `value`, `outcome` are required.
+  `value` is a number, string, boolean or an array of them; `outcome` is
+  `success`, `rejection` or `error`. `fact` (optional) limits the observation to
+  one fact's cases.
+- `steps` (optional) is an ordered list of `{action, input?, outcome?, state?}`.
+  Kibi stores it and does not check it yet.
+- After the run Kibi stores the test's observations on its receipt as
+  `case_witnesses` (unknown keys dropped, deduplicated by
+  subject/property/fact/value/outcome, sorted, at most 500;
+  `case_witnesses_truncated: true` past that). A malformed line, or a line for a
+  test outside the run, is reported as `case_witness_rejections` on the run in
+  the `kibi prove` summary; it never fails the proof.
+
 ### Binding a certificate to claims
 
 A requirement's prose is split into claims (its `semantic_inventory`), and

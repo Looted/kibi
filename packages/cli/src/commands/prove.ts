@@ -39,12 +39,16 @@ import {
   perContractTestBindings,
 } from "../public/operations/specs/reporting.js";
 import { readWorkspaceSnapshot } from "../public/operations/workspace-snapshot.js";
-import { PROOF_CERTIFICATES_ENV } from "../public/proof-certificates.js";
+import {
+  PROOF_CASE_WITNESSES_ENV,
+  PROOF_CERTIFICATES_ENV,
+} from "../public/proof-certificates.js";
 import {
   PROOF_RUN_VERSION,
   type ProofContract,
   type ProofResult,
   type ProofRunArtifact,
+  caseWitnessErrors,
   proofBindingsErrors,
   proofRunArtifactErrors,
 } from "../public/proof-protocol.js";
@@ -777,6 +781,8 @@ export async function proveCommand(
 
     const ingestResults: IngestProofResult[] = [];
     const runAttribution = new Map<IngestProofResult, EvaluatedRun>();
+    // Case witnesses Kibi could not use, per integration: warnings only.
+    const witnessRejections = new Map<IngestProofResult, readonly string[]>();
     const failures: string[] = [];
     // The fixed kind of each failure, in the order of `failures`.
     const failureKinds: ProveFailureKind[] = [];
@@ -851,6 +857,16 @@ export async function proveCommand(
       await rm(certificateDir, { recursive: true, force: true });
       await mkdir(certificateDir, { recursive: true });
       env[PROOF_CERTIFICATES_ENV] = certificateDir;
+      // Case witnesses are JSON lines, one file per test, in a directory of
+      // their own: readCertificateDir reads every .json in the one above.
+      const caseWitnessDir = path.join(
+        runsDir,
+        "case-witnesses",
+        integrationId,
+      );
+      await rm(caseWitnessDir, { recursive: true, force: true });
+      await mkdir(caseWitnessDir, { recursive: true });
+      env[PROOF_CASE_WITNESSES_ENV] = caseWitnessDir;
       const startedAt = new Date().toISOString();
       let exitCode: number;
       try {
@@ -918,6 +934,12 @@ export async function proveCommand(
         );
         continue;
       }
+      const caseWitnessRead = await readCaseWitnessDir(
+        caseWitnessDir,
+        new Set(selectedTestIds),
+      );
+      const rejectedWitnesses = caseWitnessRead.rejections;
+      evaluated = attachCaseWitnesses(evaluated, caseWitnessRead.witnesses);
       // A whole-run artifact is built from the same parts as its partitions
       // and carries only their certificates, so checking them covers it.
       const artifactErrors = evaluated.artifacts.flatMap((entry) =>
@@ -983,6 +1005,7 @@ export async function proveCommand(
       const merged = mergeIngestResults(partitionResults);
       ingestResults.push(merged);
       runAttribution.set(merged, evaluated);
+      witnessRejections.set(merged, rejectedWitnesses);
       if (!ingestRefused) await recordProgress(integrationId, selectedTestIds);
       process.stderr.write(
         `prove: ingested integration '${integrationId}' (${summarize(merged)})\n`,
@@ -991,6 +1014,7 @@ export async function proveCommand(
         ...certificateRejectionLines(merged),
         ...fingerprintDriftLines(merged),
         ...claimBindingLines(merged),
+        ...rejectedWitnesses.map((line) => `case witness ignored: ${line}`),
       ])
         process.stderr.write(`prove: ${line}\n`);
       const afterIngest = await readWorkspaceSnapshot(context);
@@ -1034,9 +1058,13 @@ export async function proveCommand(
       unchanged,
       runs: ingestResults.map((result) => {
         const { attribution } = runAttribution.get(result) as EvaluatedRun;
+        const rejections = witnessRejections.get(result) ?? [];
         return {
           integration: result.integration,
           summary: summarize(result),
+          ...(rejections.length > 0
+            ? { case_witness_rejections: rejections }
+            : {}),
           ...(attribution === undefined
             ? {}
             : {
@@ -1144,6 +1172,98 @@ export function attachCertificates(
           ...artifact,
           certificates: [...(artifact.certificates ?? []), ...own],
         };
+  };
+  return {
+    ...evaluated,
+    artifacts: evaluated.artifacts.map((entry) => ({
+      ...entry,
+      artifact: withOwn(entry.artifact, entry.testIds),
+    })),
+    ...(evaluated.wholeRun === undefined
+      ? {}
+      : {
+          wholeRun: withOwn(
+            evaluated.wholeRun,
+            evaluated.artifacts.flatMap((entry) => entry.testIds),
+          ),
+        }),
+  };
+}
+
+/**
+ * Read every observation a run left in its case-witness directory. A line
+ * that is not valid JSON, not a valid observation, or names a test outside
+ * this run is returned as a rejection; none of them fails the proof.
+ */
+export async function readCaseWitnessDir(
+  directory: string,
+  testIds: ReadonlySet<string>,
+): Promise<{ witnesses: Record<string, unknown>[]; rejections: string[] }> {
+  let names: string[];
+  try {
+    names = (await readdir(directory)).filter((name) =>
+      name.endsWith(".jsonl"),
+    );
+  } catch {
+    return { witnesses: [], rejections: [] };
+  }
+  const witnesses: Record<string, unknown>[] = [];
+  const rejections: string[] = [];
+  for (const name of names.sort()) {
+    let text: string;
+    try {
+      text = (await readFile(path.join(directory, name))).toString();
+    } catch {
+      rejections.push(`${name}: could not be read`);
+      continue;
+    }
+    const lines = text.split("\n");
+    lines.forEach((line, index) => {
+      if (line.trim() === "") return;
+      const label = `${name}:${index + 1}`;
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(line);
+      } catch {
+        rejections.push(`${label}: not valid JSON`);
+        return;
+      }
+      const problems = caseWitnessErrors(parsed);
+      if (problems.length > 0) {
+        rejections.push(`${label}: ${problems.join("; ")}`);
+        return;
+      }
+      const row = parsed as Record<string, unknown>;
+      if (!testIds.has(row.test_id as string)) {
+        rejections.push(
+          `${label}: test ${String(row.test_id)} is not in this run`,
+        );
+        return;
+      }
+      witnesses.push(row);
+    });
+  }
+  return { witnesses, rejections };
+}
+
+/** Give each artifact the case witnesses of its own tests. */
+export function attachCaseWitnesses(
+  evaluated: EvaluatedRun,
+  witnesses: readonly Record<string, unknown>[],
+): EvaluatedRun {
+  if (witnesses.length === 0) return evaluated;
+  const withOwn = (
+    artifact: ProofRunArtifact,
+    testIds: readonly string[],
+  ): ProofRunArtifact => {
+    // Sorted, so the artifact digest does not depend on the order parallel
+    // workers appended their lines.
+    const own = witnesses
+      .filter((witness) => testIds.includes(witness.test_id as string))
+      .map((witness) => JSON.stringify(witness))
+      .sort()
+      .map((line) => JSON.parse(line) as Record<string, unknown>);
+    return own.length === 0 ? artifact : { ...artifact, case_witnesses: own };
   };
   return {
     ...evaluated,

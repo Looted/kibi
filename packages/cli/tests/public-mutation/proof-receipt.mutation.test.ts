@@ -91,6 +91,28 @@ const binding = (patch: Patch) => ({
   claim_bindings: [apply({ claim_key: "k", binding: "derived" }, patch)],
 });
 
+const WITNESS = {
+  subject: "s",
+  property: "p",
+  value: 1,
+  outcome: "success",
+};
+
+describe("case witnesses on a v2 receipt", () => {
+  test("a canonical list, at the cap, with its truncation flag is valid", () => {
+    expect(valid(V2, { case_witnesses: [WITNESS] })).toBe(true);
+    expect(
+      valid(V2, {
+        case_witnesses: Array.from({ length: 500 }, (_, value) => ({
+          ...WITNESS,
+          value,
+        })),
+        case_witnesses_truncated: true,
+      }),
+    ).toBe(true);
+  });
+});
+
 describe("constants", () => {
   test("pin the receipt vocabulary", () => {
     expect(PROOF_RECEIPT_MAX_AGE_SECONDS).toBe(604_800);
@@ -365,6 +387,28 @@ describe("validProofReceiptShape rejects", () => {
     ["an unknown claim scope", V2, binding({ scope: "runtime" })],
     ["an obligation that is not a record", V2, binding({ obligation: "o" })],
     ["a blank claim reason", V2, binding({ reason: "" })],
+    ["case witnesses that are not a list", V2, { case_witnesses: {} }],
+    ["a case witness that is not a record", V2, { case_witnesses: ["w"] }],
+    [
+      "a case witness with an unknown outcome",
+      V2,
+      { case_witnesses: [{ ...WITNESS, outcome: "maybe" }] },
+    ],
+    [
+      "more case witnesses than a receipt keeps",
+      V2,
+      {
+        case_witnesses: Array.from({ length: 501 }, (_, value) => ({
+          ...WITNESS,
+          value,
+        })),
+      },
+    ],
+    [
+      "a truncation flag that is false",
+      V2,
+      { case_witnesses_truncated: false },
+    ],
   ])("%s", (_label, base, patch) => {
     expect(valid(base, patch)).toBe(false);
   });

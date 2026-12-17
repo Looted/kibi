@@ -384,6 +384,22 @@
           "type": "object",
           "required": ["version", "kind", "test_id"]
         }
+      },
+      "case_witnesses": {
+        "type": "array",
+        "description": "kibi.case-witness.v1 observations the run's tests recorded: the inputs they ran and the outcomes they saw. Stored on each test's receipt; not checked here.",
+        "x-kibi-advertised-description": "kibi.case-witness.v1 observations the tests recorded; stored on the receipt.",
+        "items": {
+          "type": "object",
+          "required": [
+            "version",
+            "test_id",
+            "subject",
+            "property",
+            "value",
+            "outcome"
+          ]
+        }
       }
     },
     "additionalProperties": false

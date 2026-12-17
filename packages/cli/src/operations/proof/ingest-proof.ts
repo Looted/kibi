@@ -32,6 +32,7 @@ import {
   type ProofBinding,
   type ProofContract,
   type ProofRunArtifact,
+  canonicalCaseWitnesses,
   proofRunArtifactErrors,
 } from "../../public/proof-protocol.js";
 import {
@@ -422,6 +423,11 @@ async function executeIngestProofUnlocked(
       outcome: evaluation.outcome,
       certificate: artifact.certificates?.find((entry) => entry.test_id === testId),
     });
+    const caseWitnesses = canonicalCaseWitnesses(
+      (artifact.case_witnesses ?? []).filter(
+        (entry) => entry.test_id === testId,
+      ),
+    );
     const claimBindings = await judgeClaimBindings(context, {
       testId,
       contract,
@@ -459,6 +465,10 @@ async function executeIngestProofUnlocked(
       ...verdict,
       evidence_level: receiptEvidenceLevel(verdict.evidence_level, claimBindings),
       ...(claimBindings !== undefined ? { claim_bindings: claimBindings } : {}),
+      ...(caseWitnesses.witnesses.length > 0
+        ? { case_witnesses: caseWitnesses.witnesses }
+        : {}),
+      ...(caseWitnesses.truncated ? { case_witnesses_truncated: true } : {}),
     };
     const existing = existingReceipts(test);
     prepared.push({
