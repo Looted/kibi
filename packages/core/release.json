@@ -1,11 +1,11 @@
 {
-  "release": "2026.12.1",
-  "date": "2026-12-08",
+  "release": "2026.12.2",
+  "date": "2026-12-17",
   "packages": {
-    "@getkibi/core": "0.36.1",
+    "@getkibi/core": "0.37.0",
     "@getkibi/plugin-sdk": "0.10.1",
-    "@getkibi/agent-core": "0.17.1",
-    "@getkibi/plugin-builtin": "1.0.0",
+    "@getkibi/agent-core": "0.18.0",
+    "@getkibi/plugin-builtin": "1.0.1",
     "@getkibi/plugin-jev": "1.0.0",
     "@getkibi/plugin-ui": "1.0.0",
     "@getkibi/plugin-search-hints": "3.0.0",
@@ -28,16 +28,16 @@
     "@getkibi/lang-python": "1.1.0",
     "@getkibi/lang-prolog": "1.2.0",
     "@getkibi/plugin-treesitter": "6.0.1",
-    "@getkibi/runtime": "2.35.1",
-    "@getkibi/cli": "2.47.1",
-    "@getkibi/mcp": "3.31.1",
-    "@getkibi/opencode": "3.6.1",
-    "@getkibi/codex": "2.16.1",
-    "@getkibi/cursor": "2.17.1"
+    "@getkibi/runtime": "2.36.0",
+    "@getkibi/cli": "2.48.0",
+    "@getkibi/mcp": "3.32.0",
+    "@getkibi/opencode": "3.7.0",
+    "@getkibi/codex": "2.16.2",
+    "@getkibi/cursor": "2.17.2"
   },
   "compatibility": {
     "kbSchema": {
-      "current": 20,
+      "current": 21,
       "migratesFrom": 1
     },
     "operationProtocol": 1,

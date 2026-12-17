@@ -1,5 +1,234 @@
 # kibi-mcp
 
+## 3.32.0
+
+### Minor Changes
+
+- 1eed363: **Requirements record what they rest on.** A requirement can list the assumptions it depends on in `rests_on`, they carry over when it is superseded, and search and hooks show them. Run `kibi migrate` to move to KB schema 21.
+
+  A requirement can now record what it rests on. `rests_on` (KB schema 21; `restsOn` in `kb_record`) lists each assumption in the words of whoever stated it, such as a stopgap ("only one warehouse ships orders for now"). Assumptions now survive a replacement: a requirement that supersedes others keeps their assumptions unless its write sets `rests_on`, and when such a write leaves one out, `kb_upsert` warns and names it. A reason that reads like a stopgap, written with nothing in `rests_on`, gets a note that the assumption belongs there.
+
+  `kb_search` cards add a `rests on:` line for a current requirement, the search answer lists `restsOn` with each governing requirement, and the hooks' requirement rows name what a requirement rests on. A cut reason or decision excerpt now keeps its closing sentence after the opening sentences that fit, within the same limit, because a reason often ends on what it depends on.
+
+  A commit that restates a requirement's statement now counts as the change the requirement records, so the requirement is no longer shown in doubt because of the commit that changed its code and restated it. The read hooks now head their rows "Kibi requirements linked to the code in view:" and remind once per session that these are the rules of the code in view, not every rule of the task.
+
+  Run `kibi migrate` to move a knowledge base to schema 21; nothing is rewritten. Kibi releases before schema 21 drop `rests_on` when they rewrite a requirement, so everyone on a project needs this release or later.
+
+### Patch Changes
+
+- b0b6f6c: **Refused `kibi branch restore` and `kibi branch migrate` calls are typed rejections.** An invalid branch name, an existing target store, a missing quarantined or legacy store, a store identity that does not match, a `--to` that is not the active branch, an unsupported migration and a missing or wrong approval hash keep their messages and now carry the codes `INVALID_BRANCH_NAME`, `BRANCH_STORE_EXISTS`, `BRANCH_STORE_NOT_FOUND`, `BRANCH_IDENTITY_MISMATCH`, `BRANCH_MIGRATION_UNSUPPORTED` and `BRANCH_MIGRATION_APPROVAL`. Anonymous telemetry counts them as `rejected` answers instead of crashes.
+- da43f51: **`kibi check --changed` is faster on large knowledge bases.** The staged symbol rules no longer load every symbol record of the project into their scratch store, only the symbols the change touches (and what they link to), the evidence floor skips copying the store when none of the changed requirements can be in it, and a YAML document that several rules read is parsed once. On Kibi's own knowledge base (about 4,500 symbols, 4-core Linux machine), a check after adding a firm-edit receipt went from 19.2 s to 13.4 s and a check after a code edit from 20–26 s to 17–20 s. Findings are unchanged: the output is byte-identical to before.
+
+  The scratch store for the staged symbol rules starts with every entity that is not a symbol and takes the changed symbols once the check knows them (`symbolProjection`); no rule walks from one symbol to another, and symbols named by another entity's relationship, or by a projected symbol's own, are always included. The first projection into a fresh store no longer retracts relationships that cannot exist. The evidence floor copies the synced store only when `sync-cache.json` names a document for a changed requirement, a pending source exists, the change deletes or renames an entity document, or the cache cannot be read. `loadYamlMemo` memoizes parses of texts over 2 KB by content, bounded to 32 MB of source text, and hands each caller its own copy.
+
+- 65f89bd: **`kb_check` answers a repeated call 20 to 25% faster.** On an onboarded 180-requirement KB (a 2,500-file TypeScript repository, project level `remember`, MCP over stdio) an unscoped `kb_check` after the first one took 1.20 s before and 0.89 s now (median of 3), and a `sourceFiles` check 1.04 s before and 0.83 s now; the first call of a session, which parses the repository's sources, went from 2.73 s to 2.27 s. The findings, quality diagnostics and plan are byte-identical.
+
+  Three pieces of work are no longer repeated. The check read and hashed every file of the working tree twice per call (once for the proof snapshot, once for the status plan); it now reads them once. At the `remember` level the check computed the coverage-depth review of every requirement, queried the proof receipts for it and then dropped the findings; it now leaves them out (a check with `maxDiagnostics` still computes them, because the cap counts them, and at the `test` level they are listed as before). The subject-duplicate rule compared every pair of subjects by tokenizing both again; each subject is now tokenized once, which saves about 95 ms per call on that KB.
+
+  Technical summary: `withCallScopedSnapshot` (new, `operations/call-scoped-snapshot.ts`) memoizes `context.git.workspaceSnapshot` per workspace root for one `executeCheck` and forgets a failed read; `collectFullKbQualityDiagnostics` takes `omitCoverageDepth`, which `executeCheck` sets at the `remember` level and which is ignored when `maxDiagnostics` is set; `subjectDuplicatePairs` derives a profile (key words, segments, compared words) per subject and `subjectSimilarity` answers through the same profile function. `kb_check` with `changed: true` is unchanged.
+
+- 44e0874: **Crash reports keep their fingerprint under the @getkibi scope.** Anonymous crash reports from an installed release name the Kibi file and function where the crash happened again, so the same crash groups into one report across the package rename. Frames under `node_modules/@getkibi/<name>/` now report under the same `kibi-<name>` label as source checkouts and the legacy unscoped `node_modules/kibi-<name>/` shims, on POSIX and Windows paths alike. Before this, every crash from an installed `@getkibi` package was reported without a frame or fingerprint.
+- e4e1520: **Removing a relationship that does not exist says so.** The refusal reads "Relationship does not exist" instead of "Failed to inspect … Query failed".
+- 4973d20: **The firm-edit note states the history of the edited lines when its requirement is not in doubt, asks the agent to check with the person first, and `holds` there needs the person's reply to that question.** When the edited code last changed before a firm requirement was recorded and nothing has touched the file since, the note says so.
+
+  After the requirement's statement, the pre-edit note for a firm requirement not in doubt now adds a line: the commit that introduced the current behaviour of the edited symbol's lines (short id, subject and date; the file's commits when the lines are unknown) and the date the requirement was recorded, with the fact that the code has not drifted from the record. The line says the current behaviour predates the record and was made by that commit, and that before any edit that changes it the agent must ask the person, naming the commit and what it does; the request that prompted the edit does not settle it. The line is left out when the file has no history, Git is unavailable, or a later commit changed the file. The general paragraph now says that calling a mismatch "drift" is the person's decision, and that a `keeps` verdict is wrong whenever the code before the edit did not already do what the statement says, even if the edit makes it agree.
+
+  `kb_review_firm_edit` now refuses a `holds` review in that case unless it carries `conflictQuestion`, the exact question put to the person, which must name the commit the note gave (the commit for the edited lines, or the file's last commit when the lines have no history), and `requestQuote` is the person's reply to it: a missing question, a question that does not name the commit, an empty reply, or a reply that is the question or part of it is refused, with a message telling the agent to ask the person, naming the commit and what it does. The request that prompted the edit no longer counts as the person's words there. The question is stored beside the reply in the confirmed contradiction. Where the code changed after the requirement was recorded, or Git has no history for the file, `holds` is unchanged. The tool schema, the `kibi review-firm-edit` input, the history line and the decisions skill name the new field.
+
+  That commit is chosen among the newest twenty that touched the lines: commits that only reformat (the same lines once whitespace, quote style, trailing commas and semicolons are ignored, a reordering, or comments only) are skipped, and the newest remaining one whose changed lines share a term with the requirement's statement is cited, else the newest remaining one, else the last commit. When the last commit that touched the lines is a different one, the line adds `(last touched by <id> "<subject>", formatting or another change)`, and a `holds` question must name one of those two commits.
+
+  `kb_review_firm_edit` looks the edited symbol up in HEAD before it reads that history: the lines of the working tree are not the lines Git follows, so an edit that added or removed lines above or inside the symbol made the check read other code, and it named a different commit from the note. A `holds` question that names the commit the note cited is accepted again; the refusal names only the commits of the symbol's lines, and the file's commits only when the lines have no history.
+
+  That lookup also finds a module-private top-level function, class or `const`/`let` binding in HEAD's text, and failing that uses the span the knowledge index stores for the symbol, so a symbol that is not exported no longer falls back to the file's commits.
+
+  The same lookup runs when the review is sent before any edit, so a module-private function whose file equals HEAD is judged by its own lines too.
+
+- 4dc2160: **The first write's fields are in the first message.** The MCP server's instructions and the Kibi section `kibi init` writes into AGENTS.md now give the input of `kb_record` and of a new requirement's `kb_upsert` in one line each, so an agent that sees tools by name only no longer has to load a skill (or fail a call) to learn the shape. Run `kibi init` again to refresh the AGENTS.md section.
+
+  Technical summary: `operationInputShapeLines` (`cli/src/public/operations/input-shapes.ts`, exported through `@getkibi/runtime`) renders both lines from the operation specs' `businessInputSchema`, so a field added to or removed from the schema changes the line (a pick that names a field the schema lacks throws). `serverInstructions` appends the lines after the tool overview, and `agentInstructionsFor` writes them as `- Input:` bullets after the rules. The session brief is unchanged: at 899 characters it is at its 900-character cap.
+
+- 5b46a2e: **The first message gives `kb_upsert`'s relationship fields too.** The MCP server's instructions and the Kibi section `kibi init` writes into AGENTS.md now carry a third input line, `kb_upsert {type, id, properties, relationships: [{from, to, type: ...}]}` (the entity write that carries the links), so an agent that sees tools by name only knows which fields a relationship takes and which types exist before its first link. Run `kibi init` again to refresh the AGENTS.md section.
+
+  Technical summary: `operationInputShapeLines` renders the line from the `relationships` item of kb_upsert's `businessInputSchema` (a field the schema lacks throws, as for the other two lines); `serverInstructions` and `agentInstructionsFor` already print every line it returns.
+
+- ac85dc5: **Read and search hooks name the rules of code the lines in view call.** A handler that calls a function a requirement is linked to now gets that requirement's row too, in the hooks of every host, even though the function is defined in another file.
+
+  The row reads `- REQ-x: title — via assertWithinRefundQuota (quota.ts); why: <first sentence of the reason>`. It is shown once per session, within the same per-event row cap and the session's row cap as the other rows. A requirement linked only to a setting is named too when the code in view reads one of the setting's object keys (six characters or more) as an identifier or through a property chain such as `config.orders.limits.maxRefundsPerDay`; the row then reads `via maxRefundsPerDay (orders.ts)`. Hooks still never search the store by text: only names that equal an indexed symbol of another file count.
+
+  Technical summary: `config-settings.ts` holds the configuration-file predicate and the setting-key reader that `kb_record` and `kb_upsert` share with the hooks; `resolveReadViews` scans the identifiers on the lines in view (the matched lines of a search, the range of a ranged read, or the whole file) and attaches the symbols with current requirements they name as `ReadView.called`; `readContext` adds their rows after the in-view and busy-file rows. Identifiers under four characters, symbols the viewed file defines, and names defined in more than one file are skipped, at most eight symbols are taken per file, and a file with no linked symbol of its own is now a view when it calls one. A search that qualifies too many requirements stays silent, called rows included.
+
+  Called rows use a compact form so that they fit one event beside a long row of code in view: the firmness marker drops the doubt detail (`[firm, in doubt]`; the full text stays on the in-view rows and in `kb_query`), the title is short, and the reason is cut to an even share of what the event has left. A row that still does not fit is skipped and the next one is tried. They are tried setting keys the lines in view read first, then functions those lines call, then whole-file references; inside a group firm first, then the requirement whose title shares more words with the name, then the symbol shared by fewer requirements, then by id.
+
+  A function counts only when the lines in view call it (`name(` or `.name(`), not when they merely mention it, and type shapes, schemas and names ending in `Schema`, `Type`, `Props` or `Dto` never name a row. A configuration object usually implements several unrelated requirements, so a setting key is attached to a requirement only when the two are each other's best match by shared name words (camelCase and snake_case split, plurals made singular, at least two words, ties kept): the key's best requirement, and the requirement's best of all the keys of its configuration object, whether the lines in view read them or not, on every path (ranged read, whole file, search matches). A requirement already shown for the code in view is not repeated as a called row.
+
+- 987e23a: **Kibi's tools are listed even when the host sends no workspace.** A globally installed Antigravity plugin starts its MCP launcher outside any project, and a client that sends no MCP roots left the launcher with no workspace, so it listed no tools and the agent fell back to the CLI. Now the launcher starts a `kibi-mcp` with no workspace of its own (`KIBI_MCP_NO_WORKSPACE=1`): it lists Kibi's tools, runs each call in the workspace named by that call's `workspaceRoot`, and answers a call that names none with an error that asks for `workspaceRoot`. A client that sends roots, or a working directory inside a Kibi project, attaches as before.
+
+  Technical summary: `serveDeferred` (`antigravity/bin/mcp-launcher.cjs`) starts the workspace-less child, resolved from the plugin directory then PATH, instead of going silent when the client declares no roots, roots/list times out, or no root owns a project; it stays silent only when no `kibi-mcp` can be started. `WorkspaceRouter` (`mcp/src/server/workspace-router.ts`) gains an unattached mode that routes every call through its child pool and returns a refusal (`isError`) instead of answering from another workspace.
+
+- c5dff8e: **Every legacy branch-storage refusal names a command that works.** `kibi sync`, `init`, `branch ensure`, upsert, delete, `kb_apply_plan` and the CLI and MCP session notices told the person to run `kibi branch migrate --from <old> --to <new> --apply`, which refuses for lack of the approval hash. They now name the preview command and say to add `--apply --approval-hash <hash>`.
+
+  **`kibi migrate --yes` on a legacy branch-storage layout names commands that work.** The refusal told the person to run `kibi branch migrate --from <old> --to <new> --apply`, which refuses in turn because it needs the approval hash of its preview. It now names the preview command, the `--apply --approval-hash <hash>` form, and the `kibi migrate` plan with `kibi migrate --apply-safe <hash>`, which moves the store, drops the old `.kb/` ignore line and migrates the schema in one step.
+
+  Technical summary: `resolveMigrationBranch` in `cli/src/commands/migrate.ts` words the refusal for the same-identity legacy storage move; the other refusals are worded in `sync.ts`, `init.ts`, `branch.ts`, `operations/mutation`, `apply-plan.ts`, `cli-runtime.ts` and `mcp/src/runtime/mcp-runtime.ts`.
+
+- d53f8ba: **A firm requirement now comes with the other rules on its code path.** `kb_query`, `kb_search` (when its first result is a firm requirement) and `kb_review_firm_edit` list up to five other current requirements linked to the same code path, each with its reason, and ask that one question to the person name every one the change touches. Nothing is added when there are none.
+
+  The code path is the file the firm requirement's symbols are in, plus the symbols its code calls and the settings it reads. The rows are ranked as the read hooks rank theirs, the listing stays within 1,500 characters, and the result carries it as `otherRules` plus an `ask_person` entry in `nextActions`. The session brief, the `kibi-usage` and `kibi-decisions` skills and the Antigravity rules say that a question names every recorded rule the change touches.
+
+  Technical summary: `otherRulesOnCodePath` in `read-context.ts` reuses the whole-file and called-symbol candidates of the read rows; `readEntitySummary` takes `{ doubt: false }` to skip Git reads for the listed rows, and `workspaceKnowledgeIndex` shares the manifest index with `linkedCodeOf`. The envelope lifts `nextActions` of `kb_query` and `kb_review_firm_edit` as it does for `kb_search`.
+
+  A requirement linked only to a setting the code reads counts too: a setting read by the firm requirement's own symbols is listed first (source `setting`), one read elsewhere in the same files comes after the rest. `kibi query <type> --id <id>` prints the same `otherRules` and `nextActions` as `kb_query`: as a JSON object with `entities`, `otherRules` and `nextActions` when there are other rules, a listing after the table otherwise.
+
+- e4e1520: **`plannedFacts` keep their `document`.** `kb_upsert` and `kb_supersede` now write the `document` of each planned fact instead of dropping it.
+- 64a64a5: **A `why` or `dropsReason` sent inside `properties` of `kb_upsert` is refused as misplaced.** `kb_upsert` used to report such a reason as missing when it superseded a requirement (the reason was sent, only in the wrong place) and as an unknown property otherwise. The refusal now says that `why` and `dropsReason` belong at the top level of the input, not in `properties`, and shows the same input with the field moved. This check runs before the supersede-reason rule. `kb_record` reads the field from `properties` instead (see its own entry).
+- 408262f: **`kb_record` reads the common near-miss shapes, and a rejected write says how to retry.** `kb_record` now accepts `code` as one object or as `"file#symbol"` or `"file:symbol"` strings (a code entry that names only a file is rejected with a placeholder listing the file's declarations, never linked to a declaration Kibi picked), `origin.ref` for `quote` and `rationale` for `why`, and ignores `type`, `title` and `tags`; the result shows `normalizedInput` and `aliasesApplied`. A statement a current requirement already has returns that requirement and writes nothing; what the call carried beyond it (a human `saidBy` or `quote`, another reason, code or a test not linked to it) is listed as `notRecorded`, with the `kb_upsert` that records it or the question for a firm change. A rejected `kb_record`, `kb_upsert` or `kb_review_firm_edit` lists every failing field and carries a retry input in `nextActions`, with a named placeholder for each value only the caller can give, and `kb_record` and `kb_upsert` return `nextActions` once instead of up to three times.
+
+  Technical summary: `normalizeRecordInput` in `operations/mutation/record-input.ts` runs before validation on the MCP and CLI JSON routes through the new `inputRecovery` hook on `OperationSpec`; the advertised schema is unchanged apart from an optional `code[].symbol`. `RetryAction` rides on `InputError` and `KbRejection`. A `kb_record` that now returns `already_recorded` or is rejected for `saidBy` `user` without a `quote` used to write or fail later.
+
+- e4e1520: **`kb_record` reads a reason sent inside `properties`.** `why` and `dropsReason` found in `properties` are moved to the top level and listed in `aliasesApplied`, instead of the record being refused as missing its reason. `kb_upsert` still refuses them as misplaced, and the "Corrected input" it shows is now the input as sent, with the field moved in the retry.
+- d30e88f: **The `kb_record` line in the session instructions says what `test` takes.** `test` is shown as `TEST-id`, so an agent that never opens the full schema passes a TEST entity id instead of a file path. The gloss comes from the operation schema, and the field description says the same.
+- d53f8ba: **Renaming code no longer puts a firm requirement in doubt.** A commit that only renames identifiers in the code that implements a firm requirement, such as a function, a constant or a helper it calls, is no longer shown as a reason to doubt the requirement. Earlier or later commits that do change the code still count.
+
+  A rename counts as only a rename when the commit's changed lines in the implementing code are identical once each old name is written as its new name. A commit that renames and also changes anything else still puts the requirement in doubt.
+
+  Technical summary: `codeChangedAfterRecord` in `code-drift.ts` reads the files the commit touched before and after it and pairs old and new names with `detectNameRenames`, which moved from the CLI's `traceability` folder to `@getkibi/agent-core/declaration-names` so the hooks and the symbol-link rename detection share it. Renames of declarations in other files the commit touches are paired too, so a call to a renamed helper is covered; `renameWords` writes all renames at once.
+
+  A function that calls helpers renamed in the same commit is paired with its own new name as well, so renaming an outer function and the helpers it calls together is still only a rename.
+
+- 9a71fdb: **The session brief and the Kibi skills tell an agent to record the condition itself in `restsOn`.** A rule a person makes conditional ("for now", "until ...", "since ...") now has its `restsOn` entry hold what must stay true for the rule to hold, in their words (for example "every customer has under 200 records"), not the cue words, which only show that a condition was stated. The `kibi-usage` and `kibi-decisions` skills, the session brief and the `rests_on` field descriptions say so.
+- 2c6c1ec: **`kb_search` leads with what governs, cuts what merely relates before it, and shows a reason whole up to 1,200 characters, a longer cut marked.** The answer layer is now the first key of the result (CLI JSON and MCP `structuredContent`), ahead of the ranked cards and `queryAnalysis`; inside it `governing` comes first and each requirement opens with its `id`, `title`, `statement` and `why`, with the evidence, look-alike rows and notes after. When an answer must shrink to its 16 KB budget, Kibi now removes look-alike (`ungoverned`) and superseded (`notGoverning`) rows first, then observations, ADR excerpts, and each governing requirement's tests, scenarios, exceptions and extra facts; a governing requirement's id, title, statement and reason go last and only when they alone exceed the budget (it used to drop whole governing requirements, the least relevant first, before any of that). `answer.truncated` is now true only when a governing requirement's statement or reason was shortened or a governing requirement was left out; evidence left out is counted in the new `answer.droppedEvidence` and does not set it. The result's own `truncated` flag is unchanged: it still says that more ranked rows exist. A governing requirement's reason of up to 1,200 characters (was 280) reaches the answer whole. A longer one keeps its opening sentences and its closing one, and `why.cut`, directly after `why.text`, says how many sentences were left out and the call that shows it whole, for example `reason cut: 2 more sentences; kb_query {"id":"REQ-x"} shows it whole` (`{"id":"REQ-x","includeBody":true}` for a reason that lives in the body); the same note replaces the text when the answer is trimmed to its byte budget. Earlier reasons and not-governing entries carry the same marker when cut, so nothing is cut silently. A result whose first next action is required (such as the firm-edit review's ask to record the person's reason) now lists `nextActions` before `data` in the JSON result; the review's text already opens with the ask, and a test now holds that.
+
+  Technical summary: `trimEvidenceStep`, `trimGoverningStep`, `fitSearchAnswer`, `requirementStatementClipped`, `SearchAnswer.droppedEvidence`, `SEARCH_ANSWER_LIMITS.reasonChars`, `reasonCutNote` and `proseOf` in `packages/cli/src/search-answer.ts`; `leadWithAnswer` in `packages/cli/src/public/operations/discovery-executors.ts`; `EarlierReason.cut` and `reasonCutCall` in `packages/agent-core/src/reason-text.ts`; key order in `toKibiResult` (`packages/cli/src/public/operations/result-envelope.ts`). REQ-search-answer-reason-length is restated, and REQ-search-answer-cuts-governing-last and REQ-search-result-leads-with-governing are recorded; all three await the owner's approval.
+
+- df55485: **`kb_search` shows a governing requirement's statement whole up to 1,200 characters, a longer one cut with a marker.** The statement of each governing requirement in the answer was clipped at 300 characters with only an ellipsis, which could hide the clause that mattered. It is now shown whole up to 1,200 characters. A longer one is cut to 1,200 characters and `statementCut`, directly after `statement`, names the call that shows it whole, for example `statement cut: kb_query {"id":"REQ-x"} shows it whole` (`{"id":"REQ-x","includeBody":true}` for a statement the body derives). A cut statement sets `answer.truncated`; when the answer must shrink to its 16 KB budget a statement is still removed after the reasons and the evidence, and its marker with it.
+
+  Technical summary: `SEARCH_ANSWER_LIMITS.statementChars` (300 to 1,200), `requirementStatementCut` (replaces `requirementStatementClipped`), `SearchAnswerRequirement.statementCut` and `trimGoverningStep` in `packages/cli/src/search-answer.ts`. REQ-search-answer-statement-length is recorded and the 300-character clause leaves REQ-search-answer-governing-statement.
+
+- 6dd7f29: **Skills cover conditions, reading search results and replacing firm rules.** The `kibi-usage` and `kibi-decisions` skills and the session brief now cover the steps that went wrong most often in benchmark runs. A condition the person puts on a rule ("for now", "until ...", "since nobody ...") goes in `restsOn` on the same `kb_record`, in their words, and a task that touches the condition of a governing rule's `rests on` raises it before changing code. They say where the rule is in a search result (`data.answer.governing[]`: `id`, `statement`, `why.text`, `restsOn`, `firmness`), to read those fields whole over MCP and CLI JSON, and to search again with the task's own terms, or raise `limit` or pass `offset`, when the result is truncated and no returned rule covers them. Hook rows are the rules of the code in view: a rule governs a request only if its statement covers the behaviour asked for. `kibi-decisions` gives one working recipe with exact payloads for replacing a firm rule (one `kb_upsert` of the new requirement with `origin.ref`, the `supersedes` link and `## Why this changed`, then closing the old one; not `kb_record` first, which writes a firm requirement the next write cannot change) and the error a firm requirement's `kb_upsert` returns without `origin.ref`. At level `remember` the skills ask only for the steps a result's `nextActions` lists and `kb_model` only when listed. They close with `kb_check` with `changed: true`, fix every blocking finding on what the agent wrote (including ones its own write introduced) and re-run until `commitAllowed` is true; `kb_check` with `rules` is a probe, not the closing check. A rule that shows `restsOn` is raised before changing code unless the person's message is the one changing that rule. The session brief, and so the managed section of `AGENTS.md`, gains three short lines for the first three points.
+- b0b6f6c: **An unknown skill or skill resource is a typed rejection.** `kb_skills_load` and `kb_skills_read` with a skill id or resource that does not exist now fail with `SKILL_NOT_FOUND` or `SKILL_RESOURCE_NOT_FOUND` (or `VALIDATION_FAILED` for a path outside the skill), keep the message and the list of declared resources, and are recorded by anonymous telemetry as `rejected` instead of `error`. Other skill failures keep the original error as their cause.
+- 0b9fbe7: **`kb_check` with `changed: true` and `kibi check --changed` take about 3 s instead of about 30 s when the working tree stages the whole knowledge base.** On an onboarded 180-requirement KB (about 830 `.kb` files not yet committed, three edited sources, a requirement written just before) the commit gate took 30 s before and 3.0 s now; the output is byte-identical apart from the snapshot tree hash, which covers the written requirement.
+
+  The staged file-coverage analysis parsed every relationship shard and every staged requirement document again for each inventory entry, so its cost grew with the number of changed files times the size of the KB. It now indexes the `implements` rows of each shard once and collects the staged requirement documents once per analysis, and returns early for entries without symbols. The findings and their order are unchanged.
+
+  Technical summary: `analyzeStagedFileCoverage` (`traceability/staged-file-coverage.ts`) builds a per-content `Map` of `implements` edges (memoized by content), the list of relationship paths and the staged requirement documents before the inventory loop; `edgesOf`, `changedRelationshipEvidence` and `relevantEntityEvidence` read from them.
+
+- 1623673: **A staged file that loses its last requirement link is now flagged.** Editing a file such as a `.css` or `.json` while the same change removes its only `implements` link used to pass silently, because the link it had before the change still counted as ownership. Now a file that survives the change is judged by the links the change leaves, so `staged_file_ownership_missing` or `staged_file_impact_review_needed` appears. A deleted file still shows the ownership it had before.
+
+  `analyzeStagedFileCoverage` takes ownership and relationship shards from the effective (post-change) state for every file whose status is not `D`, and from head only for deleted files. The owner-findings candidates in `check` come from the same coverage result, so removed links no longer leak into them.
+
+- 5d13e61: **The commit gate and `kb_check` with `changed: true` run their SWI-Prolog checks side by side, so a check after a knowledge write takes about 2.3 s instead of 3.0 s.** On an onboarded 180-requirement KB (three edited sources, a requirement written just before, knowledge committed) the staged check took 3.0 s before and 2.3 s now (median of 3); the findings, messages and exit codes are byte-identical.
+
+  The gate used to start the consistency check, the evidence-floor check and the symbol-rule check one after another, each in its own SWI-Prolog process that costs about a second to start. It now starts them together and reads each result where it used to run, so findings keep their order and an early exit (a blocking finding, a drifted inventory, an error) still stops at the same point. Whatever was started and not used is awaited and removed before the command returns, so no process or scratch store outlives it. A gate that is refused before it needs the symbol rules starts one scratch store it does not use, which costs a little CPU on that path.
+
+  Technical summary: `createEarlyWork` (`traceability/early-work.ts`) starts a piece of work and returns a taker; `settle()` awaits everything started and discards the untaken results, and runs in a `finally` of the staged gate in `checkCommand`. `projectedTempKb` (`traceability/temp-kb.ts`) creates and projects a scratch store and removes it again if the projection fails.
+
+- e4e1520: **`kb_supersede` honours `dropsReason`.** A reason for dropping an assumption or relationship of the replaced requirement is now applied and noted in the plan, as it already was in `kb_upsert`.
+- e4e1520: **A symbol re-pointed by `kb_supersede` keeps its source coordinates.** The command syncs the symbols it moved right after the write, so their source file and line are not left empty until the next sync.
+- 3859a4d: **Replace a requirement from the MCP server.** `kb_supersede` is now an MCP tool, so an agent on any host can plan and apply a supersede without a shell. The default tool list grows from 19 to 20 tools.
+
+  Technical summary: `kb_supersede` joins `MCP_TOOL_ORDER` and the tool registry and runs the same operation as `kibi supersede`; the `core` profile is unchanged and the tool is offered through the CLI route at level `remember`. The operation description and two field descriptions are shorter, the full-list size ceilings in the tool-surface test rise from 126,000 to 133,000 characters and from 62,000 to 67,000 model-facing characters, and the docs, skills, contract fixtures and tool-count proof now say 20.
+
+- e4e1520: **A firm requirement can no longer be replaced without the person's words.** `kb_supersede` now checks the requirement being replaced, not only the new one: replacing a firm rule, or writing a firm replacement, is refused with `firm_without_human_words` unless `origin.ref` quotes the person.
+- 79a94f8: **Telemetry events say whether they come from internal use.** Anonymous telemetry events carry an `internal` flag, so maintainer and benchmark runs can be filtered out of usage figures. Whether events are recorded, the channel and every other field are unchanged.
+- 94fdaa6: **`kb_upsert` fills in what it can compute.** A requirement write no longer fails on the semantic inventory version, source field, source hash or logic claims: Kibi derives them from the statement, and a value you send that is stale or malformed is replaced instead of refused. An update that only adds a link no longer needs `properties.title` and `properties.status`; the stored ones are kept. The result lists each value Kibi filled in or replaced in `derivedFields`. A claim's `status` in `semantic_inventory`, `why`, `origin` and `firmness` are still yours, and the coherence checks (missing propositions, a firm decision, unresolved symbols, pair reviews) still refuse as before.
+
+  Technical summary: `validateUpsertForCommit` strips `semantic_inventory_version`, `semantic_source_field`, `semantic_source_hash` and `logic_claims` from a requirement payload before judging it, so the existing inventory derivation (`withServerSemanticInventory`) always applies, and `inheritStoredIdentity` reads the stored entity only when title or status is missing. `derived-fields.ts` builds the `{field, action: filled|replaced|ignored}` report returned as `derivedFields` by `kb_upsert` and `kb_validate_upsert`. The input schema no longer requires `properties.title` and `properties.status` (a create without them is still refused by entity validation) and no longer constrains the version constant, hash pattern, source-field enum or claim-key pattern of the derived fields. Contract goldens and MCP fixtures are regenerated.
+
+- e4e1520: **`kb_upsert` and `kb_validate_upsert` accept a link-only write.** `properties` is no longer required, so a write that only adds relationships needs just `type` and `id`.
+- 5b46a2e: **`kb_upsert` reads a relationship written as `{type, target}`.** A symbol upserted with `relationships: [{type: "implements", target: "REQ-x"}]`, the shape `.kb/symbols.yaml` uses, is now recorded as `{from: <the symbol>, to: "REQ-x", type: "implements"}` instead of failing validation, and the result lists the rewrite in `aliasesApplied`. When the upserted entity cannot start that type (a symbol with `verified_by`), the call is refused with a `retry` carrying `{from, to, type}`: the target as `from` and the entity as `to` when the type can only end at that entity's type, otherwise a `<placeholder>` naming the source. `dryRun` lists the same input as its next action. `{from, to, type}` is accepted as before.
+
+  Technical summary: `normalizeUpsertInput` (`cli/src/operations/mutation/upsert-input.ts`) runs as the operation's input `normalize` (before schema validation) and again in `executeUpsertRequest`, deciding by the same entity-type table as the manifest extractor (`VALID_RELATIONSHIP_DIRECTIONS`, now exported and checked against `schema/relationships.pl`). A row it cannot start is refused with the `relationship_source_unreachable` issue; the retry comes from `retryForIssues` (the write and `withDryRunRetry`) and from the new `InputRecovery.refineRetry` hook on a schema refusal. kb_upsert's result schema gains `aliasesApplied`.
+
+- e4e1520: **A `Why this changed` section is kept as written, and the staged gate checks the supersede reason.** `kb_upsert` and `kb_supersede` no longer fold that section into `Why`, and `kibi check --staged` now reports a staged requirement that replaces another without a reason, which the consistency gates used to let through.
+- de26fb5: **A workspace-less Kibi MCP server no longer runs another directory's code.** A server started with no workspace (`KIBI_MCP_NO_WORKSPACE=1`, such as the Antigravity launcher outside a project) now keeps the routing boundary of an attached server: a `workspaceRoot` the client did not open (no MCP root holds it and it is not listed in `KIBI_MCP_ROUTABLE_ROOTS`) is read by the server's own `kibi-mcp`, never by a `kibi-mcp` installed in that directory.
+
+  Technical summary: `WorkspaceRouter.routeUnattached` checks `isRoutable` and starts the child with `resolveChildCommand(root, { ownEntryOnly: true })` when the target is outside the client's roots and the allowlist.
+
+- Updated dependencies [066ac02]
+- Updated dependencies [b0b6f6c]
+- Updated dependencies [4d6ac5f]
+- Updated dependencies [eb82be7]
+- Updated dependencies [eb82be7]
+- Updated dependencies [b0b6f6c]
+- Updated dependencies [b2d6e8a]
+- Updated dependencies [da43f51]
+- Updated dependencies [c570eb4]
+- Updated dependencies [cba465a]
+- Updated dependencies [65f89bd]
+- Updated dependencies [30563b6]
+- Updated dependencies [44e0874]
+- Updated dependencies [e4e1520]
+- Updated dependencies [5bb0955]
+- Updated dependencies [dd19141]
+- Updated dependencies [092045a]
+- Updated dependencies [4429e3a]
+- Updated dependencies [4973d20]
+- Updated dependencies [320e868]
+- Updated dependencies [1dc3c5a]
+- Updated dependencies [4dc2160]
+- Updated dependencies [5b46a2e]
+- Updated dependencies [ac85dc5]
+- Updated dependencies [ccefc7c]
+- Updated dependencies [a0b75c3]
+- Updated dependencies [c5dff8e]
+- Updated dependencies [b0b6f6c]
+- Updated dependencies [1dc3c5a]
+- Updated dependencies [d53f8ba]
+- Updated dependencies [b723cd9]
+- Updated dependencies [5dcfbff]
+- Updated dependencies [e4e1520]
+- Updated dependencies [914a2a0]
+- Updated dependencies [b0b6f6c]
+- Updated dependencies [8b629be]
+- Updated dependencies [224c8d6]
+- Updated dependencies [066ac02]
+- Updated dependencies [bf0c5fd]
+- Updated dependencies [64a64a5]
+- Updated dependencies [408262f]
+- Updated dependencies [a9318d0]
+- Updated dependencies [e4e1520]
+- Updated dependencies [d30e88f]
+- Updated dependencies [d53f8ba]
+- Updated dependencies [afe5e80]
+- Updated dependencies [b0b6f6c]
+- Updated dependencies [1eed363]
+- Updated dependencies [637de1b]
+- Updated dependencies [43f41d9]
+- Updated dependencies [9a71fdb]
+- Updated dependencies [8699549]
+- Updated dependencies [96c40df]
+- Updated dependencies [9d3e432]
+- Updated dependencies [11c6c40]
+- Updated dependencies [2c6c1ec]
+- Updated dependencies [df55485]
+- Updated dependencies [9d3e432]
+- Updated dependencies [a0d896c]
+- Updated dependencies [6dd7f29]
+- Updated dependencies [1dc3c5a]
+- Updated dependencies [a082b26]
+- Updated dependencies [b0b6f6c]
+- Updated dependencies [0b9fbe7]
+- Updated dependencies [1623673]
+- Updated dependencies [5d13e61]
+- Updated dependencies [6186207]
+- Updated dependencies [e4e1520]
+- Updated dependencies [e4e1520]
+- Updated dependencies [3859a4d]
+- Updated dependencies [e4e1520]
+- Updated dependencies [519da4b]
+- Updated dependencies [876f0ac]
+- Updated dependencies [1603b26]
+- Updated dependencies [79a94f8]
+- Updated dependencies [11c6c40]
+- Updated dependencies [cba465a]
+- Updated dependencies [94fdaa6]
+- Updated dependencies [e4e1520]
+- Updated dependencies [5b46a2e]
+- Updated dependencies [e4e1520]
+  - @getkibi/agent-core@0.18.0
+  - @getkibi/runtime@2.36.0
+  - @getkibi/core@0.37.0
+
 ## 3.31.1
 
 ### Patch Changes

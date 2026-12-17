@@ -6,12 +6,12 @@
     "url": "https://github.com/Looted/kibi",
     "source": "github"
   },
-  "version": "3.31.1",
+  "version": "3.32.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@getkibi/mcp",
-      "version": "3.31.1",
+      "version": "3.32.0",
       "runtimeHint": "npx",
       "runtimeArguments": [
         {
