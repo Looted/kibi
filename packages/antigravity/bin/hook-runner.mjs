@@ -7829,19 +7829,66 @@ function spaceNeeded(left, right) {
     return true;
   return left === right && (left === "+" || left === "-");
 }
-function templateBalanced(template) {
-  let depth = 0;
-  for (let index = 1;index < template.length - 1; index++) {
-    const char = template[index];
+function templateEnd(text, start) {
+  let index = start + 1;
+  while (index < text.length) {
+    const char = text[index];
     if (char === "\\")
+      index += 2;
+    else if (char === "`")
+      return index;
+    else if (char === "$" && text[index + 1] === "{") {
+      const end = expressionEnd(text, index + 2);
+      if (end === undefined)
+        return;
+      index = end;
+    } else
       index += 1;
-    else if (char === "$" && template[index + 1] === "{") {
-      depth += 1;
-      index += 1;
-    } else if (char === "}" && depth > 0)
-      depth -= 1;
   }
-  return depth === 0;
+  return;
+}
+function expressionEnd(text, start) {
+  let depth = 1;
+  let index = start;
+  while (index < text.length) {
+    const char = text[index];
+    const next = text[index + 1];
+    if (char === "{")
+      depth += 1;
+    else if (char === "}") {
+      depth -= 1;
+      if (depth === 0)
+        return index + 1;
+    } else if (char === "`") {
+      const end = templateEnd(text, index);
+      if (end === undefined)
+        return;
+      index = end;
+    } else if (char === '"' || char === "'") {
+      index += 1;
+      while (index < text.length && text[index] !== char) {
+        if (text[index] === "\\")
+          index += 1;
+        else if (text[index] === `
+`)
+          return;
+        index += 1;
+      }
+    } else if (char === "/" && next === "/") {
+      const end = text.indexOf(`
+`, index);
+      if (end === -1)
+        return;
+      index = end;
+    } else if (char === "/" && next === "*") {
+      const end = text.indexOf("*/", index + 2);
+      if (end === -1)
+        return;
+      index = end + 1;
+    }
+    index += 1;
+  }
+  return;
 }
 function scanSource(text, regexLiterals) {
   let out = "";
@@ -7875,14 +7922,19 @@ function scanSource(text, regexLiterals) {
     }
     if (char === '"' || char === "'" || char === "`") {
       let end = index + 1;
-      while (end < text.length && text[end] !== char) {
-        end += text[end] === "\\" ? 2 : 1;
+      const closed = char === "`" ? templateEnd(text, index) : undefined;
+      if (closed !== undefined)
+        end = closed;
+      else {
+        while (end < text.length && text[end] !== char) {
+          end += text[end] === "\\" ? 2 : 1;
+        }
       }
       const literal = text.slice(index, end + 1);
       if (end >= text.length)
         clean = false;
       else if (char === "`") {
-        if (!templateBalanced(literal))
+        if (closed === undefined)
           clean = false;
       } else if (literal.includes(`
 `) && !/\\\n/.test(literal))

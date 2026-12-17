@@ -143,12 +143,35 @@ describe("codeLines", () => {
     ]);
   });
 
+  test("a nested template keeps its `//` text and the code after it", () => {
+    expect(lines("const a = `x ${ `nested // y` } z`; // c")?.stripped).toEqual(
+      ["const a = `x ${ `nested // y` } z`;"],
+    );
+    const generated =
+      'return `${keys.map((key) => { const { id } = key; return `// key ${id} expires after ${days} days`; }).join("\\n")}`; // c';
+    expect(lines(generated)?.stripped).toEqual([
+      generated.replace(" // c", ""),
+    ]);
+    expect(lines("x(`${ b // }\n}`); // c")?.stripped).toEqual([
+      "x(`${ b // }",
+      "}`);",
+    ]);
+    expect(
+      lines("x(`${ a('}') + b(\"`\") /* } */ }`); // c")?.stripped,
+    ).toEqual(["x(`${ a('}') + b(\"`\") /* } */ }`);"]);
+  });
+
   test("a file it cannot read reliably is not read at all", () => {
     for (const text of [
       "const a = 'unterminated\nx(); // c",
       "const a = `unterminated // c",
       "/* never closes\n// c",
-      "const a = `x ${ `nested // y` } z`;",
+      "const a = `x ${ `never closes // y` z`; // c",
+      "const a = `x ${ { b: 1 } z`; // c",
+      "const a = `x ${ 'a\\'b\nc' } z`; // c",
+      "const a = `x ${ b",
+      "const a = `x ${ b // never closes",
+      "const a = `x ${ b /* never closes",
       "const a = <div>don't // text</div>;",
       "const a = <Foo />; // c",
       "const a = 'a",
