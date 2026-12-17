@@ -483,6 +483,46 @@ producer (`@getkibi/cli/playwright-reporter`); Kibi itself is runner-neutral.
 See [the proof ladder](proof-ladder.md) for what each proof stage and status
 means.
 
+### `kibi proof replay-base --base <ref>`
+
+Report only: **old tests on new code** for firm requirements. When one change
+edits a test that verifies a current firm requirement *and* the code that
+test's receipts cover, `kibi prove` re-runs the edited test, so a weakened test
+passes and nothing compares it with the version before the change. This command
+finds each such test in `<base>..<head>` (the test's own source, taken from its
+`required_proofs`, `proof_bindings` and `executable_for` symbols, changed, and a
+symbol linked `covered_by` it changed too), then runs the test **as it was at
+`<base>`** against the code at `<head>`, through the same `command`
+integration and per-test report `kibi prove` uses, in a temporary Git worktree
+of head. The workspace is never written to and no receipt is recorded.
+
+Each test is classified:
+
+| Outcome | Meaning |
+|---|---|
+| `passes` | The edit weakened nothing the old test checked. |
+| `fails` | The old test fails on the new code: possible weakening. The honest exits are restoring the behaviour or superseding the requirement. |
+| `not_runnable` | The old test cannot be built or loaded on the new code (a renamed module or API), timed out, or could not be restored: needs review, not a failure. |
+| `skipped` | Not replayed, with a `reasonCode`: `test_added` (the range adds the test's source, so there is no earlier version), `no_proof_contract`, `integration_not_configured`, or `producer_unsupported` (only `command` integrations are replayed). |
+
+The exit code is 0 whatever the results. `--json` emits
+`kibi.proof-replay-base.v1`: the counts and one entry per test with its
+requirements, test files, changed code, outcome, reason, and (for a test that
+did not pass) the end of the run's output.
+
+```bash
+kibi proof replay-base --base origin/develop             # head defaults to HEAD
+kibi proof replay-base --base origin/develop --head my-branch --json
+kibi proof replay-base --base origin/develop --dry-run   # list, do not run
+kibi proof replay-base --base origin/develop --test TEST-checkout-rounding --timeout 10
+```
+
+Run it with head checked out and built: dependencies and build output are
+taken from the workspace's ignored directories (`node_modules`, `dist`, ...),
+with links to the workspace's own packages pointed at the replay tree. `--test`
+(repeatable) replays only the named tests and `--timeout <minutes>` (default
+30) bounds each run.
+
 ### `kibi proof compact`
 
 One-off migration for stores written before ingest compacted receipt

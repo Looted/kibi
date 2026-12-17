@@ -166,6 +166,52 @@
         "commands": []
       },
       {
+        "name": "replay-base",
+        "aliases": [],
+        "description": "Report only: run the base revision's version of each test that verifies a firm requirement, and was edited together with the code its receipts cover, against the head code",
+        "summary": "",
+        "arguments": [],
+        "options": [
+          {
+            "flags": "--base <ref>",
+            "description": "The revision the change starts from",
+            "default": null,
+            "mandatory": true
+          },
+          {
+            "flags": "--head <ref>",
+            "description": "The revision the change ends at (default HEAD)",
+            "default": null,
+            "mandatory": false
+          },
+          {
+            "flags": "--dry-run",
+            "description": "List the tests that would be replayed without running them",
+            "default": false,
+            "mandatory": false
+          },
+          {
+            "flags": "--test <id...>",
+            "description": "Replay only these tests (default: every test the range changes together with its covered code)",
+            "default": null,
+            "mandatory": false
+          },
+          {
+            "flags": "--timeout <minutes>",
+            "description": "Longest a replayed test may run before it is reported not runnable (default 30)",
+            "default": null,
+            "mandatory": false
+          },
+          {
+            "flags": "--json",
+            "description": "Emit structured JSON",
+            "default": false,
+            "mandatory": false
+          }
+        ],
+        "commands": []
+      },
+      {
         "name": "prune",
         "aliases": [],
         "description": "Shrink each test's proof_receipts history to its newest entries (re-proving the same snapshot appends duplicates; prune removes the superseded ones)",

@@ -622,3 +622,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-17c613e4889b
+  - type: verified_by
+    from: SCEN-NEG-kibi-proof-replay-base-weakened-test
+    to: TEST-kibi-proof-replay-base-report
+    created_at: 2026-12-17T10:06:09.698Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a8fc04c3c4a3

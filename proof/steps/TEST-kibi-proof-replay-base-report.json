@@ -1,0 +1,16 @@
+{
+  "test_id": "TEST-kibi-proof-replay-base-report",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "./packages/cli/tests/consumer/proof-replay-base.test.ts",
+      "./packages/cli/tests/proof/replay-base.test.ts",
+      "./packages/cli/tests/proof/replay-base-run.test.ts",
+      "./packages/cli/tests/proof/replay-base-worktree.test.ts",
+      "./packages/cli/tests/proof/replay-base-command.test.ts"
+    ]
+  ]
+}

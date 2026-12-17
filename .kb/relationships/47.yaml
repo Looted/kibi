@@ -426,3 +426,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8db963fb674c
+  - type: verified_by
+    from: SCEN-kibi-proof-replay-base-report
+    to: TEST-kibi-proof-replay-base-report
+    created_at: 2026-12-17T10:06:08.126Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-48a8d125a66d

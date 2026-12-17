@@ -58240,3 +58240,80 @@ symbols:
         target: TEST-mcp-launcher-routes-without-workspace
       - type: implements
         target: REQ-kibi-mcp-server-started-without-workspace
+  - id: SYM-kibi-proof-replay-base-verifier
+    title: Proof replay-base verifier
+    status: active
+    sourceFile: packages/cli/tests/consumer/proof-replay-base.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T10:05:55.716Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-proof-replay-base-report
+  - id: SYM-replay-base-plan-replay-base
+    title: planReplayBase
+    sourceFile: packages/cli/src/operations/proof/replay-base.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T10:06:16.548Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-proof-replay-base-report
+      - type: implements
+        target: REQ-kibi-proof-replay-base-report
+  - id: SYM-replay-base-judge-run
+    title: judgeRun
+    sourceFile: packages/cli/src/operations/proof/replay-base.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T10:06:18.435Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-proof-replay-base-report
+      - type: implements
+        target: REQ-kibi-proof-replay-base-report
+  - id: SYM-replay-base-run-replay-candidates
+    title: replayCandidates
+    sourceFile: packages/cli/src/operations/proof/replay-base-run.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T10:06:20.096Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-proof-replay-base-report
+      - type: implements
+        target: REQ-kibi-proof-replay-base-report
+  - id: SYM-replay-base-worktree-create-replay-worktree
+    title: createReplayWorktree
+    sourceFile: packages/cli/src/operations/proof/replay-base-worktree.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T10:06:21.771Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-proof-replay-base-report
+      - type: implements
+        target: REQ-kibi-proof-replay-base-report
+  - id: SYM-proof-replay-base-proof-replay-base-command
+    title: proofReplayBaseCommand
+    sourceFile: packages/cli/src/commands/proof-replay-base.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T10:06:23.385Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-proof-replay-base-report
+      - type: implements
+        target: REQ-kibi-proof-replay-base-report

@@ -1534,6 +1534,17 @@ commit agree:
   machine's absolute path) contributes the fixed marker `outside-workspace`
   instead of whatever that path holds on the current machine.
 
+### Old tests on new code
+
+The freshness scope above is also how a weakened test can go unnoticed: when a
+change edits both a test that verifies a firm requirement and the code in that
+requirement's scope, `kibi prove` re-runs the edited test, it passes, and the
+requirement is `tested` again. `kibi proof replay-base --base <ref>` reports
+those tests and runs each one's version from `<ref>` against the new code
+(`passes`, `fails`, `not_runnable` or `skipped`). It is report only and never
+changes an exit code or a receipt; see the
+[CLI reference](cli-reference.md#kibi-proof-replay-base---base-ref).
+
 ## Receipt history compaction
 
 Every `kibi prove` run appends one receipt per test, so a long-lived branch

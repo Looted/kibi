@@ -468,3 +468,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-190b20177dea
+  - type: implements
+    from: SYM-proof-replay-base-proof-replay-base-command
+    to: REQ-kibi-proof-replay-base-report
+    created_at: 2026-12-17T10:06:24.417Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fb1f54ea2463
+  - type: covered_by
+    from: SYM-proof-replay-base-proof-replay-base-command
+    to: TEST-kibi-proof-replay-base-report
+    created_at: 2026-12-17T10:06:24.427Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dbbcf8b666a8
