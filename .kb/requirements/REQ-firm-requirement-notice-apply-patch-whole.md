@@ -18,6 +18,8 @@ semantic_inventory:
     span:
       start: 0
       end: 173
+    subjects:
+      - kibi.firm_requirement_notice.touched_symbols
   - claim_key: CLAIM-BA2AACC3C374A183
     claim_text: treat a patch that adds, deletes or moves a file, or whose lines cannot be found, as touching the whole file
     role: normative
@@ -25,6 +27,8 @@ semantic_inventory:
     span:
       start: 179
       end: 287
+    subjects:
+      - kibi.firm_requirement_notice.touched_symbols
 logic_claims:
   - CLAIM-A34CCC11D53F7903
   - CLAIM-BA2AACC3C374A183

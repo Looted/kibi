@@ -18,6 +18,8 @@ semantic_inventory:
     span:
       start: 0
       end: 177
+    subjects:
+      - kibi.mcp_launcher.routable_roots
   - claim_key: CLAIM-9B1EE460C861CE45
     claim_text: any other directory is read by this server's own kibi-mcp
     role: descriptive

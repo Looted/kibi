@@ -18,6 +18,8 @@ semantic_inventory:
     span:
       start: 0
       end: 200
+    subjects:
+      - kibi.agent_hooks.kb_write_count
 logic_claims:
   - CLAIM-661EDFA817B512B0
 id: REQ-every-agent-host-s-hooks-count
