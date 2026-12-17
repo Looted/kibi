@@ -19,7 +19,10 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { replayCandidates } from "../operations/proof/replay-base-run.js";
-import { createReplayWorktree } from "../operations/proof/replay-base-worktree.js";
+import {
+  createReplayWorktree,
+  stagedCommit,
+} from "../operations/proof/replay-base-worktree.js";
 import {
   REPLAY_BASE_VERSION,
   type ReplayReport,
@@ -80,36 +83,6 @@ function resolveCommit(root: string, ref: string): string {
   } catch {
     throw new Error(`proof replay-base: '${ref}' is not a commit`);
   }
-}
-
-/**
- * A commit object holding the index tree on top of HEAD, so the replay can
- * check the staged content out like any revision. It is written to the object
- * database only: no ref, index or working tree changes.
- */
-function stagedCommit(root: string, parent: string): string {
-  const run = (args: string[]): string =>
-    execFileSync("git", args, {
-      cwd: root,
-      stdio: ["ignore", "pipe", "pipe"],
-      env: {
-        ...process.env,
-        GIT_AUTHOR_NAME: "kibi",
-        GIT_AUTHOR_EMAIL: "kibi@localhost",
-        GIT_COMMITTER_NAME: "kibi",
-        GIT_COMMITTER_EMAIL: "kibi@localhost",
-      },
-    })
-      .toString()
-      .trim();
-  return run([
-    "commit-tree",
-    run(["write-tree"]),
-    "-p",
-    parent,
-    "-m",
-    "staged",
-  ]);
 }
 
 /**

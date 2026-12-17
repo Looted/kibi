@@ -1549,6 +1549,18 @@ looser checks, `behaviour_changed` when it was only rewritten, and
 an exit code or a receipt; see the
 [CLI reference](cli-reference.md#kibi-proof-replay-base---base-ref).
 
+The pre-commit hook (`kibi check --staged`) runs the cheap part of the same
+report on every commit: it selects the tests of firm requirements that the
+commit edits together with the code they cover, compares each one's checks with
+`HEAD`, and only for a test that lost or loosened a check, on a requirement the
+commit leaves alone, replays the `HEAD` version against the staged tree. When
+that old test fails it prints a warning naming the test, the requirement and
+the lost check. The warning never blocks the commit or writes a receipt. The
+honest exits are to restore the check, or, when the rule really changed, to
+supersede the requirement with the owner's words.
+`KIBI_STAGED_WEAKENING_WARNING=0` turns it off and
+`KIBI_STAGED_WEAKENING_TIMEOUT=<seconds>` (default 120) bounds the replay.
+
 ## Receipt history compaction
 
 Every `kibi prove` run appends one receipt per test, so a long-lived branch

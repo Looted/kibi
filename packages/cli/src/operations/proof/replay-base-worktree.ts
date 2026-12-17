@@ -28,7 +28,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
+import { devNull, tmpdir } from "node:os";
 import path from "node:path";
 import {
   PROOF_TEST_REPORT_ENV,
@@ -45,12 +45,75 @@ const GIT_MAX_BUFFER = 256 * 1024 * 1024;
 const OUTPUT_TAIL_CHARS = 4000;
 const TERM_GRACE_MS = 2000;
 
+/**
+ * Variables Git sets for a hook (and `kibi check --changed` for its scratch
+ * index) that point a command at the repository being committed. A command
+ * the replay starts must find its own repository, so it never inherits them:
+ * `git worktree add` would otherwise check the replay tree out into the real
+ * index.
+ */
+const REPOSITORY_ENV = [
+  "GIT_DIR",
+  "GIT_WORK_TREE",
+  "GIT_INDEX_FILE",
+  "GIT_PREFIX",
+  "GIT_COMMON_DIR",
+  "GIT_OBJECT_DIRECTORY",
+  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+  "GIT_QUARANTINE_PATH",
+  "GIT_NAMESPACE",
+] as const;
+
+/** `env` without the variables that name the repository a hook runs for. */
+export function withoutRepositoryEnv(
+  env: NodeJS.ProcessEnv,
+): NodeJS.ProcessEnv {
+  const clean = { ...env };
+  for (const name of REPOSITORY_ENV) delete clean[name];
+  return clean;
+}
+
 function git(cwd: string, args: readonly string[]): Buffer {
   return execFileSync("git", [...args], {
     cwd,
     maxBuffer: GIT_MAX_BUFFER,
     stdio: ["ignore", "pipe", "pipe"],
+    env: withoutRepositoryEnv(process.env),
   });
+}
+
+/**
+ * A commit object holding `tree` on top of `parent`, so the replay can check
+ * the tree out like any revision. It is written to the object database only:
+ * no ref, index or working tree changes. Without `tree`, the index content.
+ */
+export function stagedCommit(
+  root: string,
+  parent: string,
+  tree?: string,
+): string {
+  const run = (args: string[]): string =>
+    execFileSync("git", args, {
+      cwd: root,
+      stdio: ["ignore", "pipe", "pipe"],
+      env: {
+        ...process.env,
+        GIT_AUTHOR_NAME: "kibi",
+        GIT_AUTHOR_EMAIL: "kibi@localhost",
+        GIT_COMMITTER_NAME: "kibi",
+        GIT_COMMITTER_EMAIL: "kibi@localhost",
+      },
+    })
+      .toString()
+      .trim();
+  return run([
+    "commit-tree",
+    tree ?? run(["write-tree"]),
+    "-p",
+    parent,
+    "-m",
+    "staged",
+  ]);
 }
 
 export type ReplayWorktree = Readonly<{
@@ -111,10 +174,15 @@ export function createReplayWorktree(input: {
     spawnSync("git", ["worktree", "prune"], {
       cwd: input.workspaceRoot,
       stdio: "ignore",
+      env: withoutRepositoryEnv(process.env),
     });
   };
   try {
+    // The checkout must not run the repository's hooks (post-checkout of a
+    // tool that syncs, say): the replay tree is scratch space.
     git(input.workspaceRoot, [
+      "-c",
+      `core.hooksPath=${devNull}`,
       "worktree",
       "add",
       "--detach",
@@ -281,13 +349,15 @@ async function runIntegration(
   mkdirSync(certificateDir, { recursive: true });
   rmSync(reportPath, { force: true });
   const env: NodeJS.ProcessEnv = {
-    ...commandEnvironment(
-      integration,
-      integration.command,
-      input.headCommit,
-      directory,
-      [testId],
-      artifactPath,
+    ...withoutRepositoryEnv(
+      commandEnvironment(
+        integration,
+        integration.command,
+        input.headCommit,
+        directory,
+        [testId],
+        artifactPath,
+      ),
     ),
     [PROOF_TEST_REPORT_ENV]: reportPath,
     [PROOF_CERTIFICATES_ENV]: certificateDir,

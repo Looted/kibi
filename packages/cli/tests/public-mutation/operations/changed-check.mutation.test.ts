@@ -115,6 +115,26 @@ describe("changedCheckContent", () => {
     ).toBeUndefined();
   });
 
+  test("passes on the warnings that never block the commit", () => {
+    const content = changedCheckContent({
+      exitCode: 0,
+      stdout: gateJson({
+        advisories: [
+          { id: "test_weakened", severity: "warning", blocking: false },
+        ],
+      }),
+    });
+    expect(content.commitAllowed).toBe(true);
+    expect(content.advisories).toStrictEqual([
+      {
+        id: "test_weakened",
+        severity: "warning",
+        blocking: false,
+        blocks: "none",
+      },
+    ]);
+  });
+
   test("a passing gate with nothing to say allows the commit", () => {
     expect(
       changedCheckContent({ exitCode: 0, stdout: gateJson({ messages: "x" }) }),

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import {
+  chmodSync,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -8,12 +9,15 @@ import {
   readlinkSync,
   realpathSync,
   symlinkSync,
+  writeFileSync,
 } from "node:fs";
 import path from "node:path";
 import {
   type ReplayWorktree,
   createReplayWorktree,
   signalRun,
+  stagedCommit,
+  withoutRepositoryEnv,
 } from "../../src/operations/proof/replay-base-worktree.js";
 import {
   type ReplayRepo,
@@ -432,5 +436,62 @@ describe("signalRun", () => {
     expect(() =>
       signalRun({ pid: 1, kill: gone }, true, "SIGTERM", gone),
     ).not.toThrow();
+  });
+});
+
+describe("running inside a Git hook", () => {
+  test("withoutRepositoryEnv drops what names the repository being committed", () => {
+    expect(
+      withoutRepositoryEnv({
+        GIT_DIR: "/r/.git",
+        GIT_INDEX_FILE: "/r/.git/index",
+        GIT_WORK_TREE: "/r",
+        GIT_PREFIX: "sub/",
+        GIT_AUTHOR_NAME: "keep",
+        PATH: "/bin",
+      }),
+    ).toStrictEqual({ GIT_AUTHOR_NAME: "keep", PATH: "/bin" });
+  });
+
+  test("a replay tree is checked out beside the index a hook points at, not into it", () => {
+    const made = one();
+    const index = path.join(made.root, ".git", "index");
+    const before = made.git("ls-files", "-s");
+    const saved = { ...process.env };
+    process.env.GIT_INDEX_FILE = index;
+    process.env.GIT_DIR = path.join(made.root, ".git");
+    try {
+      const tree = open(made);
+      expect(existsSync(path.join(tree.directory, "src", "a.txt"))).toBe(true);
+      tree.dispose();
+    } finally {
+      process.env.GIT_INDEX_FILE = saved.GIT_INDEX_FILE as string;
+      process.env.GIT_DIR = saved.GIT_DIR as string;
+      if (saved.GIT_INDEX_FILE === undefined)
+        Reflect.deleteProperty(process.env, "GIT_INDEX_FILE");
+      if (saved.GIT_DIR === undefined)
+        Reflect.deleteProperty(process.env, "GIT_DIR");
+    }
+    expect(made.git("ls-files", "-s")).toBe(before);
+    expect(made.git("status", "--porcelain")).toBe("");
+  });
+
+  test("the repository's hooks do not run for the replay checkout", () => {
+    const made = one();
+    const marker = path.join(made.root, "hook-ran");
+    const hook = path.join(made.root, ".git", "hooks", "post-checkout");
+    writeFileSync(hook, `#!/bin/sh\ntouch "${marker}"\n`);
+    chmodSync(hook, 0o755);
+    open(made).dispose();
+    expect(existsSync(marker)).toBe(false);
+  });
+
+  test("stagedCommit puts a given tree on top of the parent without moving a ref", () => {
+    const made = one();
+    const tree = made.git("rev-parse", `${made.head}^{tree}`);
+    const commit = stagedCommit(made.root, made.base, tree);
+    expect(made.git("rev-parse", `${commit}^{tree}`)).toBe(tree);
+    expect(made.git("rev-parse", `${commit}^`)).toBe(made.base);
+    expect(made.git("rev-parse", "HEAD")).toBe(made.head);
   });
 });

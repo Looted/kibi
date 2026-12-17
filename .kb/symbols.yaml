@@ -41190,13 +41190,13 @@ symbols:
       recorded_at: 2026-11-16T09:00:00.000Z
     relationships:
       - type: covered_by
+        target: TEST-check-staged-owner-block
+      - type: covered_by
         target: TEST-staged-gate-inherited-symbol-gaps
       - type: implements
-        target: REQ-staged-gate-reports-inherited-symbol-gaps
-      - type: covered_by
-        target: TEST-check-staged-owner-block
-      - type: implements
         target: REQ-check-staged-owner-block
+      - type: implements
+        target: REQ-staged-gate-reports-inherited-symbol-gaps
   - id: SYM-check-InheritedSymbolGaps
     title: InheritedSymbolGaps
     status: active
@@ -58422,3 +58422,152 @@ symbols:
         target: TEST-opencode-v2-plugin-api
       - type: implements
         target: REQ-opencode-v2-plugin-api
+  - id: SYM-kibi-staged-weakening-warning-verifier
+    title: Staged gate weakened-test warning verifier
+    status: active
+    sourceFile: packages/cli/tests/consumer/staged-weakening-warning.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T17:44:56.329Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-staged-gate-weakened-test-warning
+  - id: SYM-replay-base-commit-staged-weakening-warnings
+    title: stagedWeakeningWarnings
+    status: active
+    sourceFile: packages/cli/src/operations/proof/replay-base-commit.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T17:45:22.312Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-gate-weakened-test-warning
+      - type: implements
+        target: REQ-kibi-staged-gate-weakened-test-warning
+  - id: SYM-replay-base-commit-read-config
+    title: readCommitWarningConfig
+    status: active
+    sourceFile: packages/cli/src/operations/proof/replay-base-commit.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T17:45:59.382Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-gate-weakened-test-warning
+      - type: implements
+        target: REQ-kibi-staged-gate-weakened-test-warning
+  - id: SYM-replay-base-commit-replay-in-staged-tree
+    title: replayInStagedTree
+    status: active
+    sourceFile: packages/cli/src/operations/proof/replay-base-commit.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T17:46:04.244Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-gate-weakened-test-warning
+      - type: implements
+        target: REQ-kibi-staged-gate-weakened-test-warning
+  - id: SYM-replay-base-commit-render-warnings
+    title: renderCommitWarnings
+    status: active
+    sourceFile: packages/cli/src/operations/proof/replay-base-commit.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T17:46:08.526Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-gate-weakened-test-warning
+      - type: implements
+        target: REQ-kibi-staged-gate-weakened-test-warning
+  - id: SYM-replay-base-worktree-without-repository-env
+    title: withoutRepositoryEnv
+    status: active
+    sourceFile: packages/cli/src/operations/proof/replay-base-worktree.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T17:46:12.726Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-gate-weakened-test-warning
+      - type: implements
+        target: REQ-kibi-staged-gate-weakened-test-warning
+  - id: SYM-replay-base-worktree-staged-commit
+    title: stagedCommit
+    status: active
+    sourceFile: packages/cli/src/operations/proof/replay-base-worktree.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T17:46:16.958Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-gate-weakened-test-warning
+      - type: implements
+        target: REQ-kibi-staged-gate-weakened-test-warning
+  - id: SYM-check-collect-weakening-warnings
+    title: collectWeakeningWarnings
+    status: active
+    sourceFile: packages/cli/src/commands/check.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T17:57:15.721Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-gate-weakened-test-warning
+      - type: implements
+        target: REQ-kibi-staged-gate-weakened-test-warning
+  - id: SYM-replay-base-commit-warning
+    title: CommitWarning
+    status: active
+    sourceFile: packages/cli/src/operations/proof/replay-base-commit.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:10:06.283Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-gate-weakened-test-warning
+      - type: implements
+        target: REQ-kibi-staged-gate-weakened-test-warning
+  - id: SYM-replay-base-helper-replay-base-files
+    title: replayBaseFiles
+    status: active
+    sourceFile: packages/cli/tests/helpers/replay-base-repo.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:10:13.473Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-staged-gate-weakened-test-warning
+  - id: SYM-replay-base-helper-replay-head-files
+    title: replayHeadFiles
+    status: active
+    sourceFile: packages/cli/tests/helpers/replay-base-repo.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:10:17.107Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-staged-gate-weakened-test-warning
+  - id: SYM-replay-base-helper-make-replay-repo
+    title: makeReplayRepo
+    status: active
+    sourceFile: packages/cli/tests/helpers/replay-base-repo.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:10:20.725Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-staged-gate-weakened-test-warning

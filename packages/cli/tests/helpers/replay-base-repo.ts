@@ -55,27 +55,14 @@ function requirementDocument(name: string, title: string): string {
   return `---\nid: REQ-${name}\ntype: req\ntitle: ${title}\nstatus: open\nfirmness: firm\n---\n${title}.\n`;
 }
 
-/**
- * A Git repository with a base and a head commit. Each case is a firm
- * requirement verified by one test whose shell source and covered code
- * change between the commits.
- */
-export function makeReplayRepo(cases: readonly ReplayCase[]): ReplayRepo {
-  const root = mkdtempSync(path.join(tmpdir(), "kibi-replay-repo-"));
-  const write = (file: string, content: string): void => {
-    mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
-    writeFileSync(path.join(root, file), content);
-  };
-  const git = (...args: string[]): string =>
-    execFileSync("git", args, { cwd: root, stdio: "pipe" }).toString().trim();
-  git("init", "-q", "-b", "main");
-  git("config", "user.email", "replay@example.test");
-  git("config", "user.name", "replay");
-  write(".gitignore", "node_modules/\ndist/\n.kb/proof/runs/\n");
-  write("scripts/run.mjs", RUNNER);
-  write(
-    ".kb/proof/integrations.json",
-    JSON.stringify({
+/** Every file of the base fixture: integrations, runner, KB and each case. */
+export function replayBaseFiles(
+  cases: readonly ReplayCase[],
+): Record<string, string> {
+  const files: Record<string, string> = {
+    ".gitignore": "node_modules/\ndist/\n.kb/proof/runs/\n",
+    "scripts/run.mjs": RUNNER,
+    ".kb/proof/integrations.json": JSON.stringify({
       version: "kibi.proof-integration.v1",
       integrations: [
         {
@@ -97,23 +84,19 @@ export function makeReplayRepo(cases: readonly ReplayCase[]): ReplayRepo {
         },
       ],
     }),
-  );
+  };
   const symbols: string[] = [];
   const links: string[] = [];
   for (const item of cases) {
     const name = item.name;
-    write(
-      `.kb/requirements/REQ-${name}.md`,
-      requirementDocument(name, `Rule ${name}`),
+    files[`.kb/requirements/REQ-${name}.md`] = requirementDocument(
+      name,
+      `Rule ${name}`,
     );
-    write(
-      `.kb/scenarios/SCEN-${name}.md`,
-      `---\nid: SCEN-${name}\ntype: scenario\ntitle: Scenario ${name}\nstatus: active\n---\nScenario ${name}.\n`,
-    );
-    write(
-      `.kb/tests/TEST-${name}.md`,
-      `---\nid: TEST-${name}\ntype: test\ntitle: Test ${name}\nstatus: passing\nproof_contract:\n  version: kibi.proof-contract.v1\n  integration: ${item.integration ?? "plain"}\n  required_proofs:\n    - symbol_id: SYM-test-${name}\n      target: default\n  success_policy: all_required_first_attempt\n---\nTest ${name}.\n`,
-    );
+    files[`.kb/scenarios/SCEN-${name}.md`] =
+      `---\nid: SCEN-${name}\ntype: scenario\ntitle: Scenario ${name}\nstatus: active\n---\nScenario ${name}.\n`;
+    files[`.kb/tests/TEST-${name}.md`] =
+      `---\nid: TEST-${name}\ntype: test\ntitle: Test ${name}\nstatus: passing\nproof_contract:\n  version: kibi.proof-contract.v1\n  integration: ${item.integration ?? "plain"}\n  required_proofs:\n    - symbol_id: SYM-test-${name}\n      target: default\n  success_policy: all_required_first_attempt\n---\nTest ${name}.\n`;
     symbols.push(
       `  - id: SYM-test-${name}\n    title: test ${name}\n    sourceFile: tests/TEST-${name}.sh\n    status: active\n    relationships:\n      - type: executable_for\n        target: TEST-${name}`,
       `  - id: SYM-code-${name}\n    title: code ${name}\n    sourceFile: src/${name}.txt\n    status: active\n    relationships:\n      - type: covered_by\n        target: TEST-${name}`,
@@ -122,23 +105,54 @@ export function makeReplayRepo(cases: readonly ReplayCase[]): ReplayRepo {
       `  - type: specified_by\n    from: REQ-${name}\n    to: SCEN-${name}`,
       `  - type: verified_by\n    from: SCEN-${name}\n    to: TEST-${name}`,
     );
-    write(`tests/TEST-${name}.sh`, item.baseTest);
-    write(`src/${name}.txt`, item.baseCode ?? "1\n");
+    files[`tests/TEST-${name}.sh`] = item.baseTest;
+    files[`src/${name}.txt`] = item.baseCode ?? "1\n";
   }
-  write(".kb/symbols.yaml", `symbols:\n${symbols.join("\n")}\n`);
-  write(".kb/relationships/00.yaml", `relationships:\n${links.join("\n")}\n`);
+  files[".kb/symbols.yaml"] = `symbols:\n${symbols.join("\n")}\n`;
+  files[".kb/relationships/00.yaml"] = `relationships:\n${links.join("\n")}\n`;
+  return files;
+}
+
+/** The files the head commit changes: tests, code and reworded requirements. */
+export function replayHeadFiles(
+  cases: readonly ReplayCase[],
+): Record<string, string> {
+  const files: Record<string, string> = {};
+  for (const item of cases) {
+    if (item.headTitle !== undefined)
+      files[`.kb/requirements/REQ-${item.name}.md`] = requirementDocument(
+        item.name,
+        item.headTitle,
+      );
+    files[`tests/TEST-${item.name}.sh`] = item.headTest;
+    files[`src/${item.name}.txt`] = item.headCode ?? "2\n";
+  }
+  return files;
+}
+
+/**
+ * A Git repository with a base and a head commit. Each case is a firm
+ * requirement verified by one test whose shell source and covered code
+ * change between the commits.
+ */
+export function makeReplayRepo(cases: readonly ReplayCase[]): ReplayRepo {
+  const root = mkdtempSync(path.join(tmpdir(), "kibi-replay-repo-"));
+  const write = (file: string, content: string): void => {
+    mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+    writeFileSync(path.join(root, file), content);
+  };
+  const git = (...args: string[]): string =>
+    execFileSync("git", args, { cwd: root, stdio: "pipe" }).toString().trim();
+  git("init", "-q", "-b", "main");
+  git("config", "user.email", "replay@example.test");
+  git("config", "user.name", "replay");
+  for (const [file, content] of Object.entries(replayBaseFiles(cases)))
+    write(file, content);
   git("add", "-A");
   git("commit", "-qm", "base");
   const base = git("rev-parse", "HEAD");
-  for (const item of cases) {
-    if (item.headTitle !== undefined)
-      write(
-        `.kb/requirements/REQ-${item.name}.md`,
-        requirementDocument(item.name, item.headTitle),
-      );
-    write(`tests/TEST-${item.name}.sh`, item.headTest);
-    write(`src/${item.name}.txt`, item.headCode ?? "2\n");
-  }
+  for (const [file, content] of Object.entries(replayHeadFiles(cases)))
+    write(file, content);
   git("add", "-A");
   git("commit", "-qm", "head");
   return { root, base, head: git("rev-parse", "HEAD"), write, git };
