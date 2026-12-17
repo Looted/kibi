@@ -9,6 +9,6 @@
 
 <!-- release: internal -->
 
-**Bundled SWI-Prolog 11.0.2.** The bundled Prolog runtime moves from SWI-Prolog 10.0.2 to 11.0.2 on every platform. Knowledge bases, check results and generated case ids are unchanged.
+**Bundled SWI-Prolog 11.0.3.** The bundled Prolog runtime moves from SWI-Prolog 10.0.2 to 11.0.3 on every platform. Knowledge bases, check results and generated case ids are unchanged.
 
-Technical summary: source and Windows installer pins move to 11.0.2, the macOS mtime patch is rebased, and the Windows payload trim list follows the 11.0.2 installer layout.
+Technical summary: source and Windows installer pins move to 11.0.3, the macOS mtime patch is rebased, and the Windows payload trim list follows the 11.0.3 installer layout.

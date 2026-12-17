@@ -1,6 +1,6 @@
 {
-  "version": "11.0.2",
-  "sha256": "3b5cb671c550fafedf6df32e5d93239084ca7d528e12b3fd9e1f6c1b23e25907",
+  "version": "11.0.3",
+  "sha256": "de04ad52e80d89a3eae1ad205ec0af7561d9058bad1148bc0e17929add1a2707",
   "dependencies": {
     "openssl": {
       "version": "3.5.9",
@@ -20,7 +20,7 @@
   },
   "patches": [
     {
-      "path": "scripts/patches/swipl-11.0.2-darwin-mtime.patch",
+      "path": "scripts/patches/swipl-11.0.3-darwin-mtime.patch",
       "sha256": "806c4e85cceab1b40710910eb8e2f47dba64f3742f3e90f9fad423293b9fb823",
       "files": {
         "cmake/Config.cmake": {
@@ -41,8 +41,8 @@
   "prebuilt": {
     "win32-x64": {
       "installer": {
-        "url": "https://www.swi-prolog.org/download/stable/bin/swipl-11.0.2-1.x64.exe",
-        "sha256": "f06a9497f306fa3b1f4d440538c6419bbaba59787808d228e041c823edd9f65c"
+        "url": "https://www.swi-prolog.org/download/stable/bin/swipl-11.0.3-1.x64.exe",
+        "sha256": "280820df2be086467006d930e7c9a0bc5c9baaf3697187806aa77b38ad452eff"
       },
       "licenseSources": {
         "gmp": {
