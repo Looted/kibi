@@ -275,8 +275,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # A pull request needs the history to find the merge-base for the
-          # patch coverage check below.
-          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
+          # patch coverage check below. The values are strings because 0 is
+          # falsy in expressions, so `&& 0 || 1` would always give 1.
+          fetch-depth: ${{ github.event_name == 'pull_request' && '0' || '1' }}
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
