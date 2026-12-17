@@ -348,9 +348,7 @@ function preEditContext(
         // Stryker disable next-line ConditionalExpression
         (candidate) => candidate.relative === relativePath,
       );
-      return target
-        ? editFocus(target.absolute, input.toolInput, target.base)
-        : undefined;
+      return target && editFocus(target.absolute, input.toolInput, target.base);
     },
     noteFor: (relativePath) => {
       if (!isSourceImpactRelevantPath(relativePath)) return undefined;

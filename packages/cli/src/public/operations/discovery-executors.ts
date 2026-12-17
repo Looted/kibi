@@ -684,10 +684,7 @@ async function inspectQueryFreshness(
           ? [
               {
                 path: reason.path,
-                remediation:
-                  typeof reason.remediation === "string"
-                    ? reason.remediation
-                    : "",
+                remediation: String(reason.remediation ?? ""),
               },
             ]
           : [],

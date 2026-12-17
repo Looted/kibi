@@ -236,9 +236,7 @@ function preEditContext(
       const target = targets.find(
         (candidate) => candidate.relative === relativePath,
       );
-      return target
-        ? editFocus(target.absolute, input.toolInput, target.base)
-        : undefined;
+      return target && editFocus(target.absolute, input.toolInput, target.base);
     },
   });
   // Empty when there is neither, which the caller treats as no context.
