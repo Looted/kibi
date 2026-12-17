@@ -9,7 +9,8 @@ required_evidence: tested
 semantic_text: Kibi must store the case witness observations a test records on that test's proof receipt. Kibi coverage must report which fresh passing tests observed an edge case or a surviving claim mutant of a typed property claim. Kibi coverage must report a case witness observation that contradicts the claim. A case witness must not change a requirement's proof status.
 origin:
   kind: agent
-  ref: 'Layer 4 of the claim-mutation design: report-only case witnesses, 2026-12-17 plan'
+  ref: 'Layer 4 of the claim-mutation design: report-only case witnesses, 2026-12-17 plan. Maintainer decision, 2026-12-17, approving the report-only requirement as written: "Approve as is".'
+  approved_by: maintainer
   recorded_at: '2026-12-17T15:56:34.420Z'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
@@ -61,4 +62,4 @@ The cases stage matches the observations of fresh passed receipts (any verificat
 
 ## Source
 
-Layer 4 of the claim-mutation design (2026-12-17 case witnesses format and build plan): report-only, no gate, no firm requirement.
+> Layer 4 of the claim-mutation design: report-only case witnesses, 2026-12-17 plan. Maintainer decision, 2026-12-17, approving the report-only requirement as written: "Approve as is".
