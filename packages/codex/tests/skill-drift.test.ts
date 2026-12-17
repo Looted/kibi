@@ -40,8 +40,27 @@ function walkFiles(rootDir: string): string[] {
   return out.sort();
 }
 
-function sha256Hex(filePath: string): string {
-  return createHash("sha256").update(readFileSync(filePath)).digest("hex");
+/**
+ * The bytes a mirror file must have: the canonical bytes, except that a
+ * SKILL.md `name` is the skill id (Codex lists the skill by it and a name
+ * with a space cannot be mentioned).
+ */
+function expectedMirrorBytes(
+  filePath: string,
+  id: string,
+): Buffer<ArrayBuffer> {
+  const bytes = readFileSync(filePath);
+  if (!filePath.endsWith("/SKILL.md")) return bytes;
+  return Buffer.from(
+    bytes.toString("utf8").replace(/^name:.*$/m, `name: ${id}`),
+    "utf8",
+  );
+}
+
+function sha256Hex(filePath: string, id: string): string {
+  return createHash("sha256")
+    .update(expectedMirrorBytes(filePath, id))
+    .digest("hex");
 }
 
 describe("kibi-codex skill mirror drift", () => {
@@ -73,7 +92,7 @@ describe("kibi-codex skill mirror drift", () => {
         expect(
           readFileSync(mirrorFile),
           `mirror drift in ${id}/${rel}`,
-        ).toEqual(readFileSync(canonicalFile));
+        ).toEqual(expectedMirrorBytes(canonicalFile, id));
       }
     }
   });
@@ -111,7 +130,7 @@ describe("kibi-codex skill mirror drift", () => {
       const canonicalSkillRoot = join(canonicalRoot, id);
       for (const file of walkFiles(canonicalSkillRoot)) {
         const rel = `${id}/${relative(canonicalSkillRoot, file).replaceAll("\\", "/")}`;
-        const expectedHash = sha256Hex(file);
+        const expectedHash = sha256Hex(file, id);
         expect(manifest[rel], `hash manifest missing ${rel}`).toBe(
           expectedHash,
         );

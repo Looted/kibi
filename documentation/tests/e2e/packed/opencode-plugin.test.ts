@@ -142,11 +142,11 @@ if (RUN_NODE_TEST_SUITE) {
             },
             tool: {
               hook: async (
-                _name: string,
+                name: string,
                 callback: (input: unknown) => Promise<void>,
               ) => {
-                registered.push("tool");
-                toolHook = callback;
+                registered.push(`tool.${name}`);
+                if (name === "execute.after") toolHook = callback;
                 return { dispose: () => {} };
               },
             },
@@ -187,7 +187,11 @@ if (RUN_NODE_TEST_SUITE) {
           } finally {
             logger._setConsoleError(null);
           }
-          assert.deepStrictEqual(registered.sort(), ["command", "tool"]);
+          assert.deepStrictEqual(registered.sort(), [
+            "command",
+            "tool.execute.after",
+            "tool.execute.before",
+          ]);
           assert.ok(
             logged.some((entry) =>
               String(entry[1]).includes(
