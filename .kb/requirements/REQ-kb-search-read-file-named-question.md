@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-0C6E8732D5CE3787
     claim_text: kb_search must read a file named in the question by absolute path or with backslash separators as the same repository-relative file
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 131
@@ -24,6 +24,7 @@ logic_claims:
   - CLAIM-0C6E8732D5CE3787
 id: REQ-kb-search-read-file-named-question
 type: req
+required_evidence: tested
 ---
 kb_search must read a file named in the question by absolute path or with backslash separators as the same repository-relative file.
 

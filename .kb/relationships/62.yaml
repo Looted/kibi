@@ -727,3 +727,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e280a295bee7
+  - type: assumes
+    from: SCEN-staged-supersede-reason-words
+    to: FACT-staged-supersede-reason-words
+    created_at: 2026-12-17T01:58:11.556Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9994feb4b443

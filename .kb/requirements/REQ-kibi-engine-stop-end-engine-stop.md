@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-F9A80CB6AFC347ED
     claim_text: kibi engine stop must end with ENGINE_STOP_TIMEOUT within five seconds when the engine does not answer its stop request, and must not blame another runtime directory for the SWI-Prolog process a stopped engine leaves behind
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 223
@@ -24,6 +24,7 @@ logic_claims:
   - CLAIM-F9A80CB6AFC347ED
 id: REQ-kibi-engine-stop-end-engine-stop
 type: req
+required_evidence: tested
 ---
 kibi engine stop must end with ENGINE_STOP_TIMEOUT within five seconds when the engine does not answer its stop request, and must not blame another runtime directory for the SWI-Prolog process a stopped engine leaves behind.
 

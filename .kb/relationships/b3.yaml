@@ -610,8 +610,22 @@ relationships:
     id: rel-67f97fa61636
   - type: requires_property
     from: REQ-kb-upsert-plannedfacts-write-each-planned
-    to: FACT-PROP-212880681502BF4C
-    created_at: 2026-12-17T00:19:31.670Z
+    to: FACT-planned-fact-documents-written
+    created_at: 2026-12-17T01:59:17.165Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-2331a21cf0db
+    id: rel-71bc0d3c1bcc
+  - type: specified_by
+    from: REQ-kb-upsert-plannedfacts-write-each-planned
+    to: SCEN-planned-fact-documents-written
+    created_at: 2026-12-17T01:59:17.188Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4cdf45283f65
+  - type: specified_by
+    from: REQ-kb-upsert-plannedfacts-write-each-planned
+    to: SCEN-NEG-planned-fact-documents-written
+    created_at: 2026-12-17T01:59:17.207Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-99c71ef9e7e0

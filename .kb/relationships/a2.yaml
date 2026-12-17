@@ -440,3 +440,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-98656c6abea9
+  - type: validates
+    from: TEST-agent-hosts-first-write-record
+    to: SCEN-hooks-count-applied-supersede
+    created_at: 2026-12-17T02:00:46.246Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-77bcde28ff59
+  - type: validates
+    from: TEST-agent-hosts-first-write-record
+    to: SCEN-NEG-hooks-count-applied-supersede
+    created_at: 2026-12-17T02:00:46.285Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2441a5211b0b

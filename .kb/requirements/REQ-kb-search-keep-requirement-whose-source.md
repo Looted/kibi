@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-59119280B3D47B82
     claim_text: kb_search must keep a requirement whose source file is quarantined in its results, name the source and the remedy for that file, and never advise kibi sync for a quarantine it cannot lift
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 187
@@ -24,6 +24,7 @@ logic_claims:
   - CLAIM-59119280B3D47B82
 id: REQ-kb-search-keep-requirement-whose-source
 type: req
+required_evidence: tested
 ---
 kb_search must keep a requirement whose source file is quarantined in its results, name the source and the remedy for that file, and never advise kibi sync for a quarantine it cannot lift.
 

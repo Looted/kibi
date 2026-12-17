@@ -24,6 +24,7 @@ id: REQ-kibi-supersede-leave-reason-replaced-requirement
 type: req
 semantic_clauses:
   - kibi supersede must leave the reason of the replaced requirement out of the new one when dropsReason, quoted in origin.ref, holds the person's words that end it.
+required_evidence: tested
 ---
 kibi supersede must leave the reason of the replaced requirement out of the new one when dropsReason, quoted in origin.ref, holds the person's words that end it.
 

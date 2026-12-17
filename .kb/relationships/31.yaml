@@ -794,3 +794,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0b69eab40c68
+  - type: validates
+    from: TEST-kb-record-stated-shapes
+    to: SCEN-kb-record-reason-in-properties
+    created_at: 2026-12-17T01:57:03.359Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-331db45905ce
+  - type: validates
+    from: TEST-kb-record-stated-shapes
+    to: SCEN-NEG-kb-record-reason-in-properties
+    created_at: 2026-12-17T01:57:03.406Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c26c339e2139

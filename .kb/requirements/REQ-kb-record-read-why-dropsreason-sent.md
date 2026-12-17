@@ -24,6 +24,7 @@ id: REQ-kb-record-read-why-dropsreason-sent
 type: req
 semantic_clauses:
   - kb_record must read a why or dropsReason sent inside properties as the field of the same name at the top level.
+required_evidence: tested
 ---
 kb_record must read a why or dropsReason sent inside properties as the field of the same name at the top level.
 

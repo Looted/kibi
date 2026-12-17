@@ -692,3 +692,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-871d0a07ca40
+  - type: assumes
+    from: SCEN-NEG-planned-fact-documents-written
+    to: FACT-NEG-planned-fact-documents-written
+    created_at: 2026-12-17T01:57:59.992Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f240b1c5d842

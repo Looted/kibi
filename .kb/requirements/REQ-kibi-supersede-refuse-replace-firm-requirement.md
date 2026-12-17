@@ -24,6 +24,7 @@ id: REQ-kibi-supersede-refuse-replace-firm-requirement
 type: req
 semantic_clauses:
   - kibi supersede must refuse to replace a firm requirement unless its origin is human and cites the person's words, whatever firmness the call sends for the new requirement.
+required_evidence: tested
 ---
 kibi supersede must refuse to replace a firm requirement unless its origin is human and cites the person's words, whatever firmness the call sends for the new requirement.
 

@@ -559,3 +559,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e916e4f218e1
+  - type: assumes
+    from: SCEN-NEG-sync-names-untracked-source
+    to: FACT-NEG-sync-names-untracked-source
+    created_at: 2026-12-17T02:01:05.440Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fc73d3026434

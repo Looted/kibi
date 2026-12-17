@@ -608,3 +608,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-47a4901c50d8
+  - type: requires_property
+    from: REQ-kibi-sync-kibi-status-kb-search
+    to: FACT-sync-names-untracked-source
+    created_at: 2026-12-17T02:01:07.437Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-468e53e6b3d7
+  - type: specified_by
+    from: REQ-kibi-sync-kibi-status-kb-search
+    to: SCEN-sync-names-untracked-source
+    created_at: 2026-12-17T02:01:07.464Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5c0d751852cb
+  - type: specified_by
+    from: REQ-kibi-sync-kibi-status-kb-search
+    to: SCEN-NEG-sync-names-untracked-source
+    created_at: 2026-12-17T02:01:07.483Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9ef5668bbeb2
+  - type: constrains
+    from: REQ-kibi-sync-kibi-status-kb-search
+    to: FACT-SUBJECT-kibi-sync-untracked-source
+    created_at: 2026-12-17T02:03:26.796Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7a66d159d278

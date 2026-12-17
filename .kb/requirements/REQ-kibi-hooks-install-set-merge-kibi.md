@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-97F4E44C4CE772FC
     claim_text: kibi hooks install must set merge.kibi.driver only to a command that runs from the repository root
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 98
@@ -23,7 +23,7 @@ semantic_inventory:
   - claim_key: CLAIM-E5DE1053D1D76AB7
     claim_text: kibi doctor must report a configured driver whose command does not run
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 104
       end: 174
@@ -34,6 +34,7 @@ logic_claims:
   - CLAIM-E5DE1053D1D76AB7
 id: REQ-kibi-hooks-install-set-merge-kibi
 type: req
+required_evidence: tested
 ---
 kibi hooks install must set merge.kibi.driver only to a command that runs from the repository root, and kibi doctor must report a configured driver whose command does not run.
 

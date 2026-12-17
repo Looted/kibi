@@ -1,6 +1,6 @@
 ---
 title: Supersede Without Reason Passes = false
-status: active
+status: archived
 text_ref: mcp://kibi/model-requirement
 tags:
   - strict-modeling

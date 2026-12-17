@@ -391,3 +391,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7416ec730c11
+  - type: specified_by
+    from: REQ-kibi-supersede-refuse-replace-firm-requirement
+    to: SCEN-supersede-firm-needs-human-words
+    created_at: 2026-12-17T01:57:09.464Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-79907e1c105d
+  - type: specified_by
+    from: REQ-kibi-supersede-refuse-replace-firm-requirement
+    to: SCEN-NEG-supersede-firm-needs-human-words
+    created_at: 2026-12-17T01:57:09.493Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f58ea730635d

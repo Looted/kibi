@@ -26467,6 +26467,8 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-claude-code-kibi-plugin-v1
+      - type: covered_by
+        target: TEST-closed-firm-requirement-guards
       - type: implements
         target: REQ-claude-linked-requirement-context
       - type: implements

@@ -24,6 +24,7 @@ id: REQ-kibi-supersede-leave-symbol-re-points
 type: req
 semantic_clauses:
   - kibi supersede must leave a symbol it re-points to the new requirement with the source coordinates it had.
+required_evidence: tested
 ---
 kibi supersede must leave a symbol it re-points to the new requirement with the source coordinates it had.
 

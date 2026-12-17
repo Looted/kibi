@@ -531,3 +531,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-98713b5d6a1c
+  - type: specified_by
+    from: REQ-kb-upsert-kb-supersede-keep-why
+    to: SCEN-why-section-kept-as-written
+    created_at: 2026-12-17T01:57:17.524Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-615ea55dbba1
+  - type: specified_by
+    from: REQ-kb-upsert-kb-supersede-keep-why
+    to: SCEN-NEG-why-section-kept-as-written
+    created_at: 2026-12-17T01:57:17.558Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d5ef757e5534
+  - type: assumes
+    from: SCEN-sync-names-untracked-source
+    to: FACT-sync-names-untracked-source
+    created_at: 2026-12-17T02:01:04.253Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-179831fe46dd

@@ -377,3 +377,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8b760656a755
+  - type: assumes
+    from: SCEN-merge-driver-command-runs
+    to: FACT-merge-driver-command-runs-c1
+    created_at: 2026-12-17T02:01:50.553Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e61df0967269
+  - type: assumes
+    from: SCEN-merge-driver-command-runs
+    to: FACT-merge-driver-command-runs-c2
+    created_at: 2026-12-17T02:01:50.584Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3bad8ac46493

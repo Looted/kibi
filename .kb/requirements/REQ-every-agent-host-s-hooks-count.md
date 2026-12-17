@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-661EDFA817B512B0
     claim_text: Every agent host's hooks must count an applied kb_supersede (a call with approvedPlanHash, or kibi supersede) as a KB write that records a requirement, and must not count a plan-only call or a dry run
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 200
@@ -24,6 +24,7 @@ logic_claims:
   - CLAIM-661EDFA817B512B0
 id: REQ-every-agent-host-s-hooks-count
 type: req
+required_evidence: tested
 ---
 Every agent host's hooks must count an applied kb_supersede (a call with approvedPlanHash, or kibi supersede) as a KB write that records a requirement, and must not count a plan-only call or a dry run.
 

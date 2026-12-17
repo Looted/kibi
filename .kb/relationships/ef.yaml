@@ -377,3 +377,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5feb3baf35b0
+  - type: requires_property
+    from: REQ-kibi-hooks-install-set-merge-kibi
+    to: FACT-merge-driver-command-runs-c1
+    created_at: 2026-12-17T02:01:53.778Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2b282ee4ebd7
+  - type: requires_property
+    from: REQ-kibi-hooks-install-set-merge-kibi
+    to: FACT-merge-driver-command-runs-c2
+    created_at: 2026-12-17T02:01:53.795Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c59aa41596f6
+  - type: specified_by
+    from: REQ-kibi-hooks-install-set-merge-kibi
+    to: SCEN-merge-driver-command-runs
+    created_at: 2026-12-17T02:01:53.810Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a054c452f924
+  - type: specified_by
+    from: REQ-kibi-hooks-install-set-merge-kibi
+    to: SCEN-NEG-merge-driver-command-runs
+    created_at: 2026-12-17T02:01:53.822Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b3f675c3f270
+  - type: verified_by
+    from: REQ-kibi-hooks-install-set-merge-kibi
+    to: TEST-hooks-install-sets-merge-driver
+    created_at: 2026-12-17T02:01:53.833Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-db2a422107a0
+  - type: constrains
+    from: REQ-kibi-hooks-install-set-merge-kibi
+    to: FACT-SUBJECT-kibi-git-merge-driver
+    created_at: 2026-12-17T02:04:00.586Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b8d417f2523a

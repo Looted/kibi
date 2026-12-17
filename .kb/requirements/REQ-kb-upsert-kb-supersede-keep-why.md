@@ -24,6 +24,7 @@ id: REQ-kb-upsert-kb-supersede-keep-why
 type: req
 semantic_clauses:
   - kb_upsert and kb_supersede must keep a Why this changed section as written when they record the reason from why.
+required_evidence: tested
 ---
 kb_upsert and kb_supersede must keep a Why this changed section as written when they record the reason from why.
 

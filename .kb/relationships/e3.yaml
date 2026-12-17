@@ -657,3 +657,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c59d1b480cb5
+  - type: assumes
+    from: SCEN-search-reads-absolute-and-backslash-paths
+    to: FACT-search-reads-absolute-and-backslash-paths
+    created_at: 2026-12-17T02:00:52.567Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5c8d7151946f

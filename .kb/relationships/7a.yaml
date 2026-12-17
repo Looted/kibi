@@ -447,3 +447,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4e51a3beb941
+  - type: assumes
+    from: SCEN-supersede-repointed-symbol-keeps-coordinates
+    to: FACT-PROP-4E9D25F3042D7223
+    created_at: 2026-12-17T01:57:32.187Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2de383a452bc
+  - type: assumes
+    from: SCEN-planned-fact-documents-written
+    to: FACT-planned-fact-documents-written
+    created_at: 2026-12-17T01:57:59.010Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-126fa8758d91

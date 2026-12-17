@@ -692,3 +692,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4d88a4433ca4
+  - type: validates
+    from: TEST-migrate-derives-inventories-new-requirements
+    to: SCEN-migrate-derives-inventories-new-requirements
+    created_at: 2026-12-17T02:01:39.501Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-584f6c0d254d
+  - type: validates
+    from: TEST-migrate-derives-inventories-new-requirements
+    to: SCEN-NEG-migrate-derives-inventories-new-requirements
+    created_at: 2026-12-17T02:01:39.535Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8bbd2b0b75f1

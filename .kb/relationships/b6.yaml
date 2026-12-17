@@ -582,8 +582,22 @@ relationships:
     id: rel-cb8243282311
   - type: requires_property
     from: REQ-kibi-check-staged-report-staged-requirement
-    to: FACT-PROP-2FC60856228CC5BA
-    created_at: 2026-12-17T00:18:47.838Z
+    to: FACT-staged-supersede-reason-words
+    created_at: 2026-12-17T01:59:28.033Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-0a01bbc42d8c
+    id: rel-c4a8c0e2645f
+  - type: specified_by
+    from: REQ-kibi-check-staged-report-staged-requirement
+    to: SCEN-staged-supersede-reason-words
+    created_at: 2026-12-17T01:59:28.056Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b3bc247fa165
+  - type: specified_by
+    from: REQ-kibi-check-staged-report-staged-requirement
+    to: SCEN-NEG-staged-supersede-reason-words
+    created_at: 2026-12-17T01:59:28.072Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a93063b39e7a

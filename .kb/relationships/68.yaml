@@ -517,3 +517,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-475f63950bab
+  - type: assumes
+    from: SCEN-NEG-migrate-derives-inventories-new-requirements
+    to: FACT-NEG-migrate-derives-inventories-new-requirements
+    created_at: 2026-12-17T02:01:35.035Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eb3a1d9d2448

@@ -629,3 +629,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-541fb12e26a3
+  - type: validates
+    from: TEST-supersede-reason-carried-or-dropped
+    to: SCEN-supersede-cited-drop-ends-reason
+    created_at: 2026-12-17T01:57:28.256Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-30e914e7f23e
+  - type: validates
+    from: TEST-supersede-reason-carried-or-dropped
+    to: SCEN-NEG-supersede-cited-drop-ends-reason
+    created_at: 2026-12-17T01:57:28.302Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a9da469995db

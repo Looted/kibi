@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-A34CCC11D53F7903
     claim_text: The firm-requirement notice for an apply_patch or a whole-file write must name only the symbols whose lines the patch hunks or the changed content touch, as it does for Edit
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 173
@@ -23,7 +23,7 @@ semantic_inventory:
   - claim_key: CLAIM-BA2AACC3C374A183
     claim_text: treat a patch that adds, deletes or moves a file, or whose lines cannot be found, as touching the whole file
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 179
       end: 287
@@ -34,6 +34,7 @@ logic_claims:
   - CLAIM-BA2AACC3C374A183
 id: REQ-firm-requirement-notice-apply-patch-whole
 type: req
+required_evidence: tested
 ---
 The firm-requirement notice for an apply_patch or a whole-file write must name only the symbols whose lines the patch hunks or the changed content touch, as it does for Edit, and treat a patch that adds, deletes or moves a file, or whose lines cannot be found, as touching the whole file.
 

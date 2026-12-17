@@ -440,3 +440,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-043f32fc0e67
+  - type: assumes
+    from: SCEN-supersede-cited-drop-ends-reason
+    to: FACT-PROP-33C0463CFFE59404
+    created_at: 2026-12-17T01:57:23.489Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b96533174641

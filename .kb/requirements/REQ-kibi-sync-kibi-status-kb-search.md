@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-B0DCE69F0E93A5F2
     claim_text: kibi sync, kibi status and kb_search must name an authored KB source file that git does not track and tell the person to stage it
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 129
@@ -24,6 +24,7 @@ logic_claims:
   - CLAIM-B0DCE69F0E93A5F2
 id: REQ-kibi-sync-kibi-status-kb-search
 type: req
+required_evidence: tested
 ---
 kibi sync, kibi status and kb_search must name an authored KB source file that git does not track and tell the person to stage it.
 

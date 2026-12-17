@@ -601,3 +601,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c82d68f3f60a
+  - type: assumes
+    from: SCEN-why-section-kept-as-written
+    to: FACT-PROP-9A0A739753FF49D1
+    created_at: 2026-12-17T01:57:14.992Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a289a9eda14c

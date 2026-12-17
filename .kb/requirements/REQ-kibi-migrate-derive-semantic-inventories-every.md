@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-006B01B48EC5AAA7
     claim_text: kibi migrate must derive semantic inventories for every requirement that the HEAD commit does not contain, as well as for those whose content demands one
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 153
@@ -24,6 +24,7 @@ logic_claims:
   - CLAIM-006B01B48EC5AAA7
 id: REQ-kibi-migrate-derive-semantic-inventories-every
 type: req
+required_evidence: tested
 ---
 kibi migrate must derive semantic inventories for every requirement that the HEAD commit does not contain, as well as for those whose content demands one.
 

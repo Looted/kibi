@@ -181,3 +181,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f0f45e51e684
+  - type: assumes
+    from: SCEN-NEG-search-quarantined-source-visible
+    to: FACT-NEG-search-quarantined-source-visible
+    created_at: 2026-12-17T02:00:28.973Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d1a321e667e1

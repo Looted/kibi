@@ -24,6 +24,7 @@ id: REQ-kb-upsert-plannedfacts-write-each-planned
 type: req
 semantic_clauses:
   - kb_upsert with plannedFacts must write each planned fact's document together with the fact.
+required_evidence: tested
 ---
 kb_upsert with plannedFacts must write each planned fact's document together with the fact.
 

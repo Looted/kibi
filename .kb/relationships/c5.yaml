@@ -426,3 +426,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-17a1a3965e86
+  - type: validates
+    from: TEST-sync-names-untracked-source
+    to: SCEN-sync-names-untracked-source
+    created_at: 2026-12-17T02:01:10.278Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-68c64d9973c2
+  - type: validates
+    from: TEST-sync-names-untracked-source
+    to: SCEN-NEG-sync-names-untracked-source
+    created_at: 2026-12-17T02:01:10.308Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dbd64956b8a6

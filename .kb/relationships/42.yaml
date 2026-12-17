@@ -657,3 +657,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-aa8ca968f519
+  - type: validates
+    from: TEST-search-reads-absolute-and-backslash-paths
+    to: SCEN-search-reads-absolute-and-backslash-paths
+    created_at: 2026-12-17T02:00:58.325Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-590cc11dc962
+  - type: validates
+    from: TEST-search-reads-absolute-and-backslash-paths
+    to: SCEN-NEG-search-reads-absolute-and-backslash-paths
+    created_at: 2026-12-17T02:00:58.364Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-60f236f31145
+  - type: covered_by
+    from: SYM-agent-core-snippets-editfocus
+    to: TEST-closed-firm-requirement-guards
+    created_at: 2026-12-17T02:02:36.660Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fe939d44a177

@@ -24,6 +24,7 @@ id: REQ-kibi-check-staged-report-staged-requirement
 type: req
 semantic_clauses:
   - kibi check --staged must report a staged requirement that supersedes another without a Why this changed section of at least twelve words, as kibi check does.
+required_evidence: tested
 ---
 kibi check --staged must report a staged requirement that supersedes another without a Why this changed section of at least twelve words, as kibi check does.
 
