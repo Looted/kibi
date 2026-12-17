@@ -92,7 +92,11 @@ jobs:
         if: success() && (inputs.archive-cache != 'read' || steps.cache.outputs.cache-hit != 'true')
         env:
           BUILD_DIR: ${{ steps.paths.outputs.dir }}
-        run: bash scripts/swipl-spike.sh build-archive --target '${{ matrix.target }}' --workdir "$BUILD_DIR"
+        run: |
+          # Spike: build with the image's Clang so the VM uses tail-calling VMI functions.
+          export CC=/opt/clang/bin/clang CXX=/opt/clang/bin/clang++
+          "$CC" --version
+          bash scripts/swipl-spike.sh build-archive --target '${{ matrix.target }}' --workdir "$BUILD_DIR"
       - name: Record archive cache status
         if: success()
         env:
