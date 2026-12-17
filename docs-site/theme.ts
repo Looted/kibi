@@ -1554,7 +1554,7 @@ export function landingContent(args: {
   <div class="hero-text">
     <p class="eyebrow">Open source &middot; runs in your repository</p>
     <h1 class="hero-title">${heroTitleHtml()}</h1>
-    <p class="hero-sub"><strong>Kibi is a requirements framework for AI coding agents.</strong> It records the reasoning behind your code (the intent, assumptions and trade-offs you agreed in the chat) as requirements in your repository, links them to the code and tests, and makes every later agent respect them.</p>
+    <p class="hero-sub"><strong>Kibi is a requirements framework for AI coding agents.</strong> It stores your decisions and their reasons in your repository, links them to functions and end-to-end tests, refuses conflicting rules, and blocks edits that break earlier intent.</p>
     <ul class="hero-points">
       <li>Keeps the why behind each change, not just the what</li>
       <li>Shows the agent that reasoning before it edits the code</li>

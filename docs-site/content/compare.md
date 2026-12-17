@@ -3,7 +3,7 @@ title: Kibi compared with other approaches
 description: How Kibi compares with AGENTS.md rules files, memory tools for coding agents, spec-driven workflows and traceability tools, and when each is enough.
 ---
 
-Kibi is a requirements framework for AI coding agents. It records the reasoning behind your code as requirements in your repository, links them to code and tests, and makes every later agent respect them. Other approaches cover parts of that. This page says what each one does well and where Kibi differs, so you can tell whether you need it.
+Kibi is a requirements framework for AI coding agents. It stores your decisions and their reasons in your repository, links them to functions and end-to-end tests, refuses conflicting rules, and blocks edits that break earlier intent. Other approaches cover parts of that. This page says what each one does well and where Kibi differs, so you can tell whether you need it.
 
 ## At a glance
 
