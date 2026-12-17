@@ -31,6 +31,57 @@ export function bundledSkillsDirectory(
  */
 type SkillsSetting = NonNullable<Config["skills"]>;
 
+/** A bundled skill as the OpenCode v2 skill editor's `add` takes it (`Skill.Info`). */
+export interface BundledSkill {
+  readonly id: string;
+  readonly name: string;
+  readonly description?: string;
+  readonly path: string;
+  readonly content: string;
+}
+
+function frontMatterValue(front: string, key: string): string | undefined {
+  const match = new RegExp(`^${key}:[ \\t]*(.*)$`, "m").exec(front);
+  const raw = match?.[1]?.trim();
+  if (raw === undefined || raw === "") return undefined;
+  if (raw.startsWith('"')) {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (typeof parsed === "string") return parsed;
+    } catch {
+      // Not a JSON string: keep the text as written.
+    }
+  }
+  return raw.replace(/^'(.*)'$/, "$1");
+}
+
+/**
+ * Reads the skills under `directory` (one folder each, with a `SKILL.md` that
+ * has `name` and `description` front matter). The skill's id is its name, as
+ * with OpenCode's own directory sources; `path` is the absolute `SKILL.md` and
+ * `content` its body. A folder without a named `SKILL.md` is left out.
+ */
+export function bundledSkills(directory: string): BundledSkill[] {
+  const skills: BundledSkill[] = [];
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const file = path.join(directory, entry.name, "SKILL.md");
+    if (!entry.isDirectory() || !fs.existsSync(file)) continue;
+    const text = fs.readFileSync(file, "utf8");
+    const parts = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(text);
+    const name = frontMatterValue(parts?.[1] ?? "", "name");
+    if (name === undefined) continue;
+    const description = frontMatterValue(parts?.[1] ?? "", "description");
+    skills.push({
+      id: name,
+      name,
+      ...(description !== undefined ? { description } : {}),
+      path: path.resolve(file),
+      content: parts?.[2] ?? text,
+    });
+  }
+  return skills.sort((a, b) => a.id.localeCompare(b.id));
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }

@@ -423,9 +423,11 @@ function shellFirmNotice(
 }
 
 /**
- * Codex's pre-tool hook cannot put a call to the person, so an edit of code
- * that implements a firm requirement gets a notice telling the agent to ask
- * first, once per requirement per session. An edit whose location the hook
+ * Codex applies the tool call before it sends the pre-tool hook's context to
+ * the model, and its hooks never deny a call (REQ-codex-hook-limits). So an
+ * edit of code that implements a firm requirement gets a notice that the edit
+ * is applied and must be checked against the rule, reverted or put to the
+ * person if it breaks it, once per requirement per session. An edit whose location the hook
  * cannot resolve counts as touching the whole file.
  */
 function firmNotice(
@@ -464,6 +466,7 @@ function firmNotice(
       symbol ? `${symbol.title} in ${target.relative}` : target.relative,
       ids.map(summarize),
       firmReviewInput(target.relative, reviewTargets, workspaceRoot),
+      true,
     );
   }
   return undefined;

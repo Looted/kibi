@@ -4,11 +4,11 @@
   "sourceFile": "packages/codex/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "The hook still only adds reminders and asks to continue at Stop and writes nothing to .kb; only the write test reads the effect class instead of a tool-name literal.",
+  "note": "Only the text of the firm-edit notice changed (it says the edit is applied); the hook still never denies a call and writes nothing to .kb.",
   "statementHash": "sha256:65c8862d5e46a0935a1bf3470846f47e0fa2bbe9054cb0116a208766de2dbf10",
-  "codeHash": "sha256:14fe4ab24f35ec4a0ba14d33304fab6519bcc14847bff1a88fee42fd54c9a343",
+  "codeHash": "sha256:92dadc7dec16a5eed773b26b0d5855ec4aa056637b2fc41771c0544457af3314",
   "startLine": 1,
-  "endLine": 948,
-  "stripFrom": 948,
-  "recordedAt": "2026-12-17T16:22:09.609Z"
+  "endLine": 950,
+  "stripFrom": 950,
+  "recordedAt": "2026-12-17T18:35:52.313Z"
 }

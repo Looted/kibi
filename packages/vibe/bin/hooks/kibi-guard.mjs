@@ -7225,14 +7225,16 @@ function commandEditPaths(command, cwd) {
   }
   return [...seen];
 }
-var SHELL_TOOLS = new Set([
+var SHELL_TOOL_NAMES = [
   "Bash",
+  "bash",
   "Shell",
   "shell",
   "local_shell",
   "exec_command",
   "run_shell_command"
-]);
+];
+var SHELL_TOOLS = new Set(SHELL_TOOL_NAMES);
 function shellToolCommand(toolName, toolInput) {
   if (toolName === undefined || !SHELL_TOOLS.has(toolName))
     return;
@@ -8893,7 +8895,87 @@ import { createHash as createHash4 } from "node:crypto";
 import fs10 from "node:fs";
 import path12 from "node:path";
 
+// ../agent-core/dist/operation-registry.generated.js
+var OPERATION_REGISTRY = [
+  { name: "kb_skills_list", cliName: "skills list", kbEffect: "read" },
+  { name: "kb_skills_load", cliName: "skills load", kbEffect: "read" },
+  { name: "kb_skills_read", cliName: "skills read", kbEffect: "read" },
+  { name: "kb_skills", cliName: "skill", kbEffect: "read" },
+  { name: "kb_query", cliName: "query", kbEffect: "read" },
+  { name: "kb_search", cliName: "search", kbEffect: "read" },
+  { name: "kb_status", cliName: "status", kbEffect: "read" },
+  { name: "kb_find_gaps", cliName: "find-gaps", kbEffect: "read" },
+  { name: "kb_coverage", cliName: "coverage", kbEffect: "read" },
+  { name: "kb_graph", cliName: "graph", kbEffect: "read" },
+  {
+    name: "kb_semantic_advisor",
+    cliName: "semantic-advisor",
+    kbEffect: "read"
+  },
+  {
+    name: "kb_model_requirement",
+    cliName: "model-requirement",
+    kbEffect: "read"
+  },
+  {
+    name: "kb_suggest_predicates",
+    cliName: "suggest-predicates",
+    kbEffect: "read"
+  },
+  { name: "kb_model", cliName: "model", kbEffect: "read" },
+  { name: "kb_plan_bootstrap", cliName: "plan-bootstrap", kbEffect: "read" },
+  { name: "kb_validate_upsert", cliName: "validate-upsert", kbEffect: "read" },
+  { name: "kb_upsert", cliName: "upsert", kbEffect: "writes-requirement" },
+  { name: "kb_record", cliName: "record", kbEffect: "writes-requirement" },
+  { name: "kb_delete", cliName: "delete", kbEffect: "writes-kb" },
+  {
+    name: "kb_supersede",
+    cliName: "supersede",
+    kbEffect: "writes-requirement"
+  },
+  { name: "kb_check", cliName: "check", kbEffect: "read" },
+  {
+    name: "kb_prepare_impact_review",
+    cliName: "prepare-impact-review",
+    kbEffect: "read"
+  },
+  {
+    name: "kb_author_impact_review",
+    cliName: "author-impact-review",
+    kbEffect: "writes-kb"
+  },
+  {
+    name: "kb_review_firm_edit",
+    cliName: "review-firm-edit",
+    kbEffect: "writes-kb"
+  },
+  { name: "kb_sparql_remote", cliName: "sparql-remote", kbEffect: "read" },
+  { name: "kb_compile_intent", cliName: "compile-intent", kbEffect: "read" },
+  {
+    name: "kb_apply_plan",
+    cliName: "apply-plan",
+    kbEffect: "writes-requirement"
+  },
+  { name: "kb_ingest_proof", cliName: "ingest-proof", kbEffect: "writes-kb" }
+];
+
 // ../agent-core/dist/kb-mcp-tools.js
+var EFFECT_BY_OPERATION = new Map(OPERATION_REGISTRY.map((entry) => [entry.name, entry.kbEffect]));
+var REQUIREMENT_WRITING_OPERATIONS = OPERATION_REGISTRY.filter((entry) => entry.kbEffect === "writes-requirement").map((entry) => entry.name);
+var KB_WRITING_OPERATIONS = OPERATION_REGISTRY.filter((entry) => entry.kbEffect !== "read").map((entry) => entry.name);
+var REQUIREMENT_WRITING_CLI_ROUTES = OPERATION_REGISTRY.filter((entry) => entry.kbEffect === "writes-requirement").map((entry) => entry.cliName);
+function kbEffectOf(operation) {
+  return operation === undefined ? undefined : EFFECT_BY_OPERATION.get(operation);
+}
+function kbCallEffect(operation, payload) {
+  const effect = kbEffectOf(operation) ?? "read";
+  if (effect === "read" || payload.dryRun === true)
+    return "read";
+  if (operation === "kb_supersede" && !isAppliedSupersede(payload)) {
+    return "read";
+  }
+  return effect;
+}
 function canonicalKbToolName(toolName) {
   const trimmed = String(toolName).trim();
   const vibeDot = /^mcp_[^.]+\.(.+)$/i.exec(trimmed)?.[1];
@@ -8905,13 +8987,17 @@ function isAppliedSupersede(payload) {
   return typeof payload.approvedPlanHash === "string" && payload.approvedPlanHash.length > 0 && payload.dryRun !== true;
 }
 function effectiveKbOperation(operation, payload) {
-  if (operation === "kb_supersede") {
-    return isAppliedSupersede(payload) ? "kb_upsert" : operation;
-  }
-  const write = operation === "kb_record" ? "kb_upsert" : operation;
-  return write === "kb_upsert" && payload.dryRun === true ? "kb_validate_upsert" : write;
+  return (operation === "kb_upsert" || operation === "kb_record") && payload.dryRun === true ? "kb_validate_upsert" : operation;
 }
-var SHELL_TOOL_NAMES = new Set(["Bash", "bash", "Shell", "shell"]);
+var KIBI_CLI_ROUTES = new Map([
+  ...OPERATION_REGISTRY.map((entry) => [
+    entry.cliName.split(" ")[0],
+    entry.name
+  ]),
+  ["kb-query", "kb_query"],
+  ["gaps", "kb_find_gaps"],
+  ["sync", "kb_sync"]
+]);
 
 // ../agent-core/dist/knowledge-index.js
 import { createHash as createHash2, randomUUID } from "node:crypto";
@@ -12866,7 +12952,7 @@ function findRequirementFileById(workspaceRoot, id) {
   }
   return direct;
 }
-var GUARDED_KB_OPS = new Set(["kb_upsert", "kb_delete", "kb_apply_plan"]);
+var GUARDED_KB_OPS = new Set(KB_WRITING_OPERATIONS);
 function effectiveKbOp(toolName, fields) {
   const canonical = canonicalKbToolName(toolName);
   if (canonical === undefined)
@@ -12874,10 +12960,10 @@ function effectiveKbOp(toolName, fields) {
   return effectiveKbOperation(canonical, fields);
 }
 function guardedRequirementIdsOfKbOp(kbOp, fields) {
-  if (fields.dryRun === true)
+  if (kbCallEffect(kbOp, fields) === "read")
     return [];
-  if (kbOp === "kb_upsert") {
-    return typeof fields.id === "string" && fields.id.trim() !== "" ? [fields.id.trim()] : [];
+  if (kbOp === "kb_supersede") {
+    return [fields.from, fields.to].flatMap((id) => typeof id === "string" && id.trim() !== "" ? [id.trim()] : []);
   }
   if (kbOp === "kb_delete") {
     const ids = [];
@@ -12917,7 +13003,7 @@ function guardedRequirementIdsOfKbOp(kbOp, fields) {
     collect(plan.requirements);
     return [...ids];
   }
-  return [];
+  return typeof fields.id === "string" && fields.id.trim() !== "" ? [fields.id.trim()] : [];
 }
 function committedKibiLevel(workspaceRoot) {
   const pkgPath = path16.join(workspaceRoot, "package.json");

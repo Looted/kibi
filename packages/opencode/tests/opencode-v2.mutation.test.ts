@@ -51,7 +51,10 @@ describe("cleanup", () => {
           { template: "t" };
       },
     };
-    const cleanup = await createV2Setup(async () => hooks)(context);
+    const cleanup = await createV2Setup(
+      async () => hooks,
+      () => false,
+    )(context);
     const logged: unknown[][] = [];
     const bodies: unknown[] = [];
     _setConsoleError((...args: unknown[]) => {
@@ -70,19 +73,19 @@ describe("cleanup", () => {
       _setConsoleError(null);
       resetClient();
     }
-    expect(disposed).toEqual(["command", "tool", "session"]);
-    expect(logged).toHaveLength(1);
+    expect(disposed).toEqual(["command", "session", "tool", "tool", "session"]);
+    // The before and the after hook registrations both fail to dispose.
+    expect(logged).toHaveLength(2);
     expect(String(logged[0]?.[1])).toContain(
       "OpenCode v2 registration cleanup failed",
     );
-    expect(bodies).toEqual([
-      {
-        service: "kibi-opencode",
-        level: "error",
-        message: "OpenCode v2 registration cleanup failed",
-        error: expect.stringContaining("tool broke"),
-      },
-    ]);
+    const failure = {
+      service: "kibi-opencode",
+      level: "error",
+      message: "OpenCode v2 registration cleanup failed",
+      error: expect.stringContaining("tool broke"),
+    };
+    expect(bodies).toEqual([failure, failure]);
   });
 });
 
@@ -264,11 +267,19 @@ describe("createV2Setup", () => {
       },
     };
     const bodies = captureErrors();
-    await createV2Setup(async () => ({
-      "experimental.chat.system.transform": async () => {},
-      event: async () => {},
-    }))(context);
-    expect(names).toEqual(["context", "execute.after"]);
+    await createV2Setup(
+      async () => ({
+        "experimental.chat.system.transform": async () => {},
+        event: async () => {},
+      }),
+      () => false,
+    )(context);
+    expect(names).toEqual([
+      "context",
+      "execute.before",
+      "execute.after",
+      "experimental.idle",
+    ]);
     expect(withoutCapabilityNotice(bodies)).toEqual([]);
   });
 

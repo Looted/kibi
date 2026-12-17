@@ -19,7 +19,7 @@ const require = createRequire(import.meta.url);
 const launcher = require(
   path.resolve(
     path.dirname(fileURLToPath(import.meta.url)),
-    "../bin/mcp-launcher.cjs",
+    "../lib/mcp-launcher.cjs",
   ),
 ) as {
   MISSING_KIBI_MCP_INSTRUCTIONS: string;
