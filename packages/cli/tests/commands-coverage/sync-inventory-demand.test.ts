@@ -18,6 +18,10 @@ const SOURCE = ".kb/requirements/REQ-NEW.md";
 
 let root: string;
 
+// The proof workflow sets KIBI_BRANCH for its own checkout; these temp
+// repositories attach by their own Git branch.
+const hostBranch = process.env.KIBI_BRANCH;
+
 function git(...args: string[]): void {
   execFileSync(
     "git",
@@ -55,6 +59,7 @@ function writeCache(branch: string, cache: Record<string, unknown>): void {
 const key = () => toCacheKey(root, path.join(root, SOURCE));
 
 beforeEach(() => {
+  Reflect.deleteProperty(process.env, "KIBI_BRANCH");
   root = mkdtempSync(path.join(os.tmpdir(), "kibi-inventory-demand-"));
   git("init", "-q", "-b", "main");
   writeFileSync(path.join(root, "README.md"), "x\n");
@@ -65,6 +70,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  if (hostBranch !== undefined) process.env.KIBI_BRANCH = hostBranch;
   rmSync(root, { recursive: true, force: true });
 });
 

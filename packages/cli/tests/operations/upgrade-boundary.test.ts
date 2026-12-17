@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import {
   mkdirSync,
@@ -51,7 +51,16 @@ function params(fallback: number): fc.Parameters<unknown> {
 
 const created: string[] = [];
 
+// The proof workflow sets KIBI_BRANCH for its own checkout; these temp
+// repositories attach by their own Git branch.
+const hostBranch = process.env.KIBI_BRANCH;
+
+beforeEach(() => {
+  Reflect.deleteProperty(process.env, "KIBI_BRANCH");
+});
+
 afterEach(() => {
+  if (hostBranch !== undefined) process.env.KIBI_BRANCH = hostBranch;
   for (const directory of created.splice(0)) {
     rmSync(directory, { recursive: true, force: true });
   }
