@@ -106,8 +106,10 @@ jobs:
         shell: bash {0}
         run: |
           set -x
-          ls "$BUILD_DIR" "$BUILD_DIR"/source
-          SRC=$(ls -d "$BUILD_DIR"/source/swipl-* | head -1)
+          ls "$BUILD_DIR"/downloads
+          gdb -batch -ex run -ex bt --args "$BUILD_DIR"/relocated/bin/swipl --version 2>&1 | tail -25
+          mkdir -p /tmp/src && tar -xzf "$BUILD_DIR"/downloads/swipl-*.tar.gz -C /tmp/src
+          SRC=$(ls -d /tmp/src/swipl-* | head -1)
           for vmi in ON OFF; do
             B=/tmp/core-$vmi
             CC=clang CXX=clang++ cmake -G Ninja -S "$SRC" -B $B -DCMAKE_BUILD_TYPE=Release -DSWIPL_PACKAGES=OFF -DVMI_FUNCTIONS=$vmi -DINSTALL_DOCUMENTATION=OFF -DBUILD_TESTING=OFF > $B.cfg 2>&1
