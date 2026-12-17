@@ -95,6 +95,21 @@ describe("replayCandidates", () => {
     ]);
   });
 
+  test("carries the restated requirements onto every result", async () => {
+    const { deps } = harness(() => ran());
+    const restated = { restatedRequirementIds: ["REQ-a"] };
+    const results = await replayCandidates(
+      [
+        candidate(restated),
+        candidate({ ...restated, testId: "TEST-2", integration: "other" }),
+      ],
+      deps,
+    );
+    expect(
+      results.map((result) => result.restatedRequirementIds),
+    ).toStrictEqual([["REQ-a"], ["REQ-a"]]);
+  });
+
   test("works without a progress callback", async () => {
     const { deps } = harness(() => ran());
     expect(await replayCandidates([candidate()], deps)).toHaveLength(1);

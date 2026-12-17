@@ -56,6 +56,14 @@ export type ReplayRunDeps = Readonly<{
   }): Promise<ReplayRunOutput>;
 }>;
 
+function restated(
+  candidate: ReplayCandidate,
+): Pick<ReplayResult, "restatedRequirementIds"> {
+  return candidate.restatedRequirementIds === undefined
+    ? {}
+    : { restatedRequirementIds: candidate.restatedRequirementIds };
+}
+
 function skipped(
   candidate: ReplayCandidate,
   reasonCode: ReplayReasonCode,
@@ -64,6 +72,7 @@ function skipped(
   return {
     testId: candidate.testId,
     requirementIds: candidate.requirementIds,
+    ...restated(candidate),
     outcome: "skipped",
     reasonCode,
     reason,
@@ -161,6 +170,7 @@ export async function replayCandidates(
     const base = {
       testId: candidate.testId,
       requirementIds: candidate.requirementIds,
+      ...restated(candidate),
       integration: integration.id,
       testFiles: candidate.testFiles.map((file) => file.path),
       codeFiles: candidate.codeFiles,

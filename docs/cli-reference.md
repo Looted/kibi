@@ -505,6 +505,12 @@ Each test is classified:
 | `not_runnable` | The old test cannot be built or loaded on the new code (a renamed module or API), timed out, or could not be restored: needs review, not a failure. |
 | `skipped` | Not replayed, with a `reasonCode`: `test_added` (the range adds the test's source, so there is no earlier version), `no_proof_contract`, `integration_not_configured`, or `producer_unsupported` (only `command` integrations are replayed). |
 
+A test whose requirement the same range adds or rewrites (its statement
+differs from the one at `<base>`) is marked `restatedRequirementIds`: a test
+edited together with the rule it verifies is expected to differ from its base
+version, so a `fails` there says less than one on a requirement the range left
+alone.
+
 The exit code is 0 whatever the results. `--json` emits
 `kibi.proof-replay-base.v1`: the counts and one entry per test with its
 requirements, test files, changed code, outcome, reason, and (for a test that

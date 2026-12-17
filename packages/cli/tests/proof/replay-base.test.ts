@@ -397,6 +397,51 @@ describe("planReplayBase", () => {
   });
 });
 
+describe("planReplayBase restated requirements", () => {
+  const changes = [modified("tests/a.test.ts"), modified("src/a.ts")];
+  const at = (statement: string) => ({ semantic_text: statement });
+
+  test("names the requirements the range adds or rewrites", () => {
+    const head = world({ req: at("Totals round to cents.") });
+    const unchanged = planReplayBase({
+      knowledge: head,
+      baseKnowledge: world({ req: at("Totals round to cents.") }),
+      changes,
+    });
+    expect(unchanged.candidates[0]).not.toHaveProperty(
+      "restatedRequirementIds",
+    );
+    const rewritten = planReplayBase({
+      knowledge: head,
+      baseKnowledge: world({ req: at("Totals round half up.") }),
+      changes,
+    });
+    expect(rewritten.candidates[0]?.restatedRequirementIds).toStrictEqual([
+      "REQ-a",
+    ]);
+    const added = planReplayBase({
+      knowledge: head,
+      baseKnowledge: [],
+      changes,
+    });
+    expect(added.candidates[0]?.restatedRequirementIds).toStrictEqual([
+      "REQ-a",
+    ]);
+  });
+
+  test("judges nothing without the base knowledge, and carries onto skipped tests", () => {
+    expect(
+      planReplayBase({ knowledge: world(), changes }).candidates[0],
+    ).not.toHaveProperty("restatedRequirementIds");
+    const skipped = planReplayBase({
+      knowledge: world(),
+      baseKnowledge: [],
+      changes: [{ path: "tests/a.test.ts", status: "A" }, modified("src/a.ts")],
+    });
+    expect(skipped.skipped[0]?.restatedRequirementIds).toStrictEqual(["REQ-a"]);
+  });
+});
+
 describe("judgeRun", () => {
   test("a clean exit passes and a failing one fails", () => {
     expect(judgeRun({ exitCode: 0, output: "" })).toStrictEqual({
@@ -517,6 +562,27 @@ describe("report rendering", () => {
       not_runnable: 1,
       skipped: 1,
     });
+  });
+
+  test("notes a requirement the range restated", () => {
+    const text = renderReplayBase(
+      report({
+        results: [{ ...results[0], restatedRequirementIds: ["REQ-a"] }],
+        planned: [
+          {
+            testId: "TEST-p",
+            requirementIds: ["REQ-p", "REQ-q"],
+            restatedRequirementIds: ["REQ-q"],
+            testFiles: [],
+            codeFiles: [],
+          },
+        ],
+      }),
+    );
+    expect(text).toContain(
+      "restated in this range: REQ-a (a test edited with its requirement is expected to differ)",
+    );
+    expect(text).toContain("  TEST-p  (REQ-p, REQ-q), restated: REQ-q");
   });
 
   test("renders one block per result and the counts", () => {

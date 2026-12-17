@@ -61,6 +61,8 @@ export type ReplayWorktree = Readonly<{
   run: ReplayRunDeps["run"];
   /** Remove the temporary tree. */
   dispose(): void;
+  /** Stop the run in progress, if any, and remove the tree (on a signal). */
+  stop(): void;
 }>;
 
 /**
@@ -150,12 +152,27 @@ export function createReplayWorktree(input: {
     }
     git(directory, ["checkout", input.headCommit, "--", file.path]);
   };
+  let active: { stop(): void } | undefined;
   const run: ReplayRunDeps["run"] = async ({
     integration,
     testId,
     testFiles,
-  }) => runIntegration(directory, input, integration, testId, testFiles);
-  return { directory, restoreBase, restoreHead, run, dispose };
+  }) =>
+    runIntegration(
+      directory,
+      input,
+      integration,
+      testId,
+      testFiles,
+      (current) => {
+        active = current;
+      },
+    );
+  const stop = (): void => {
+    active?.stop();
+    dispose();
+  };
+  return { directory, restoreBase, restoreHead, run, dispose, stop };
 }
 
 /**
@@ -223,6 +240,7 @@ async function runIntegration(
   integration: ProofIntegration,
   testId: string,
   testFiles: readonly string[],
+  track: (current: { stop(): void } | undefined) => void,
 ): Promise<ReplayRunOutput> {
   const { commandEnvironment } = await import("../../commands/prove.js");
   const artifactPath = path.resolve(
@@ -278,6 +296,7 @@ async function runIntegration(
     child.stderr.on("data", keep);
     const stop = (signal: NodeJS.Signals): void =>
       signalRun(child, ownGroup, signal);
+    track({ stop: () => stop("SIGTERM") });
     const timer = setTimeout(() => {
       timedOut = true;
       stop("SIGTERM");
@@ -288,10 +307,12 @@ async function runIntegration(
     }, input.timeoutMs);
     child.once("error", (error) => {
       clearTimeout(timer);
+      track(undefined);
       resolve({ exitCode: 127, timedOut: false, output: String(error) });
     });
     child.once("close", (code) => {
       clearTimeout(timer);
+      track(undefined);
       resolve({ exitCode: code ?? 1, timedOut, output: tail });
     });
   });

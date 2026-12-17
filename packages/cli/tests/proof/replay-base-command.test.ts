@@ -220,6 +220,61 @@ describe("kibi proof replay-base", () => {
     expect(JSON.parse(filtered.stdout).results).toStrictEqual([]);
   });
 
+  test("names a requirement the range restates, and survives an unreadable base", async () => {
+    const made = repo([
+      {
+        name: "kept",
+        baseTest: "true\n",
+        headTest: "true # edited\n",
+        ...SHARED,
+      },
+    ]);
+    made.write(
+      ".kb/requirements/REQ-kept.md",
+      "---\nid: REQ-kept\ntype: req\ntitle: Rule kept, restated\nstatus: open\nfirmness: firm\n---\nRule kept, restated.\n",
+    );
+    made.git("add", "-A");
+    made.git("commit", "-qm", "restate the rule");
+    const restated = await runCommand({
+      base: made.head,
+      head: "HEAD",
+      dryRun: true,
+      json: true,
+      workspaceRoot: made.root,
+    });
+    expect(JSON.parse(restated.stdout).firmTests).toBe(1);
+    // Nothing else changed in that commit, so the same range with the test
+    // edit and the new statement shows the restated requirement.
+    const wide = await runCommand({
+      base: made.base,
+      head: "HEAD",
+      dryRun: true,
+      json: true,
+      workspaceRoot: made.root,
+    });
+    expect(
+      (JSON.parse(wide.stdout) as ReplayReport).planned?.[0]
+        ?.restatedRequirementIds,
+    ).toStrictEqual(["REQ-kept"]);
+    // A base whose knowledge cannot be read only drops that note.
+    made.write(".kb/relationships/00.yaml", "relationships: [nonsense]\n");
+    made.git("add", "-A");
+    made.git("commit", "-qm", "break the knowledge");
+    made.write(".kb/relationships/00.yaml", "relationships: []\n");
+    made.write("src/kept.txt", "9\n");
+    made.write("tests/TEST-kept.sh", "true # again\n");
+    made.git("add", "-A");
+    made.git("commit", "-qm", "repair it, edit test and code");
+    const unreadable = await runCommand({
+      base: "HEAD~1",
+      head: "HEAD",
+      dryRun: true,
+      json: true,
+      workspaceRoot: made.root,
+    });
+    expect(unreadable.exitCode).toBe(0);
+  });
+
   test("replays nothing when no test changed with its code", async () => {
     const made = repo([
       { name: "kept", baseTest: "true\n", headTest: "true\n", ...SHARED },
@@ -230,6 +285,56 @@ describe("kibi proof replay-base", () => {
       workspaceRoot: made.root,
     });
     expect(stdout).toContain("No test changed together with the code");
+  });
+
+  test("a signal stops the run, removes the worktree and exits with the signal's code", async () => {
+    const made = repo([
+      { name: "slow", baseTest: "sleep 30\n", headTest: "true\n", ...SHARED },
+    ]);
+    const exit = spyOn(process, "exit").mockImplementation(
+      (() => undefined) as never,
+    );
+    try {
+      const running = runCommand({
+        base: made.base,
+        head: made.head,
+        workspaceRoot: made.root,
+      });
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      process.emit("SIGTERM");
+      // A real exit ends the process here; with it stubbed, the replay goes
+      // on into the removed tree and fails.
+      await running.catch(() => undefined);
+      expect(exit).toHaveBeenCalledWith(143);
+      process.emit("SIGINT" as never);
+      // The handlers are gone once the command ends.
+      expect(exit).toHaveBeenCalledTimes(1);
+    } finally {
+      exit.mockRestore();
+    }
+    expect(made.git("worktree", "list").split("\n")).toHaveLength(1);
+  });
+
+  test("a SIGINT exits with 130", async () => {
+    const made = repo([
+      { name: "slow", baseTest: "sleep 30\n", headTest: "true\n", ...SHARED },
+    ]);
+    const exit = spyOn(process, "exit").mockImplementation(
+      (() => undefined) as never,
+    );
+    try {
+      const running = runCommand({
+        base: made.base,
+        head: made.head,
+        workspaceRoot: made.root,
+      });
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      process.emit("SIGINT" as never);
+      await running.catch(() => undefined);
+      expect(exit).toHaveBeenCalledWith(130);
+    } finally {
+      exit.mockRestore();
+    }
   });
 
   test("refuses outside a Git repository", async () => {

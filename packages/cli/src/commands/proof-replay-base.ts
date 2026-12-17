@@ -73,6 +73,27 @@ function resolveCommit(root: string, ref: string): string {
 }
 
 /**
+ * The base revision's knowledge, to tell the requirements the range restates.
+ * A base whose knowledge cannot be read leaves that out of the report; it
+ * never stops the replay.
+ */
+function baseKnowledge(
+  snapshot: ReturnType<typeof captureDiffSnapshot>,
+): Pick<Parameters<typeof planReplayBase>[0], "baseKnowledge"> {
+  try {
+    return {
+      baseKnowledge: readSnapshotKnowledge(
+        snapshot.readGit,
+        snapshot.baseTree,
+        snapshot.readBlobs,
+      ),
+    };
+  } catch {
+    return {};
+  }
+}
+
+/**
  * Report, for every test that verifies a current firm requirement and whose
  * own source changed together with the code its requirement's receipts cover,
  * whether the test as it was at `base` still passes on the code at `head`.
@@ -101,6 +122,7 @@ export async function proofReplayBaseCommand(
       snapshot.headTree,
       snapshot.readBlobs,
     ),
+    ...baseKnowledge(snapshot),
     changes: snapshot.inventory,
   });
   const selected = new Set(options.tests ?? []);
@@ -128,6 +150,18 @@ export async function proofReplayBaseCommand(
       timeoutMs:
         (options.timeoutMinutes ?? DEFAULT_REPLAY_TIMEOUT_MINUTES) * 60_000,
     });
+    // Stopping kibi stops the run and removes the tree instead of leaving
+    // both behind.
+    const onSignal = (signal: "SIGINT" | "SIGTERM") => () => {
+      worktree.stop();
+      process.exit(signal === "SIGINT" ? 130 : 143);
+    };
+    const handlers = {
+      SIGINT: onSignal("SIGINT"),
+      SIGTERM: onSignal("SIGTERM"),
+    };
+    process.once("SIGINT", handlers.SIGINT);
+    process.once("SIGTERM", handlers.SIGTERM);
     try {
       const replayed = await replayCandidates(
         plan.candidates,
@@ -141,6 +175,8 @@ export async function proofReplayBaseCommand(
       );
       results = [...plan.skipped, ...replayed];
     } finally {
+      process.off("SIGINT", handlers.SIGINT);
+      process.off("SIGTERM", handlers.SIGTERM);
       worktree.dispose();
     }
   }

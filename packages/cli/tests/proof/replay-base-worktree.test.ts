@@ -323,6 +323,39 @@ describe("run", () => {
     expect(run.timedOut).toBe(true);
   });
 
+  test("stop ends the run in progress and removes the tree", async () => {
+    const made = one();
+    made.write("scripts/hang.mjs", "setInterval(() => {}, 1000);\n");
+    made.git("add", "-A");
+    made.git("commit", "-qm", "hang");
+    const tree = createReplayWorktree({
+      workspaceRoot: made.root,
+      baseCommit: made.base,
+      headCommit: made.git("rev-parse", "HEAD"),
+      timeoutMs: 60_000,
+    });
+    // Nothing runs yet: stopping only removes the tree.
+    const idle = createReplayWorktree({
+      workspaceRoot: made.root,
+      baseCommit: made.base,
+      headCommit: made.head,
+      timeoutMs: 60_000,
+    });
+    idle.stop();
+    expect(existsSync(idle.directory)).toBe(false);
+    const running = tree.run({
+      integration: integration("plain", ["node", "scripts/hang.mjs"]),
+      testId: "TEST-a",
+      testFiles: [],
+    });
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    tree.stop();
+    const run = await running;
+    expect(run.exitCode).not.toBe(0);
+    expect(run.timedOut).toBe(false);
+    expect(existsSync(tree.directory)).toBe(false);
+  });
+
   test("reports a command that cannot start", async () => {
     const made = one();
     const tree = open(made);

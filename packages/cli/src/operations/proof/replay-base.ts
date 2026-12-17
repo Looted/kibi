@@ -21,7 +21,10 @@ import type {
   ExtractedRelationship,
   ExtractionResult,
 } from "../../extractors/markdown.js";
-import { isCurrentFirmRequirement } from "../../public/impact/firm-edit-gate.js";
+import {
+  isCurrentFirmRequirement,
+  requirementStatement,
+} from "../../public/impact/firm-edit-gate.js";
 
 /**
  * "Old tests on new code" for firm requirements, report only.
@@ -59,6 +62,13 @@ export type ReplayCandidate = Readonly<{
   testId: string;
   /** The current firm requirements the test verifies. */
   requirementIds: readonly string[];
+  /**
+   * The requirements the range adds or rewrites. A test edited for a
+   * requirement the same change restates is expected to differ from its
+   * base version, so a failure there says less than one on a requirement the
+   * range left alone.
+   */
+  restatedRequirementIds?: readonly string[];
   /** The proof integration the test's contract names. */
   integration?: string;
   /** The test source files the range changed and that exist at base. */
@@ -83,6 +93,8 @@ export type ReplayOutcome = "passes" | "fails" | "not_runnable" | "skipped";
 export type ReplayResult = Readonly<{
   testId: string;
   requirementIds: readonly string[];
+  /** The requirements among them that the range adds or rewrites. */
+  restatedRequirementIds?: readonly string[];
   outcome: ReplayOutcome;
   /** Why a test was skipped or could not run. */
   reasonCode?: ReplayReasonCode;
@@ -219,8 +231,18 @@ function testSourceFiles(
  */
 export function planReplayBase(input: {
   knowledge: readonly ExtractionResult[];
+  /** The base revision's authored knowledge, to tell restated requirements. */
+  baseKnowledge?: readonly ExtractionResult[];
   changes: readonly ReplayChange[];
 }): ReplayPlan {
+  const baseStatements = new Map(
+    (input.baseKnowledge ?? [])
+      .filter((result) => result.entity.type === "req")
+      .map(
+        (result) =>
+          [result.entity.id, requirementStatement(result.entity)] as const,
+      ),
+  );
   const byId = new Map(
     input.knowledge.map((result) => [result.entity.id, result] as const),
   );
@@ -259,6 +281,13 @@ export function planReplayBase(input: {
     }
   }
 
+  /** Whether the range adds the requirement or rewrites its statement. */
+  const restated = (id: string): boolean => {
+    if (input.baseKnowledge === undefined) return false;
+    const before = baseStatements.get(id);
+    const now = byId.get(id) as ExtractionResult;
+    return before !== requirementStatement(now.entity);
+  };
   const candidates: ReplayCandidate[] = [];
   const skipped: ReplayResult[] = [];
   let firmTests = 0;
@@ -299,10 +328,14 @@ export function planReplayBase(input: {
       (file) => file.basePath !== undefined,
     );
     const requirements = [...new Set(requirementIds)].sort();
+    const rewritten = requirements.filter(restated);
+    const restatedField =
+      rewritten.length === 0 ? {} : { restatedRequirementIds: rewritten };
     if (testFiles.length === 0) {
       skipped.push({
         testId,
         requirementIds: requirements,
+        ...restatedField,
         outcome: "skipped",
         reasonCode: "test_added",
         reason:
@@ -316,6 +349,7 @@ export function planReplayBase(input: {
     candidates.push({
       testId,
       requirementIds: requirements,
+      ...restatedField,
       ...(integration === undefined ? {} : { integration }),
       testFiles,
       codeFiles,
@@ -443,7 +477,7 @@ export function renderReplayBase(report: ReplayReport): string {
     );
     for (const candidate of report.planned)
       lines.push(
-        `  ${candidate.testId}  (${candidate.requirementIds.join(", ")})`,
+        `  ${candidate.testId}  (${candidate.requirementIds.join(", ")})${candidate.restatedRequirementIds === undefined ? "" : `, restated: ${candidate.restatedRequirementIds.join(", ")}`}`,
         `    old test source: ${candidate.testFiles.map((file) => file.path).join(", ")}`,
         `    changed code: ${candidate.codeFiles.join(", ")}`,
       );
@@ -458,6 +492,10 @@ export function renderReplayBase(report: ReplayReport): string {
       `  ${OUTCOME_ADVICE[result.outcome]}`,
     );
     if (result.reason !== undefined) lines.push(`  reason: ${result.reason}`);
+    if (result.restatedRequirementIds !== undefined)
+      lines.push(
+        `  restated in this range: ${result.restatedRequirementIds.join(", ")} (a test edited with its requirement is expected to differ)`,
+      );
     lines.push(
       `  old test source: ${result.testFiles.join(", ")}`,
       `  changed code: ${result.codeFiles.join(", ")}`,
