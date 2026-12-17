@@ -43,6 +43,9 @@ import {
 } from "./prolog/utf8-transport.js";
 
 const importMetaDir = path.dirname(fileURLToPath(import.meta.url));
+/** The error of a query whose goal has no solution (plain failure, not an engine error). */
+export const QUERY_NO_SOLUTION_MESSAGE = "Query failed";
+
 const DEFAULT_PROLOG_OUTPUT_MAX_BUFFER_BYTES = 8 * 1024 * 1024;
 const PROLOG_OUTPUT_OVERFLOW_ERROR =
   "Query exceeded bounded Prolog output capacity (ENOBUFS); narrow the operation or reduce stored entity size";
@@ -580,7 +583,7 @@ export class PrologProcess {
               resolve({
                 success: false,
                 bindings: {},
-                error: "Query failed",
+                error: QUERY_NO_SOLUTION_MESSAGE,
               });
               return;
             }

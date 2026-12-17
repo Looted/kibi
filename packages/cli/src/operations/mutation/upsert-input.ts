@@ -86,8 +86,13 @@ export function normalizeUpsertInput(
   raw: Readonly<Record<string, unknown>>,
 ): NormalizedInput {
   const entity = entityOf(raw);
+  // An update that only adds links sends no properties: the stored ones stay.
+  const base =
+    entity !== undefined && raw.properties === undefined
+      ? { ...raw, properties: {} }
+      : { ...raw };
   if (entity === undefined || !Array.isArray(raw.relationships))
-    return { input: { ...raw }, applied: [] };
+    return { input: base, applied: [] };
   const applied: string[] = [];
   const relationships = raw.relationships.map((row: unknown, index) => {
     const shape = manifestShape(row);
@@ -104,8 +109,8 @@ export function normalizeUpsertInput(
     };
   });
   return applied.length === 0
-    ? { input: { ...raw }, applied }
-    : { input: { ...raw, relationships }, applied };
+    ? { input: base, applied }
+    : { input: { ...base, relationships }, applied };
 }
 
 /** Why one {type, target} row cannot start from the upserted entity. */
@@ -203,7 +208,6 @@ function refineRetry(
 const UPSERT_PLACEHOLDERS = {
   type: "the entity type",
   id: "the entity id, <TYPE>-<area>-<behavior>",
-  properties: "the entity's properties, title and status first",
   why: "why it exists, in their words",
 } as const;
 

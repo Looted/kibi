@@ -370,3 +370,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-eab9b55e5295
+  - type: verified_by
+    from: REQ-kibi-supersede-refuse-replace-firm-requirement
+    to: TEST-supersede-applies-every-write-or-none
+    created_at: 2026-12-17T00:16:39.054Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f8437e27487a
+  - type: constrains
+    from: REQ-kibi-supersede-refuse-replace-firm-requirement
+    to: FACT-SUBJECT-B510E9A40835308D
+    created_at: 2026-12-17T00:17:19.784Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2ac051581ae4
+  - type: requires_property
+    from: REQ-kibi-supersede-refuse-replace-firm-requirement
+    to: FACT-PROP-9FE52E46701E768F
+    created_at: 2026-12-17T00:17:19.807Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7416ec730c11

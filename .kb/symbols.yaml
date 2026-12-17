@@ -55932,6 +55932,8 @@ symbols:
         target: TEST-kb-record-stated-shapes
       - type: implements
         target: REQ-kb-record-accepts-stated-shapes
+      - type: implements
+        target: REQ-kb-record-read-why-dropsreason-sent
   - id: SYM-record-execute-normalized-shape
     title: normalizedShape
     sourceFile: packages/cli/src/operations/mutation/record-execute.ts
@@ -57597,6 +57599,8 @@ symbols:
       - type: covered_by
         target: TEST-upsert-batch-atomic
       - type: implements
+        target: REQ-kb-upsert-plannedfacts-write-each-planned
+      - type: implements
         target: REQ-kb-upsert-plannedfacts-write-every-fact
   - id: SYM-batch-upsert-preview-batch-contradictions
     title: previewBatchContradictions
@@ -57714,6 +57718,8 @@ symbols:
       - type: implements
         target: REQ-kibi-supersede-apply-every-write-plan
       - type: implements
+        target: REQ-kibi-supersede-leave-symbol-re-points
+      - type: implements
         target: REQ-kibi-supersede-write-nothing-until-caller
   - id: SYM-plan-build-supersede-plan
     title: buildSupersedePlan
@@ -57725,9 +57731,17 @@ symbols:
       recorded_at: 2026-12-16T15:05:01.051Z
     relationships:
       - type: covered_by
+        target: TEST-supersede-applies-every-write-or-none
+      - type: covered_by
         target: TEST-supersede-leaves-no-link-to-superseded
+      - type: covered_by
+        target: TEST-supersede-reason-carried-or-dropped
       - type: implements
         target: REQ-applied-supersede-plan-leave-no-link
+      - type: implements
+        target: REQ-kibi-supersede-leave-reason-replaced-requirement
+      - type: implements
+        target: REQ-kibi-supersede-refuse-replace-firm-requirement
   - id: SYM-inventory-inventory-requirement-references
     title: inventoryRequirementReferences
     sourceFile: packages/cli/src/operations/supersede/inventory.ts
@@ -58158,3 +58172,29 @@ symbols:
         target: TEST-upsert-remove-relationships-cleans-shards
       - type: implements
         target: REQ-kb-upsert-removerelationships-remove-each-relationship
+  - id: SYM-staged-entity-context-collect-staged-supersedes-reason-violations
+    title: collectStagedSupersedesReasonViolations
+    sourceFile: packages/cli/src/traceability/staged-entity-context.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T00:18:09.706Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-staged-entity-context
+      - type: implements
+        target: REQ-kibi-check-staged-report-staged-requirement
+  - id: SYM-entity-body-context-context-heading-key
+    title: contextHeadingKey
+    sourceFile: packages/cli/src/entity-body-context.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T00:20:47.110Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-upsert-capture-with-why
+      - type: implements
+        target: REQ-kb-upsert-kb-supersede-keep-why

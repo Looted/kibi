@@ -538,3 +538,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9dcc9c457382
+  - type: implements
+    from: SYM-record-input-normalize-record-input
+    to: REQ-kb-record-read-why-dropsreason-sent
+    created_at: 2026-12-17T00:21:31.869Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f8f45e2c6b71

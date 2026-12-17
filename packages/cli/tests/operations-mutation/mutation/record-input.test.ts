@@ -123,6 +123,63 @@ describe("normalizeRecordInput", () => {
     ).toEqual({ statement: "S.", rationale: " ", saidBy: "agent" });
   });
 
+  test("a reason sent inside properties is read from the top level", () => {
+    const moved = normalizeRecordInput({
+      statement: "S.",
+      properties: { why: "Warehouse boxes fit three items." },
+      saidBy: "agent",
+    });
+    expect(moved.input).toEqual({
+      statement: "S.",
+      why: "Warehouse boxes fit three items.",
+      saidBy: "agent",
+    });
+    expect(moved.applied).toEqual(["properties.why read as why"]);
+    // Other properties stay for the refusal that names them.
+    const mixed = normalizeRecordInput({
+      statement: "S.",
+      properties: {
+        dropsReason: "it is gone",
+        drops_reason: "it is gone",
+        tag: 1,
+      },
+      why: "Audit.",
+      saidBy: "agent",
+    });
+    expect(mixed.input).toEqual({
+      statement: "S.",
+      properties: { tag: 1 },
+      why: "Audit.",
+      dropsReason: "it is gone",
+      saidBy: "agent",
+    });
+    expect(mixed.applied).toEqual([
+      "properties.dropsReason read as dropsReason",
+      "properties.drops_reason dropped: dropsReason says it",
+    ]);
+  });
+
+  test("a reason in properties beside another at the top level is left to be refused", () => {
+    const raw = {
+      statement: "S.",
+      properties: { why: "Other." },
+      why: "Audit.",
+      saidBy: "agent",
+    };
+    const result = normalizeRecordInput(raw);
+    expect(result.input).toEqual(raw);
+    expect(result.applied).toEqual([]);
+    // The same reason in both places is said once.
+    expect(
+      normalizeRecordInput({ ...raw, properties: { why: "Audit." } }).input,
+    ).toEqual({ statement: "S.", why: "Audit.", saidBy: "agent" });
+    // properties that is no object is the schema's to refuse.
+    expect(normalizeRecordInput({ ...raw, properties: "why" }).input).toEqual({
+      ...raw,
+      properties: "why",
+    });
+  });
+
   test("code given as a string or an object is a list of one", () => {
     const text = normalize({ code: "src/a.ts#make" });
     expect(text.input.code).toEqual([{ file: "src/a.ts", symbol: "make" }]);

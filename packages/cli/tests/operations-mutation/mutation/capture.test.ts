@@ -272,6 +272,36 @@ describe("withRequirementCapture", () => {
     expect(nested.document?.body).toBe("Short.\n\n## Rationale\n\nNew.\n");
   });
 
+  test("why leaves a Why this changed section as written and goes in its own section", async () => {
+    const changed =
+      "## Why this changed\n\nSupport reviews every refund by hand and cannot take more than three a day.";
+    const written = await withRequirementCapture(
+      req({
+        document: { body: `Short.\n\n${changed}\n` },
+        why: "Support cannot review more by hand.",
+        properties: { title: "T", status: "open" },
+      }),
+      context(),
+      store(),
+    );
+    expect(written.document?.body).toBe(
+      `Short.\n\n${changed}\n\n## Context\n\nSupport cannot review more by hand.\n`,
+    );
+    // Beside a Why section, that one takes the reason.
+    const beside = await withRequirementCapture(
+      req({
+        document: { body: `Short.\n\n## Why\n\nold\n\n${changed}\n` },
+        why: "Support cannot review more by hand.",
+        properties: { title: "T", status: "open" },
+      }),
+      context(),
+      store(),
+    );
+    expect(beside.document?.body).toBe(
+      `Short.\n\n## Why\n\nSupport cannot review more by hand.\n\n${changed}\n`,
+    );
+  });
+
   test("an update without a body revises the stored file, keeping its statement and semantic_text", async () => {
     const root = tempWorkspace({
       ".kb/requirements/REQ-snippet-cap.md":
