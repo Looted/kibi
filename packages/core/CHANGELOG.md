@@ -1,5 +1,11 @@
 # kibi-core
 
+## 0.37.1
+
+### Patch Changes
+
+- **Release manifest.** Ships the release manifest for Kibi 2026.12.3.
+
 ## 0.37.0
 
 ### Minor Changes
