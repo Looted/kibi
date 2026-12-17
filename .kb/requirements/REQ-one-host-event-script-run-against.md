@@ -5,6 +5,8 @@ firmness: default
 origin:
   kind: agent
   recorded_at: '2026-12-17T16:07:02.634Z'
+  ref: Maintainer decision, 2026-12-17, approving this statement as worded.
+  approved_by: maintainer
 rationale: A write route missed by one host's hooks went unnoticed because each host was tested with its own scenarios, and a host that lacks an event was skipped silently.
 semantic_text: One host event script must run against every built hook runner and both OpenCode plugin entries in the host matrix test.
 semantic_inventory_version: kibi.semantic-inventory.v1

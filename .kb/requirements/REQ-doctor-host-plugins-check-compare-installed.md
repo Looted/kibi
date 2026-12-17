@@ -5,6 +5,8 @@ firmness: default
 origin:
   kind: agent
   recorded_at: '2026-12-17T16:06:16.274Z'
+  ref: Maintainer decision, 2026-12-17, approving this statement as worded.
+  approved_by: maintainer
 rationale: The check was titled for all hosts but only compared OpenCode, so a stale Codex or Cursor plugin passed it silently.
 semantic_text: The doctor Host plugins check must compare the installed plugin version with the CLI version for every host that has an installed plugin version to read.
 semantic_inventory_version: kibi.semantic-inventory.v1

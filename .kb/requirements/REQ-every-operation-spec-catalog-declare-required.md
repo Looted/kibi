@@ -5,6 +5,8 @@ firmness: default
 origin:
   kind: agent
   recorded_at: '2026-12-17T16:05:26.920Z'
+  ref: Maintainer decision, 2026-12-17, approving this statement as worded.
+  approved_by: maintainer
 rationale: Hooks that tested one tool name missed other write routes (kb_record, kb_supersede, kb_apply_plan), so a session could record a requirement and still be told it recorded nothing.
 semantic_text: Every agent host's hooks must derive which tool calls write the KB or record a requirement from the kbEffect class that each catalog operation spec declares.
 semantic_inventory_version: kibi.semantic-inventory.v1
