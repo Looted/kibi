@@ -1058,6 +1058,9 @@ export async function proveCommand(
       unchanged,
       runs: ingestResults.map((result) => {
         const { attribution } = runAttribution.get(result) as EvaluatedRun;
+        // rationale: every merged result is added to witnessRejections
+        // beside runAttribution, so the empty fallback is never read.
+        // Stryker disable next-line ArrayDeclaration
         const rejections = witnessRejections.get(result) ?? [];
         return {
           integration: result.integration,

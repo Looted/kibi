@@ -841,6 +841,9 @@ function validCaseWitnessValue(value: unknown): boolean {
   const scalar = (entry: unknown) =>
     typeof entry === "string" ||
     typeof entry === "boolean" ||
+    // rationale: Number.isFinite is false for every non-number, so the typeof
+    // guard is redundant; dropping it accepts exactly the same values.
+    // Stryker disable next-line ConditionalExpression
     (typeof entry === "number" && Number.isFinite(entry));
   return Array.isArray(value) ? value.every(scalar) : scalar(value);
 }
@@ -861,6 +864,10 @@ export type CaseWitness = Readonly<{
 }>;
 
 function compareText(left: string, right: string): number {
+  // rationale: the sorted keys are distinct (they come from a Map), so the
+  // comparator never sees equal strings and the equal-case operators and
+  // the always-true second test change nothing.
+  // Stryker disable next-line EqualityOperator,ConditionalExpression
   return left < right ? -1 : left > right ? 1 : 0;
 }
 

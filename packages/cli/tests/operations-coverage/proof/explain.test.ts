@@ -358,6 +358,19 @@ describe("case witnesses in the explain", () => {
     expect(text).not.toContain("Tests observed");
   });
 
+  test("a partial observation reports the count without any contradiction", () => {
+    const text = renderProofExplain(
+      projectRequirementExplain({
+        id: "REQ-w",
+        proofStages: {
+          cases: { ...stage, contradictingWitnesses: [] },
+        },
+      }),
+    );
+    expect(text).toContain("  Tests observed 1 of 2 rejection cases\n");
+    expect(text).not.toContain("saw");
+  });
+
   test("a contradiction alone reports the count against the rejection cases", () => {
     const text = renderProofExplain(
       projectRequirementExplain({
