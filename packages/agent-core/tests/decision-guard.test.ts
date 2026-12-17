@@ -1239,6 +1239,18 @@ describe("firm edit texts", () => {
         'Unless the edit keeps that rule, ask the person before making it and name the rule; change the requirement with kb_upsert in this change only when they say so. After the edit, record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.',
       ].join("\n"),
     );
+    const applied = firmEditNotice("src/a.ts", [firm, untitled], "INPUT", true);
+    expect(applied).toStartWith(
+      "Kibi: the edit you just made changed src/a.ts, which implements firm requirements",
+    );
+    expect(applied).toContain(
+      "The edit is already applied. Check it against those rules now: unless it keeps them, revert it or ask the person whether to keep it, naming the rule;",
+    );
+    expect(applied).not.toContain("before making it");
+    expect(applied).toContain("kb_review_firm_edit");
+    expect(firmEditNotice("src/a.ts", [firm], undefined, true)).toContain(
+      "Check it against that rule now: unless it keeps it, revert",
+    );
     expect(firmEditNotice("src/a.ts", [firm], "INPUT")).toEndWith(
       "approve it.\nINPUT",
     );

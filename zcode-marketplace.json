@@ -1,0 +1,25 @@
+{
+  "name": "kibi",
+  "owner": {
+    "name": "Piotr Franczyk"
+  },
+  "description": "Kibi plugin for ZCode: requirement-traceable agent workflows backed by the Kibi MCP.",
+  "metadata": {
+    "description": "Kibi plugin for ZCode: requirement-traceable agent workflows backed by the Kibi MCP."
+  },
+  "plugins": [
+    {
+      "name": "kibi-zcode",
+      "displayName": "Kibi for ZCode",
+      "source": {
+        "source": "github",
+        "repo": "Looted/kibi",
+        "path": "packages/zcode"
+      },
+      "description": "Kibi ZCode plugin: bundled Kibi skills, kibi-bootstrap and kibi-signoff commands, advisory lifecycle hooks, and the workspace-gated Kibi MCP server.",
+      "icon": "https://raw.githubusercontent.com/Looted/kibi/master/packages/vscode/icon.png",
+      "homepage": "https://getkibi.dev/",
+      "category": "Productivity"
+    }
+  ]
+}

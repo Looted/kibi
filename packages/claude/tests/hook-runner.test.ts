@@ -1870,7 +1870,7 @@ type HookCommandRun = { code: number | null; stdout: string; stderr: string };
  * Code does for a tool call its matcher selects: through a shell, from the
  * session cwd, with the plugin root and data directories in the environment
  * and the hook payload on stdin. The command starts the committed
- * `bin/hook-runner.mjs` bundle that installs ship.
+ * `lib/hook-runner.mjs` bundle that installs ship.
  */
 function runClaudeHookCommand(
   event: string,

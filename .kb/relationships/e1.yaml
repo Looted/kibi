@@ -559,3 +559,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-31f49cd2ff2f
+  - type: implements
+    from: SYM-opencode-v2-register-session-decision-bridge
+    to: REQ-opencode-decision-hooks
+    created_at: 2026-12-17T18:32:38.475Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d9edeb757bf5
+  - type: covered_by
+    from: SYM-opencode-v2-register-session-decision-bridge
+    to: TEST-opencode-decision-hooks
+    created_at: 2026-12-17T18:32:38.494Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b4c450f96342

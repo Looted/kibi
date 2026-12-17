@@ -141,7 +141,7 @@ async function exercisePlugin(
 
   const hook = (event: string): string => {
     const command = config.hooks[event]?.[0]?.hooks?.[0]?.command;
-    expect(command).toBe('node "$PLUGIN_ROOT/bin/hook-runner.mjs"');
+    expect(command).toBe('node "${PLUGIN_ROOT}/bin/hook-runner.mjs"');
     return command as string;
   };
 

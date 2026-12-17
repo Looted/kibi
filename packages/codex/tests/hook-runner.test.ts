@@ -824,7 +824,7 @@ describe("Codex decision guard", () => {
       runHook({ session_id: sessionId, cwd, ...payload }, { pluginData, env });
   }
 
-  test("an edit of code implementing a firm requirement tells the agent to ask first, once per requirement per session", async () => {
+  test("an edit of code implementing a firm requirement tells the agent the edit is applied and to check it, once per requirement per session", async () => {
     const event = session();
     const patch = {
       hook_event_name: "PreToolUse",
@@ -834,8 +834,9 @@ describe("Codex decision guard", () => {
 
     const first = contextOf(await event(patch));
     expect(first).toStartWith(
-      "Kibi: this edit changes computeTotal in src/checkout.ts, which implements a firm requirement, a rule the person set: REQ-checkout-rounding: Checkout totals round to cents.\nUnless the edit keeps that rule, ask the person before making it and name the rule;",
+      "Kibi: the edit you just made changed computeTotal in src/checkout.ts, which implements a firm requirement, a rule the person set: REQ-checkout-rounding: Checkout totals round to cents.\nThe edit is already applied. Check it against that rule now: unless it keeps it, revert it or ask the person whether to keep it, naming the rule;",
     );
+    expect(first).not.toContain("ask the person before making it");
     expect(first).toContain("Kibi knowledge for src/checkout.ts");
     // The requirement's whole statement, with the version a keeps review carries.
     expect(first).toContain("- REQ-checkout-rounding [statement version ");
@@ -898,7 +899,7 @@ describe("Codex decision guard", () => {
     expect(
       contextOf(await event(shell("sed -i s/100/1000/ src/checkout.ts"))),
     ).toStartWith(
-      "Kibi: this edit changes src/checkout.ts, which implements a firm requirement, a rule the person set: REQ-checkout-rounding",
+      "Kibi: the edit you just made changed src/checkout.ts, which implements a firm requirement, a rule the person set: REQ-checkout-rounding",
     );
   });
 
@@ -1930,7 +1931,7 @@ describe("Codex hook runner result contracts", () => {
       }),
     );
     expect(context).toStartWith(
-      "Kibi: this edit changes roundCents in src/money.ts, which implements a firm requirement",
+      "Kibi: the edit you just made changed roundCents in src/money.ts, which implements a firm requirement",
     );
     const [notice] = context.split("\n\n");
     expect(notice).toContain("REQ-checkout-rounding");
@@ -1966,7 +1967,7 @@ describe("Codex hook runner result contracts", () => {
       "+  return value * 1.25;",
     ]);
     expect(tax).toStartWith(
-      "Kibi: this edit changes addTax in src/money.ts, which implements a firm requirement",
+      "Kibi: the edit you just made changed addTax in src/money.ts, which implements a firm requirement",
     );
     expect(tax.split("\n\n")[0]).not.toContain("REQ-checkout-rounding");
     // A hunk in roundCents names it and its requirement.
@@ -1976,7 +1977,7 @@ describe("Codex hook runner result contracts", () => {
       "+  return Math.floor(value * 100) / 100;",
     ]);
     expect(round).toStartWith(
-      "Kibi: this edit changes roundCents in src/money.ts, which implements a firm requirement",
+      "Kibi: the edit you just made changed roundCents in src/money.ts, which implements a firm requirement",
     );
     expect(round.split("\n\n")[0]).not.toContain("REQ-tax-included");
     expect(round.split("\n\n")[0]).toContain("REQ-checkout-rounding");

@@ -125,9 +125,12 @@ bun run typecheck:zcode  # tsc --noEmit
 ## Install (marketplace / dogfood)
 
 1. ZCode → **Settings → Plugin Management → Discover** → **`+`** → add the
-   **Kibi** marketplace: the `Looted/kibi` GitHub repository, or a local
-   checkout through **local directory** (the repository root — the directory
-   that contains `.claude-plugin/marketplace.json`).
+   **Kibi** marketplace by URL:
+   `https://raw.githubusercontent.com/Looted/kibi/master/zcode-marketplace.json`
+   (`develop` instead of `master` before release), or a local checkout's
+   `zcode-marketplace.json` file. Do not add the `Looted/kibi` repository
+   itself: ZCode reads its Claude marketplace first, which lists only
+   `kibi-claude`.
 2. Install `kibi-zcode` from the **Kibi** marketplace.
 
 The hook runner ships as the tracked `bin/hook-runner.mjs` bundle, so an
