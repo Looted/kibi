@@ -408,6 +408,9 @@ line; TypeScript tests call `recordCaseWitness` from
   `case_witnesses_truncated: true` past that). A malformed line, or a line for a
   test outside the run, is reported as `case_witness_rejections` on the run in
   the `kibi prove` summary; it never fails the proof.
+- Receipts with `case_witnesses` need KB schema 22 (`kibi migrate`). A Kibi release
+  before schema 22 does not read such a receipt: it asks for an upgrade rather
+  than quarantining the test.
 - Name `fact` when a test checks one bound of a range on purpose; without it,
   Kibi judges the value against all of the property's facts together (a value
   that `timeout_ms lte 120000` accepts but `timeout_ms gte 1` refuses is

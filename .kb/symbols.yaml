@@ -58411,3 +58411,28 @@ symbols:
         target: TEST-opencode-v2-plugin-api
       - type: implements
         target: REQ-opencode-v2-plugin-api
+  - id: SYM-test-kibi-schema-22-case-witnesses
+    title: Schema 22 upgrade note suite
+    status: active
+    sourceFile: packages/cli/tests/utils/schema-version.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:38:10.811Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-22-case-witnesses
+  - id: SYM-migrate-case-witnesses-note
+    title: caseWitnessesNote
+    status: active
+    sourceFile: packages/cli/src/commands/migrate.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:38:13.833Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-22-case-witnesses
+      - type: implements
+        target: REQ-kibi-schema-22-case-witnesses

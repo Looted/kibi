@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { assumptionsNote } from "../../src/commands/migrate.js";
+import {
+  assumptionsNote,
+  caseWitnessesNote,
+} from "../../src/commands/migrate.js";
 import {
   LATEST_KB_SCHEMA_VERSION,
   getSchemaVersionStatus,
@@ -22,8 +25,8 @@ const INVALID = {
 };
 
 describe("schema version status", () => {
-  test("the latest schema is 21", () => {
-    expect(LATEST_KB_SCHEMA_VERSION).toBe(21);
+  test("the latest schema is 22", () => {
+    expect(LATEST_KB_SCHEMA_VERSION).toBe(22);
   });
 
   test("the schema 21 upgrade writes nothing and says what rests_on is for", () => {
@@ -32,6 +35,17 @@ describe("schema version status", () => {
     );
     expect(assumptionsNote(false)).toEndWith("Nothing is written.");
     expect(assumptionsNote(true)).toBe(`dry run: ${assumptionsNote(false)}`);
+  });
+
+  test("the schema 22 upgrade writes nothing and says what case_witnesses is for", () => {
+    expect(caseWitnessesNote(false)).toStartWith(
+      "Schema 22: a proof receipt can record the inputs its test observed (case_witnesses)",
+    );
+    expect(caseWitnessesNote(false)).toContain("quarantine its test");
+    expect(caseWitnessesNote(false)).toEndWith("Nothing is written.");
+    expect(caseWitnessesNote(true)).toBe(
+      `dry run: ${caseWitnessesNote(false)}`,
+    );
   });
 
   test("normalizes integers and integer strings only", () => {
