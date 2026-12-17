@@ -82,11 +82,11 @@ import {
   uncompiledBranchStoreReason,
 } from "../../utils/branch-store.js";
 import {
+  QUARANTINE_REASON_CODES,
+  UNTRACKED_REASON_CODE,
   confirmSourceNewerReasons,
   missingCachedKbSourceReasons,
   readSyncCacheRecord,
-  QUARANTINE_REASON_CODES,
-  UNTRACKED_REASON_CODE,
   staleStoreWarningNote,
 } from "../../utils/content-freshness.js";
 import { KB_ROOT } from "../../utils/kb-paths.js";

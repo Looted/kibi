@@ -5,10 +5,10 @@ import path from "node:path";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import {
-  defaultResolveChildCommand,
   type RoutingDecision,
   WORKSPACE_ROOT_ARGUMENT,
   WorkspaceRouter,
+  defaultResolveChildCommand,
 } from "../../src/server/workspace-router.js";
 
 const dirs: string[] = [];
@@ -160,7 +160,9 @@ describe("a server with no workspace keeps the routing boundary", () => {
       },
     });
     const result = answer(
-      await r.route("kb_status", { [WORKSPACE_ROOT_ARGUMENT]: kibiWorkspace() }),
+      await r.route("kb_status", {
+        [WORKSPACE_ROOT_ARGUMENT]: kibiWorkspace(),
+      }),
     );
     expect(result.tool).toBe("kb_status");
     expect(calls).toStrictEqual([true]);

@@ -232,7 +232,11 @@ export function updateInstallCommand(
       ["bun.lockb", `bun add -d ${target}`, `bun remove ${legacy}`],
       ["pnpm-lock.yaml", `pnpm add -D ${target}`, `pnpm remove ${legacy}`],
       ["yarn.lock", `yarn add -D ${target}`, `yarn remove ${legacy}`],
-      ["package-lock.json", `npm install -D ${target}`, `npm uninstall ${legacy}`],
+      [
+        "package-lock.json",
+        `npm install -D ${target}`,
+        `npm uninstall ${legacy}`,
+      ],
     ];
     if (inProject) {
       for (const [lockfile, command, remove] of lockfiles) {

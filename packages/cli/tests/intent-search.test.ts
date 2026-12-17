@@ -7,8 +7,8 @@ import {
   executeIntentSearch,
   questionPaths,
   rankIntentEntities,
-  validateIntentSearchInput,
   relativizeQuestionPaths,
+  validateIntentSearchInput,
 } from "../src/intent-search.js";
 
 const workspaceRoot = "/tmp/kibi-intent-search";

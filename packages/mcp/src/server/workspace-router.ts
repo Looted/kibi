@@ -769,9 +769,11 @@ export class WorkspaceRouter {
     if (existing && !existing.closed) return existing;
     const pending = this.starting.get(root);
     if (pending) return pending;
-    const start = this.startChild(root, dependencyEnv, ownEntryOnly).finally(() => {
-      this.starting.delete(root);
-    });
+    const start = this.startChild(root, dependencyEnv, ownEntryOnly).finally(
+      () => {
+        this.starting.delete(root);
+      },
+    );
     this.starting.set(root, start);
     return start;
   }

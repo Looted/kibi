@@ -4,6 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import { createDecisionHooks } from "../src/decision-hooks";
 import pluginDefinition from "../src/index";
+import { bundledSkillsDirectory } from "../src/kibi-skills";
+import { markV1Loaded, resetV1Loaded } from "../src/load-state";
 import { _setConsoleError } from "../src/logger";
 import {
   KIBI_OPENCODE_PLUGIN_ID,
@@ -21,8 +23,6 @@ import {
   legacyInputFromV2Context,
   registerSkills,
 } from "../src/opencode-v2";
-import { bundledSkillsDirectory } from "../src/kibi-skills";
-import { markV1Loaded, resetV1Loaded } from "../src/load-state";
 import kibiOpencodePlugin from "../src/plugin";
 import type { Hooks, PluginInput } from "../src/plugin";
 

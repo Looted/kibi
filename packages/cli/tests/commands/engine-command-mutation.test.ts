@@ -271,7 +271,12 @@ describe("engineStopCommand", () => {
     test("names the orphan when it outlives the wait", async () => {
       orphan(() => true);
       let now = 0;
-      track(spyOn(Date, "now").mockImplementation(() => (now += 1_000)));
+      track(
+        spyOn(Date, "now").mockImplementation(() => {
+          now += 1_000;
+          return now;
+        }),
+      );
       await engineStopCommand();
       expect(logs).toHaveLength(2);
       expect(logs[1]).toBe(

@@ -240,18 +240,30 @@ describe("updateInstallCommand", () => {
 
   test.each([
     ["bun.lock", "bun remove kibi-cli && bun add -d @getkibi/cli@latest"],
-    ["pnpm-lock.yaml", "pnpm remove kibi-cli && pnpm add -D @getkibi/cli@latest"],
+    [
+      "pnpm-lock.yaml",
+      "pnpm remove kibi-cli && pnpm add -D @getkibi/cli@latest",
+    ],
     ["yarn.lock", "yarn remove kibi-cli && yarn add -D @getkibi/cli@latest"],
-    ["package-lock.json", "npm uninstall kibi-cli && npm install -D @getkibi/cli@latest"],
-  ])("also removes the unscoped kibi-cli package of a project (%s)", (lockfile, command) => {
-    expect(
-      updateInstallCommand(
-        "/repo/node_modules/.pnpm/@getkibi+cli@2.47.0/node_modules/@getkibi/cli/dist/x.js",
-        "/repo",
-        exists([`/repo/${lockfile}`, "/repo/node_modules/kibi-cli/package.json"]),
-      ),
-    ).toBe(command);
-  });
+    [
+      "package-lock.json",
+      "npm uninstall kibi-cli && npm install -D @getkibi/cli@latest",
+    ],
+  ])(
+    "also removes the unscoped kibi-cli package of a project (%s)",
+    (lockfile, command) => {
+      expect(
+        updateInstallCommand(
+          "/repo/node_modules/.pnpm/@getkibi+cli@2.47.0/node_modules/@getkibi/cli/dist/x.js",
+          "/repo",
+          exists([
+            `/repo/${lockfile}`,
+            "/repo/node_modules/kibi-cli/package.json",
+          ]),
+        ),
+      ).toBe(command);
+    },
+  );
 
   test("also removes a global kibi-cli the CLI was reached through", () => {
     expect(

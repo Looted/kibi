@@ -6,7 +6,6 @@ import { engineStopCommand } from "../../../src/commands/engine.js";
 import { initCommand } from "../../../src/commands/init.js";
 import { syncCommand } from "../../../src/commands/sync.js";
 import { writePendingSourceReceipt } from "../../../src/operations/mutation/source-authoring.js";
-import { resolveReadBranchAttachment } from "../../../src/utils/branch-resolver.js";
 import { executeSearch } from "../../../src/public/operations/discovery-executors.js";
 import { nodeFilesystem } from "../../../src/public/operations/node-ports.js";
 import type { OperationContext } from "../../../src/public/operations/runtime-types.js";
@@ -18,6 +17,7 @@ import {
   quarantinedEntityIds,
   recordedQuarantine,
 } from "../../../src/public/operations/source-quarantine.js";
+import { resolveReadBranchAttachment } from "../../../src/utils/branch-resolver.js";
 import {
   createGitWorkspace,
   git,

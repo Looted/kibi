@@ -62,7 +62,8 @@ export function staleStoreWarningNote(
   if (quarantined === 0)
     return `Note: KB store is stale (${staleReasonCount} uncompiled change${staleReasonCount === 1 ? "" : "s"}${where}). Run \`kibi sync\` before relying on these results.`;
   // Sync cannot lift a quarantine, so it is never the advice for one.
-  const fix = `\`kibi sync\` cannot lift a quarantine: fix the source as \`kibi check\` (kb_check) describes, then sync.`;
+  const fix =
+    "`kibi sync` cannot lift a quarantine: fix the source as `kibi check` (kb_check) describes, then sync.";
   if (quarantined >= staleReasonCount)
     return `Note: ${quarantined} source${quarantined === 1 ? " is" : "s are"} quarantined${where} and missing from the compiled KB, so what it states may be absent from these results. ${fix}`;
   return `Note: KB store is stale (${staleReasonCount} uncompiled change${staleReasonCount === 1 ? "" : "s"}${where}), ${quarantined} of them quarantined. Run \`kibi sync\` for the others before relying on these results; ${fix}`;
@@ -180,7 +181,7 @@ export function createFreshnessMemo(storePath: string): FreshnessMemo {
       const key = relative.replaceAll("\\", "/");
       if (inMemory.has(key)) return inMemory.get(key) as string | null;
       const absolute = path.resolve(workspaceRoot, key);
-      let st;
+      let st: ReturnType<typeof statSync>;
       try {
         st = statSync(absolute);
       } catch {
