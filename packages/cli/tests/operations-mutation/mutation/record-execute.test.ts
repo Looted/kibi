@@ -323,20 +323,22 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
       properties: { status: "closed" },
     });
     expect(
-      (result.structuredContent as { nextActions: unknown[] }).nextActions,
+      (result.structuredContent as unknown as { nextActions: unknown[] }).nextActions,
     ).toEqual([{ operation: "kb_upsert", reason: "scenario" }]);
   });
 
   test("closing a firm requirement retries with the person's words when they were given", async () => {
-    const { deps: fake, calls } = deps();
-    const refuse = fake.upsert;
+    const { deps: base, calls } = deps();
     let refused = false;
-    fake.upsert = async (input, context) => {
-      if (input.id === "REQ-keys-old" && !refused) {
-        refused = true;
-        throw new KbRejection("FIRM_DECISION_LOCKED", "firm\nsecond line");
-      }
-      return refuse(input, context);
+    const fake: RecordDeps = {
+      ...base,
+      upsert: async (input: UpsertInput, context: OperationContext) => {
+        if (input.id === "REQ-keys-old" && !refused) {
+          refused = true;
+          throw new KbRejection("FIRM_DECISION_LOCKED", "firm\nsecond line");
+        }
+        return base.upsert(input, context);
+      },
     };
     await executeRecord(
       {
@@ -359,19 +361,21 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
   });
 
   test("a close that is refused becomes the next step, asking for the person's words", async () => {
-    const { deps: fake } = deps();
-    const upsert = fake.upsert;
-    fake.upsert = async (input, context) => {
-      if (input.id === "REQ-keys-old")
-        throw new KbRejection("FIRM_DECISION_LOCKED", "firm\nsecond line");
-      return upsert(input, context);
+    const { deps: base } = deps();
+    const fake: RecordDeps = {
+      ...base,
+      upsert: async (input: UpsertInput, context: OperationContext) => {
+        if (input.id === "REQ-keys-old")
+          throw new KbRejection("FIRM_DECISION_LOCKED", "firm\nsecond line");
+        return base.upsert(input, context);
+      },
     };
     const result = await executeRecord(
       { ...INPUT, supersedes: ["REQ-keys-old"] },
       CONTEXT,
       fake,
     );
-    const steps = (result.structuredContent as { nextActions: unknown[] })
+    const steps = (result.structuredContent as unknown as { nextActions: unknown[] })
       .nextActions;
     expect(steps).toHaveLength(2);
     expect(steps[1]).toMatchObject({
@@ -395,11 +399,13 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
   });
 
   test("a failure of the close that is not a refusal is not hidden", async () => {
-    const { deps: fake } = deps();
-    const upsert = fake.upsert;
-    fake.upsert = async (input, context) => {
-      if (input.id === "REQ-keys-old") throw new Error("engine down");
-      return upsert(input, context);
+    const { deps: base } = deps();
+    const fake: RecordDeps = {
+      ...base,
+      upsert: async (input: UpsertInput, context: OperationContext) => {
+        if (input.id === "REQ-keys-old") throw new Error("engine down");
+        return base.upsert(input, context);
+      },
     };
     await expect(
       executeRecord({ ...INPUT, supersedes: ["REQ-keys-old"] }, CONTEXT, fake),
