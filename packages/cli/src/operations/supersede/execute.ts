@@ -50,6 +50,25 @@ function summary(plan: SupersedePlan): string {
 }
 
 /**
+ * A plan applies without the source-first refresh of a symbol's coordinates,
+ * so a symbol it re-pointed is placed nowhere until the store is compiled
+ * again: compile it now, as the next kibi sync would. Returns why that did not
+ * work, or undefined (also when the plan re-points no symbol).
+ */
+export async function compileAfterSymbolRepoint(
+  plan: SupersedePlan,
+  context: OperationContext,
+): Promise<string | undefined> {
+  if (!plan.steps.some((step) => step.type === "symbol")) return undefined;
+  return syncCommand({ workspaceRoot: context.workspaceRoot }).then(
+    (sync) =>
+      sync.success ? undefined : "kibi sync did not complete successfully",
+    (error: unknown) =>
+      error instanceof Error ? error.message : String(error),
+  );
+}
+
+/**
  * kb_supersede: replace one requirement with another in two calls. Without
  * approvedPlanHash it returns the plan and writes nothing. With it, the plan
  * is recomputed against the live KB and applied through kb_apply_plan's
@@ -125,17 +144,7 @@ export async function executeSupersede(
   const result = applied.structuredContent as unknown as Readonly<
     Record<string, unknown>
   >;
-  // A plan applies without the source-first refresh of a symbol's
-  // coordinates, so a symbol it re-pointed is placed nowhere until the store
-  // is compiled again: compile it now, as the next kibi sync would.
-  const placementFailure = plan.steps.some((step) => step.type === "symbol")
-    ? await syncCommand({ workspaceRoot: context.workspaceRoot }).then(
-        (sync) =>
-          sync.success ? undefined : "kibi sync did not complete successfully",
-        (error: unknown) =>
-          error instanceof Error ? error.message : String(error),
-      )
-    : undefined;
+  const placementFailure = await compileAfterSymbolRepoint(plan, context);
   const payload: SupersedePayload = {
     outcome: "plan_applied",
     ...base,
