@@ -19,7 +19,7 @@ import {
 
 const REPO_ROOT = path.resolve(import.meta.dir, "../../../..");
 const CLAUDE_PLUGIN_ROOT = path.join(REPO_ROOT, "packages/claude");
-const HOOK_RUNNER = path.join(CLAUDE_PLUGIN_ROOT, "bin/hook-runner.mjs");
+const HOOK_RUNNER = path.join(CLAUDE_PLUGIN_ROOT, "lib/hook-runner.mjs");
 
 const FLOW_MANIFEST =
   "# symbols.yaml\n" +

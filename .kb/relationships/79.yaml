@@ -391,3 +391,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1a77f3ab3d0c
+  - type: implements
+    from: SYM-opencode-v2-register-skills
+    to: REQ-opencode-v2-plugin-api
+    created_at: 2026-12-17T16:23:27.277Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fb443ae64aa2
+  - type: covered_by
+    from: SYM-opencode-v2-register-skills
+    to: TEST-e2e-opencode-v2-plugin-load
+    created_at: 2026-12-17T16:23:27.283Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d54a1fc6fe3e
+  - type: covered_by
+    from: SYM-opencode-v2-register-skills
+    to: TEST-opencode-v2-plugin-api
+    created_at: 2026-12-17T16:23:27.288Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0c482b901340

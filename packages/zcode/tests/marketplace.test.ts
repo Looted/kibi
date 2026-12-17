@@ -10,12 +10,14 @@ const packageRoot = path.resolve(
 const repoRoot = path.resolve(packageRoot, "..", "..");
 
 /**
- * ZCode discovers marketplaces via `.claude-plugin/marketplace.json` (verified
- * against the installed client), and each plugin entry resolves its `source`
- * relative to the marketplace root.
+ * ZCode discovers marketplaces through a `marketplace.json` at the repository
+ * root (https://zcode.z.ai/en/docs/plugin), and each plugin entry resolves its
+ * `source` relative to the marketplace root. The `.claude-plugin/` marketplace
+ * is Claude-only and must not list kibi-zcode.
  */
 describe("kibi-zcode ZCode marketplace", () => {
-  const marketplacePath = path.join(
+  const marketplacePath = path.join(repoRoot, "marketplace.json");
+  const claudeMarketplacePath = path.join(
     repoRoot,
     ".claude-plugin",
     "marketplace.json",
@@ -46,30 +48,21 @@ describe("kibi-zcode ZCode marketplace", () => {
     expect(plugin?.description).toEqual(expect.stringContaining("Kibi"));
   });
 
-  test("kibi-zcode carries an https icon that ships in the repo, while kibi-claude uses its plugin.json icon", () => {
-    const marketplace = JSON.parse(
-      fs.readFileSync(marketplacePath, "utf8"),
-    ) as {
+  test("lists only kibi-zcode, and the Claude marketplace does not list it", () => {
+    const zcode = JSON.parse(fs.readFileSync(marketplacePath, "utf8")) as {
+      owner?: { name?: string };
       plugins: Array<{ name: string; icon?: string }>;
     };
-    // ZCode reads a plugin's icon from its marketplace entry; Claude Code
-    // rejects unknown `icon` fields on marketplace entries and reads `icon`
-    // from `.claude-plugin/plugin.json`.
-    const prefix = "https://raw.githubusercontent.com/Looted/kibi/master/";
-    const zcodeEntry = marketplace.plugins.find(
-      (entry) => entry.name === "kibi-zcode",
-    );
-    expect(zcodeEntry?.icon?.startsWith(prefix)).toBe(true);
-    expect(
-      fs.existsSync(
-        path.join(repoRoot, (zcodeEntry?.icon as string).slice(prefix.length)),
-      ),
-    ).toBe(true);
+    expect(zcode.owner?.name).toBeTruthy();
+    expect(zcode.plugins.map((entry) => entry.name)).toEqual(["kibi-zcode"]);
+    expect(zcode.plugins[0]?.icon).toBeUndefined();
 
-    const claudeEntry = marketplace.plugins.find(
-      (entry) => entry.name === "kibi-claude",
+    const claude = JSON.parse(
+      fs.readFileSync(claudeMarketplacePath, "utf8"),
+    ) as { plugins: Array<{ name: string }> };
+    expect(claude.plugins.map((entry) => entry.name)).not.toContain(
+      "kibi-zcode",
     );
-    expect(claudeEntry?.icon).toBeUndefined();
   });
 
   test("marketplace has no unsupported npm/pip source kinds", () => {
