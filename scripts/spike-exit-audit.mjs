@@ -4,6 +4,7 @@
 //
 //   node scripts/spike-exit-audit.mjs [--root <workspace>] [--tool <kibi checkout>]
 //        [--out <file.jsonl>] [--req REQ-a,REQ-b] [--ranges <ranges.json>]
+//        [--untied] [--base <git ref>]
 //   node scripts/spike-exit-audit.mjs --diff <old.jsonl> <new.jsonl>
 //
 // --root  workspace whose .kb and sources are audited (default: cwd)
@@ -11,7 +12,11 @@
 // --ranges  optional JSON [{ "id", "file", "from", "to" }]: reports, per range,
 //         the unaccounted exits inside it and their rank within the requirement
 //
-// Line types: summary, requirement, exit, unresolved, range.
+// --untied  round 1: rank every undischarged exit (default: only the tied ones,
+//         those that drop or bypass members of the claim's quantified collection)
+// --base  report only the tied exits new or changed since this git ref
+//
+// Line types: summary, requirement, exit, unresolved, range (diff mode: summary, diff).
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -60,8 +65,44 @@ const { auditClaimExits } = await import(
     path.join(tool, "packages/cli/dist/traceability/claim-exits.js"),
   ).href
 );
+if (flag("--base")) {
+  const { diffClaimExits } = await import(
+    pathToFileURL(
+      path.join(tool, "packages/cli/dist/traceability/claim-exit-diff.js"),
+    ).href
+  );
+  const diff = diffClaimExits(root, flag("--base"), { only });
+  const diffLines = [
+    {
+      type: "summary",
+      root,
+      base: diff.base,
+      tied: diff.tied,
+      reported: diff.reported,
+    },
+    ...diff.requirements.flatMap((r) =>
+      r.rows.map((row) => ({
+        type: "diff",
+        requirement: r.requirement,
+        change: row.change,
+        rank: row.rank,
+        kind: row.kind,
+        file: row.file,
+        line: row.line,
+        predicate: row.predicate,
+        carriers: row.tie?.carriers,
+        relations: row.tie?.relations,
+        unmatchedReads: row.unmatchedReads,
+        exitId: row.exitId,
+      })),
+    ),
+  ];
+  writeFileSync(out, `${diffLines.map((l) => JSON.stringify(l)).join("\n")}\n`);
+  console.log(JSON.stringify(diffLines[0]));
+  process.exit(0);
+}
 const started = Date.now();
-const audit = auditClaimExits(root, { only });
+const audit = auditClaimExits(root, { only, tie: !args.includes("--untied") });
 const seconds = (Date.now() - started) / 1000;
 
 const lines = [];
@@ -77,6 +118,8 @@ lines.push({
   exits: sum((r) => r.exits),
   discharged: sum(discharged),
   unaccounted: sum((r) => r.unaccounted),
+  untied: sum((r) => r.untied ?? 0),
+  untiedMode: args.includes("--untied"),
 });
 for (const req of audit.requirements) {
   const { rows, cases, ...rest } = req;

@@ -40,6 +40,7 @@
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { signalTokens } from "@getkibi/agent-core/retrieval-tokens";
 import { createBuiltinTsMorphSourceAnalysisProvider } from "@getkibi/plugin-builtin";
 import { load as parseYAML } from "js-yaml";
 import { Node, Project, SyntaxKind } from "ts-morph";
@@ -57,8 +58,35 @@ export interface ExitRead {
   readonly via?: string;
 }
 
+/** How an exit touches a collection: see `ExitWalker.carriersFor`. */
+export type TieRelation =
+  | "within"
+  | "filter"
+  | "before"
+  | "mentions"
+  | "inherited";
+
+/**
+ * A value that carries a collection of subjects an exit can drop or bypass:
+ * the expression the surrounding code iterates, filters or judges.
+ */
+export interface ExitCarrier {
+  /** The expression, as written (`input.requirementIds`, `held`). */
+  readonly key: string;
+  /** Stemmed signal tokens of the expression and of its element type. */
+  readonly tokens: readonly string[];
+  readonly relation: TieRelation;
+  /** The collection is a parameter of the implementing symbol itself. */
+  readonly rootParam: boolean;
+}
+
 export interface ClaimExit {
   readonly exitId: string;
+  /** Hash of the container, kind, shape and position among its siblings: it
+   *  survives a change of predicate, which `exitId` does not. */
+  readonly siteId: string;
+  /** Collections of subjects this exit can drop or bypass. */
+  readonly carriers: readonly ExitCarrier[];
   readonly kind: ExitKind;
   readonly shape: string;
   readonly file: string;
@@ -101,6 +129,45 @@ export interface SymbolExits {
 }
 
 export const WALK_DEPTH = 3;
+
+interface Iteration {
+  /** The loop statement, array-method call or spread. */
+  readonly node: Node;
+  /** The expressions whose members it walks. */
+  readonly subjects: readonly Node[];
+  /** The loop body or callbacks that run once per member. */
+  readonly bodies: readonly Node[];
+}
+
+const ITERATION_METHODS: ReadonlySet<string> = new Set([
+  "filter",
+  "map",
+  "flatMap",
+  "forEach",
+  "some",
+  "every",
+  "find",
+  "findIndex",
+  "findLast",
+  "findLastIndex",
+  "reduce",
+  "reduceRight",
+  "sort",
+  "toSorted",
+]);
+
+/** Array methods whose result is still a view of their receiver's members. */
+const CHAIN_METHODS: ReadonlySet<string> = new Set([
+  ...ITERATION_METHODS,
+  "slice",
+  "concat",
+  "flat",
+  "reverse",
+  "toReversed",
+  "entries",
+  "keys",
+  "values",
+]);
 const MAX_PREDICATE = 240;
 const MAX_READS = 60;
 const CODE_FILE = /\.(?:[cm]?[jt]sx?)$/;
@@ -397,8 +464,13 @@ export class ExitWalker {
   private readonly localCache = new Map<Node, Local[]>();
   private readonly calleeCache = new Map<Node, Node[]>();
 
-  constructor(workspaceRoot: string) {
+  private readonly iterationCache = new Map<Node, Iteration[]>();
+  private readonly siteCache = new Map<Node, Map<Node, Node[]>>();
+  private readonly breaks: boolean;
+
+  constructor(workspaceRoot: string, options: { breaks?: boolean } = {}) {
     this.root = workspaceRoot;
+    this.breaks = options.breaks ?? true;
     const tsconfig = path.join(workspaceRoot, "tsconfig.json");
     this.project = new Project({
       ...(fs.existsSync(tsconfig) ? { tsConfigFilePath: tsconfig } : {}),
@@ -482,21 +554,43 @@ export class ExitWalker {
   exitsFor(symbol: ImplementingSymbol, root: Node): ClaimExit[] {
     const out: ClaimExit[] = [];
     const seen = new Set<Node>();
-    let frontier: Array<{ fn: Node; via: string[] }> = [{ fn: root, via: [] }];
+    interface Step {
+      fn: Node;
+      via: string[];
+      inherited: ExitCarrier[];
+    }
+    let frontier: Step[] = [{ fn: root, via: [], inherited: [] }];
     for (let depth = 0; depth <= WALK_DEPTH && frontier.length > 0; depth++) {
-      const next: Array<{ fn: Node; via: string[] }> = [];
-      for (const { fn, via } of frontier) {
+      const next: Step[] = [];
+      for (const { fn, via, inherited } of frontier) {
         if (seen.has(fn)) continue;
         seen.add(fn);
         const container = this.containerName(fn);
         const counts = new Map<string, number>();
+        const sites = new Map<string, number>();
         for (const local of this.localExits(fn)) {
           const normalized = normalizePredicate(local.predicate);
           const key = `${local.kind}:${normalized}`;
           const occurrence = counts.get(key) ?? 0;
           counts.set(key, occurrence + 1);
+          const siteKey = `${local.kind}:${local.shape}`;
+          const site = sites.get(siteKey) ?? 0;
+          sites.set(siteKey, site + 1);
           const file = this.relativeFile(fn);
           const reads = this.readsOf(local.predicateNode ?? local.node);
+          const carriers = this.carriersFor(
+            fn,
+            local,
+            depth === 0 && fn === root ? root : undefined,
+          );
+          for (const carrier of inherited)
+            if (
+              !carriers.some(
+                (known) =>
+                  known.key === carrier.key && known.relation === "inherited",
+              )
+            )
+              carriers.push(carrier);
           out.push({
             exitId: hashId([
               `${file}#${container}`,
@@ -504,6 +598,13 @@ export class ExitWalker {
               normalized,
               String(occurrence),
             ]),
+            siteId: hashId([
+              `${file}#${container}`,
+              local.kind,
+              local.shape,
+              String(site),
+            ]),
+            carriers,
             kind: local.kind,
             shape: local.shape,
             file,
@@ -520,11 +621,22 @@ export class ExitWalker {
           });
         }
         if (depth < WALK_DEPTH)
-          for (const callee of this.callees(fn)) {
+          for (const [callee, calls] of this.calleeSites(fn)) {
             if (this.nodeSymbols.has(callee) || seen.has(callee)) continue;
+            // A callee called per member of a collection judges each member.
+            const passed = new Map<string, ExitCarrier>();
+            for (const carrier of inherited) passed.set(carrier.key, carrier);
+            for (const call of calls)
+              for (const carrier of this.withinCarriers(fn, call))
+                passed.set(carrier.key, {
+                  ...carrier,
+                  relation: "inherited",
+                  rootParam: false,
+                });
             next.push({
               fn: callee,
               via: [...via, this.containerName(callee)],
+              inherited: [...passed.values()],
             });
           }
       }
@@ -601,6 +713,19 @@ export class ExitWalker {
             ...(guard.expr && emptinessOf(guard.expr, guard.negated)
               ? { emptiness: emptinessOf(guard.expr, guard.negated) as string }
               : {}),
+          });
+          break;
+        }
+        case SyntaxKind.BreakStatement: {
+          if (!this.breaks || !this.breaksALoop(node)) break;
+          const guard = guardOf(node, true);
+          if (!guard) break;
+          push({
+            kind: "skip",
+            shape: "break",
+            node,
+            predicate: guard.text,
+            predicateNode: guard.expr,
           });
           break;
         }
@@ -850,17 +975,26 @@ export class ExitWalker {
   callees(fn: Node): Node[] {
     const cached = this.calleeCache.get(fn);
     if (cached) return cached;
-    const out: Node[] = [];
-    const seen = new Set<Node>();
+    const out = [...this.calleeSites(fn).keys()];
+    this.calleeCache.set(fn, out);
+    return out;
+  }
+
+  /** Each workspace callee of `fn` with the call expressions that reach it. */
+  calleeSites(fn: Node): Map<Node, Node[]> {
+    const cached = this.siteCache.get(fn);
+    if (cached) return cached;
+    const out = new Map<Node, Node[]>();
     fn.forEachDescendant((node) => {
       if (!Node.isCallExpression(node) && !Node.isNewExpression(node)) return;
       for (const target of this.resolveCallable(node.getExpression())) {
-        if (target === fn || seen.has(target)) continue;
-        seen.add(target);
-        out.push(target);
+        if (target === fn) continue;
+        const calls = out.get(target) ?? [];
+        calls.push(node);
+        out.set(target, calls);
       }
     });
-    this.calleeCache.set(fn, out);
+    this.siteCache.set(fn, out);
     return out;
   }
 
@@ -923,6 +1057,287 @@ export class ExitWalker {
       node as Node & { getBody?: () => Node | undefined }
     ).getBody?.();
     return body !== undefined;
+  }
+
+  // -------------------------------------------------------------- collections
+
+  private breaksALoop(node: Node): boolean {
+    const owner = node.getFirstAncestor(
+      (a) =>
+        Node.isSwitchStatement(a) ||
+        Node.isForStatement(a) ||
+        Node.isForOfStatement(a) ||
+        Node.isForInStatement(a) ||
+        Node.isWhileStatement(a) ||
+        Node.isDoStatement(a) ||
+        isFnLike(a),
+    );
+    return (
+      owner !== undefined && !Node.isSwitchStatement(owner) && !isFnLike(owner)
+    );
+  }
+
+  /** The loops, array-method calls and spreads of `fn` that walk a collection. */
+  private iterationsOf(fn: Node): Iteration[] {
+    const cached = this.iterationCache.get(fn);
+    if (cached) return cached;
+    const out: Iteration[] = [];
+    const sized = (cond: Node | undefined): Node[] => {
+      const subjects: Node[] = [];
+      cond?.forEachDescendant((n) => {
+        if (
+          Node.isPropertyAccessExpression(n) &&
+          /^(?:length|size)$/.test(n.getName())
+        )
+          subjects.push(n.getExpression());
+        else if (
+          Node.isCallExpression(n) &&
+          Node.isPropertyAccessExpression(n.getExpression()) &&
+          /^(?:pop|shift)$/.test(
+            (
+              n.getExpression() as import("ts-morph").PropertyAccessExpression
+            ).getName(),
+          )
+        )
+          subjects.push(
+            (
+              n.getExpression() as import("ts-morph").PropertyAccessExpression
+            ).getExpression(),
+          );
+      });
+      return subjects;
+    };
+    fn.forEachDescendant((node) => {
+      if (Node.isForOfStatement(node) || Node.isForInStatement(node)) {
+        out.push({
+          node,
+          subjects: [node.getExpression()],
+          bodies: [node.getStatement()],
+        });
+      } else if (Node.isForStatement(node)) {
+        out.push({
+          node,
+          subjects: sized(node.getCondition()),
+          bodies: [node.getStatement()],
+        });
+      } else if (Node.isWhileStatement(node) || Node.isDoStatement(node)) {
+        out.push({
+          node,
+          subjects: sized(node.getExpression()),
+          bodies: [node.getStatement()],
+        });
+      } else if (Node.isCallExpression(node)) {
+        const callee = unwrap(node.getExpression());
+        if (!Node.isPropertyAccessExpression(callee)) return;
+        const name = callee.getName();
+        const text = callee.getExpression().getText();
+        if (ITERATION_METHODS.has(name))
+          out.push({
+            node,
+            subjects: [callee.getExpression()],
+            bodies: node.getArguments().filter(isFnLike),
+          });
+        else if (
+          (text === "Object" && ["keys", "values", "entries"].includes(name)) ||
+          (text === "Array" && name === "from")
+        ) {
+          const first = node.getArguments()[0];
+          if (first) out.push({ node, subjects: [first], bodies: [] });
+        }
+      } else if (Node.isSpreadElement(node)) {
+        out.push({ node, subjects: [node.getExpression()], bodies: [] });
+      }
+    });
+    this.iterationCache.set(fn, out);
+    return out;
+  }
+
+  private inside(inner: Node, outer: Node): boolean {
+    return inner.getPos() >= outer.getPos() && inner.getEnd() <= outer.getEnd();
+  }
+
+  /** Collections walked by the iterations whose body holds `node`. */
+  private withinCarriers(fn: Node, node: Node, only?: Node): ExitCarrier[] {
+    const out: ExitCarrier[] = [];
+    for (const it of this.iterationsOf(fn)) {
+      if (only !== undefined && it.node !== only) continue;
+      if (!it.bodies.some((body) => this.inside(node, body))) continue;
+      out.push(...this.carriersOfSubjects(it.subjects, "within", undefined));
+    }
+    return out;
+  }
+
+  private carriersOfSubjects(
+    subjects: readonly Node[],
+    relation: TieRelation,
+    rootFn: Node | undefined,
+  ): ExitCarrier[] {
+    const out: ExitCarrier[] = [];
+    for (const subject of subjects) {
+      const elementTokens = this.elementTokens(subject);
+      for (const key of this.collectionKeys(subject, 0)) {
+        const head = /^[\w$]+/.exec(key)?.[0];
+        const params =
+          rootFn !== undefined && isFnLike(rootFn)
+            ? ((
+                rootFn as Node & {
+                  getParameters?: () => Array<{ getName(): string }>;
+                }
+              )
+                .getParameters?.()
+                .map((p) => p.getName()) ?? [])
+            : [];
+        out.push({
+          key,
+          tokens: [...new Set([...signalTokens(key), ...elementTokens])],
+          relation,
+          rootParam: head !== undefined && params.includes(head),
+        });
+      }
+    }
+    return out;
+  }
+
+  /** Tokens of the element type of a collection-valued expression. */
+  private elementTokens(node: Node): string[] {
+    try {
+      const type = node.getType().getNonNullableType();
+      const element =
+        type.getArrayElementType() ?? type.getTypeArguments()[0] ?? undefined;
+      const name =
+        element?.getSymbol()?.getName() ?? element?.getAliasSymbol()?.getName();
+      return name && !name.startsWith("__") ? signalTokens(name) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  /**
+   * The expressions a collection-valued expression is made from: itself,
+   * what a local definition built it from, the receiver of a chain of array
+   * methods, the argument of `Object.keys` or `Array.from`.
+   */
+  private collectionKeys(expr: Node, hops: number): string[] {
+    const node = unwrap(expr);
+    const out: string[] = [];
+    if (Node.isIdentifier(node)) {
+      out.push(node.getText());
+      if (hops < 3)
+        for (const decl of this.safeDeclarations(node)) {
+          if (Node.isVariableDeclaration(decl)) {
+            const init = decl.getInitializer();
+            if (init && init !== node)
+              out.push(...this.collectionKeys(init, hops + 1));
+          }
+        }
+    } else if (
+      Node.isPropertyAccessExpression(node) ||
+      Node.isElementAccessExpression(node)
+    ) {
+      out.push(clip(node.getText(), 60));
+    } else if (Node.isCallExpression(node)) {
+      const callee = unwrap(node.getExpression());
+      if (Node.isPropertyAccessExpression(callee)) {
+        const name = callee.getName();
+        const receiver = callee.getExpression().getText();
+        if (
+          (receiver === "Object" &&
+            /^(?:keys|values|entries|fromEntries)$/.test(name)) ||
+          (receiver === "Array" && name === "from")
+        ) {
+          const first = node.getArguments()[0];
+          if (first) out.push(...this.collectionKeys(first, hops + 1));
+        } else if (CHAIN_METHODS.has(name))
+          out.push(...this.collectionKeys(callee.getExpression(), hops + 1));
+        else out.push(clip(`${callee.getText()}()`, 60));
+      } else out.push(clip(`${callee.getText()}()`, 60));
+    } else if (Node.isArrayLiteralExpression(node)) {
+      for (const element of node.getElements())
+        if (Node.isSpreadElement(element))
+          out.push(...this.collectionKeys(element.getExpression(), hops + 1));
+    } else if (Node.isBinaryExpression(node)) {
+      const op = node.getOperatorToken().getText();
+      if (op === "??" || op === "||") {
+        out.push(...this.collectionKeys(node.getLeft(), hops + 1));
+        out.push(...this.collectionKeys(node.getRight(), hops + 1));
+      }
+    } else if (Node.isConditionalExpression(node)) {
+      out.push(...this.collectionKeys(node.getWhenTrue(), hops + 1));
+      out.push(...this.collectionKeys(node.getWhenFalse(), hops + 1));
+    } else if (Node.isAwaitExpression(node)) {
+      out.push(...this.collectionKeys(node.getExpression(), hops + 1));
+    }
+    return [...new Set(out)].slice(0, 6);
+  }
+
+  /**
+   * The collections an exit can drop or bypass members of:
+   *   within    the exit sits inside the iteration over it (`continue`,
+   *             `break`, a guarded return or throw in the loop or callback)
+   *   filter    the exit is a `.filter` over it
+   *   before    a return of a constant or a throw comes before a later
+   *             iteration over it
+   *   mentions  a lookup miss whose expression names it
+   * Callee exits inherit the collections of the loops that call them.
+   */
+  private carriersFor(
+    fn: Node,
+    local: Local,
+    rootFn: Node | undefined,
+  ): ExitCarrier[] {
+    const found = new Map<string, ExitCarrier>();
+    const take = (list: ExitCarrier[]): void => {
+      for (const carrier of list)
+        found.set(`${carrier.key}|${carrier.relation}`, carrier);
+    };
+    const node = local.node;
+    const nearest =
+      local.shape === "continue" || local.shape === "break"
+        ? node.getFirstAncestor(
+            (a) =>
+              Node.isForStatement(a) ||
+              Node.isForOfStatement(a) ||
+              Node.isForInStatement(a) ||
+              Node.isWhileStatement(a) ||
+              Node.isDoStatement(a),
+          )
+        : undefined;
+    const within = this.iterationsOf(fn)
+      .filter(
+        (it) =>
+          (nearest === undefined || it.node === nearest) &&
+          it.bodies.some((body) => this.inside(node, body)),
+      )
+      .flatMap((it) => this.carriersOfSubjects(it.subjects, "within", rootFn));
+    take(within);
+    if (local.shape === "filter" && Node.isCallExpression(node)) {
+      const callee = unwrap(node.getExpression());
+      if (Node.isPropertyAccessExpression(callee))
+        take(
+          this.carriersOfSubjects([callee.getExpression()], "filter", rootFn),
+        );
+    }
+    if (
+      within.length === 0 &&
+      (local.shape === "return-constant" || local.kind === "abort")
+    )
+      for (const it of this.iterationsOf(fn))
+        if (it.node.getStart() > node.getEnd())
+          take(this.carriersOfSubjects(it.subjects, "before", rootFn));
+    if (local.kind === "miss") {
+      const text = node.getText();
+      for (const it of this.iterationsOf(fn))
+        for (const carrier of this.carriersOfSubjects(
+          it.subjects,
+          "mentions",
+          rootFn,
+        )) {
+          const escaped = carrier.key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          if (new RegExp(`(?:^|[^\\w$.])${escaped}(?:$|[^\\w$])`).test(text))
+            take([carrier]);
+        }
+    }
+    return [...found.values()];
   }
 
   // ------------------------------------------------------------------- reads
@@ -1099,8 +1514,9 @@ export function collectSymbolExits(
   workspaceRoot: string,
   symbols: readonly ImplementingSymbol[],
   walk: readonly ImplementingSymbol[] = symbols,
+  breaks = true,
 ): SymbolExits[] {
-  const walker = new ExitWalker(workspaceRoot);
+  const walker = new ExitWalker(workspaceRoot, { breaks });
   const resolved: Array<{
     symbol: ImplementingSymbol;
     node?: Node;
@@ -1133,8 +1549,12 @@ export interface AuditedExit extends ClaimExit {
   readonly symbols: readonly string[];
   readonly discharge?: Discharge;
   readonly unmatchedReads: readonly string[];
+  /** Round 1: the mixed score. Round 2: the unmatched share of the reads. */
   readonly score: number;
   readonly rank?: number;
+  /** Set (round 2) when the exit drops or bypasses members of the claim's
+   *  quantified collection. */
+  readonly tie?: Tie;
 }
 
 export interface RequirementExitReport {
@@ -1144,7 +1564,15 @@ export interface RequirementExitReport {
   readonly unresolvedSymbols: number;
   readonly exits: number;
   readonly discharged: Record<DischargeRule, number>;
+  /** Round 1: every undischarged exit. Round 2: the tied ones. */
   readonly unaccounted: number;
+  /** Round 2: undischarged exits that touch no quantified collection,
+   *  counted but not listed. */
+  readonly untied: number;
+  /** Round 2: the exit ids behind `untied`, for comparing audits. */
+  readonly untiedIds: readonly string[];
+  /** Round 2: how the requirement's collection was found. */
+  readonly tieBasis: "named" | "fallback" | "none";
   readonly rows: readonly AuditedExit[];
   readonly cases: readonly (DraftCase & { exitId: string })[];
 }
@@ -1168,11 +1596,16 @@ import {
   type Discharge,
   type DischargeRule,
   type DraftCase,
+  type Tie,
   dischargeExit,
   draftCase,
   exitScore,
+  hasNamedCarrier,
   loadRequirementClaims,
   summarizeReads,
+  tieExit,
+  tiedOrder,
+  unmatchedShare,
 } from "./claim-exit-discharge.js";
 
 /**
@@ -1182,15 +1615,21 @@ import {
  */
 export function auditClaimExits(
   workspaceRoot: string,
-  options: { only?: readonly string[] } = {},
+  options: { only?: readonly string[]; tie?: boolean } = {},
 ): ExitAudit {
+  const tieMode = options.tie !== false;
   const only = options.only?.length ? new Set(options.only) : undefined;
   const allSymbols = loadImplementingSymbols(workspaceRoot);
   const symbols = only
     ? allSymbols.filter((s) => s.requirements.some((r) => only.has(r)))
     : allSymbols;
   // Every implementing symbol is a boundary, wanted or not.
-  const walked = collectSymbolExits(workspaceRoot, allSymbols, symbols);
+  const walked = collectSymbolExits(
+    workspaceRoot,
+    allSymbols,
+    symbols,
+    tieMode,
+  );
   const claims = loadRequirementClaims(workspaceRoot, only);
   const owner = new Map(allSymbols.map((s) => [s.id, s.requirements] as const));
   const titles = new Map(allSymbols.map((s) => [s.id, s.title] as const));
@@ -1211,7 +1650,18 @@ export function auditClaimExits(
         const known = rows.get(exit.exitId);
         if (known) {
           known.symbols.add(entry.symbol.id);
-          if (exit.depth < known.exit.depth) known.exit = exit;
+          const carriers = [...known.exit.carriers];
+          for (const carrier of exit.carriers)
+            if (
+              !carriers.some(
+                (c) => c.key === carrier.key && c.relation === carrier.relation,
+              )
+            )
+              carriers.push(carrier);
+          known.exit = {
+            ...(exit.depth < known.exit.depth ? exit : known.exit),
+            carriers,
+          };
         } else
           rows.set(exit.exitId, { exit, symbols: new Set([entry.symbol.id]) });
       }
@@ -1230,6 +1680,9 @@ export function auditClaimExits(
       claim_condition: 0,
     };
     const audited: AuditedExit[] = [];
+    const allExits = [...rows.values()].map((row) => row.exit);
+    const domain = claim?.domain ?? new Set<string>();
+    const fallback = tieMode && !hasNamedCarrier(allExits, domain);
     for (const { exit, symbols: syms } of rows.values()) {
       const terms = claim?.terms ?? new Set<string>();
       const summary = summarizeReads(exit.reads, terms);
@@ -1237,24 +1690,33 @@ export function auditClaimExits(
         ? dischargeExit(exit, claim, (id) => owner.get(id) ?? [])
         : undefined;
       if (discharge) discharged[discharge.rule]++;
+      const tie =
+        tieMode && !discharge ? tieExit(exit, domain, fallback) : undefined;
       audited.push({
         ...exit,
         requirement: req,
         symbols: [...syms].sort(),
         ...(discharge ? { discharge } : {}),
+        ...(tie ? { tie } : {}),
         unmatchedReads: summary.unmatchedReads,
-        score: exitScore(exit, summary),
+        score: tieMode ? unmatchedShare(summary) : exitScore(exit, summary),
       });
     }
-    const open = audited
-      .filter((row) => !row.discharge)
-      .sort(
-        (a, b) =>
-          b.score - a.score ||
-          a.file.localeCompare(b.file) ||
-          a.line - b.line ||
-          a.exitId.localeCompare(b.exitId),
-      );
+    const undischarged = audited.filter((row) => !row.discharge);
+    const open = (
+      tieMode ? undischarged.filter((row) => row.tie) : undischarged
+    ).sort(
+      (a, b) =>
+        (tieMode
+          ? tiedOrder(
+              { share: a.score, kind: a.kind, depth: a.depth },
+              { share: b.score, kind: b.kind, depth: b.depth },
+            )
+          : b.score - a.score) ||
+        a.file.localeCompare(b.file) ||
+        a.line - b.line ||
+        a.exitId.localeCompare(b.exitId),
+    );
     const ranked = new Map(
       open.map((row, index) => [row.exitId, index + 1] as const),
     );
@@ -1276,6 +1738,17 @@ export function auditClaimExits(
       exits: audited.length,
       discharged,
       unaccounted: open.length,
+      untied: tieMode ? undischarged.length - open.length : 0,
+      untiedIds: tieMode
+        ? undischarged.filter((row) => !row.tie).map((row) => row.exitId)
+        : [],
+      tieBasis: !tieMode
+        ? "none"
+        : open.some((row) => row.tie?.basis === "named")
+          ? "named"
+          : open.some((row) => row.tie?.basis === "fallback")
+            ? "fallback"
+            : "none",
       rows: rowsOut,
       cases: claim
         ? open.map((row) => ({

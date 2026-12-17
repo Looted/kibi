@@ -23,6 +23,10 @@ interface CoverageOptions {
   format?: "json" | "table";
   cases?: boolean;
   exits?: boolean | string[];
+  /** With --exits: the git ref to compare tied exits against. */
+  base?: string;
+  /** With --exits: round 1, every undischarged exit ranked. */
+  untied?: boolean;
 }
 
 export async function coverageCommand(options: CoverageOptions): Promise<void> {
@@ -182,7 +186,36 @@ const EXITS_SHOWN = 10;
 async function exitsReport(options: CoverageOptions): Promise<void> {
   const { auditClaimExits } = await import("../traceability/claim-exits.js");
   const only = Array.isArray(options.exits) ? options.exits : [];
-  const audit = auditClaimExits(process.cwd(), { only });
+  if (options.base !== undefined) {
+    const { diffClaimExits } = await import(
+      "../traceability/claim-exit-diff.js"
+    );
+    const diff = diffClaimExits(process.cwd(), options.base, { only });
+    if (options.format === "json") {
+      console.log(JSON.stringify(diff, null, 2));
+      return;
+    }
+    const lines = [
+      `${diff.reported} of ${diff.tied} tied exits are new or changed since ${options.base}`,
+    ];
+    for (const report of diff.requirements) {
+      lines.push(`${report.requirement}:`);
+      for (const row of report.rows)
+        lines.push(
+          `  #${row.rank} ${row.change} ${row.exitId} ${row.kind} ${row.file}:${row.line} ${row.predicate}`,
+          `    collection: ${row.tie?.carriers.join(", ") ?? ""}; reads: ${row.reads
+            .slice(0, 8)
+            .map((read) => read.text)
+            .join(", ")}`,
+        );
+    }
+    console.log(lines.join("\n"));
+    return;
+  }
+  const audit = auditClaimExits(process.cwd(), {
+    only,
+    tie: options.untied !== true,
+  });
   if (options.format === "json") {
     console.log(JSON.stringify(audit, null, 2));
     return;
@@ -194,7 +227,7 @@ async function exitsReport(options: CoverageOptions): Promise<void> {
     if (report.exits === 0) continue;
     const done = Object.values(report.discharged).reduce((a, b) => a + b, 0);
     lines.push(
-      `${report.requirement}: ${report.exits} exits, ${done} discharged (vacuous ${report.discharged.vacuous}, owned elsewhere ${report.discharged.owned_elsewhere}, claim condition ${report.discharged.claim_condition}), ${report.unaccounted} unaccounted`,
+      `${report.requirement}: ${report.exits} exits, ${done} discharged (vacuous ${report.discharged.vacuous}, owned elsewhere ${report.discharged.owned_elsewhere}, claim condition ${report.discharged.claim_condition}), ${report.unaccounted} ${options.untied === true ? "unaccounted" : `tied, ${report.untied} untied`}`,
     );
     for (const row of report.rows
       .filter((r) => !r.discharge)

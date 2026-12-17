@@ -222,7 +222,15 @@ export function registerReportingCommands(program: Command): void {
     )
     .option(
       "--exits [reqs...]",
-      "Report-only: list the exits of the code implementing each requirement (or the named ones) where a subject can stop being judged (skip, abort, miss), unaccounted first",
+      "Report-only: list the exits of the code implementing each requirement (or the named ones) that drop or bypass members of a collection the requirement quantifies over (skip, abort, miss), ranked by how far their predicate reads outside the claim",
+    )
+    .option(
+      "--base <ref>",
+      "With --exits: only the tied exits that are new or changed since this git ref",
+    )
+    .option(
+      "--untied",
+      "With --exits: rank every exit, not only those that drop or bypass members of a quantified collection",
     )
     .option("--format <format>", "Output format: json|table", "table")
     .option("--json", "Alias for --format json")

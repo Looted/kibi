@@ -42,7 +42,13 @@ import {
 } from "@getkibi/agent-core/retrieval-tokens";
 import matter from "gray-matter";
 import { readAllShards } from "../relationships/shards.js";
-import type { ClaimExit, ExitKind, ExitRead } from "./claim-exits.js";
+import type {
+  ClaimExit,
+  ExitCarrier,
+  ExitKind,
+  ExitRead,
+  TieRelation,
+} from "./claim-exits.js";
 
 export type DischargeRule = "vacuous" | "owned_elsewhere" | "claim_condition";
 
@@ -61,6 +67,12 @@ export interface RequirementClaims {
   readonly terms: ReadonlySet<string>;
   /** Stemmed tokens of the nouns the claims quantify over ("every X"). */
   readonly quantified: ReadonlySet<string>;
+  /**
+   * Stemmed tokens of the noun phrases the normative claims quantify over:
+   * "every/each/all/any/no X" and "must ... X" over a plural, cut at the
+   * first relative or prepositional word.
+   */
+  readonly domain: ReadonlySet<string>;
 }
 
 // --------------------------------------------------------------- claim terms
@@ -83,6 +95,128 @@ export function requirementSchemaFields(): string[] {
       // try the next location
     }
   return [];
+}
+
+const PHRASE_CUT = new Set([
+  "whose",
+  "that",
+  "which",
+  "who",
+  "whom",
+  "with",
+  "without",
+  "in",
+  "of",
+  "on",
+  "at",
+  "for",
+  "from",
+  "to",
+  "by",
+  "when",
+  "where",
+  "while",
+  "if",
+  "unless",
+  "is",
+  "are",
+  "was",
+  "were",
+  "be",
+  "been",
+  "has",
+  "have",
+  "had",
+  "must",
+  "shall",
+  "should",
+  "can",
+  "may",
+  "might",
+  "will",
+  "would",
+  "not",
+  "and",
+  "or",
+  "but",
+  "than",
+  "as",
+  "it",
+  "its",
+  "then",
+  "so",
+  "after",
+  "before",
+  "during",
+  "until",
+  "into",
+  "under",
+  "over",
+  "per",
+  "via",
+]);
+const PHRASE_LEAD = new Set([
+  "the",
+  "a",
+  "an",
+  "its",
+  "their",
+  "his",
+  "her",
+  "these",
+  "those",
+  "this",
+  "that",
+  "of",
+  "such",
+  "other",
+  "own",
+  "one",
+]);
+const MODAL_LEAD =
+  /\b(?:must|shall|should)(?:\s+not)?\s+(?:also\s+)?[A-Za-z-]+\s+((?:[A-Za-z][\w-]*\s*){1,6})/gi;
+const QUANTIFIED_LEAD =
+  /\b(?:every|each|all|any|no)\s+((?:[A-Za-z][\w-]*\s*){1,6})/gi;
+
+/** The words of a phrase up to the first relative or prepositional word. */
+function phraseHead(raw: string): string[] {
+  const out: string[] = [];
+  for (const word of raw
+    .toLowerCase()
+    .split(/[^a-z0-9_-]+/)
+    .filter(Boolean)) {
+    if (out.length === 0 && PHRASE_LEAD.has(word)) continue;
+    if (PHRASE_CUT.has(word)) break;
+    out.push(word);
+  }
+  return out;
+}
+
+/** A word that reads as a plural noun ("requirements", "ids", "files"). */
+function looksPlural(word: string): boolean {
+  return (
+    word === "ids" ||
+    (word.length > 3 &&
+      word.endsWith("s") &&
+      !/(?:ss|us|is)$/.test(word) &&
+      !PHRASE_CUT.has(word))
+  );
+}
+
+/**
+ * The tokens of the noun phrases a claim quantifies over. "every/each/all/
+ * any/no" take the phrase that follows; "must/shall/should <verb>" take the
+ * phrase that follows when it contains a plural.
+ */
+export function quantifiedDomain(text: string): string[] {
+  const out: string[] = [];
+  for (const match of text.matchAll(QUANTIFIED_LEAD))
+    out.push(...signalTokens(phraseHead(match[1] ?? "").join(" ")));
+  for (const match of text.matchAll(MODAL_LEAD)) {
+    const head = phraseHead(match[1] ?? "");
+    if (head.some(looksPlural)) out.push(...signalTokens(head.join(" ")));
+  }
+  return out;
 }
 
 function quantifiedTokens(text: string): string[] {
@@ -190,6 +324,12 @@ export function loadRequirementClaims(
       ...quantifiedTokens(statement),
       ...claims.flatMap((c) => quantifiedTokens(c.text)),
     ]);
+    const domain = new Set<string>([
+      ...quantifiedDomain(statement),
+      ...claims
+        .filter((c) => c.role !== "exception")
+        .flatMap((c) => quantifiedDomain(c.text)),
+    ]);
     result.set(id, {
       id,
       status: String(data.status ?? "open"),
@@ -198,6 +338,7 @@ export function loadRequirementClaims(
       factIds: [...factIds].sort(),
       terms,
       quantified,
+      domain,
     });
   }
   return result;
@@ -286,10 +427,19 @@ export function classifyRead(
   read: ExitRead,
   terms: ReadonlySet<string>,
 ): ReadStatus {
-  const leaf = read.text.replace(/^\./, "").split(".").pop() ?? read.text;
-  if (read.kind !== "literal" && GLOBAL_VOCABULARY.has(leaf)) return "neutral";
+  // `names.has` is read as `names`: a dotted callee or property is judged by
+  // the segments that are not built-in vocabulary.
+  const named =
+    read.kind === "literal"
+      ? read.text
+      : read.text
+          .replace(/^\./, "")
+          .split(".")
+          .filter((segment) => !GLOBAL_VOCABULARY.has(segment))
+          .join(".");
+  if (named === "") return "neutral";
   if (/^[\d.\s-]*$/.test(read.text)) return "neutral";
-  const tokens = words(read.text).filter(
+  const tokens = words(named).filter(
     (token) => token.length > 1 && !isStopToken(token) && !/^\d+$/.test(token),
   );
   if (tokens.length === 0) return "neutral";
@@ -375,6 +525,108 @@ export function exitScore(exit: ClaimExit, summary: ReadSummary): number {
   return KIND_WEIGHT[exit.kind] + 2 * share - 0.5 * exit.depth;
 }
 
+// ---------------------------------------------------------------- the tie
+
+export interface Tie {
+  /** `named`: a carrier's name or element type overlaps the claim's noun
+   *  phrase. `fallback`: nothing on the path does, so the collections the
+   *  implementing symbol takes as parameters stand in. */
+  readonly basis: "named" | "fallback";
+  readonly carriers: readonly string[];
+  readonly relations: readonly TieRelation[];
+}
+
+function overlaps(carrier: ExitCarrier, domain: ReadonlySet<string>): boolean {
+  return carrier.tokens.some((token) => domain.has(token));
+}
+
+/** The carriers of an exit that are the claim's quantified collection. */
+function liveCarriers(exit: ClaimExit): readonly ExitCarrier[] {
+  // An emptiness guard on the collection leaves no member to bypass.
+  return exit.carriers.filter(
+    (carrier) => exit.emptiness === undefined || carrier.key !== exit.emptiness,
+  );
+}
+
+/** True when some exit carries a collection named by the claim's phrase. */
+export function hasNamedCarrier(
+  exits: readonly ClaimExit[],
+  domain: ReadonlySet<string>,
+): boolean {
+  return exits.some((exit) =>
+    liveCarriers(exit).some((carrier) => overlaps(carrier, domain)),
+  );
+}
+
+/**
+ * The tie of an exit to the claim's quantified collection, or undefined when
+ * the exit drops or bypasses no member of it.
+ */
+export function tieExit(
+  exit: ClaimExit,
+  domain: ReadonlySet<string>,
+  fallback: boolean,
+): Tie | undefined {
+  if (domain.size === 0) return undefined;
+  const live = liveCarriers(exit);
+  const named = live.filter((carrier) => overlaps(carrier, domain));
+  const chosen =
+    named.length > 0
+      ? named
+      : fallback
+        ? live.filter((carrier) => carrier.rootParam)
+        : [];
+  if (chosen.length === 0) return undefined;
+  return {
+    basis: named.length > 0 ? "named" : "fallback",
+    carriers: [...new Set(chosen.map((carrier) => carrier.key))],
+    relations: [...new Set(chosen.map((carrier) => carrier.relation))],
+  };
+}
+
+/**
+ * Round-2 rank of a tied exit, higher first, as three keys compared in order
+ * (the formula was fixed before scoring): the share of the predicate's
+ * judged reads that match no claim term; the kind weight; nearness to the
+ * implementing symbol.
+ */
+export function tiedOrder(
+  a: { share: number; kind: ExitKind; depth: number },
+  b: { share: number; kind: ExitKind; depth: number },
+): number {
+  return (
+    b.share - a.share ||
+    KIND_WEIGHT[b.kind] - KIND_WEIGHT[a.kind] ||
+    a.depth - b.depth
+  );
+}
+
+/** Unmatched share of the judged reads. */
+export function unmatchedShare(summary: ReadSummary): number {
+  const judged = summary.matched + summary.unmatched;
+  return judged === 0 ? 0 : summary.unmatched / judged;
+}
+
+/** The unmatched reads, as a test writer should read them. */
+export function varyList(
+  exit: ClaimExit,
+  terms: ReadonlySet<string>,
+): string[] {
+  const out: string[] = [];
+  for (const read of exit.reads) {
+    if (classifyRead(read, terms) !== "unmatched") continue;
+    const text =
+      read.kind === "callee"
+        ? `${read.text.replace(/^\./, "")}(…)`
+        : read.kind === "literal"
+          ? JSON.stringify(read.text)
+          : read.text;
+    if (!out.includes(text)) out.push(text);
+    if (out.length >= 6) break;
+  }
+  return out;
+}
+
 // -------------------------------------------------------------- draft cases
 
 export interface DraftCase {
@@ -435,6 +687,7 @@ export function draftCase(
       ? "rejection"
       : "success";
   const constraint = `claim condition holds and (${exit.predicate}) is true`;
+  const vary = varyList(exit, claims.terms);
   const claimKey = claim?.key ?? "";
   const caseId = `CASE-${createHash("sha256")
     .update([claimKey, "exit_pair", exit.exitId].join("\u0000"))
@@ -459,7 +712,12 @@ export function draftCase(
       exit_kind: exit.kind,
       where: `${exit.file}:${exit.line}`,
       reads: exit.reads.slice(0, 12).map((read) => read.text),
+      vary,
     },
-    text: `Given a valid subject that meets the claim${claim ? ` "${claim.text}"` : ""} and for which ${exit.predicate} (${exit.file}:${exit.line}); when ${symbolTitle} runs; then ${outcome} is expected (${predicted}).`,
+    text: `Given a valid subject that meets the claim${claim ? ` "${claim.text}"` : ""} and for which ${exit.predicate} (${exit.file}:${exit.line}); when ${symbolTitle} runs; then ${outcome} is expected (${predicted}).${
+      vary.length > 0
+        ? ` Vary these, which the claim does not name: ${vary.join(", ")} (a subject for which ${vary[0]} differs from what the exit tests, so the exit is taken, and one for which it does not).`
+        : ""
+    }`,
   };
 }

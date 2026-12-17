@@ -298,7 +298,19 @@
       },
       {
         "flags": "--exits [reqs...]",
-        "description": "Report-only: list the exits of the code implementing each requirement (or the named ones) where a subject can stop being judged (skip, abort, miss), unaccounted first",
+        "description": "Report-only: list the exits of the code implementing each requirement (or the named ones) that drop or bypass members of a collection the requirement quantifies over (skip, abort, miss), ranked by how far their predicate reads outside the claim",
+        "default": null,
+        "mandatory": false
+      },
+      {
+        "flags": "--base <ref>",
+        "description": "With --exits: only the tied exits that are new or changed since this git ref",
+        "default": null,
+        "mandatory": false
+      },
+      {
+        "flags": "--untied",
+        "description": "With --exits: rank every exit, not only those that drop or bypass members of a quantified collection",
         "default": null,
         "mandatory": false
       },
