@@ -96,8 +96,8 @@ jobs:
           # Spike: build with the image's Clang so the VM uses tail-calling VMI functions.
           ls /opt/clang/bin || true
           dnf install -y clang
-          export CC=clang CXX=clang++
-          "$CC" --version
+          export SPIKE_SWIPL_CC=clang
+          clang --version
           bash scripts/swipl-spike.sh build-archive --target '${{ matrix.target }}' --workdir "$BUILD_DIR"
       - name: Spike (temporary) diagnose a crashing Clang build
         if: failure()

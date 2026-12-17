@@ -473,6 +473,9 @@ def build(manifest: dict, target: str, work: Path) -> Path:
         # Keep Linux independent of libcrypt. macOS must use its SDK crypt
         # probe: SWI's BSD fallback includes crypt.h, absent from that SDK.
         flags.extend(("-DHAVE_CRYPT=0", "-DHAVE_LIBCRYPT=0"))
+    if os.environ.get("SPIKE_SWIPL_CC"):
+        # Spike (temporary): compile only SWI-Prolog itself with another C compiler.
+        flags.append(f"-DCMAKE_C_COMPILER={os.environ['SPIKE_SWIPL_CC']}")
     cmake_project(swipl, build_dir / "swipl", install, target, *flags)
     shutil.copytree(install, relocated, symlinks=True)
     licenses = relocated / "licenses"
