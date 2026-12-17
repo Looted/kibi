@@ -636,3 +636,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d596414db59a
+  - type: verified_by
+    from: REQ-kibi-migrate-derive-semantic-inventories-every
+    to: TEST-migrate-derives-inventories-new-requirements
+    created_at: 2026-12-17T00:09:48.849Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8b6d577433ed
+  - type: assumes
+    from: SCEN-NEG-supersede-cited-drop-ends-reason
+    to: FACT-NEG-supersede-cited-drop-ends-reason
+    created_at: 2026-12-17T01:57:24.645Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e06efe8b6ab2
+  - type: requires_property
+    from: REQ-kibi-migrate-derive-semantic-inventories-every
+    to: FACT-migrate-derives-inventories-new-requirements
+    created_at: 2026-12-17T02:01:37.074Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6bbd9175de5f
+  - type: specified_by
+    from: REQ-kibi-migrate-derive-semantic-inventories-every
+    to: SCEN-migrate-derives-inventories-new-requirements
+    created_at: 2026-12-17T02:01:37.098Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a5a158fe9e20
+  - type: specified_by
+    from: REQ-kibi-migrate-derive-semantic-inventories-every
+    to: SCEN-NEG-migrate-derives-inventories-new-requirements
+    created_at: 2026-12-17T02:01:37.120Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4e14cb478f86
+  - type: constrains
+    from: REQ-kibi-migrate-derive-semantic-inventories-every
+    to: FACT-SUBJECT-kibi-migration-inventory-derivation
+    created_at: 2026-12-17T02:03:57.954Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f631bdf7ead6

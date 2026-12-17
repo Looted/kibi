@@ -135,11 +135,14 @@ function staleStoreDiagnostics(
         record(reason) && typeof reason.path === "string" ? [reason.path] : [],
       )
     : [];
+  const codes = Array.isArray(meta.staleReasons)
+    ? meta.staleReasons.map((reason) => (record(reason) ? reason.code : null))
+    : [];
   return [
     {
       code: BRANCH_STORE_STALE,
       severity: "warning",
-      message: staleStoreWarningNote(count, paths),
+      message: staleStoreWarningNote(count, paths, codes),
     },
   ];
 }

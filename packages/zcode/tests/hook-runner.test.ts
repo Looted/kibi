@@ -2523,7 +2523,7 @@ describe("ZCode hook runner exact decisions", () => {
       QUIET,
     );
     expect(result.hookSpecificOutput?.additionalContext).toStartWith(
-      "Kibi: this edit changes src/checkout.ts, which implements a firm requirement, a rule the person set: REQ-checkout-rounding: Checkout totals round to cents.\n",
+      "Kibi: this edit changes computeTotal in src/checkout.ts, which implements a firm requirement, a rule the person set: REQ-checkout-rounding: Checkout totals round to cents.\n",
     );
     // The requirement's whole statement, with the version a keeps review carries.
     expect(result.hookSpecificOutput?.additionalContext).toContain(

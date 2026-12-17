@@ -804,3 +804,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5b86e83848c2
+  - type: validates
+    from: TEST-engine-stop-bounded
+    to: SCEN-engine-stop-bounded
+    created_at: 2026-12-17T01:55:43.807Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3452ba11a9a5
+  - type: validates
+    from: TEST-engine-stop-bounded
+    to: SCEN-NEG-engine-stop-bounded
+    created_at: 2026-12-17T01:55:43.860Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fca3c790e25b

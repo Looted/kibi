@@ -233,7 +233,7 @@ describe("branch resolution", () => {
     };
     await expect(h.run()).rejects.toMatchObject({
       message:
-        "Sync blocked: KB is attached through legacy branch storage for 'feature/x'. Run 'kibi branch migrate --from feature-x --to feature/x --apply' first.",
+        "Sync blocked: KB is attached through legacy branch storage for 'feature/x'. Run 'kibi branch migrate --from feature-x --to feature/x' to preview it, then add '--apply --approval-hash <hash>' first.",
       code: "LEGACY_BRANCH_STORAGE",
     });
     expect((await h.run({ validateOnly: true })).success).toBe(true);

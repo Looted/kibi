@@ -9,7 +9,7 @@ import {
 describe("utf8 transport helpers", () => {
   test("the streams goal sets every stream to UTF-8", () => {
     expect(PROLOG_UTF8_STREAMS_GOAL).toBe(
-      "set_prolog_flag(encoding, utf8), set_stream(user_input, encoding(utf8)), set_stream(user_output, encoding(utf8)), set_stream(user_error, encoding(utf8)), set_stream(user_output, newline(posix)), set_stream(user_error, newline(posix))",
+      "(member(Locale, ['C.UTF-8', 'en_US.UTF-8', 'UTF-8']), catch(setlocale(ctype, _, Locale), _, fail) -> true ; true), set_prolog_flag(encoding, utf8), set_stream(user_input, encoding(utf8)), set_stream(user_output, encoding(utf8)), set_stream(user_error, encoding(utf8)), set_stream(user_output, newline(posix)), set_stream(user_error, newline(posix))",
     );
   });
 
@@ -31,5 +31,21 @@ describe("utf8 transport helpers", () => {
     const decode = utf8ChunkDecoder();
     expect(decode(bytes.subarray(0, 2))).toBe("a");
     expect(decode(bytes.subarray(2))).toBe("§b");
+  });
+});
+
+describe("the locale step of the streams goal", () => {
+  test("tries C.UTF-8, then en_US.UTF-8, then UTF-8, and stays silent when none exists", () => {
+    const step = PROLOG_UTF8_STREAMS_GOAL.slice(
+      0,
+      PROLOG_UTF8_STREAMS_GOAL.indexOf(", set_prolog_flag(encoding"),
+    );
+    expect(step).toBe(
+      "(member(Locale, ['C.UTF-8', 'en_US.UTF-8', 'UTF-8']), catch(setlocale(ctype, _, Locale), _, fail) -> true ; true)",
+    );
+    expect(step.indexOf("'C.UTF-8'")).toBeLessThan(
+      step.indexOf("'en_US.UTF-8'"),
+    );
+    expect(step.indexOf("'en_US.UTF-8'")).toBeLessThan(step.indexOf("'UTF-8'"));
   });
 });

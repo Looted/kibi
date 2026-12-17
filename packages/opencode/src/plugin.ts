@@ -41,6 +41,7 @@ import {
   KibiCheckpointRunner,
 } from "./kibi-checkpoint-runner.js";
 import { registerKibiSkills } from "./kibi-skills.js";
+import { markV1Loaded } from "./load-state.js";
 import * as logger from "./logger.js";
 import { classifyMeaningfulChange } from "./meaningful-change-classifier.js";
 import { type PathKind, analyzePath } from "./path-kind.js";
@@ -297,6 +298,7 @@ function readTextOrEmpty(fullPath: string): string {
 const kibiOpencodePlugin: Plugin = async (
   input: PluginInput,
 ): Promise<Hooks> => {
+  markV1Loaded();
   // sendToast and notifyStartup only call the host's own functions on it.
   const makeToastClient = (
     client: NonNullable<typeof input.client>,

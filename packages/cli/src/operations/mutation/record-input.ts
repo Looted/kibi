@@ -164,6 +164,50 @@ function normalizeFirmness(draft: Draft): void {
   );
 }
 
+/** The call fields a caller may send inside `properties`, and where they belong. */
+const MISPLACED_FIELDS = [
+  ["why", "why"],
+  ["dropsReason", "dropsReason"],
+  ["drops_reason", "dropsReason"],
+] as const;
+
+/**
+ * why and dropsReason are fields of the call, not of an entity: one sent
+ * inside `properties` is the caller's own reason in the wrong place, so it is
+ * read from the top level, where it belongs. One that disagrees with the
+ * top-level field is left for the refusal that names the placement.
+ */
+function normalizeMisplacedReason(draft: Draft): void {
+  const { properties } = draft.input;
+  if (!isRecord(properties)) return;
+  const remaining = { ...properties };
+  const moved: Record<string, unknown> = {};
+  for (const [key, field] of MISPLACED_FIELDS) {
+    if (!Object.hasOwn(remaining, key)) continue;
+    const sent = remaining[key];
+    const placed = Object.hasOwn(moved, field)
+      ? moved[field]
+      : draft.input[field];
+    if (placed !== undefined && placed !== sent) continue;
+    if (placed === undefined) moved[field] = sent;
+    delete remaining[key];
+    draft.applied.push(
+      placed === undefined
+        ? `properties.${key} read as ${field}`
+        : `properties.${key} dropped: ${field} says it`,
+    );
+  }
+  if (
+    Object.keys(moved).length === 0 &&
+    Object.keys(remaining).length === Object.keys(properties).length
+  )
+    return;
+  revise(draft, ["properties"], {
+    ...(Object.keys(remaining).length > 0 ? { properties: remaining } : {}),
+    ...moved,
+  });
+}
+
 /** rationale is another name for why; both, differing, are the caller's to settle. */
 function normalizeWhy(draft: Draft): void {
   const { rationale, why } = draft.input;
@@ -197,6 +241,7 @@ export function normalizeRecordInput(
     revise(draft, ignored);
     draft.applied.push(`${ignored.join(", ")} ignored: Kibi derives it`);
   }
+  normalizeMisplacedReason(draft);
   normalizeWhy(draft);
   if ("code" in draft.input) {
     const code = normalizeCode(draft.input.code, draft.applied);

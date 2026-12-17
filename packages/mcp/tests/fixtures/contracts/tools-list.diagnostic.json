@@ -3297,7 +3297,7 @@
             "type": "string"
           }
         },
-        "required": ["type", "id", "properties"],
+        "required": ["type", "id"],
         "type": "object"
       },
       "name": "kb_upsert",
@@ -3776,7 +3776,7 @@
             "type": "string"
           },
           "restsOn": {
-            "description": "Assumptions as said; [] clears.",
+            "description": "Assumptions as said. The replaced rule's stay unless quote ends them.",
             "items": {
               "type": "string"
             },
@@ -7483,7 +7483,7 @@
             "type": "array"
           },
           "rests_on": {
-            "description": "What the rule rests on. Left out, the old assumptions carry over; [] clears them.",
+            "description": "What the rule rests on; old ones it drops return unless origin.ref quotes the person.",
             "items": {
               "type": "string"
             },

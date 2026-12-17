@@ -224,7 +224,7 @@ describe("a launcher that finds no workspace", () => {
     expect(await session.close()).toBe(0);
   });
 
-  test("lists the tools when the client's roots own no Kibi project", async () => {
+  test("lists no tools when the client's roots own no Kibi project", async () => {
     const plain = makeTempDir("kibi-agy-routing-plain-");
     fs.mkdirSync(path.join(plain, ".git"));
     const session = connect({
@@ -234,12 +234,24 @@ describe("a launcher that finds no workspace", () => {
       rootUris: [pathToFileURL(plain).href],
     });
     await session.start();
+    expect(toolNames(await session.request(2, "tools/list"))).toStrictEqual([]);
+    const project = kibiProject();
+    const answer = await session.call(3, { workspaceRoot: project });
+    expect(text(answer)).toBe(`attached ${project}`);
+    expect(await session.close()).toBe(0);
+  });
+
+  test("lists the tools when the client answers roots/list with no roots", async () => {
+    const session = connect({
+      cwd: makeTempDir("kibi-agy-routing-plugin-cwd-"),
+      pluginRoot: withFakeMcp("kibi-agy-routing-plugin-"),
+      roots: "answer",
+      rootUris: [],
+    });
+    await session.start();
     expect(toolNames(await session.request(2, "tools/list"))).toStrictEqual([
       "kb_status",
     ]);
-    const project = kibiProject();
-    const answer = await session.call(3, { workspaceRoot: project });
-    expect(text(answer)).toBe(`ran in ${project}`);
     expect(await session.close()).toBe(0);
   });
 

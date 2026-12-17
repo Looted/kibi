@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -10,16 +11,28 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 import {
   MERGE_ATTRIBUTE_GAP,
+  MERGE_DRIVER_BROKEN_GAP,
+  MERGE_DRIVER_BROKEN_SETUP,
   MERGE_DRIVER_GAP,
   MERGE_DRIVER_SETUP,
   localKibiCommand,
   manifestMergeDriverGaps,
   mergeDriverSetup,
+  resolveKibiDriverCommand,
   setMergeDriver,
 } from "../../src/utils/merge-driver-setup.js";
+
+/** A directory whose `name` script answers every call with `status`. */
+function runnerDir(name: string, status: number): string {
+  const dir = mkdtempSync(join(tmpdir(), "kibi-fake-runner-"));
+  const script = join(dir, name);
+  writeFileSync(script, `#!/bin/sh\nexit ${status}\n`);
+  chmodSync(script, 0o755);
+  return dir;
+}
 
 function git(root: string, args: string[]): void {
   execFileSync("git", args, { cwd: root, stdio: "ignore" });
@@ -50,11 +63,7 @@ describe("manifest merge driver setup", () => {
       expect(manifestMergeDriverGaps(root)).toEqual([
         "merge.kibi.driver is not set",
       ]);
-      git(root, [
-        "config",
-        "merge.kibi.driver",
-        "npm exec --no -- kibi merge-driver %O %A %B",
-      ]);
+      git(root, ["config", "merge.kibi.driver", "my-driver %O %A %B"]);
       expect(manifestMergeDriverGaps(root)).toEqual([]);
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -164,7 +173,7 @@ describe("merge driver setup details", () => {
     const root = mkdtempSync(join(tmpdir(), "kibi-merge-driver-records-"));
     try {
       git(root, ["init", "-b", "main"]);
-      git(root, ["config", "merge.kibi.driver", "kibi merge-driver %O %A %B"]);
+      git(root, ["config", "merge.kibi.driver", "my-driver %O %A %B"]);
       writeFileSync(
         join(root, ".gitattributes"),
         ".kb/symbols.yaml merge=kibi\n",
@@ -195,17 +204,25 @@ describe("setMergeDriver", () => {
   };
   const roots: string[] = [];
   let globalConfig: string;
+  const savedPath = process.env.PATH;
 
   // The person's own Git config must neither decide nor receive anything.
   beforeEach(() => {
     const home = mkdtempSync(join(tmpdir(), "kibi-set-driver-home-"));
     roots.push(home);
+    // Package-manager runners that answer --version, and ones that do not.
+    const working = runnerDir("pnpm", 0);
+    roots.push(working);
+    const failing = runnerDir("npm", 1);
+    roots.push(failing);
+    process.env.PATH = [working, failing, savedPath].join(delimiter);
     globalConfig = join(home, "global.cfg");
     process.env.GIT_CONFIG_GLOBAL = globalConfig;
     process.env.GIT_CONFIG_NOSYSTEM = "1";
   });
 
   afterEach(() => {
+    process.env.PATH = savedPath;
     for (const [key, value] of [
       ["GIT_CONFIG_GLOBAL", saved.global],
       ["GIT_CONFIG_NOSYSTEM", saved.system],
@@ -287,8 +304,65 @@ describe("setMergeDriver", () => {
 
   test("reports a repository config Git cannot write", () => {
     const root = repo(ROUTED);
+    writeFileSync(join(root, "pnpm-lock.yaml"), "lockfileVersion: 9\n");
     // Git writes its config through config.lock and refuses while one exists.
     writeFileSync(join(root, ".git", "config.lock"), "");
     expect(setMergeDriver(root).status).toBe("failed");
+  });
+
+  test("leaves the driver unset when no kibi command runs from the repository root", () => {
+    // Kibi lives in a member folder; the root's npm runner cannot find it.
+    const root = repo(ROUTED);
+    expect(resolveKibiDriverCommand(root)).toBeNull();
+    expect(setMergeDriver(root)).toEqual({ status: "unresolved" });
+    expect(localDriver(root)).toBeNull();
+  });
+
+  test("uses the kibi installed in a member folder when the root's runner cannot find one", () => {
+    const root = repo(ROUTED);
+    const bin = join(root, "packages", "app", "node_modules", ".bin");
+    mkdirSync(bin, { recursive: true });
+    writeFileSync(join(bin, "kibi"), "#!/bin/sh\nexit 0\n");
+    chmodSync(join(bin, "kibi"), 0o755);
+    writeFileSync(join(root, "packages", "app", "package.json"), "{}\n");
+    git(root, ["add", "packages/app/package.json"]);
+    // A tracked member without an installed kibi is skipped.
+    mkdirSync(join(root, "tools"));
+    writeFileSync(join(root, "tools", "package.json"), "{}\n");
+    git(root, ["add", "tools/package.json"]);
+    expect(setMergeDriver(root)).toEqual({
+      status: "set",
+      command: '"packages/app/node_modules/.bin/kibi" merge-driver %O %A %B',
+    });
+    expect(manifestMergeDriverGaps(root)).toBeNull();
+  });
+
+  test("a member folder's kibi that does not run is not used", () => {
+    const root = repo(ROUTED);
+    const bin = join(root, "packages", "app", "node_modules", ".bin");
+    mkdirSync(bin, { recursive: true });
+    writeFileSync(join(bin, "kibi"), "#!/bin/sh\nexit 3\n");
+    chmodSync(join(bin, "kibi"), 0o755);
+    writeFileSync(join(root, "packages", "app", "package.json"), "{}\n");
+    git(root, ["add", "packages/app/package.json"]);
+    expect(setMergeDriver(root)).toEqual({ status: "unresolved" });
+  });
+
+  test("names a configured kibi driver that does not run", () => {
+    const root = repo(ROUTED);
+    mkdirSync(join(root, ".kb"));
+    writeFileSync(join(root, ".kb", "symbols.yaml"), "- id: SYM-a\n");
+    git(root, [
+      "config",
+      "merge.kibi.driver",
+      "npm exec --no -- kibi merge-driver %O %A %B",
+    ]);
+    expect(manifestMergeDriverGaps(root)).toEqual([MERGE_DRIVER_BROKEN_GAP]);
+    expect(mergeDriverSetup(root, [MERGE_DRIVER_BROKEN_GAP])).toBe(
+      MERGE_DRIVER_BROKEN_SETUP,
+    );
+    // A driver of the person's own is taken as configured.
+    git(root, ["config", "merge.kibi.driver", "my-driver %O %A %B"]);
+    expect(manifestMergeDriverGaps(root)).toEqual([]);
   });
 });

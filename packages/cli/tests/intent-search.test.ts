@@ -7,6 +7,7 @@ import {
   executeIntentSearch,
   questionPaths,
   rankIntentEntities,
+  relativizeQuestionPaths,
   validateIntentSearchInput,
 } from "../src/intent-search.js";
 
@@ -756,5 +757,62 @@ describe("broad rationale ADR sort-key rerank", () => {
       [],
     );
     expect(filtered.matches[0]?.entity.id).toBe("TEST-RELEASE");
+  });
+});
+
+describe("relativizeQuestionPaths", () => {
+  const root = "/work/app";
+
+  test("a path under the workspace root loses the root", () => {
+    expect(
+      relativizeQuestionPaths("why /work/app/src/auth/login.ts rejects", root),
+    ).toBe("why src/auth/login.ts rejects");
+    expect(
+      relativizeQuestionPaths(
+        "see `/work/app/src/a.ts` and /work/app/b/c.md",
+        root,
+      ),
+    ).toBe("see `src/a.ts` and b/c.md");
+  });
+
+  test("a path outside the workspace, or one that only shares the root's prefix, stays", () => {
+    for (const query of [
+      "read /elsewhere/src/a.ts",
+      "read /work/application/src/a.ts",
+      "read /x/work/app/src/a.ts",
+      "read https://example.com/work/app/src/a.ts",
+    ])
+      expect(relativizeQuestionPaths(query, root)).toBe(query);
+  });
+
+  test("backslashes in a path become slashes, a drive letter and root included", () => {
+    expect(
+      relativizeQuestionPaths("why src\\auth\\login.ts rejects", root),
+    ).toBe("why src/auth/login.ts rejects");
+    expect(
+      relativizeQuestionPaths("why .\\src\\a.ts and ..\\b\\c.md", root),
+    ).toBe("why ./src/a.ts and ../b/c.md");
+    expect(
+      relativizeQuestionPaths("C:\\proj\\src\\a.ts decides", "C:\\proj"),
+    ).toBe(
+      process.platform === "win32"
+        ? "src/a.ts decides"
+        : "C:/proj/src/a.ts decides",
+    );
+  });
+
+  test("prose with a backslash, or no path, is left alone", () => {
+    for (const query of [
+      "what does a\\b mean",
+      "no path here",
+      "version 1.2 of a.b",
+    ])
+      expect(relativizeQuestionPaths(query, root)).toBe(query);
+  });
+
+  test("a workspace at the filesystem root has nothing to strip", () => {
+    expect(relativizeQuestionPaths("read /src/a.ts", "/")).toBe(
+      "read /src/a.ts",
+    );
   });
 });

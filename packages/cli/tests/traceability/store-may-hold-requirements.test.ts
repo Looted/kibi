@@ -15,7 +15,10 @@ afterEach(() => {
     rmSync(root, { recursive: true, force: true });
 });
 
-function workspace(hashes?: Record<string, string> | string) {
+function workspace(
+  hashes?: Record<string, string> | string,
+  entityHashes: Record<string, string> = {},
+) {
   const root = mkdtempSync(join(tmpdir(), "kibi-floor-hold-"));
   roots.push(root);
   const storePath = join(root, "store");
@@ -25,7 +28,7 @@ function workspace(hashes?: Record<string, string> | string) {
       join(storePath, "sync-cache.json"),
       typeof hashes === "string"
         ? hashes
-        : JSON.stringify({ version: 2, hashes }),
+        : JSON.stringify({ version: 2, hashes, entityHashes }),
     );
   return {
     root,
@@ -73,6 +76,7 @@ describe("storeMayHoldRequirements", () => {
       JSON.stringify({
         version: 2,
         hashes: { ".kb/requirements/REQ-new.md": "def" },
+        entityHashes: { "REQ-new": "def" },
       }),
     );
     expect(w.ask(["REQ-new"])).toBe(true);
@@ -83,11 +87,24 @@ describe("storeMayHoldRequirements", () => {
     expect(w.ask(["REQ-new"], true)).toBe(true);
   });
 
+  it("keeps a requirement whose document is not named for its id", () => {
+    const w = workspace(
+      { ".kb/requirements/key-expiry.md": "abc" },
+      { "REQ-key-expiry": "def" },
+    );
+    expect(w.ask(["REQ-key-expiry"])).toBe(true);
+    expect(w.ask(["REQ-other"])).toBe(false);
+  });
+
   it("keeps everything when the cache is missing or unreadable", () => {
     expect(workspace().ask(["REQ-new"])).toBe(true);
     expect(workspace("{not json").ask(["REQ-new"])).toBe(true);
     expect(workspace('{"version":2}').ask(["REQ-new"])).toBe(true);
     expect(workspace('{"hashes":[]}').ask(["REQ-new"])).toBe(true);
+    // A cache without entity ids cannot rule out a document named otherwise.
+    expect(
+      workspace('{"hashes":{".kb/requirements/a.md":"x"}}').ask(["REQ-new"]),
+    ).toBe(true);
   });
 });
 

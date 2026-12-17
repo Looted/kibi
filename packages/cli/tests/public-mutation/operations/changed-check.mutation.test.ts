@@ -9,6 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { GitRequired, InputError } from "../../../src/cli-errors.js";
 import {
   type ChangedCheckContent,
   type ChangedGateRun,
@@ -223,9 +224,15 @@ describe("runChangedGate", () => {
     try {
       // Not a git repository, so the changed check refuses it.
       writeFileSync(path.join(root, "a.ts"), "export const a = 1;\n");
-      await expect(runChangedGate(root, ["a.ts"])).rejects.toThrow(
-        /^kibi check --changed printed no result \(exit 1\): .*GIT_REQUIRED.*needs a Git repository/,
+      const refusal = await runChangedGate(root, ["a.ts"]).catch(
+        (error: unknown) => error,
       );
+      expect(refusal).toBeInstanceOf(GitRequired);
+      expect(refusal).toMatchObject({
+        code: "GIT_REQUIRED",
+        retryable: false,
+      });
+      expect((refusal as Error).message).toMatch(/needs a Git repository/);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -239,6 +246,10 @@ describe("createChangedGateRunner", () => {
 const [mode, ...args] = process.argv.slice(2);
 process.stdin.on("data", () => {});
 process.stdin.on("end", () => {
+  if (mode === "git" || mode === "path") {
+    process.stderr.write(mode === "git" ? "Error [GIT_REQUIRED]: needs Git\\nrun kibi check\\n" : "warning\\nError [VALIDATION_FAILED]: nope.ts is not tracked\\n");
+    process.exit(1);
+  }
   process.stderr.write(mode === "long" ? "x".repeat(3000) : "  boom  ");
   if (mode === "silent" || mode === "long") process.exit(3);
   if (mode === "blank") { process.stdout.write("  \\n"); process.exit(0); }
@@ -297,6 +308,31 @@ process.stdin.resume();
           Reflect.deleteProperty(process.env, "KIBI_TELEMETRY");
         else process.env.KIBI_TELEMETRY = previous;
       }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  test("rejects with the refusal code, not retryable, when the child refuses", async () => {
+    dir = mkdtempSync(path.join(tmpdir(), "kibi-changed-runner-"));
+    try {
+      writeFileSync(path.join(dir, "fake.mjs"), FAKE);
+      const git = await runner("git")(dir, undefined).catch((e: unknown) => e);
+      expect(git).toBeInstanceOf(GitRequired);
+      expect(git).toMatchObject({
+        code: "GIT_REQUIRED",
+        detail: "needs Git\nrun kibi check",
+        retryable: false,
+      });
+      const bad = await runner("path")(dir, ["nope.ts"]).catch(
+        (e: unknown) => e,
+      );
+      expect(bad).toBeInstanceOf(InputError);
+      expect(bad).toMatchObject({
+        code: "VALIDATION_FAILED",
+        detail: "nope.ts is not tracked",
+        retryable: false,
+      });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -470,9 +506,7 @@ describe("runChangedGate finds the kibi CLI", () => {
         runChangedGate(path.join(dir, "ws"), ["a.ts"], {
           moduleUrl: pathToFileURL(path.join(dir, "none/a/b/c/x.js")).href,
         }),
-      ).rejects.toThrow(
-        /^kibi check --changed printed no result \(exit 1\): .*GIT_REQUIRED.*needs a Git repository/,
-      );
+      ).rejects.toThrow(/^kibi check --changed needs a Git repository/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

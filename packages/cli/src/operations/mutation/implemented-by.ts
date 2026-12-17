@@ -44,6 +44,11 @@ import {
 import { configurationOnlyNote } from "./config-links.js";
 import { quantityWarnings } from "./quantity-warnings.js";
 import {
+  REASON_PLACEMENT_ISSUE,
+  reasonFieldsMisplacedRefusal,
+  withReasonFieldsMoved,
+} from "./reason-placement.js";
+import {
   SUPERSEDE_REASON_ISSUE,
   carriedReason,
   supersedeReasons,
@@ -649,6 +654,10 @@ async function retryForIssues(
   let retry: Record<string, unknown> | undefined;
   if (issues.some((issue) => issue.rule === RELATIONSHIP_SHAPE_ISSUE.rule)) {
     retry = withRetryRelationships(input as unknown as Record<string, unknown>);
+  } else if (
+    issues.some((issue) => issue.rule === REASON_PLACEMENT_ISSUE.rule)
+  ) {
+    retry = withReasonFieldsMoved(input as unknown as Record<string, unknown>);
   } else if (issues.some((issue) => issue.rule === FIRM_REF_ISSUE.rule)) {
     retry = {
       ...input,
@@ -783,15 +792,19 @@ export async function executeUpsertRequest(
   );
   const input = normalized.input as unknown as UpsertInput;
   const unreachable = unsourcedRelationships(normalized.input);
-  if (unreachable.length > 0) {
-    const error = new KbRejection(
+  // A reason sent inside properties is a placement error, judged on the input
+  // as sent: the corrected input is that input with the field moved.
+  let refusal = reasonFieldsMisplacedRefusal(normalized.input);
+  if (refusal === undefined && unreachable.length > 0)
+    refusal = new KbRejection(
       "VALIDATION_FAILED",
       `Upsert of ${input.id} rejected: ${unreachable.join("; ")}. Send each relationship as {from, to, type}.`,
       [RELATIONSHIP_SHAPE_ISSUE],
     );
+  if (refusal !== undefined) {
     if (input.dryRun === true)
-      return withDryRunRetry(refusedDryRun(error), input, context, deps);
-    throw await withUpsertRetry(error, input, context, deps);
+      return withDryRunRetry(refusedDryRun(refusal), input, context, deps);
+    throw await withUpsertRetry(refusal, input, context, deps);
   }
   const result = await writeUpsertRequest(input, context, deps);
   return normalized.applied.length === 0

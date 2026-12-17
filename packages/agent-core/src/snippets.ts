@@ -17,6 +17,7 @@ export { isCurrentFirmSummary, isRetiredStatus };
 import { chooseAssumptions, describeStillRestedOn } from "./assumption-text.js";
 import { describeCodeChange, describeCodeChangeShort } from "./code-drift.js";
 import { downstreamFirmRequirements } from "./downstream-consumers.js";
+import { extractPatchTexts, parsePatchSections } from "./path-policy.js";
 import { RECORD_REASON_ASK } from "./reason-text.js";
 import type { RequirementHead } from "./requirement-candidates.js";
 
@@ -102,13 +103,193 @@ export function symbolNamesInView(
   return (focused.length > 0 ? focused : symbols).map((symbol) => symbol.title);
 }
 
+/** The file's lines, or undefined when it cannot be read or is too large. */
+function readFocusLines(absolutePath: string): string[] | undefined {
+  try {
+    if (fs.statSync(absolutePath).size > MAX_FOCUS_SCAN_BYTES) return undefined;
+    return fs.readFileSync(absolutePath, "utf8").split(/\r?\n/);
+  } catch {
+    return undefined;
+  }
+}
+
+/** The index where `block` starts in `lines` at or after `from`, or -1. */
+function findBlock(
+  lines: readonly string[],
+  block: readonly string[],
+  from: number,
+): number {
+  const same = (at: number) =>
+    block.every(
+      (line, offset) => lines[at + offset]?.trimEnd() === line.trimEnd(),
+    );
+  for (let at = from; at + block.length <= lines.length; at += 1)
+    if (same(at)) return at;
+  return -1;
+}
+
+/**
+ * The lines of the file an `apply_patch` section changes, found by locating
+ * each hunk's context and removed lines in the file: the removed lines, or,
+ * for lines only added, the context lines either side of the insertion.
+ * Undefined when a hunk cannot be located.
+ */
+function patchSectionFocus(
+  lines: readonly string[],
+  patchLines: readonly string[],
+): LineRange[] | undefined {
+  const hunks: string[][] = [[]];
+  for (const line of patchLines) {
+    if (line.startsWith("@@")) hunks.push([]);
+    else (hunks.at(-1) as string[]).push(line);
+  }
+  const ranges: LineRange[] = [];
+  let cursor = 0;
+  for (const hunk of hunks) {
+    const body = hunk.filter(
+      (line) => line !== "" && line !== "*** End of File",
+    );
+    const old = body
+      .filter((line) => line.startsWith(" ") || line.startsWith("-"))
+      .map((line) => line.slice(1));
+    if (body.length === 0) continue;
+    if (old.length === 0) return undefined;
+    let start = findBlock(lines, old, cursor);
+    if (start < 0) start = findBlock(lines, old, 0);
+    if (start < 0) return undefined;
+    cursor = start + old.length;
+    // Walk the hunk, grouping each run of changed lines with where it lands
+    // in the old text.
+    let position = 0;
+    let removed = 0;
+    let changed = false;
+    const close = () => {
+      if (!changed) return;
+      if (removed > 0) {
+        ranges.push({
+          start: start + position - removed + 1,
+          end: start + position,
+        });
+      } else {
+        // Added lines only: the old lines either side of the insertion.
+        ranges.push({
+          start: start + Math.max(position - 1, 0) + 1,
+          end: start + Math.min(position, old.length - 1) + 1,
+        });
+      }
+      removed = 0;
+      changed = false;
+    };
+    for (const line of body) {
+      if (line.startsWith("-")) {
+        position += 1;
+        removed += 1;
+        changed = true;
+      } else if (line.startsWith("+")) {
+        changed = true;
+      } else {
+        close();
+        position += 1;
+      }
+    }
+    close();
+  }
+  return ranges.length > 0 ? ranges : undefined;
+}
+
+/**
+ * The lines an `apply_patch` call changes in `absolutePath`: its `Update File`
+ * sections for that file (relative paths resolve against `base`, else match
+ * by their trailing path). Undefined for a patch that adds, deletes or moves
+ * the file, or one whose location cannot be found.
+ */
+function patchFocus(
+  absolutePath: string,
+  toolInput: unknown,
+  base: string | undefined,
+): LineRange[] | undefined {
+  const patches = extractPatchTexts(toolInput);
+  if (patches.length === 0) return undefined;
+  const target = path.resolve(absolutePath);
+  const sections = patches.flatMap((patch) => parsePatchSections(patch) ?? []);
+  const own = sections.filter((section) =>
+    base === undefined
+      ? target === path.resolve(section.path) ||
+        target.endsWith(`${path.sep}${path.normalize(section.path)}`)
+      : path.resolve(base, section.path) === target,
+  );
+  if (
+    own.length === 0 ||
+    own.some(
+      (section) =>
+        section.kind !== "Update" ||
+        section.lines.some((line) => line.startsWith("*** Move to:")),
+    )
+  )
+    return undefined;
+  const lines = readFocusLines(absolutePath);
+  if (!lines) return undefined;
+  const ranges: LineRange[] = [];
+  for (const section of own) {
+    const focus = patchSectionFocus(lines, section.lines);
+    if (!focus) return undefined;
+    ranges.push(...focus);
+  }
+  return ranges;
+}
+
+/**
+ * The lines of the file a whole-file `content` write changes: what is left
+ * between the lines the old and new text share at the start and the end.
+ * Undefined when the file cannot be read or the write changes nothing.
+ */
+function writeFocus(
+  absolutePath: string,
+  toolInput: unknown,
+): LineRange[] | undefined {
+  const content = (toolInput as { content?: unknown } | null)?.content;
+  if (typeof content !== "string") return undefined;
+  const before = readFocusLines(absolutePath);
+  if (!before) return undefined;
+  const after = content.split(/\r?\n/);
+  let head = 0;
+  while (
+    head < before.length &&
+    head < after.length &&
+    before[head] === after[head]
+  )
+    head += 1;
+  let tail = 0;
+  while (
+    tail < before.length - head &&
+    tail < after.length - head &&
+    before[before.length - 1 - tail] === after[after.length - 1 - tail]
+  )
+    tail += 1;
+  if (head === before.length && head === after.length) return undefined;
+  const start = head + 1;
+  const end = before.length - tail;
+  // Lines only added: the old lines either side of the insertion.
+  return end >= start
+    ? [{ start, end }]
+    : [
+        {
+          start: Math.max(head, 1),
+          end: Math.min(head + 1, before.length),
+        },
+      ];
+}
+
 /**
  * Lines an edit will replace, located in the current file content from the
- * edit's `old_string`/`oldString` (single edits and `edits` lists).
+ * edit's `old_string`/`oldString` (single edits and `edits` lists), from the
+ * hunks of an `apply_patch` envelope, or from what a whole-file `content`
+ * write changes. `base` is the directory relative patch paths resolve against.
  */
 export function editFocus(
   absolutePath: string,
   toolInput: unknown,
+  base?: string,
 ): LineRange[] | undefined {
   // Reading a field of a primitive yields undefined; only null and
   // undefined need replacing before fields are read.
@@ -133,7 +314,11 @@ export function editFocus(
   // rationale: without needles the scan below finds nothing either; the
   // early return only saves reading the file.
   // Stryker disable next-line ConditionalExpression
-  if (usable.length === 0) return undefined;
+  if (usable.length === 0)
+    return (
+      patchFocus(absolutePath, toolInput, base) ??
+      writeFocus(absolutePath, toolInput)
+    );
 
   let content: string;
   try {

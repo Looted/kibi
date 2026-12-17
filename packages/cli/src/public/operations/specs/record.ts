@@ -32,7 +32,8 @@ export const recordSpec = {
       restsOn: {
         type: "array",
         items: { type: "string" },
-        description: "Assumptions as said; [] clears.",
+        description:
+          "Assumptions as said. The replaced rule's stay unless quote ends them.",
       },
       supersedes: {
         type: "array",

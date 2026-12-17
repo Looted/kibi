@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -6,6 +6,9 @@ import { engineStopCommand } from "../../../src/commands/engine.js";
 import { initCommand } from "../../../src/commands/init.js";
 import { syncCommand } from "../../../src/commands/sync.js";
 import { writePendingSourceReceipt } from "../../../src/operations/mutation/source-authoring.js";
+import { executeSearch } from "../../../src/public/operations/discovery-executors.js";
+import { nodeFilesystem } from "../../../src/public/operations/node-ports.js";
+import type { OperationContext } from "../../../src/public/operations/runtime-types.js";
 import {
   collectSourceQuarantineViolations,
   currentQuarantine,
@@ -14,6 +17,7 @@ import {
   quarantinedEntityIds,
   recordedQuarantine,
 } from "../../../src/public/operations/source-quarantine.js";
+import { resolveReadBranchAttachment } from "../../../src/utils/branch-resolver.js";
 import {
   createGitWorkspace,
   git,
@@ -80,6 +84,95 @@ async function quarantinedWorkspace(): Promise<string> {
   await syncCommand({ workspaceRoot: root, quiet: true });
   return root;
 }
+
+/** A search over the workspace's own sources, with its branch store attached. */
+async function search(root: string, query: string) {
+  const attachment = resolveReadBranchAttachment(root);
+  if ("error" in attachment) throw new Error(attachment.error);
+  const result = await executeSearch({ query }, {
+    workspaceRoot: root,
+    signal: new AbortController().signal,
+    clock: () => new Date("2026-12-16T00:00:00Z"),
+    fs: nodeFilesystem,
+    branchAttachment: attachment,
+    prolog: {
+      // The store holds the entity as it last compiled.
+      query: async () => ({ success: true, bindings: { Present: "[]" } }),
+      nextSolution: async () => null,
+      save: async () => ({ success: true, bindings: {} }),
+      searchEntities: async () => ({ entities: [], count: 0 }),
+    },
+  } as unknown as OperationContext);
+  return result.structuredContent as unknown as {
+    notes?: string[];
+    meta?: {
+      staleReasons: Array<{
+        code: string;
+        path: string;
+        entityIds?: string[];
+      }>;
+    };
+    results: Array<{ entity: { id: string } }>;
+  };
+}
+
+describe("kb_search over a quarantined source", () => {
+  test("still finds the requirement, names the quarantined source and gives its fix rather than kibi sync", async () => {
+    const root = await quarantinedWorkspace();
+    const found = await search(root, "remain independently testable");
+    expect(found.results.map((row) => row.entity.id)).toContain("REQ-BAD");
+    const bad = found.notes?.find((entry) => entry.startsWith("REQ-BAD"));
+    expect(bad).toContain(
+      "comes from .kb/requirements/REQ-BAD.md, a quarantined source",
+    );
+    expect(bad).toContain("Run 'kibi migrate --yes'");
+    const inventory = found.notes?.find((entry) => entry.startsWith("REQ-NEW"));
+    expect(inventory).toContain("Run 'kibi migrate'");
+    // No note sends the person to a sync that cannot lift the quarantine.
+    expect(found.notes?.join(" ")).not.toContain("Run `kibi sync`");
+    expect(found.meta?.staleReasons.map(({ code }) => code)).toContain(
+      "source_extraction_failed",
+    );
+  }, 120_000);
+});
+
+describe("an authored file Git does not track", () => {
+  test("sync names it, and search says to stage it instead of syncing again", async () => {
+    restores.push(isolateKibiEnv());
+    const root = createGitWorkspace();
+    roots.push(root);
+    await withCwd(root, () => initCommand({}));
+    write(root, ".kb/requirements/REQ-OLD.md", requirement("REQ-OLD"));
+    git(root, "add .kb");
+    git(root, "commit --no-verify -m base");
+    await syncCommand({ workspaceRoot: root, quiet: true });
+    write(root, ".kb/requirements/REQ-HAND.md", requirement("REQ-HAND"));
+    const warn = spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      await syncCommand({ workspaceRoot: root, quiet: true });
+      expect(warn.mock.calls.map(([line]) => String(line))).toContain(
+        "Note: .kb/requirements/REQ-HAND.md is not tracked by Git and no pending-source receipt covers it, so sync ignores it and what it declares is missing from the KB. Run `git add .kb/requirements/REQ-HAND.md` (staging is enough), then kibi sync.",
+      );
+    } finally {
+      warn.mockRestore();
+    }
+    const found = await search(root, "remain independently testable");
+    expect(found.meta?.staleReasons).toContainEqual({
+      code: "untracked_authored_source",
+      path: ".kb/requirements/REQ-HAND.md",
+      entityIds: [],
+    });
+    // The stub store holds nothing, so REQ-OLD is unindexed; REQ-HAND is
+    // already reported by its untracked file.
+    expect(
+      found.meta?.staleReasons.filter(
+        ({ code, path: source }) =>
+          code === "unindexed_corpus_entity" &&
+          source === ".kb/requirements/REQ-HAND.md",
+      ),
+    ).toEqual([]);
+  }, 120_000);
+});
 
 describe("source-quarantined", () => {
   test("every quarantined source is one blocking finding with its code and fix", async () => {

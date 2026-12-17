@@ -20,6 +20,7 @@ import {
   RELEASE_MANIFEST_PATH,
   type ReleaseManifest,
   type RepoIo,
+  SHALLOW_CLONE_MESSAGE,
   buildDraftNotes,
   changesetReleaseProblems,
   checkRelease,
@@ -359,6 +360,38 @@ describe("fsRepo isPublished", () => {
     }
   });
 
+  test("tells a shallow clone from a full one", () => {
+    const source = mkdtempSync(join(tmpdir(), "kibi-release-full-"));
+    const shallow = mkdtempSync(join(tmpdir(), "kibi-release-shallow-"));
+    try {
+      git(source, "init", "-q");
+      for (const message of ["one", "two"])
+        git(
+          source,
+          "-c",
+          "user.name=t",
+          "-c",
+          "user.email=t@example.com",
+          "-c",
+          "commit.gpgsign=false",
+          "commit",
+          "-q",
+          "--allow-empty",
+          "-m",
+          message,
+        );
+      expect(fsRepo(source).isShallow?.()).toBe(false);
+      rmSync(shallow, { recursive: true, force: true });
+      git(tmpdir(), "clone", "-q", "--depth", "1", `file://${source}`, shallow);
+      expect(fsRepo(shallow).isShallow?.()).toBe(true);
+      // Where git cannot answer there is nothing to refuse.
+      expect(fsRepo(join(source, "missing")).isShallow?.()).toBe(false);
+    } finally {
+      rmSync(source, { recursive: true, force: true });
+      rmSync(shallow, { recursive: true, force: true });
+    }
+  });
+
   test("fails loudly when git cannot answer", () => {
     const dir = mkdtempSync(join(tmpdir(), "kibi-release-nogit-"));
     try {
@@ -553,6 +586,24 @@ describe("main", () => {
     expect(run(["notes"], bumped).out).toStartWith(
       "## New\n\n- **Thing.** Works.\n\nKibi 2026.11.1 (",
     );
+  });
+
+  test("prepare stops at a shallow clone, before changeset version can loop on it", () => {
+    const repo = {
+      ...memoryRepo(
+        {},
+        { ...released(manifest()), ".changeset/f.md": changeset("new") },
+      ),
+      isShallow: () => true,
+    };
+    const result = run(["prepare"], repo);
+    expect(result.code).toBe(1);
+    expect(result.err).toBe(SHALLOW_CLONE_MESSAGE);
+    expect(result.err).toContain("git fetch --unshallow --tags");
+    // Nothing was written: the carrier changeset and the draft are absent.
+    expect(repo.files.has(".changeset/kibi-release-manifest.md")).toBe(false);
+    const full = { ...repo, isShallow: () => false };
+    expect(run(["prepare"], full).code).toBe(0);
   });
 
   test("draft-notes prints the draft, or the problems that stop it", () => {

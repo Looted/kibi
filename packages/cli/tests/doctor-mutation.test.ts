@@ -762,7 +762,7 @@ describe("doctor report", () => {
     const result = await report();
     expect(result.checks.map((entry) => entry.name)).toStrictEqual([
       "Kibi release",
-      "Host plugins",
+      "OpenCode plugin",
       "Kibi updates",
       "SWI-Prolog",
       ".kb/ directory",
@@ -906,7 +906,7 @@ describe("doctor report", () => {
     expect(logs).toStrictEqual([
       "Kibi Environment Diagnostics\n",
       "✓ Kibi release: Kibi 2026.1 (KB schema 3, protocol p1, api1)",
-      "✓ Host plugins: No OpenCode plugin install found",
+      "✓ OpenCode plugin: No install found (the plugins of the other hosts are not version-checked)",
       "! Kibi updates: Update available",
       "  → Run: upgrade",
       "✓ SWI-Prolog: Version 9.2.0 from the bundled build at /opt/swipl; required libraries load",
@@ -1308,6 +1308,20 @@ describe("merge driver check", () => {
       remediation: "Run: setup",
     });
     expect(s.mergeSetup).toHaveBeenCalledWith(cwd, ["a", "b"]);
+  });
+
+  test("report a configured driver whose command does not run as a conflict on every merge", async () => {
+    s.gaps.mockReturnValue([mergeDriver.MERGE_DRIVER_BROKEN_GAP]);
+    expect(await check("Manifest merge driver")).toStrictEqual({
+      name: "Manifest merge driver",
+      passed: true,
+      warning: true,
+      message: `${mergeDriver.MERGE_DRIVER_BROKEN_GAP}. Every merge of .kb/symbols.yaml reports a conflict.`,
+      remediation: "Run: setup",
+    });
+    expect(s.mergeSetup).toHaveBeenCalledWith(cwd, [
+      mergeDriver.MERGE_DRIVER_BROKEN_GAP,
+    ]);
   });
 });
 

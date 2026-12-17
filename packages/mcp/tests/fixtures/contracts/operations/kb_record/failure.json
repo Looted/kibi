@@ -50,7 +50,7 @@
           "type": "string"
         },
         "restsOn": {
-          "description": "Assumptions as said; [] clears.",
+          "description": "Assumptions as said. The replaced rule's stay unless quote ends them.",
           "items": {
             "type": "string"
           },

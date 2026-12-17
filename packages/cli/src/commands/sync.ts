@@ -163,6 +163,7 @@ import {
 import {
   adoptUpsertOnlySymbolManifest,
   findUntrackedDocumentMatches,
+  untrackedAuthoredSourceReasons,
 } from "./sync/untracked-targets.js";
 
 export { SyncError };
@@ -723,6 +724,17 @@ export async function syncCommand(
     }
   };
 
+  /**
+   * Say which authored files Git does not track: sync compiles tracked
+   * sources only, so a hand-written untracked file is otherwise ignored
+   * without a word.
+   */
+  const reportUntracked = (): void => {
+    for (const reason of untrackedAuthoredSourceReasons(workspaceRoot)) {
+      console.warn(`Note: ${reason.detail} ${reason.remediation}`);
+    }
+  };
+
   /** The result of a sync that published nothing. */
   const unpublished = (branch: string, success: boolean): SyncResult =>
     withOptionalCommit(
@@ -789,7 +801,7 @@ export async function syncCommand(
 
     if (branchResult.migrationRequired && !validateOnly) {
       throw new SyncError(
-        `Sync blocked: KB is attached through legacy branch storage for '${branchResult.gitBranch}'. Run 'kibi branch migrate --from ${branchResult.kbBranch} --to ${branchResult.gitBranch} --apply' first.`,
+        `Sync blocked: KB is attached through legacy branch storage for '${branchResult.gitBranch}'. Run 'kibi branch migrate --from ${branchResult.kbBranch} --to ${branchResult.gitBranch}' to preview it, then add '--apply --approval-hash <hash>' first.`,
         "LEGACY_BRANCH_STORAGE",
       );
     }
@@ -1019,6 +1031,7 @@ export async function syncCommand(
     ) {
       await checkpointNoopSync(workspaceRoot, currentBranch);
       info("✓ Imported 0 entities, 0 relationships (no changes)");
+      reportUntracked();
       return unpublished(currentBranch, true);
     }
 
@@ -1512,6 +1525,7 @@ export async function syncCommand(
 
       info("✓ Imported 0 entities, 0 relationships (no changes)");
       reportQuarantine();
+      reportUntracked();
       return unpublished(currentBranch, true);
     }
 
@@ -1723,6 +1737,7 @@ export async function syncCommand(
         );
         info(formatSyncSummary(summary));
         reportQuarantine();
+        reportUntracked();
         return { ...summary, exitCode: 0 };
       } finally {
         await engine.terminate();
@@ -1944,6 +1959,7 @@ export async function syncCommand(
 
     info(formatSyncSummary(summary));
     reportQuarantine();
+    reportUntracked();
     return { ...summary, exitCode: 0 };
   } catch (error) {
     operationFailure = { error };

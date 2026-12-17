@@ -341,7 +341,7 @@ describe("initCommand repository checks", () => {
     );
     expect(await initCommand({})).toStrictEqual({ exitCode: 1 });
     expect(errorLines()).toStrictEqual([
-      "Error: KB is attached through legacy branch storage for 'feat'. Run 'kibi branch migrate --from old --to feat --apply' first.",
+      "Error: KB is attached through legacy branch storage for 'feat'. Run 'kibi branch migrate --from old --to feat' to preview it, then add '--apply --approval-hash <hash>' first.",
     ]);
   });
 });

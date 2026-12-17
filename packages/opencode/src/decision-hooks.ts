@@ -354,7 +354,7 @@ export function createDecisionHooks(
       const settled = settledFirmRequirements(session);
       for (const relative of relatives) {
         const absolute = path.join(workspaceRoot, relative);
-        const focus = tool === "edit" ? editFocus(absolute, args) : undefined;
+        const focus = editFocus(absolute, args, workspaceRoot);
         const { ids, symbol, targets } = firmRequirementsTouched({
           symbols: index.files[relative] ?? [],
           focus,
@@ -402,7 +402,9 @@ export function createDecisionHooks(
       const kbCall = extractKbMcpToolCall(kibiToolName(tool) ?? tool, args);
       const kbOperation =
         kbCall?.toolName ??
-        (tool === "bash" ? hostKbOperation("Bash", args) : undefined);
+        (tool === "bash" || tool === "shell"
+          ? hostKbOperation("Bash", args)
+          : undefined);
       if (kbOperation === "kb_upsert") {
         markDecisionFlag(session, "kb-recorded");
         if (isRequirementUpsert(args)) {

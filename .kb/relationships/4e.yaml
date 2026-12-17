@@ -363,3 +363,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b48f243b2903
+  - type: assumes
+    from: SCEN-supersede-firm-needs-human-words
+    to: FACT-PROP-9FE52E46701E768F
+    created_at: 2026-12-17T01:57:06.965Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-448a6930355c

@@ -545,3 +545,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bbe0c3761892
+  - type: assumes
+    from: SCEN-NEG-why-section-kept-as-written
+    to: FACT-NEG-why-section-kept-as-written
+    created_at: 2026-12-17T01:57:16.176Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0ca46cabdec4
+  - type: assumes
+    from: SCEN-search-quarantined-source-visible
+    to: FACT-search-quarantined-source-visible
+    created_at: 2026-12-17T02:00:27.776Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-059ee616837e

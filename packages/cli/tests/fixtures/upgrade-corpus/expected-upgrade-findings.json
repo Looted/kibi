@@ -1,1 +1,14 @@
-{}
+{
+  "2.44.0/staged-new": [
+    {
+      "finding": "claim-subject-missing REQ-audit-log",
+      "reason": "The old CLI wrote this requirement with prose only and no inventory. A requirement sync has not seen before needs one, so migrate derives it from the prose, as kb_upsert does; the claim is normative with no grounding, and no subject can be derived from prose, so kibi check asks for one. kibi migrate lists the review action that approves a suggested subject, and the migrate summary names it."
+    }
+  ],
+  "2.44.0/untracked-new": [
+    {
+      "finding": "claim-subject-missing REQ-audit-log",
+      "reason": "The old CLI wrote this requirement with prose only and no inventory. A requirement sync has not seen before needs one, so migrate derives it from the prose, as kb_upsert does; the claim is normative with no grounding, and no subject can be derived from prose, so kibi check asks for one. kibi migrate lists the review action that approves a suggested subject, and the migrate summary names it."
+    }
+  ]
+}

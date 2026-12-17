@@ -28,6 +28,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { KbRejection } from "../../cli-errors.js";
+import { effectiveFirmness } from "../../decision-firmness.js";
 import { loadEntities } from "../../public/operations/discovery-entities.js";
 import { executeStatus } from "../../public/operations/discovery-executors.js";
 import type { OperationContext } from "../../public/operations/runtime-types.js";
@@ -39,6 +40,7 @@ import { preflightRelationshipRemovals } from "../mutation/delete.js";
 import { recordTitle } from "../mutation/record.js";
 import {
   carriedReason,
+  droppedReasonNote,
   supersedeReasons,
 } from "../mutation/supersede-reason.js";
 import type { UpsertInput } from "../mutation/types.js";
@@ -78,6 +80,7 @@ export type SupersedePlannedFact = Readonly<{
   id: string;
   properties: Readonly<Record<string, unknown>>;
   relationships?: readonly Readonly<Record<string, unknown>>[];
+  document?: UpsertInput["document"];
 }>;
 
 export type SupersedeInput = Readonly<{
@@ -272,6 +275,72 @@ type TestStep = {
 };
 
 /**
+ * A firm rule is the person's: replacing it, or giving its replacement firm
+ * firmness, needs the person's words as a human origin with a ref, whatever
+ * firmness the call sends. Throws the refusal when they are missing.
+ */
+export function refuseFirmWithoutHumanWords(input: {
+  from: string;
+  to: string;
+  oldFirmness: string | undefined;
+  firmness: string;
+  origin: { kind: string; ref?: string };
+}): void {
+  const { from, to, oldFirmness, firmness, origin } = input;
+  if (
+    (oldFirmness === "firm" || firmness === "firm") &&
+    (origin.kind !== "human" || !origin.ref)
+  )
+    throw refuse(
+      oldFirmness === "firm"
+        ? `kb_supersede: ${from} is firm, a rule the person set, so replacing it needs the person's words: send origin {"kind":"human","ref":"<their words>"}. Only the person can change a firm rule.`
+        : `kb_supersede: ${to} is firm, a rule the person set, so it needs the person's words: send origin {"kind":"human","ref":"<their words>"}. Only the person can change a firm rule.`,
+      "firm_without_human_words",
+    );
+}
+
+/**
+ * The reason the replacement records: the caller's own, with the reason of
+ * the requirement it replaces carried after it, unless the person's words
+ * drop it (`dropsReason`). Says which in `notes`; refuses a reason that
+ * neither carries nor drops what was recorded.
+ */
+export async function carryReplacedReason(args: {
+  input: SupersedeInput;
+  origin: Record<string, unknown>;
+  notes: string[];
+  prolog: NonNullable<OperationContext["prolog"]>;
+  workspaceRoot: string;
+}): Promise<string> {
+  const { input, origin, notes, prolog, workspaceRoot: root } = args;
+  const { from, to } = input;
+  const reasons = await supersedeReasons(
+    {
+      type: "req",
+      id: to,
+      properties: { origin },
+      why: input.why,
+      relationships: [{ type: "supersedes", from: to, to: from }],
+      ...(input.dropsReason === undefined
+        ? {}
+        : { dropsReason: input.dropsReason }),
+    } as UpsertInput,
+    { prolog, workspaceRoot: root },
+  );
+  const why =
+    reasons.gaps.length > 0
+      ? carriedReason(input.why, reasons.gaps)
+      : input.why;
+  if (reasons.gaps.length > 0)
+    notes.push(
+      `The reason of ${reasons.gaps.map((gap) => gap.id).join(", ")} is carried onto ${to}'s reason: a replaced decision does not end why it was made.`,
+    );
+  if (reasons.dropped.length > 0)
+    notes.push(droppedReasonNote(to, reasons.dropped, text(input.dropsReason)));
+  return why;
+}
+
+/**
  * Build the supersede plan for `input` against the workspace and the store.
  * Throws a refusal for an input no plan can honour (the old requirement is
  * closed or superseded, the new id exists, a firm rule has no human words);
@@ -320,7 +389,10 @@ export async function buildSupersedePlan(
       `kb_supersede: ${to} already exists; pick a fresh id for the new requirement.`,
       "to_exists",
     );
-  const firmness = input.firmness ?? (text(old.firmness) || "default");
+  // A firm rule is the person's: replacing it, or lowering its firmness in
+  // the replacement, needs their words whatever firmness the call sends.
+  const oldFirmness = effectiveFirmness("req", old.firmness, old.origin);
+  const firmness = input.firmness ?? oldFirmness ?? "default";
   const origin = {
     kind: input.origin.kind,
     ...(text(input.origin.ref) !== "" ? { ref: text(input.origin.ref) } : {}),
@@ -328,11 +400,7 @@ export async function buildSupersedePlan(
       ? { approved_by: input.origin.approved_by }
       : {}),
   };
-  if (firmness === "firm" && (origin.kind !== "human" || !origin.ref))
-    throw refuse(
-      `kb_supersede: ${to} is firm (${from} is firm), a rule the person set, so it needs the person's words: send origin {"kind":"human","ref":"<their words>"}. Only the person can change a firm rule.`,
-      "firm_without_human_words",
-    );
+  refuseFirmWithoutHumanWords({ from, to, oldFirmness, firmness, origin });
 
   const inventory = inventoryRequirementReferences(root, from);
   const edges = allEdgesOf(inventory);
@@ -389,6 +457,7 @@ export async function buildSupersedePlan(
       id: planned.id,
       properties: planned.properties,
       relationships: planned.relationships ?? [],
+      ...(planned.document === undefined ? {} : { document: planned.document }),
     });
     const linkType = factLinkType(planned.properties as Entity);
     if (linkType !== undefined)
@@ -541,27 +610,13 @@ export async function buildSupersedePlan(
   }
 
   // The new requirement, with the reason, the origin and what it rests on.
-  const reasons = await supersedeReasons(
-    {
-      type: "req",
-      id: to,
-      properties: {},
-      why: input.why,
-      relationships: [{ type: "supersedes", from: to, to: from }],
-      ...(input.dropsReason === undefined
-        ? {}
-        : { dropsReason: input.dropsReason }),
-    } as UpsertInput,
-    { prolog, workspaceRoot: root },
-  );
-  const why =
-    reasons.gaps.length > 0
-      ? carriedReason(input.why, reasons.gaps)
-      : input.why;
-  if (reasons.gaps.length > 0)
-    notes.push(
-      `The reason of ${reasons.gaps.map((gap) => gap.id).join(", ")} is carried onto ${to}'s reason: a replaced decision does not end why it was made.`,
-    );
+  const why = await carryReplacedReason({
+    input,
+    origin,
+    notes,
+    prolog,
+    workspaceRoot: root,
+  });
   const statementBody = `${input.statement.trim()}\n\n## Why this changed\n\n${why.trim()}\n`;
   let newRequirement: UpsertInput = {
     type: "req",

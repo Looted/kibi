@@ -44,7 +44,7 @@ interface ToolConfig {
  * reaches them through kb_skills, kb_model and kb_upsert dryRun so hosts
  * load fewer tool definitions.
  */
-const MCP_TOOL_ORDER = [
+export const MCP_TOOL_ORDER = [
   "kb_query",
   "kb_search",
   "kb_status",

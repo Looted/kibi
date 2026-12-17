@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import type { ExtractionResult } from "../../src/extractors/markdown.js";
-import { collectIntroducedEntityContextViolations } from "../../src/traceability/staged-entity-context.js";
+import {
+  collectIntroducedEntityContextViolations,
+  collectStagedSupersedesReasonViolations,
+} from "../../src/traceability/staged-entity-context.js";
 
 type Tree = Record<string, string>;
 
@@ -171,5 +174,102 @@ describe("collectIntroducedEntityContextViolations", () => {
     expect(ids({}, head, [BARE], knowledge("relates_to"))).toStrictEqual([
       "entity-context-missing:TEST-bare",
     ]);
+  });
+});
+
+describe("collectStagedSupersedesReasonViolations", () => {
+  const NEW = ".kb/requirements/REQ-new.md";
+  const WHY =
+    "## Why this changed\n\nFinance lowered the cap after the fraud review showed five a day was still too many for the audit team.";
+  const req = (id: string, body: string) =>
+    `---\nid: ${id}\ntitle: Refund cap\ntype: req\nstatus: open\n---\nA customer must not be sent more than three refunds per day.\n\n${body}\n`;
+  const supersedes = (to = "REQ-old", from = "REQ-new") =>
+    [
+      {
+        entity: { id: from },
+        relationships: [{ type: "supersedes", from, to }],
+      },
+    ] as unknown as ExtractionResult[];
+  const found = (
+    head: Tree,
+    knowledge: readonly ExtractionResult[] = supersedes(),
+    paths: string[] = [NEW],
+  ) =>
+    collectStagedSupersedesReasonViolations(
+      reader({}, head).snapshot,
+      paths,
+      knowledge,
+    ).map((violation) => `${violation.rule}:${violation.entityId}`);
+  const at = (schemaVersion: unknown, acknowledged?: unknown) =>
+    JSON.stringify({
+      schemaVersion,
+      supersedesReasonAcknowledged: acknowledged,
+    });
+
+  test("blocks a staged requirement that supersedes another without a Why this changed section", () => {
+    expect(
+      found({
+        [NEW]: req("REQ-new", "## Why\n\nFinance lowered the cap."),
+        ".kb/manifest.json": at(21),
+      }),
+    ).toStrictEqual(["supersedes-reason-missing:REQ-new"]);
+  });
+
+  test("passes one that explains itself, or that supersedes nothing", () => {
+    const head = {
+      [NEW]: req("REQ-new", WHY),
+      ".kb/manifest.json": at(21),
+    };
+    expect(found(head)).toStrictEqual([]);
+    expect(
+      found(
+        {
+          [NEW]: req("REQ-new", "## Why\n\nShort."),
+          ".kb/manifest.json": at(21),
+        },
+        [],
+      ),
+    ).toStrictEqual([]);
+  });
+
+  test("honours the edges the schema 9 migration acknowledged", () => {
+    const head = (acknowledged: unknown) => ({
+      [NEW]: req("REQ-new", "## Why\n\nShort."),
+      ".kb/manifest.json": at(21, acknowledged),
+    });
+    expect(found(head(["REQ-new -> REQ-old"]))).toStrictEqual([]);
+    expect(found(head("REQ-new -> REQ-old"))).toStrictEqual([
+      "supersedes-reason-missing:REQ-new",
+    ]);
+  });
+
+  test("judges nothing before schema 9, without a readable manifest or for other types", () => {
+    const body = { [NEW]: req("REQ-new", "## Why\n\nShort.") };
+    expect(found({ ...body, ".kb/manifest.json": at(8) })).toStrictEqual([]);
+    expect(found({ ...body, ".kb/manifest.json": at("21") })).toStrictEqual([]);
+    expect(found({ ...body, ".kb/manifest.json": "{oops" })).toStrictEqual([]);
+    expect(found(body)).toStrictEqual([]);
+    expect(
+      found(
+        {
+          [BARE]: entity("TEST-bare", "test"),
+          ".kb/manifest.json": at(21),
+        },
+        supersedes("REQ-old", "TEST-bare"),
+        [BARE, ".kb/tests/missing.md"],
+      ),
+    ).toStrictEqual([]);
+  });
+
+  test("a requirement that something else supersedes is not current, so it is not judged", () => {
+    expect(
+      found(
+        {
+          [NEW]: req("REQ-new", "## Why\n\nShort."),
+          ".kb/manifest.json": at(21),
+        },
+        [...supersedes(), ...supersedes("REQ-new", "REQ-newer")],
+      ),
+    ).toStrictEqual([]);
   });
 });

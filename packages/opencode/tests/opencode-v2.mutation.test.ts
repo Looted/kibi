@@ -104,6 +104,13 @@ function captureErrors(): unknown[] {
   return bodies;
 }
 
+/** The one-time note of what this v2 context lacks is not under test here. */
+function withoutCapabilityNotice(bodies: unknown[]): unknown[] {
+  return bodies.filter(
+    (body) => (body as { domain?: string }).domain !== "v2-capabilities",
+  );
+}
+
 const registration = { dispose: () => {} };
 
 describe("extractPatchFileOperations", () => {
@@ -262,7 +269,7 @@ describe("createV2Setup", () => {
       event: async () => {},
     }))(context);
     expect(names).toEqual(["context", "execute.after"]);
-    expect(bodies).toEqual([]);
+    expect(withoutCapabilityNotice(bodies)).toEqual([]);
   });
 
   test("missing domains are skipped quietly and leave nothing to clean up", async () => {
@@ -276,7 +283,7 @@ describe("createV2Setup", () => {
       },
     }))({ location: { directory: "/repo" } });
     await cleanup();
-    expect(bodies).toEqual([]);
+    expect(withoutCapabilityNotice(bodies)).toEqual([]);
   });
 
   test("a failing registration names its domain", async () => {
@@ -295,7 +302,7 @@ describe("createV2Setup", () => {
       tool: { hook: fail },
       command: { transform: fail },
     });
-    expect(bodies).toEqual([
+    expect(withoutCapabilityNotice(bodies)).toEqual([
       {
         service: "kibi-opencode",
         level: "error",
@@ -360,7 +367,7 @@ describe("createV2Setup", () => {
       },
     });
     await callback?.({ sessionID: "s", tool: "x", status: "error", input: {} });
-    expect(bodies).toEqual([
+    expect(withoutCapabilityNotice(bodies)).toEqual([
       {
         service: "kibi-opencode",
         level: "error",
@@ -397,7 +404,7 @@ describe("createV2Setup", () => {
         input: {},
       });
       expect(calls).toEqual([only]);
-      expect(bodies).toEqual([]);
+      expect(withoutCapabilityNotice(bodies)).toEqual([]);
     },
   );
 });

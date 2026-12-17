@@ -342,7 +342,9 @@ describe("stagedFirmEditGateOptions finds plain-comment-only edits", () => {
       BASE,
       "src/a.ts",
     );
-    expect([...(gate.plainCommentOnly ?? [])].map((s) => s.name)).toEqual(["a"]);
+    expect([...(gate.plainCommentOnly ?? [])].map((s) => s.name)).toEqual([
+      "a",
+    ]);
     const code = await options(
       BASE.replace("return 1", "return 3"),
       BASE,
@@ -393,5 +395,60 @@ describe("stagedFirmEditGateOptions finds plain-comment-only edits", () => {
     );
     expect(loud.plainCommentOnlyRecords).toEqual([]);
     expect(loud.removedSymbols).toHaveLength(1);
+  });
+});
+
+describe("stagedFirmEditGateOptions counts a removed decorator or documentation comment", () => {
+  const before = [
+    "export class C {",
+    "  @Roles('admin')",
+    "  remove() {",
+    "    return 1;",
+    "  }",
+    "}",
+  ].join("\n");
+  const after = before.replace("  @Roles('admin')\n", "");
+  const member = (startLine: number, endLine: number): ExtractedSymbol => ({
+    ...symbol("C.remove", startLine, endLine),
+    hunkRanges: [],
+  });
+  const points = async (diffText: string, baseStart: number) =>
+    (
+      await stagedFirmEditGateOptions({
+        sourceFiles: [
+          {
+            path: "src/c.ts",
+            status: "M",
+            hunkRanges: [],
+            content: after,
+            diffText,
+          },
+        ] as StagedFile[],
+        // The declaration now starts at line 2; before it started at line 2
+        // with the decorator, so `remove()` was line 3.
+        extractAll: async () => [member(2, 4)],
+        extractBase: async () => [
+          { ...member(baseStart, 5), name: "C.remove" },
+        ],
+        changedPaths: new Set(["src/c.ts"]),
+        knowledge: [],
+        readBaseKnowledge: () => [],
+        readChanged: () => after,
+        readBase: () => before,
+        readContent: () => after,
+        readReceipt: () => undefined,
+        hasUnstagedChanges: () => false,
+      })
+    ).deletedAfterByFile?.get("src/c.ts");
+
+  test("lines removed from the top of a declaration count as inside it", async () => {
+    // The decorator (old line 2) was removed after new line 1.
+    expect(await points("@@ -2 +1,0 @@", 2)).toEqual([1, 2]);
+  });
+
+  test("lines removed above a declaration, outside its old span, do not", async () => {
+    expect(await points("@@ -1 +1,0 @@", 2)).toEqual([1]);
+    // No declaration starts right after the removal.
+    expect(await points("@@ -4 +3,0 @@", 2)).toEqual([3]);
   });
 });

@@ -1624,7 +1624,7 @@ export function assertLegacyAttachmentMigrates(
   )
     return;
   throw new Error(
-    `Legacy branch attachment requires explicit migration before 'kb_apply_plan'; approve the plan's ${LEGACY_BRANCH_STORAGE} action from kb_status, or run kibi branch migrate --from ${attachment.kbBranch} --to ${attachment.gitBranch} --apply`,
+    `Legacy branch attachment requires explicit migration before 'kb_apply_plan'; approve the plan's ${LEGACY_BRANCH_STORAGE} action from kb_status, or run kibi branch migrate --from ${attachment.kbBranch} --to ${attachment.gitBranch} to preview it, then add --apply --approval-hash <hash>`,
   );
 }
 

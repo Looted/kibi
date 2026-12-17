@@ -6,7 +6,8 @@
       "test",
       "--timeout",
       "600000",
-      "./packages/cli/tests/consumer/staged-entity-context.test.ts"
+      "./packages/cli/tests/consumer/staged-entity-context.test.ts",
+      "./packages/cli/tests/traceability/staged-entity-context.test.ts"
     ]
   ]
 }

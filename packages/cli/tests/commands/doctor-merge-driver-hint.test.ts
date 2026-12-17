@@ -94,6 +94,14 @@ describe("doctor merge driver remediation", () => {
         "merge.kibi.driver",
         "pnpm exec kibi merge-driver %O %A %B",
       );
+      // The project has no kibi to run, so the driver would fail every merge.
+      const [broken, brokenFix] = mergeDriverLines();
+      expect(broken).toContain(
+        "merge.kibi.driver names a kibi command that does not run",
+      );
+      expect(brokenFix).toContain("git config --unset merge.kibi.driver");
+
+      vcs(root, "config", "merge.kibi.driver", "my-driver %O %A %B");
       expect(mergeDriverLines()[0]).toContain(
         "Manifest merge driver: Configured",
       );

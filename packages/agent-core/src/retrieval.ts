@@ -980,8 +980,11 @@ function cardHeadLine(card: DecisionCard): string {
         : "";
   const head = `${card.id}${card.firm ? " [firm]" : ""}${statusTag ? ` [${statusTag}]` : ""}: ${card.title}`;
   const statement = card.statement.trim();
+  // A statement the title already says shows once, with or without the
+  // closing period the title lacks.
   const hasStatement =
-    statement !== "" && !card.title.includes(statement.slice(0, 40));
+    statement !== "" &&
+    !card.title.includes(statement.replace(/[\s.!?;:,]+$/, "").slice(0, 40));
   const evidence = card.evidence[0];
   let suffix = "";
   if (evidence) suffix += ` (${evidence})`;

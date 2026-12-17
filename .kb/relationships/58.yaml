@@ -339,3 +339,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-52cbf21be1ea
+  - type: assumes
+    from: SCEN-migrate-derives-inventories-new-requirements
+    to: FACT-migrate-derives-inventories-new-requirements
+    created_at: 2026-12-17T02:01:33.869Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ea3e5c147216

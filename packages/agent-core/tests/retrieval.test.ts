@@ -506,6 +506,19 @@ describe("formatCardLine", () => {
         folded: [],
       }),
     ).toBe("REQ-x: Tags are capped");
+    // The title lacks the statement's closing period; the text is still once.
+    expect(
+      formatCardLine({
+        ...base,
+        firm: false,
+        statement: "Tags are capped.",
+        evidence: [],
+        folded: [],
+      }),
+    ).toBe("REQ-x: Tags are capped");
+    expect(
+      formatCardLine({ ...base, statement: "...", evidence: [], folded: [] }),
+    ).toBe("REQ-x [firm]: Tags are capped");
     const long = formatCardLine({ ...base, statement: "y".repeat(400) });
     expect(long.length).toBe(300);
     expect(long).toContain("…");

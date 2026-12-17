@@ -68,7 +68,9 @@ import {
  * owns the call's `workspaceRoot` (else the client's roots), through the same
  * child pool; a call that names no workspace, or a workspace it cannot serve,
  * is refused with an answer that says to pass `workspaceRoot`, never answered
- * from some other workspace.
+ * from some other workspace. A workspace outside the routing boundary (not
+ * under the client's roots or KIBI_MCP_ROUTABLE_ROOTS) is read by this
+ * server's own entry, never by a kibi-mcp installed in that directory.
  */
 
 export const WORKSPACE_ROOT_ARGUMENT = "workspaceRoot";
@@ -505,8 +507,13 @@ export class WorkspaceRouter {
       }
     }
     const target = realpathOrSelf(resolved);
+    // The same boundary as an attached server: a directory the client did not
+    // open (no root holds it, it is not listed in KIBI_MCP_ROUTABLE_ROOTS)
+    // never gets its own project-local kibi-mcp started; this server's own
+    // entry reads it instead.
+    const ownEntryOnly = !this.isRoutable(target, await this.clientRoots());
     try {
-      const child = await this.childFor(target);
+      const child = await this.childFor(target, undefined, ownEntryOnly);
       if (child) return await this.callChild(child, toolName, rest);
       return this.refuse(
         `${toolName} was not run: no kibi-mcp entry resolves for ${target}. Run the Kibi CLI from that directory.`,
@@ -756,14 +763,17 @@ export class WorkspaceRouter {
   private async childFor(
     root: string,
     dependencyEnv?: Readonly<Record<string, string>>,
+    ownEntryOnly = false,
   ): Promise<Child | null> {
     const existing = this.children.get(root);
     if (existing && !existing.closed) return existing;
     const pending = this.starting.get(root);
     if (pending) return pending;
-    const start = this.startChild(root, dependencyEnv).finally(() => {
-      this.starting.delete(root);
-    });
+    const start = this.startChild(root, dependencyEnv, ownEntryOnly).finally(
+      () => {
+        this.starting.delete(root);
+      },
+    );
     this.starting.set(root, start);
     return start;
   }
@@ -771,11 +781,12 @@ export class WorkspaceRouter {
   private async startChild(
     root: string,
     dependencyEnv?: Readonly<Record<string, string>>,
+    ownEntryOnly = false,
   ): Promise<Child | null> {
     // A dependency checkout has no install of its own: this server's Kibi
-    // reads it.
+    // reads it. So does a directory outside the routing boundary.
     const command =
-      dependencyEnv === undefined
+      dependencyEnv === undefined && !ownEntryOnly
         ? this.resolveChildCommand(root)
         : this.resolveChildCommand(root, { ownEntryOnly: true });
     if (!command) return null;

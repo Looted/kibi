@@ -121,7 +121,10 @@ import {
   collectStagedKibiDiagnostics,
   createAmbiguousManifestEntryDiagnostics,
 } from "../traceability/staged-diagnostics.js";
-import { collectIntroducedEntityContextViolations } from "../traceability/staged-entity-context.js";
+import {
+  collectIntroducedEntityContextViolations,
+  collectStagedSupersedesReasonViolations,
+} from "../traceability/staged-entity-context.js";
 import { createStagedEntityIdStyleDiagnostics } from "../traceability/staged-entity-id-style.js";
 import {
   addedRequirementIds,
@@ -1257,11 +1260,20 @@ export async function checkCommand(
         // An entity document the commit adds or edits must carry the body
         // context full `kibi check` requires; debt already at the base, or
         // acknowledged by the migration, does not block.
-        const contextViolations = collectIntroducedEntityContextViolations(
-          snapshot,
-          markdownFiles.map((file) => file.path),
-          snapshotEntities,
-        );
+        const contextViolations = [
+          ...collectIntroducedEntityContextViolations(
+            snapshot,
+            markdownFiles.map((file) => file.path),
+            snapshotEntities,
+          ),
+          // A requirement that supersedes another explains why, as `kibi
+          // check` requires of the same tree.
+          ...collectStagedSupersedesReasonViolations(
+            snapshot,
+            markdownFiles.map((file) => file.path),
+            snapshotEntities,
+          ),
+        ];
         const inventoryDrift = stagedInventoryDriftViolations({
           stagedPaths: new Set(markdownFiles.map((file) => file.path)),
           snapshotEntities,

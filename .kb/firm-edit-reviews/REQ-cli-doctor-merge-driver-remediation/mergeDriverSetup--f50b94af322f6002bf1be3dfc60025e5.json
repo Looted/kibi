@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cli-doctor-merge-driver-remediation",
+  "sourceFile": "packages/cli/src/utils/merge-driver-setup.ts",
+  "symbol": "mergeDriverSetup",
+  "verdict": "keeps",
+  "note": "With the driver unset and gitattributes routing the manifests, the remediation still names only the git config command; the new setup text applies only to a configured driver that does not run.",
+  "statementHash": "sha256:4694e03f854273d7c89a16432e82d2eb07e4e17fad1aec1f6254e58c59709aa5",
+  "codeHash": "sha256:9062c83b90a93c6f6ceccb15c748bcde6d602bdd56b53f4d1d96a6b21e277dd1",
+  "startLine": 99,
+  "endLine": 124,
+  "recordedAt": "2026-12-16T23:57:57.426Z"
+}

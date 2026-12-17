@@ -238,6 +238,65 @@ describe("engineStopCommand", () => {
     expect(events).toContainEqual(["owner", "/store"]);
   });
 
+  describe("a lock held by the SWI-Prolog process of a killed daemon", () => {
+    function orphan(alive: () => boolean): void {
+      process.env.KIBI_WORKSPACE = "/ws";
+      stubEngine("stop", async () => false);
+      track(spyOn(engineModule, "engineSocketPath").mockReturnValue("/s.sock"));
+      track(
+        spyOn(storeLock, "readStoreLockOwner").mockReturnValue({
+          owner: { pid: 91 },
+          journalPath: "/j",
+        }),
+      );
+      track(
+        spyOn(storeLock, "classifyStoreLockHolder").mockReturnValue("alive"),
+      );
+      track(
+        spyOn(storeLock, "processInfo").mockReturnValue({
+          parent: 1,
+          command: "swipl",
+        }),
+      );
+      track(spyOn(storeLock, "isProcessAlive").mockImplementation(alive));
+    }
+
+    test("is not blamed on another runtime directory once it exits", async () => {
+      let polls = 0;
+      orphan(() => ++polls < 3);
+      await engineStopCommand();
+      expect(logs).toStrictEqual(["No Kibi engine answered at /s.sock"]);
+    });
+
+    test("names the orphan when it outlives the wait", async () => {
+      orphan(() => true);
+      let now = 0;
+      track(
+        spyOn(Date, "now").mockImplementation(() => {
+          now += 1_000;
+          return now;
+        }),
+      );
+      await engineStopCommand();
+      expect(logs).toHaveLength(2);
+      expect(logs[1]).toBe(
+        "The branch store is still held by pid 91, the SWI-Prolog process of an engine that is no longer running. It should exit on its own; if it does not, end pid 91.",
+      );
+    });
+
+    test("a SWI-Prolog process with a live parent keeps the runtime directory hint", async () => {
+      orphan(() => true);
+      track(
+        spyOn(storeLock, "processInfo").mockReturnValue({
+          parent: 500,
+          command: "swipl",
+        }),
+      );
+      await engineStopCommand();
+      expect(logs[1]).toContain("started with a different KIBI_RUNTIME_DIR");
+    });
+  });
+
   test("says nothing more without a resolvable store or a lock journal", async () => {
     stubEngine("stop", async () => false);
     track(spyOn(engineModule, "engineSocketPath").mockReturnValue("/s.sock"));

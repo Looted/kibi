@@ -87,6 +87,8 @@ export type PlannedFactInput = {
   readonly id: string;
   readonly properties: Readonly<Record<string, unknown>>;
   readonly relationships?: readonly RelationshipInput[];
+  /** The fact's authored document, as kb_model's applyPlan entries carry it. */
+  readonly document?: UpsertInput["document"];
 };
 
 /**

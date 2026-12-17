@@ -572,6 +572,16 @@ describe("hooksInstallCommand", () => {
     ]);
   });
 
+  test("says why it left the merge driver unset when no kibi command runs from the root, unless quiet", async () => {
+    initialized();
+    driver = { status: "unresolved" };
+    await hooksInstallCommand({}, {});
+    await hooksInstallCommand({ quiet: true }, {});
+    expect(logs).toStrictEqual([
+      "Left merge.kibi.driver unset: no kibi command runs from the repository root, and a driver that cannot run makes every .kb/symbols.yaml merge conflict. Install Kibi where the repository root can run it, or set merge.kibi.driver to a command that runs 'kibi merge-driver %O %A %B' from there.",
+    ]);
+  });
+
   test("never reaches the merge driver before kibi init", async () => {
     resolution = { status: "ok", context: context(cwd) };
     mkdirSync(path.join(cwd, ".kb"));

@@ -175,6 +175,13 @@ export type RepoIo = Readonly<{
    * looks unpublished.
    */
   isPublished: (release: string) => boolean;
+  /**
+   * Whether the checkout is a shallow clone. `changeset version` reads the
+   * commit that added each changeset and, in a shallow clone, keeps deepening
+   * it one `git fetch --deepen` at a time without ending, so `prepare` stops
+   * first. Absent means a full checkout.
+   */
+  isShallow?: () => boolean;
 }>;
 
 export function fsRepo(root: string): RepoIo {
@@ -205,8 +212,20 @@ export function fsRepo(root: string): RepoIo {
       }
       return result.stdout.trim() === `kibi@${release}`;
     },
+    isShallow: () => {
+      const result = spawnSync(
+        "git",
+        ["rev-parse", "--is-shallow-repository"],
+        { cwd: root, encoding: "utf8" },
+      );
+      return result.status === 0 && result.stdout.trim() === "true";
+    },
   };
 }
+
+/** Why a release cannot be versioned from a shallow clone, and the fix. */
+export const SHALLOW_CLONE_MESSAGE =
+  "This checkout is a shallow clone, and 'changeset version' would keep running 'git fetch --deepen' without finishing. Fetch the full history first ('git fetch --unshallow --tags') and run the release step again.";
 
 /** Publishable package versions, in catalog order. */
 export function packageVersions(repo: RepoIo): Record<string, string> {
@@ -700,6 +719,10 @@ export function main(
   const command = argv[0];
   switch (command) {
     case "prepare": {
+      if (repo.isShallow?.() === true) {
+        console.error(SHALLOW_CLONE_MESSAGE);
+        return 1;
+      }
       const result = prepareRelease(repo, releaseDate(env));
       if (result.action === "none") {
         console.log("No pending changesets; no Kibi release to prepare.");

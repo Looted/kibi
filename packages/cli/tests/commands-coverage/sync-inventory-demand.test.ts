@@ -8,12 +8,19 @@ import {
   SYNC_COMPILER_FINGERPRINT,
   toCacheKey,
 } from "../../src/commands/sync/cache.js";
-import { syncInventoryDemand } from "../../src/commands/sync/inventory-demand.js";
+import {
+  commitInventoryDemand,
+  syncInventoryDemand,
+} from "../../src/commands/sync/inventory-demand.js";
 import { ensureBranchStoreManifest } from "../../src/utils/branch-store-locator.js";
 
 const SOURCE = ".kb/requirements/REQ-NEW.md";
 
 let root: string;
+
+// The proof workflow sets KIBI_BRANCH for its own checkout; these temp
+// repositories attach by their own Git branch.
+const hostBranch = process.env.KIBI_BRANCH;
 
 function git(...args: string[]): void {
   execFileSync(
@@ -52,6 +59,7 @@ function writeCache(branch: string, cache: Record<string, unknown>): void {
 const key = () => toCacheKey(root, path.join(root, SOURCE));
 
 beforeEach(() => {
+  Reflect.deleteProperty(process.env, "KIBI_BRANCH");
   root = mkdtempSync(path.join(os.tmpdir(), "kibi-inventory-demand-"));
   git("init", "-q", "-b", "main");
   writeFileSync(path.join(root, "README.md"), "x\n");
@@ -62,6 +70,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  if (hostBranch !== undefined) process.env.KIBI_BRANCH = hostBranch;
   rmSync(root, { recursive: true, force: true });
 });
 
@@ -124,5 +133,60 @@ describe("syncInventoryDemand", () => {
     const demand = syncInventoryDemand(root);
     expect(demand(SOURCE, "h")).toBe(false);
     expect(demand(SOURCE, "changed")).toBe(true);
+  });
+});
+
+describe("commitInventoryDemand", () => {
+  const compiled = () =>
+    writeCache("main", {
+      hashes: { [key()]: "f" },
+      semanticHashes: { [key()]: "h" },
+      semanticContracts: { [key()]: false },
+    });
+
+  test("demands an inventory of a requirement HEAD does not contain, though the store compiled it", () => {
+    compiled();
+    // Sync would accept it; the staged gate would not.
+    expect(syncInventoryDemand(root)(SOURCE, "h")).toBe(false);
+    expect(commitInventoryDemand(root)(SOURCE, "h")).toBe(true);
+    git("add", SOURCE);
+    expect(commitInventoryDemand(root)(SOURCE, "h")).toBe(true);
+  });
+
+  test("leaves a committed requirement to sync's own rule", () => {
+    compiled();
+    git("add", SOURCE);
+    git("commit", "-q", "-m", "req");
+    const demand = commitInventoryDemand(root);
+    expect(demand(SOURCE, "h")).toBe(false);
+    expect(demand(SOURCE, "changed")).toBe(true);
+  });
+
+  test("a requirement HEAD holds in the legacy layout is the one the migration moved", () => {
+    compiled();
+    mkdirSync(path.join(root, "documentation/requirements"), {
+      recursive: true,
+    });
+    writeFileSync(
+      path.join(root, "documentation/requirements/REQ-NEW.md"),
+      "req\n",
+    );
+    git("add", "documentation");
+    git("commit", "-q", "-m", "legacy layout");
+    const demand = commitInventoryDemand(root);
+    // Moved, not new: sync's own rule applies.
+    expect(demand(SOURCE, "h")).toBe(false);
+    // A requirement of another name is new.
+    expect(demand(".kb/requirements/REQ-OTHER.md", "h")).toBe(true);
+  });
+
+  test("a repository without a commit has no HEAD to be new against", () => {
+    const fresh = mkdtempSync(path.join(os.tmpdir(), "kibi-no-head-"));
+    try {
+      execFileSync("git", ["init", "-q", "-b", "main"], { cwd: fresh });
+      expect(commitInventoryDemand(fresh)(SOURCE, "h")).toBe(false);
+    } finally {
+      rmSync(fresh, { recursive: true, force: true });
+    }
   });
 });

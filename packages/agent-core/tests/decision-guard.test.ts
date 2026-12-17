@@ -1690,6 +1690,57 @@ describe("session markers", () => {
     expect(isRequirementUpsert({ statement: 1, saidBy: "user" })).toBe(false);
   });
 
+  test("an applied supersede is a requirement write, a plan or dry run is not", () => {
+    const hash = "b".repeat(64);
+    const supersede = {
+      from: "REQ-a",
+      to: "REQ-b",
+      statement: "Keys rotate daily.",
+      why: "The person asked for daily rotation after the incident review.",
+    };
+    expect(isRequirementUpsert({ ...supersede, approvedPlanHash: hash })).toBe(
+      true,
+    );
+    expect(
+      isRequirementUpsert({
+        arguments: { ...supersede, approvedPlanHash: hash },
+      }),
+    ).toBe(true);
+    expect(isRequirementUpsert(supersede)).toBe(false);
+    expect(
+      isRequirementUpsert({
+        ...supersede,
+        approvedPlanHash: hash,
+        dryRun: true,
+      }),
+    ).toBe(false);
+    expect(isRequirementUpsert({ from: "REQ-a", approvedPlanHash: hash })).toBe(
+      false,
+    );
+    // Through the CLI: a file or piped input counts, inline JSON counts only
+    // with its plan hash, and a dry run never does.
+    expect(
+      isRequirementUpsert({
+        command: "npx --no-install kibi supersede --input sup.json",
+      }),
+    ).toBe(true);
+    expect(
+      isRequirementUpsert({
+        command: `printf '%s\\n' '{"from":"REQ-a","approvedPlanHash":"${hash}"}' | npx --no-install kibi supersede --input -`,
+      }),
+    ).toBe(true);
+    expect(
+      isRequirementUpsert({
+        command: `printf '%s\\n' '{"from":"REQ-a"}' | npx --no-install kibi supersede --input -`,
+      }),
+    ).toBe(false);
+    expect(
+      isRequirementUpsert({
+        command: "kibi supersede --input sup.json --dry-run",
+      }),
+    ).toBe(false);
+  });
+
   test("signoff reminder needs a requirement write newer than the last view, once", () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-guard-root-"));
     dirs.push(root);

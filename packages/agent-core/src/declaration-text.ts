@@ -96,18 +96,61 @@ type Scan = {
   clean: boolean;
 };
 
-/** Whether a template literal's text ends outside every `${ }` of it. */
-function templateBalanced(template: string): boolean {
-  let depth = 0;
-  for (let index = 1; index < template.length - 1; index++) {
-    const char = template[index];
-    if (char === "\\") index += 1;
-    else if (char === "$" && template[index + 1] === "{") {
-      depth += 1;
-      index += 1;
-    } else if (char === "}" && depth > 0) depth -= 1;
+/**
+ * The offset of the backtick that closes the template literal opening at
+ * `start`, or undefined when it never closes. A `${ }` expression is lexed
+ * as code, so its braces, strings, comments and nested templates do not end
+ * the literal early.
+ */
+function templateEnd(text: string, start: number): number | undefined {
+  let index = start + 1;
+  while (index < text.length) {
+    const char = text[index];
+    if (char === "\\") index += 2;
+    else if (char === "`") return index;
+    else if (char === "$" && text[index + 1] === "{") {
+      const end = expressionEnd(text, index + 2);
+      if (end === undefined) return undefined;
+      index = end;
+    } else index += 1;
   }
-  return depth === 0;
+  return undefined;
+}
+
+/** The offset just past the `}` that closes a `${` expression whose body starts at `start`. */
+function expressionEnd(text: string, start: number): number | undefined {
+  let depth = 1;
+  let index = start;
+  while (index < text.length) {
+    const char = text[index] as string;
+    const next = text[index + 1];
+    if (char === "{") depth += 1;
+    else if (char === "}") {
+      depth -= 1;
+      if (depth === 0) return index + 1;
+    } else if (char === "`") {
+      const end = templateEnd(text, index);
+      if (end === undefined) return undefined;
+      index = end;
+    } else if (char === '"' || char === "'") {
+      index += 1;
+      while (index < text.length && text[index] !== char) {
+        if (text[index] === "\\") index += 1;
+        else if (text[index] === "\n") return undefined;
+        index += 1;
+      }
+    } else if (char === "/" && next === "/") {
+      const end = text.indexOf("\n", index);
+      if (end === -1) return undefined;
+      index = end;
+    } else if (char === "/" && next === "*") {
+      const end = text.indexOf("*/", index + 2);
+      if (end === -1) return undefined;
+      index = end + 1;
+    }
+    index += 1;
+  }
+  return undefined;
 }
 
 function scanSource(text: string, regexLiterals: boolean): Scan {
@@ -140,16 +183,22 @@ function scanSource(text: string, regexLiterals: boolean): Scan {
     }
     if (char === '"' || char === "'" || char === "`") {
       let end = index + 1;
-      // rationale: one step past the end reads undefined, which ends the
-      // loop with the same slice, so <= is equivalent here.
-      // Stryker disable next-line EqualityOperator
-      while (end < text.length && text[end] !== char) {
-        end += text[end] === "\\" ? 2 : 1;
+      const closed = char === "`" ? templateEnd(text, index) : undefined;
+      if (closed !== undefined) end = closed;
+      else {
+        // rationale: one step past the end reads undefined, which ends the
+        // loop with the same slice, so <= is equivalent here.
+        // Stryker disable next-line EqualityOperator
+        while (end < text.length && text[end] !== char) {
+          end += text[end] === "\\" ? 2 : 1;
+        }
       }
       const literal = text.slice(index, end + 1);
       if (end >= text.length) clean = false;
       else if (char === "`") {
-        if (!templateBalanced(literal)) clean = false;
+        // A template whose `${` never closes ends at the next backtick,
+        // which the lexer cannot vouch for.
+        if (closed === undefined) clean = false;
       } else if (literal.includes("\n") && !/\\\n/.test(literal)) clean = false;
       emit(literal);
       index = end + 1;

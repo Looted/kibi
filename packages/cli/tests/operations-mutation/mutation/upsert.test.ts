@@ -438,7 +438,7 @@ describe("upsert entry checks", () => {
     );
     expect(quiet.structuredContent?.created).toBe(1);
     const message =
-      "Upsert blocked: KB is attached through legacy branch storage (develop -> legacy). Run 'kibi branch migrate --from legacy --to develop --apply' first.";
+      "Upsert blocked: KB is attached through legacy branch storage (develop -> legacy). Run 'kibi branch migrate --from legacy --to develop' to preview it, then add '--apply --approval-hash <hash>' first.";
     for (const fields of [
       { branchAttachment: attachment(true) },
       { branchAttachment: undefined, fs: nodeFilesystem },

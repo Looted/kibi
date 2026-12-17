@@ -9,6 +9,7 @@ import {
   getStagedFiles,
   getStagedInventory,
   parseDeletionPoints,
+  parseDeletions,
   parseHunksFromDiff,
   parseNameStatusNull,
   supportedStagedFiles,
@@ -118,6 +119,19 @@ describe("parseDeletionPoints", () => {
       ),
     ).toStrictEqual([2, 0]);
     expect(parseDeletionPoints("")).toStrictEqual([]);
+  });
+});
+
+describe("parseDeletions", () => {
+  test("names the removed old-file lines of each hunk that only removes", () => {
+    expect(
+      parseDeletions(
+        ["@@ -3,2 +2,0 @@ f()", "@@ -7 +5,0 @@", "@@ -9 +8 @@"].join("\n"),
+      ),
+    ).toStrictEqual([
+      { after: 2, oldStart: 3, oldCount: 2 },
+      { after: 5, oldStart: 7, oldCount: 1 },
+    ]);
   });
 });
 

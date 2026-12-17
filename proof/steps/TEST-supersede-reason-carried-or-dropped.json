@@ -9,7 +9,8 @@
       "./packages/cli/tests/consumer/supersede-reason.test.ts",
       "./packages/cli/tests/operations-mutation/mutation/supersede-reason.test.ts",
       "./packages/cli/tests/operations-mutation/mutation/supersede-reason-wiring.test.ts",
-      "./packages/agent-core/tests/reason-text.test.ts"
+      "./packages/agent-core/tests/reason-text.test.ts",
+      "./packages/cli/tests/consumer/supersede.test.ts"
     ]
   ]
 }

@@ -448,7 +448,8 @@ export function updateGitIgnore(
   // Derived runtime state stays ignored. Authored knowledge lanes, the
   // symbols manifest, relationship shards, schema, and the lifecycle
   // manifest stay committable. `.kb/migrations/` is derived runtime
-  // audit state and `.kb/symbol-coordinates.yaml` is derived from source
+  // audit state, `.kb/quarantine/` holds the compiled stores `kibi gc --force`
+  // set aside (never project knowledge), and `.kb/symbol-coordinates.yaml` is derived from source
   // by every sync; neither is tracked project knowledge.
   let updatedContent = stripLegacyKibiGitIgnoreStanza(
     gitignoreContent,
@@ -479,6 +480,7 @@ const CANONICAL_DERIVED_GITIGNORE_ENTRIES = [
   ".kb/proof/runs/",
   ".kb/briefs/",
   ".kb/migrations/",
+  ".kb/quarantine/",
   ".kb/symbol-coordinates.yaml",
   ".kb/usage.log",
   ".env.kibi",

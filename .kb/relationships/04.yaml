@@ -489,3 +489,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c4154bf03fee
+  - type: validates
+    from: TEST-closed-firm-requirement-guards
+    to: SCEN-firm-notice-patch-touched-symbols
+    created_at: 2026-12-17T02:02:34.235Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9d5c25c4ab62
+  - type: validates
+    from: TEST-closed-firm-requirement-guards
+    to: SCEN-NEG-firm-notice-patch-touched-symbols
+    created_at: 2026-12-17T02:02:34.264Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-20a187c93733

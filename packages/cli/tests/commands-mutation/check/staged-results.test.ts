@@ -621,6 +621,25 @@ describe("staged verdicts", () => {
     });
   });
 
+  test("a supersede without its reason blocks like a context violation", async () => {
+    h.world.inventory = [entry(REQ, { analysisDepth: "metadata" })];
+    h.set("collectStagedSupersedesReasonViolations", () => [{ v: "why" }]);
+    expect(await h.run()).toBe(1);
+    expect(h.output()).toMatchObject({
+      violations: [{ v: "why" }],
+      messages: ["consistency entity context 1"],
+    });
+    const [snapshot, paths, entities] = h.calls
+      .collectStagedSupersedesReasonViolations?.[0] as [
+      { baseTree: string },
+      string[],
+      unknown,
+    ];
+    expect(snapshot.baseTree).toBe("BASE");
+    expect(paths).toEqual([REQ]);
+    expect(entities).toBe(h.world.entities);
+  });
+
   test("context violations without symbols skip the snapshot check", async () => {
     h.world.inventory = [entry(REQ, { analysisDepth: "metadata" })];
     h.set("collectIntroducedEntityContextViolations", () => [{ v: "ctx" }]);

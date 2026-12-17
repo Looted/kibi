@@ -232,7 +232,11 @@ export function updateInstallCommand(
       ["bun.lockb", `bun add -d ${target}`, `bun remove ${legacy}`],
       ["pnpm-lock.yaml", `pnpm add -D ${target}`, `pnpm remove ${legacy}`],
       ["yarn.lock", `yarn add -D ${target}`, `yarn remove ${legacy}`],
-      ["package-lock.json", `npm install -D ${target}`, `npm uninstall ${legacy}`],
+      [
+        "package-lock.json",
+        `npm install -D ${target}`,
+        `npm uninstall ${legacy}`,
+      ],
     ];
     if (inProject) {
       for (const [lockfile, command, remove] of lockfiles) {
@@ -578,8 +582,8 @@ export async function checkKibiUpdates(input: {
     message: `@getkibi/cli ${cache.latest} is available; ${input.currentVersion} is installed${schemaNote}`,
     remediation:
       schemaNote === ""
-        ? `Run '${install}', and update kibi-mcp and the other Kibi packages to the same release.`
-        : `Run '${install}', update kibi-mcp and the other Kibi packages to the same release, then run 'kibi migrate'.`,
+        ? `Run '${install}', and update @getkibi/mcp and the other @getkibi packages to the same release.`
+        : `Run '${install}', update @getkibi/mcp and the other @getkibi packages to the same release, then run 'kibi migrate'.`,
     details,
   };
 }

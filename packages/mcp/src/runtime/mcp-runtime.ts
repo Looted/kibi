@@ -132,7 +132,7 @@ export function createMcpRuntime<TProlog = PrologPort>(
         resolved instanceof Promise ? await resolved : resolved;
       if (!("error" in attachment) && attachment.migrationRequired) {
         console.warn(
-          `[KIBI-MCP] Legacy branch attachment: Git '${attachment.gitBranch}' is reading KB '${attachment.kbBranch}'. Run 'kibi branch migrate --from ${attachment.kbBranch} --to ${attachment.gitBranch} --apply'; writes are blocked until then.`,
+          `[KIBI-MCP] Legacy branch attachment: Git '${attachment.gitBranch}' is reading KB '${attachment.kbBranch}'. Run 'kibi branch migrate --from ${attachment.kbBranch} --to ${attachment.gitBranch}' to preview it, then add '--apply --approval-hash <hash>'; writes are blocked until then.`,
         );
       }
       const withAttachment =
@@ -182,7 +182,7 @@ export function createMcpRuntime<TProlog = PrologPort>(
       }
       if (!("error" in attachment) && attachment.migrationRequired) {
         throw new Error(
-          `Legacy branch attachment requires explicit migration before '${spec.name}'; run kibi branch migrate --from ${attachment.kbBranch} --to ${attachment.gitBranch} --apply`,
+          `Legacy branch attachment requires explicit migration before '${spec.name}'; run kibi branch migrate --from ${attachment.kbBranch} --to ${attachment.gitBranch} to preview it, then add --apply --approval-hash <hash>`,
         );
       }
       if (options.prolog) {

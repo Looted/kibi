@@ -1,5 +1,33 @@
 # kibi-core
 
+## 0.37.0
+
+### Minor Changes
+
+- 1eed363: **Requirements record what they rest on.** A requirement can list the assumptions it depends on in `rests_on`, they carry over when it is superseded, and search and hooks show them. Run `kibi migrate` to move to KB schema 21.
+
+  A requirement can now record what it rests on. `rests_on` (KB schema 21; `restsOn` in `kb_record`) lists each assumption in the words of whoever stated it, such as a stopgap ("only one warehouse ships orders for now"). Assumptions now survive a replacement: a requirement that supersedes others keeps their assumptions unless its write sets `rests_on`, and when such a write leaves one out, `kb_upsert` warns and names it. A reason that reads like a stopgap, written with nothing in `rests_on`, gets a note that the assumption belongs there.
+
+  `kb_search` cards add a `rests on:` line for a current requirement, the search answer lists `restsOn` with each governing requirement, and the hooks' requirement rows name what a requirement rests on. A cut reason or decision excerpt now keeps its closing sentence after the opening sentences that fit, within the same limit, because a reason often ends on what it depends on.
+
+  A commit that restates a requirement's statement now counts as the change the requirement records, so the requirement is no longer shown in doubt because of the commit that changed its code and restated it. The read hooks now head their rows "Kibi requirements linked to the code in view:" and remind once per session that these are the rules of the code in view, not every rule of the task.
+
+  Run `kibi migrate` to move a knowledge base to schema 21; nothing is rewritten. Kibi releases before schema 21 drop `rests_on` when they rewrite a requirement, so everyone on a project needs this release or later.
+
+### Patch Changes
+
+- 30563b6: **Claim mutants show the scenarios a suite is missing.** `kibi coverage` now reports the mutants of each typed numeric or set claim beside its edge cases: the claim as a slightly wrong requirement would read it, such as "at most 5" read as "fewer than 5" or "exactly 5". Each mutant is equivalent, killed by a linked scenario, or survived, and a survivor names the value and expected outcome of the scenario that would tell it apart; the report changes no proof status.
+
+  The cases proof stage gains a `mutants` field with `summary` (generated, equivalent, killed, survived) and `survivors`, and `kibi coverage --cases` prints them. Mutants come from relational operator swaps, the bound moved by one, set operator swaps and dropped set members; equivalence is decided exactly over a candidate set that separates every pair of claims, vacuous mutations and repeats are dropped, and claims proved by a fresh certificate are skipped. The new `claim_mutants.pl` module joins the Prolog mutation-testing lane at 100%.
+
+- 519da4b: **`kibi supersede` replaces a requirement in two calls and moves everything that pointed at it.** The first call takes the old requirement, a new id, the statement, the reason and where it comes from, writes nothing and returns a hash-bound plan: the new requirement with its `supersedes` link and the old firmness, reason and assumptions carried over, the old one closed, every implementing symbol, scenario and test re-pointed with the old edges removed from the store, the relationship shards and the symbol manifest, facts cloned for clauses whose text is unchanged, the tests to prove again, and every source line that tags the old requirement. The second call sends the plan's `approvedPlanHash` and writes everything or nothing. Source files are never edited, and proof receipts are never changed. A link the plan neither moves nor finds in `keep` blocks it, a firm rule needs the person's words, and a stale hash writes nothing.
+
+  Technical summary: `operations/supersede/inventory.ts` reads every reference to the requirement from the shards, the symbol manifest, authored front matter, test proof fields and tracked source lines, without the store. `plan.ts` turns that into a `kibi.compile-plan.v1` body with `retractions`, byte-exact source writes and a `supersede` report; `execute.ts` applies it through `executeApplyPlan`, whose store commit now retracts the plan's relationships in the same transaction (`kb_commit_upsert_batch/3`) and whose file writes can render steps over a prepared source write. `kb_supersede` joins the operation catalog (28 operations) as a CLI route. The `kibi-decisions` skill recipe for superseding a rule now uses the two calls.
+
+- cba465a: **`kb_upsert` writes a batch all or nothing, and can remove relationships in the same call.** `plannedFacts` is no longer a preview only: without `dryRun`, the facts and the requirement that rests on them are checked once together for contradictions and written together, and any refusal leaves no file, no store entry and no pending-source receipt behind. The new `removeRelationships` input (`[{type, from, to}]`) removes relationships in the same atomic write, from the store, the relationship shards and the authored documents, so a removed link does not come back at the next sync.
+
+  Technical summary: `batch-upsert.ts` stages the planned facts in order and plans the removals; `executeUpsert` publishes each fact's document, the payload, the shards and the removals as saga steps and commits through `kb_commit_upsert_batch/3`, which retracts the edges in the same RDF transaction as the entities. `checks:what_if_analysis` takes `unrelate/1` entries, so the one joint preview stages the removal. The relationship delete now shares its preflight and file publication (`preflightRelationshipRemovals`, `publishRelationshipRemovalFiles`) with this path. A batch whose payload is not a requirement is now refused for a contradiction it introduces, as its commit would refuse it. A symbol payload cannot be batched.
+
 ## 0.36.1
 
 ### Patch Changes

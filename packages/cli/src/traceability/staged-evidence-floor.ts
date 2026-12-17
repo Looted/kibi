@@ -157,7 +157,7 @@ async function heldRequirementIds(
  * a pending source). Neither can be ruled out when the cache is missing or
  * unreadable, a pending source exists, a document the change deletes or
  * renames might have carried the id under another name, or a recorded
- * document is named for the id.
+ * document or entity is named for the id.
  */
 export function storeMayHoldRequirements(
   input: Readonly<{
@@ -178,18 +178,18 @@ export function storeMayHoldRequirements(
     if (existsSync(pending) && readdirSync(pending).length > 0) return true;
     const cache = JSON.parse(
       readFileSync(path.join(input.storePath, "sync-cache.json"), "utf8"),
-    ) as { hashes?: unknown };
-    if (
-      typeof cache.hashes !== "object" ||
-      cache.hashes === null ||
-      Array.isArray(cache.hashes)
-    )
-      return true;
-    const names = new Set(
-      Object.keys(cache.hashes).map((file) =>
+    ) as { hashes?: unknown; entityHashes?: unknown };
+    const isRecord = (value: unknown): value is Record<string, unknown> =>
+      typeof value === "object" && value !== null && !Array.isArray(value);
+    // A document's file name need not be its id, so the ids the last sync
+    // stored are the authority; a cache without them cannot rule anything out.
+    if (!isRecord(cache.hashes) || !isRecord(cache.entityHashes)) return true;
+    const names = new Set([
+      ...Object.keys(cache.entityHashes),
+      ...Object.keys(cache.hashes).map((file) =>
         path.posix.basename(file).replace(/\.md$/, ""),
       ),
-    );
+    ]);
     return input.ids.some((id) => names.has(id));
   } catch {
     return true;

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import {
   mkdirSync,
@@ -51,7 +51,16 @@ function params(fallback: number): fc.Parameters<unknown> {
 
 const created: string[] = [];
 
+// The proof workflow sets KIBI_BRANCH for its own checkout; these temp
+// repositories attach by their own Git branch.
+const hostBranch = process.env.KIBI_BRANCH;
+
+beforeEach(() => {
+  Reflect.deleteProperty(process.env, "KIBI_BRANCH");
+});
+
 afterEach(() => {
+  if (hostBranch !== undefined) process.env.KIBI_BRANCH = hostBranch;
   for (const directory of created.splice(0)) {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -364,7 +373,8 @@ describe("planInventoryRederivation", () => {
 
   /**
    * A workspace of requirement files in the given states, in a repository
-   * whose sync cache holds exactly the requirements that are not demanded.
+   * whose sync cache and HEAD hold exactly the requirements that are not
+   * demanded.
    */
   function workspace(given: readonly Entry[]): string {
     const root = tempDir("kibi-plan-");
@@ -398,6 +408,15 @@ describe("planInventoryRederivation", () => {
       root,
       given.flatMap((entry, index) => (entry.demanded ? [] : [index])),
     );
+    // What sync already accepts is committed work; a requirement HEAD lacks
+    // is demanded by the commit gate whatever the store compiled.
+    const committed = given.flatMap((entry, index) =>
+      entry.demanded ? [] : [requirementFile(index)],
+    );
+    if (committed.length > 0) {
+      git(root, "add", ...committed);
+      git(root, "commit", "-q", "-m", "accepted");
+    }
     return root;
   }
 
@@ -456,5 +475,5 @@ describe("planInventoryRederivation", () => {
       }),
       params(25),
     );
-  });
+  }, 60_000);
 });

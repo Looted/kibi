@@ -73,7 +73,11 @@ describe("batch upsert", () => {
             to: "FACT-batch-a",
           },
         ],
-        plannedFacts: [fact("FACT-batch-a")],
+        plannedFacts: [
+          fact("FACT-batch-a", {
+            document: { body: "Batch fact A says what it observed.\n" },
+          }),
+        ],
       }),
     );
     expect(status).toBe(0);
@@ -82,6 +86,10 @@ describe("batch upsert", () => {
     expect(stored(ws, "FACT-batch-a")).toHaveLength(1);
     expect(stored(ws, "FACT-batch-b")).toHaveLength(1);
     expect(ws.read(".kb/facts/FACT-batch-a.md")).toContain("FACT-batch-a");
+    // A planned fact keeps its document, as kb_model's applyPlan entries carry it.
+    expect(ws.read(".kb/facts/FACT-batch-a.md")).toContain(
+      "Batch fact A says what it observed.",
+    );
     expect(readdirSync(path.join(ws.root, ".kb/relationships")).length).toBe(1);
   }, 300_000);
 

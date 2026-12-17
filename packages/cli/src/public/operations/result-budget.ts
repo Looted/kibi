@@ -198,7 +198,12 @@ function kbQueryCutText(data: Data): string {
             : [],
         )
       : [];
-    return `${base} ${staleStoreWarningNote(Math.max(1, count), paths)}`;
+    const codes = Array.isArray(meta.staleReasons)
+      ? meta.staleReasons.map((reason) =>
+          isRecord(reason) ? reason.code : null,
+        )
+      : [];
+    return `${base} ${staleStoreWarningNote(Math.max(1, count), paths, codes)}`;
   }
   return base;
 }

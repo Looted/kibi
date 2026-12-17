@@ -52,6 +52,9 @@ function stored(id: string): Json | undefined {
   return ((result.data as Json).entities as Json[])[0];
 }
 
+// A requirement whose document says nothing about why (no "Why this changed"
+// section either) records no reason: "Reason not stated" without the person's
+// words is a placeholder, and the body's section would answer instead.
 function requirement(
   id: string,
   statement: string,
@@ -183,6 +186,7 @@ describe("a replacement carries the reason of what it replaces", () => {
         "REQ-intake-bare",
         "Intake mail is stored.",
         "Reason not stated",
+        { document: { body: "Intake mail is stored.\n" } },
       ),
     );
     succeed(
@@ -317,6 +321,7 @@ describe("a result shows the reasons of what a requirement replaced", () => {
         "REQ-intake-nowhy",
         "Intake keeps a log.",
         "Reason not stated",
+        { document: { body: "Intake keeps a log.\n" } },
       ),
     );
     succeed(

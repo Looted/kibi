@@ -324,12 +324,26 @@ export function supportedStagedFiles(
  * range, so `parseHunksFromDiff` does not see it.
  */
 export function parseDeletionPoints(diffText: string): number[] {
-  const points: number[] = [];
-  for (const match of diffText.matchAll(
-    /^@@\s+-\d+(?:,\d+)?\s+\+(\d+),0\s+@@/gm,
-  ))
-    points.push(Number(match[1]));
-  return points;
+  return parseDeletions(diffText).map((deletion) => deletion.after);
+}
+
+/** A hunk that only removes lines: where, and which old-file lines. */
+export type DeletionHunk = {
+  /** The new-file line after which the lines were removed (0: file top). */
+  readonly after: number;
+  readonly oldStart: number;
+  readonly oldCount: number;
+};
+
+/** The hunks of a diff that remove lines without adding any. */
+export function parseDeletions(diffText: string): DeletionHunk[] {
+  return [
+    ...diffText.matchAll(/^@@\s+-(\d+)(?:,(\d+))?\s+\+(\d+),0\s+@@/gm),
+  ].map((match) => ({
+    after: Number(match[3]),
+    oldStart: Number(match[1]),
+    oldCount: match[2] === undefined ? 1 : Number(match[2]),
+  }));
 }
 
 /**

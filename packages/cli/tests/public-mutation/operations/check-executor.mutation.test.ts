@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import * as kibiLevel from "@getkibi/agent-core/kibi-level";
+import { GitRequired, InputError } from "../../../src/cli-errors.js";
 import * as aggregated from "../../../src/commands/aggregated-checks.js";
 import * as impact from "../../../src/public/impact-diagnostics.js";
 import {
@@ -1249,6 +1250,20 @@ describe("executeCheck changed", () => {
       },
     });
     expect(defaulted).toStrictEqual([[ROOT, undefined]]);
+  });
+
+  test("keeps the code of a refusal and does not call it a failed run", async () => {
+    for (const refusal of [
+      new GitRequired("needs a Git repository"),
+      new InputError("VALIDATION_FAILED", "nope.ts is untracked"),
+    ])
+      await expect(
+        executeCheck({ changed: true }, context({ prolog: prologPort() }), {
+          changedGateRunner: async () => {
+            throw refusal;
+          },
+        }),
+      ).rejects.toBe(refusal);
   });
 
   test("names a failed gate run", async () => {
