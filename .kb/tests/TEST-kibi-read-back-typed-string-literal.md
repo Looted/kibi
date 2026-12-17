@@ -1,6 +1,6 @@
 ---
 title: A typed string literal reads back as plain text
-status: active
+status: passing
 verification_scope: end_to_end
 verification_perspective: consumer
 proof_contract:
