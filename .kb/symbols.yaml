@@ -57817,3 +57817,28 @@ symbols:
         target: TEST-check-asks-missing-firm-reason
       - type: implements
         target: REQ-check-asks-missing-firm-reason
+  - id: SYM-staged-evidence-floor-store-may-hold-requirements
+    symbol_role: behavioral
+    sourceFile: packages/cli/src/traceability/staged-evidence-floor.ts
+    title: storeMayHoldRequirements
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T23:26:17.587Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-evidence-floor-skip-same-findings
+      - type: implements
+        target: REQ-staged-evidence-floor-give-same-findings
+  - id: SYM-test-staged-evidence-floor-skip-same-findings
+    title: staged evidence floor store-copy skip suite
+    status: active
+    sourceFile: packages/cli/tests/traceability/staged-evidence-floor-overlay.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T23:28:18.382Z
+    relationships:
+      - type: executable_for
+        target: TEST-staged-evidence-floor-skip-same-findings

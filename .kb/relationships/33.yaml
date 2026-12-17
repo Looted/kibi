@@ -363,3 +363,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f9d31b5afce6
+  - type: validates
+    from: TEST-staged-evidence-floor-skip-same-findings
+    to: SCEN-staged-evidence-floor-skip-same-findings
+    created_at: 2026-12-16T23:28:31.352Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-92e1a7a6f6a8
