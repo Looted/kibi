@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-16T23:48:09.229Z'
+  ref: 'Owner decision 2026-12-17: asked "Approve the 17 new requirements the bug-hunt fixes add?", answered "Approve all 17".'
+  approved_by: maintainer
+  recorded_at: '2026-12-17T08:10:03.010Z'
 rationale: A quarantined requirement vanished from kb_search and the warning sent people to kibi sync, which leaves the quarantine in place.
 semantic_text: kb_search must keep a requirement whose source file is quarantined in its results, name the source and the remedy for that file, and never advise kibi sync for a quarantine it cannot lift.
 semantic_inventory_version: kibi.semantic-inventory.v1

@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-16T23:47:14.680Z'
+  ref: 'Owner decision 2026-12-17: asked "Approve the 17 new requirements the bug-hunt fixes add?", answered "Approve all 17".'
+  approved_by: maintainer
+  recorded_at: '2026-12-17T08:10:13.651Z'
 rationale: A wedged engine made the command wait without limit, and the orphaned SWI-Prolog process was reported as started in a different runtime directory.
 semantic_text: kibi engine stop must end with ENGINE_STOP_TIMEOUT within five seconds when the engine does not answer its stop request, and must not blame another runtime directory for the SWI-Prolog process a stopped engine leaves behind.
 semantic_inventory_version: kibi.semantic-inventory.v1

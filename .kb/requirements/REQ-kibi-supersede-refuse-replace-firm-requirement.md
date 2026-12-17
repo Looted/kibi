@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-17T00:16:38.994Z'
+  ref: 'Owner decision 2026-12-17: asked "Approve the 17 new requirements the bug-hunt fixes add?", answered "Approve all 17".'
+  approved_by: maintainer
+  recorded_at: '2026-12-17T08:10:27.420Z'
 rationale: A call that sent firmness default for the replacement closed a firm requirement without the person, because the guard looked at the new requirement and not at the one being replaced.
 semantic_text: kibi supersede must refuse to replace a firm requirement unless its origin is human and cites the person's words, whatever firmness the call sends for the new requirement.
 semantic_inventory_version: kibi.semantic-inventory.v1

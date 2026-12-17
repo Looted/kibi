@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-16T23:33:10.026Z'
+  ref: 'Owner decision 2026-12-17: asked "Approve the 17 new requirements the bug-hunt fixes add?", answered "Approve all 17".'
+  approved_by: maintainer
+  recorded_at: '2026-12-17T08:10:18.447Z'
 rationale: A workspace-less server routed every call, so a directory the person never opened (a download, a clone) ran its own kibi-mcp as soon as an agent was told to pass its path.
 semantic_text: A Kibi MCP server started without a workspace must start a directory's own project-local kibi-mcp only when the client's MCP roots or KIBI_MCP_ROUTABLE_ROOTS hold that directory; any other directory is read by this server's own kibi-mcp.
 semantic_inventory_version: kibi.semantic-inventory.v1

@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-16T23:51:04.669Z'
+  ref: 'Owner decision 2026-12-17: asked "Approve the 17 new requirements the bug-hunt fixes add?", answered "Approve all 17".'
+  approved_by: maintainer
+  recorded_at: '2026-12-17T08:10:16.001Z'
 rationale: A driver pointing at a runner that is not installed at the root made every merge of .kb/symbols.yaml report a conflict.
 semantic_text: kibi hooks install must set merge.kibi.driver only to a command that runs from the repository root, and kibi doctor must report a configured driver whose command does not run.
 semantic_inventory_version: kibi.semantic-inventory.v1

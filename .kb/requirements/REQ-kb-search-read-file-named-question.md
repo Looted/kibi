@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-16T23:50:24.742Z'
+  ref: 'Owner decision 2026-12-17: asked "Approve the 17 new requirements the bug-hunt fixes add?", answered "Approve all 17".'
+  approved_by: maintainer
+  recorded_at: '2026-12-17T08:10:05.289Z'
 rationale: A question naming a file by absolute or Windows-style path did not anchor to that file.
 semantic_text: kb_search must read a file named in the question by absolute path or with backslash separators as the same repository-relative file.
 semantic_inventory_version: kibi.semantic-inventory.v1

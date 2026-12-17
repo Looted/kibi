@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-16T23:34:45.697Z'
+  ref: 'Owner decision 2026-12-17: asked "Approve the 17 new requirements the bug-hunt fixes add?", answered "Approve all 17".'
+  approved_by: maintainer
+  recorded_at: '2026-12-17T08:09:58.743Z'
 rationale: An apply_patch inside a function with no rule told the agent to review the firm rules of every other function in the file.
 semantic_text: The firm-requirement notice for an apply_patch or a whole-file write must name only the symbols whose lines the patch hunks or the changed content touch, as it does for Edit, and treat a patch that adds, deletes or moves a file, or whose lines cannot be found, as touching the whole file.
 semantic_inventory_version: kibi.semantic-inventory.v1

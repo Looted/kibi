@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-17T00:21:29.339Z'
+  ref: 'Owner decision 2026-12-17: asked "Approve the 17 new requirements the bug-hunt fixes add?", answered "Approve all 17".'
+  approved_by: maintainer
+  recorded_at: '2026-12-17T08:10:00.953Z'
 rationale: A recorded rule whose reason was sent in properties was refused as missing its reason and the retry threw the sent reason away.
 semantic_text: kb_record must read a why or dropsReason sent inside properties as the field of the same name at the top level.
 semantic_inventory_version: kibi.semantic-inventory.v1

@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-16T23:49:43.692Z'
+  ref: 'Owner decision 2026-12-17: asked "Approve the 17 new requirements the bug-hunt fixes add?", answered "Approve all 17".'
+  approved_by: maintainer
+  recorded_at: '2026-12-17T08:10:20.836Z'
 rationale: Requirements added since the last commit were migrated without inventories, so the first sync after the upgrade failed on them.
 semantic_text: kibi migrate must derive semantic inventories for every requirement that the HEAD commit does not contain, as well as for those whose content demands one.
 semantic_inventory_version: kibi.semantic-inventory.v1

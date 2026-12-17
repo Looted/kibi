@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-17T00:22:14.462Z'
+  ref: 'Owner decision 2026-12-17: asked "Approve the 17 new requirements the bug-hunt fixes add?", answered "Approve all 17".'
+  approved_by: maintainer
+  recorded_at: '2026-12-17T08:10:25.290Z'
 rationale: A symbol that moved to the new requirement lost its coordinates until the next sync, so its links were checked against no code.
 semantic_text: kibi supersede must leave a symbol it re-points to the new requirement with the source coordinates it had.
 semantic_inventory_version: kibi.semantic-inventory.v1

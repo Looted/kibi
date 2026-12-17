@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-16T23:27:00.498Z'
+  ref: 'Owner decision 2026-12-17: asked "Approve the 17 new requirements the bug-hunt fixes add?", answered "Approve all 17".'
+  approved_by: maintainer
+  recorded_at: '2026-12-17T08:10:31.710Z'
 rationale: The skip ruled out a requirement whose document file name differed from its id, so a commit that lowered that requirement below its evidence floor passed the commit gate.
 semantic_text: The staged evidence floor must give the same findings whether or not the staged check skips copying the synced store, for every requirement document file name.
 semantic_inventory_version: kibi.semantic-inventory.v1

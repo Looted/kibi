@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-16T23:48:59.277Z'
+  ref: 'Owner decision 2026-12-17: asked "Approve the 17 new requirements the bug-hunt fixes add?", answered "Approve all 17".'
+  approved_by: maintainer
+  recorded_at: '2026-12-17T08:10:29.473Z'
 rationale: An untracked requirement file is ignored by sync, so the KB looked complete while the file was missing from it.
 semantic_text: kibi sync, kibi status and kb_search must name an authored KB source file that git does not track and tell the person to stage it.
 semantic_inventory_version: kibi.semantic-inventory.v1

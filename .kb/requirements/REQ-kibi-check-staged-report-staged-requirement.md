@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-17T00:18:08.342Z'
+  ref: 'Owner decision 2026-12-17: asked "Approve the 17 new requirements the bug-hunt fixes add?", answered "Approve all 17".'
+  approved_by: maintainer
+  recorded_at: '2026-12-17T08:10:11.598Z'
 rationale: The commit gate let such a requirement through and the CI check failed it afterwards, so the missing reason was found only after the commit.
 semantic_text: kibi check --staged must report a staged requirement that supersedes another without a Why this changed section of at least twelve words, as kibi check does.
 semantic_inventory_version: kibi.semantic-inventory.v1

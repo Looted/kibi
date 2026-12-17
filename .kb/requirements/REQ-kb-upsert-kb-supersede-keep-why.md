@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-17T00:20:45.546Z'
+  ref: 'Owner decision 2026-12-17: asked "Approve the 17 new requirements the bug-hunt fixes add?", answered "Approve all 17".'
+  approved_by: maintainer
+  recorded_at: '2026-12-17T08:10:07.555Z'
 rationale: The reason section was found by the first word of its heading, so the change reason was rewritten into the Why section and its prose was lost.
 semantic_text: kb_upsert and kb_supersede must keep a Why this changed section as written when they record the reason from why.
 semantic_inventory_version: kibi.semantic-inventory.v1
