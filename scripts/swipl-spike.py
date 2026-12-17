@@ -476,6 +476,10 @@ def build(manifest: dict, target: str, work: Path) -> Path:
     if os.environ.get("SPIKE_SWIPL_CC"):
         # Spike (temporary): compile only SWI-Prolog itself with another C compiler.
         flags.append(f"-DCMAKE_C_COMPILER={os.environ['SPIKE_SWIPL_CC']}")
+        # Keep code off the ELF header page, as GCC's toolchain does, so the
+        # relocation step can grow the headers without overwriting .init.
+        for kind in ("SHARED", "MODULE", "EXE"):
+            flags.append(f"-DCMAKE_{kind}_LINKER_FLAGS=-Wl,-z,separate-code")
     cmake_project(swipl, build_dir / "swipl", install, target, *flags)
     shutil.copytree(install, relocated, symlinks=True)
     licenses = relocated / "licenses"
