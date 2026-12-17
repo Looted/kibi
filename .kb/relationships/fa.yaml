@@ -391,3 +391,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bec0e440cf61
+  - type: specified_by
+    from: REQ-ci-unit-coverage-merge-job-fail
+    to: SCEN-ci-unit-coverage-merge-job-fail
+    created_at: 2026-12-17T15:30:48.335Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d6fab51425a7
