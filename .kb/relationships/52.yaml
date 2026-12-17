@@ -720,10 +720,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2d6424e66514
-  - type: implements
-    from: SYM-execute-execute-supersede
-    to: REQ-kibi-supersede-leave-symbol-re-points
-    created_at: 2026-12-17T00:22:17.287Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-0221adb25ba7

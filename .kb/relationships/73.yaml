@@ -531,3 +531,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b6fa13e4f579
+  - type: implements
+    from: SYM-merge-driver-setup-manifestMergeDriverGaps
+    to: REQ-cli-doctor-merge-driver-remediation
+    created_at: 2026-12-17T04:24:28.865Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-03172052312e

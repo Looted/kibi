@@ -531,3 +531,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c9a565cc28a7
+  - type: implements
+    from: SYM-plan-carry-replaced-reason
+    to: REQ-kibi-supersede-leave-reason-replaced-requirement
+    created_at: 2026-12-17T04:21:05.755Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-443741b52dc0
+  - type: covered_by
+    from: SYM-plan-carry-replaced-reason
+    to: TEST-supersede-reason-carried-or-dropped
+    created_at: 2026-12-17T04:21:05.777Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6b23ea169e3a

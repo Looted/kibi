@@ -21847,8 +21847,6 @@ symbols:
       - type: covered_by
         target: TEST-mcp-workspace-routing
       - type: implements
-        target: REQ-kibi-mcp-server-started-without-workspace
-      - type: implements
         target: REQ-mcp-launcher-routes-without-workspace
       - type: implements
         target: REQ-mcp-workspace-routing
@@ -25614,7 +25612,7 @@ symbols:
       - type: covered_by
         target: TEST-cli-doctor-workflows
       - type: implements
-        target: REQ-cli-doctor
+        target: REQ-cli-doctor-merge-driver-remediation
   - id: SYM-merge-driver-setup-MERGE_DRIVER_SETUP
     title: MERGE_DRIVER_SETUP
     status: active
@@ -25626,8 +25624,6 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-cli-doctor-workflows
-      - type: implements
-        target: REQ-cli-doctor
   - id: SYM-git-change-snapshot-renameResolutionBase
     title: renameResolutionBase
     status: active
@@ -28241,8 +28237,6 @@ symbols:
         target: TEST-kibi-signoff-views
       - type: implements
         target: REQ-agent-hosts-first-write-record
-      - type: implements
-        target: REQ-every-agent-host-s-hooks-count
       - type: implements
         target: REQ-kibi-signoff-host-rendering-and-ask
   - id: SYM-agent-core-signoff-reminder
@@ -38533,7 +38527,7 @@ symbols:
       - type: covered_by
         target: TEST-cli-doctor-workflows
       - type: implements
-        target: REQ-cli-doctor
+        target: REQ-cli-doctor-merge-driver-remediation
   - id: SYM-opencode-analyzeCodeFile
     title: analyzeCodeFile
     status: active
@@ -57720,8 +57714,6 @@ symbols:
       - type: implements
         target: REQ-kibi-supersede-apply-every-write-plan
       - type: implements
-        target: REQ-kibi-supersede-leave-symbol-re-points
-      - type: implements
         target: REQ-kibi-supersede-write-nothing-until-caller
   - id: SYM-plan-build-supersede-plan
     title: buildSupersedePlan
@@ -57740,10 +57732,6 @@ symbols:
         target: TEST-supersede-reason-carried-or-dropped
       - type: implements
         target: REQ-applied-supersede-plan-leave-no-link
-      - type: implements
-        target: REQ-kibi-supersede-leave-reason-replaced-requirement
-      - type: implements
-        target: REQ-kibi-supersede-refuse-replace-firm-requirement
   - id: SYM-inventory-inventory-requirement-references
     title: inventoryRequirementReferences
     sourceFile: packages/cli/src/operations/supersede/inventory.ts
@@ -58200,3 +58188,55 @@ symbols:
         target: TEST-kb-upsert-capture-with-why
       - type: implements
         target: REQ-kb-upsert-kb-supersede-keep-why
+  - id: SYM-execute-compile-after-symbol-repoint
+    title: compileAfterSymbolRepoint
+    status: active
+    sourceFile: packages/cli/src/operations/supersede/execute.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T04:20:59.216Z
+    relationships:
+      - type: covered_by
+        target: TEST-supersede-applies-every-write-or-none
+      - type: implements
+        target: REQ-kibi-supersede-leave-symbol-re-points
+  - id: SYM-plan-refuse-firm-without-human-words
+    title: refuseFirmWithoutHumanWords
+    status: active
+    sourceFile: packages/cli/src/operations/supersede/plan.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T04:21:02.142Z
+    relationships:
+      - type: covered_by
+        target: TEST-supersede-applies-every-write-or-none
+      - type: implements
+        target: REQ-kibi-supersede-refuse-replace-firm-requirement
+  - id: SYM-plan-carry-replaced-reason
+    title: carryReplacedReason
+    status: active
+    sourceFile: packages/cli/src/operations/supersede/plan.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T04:21:04.882Z
+    relationships:
+      - type: covered_by
+        target: TEST-supersede-reason-carried-or-dropped
+      - type: implements
+        target: REQ-kibi-supersede-leave-reason-replaced-requirement
+  - id: SYM-mcp-default-is-routable
+    title: defaultIsRoutable
+    status: active
+    sourceFile: packages/mcp/src/server/workspace-router.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T04:21:07.560Z
+    relationships:
+      - type: covered_by
+        target: TEST-mcp-launcher-routes-without-workspace
+      - type: implements
+        target: REQ-kibi-mcp-server-started-without-workspace
