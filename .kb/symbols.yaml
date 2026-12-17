@@ -58356,7 +58356,7 @@ symbols:
       - type: covered_by
         target: TEST-ci-unit-coverage-merge-job-fail
       - type: implements
-        target: REQ-ci-unit-coverage-merge-job-fail
+        target: REQ-unit-coverage-run-fail-when-merged
   - id: SYM-coverage-floor-floor-to
     title: floorTo
     sourceFile: scripts/coverage-floor.ts
@@ -58369,7 +58369,7 @@ symbols:
       - type: covered_by
         target: TEST-ci-unit-coverage-merge-job-fail
       - type: implements
-        target: REQ-ci-unit-coverage-merge-job-fail
+        target: REQ-unit-coverage-run-fail-when-merged
   - id: SYM-coverage-floor-describe-distance-to-full
     title: describeDistanceToFull
     sourceFile: scripts/coverage-floor.ts
@@ -58382,7 +58382,7 @@ symbols:
       - type: covered_by
         target: TEST-ci-unit-coverage-merge-job-fail
       - type: implements
-        target: REQ-ci-unit-coverage-merge-job-fail
+        target: REQ-unit-coverage-run-fail-when-merged
   - id: SYM-check-patch-coverage-line-hits
     title: LineHits
     status: active
@@ -58407,3 +58407,15 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-17T15:31:19.344Z
+  - id: SYM-test-ci-unit-coverage-merge-job-fail
+    title: patch coverage and floor tests
+    status: active
+    sourceFile: scripts/tests/check-patch-coverage.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:48:03.846Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-unit-coverage-merge-job-fail
