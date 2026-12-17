@@ -818,3 +818,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fca3c790e25b
+  - type: implements
+    from: SYM-base-unowned-already-unowned-at-base
+    to: REQ-kibi-check-changed-base-ref-kb
+    created_at: 2026-12-17T15:49:17.291Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-037ee1d18422
+  - type: covered_by
+    from: SYM-base-unowned-already-unowned-at-base
+    to: TEST-check-changed-base-range
+    created_at: 2026-12-17T15:53:32.864Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5b37ad849bbf

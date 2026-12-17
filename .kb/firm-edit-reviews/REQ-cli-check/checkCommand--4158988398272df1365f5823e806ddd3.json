@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "Only passes recorded code contradictions to the staged gate; check still runs the rules, honours --rules and --staged, and exits non-zero with violation logs.",
+  "note": "checkCommand still runs the staged rules and exits non-zero with violation logs; the added inheritUnowned option only leaves declarations that already had no owner at the base out of the judged symbols, and is off unless a commit range asks for it.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:4310e6bbf33590c0d3aee187fbfa0842605707bb830c1f5e4915da35b9d7e84e",
-  "startLine": 870,
-  "endLine": 1936,
-  "recordedAt": "2026-12-02T20:02:03.126Z"
+  "codeHash": "sha256:cbeb5fd25ea02ee1213d050666253d67ef2c5308539b173630b9cf07fd5f4a14",
+  "startLine": 916,
+  "endLine": 2120,
+  "codeLines": 1130,
+  "recordedAt": "2026-12-17T15:57:51.595Z"
 }

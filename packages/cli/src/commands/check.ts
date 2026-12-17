@@ -103,6 +103,10 @@ import {
   formatOwnerFindings,
   withoutOwnedCauses,
 } from "../traceability/owner-findings.js";
+import {
+  alreadyUnownedAtBase,
+  ownedSymbolTitles,
+} from "../traceability/base-unowned.js";
 import { readSnapshotKnowledge } from "../traceability/snapshot-knowledge.js";
 import {
   collectIntroducedConsistencyViolations,
@@ -197,6 +201,12 @@ export interface CheckOptions {
   freshEvidence?: boolean;
   /** List the unrecorded declarations per file, not only their count. */
   symbolDebt?: boolean;
+  /**
+   * A declaration that already had no owner at the base is inherited debt,
+   * even when the commit edits it: it is listed, not judged. Set when the
+   * staged commit stands for a commit range (kibi check --changed --base).
+   */
+  inheritUnowned?: boolean;
 }
 
 function getMatchGroup(
@@ -729,6 +739,7 @@ export function buildStagedKibiImpactEvidence(options: {
   ignoreMigrationOwnedEdits?: boolean;
   onMigrationOnlySymbols?: (entityIds: readonly string[]) => void;
   baseSource?: StagedSymbolsBaseSource;
+  inheritUnrecorded?: boolean;
 }): KibiImpactEvidence {
   const {
     stagedFiles,
@@ -767,6 +778,7 @@ export function buildStagedKibiImpactEvidence(options: {
     ...(options.analyzeSource ? { analyzeSource: options.analyzeSource } : {}),
     ...(options.readBaseFile ? { readBaseFile: options.readBaseFile } : {}),
     ...(options.baseSource ? { baseSource: options.baseSource } : {}),
+    ...(options.inheritUnrecorded ? { inheritUnrecorded: true } : {}),
     symbolsManifestPath,
     stagedFiles,
     sourceFiles: behaviorSourceFiles,
@@ -1383,6 +1395,30 @@ export async function checkCommand(
             ? { analysis: before, content: entry.previousContent }
             : null;
         };
+        // The knowledge the range's merge-base held, read once and only for a
+        // range: a declaration without an owner there is inherited debt. A
+        // base that cannot be read inherits nothing.
+        let baseKnowledge:
+          | { rows: ReturnType<typeof readSnapshotKnowledge> | null }
+          | undefined;
+        const ownedAtBase = options.inheritUnowned
+          ? () => {
+              baseKnowledge ??= {
+                rows: (() => {
+                  try {
+                    return readSnapshotKnowledge(
+                      snapshot.readGit,
+                      snapshot.baseTree,
+                      snapshot.readBlobs,
+                    );
+                  } catch {
+                    return null;
+                  }
+                })(),
+              };
+              return baseKnowledge.rows;
+            }
+          : undefined;
         for (const f of sourceFiles) {
           try {
             if (f.content !== undefined) {
@@ -1428,9 +1464,33 @@ export async function checkCommand(
                 changedSpanKeys,
               ),
             );
+            const unowned = judged.filter(
+              (symbol) => symbol.reqLinks.length === 0,
+            );
+            const baseRows =
+              ownedAtBase !== undefined && unowned.length > 0
+                ? ownedAtBase()
+                : null;
+            const ownedTitles =
+              baseRows === null
+                ? undefined
+                : ownedSymbolTitles(baseRows, f.path);
+            const inherited =
+              ownedTitles === undefined
+                ? []
+                : unowned.filter((symbol) =>
+                    alreadyUnownedAtBase(symbol, baseSource(f), ownedTitles),
+                  );
+            if (inherited.length > 0)
+              baselineNotes.push(
+                `Inherited: ${inherited.map((symbol) => `${symbol.name} (${f.path})`).join(", ")} already had no owner at the merge-base, so this range edits debt it did not cause and is not judged for it.`,
+              );
+            const owned = judged.filter(
+              (symbol) => !inherited.includes(symbol),
+            );
             const checked = exempt
-              ? judged.filter((symbol) => symbol.reqLinks.length > 0)
-              : judged;
+              ? owned.filter((symbol) => symbol.reqLinks.length > 0)
+              : owned;
             if (exempt && checked.length < symbols.length)
               generatedSkipped.push(f.path);
             symbolsByFile.set(f.path, checked);
@@ -1511,6 +1571,7 @@ export async function checkCommand(
           symbolsByFile,
           symbolsManifestPath,
           baseSource,
+          ...(options.inheritUnowned ? { inheritUnrecorded: true } : {}),
         });
         const fileDetails = stagedKibiEvidence.symbolsManifest.fileDetails;
         // rationale: a placeholder detail has no inherited gaps, so it is

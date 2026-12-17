@@ -608,3 +608,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ed2bb1ce92db
+  - type: implements
+    from: SYM-base-range-check-with-base-range
+    to: REQ-kibi-check-changed-base-ref-kb
+    created_at: 2026-12-17T15:49:15.936Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-33d7b845c7ed
+  - type: covered_by
+    from: SYM-base-range-check-with-base-range
+    to: TEST-check-changed-base-range
+    created_at: 2026-12-17T15:53:29.763Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-22899d6dfd6e
