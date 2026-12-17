@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { GitRequired, InputError } from "../../cli-errors.js";
 import { type FindingBlocks, tagBlocks } from "./finding-blocks.js";
 import {
   RESULT_BUDGET_CHARS,
@@ -81,6 +82,22 @@ export type ChangedCheckTruncation = ResultTruncation &
   }>;
 
 /**
+ * The refusal the child printed as an `Error [CODE]: message` line: outside
+ * Git (`GIT_REQUIRED`) or a path it cannot judge (`VALIDATION_FAILED`).
+ * Neither is a failed run, so neither is retryable.
+ */
+function changedGateRefusal(stderr: string): Error | undefined {
+  const match = /^Error \[(GIT_REQUIRED|VALIDATION_FAILED)\]: ([\s\S]+)$/m.exec(
+    stderr,
+  );
+  if (match === null) return undefined;
+  const [, code, detail] = match as unknown as [string, string, string];
+  return code === "GIT_REQUIRED"
+    ? new GitRequired(detail.trim())
+    : new InputError(code, detail.trim());
+}
+
+/**
  * A runner that starts `command` with `prefix` and then the `kibi check`
  * arguments, in the workspace root, with no stdin, and reads the JSON it
  * prints. It rejects when the child cannot start or prints nothing.
@@ -125,9 +142,10 @@ export function createChangedGateRunner(
       child.on("close", (code) => {
         if (stdout.trim() === "")
           reject(
-            new Error(
-              `kibi check --changed printed no result (exit ${code}): ${stderr.trim().slice(0, 2000)}`,
-            ),
+            changedGateRefusal(stderr) ??
+              new Error(
+                `kibi check --changed printed no result (exit ${code}): ${stderr.trim().slice(0, 2000)}`,
+              ),
           );
         // A child killed by a signal has no exit code: it did not pass.
         else resolve({ exitCode: code ?? 1, stdout, stderr });
@@ -315,12 +333,20 @@ const OPERATIONAL_ERROR_CHARS = 2_000;
  */
 const LIST_SHARE = 0.5;
 
-/** `findings` with the ones that refuse the commit first, in their order. */
-function blockingFirst<T extends { readonly blocks?: unknown }>(
-  findings: readonly T[],
-): T[] {
+/**
+ * `findings` with the ones that refuse the commit first, in their order.
+ * With `leading` (the review plan is in the result), the blocking findings
+ * it answers come before the other blocking ones: they carry the statement
+ * and version a review is written against, and nothing else in the result
+ * does.
+ */
+function blockingFirst<
+  T extends { readonly blocks?: unknown; readonly id?: unknown },
+>(findings: readonly T[], leading?: string): T[] {
+  const blocking = findings.filter((finding) => finding.blocks === "commit");
   return [
-    ...findings.filter((finding) => finding.blocks === "commit"),
+    ...blocking.filter((finding) => finding.id === leading),
+    ...blocking.filter((finding) => finding.id !== leading),
     ...findings.filter((finding) => finding.blocks !== "commit"),
   ];
 }
@@ -360,8 +386,12 @@ export function fitChangedCheckToBudget(
   const ownerFindings = Array.isArray(content.ownerFindings)
     ? (content.ownerFindings as unknown[])
     : undefined;
-  const diagnostics = blockingFirst(content.diagnostics);
-  const qualityDiagnostics = blockingFirst(content.qualityDiagnostics);
+  const leading =
+    content.firmEditReviewPlan === undefined
+      ? undefined
+      : "firm_edit_unreviewed";
+  const diagnostics = blockingFirst(content.diagnostics, leading);
+  const qualityDiagnostics = blockingFirst(content.qualityDiagnostics, leading);
   const {
     files: stagedFileRecords,
     diagnostics: _repeated,

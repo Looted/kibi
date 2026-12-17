@@ -38,20 +38,33 @@ export async function runChangedCheck(
   );
   if (refusal !== null) return refusal;
   const { withChangedIndex } = await import("./traceability/changed-index.js");
-  return withChangedIndex(
-    process.cwd(),
-    Array.isArray(changed) ? changed : undefined,
-    async () => {
-      const generated = await (
-        await import("./commands/check-generated.js")
-      ).checkGeneratedManifests({ changedOnly: true, quiet: true });
-      const result = await (await import("./commands/check.js")).checkCommand({
-        ...checkOptions,
-        staged: true,
-      });
-      return generated.exitCode === 0 ? result : { exitCode: 1 };
-    },
-  );
+  const { InputError } = await import("./cli-errors.js");
+  const { noteCliErrorCategory } = await import("./usage-telemetry.js");
+  try {
+    return await withChangedIndex(
+      process.cwd(),
+      Array.isArray(changed) ? changed : undefined,
+      async () => {
+        const generated = await (
+          await import("./commands/check-generated.js")
+        ).checkGeneratedManifests({ changedOnly: true, quiet: true });
+        const result = await (await import("./commands/check.js")).checkCommand(
+          {
+            ...checkOptions,
+            staged: true,
+          },
+        );
+        return generated.exitCode === 0 ? result : { exitCode: 1 };
+      },
+    );
+  } catch (error) {
+    // A path it cannot judge is a refusal like the one outside Git: named by
+    // its code, so a caller can tell it from a check that failed to run.
+    if (!(error instanceof InputError)) throw error;
+    noteCliErrorCategory(error.code);
+    console.error(`Error [${error.code}]: ${error.detail}`);
+    return { exitCode: 1 };
+  }
 }
 
 export function registerReportingCommands(program: Command): void {
