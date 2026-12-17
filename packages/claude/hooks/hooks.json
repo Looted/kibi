@@ -7,7 +7,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/hook-runner.mjs\"",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/lib/hook-runner.mjs\"",
             "timeout": 10
           }
         ]
@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/hook-runner.mjs\"",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/lib/hook-runner.mjs\"",
             "timeout": 10
           }
         ]
@@ -30,7 +30,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/hook-runner.mjs\"",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/lib/hook-runner.mjs\"",
             "timeout": 10
           }
         ]
@@ -42,7 +42,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/hook-runner.mjs\"",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/lib/hook-runner.mjs\"",
             "timeout": 10
           }
         ]
@@ -53,7 +53,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/signoff-display.mjs\"",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/lib/signoff-display.mjs\"",
             "timeout": 5
           }
         ]
@@ -64,7 +64,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PLUGIN_ROOT}/bin/hook-runner.mjs\"",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/lib/hook-runner.mjs\"",
             "timeout": 10
           }
         ]

@@ -746,7 +746,7 @@ Install through the **Kibi** repo marketplace:
 1. In ZCode, open **Settings → Plugin Management → Discover**, use the **`+`**
    button, and add the `Looted/kibi` GitHub repository — or a local checkout
    through **local directory**, selecting the repository root — the directory
-   that contains `.claude-plugin/marketplace.json` (the manifest points ZCode
+   that contains `marketplace.json` (the manifest points ZCode
    at `./packages/zcode`).
 2. Install `kibi-zcode` from the **Kibi** marketplace. New installs are
    enabled by default.
@@ -941,6 +941,8 @@ Get-ChildItem .\packages\antigravity -Exclude node_modules | Copy-Item -Destinat
 agy plugin install $tmp
 Remove-Item -Recurse -Force $tmp
 ```
+
+To update, reinstall: the Antigravity CLI has no update command for a plugin installed from GitHub. Check the installed version with `agy plugin list`, then run `agy plugin uninstall kibi` and the `agy plugin install` command above, and restart Antigravity sessions.
 
 To share the plugin across a repository via VCS, register it in `.agents/plugins.json`. See `packages/antigravity/README.md` for details.
 

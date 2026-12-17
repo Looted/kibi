@@ -19,7 +19,7 @@ import {
 const require = createRequire(import.meta.url);
 const launcherPath = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
-  "../bin/mcp-launcher.cjs",
+  "../lib/mcp-launcher.cjs",
 );
 const launcher = require(launcherPath) as {
   main: () => Promise<void>;

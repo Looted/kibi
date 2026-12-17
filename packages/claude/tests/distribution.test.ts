@@ -18,8 +18,8 @@ afterEach(cleanupTempDirs);
 
 const packageRoot = path.resolve(import.meta.dir, "..");
 const repoRoot = path.resolve(packageRoot, "../..");
-const hookBundle = path.join(packageRoot, "bin/hook-runner.mjs");
-const launcher = path.join(packageRoot, "bin/mcp-launcher.cjs");
+const hookBundle = path.join(packageRoot, "lib/hook-runner.mjs");
+const launcher = path.join(packageRoot, "lib/mcp-launcher.cjs");
 
 function readJson(relativePath: string): Record<string, unknown> {
   return JSON.parse(
@@ -113,7 +113,7 @@ describe("kibi-claude distribution artifacts", () => {
       ".claude-plugin",
       ".mcp.json",
       "assets",
-      "bin",
+      "lib",
       "commands",
       "hooks",
       "skills",
@@ -131,8 +131,8 @@ describe("kibi-claude distribution artifacts", () => {
         "packages/claude/.claude-plugin/plugin.json",
         "packages/claude/.mcp.json",
         "packages/claude/hooks/hooks.json",
-        "packages/claude/bin/hook-runner.mjs",
-        "packages/claude/bin/mcp-launcher.cjs",
+        "packages/claude/lib/hook-runner.mjs",
+        "packages/claude/lib/mcp-launcher.cjs",
         "packages/claude/skills/kibi-usage/SKILL.md",
       ]) {
         expect(tracked).toContain(required);
@@ -164,7 +164,7 @@ describe("kibi-claude distribution artifacts", () => {
       mcpServers: Record<string, { args: string[] }>;
     };
     expect(mcp.mcpServers.kibi?.args).toEqual([
-      "${CLAUDE_PLUGIN_ROOT}/bin/mcp-launcher.cjs",
+      "${CLAUDE_PLUGIN_ROOT}/lib/mcp-launcher.cjs",
     ]);
   });
 
