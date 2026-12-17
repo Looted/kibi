@@ -626,3 +626,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5778ee3625a0
+  - type: assumes
+    from: SCEN-NEG-hooks-count-applied-supersede
+    to: FACT-NEG-hooks-count-applied-supersede
+    created_at: 2026-12-17T02:00:41.036Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2b657de2ffe9

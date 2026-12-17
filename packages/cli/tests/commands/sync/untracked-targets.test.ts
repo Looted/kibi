@@ -5,6 +5,7 @@ import * as path from "node:path";
 import {
   adoptUpsertOnlySymbolManifest,
   findUntrackedDocumentMatches,
+  untrackedAuthoredSourceReasons,
 } from "../../../src/commands/sync/untracked-targets.js";
 import {
   createGitWorkspace,
@@ -375,5 +376,49 @@ describe("adoptUpsertOnlySymbolManifest", () => {
     const missing = createGitWorkspace();
     tempDirs.push(missing);
     expect(await adoptUpsertOnlySymbolManifest(missing, refuse)).toBe(false);
+  });
+});
+
+describe("untrackedAuthoredSourceReasons", () => {
+  test("names each untracked authored file with its fix, and skips receipts and other files", () => {
+    const reasons = untrackedAuthoredSourceReasons("/ws", {
+      execFileSync: () =>
+        [
+          ".kb/requirements/REQ-b.md",
+          ".kb/tests/TEST-a.md",
+          ".kb/requirements/notes.txt",
+          ".kb/requirements/REQ-receipt.md",
+          "",
+        ].join("\0"),
+      // Only the receipt's path hashes to an existing receipt file.
+      existsSync: (file: string) =>
+        file.includes("pending-sources") &&
+        file.endsWith(
+          `${createHash("sha256").update(".kb/requirements/REQ-receipt.md").digest("hex")}.json`,
+        ),
+    });
+    expect(reasons).toEqual([
+      {
+        code: "untracked_authored_source",
+        path: ".kb/requirements/REQ-b.md",
+        entityIds: [],
+        detail:
+          ".kb/requirements/REQ-b.md is not tracked by Git and no pending-source receipt covers it, so sync ignores it and what it declares is missing from the KB.",
+        remediation:
+          "Run `git add .kb/requirements/REQ-b.md` (staging is enough), then kibi sync.",
+        blocking: false,
+      },
+      expect.objectContaining({ path: ".kb/tests/TEST-a.md" }),
+    ]);
+  });
+
+  test("lists nothing when Git cannot answer", () => {
+    expect(
+      untrackedAuthoredSourceReasons("/ws", {
+        execFileSync: () => {
+          throw new Error("not a repository");
+        },
+      }),
+    ).toEqual([]);
   });
 });

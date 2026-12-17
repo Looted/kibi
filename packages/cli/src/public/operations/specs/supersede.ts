@@ -71,7 +71,9 @@ export const supersedeSpec = {
         type: "array",
         items: { type: "string" },
         description:
-          "What the rule rests on. Left out, the old assumptions carry over; [] clears them.",
+          "What the rule rests on. Left out, the old assumptions carry over; one this list drops (an empty list too) comes back unless origin.ref quotes the person saying it no longer holds.",
+        [ADVERTISED_DESCRIPTION]:
+          "What the rule rests on; old ones it drops return unless origin.ref quotes the person.",
       },
       dropsReason: {
         type: "string",

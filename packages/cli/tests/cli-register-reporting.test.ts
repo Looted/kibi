@@ -2,6 +2,7 @@ import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { InputError } from "../src/cli-errors.js";
 import * as jsonCommand from "../src/cli-json-command.js";
 import * as registerJson from "../src/cli-register-json.js";
 import { registerReportingCommands } from "../src/cli-register-reporting.js";
@@ -271,6 +272,27 @@ describe("kibi check", () => {
     ]);
     // The staged check still runs, so its findings are listed too.
     expect(checkSpy.mock.calls.length).toBe(2);
+  });
+
+  test("--changed names the code of a path it cannot judge", async () => {
+    const wrap = spyOn(changedIndex, "withChangedIndex").mockImplementation(
+      (async () => {
+        throw new InputError("VALIDATION_FAILED", "nope.ts is untracked");
+      }) as never,
+    );
+    restores.push(() => wrap.mockRestore());
+    const errors = spyOn(console, "error").mockImplementation(() => {});
+    restores.push(() => errors.mockRestore());
+    await run("check", "--changed", "nope.ts", "--format", "json");
+    expect(errors.mock.calls).toStrictEqual([
+      ["Error [VALIDATION_FAILED]: nope.ts is untracked"],
+    ]);
+    expect(process.exitCode).toBe(1);
+    // Anything else is not a refusal and still surfaces.
+    wrap.mockImplementation((async () => {
+      throw new Error("boom");
+    }) as never);
+    await expect(run("check", "--changed")).rejects.toThrow("boom");
   });
 
   test("--changed outside a Git repository refuses without building an index", async () => {

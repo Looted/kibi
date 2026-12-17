@@ -243,6 +243,25 @@ describe("OpenCode decision hooks", () => {
         "bash",
         { command: "printf '{}' | npx --no-install kibi record --input -" },
       ],
+      // OpenCode v2 names its shell tool `shell`.
+      [
+        "shell",
+        { command: "printf '{}' | npx --no-install kibi record --input -" },
+      ],
+      [
+        "shell",
+        { command: "npx --no-install kibi supersede --input sup.json" },
+      ],
+      [
+        "kibi_kb_supersede",
+        {
+          from: "REQ-a",
+          to: "REQ-b",
+          statement: "s",
+          why: "w",
+          approvedPlanHash: "d".repeat(64),
+        },
+      ],
       [
         "kibi-mcp_kb_record",
         { statement: "s", why: "w", saidBy: "user", code: [] },
@@ -262,6 +281,25 @@ describe("OpenCode decision hooks", () => {
       );
       expect(prompts.length).toBeLessThanOrEqual(1);
     }
+  });
+
+  test("a supersede that only returns its plan records nothing", async () => {
+    const root = linkedWorkspace();
+    const { decisions, prompts } = hooks(root);
+    decisions.chatMessage("s1", text("Guests should never see totals."));
+    decisions.afterTool("write", "s1", {
+      filePath: path.join(root, "src/other.ts"),
+    });
+    decisions.afterTool("kibi_kb_supersede", "s1", {
+      from: "REQ-a",
+      to: "REQ-b",
+      statement: "s",
+      why: "w",
+    });
+    await decisions.sessionIdle("s1");
+    expect(prompts.map(([, prompt]) => prompt)).toContain(
+      captureReminder("should never"),
+    );
   });
 
   test("no prompt function means no idle follow-up", async () => {

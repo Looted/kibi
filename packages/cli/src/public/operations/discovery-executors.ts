@@ -20,6 +20,7 @@ import {
   sourceExtractionFailureReasons,
 } from "../../commands/sync/cache.js";
 import { sourceQuarantineReasons } from "../../commands/sync/quarantine.js";
+import { untrackedAuthoredSourceReasons } from "../../commands/sync/untracked-targets.js";
 import { effectiveFirmness } from "../../decision-firmness.js";
 import {
   type AnswerSeed,
@@ -36,6 +37,7 @@ import {
   type SourceLocation,
   executeIntentSearch,
   questionPaths,
+  relativizeQuestionPaths,
   validateIntentSearchInput,
 } from "../../intent-search.js";
 import type { NegativePathMarker } from "../../negative-path-facts.js";
@@ -80,6 +82,8 @@ import {
   uncompiledBranchStoreReason,
 } from "../../utils/branch-store.js";
 import {
+  QUARANTINE_REASON_CODES,
+  UNTRACKED_REASON_CODE,
   confirmSourceNewerReasons,
   missingCachedKbSourceReasons,
   readSyncCacheRecord,
@@ -399,6 +403,13 @@ type QueryFreshnessResult =
       readonly meta: Readonly<Record<string, unknown>>;
       readonly note: string;
       readonly staleReasonCount: number;
+      /** The authored files among the reasons that Git does not track. */
+      readonly untracked?: readonly string[];
+      /** The quarantined sources among the reasons, with how to fix each. */
+      readonly quarantined?: readonly {
+        readonly path: string;
+        readonly remediation: string;
+      }[];
     }
   | { readonly state: "unknown" };
 
@@ -492,6 +503,7 @@ type HealthyStoreEvidence = Readonly<{
   confirmed: ReturnType<typeof confirmSourceNewerReasons>;
   compilerReason: ReturnType<typeof compilerFingerprintReason>;
   extractionReasons: Record<string, unknown>[];
+  untrackedReasons: Record<string, unknown>[];
   missingShardReasons: ReturnType<typeof missingCachedKbSourceReasons>;
 }>;
 
@@ -524,6 +536,9 @@ function collectHealthyStoreEvidence(
           ...sourceQuarantineReasons(workspaceRoot, storePath, syncCache),
         ]
       : [],
+    untrackedReasons: includeHealthyOnlyReasons
+      ? untrackedAuthoredSourceReasons(workspaceRoot)
+      : [],
     missingShardReasons: includeHealthyOnlyReasons
       ? missingCachedKbSourceReasons(
           workspaceRoot,
@@ -533,6 +548,15 @@ function collectHealthyStoreEvidence(
         )
       : [],
   };
+}
+
+/** Names the matched entities whose source sync quarantined, and the fix. */
+function quarantineSearchNote(
+  ids: readonly string[],
+  source: string,
+  remediation: string,
+): string {
+  return `${ids.join(", ")} ${ids.length === 1 ? "comes" : "come"} from ${source}, a quarantined source: it is not compiled as written, so it may be missing from the governing answer or differ from the compiled KB.${remediation === "" ? "" : ` ${remediation}`}`;
 }
 
 async function inspectQueryFreshness(
@@ -625,6 +649,7 @@ async function inspectQueryFreshness(
     ...evidence.confirmed.kept,
     ...(evidence.compilerReason ? [evidence.compilerReason] : []),
     ...evidence.extractionReasons,
+    ...evidence.untrackedReasons,
     ...evidence.missingShardReasons,
   ]);
   const relevantReasons = allReasons.filter((reason) =>
@@ -641,8 +666,29 @@ async function inspectQueryFreshness(
     return {
       state: "stale",
       meta: buildCompactStaleMeta(relevantReasons),
-      note: staleStoreWarningNote(relevantReasons.length, paths),
+      note: staleStoreWarningNote(
+        relevantReasons.length,
+        paths,
+        relevantReasons.map((reason) => reason.code),
+      ),
       staleReasonCount: relevantReasons.length,
+      untracked: relevantReasons.flatMap((reason) =>
+        reason.code === UNTRACKED_REASON_CODE && typeof reason.path === "string"
+          ? [reason.path]
+          : [],
+      ),
+      quarantined: relevantReasons.flatMap((reason) =>
+        typeof reason.code === "string" &&
+        QUARANTINE_REASON_CODES.has(reason.code) &&
+        typeof reason.path === "string"
+          ? [
+              {
+                path: reason.path,
+                remediation: String(reason.remediation ?? ""),
+              },
+            ]
+          : [],
+      ),
     };
   }
   if (prologUnavailable || prologSyncState === "unknown") {
@@ -1773,8 +1819,28 @@ const ANCHORED_ABSTENTION_NOTE =
 const WEAK_ANCHORED_DECISION_NOTE =
   "No decision in this workspace's scope matches the question strongly, so no requirement is named as governing. That is not evidence that nothing governs it: the question names code the KB records, and the cards are the nearest decisions. Read what is linked to that code with kb_query sourceFile (see nextActions), or ask again in the KB's words.";
 
-function weakDecisionNote(namesCode: boolean): string {
-  return namesCode ? WEAK_ANCHORED_DECISION_NOTE : WEAK_DECISION_NOTE;
+/** The same two notes for a name that lives in several files: no file is chosen. */
+const ANCHORED_AMBIGUOUS_ABSTENTION_NOTE =
+  "The search abstained: no entity shares enough of the question's words, though the question names code the KB records in several files. That is not evidence that nothing is recorded: search again with sourceLocations for the file you will change (see nextActions), or ask again in the words the KB is written in.";
+
+const WEAK_ANCHORED_AMBIGUOUS_DECISION_NOTE =
+  "No decision in this workspace's scope matches the question strongly, so no requirement is named as governing. That is not evidence that nothing governs it: the question names code the KB records in several files, and the cards are the nearest decisions. Search again with sourceLocations for the file you will change (see nextActions), or ask again in the KB's words.";
+
+/** What the question's named code leaves to do: read a file, or pick one. */
+type NamedCode = "file" | "ambiguous" | "none";
+
+function weakDecisionNote(named: NamedCode): string {
+  if (named === "file") return WEAK_ANCHORED_DECISION_NOTE;
+  return named === "ambiguous"
+    ? WEAK_ANCHORED_AMBIGUOUS_DECISION_NOTE
+    : WEAK_DECISION_NOTE;
+}
+
+function abstentionNote(named: NamedCode): string {
+  if (named === "file") return ANCHORED_ABSTENTION_NOTE;
+  return named === "ambiguous"
+    ? ANCHORED_AMBIGUOUS_ABSTENTION_NOTE
+    : ABSTENTION_NOTE;
 }
 
 const EMPTY_KB_DECISION_NOTE =
@@ -2022,14 +2088,35 @@ async function executeDecisionSearch(
   const sources = found.sources ?? {};
   const supersededBy = found.supersededBy ?? {};
   const ambiguous = found.ambiguous ?? false;
-  const unindexedReasons: Record<string, unknown>[] = missingList.map((id) => {
-    const source = sources[id];
-    return {
-      code: "unindexed_corpus_entity",
-      ...(source ? { path: source } : {}),
-      entityIds: [id],
-    };
-  });
+  const quarantinedSources =
+    freshness?.state === "stale" ? (freshness.quarantined ?? []) : [];
+  const quarantinedPaths = new Set([
+    ...quarantinedSources.map(({ path }) => path),
+    ...(freshness?.state === "stale" ? (freshness.untracked ?? []) : []),
+  ]);
+  // An entity of a quarantined or untracked source is already reported.
+  const unindexedReasons: Record<string, unknown>[] = missingList
+    .filter((id) => !quarantinedPaths.has(sources[id] as string))
+    .map((id) => {
+      const source = sources[id];
+      return {
+        code: "unindexed_corpus_entity",
+        ...(source ? { path: source } : {}),
+        entityIds: [id],
+      };
+    });
+  const matchedIds = new Set([
+    ...found.cards.map((card) => card.id),
+    ...found.seeds.map((seed) => seed.id),
+  ]);
+  const quarantineNotes = quarantinedSources.flatMap(
+    ({ path: source, remediation }) => {
+      const ids = [...matchedIds].filter((id) => sources[id] === source);
+      return ids.length === 0
+        ? []
+        : [quarantineSearchNote(ids, source, remediation)];
+    },
+  );
   const storedSeeds =
     unindexedIds && unindexedIds.size > 0
       ? found.seeds.filter((seed) => !unindexedIds.has(seed.id))
@@ -2215,18 +2302,27 @@ async function executeDecisionSearch(
         otherScopes: found.retrieval.otherScopes,
       };
   const truncated = offset + rows.length < found.retrieval.ranking.length;
-  const namesCode =
-    shared.anchors.inferred.length > 0 || shared.anchors.ambiguous.length > 0;
-  const weakNotes =
+  // A named file is read with kb_query; an ambiguous name needs a file chosen.
+  const namesCode: NamedCode =
+    shared.anchors.inferred.length > 0
+      ? "file"
+      : shared.anchors.ambiguous.length > 0
+        ? "ambiguous"
+        : "none";
+  const baseNotes =
     found.decisionCount === 0
       ? [EMPTY_KB_DECISION_NOTE]
       : found.cards.length === 0 && found.retrieval.ranking.length > 0
         ? [emptyPageNote(found.retrieval.ranking.length, offset)]
         : found.cards.length === 0
-          ? [namesCode ? ANCHORED_ABSTENTION_NOTE : ABSTENTION_NOTE]
+          ? [abstentionNote(namesCode)]
           : found.weak
             ? [weakDecisionNote(namesCode)]
             : undefined;
+  const weakNotes =
+    quarantineNotes.length > 0
+      ? [...(baseNotes ?? []), ...quarantineNotes]
+      : baseNotes;
   return {
     content: [{ type: "text", text }],
     structuredContent: leadWithAnswer({
@@ -2279,12 +2375,17 @@ export async function executeSearch(
     fields,
     answer,
   } = input;
-  const trimmedQuery = query.trim();
-  if (!trimmedQuery) {
+  if (!query.trim()) {
     throw new Error(
       "Search execution failed: query must be a non-empty string",
     );
   }
+  // A file named by absolute path or with backslashes is the workspace's
+  // own file, anchored like a relative one.
+  const trimmedQuery = relativizeQuestionPaths(
+    query.trim(),
+    context.workspaceRoot,
+  );
   validateEntityType(type);
   try {
     const prolog = requireProlog(context);
@@ -2581,6 +2682,7 @@ export async function executeStatus(
       confirmed,
       compilerReason,
       extractionReasons,
+      untrackedReasons,
       missingShardReasons,
     } = collectHealthyStoreEvidence(
       context.workspaceRoot,
@@ -2641,6 +2743,7 @@ export async function executeStatus(
       ...(lockReason ? [lockReason] : []),
       ...(compilerReason ? [compilerReason] : []),
       ...extractionReasons,
+      ...untrackedReasons,
       ...missingShardReasons,
       ...(engineReason ? [engineReason] : []),
     ]);
@@ -2651,7 +2754,7 @@ export async function executeStatus(
       ...(compilerReason ? { syncState: "stale", dirty: true } : {}),
       // An authored source sync cannot extract leaves its entities out of
       // the store, so the KB is not current until the file is fixed.
-      ...(extractionReasons.length > 0
+      ...(extractionReasons.length > 0 || untrackedReasons.length > 0
         ? { syncState: "stale", dirty: true }
         : {}),
       // A deleted relationship shard leaves stale edges in RDF until sync runs.

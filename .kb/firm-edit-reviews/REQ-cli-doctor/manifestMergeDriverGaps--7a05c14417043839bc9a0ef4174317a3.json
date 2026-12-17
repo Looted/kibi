@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cli-doctor",
+  "sourceFile": "packages/cli/src/utils/merge-driver-setup.ts",
+  "symbol": "manifestMergeDriverGaps",
+  "verdict": "keeps",
+  "note": "The check still reports each missing merge driver step with its fix; a configured driver that does not run is one more gap with a remedy.",
+  "statementHash": "sha256:a5e375ec89b77691766f2ef2d9bc9c1ec6cbfa2fbd31d4195e74505ebf6a2d41",
+  "codeHash": "sha256:9bba19121dff965254e1b49b5cb09e492326193563b5487f8ffbec3cb0cffe22",
+  "startLine": 158,
+  "endLine": 183,
+  "codeLines": 24,
+  "recordedAt": "2026-12-16T23:57:57.426Z"
+}

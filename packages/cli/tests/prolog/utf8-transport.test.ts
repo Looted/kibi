@@ -1,5 +1,8 @@
 /// <reference types="bun-types" />
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { PrologProcess } from "../../src/prolog";
 import { utf8ChunkDecoder } from "../../src/prolog/utf8-transport";
 
@@ -41,6 +44,24 @@ describe("Prolog text transport under a non-UTF-8 locale", () => {
       expect(result.bindings.X).toBe(`'${TEXT}'`);
       expect(result.bindings.Length).toBe(String([...TEXT].length));
       expect(result.bindings.X).not.toContain("�");
+    });
+
+    test(`${oneShot ? "one-shot" : "interactive"} queries reach a file whose name is non-ASCII`, async () => {
+      const dir = mkdtempSync(join(tmpdir(), "kibi-utf8-name-"));
+      try {
+        const file = join(dir, "ünï 漢字.ts");
+        writeFileSync(file, "x");
+        prolog = new PrologProcess({ oneShot });
+        if (!oneShot) await prolog.start();
+        const result = await prolog.query(
+          `exists_file('${file}'), size_file('${file}', Size)`,
+        );
+        expect(result.error).toBeUndefined();
+        expect(result.success).toBe(true);
+        expect(result.bindings.Size).toBe("1");
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
     });
   }
 });

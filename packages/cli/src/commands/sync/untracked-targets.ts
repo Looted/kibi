@@ -25,6 +25,7 @@ import {
   isUntrackedByGit,
   writePendingSourceReceipt,
 } from "../../operations/mutation/source-authoring.js";
+import { UNTRACKED_REASON_CODE } from "../../utils/content-freshness.js";
 import { KB_PATHS, isSymbolsManifestPath } from "../../utils/kb-paths.js";
 
 interface UntrackedTargetsDeps {
@@ -115,6 +116,56 @@ export function findUntrackedDocumentMatches(
     }
   }
   return matches;
+}
+
+/**
+ * The authored entity files under `.kb/` that Git does not track and no
+ * pending-source receipt covers. Sync compiles tracked sources only, so it
+ * ignores each of them silently: they are in no store, and syncing again
+ * changes nothing until the file is staged. Best effort: a Git failure yields
+ * none.
+ */
+export function untrackedAuthoredSourceReasons(
+  workspaceRoot: string,
+  deps: Partial<UntrackedTargetsDeps> = {},
+): Record<string, unknown>[] {
+  const resolved = { ...defaultDeps, ...deps };
+  let output: string;
+  try {
+    output = resolved.execFileSync(
+      "git",
+      [
+        "-C",
+        workspaceRoot,
+        "ls-files",
+        "--others",
+        "--exclude-standard",
+        "-z",
+        "--",
+        ...Object.values(KB_PATHS.lanes),
+      ],
+      { encoding: "utf8", maxBuffer: 16 * 1024 * 1024, stdio: "pipe" },
+    );
+  } catch {
+    return [];
+  }
+  return output
+    .split("\0")
+    .map((relative) => relative.replaceAll("\\", "/"))
+    .filter((relative) => relative.endsWith(".md"))
+    .filter(
+      (relative) =>
+        !resolved.existsSync(pendingReceiptFor(workspaceRoot, relative)),
+    )
+    .sort()
+    .map((relative) => ({
+      code: UNTRACKED_REASON_CODE,
+      path: relative,
+      entityIds: [],
+      detail: `${relative} is not tracked by Git and no pending-source receipt covers it, so sync ignores it and what it declares is missing from the KB.`,
+      remediation: `Run \`git add ${relative}\` (staging is enough), then kibi sync.`,
+      blocking: false,
+    }));
 }
 
 /**

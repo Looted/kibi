@@ -587,3 +587,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f6a00b1e9ce1
+  - type: implements
+    from: SYM-execute-compile-after-symbol-repoint
+    to: REQ-kibi-supersede-leave-symbol-re-points
+    created_at: 2026-12-17T04:21:00.234Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-589fd1dded93
+  - type: covered_by
+    from: SYM-execute-compile-after-symbol-repoint
+    to: TEST-supersede-applies-every-write-or-none
+    created_at: 2026-12-17T04:21:00.266Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-962c4d0088d6

@@ -608,3 +608,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8c357c1ce17b
+  - type: assumes
+    from: SCEN-NEG-merge-driver-command-runs
+    to: FACT-NEG-merge-driver-command-runs-c1
+    created_at: 2026-12-17T02:01:51.780Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-12df1d3fb931
+  - type: assumes
+    from: SCEN-NEG-merge-driver-command-runs
+    to: FACT-NEG-merge-driver-command-runs-c2
+    created_at: 2026-12-17T02:01:51.816Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2bcf2fd5c8fe

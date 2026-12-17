@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-search-decisions-are-the-unit",
+  "sourceFile": "packages/cli/src/decision-corpus.ts",
+  "symbol": "loadDecisionCorpus",
+  "verdict": "keeps",
+  "note": "Decisions are still ranked as the unit; a requirement with unreadable front matter is now read leniently so it stays a decision.",
+  "statementHash": "sha256:ef5557fb1b5c83be62f315b4548b0a3689dd80c2e5507c167ac5fb128cef3457",
+  "codeHash": "sha256:66141794baf4118ec6738aecd13db133b1ed943db0f489dcc54be4e4418e37c8",
+  "startLine": 310,
+  "endLine": 369,
+  "recordedAt": "2026-12-16T23:57:57.426Z"
+}

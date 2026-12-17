@@ -5,6 +5,7 @@ import path from "node:path";
 import {
   bundledSkillsDirectory,
   registerKibiSkills,
+  skillDirectorySource,
 } from "../src/kibi-skills.js";
 
 const DIRECTORY = "/pkg/skills";
@@ -47,16 +48,7 @@ describe("registerKibiSkills", () => {
   test("adds the directory to a config with no skills setting", () => {
     const config: Record<string, unknown> = { model: "x" };
     expect(registerKibiSkills(config, DIRECTORY)).toBe(true);
-    expect(config).toEqual({ model: "x", skills: [DIRECTORY] });
-  });
-
-  test("keeps the paths and URLs a list already names, and adds the directory once", () => {
-    const config: Record<string, unknown> = {
-      skills: ["./mine", "https://x.dev/"],
-    };
-    registerKibiSkills(config, DIRECTORY);
-    registerKibiSkills(config, DIRECTORY);
-    expect(config.skills).toEqual(["./mine", "https://x.dev/", DIRECTORY]);
+    expect(config).toEqual({ model: "x", skills: { paths: [DIRECTORY] } });
   });
 
   test("adds the directory to the paths of an object setting", () => {
@@ -79,6 +71,10 @@ describe("registerKibiSkills", () => {
   });
 
   test("leaves a setting of an unknown shape, a non-object config and a missing directory alone", () => {
+    // OpenCode's configuration has no list form of `skills`.
+    const list: Record<string, unknown> = { skills: ["./mine"] };
+    expect(registerKibiSkills(list, DIRECTORY)).toBe(false);
+    expect(list.skills).toEqual(["./mine"]);
     const odd: Record<string, unknown> = { skills: "somewhere" };
     expect(registerKibiSkills(odd, DIRECTORY)).toBe(false);
     expect(odd.skills).toBe("somewhere");
@@ -90,5 +86,14 @@ describe("registerKibiSkills", () => {
     expect(registerKibiSkills(config, undefined)).toBe(
       bundledSkillsDirectory() !== undefined,
     );
+  });
+});
+
+describe("skillDirectorySource", () => {
+  test("is the directory source OpenCode v2's skill domain takes", () => {
+    expect(skillDirectorySource(DIRECTORY)).toEqual({
+      type: "directory",
+      path: DIRECTORY,
+    });
   });
 });

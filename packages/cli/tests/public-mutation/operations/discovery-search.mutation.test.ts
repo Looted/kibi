@@ -18,6 +18,7 @@ import {
 import * as otherRules from "../../../src/public/operations/other-rules.js";
 import { distinctActions } from "../../../src/public/operations/result-envelope.js";
 import { toKibiResult } from "../../../src/public/operations/result-envelope.js";
+import * as anchors from "../../../src/search-anchors.js";
 import * as answers from "../../../src/search-answer.js";
 import * as hints from "../../../src/search-hints.js";
 import * as ranking from "../../../src/search-ranking.js";
@@ -649,6 +650,19 @@ describe("executeSearch over decisions", () => {
     expect(bare.content[0].text).toBe(
       "No decision in this workspace's scope shares the words of 'q'. That is not evidence that nothing governs it: ask again in the KB's words.",
     );
+  });
+
+  test("a search that abstains on a name found in several files asks for the file to be chosen", async () => {
+    decisionFakes({ uncovered: ["zebra"] });
+    spy(anchors, "inferSourceAnchors").mockReturnValue({
+      inferred: [],
+      ambiguous: [{ name: "sharedName", paths: ["src/a.ts", "src/b.ts"] }],
+    });
+    const named = await search({ query: "zebra sharedName()" });
+    const note = (named.structuredContent.notes as string[]).join(" ");
+    expect(note).toContain("The search abstained:");
+    expect(note).toContain("records in several files");
+    expect(note).toContain("search again with sourceLocations");
   });
 
   test("an empty page of a ranking that matched says so instead of abstaining", async () => {

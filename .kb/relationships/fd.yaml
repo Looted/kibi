@@ -580,3 +580,59 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e81c2bf83fb9
+  - type: implements
+    from: SYM-untracked-targets-untracked-authored-source-reasons
+    to: REQ-kibi-sync-kibi-status-kb-search
+    created_at: 2026-12-16T23:49:02.695Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2ef9ace8ef47
+  - type: covered_by
+    from: SYM-untracked-targets-untracked-authored-source-reasons
+    to: TEST-proof-untracked-sources-code
+    created_at: 2026-12-16T23:59:14.384Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-37069d1f8c30
+  - type: covered_by
+    from: SYM-untracked-targets-untracked-authored-source-reasons
+    to: TEST-sync-names-untracked-source
+    created_at: 2026-12-17T00:05:20.939Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c358d65824a9
+  - type: verified_by
+    from: REQ-kb-record-read-why-dropsreason-sent
+    to: TEST-kb-record-stated-shapes
+    created_at: 2026-12-17T00:21:29.389Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e6f5de94792a
+  - type: constrains
+    from: REQ-kb-record-read-why-dropsreason-sent
+    to: FACT-SUBJECT-KIBI-KB-RECORD
+    created_at: 2026-12-17T00:22:10.261Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-99bd1ac735bb
+  - type: requires_property
+    from: REQ-kb-record-read-why-dropsreason-sent
+    to: FACT-PROP-52523533A2761446
+    created_at: 2026-12-17T00:22:10.294Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3a68eb7f34c2
+  - type: specified_by
+    from: REQ-kb-record-read-why-dropsreason-sent
+    to: SCEN-kb-record-reason-in-properties
+    created_at: 2026-12-17T01:57:00.753Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-284cf49a2f2e
+  - type: specified_by
+    from: REQ-kb-record-read-why-dropsreason-sent
+    to: SCEN-NEG-kb-record-reason-in-properties
+    created_at: 2026-12-17T01:57:00.799Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-42d18eff2eec

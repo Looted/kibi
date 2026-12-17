@@ -17,6 +17,10 @@ when you want OpenCode-specific behavior.
 npm install @getkibi/opencode
 ```
 
+`@opentui/core`, which only the terminal-UI signoff card uses, is an optional
+dependency: npm skips it on a Node version older than 26.4 (OpenCode runs on
+Bun and installs it), so the install prints no engine warning.
+
 Or via OpenCode's plugin system in `opencode.json`:
 
 ```json
@@ -84,7 +88,7 @@ The plugin now uses a posture-aware, low-token smart-enforcement model before em
 - **Low-token prompt policy**: docs-only and test-only edits avoid unnecessary discovery prompts; vendored-only repos suppress operational bootstrap nudges; at most one contextual block is injected per prompt (≤120 words, ≤5 bullets)
 - **Completion reminder**: when `completionReminder` is enabled, risky code edits append a single prompt-visible impact-enabled `kb_check` reminder exactly once per cached context
 - **Runtime maintenance overlay**: static `maintenanceDegraded` from posture is merged with a latched runtime overlay (sync disabled/unavailable/failing) so degraded state is consistently reflected in prompts, logs, and mode decisions
-- **Decisions and firm rules**: the first edit of code that implements a firm requirement (a rule the person set) is stopped once via `tool.execute.before` so the agent asks the person (`KIBI_CONFIRM_FIRM_EDITS=0` turns that off); this guard is bridged on both OpenCode v1 and v2. On OpenCode v1, a prompt that states a rule also gets a `chat.message` note with a `kb_record` capture template after the first source edit, and `session.idle` asks to record unrecorded decisions; `chat.message` and `session.idle` are not yet offered by OpenCode v2.
+- **Decisions and firm rules**: the first edit of code that implements a firm requirement (a rule the person set) is stopped once via `tool.execute.before` so the agent asks the person (`KIBI_CONFIRM_FIRM_EDITS=0` turns that off); this guard runs through OpenCode v1's `tool.execute.before`. On OpenCode v1, a prompt that states a rule also gets a `chat.message` note with a `kb_record` capture template after the first source edit, and `session.idle` asks to record unrecorded decisions; OpenCode's published v2 plugin API (`@opencode-ai/plugin` 1.19.6) has no tool before/after, prompt or idle hook, so on v2 the plugin registers only the skills and, when the v1 entry is not loaded, the prompt guidance (in each agent's system text); the firm-requirement stop and the rule and signoff reminders need OpenCode v1.
 - **Three-mode enforcement**: `advisory` by default keeps guidance non-blocking; opt-in `strict` adds elevated validation cues; `hard` blocks the prompt for authoritative workspaces until the checkpoint cycle succeeds. Git hooks and KB validation checks remain the durable enforcement boundary for all modes.
 - **Structured observability**: posture, risk, cache, degraded-mode, targeted-check, and guidance events flow through structured plugin logs
 
@@ -183,9 +187,10 @@ The plugin injects guidance into OpenCode sessions to improve agent grounding. U
 ### Skills
 
 The plugin registers Kibi's bundled skills (`kibi-usage`, `kibi-decisions`,
-`kibi-bootstrap` and the rest) as native OpenCode skills: its config hook adds
-the `skills` folder the package ships to the `skills` setting, next to any
-paths or URLs you list yourself. The agent sees them in OpenCode's skill list
+`kibi-bootstrap` and the rest) as native OpenCode skills: on OpenCode v1 its config hook adds
+the `skills` folder the package ships to `skills.paths`, next to any paths or
+URLs you list yourself; on OpenCode v2 it registers the folder through the
+`skill` domain. The agent sees them in OpenCode's skill list
 and loads them by name. The folder is a generated mirror of the canonical
 skills (`scripts/sync-agent-skills.ts --target opencode`).
 

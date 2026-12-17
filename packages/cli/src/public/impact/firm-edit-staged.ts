@@ -2,8 +2,9 @@ import { plainCommentLanguage } from "@getkibi/agent-core/declaration-text";
 import { isRetiredStatus } from "@getkibi/agent-core/snippets";
 import type { ExtractionResult } from "../../extractors/markdown.js";
 import {
+  type DeletionHunk,
   type StagedFile,
-  parseDeletionPoints,
+  parseDeletions,
 } from "../../traceability/git-staged.js";
 import type { ExtractedSymbol } from "../../traceability/symbol-extract.js";
 import {
@@ -232,6 +233,42 @@ export function currentSuccessor(
   )?.entity.id;
 }
 
+/**
+ * The new-file lines after which a change removed lines, plus, for lines
+ * removed from the top of a declaration (its first decorator or JSDoc),
+ * a point inside the declaration: the removal sits just before the
+ * declaration's new first line, which no changed line of the new file owns,
+ * but the removed lines lay inside the declaration's span before the change.
+ */
+async function deletionPointsInDeclarations(
+  input: StagedFirmEditInput,
+  file: StagedFile,
+  symbols: readonly ExtractedSymbol[],
+): Promise<number[]> {
+  const deletions = parseDeletions(file.diffText ?? "");
+  const points = deletions.map((deletion) => deletion.after);
+  const atTop = (deletion: DeletionHunk) =>
+    symbols.filter(
+      (symbol) => symbol.location.startLine === deletion.after + 1,
+    );
+  if (!deletions.some((deletion) => atTop(deletion).length > 0)) return points;
+  const baseSymbols = await input.extractBase(file);
+  for (const deletion of deletions) {
+    const oldEnd = deletion.oldStart + deletion.oldCount - 1;
+    for (const symbol of atTop(deletion))
+      if (
+        baseSymbols.some(
+          (base) =>
+            base.name === symbol.name &&
+            base.location.startLine <= deletion.oldStart &&
+            oldEnd <= base.location.endLine,
+        )
+      )
+        points.push(symbol.location.startLine);
+  }
+  return points;
+}
+
 export async function stagedFirmEditGateOptions(
   input: StagedFirmEditInput,
 ): Promise<FirmEditGateOptions> {
@@ -240,7 +277,14 @@ export async function stagedFirmEditGateOptions(
   for (const file of input.sourceFiles) {
     if (file.content === undefined) continue;
     symbolsByFile.set(file.path, await input.extractAll(file));
-    deletedAfterByFile.set(file.path, parseDeletionPoints(file.diffText ?? ""));
+    deletedAfterByFile.set(
+      file.path,
+      await deletionPointsInDeclarations(
+        input,
+        file,
+        symbolsByFile.get(file.path) ?? [],
+      ),
+    );
   }
   const manifestChanged = [...SYMBOL_MANIFESTS].some((path) =>
     input.changedPaths.has(path),

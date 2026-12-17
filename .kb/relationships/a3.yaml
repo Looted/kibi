@@ -573,3 +573,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9f7fd747c766
+  - type: verified_by
+    from: REQ-cli-doctor
+    to: TEST-doctor-host-plugin-check-wording
+    created_at: 2026-12-17T00:10:09.539Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f112a74086a5

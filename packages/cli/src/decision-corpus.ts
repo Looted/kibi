@@ -83,7 +83,8 @@ const DROPPED_FIELDS = new Set([
   "rule_ir",
 ]);
 
-const CACHE_VERSION = 1;
+// 2: a file whose front matter does not parse is cached with its readable rows.
+const CACHE_VERSION = 2;
 /** Set to 0 to read every file on every search. */
 export const KIBI_DECISION_CORPUS_CACHE_ENV = "KIBI_DECISION_CORPUS_CACHE";
 
@@ -95,10 +96,42 @@ function stampOf(stats: Stats): string {
   return `${stats.size}:${stats.mtimeMs}`;
 }
 
-function splitFrontMatter(text: string): { data: unknown; body: string } {
+/**
+ * The scalar fields of front matter that does not parse as a whole: each
+ * top-level `key: value` line that parses on its own. Lists and nested
+ * blocks are lost, which only costs links the relationship shards also hold.
+ */
+function readableFields(frontMatter: string): Record<string, unknown> {
+  const fields: Record<string, unknown> = {};
+  for (const line of frontMatter.split(/\r?\n/)) {
+    const entry = /^([A-Za-z_][\w-]*):[ \t]+(\S.*)$/.exec(line);
+    if (entry === null) continue;
+    try {
+      const value = parseYaml(entry[2] as string);
+      if (value !== null && typeof value !== "object")
+        fields[entry[1] as string] = value;
+    } catch {
+      // This line is the broken one.
+    }
+  }
+  return fields;
+}
+
+function splitFrontMatter(
+  text: string,
+  lenient = false,
+): { data: unknown; body: string } {
   const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(text);
   if (!match) return { data: {}, body: text };
-  return { data: parseYaml(match[1] as string), body: match[2] as string };
+  try {
+    return { data: parseYaml(match[1] as string), body: match[2] as string };
+  } catch (error) {
+    if (!lenient) throw error;
+    return {
+      data: readableFields(match[1] as string),
+      body: match[2] as string,
+    };
+  }
 }
 
 function linkEdges(id: string, links: unknown): CorpusEdge[] {
@@ -126,8 +159,9 @@ export function entityFileRows(
   text: string,
   relative: string,
   type: string,
+  lenient = false,
 ): FileRows {
-  const { data, body } = splitFrontMatter(text);
+  const { data, body } = splitFrontMatter(text, lenient);
   const fields = record(data);
   const name = path.posix.basename(relative);
   const id = String(fields.id ?? name.replace(/\.md$/, ""));
@@ -212,7 +246,9 @@ function listFiles(workspaceRoot: string): SourceFile[] {
       files.push({
         relative,
         absolute: path.join(kb, directory, name),
-        read: (text) => entityFileRows(text, relative, type),
+        // Front matter that does not parse is quarantined by sync, never
+        // hidden: its readable fields and body still answer a search.
+        read: (text) => entityFileRows(text, relative, type, true),
       });
     }
   }
@@ -272,9 +308,11 @@ function writeCache(file: string, entries: Map<string, CacheEntry>): void {
 const loaded = new Map<string, DecisionCorpus>();
 
 /**
- * Every entity and relationship of `<workspaceRoot>/.kb`. A file that cannot
- * be read or parsed contributes nothing: `kibi check` reports it, and search
- * answers from the rest.
+ * Every entity and relationship of `<workspaceRoot>/.kb`. An entity file whose
+ * front matter does not parse still contributes its readable fields and body
+ * (sync quarantines it and `kibi check` reports it, but search must not hide
+ * it); a file that cannot be read, or a shard that does not parse,
+ * contributes nothing and search answers from the rest.
  */
 export function loadDecisionCorpus(workspaceRoot: string): DecisionCorpus {
   const files = listFiles(workspaceRoot);

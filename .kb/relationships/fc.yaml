@@ -496,3 +496,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ad4b8649296e
+  - type: verified_by
+    from: REQ-kb-search-read-file-named-question
+    to: TEST-search-reads-absolute-and-backslash-paths
+    created_at: 2026-12-17T00:09:55.732Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5ede8f313a4c
+  - type: requires_property
+    from: REQ-kb-search-read-file-named-question
+    to: FACT-search-reads-absolute-and-backslash-paths
+    created_at: 2026-12-17T02:00:55.771Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-05e6bd6917f3
+  - type: specified_by
+    from: REQ-kb-search-read-file-named-question
+    to: SCEN-search-reads-absolute-and-backslash-paths
+    created_at: 2026-12-17T02:00:55.791Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f54fcd3037f8
+  - type: specified_by
+    from: REQ-kb-search-read-file-named-question
+    to: SCEN-NEG-search-reads-absolute-and-backslash-paths
+    created_at: 2026-12-17T02:00:55.808Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9ca699a81d83
+  - type: constrains
+    from: REQ-kb-search-read-file-named-question
+    to: FACT-SUBJECT-kibi-search-path-anchor
+    created_at: 2026-12-17T02:03:52.119Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d76c333a4374

@@ -13047,6 +13047,8 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-intent-aware-source-discovery
+      - type: executable_for
+        target: TEST-search-reads-absolute-and-backslash-paths
   - id: SYM-test-core-journaled-engine-persistence
     title: createLegacyStore
     status: active
@@ -25610,7 +25612,7 @@ symbols:
       - type: covered_by
         target: TEST-cli-doctor-workflows
       - type: implements
-        target: REQ-cli-doctor
+        target: REQ-cli-doctor-merge-driver-remediation
   - id: SYM-merge-driver-setup-MERGE_DRIVER_SETUP
     title: MERGE_DRIVER_SETUP
     status: active
@@ -25622,8 +25624,6 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-cli-doctor-workflows
-      - type: implements
-        target: REQ-cli-doctor
   - id: SYM-git-change-snapshot-renameResolutionBase
     title: renameResolutionBase
     status: active
@@ -26461,10 +26461,14 @@ symbols:
       kind: agent
       recorded_at: 2026-10-14T10:07:55.280Z
     relationships:
-      - type: implements
-        target: REQ-claude-linked-requirement-context
       - type: covered_by
         target: TEST-claude-code-kibi-plugin-v1
+      - type: covered_by
+        target: TEST-closed-firm-requirement-guards
+      - type: implements
+        target: REQ-claude-linked-requirement-context
+      - type: implements
+        target: REQ-firm-requirement-notice-apply-patch-whole
   - id: SYM-agent-core-snippets-grounding-link-types
     title: GROUNDING_LINK_TYPES
     status: active
@@ -38523,7 +38527,7 @@ symbols:
       - type: covered_by
         target: TEST-cli-doctor-workflows
       - type: implements
-        target: REQ-cli-doctor
+        target: REQ-cli-doctor-merge-driver-remediation
   - id: SYM-opencode-analyzeCodeFile
     title: analyzeCodeFile
     status: active
@@ -45984,6 +45988,8 @@ symbols:
         target: TEST-agent-hosts-first-write-record
       - type: implements
         target: REQ-agent-hosts-first-write-record
+      - type: implements
+        target: REQ-every-agent-host-s-hooks-count
   - id: SYM-record-execute-record-deps
     title: RECORD_DEPS
     sourceFile: packages/cli/src/operations/mutation/record-execute.ts
@@ -55689,6 +55695,8 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kb-search-anchors-on-named-code
+      - type: executable_for
+        target: TEST-search-reads-absolute-and-backslash-paths
   - id: SYM-test-packed-search-source-anchors
     title: search-source-anchors.test.ts
     status: active
@@ -55920,6 +55928,8 @@ symbols:
         target: TEST-kb-record-stated-shapes
       - type: implements
         target: REQ-kb-record-accepts-stated-shapes
+      - type: implements
+        target: REQ-kb-record-read-why-dropsreason-sent
   - id: SYM-record-execute-normalized-shape
     title: normalizedShape
     sourceFile: packages/cli/src/operations/mutation/record-execute.ts
@@ -56445,6 +56455,10 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-check-source-quarantined
+      - type: executable_for
+        target: TEST-search-quarantined-source-visible
+      - type: executable_for
+        target: TEST-sync-names-untracked-source
   - id: SYM-test-kibi-sync-workspace-faults-integration
     title: sync-workspace-faults.test.ts
     status: active
@@ -56833,6 +56847,8 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-hooks-install-sets-merge-driver
+      - type: executable_for
+        target: TEST-merge-driver-command-runs
   - id: SYM-merge-driver-setup-set-merge-driver
     title: setMergeDriver
     sourceFile: packages/cli/src/utils/merge-driver-setup.ts
@@ -57579,6 +57595,8 @@ symbols:
       - type: covered_by
         target: TEST-upsert-batch-atomic
       - type: implements
+        target: REQ-kb-upsert-plannedfacts-write-each-planned
+      - type: implements
         target: REQ-kb-upsert-plannedfacts-write-every-fact
   - id: SYM-batch-upsert-preview-batch-contradictions
     title: previewBatchContradictions
@@ -57707,7 +57725,11 @@ symbols:
       recorded_at: 2026-12-16T15:05:01.051Z
     relationships:
       - type: covered_by
+        target: TEST-supersede-applies-every-write-or-none
+      - type: covered_by
         target: TEST-supersede-leaves-no-link-to-superseded
+      - type: covered_by
+        target: TEST-supersede-reason-carried-or-dropped
       - type: implements
         target: REQ-applied-supersede-plan-leave-no-link
   - id: SYM-inventory-inventory-requirement-references
@@ -57817,3 +57839,404 @@ symbols:
         target: TEST-check-asks-missing-firm-reason
       - type: implements
         target: REQ-check-asks-missing-firm-reason
+  - id: SYM-staged-evidence-floor-store-may-hold-requirements
+    symbol_role: behavioral
+    sourceFile: packages/cli/src/traceability/staged-evidence-floor.ts
+    title: storeMayHoldRequirements
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T23:26:17.587Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-evidence-floor-skip-same-findings
+      - type: implements
+        target: REQ-staged-evidence-floor-give-same-findings
+  - id: SYM-test-staged-evidence-floor-skip-same-findings
+    title: staged evidence floor store-copy skip suite
+    status: active
+    sourceFile: packages/cli/tests/traceability/staged-evidence-floor-overlay.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T23:28:18.382Z
+    relationships:
+      - type: executable_for
+        target: TEST-staged-evidence-floor-skip-same-findings
+  - id: SYM-engine-engine-stop-command
+    title: engineStopCommand
+    sourceFile: packages/cli/src/commands/engine.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T23:47:15.619Z
+    relationships:
+      - type: covered_by
+        target: TEST-engine-stop-bounded
+      - type: implements
+        target: REQ-kibi-engine-stop-end-engine-stop
+  - id: SYM-decision-corpus-entity-file-rows
+    title: entityFileRows
+    sourceFile: packages/cli/src/decision-corpus.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T23:48:11.507Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sync-quarantine
+      - type: covered_by
+        target: TEST-search-quarantined-source-visible
+      - type: implements
+        target: REQ-kb-search-keep-requirement-whose-source
+  - id: SYM-cache-source-extraction-remediation
+    title: sourceExtractionRemediation
+    sourceFile: packages/cli/src/commands/sync/cache.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T23:48:14.057Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-sync-quarantine
+      - type: covered_by
+        target: TEST-search-quarantined-source-visible
+      - type: implements
+        target: REQ-kb-search-keep-requirement-whose-source
+  - id: SYM-untracked-targets-untracked-authored-source-reasons
+    title: untrackedAuthoredSourceReasons
+    sourceFile: packages/cli/src/commands/sync/untracked-targets.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T23:49:01.286Z
+    relationships:
+      - type: covered_by
+        target: TEST-proof-untracked-sources-code
+      - type: covered_by
+        target: TEST-sync-names-untracked-source
+      - type: implements
+        target: REQ-kibi-sync-kibi-status-kb-search
+  - id: SYM-inventory-demand-commit-inventory-demand
+    title: commitInventoryDemand
+    sourceFile: packages/cli/src/commands/sync/inventory-demand.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T23:49:45.447Z
+    relationships:
+      - type: covered_by
+        target: TEST-migrate-derives-inventories-new-requirements
+      - type: covered_by
+        target: TEST-proof-inventory-rederive-code
+      - type: implements
+        target: REQ-kibi-migrate-derive-semantic-inventories-every
+  - id: SYM-git-sources-head-requirement-sources
+    title: headRequirementSources
+    sourceFile: packages/cli/src/commands/sync/git-sources.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T23:49:47.401Z
+    relationships:
+      - type: covered_by
+        target: TEST-migrate-derives-inventories-new-requirements
+      - type: covered_by
+        target: TEST-proof-inventory-rederive-code
+      - type: implements
+        target: REQ-kibi-migrate-derive-semantic-inventories-every
+  - id: SYM-intent-search-relativize-question-paths
+    title: relativizeQuestionPaths
+    sourceFile: packages/cli/src/intent-search.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T23:50:26.672Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-search-anchors-on-named-code
+      - type: covered_by
+        target: TEST-search-reads-absolute-and-backslash-paths
+      - type: implements
+        target: REQ-kb-search-read-file-named-question
+  - id: SYM-merge-driver-setup-resolve-kibi-driver-command
+    title: resolveKibiDriverCommand
+    sourceFile: packages/cli/src/utils/merge-driver-setup.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T23:51:06.724Z
+    relationships:
+      - type: covered_by
+        target: TEST-hooks-install-sets-merge-driver
+      - type: covered_by
+        target: TEST-merge-driver-command-runs
+      - type: implements
+        target: REQ-kibi-hooks-install-set-merge-kibi
+  - id: SYM-content-freshness-quarantine-reason-codes
+    title: QUARANTINE_REASON_CODES
+    status: active
+    sourceFile: packages/cli/src/utils/content-freshness.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T23:51:51.716Z
+  - id: SYM-content-freshness-untracked-reason-code
+    title: UNTRACKED_REASON_CODE
+    status: active
+    sourceFile: packages/cli/src/utils/content-freshness.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T23:51:55.406Z
+  - id: SYM-merge-driver-setup-merge-driver-broken-gap
+    title: MERGE_DRIVER_BROKEN_GAP
+    status: active
+    sourceFile: packages/cli/src/utils/merge-driver-setup.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T23:51:59.202Z
+  - id: SYM-merge-driver-setup-merge-driver-broken-setup
+    title: MERGE_DRIVER_BROKEN_SETUP
+    status: active
+    sourceFile: packages/cli/src/utils/merge-driver-setup.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T23:52:03.714Z
+  - id: SYM-doctor-check-host-plugins
+    title: checkHostPlugins
+    sourceFile: packages/cli/src/commands/doctor.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-16T23:52:11.679Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-doctor-workflows
+      - type: covered_by
+        target: TEST-doctor-host-plugin-check-wording
+      - type: implements
+        target: REQ-cli-doctor
+  - id: SYM-test-engine-stop-unresponsive
+    title: Engine client stop suite
+    status: active
+    sourceFile: packages/cli/tests/engine-mutation.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T00:04:25.973Z
+    relationships:
+      - type: executable_for
+        target: TEST-engine-stop-bounded
+  - id: SYM-test-engine-stop-orphan-prolog
+    title: Engine command suite
+    status: active
+    sourceFile: packages/cli/tests/commands/engine-command-mutation.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T00:04:30.643Z
+    relationships:
+      - type: executable_for
+        target: TEST-engine-stop-bounded
+  - id: SYM-test-decision-corpus-lenient-front-matter
+    title: Decision corpus suite
+    status: active
+    sourceFile: packages/cli/tests/decision-corpus.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T00:04:48.053Z
+    relationships:
+      - type: executable_for
+        target: TEST-search-quarantined-source-visible
+  - id: SYM-test-sync-cache-remediation
+    title: Sync cache remediation suite
+    status: active
+    sourceFile: packages/cli/tests/commands/sync/cache-mutation.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T00:04:52.268Z
+    relationships:
+      - type: executable_for
+        target: TEST-search-quarantined-source-visible
+  - id: SYM-test-untracked-authored-sources
+    title: Untracked authored sources suite
+    status: active
+    sourceFile: packages/cli/tests/commands/sync/untracked-targets.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T00:05:08.088Z
+    relationships:
+      - type: executable_for
+        target: TEST-sync-names-untracked-source
+  - id: SYM-test-sync-inventory-demand
+    title: Inventory demand suite
+    status: active
+    sourceFile: packages/cli/tests/commands-coverage/sync-inventory-demand.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T00:05:25.142Z
+    relationships:
+      - type: executable_for
+        target: TEST-migrate-derives-inventories-new-requirements
+  - id: SYM-test-upgrade-boundary
+    title: Upgrade boundary suite
+    status: active
+    sourceFile: packages/cli/tests/operations/upgrade-boundary.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T00:05:29.707Z
+    relationships:
+      - type: executable_for
+        target: TEST-migrate-derives-inventories-new-requirements
+  - id: SYM-test-doctor-merge-driver-hint
+    title: Doctor merge driver hint suite
+    status: active
+    sourceFile: packages/cli/tests/commands/doctor-merge-driver-hint.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T00:06:17.483Z
+    relationships:
+      - type: executable_for
+        target: TEST-merge-driver-command-runs
+  - id: SYM-test-doctor-host-plugin-check
+    title: Host plugin install suite
+    status: active
+    sourceFile: packages/cli/tests/plugins/host-plugin-install.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T00:06:32.593Z
+    relationships:
+      - type: executable_for
+        target: TEST-doctor-host-plugin-check-wording
+  - id: SYM-test-doctor-mutation
+    title: Doctor mutation suite
+    status: active
+    sourceFile: packages/cli/tests/doctor-mutation.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T00:06:37.422Z
+    relationships:
+      - type: executable_for
+        target: TEST-doctor-host-plugin-check-wording
+  - id: SYM-delete-preflight-relationship-removals
+    title: preflightRelationshipRemovals
+    sourceFile: packages/cli/src/operations/mutation/delete.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T00:13:40.638Z
+    relationships:
+      - type: covered_by
+        target: TEST-upsert-remove-relationships-cleans-shards
+      - type: implements
+        target: REQ-kb-upsert-removerelationships-remove-each-relationship
+  - id: SYM-staged-entity-context-collect-staged-supersedes-reason-violations
+    title: collectStagedSupersedesReasonViolations
+    sourceFile: packages/cli/src/traceability/staged-entity-context.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T00:18:09.706Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-staged-entity-context
+      - type: implements
+        target: REQ-kibi-check-staged-report-staged-requirement
+  - id: SYM-entity-body-context-context-heading-key
+    title: contextHeadingKey
+    sourceFile: packages/cli/src/entity-body-context.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T00:20:47.110Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-upsert-capture-with-why
+      - type: implements
+        target: REQ-kb-upsert-kb-supersede-keep-why
+  - id: SYM-execute-compile-after-symbol-repoint
+    title: compileAfterSymbolRepoint
+    status: active
+    sourceFile: packages/cli/src/operations/supersede/execute.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T04:20:59.216Z
+    relationships:
+      - type: covered_by
+        target: TEST-supersede-applies-every-write-or-none
+      - type: implements
+        target: REQ-kibi-supersede-leave-symbol-re-points
+  - id: SYM-plan-refuse-firm-without-human-words
+    title: refuseFirmWithoutHumanWords
+    status: active
+    sourceFile: packages/cli/src/operations/supersede/plan.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T04:21:02.142Z
+    relationships:
+      - type: covered_by
+        target: TEST-supersede-applies-every-write-or-none
+      - type: implements
+        target: REQ-kibi-supersede-refuse-replace-firm-requirement
+  - id: SYM-plan-carry-replaced-reason
+    title: carryReplacedReason
+    status: active
+    sourceFile: packages/cli/src/operations/supersede/plan.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T04:21:04.882Z
+    relationships:
+      - type: covered_by
+        target: TEST-supersede-reason-carried-or-dropped
+      - type: implements
+        target: REQ-kibi-supersede-leave-reason-replaced-requirement
+  - id: SYM-mcp-default-is-routable
+    title: defaultIsRoutable
+    status: active
+    sourceFile: packages/mcp/src/server/workspace-router.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T04:21:07.560Z
+    relationships:
+      - type: covered_by
+        target: TEST-mcp-launcher-routes-without-workspace
+      - type: implements
+        target: REQ-kibi-mcp-server-started-without-workspace

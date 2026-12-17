@@ -213,6 +213,9 @@ describe("retired requirements", () => {
         requirement("REQ-audit-done", "closed"),
       );
       git(root, "add", "--all");
+      // Committed, so migrate has no inventory to derive for them: the plan
+      // under test is only the retirement.
+      git(root, "commit", "-m", "requirements");
       expect(runKibi(["sync"], root).status).toBe(0);
 
       const planned = runKibi(["migrate", "--format", "json"], root);

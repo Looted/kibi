@@ -269,6 +269,43 @@ function expandIdentifiers(value: string): string {
 const QUESTION_PATH =
   /(?<![\w:/.-])(?:\.{1,2}\/)?(?:[\w@~+-][\w@.~+-]*\/)+[\w@~+-][\w@.~+-]*\.[A-Za-z0-9]{1,8}(?![\w/])/g;
 
+// A path written with backslashes (and a drive letter), as Windows tools and
+// agents on Windows print it.
+const BACKSLASH_PATH =
+  /(?<![\w:/.\\-])(?:[A-Za-z]:\\)?(?:\.{1,2}\\)?(?:[\w@~+-][\w@.~+-]*\\)+[\w@~+-][\w@.~+-]*\.[A-Za-z0-9]{1,8}(?![\w\\])/g;
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * The question with the file paths it names written the way the workspace
+ * records them: backslashes become slashes, and a path under the workspace
+ * root loses the root, so `/work/app/src/a.ts` and `src\a.ts` both read as
+ * `src/a.ts`. Agents on every host get absolute paths from their read and
+ * edit tools. A path outside the workspace stays as written.
+ */
+export function relativizeQuestionPaths(
+  query: string,
+  workspaceRoot: string,
+): string {
+  const slashed = query.replace(BACKSLASH_PATH, (named) =>
+    named.replaceAll("\\", "/"),
+  );
+  const root = path
+    .resolve(workspaceRoot)
+    .replaceAll("\\", "/")
+    .replace(/\/+$/, "");
+  if (root.length === 0) return slashed;
+  return slashed.replace(
+    new RegExp(
+      `(?<![\\w.~@+-])${escapeRegExp(root)}/`,
+      /^[A-Za-z]:/.test(root) ? "gi" : "g",
+    ),
+    "",
+  );
+}
+
 /** Workspace file paths the question names in its text, in order, once each. */
 export function questionPaths(query: string): string[] {
   return [

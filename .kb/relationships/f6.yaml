@@ -587,3 +587,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4c1dace32657
+  - type: validates
+    from: TEST-kb-upsert-capture-with-why
+    to: SCEN-why-section-kept-as-written
+    created_at: 2026-12-17T01:57:20.013Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f2fd154fd114
+  - type: validates
+    from: TEST-kb-upsert-capture-with-why
+    to: SCEN-NEG-why-section-kept-as-written
+    created_at: 2026-12-17T01:57:20.046Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f35eedde1c23

@@ -20,6 +20,7 @@ import * as sourceAuthoring from "../../../src/operations/mutation/source-author
 import type { DeletePayload } from "../../../src/operations/mutation/types.js";
 import * as lockModule from "../../../src/operations/mutation/workspace-mutation-lock.js";
 import * as applyPlanModule from "../../../src/operations/planning/apply-plan.js";
+import { QUERY_NO_SOLUTION_MESSAGE } from "../../../src/prolog.js";
 import { nodeFilesystem } from "../../../src/public/operations/node-ports.js";
 import type {
   FilesystemPort,
@@ -359,37 +360,50 @@ describe("relationship delete preflight", () => {
     const unsupported = rel("REQ-2", "SYM-a", "likes");
     const broken = rel("REQ-3");
     const silent = rel("REQ-4");
+    const noSolution = rel("REQ-6");
     routes.push([liveGoal(broken), failed("engine down")]);
     routes.push([liveGoal(silent), failed()]);
+    // The engine's answer to a goal with no solution is "Query failed": the
+    // relationship is not there, which the refusal says, not "Query failed".
+    routes.push([liveGoal(noSolution), failed(QUERY_NO_SOLUTION_MESSAGE)]);
     const near = [
       { ...silent, type: "covered_by" },
       { ...silent, from: "SYM-b" },
       { ...silent, to: "REQ-5" },
     ];
     shardRecords = () => near;
-    const relationships = [duplicate, duplicate, unsupported, broken, silent];
+    const relationships = [
+      duplicate,
+      duplicate,
+      unsupported,
+      broken,
+      silent,
+      noSolution,
+    ];
     const expected = {
       deleted: 0,
       relationships_deleted: 0,
-      skipped: 4,
+      skipped: 5,
       errors: [
         "Duplicate relationship selector: implements SYM-a->REQ-1",
         "Unsupported relationship type 'likes'",
         "Failed to inspect implements SYM-a->REQ-3: engine down",
         "Relationship does not exist: implements SYM-a->REQ-4",
+        "Relationship does not exist: implements SYM-a->REQ-6",
       ],
       error_codes: [
         { code: "duplicate_relationship_selector", selector: duplicate },
         { code: "unsupported_relationship_type", selector: unsupported },
         { code: "relationship_preflight_failed", selector: broken },
         { code: "relationship_not_found", selector: silent },
+        { code: "relationship_not_found", selector: noSolution },
       ],
       relationship_results: [],
     };
     expect(
       await executeDelete({ relationships } as never, context()),
     ).toStrictEqual({
-      content: [{ type: "text", text: "Deleted 0 relationships. Skipped 4." }],
+      content: [{ type: "text", text: "Deleted 0 relationships. Skipped 5." }],
       structuredContent: expected,
     });
     expect(
@@ -398,7 +412,7 @@ describe("relationship delete preflight", () => {
       content: [
         {
           type: "text",
-          text: "Dry run: would delete 0 relationships. Skipped 4. Nothing was written.",
+          text: "Dry run: would delete 0 relationships. Skipped 5. Nothing was written.",
         },
       ],
       structuredContent: {
@@ -468,7 +482,7 @@ describe("relationship delete preflight", () => {
     );
     expect(quiet.errors).toStrictEqual([]);
     const message =
-      "Delete blocked: migrate legacy branch storage first with 'kibi branch migrate --from legacy --to develop --apply'";
+      "Delete blocked: migrate legacy branch storage first with 'kibi branch migrate --from legacy --to develop' to preview it, then add '--apply --approval-hash <hash>'";
     for (const fields of [
       { branchAttachment: attachment(true) },
       {
@@ -1331,7 +1345,7 @@ describe("entity delete input", () => {
       context({ branchAttachment: undefined }),
     );
     const message =
-      "Delete blocked: KB is attached through legacy branch storage (develop -> legacy). Run 'kibi branch migrate --from legacy --to develop --apply' first.";
+      "Delete blocked: KB is attached through legacy branch storage (develop -> legacy). Run 'kibi branch migrate --from legacy --to develop' to preview it, then add '--apply --approval-hash <hash>' first.";
     for (const fields of [
       { branchAttachment: attachment(true) },
       {

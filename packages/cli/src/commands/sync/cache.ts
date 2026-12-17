@@ -138,8 +138,8 @@ export type SemanticBoundaryFacts = Readonly<{
  * proposition inventory. Stored requirements that were accepted before keep
  * that treatment while their prose is unchanged; a source the store has not
  * compiled, outside the first compilation's baseline, is new authoring and
- * needs the inventory. `kibi migrate` asks the same question to derive
- * exactly the inventories sync demands.
+ * needs the inventory. `kibi migrate` asks the same question to derive the
+ * inventories sync demands, and also those of requirements HEAD lacks.
  */
 export function semanticBoundaryEnforced(
   facts: SemanticBoundaryFacts,
@@ -322,6 +322,10 @@ export function sourceExtractionRemediation(
 ): string {
   if (/\/status\b/.test(message))
     return `Run 'kibi migrate --yes' to map a legacy requirement status (implemented, done and completed become closed with the tag implemented), or set status in ${file} to a status Kibi knows (open, in_progress, closed or retired for a requirement); then run kibi sync.`;
+  // YAML that does not parse fails an upsert the same way, so only the file
+  // itself can be fixed; a field error is one an upsert can replace.
+  if (/\(\d+:\d+\)/.test(message))
+    return `Fix the front matter of ${file} at the line named in the error by editing the file: kb_upsert and kibi upsert read the same front matter and fail on it too. Then run kibi sync.`;
   return `Fix the front matter of ${file} named in the error (edit the file, or rewrite the entity with kb_upsert so the write replaces the failing field), then run kibi sync.`;
 }
 

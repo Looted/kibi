@@ -361,6 +361,16 @@ export function partialAnalysisSymbolsUsable(analysis: {
   );
 }
 
+const TYPE_SIDE_KINDS: ReadonlySet<string> = new Set(["type", "interface"]);
+
+/** Whether `kinds` are one type-side declaration and one value-side one. */
+function isValueAndTypePair(kinds: readonly string[]): boolean {
+  return (
+    kinds.length === 2 &&
+    kinds.filter((kind) => TYPE_SIDE_KINDS.has(kind)).length === 1
+  );
+}
+
 function symbolsFromAnalysis(
   stagedFile: StagedFile,
   analysis: SourceAnalysisResult | null,
@@ -368,15 +378,20 @@ function symbolsFromAnalysis(
 ): ExtractedSymbol[] {
   if (!analysis) return [];
   if (analysis.status !== undefined) {
-    const locators = new Set<string>();
+    const kindsByLocator = new Map<string, string[]>();
     for (const symbol of analysis.symbols) {
       const locator =
         (symbol as { qualifiedName?: string }).qualifiedName ?? symbol.name;
-      if (locators.has(locator))
+      const kinds = kindsByLocator.get(locator) ?? [];
+      // A value and a type of one name (a `const` and the `type` inferred from
+      // it, a class merged with an interface) are one declaration to
+      // TypeScript, so they share the identity of the record titled with
+      // their name. Any other two declarations of a name cannot both have it.
+      if (kinds.length > 0 && !isValueAndTypePair([...kinds, symbol.kind]))
         throw new Error(
           `Ambiguous declaration locator '${locator}' in ${stagedFile.path}; authored identity cannot be assigned`,
         );
-      locators.add(locator);
+      kindsByLocator.set(locator, [...kinds, symbol.kind]);
     }
   }
 

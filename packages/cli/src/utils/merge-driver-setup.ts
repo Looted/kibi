@@ -16,7 +16,7 @@
  along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -32,12 +32,69 @@ export function localKibiCommand(cwd: string): string {
   return "npm exec --no -- kibi";
 }
 
+/** Longest a probe of a driver command may take. */
+const PROBE_TIMEOUT_MS = 30_000;
+
+/** The arguments Git appends to the configured driver command. */
+const DRIVER_ARGUMENTS = " merge-driver %O %A %B";
+
+/** A runner command that ends in the `kibi` binary. */
+const KIBI_RUNNER = /(?:^|[\s/"])kibi"?$/;
+
+/** Whether `command --version` runs from the repository root. */
+function commandRuns(cwd: string, command: string): boolean {
+  const probe = spawnSync(`${command} --version`, {
+    cwd,
+    shell: true,
+    stdio: "ignore",
+    timeout: PROBE_TIMEOUT_MS,
+  });
+  return probe.status === 0;
+}
+
+/** Folders of tracked `package.json` files below the root, shallowest first. */
+function memberFolders(cwd: string): string[] {
+  return gitOutput(cwd, ["ls-files", "--", "*/package.json"])
+    .split("\n")
+    .filter((entry) => entry !== "")
+    .map((entry) => path.posix.dirname(entry.replaceAll("\\", "/")))
+    .sort((left, right) => left.split("/").length - right.split("/").length);
+}
+
+/**
+ * The command Git can run from the repository root to reach this project's
+ * Kibi: the lockfile's runner when it resolves, else the `kibi` binary
+ * installed in a member folder (the places the hooks look). Null when none
+ * answers `--version`, so no driver is set that would fail every merge.
+ */
+export function resolveKibiDriverCommand(cwd: string): string | null {
+  const local = localKibiCommand(cwd);
+  if (commandRuns(cwd, local)) return local;
+  for (const folder of memberFolders(cwd)) {
+    const bin = `${folder}/node_modules/.bin/kibi`;
+    if (!existsSync(path.join(cwd, bin))) continue;
+    // Quoted: Git runs the driver through the shell, and a folder name may
+    // hold a space.
+    const command = `"${bin}"`;
+    if (commandRuns(cwd, command)) return command;
+  }
+  return null;
+}
+
 /** The gap {@link manifestMergeDriverGaps} reports for a missing attribute. */
 export const MERGE_ATTRIBUTE_GAP =
   ".kb/symbols.yaml is not routed to merge=kibi";
 
 /** The gap {@link manifestMergeDriverGaps} reports for an unset driver. */
 export const MERGE_DRIVER_GAP = "merge.kibi.driver is not set";
+
+/** The gap reported for a Kibi driver command that does not run. */
+export const MERGE_DRIVER_BROKEN_GAP =
+  "merge.kibi.driver names a kibi command that does not run";
+
+/** What to do when the configured driver command cannot run. */
+export const MERGE_DRIVER_BROKEN_SETUP =
+  "Run: git config --unset merge.kibi.driver, then kibi hooks install (it sets a command that runs from the repository root), or point merge.kibi.driver at a command that runs 'kibi merge-driver %O %A %B' from there.";
 
 /**
  * How to route the authored manifests to `kibi merge-driver`. Given the
@@ -49,6 +106,8 @@ export function mergeDriverSetup(
   cwd?: string,
   gaps: readonly string[] = [MERGE_ATTRIBUTE_GAP, MERGE_DRIVER_GAP],
 ): string {
+  if (gaps.length === 1 && gaps[0] === MERGE_DRIVER_BROKEN_GAP)
+    return MERGE_DRIVER_BROKEN_SETUP;
   const command =
     cwd === undefined ? "npm exec --no -- kibi" : localKibiCommand(cwd);
   const attribute = gaps.includes(MERGE_ATTRIBUTE_GAP)
@@ -110,9 +169,16 @@ export function manifestMergeDriverGaps(cwd: string): string[] | null {
   const attribute = gitOutput(cwd, ["check-attr", "merge", ".kb/symbols.yaml"]);
   const routed = attribute.endsWith(": merge: kibi");
   const driver = gitOutput(cwd, ["config", "--get", "merge.kibi.driver"]);
+  // A command that runs kibi is run once; any other driver is the person's
+  // own and is taken as configured.
+  const broken =
+    driver.endsWith(DRIVER_ARGUMENTS) &&
+    KIBI_RUNNER.test(driver.slice(0, -DRIVER_ARGUMENTS.length)) &&
+    !commandRuns(cwd, driver.slice(0, -DRIVER_ARGUMENTS.length));
   return [
     ...(routed ? [] : [MERGE_ATTRIBUTE_GAP]),
     ...(driver ? [] : [MERGE_DRIVER_GAP]),
+    ...(broken ? [MERGE_DRIVER_BROKEN_GAP] : []),
   ];
 }
 
@@ -126,13 +192,22 @@ function routesManifests(cwd: string): boolean {
 /** What {@link setMergeDriver} did. */
 export type MergeDriverOutcome =
   | { readonly status: "set"; readonly command: string }
-  | { readonly status: "present" | "unrouted" | "unavailable" | "failed" };
+  | {
+      readonly status:
+        | "present"
+        | "unrouted"
+        | "unavailable"
+        | "unresolved"
+        | "failed";
+    };
 
 /**
  * Wires the driver `.gitattributes` already routes the manifests to: when
  * `merge=kibi` is set for `.kb/symbols.yaml` and no `merge.kibi.driver` is
  * configured at any level, it sets it in this repository's own Git config to
- * the project-local `kibi merge-driver` command. A value already set, in the
+ * the project-local `kibi merge-driver` command, once that command has been
+ * seen to run from the repository root (else it stays unset and the outcome
+ * is "unresolved"). A value already set, in the
  * repository or globally, is never overwritten, and the global config is
  * never written.
  */
@@ -142,7 +217,9 @@ export function setMergeDriver(cwd: string): MergeDriverOutcome {
   if (!routesManifests(cwd)) return { status: "unrouted" };
   if (gitOutput(cwd, ["config", "--get", "merge.kibi.driver"]) !== "")
     return { status: "present" };
-  const command = `${localKibiCommand(cwd)} merge-driver %O %A %B`;
+  const runner = resolveKibiDriverCommand(cwd);
+  if (runner === null) return { status: "unresolved" };
+  const command = `${runner}${DRIVER_ARGUMENTS}`;
   try {
     execFileSync("git", ["config", "--local", "merge.kibi.driver", command], {
       cwd,

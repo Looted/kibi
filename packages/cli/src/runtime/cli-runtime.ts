@@ -292,7 +292,7 @@ export function createCliRuntime(
       }
       if (attachment.migrationRequired) {
         console.warn(
-          `[KIBI] Legacy branch attachment: Git '${attachment.gitBranch}' is reading KB '${attachment.kbBranch}'. Migrate with 'kibi branch migrate --from ${attachment.kbBranch} --to ${attachment.gitBranch} --apply'; writes are blocked until then.`,
+          `[KIBI] Legacy branch attachment: Git '${attachment.gitBranch}' is reading KB '${attachment.kbBranch}'. Migrate with 'kibi branch migrate --from ${attachment.kbBranch} --to ${attachment.gitBranch}' to preview it, then add '--apply --approval-hash <hash>'; writes are blocked until then.`,
         );
       }
       if (usesEngine && attachment.migrationRequired) {

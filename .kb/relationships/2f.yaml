@@ -510,3 +510,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-08af6d83fac5
+  - type: verified_by
+    from: REQ-kb-upsert-kb-supersede-keep-why
+    to: TEST-kb-upsert-capture-with-why
+    created_at: 2026-12-17T00:20:45.597Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f306d57940d2
+  - type: constrains
+    from: REQ-kb-upsert-kb-supersede-keep-why
+    to: FACT-SUBJ-kibi-requirement-reason
+    created_at: 2026-12-17T00:21:25.304Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7380beed3da8
+  - type: requires_property
+    from: REQ-kb-upsert-kb-supersede-keep-why
+    to: FACT-PROP-9A0A739753FF49D1
+    created_at: 2026-12-17T00:21:25.329Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-98713b5d6a1c
+  - type: specified_by
+    from: REQ-kb-upsert-kb-supersede-keep-why
+    to: SCEN-why-section-kept-as-written
+    created_at: 2026-12-17T01:57:17.524Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-615ea55dbba1
+  - type: specified_by
+    from: REQ-kb-upsert-kb-supersede-keep-why
+    to: SCEN-NEG-why-section-kept-as-written
+    created_at: 2026-12-17T01:57:17.558Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d5ef757e5534
+  - type: assumes
+    from: SCEN-sync-names-untracked-source
+    to: FACT-sync-names-untracked-source
+    created_at: 2026-12-17T02:01:04.253Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-179831fe46dd

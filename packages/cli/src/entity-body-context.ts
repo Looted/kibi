@@ -63,6 +63,17 @@ export function isContextHeading(heading: string): boolean {
   return CONTEXT_HEADING.test(heading.replace(/^[*_`\s]+/, ""));
 }
 
+/**
+ * The section a context heading names: its first word, except that "Why this
+ * changed" is a section of its own (the reason a requirement replaced another),
+ * not the "Why" section a requirement's reason lives in.
+ */
+export function contextHeadingKey(heading: string): string {
+  const bare = heading.replace(/^[*_`\s]+/, "");
+  if (/^why\s+this\s+changed\b/i.test(bare)) return "why this changed";
+  return (bare.split(/\W/)[0] ?? "").toLowerCase();
+}
+
 type ClassifiedLine = Readonly<{
   line: string;
   /** Heading level, or 0 for prose. */
@@ -437,10 +448,7 @@ export function reviseRequirementBody(input: {
       open === null ||
       (row.level <= openLevel && isContextHeading(row.heading))
     ) {
-      const key = row.heading
-        .replace(/^[*_`\s]+/, "")
-        .replace(/\W.*/, "")
-        .toLowerCase();
+      const key = contextHeadingKey(row.heading);
       open = { key, lines: [] };
       openLevel = row.level;
       blocks.push(open);

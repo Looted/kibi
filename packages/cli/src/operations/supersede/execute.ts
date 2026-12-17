@@ -17,6 +17,7 @@
 */
 
 import { InputError } from "../../cli-errors.js";
+import { syncCommand } from "../../commands/sync.js";
 import type { OperationContext } from "../../public/operations/runtime-types.js";
 import type { OperationResult } from "../../public/operations/types.js";
 import { executeApplyPlan } from "../planning/apply-plan.js";
@@ -46,6 +47,25 @@ export type SupersedePayload = {
 function summary(plan: SupersedePlan): string {
   const report = plan.supersede;
   return `${report.movedLinks.length} link(s) move, ${report.factsCloned.length} fact(s) carry over, ${report.testsToReprove.length} test(s) to prove again, ${report.sourceTags.length} source line(s) tag ${report.from}`;
+}
+
+/**
+ * A plan applies without the source-first refresh of a symbol's coordinates,
+ * so a symbol it re-pointed is placed nowhere until the store is compiled
+ * again: compile it now, as the next kibi sync would. Returns why that did not
+ * work, or undefined (also when the plan re-points no symbol).
+ */
+export async function compileAfterSymbolRepoint(
+  plan: SupersedePlan,
+  context: OperationContext,
+): Promise<string | undefined> {
+  if (!plan.steps.some((step) => step.type === "symbol")) return undefined;
+  return syncCommand({ workspaceRoot: context.workspaceRoot }).then(
+    (sync) =>
+      sync.success ? undefined : "kibi sync did not complete successfully",
+    (error: unknown) =>
+      error instanceof Error ? error.message : String(error),
+  );
 }
 
 /**
@@ -124,12 +144,22 @@ export async function executeSupersede(
   const result = applied.structuredContent as unknown as Readonly<
     Record<string, unknown>
   >;
+  const placementFailure = await compileAfterSymbolRepoint(plan, context);
   const payload: SupersedePayload = {
     outcome: "plan_applied",
     ...base,
     written: true,
     applied: result,
     nextActions: [
+      ...(placementFailure === undefined
+        ? []
+        : [
+            {
+              operation: "kibi sync",
+              reason: `The re-pointed symbols have no coordinates until the store is compiled again (${placementFailure}). Run kibi sync --refresh-symbol-coordinates.`,
+              required: true,
+            },
+          ]),
       {
         operation: "kb_check",
         input: { changed: true },

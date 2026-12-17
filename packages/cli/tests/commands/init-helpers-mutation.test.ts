@@ -143,7 +143,7 @@ describe("createManifestFile", () => {
 describe("updateGitIgnore", () => {
   const gitignore = () => path.join(root, ".gitignore");
   const ENTRIES =
-    ".kb/branches/\n.kb/recovery/\n.kb/proof/runs/\n.kb/briefs/\n.kb/migrations/\n.kb/symbol-coordinates.yaml\n.kb/usage.log\n.env.kibi\n";
+    ".kb/branches/\n.kb/recovery/\n.kb/proof/runs/\n.kb/briefs/\n.kb/migrations/\n.kb/quarantine/\n.kb/symbol-coordinates.yaml\n.kb/usage.log\n.env.kibi\n";
 
   test("creates the file with every derived entry", () => {
     expect(updateGitIgnore(root)).toBe(true);

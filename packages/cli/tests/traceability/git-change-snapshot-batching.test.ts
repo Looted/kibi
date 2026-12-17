@@ -78,6 +78,33 @@ function loggedGitCalls(work: () => void): string[][] {
 
 const spy = it.skipIf(process.platform === "win32");
 
+describe("a file replaced by a directory", () => {
+  it("is a deletion of the file, and holds nothing of the files under it", () => {
+    const root = createRepo();
+    mkdirSync(join(root, "src"));
+    writeFileSync(join(root, "src", "dirfile"), "export const a = 1;\n");
+    commitAll(root);
+    rmSync(join(root, "src", "dirfile"));
+    mkdirSync(join(root, "src", "dirfile"));
+    writeFileSync(
+      join(root, "src", "dirfile", "inner.ts"),
+      "export const inner = 2;\n",
+    );
+    git(root, ["add", "-A"]);
+
+    const rows = new Map(
+      captureStagedSnapshot(root).inventory.map((row) => [row.path, row]),
+    );
+    const replaced = rows.get("src/dirfile");
+    expect(replaced?.status).toBe("D");
+    expect(replaced?.previousContent).toBe("export const a = 1;\n");
+    expect(replaced).not.toHaveProperty("content");
+    expect(rows.get("src/dirfile/inner.ts")?.content).toBe(
+      "export const inner = 2;\n",
+    );
+  });
+});
+
 describe("snapshot inventory batches its Git calls", () => {
   spy(
     "reads many changed files in a few Git processes, with each file's own diff and content",

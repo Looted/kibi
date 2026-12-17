@@ -184,6 +184,31 @@ describe("kb_search with a question that names code", () => {
     );
   });
 
+  test("a file named by absolute path or with backslashes is the same anchor as the relative path", async () => {
+    const relative = await search({
+      query: "src/fixture.ts family name logging",
+    });
+    const absolute = await search({
+      query: `${root}/src/fixture.ts family name logging`,
+    });
+    const backslashed = await search({
+      query: "src\\fixture.ts family name logging",
+    });
+    expect(relative.structured.queryAnalysis.inferredSourceLocations).toEqual([
+      { path: "src/fixture.ts", via: "path" },
+    ]);
+    for (const named of [absolute, backslashed]) {
+      expect(named.structured.queryAnalysis.inferredSourceLocations).toEqual([
+        { path: "src/fixture.ts", via: "path" },
+      ]);
+      expect(named.structured.results).toEqual(relative.structured.results);
+      // The root's own words are not left behind as uncovered terms.
+      expect(named.structured.queryAnalysis.uncoveredTerms ?? []).toEqual(
+        relative.structured.queryAnalysis.uncoveredTerms ?? [],
+      );
+    }
+  });
+
   test("a caller's sourceLocations are never replaced", async () => {
     const { structured } = await search({
       query: "fixtureFamily family name logging",
@@ -233,6 +258,11 @@ describe("kb_search with a question that names code", () => {
         input: { type: "req" },
       }),
     ]);
+    // The note names the action that is there, not a kb_query of a file.
+    const note = weak.structured.notes?.join(" ") ?? "";
+    expect(note).toContain("several files");
+    expect(note).toContain("Search again with sourceLocations");
+    expect(note).not.toContain("kb_query sourceFile");
   });
 
   test("a weak search that names nothing still lists the titles", async () => {

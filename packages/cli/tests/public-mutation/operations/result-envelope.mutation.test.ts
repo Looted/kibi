@@ -767,6 +767,23 @@ describe("envelopeDiagnostic", () => {
       });
   });
 
+  test("counts a stale store by its reported count when the answer lists no reasons", () => {
+    const envelope = toKibiResult(
+      { name: "kb_query", effects: ["kb-read"] as const },
+      {
+        entities: [{ id: "REQ-1" }],
+        count: 1,
+        meta: { syncState: "stale", dirty: true, staleReasonCount: 3 },
+      },
+    );
+    expect(envelope.diagnostics).toContainEqual(
+      expect.objectContaining({
+        code: "branch_store_stale",
+        message: expect.stringContaining("3 uncompiled changes"),
+      }),
+    );
+  });
+
   test("emits branch_store_stale warning diagnostic for stale discovery reads only", () => {
     const querySpec = { name: "kb_query", effects: ["kb-read"] as const };
     const searchSpec = { name: "kb_search", effects: ["kb-read"] as const };

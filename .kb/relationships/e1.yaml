@@ -524,3 +524,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7e807458e412
+  - type: verified_by
+    from: REQ-kibi-engine-stop-end-engine-stop
+    to: TEST-engine-stop-bounded
+    created_at: 2026-12-17T00:09:31.806Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-61ba0810c2d6
+  - type: requires_property
+    from: REQ-kibi-engine-stop-end-engine-stop
+    to: FACT-engine-stop-bounded
+    created_at: 2026-12-17T01:55:40.787Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1b5e328d3383
+  - type: specified_by
+    from: REQ-kibi-engine-stop-end-engine-stop
+    to: SCEN-engine-stop-bounded
+    created_at: 2026-12-17T01:55:40.817Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-91df4a68b07d
+  - type: specified_by
+    from: REQ-kibi-engine-stop-end-engine-stop
+    to: SCEN-NEG-engine-stop-bounded
+    created_at: 2026-12-17T01:55:40.835Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-546359a7e305
+  - type: constrains
+    from: REQ-kibi-engine-stop-end-engine-stop
+    to: FACT-SUBJECT-kibi-engine-stop
+    created_at: 2026-12-17T02:03:43.690Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-31f49cd2ff2f

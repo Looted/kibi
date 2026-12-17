@@ -98,6 +98,8 @@ function renderSearchTable(payload: Readonly<Record<string, unknown>>): string {
       lines.push(
         `${label}: ${governingIds.join(", ") || "no current requirement among the cards"}.`,
       );
+      for (const entry of answer.governing)
+        lines.push(...governingLines(entry));
     }
     if (
       Array.isArray(analysis.uncoveredTerms) &&
@@ -119,6 +121,27 @@ function renderSearchTable(payload: Readonly<Record<string, unknown>>): string {
   lines.push(`Search results: ${stringifyCell(payload.count)} total`);
   lines.push(table.toString());
   return lines.join("\n");
+}
+
+/**
+ * What a governing requirement says and why, under the `Governing:` line,
+ * with the marker that says when the text is cut and the call that shows it
+ * whole; the JSON route carries the same fields.
+ */
+function governingLines(entry: unknown): string[] {
+  const requirement = fieldsFrom(entry);
+  const id = stringifyCell(requirement.id);
+  const lines: string[] = [];
+  if (typeof requirement.statement === "string")
+    lines.push(`  ${id}: ${requirement.statement}`);
+  if (typeof requirement.statementCut === "string")
+    lines.push(`    (statement cut: ${requirement.statementCut})`);
+  const why = fieldsFrom(requirement.why);
+  if (typeof why.text === "string") lines.push(`    Why: ${why.text}`);
+  else if (why.recorded === false)
+    lines.push("    Why: no reason is recorded.");
+  if (typeof why.cut === "string") lines.push(`    (reason cut: ${why.cut})`);
+  return lines;
 }
 
 function renderStatusTable(payload: Readonly<Record<string, unknown>>): string {

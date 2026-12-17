@@ -234,8 +234,11 @@ describe("the write operations that carry a retry", () => {
       retryInput: {
         type: "req",
         id: "<the entity id, <TYPE>-<area>-<behavior>>",
-        properties: "<the entity's properties, title and status first>",
       },
+    });
+    // An update that only adds a link sends no properties.
+    expect(result).not.toMatchObject({
+      retryInput: { properties: expect.anything() },
     });
   });
 

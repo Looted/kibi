@@ -125,6 +125,7 @@ function plannedFactUpsert(fact: PlannedFactInput): UpsertInput {
     ...(fact.relationships !== undefined
       ? { relationships: fact.relationships }
       : {}),
+    ...(fact.document !== undefined ? { document: fact.document } : {}),
   };
 }
 

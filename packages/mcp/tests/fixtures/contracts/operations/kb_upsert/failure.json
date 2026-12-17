@@ -357,7 +357,7 @@
           "type": "string"
         }
       },
-      "required": ["type", "id", "properties"],
+      "required": ["type", "id"],
       "type": "object"
     },
     "name": "kb_upsert"

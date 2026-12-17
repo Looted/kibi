@@ -458,3 +458,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1686028f81bb
+  - type: requires_property
+    from: REQ-every-agent-host-s-hooks-count
+    to: FACT-hooks-count-applied-supersede
+    created_at: 2026-12-17T02:00:43.061Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d1450eb9031f
+  - type: specified_by
+    from: REQ-every-agent-host-s-hooks-count
+    to: SCEN-hooks-count-applied-supersede
+    created_at: 2026-12-17T02:00:43.081Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-64c09fccdd8e
+  - type: specified_by
+    from: REQ-every-agent-host-s-hooks-count
+    to: SCEN-NEG-hooks-count-applied-supersede
+    created_at: 2026-12-17T02:00:43.099Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e7fdcb54e65b
+  - type: verified_by
+    from: REQ-every-agent-host-s-hooks-count
+    to: TEST-agent-hosts-first-write-record
+    created_at: 2026-12-17T02:00:43.114Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-96a01bdf9d18
+  - type: constrains
+    from: REQ-every-agent-host-s-hooks-count
+    to: FACT-SUBJ-kibi-agent-hooks-kb-write-count
+    created_at: 2026-12-17T02:03:49.075Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9166f03a3076

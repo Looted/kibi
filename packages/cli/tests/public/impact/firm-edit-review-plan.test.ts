@@ -122,4 +122,34 @@ describe("firmEditReviewPlan in the changed check", () => {
     expect(fitted.violations.length).toBeLessThan(violations.length);
     expect(fitted.firmEditReviewPlan).toEqual(bigPlan);
   });
+
+  test("keeps the findings it answers ahead of other blocking ones when cut", () => {
+    const blocking = (id: string, index: number) => ({
+      id,
+      blocking: true,
+      message: `${id} ${index} ${"x".repeat(300)}`,
+    });
+    const stale = Array.from({ length: 200 }, (_, index) =>
+      blocking("symbols_manifest_stale", index),
+    );
+    const unreviewed = Array.from({ length: 3 }, (_, index) =>
+      blocking("firm_edit_unreviewed", index),
+    );
+    const cut = (firmEditReviewPlan?: unknown) =>
+      fitChangedCheckToBudget(
+        run({
+          violations: [],
+          diagnostics: [],
+          qualityDiagnostics: [...stale, ...unreviewed],
+          ...(firmEditReviewPlan === undefined ? {} : { firmEditReviewPlan }),
+        }),
+        0,
+        20_000,
+      ).qualityDiagnostics.map((finding) => finding.id);
+    const withPlan = cut(plan);
+    expect(withPlan.slice(0, 3)).toEqual(Array(3).fill("firm_edit_unreviewed"));
+    expect(withPlan.length).toBeGreaterThan(3);
+    // Without a plan the gate's own order stands.
+    expect(cut()).not.toContain("firm_edit_unreviewed");
+  });
 });

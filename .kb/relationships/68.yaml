@@ -496,3 +496,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fc5598cf4163
+  - type: implements
+    from: SYM-inventory-demand-commit-inventory-demand
+    to: REQ-kibi-migrate-derive-semantic-inventories-every
+    created_at: 2026-12-16T23:49:46.618Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6dafaccc5cbf
+  - type: covered_by
+    from: SYM-inventory-demand-commit-inventory-demand
+    to: TEST-proof-inventory-rederive-code
+    created_at: 2026-12-16T23:58:56.204Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1cb7c7356f85
+  - type: covered_by
+    from: SYM-inventory-demand-commit-inventory-demand
+    to: TEST-migrate-derives-inventories-new-requirements
+    created_at: 2026-12-17T00:05:41.808Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-475f63950bab
+  - type: assumes
+    from: SCEN-NEG-migrate-derives-inventories-new-requirements
+    to: FACT-NEG-migrate-derives-inventories-new-requirements
+    created_at: 2026-12-17T02:01:35.035Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eb3a1d9d2448

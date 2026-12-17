@@ -4,6 +4,7 @@ import {
   kibiLevelSettingName,
   readKibiLevel,
 } from "@getkibi/agent-core/kibi-level";
+import { InputError, OperationError } from "../../cli-errors.js";
 import { runAggregatedChecks } from "../../commands/aggregated-checks.js";
 import { resolveBranchAttachment } from "../../utils/branch-resolver.js";
 import {
@@ -763,6 +764,14 @@ export async function executeCheck(
       structuredContent,
     };
   } catch (error) {
+    // The changed check's refusals (outside Git, a path that cannot be
+    // judged) keep their code and are not retryable: they are not a failed
+    // run of the check, so an agent must not run it again as it is.
+    if (
+      args.changed === true &&
+      (error instanceof InputError || error instanceof OperationError)
+    )
+      throw error;
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(`Check execution failed: ${message}`);
   }

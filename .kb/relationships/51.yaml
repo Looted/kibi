@@ -524,3 +524,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e48aac47bcbf
+  - type: specified_by
+    from: REQ-staged-evidence-floor-give-same-findings
+    to: SCEN-staged-evidence-floor-skip-same-findings
+    created_at: 2026-12-16T23:28:37.962Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3c7a6f246cc0
+  - type: verified_by
+    from: REQ-staged-evidence-floor-give-same-findings
+    to: TEST-staged-evidence-floor-skip-same-findings
+    created_at: 2026-12-16T23:28:37.989Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d3848655c5a4
+  - type: constrains
+    from: REQ-staged-evidence-floor-give-same-findings
+    to: FACT-SUBJECT-KIBI-CHECK
+    created_at: 2026-12-16T23:28:38.010Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2a5a7d96ac2a
+  - type: requires_property
+    from: REQ-staged-evidence-floor-give-same-findings
+    to: FACT-staged-evidence-floor-skip-differences
+    created_at: 2026-12-16T23:28:38.030Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fe8eb79114b5
+  - type: specified_by
+    from: REQ-staged-evidence-floor-give-same-findings
+    to: SCEN-NEG-staged-evidence-floor-skip-differences
+    created_at: 2026-12-17T00:12:03.225Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e916e4f218e1
+  - type: assumes
+    from: SCEN-NEG-sync-names-untracked-source
+    to: FACT-NEG-sync-names-untracked-source
+    created_at: 2026-12-17T02:01:05.440Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fc73d3026434

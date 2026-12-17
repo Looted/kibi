@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-hooks-install-sets-merge-driver",
+  "sourceFile": "packages/cli/src/utils/merge-driver-setup.ts",
+  "symbol": "setMergeDriver",
+  "verdict": "keeps",
+  "note": "A member-folder kibi binary is a project-local merge-driver command; when no project-local command runs there is none to set, so the driver stays unset with a note.",
+  "statementHash": "sha256:2b834598a7bc7b37de1889995808a784ef196c0e9a82e924f550fe2615f6fa63",
+  "codeHash": "sha256:d5c4d12c617dcda47453b0a7405c18bae6a1615886d890a4a15e9cb665fa57b7",
+  "startLine": 204,
+  "endLine": 235,
+  "recordedAt": "2026-12-17T00:02:13.727Z"
+}

@@ -643,3 +643,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-28cdbf0487e6
+  - type: requires_property
+    from: REQ-kibi-mcp-server-started-without-workspace
+    to: FACT-mcp-routable-roots-boundary-c1
+    created_at: 2026-12-17T02:01:25.085Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-73a8fad6dc4b
+  - type: requires_property
+    from: REQ-kibi-mcp-server-started-without-workspace
+    to: FACT-mcp-routable-roots-boundary-c2
+    created_at: 2026-12-17T02:01:25.109Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-71443c1d7d2e
+  - type: specified_by
+    from: REQ-kibi-mcp-server-started-without-workspace
+    to: SCEN-mcp-routable-roots-boundary
+    created_at: 2026-12-17T02:01:25.132Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bba9f9334937
+  - type: specified_by
+    from: REQ-kibi-mcp-server-started-without-workspace
+    to: SCEN-NEG-mcp-routable-roots-boundary
+    created_at: 2026-12-17T02:01:25.150Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-300d0efa6528
+  - type: verified_by
+    from: REQ-kibi-mcp-server-started-without-workspace
+    to: TEST-mcp-launcher-routes-without-workspace
+    created_at: 2026-12-17T02:01:25.165Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0dfa118ded06
+  - type: constrains
+    from: REQ-kibi-mcp-server-started-without-workspace
+    to: FACT-SUBJ-kibi-mcp-launcher-routable-roots
+    created_at: 2026-12-17T02:03:55.182Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-124945c2a757

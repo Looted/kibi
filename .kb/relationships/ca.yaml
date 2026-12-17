@@ -559,3 +559,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5e4d676a9f27
+  - type: assumes
+    from: SCEN-NEG-supersede-repointed-symbol-keeps-coordinates
+    to: FACT-NEG-supersede-repointed-symbol-keeps-coordinates
+    created_at: 2026-12-17T01:57:33.317Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4a160fde57e9
+  - type: requires_property
+    from: REQ-firm-requirement-notice-apply-patch-whole
+    to: FACT-firm-notice-patch-touched-symbols-c1
+    created_at: 2026-12-17T02:02:31.432Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ceff2adc06ca
+  - type: requires_property
+    from: REQ-firm-requirement-notice-apply-patch-whole
+    to: FACT-firm-notice-patch-touched-symbols-c2
+    created_at: 2026-12-17T02:02:31.456Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-55a59139016c
+  - type: specified_by
+    from: REQ-firm-requirement-notice-apply-patch-whole
+    to: SCEN-firm-notice-patch-touched-symbols
+    created_at: 2026-12-17T02:02:31.476Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8c5e898c00aa
+  - type: specified_by
+    from: REQ-firm-requirement-notice-apply-patch-whole
+    to: SCEN-NEG-firm-notice-patch-touched-symbols
+    created_at: 2026-12-17T02:02:31.494Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-173c435dd30f
+  - type: verified_by
+    from: REQ-firm-requirement-notice-apply-patch-whole
+    to: TEST-closed-firm-requirement-guards
+    created_at: 2026-12-17T02:02:31.506Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9a269d176a0e
+  - type: constrains
+    from: REQ-firm-requirement-notice-apply-patch-whole
+    to: FACT-SUBJ-kibi-firm-requirement-notice-touched-symbols
+    created_at: 2026-12-17T02:04:03.232Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ed2bb1ce92db

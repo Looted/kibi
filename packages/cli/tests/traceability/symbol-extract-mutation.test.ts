@@ -622,6 +622,49 @@ describe("declaration identity", () => {
     ).toThrow(
       `Ambiguous declaration locator 'run' in ${path}; authored identity cannot be assigned`,
     );
+    // A third declaration of a value-and-type name is as ambiguous.
+    expect(() =>
+      extract(
+        staged(freshPath()),
+        [
+          sym("User", 1, 1, { kind: "variable" }),
+          sym("User", 2, 2, { kind: "type" }),
+          sym("User", 3, 3, { kind: "interface" }),
+        ],
+        undefined,
+        { status: "ok" },
+      ),
+    ).toThrow("Ambiguous declaration locator 'User'");
+  });
+
+  test("a value and a type of one name are one declaration with one identity", () => {
+    noManifests();
+    for (const [value, type] of [
+      ["variable", "type"],
+      ["class", "interface"],
+    ] as const) {
+      const path = freshPath();
+      const authored: ManifestLookup = new Map([
+        [`${path}:User`, { id: "SYM-user" }],
+      ]);
+      const symbols = extract(
+        staged(path),
+        [sym("User", 1, 1, { kind: value }), sym("User", 2, 2, { kind: type })],
+        authored,
+        { status: "ok" },
+      );
+      expect(symbols.map((symbol) => symbol.id)).toStrictEqual([
+        "SYM-user",
+        "SYM-user",
+      ]);
+      expect(symbols.map((symbol) => symbol.location.startLine)).toStrictEqual([
+        1, 2,
+      ]);
+    }
+  });
+
+  test("tells same-named declarations apart by qualified name, or when the analysis has no version", () => {
+    noManifests();
     expect(
       extract(
         staged(freshPath()),

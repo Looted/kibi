@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-cli-doctor",
+  "sourceFile": "packages/cli/src/commands/doctor.ts",
+  "symbol": "checkHostPlugins",
+  "verdict": "keeps",
+  "note": "The check still reports the installed host plugin versions with a remediation; only its wording for hosts it does not version-check changed.",
+  "statementHash": "sha256:a5e375ec89b77691766f2ef2d9bc9c1ec6cbfa2fbd31d4195e74505ebf6a2d41",
+  "codeHash": "sha256:23b57f84efe5c6af9781810e64d172b91fbca4a56f841c76dac15261f71364f4",
+  "startLine": 856,
+  "endLine": 917,
+  "recordedAt": "2026-12-16T23:57:57.426Z"
+}

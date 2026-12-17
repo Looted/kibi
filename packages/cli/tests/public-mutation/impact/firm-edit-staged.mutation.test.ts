@@ -9,7 +9,12 @@ import type { StagedFile } from "../../../src/traceability/git-staged.js";
 import type { ExtractedSymbol } from "../../../src/traceability/symbol-extract.js";
 
 /** A symbol that links no requirement and owns no hunk. */
-const sym = (name: string) => ({ name, reqLinks: [], hunkRanges: [] });
+const sym = (name: string) => ({
+  name,
+  reqLinks: [],
+  hunkRanges: [],
+  location: { file: "src/x.ts", startLine: 100, endLine: 101 },
+});
 
 const REQ = ".kb/requirements/REQ-a.md";
 const doc = (statement: string, status = "open") =>

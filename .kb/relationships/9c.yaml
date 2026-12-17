@@ -381,3 +381,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-482c75a771f5
+  - type: validates
+    from: TEST-search-quarantined-source-visible
+    to: SCEN-search-quarantined-source-visible
+    created_at: 2026-12-17T02:00:33.827Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e4dda33a6877
+  - type: validates
+    from: TEST-search-quarantined-source-visible
+    to: SCEN-NEG-search-quarantined-source-visible
+    created_at: 2026-12-17T02:00:33.852Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2f7fdab63be6

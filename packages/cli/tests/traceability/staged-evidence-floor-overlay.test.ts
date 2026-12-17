@@ -1,5 +1,11 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { extractFromMarkdownString } from "../../src/extractors/markdown.js";
@@ -144,4 +150,73 @@ describe("collectStagedEvidenceFloorViolations", () => {
       }),
     ).toEqual([]);
   }, 120_000);
+});
+
+describe("the store shortcut judges what the full store copy judges", () => {
+  // Requirement documents are not always named for their id: legacy numbered
+  // and descriptive names are allowed. Each document starts out under its
+  // name in a project of its own.
+  for (const stem of ["REQ-login-session", "login-session", "0007-login"]) {
+    test(`document named ${stem}.md`, async () => {
+      const own = mkdtempSync(path.join(os.tmpdir(), "kibi-floor-names-"));
+      try {
+        const documentPath = `.kb/requirements/${stem}.md`;
+        execFileSync("git", ["init", "-q", "-b", "main"], {
+          cwd: own,
+          stdio: "pipe",
+        });
+        const run = (...args: string[]) =>
+          execFileSync("bun", [kibiBin, ...args], {
+            cwd: own,
+            env: isolatedCliSandboxEnv(),
+            stdio: "pipe",
+          });
+        run("init");
+        mkdirSync(path.join(own, "src"), { recursive: true });
+        writeFileSync(
+          path.join(own, "src", "auth.ts"),
+          'export function login() {\n  return "tok";\n}\n',
+        );
+        writeFileSync(
+          path.join(own, ".kb", "symbols.yaml"),
+          `symbols:
+  - id: SYM-login
+    title: login
+    sourceFile: src/auth.ts
+    status: active
+    symbol_role: behavioral
+    relationships:
+      - type: implements
+        target: REQ-login-session
+`,
+        );
+        writeFileSync(path.join(own, documentPath), requirement(true));
+        execFileSync("git", ["add", "-A"], { cwd: own, stdio: "pipe" });
+        run("sync");
+        const judgeAs = (documentsRemoved: boolean) =>
+          collectStagedEvidenceFloorViolations({
+            workspaceRoot: own,
+            branch: "main",
+            requirementIds: ["REQ-login-session"],
+            schemaVersion: 18,
+            rules: stagedRequirementProofRules("test"),
+            documentsRemoved,
+            stagedEntities: [
+              {
+                ...extractFromMarkdownString(requirement(false), documentPath),
+                sourceFile: documentPath,
+              },
+            ],
+          });
+        const shortcut = await judgeAs(false);
+        const fullCopy = await judgeAs(true);
+        expect(fullCopy.map((finding) => finding.rule)).toEqual([
+          "agent-requirement-unapproved-implemented",
+        ]);
+        expect(shortcut).toEqual(fullCopy);
+      } finally {
+        rmSync(own, { recursive: true, force: true });
+      }
+    }, 120_000);
+  }
 });

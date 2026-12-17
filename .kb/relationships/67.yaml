@@ -888,3 +888,73 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-448765920372
+  - type: verified_by
+    from: REQ-kb-search-keep-requirement-whose-source
+    to: TEST-search-quarantined-source-visible
+    created_at: 2026-12-17T00:09:37.381Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-baa91066cda1
+  - type: verified_by
+    from: REQ-kibi-supersede-leave-reason-replaced-requirement
+    to: TEST-supersede-reason-carried-or-dropped
+    created_at: 2026-12-17T00:17:24.011Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bc57faed1997
+  - type: constrains
+    from: REQ-kibi-supersede-leave-reason-replaced-requirement
+    to: FACT-SUBJ-kibi-requirement-reason
+    created_at: 2026-12-17T00:18:03.779Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fb0906ba8edc
+  - type: requires_property
+    from: REQ-kibi-supersede-leave-reason-replaced-requirement
+    to: FACT-PROP-33C0463CFFE59404
+    created_at: 2026-12-17T00:18:03.817Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-48ca52e242cb
+  - type: specified_by
+    from: REQ-kibi-supersede-leave-reason-replaced-requirement
+    to: SCEN-supersede-cited-drop-ends-reason
+    created_at: 2026-12-17T01:57:25.836Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3338e870ece7
+  - type: specified_by
+    from: REQ-kibi-supersede-leave-reason-replaced-requirement
+    to: SCEN-NEG-supersede-cited-drop-ends-reason
+    created_at: 2026-12-17T01:57:25.889Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-127b81701457
+  - type: requires_property
+    from: REQ-kb-search-keep-requirement-whose-source
+    to: FACT-search-quarantined-source-visible
+    created_at: 2026-12-17T02:00:31.072Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-115f04966d95
+  - type: specified_by
+    from: REQ-kb-search-keep-requirement-whose-source
+    to: SCEN-search-quarantined-source-visible
+    created_at: 2026-12-17T02:00:31.105Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8dd6e0fe9137
+  - type: specified_by
+    from: REQ-kb-search-keep-requirement-whose-source
+    to: SCEN-NEG-search-quarantined-source-visible
+    created_at: 2026-12-17T02:00:31.133Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4db0af4c8853
+  - type: constrains
+    from: REQ-kb-search-keep-requirement-whose-source
+    to: FACT-SUBJECT-kibi-search-quarantined-source
+    created_at: 2026-12-17T02:03:46.436Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-82707ac0cc60

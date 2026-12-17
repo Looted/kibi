@@ -423,7 +423,7 @@ describe("branch and lifecycle preconditions", () => {
     errors = [];
     expect(await yes()).toStrictEqual({ exitCode: 1 });
     expect(errors).toStrictEqual([
-      "Legacy branch attachment for 'new' requires 'kibi branch migrate --from old --to new --apply' before schema migration.",
+      "Legacy branch attachment for 'new' needs its branch store moved before schema migration. Run 'kibi branch migrate --from old --to new' to preview the move and read its approval hash, then 'kibi branch migrate --from old --to new --apply --approval-hash <hash>'. Or run 'kibi migrate' and apply its plan with 'kibi migrate --apply-safe <hash>'.",
     ]);
     expect(s.attach).toHaveBeenCalledWith(cwd);
   });

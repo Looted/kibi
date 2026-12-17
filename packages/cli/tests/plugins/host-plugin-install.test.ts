@@ -289,16 +289,19 @@ describe("checkHostPlugins", () => {
   test("is quiet without a plugin, without a manifest and when versions match", () => {
     expect(checkHostPlugins(listed, [])).toMatchObject({
       passed: true,
-      message: "No OpenCode plugin install found",
+      message:
+        "No install found (the plugins of the other hosts are not version-checked)",
     });
     expect(checkHostPlugins(null, [found("3.4.0")])).toMatchObject({
       passed: true,
-      message: "OpenCode plugin 3.4.0 (no release manifest to compare with)",
+      message:
+        "3.4.0 (no release manifest to compare with; the plugins of the other hosts are not version-checked)",
     });
     const same = checkHostPlugins(listed, [found("3.6.1")]);
     expect(same).toMatchObject({
       passed: true,
-      message: "OpenCode plugin matches Kibi 2026.12.1",
+      message:
+        "Matches Kibi 2026.12.1 (the plugins of the other hosts are not version-checked)",
     });
     expect(same.warning).toBeUndefined();
   });

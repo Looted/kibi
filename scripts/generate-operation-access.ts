@@ -1,6 +1,28 @@
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { listSpecs } from "../packages/cli/src/public/operations/catalog.js";
+import {
+  DEFAULT_PROFILE_TOOLS,
+  MCP_TOOL_ORDER,
+} from "../packages/mcp/src/tools-config.js";
+
+const COUNT_WORDS = [
+  "zero",
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+];
+/** A count as the prose writes it: words up to ten, digits above. */
+const countWord = (count: number): string => COUNT_WORDS[count] ?? `${count}`;
+const coreTools = DEFAULT_PROFILE_TOOLS.map((name) => `\`${name}\``);
+const coreList = `${coreTools.slice(0, -1).join(", ")}, ${coreTools.at(-1)}`;
 
 const mutability = (effects: readonly string[]): string =>
   effects.includes("kb-write") || effects.includes("workspace-write")
@@ -62,10 +84,9 @@ ${rows.join("\n")}
 
 ## MCP tools versus catalog operations
 
-The MCP catalog has 18 tools, and a session lists all of them. A project that
-chooses the \`core\` profile (\`KIBI_MCP_TOOLS=core\`) lists eight
-(\`kb_search\`, \`kb_query\`, \`kb_record\`, \`kb_upsert\`, \`kb_check\`,
-\`kb_status\`, \`kb_skills\`, \`kb_review_firm_edit\`); the others then run
+The MCP catalog has ${MCP_TOOL_ORDER.length} tools, and a session lists all of them. A project that
+chooses the \`core\` profile (\`KIBI_MCP_TOOLS=core\`) lists ${countWord(DEFAULT_PROFILE_TOOLS.length)}
+(${coreList}); the others then run
 through their CLI routes with the same input. Most tools carry their catalog
 operation name; the operations below are reached through a consolidated MCP
 call instead, while the CLI keeps their dedicated routes. Result payloads (for example

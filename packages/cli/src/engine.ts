@@ -1743,6 +1743,34 @@ export class EngineClient {
     }
   }
 
+  /**
+   * The stop request, given up on after the usual stop wait. A daemon that is
+   * alive but not answering (stopped, or wedged) never replies, and the pid
+   * file loop that names the process to end is reached only afterwards.
+   */
+  private async stopRequestWithinWait(): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const answer = this.request({ method: "stop" });
+    // The abandoned request may still fail once its socket is destroyed.
+    answer.catch(() => undefined);
+    const limit = new Promise<never>((_, reject) => {
+      timer = setTimeout(
+        () =>
+          reject(
+            new Error(
+              `the engine did not answer the stop request within ${ENGINE_STOP_WAIT_MS / 1000} seconds`,
+            ),
+          ),
+        ENGINE_STOP_WAIT_MS,
+      );
+    });
+    try {
+      await Promise.race([answer, limit]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   private async shutdownConnectedDaemon(): Promise<void> {
     const socketPath = engineSocketPath(this.workspaceRoot, this.branch);
     let requestError: unknown;
@@ -1757,7 +1785,7 @@ export class EngineClient {
       // save still owns the store. A stop caller must wait for that handoff.
     } else {
       try {
-        await this.request({ method: "stop" });
+        await this.stopRequestWithinWait();
       } catch (error) {
         requestError = error;
       }

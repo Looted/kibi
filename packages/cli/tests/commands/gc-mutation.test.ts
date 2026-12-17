@@ -289,10 +289,15 @@ describe("gc --force", () => {
       );
     expect(logs.sort()).toStrictEqual(
       [
+        "✓ Configured .gitignore for the canonical .kb/ layout",
         `Quarantined gone: ${destination("gone")}`,
         `Quarantined feature/old: ${destination("feature/old")}`,
       ].sort(),
     );
+    // The set-aside stores are never committed with `git add .kb`.
+    expect(
+      readFileSync(path.join(root, ".gitignore"), "utf8").split("\n"),
+    ).toContain(".kb/quarantine/");
     expect(existsSync(gone)).toBe(false);
     expect(existsSync(legacy)).toBe(false);
     expect(existsSync(path.join(destination("gone"), "branch.json"))).toBe(

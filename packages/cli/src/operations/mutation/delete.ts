@@ -7,6 +7,7 @@ import {
   OperationError,
   prefixedFailure,
 } from "../../cli-errors.js";
+import { QUERY_NO_SOLUTION_MESSAGE } from "../../prolog.js";
 import {
   parseEntityFromList,
   parseListOfLists,
@@ -390,7 +391,7 @@ export async function preflightRelationshipRemovals(
   ) {
     throw new KbRejection(
       "LEGACY_BRANCH_STORAGE",
-      `Delete blocked: migrate legacy branch storage first with 'kibi branch migrate --from ${attachment.kbBranch} --to ${attachment.gitBranch} --apply'`,
+      `Delete blocked: migrate legacy branch storage first with 'kibi branch migrate --from ${attachment.kbBranch} --to ${attachment.gitBranch}' to preview it, then add '--apply --approval-hash <hash>'`,
     );
   }
   // Relationship YAML shards are canonical tracked sources. Never patch the
@@ -475,9 +476,12 @@ export async function preflightRelationshipRemovals(
     // still safely removable through the public relationship-delete operation.
     // Only fail preflight when neither the compiled edge nor a canonical shard
     // record can prove that the requested relationship exists.
+    // A goal with no solution answers "Query failed": the relationship is not
+    // there, which the check below reports as such, not as an engine fault.
     if (
       !liveResult.success &&
       liveResult.error &&
+      liveResult.error !== QUERY_NO_SOLUTION_MESSAGE &&
       matchingShard.length === 0 &&
       !sourceRemoved
     ) {
@@ -844,7 +848,7 @@ export async function executeDelete(
   ) {
     throw new KbRejection(
       "LEGACY_BRANCH_STORAGE",
-      `Delete blocked: KB is attached through legacy branch storage (${branchAttachment.gitBranch} -> ${branchAttachment.kbBranch}). Run 'kibi branch migrate --from ${branchAttachment.kbBranch} --to ${branchAttachment.gitBranch} --apply' first.`,
+      `Delete blocked: KB is attached through legacy branch storage (${branchAttachment.gitBranch} -> ${branchAttachment.kbBranch}). Run 'kibi branch migrate --from ${branchAttachment.kbBranch} --to ${branchAttachment.gitBranch}' to preview it, then add '--apply --approval-hash <hash>' first.`,
     );
   }
   const prolog = requireProlog(context);

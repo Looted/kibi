@@ -143,6 +143,188 @@ describe("editFocus", () => {
     ).toStrictEqual([{ start: 1, end: 1 }]);
   });
 
+  describe("an apply_patch envelope", () => {
+    const patchFile = () => {
+      const dir = tempDir();
+      const target = path.join(dir, "a.ts");
+      fs.writeFileSync(target, "one\ntwo\nthree\nfour\nfive\nsix\nseven\n");
+      return { dir, target };
+    };
+    const envelope = (...lines: string[]) => ({
+      command: ["*** Begin Patch", ...lines, "*** End Patch"].join("\n"),
+    });
+
+    test("focuses on the removed lines of each hunk", () => {
+      const { target } = patchFile();
+      expect(
+        editFocus(
+          target,
+          envelope(
+            "*** Update File: a.ts",
+            "@@",
+            " one",
+            "-two",
+            "+TWO",
+            " three",
+            "@@ six",
+            " five",
+            "-six",
+            "-seven",
+            "+x",
+          ),
+        ),
+      ).toStrictEqual([
+        { start: 2, end: 2 },
+        { start: 6, end: 7 },
+      ]);
+    });
+
+    test("lines only added focus on the lines either side of the insertion", () => {
+      const { target } = patchFile();
+      expect(
+        editFocus(
+          target,
+          envelope(
+            "*** Update File: a.ts",
+            "@@",
+            " three",
+            "+inserted",
+            " four",
+          ),
+        ),
+      ).toStrictEqual([{ start: 3, end: 4 }]);
+      expect(
+        editFocus(
+          target,
+          envelope("*** Update File: a.ts", "@@", " seven", "+tail"),
+        ),
+      ).toStrictEqual([{ start: 7, end: 7 }]);
+      expect(
+        editFocus(
+          target,
+          envelope("*** Update File: a.ts", "@@", "+head", " one"),
+        ),
+      ).toStrictEqual([{ start: 1, end: 1 }]);
+    });
+
+    test("resolves the section's path against the base, and by its tail without one", () => {
+      const { dir, target } = patchFile();
+      const patch = envelope("*** Update File: a.ts", "@@", "-four", "+FOUR");
+      expect(editFocus(target, patch, dir)).toStrictEqual([
+        { start: 4, end: 4 },
+      ]);
+      expect(editFocus(target, patch)).toStrictEqual([{ start: 4, end: 4 }]);
+      expect(editFocus(target, patch, path.join(dir, "other"))).toBeUndefined();
+      expect(
+        editFocus(
+          target,
+          envelope(`*** Update File: ${target}`, "@@", "-four", "+FOUR"),
+        ),
+      ).toStrictEqual([{ start: 4, end: 4 }]);
+    });
+
+    test("finds a hunk written with CRLF lines and trailing blanks", () => {
+      const dir = tempDir();
+      const target = path.join(dir, "a.ts");
+      fs.writeFileSync(target, "one  \r\ntwo\r\nthree\r\n");
+      expect(
+        editFocus(target, {
+          command: [
+            "*** Begin Patch",
+            "*** Update File: a.ts",
+            "@@",
+            " one",
+            "-two",
+            "+2",
+            "*** End of File",
+            "*** End Patch",
+          ].join("\r\n"),
+        }),
+      ).toStrictEqual([{ start: 2, end: 2 }]);
+    });
+
+    test("a patch that adds, deletes or moves the file, misses it or cannot be located gives nothing", () => {
+      const { target } = patchFile();
+      for (const lines of [
+        ["*** Add File: a.ts", "+x"],
+        ["*** Delete File: a.ts"],
+        ["*** Update File: a.ts", "*** Move to: b.ts", "@@", "-two", "+2"],
+        ["*** Update File: b.ts", "@@", "-two", "+2"],
+        ["*** Update File: a.ts", "@@", "-nowhere", "+x"],
+        ["*** Update File: a.ts", "@@", "+only added"],
+        ["*** Update File: a.ts", "@@"],
+        [
+          "*** Update File: a.ts",
+          "@@",
+          "-two",
+          "+2",
+          "*** Update File: a.ts",
+          "@@",
+          "-nowhere",
+          "+x",
+        ],
+      ])
+        expect(editFocus(target, envelope(...lines))).toBeUndefined();
+      expect(
+        editFocus(target, { command: "sed -i s/a/b/ a.ts" }),
+      ).toBeUndefined();
+      expect(
+        editFocus(
+          path.join(tempDir(), "missing.ts"),
+          envelope("*** Update File: missing.ts", "@@", "-a", "+b"),
+        ),
+      ).toBeUndefined();
+    });
+
+    test("a hunk repeated before its place in the file is searched from the start", () => {
+      const dir = tempDir();
+      const target = path.join(dir, "a.ts");
+      fs.writeFileSync(target, "a\nb\nc\nd\n");
+      expect(
+        editFocus(
+          target,
+          envelope("*** Update File: a.ts", "@@", "-c", "+C", "@@", "-a", "+A"),
+        ),
+      ).toStrictEqual([
+        { start: 3, end: 3 },
+        { start: 1, end: 1 },
+      ]);
+    });
+  });
+
+  describe("a whole-file content write", () => {
+    const write = (before: string, after: string) => {
+      const target = path.join(tempDir(), "w.ts");
+      fs.writeFileSync(target, before);
+      return editFocus(target, { content: after });
+    };
+
+    test("focuses on the lines it changes", () => {
+      expect(write("a\nb\nc\nd\n", "a\nB\nB2\nd\n")).toStrictEqual([
+        { start: 2, end: 3 },
+      ]);
+      expect(write("a\nb\nc\n", "a\nc\n")).toStrictEqual([
+        { start: 2, end: 2 },
+      ]);
+    });
+
+    test("a write that only adds lines focuses on the lines either side", () => {
+      expect(write("a\nb\n", "a\nx\nb\n")).toStrictEqual([
+        { start: 1, end: 2 },
+      ]);
+      expect(write("a\nb", "a\nb\nc")).toStrictEqual([{ start: 2, end: 2 }]);
+      expect(write("a\n", "x\na\n")).toStrictEqual([{ start: 1, end: 1 }]);
+    });
+
+    test("an unchanged, unreadable or non-text write gives nothing", () => {
+      expect(write("a\nb\n", "a\nb\n")).toBeUndefined();
+      expect(
+        editFocus(path.join(tempDir(), "none.ts"), { content: "x" }),
+      ).toBeUndefined();
+      expect(editFocus(file(), { content: 3 })).toBeUndefined();
+    });
+  });
+
   test("empty, missing or unfound needles and unreadable files give nothing", () => {
     const target = file();
     for (const input of [
