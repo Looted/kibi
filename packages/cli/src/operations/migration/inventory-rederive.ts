@@ -21,7 +21,7 @@ import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { load as loadYaml } from "js-yaml";
 import { type YAMLMap, type YAMLSeq, parseDocument } from "yaml";
-import { syncInventoryDemand } from "../../commands/sync/inventory-demand.js";
+import { commitInventoryDemand } from "../../commands/sync/inventory-demand.js";
 import {
   type ExtractedEntity,
   type ExtractedRelationship,
@@ -571,9 +571,10 @@ export function planInventoryRederivation(
   onlyId?: string,
   options: Readonly<{
     /**
-     * Whether kibi sync demands an inventory of a requirement that states
-     * none (given its path and semantic source hash). Defaults to what the
-     * current branch store's sync cache says.
+     * Whether an inventory is demanded of a requirement that states none
+     * (given its path and semantic source hash). Defaults to what kibi sync
+     * demands by the current branch store's sync cache, plus any
+     * requirement HEAD does not contain yet, which the staged gate judges.
      */
     demand?: (relativePath: string, sourceHash: string) => boolean;
     /**
@@ -588,11 +589,11 @@ export function planInventoryRederivation(
   const facts = new FactClaimIndex(workspaceRoot);
   const plans: InventoryRederivation[] = [];
   // Read the sync cache once, and only when a requirement states no contract.
-  let cachedDemand: ReturnType<typeof syncInventoryDemand> | undefined;
+  let cachedDemand: ReturnType<typeof commitInventoryDemand> | undefined;
   const demand =
     options.demand ??
     ((relativePath: string, sourceHash: string) => {
-      cachedDemand ??= syncInventoryDemand(workspaceRoot);
+      cachedDemand ??= commitInventoryDemand(workspaceRoot);
       return cachedDemand(relativePath, sourceHash);
     });
   const files = listLaneMarkdownFiles(workspaceRoot, ["requirements"]);

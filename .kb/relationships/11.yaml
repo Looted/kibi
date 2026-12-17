@@ -517,3 +517,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6dd4617ff375
+  - type: implements
+    from: SYM-cache-source-extraction-remediation
+    to: REQ-kb-search-keep-requirement-whose-source
+    created_at: 2026-12-16T23:48:15.605Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b834fbc9f153
+  - type: covered_by
+    from: SYM-cache-source-extraction-remediation
+    to: TEST-kibi-sync-quarantine
+    created_at: 2026-12-16T23:58:39.241Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-364b87412558
+  - type: covered_by
+    from: SYM-cache-source-extraction-remediation
+    to: TEST-search-quarantined-source-visible
+    created_at: 2026-12-17T00:05:02.217Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9dcc9c457382

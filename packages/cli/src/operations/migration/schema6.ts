@@ -263,7 +263,7 @@ function rederiveAction(
     ],
     evidence: {
       reason: plan.derived
-        ? "The requirement states no semantic inventory, which kibi sync demands of a requirement the store does not already hold."
+        ? "The requirement states no semantic inventory, which kibi sync demands of a requirement the store does not already hold, and the commit gate demands of a requirement HEAD does not contain yet."
         : "The stored semantic inventory no longer matches the current semantic advisor, so kibi sync rejects this requirement.",
       ingestionErrors: plan.errors,
       summary: plan.summary,

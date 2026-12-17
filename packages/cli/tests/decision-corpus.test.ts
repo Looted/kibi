@@ -161,7 +161,36 @@ describe("decision corpus", () => {
     );
   });
 
-  test("a file that cannot be parsed contributes nothing and the rest still loads", () => {
+  test("an entity whose front matter does not parse is still searched from its readable fields and body", () => {
+    write(
+      ".kb/requirements/REQ-broken.md",
+      [
+        "---",
+        "id: REQ-broken",
+        "title: Discounts stay under half",
+        "firmness: firm",
+        "status: [open",
+        "tags:",
+        "  - pricing",
+        "---",
+        "A discount must never exceed 50 percent of the cart total.",
+      ].join("\n"),
+    );
+    const broken = loadDecisionCorpus(workspace).entities.find(
+      (entity) => entity.id === "REQ-broken",
+    );
+    expect(broken).toMatchObject({
+      type: "req",
+      title: "Discounts stay under half",
+      firmness: "firm",
+      source: ".kb/requirements/REQ-broken.md",
+      body: "A discount must never exceed 50 percent of the cart total.",
+    });
+    expect(broken).not.toHaveProperty("status");
+    expect(broken).not.toHaveProperty("tags");
+  });
+
+  test("a relationship shard or file that cannot be read contributes nothing and the rest still loads", () => {
     write(".kb/facts/FACT-bad.md", "---\nid: [unclosed\n---\nbody");
     write(".kb/relationships/bad.yaml", "relationships: [unclosed");
     symlinkSync(
@@ -170,11 +199,10 @@ describe("decision corpus", () => {
     );
     const corpus = loadDecisionCorpus(workspace);
     expect(corpus.entities.some((entity) => entity.id === "REQ-a")).toBe(true);
+    // Its one broken line is skipped; the body still reads.
     expect(
-      corpus.entities.some((entity) =>
-        entity.source?.toString().includes("FACT-bad"),
-      ),
-    ).toBe(false);
+      corpus.entities.find((entity) => entity.id === "FACT-bad"),
+    ).toMatchObject({ title: "FACT-bad", body: "body" });
   });
 
   test("a damaged or foreign cache file is ignored and rewritten", () => {

@@ -28,10 +28,23 @@ export const MTIME_SOURCE_REASON_CODES: ReadonlySet<string> = new Set([
 /** Diagnostic and reason code for a read answered from a stale compiled store. */
 export const BRANCH_STORE_STALE = "branch_store_stale";
 
+/**
+ * Stale-reason codes of a quarantined source. Syncing again cannot lift one:
+ * the source has to be fixed first.
+ */
+export const QUARANTINE_REASON_CODES: ReadonlySet<string> = new Set([
+  "source_extraction_failed",
+  "source_quarantined",
+]);
+
+/** Stale-reason code of an authored file Git does not track; sync ignores it. */
+export const UNTRACKED_REASON_CODE = "untracked_authored_source";
+
 /** Human-readable warning appended to read results answered from a stale store. */
 export function staleStoreWarningNote(
   staleReasonCount: number,
   paths: readonly string[] = [],
+  codes: readonly unknown[] = [],
 ): string {
   const uniquePaths = [...new Set(paths.filter(Boolean))].slice(0, 3);
   const more =
@@ -40,7 +53,19 @@ export function staleStoreWarningNote(
       : "";
   const where =
     uniquePaths.length > 0 ? ` (${uniquePaths.join(", ")}${more})` : "";
-  return `Note: KB store is stale (${staleReasonCount} uncompiled change${staleReasonCount === 1 ? "" : "s"}${where}). Run \`kibi sync\` before relying on these results.`;
+  const untracked = codes.filter((code) => code === UNTRACKED_REASON_CODE);
+  if (untracked.length > 0 && untracked.length >= staleReasonCount)
+    return `Note: ${untracked.length} authored source${untracked.length === 1 ? " is" : "s are"} not tracked by Git${where} and ignored by sync, so what ${untracked.length === 1 ? "it declares is" : "they declare are"} missing from the compiled KB. Stage ${untracked.length === 1 ? "it" : "them"} with \`git add\`, then run \`kibi sync\`.`;
+  const quarantined = codes.filter(
+    (code) => typeof code === "string" && QUARANTINE_REASON_CODES.has(code),
+  ).length;
+  if (quarantined === 0)
+    return `Note: KB store is stale (${staleReasonCount} uncompiled change${staleReasonCount === 1 ? "" : "s"}${where}). Run \`kibi sync\` before relying on these results.`;
+  // Sync cannot lift a quarantine, so it is never the advice for one.
+  const fix = `\`kibi sync\` cannot lift a quarantine: fix the source as \`kibi check\` (kb_check) describes, then sync.`;
+  if (quarantined >= staleReasonCount)
+    return `Note: ${quarantined} source${quarantined === 1 ? " is" : "s are"} quarantined${where} and missing from the compiled KB, so what it states may be absent from these results. ${fix}`;
+  return `Note: KB store is stale (${staleReasonCount} uncompiled change${staleReasonCount === 1 ? "" : "s"}${where}), ${quarantined} of them quarantined. Run \`kibi sync\` for the others before relying on these results; ${fix}`;
 }
 
 type Reason = Readonly<Record<string, unknown>>;

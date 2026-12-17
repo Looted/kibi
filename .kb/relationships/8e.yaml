@@ -552,3 +552,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-939fe1b7232f
+  - type: executable_for
+    from: SYM-test-sync-cache-remediation
+    to: TEST-search-quarantined-source-visible
+    created_at: 2026-12-17T00:04:53.670Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3c4f341658eb

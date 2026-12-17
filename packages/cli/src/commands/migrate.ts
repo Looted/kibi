@@ -410,7 +410,7 @@ function resolveMigrationBranch(
 
   if (result.migrationRequired) {
     return {
-      error: `Legacy branch attachment for '${result.gitBranch}' requires 'kibi branch migrate --from ${result.kbBranch} --to ${result.gitBranch} --apply' before schema migration.`,
+      error: `Legacy branch attachment for '${result.gitBranch}' needs its branch store moved before schema migration. Run 'kibi branch migrate --from ${result.kbBranch} --to ${result.gitBranch}' to preview the move and read its approval hash, then 'kibi branch migrate --from ${result.kbBranch} --to ${result.gitBranch} --apply --approval-hash <hash>'. Or run 'kibi migrate' and apply its plan with 'kibi migrate --apply-safe <hash>'.`,
     };
   }
   return { branch: result.kbBranch, warnings: [] };

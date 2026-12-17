@@ -86,6 +86,7 @@ import {
 } from "../utils/git-repository-context.js";
 import { readKbManifestStatus } from "../utils/kb-manifest.js";
 import {
+  MERGE_DRIVER_BROKEN_GAP,
   manifestMergeDriverGaps,
   mergeDriverSetup,
 } from "../utils/merge-driver-setup.js";
@@ -180,7 +181,7 @@ export async function doctorCommand(
       check: () => checkKibiRelease(),
     },
     {
-      name: "Host plugins",
+      name: "OpenCode plugin",
       check: () => checkHostPlugins(),
     },
     {
@@ -881,20 +882,21 @@ export function checkHostPlugins(
   if (installs.length === 0)
     return {
       passed: true,
-      message: "No OpenCode plugin install found",
+      message:
+        "No install found (the plugins of the other hosts are not version-checked)",
       details,
     };
   if (release === null)
     return {
       passed: true,
-      message: `OpenCode plugin ${installs.map((install) => install.version).join(", ")} (no release manifest to compare with)`,
+      message: `${installs.map((install) => install.version).join(", ")} (no release manifest to compare with; the plugins of the other hosts are not version-checked)`,
       details,
     };
   const skews = hostPluginSkew(release, installs);
   if (skews.length === 0)
     return {
       passed: true,
-      message: `OpenCode plugin matches Kibi ${release.release}`,
+      message: `Matches Kibi ${release.release} (the plugins of the other hosts are not version-checked)`,
       details,
     };
   return {
@@ -1148,10 +1150,13 @@ function checkManifestMergeDriver(): DoctorCheckResult {
     };
   }
   if (gaps.length === 0) return { passed: true, message: "Configured" };
+  const broken = gaps.includes(MERGE_DRIVER_BROKEN_GAP);
   return {
     passed: true,
     warning: true,
-    message: `Not configured: ${gaps.join("; ")}. Merges of .kb/symbols.yaml fall back to line conflicts.`,
+    message: broken
+      ? `${gaps.join("; ")}. Every merge of .kb/symbols.yaml reports a conflict.`
+      : `Not configured: ${gaps.join("; ")}. Merges of .kb/symbols.yaml fall back to line conflicts.`,
     remediation: mergeDriverSetup(process.cwd(), gaps),
   };
 }

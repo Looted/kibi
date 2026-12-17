@@ -11,6 +11,7 @@ import {
   readBranchStoreManifest,
 } from "../utils/branch-store-locator.js";
 import { refuseWithoutGit } from "../vcs/git-boundary.js";
+import { updateGitIgnore } from "./init-helpers.js";
 
 const DEFAULT_RETENTION_DAYS = 30;
 
@@ -70,6 +71,9 @@ function quarantineBranch(
     new Date().toISOString().replaceAll(":", "-"),
   );
   fs.mkdirSync(path.dirname(target), { recursive: true });
+  // The quarantined store is a compiled copy, never project knowledge: keep
+  // it out of `git add .kb`.
+  updateGitIgnore(workspaceRoot);
   fs.renameSync(sourcePath, target);
   fs.writeFileSync(
     path.join(target, "quarantine.json"),

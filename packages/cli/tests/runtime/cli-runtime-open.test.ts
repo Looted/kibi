@@ -690,7 +690,7 @@ describe("operations that require Prolog", () => {
     );
     expect(context.branchAttachment?.migrationRequired).toBe(true);
     expect(warnings()).toEqual([
-      "[KIBI] Legacy branch attachment: Git 'main' is reading KB 'main'. Migrate with 'kibi branch migrate --from main --to main --apply'; writes are blocked until then.",
+      "[KIBI] Legacy branch attachment: Git 'main' is reading KB 'main'. Migrate with 'kibi branch migrate --from main --to main' to preview it, then add '--apply --approval-hash <hash>'; writes are blocked until then.",
     ]);
   });
 });

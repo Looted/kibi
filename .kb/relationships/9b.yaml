@@ -419,3 +419,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-26ddc828dae3
+  - type: implements
+    from: SYM-decision-corpus-entity-file-rows
+    to: REQ-kb-search-keep-requirement-whose-source
+    created_at: 2026-12-16T23:48:12.971Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3b65b6eaf794
+  - type: covered_by
+    from: SYM-decision-corpus-entity-file-rows
+    to: TEST-kibi-sync-quarantine
+    created_at: 2026-12-16T23:58:47.824Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-28b48a1e2054
+  - type: covered_by
+    from: SYM-decision-corpus-entity-file-rows
+    to: TEST-search-quarantined-source-visible
+    created_at: 2026-12-17T00:05:04.145Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ee2cacffc717

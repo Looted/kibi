@@ -12,6 +12,53 @@ const render = (payload: unknown) => {
 const coverage = (payload: Record<string, unknown>) =>
   stripAnsi(renderCoverageTable(payload));
 
+describe("renderDiscoveryTable governing requirements", () => {
+  const search = (governing: unknown[]) =>
+    render({
+      count: 1,
+      queryAnalysis: { unit: "decision" },
+      answer: { governing },
+      results: [],
+    }) as string;
+
+  test("shows what each governing requirement says and why, under the Governing line", () => {
+    const text = search([
+      {
+        id: "REQ-a",
+        statement: "Discounts never exceed 50 percent.",
+        why: { recorded: true, text: "Margins turn negative above that." },
+      },
+    ]);
+    expect(text).toContain(
+      "Governing: REQ-a.\n  REQ-a: Discounts never exceed 50 percent.\n    Why: Margins turn negative above that.\nSearch results: 1 total",
+    );
+  });
+
+  test("keeps the cut markers and says when no reason is recorded", () => {
+    const text = search([
+      {
+        id: "REQ-a",
+        statement: "Long statement",
+        statementCut: "kb_query id REQ-a",
+        why: {
+          recorded: true,
+          text: "Long reason",
+          cut: "20 more sentences: kb_query id REQ-a",
+        },
+      },
+      { id: "REQ-b", why: { recorded: false } },
+      { id: "REQ-c" },
+    ]);
+    expect(text).toContain("(statement cut: kb_query id REQ-a)");
+    expect(text).toContain(
+      "(reason cut: 20 more sentences: kb_query id REQ-a)",
+    );
+    // A requirement that states nothing and records no reason adds no line.
+    expect(text).not.toContain("REQ-c:");
+    expect(text).toContain("    Why: no reason is recorded.");
+  });
+});
+
 describe("renderDiscoveryTable dispatch", () => {
   test("renders nothing for values it does not know", () => {
     for (const value of [

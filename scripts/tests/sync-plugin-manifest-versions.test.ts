@@ -718,6 +718,18 @@ describe("syncPluginManifestVersions", () => {
       expect(script).toContain(step);
     }
   });
+
+  test("release:refresh builds plugin-sdk before the packages that import it, so it runs on a checkout without dist/", () => {
+    const packageJson = readJson(join(testDir, "../../package.json"));
+    const script = String(packageJson.scripts["release:refresh"] ?? "");
+    const sdk = script.indexOf("bun run build:plugin-sdk");
+    expect(sdk).toBeGreaterThanOrEqual(0);
+    for (const dependent of [
+      "bun run build:plugin-treesitter",
+      "bun run build:plugin-search-hints",
+    ])
+      expect(script.indexOf(dependent)).toBeGreaterThan(sdk);
+  });
 });
 
 describe("catalog language pack pins", () => {

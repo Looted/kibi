@@ -390,7 +390,7 @@ export async function preflightRelationshipRemovals(
   ) {
     throw new KbRejection(
       "LEGACY_BRANCH_STORAGE",
-      `Delete blocked: migrate legacy branch storage first with 'kibi branch migrate --from ${attachment.kbBranch} --to ${attachment.gitBranch} --apply'`,
+      `Delete blocked: migrate legacy branch storage first with 'kibi branch migrate --from ${attachment.kbBranch} --to ${attachment.gitBranch}' to preview it, then add '--apply --approval-hash <hash>'`,
     );
   }
   // Relationship YAML shards are canonical tracked sources. Never patch the
@@ -844,7 +844,7 @@ export async function executeDelete(
   ) {
     throw new KbRejection(
       "LEGACY_BRANCH_STORAGE",
-      `Delete blocked: KB is attached through legacy branch storage (${branchAttachment.gitBranch} -> ${branchAttachment.kbBranch}). Run 'kibi branch migrate --from ${branchAttachment.kbBranch} --to ${branchAttachment.gitBranch} --apply' first.`,
+      `Delete blocked: KB is attached through legacy branch storage (${branchAttachment.gitBranch} -> ${branchAttachment.kbBranch}). Run 'kibi branch migrate --from ${branchAttachment.kbBranch} --to ${branchAttachment.gitBranch}' to preview it, then add '--apply --approval-hash <hash>' first.`,
     );
   }
   const prolog = requireProlog(context);

@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-sync-quarantines-failed-sources",
+  "sourceFile": "packages/cli/src/commands/sync.ts",
+  "symbol": "syncCommand",
+  "verdict": "keeps",
+  "note": "Quarantine of failed sources is unchanged; sync now also prints a note for untracked authored sources and words the legacy branch storage refusal with a working command.",
+  "statementHash": "sha256:41ec3b5033df82b15aec8a8060076d5cf3b114b5c8f959d6f70af215c10476df",
+  "codeHash": "sha256:0849399e0e7599b34518a64bde2ddd299acab064ae36d81b3c38466eaae5374c",
+  "startLine": 651,
+  "endLine": 1985,
+  "codeLines": 1234,
+  "recordedAt": "2026-12-17T00:11:53.595Z"
+}

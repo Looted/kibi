@@ -477,9 +477,10 @@ Set `autoUpdate: false` in `.opencode/kibi.json` or
 
 A pinned or stale plugin can drift from the CLI beside it, so `kibi doctor` reads
 the plugin array of the OpenCode config files and OpenCode's plugin cache and
-warns ("Host plugins") when the `@getkibi/opencode` version differs from the one
+warns ("OpenCode plugin") when the `@getkibi/opencode` version differs from the one
 the installed Kibi release lists, with the entry to change or the command to
-run.
+run. The plugins of the other hosts live in host-managed caches and are not
+version-checked.
 
 A `plugin` array entry always installs from npm into OpenCode's cache, never
 from the project's `node_modules`, and a `file://` path there does not load.

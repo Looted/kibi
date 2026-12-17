@@ -364,7 +364,8 @@ describe("planInventoryRederivation", () => {
 
   /**
    * A workspace of requirement files in the given states, in a repository
-   * whose sync cache holds exactly the requirements that are not demanded.
+   * whose sync cache and HEAD hold exactly the requirements that are not
+   * demanded.
    */
   function workspace(given: readonly Entry[]): string {
     const root = tempDir("kibi-plan-");
@@ -398,6 +399,15 @@ describe("planInventoryRederivation", () => {
       root,
       given.flatMap((entry, index) => (entry.demanded ? [] : [index])),
     );
+    // What sync already accepts is committed work; a requirement HEAD lacks
+    // is demanded by the commit gate whatever the store compiled.
+    const committed = given.flatMap((entry, index) =>
+      entry.demanded ? [] : [requirementFile(index)],
+    );
+    if (committed.length > 0) {
+      git(root, "add", ...committed);
+      git(root, "commit", "-q", "-m", "accepted");
+    }
     return root;
   }
 
@@ -456,5 +466,5 @@ describe("planInventoryRederivation", () => {
       }),
       params(25),
     );
-  });
+  }, 60_000);
 });

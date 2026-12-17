@@ -888,3 +888,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-448765920372
+  - type: verified_by
+    from: REQ-kb-search-keep-requirement-whose-source
+    to: TEST-search-quarantined-source-visible
+    created_at: 2026-12-17T00:09:37.381Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-baa91066cda1

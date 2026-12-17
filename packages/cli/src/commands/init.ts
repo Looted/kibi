@@ -333,7 +333,7 @@ export async function initCommand(
   if (result.migrationRequired) {
     noteCliErrorCategory("LEGACY_BRANCH_STORAGE");
     console.error(
-      `Error: KB is attached through legacy branch storage for '${result.gitBranch}'. Run 'kibi branch migrate --from ${result.kbBranch} --to ${result.gitBranch} --apply' first.`,
+      `Error: KB is attached through legacy branch storage for '${result.gitBranch}'. Run 'kibi branch migrate --from ${result.kbBranch} --to ${result.gitBranch}' to preview it, then add '--apply --approval-hash <hash>' first.`,
     );
     return { exitCode: 1 };
   }
