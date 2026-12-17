@@ -559,3 +559,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-83f743148708
+  - type: implements
+    from: SYM-prove-read-case-witness-dir
+    to: REQ-kibi-case-witness-report
+    created_at: 2026-12-17T15:53:36.568Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-36837a685f83
+  - type: covered_by
+    from: SYM-prove-read-case-witness-dir
+    to: TEST-kibi-case-witness-report
+    created_at: 2026-12-17T15:53:36.603Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-88c86f15c99a

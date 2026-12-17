@@ -12025,9 +12025,13 @@ symbols:
       - type: covered_by
         target: TEST-e2e-coverage-proof-status
       - type: covered_by
+        target: TEST-kibi-case-witness-report
+      - type: covered_by
         target: TEST-kibi-claim-mutant-report
       - type: covered_by
         target: TEST-kibi-conservative-requirement-proof
+      - type: implements
+        target: REQ-kibi-case-witness-report
       - type: implements
         target: REQ-kibi-claim-mutant-report
       - type: implements
@@ -36460,7 +36464,11 @@ symbols:
       recorded_at: 2026-10-29T22:40:00.000Z
     relationships:
       - type: covered_by
+        target: TEST-kibi-case-witness-report
+      - type: covered_by
         target: TEST-kibi-happy-path-gap
+      - type: implements
+        target: REQ-kibi-case-witness-report
       - type: implements
         target: REQ-kibi-happy-path-gap
   - id: SYM-test-capability-search-hints-v1
@@ -58240,3 +58248,145 @@ symbols:
         target: TEST-mcp-launcher-routes-without-workspace
       - type: implements
         target: REQ-kibi-mcp-server-started-without-workspace
+  - id: SYM-proof-certificates-record-case-witness
+    title: recordCaseWitness
+    status: active
+    sourceFile: packages/cli/src/public/proof-certificates.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:53:23.845Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-case-witness-report
+      - type: implements
+        target: REQ-kibi-case-witness-report
+  - id: SYM-proof-protocol-canonical-case-witnesses
+    title: canonicalCaseWitnesses
+    status: active
+    sourceFile: packages/cli/src/public/proof-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:53:27.409Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-case-witness-report
+      - type: implements
+        target: REQ-kibi-case-witness-report
+  - id: SYM-proof-protocol-case-witness-errors
+    title: caseWitnessErrors
+    status: active
+    sourceFile: packages/cli/src/public/proof-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:53:31.359Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-case-witness-report
+      - type: implements
+        target: REQ-kibi-case-witness-report
+  - id: SYM-prove-read-case-witness-dir
+    title: readCaseWitnessDir
+    status: active
+    sourceFile: packages/cli/src/commands/prove.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:53:35.487Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-case-witness-report
+      - type: implements
+        target: REQ-kibi-case-witness-report
+  - id: SYM-prove-attach-case-witnesses
+    title: attachCaseWitnesses
+    status: active
+    sourceFile: packages/cli/src/commands/prove.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:53:38.994Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-case-witness-report
+      - type: implements
+        target: REQ-kibi-case-witness-report
+  - id: SYM-core-observation-witnesses-case
+    title: observation_witnesses_case
+    status: active
+    sourceFile: packages/core/src/cases.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:53:42.398Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-case-witness-report
+      - type: implements
+        target: REQ-kibi-case-witness-report
+  - id: SYM-core-observation-contradicts-case
+    title: observation_contradicts_case
+    status: active
+    sourceFile: packages/core/src/cases.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:53:45.985Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-case-witness-report
+      - type: implements
+        target: REQ-kibi-case-witness-report
+  - id: SYM-core-mutant-witnessed-by
+    title: mutant_witnessed_by
+    status: active
+    sourceFile: packages/core/src/claim_mutants.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:53:49.463Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-case-witness-report
+      - type: implements
+        target: REQ-kibi-case-witness-report
+  - id: SYM-core-case-witness-observations
+    title: case_witness_observations
+    status: active
+    sourceFile: packages/core/src/requirement_proof.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:53:53.083Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-case-witness-report
+      - type: implements
+        target: REQ-kibi-case-witness-report
+  - id: SYM-core-contradicting-witnesses
+    title: contradicting_witnesses
+    status: active
+    sourceFile: packages/core/src/requirement_proof.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:53:56.485Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-case-witness-report
+      - type: implements
+        target: REQ-kibi-case-witness-report
+  - id: SYM-kibi-case-witness-verifier
+    title: Case witness verifier
+    status: active
+    sourceFile: packages/cli/tests/consumer/case-witnesses.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:54:02.129Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-case-witness-report

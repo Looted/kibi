@@ -363,3 +363,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-386a364ab568
+  - type: validates
+    from: TEST-kibi-case-witness-report
+    to: SCEN-kibi-case-witness-report
+    created_at: 2026-12-17T15:52:59.328Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e2583527f5bd
+  - type: validates
+    from: TEST-kibi-case-witness-report
+    to: SCEN-NEG-kibi-case-witness-report-STALE
+    created_at: 2026-12-17T15:52:59.356Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a622fba19ff5
+  - type: implements
+    from: SYM-proof-protocol-case-witness-errors
+    to: REQ-kibi-case-witness-report
+    created_at: 2026-12-17T15:53:32.571Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-93f4de203b51
+  - type: covered_by
+    from: SYM-proof-protocol-case-witness-errors
+    to: TEST-kibi-case-witness-report
+    created_at: 2026-12-17T15:53:32.592Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1a77f3ab3d0c

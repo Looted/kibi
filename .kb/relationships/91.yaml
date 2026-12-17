@@ -524,3 +524,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-37c848a5fb01
+  - type: implements
+    from: SYM-core-observation-contradicts-case
+    to: REQ-kibi-case-witness-report
+    created_at: 2026-12-17T15:53:47.213Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d38ca7d020ce
+  - type: covered_by
+    from: SYM-core-observation-contradicts-case
+    to: TEST-kibi-case-witness-report
+    created_at: 2026-12-17T15:53:47.236Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a10e20e4384c
