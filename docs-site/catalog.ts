@@ -40,7 +40,7 @@ export const UMAMI_DOMAINS = new URL(PUBLISHED_SITE_ORIGIN).hostname;
  * read it, so the site cannot publish competing variants.
  */
 export const SITE_TAGLINE =
-  "Say what the software should do. Your agent won't forget why.";
+  "Requirements your agent maintains, backed by fresh tests. Break one, and the commit fails.";
 
 /**
  * The recommended install: a prompt the user pastes into their coding agent.
@@ -79,7 +79,7 @@ export const NOT_FOUND_PATH = "404.html";
  * Kibi is says it the same way.
  */
 export const SITE_DEFINITION =
-  "Kibi is a requirements framework for AI coding agents. It records the reasoning behind your code as requirements in your repository, links them to code and tests, and makes every later agent respect them.";
+  "Kibi is a requirements framework for AI coding agents. It stores your decisions and their reasons in your repository, links them to functions and end-to-end tests, refuses conflicting rules, and blocks edits that break earlier intent.";
 
 /**
  * The landing page's meta description (also its link-preview text). Search
@@ -87,7 +87,7 @@ export const SITE_DEFINITION =
  * which llms.txt and the structured data keep in full.
  */
 export const SITE_LANDING_DESCRIPTION =
-  "Kibi is a requirements framework for AI coding agents. It keeps the reasoning behind your code as requirements and makes every later agent respect them.";
+  "Kibi is a requirements framework for AI coding agents. It keeps your decisions in your repo, linked to code and tests, and blocks edits that break them.";
 
 export const DOCS: readonly DocPage[] = [
   {
@@ -309,7 +309,7 @@ export const OG_IMAGE = {
   source: "assets/og-image.png",
   width: 1200,
   height: 630,
-  alt: "Kibi: Say what the software should do. Your agent won't forget why.",
+  alt: "Kibi: Requirements your agent maintains, backed by fresh tests. Break one, and the commit fails.",
 } as const;
 
 /**

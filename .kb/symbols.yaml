@@ -21695,16 +21695,16 @@ symbols:
   - id: SYM-claude-mcp-launcher
     title: Claude Code MCP launcher (workspace-gated kibi-mcp proxy)
     status: active
-    sourceFile: packages/claude/bin/mcp-launcher.cjs
+    sourceFile: packages/claude/lib/mcp-launcher.cjs
     symbol_role: module
     granularity_reason: extractor-miss
     relationships:
-      - type: implements
-        target: REQ-claude-unowned-project-silence
       - type: covered_by
         target: TEST-claude-code-kibi-plugin-v1
       - type: implements
         target: REQ-claude-plugin-package
+      - type: implements
+        target: REQ-claude-unowned-project-silence
   - id: SYM-codex-mcp-launcher
     title: Codex MCP launcher (workspace-gated kibi-mcp proxy)
     status: active
@@ -38752,7 +38752,7 @@ symbols:
   - id: SYM-claude-mcp-launcher-resolveKibiWorkspace
     title: resolveKibiWorkspace
     status: active
-    sourceFile: packages/claude/bin/mcp-launcher.cjs
+    sourceFile: packages/claude/lib/mcp-launcher.cjs
     symbol_role: behavioral
     relationships:
       - type: covered_by
@@ -58345,3 +58345,80 @@ symbols:
         target: TEST-kibi-proof-replay-base-report
       - type: implements
         target: REQ-kibi-proof-replay-base-verdicts
+  - id: SYM-kibi-skills-bundled-skill
+    title: BundledSkill
+    status: active
+    sourceFile: packages/opencode/src/kibi-skills.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:22:13.325Z
+  - id: SYM-opencode-v2-v2-agent-draft
+    title: V2AgentDraft
+    status: active
+    sourceFile: packages/opencode/src/opencode-v2.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:22:15.948Z
+  - id: SYM-opencode-v2-v2-skill-info
+    title: V2SkillInfo
+    status: active
+    sourceFile: packages/opencode/src/opencode-v2.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:22:18.852Z
+  - id: SYM-opencode-v2-v2-skill-draft
+    title: V2SkillDraft
+    status: active
+    sourceFile: packages/opencode/src/opencode-v2.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:22:21.856Z
+  - id: SYM-opencode-v2-register-agent-guidance
+    symbol_role: behavioral
+    sourceFile: packages/opencode/src/opencode-v2.ts
+    title: registerAgentGuidance
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:22:27.940Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-opencode-v2-plugin-load
+      - type: covered_by
+        target: TEST-opencode-v2-plugin-api
+      - type: implements
+        target: REQ-opencode-v2-plugin-api
+  - id: SYM-opencode-v2-register-skills
+    symbol_role: behavioral
+    sourceFile: packages/opencode/src/opencode-v2.ts
+    title: registerSkills
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:22:29.489Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-opencode-v2-plugin-load
+      - type: covered_by
+        target: TEST-opencode-v2-plugin-api
+      - type: implements
+        target: REQ-opencode-v2-plugin-api
+  - id: SYM-kibi-skills-bundled-skills
+    symbol_role: behavioral
+    sourceFile: packages/opencode/src/kibi-skills.ts
+    title: bundledSkills
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:22:34.814Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-opencode-v2-plugin-load
+      - type: covered_by
+        target: TEST-opencode-v2-plugin-api
+      - type: implements
+        target: REQ-opencode-v2-plugin-api

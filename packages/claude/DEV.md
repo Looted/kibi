@@ -8,7 +8,7 @@ for anyone outside this repository.
 
 | Piece | Where it comes from |
 | --- | --- |
-| Hooks | `.claude/settings.json` runs `$CLAUDE_PROJECT_DIR/packages/claude/bin/hook-runner.mjs`, the committed bundle of the checkout you opened |
+| Hooks | `.claude/settings.json` runs `$CLAUDE_PROJECT_DIR/packages/claude/lib/hook-runner.mjs`, the committed bundle of the checkout you opened |
 | MCP server | Root `.mcp.json` starts the workspace `kibi-mcp` through `packages/cursor/scripts/worktree-resolver.sh`, the same resolver the Cursor dogfood uses. A worktree without a local build falls back to the primary checkout's build, or builds one |
 | Skills | Served through the MCP `kb_skills` tool (`action: "list"` / `"load"` / `"read"`) |
 | Released plugin | `.claude/settings.json` sets `"kibi-claude@kibi": false`, so a user-level install from the marketplace never runs alongside the dogfood hooks |
@@ -37,7 +37,7 @@ the dogfood configs reference goes missing.
 To see exactly what a hook injects, feed it a payload by hand:
 
 ```bash
-printf '%s\n' '{"hook_event_name":"PreToolUse","session_id":"manual","cwd":"'"$PWD"'","tool_name":"Read","tool_input":{"file_path":"packages/cli/src/engine.ts"}}' | node packages/claude/bin/hook-runner.mjs
+printf '%s\n' '{"hook_event_name":"PreToolUse","session_id":"manual","cwd":"'"$PWD"'","tool_name":"Read","tool_input":{"file_path":"packages/cli/src/engine.ts"}}' | node packages/claude/lib/hook-runner.mjs
 ```
 
 The dogfood hooks run outside the plugin, so `CLAUDE_PLUGIN_DATA` is unset.

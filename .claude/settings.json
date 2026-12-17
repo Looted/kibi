@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/packages/claude/bin/hook-runner.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/packages/claude/lib/hook-runner.mjs\"",
             "timeout": 10
           }
         ]
@@ -27,7 +27,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/packages/claude/bin/hook-runner.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/packages/claude/lib/hook-runner.mjs\"",
             "timeout": 10
           }
         ]
@@ -39,7 +39,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/packages/claude/bin/hook-runner.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/packages/claude/lib/hook-runner.mjs\"",
             "timeout": 10
           }
         ]
@@ -51,7 +51,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/packages/claude/bin/hook-runner.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/packages/claude/lib/hook-runner.mjs\"",
             "timeout": 10
           }
         ]
@@ -62,7 +62,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/packages/claude/bin/hook-runner.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/packages/claude/lib/hook-runner.mjs\"",
             "timeout": 10
           }
         ]
@@ -73,7 +73,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/packages/claude/bin/signoff-display.mjs\"",
+            "command": "node \"$CLAUDE_PROJECT_DIR/packages/claude/lib/signoff-display.mjs\"",
             "timeout": 5
           }
         ]

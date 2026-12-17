@@ -11,7 +11,7 @@ Kibi is an **opinionated requirements framework for AI coding agents that enforc
 - LLMs interpret and author; typed representations and Prolog check schema, coherence, contradictions, traceability and proof deterministically.
 - Prolog proves only what has been encoded. Ambiguity, ontology gaps, incomplete grounding and stale evidence stay explicit; they are never treated as proof.
 
-Public shorthand: **Say what the software should do. Your agent won't forget why.**
+Public shorthand: **Requirements your agent maintains, backed by fresh tests. Break one, and the commit fails.**
 
 ## Source of Truth
 

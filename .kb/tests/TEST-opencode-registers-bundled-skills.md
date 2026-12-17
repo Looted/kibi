@@ -21,17 +21,17 @@ id: TEST-opencode-registers-bundled-skills
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-7b4e76798264bf77ca3ca904
+    receipt_id: PR-ab1a69441ebb4e5556240eae
     test_id: TEST-opencode-registers-bundled-skills
     scope: end_to_end
     outcome: passed
-    code_snapshot: afe5905de48c7d4f044f833e6b228f736096366a76f45ed733c4e73e876dc979
+    code_snapshot: 2a1db62da3edf801bf92b3b85ee35d2ac48f161c5beee762aaf6ef7d11b53e70
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-17T03:26:47.572Z'
-    finished_at: '2026-12-17T04:10:43.983Z'
-    artifact_digest: 0da8ae1c2c62790bf55c6327176017fef09ee10d993291cdf5cfe63f11479bd3
+    started_at: '2026-12-17T16:25:37.568Z'
+    finished_at: '2026-12-17T16:25:42.341Z'
+    artifact_digest: c8e96d74a4aefe6eb2e2cbce08b07bb12e69ab176bbc38da430f42fe9b36f53b
     contract_hash: 34532af31e7a27b0f261ef1e7e8c73da545734e71a7d01522df8980d8842ed6a
-    binding_hash: 029ca9e021e9a845b809637b80afa474e47588cdd765ffea949e3a50921b9ed9
+    binding_hash: eb3346a18c85075de56161739d283c67c7f5366204ee0e684bf649678fe1cd39
     fingerprint: ee31e75ec6df7119454caeaf9902e6b31c628fa47e538e4a793aebdf95eeaa77
     fingerprint_components:
       contract: 34532af31e7a27b0f261ef1e7e8c73da545734e71a7d01522df8980d8842ed6a

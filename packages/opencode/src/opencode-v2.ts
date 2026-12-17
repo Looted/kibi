@@ -20,20 +20,32 @@
  *   (v2 publishes no `file.*` bus events, so file lifecycle events are derived
  *   from completed `edit`, `write`, and `patch` tool calls)
  * - `config` (bootstrap command)         -> `command.transform(editor.add)`
- * - `config` (native skills)             -> `skill.transform(draft.source)`
- *   (OpenCode v2 has no config hook; its `skill` domain takes the bundled
- *   skills folder as a directory source)
+ * - `config` (native skills)             -> `skill.transform(editor.add)` on
+ *   `@opencode/plugin` 2.x, `skill.transform(draft.source)` on the
+ *   `@opencode-ai/plugin` 1.19 preview (OpenCode v2 has no config hook; the
+ *   editor is feature-detected, and an editor with neither is left alone)
  * - `chat.params`                        -> dropped (the v1 hook only logs)
  *
  * Toasts and `client.app.log` have no v2 Context equivalent; the plugin already
  * treats a missing `client` as "no UI/log transport" and degrades to its local
  * logger without toasts.
  *
+ * OpenCode 2.x (2.4 and later) publishes its plugin API as `@opencode/plugin`
+ * (scope `@opencode`); `@opencode-ai/plugin` 1.19 only previews v2 and its
+ * editors differ (`SkillDraft.source` instead of `SkillEditor.add`, no
+ * `CommandEditor.add`, no `location`, `session` or `tool` domain). Every
+ * transform callback Kibi registers runs later inside OpenCode, where a throw
+ * disables the whole plugin, so each is wrapped by `guardTransform`.
+ *
  * The v2 types below are deliberately structural and minimal so the package
  * does not need a dependency on the v2 plugin SDK.
  */
 import path from "node:path";
-import { bundledSkillsDirectory, skillDirectorySource } from "./kibi-skills.js";
+import {
+  bundledSkills,
+  bundledSkillsDirectory,
+  skillDirectorySource,
+} from "./kibi-skills.js";
 import { isV1Loaded, resetV1Loaded } from "./load-state.js";
 import { error as logOperationalError } from "./logger.js";
 import type { Hooks, Plugin, PluginInput } from "./plugin.js";
@@ -98,23 +110,23 @@ export interface V2CommandDefinition {
 }
 
 export interface V2CommandEditor {
-  /** Absent on the published `CommandDraft`, which can only list, update and remove. */
+  /** Absent on the 1.19 preview's `CommandDraft`, which can only list, update and remove. */
   add?(definition: V2CommandDefinition): void;
 }
 
-/** The part of the published v2 `AgentDraft` Kibi uses to carry its guidance. */
+/** The part of the v2 agent editor (`AgentDraft` / `AgentEditor`) Kibi uses to carry its guidance. */
 export interface V2AgentDraft {
-  list(): ReadonlyArray<{
+  list?(): ReadonlyArray<{
     readonly id: string;
     readonly system?: string;
     readonly hidden?: boolean;
   }>;
-  update(id: string, update: (agent: { system?: string }) => void): void;
+  update?(id: string, update: (agent: { system?: string }) => void): void;
 }
 
 /** Subset of the OpenCode v2 plugin `Context` used by kibi-opencode. */
 export interface V2PluginContext {
-  /** Not offered by `@opencode-ai/plugin` 1.19.6; the working directory then stands in. */
+  /** Not offered by the `@opencode-ai/plugin` 1.19.6 preview; the working directory then stands in. */
   readonly location?: {
     readonly directory: string;
     readonly project?: { readonly directory?: string };
@@ -160,9 +172,26 @@ export interface V2PluginContext {
   };
 }
 
-/** The `SkillDraft` of the v2 `skill` domain: add a skill source. */
+/** A skill as `@opencode/plugin` 2.x's `SkillEditor.add` takes it (`Skill.Info`). */
+export interface V2SkillInfo {
+  readonly id: string;
+  readonly name: string;
+  readonly description?: string;
+  readonly path: string;
+  readonly content: string;
+}
+
+/**
+ * The editor of the v2 `skill` domain. `@opencode/plugin` 2.x offers the
+ * `SkillEditor` (`list`, `get`, `add`, `update`, `remove`); the
+ * `@opencode-ai/plugin` 1.19 preview offers the `SkillDraft` (`source`,
+ * `list`). Either set may be absent, so Kibi tests for the method it calls.
+ */
 export interface V2SkillDraft {
-  source(source: { readonly type: "directory"; readonly path: string }): void;
+  source?(source: { readonly type: "directory"; readonly path: string }): void;
+  add?(skill: V2SkillInfo): void;
+  get?(id: string): unknown;
+  list?(): ReadonlyArray<{ readonly id?: string }>;
 }
 
 export type V2Cleanup = () => Promise<void> | void;
@@ -311,6 +340,31 @@ function guardHook<T>(
         hook,
         error: describeError(err),
       });
+    }
+  };
+}
+
+/**
+ * A transform callback runs later, inside OpenCode, so `attempt` cannot catch
+ * its throw and OpenCode would disable the whole plugin. Report the failure and
+ * let the host continue; an asynchronous callback is handled the same way.
+ */
+function guardTransform<T>(
+  domain: string,
+  callback: (draft: T) => Promise<void> | void,
+): (draft: T) => Promise<void> | void {
+  const report = (err: unknown) =>
+    logOperationalError(`OpenCode v2 ${domain} transform failed`, {
+      domain,
+      error: describeError(err),
+    });
+  return (draft) => {
+    try {
+      const pending = callback(draft);
+      return pending === undefined ? undefined : pending.catch(report);
+    } catch (err) {
+      report(err);
+      return undefined;
     }
   };
 }
@@ -481,30 +535,36 @@ async function registerCommands(
   }
   if (entries.length === 0) return undefined;
   const session = context.session;
-  return context.command.transform((editor) => {
-    // The published CommandDraft cannot add a command.
-    if (typeof editor.add !== "function") return;
-    for (const [name, template, description] of entries) {
-      editor.add({
-        name,
-        ...(description !== undefined ? { description } : {}),
-        execute: async (invocation) => {
-          if (!session?.prompt) return;
-          const prompt = invocation.prompt;
-          await session.prompt({
-            sessionID: invocation.sessionID,
-            text: commandText(template, prompt?.text),
-            ...(invocation.delivery !== undefined
-              ? { delivery: invocation.delivery }
-              : {}),
-            ...(prompt?.files !== undefined ? { files: prompt.files } : {}),
-            ...(prompt?.agents !== undefined ? { agents: prompt.agents } : {}),
-            ...(prompt?.skills !== undefined ? { skills: prompt.skills } : {}),
-          });
-        },
-      });
-    }
-  });
+  return context.command.transform(
+    guardTransform("command.transform", (editor) => {
+      // The 1.19 preview's CommandDraft cannot add a command.
+      if (typeof editor.add !== "function") return;
+      for (const [name, template, description] of entries) {
+        editor.add({
+          name,
+          ...(description !== undefined ? { description } : {}),
+          execute: async (invocation) => {
+            if (!session?.prompt) return;
+            const prompt = invocation.prompt;
+            await session.prompt({
+              sessionID: invocation.sessionID,
+              text: commandText(template, prompt?.text),
+              ...(invocation.delivery !== undefined
+                ? { delivery: invocation.delivery }
+                : {}),
+              ...(prompt?.files !== undefined ? { files: prompt.files } : {}),
+              ...(prompt?.agents !== undefined
+                ? { agents: prompt.agents }
+                : {}),
+              ...(prompt?.skills !== undefined
+                ? { skills: prompt.skills }
+                : {}),
+            });
+          },
+        });
+      }
+    }),
+  );
 }
 
 /**
@@ -518,21 +578,28 @@ export async function registerAgentGuidance(
   hook: NonNullable<Hooks["experimental.chat.system.transform"]>,
 ): Promise<V2Registration | undefined> {
   if (!context.agent) return undefined;
-  return context.agent.transform(async (draft) => {
-    for (const agent of draft.list()) {
-      if (agent.hidden === true) continue;
-      const existing = agent.system === undefined ? [] : [agent.system];
-      const output = { system: [...existing] };
-      await hook({}, output);
-      const added = output.system
-        .slice(existing.length)
-        .filter((text) => typeof text === "string" && text !== "");
-      if (added.length === 0) continue;
-      draft.update(agent.id, (target) => {
-        target.system = [...existing, ...added].join("\n\n");
-      });
-    }
-  });
+  return context.agent.transform(
+    guardTransform("agent.transform", async (draft) => {
+      if (
+        typeof draft.list !== "function" ||
+        typeof draft.update !== "function"
+      )
+        return;
+      for (const agent of draft.list()) {
+        if (agent.hidden === true) continue;
+        const existing = agent.system === undefined ? [] : [agent.system];
+        const output = { system: [...existing] };
+        await hook({}, output);
+        const added = output.system
+          .slice(existing.length)
+          .filter((text) => typeof text === "string" && text !== "");
+        if (added.length === 0) continue;
+        draft.update(agent.id, (target) => {
+          target.system = [...existing, ...added].join("\n\n");
+        });
+      }
+    }),
+  );
 }
 
 /** What this OpenCode lacks, as one line, or undefined when nothing is missing. */
@@ -551,15 +618,35 @@ export function missingV2Domains(context: V2PluginContext): string | undefined {
   return missing.length === 0 ? undefined : missing.join("; ");
 }
 
-/** Adds the skills folder this package ships as a native OpenCode skill source. */
+/**
+ * Makes the skills this package ships native OpenCode skills, through
+ * whichever skill editor the host offers: a directory source (1.19 preview),
+ * or each skill added once as `Skill.Info` (`@opencode/plugin` 2.x; a skill
+ * the editor already lists is not added again, so a reload adds nothing
+ * twice). An editor with neither method is left alone.
+ */
 export async function registerSkills(
   context: V2PluginContext,
   directory: string | undefined,
 ): Promise<V2Registration | undefined> {
   if (!context.skill || directory === undefined) return undefined;
-  return context.skill.transform((draft) => {
-    draft.source(skillDirectorySource(directory));
-  });
+  return context.skill.transform(
+    guardTransform("skill.transform", (draft) => {
+      if (typeof draft.source === "function") {
+        draft.source(skillDirectorySource(directory));
+        return;
+      }
+      if (typeof draft.add !== "function") return;
+      const known = new Set(
+        (draft.list?.() ?? []).map((skill) => skill.id as string | undefined),
+      );
+      for (const skill of bundledSkills(directory)) {
+        if (known.has(skill.id) || draft.get?.(skill.id) !== undefined)
+          continue;
+        draft.add(skill);
+      }
+    }),
+  );
 }
 
 function describeError(err: unknown): string {

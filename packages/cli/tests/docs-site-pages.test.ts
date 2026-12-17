@@ -82,7 +82,7 @@ describe("documentation site pages", () => {
       const built = runDocsSite(out);
       expect(built.status).toBe(0);
       const index = readFileSync(path.join(out, "index.html"), "utf8");
-      expect(index).toContain("Say what the software should do.");
+      expect(index).toContain("Requirements your agent maintains, backed by fresh tests.");
       const workflow = readFileSync(
         path.join(repoRoot, ".github/workflows/pages.yml"),
         "utf8",

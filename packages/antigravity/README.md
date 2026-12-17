@@ -61,6 +61,17 @@ agy plugin install $tmp
 Remove-Item -Recurse -Force $tmp
 ```
 
+### Update
+
+The Antigravity CLI has no update command for a plugin installed from GitHub, so update by reinstalling. `agy plugin list` shows the installed version; compare it with `version` in `packages/antigravity/plugin.json` on `master`. Then:
+
+```bash
+agy plugin uninstall kibi
+agy plugin install https://github.com/Looted/kibi/tree/master/packages/antigravity
+```
+
+For a copy in `~/.gemini/config/plugins/kibi`, run the same `rsync` (or PowerShell copy) again from an updated checkout. Restart Antigravity sessions afterwards so hooks and the MCP server load the new files.
+
 ## What the agent gets
 
 | Lifecycle Event | Behavior |

@@ -49,23 +49,23 @@ describe("harness plugin icon assets", () => {
     }
   });
 
-  test("ZCode marketplace icon URL resolves to the canonical PNG and Claude omits marketplace icon", () => {
-    const marketplacePath = path.join(
-      repoRoot,
-      ".claude-plugin",
-      "marketplace.json",
-    );
-    const marketplace = JSON.parse(
-      fs.readFileSync(marketplacePath, "utf8"),
-    ) as {
-      plugins: Array<{ name: string; icon?: string }>;
-    };
-    const prefix = "https://raw.githubusercontent.com/Looted/kibi/master/";
-    const zcode = marketplace.plugins.find((p) => p.name === "kibi-zcode");
-    expect(zcode?.icon).toBe(`${prefix}${CANONICAL_PNG}`);
+  test("neither marketplace entry carries an icon field and the canonical PNG exists", () => {
+    for (const marketplacePath of [
+      path.join(repoRoot, ".claude-plugin", "marketplace.json"),
+      path.join(repoRoot, "marketplace.json"),
+    ]) {
+      const marketplace = JSON.parse(
+        fs.readFileSync(marketplacePath, "utf8"),
+      ) as {
+        plugins: Array<{ name: string; icon?: string }>;
+      };
+      for (const plugin of marketplace.plugins) {
+        expect(
+          plugin.icon,
+          `${marketplacePath}: ${plugin.name}`,
+        ).toBeUndefined();
+      }
+    }
     expect(fs.existsSync(path.join(repoRoot, CANONICAL_PNG))).toBe(true);
-
-    const claude = marketplace.plugins.find((p) => p.name === "kibi-claude");
-    expect(claude?.icon).toBeUndefined();
   });
 });
