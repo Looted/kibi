@@ -42,13 +42,13 @@ resources:
 Kibi records what the code must do and why. These steps expand the brief
 every Kibi surface opens with. Ask the person only for a decision: a
 request that would make a recorded rule false or defeat its why, a choice
-between behaviours, or wording of a rule that says more or less than theirs. Do the steps a
+between behaviours, or wording that says more or less than theirs. Do the steps a
 Kibi result lists without asking, then report them.
 
 ## Interface Selection
 
-Use the `kb_*` MCP tools when visible (hosts may prefix them, such as
-`kibi_kb_search`); otherwise the trusted project-local CLI, which takes the
+Use the `kb_*` MCP tools when visible (hosts may prefix them);
+otherwise the trusted project-local CLI, which takes the
 same object:
 `printf '%s\n' '{"query":"checkout"}' | npx --no-install kibi search --input -`.
 If neither is available, stop and name the missing capability; never use a
@@ -114,20 +114,9 @@ update any that pin the old behaviour. Then run `kb_check` with
 `changed: true` and `sourceFiles` (CLI: `kibi check --changed <files>`) after
 your last write (`kb_check` with `rules` is a probe, not the closing check).
 Fix every blocking finding on what you wrote, including ones your own write
-introduced, and re-run until `commitAllowed` is true. Say if tests could
-not run.
+introduced, and re-run until `commitAllowed` is true. Say if tests did not run. Also `workflows.md` "Checking your own work".
 At level `remember` (`kb_status`) Kibi asks for no scenarios or proofs; at
 `test`, follow `nextActions` (`resources/proof-first.md`).
-
-Check your own work the way a user's setup would run it:
-
-- Run what Kibi prints: after a write, `kb_check`; send back each corrected
-  or retry input as printed; execute each command you tell the person to run.
-- Test both sides of a rule's condition, written from the rule before the code.
-- A new route, tool or mode inherits its siblings' rules: `kb_search` the
-  subject and grep the lists that name them.
-- Vary fixtures: a file name that differs from the id, Kibi in a subfolder,
-  absolute and backslash paths, deletions, no locale.
 
 ## 5. Commit
 
