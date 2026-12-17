@@ -479,9 +479,10 @@ def build(manifest: dict, target: str, work: Path) -> Path:
         # Link with the GCC toolset's binutils (as the GCC build does): the
         # system ld 2.30 that Clang picks by default puts code on the ELF
         # header page, which the relocation step then overwrites.
-        ld = os.environ.get("SPIKE_SWIPL_LD", "/opt/rh/gcc-toolset-14/root/usr/bin/ld")
+        # -B is understood by both clang and g++ (C++ packages link with g++).
+        bindir = os.environ.get("SPIKE_SWIPL_LD_DIR", "/opt/rh/gcc-toolset-14/root/usr/bin")
         for kind in ("SHARED", "MODULE", "EXE"):
-            flags.append(f"-DCMAKE_{kind}_LINKER_FLAGS=--ld-path={ld} -Wl,-z,separate-code")
+            flags.append(f"-DCMAKE_{kind}_LINKER_FLAGS=-B{bindir}")
     cmake_project(swipl, build_dir / "swipl", install, target, *flags)
     shutil.copytree(install, relocated, symlinks=True)
     licenses = relocated / "licenses"
