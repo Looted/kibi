@@ -447,3 +447,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b96533174641
+  - type: validates
+    from: TEST-opencode-decision-hooks
+    to: SCEN-opencode-v2-decision-hooks
+    created_at: 2026-12-17T18:30:46.428Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6b2a40be22bd

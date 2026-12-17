@@ -49,23 +49,21 @@ describe("harness plugin icon assets", () => {
     }
   });
 
-  test("ZCode marketplace icon URL resolves to the canonical PNG and Claude omits marketplace icon", () => {
-    const marketplacePath = path.join(
-      repoRoot,
-      ".claude-plugin",
-      "marketplace.json",
-    );
-    const marketplace = JSON.parse(
-      fs.readFileSync(marketplacePath, "utf8"),
-    ) as {
-      plugins: Array<{ name: string; icon?: string }>;
-    };
-    const prefix = "https://raw.githubusercontent.com/Looted/kibi/master/";
-    const zcode = marketplace.plugins.find((p) => p.name === "kibi-zcode");
-    expect(zcode?.icon).toBe(`${prefix}${CANONICAL_PNG}`);
+  test("only the ZCode marketplace entry carries an icon, and the canonical PNG exists", () => {
+    const read = (...segments: string[]) =>
+      JSON.parse(fs.readFileSync(path.join(repoRoot, ...segments), "utf8")) as {
+        plugins: Array<{ name: string; icon?: string }>;
+      };
+    // Claude warns on an unknown `icon` field, so its marketplace omits it.
+    for (const plugin of read(".claude-plugin", "marketplace.json").plugins) {
+      expect(plugin.icon, plugin.name).toBeUndefined();
+    }
+    // ZCode reads the icon from the marketplace entry.
+    for (const plugin of read("zcode-marketplace.json").plugins) {
+      expect(plugin.icon, plugin.name).toBe(
+        `https://raw.githubusercontent.com/Looted/kibi/master/${CANONICAL_PNG}`,
+      );
+    }
     expect(fs.existsSync(path.join(repoRoot, CANONICAL_PNG))).toBe(true);
-
-    const claude = marketplace.plugins.find((p) => p.name === "kibi-claude");
-    expect(claude?.icon).toBeUndefined();
   });
 });

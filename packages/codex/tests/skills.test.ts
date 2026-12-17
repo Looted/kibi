@@ -20,7 +20,7 @@ const requiredSkills = [
 ] as const;
 
 const expectedSkillNames: Record<(typeof requiredSkills)[number], string> = {
-  "kibi-usage": "Kibi Usage",
+  "kibi-usage": "kibi-usage",
   "kibi-bootstrap": "kibi-bootstrap",
   "kibi-freshness": "kibi-freshness",
   "kibi-traceability": "kibi-traceability",

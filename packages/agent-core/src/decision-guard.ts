@@ -896,12 +896,16 @@ export function ruleCaptureTemplate(
 /**
  * Pre-edit context for hosts whose pre-tool hook cannot put a call to the
  * person: the edit is named as a change to the person's rule, and the agent
- * is told to ask before making it unless it keeps the rule.
+ * is told to ask before making it unless it keeps the rule. With
+ * `appliedAlready`, for a host whose hook output reaches the agent only after
+ * the tool ran (Codex), the edit is named as made and the agent is told to
+ * check it against the rule, and to revert it and ask when it breaks the rule.
  */
 export function firmEditNotice(
   where: string,
   requirements: readonly EntitySummary[],
   reviewInput?: string,
+  appliedAlready = false,
 ): string {
   const shown = requirements
     .slice(0, 2)
@@ -919,8 +923,8 @@ export function firmEditNotice(
       .map((summary) => summary.id),
   );
   return [
-    `Kibi: this edit changes ${where}, which implements ${one ? "a firm requirement" : "firm requirements"}, a rule the person set: ${shown.join("; ")}${more}.`,
-    `Unless the edit keeps ${one ? "that rule" : "those rules"}, ask the person before making it and name the rule; change the requirement with kb_upsert in this change only when they say so. After the edit, record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
+    `Kibi: ${appliedAlready ? "the edit you just made changed" : "this edit changes"} ${where}, which implements ${one ? "a firm requirement" : "firm requirements"}, a rule the person set: ${shown.join("; ")}${more}.`,
+    `${appliedAlready ? `The edit is already applied. Check it against ${one ? "that rule" : "those rules"} now: unless it keeps ${one ? "it" : "them"}, revert it or ask the person whether to keep it, naming the rule` : `Unless the edit keeps ${one ? "that rule" : "those rules"}, ask the person before making it and name the rule`}; change the requirement with kb_upsert in this change only when they say so. After the edit, record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
     ...(unrecorded === undefined ? [] : [unrecorded]),
     ...(reviewInput === undefined ? [] : [reviewInput]),
   ].join("\n");

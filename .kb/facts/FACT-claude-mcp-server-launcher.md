@@ -7,7 +7,7 @@ property_key: kibi_mcp_server_args
 operator: eq
 value_type: set
 value_set:
-  - ${CLAUDE_PLUGIN_ROOT}/bin/mcp-launcher.cjs
+  - ${CLAUDE_PLUGIN_ROOT}/lib/mcp-launcher.cjs
 claim_text: The kibi MCP server in the kibi-claude MCP configuration must run only the bundled MCP launcher
 text_ref: REQ-claude-plugin-package
 origin:

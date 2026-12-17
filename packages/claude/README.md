@@ -12,7 +12,7 @@ root), every hook stays silent and the MCP server exposes no tools.
 
 ## Install
 
-The repository root is a Claude Code marketplace (`.claude-plugin/marketplace.json`).
+The repository root is a Claude Code and Claude desktop app marketplace (`.claude-plugin/marketplace.json`).
 
 ```bash
 claude plugin marketplace add Looted/kibi
@@ -29,7 +29,7 @@ macOS; only other platforms need SWI-Prolog 9+ on `PATH` (see the
 [installation guide](https://getkibi.dev/guide/install.html)).
 
 The hook runner is committed as a single self-contained file
-(`bin/hook-runner.mjs`), so installs from GitHub work without a build step.
+(`lib/hook-runner.mjs`), so installs from GitHub work without a build step.
 
 ## Requirements signoff
 
@@ -137,7 +137,7 @@ file. Remove the variable to stop recording.
 ## Layout
 
 - `.claude-plugin/plugin.json`: plugin manifest.
-- `.mcp.json`: the `kibi` MCP server, started through `bin/mcp-launcher.cjs`.
+- `.mcp.json`: the `kibi` MCP server, started through `lib/mcp-launcher.cjs`.
   The launcher resolves the workspace from `CLAUDE_PROJECT_DIR`, is silent
   outside Kibi workspaces, and proxies the project-local `@getkibi/mcp`. The
   `PreToolUse` hook adds `workspaceRoot` (the session's current workspace) to
@@ -149,10 +149,10 @@ file. Remove the variable to stop recording.
 - `hooks/hooks.json`: `SessionStart`, `UserPromptSubmit`, `PreToolUse` (read,
   edit, and search tools), `PostToolUse` (edit tools, Bash, and `kb_*` MCP
   tools), `Stop`, and `MessageDisplay` (signoff views).
-- `bin/hook-runner.mjs`: generated bundle of `src/hook-runner.ts`
+- `lib/hook-runner.mjs`: generated bundle of `src/hook-runner.ts`
   (`bun run build:hook-bundle`). It is committed, and a test checks it for
   drift.
-- `bin/signoff-display.mjs`: generated bundle of `src/signoff-display.ts`,
+- `lib/signoff-display.mjs`: generated bundle of `src/signoff-display.ts`,
   the `MessageDisplay` hook. It imports nothing from Kibi and exits at once
   for text without a signoff block.
 - `skills/`: generated mirror of the canonical Kibi skills

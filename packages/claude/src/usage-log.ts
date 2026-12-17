@@ -18,7 +18,7 @@ import {
  */
 export { type HookTrace, hookTelemetryEnabled };
 
-// Both the bundled bin/hook-runner.mjs and dist/*.js sit one level below the
+// Both the bundled lib/hook-runner.mjs and dist/*.js sit one level below the
 // plugin root that holds package.json. A hook process records at most a few
 // rows, so the manifest is read once, on load; an unreadable one is null.
 const pluginVersion = readPackageVersion(

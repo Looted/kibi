@@ -1,3 +1,7 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
 export interface PluginClient {
   app: {
     log: (payload: Record<string, unknown>) => Promise<void>;
@@ -14,6 +18,46 @@ let _consoleError: typeof console.error | null = null;
 
 export function _setConsoleError(fn: typeof console.error | null): void {
   _consoleError = fn;
+}
+
+let logFile: string | null = null;
+const LOG_FILE_LIMIT_BYTES = 256 * 1024;
+
+/**
+ * The file Kibi's operational messages are also appended to where the host
+ * shows no console output (OpenCode 2.x has no `client.app.log`, and the
+ * server's stderr is not part of its log file).
+ */
+export function operationalLogFile(): string {
+  return path.join(
+    os.tmpdir(),
+    `kibi-opencode-${process.getuid?.() ?? "user"}`,
+    "kibi-opencode.log",
+  );
+}
+
+/** Starts appending operational messages to `file`; `null` stops. Starts a fresh file once it passes the size limit. */
+export function setLogFile(file: string | null): void {
+  logFile = file;
+  if (file === null) return;
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    if (fs.statSync(file).size > LOG_FILE_LIMIT_BYTES) fs.rmSync(file);
+  } catch {
+    // A missing file is fine; an unwritable one is reported by appendLine staying silent.
+  }
+}
+
+function appendLine(msg: string): void {
+  if (logFile === null) return;
+  try {
+    fs.appendFileSync(
+      logFile,
+      `${new Date().toISOString()} [kibi-opencode] ${msg}\n`,
+    );
+  } catch {
+    // The console line above is the report; a log file that cannot be written adds nothing.
+  }
 }
 
 export function setClient(c: PluginClient): void {
@@ -116,6 +160,7 @@ export function errorStructuredOnly(msg: string, metadata?: LogMetadata): void {
 export function error(msg: string, metadata?: LogMetadata): void {
   // Always emit to console for user visibility (operational failures)
   (_consoleError ?? console.error)("[kibi-opencode]", msg);
+  appendLine(msg);
   // Also emit to structured logs if client is available
   if (client) {
     void client.app

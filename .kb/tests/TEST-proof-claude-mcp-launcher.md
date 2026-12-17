@@ -29,17 +29,17 @@ proof_contract:
     - CLAIM-4E46CD7CA044ACA0
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-c7d97b151c78ff56c9694441
+    receipt_id: PR-95ae71c2695b5898bb71d67b
     test_id: TEST-proof-claude-mcp-launcher
     scope: unit
     outcome: passed
-    code_snapshot: 3b48ec20b546353a08268ef73d8f23655891bb0daeb5d73ea01858404caaca01
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-16T04:46:35.329Z'
-    finished_at: '2026-12-16T05:04:32.961Z'
-    artifact_digest: e923f3ca80424ee20f79674b243b77f2d7f1a91f534220a26934ff2fded6becd
+    code_snapshot: 62e9a1842cc5070e1a1670baaaa54c18b5b0bb051eeaf1c6716a3e90d1617550
+    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
+    started_at: '2026-12-17T14:10:23.237Z'
+    finished_at: '2026-12-17T14:10:23.404Z'
+    artifact_digest: f7df67d62b6891b140a25ded2a3705cc830c5f5eb913e85844f1dacbf934fdd4
     contract_hash: 5e4ea72183e6bb67d7ac5fb9a2e4a8a30cb5f33ff4f497f41b214da3d7d10206
-    binding_hash: 65ef718ee98bc4b2de34640d09c8503cbffc75eb8cf49e48415ba667b2f0c9fb
+    binding_hash: efbed838a42d0785372a6a34af0328e643385fef2611188a3138aec46449d535
     fingerprint: 18982f2afdd03918a0ad43146e12bba9390a26a8b0053896571d54e01b790fef
     fingerprint_components:
       contract: 5e4ea72183e6bb67d7ac5fb9a2e4a8a30cb5f33ff4f497f41b214da3d7d10206
@@ -74,10 +74,10 @@ proof_receipts:
         select: items
       model:
         members:
-          - ${CLAUDE_PLUGIN_ROOT}/bin/mcp-launcher.cjs
+          - ${CLAUDE_PLUGIN_ROOT}/lib/mcp-launcher.cjs
         sequence:
-          - ${CLAUDE_PLUGIN_ROOT}/bin/mcp-launcher.cjs
-    certificate_digest: 8639cb0738f5584b29d19c0983071e14eab24db4078200926253da66fb688110
+          - ${CLAUDE_PLUGIN_ROOT}/lib/mcp-launcher.cjs
+    certificate_digest: 907a3c6dae1a363ba2183892398b2977b453770ad244591ddca15db7eecaebce
     claim_bindings:
       - claim_key: CLAIM-4E46CD7CA044ACA0
         requirement_id: REQ-claude-plugin-package
@@ -87,7 +87,7 @@ proof_receipts:
         obligation:
           kind: set_relation
           members:
-            - ${CLAUDE_PLUGIN_ROOT}/bin/mcp-launcher.cjs
+            - ${CLAUDE_PLUGIN_ROOT}/lib/mcp-launcher.cjs
           operator: eq
 ---
 Reads /mcpServers/kibi/args from packages/claude/.mcp.json and checks it is exactly the bundled launcher.
