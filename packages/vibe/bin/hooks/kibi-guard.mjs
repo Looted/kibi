@@ -11594,7 +11594,10 @@ function settledFirmRequirements(session) {
 function settleFirmRequirements(session, ids) {
   try {
     writeMarker(sessionPath(session, "firm-settled.json"), JSON.stringify([...new Set([...readSettled(session), ...ids])]));
-  } catch {}
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // ../agent-core/dist/hook-input.js

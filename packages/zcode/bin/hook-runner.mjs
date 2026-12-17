@@ -11714,14 +11714,15 @@ function ruleCaptureTemplate(rulePhrase, reason) {
   ].join(`
 `);
 }
-function firmEditNotice(where, requirements, reviewInput, appliedAlready = false) {
+function firmEditNotice(where, requirements, reviewInput, held = false) {
   const shown = requirements.slice(0, 2).map((summary) => summary.title ? `${summary.id}: ${summary.title}` : summary.id);
   const more = requirements.length > shown.length ? ` (+${requirements.length - shown.length} more)` : "";
   const one = requirements.length === 1;
   const unrecorded = missingReasonAsk(requirements.filter((summary) => summary.why?.recorded === false).map((summary) => summary.id));
+  const rule = one ? "that rule" : "those rules";
   return [
-    `Kibi: ${appliedAlready ? "the edit you just made changed" : "this edit changes"} ${where}, which implements ${one ? "a firm requirement" : "firm requirements"}, a rule the person set: ${shown.join("; ")}${more}.`,
-    `${appliedAlready ? `The edit is already applied. Check it against ${one ? "that rule" : "those rules"} now: unless it keeps ${one ? "it" : "them"}, revert it or ask the person whether to keep it, naming the rule` : `Unless the edit keeps ${one ? "that rule" : "those rules"}, ask the person before making it and name the rule`}; change the requirement with kb_upsert in this change only when they say so. After the edit, record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
+    `Kibi: this edit changes ${where}, which implements ${one ? "a firm requirement" : "firm requirements"}, a rule the person set: ${shown.join("; ")}${more}.`,
+    `${held ? "This edit was held and has not been applied. " : ""}Unless the edit keeps ${rule}, ask the person before making it and name the rule${held ? `; if it keeps ${rule}, make the same edit again and it goes through` : ""}; change the requirement with kb_upsert in this change only when they say so. After the edit, record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
     ...unrecorded === undefined ? [] : [unrecorded],
     ...reviewInput === undefined ? [] : [reviewInput]
   ].join(`
@@ -11931,7 +11932,10 @@ function settledFirmRequirements(session) {
 function settleFirmRequirements(session, ids) {
   try {
     writeMarker(sessionPath(session, "firm-settled.json"), JSON.stringify([...new Set([...readSettled(session), ...ids])]));
-  } catch {}
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // ../agent-core/dist/hook-usage-log.js
