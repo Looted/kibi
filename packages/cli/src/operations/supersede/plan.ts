@@ -28,7 +28,11 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { KbRejection } from "../../cli-errors.js";
-import { effectiveFirmness } from "../../decision-firmness.js";
+import {
+  MIN_WHY_CHANGED_WORDS,
+  effectiveFirmness,
+  wordCount,
+} from "../../decision-firmness.js";
 import { loadEntities } from "../../public/operations/discovery-entities.js";
 import { executeStatus } from "../../public/operations/discovery-executors.js";
 import type { OperationContext } from "../../public/operations/runtime-types.js";
@@ -617,6 +621,11 @@ export async function buildSupersedePlan(
     prolog,
     workspaceRoot: root,
   });
+  if (wordCount(why) < MIN_WHY_CHANGED_WORDS)
+    throw refuse(
+      `kb_supersede: the reason for replacing ${from} is ${wordCount(why)} words and must be at least ${MIN_WHY_CHANGED_WORDS}, because it becomes ${to}'s '## Why this changed' section, which kb_check blocks below that. Send why with the evidence or the person's instruction that changed the rule${input.dropsReason === undefined ? "" : " (the reason of the replaced rule is dropped, so none is carried to make up the length)"}.`,
+      "why_too_short",
+    );
   const statementBody = `${input.statement.trim()}\n\n## Why this changed\n\n${why.trim()}\n`;
   let newRequirement: UpsertInput = {
     type: "req",

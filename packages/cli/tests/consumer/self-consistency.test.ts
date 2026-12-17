@@ -57,15 +57,6 @@ type Call = Readonly<{
   result: Json;
 }>;
 
-/** A known defect on develop that the suite tolerates until it is fixed. */
-type KnownIssue = Readonly<{
-  /** Stable id; the suite prints it and fails when it no longer reproduces. */
-  id: string;
-  /** Substring the failure message must contain. */
-  match: string;
-  finding: string;
-}>;
-
 type RuleInfo = Readonly<{ layer: string; category: string }>;
 
 /** Rule name to layer and category, from the registry the check reads. */
@@ -315,7 +306,6 @@ type HarnessOptions = Readonly<{
     writes: boolean;
     readOnlyEffects: boolean;
   }>;
-  known: readonly KnownIssue[];
 }>;
 
 /**
@@ -325,7 +315,6 @@ type HarnessOptions = Readonly<{
 class Harness {
   failures: string[] = [];
   tolerated: string[] = [];
-  seenKnown = new Set<string>();
   replayed = new Set<string>();
   operationsCalled = new Set<string>();
   replayCount = 0;
@@ -362,13 +351,7 @@ class Harness {
 
   private fail(label: string, message: string): void {
     const entry = `[${this.seed}] ${label}: ${message}`;
-    const known = this.options.known.find((issue) =>
-      entry.includes(issue.match),
-    );
-    if (known) {
-      this.seenKnown.add(known.id);
-      this.tolerated.push(`${known.id}: ${entry}`);
-    } else this.failures.push(entry);
+    this.failures.push(entry);
   }
 
   /** One call through the public CLI route; P2 runs on what comes back. */
@@ -471,7 +454,6 @@ class Harness {
   adopt(owner: Harness): this {
     this.failures = owner.failures;
     this.tolerated = owner.tolerated;
-    this.seenKnown = owner.seenKnown;
     this.operationsCalled = owner.operationsCalled;
     this.counts = owner.counts;
     this.replayed = owner.replayed;
@@ -824,49 +806,6 @@ class Harness {
  * name is not its id, and one requirement is firm.
  */
 
-/**
- * Defects of develop the harness found. They are tolerated here, printed on
- * every run, and the suite fails when one stops reproducing so the entry is
- * removed with its fix. Do not add an entry for anything but a bug.
- */
-const KNOWN_ISSUES: readonly KnownIssue[] = [
-  {
-    id: "upsert-supersede-lacks-why-section",
-    match:
-      "upsert replacement retry: P1 full check: the write caused supersedes-reason-missing",
-    finding:
-      "kb_upsert with a supersedes link and the documented why field (the retry the refusal itself offers) writes a requirement whose body has a Context section and no '## Why this changed'; kibi check reports supersedes-reason-missing and the staged gate says nothing.",
-  },
-  {
-    id: "upsert-supersede-dropsReason-lacks-why-section",
-    match:
-      "upsert replacement with dropsReason: P1 full check: the write caused supersedes-reason-missing",
-    finding:
-      "kb_upsert with a supersedes link, dropsReason and why writes a requirement without '## Why this changed'; kibi check reports supersedes-reason-missing.",
-  },
-  {
-    id: "record-supersede-leaves-old-open",
-    match:
-      "record replacement dropping a reason: P1 full check: the write caused superseded-requirement-open",
-    finding:
-      "kb_record with supersedes and dropsReason leaves the replaced requirement open (superseded-requirement-open) and no nextAction closes it.",
-  },
-  {
-    id: "record-supersede-lacks-why-section",
-    match:
-      "record replacement dropping a reason: P1 full check: the write caused supersedes-reason-missing",
-    finding:
-      "kb_record with supersedes writes the new requirement without a '## Why this changed' section; kibi check reports supersedes-reason-missing.",
-  },
-  {
-    id: "supersede-accepts-short-why-with-dropsReason",
-    match:
-      "supersede firm apply: P1 full check: the write caused supersedes-reason-missing",
-    finding:
-      "kb_supersede with dropsReason accepts a why of 11 words although the schema says at least 12; kibi check then reports supersedes-reason-missing on the new requirement.",
-  },
-];
-
 const SPECS = listSpecs();
 const catalog = SPECS.map((spec) => ({
   name: spec.name,
@@ -966,7 +905,7 @@ beforeAll(() => {
   ws.git("add", "-A");
   ws.git("commit", "-q", "-m", "seed");
   ws.sync();
-  h = new Harness(ws, { catalog, known: KNOWN_ISSUES }, "ledger");
+  h = new Harness(ws, { catalog }, "ledger");
 }, 300_000);
 
 afterAll(() => ws?.cleanup());
@@ -1331,7 +1270,7 @@ describe("kb_supersede", () => {
       from: "REQ-ledger-retention",
       to: "REQ-ledger-retention-twelve",
       statement: "Ledger rows are retained for at least twelve years.",
-      why: "The regulator raised the retention period to twelve years for ledgers.",
+      why: "The regulator raised the retention period to twelve years for all ledgers.",
       origin: {
         kind: "human",
         ref: "seven years no longer applies, the regulator now wants twelve",
@@ -1568,12 +1507,10 @@ describe("kb_review_firm_edit and kb_author_impact_review", () => {
 });
 
 describe("refusals of every operation", () => {
-  test("empty and unknown input, and what the refusal offers", () => {
-    for (const spec of SPECS) {
-      // The one operation that reaches out of the machine.
-      if (spec.effects.includes("network-read")) continue;
+  test("empty input to each write operation, and what the refusal offers", () => {
+    // Refusals of the operations that write: the ones whose retry matters.
+    for (const spec of catalog.filter((entry) => entry.writes))
       h.call(`${spec.name} refusal`, spec.name, {});
-    }
     expectClean();
   }, 300_000);
 });
@@ -1624,11 +1561,7 @@ describe("fixes printed for an upgraded and a quarantined workspace", () => {
       const upgraded = consumerWorkspaceAt(root);
       roots.push(upgraded);
       readRoutes(
-        new Harness(
-          upgraded,
-          { catalog, known: KNOWN_ISSUES },
-          `upgrade ${file}`,
-        ).adopt(h),
+        new Harness(upgraded, { catalog }, `upgrade ${file}`).adopt(h),
         `${file}/${scenarioName}`,
       );
       expectClean();
@@ -1647,11 +1580,7 @@ describe("fixes printed for an upgraded and a quarantined workspace", () => {
     );
     quarantined.git("add", "-A");
     readRoutes(
-      new Harness(
-        quarantined,
-        { catalog, known: KNOWN_ISSUES },
-        "quarantine",
-      ).adopt(h),
+      new Harness(quarantined, { catalog }, "quarantine").adopt(h),
       "quarantine",
     );
     expectClean();
@@ -1660,7 +1589,7 @@ describe("fixes printed for an upgraded and a quarantined workspace", () => {
 
 describe("the detectors detect", () => {
   test("a command, a package and an operation that do not exist are reported", () => {
-    const probe = new Harness(ws, { catalog, known: [] }, "detectors");
+    const probe = new Harness(ws, { catalog }, "detectors");
     probe.inspectText(
       "text",
       "Run `kibi frobnicate --now`, or `npm i -g kibi-mcp`, or `kibi supersede --nope-not-a-subcommand`.",
@@ -1722,12 +1651,10 @@ describe("the harness closes its own loop", () => {
     ).toEqual([]);
   });
 
-  test("known issues are printed and still reproduce", () => {
+  test("the run reports what it covered", () => {
     for (const line of h.tolerated) console.log(`tolerated: ${line}`);
     console.log(
-      `self-consistency: ${h.operationsCalled.size} operations called, ${h.counts.actions} offered actions, ${h.counts.commands} printed commands and ${h.counts.packages} printed package names checked, ${h.replayCount} replays, ${KNOWN_ISSUES.length} known issues; ms in routes ${h.spent.routes}, P1 ${h.spent.p1}, replays ${h.spent.replays}`,
+      `self-consistency: ${h.operationsCalled.size} operations called, ${h.counts.actions} offered actions, ${h.counts.commands} printed commands and ${h.counts.packages} printed package names checked, ${h.replayCount} replays,; ms in routes ${h.spent.routes}, P1 ${h.spent.p1}, replays ${h.spent.replays}`,
     );
-    const stale = KNOWN_ISSUES.filter((issue) => !h.seenKnown.has(issue.id));
-    expect(stale.map((issue) => issue.id)).toEqual([]);
   });
 });

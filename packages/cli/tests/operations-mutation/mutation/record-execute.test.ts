@@ -310,6 +310,102 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
     expect(result.structuredContent).not.toHaveProperty("status");
   });
 
+  test("a replaced requirement is closed after the write, the old origin kept", async () => {
+    const { deps: fake, calls } = deps();
+    const result = await executeRecord(
+      { ...INPUT, supersedes: ["REQ-keys-old"] },
+      CONTEXT,
+      fake,
+    );
+    expect(calls.upserts.at(-1)).toEqual({
+      type: "req",
+      id: "REQ-keys-old",
+      properties: { status: "closed" },
+    });
+    expect(
+      (result.structuredContent as { nextActions: unknown[] }).nextActions,
+    ).toEqual([{ operation: "kb_upsert", reason: "scenario" }]);
+  });
+
+  test("closing a firm requirement retries with the person's words when they were given", async () => {
+    const { deps: fake, calls } = deps();
+    const refuse = fake.upsert;
+    let refused = false;
+    fake.upsert = async (input, context) => {
+      if (input.id === "REQ-keys-old" && !refused) {
+        refused = true;
+        throw new KbRejection("FIRM_DECISION_LOCKED", "firm\nsecond line");
+      }
+      return refuse(input, context);
+    };
+    await executeRecord(
+      {
+        ...INPUT,
+        saidBy: "user",
+        quote: "end it",
+        supersedes: ["REQ-keys-old"],
+      },
+      CONTEXT,
+      fake,
+    );
+    expect(calls.upserts.at(-1)).toEqual({
+      type: "req",
+      id: "REQ-keys-old",
+      properties: {
+        status: "closed",
+        origin: { kind: "human", ref: "end it" },
+      },
+    });
+  });
+
+  test("a close that is refused becomes the next step, asking for the person's words", async () => {
+    const { deps: fake } = deps();
+    const upsert = fake.upsert;
+    fake.upsert = async (input, context) => {
+      if (input.id === "REQ-keys-old")
+        throw new KbRejection("FIRM_DECISION_LOCKED", "firm\nsecond line");
+      return upsert(input, context);
+    };
+    const result = await executeRecord(
+      { ...INPUT, supersedes: ["REQ-keys-old"] },
+      CONTEXT,
+      fake,
+    );
+    const steps = (result.structuredContent as { nextActions: unknown[] })
+      .nextActions;
+    expect(steps).toHaveLength(2);
+    expect(steps[1]).toMatchObject({
+      operation: "kb_upsert",
+      required: true,
+      input: {
+        type: "req",
+        id: "REQ-keys-old",
+        properties: {
+          status: "closed",
+          origin: {
+            kind: "human",
+            ref: "<the person's words that end REQ-keys-old>",
+          },
+        },
+      },
+    });
+    expect(JSON.stringify(steps[1])).toContain(
+      "REQ-keys-old is replaced but stays open: firm",
+    );
+  });
+
+  test("a failure of the close that is not a refusal is not hidden", async () => {
+    const { deps: fake } = deps();
+    const upsert = fake.upsert;
+    fake.upsert = async (input, context) => {
+      if (input.id === "REQ-keys-old") throw new Error("engine down");
+      return upsert(input, context);
+    };
+    await expect(
+      executeRecord({ ...INPUT, supersedes: ["REQ-keys-old"] }, CONTEXT, fake),
+    ).rejects.toThrow("engine down");
+  });
+
   test("dryRun returns the payload and kb_upsert's dry run, and never checks", async () => {
     const preview = {
       valid: false,

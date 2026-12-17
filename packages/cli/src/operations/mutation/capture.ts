@@ -3,7 +3,13 @@ import path from "node:path";
 import { readKibiLevel } from "@getkibi/agent-core/kibi-level";
 import { requestTopicWords } from "@getkibi/agent-core/requirement-candidates";
 import { KbRejection } from "../../cli-errors.js";
-import { effectiveFirmness } from "../../decision-firmness.js";
+import {
+  MIN_WHY_CHANGED_WORDS,
+  WHY_THIS_CHANGED_HEADING,
+  effectiveFirmness,
+  whyThisChangedWords,
+  wordCount,
+} from "../../decision-firmness.js";
 import {
   contextHeadingKey,
   parseBodySections,
@@ -34,6 +40,7 @@ import {
   claimSubjectMissingPrefix,
   pairReviewPartners,
 } from "./subject-warnings.js";
+import { droppedReasonNote, supersedeReasons } from "./supersede-reason.js";
 import type { UpsertInput, UpsertPayload } from "./types.js";
 import { symbolCoverageWarning } from "./warnings.js";
 
@@ -323,6 +330,45 @@ export async function withRequirementCapture(
         ref !== "" && (refreshSource || !hasSourceSection(base))
           ? { excerpt: ref }
           : undefined,
+    });
+  }
+  // A requirement that supersedes another is blocked by kb_check without a
+  // "Why this changed" section, so the reason becomes one when the body has
+  // none (an author's own section is kept as written).
+  if (
+    why !== undefined &&
+    body !== undefined &&
+    (input.relationships ?? []).some(
+      (link) => link.type === "supersedes" && link.from === input.id,
+    ) &&
+    whyThisChangedWords(body) === 0
+  ) {
+    // A reason that leaves the replaced one out is refused by the write with
+    // the call that carries it, which also makes this one long enough; one
+    // dropped on the person's words adds the note that records them.
+    const short = wordCount(why) < MIN_WHY_CHANGED_WORDS;
+    const reasons =
+      short && context.prolog !== undefined
+        ? await supersedeReasons(input, {
+            prolog: context.prolog,
+            workspaceRoot: context.workspaceRoot,
+          })
+        : undefined;
+    const carryPending = (reasons?.gaps.length ?? 0) > 0;
+    const dropNote =
+      reasons === undefined || reasons.dropped.length === 0
+        ? ""
+        : ` ${droppedReasonNote(input.id, reasons.dropped, text((input as { dropsReason?: unknown }).dropsReason))}`;
+    const section = `${why}${dropNote}`;
+    if (wordCount(section) < MIN_WHY_CHANGED_WORDS && !carryPending)
+      refuse(
+        `Upsert of ${input.id} rejected: it supersedes another requirement, so its reason becomes the '## ${WHY_THIS_CHANGED_HEADING}' section kb_check requires, and the why sent is ${wordCount(why)} words, under the ${MIN_WHY_CHANGED_WORDS} it needs. Send why with the evidence or the person's instruction that changed the rule.`,
+      );
+    body = reviseRequirementBody({
+      existingBody: body,
+      statement: withoutContextSections(body).trim(),
+      context: section,
+      contextHeading: WHY_THIS_CHANGED_HEADING,
     });
   }
   // A sent body that states something new replaces the stored statement, so

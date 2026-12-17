@@ -302,6 +302,74 @@ describe("withRequirementCapture", () => {
     );
   });
 
+  test("a requirement that supersedes another gets its reason as the Why this changed section kb_check requires", async () => {
+    const why =
+      "Forwarded mail kept slipping through the sender check, so the owners asked for a stricter rule.";
+    const replaces = [{ type: "supersedes", from: "REQ-new", to: "REQ-old" }];
+    const written = await withRequirementCapture(
+      req({
+        id: "REQ-new",
+        document: { body: "Short.\n" },
+        why,
+        relationships: replaces,
+        properties: { title: "T", status: "open" },
+      }),
+      context(),
+      store(),
+    );
+    expect(written.document?.body).toBe(
+      `Short.\n\n## Context\n\n${why}\n\n## Why this changed\n\n${why}\n`,
+    );
+    // A link that replaces nothing of this requirement's own adds no section.
+    const other = await withRequirementCapture(
+      req({
+        id: "REQ-new",
+        document: { body: "Short.\n" },
+        why,
+        relationships: [{ type: "supersedes", from: "REQ-x", to: "REQ-old" }],
+        properties: { title: "T", status: "open" },
+      }),
+      context(),
+      store(),
+    );
+    expect(other.document?.body).toBe(`Short.\n\n## Context\n\n${why}\n`);
+    // An author's own section is kept as written, not doubled.
+    const mine =
+      "## Why this changed\n\nSupport reviews every refund by hand and cannot take more than three a day.";
+    const kept = await withRequirementCapture(
+      req({
+        id: "REQ-new",
+        document: { body: `Short.\n\n${mine}\n` },
+        why,
+        relationships: replaces,
+        properties: { title: "T", status: "open" },
+      }),
+      context(),
+      store(),
+    );
+    expect(kept.document?.body).toBe(
+      `Short.\n\n${mine}\n\n## Context\n\n${why}\n`,
+    );
+  });
+
+  test("a reason too short to be that section is refused, with the length it needs", async () => {
+    await expect(
+      withRequirementCapture(
+        req({
+          id: "REQ-new",
+          document: { body: "Short.\n" },
+          why: "Support asked for it.",
+          relationships: [
+            { type: "supersedes", from: "REQ-new", to: "REQ-old" },
+          ],
+          properties: { title: "T", status: "open" },
+        }),
+        context(),
+        store(),
+      ),
+    ).rejects.toThrow("is 4 words, under the 12 it needs");
+  });
+
   test("an update without a body revises the stored file, keeping its statement and semantic_text", async () => {
     const root = tempWorkspace({
       ".kb/requirements/REQ-snippet-cap.md":

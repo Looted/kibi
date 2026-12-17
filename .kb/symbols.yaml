@@ -58240,3 +58240,42 @@ symbols:
         target: TEST-mcp-launcher-routes-without-workspace
       - type: implements
         target: REQ-kibi-mcp-server-started-without-workspace
+  - id: SYM-decision-firmness-word-count
+    title: wordCount
+    sourceFile: packages/cli/src/decision-firmness.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:46:36.123Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-decision-firmness
+      - type: implements
+        target: REQ-kb-decision-firmness
+  - id: SYM-record-execute-close-replaced
+    title: closeReplaced
+    sourceFile: packages/cli/src/operations/mutation/record-execute.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:46:43.478Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-record
+      - type: implements
+        target: REQ-kb-record-capture
+  - id: SYM-impact-policy-load-base-impact-policy
+    title: loadBaseImpactPolicy
+    sourceFile: packages/cli/src/traceability/impact-policy.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:46:49.853Z
+    relationships:
+      - type: covered_by
+        target: TEST-impact-policy-stage-e-installed-e2e
+      - type: implements
+        target: REQ-kibi-impact-review-content-bound

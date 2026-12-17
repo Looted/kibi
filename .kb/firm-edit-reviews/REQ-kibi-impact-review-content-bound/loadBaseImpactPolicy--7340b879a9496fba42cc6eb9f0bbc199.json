@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-impact-review-content-bound",
+  "sourceFile": "packages/cli/src/traceability/impact-policy.ts",
+  "symbol": "loadBaseImpactPolicy",
+  "verdict": "keeps",
+  "note": "Only the failure type changed: a missing trusted base policy is now a non-retryable refusal with its own code; the policy is still read from the base tree and nothing about binding evidence changed.",
+  "statementHash": "sha256:c515095630810eb29a27fe290eb8921e6ef861795761630e3e0d9f3c80ef5528",
+  "codeHash": "sha256:38f7a634d947f42c45df69f31f457bd2f06c83f5399e103c4dcb728e0251a7b2",
+  "startLine": 36,
+  "endLine": 55,
+  "codeLines": 18,
+  "recordedAt": "2026-12-17T17:20:54.004Z"
+}
