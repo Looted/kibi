@@ -942,6 +942,8 @@ agy plugin install $tmp
 Remove-Item -Recurse -Force $tmp
 ```
 
+To update, reinstall: the Antigravity CLI has no update command for a plugin installed from GitHub. Check the installed version with `agy plugin list`, then run `agy plugin uninstall kibi` and the `agy plugin install` command above, and restart Antigravity sessions.
+
 To share the plugin across a repository via VCS, register it in `.agents/plugins.json`. See `packages/antigravity/README.md` for details.
 
 ### Optional: languages beyond TypeScript and JavaScript
