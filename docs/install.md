@@ -187,6 +187,494 @@ The CLI and MCP server are peer agent-operation surfaces. MCP-capable hosts can 
 Each Kibi package keeps its own semantic version, so `@getkibi/cli` 2.41.0, `@getkibi/mcp` 3.25.0 and `@getkibi/core` 0.30.0 can belong to the same release. Every release therefore also gets one Kibi release version in calendar form, `YYYY.M.N`: `2026.11.0` is the first release in November 2026, and `2026.11.1` is the next one. A release version names an exact package set and says nothing about compatibility on its own.
 
 - `kibi --version` prints both versions, for example `Kibi 2026.11.0 (@getkibi/cli 2.41.0)`.
+- `kibi doctor` reports the release under "Kibi release". If an installed Kibi package has a version other than the one that release lists, it warns with a "Mixed install" message that names each package. The JSON output (`kibi doctor --format json`) carries the full manifest under `runtime.release`.
+- The MCP server's title names the release, for example `Kibi MCP (Kibi 2026.11.0)`.
+- Each release is published as a `kibi@<release>` GitHub release that lists every package version, with the manifest attached as `release.json`. To install a specific release, install the versions it lists.
+
+The manifest ships in `@getkibi/core` as `release.json`. It also declares the compatibility versions of that release:
+
+| Field | Meaning |
+| --- | --- |
+| `kbSchema.current` | The `.kb/manifest.json` `schemaVersion` this release reads and writes. |
+| `kbSchema.migratesFrom` | The oldest `schemaVersion` that `kibi migrate` upgrades in place. |
+| `operationProtocol` | The `kibiProtocol` of every CLI JSON and MCP result envelope. |
+| `pluginApi` | The capability plugin API (`kibi.plugin.v1`) that plugins declare as `apiVersion`. |
+
+Compatibility questions key off these numbers, not off package versions. A KB at `schemaVersion` 13 works with every release whose `kbSchema.current` is 13, whatever its package versions are.
+
+### Update notices
+
+When a newer `@getkibi/cli` is published on npm, the CLI prints one line on stderr after a command, for example:
+
+```text
+Kibi update available: @getkibi/cli 2.41.0 -> 2.42.0. Update with 'npm install -D @getkibi/cli@latest'. (KIBI_UPDATE_CHECK=0 turns this off)
+```
+
+The update command matches the install: the project's package manager (from its lockfile) for a project dependency, `npx @getkibi/cli@latest` for an npx cache, and a global install otherwise. When the newer release writes a newer KB schema (`kibi.kbSchema` in its `package.json`), the line also names the schema move and asks you to run `kibi migrate` after updating. Update `@getkibi/mcp` and the other Kibi packages to the same release; `kibi doctor` warns about a mixed install.
+
+- The CLI asks the npm registry for the latest `@getkibi/cli` at most once a day, from a detached background process, so no command waits on the network. The request sends nothing about you or the project, and the answer is cached in Kibi's per-user state directory (`getkibi-update-check.json` next to the telemetry settings; releases before 2026.12.1 used `update-check.json`). It uses `KIBI_UPDATE_REGISTRY`, then `npm_config_registry`, then `https://registry.npmjs.org`.
+- The line appears at most once a day per version, and only when stderr is a terminal. Agent and hook runs, pipes, commands that print JSON (`--json`, `--format json`, `--input`), CI and test runs, local dev builds and a Kibi source checkout never show it and never check.
+- `KIBI_UPDATE_CHECK=0` or `NO_UPDATE_NOTIFIER=1` turns the check off entirely.
+- `kibi doctor` reports the same answer under "Kibi updates" for every agent host and for the plain CLI: a newer version is a warning with the update command, an unreachable registry is neither a warning nor a failure.
+
+### Moving to @getkibi packages
+
+From Kibi 2026.12.1, every Kibi npm package is published under the `@getkibi` scope: `kibi-cli` is now `@getkibi/cli`, `kibi-mcp` is `@getkibi/mcp`, `kibi-core` is `@getkibi/core`, `kibi-opencode` is `@getkibi/opencode`, `kibi-codex` is `@getkibi/codex`, `kibi-cursor` is `@getkibi/cursor`, `kibi-plugin-<name>` is `@getkibi/plugin-<name>` and `kibi-lang-<name>` is `@getkibi/lang-<name>`. Nothing else changes: the commands are still `kibi` and `kibi-mcp`, the MCP server keeps its registry id, the KB format is the same, and the Claude Code, ZCode, Vibe, Antigravity and VS Code plugins keep their marketplace names.
+
+First update the host plugins (Claude Code, Cursor, ZCode, Vibe, Antigravity) to this release. Their 2026.12.0 versions look only for `kibi-mcp`, so a session in a project that has only `@getkibi/mcp` gets no Kibi tools (Cursor's launcher stops with an install hint). In a team, have everyone update their plugins before the `package.json` change lands, or keep `kibi-mcp` (the forwarding package) as a dev dependency beside `@getkibi/mcp` until they have. The Codex plugin and the VS Code extension start the `kibi-mcp` command and work either way.
+
+To move a project, replace the old packages with the new ones in one install, using the project's package manager:
+
+```bash
+npm uninstall kibi-cli kibi-mcp kibi-core
+npm install --save-dev @getkibi/cli @getkibi/mcp @getkibi/core
+```
+
+Do the same for any plugin or grammar pack the project installs (for example `npm uninstall kibi-plugin-treesitter kibi-lang-go` and `npm install --save-dev @getkibi/plugin-treesitter @getkibi/lang-go`), and for a global install (`npm uninstall -g kibi-cli kibi-mcp` then `npm install -g @getkibi/cli @getkibi/mcp`). Then:
+
+- **package.json `kibi` block:** entries in `kibi.plugins`, `kibi.declinedPlugins` and `kibi.declinedLanguagePacks` that still use `kibi-plugin-*` or `kibi-lang-*` names are read as the matching `@getkibi` package, so nothing breaks; rename them when convenient.
+- **OpenCode:** replace `"kibi-opencode"` with `"@getkibi/opencode"` in the `plugin` array of `opencode.json` (keep a version or tag after it if you pinned one). Until you do, the plugin says on start that the entry has moved. A `.opencode/plugins/kibi.js` file that re-exports `node_modules/kibi-opencode/dist/index.js` keeps working through the forwarding package; point it at `node_modules/@getkibi/opencode/dist/index.js` when you move.
+- **Host plugins and MCP launchers** (Claude Code, Codex, Cursor, ZCode, Vibe, Antigravity, VS Code) from this release find `@getkibi/mcp` and still accept a project that has only `kibi-mcp`.
+- **MCP Registry:** the registry entry now starts `npx --no-install @getkibi/mcp`, so a client that follows the registry needs `@getkibi/mcp` (or an updated `kibi-mcp`, which installs it) in the project.
+- **Local Cursor or Codex plugin copies:** copy from `node_modules/@getkibi/cursor` or `node_modules/@getkibi/codex`. The `kibi-cursor` and `kibi-codex` forwarding packages carry only the code entry, not the plugin files.
+- **Git hooks on fresh clones:** run `kibi init` once after the move. It keeps your choices and rewrites the `prepare` step an earlier Kibi added to package.json, which looked only for `kibi-cli`, so a fresh clone still installs the hooks.
+- **pnpm release-age exclusions:** change a `"kibi-*"` pattern in `minimumReleaseAgeExclude` to `"@getkibi/*"`.
+
+If you have not moved yet, the old names keep working for now. `kibi-cli`, `kibi-mcp`, the host packages and the plugins are published as small forwarding packages that install and run the matching `@getkibi` version. Each one is versioned inside the range of the last unscoped release (`kibi-plugin-treesitter` 5.x, `kibi-plugin-ui` 0.1.x and so on), so `npm update` brings every old package onto the new code in one step. The forwarding packages carry type declarations and the same import paths as before. Running `kibi` or `kibi-mcp` through a forwarding package prints one line on stderr with the commands that replace it; set `KIBI_SILENCE_MIGRATION_NOTICE=1` to hide it. Packages that have no code to forward (`kibi-core`, the `kibi-lang-*` grammar packs and the SWI-Prolog platform packages) get no new version; the tree-sitter plugin still reads an installed `kibi-lang-*` pack when its grammar is the one this release pins. Every old name is marked deprecated on npm with a pointer to this section. The forwarding packages are only a bridge: move to `@getkibi`, because a later release will stop publishing them.
+
+The update notice and `kibi doctor` print the replacement for an install that runs through a forwarding package: for example `pnpm remove kibi-cli && pnpm add -D @getkibi/cli@latest`, or `npm uninstall -g kibi-cli && npm install -g @getkibi/cli@latest` for a global install. Adding `@getkibi/cli` alone is not enough there: under pnpm and in a global npm prefix the forwarding package keeps the `kibi` command, which stays on the version it pins.
+
+### First-run lifecycle
+
+After installing the packages, use this short path:
+
+1. Run `kibi init` to create repository infrastructure and Git hooks.
+2. Ask your coding agent to “Bootstrap Kibi for this repository.” The agent first asks where product intent lives outside the code (issue trackers, wikis, specs) and which of those sources are authoritative, reads them through its own connectors, and passes cited intent claims to the read-only `kb_plan_bootstrap` planner. After that it asks only questions returned by a `needs_context` result, and shows the exact plan for approval.
+3. After approval, the agent passes the unchanged returned plan to `kb_apply_plan`, then runs `kb_check` and `kb_status`.
+4. Continue normal work with the seeded Kibi context. Use `kibi doctor` only when typed status says infrastructure is degraded.
+
+### Fresh clones and new machines
+
+`kibi init` runs once per repository, but `.git/hooks`, the compiled branch store and agent plugins never travel with a clone. So that a teammate's or an agent's fresh clone still uses Kibi, `kibi init` also:
+
+- writes a Kibi section into `AGENTS.md`, an `@AGENTS.md` import into `CLAUDE.md` and an `@./AGENTS.md` import into `GEMINI.md` (Gemini CLI reads `GEMINI.md`, not `AGENTS.md`, by default), so every coding agent, with or without a Kibi plugin, is told the knowledge base exists and how to query it;
+- adds `kibi hooks install --quiet` to the root `package.json` `prepare` script, so installing dependencies installs the hooks (without a root `package.json`, run `kibi hooks install` after cloning). Yarn 2 and newer never run `prepare`, so there the step goes in `postinstall`. The step and the hooks find the CLI wherever a `package.json` in the repository declares `@getkibi/cli`, also in a subfolder or workspace member, and run it through `yarn kibi` under Plug'n'Play;
+- records these choices in `package.json` `kibi.setup` (or `.kb/setup.json`).
+
+The first Kibi query, check or write in a clone compiles the branch store from the committed sources, and agent plugins tell the agent at session start when the hooks are missing. Each piece can be turned off; see [setup choices](cli-reference.md#setup-choices). An optional pull-request gate (`kibi init --ci-gate`) runs `kibi check` in CI, where no local hook can.
+
+### Existing Git hooks and hook managers
+
+Git runs one script per hook, so Kibi and another tool cannot both own
+`.git/hooks`. `kibi init` never edits a hook it did not write (the section
+between `# BEGIN kibi-managed` and `# END kibi-managed` is the only part it
+touches); it reports such a hook as skipped instead. When the repository uses
+a hook manager, Kibi leaves the hooks to the manager and you add Kibi's
+commands to the manager's configuration.
+
+These are the commands Kibi's own hooks run. Any setup that runs the same
+commands under the same conditions is equivalent:
+
+| Git hook | When | Commands (all must succeed) |
+| --- | --- | --- |
+| `pre-commit` | every commit | `kibi check-generated --staged --changed-only`, then `kibi check --staged` |
+| `post-checkout` | branch checkouts only (third hook argument is `1`) | `kibi sync` |
+| `post-merge` | every merge | `kibi sync` |
+| `post-rewrite` | rebases only (first hook argument is `rebase`) | `kibi sync` |
+
+The sync hooks compile the checked-out branch's KB store, so tools and the
+next commit see current knowledge; the pre-commit commands are Kibi's commit
+gate. Hooks never run in CI: run `kibi sync` there (with `KIBI_BRANCH` set
+when the checkout is a detached HEAD) before `kibi check`.
+
+**What `kibi init` does.** It detects lefthook (a `lefthook.yml` or its
+variants, or hook runners lefthook generated), husky (`core.hooksPath` set to
+`.husky` or `.husky/_`, or a `.husky/` directory) and the pre-commit framework
+(`.pre-commit-config.yaml` or hooks it generated). With one present it
+installs nothing into the hooks directory and prints the configuration to add
+for every hook the manager does not visibly run Kibi's commands for yet. Use
+`--no-hooks` to skip hook setup altogether.
+
+**Print the configuration** in your manager's format at any time; it writes
+nothing:
+
+```bash
+npx --no-install kibi init --print-hook all --format lefthook    # or husky, pre-commit
+npx --no-install kibi init --print-hook pre-commit               # one hook, as a shell snippet
+```
+
+`--print-hook` takes `pre-commit`, `post-checkout`, `post-merge`,
+`post-rewrite` or `all`; `--format` takes `shell` (the default), `lefthook`,
+`husky` or `pre-commit`.
+
+- **lefthook**: merge the printed entries into `lefthook.yml`, then run
+  `lefthook install`:
+
+  ```yaml
+  pre-commit:
+    commands:
+      kibi-check:
+        run: npx --no-install kibi check-generated --staged --changed-only && npx --no-install kibi check --staged
+  post-checkout:
+    commands:
+      # {3} is 1 for a branch checkout, 0 for a file checkout.
+      kibi-sync:
+        run: if [ "{3}" = "1" ]; then npx --no-install kibi sync; fi
+  post-merge:
+    commands:
+      kibi-sync:
+        run: npx --no-install kibi sync
+  post-rewrite:
+    commands:
+      kibi-sync:
+        run: if [ "{1}" = "rebase" ]; then npx --no-install kibi sync; fi
+  ```
+
+- **husky** (or any hand-written shell hook): append the printed snippet to
+  each hook file. It finds a project-local `kibi` even when
+  `node_modules/.bin` is not on the hook's `PATH`, and stops the commit if
+  either check fails:
+
+  ```bash
+  npx --no-install kibi init --print-hook pre-commit >> .husky/pre-commit
+  npx --no-install kibi init --print-hook post-checkout >> .husky/post-checkout
+  npx --no-install kibi init --print-hook post-merge >> .husky/post-merge
+  npx --no-install kibi init --print-hook post-rewrite >> .husky/post-rewrite
+  ```
+
+- **pre-commit framework**: merge the printed local hooks into
+  `.pre-commit-config.yaml` and add the hook types to
+  `default_install_hook_types`, then run `pre-commit install`. The
+  post-checkout and post-rewrite entries read the hook arguments from
+  `PRE_COMMIT_CHECKOUT_TYPE` and `PRE_COMMIT_REWRITE_COMMAND`.
+
+Calling the commands through a task runner (`task`, `make`, `just`, an npm
+script) works too. `kibi doctor` reads the manager's configuration (lefthook
+YAML or JSON, `.husky/<hook>`, `.pre-commit-config.yaml`) and passes each hook
+that visibly runs Kibi's commands. It cannot follow a task runner, so a hook
+that reaches Kibi that way is reported as a warning naming the commands to
+check, never as a failure.
+
+Avoid auto-install or hot-load commands for MCP startup (`npx -y`, `pnpm dlx` /
+`pnx`, or `yarn dlx`) unless you intentionally
+want the client to fetch a package outside the project lockfile.
+
+### OpenCode MCP
+
+For OpenCode, add a local MCP server in `opencode.json`. OpenCode uses a token-array `command` field. This npm example is local-only and does not download packages at startup:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "kibi": {
+      "type": "local",
+      "command": ["npx", "--no-install", "kibi-mcp"],
+      "enabled": true
+    }
+  }
+}
+```
+
+If your project uses another package manager, keep the same MCP shape and use
+that manager's local binary runner. For example, pnpm projects can use:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "kibi": {
+      "type": "local",
+      "command": ["pnpm", "exec", "kibi-mcp"],
+      "enabled": true
+    }
+  }
+}
+```
+
+### VS Code MCP
+
+For VS Code, create `.vscode/mcp.json`. VS Code uses a `command` string with a separate `args` array:
+
+```json
+{
+  "servers": {
+    "kibi": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["--no-install", "kibi-mcp"]
+    }
+  }
+}
+```
+
+If you use pnpm, replace `"command": "npx"` and `"args"` with:
+
+```json
+{
+  "servers": {
+    "kibi": {
+      "type": "stdio",
+      "command": "pnpm",
+      "args": ["exec", "kibi-mcp"]
+    }
+  }
+}
+```
+
+### Optional: OpenCode plugin
+
+`@getkibi/opencode` is an optional OpenCode plugin. It injects Kibi guidance,
+provides the `/kibi-bootstrap` convenience command when the host supports it, and runs
+background sync/check maintenance. When the file being edited implements a
+requirement, the guidance names it, what it must keep true, and the decision
+behind it.
+
+On OpenCode v1 the plugin also runs the decision hooks the other host plugins
+run. A message that states a rule is noted, and the note and a fill-in
+`kb_record` capture template are added to the result of the session's first
+source edit. An edit of code that implements a firm requirement is stopped once
+with the notice to ask the person first and, after the edit, to record a verdict
+with `kb_review_firm_edit` (the same edit tried again goes through;
+`KIBI_CONFIRM_FIRM_EDITS=0` turns the stop off, never the commit gate). When a
+session that changed source and recorded nothing goes idle, the plugin asks once
+for the capture, or for `kibi signoff` after requirement writes. Shell in-place
+edits (`sed -i`, `>`, `tee`) count as source edits. These need the v1 plugin
+hooks `chat.message`, `tool.execute.before` and `session.idle`, which the v2
+plugin API does not expose yet, so they are off under OpenCode v2.
+
+Canonical bootstrap behavior lives in the
+bundled `kibi-bootstrap` skill (`kb_plan_bootstrap`, preview, apply via the approved plan).
+Generic MCP agents should start from
+[generic-agent onboarding](generic-agent-onboarding.md). The plugin does **not**
+ship a replacement `kibi` or `@getkibi/mcp` binary, so keep the base `@getkibi/cli`,
+`@getkibi/mcp`, and `@getkibi/core` packages installed and keep the `mcp.kibi` server
+configured separately.
+
+```bash
+npm install --save-dev @getkibi/opencode
+```
+
+```json
+{
+  "plugin": ["@getkibi/opencode"]
+}
+```
+
+The OpenCode plugin auto-updates itself by default on OpenCode startup. This
+only refreshes OpenCode's cached `@getkibi/opencode` package; it does not update
+your project-local `@getkibi/cli`, `@getkibi/mcp`, or `@getkibi/core` dependencies. To lock
+the plugin, use an exact semver entry in the plugin array:
+
+```json
+{
+  "plugin": ["@getkibi/opencode@<version>"]
+}
+```
+
+Set `autoUpdate: false` in `.opencode/kibi.json` or
+`~/.config/opencode/kibi.json` to disable the startup updater entirely.
+
+A pinned or stale plugin can drift from the CLI beside it, so `kibi doctor` reads
+the plugin array of the OpenCode config files and OpenCode's plugin cache and
+warns ("OpenCode plugin") when the `@getkibi/opencode` version differs from the one
+the installed Kibi release lists, with the entry to change or the command to
+run. The plugins of the other hosts live in host-managed caches and are not
+version-checked.
+
+A `plugin` array entry always installs from npm into OpenCode's cache, never
+from the project's `node_modules`, and a `file://` path there does not load.
+To run the version installed in the project instead, drop the array entry and
+re-export it from `.opencode/plugins/kibi.js`:
+
+```js
+export { default } from "../../node_modules/@getkibi/opencode/dist/index.js";
+```
+
+The local file is not auto-updated; it follows the project's installed
+version. See `packages/opencode/README.md`.
+
+The plugin's internal maintenance expects a `kibi` CLI command to be available
+from the project context or `PATH`; the canonical setup above satisfies that by
+installing `@getkibi/cli` project-locally.
+
+#### OpenCode v1 and v2
+
+The same `@getkibi/opencode` package loads on OpenCode v1 (1.4 and later) and on
+OpenCode v2. The default export carries both plugin shapes: v1 reads
+`{ id, server }` (and `{ id, tui }` for the TUI entry), and v2 reads
+`{ id, setup }`. Install and configure it the same way on either version.
+
+A directory install (a distro package or a local folder) does not read
+`package.json` `"exports"`. The package ships root `index.js` and `tui.js`
+shims that re-export the built server and TUI entries, so both parts load.
+Without `tui.js`, that install reports the server plugin only.
+
+On OpenCode v2:
+
+- Kibi guidance, background sync/check maintenance, and `/kibi-bootstrap`
+  work as on v1. The decision hooks (stated-rule capture, the firm-edit stop
+  and the idle capture request) are off, because v2 exposes none of the hooks
+  they need. Syncs triggered by file changes come from completed `edit`,
+  `write`, and `patch` tool calls. On OpenCode v2.0.32 a plugin can async-iterate
+  `event.subscribe()` and will see public bus events, including
+  `filesystem.changed`, but the host publishes that event only for the VCS HEAD
+  file (creating a branch delivered
+  `{ type: "filesystem.changed", data: { file: "<repo>/.git/HEAD", event: "change" } }`).
+  A bash `rm` or `mv`, appending to a tracked file, and `git checkout -- <file>`
+  produced no `file.created`, `file.edited`, `file.deleted`, or
+  `filesystem.changed` event. The SDK's `file.watcher.updated` type is not in
+  the v2.0.32 binary, and `file.edited` is only a schema with no publish site.
+  Changes from bash, `git checkout`, or an external editor therefore do not
+  trigger a Kibi sync. Run `kibi sync` yourself, or rely on the `post-checkout`,
+  `post-merge`, and `post-rewrite` hooks installed by `kibi init` (each runs
+  `kibi sync`). The next status refresh also picks up the working tree.
+  `kibi sync` reads only documents Git tracks (staged is enough), so a new
+  document written outside the agent needs `git add` before `kibi sync`
+  imports it. Documents written through `kb_upsert` are covered until then.
+- v2 has no toast or structured plugin log, so @getkibi/opencode shows no toasts and
+  reports plugin errors on stderr with a `[kibi-opencode]` prefix.
+- **Code Mode:** v2 exposes MCP tools through Code Mode by default. On
+  OpenCode v2.0.32 the catalog lists
+  `kibi (20 tools, 1 shown)` at level `test` (fewer at level `remember`, or eight with the `core` profile), `search({ query:
+  "kibi" })` finds all of them, and the tools are reachable
+  through `execute` under `tools.kibi`. To call the native `kibi_*` tools
+  directly, set `codemode: false` on a v2-native server entry under
+  `mcp.servers`:
+
+  ```json
+  {
+    "mcp": {
+      "servers": {
+        "kibi": {
+          "type": "local",
+          "command": ["npx", "--no-install", "kibi-mcp"],
+          "codemode": false
+        }
+      }
+    }
+  }
+  ```
+
+  Setting `codemode` on a v1-style entry (`mcp.kibi` with `enabled`) has no
+  effect: OpenCode v2 migrates v1 entries and drops that key. OpenCode v1 reads
+  every key under `mcp` as a server name, so keep this entry in a configuration
+  that only OpenCode v2 reads.
+- OpenCode v1 and v2 share the same `opencode.db`. To run both on one machine,
+  give each its own `XDG_DATA_HOME`, `XDG_STATE_HOME`, `XDG_CACHE_HOME`, and
+  `XDG_CONFIG_HOME`.
+
+### Optional: Codex plugin
+
+`@getkibi/codex` is an optional adapter that gives Codex users prepackaged Kibi skills,
+hooks, and MCP configuration. It builds on `@getkibi/core`, `@getkibi/cli`, and `@getkibi/mcp` and does not replace them.
+
+Install through the repo-scoped Kibi marketplace:
+
+```bash
+codex plugin marketplace add Looted/kibi
+codex
+```
+
+Then run `/plugins`, choose **Kibi Plugins**, and install `kibi-codex` (the plugin keeps its id; its npm package is `@getkibi/codex`).
+
+The marketplace lives at `.agents/plugins/marketplace.json` and points Codex at
+`./packages/codex`, where the plugin manifest, skills, hooks, and MCP config are
+stored. Codex resolves that path relative to the marketplace root. Local
+marketplace installs copy the plugin directory as-is. The committed
+`bin/hook-runner.mjs` makes lifecycle hooks work from an unbuilt source
+checkout; run `bun run build:codex` when you also need refreshed generated
+skills or MCP configuration. (Packed npm installs run the build automatically
+via `prepack`.)
+
+#### Workspace opt-in rule
+
+The plugin may be installed and enabled globally, but it only activates in
+workspaces that opted into Kibi:
+
+- A workspace is opted in when its Kibi project root owns `.kb/manifest.json`
+  (the manifest `kibi init` creates). Installing the plugin, having `@getkibi/mcp`
+  on `PATH`, or enabling the plugin in `~/.codex/config.toml` never counts.
+- Project-root resolution honors the standard `KIBI_WORKSPACE`,
+  `KIBI_PROJECT_ROOT`, and `KIBI_ROOT` environment overrides, then walks up
+  from the session directory and stops at the first `.kb/manifest.json`
+  (opted in) or `.git` boundary (not opted in). Subdirectories of an opted-in
+  repository map to that repository; a Git worktree is evaluated by its own
+  root and never inherits the main checkout's state; an unrelated enclosing
+  repository never leaks opt-in into a nested project.
+- In unconfigured workspaces every hook exits successfully and silently —
+  no bootstrap prompts, no edit tracking, no reminders, no state writes — and
+  the MCP server starts with an empty tool catalog. Nothing is initialized or
+  written unless you explicitly ask for it (`kibi init` or the kibi-bootstrap
+  skill).
+- In opted-in workspaces the plugin behaves as before: hooks warn about direct
+  `.kb` edits, track changed paths, and surface freshness/impact reminders at
+  session stop, scoped to the workspace they were generated in, so activity in
+  one project cannot generate reminders in another.
+- Before `apply_patch` (or another edit tool) changes a file whose symbols are
+  linked to a requirement, `PreToolUse` adds a short snippet to the agent's
+  context: the requirement, what it must keep true (its linked facts), the
+  decision behind it (its ADR), and the tests that cover it. It covers up to
+  three changed files per call, once per file per session, and a superseded or
+  retired requirement is never presented as current.
+
+#### Codex host limitations and the MCP launcher
+
+Codex (verified against `codex-cli 0.153.4`) has no workspace-scoped or
+content-conditional activation for plugins or their MCP servers: plugin
+enablement is global, and legacy `.codex-plugin` MCP entries support no
+placeholder expansion or plugin-root environment. To keep non-Kibi workspaces
+free of MCP startup errors, the plugin's `.mcp.json` therefore inlines a
+launcher (`node -e`, built from `packages/codex/bin/mcp-launcher.cjs`) that:
+
+- resolves the workspace from the active session cwd and the opt-in rule above;
+- serves a silent MCP server with zero tools in unconfigured workspaces;
+- probes and proxies the project-local `@getkibi/mcp` (`npx --no-install
+  kibi-mcp`, exactly the previous config) in opted-in workspaces, with
+  `KIBI_MCP_ATTACH_ROOT` set to the resolved root (it does not pin the server
+  the way `KIBI_WORKSPACE` would);
+- starts cleanly with a guidance message when an opted-in workspace has no
+  resolvable `@getkibi/mcp` executable — the MCP handshake still succeeds, so no
+  startup error is reported.
+
+The launcher is a supported stdio server from Codex's point of view; it simply
+stays empty unless the workspace opted in.
+
+For local development or npm package smoke testing, you can also install the
+adapter package with your project-local dependencies:
+
+```bash
+npm install --save-dev @getkibi/codex
+```
+
+The official OpenAI Plugin Directory does not currently provide self-serve public
+plugin publishing. Use the repo marketplace or a local plugin fixture while
+developing/testing.
+
+The installed plugin package contributes:
+
+- `.codex-plugin/plugin.json` manifest
+- `assets/` Kibi logo and composer icon assets
+- `.mcp.json` MCP config with the inline workspace-opt-in launcher
+- `hooks/hooks.json` lifecycle hooks
+- `skills/*/SKILL.md` Kibi workflow guidance
+
+#### Trust the hooks in Codex
+
+Installing the plugin does not turn its hooks on. Codex runs a plugin's hooks
+only after you trust them:
+
+- Codex asks "Hooks need review" at start. Choose **Trust all and continue**
+  (or **Review hooks** to read them first). **Continue without trusting**
+  leaves Kibi without hooks: no session brief, read rows, edit notices or Stop
+  reminders. The skills and MCP tools still load, so the plugin looks active.
+- `codex exec` and other non-interactive runs skip untrusted hooks silently.
+  Trust the hooks in the interactive client first; for automation that uses a
+  plugin you have vetted, `codex exec --dangerously-bypass-hook-trust` skips
+  the review.
+- Trust is tied to the installed plugin directory, so any plugin update
+  (including `codex plugin marketplace upgrade`) turns the hooks back to
+  untrusted. Start Codex interactively after each update and trust them again.
 - A session that starts without the Kibi session brief means the hooks are not
   trusted yet.
 
