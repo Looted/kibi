@@ -22,17 +22,17 @@ proof_contract:
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-237a660cbb1dbee667d9f142
+    receipt_id: PR-df6c501a36aea411a0d2fbec
     test_id: TEST-opencode-smart-enforcement-v1-coverage
     scope: unit
     outcome: passed
-    code_snapshot: 3b48ec20b546353a08268ef73d8f23655891bb0daeb5d73ea01858404caaca01
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-16T04:46:35.329Z'
-    finished_at: '2026-12-16T05:04:32.961Z'
-    artifact_digest: e923f3ca80424ee20f79674b243b77f2d7f1a91f534220a26934ff2fded6becd
+    code_snapshot: a2624752daa0683f663b4f7ff91175e97d8b11f10f4106dc6c8890eb36431684
+    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
+    started_at: '2026-12-17T21:36:59.293Z'
+    finished_at: '2026-12-17T21:43:21.286Z'
+    artifact_digest: d0f28188b0c72863ebddc1b15f948759c95a610e752cf74747ee1234fccc19a5
     contract_hash: fda6ee3d82151dd1cee4719e6d67b7b1ebb8eb7cc3d8f7d84715fb2eb44d56a6
-    binding_hash: 7e6ec96b4a979454b28084d1c11d903d785e3d0dbb70726f99a4633ccd8f533d
+    binding_hash: 9ed1b4625772322bf07cbd30e3469839442651bca8102663d57dfd800201efc1
     fingerprint: 6cb6521f423fa548cc931afe9997c54414b79165051b87c6a8f369f58c41fd2e
     fingerprint_components:
       contract: fda6ee3d82151dd1cee4719e6d67b7b1ebb8eb7cc3d8f7d84715fb2eb44d56a6
