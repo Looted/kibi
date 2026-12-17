@@ -78,7 +78,6 @@ const ENV_KEYS = [
   "KIBI_JEV_TIMEOUT_MS",
   "PATH",
   "HOME",
-  "CODEX_HOME",
   "XDG_CACHE_HOME",
 ] as const;
 const savedEnv = new Map<string, string | undefined>();
@@ -764,7 +763,6 @@ describe("doctor report", () => {
     expect(result.checks.map((entry) => entry.name)).toStrictEqual([
       "Kibi release",
       "OpenCode plugin",
-      "Codex hook trust",
       "Kibi updates",
       "SWI-Prolog",
       ".kb/ directory",
@@ -909,7 +907,6 @@ describe("doctor report", () => {
       "Kibi Environment Diagnostics\n",
       "✓ Kibi release: Kibi 2026.1 (KB schema 3, protocol p1, api1)",
       "✓ OpenCode plugin: No install found (the plugins of the other hosts are not version-checked)",
-      "✓ Codex hook trust: The Kibi Codex plugin is not enabled in Codex's config.toml",
       "! Kibi updates: Update available",
       "  → Run: upgrade",
       "✓ SWI-Prolog: Version 9.2.0 from the bundled build at /opt/swipl; required libraries load",

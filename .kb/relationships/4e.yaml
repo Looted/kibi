@@ -370,24 +370,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-448a6930355c
-  - type: verified_by
-    from: REQ-doctor-codex-hook-trust
-    to: TEST-doctor-codex-hook-trust
-    created_at: 2026-12-17T18:38:40.655Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-8ebeca38694c
-  - type: requires_predicate
-    from: REQ-doctor-codex-hook-trust
-    to: FACT-PRED-doctor-codex-hook-trust-enabled
-    created_at: 2026-12-17T18:40:16.595Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-fef8b1ec7b76
-  - type: requires_predicate
-    from: REQ-doctor-codex-hook-trust
-    to: FACT-PRED-doctor-codex-hook-trust-warns
-    created_at: 2026-12-17T18:40:16.618Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-431d7e55148f

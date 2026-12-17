@@ -20,7 +20,7 @@ Installing the plugin does not turn its hooks on. Codex runs a plugin's hooks on
 - When Codex starts it asks "Hooks need review" for the new hooks. Choose **Trust all and continue** (or **Review hooks**). **Continue without trusting** leaves Kibi without hooks: no session brief, read rows, edit notices or Stop reminders. The skills and MCP tools still load, so the plugin looks active.
 - `codex exec` and other non-interactive runs skip untrusted hooks without any message. Trust the hooks in the interactive client first, or, for automation that uses a plugin you have vetted, pass `codex exec --dangerously-bypass-hook-trust`.
 - Trust is tied to the installed plugin directory. Any plugin update, including a marketplace upgrade, changes it, turns the hooks back to untrusted and asks again. After every update, start Codex interactively and trust them again.
-- `kibi doctor` warns ("Codex hook trust") when the plugin is enabled in `~/.codex/config.toml` (or `$CODEX_HOME`) and none of its hooks is trusted. It cannot see a trust that an update made stale, so a session without the Kibi session brief also means the hooks are not trusted.
+- A session that starts without the Kibi session brief means the hooks are not trusted yet.
 
 The plugin only activates in workspaces that ran `kibi init` (a project root with `.kb/manifest.json`); elsewhere its hooks exit silently. Without the plugin, register the server directly:
 
