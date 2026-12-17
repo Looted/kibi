@@ -273,6 +273,14 @@ describe("caseWitnessErrors", () => {
     );
     expect(caseWitnessErrors({ ...witness, value: [{}] })).toHaveLength(1);
   });
+
+  test("a step needs no outcome, and one bad array member rejects the value", () => {
+    expect(
+      caseWitnessErrors({ ...witness, steps: [{ action: "a" }] }),
+    ).toStrictEqual([]);
+    expect(caseWitnessErrors({ ...witness, value: [1, {}] })).toHaveLength(1);
+    expect(caseWitnessErrors({ ...witness, value: [{}, 1] })).toHaveLength(1);
+  });
 });
 
 describe("canonicalCaseWitnesses", () => {
@@ -321,6 +329,17 @@ describe("canonicalCaseWitnesses", () => {
         },
       ],
     });
+  });
+
+  test("sorts by key whatever order the observations arrive in", () => {
+    const values = (rows: readonly (typeof witness)[]) =>
+      canonicalCaseWitnesses(rows).witnesses.map((row) => row.value);
+    const rows = [3, 1, 2].map((value) => ({ ...witness, value }));
+    expect(values(rows)).toStrictEqual([1, 2, 3]);
+    expect(values([...rows].reverse())).toStrictEqual([1, 2, 3]);
+    expect(values([rows[1], rows[2], rows[0]] as never)).toStrictEqual([
+      1, 2, 3,
+    ]);
   });
 
   test("keeps outcomes of one input apart and reports nothing for none", () => {

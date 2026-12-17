@@ -395,6 +395,11 @@ describe("validProofReceiptShape rejects", () => {
       { case_witnesses: [{ ...WITNESS, outcome: "maybe" }] },
     ],
     [
+      "one bad case witness among valid ones",
+      V2,
+      { case_witnesses: [WITNESS, { ...WITNESS, outcome: "maybe" }] },
+    ],
+    [
       "more case witnesses than a receipt keeps",
       V2,
       {

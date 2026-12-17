@@ -424,6 +424,10 @@ async function executeIngestProofUnlocked(
       certificate: artifact.certificates?.find((entry) => entry.test_id === testId),
     });
     const caseWitnesses = canonicalCaseWitnesses(
+      // rationale: a non-empty fallback list would be filtered by test_id
+      // exactly like the empty one, and no entry can match, so the result
+      // is the same empty list.
+      // Stryker disable next-line ArrayDeclaration
       (artifact.case_witnesses ?? []).filter(
         (entry) => entry.test_id === testId,
       ),
