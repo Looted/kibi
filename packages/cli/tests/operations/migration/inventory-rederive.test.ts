@@ -477,7 +477,13 @@ describe("deriving through the current store's sync cache", () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  test("an unstaged source belongs to the first compilation's baseline", () => {
+  test("an untracked source HEAD does not contain is derived like a staged one", () => {
+    const [plan] = planInventoryRederivation(root);
+    expect(plan?.derived).toBe(true);
+    expect(plan?.safe).toBe(true);
+    git("add", ".kb/requirements/REQ-NEW.md");
+    git("commit", "-q", "-m", "req");
+    // Committed, its first compilation's baseline applies again.
     expect(planInventoryRederivation(root)).toEqual([]);
   });
 
