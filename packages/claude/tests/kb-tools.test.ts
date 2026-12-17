@@ -260,7 +260,7 @@ describe("Kibi CLI usage", () => {
       operation: "kb_query",
       paths: [],
       ids: [],
-      effect: "read",
+      effect: "read" as const,
       check: false,
       checkAll: false,
     };
