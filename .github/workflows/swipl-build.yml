@@ -108,16 +108,9 @@ jobs:
           set -x
           ls "$BUILD_DIR"/downloads
           gdb -batch -ex run -ex bt --args "$BUILD_DIR"/relocated/bin/swipl --version 2>&1 | tail -25
-          mkdir -p /tmp/src && tar -xzf "$BUILD_DIR"/downloads/swipl-*.tar.gz -C /tmp/src
-          SRC=$(ls -d /tmp/src/swipl-* | head -1)
-          for vmi in ON OFF; do
-            B=/tmp/core-$vmi
-            CC=clang CXX=clang++ cmake -G Ninja -S "$SRC" -B $B -DCMAKE_BUILD_TYPE=Release -DSWIPL_PACKAGES=OFF -DVMI_FUNCTIONS=$vmi -DINSTALL_DOCUMENTATION=OFF -DBUILD_TESTING=OFF > $B.cfg 2>&1
-            grep -E "VMI_FUNCTIONS|USE_TCMALLOC|LIBTCMALLOC_LIBRARY:" $B/CMakeCache.txt
-            ninja -C $B > $B.log 2>&1 || tail -30 $B.log
-            $B/src/swipl --version; echo "VMI=$vmi rc=$?"
-            gdb -batch -ex run -ex bt --args $B/src/swipl --version 2>&1 | tail -25
-          done
+          LD_DEBUG=init,libs "$BUILD_DIR"/relocated/bin/swipl --version 2>&1 | tail -30
+          gdb -batch -ex run -ex "info sharedlibrary" -ex "x/6i \$pc" --args "$BUILD_DIR"/relocated/bin/swipl --version 2>&1 | tail -30
+          for f in "$BUILD_DIR"/relocated/lib/vendor/* "$BUILD_DIR"/relocated/lib/swipl/lib/x86_64-linux/libswipl.so*; do echo "== $f"; readelf -lW "$f" | grep -E "LOAD|RELRO|GNU_PROPERTY|NOTE" ; done
           true
       - name: Record archive cache status
         if: success()
