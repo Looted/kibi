@@ -699,11 +699,35 @@ The installed plugin package contributes:
 - `hooks/hooks.json` lifecycle hooks
 - `skills/*/SKILL.md` Kibi workflow guidance
 
+#### Trust the hooks in Codex
+
+Installing the plugin does not turn its hooks on. Codex runs a plugin's hooks
+only after you trust them:
+
+- Codex asks "Hooks need review" at start. Choose **Trust all and continue**
+  (or **Review hooks** to read them first). **Continue without trusting**
+  leaves Kibi without hooks: no session brief, read rows, edit notices or Stop
+  reminders. The skills and MCP tools still load, so the plugin looks active.
+- `codex exec` and other non-interactive runs skip untrusted hooks silently.
+  Trust the hooks in the interactive client first; for automation that uses a
+  plugin you have vetted, `codex exec --dangerously-bypass-hook-trust` skips
+  the review.
+- Trust is tied to the installed plugin directory, so any plugin update
+  (including `codex plugin marketplace upgrade`) turns the hooks back to
+  untrusted. Start Codex interactively after each update and trust them again.
+- A session that starts without the Kibi session brief means the hooks are not
+  trusted yet.
+
 Review hook trust policy before enabling automatic trust:
 
 - confirm the plugin source and hook paths are expected in your environment
 - review local trust settings if your Codex host requires explicit plugin trust
 - prefer warning-only behavior and disable automatic trust for unvetted sources
+
+Codex delivers a hook's context to the model together with the tool result, so
+on Codex the firm-edit notice arrives after the edit is applied: the agent
+checks the edit against the rule and reverts it or asks you if it breaks it.
+Kibi's Codex hooks never deny a tool call.
 
 Manual MCP fallback (no plugin install required): keep base dependencies and configure
 your Codex MCP client directly:
