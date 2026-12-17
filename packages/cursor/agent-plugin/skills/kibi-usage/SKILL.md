@@ -119,6 +119,16 @@ not run.
 At level `remember` (`kb_status`) Kibi asks for no scenarios or proofs; at
 `test`, follow `nextActions` (`resources/proof-first.md`).
 
+Check your own work the way a user's setup would run it:
+
+- Run what Kibi prints: after a write, `kb_check`; send back each corrected
+  or retry input as printed; execute each command you tell the person to run.
+- Test both sides of a rule's condition, written from the rule before the code.
+- A new route, tool or mode inherits its siblings' rules: `kb_search` the
+  subject and grep the lists that name them.
+- Vary fixtures: a file name that differs from the id, Kibi in a subfolder,
+  absolute and backslash paths, deletions, no locale.
+
 ## 5. Commit
 
 Kibi writes `.kb` files but never Git-stages or commits
