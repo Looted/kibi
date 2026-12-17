@@ -320,7 +320,8 @@ export function planReplayBase(input: {
   for (const change of input.changes) {
     const file: ReplayFile = {
       path: normalizePath(change.path),
-      ...(change.status === "A"
+      // A copy is a new path too: it has no version of its own at base.
+      ...(change.status === "A" || change.status === "C"
         ? {}
         : { basePath: normalizePath(change.oldPath ?? change.path) }),
       deleted: change.status === "D",
@@ -692,6 +693,8 @@ export function renderReplayBase(report: ReplayReport): string {
     );
     for (const line of result.checks?.evidence ?? [])
       lines.push(`  check lost or loosened: ${line}`);
+    for (const title of result.checks?.removedCases ?? [])
+      lines.push(`  case no longer present: ${title}`);
     if (result.attempts !== undefined && result.attempts > 1)
       lines.push(`  runs: ${result.attempts} (a failing run is retried once)`);
     if (result.reason !== undefined) lines.push(`  reason: ${result.reason}`);

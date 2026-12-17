@@ -41,6 +41,11 @@ export type ChecksComparison = Readonly<{
   weakened: boolean;
   /** One line per sign of lost or loosened checks. */
   evidence: readonly string[];
+  /**
+   * Named cases at base with no case of that name at head. Information, not
+   * evidence: a renamed case reads the same way.
+   */
+  removedCases: readonly string[];
 }>;
 
 export type SourcePair = Readonly<{ path: string; base: string; head: string }>;
@@ -238,7 +243,7 @@ const RULES: Readonly<Record<CheckLanguage, Rules>> = {
     testCase:
       /(?<![.\w$])(?:it|test)(?:\s*\.\s*(?:only|skip|todo|concurrent|failing|sequential|each))?\s*\(/g,
     skip: /(?<![.\w$])(?:(?:it|test|describe|suite)\s*\.\s*(?:skip|skipIf|todo|only)\b|x(?:it|test|describe)\b|(?:fit|fdescribe|pending)\s*\()/g,
-    weak: /\.\s*(?:toBeDefined|toBeTruthy|toBeFalsy)\s*\(|\.\s*not\s*\.\s*(?:toBeNull|toBeUndefined|toBe\s*\(\s*(?:null|undefined))\b|expect\s*\.\s*(?:anything|any)\s*\(/g,
+    weak: /\.\s*(?:toBeDefined|toBeTruthy|toBeFalsy)\s*\(|\.\s*not\s*\.\s*(?:toBeNull|toBeUndefined|toBe\s*\(\s*(?:null|undefined))\b/g,
     blocks: javascriptBlocks,
   },
   python: {
@@ -359,6 +364,7 @@ function loosenedBounds(
  */
 export function compareChecks(files: readonly SourcePair[]): ChecksComparison {
   const evidence: string[] = [];
+  const removedCases: string[] = [];
   const languages = new Set<CheckLanguage>();
   let baseChecks = 0;
   let headChecks = 0;
@@ -383,7 +389,8 @@ export function compareChecks(files: readonly SourcePair[]): ChecksComparison {
     headWeak += now.weak;
     for (const [title, checks] of before.perCase) {
       const after = now.perCase.get(title);
-      if (after !== undefined && after < checks)
+      if (after === undefined) removedCases.push(`${file.path}: ${title}`);
+      else if (after < checks)
         evidence.push(
           `${file.path}: case "${title}" has ${after} assertion(s), was ${checks}`,
         );
@@ -419,5 +426,6 @@ export function compareChecks(files: readonly SourcePair[]): ChecksComparison {
     headCases,
     weakened: all.length > 0,
     evidence: all,
+    removedCases,
   };
 }

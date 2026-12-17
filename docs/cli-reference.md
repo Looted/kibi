@@ -535,7 +535,9 @@ node:test; `.js .mjs .cjs .jsx .ts .tsx`), **Python** (pytest, unittest), and a
 (`assert*`, `expect*`, `check*`, Go `t.Error`, shell `grep -q`/`test`/`[ ]`) and
 skip markers; the generic fallback has no case, bound or trivially-true
 evidence. A check moved into a helper or a loop reads as lost, so the verdict
-is evidence for a reviewer, not proof.
+is evidence for a reviewer, not proof. Named cases at base with no case of that
+name at head are listed as `removedCases` (information only: a renamed case
+reads the same way).
 
 The exit code is 0 whatever the results. `--json` emits
 `kibi.proof-replay-base.v2`: the outcome and verdict counts and one entry per

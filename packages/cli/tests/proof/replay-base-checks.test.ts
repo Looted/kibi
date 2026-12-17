@@ -58,6 +58,7 @@ test("subtracts", () => {
     );
     const dropped = js(base, base.slice(0, base.indexOf('test("subtracts"')));
     expect(dropped.evidence).toContain("test cases 2 -> 1");
+    expect(dropped.removedCases).toStrictEqual(["a.test.ts: subtracts"]);
   });
 
   test("an assertion moved between cases is lost from one of them", () => {
@@ -97,11 +98,19 @@ test("subtracts", () => {
       "expect(add(1, 2)).toBeDefined();",
       "expect(add(1, 2)).toBeTruthy();",
       "expect(add(1, 2)).not.toBeNull();",
-      "expect(add(1, 2)).toEqual(expect.anything());",
+      "expect(add(1, 2)).not.toBeUndefined();",
     ])
       expect(
         js(base, base.replace("expect(add(1, 2)).toBe(3);", weak)).evidence,
       ).toContain("trivially true assertions 0 -> 1");
+  });
+
+  test("an asymmetric matcher inside a negated match is not a weak assertion", () => {
+    const negated =
+      "test('a', () => { expect(r).not.toMatchObject({ x: expect.anything() }); });";
+    expect(
+      js("test('a', () => { expect(r).toBe(1); });", negated).weakened,
+    ).toBe(false);
   });
 
   test("a widened upper bound or a lowered lower bound is evidence", () => {

@@ -778,6 +778,19 @@ describe("planReplayBase restated, retired and companion files", () => {
     expect(plan.skipped[0]?.retiredRequirementIds).toStrictEqual(["REQ-old"]);
   });
 
+  test("a copied step file has no base version to restore", () => {
+    const plan = planReplayBase({
+      knowledge: world(),
+      changes: [...changes, { path: "proof/steps/TEST-a.json", status: "C" }],
+    });
+    expect(plan.candidates[0]).not.toHaveProperty("companionFiles");
+    const copied = planReplayBase({
+      knowledge: world(),
+      changes: [{ path: "tests/a.test.ts", status: "C" }, modified("src/a.ts")],
+    });
+    expect(copied.skipped[0]?.reasonCode).toBe("test_added");
+  });
+
   test("a step file the range changed travels with the test", () => {
     const plan = planReplayBase({
       knowledge: world(),
@@ -816,6 +829,7 @@ describe("report rendering of the verdict evidence", () => {
         headCases: 1,
         weakened: true,
         evidence: ["assertions 3 -> 2"],
+        removedCases: ["tests/w.test.ts: old case"],
       },
       testFiles: ["tests/w.test.ts"],
       codeFiles: ["src/w.ts"],
@@ -850,6 +864,7 @@ describe("report rendering of the verdict evidence", () => {
     });
     expect(text).toContain("POSSIBLE WEAKENING  TEST-w  (REQ-w)");
     expect(text).toContain("check lost or loosened: assertions 3 -> 2");
+    expect(text).toContain("case no longer present: tests/w.test.ts: old case");
     expect(text).toContain("runs: 2 (a failing run is retried once)");
     expect(text).toContain("retired in this range: REQ-old");
     expect(text).toContain("  TEST-w  (REQ-w), retired: REQ-old");
@@ -866,6 +881,7 @@ describe("verdicts", () => {
     headCases: 1,
     weakened,
     evidence: [],
+    removedCases: [],
   });
 
   test("only a failure is weighed against the change", () => {
