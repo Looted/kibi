@@ -24,6 +24,7 @@ id: REQ-one-host-event-script-run-against
 type: req
 semantic_clauses:
   - One host event script must run against every built hook runner and both OpenCode plugin entries in the host matrix test.
+required_evidence: tested
 ---
 One host event script must run against every built hook runner and both OpenCode plugin entries in the host matrix test.
 

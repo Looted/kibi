@@ -24,6 +24,7 @@ id: REQ-every-operation-spec-catalog-declare-required
 type: req
 semantic_clauses:
   - Every agent host's hooks must derive which tool calls write the KB or record a requirement from the kbEffect class that each catalog operation spec declares.
+required_evidence: tested
 ---
 Every agent host's hooks must derive which tool calls write the KB or record a requirement from the kbEffect class that each catalog operation spec declares.
 

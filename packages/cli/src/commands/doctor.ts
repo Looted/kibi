@@ -183,7 +183,7 @@ export async function doctorCommand(
       check: () => checkKibiRelease(),
     },
     {
-      name: "OpenCode plugin",
+      name: "Host plugins",
       check: () => checkHostPlugins(),
     },
     {

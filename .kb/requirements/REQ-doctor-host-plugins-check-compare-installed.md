@@ -24,6 +24,7 @@ id: REQ-doctor-host-plugins-check-compare-installed
 type: req
 semantic_clauses:
   - The doctor Host plugins check must compare the installed plugin version with the CLI version for every host that has an installed plugin version to read.
+required_evidence: tested
 ---
 The doctor Host plugins check must compare the installed plugin version with the CLI version for every host that has an installed plugin version to read.
 

@@ -58027,6 +58027,8 @@ symbols:
         target: TEST-cli-doctor-workflows
       - type: covered_by
         target: TEST-doctor-host-plugin-check-wording
+      - type: covered_by
+        target: TEST-doctor-host-plugin-versions
       - type: implements
         target: REQ-cli-doctor
       - type: implements
@@ -58621,9 +58623,11 @@ symbols:
       recorded_at: 2026-12-17T16:25:15.804Z
     relationships:
       - type: covered_by
+        target: TEST-agent-hosts-first-write-record
+      - type: covered_by
         target: TEST-operation-kb-effect-registry
       - type: implements
-        target: REQ-every-operation-spec-catalog-declare-required
+        target: REQ-every-agent-host-s-hooks-count
   - id: SYM-host-plugin-install-find-host-plugin-installs
     title: findHostPluginInstalls
     sourceFile: packages/cli/src/plugins/host-plugin-install.ts
@@ -58728,3 +58732,39 @@ symbols:
         target: TEST-host-matrix-event-script
       - type: implements
         target: REQ-one-host-event-script-run-against
+  - id: SYM-test-operation-kb-effect-registry
+    title: operation-registry.test.ts suite
+    status: active
+    sourceFile: packages/cli/tests/operation-registry.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:35:14.949Z
+    relationships:
+      - type: executable_for
+        target: TEST-operation-kb-effect-registry
+  - id: SYM-test-doctor-host-plugin-versions
+    title: host-plugin-install.test.ts suite
+    status: active
+    sourceFile: packages/cli/tests/plugins/host-plugin-install.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:35:20.634Z
+    relationships:
+      - type: executable_for
+        target: TEST-doctor-host-plugin-versions
+  - id: SYM-test-host-matrix-event-script
+    title: host-matrix.test.ts suite
+    status: active
+    sourceFile: test/host-matrix/host-matrix.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:35:26.439Z
+    relationships:
+      - type: executable_for
+        target: TEST-host-matrix-event-script

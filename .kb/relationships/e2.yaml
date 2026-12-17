@@ -608,3 +608,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3eb085b202ec
+  - type: assumes
+    from: SCEN-every-operation-spec-effect-class
+    to: FACT-PROP-EA4CEF83E2E51151
+    created_at: 2026-12-17T17:13:13.611Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ea65f95e210c

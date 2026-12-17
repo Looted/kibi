@@ -822,3 +822,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bd5cac5a4c7d
+  - type: assumes
+    from: SCEN-NEG-doctor-host-plugin-versions
+    to: FACT-NEG-doctor-host-plugin-versions
+    created_at: 2026-12-17T17:15:01.014Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1a0ce7d95396

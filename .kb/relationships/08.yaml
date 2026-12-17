@@ -510,3 +510,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2d6d8bf72aa7
+  - type: assumes
+    from: SCEN-NEG-host-matrix-event-script
+    to: FACT-NEG-host-matrix-event-script
+    created_at: 2026-12-17T17:15:05.170Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dd9d1f24bf94
