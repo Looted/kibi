@@ -1,6 +1,6 @@
 {
   "name": "kibi-claude",
-  "version": "0.19.1",
+  "version": "0.19.2",
   "description": "Kibi Claude Code plugin - progressive-disclosure knowledge snippets, advisory freshness hooks, bundled skills, and the workspace-gated Kibi MCP server",
   "type": "module",
   "main": "dist/index.js",
@@ -64,7 +64,7 @@
   },
   "devDependencies": {
     "@types/node": "latest",
-    "@getkibi/agent-core": "^0.17.1",
+    "@getkibi/agent-core": "^0.18.0",
     "typescript": "^5.7.0",
     "yaml": "^2.9.1"
   }

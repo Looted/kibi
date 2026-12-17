@@ -1,5 +1,161 @@
 # kibi-opencode
 
+## 3.7.0
+
+### Minor Changes
+
+- e5e5459: **Kibi's skills show up in OpenCode's skill list.** The OpenCode plugin now registers `kibi-usage`, `kibi-decisions`, `kibi-bootstrap` and the other bundled skills as native OpenCode skills, so an agent finds them without calling `kb_skills`. Update the plugin; nothing else to configure. OpenCode v1 gets them through its `skills.paths` setting and OpenCode v2 through its `skill` domain.
+
+  Technical summary: the plugin's `config` hook (now always registered; the `/kibi-bootstrap` command is still added only where the host supports it) adds the package's `skills` folder to `skills.paths` (the only shape OpenCode's configuration has; a `skills` setting of another shape is left alone), keeping the paths and URLs the user listed. On OpenCode v2, which has no config hook, `createV2Setup` registers the folder with `skill.transform` as a `{ type: "directory", path }` source. The folder is a generated mirror (`sync-agent-skills.ts --target opencode`, frontmatter `name` set to the skill id as OpenCode requires), shipped in the package and drift-checked in CI (`check:skills`).
+
+### Patch Changes
+
+- 5bb0955: **Reads and edits show the firm requirements of the code that uses them.** When an agent reads a source file, the requirement rows now also name, as `used by <symbol> (<file>)`, the current firm requirements of linked code that imports that file, and before an edit the same requirements come as a `Downstream consumers with firm requirements:` block. Before, only the requirements of the code in view (and of what it calls) were shown, so a rule held by a module that depends on the file, such as a share link that must survive a document being trashed, surfaced only after the edit broke it.
+
+  A read adds at most two downstream rows, after the rows of the code itself and within the same row and character caps. A requirement is shown once per session, whether a read row or an edit named it first. A file imported by more than six linked files is skipped, so a common module does not flood every edit; imports are resolved for JavaScript and TypeScript sources only. The edit note shares the edit snippet's character budget, and OpenCode and Vibe, which have no edit snippet, add it to the held-edit notice of a firm requirement.
+
+  Technical summary: new `downstream-consumers` module with a reverse-import lookup over the KB-linked files; `readContext` takes `downstream` rows and `hookReadRows` finds them for directly read files; `downstreamEditNote`, `claimDownstreamNote`, `withDownstreamNote`, `downstreamEditText` and `snippetBudgetWith` in `snippets`; `editKnowledgeContext` takes `workspaceRoot` and `files`.
+
+  The downstream rows are chosen by relevance: requirements whose title or statement share more words with the symbols being read or edited (and, for an edit, the file's name) come first, then direct importers before module consumers, then consumers that reference a symbol in view, then by id. Large indexes are scanned most relevant first, up to 1,500 consumer files, so a late importer is no longer skipped.
+
+- 1dc3c5a: **An `apply_patch` or whole-file write is checked symbol by symbol for firm requirements.** Codex's `apply_patch` and the `write` and `apply_patch` tools of OpenCode (and a `content` write on the other hosts) held or noticed the whole file, so an edit in a function with no rule was told to review the firm rules of the other functions in that file. The hook now reads the changed lines from the patch hunks, or from the difference between the file and the new content, and names only the symbols those lines touch, as it already did for `Edit`. A patch that adds, deletes or moves a file, or whose lines it cannot find, still counts as touching the whole file.
+
+  Technical summary: `editFocus` in `agent-core/src/snippets.ts` takes an optional `base` and derives ranges from `apply_patch` sections (`parsePatchSections`, moved to `path-policy.ts`) and from `content` writes (shared leading and trailing lines trimmed); the Codex, ZCode and OpenCode hooks pass their base directory, and OpenCode computes the focus for every edit tool, not only `edit`.
+
+- ccefc7c: **A supersede counts as recording a rule.** The hooks on every host now treat an applied `kb_supersede` (a call with `approvedPlanHash`, or `kibi supersede` in a shell) as a knowledge-base write: a session that edits source and then supersedes a requirement is no longer told at Stop that it recorded nothing (on Codex that blocked the turn), and it gets the signoff reminder for the requirement it wrote. A plan-only call and a dry run still count for nothing.
+
+  Technical summary: `effectiveKbOperation` maps an applied `kb_supersede` to `kb_upsert`, `isRequirementUpsert` accepts its payload and the `kibi supersede` shell form, and the `supersede` CLI route is read as a `kb_upsert` like `record`.
+
+- 1dc3c5a: **`npm install @getkibi/opencode` no longer warns about the Node version.** The TUI toolkit `@opentui/core` (which needs Node 26.4 or newer) was a hard dependency, so every install on Node 22 to 26.3, the versions this plugin supports, printed an `EBADENGINE` warning. It is now an optional dependency: npm skips it where it cannot run, and OpenCode (Bun) installs it as before. Only the signoff card in OpenCode's terminal UI uses it; the plugin itself never loads it.
+
+  Technical summary: `@opentui/core` moves to `optionalDependencies` and `@opentui/solid` (which depends on `@opentui/core`, and is only used for JSX types in the build) to `devDependencies`; the server entry imports neither.
+
+- ccefc7c: **OpenCode v2's `shell` tool counts for CLI writes.** A rule recorded with `kibi record` (or any KB write through the CLI) in OpenCode's `shell` tool is now recognised like one in `bash`, so the session is not asked at idle to record a rule it already recorded.
+
+  Technical summary: `afterTool` in `decision-hooks.ts` reads the Kibi CLI operation from both `bash` and `shell`.
+
+- ccefc7c: **Kibi's skills are registered in the shape OpenCode reads.** With no `skills` setting, the plugin wrote a list that OpenCode's configuration does not have (`skills` is `{ paths, urls }`), so the bundled skills did not appear in the skill list. It now writes `skills.paths`, and on OpenCode v2 it registers the skills folder through the `skill` domain, which v2 reads instead of the config hook.
+
+  Technical summary: `registerKibiSkills` writes the object form only and leaves a list or other shape alone; `createV2Setup` calls `skill.transform` with a `{ type: "directory", path }` source (`skillDirectorySource`). Not run against a real OpenCode; the shapes are those of `@opencode-ai/sdk` and `@opencode-ai/plugin` 1.19.6.
+
+- 8c25845: **On OpenCode v2, the notes Kibi adds after a tool call now reach the agent.** The read rows that Kibi appends after a tool call were built but never copied into the result OpenCode v2 hands to the model, so the agent saw none of them. They are now added to the tool result, whether its content is a list of text parts, a string, or only structured output. Failed tool calls and calls with no note are left unchanged.
+
+  OpenCode v2 offers no prompt or idle hook to plugins (its plugin context has no `chat.message` or `session.idle` equivalent), so the rule-capture notes that depend on them (the held-rule note after a source edit, the `kb_record` capture template, and the idle reminders to record or sign off) work on OpenCode v1 only. On v2 the session guidance and the bundled skills still tell the agent to record a stated rule with `kb_record`, and `kibi check --staged` still gates the commit.
+
+- 634302a: **The `shell` tool is guarded like `bash` in OpenCode.** The plugin's firm-requirement edit stop treats the `shell` tool like `bash`, so shell edits are held once, and `read` accepts a `path` argument as well as `filePath`. The v2 entry carries a `tool.execute.before` bridge for hosts whose v2 context offers a tool domain; OpenCode's published v2 plugin API (1.19.6) has none, so the stop runs through the v1 entry (see the `opencode-v2-published-api` changeset).
+- 6c8b073: **The OpenCode v2 entry no longer fails when OpenCode starts it.** OpenCode 1.19 calls both plugin entries in one process. The v2 `setup` expected a `location`, `session` and `tool` domain that OpenCode's published v2 plugin API (`@opencode-ai/plugin` 1.19.6) does not have, so it threw before registering anything, and the skills never appeared on v2. It now runs on the domains that exist (`agent`, `skill`, `command`): the skills folder is registered, and where the v1 entry is not loaded in the process, Kibi's prompt guidance is added to each visible agent's system text. v2 has no tool before/after, prompt or idle hook, so the firm-requirement edit hold, requirement rows after reads and the rule-capture reminders work on OpenCode v1 only; when v2 is the only entry loaded, Kibi says so once in the log. The `/kibi-bootstrap` command is not added on v2, whose command registry cannot add commands.
+
+  Technical summary: `legacyInputFromV2Context` falls back to the working directory; `registerAgentGuidance` runs the legacy system-transform hook on each visible agent through `agent.transform`; `registerCommands` skips a draft with no `add`; `load-state.ts` records that the v1 entry ran, so the v2 setup adds only skills when it did. Checked by loading the packed plugin in OpenCode 1.19.6: `opencode run` fires the v1 hooks (`config`, `chat.message`, `experimental.chat.system.transform`, `chat.params`, `event`) and also calls `setup` with the domains `options, agent, aisdk, catalog, command, integration, plugin, reference, skill`.
+
+- 1dc3c5a: **The operation-access skill states the real MCP tool count.** The bundled `kibi-usage` reference said the MCP catalog has 18 tools; it has 20, and eight under the `core` profile. The skill's numbers and the `core` tool list now come from the tool registry when the skill is generated, so they cannot drift again.
+
+  Technical summary: `scripts/generate-operation-access.ts` reads `MCP_TOOL_ORDER` and `DEFAULT_PROFILE_TOOLS` (now exported from `mcp/src/tools-config.ts`) instead of fixed text; the canonical skill and every mirror are regenerated.
+
+- e4e1520: **`kb_record` reads a reason sent inside `properties`.** `why` and `dropsReason` found in `properties` are moved to the top level and listed in `aliasesApplied`, instead of the record being refused as missing its reason. `kb_upsert` still refuses them as misplaced, and the "Corrected input" it shows is now the input as sent, with the field moved in the retry.
+- 1eed363: **Requirements record what they rest on.** A requirement can list the assumptions it depends on in `rests_on`, they carry over when it is superseded, and search and hooks show them. Run `kibi migrate` to move to KB schema 21.
+
+  A requirement can now record what it rests on. `rests_on` (KB schema 21; `restsOn` in `kb_record`) lists each assumption in the words of whoever stated it, such as a stopgap ("only one warehouse ships orders for now"). Assumptions now survive a replacement: a requirement that supersedes others keeps their assumptions unless its write sets `rests_on`, and when such a write leaves one out, `kb_upsert` warns and names it. A reason that reads like a stopgap, written with nothing in `rests_on`, gets a note that the assumption belongs there.
+
+  `kb_search` cards add a `rests on:` line for a current requirement, the search answer lists `restsOn` with each governing requirement, and the hooks' requirement rows name what a requirement rests on. A cut reason or decision excerpt now keeps its closing sentence after the opening sentences that fit, within the same limit, because a reason often ends on what it depends on.
+
+  A commit that restates a requirement's statement now counts as the change the requirement records, so the requirement is no longer shown in doubt because of the commit that changed its code and restated it. The read hooks now head their rows "Kibi requirements linked to the code in view:" and remind once per session that these are the rules of the code in view, not every rule of the task.
+
+  Run `kibi migrate` to move a knowledge base to schema 21; nothing is rewritten. Kibi releases before schema 21 drop `rests_on` when they rewrite a requirement, so everyone on a project needs this release or later.
+
+- 9a71fdb: **The session brief and the Kibi skills tell an agent to record the condition itself in `restsOn`.** A rule a person makes conditional ("for now", "until ...", "since ...") now has its `restsOn` entry hold what must stay true for the rule to hold, in their words (for example "every customer has under 200 records"), not the cue words, which only show that a condition was stated. The `kibi-usage` and `kibi-decisions` skills, the session brief and the `rests_on` field descriptions say so.
+- 6dd7f29: **Skills cover conditions, reading search results and replacing firm rules.** The `kibi-usage` and `kibi-decisions` skills and the session brief now cover the steps that went wrong most often in benchmark runs. A condition the person puts on a rule ("for now", "until ...", "since nobody ...") goes in `restsOn` on the same `kb_record`, in their words, and a task that touches the condition of a governing rule's `rests on` raises it before changing code. They say where the rule is in a search result (`data.answer.governing[]`: `id`, `statement`, `why.text`, `restsOn`, `firmness`), to read those fields whole over MCP and CLI JSON, and to search again with the task's own terms, or raise `limit` or pass `offset`, when the result is truncated and no returned rule covers them. Hook rows are the rules of the code in view: a rule governs a request only if its statement covers the behaviour asked for. `kibi-decisions` gives one working recipe with exact payloads for replacing a firm rule (one `kb_upsert` of the new requirement with `origin.ref`, the `supersedes` link and `## Why this changed`, then closing the old one; not `kb_record` first, which writes a firm requirement the next write cannot change) and the error a firm requirement's `kb_upsert` returns without `origin.ref`. At level `remember` the skills ask only for the steps a result's `nextActions` lists and `kb_model` only when listed. They close with `kb_check` with `changed: true`, fix every blocking finding on what the agent wrote (including ones its own write introduced) and re-run until `commitAllowed` is true; `kb_check` with `rules` is a probe, not the closing check. A rule that shows `restsOn` is raised before changing code unless the person's message is the one changing that rule. The session brief, and so the managed section of `AGENTS.md`, gains three short lines for the first three points.
+- 1dc3c5a: **The skills describe what the hooks show now.** The `kibi-usage` hook-snippets guide gave "at most 3 rows" in the form `<title> — <symbol>`; it now lists the real limits (3 per event, 5 for a whole file, 10 per session) and every row form and marker the hooks print (`; why:`, `via`, `used by`, `[firm, in doubt: …]`, `[firm, contradicted]`), and says when a requirement is shown again. `kibi-decisions` no longer calls `kb_supersede` "a CLI route": it is an MCP tool and a CLI route.
+
+  Technical summary: canonical skill text under `packages/runtime/src/skills`, mirrors regenerated with `sync-agent-skills.ts`.
+
+- a082b26: **Skills point at the ready-made firm-edit reviews.** The `kibi-decisions` skill now says that the reviews to fill for a `firm_edit_unreviewed` finding are in `evidence.reviewInput` of the `kb_check` or `kibi check --staged --format json` result, so agents no longer pull them out of the suggestion text, and that the result of `kb_review_firm_edit` already includes the changed check on the reviewed files, so no separate check is needed right after it.
+
+  Technical summary: `kibi-decisions` is 1.17.4; the mirrors are regenerated with `bun run sync:agent-skills`.
+
+- e4e1520: **`kb_upsert` and `kb_validate_upsert` accept a link-only write.** `properties` is no longer required, so a write that only adds relationships needs just `type` and `id`.
+- Updated dependencies [066ac02]
+- Updated dependencies [b0b6f6c]
+- Updated dependencies [4d6ac5f]
+- Updated dependencies [eb82be7]
+- Updated dependencies [eb82be7]
+- Updated dependencies [b0b6f6c]
+- Updated dependencies [b2d6e8a]
+- Updated dependencies [da43f51]
+- Updated dependencies [c570eb4]
+- Updated dependencies [cba465a]
+- Updated dependencies [65f89bd]
+- Updated dependencies [44e0874]
+- Updated dependencies [e4e1520]
+- Updated dependencies [5bb0955]
+- Updated dependencies [dd19141]
+- Updated dependencies [092045a]
+- Updated dependencies [4429e3a]
+- Updated dependencies [4973d20]
+- Updated dependencies [320e868]
+- Updated dependencies [1dc3c5a]
+- Updated dependencies [4dc2160]
+- Updated dependencies [5b46a2e]
+- Updated dependencies [ac85dc5]
+- Updated dependencies [ccefc7c]
+- Updated dependencies [a0b75c3]
+- Updated dependencies [c5dff8e]
+- Updated dependencies [b0b6f6c]
+- Updated dependencies [1dc3c5a]
+- Updated dependencies [d53f8ba]
+- Updated dependencies [b723cd9]
+- Updated dependencies [5dcfbff]
+- Updated dependencies [e4e1520]
+- Updated dependencies [914a2a0]
+- Updated dependencies [b0b6f6c]
+- Updated dependencies [8b629be]
+- Updated dependencies [224c8d6]
+- Updated dependencies [066ac02]
+- Updated dependencies [bf0c5fd]
+- Updated dependencies [64a64a5]
+- Updated dependencies [408262f]
+- Updated dependencies [a9318d0]
+- Updated dependencies [e4e1520]
+- Updated dependencies [d30e88f]
+- Updated dependencies [d53f8ba]
+- Updated dependencies [afe5e80]
+- Updated dependencies [b0b6f6c]
+- Updated dependencies [1eed363]
+- Updated dependencies [637de1b]
+- Updated dependencies [43f41d9]
+- Updated dependencies [9a71fdb]
+- Updated dependencies [8699549]
+- Updated dependencies [96c40df]
+- Updated dependencies [9d3e432]
+- Updated dependencies [11c6c40]
+- Updated dependencies [2c6c1ec]
+- Updated dependencies [df55485]
+- Updated dependencies [9d3e432]
+- Updated dependencies [a0d896c]
+- Updated dependencies [6dd7f29]
+- Updated dependencies [1dc3c5a]
+- Updated dependencies [a082b26]
+- Updated dependencies [b0b6f6c]
+- Updated dependencies [0b9fbe7]
+- Updated dependencies [1623673]
+- Updated dependencies [5d13e61]
+- Updated dependencies [6186207]
+- Updated dependencies [e4e1520]
+- Updated dependencies [e4e1520]
+- Updated dependencies [3859a4d]
+- Updated dependencies [e4e1520]
+- Updated dependencies [519da4b]
+- Updated dependencies [876f0ac]
+- Updated dependencies [1603b26]
+- Updated dependencies [79a94f8]
+- Updated dependencies [11c6c40]
+- Updated dependencies [cba465a]
+- Updated dependencies [94fdaa6]
+- Updated dependencies [e4e1520]
+- Updated dependencies [5b46a2e]
+- Updated dependencies [e4e1520]
+  - @getkibi/agent-core@0.18.0
+  - @getkibi/runtime@2.36.0
+
 ## 3.6.1
 
 ### Patch Changes
