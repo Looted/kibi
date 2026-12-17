@@ -744,10 +744,13 @@ The launcher retains shell-free runtime handling for Windows npm shims.
 Install through the **Kibi** repo marketplace:
 
 1. In ZCode, open **Settings → Plugin Management → Discover**, use the **`+`**
-   button, and add the `Looted/kibi` GitHub repository — or a local checkout
-   through **local directory**, selecting the repository root — the directory
-   that contains `marketplace.json` (the manifest points ZCode
-   at `./packages/zcode`).
+   button, and add the marketplace by its URL:
+   `https://raw.githubusercontent.com/Looted/kibi/master/zcode-marketplace.json`
+   (use `develop` instead of `master` before the plugin is released on `master`).
+   Do not add the `Looted/kibi` repository itself: ZCode reads the repository's
+   Claude marketplace (`.claude-plugin/marketplace.json`) first, which lists only
+   `kibi-claude`. From a local checkout, add the checkout's
+   `zcode-marketplace.json` file instead.
 2. Install `kibi-zcode` from the **Kibi** marketplace. New installs are
    enabled by default.
 
