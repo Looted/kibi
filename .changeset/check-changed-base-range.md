@@ -1,6 +1,14 @@
 ---
 "@getkibi/cli": minor
 "@getkibi/mcp": minor
+"@getkibi/runtime": patch
+"kibi-claude": patch
+"@getkibi/codex": patch
+"@getkibi/cursor": patch
+"kibi-zcode": patch
+"kibi-antigravity": patch
+"kibi-vibe": patch
+"@getkibi/opencode": patch
 ---
 
 <!-- release: new -->
