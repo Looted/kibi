@@ -92,28 +92,7 @@ jobs:
         if: success() && (inputs.archive-cache != 'read' || steps.cache.outputs.cache-hit != 'true')
         env:
           BUILD_DIR: ${{ steps.paths.outputs.dir }}
-        run: |
-          # Spike: build with the image's Clang so the VM uses tail-calling VMI functions.
-          ls /opt/clang/bin || true
-          dnf install -y clang
-          export SPIKE_SWIPL_CC=clang
-          clang --version
-          bash scripts/swipl-spike.sh build-archive --target '${{ matrix.target }}' --workdir "$BUILD_DIR"
-      - name: Spike (temporary) diagnose a crashing Clang build
-        if: failure()
-        env:
-          BUILD_DIR: ${{ steps.paths.outputs.dir }}
-        shell: bash {0}
-        run: |
-          set -x
-          ls "$BUILD_DIR"/downloads
-          gdb -batch -ex run -ex bt --args "$BUILD_DIR"/relocated/bin/swipl --version 2>&1 | tail -25
-          LD_DEBUG=init,libs "$BUILD_DIR"/relocated/bin/swipl --version 2>&1 | tail -30
-          gdb -batch -ex run -ex "info sharedlibrary" -ex "x/6i \$pc" --args "$BUILD_DIR"/relocated/bin/swipl --version 2>&1 | tail -30
-          for f in "$BUILD_DIR"/relocated/lib/swipl/lib/x86_64-linux/rdf_db.so "$BUILD_DIR"/relocated/lib/swipl/lib/x86_64-linux/libswipl.so.11; do echo "== $f"; readelf -dW "$f" | grep -iE "RELR|FLAGS|INIT"; readelf -SW "$f" | grep -iE "relr|init_array|\.rela"; readelf -lW "$f" | grep -E "LOAD|RELRO"; done
-          LD_DEBUG=init "$BUILD_DIR"/relocated/bin/swipl -q -g "use_module(library('semweb/rdf_db')), halt(0)" 2>&1 | tail -6
-          gdb -batch -ex run -ex bt -ex "info sharedlibrary" --args "$BUILD_DIR"/relocated/bin/swipl -q -g "use_module(library('semweb/rdf_db')), halt(0)" 2>&1 | tail -30
-          true
+        run: bash scripts/swipl-spike.sh build-archive --target '${{ matrix.target }}' --workdir "$BUILD_DIR"
       - name: Record archive cache status
         if: success()
         env:
