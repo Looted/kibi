@@ -22,15 +22,15 @@ id: TEST-kb-search-anchors-on-named-code
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-88363f6a16fe58a5bd5e1fa9
+    receipt_id: PR-ede953aef3b01e54d6b99e3e
     test_id: TEST-kb-search-anchors-on-named-code
     scope: end_to_end
     outcome: passed
-    code_snapshot: 3735bb675ae677d275829b192eff3dcbe316da06fc904aa90bc152e487ddf66f
+    code_snapshot: 7308b992e565aaf71a02f66c8e2fbed052a1bdef62d4a5776c65f3ade02997b3
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-11T14:32:07.825Z'
-    finished_at: '2026-12-11T14:33:52.900Z'
-    artifact_digest: 261d80e18c1172dfde64de0d371653745848c617669fb46bab57a9b01cca62a2
+    started_at: '2026-12-17T04:45:09.771Z'
+    finished_at: '2026-12-17T04:46:09.109Z'
+    artifact_digest: 25ddcd5b1124e30907aa26419363730bd66fdb1df78be21d53a01f292dad9896
     contract_hash: 3982ae9ccfed6f007fde54a9f6b64d7de8ca0ad35caf87d154ba17fdc4aa5670
     binding_hash: 9a059b4977799c1d59036b50f8468b8c7e0637850997ec308bc0acc61739ca44
     fingerprint: 6e12296b86355a1fc632b17c6dbc355cd7b16d0a7bb0757f294fed4fb3f0b4d5
