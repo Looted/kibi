@@ -310,7 +310,13 @@ jobs:
       # of Codecov so the required check enforces it.
       - name: Require patch coverage
         if: ${{ github.event_name == 'pull_request' }}
-        run: bun run scripts/check-patch-coverage.ts --base="origin/${{ github.base_ref }}"
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          # The checkout fetches only the pull request's ref; fetch the base
+          # branch explicitly so the merge-base can be found.
+          git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+          bun run scripts/check-patch-coverage.ts --base="origin/${BASE_REF}"
 
       - name: Save measured shard costs
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
