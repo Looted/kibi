@@ -141,6 +141,7 @@ describe("kibi proof subcommands", () => {
   test("replay-base passes its options and refuses a bad timeout", async () => {
     const spy = stub(replayBase, "proofReplayBaseCommand", { exitCode: 0 });
     await run("proof", "replay-base", "--base", "main");
+    await run("proof", "replay-base", "--staged");
     await run(
       "proof",
       "replay-base",
@@ -157,11 +158,13 @@ describe("kibi proof subcommands", () => {
       "--json",
     );
     expect(plainCalls(spy)).toStrictEqual([
-      [{ base: "main", dryRun: false, json: false }],
+      [{ base: "main", staged: false, dryRun: false, json: false }],
+      [{ staged: true, dryRun: false, json: false }],
       [
         {
           base: "main",
           head: "feature",
+          staged: false,
           dryRun: true,
           tests: ["TEST-a", "TEST-b"],
           timeoutMinutes: 12,
@@ -172,10 +175,7 @@ describe("kibi proof subcommands", () => {
     await expect(
       run("proof", "replay-base", "--base", "main", "--timeout", "0"),
     ).rejects.toThrow("proof replay-base: --timeout must be a whole number");
-    await expect(run("proof", "replay-base")).rejects.toThrow(
-      "required option '--base <ref>' not specified",
-    );
-    expect(spy.mock.calls.length).toBe(2);
+    expect(spy.mock.calls.length).toBe(3);
   });
 
   test("explain, prune, compact and migrate-legacy pass their options", async () => {

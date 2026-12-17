@@ -25,10 +25,15 @@ import { resolveIntegration } from "../../proof/integrations.js";
 import {
   type ReplayCandidate,
   type ReplayFile,
+  type ReplayOutcome,
   type ReplayReasonCode,
   type ReplayResult,
+  type RunVerdict,
+  isRestated,
   judgeRun,
+  verdictFor,
 } from "./replay-base.js";
+import { type SourcePair, compareChecks } from "./replay-base-checks.js";
 
 /** What one replay run of an old test left behind. */
 export type ReplayRunOutput = Readonly<{
@@ -48,6 +53,8 @@ export type ReplayRunDeps = Readonly<{
   restoreBase(file: ReplayFile): void | Promise<void>;
   /** Put the head revision's version of a test file back. */
   restoreHead(file: ReplayFile): void | Promise<void>;
+  /** A test file's source at base and at head (empty when absent). */
+  readSources(file: ReplayFile): { base: string; head: string };
   /** Run one test through its integration's command. */
   run(input: {
     integration: ProofIntegration;
@@ -58,10 +65,15 @@ export type ReplayRunDeps = Readonly<{
 
 function restated(
   candidate: ReplayCandidate,
-): Pick<ReplayResult, "restatedRequirementIds"> {
-  return candidate.restatedRequirementIds === undefined
-    ? {}
-    : { restatedRequirementIds: candidate.restatedRequirementIds };
+): Pick<ReplayResult, "restatedRequirementIds" | "retiredRequirementIds"> {
+  return {
+    ...(candidate.restatedRequirementIds === undefined
+      ? {}
+      : { restatedRequirementIds: candidate.restatedRequirementIds }),
+    ...(candidate.retiredRequirementIds === undefined
+      ? {}
+      : { retiredRequirementIds: candidate.retiredRequirementIds }),
+  };
 }
 
 function skipped(
@@ -74,6 +86,7 @@ function skipped(
     requirementIds: candidate.requirementIds,
     ...restated(candidate),
     outcome: "skipped",
+    verdict: "skipped",
     reasonCode,
     reason,
     ...(candidate.integration === undefined
@@ -175,22 +188,12 @@ export async function replayCandidates(
       testFiles: candidate.testFiles.map((file) => file.path),
       codeFiles: candidate.codeFiles,
     };
-    try {
-      let restored: ReplayFile | undefined;
-      try {
-        for (const file of candidate.testFiles) {
-          restored = file;
-          await deps.restoreBase(file);
-        }
-      } catch (error) {
-        results.push({
-          ...base,
-          outcome: "not_runnable",
-          reasonCode: "restore_failed",
-          reason: `could not restore ${restored?.path} from base: ${error instanceof Error ? error.message : String(error)}`,
-        });
-        continue;
-      }
+    const files = [...candidate.testFiles, ...(candidate.companionFiles ?? [])];
+    const attempt = async (): Promise<{
+      run: ReplayRunOutput;
+      verdict: RunVerdict;
+      failedSteps: string[];
+    }> => {
       const run = await deps.run({
         integration,
         testId: candidate.testId,
@@ -207,16 +210,86 @@ export async function replayCandidates(
         ...(reported === undefined ? {} : { reported }),
         output: run.output,
       });
+      return { run, verdict, failedSteps };
+    };
+    try {
+      let restored: ReplayFile | undefined;
+      try {
+        for (const file of files) {
+          restored = file;
+          await deps.restoreBase(file);
+        }
+      } catch (error) {
+        results.push({
+          ...base,
+          outcome: "not_runnable",
+          verdict: "not_runnable",
+          reasonCode: "restore_failed",
+          reason: `could not restore ${restored?.path} from base: ${error instanceof Error ? error.message : String(error)}`,
+        });
+        continue;
+      }
+      let current = await attempt();
+      let attempts = 1;
+      // A failure or an environment error may be load; a second run decides.
+      // A timeout or a build error would only repeat.
+      if (
+        current.verdict.outcome === "fails" ||
+        current.verdict.reasonCode === "environment_error"
+      ) {
+        onProgress(`retrying ${candidate.testId}`);
+        current = await attempt();
+        attempts = 2;
+      }
+      let verdict: RunVerdict = current.verdict;
+      let control: ReplayOutcome | undefined;
+      if (verdict.outcome === "fails") {
+        // The head test on the head code: if it fails here too, the replay
+        // tree is broken and the old test's failure says nothing.
+        for (const file of files) await deps.restoreHead(file);
+        onProgress(`checking ${candidate.testId} on head`);
+        const head = await attempt();
+        control = head.verdict.outcome;
+        if (control !== "passes")
+          verdict = {
+            outcome: "not_runnable",
+            reasonCode: "replay_env_broken",
+            reason: `the head version of the test also ${control === "fails" ? "fails" : "cannot run"} in the replay tree${head.verdict.reason === undefined ? "" : ` (${head.verdict.reason})`}`,
+          };
+      }
+      const checks =
+        verdict.outcome === "fails"
+          ? compareChecks(
+              candidate.testFiles.map(
+                (file): SourcePair => ({
+                  path: file.path,
+                  ...deps.readSources(file),
+                }),
+              ),
+            )
+          : undefined;
       results.push({
         ...base,
         ...verdict,
-        exitCode: run.exitCode,
-        durationMs: run.durationMs,
-        ...(failedSteps.length > 0 ? { failedSteps } : {}),
-        ...(verdict.outcome === "passes" ? {} : { outputTail: run.output }),
+        verdict: verdictFor({
+          outcome: verdict.outcome,
+          restated: isRestated(candidate),
+          ...(checks === undefined ? {} : { checks }),
+        }),
+        exitCode: current.run.exitCode,
+        durationMs: current.run.durationMs,
+        ...(attempts > 1 ? { attempts } : {}),
+        ...(control === undefined ? {} : { control }),
+        ...(checks === undefined ? {} : { checks }),
+        ...(current.failedSteps.length > 0
+          ? { failedSteps: current.failedSteps }
+          : {}),
+        ...(verdict.outcome === "passes"
+          ? {}
+          : { outputTail: current.run.output }),
       });
     } finally {
-      for (const file of candidate.testFiles) await deps.restoreHead(file);
+      for (const file of files) await deps.restoreHead(file);
     }
   }
   return results;

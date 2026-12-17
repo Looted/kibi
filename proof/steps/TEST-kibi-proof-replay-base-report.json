@@ -7,6 +7,7 @@
       "--timeout",
       "300000",
       "./packages/cli/tests/consumer/proof-replay-base.test.ts",
+      "./packages/cli/tests/proof/replay-base-checks.test.ts",
       "./packages/cli/tests/proof/replay-base.test.ts",
       "./packages/cli/tests/proof/replay-base-run.test.ts",
       "./packages/cli/tests/proof/replay-base-worktree.test.ts",

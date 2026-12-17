@@ -206,8 +206,13 @@ export function registerProofCommand(program: Command): void {
     .description(
       "Report only: run the base revision's version of each test that verifies a firm requirement, and was edited together with the code its receipts cover, against the head code",
     )
-    .requiredOption("--base <ref>", "The revision the change starts from")
+    .option("--base <ref>", "The revision the change starts from")
     .option("--head <ref>", "The revision the change ends at (default HEAD)")
+    .option(
+      "--staged",
+      "Judge the staged change instead: base is HEAD, head is the index content",
+      false,
+    )
     .option(
       "--dry-run",
       "List the tests that would be replayed without running them",
@@ -225,8 +230,9 @@ export function registerProofCommand(program: Command): void {
     .action(
       withExitCode(
         async (options: {
-          base: string;
+          base?: string;
           head?: string;
+          staged?: boolean;
           dryRun?: boolean;
           timeout?: string;
           test?: string[];
@@ -236,8 +242,9 @@ export function registerProofCommand(program: Command): void {
             "./commands/proof-replay-base.js"
           );
           return await proofReplayBaseCommand({
-            base: options.base,
+            ...(options.base === undefined ? {} : { base: options.base }),
             ...(options.head === undefined ? {} : { head: options.head }),
+            staged: options.staged === true,
             dryRun: options.dryRun === true,
             ...(options.test === undefined ? {} : { tests: options.test }),
             ...(options.timeout === undefined

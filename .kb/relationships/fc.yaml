@@ -531,3 +531,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d76c333a4374
+  - type: assumes
+    from: SCEN-NEG-kibi-proof-replay-base-environment-or-restated-failure
+    to: FACT-kibi-proof-replay-base-environment-failure-verdict
+    created_at: 2026-12-17T15:22:33.642Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9de8f038929c
+  - type: assumes
+    from: SCEN-NEG-kibi-proof-replay-base-environment-or-restated-failure
+    to: FACT-CASE-kibi-proof-replay-base-UNCLASSIFIED-VERDICT
+    created_at: 2026-12-17T15:22:33.678Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5213460ec250
+  - type: assumes
+    from: SCEN-NEG-kibi-proof-replay-base-environment-or-restated-failure
+    to: FACT-CASE-kibi-proof-replay-base-WEAKENING-ON-RESTATED
+    created_at: 2026-12-17T15:22:33.707Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e659f71cdf43
+  - type: assumes
+    from: SCEN-NEG-kibi-proof-replay-base-environment-or-restated-failure
+    to: FACT-CASE-kibi-proof-replay-base-ENVIRONMENT-FAILURE-FAILS
+    created_at: 2026-12-17T15:22:33.727Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-17053c8b9c11
+  - type: assumes
+    from: SCEN-NEG-kibi-proof-replay-base-environment-or-restated-failure
+    to: FACT-CASE-kibi-proof-replay-base-SINGLE-RUN
+    created_at: 2026-12-17T15:22:33.749Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e6c77693ec98
+  - type: verified_by
+    from: SCEN-NEG-kibi-proof-replay-base-environment-or-restated-failure
+    to: TEST-kibi-proof-replay-base-report
+    created_at: 2026-12-17T15:27:19.152Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3313f631329c
+  - type: assumes
+    from: SCEN-NEG-kibi-proof-replay-base-environment-or-restated-failure
+    to: FACT-CASE-kibi-proof-replay-base-REPEATED-RUNS
+    created_at: 2026-12-17T15:30:42.331Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4c84bad63011

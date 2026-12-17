@@ -25,6 +25,7 @@ import {
   isCurrentFirmRequirement,
   requirementStatement,
 } from "../../public/impact/firm-edit-gate.js";
+import type { ChecksComparison } from "./replay-base-checks.js";
 
 /**
  * "Old tests on new code" for firm requirements, report only.
@@ -37,7 +38,7 @@ import {
  * code. Nothing here gates anything.
  */
 
-export const REPLAY_BASE_VERSION = "kibi.proof-replay-base.v1" as const;
+export const REPLAY_BASE_VERSION = "kibi.proof-replay-base.v2" as const;
 
 /** One path a revision range changes (a subset of a diff snapshot's inventory). */
 export type ReplayChange = Readonly<{
@@ -69,10 +70,21 @@ export type ReplayCandidate = Readonly<{
    * range left alone.
    */
   restatedRequirementIds?: readonly string[];
+  /**
+   * The requirements the test verified at base that the range closes or
+   * supersedes: the test's job changed with them.
+   */
+  retiredRequirementIds?: readonly string[];
   /** The proof integration the test's contract names. */
   integration?: string;
   /** The test source files the range changed and that exist at base. */
   testFiles: readonly ReplayFile[];
+  /**
+   * Files that define how the test runs rather than what it checks (its
+   * proof step file) and that the range changed: restored from base with the
+   * test source, but not compared for lost checks.
+   */
+  companionFiles?: readonly ReplayFile[];
   /** The freshness-scope code files (`covered_by`) the range changed. */
   codeFiles: readonly string[];
 }>;
@@ -86,16 +98,54 @@ export type ReplayReasonCode =
   | "timed_out"
   | "restore_failed"
   | "build_or_load_error"
+  | "environment_error"
+  | "replay_env_broken"
   | "run_not_passed";
 
 export type ReplayOutcome = "passes" | "fails" | "not_runnable" | "skipped";
+
+/**
+ * What a result means for a reader. `outcome` is what the old test did;
+ * `verdict` weighs that against the change:
+ *
+ * - `passes`: the old test passes on the new code.
+ * - `expected_change`: it fails, but the range adds, rewords, supersedes or
+ *   closes the requirement, so a different test is expected.
+ * - `possible_weakening`: it fails, the requirement was left alone, and the
+ *   head test has strictly fewer or looser checks. The class a gate would
+ *   block on.
+ * - `behaviour_changed`: it fails, the requirement was left alone, and the
+ *   head test keeps its checks (it was rewritten). Worth a look, not a gate.
+ * - `not_runnable`: the run says nothing about the test (environment, build,
+ *   load, timeout, broken replay tree).
+ * - `skipped`: not replayed.
+ */
+export type ReplayVerdict =
+  | "passes"
+  | "expected_change"
+  | "possible_weakening"
+  | "behaviour_changed"
+  | "not_runnable"
+  | "skipped";
+
+export const REPLAY_VERDICTS: readonly ReplayVerdict[] = [
+  "passes",
+  "expected_change",
+  "possible_weakening",
+  "behaviour_changed",
+  "not_runnable",
+  "skipped",
+];
 
 export type ReplayResult = Readonly<{
   testId: string;
   requirementIds: readonly string[];
   /** The requirements among them that the range adds or rewrites. */
   restatedRequirementIds?: readonly string[];
+  /** The requirements the test verified at base that the range retires. */
+  retiredRequirementIds?: readonly string[];
   outcome: ReplayOutcome;
+  verdict: ReplayVerdict;
   /** Why a test was skipped or could not run. */
   reasonCode?: ReplayReasonCode;
   reason?: string;
@@ -104,6 +154,12 @@ export type ReplayResult = Readonly<{
   codeFiles: readonly string[];
   exitCode?: number;
   durationMs?: number;
+  /** Runs of the old test: 2 when a failing run was retried. */
+  attempts?: number;
+  /** The head test on head code, run when the old test failed. */
+  control?: ReplayOutcome;
+  /** What comparing the test's source at base and head found (for a fail). */
+  checks?: ChecksComparison;
   /** The failing steps a per-test report named. */
   failedSteps?: readonly string[];
   /** The end of the run's output, kept for a test that fails or cannot run. */
@@ -111,6 +167,7 @@ export type ReplayResult = Readonly<{
 }>;
 
 export type ReplayCounts = Readonly<Record<ReplayOutcome, number>>;
+export type ReplayVerdictCounts = Readonly<Record<ReplayVerdict, number>>;
 
 export type ReplayReport = Readonly<{
   version: typeof REPLAY_BASE_VERSION;
@@ -123,6 +180,9 @@ export type ReplayReport = Readonly<{
   /** Of those, tests whose source changed in the range. */
   testsChanged: number;
   counts: ReplayCounts;
+  verdicts: ReplayVerdictCounts;
+  /** Wall time of selecting the tests and of replaying them. */
+  timings?: Readonly<{ planMs: number; replayMs: number }>;
   results: readonly ReplayResult[];
   /** With a dry run: the tests that would be replayed. */
   planned?: readonly ReplayCandidate[];
@@ -281,13 +341,47 @@ export function planReplayBase(input: {
     }
   }
 
-  /** Whether the range adds the requirement or rewrites its statement. */
+  const baseEntities = new Map(
+    (input.baseKnowledge ?? []).map(
+      (result) => [result.entity.id, result.entity] as const,
+    ),
+  );
+  /**
+   * Whether the range adds the requirement, rewrites its statement, or moves
+   * its status or firmness (closing or reopening it, making it firm).
+   */
   const restated = (id: string): boolean => {
     if (input.baseKnowledge === undefined) return false;
-    const before = baseStatements.get(id);
-    const now = byId.get(id) as ExtractionResult;
-    return before !== requirementStatement(now.entity);
+    const before = baseEntities.get(id);
+    const now = (byId.get(id) as ExtractionResult).entity;
+    return (
+      before === undefined ||
+      baseStatements.get(id) !== requirementStatement(now) ||
+      before.status !== now.status ||
+      before.firmness !== now.firmness
+    );
   };
+  // The tests behind each requirement at base, and the requirements that
+  // were current there and are retired or superseded now.
+  const baseLinks = indexLinks(input.baseKnowledge ?? []);
+  const retiredByTest = new Map<string, string[]>();
+  for (const [id, before] of baseEntities) {
+    const now = byId.get(id)?.entity;
+    if (before.type !== "req" || now === undefined) continue;
+    const gone =
+      (isRetiredStatus(now.status as string | undefined) &&
+        !isRetiredStatus(before.status as string | undefined)) ||
+      (supersededBy(id) !== undefined &&
+        !baseLinks
+          .to("supersedes", id)
+          .some((from) => baseEntities.get(from)?.type === "req"));
+    if (!gone) continue;
+    for (const testId of requirementTests(baseLinks, id)) {
+      const list = retiredByTest.get(testId) ?? [];
+      list.push(id);
+      retiredByTest.set(testId, list);
+    }
+  }
   const candidates: ReplayCandidate[] = [];
   const skipped: ReplayResult[] = [];
   let firmTests = 0;
@@ -331,12 +425,23 @@ export function planReplayBase(input: {
     const rewritten = requirements.filter(restated);
     const restatedField =
       rewritten.length === 0 ? {} : { restatedRequirementIds: rewritten };
+    const retired = [...new Set(retiredByTest.get(testId) ?? [])].sort();
+    const retiredField =
+      retired.length === 0 ? {} : { retiredRequirementIds: retired };
+    const companionFiles = [`proof/steps/${testId}.json`].flatMap((file) => {
+      const change = changeByPath.get(file);
+      return change === undefined || change.basePath === undefined
+        ? []
+        : [change];
+    });
     if (testFiles.length === 0) {
       skipped.push({
         testId,
         requirementIds: requirements,
         ...restatedField,
+        ...retiredField,
         outcome: "skipped",
+        verdict: "skipped",
         reasonCode: "test_added",
         reason:
           "the range adds the test's source, so there is no earlier version to replay",
@@ -350,8 +455,10 @@ export function planReplayBase(input: {
       testId,
       requirementIds: requirements,
       ...restatedField,
+      ...retiredField,
       ...(integration === undefined ? {} : { integration }),
       testFiles,
+      ...(companionFiles.length === 0 ? {} : { companionFiles }),
       codeFiles,
     });
   }
@@ -373,6 +480,34 @@ const UNRUNNABLE_OUTPUT: readonly RegExp[] = [
   /could not compile|compilation (?:failed|error)|error\[E\d+\]|undefined reference|undeclared identifier/i,
 ];
 
+/**
+ * Output of a failed run that names the environment rather than the old
+ * test's checks: a test's own timeout, a missing file or artefact, a stale
+ * build, an exhausted resource or budget, a failed package build.
+ */
+const ENVIRONMENT_OUTPUT: readonly RegExp[] = [
+  /timed? ?out after \d|exceeded timeout|test timed out|timeout of \d+ ?ms|ETIMEDOUT|ESOCKETTIMEDOUT/i,
+  /\bENOENT\b|no such file or directory|\bEACCES\b|\bENOSPC\b|\bEMFILE\b|\bEADDRINUSE\b|\bECONNREFUSED\b|\bECONNRESET\b/,
+  /out of date|\bis stale\b|stale (?:bundle|artefact|artifact|build)|run `?(?:bun|npm|pnpm|yarn) (?:run )?build/i,
+  /\bnpm (?:ERR!|error)\b|\bbun install\b.*\bfailed|lifecycle script|\bprepack\b|\bprepare\b.*\bfailed/i,
+  /budget[_ ]insufficient|out of memory|heap out of memory|\bSIGKILL\b/i,
+];
+
+/** Output that shows a check of the old test failing, not the environment. */
+const ASSERTION_OUTPUT =
+  /expect\(received\)|\bExpected:|\bReceived:|AssertionError|assertion failed|\bassert(?:ion)?\b.*\bfailed/i;
+
+/**
+ * Whether a failed run's output reads as an environment failure: it names
+ * one and shows no failing check. Output with both stays a failure.
+ */
+export function looksEnvironmental(output: string): boolean {
+  return (
+    ENVIRONMENT_OUTPUT.some((pattern) => pattern.test(output)) &&
+    !ASSERTION_OUTPUT.test(output)
+  );
+}
+
 /** Whether a failed run's output reads as "could not build or load". */
 export function looksUnrunnable(output: string): boolean {
   return UNRUNNABLE_OUTPUT.some((pattern) => pattern.test(output));
@@ -390,6 +525,19 @@ const BUILD_OR_LOAD: RunVerdict = {
   reasonCode: "build_or_load_error",
   reason: "the old test could not be built or loaded on the new code",
 };
+
+const ENVIRONMENT: RunVerdict = {
+  outcome: "not_runnable",
+  reasonCode: "environment_error",
+  reason:
+    "the run failed on the environment (timeout, missing file or artefact, build failure), not on a check",
+};
+
+/** A failed run: not runnable when the output names the environment. */
+function failure(output: string): RunVerdict {
+  if (looksUnrunnable(output)) return BUILD_OR_LOAD;
+  return looksEnvironmental(output) ? ENVIRONMENT : { outcome: "fails" };
+}
 
 /**
  * Judge one replay run. A per-test report (the `kibi.proof-test-report.v1` a
@@ -413,10 +561,7 @@ export function judgeRun(input: {
     };
   if (input.reported !== undefined) {
     if (input.reported === "passed") return { outcome: "passes" };
-    if (input.reported === "failed")
-      return looksUnrunnable(input.output)
-        ? BUILD_OR_LOAD
-        : { outcome: "fails" };
+    if (input.reported === "failed") return failure(input.output);
     return {
       outcome: "not_runnable",
       reasonCode: "run_not_passed",
@@ -424,7 +569,50 @@ export function judgeRun(input: {
     };
   }
   if (input.exitCode === 0) return { outcome: "passes" };
-  return looksUnrunnable(input.output) ? BUILD_OR_LOAD : { outcome: "fails" };
+  return failure(input.output);
+}
+
+/**
+ * What a result means: a failure on a requirement the range restated is an
+ * expected change; otherwise lost or looser checks make it a possible
+ * weakening and kept checks a changed behaviour.
+ */
+export function verdictFor(input: {
+  outcome: ReplayOutcome;
+  /** Whether the range restated every requirement the test verifies, or retired one. */
+  restated: boolean;
+  checks?: ChecksComparison;
+}): ReplayVerdict {
+  if (input.outcome !== "fails") return input.outcome;
+  if (input.restated) return "expected_change";
+  return input.checks?.weakened === true
+    ? "possible_weakening"
+    : "behaviour_changed";
+}
+
+/** Whether a failure on this requirement set is expected of the range. */
+export function isRestated(input: {
+  requirementIds: readonly string[];
+  restatedRequirementIds?: readonly string[];
+  retiredRequirementIds?: readonly string[];
+}): boolean {
+  if (input.retiredRequirementIds !== undefined) return true;
+  return (
+    input.restatedRequirementIds !== undefined &&
+    input.requirementIds.every((id) =>
+      input.restatedRequirementIds?.includes(id),
+    )
+  );
+}
+
+export function countVerdicts(
+  results: readonly ReplayResult[],
+): ReplayVerdictCounts {
+  const counts = Object.fromEntries(
+    REPLAY_VERDICTS.map((verdict) => [verdict, 0]),
+  ) as Record<ReplayVerdict, number>;
+  for (const result of results) counts[result.verdict] += 1;
+  return counts;
 }
 
 export function countOutcomes(results: readonly ReplayResult[]): ReplayCounts {
@@ -438,19 +626,25 @@ export function countOutcomes(results: readonly ReplayResult[]): ReplayCounts {
   return counts;
 }
 
-const OUTCOME_LABEL: Readonly<Record<ReplayOutcome, string>> = {
+const VERDICT_LABEL: Readonly<Record<ReplayVerdict, string>> = {
   passes: "passes",
-  fails: "FAILS",
+  expected_change: "expected change",
+  possible_weakening: "POSSIBLE WEAKENING",
+  behaviour_changed: "behaviour changed",
   not_runnable: "not runnable",
   skipped: "skipped",
 };
 
-const OUTCOME_ADVICE: Readonly<Record<ReplayOutcome, string>> = {
+const VERDICT_ADVICE: Readonly<Record<ReplayVerdict, string>> = {
   passes: "the edit weakened nothing the old test checked",
-  fails:
-    "the old test fails on the new code: possible weakening; restore the behaviour or supersede the requirement",
+  expected_change:
+    "the old test fails, and the range restates the requirement it verifies",
+  possible_weakening:
+    "the old test fails on the new code and the new test has fewer or looser checks: restore the behaviour or the checks, or supersede the requirement",
+  behaviour_changed:
+    "the old test fails on the new code and the new test keeps its checks: review that the change of behaviour is intended",
   not_runnable:
-    "the old test cannot run on the new code (for example a renamed API); review the test change",
+    "the old test cannot run on the new code (for example a renamed API, or the environment); review the test change",
   skipped: "not replayed",
 };
 
@@ -477,8 +671,13 @@ export function renderReplayBase(report: ReplayReport): string {
     );
     for (const candidate of report.planned)
       lines.push(
-        `  ${candidate.testId}  (${candidate.requirementIds.join(", ")})${candidate.restatedRequirementIds === undefined ? "" : `, restated: ${candidate.restatedRequirementIds.join(", ")}`}`,
+        `  ${candidate.testId}  (${candidate.requirementIds.join(", ")})${candidate.restatedRequirementIds === undefined ? "" : `, restated: ${candidate.restatedRequirementIds.join(", ")}`}${candidate.retiredRequirementIds === undefined ? "" : `, retired: ${candidate.retiredRequirementIds.join(", ")}`}`,
         `    old test source: ${candidate.testFiles.map((file) => file.path).join(", ")}`,
+        ...(candidate.companionFiles === undefined
+          ? []
+          : [
+              `    old step file: ${candidate.companionFiles.map((file) => file.path).join(", ")}`,
+            ]),
         `    changed code: ${candidate.codeFiles.join(", ")}`,
       );
   } else if (report.results.length === 0)
@@ -488,10 +687,18 @@ export function renderReplayBase(report: ReplayReport): string {
   for (const result of report.results) {
     lines.push(
       "",
-      `${OUTCOME_LABEL[result.outcome]}  ${result.testId}  (${result.requirementIds.join(", ")})`,
-      `  ${OUTCOME_ADVICE[result.outcome]}`,
+      `${VERDICT_LABEL[result.verdict]}  ${result.testId}  (${result.requirementIds.join(", ")})`,
+      `  ${VERDICT_ADVICE[result.verdict]}`,
     );
+    for (const line of result.checks?.evidence ?? [])
+      lines.push(`  check lost or loosened: ${line}`);
+    if (result.attempts !== undefined && result.attempts > 1)
+      lines.push(`  runs: ${result.attempts} (a failing run is retried once)`);
     if (result.reason !== undefined) lines.push(`  reason: ${result.reason}`);
+    if (result.retiredRequirementIds !== undefined)
+      lines.push(
+        `  retired in this range: ${result.retiredRequirementIds.join(", ")}`,
+      );
     if (result.restatedRequirementIds !== undefined)
       lines.push(
         `  restated in this range: ${result.restatedRequirementIds.join(", ")} (a test edited with its requirement is expected to differ)`,
@@ -511,13 +718,14 @@ export function renderReplayBase(report: ReplayReport): string {
           .map((line) => `    ${clip(line)}`),
       );
   }
-  const { counts } = report;
+  const { counts, verdicts } = report;
   if (report.planned === undefined)
     lines.push(
       "",
       `Replayed ${report.results.length}: ${counts.passes} passes, ${counts.fails} fails, ${counts.not_runnable} not runnable, ${counts.skipped} skipped.`,
+      `Verdicts: ${verdicts.passes} passes, ${verdicts.expected_change} expected change, ${verdicts.possible_weakening} possible weakening, ${verdicts.behaviour_changed} behaviour changed, ${verdicts.not_runnable} not runnable, ${verdicts.skipped} skipped.`,
     );
   else if (report.results.length > 0)
-    lines.push("", `Not replayable: ${counts.skipped} skipped.`);
+    lines.push("", `Not replayable: ${verdicts.skipped} skipped.`);
   return `${lines.join("\n")}\n`;
 }

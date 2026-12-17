@@ -13,6 +13,8 @@ export type ReplayCase = Readonly<{
   baseCode?: string;
   headCode?: string;
   integration?: "plain" | "reporting";
+  /** A new title for the requirement at head: the range rewords it. */
+  headTitle?: string;
 }>;
 
 export type ReplayRepo = Readonly<{
@@ -48,6 +50,10 @@ if (process.argv[2] === "report")
   );
 process.exit(code);
 `;
+
+function requirementDocument(name: string, title: string): string {
+  return `---\nid: REQ-${name}\ntype: req\ntitle: ${title}\nstatus: open\nfirmness: firm\n---\n${title}.\n`;
+}
 
 /**
  * A Git repository with a base and a head commit. Each case is a firm
@@ -98,7 +104,7 @@ export function makeReplayRepo(cases: readonly ReplayCase[]): ReplayRepo {
     const name = item.name;
     write(
       `.kb/requirements/REQ-${name}.md`,
-      `---\nid: REQ-${name}\ntype: req\ntitle: Rule ${name}\nstatus: open\nfirmness: firm\n---\nRule ${name}.\n`,
+      requirementDocument(name, `Rule ${name}`),
     );
     write(
       `.kb/scenarios/SCEN-${name}.md`,
@@ -125,6 +131,11 @@ export function makeReplayRepo(cases: readonly ReplayCase[]): ReplayRepo {
   git("commit", "-qm", "base");
   const base = git("rev-parse", "HEAD");
   for (const item of cases) {
+    if (item.headTitle !== undefined)
+      write(
+        `.kb/requirements/REQ-${item.name}.md`,
+        requirementDocument(item.name, item.headTitle),
+      );
     write(`tests/TEST-${item.name}.sh`, item.headTest);
     write(`src/${item.name}.txt`, item.headCode ?? "2\n");
   }

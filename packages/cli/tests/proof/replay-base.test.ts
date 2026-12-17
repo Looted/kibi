@@ -4,8 +4,13 @@ import {
   REPLAY_BASE_VERSION,
   type ReplayReport,
   countOutcomes,
+  isRestated,
   judgeRun,
+  looksEnvironmental,
   looksUnrunnable,
+  verdictFor,
+  countVerdicts,
+  type ReplayResult,
   planReplayBase,
   renderReplayBase,
 } from "../../src/operations/proof/replay-base.js";
@@ -324,6 +329,7 @@ describe("planReplayBase", () => {
         testId: "TEST-a",
         requirementIds: ["REQ-a"],
         outcome: "skipped",
+        verdict: "skipped",
         reasonCode: "test_added",
         reason:
           "the range adds the test's source, so there is no earlier version to replay",
@@ -513,6 +519,7 @@ describe("report rendering", () => {
       testId: "TEST-a",
       requirementIds: ["REQ-a"],
       outcome: "fails",
+      verdict: "behaviour_changed",
       testFiles: ["tests/a.test.ts"],
       codeFiles: ["src/a.ts"],
       failedSteps: ["step 1 failed (exit 1): bun test"],
@@ -522,6 +529,7 @@ describe("report rendering", () => {
       testId: "TEST-b",
       requirementIds: ["REQ-a", "REQ-b"],
       outcome: "not_runnable",
+      verdict: "not_runnable",
       reason: "the run timed out",
       testFiles: ["tests/b.test.ts"],
       codeFiles: ["src/b.ts"],
@@ -531,6 +539,7 @@ describe("report rendering", () => {
       testId: "TEST-c",
       requirementIds: ["REQ-c"],
       outcome: "passes",
+      verdict: "passes",
       testFiles: ["tests/c.test.ts"],
       codeFiles: ["src/c.ts"],
     },
@@ -538,6 +547,7 @@ describe("report rendering", () => {
       testId: "TEST-d",
       requirementIds: ["REQ-d"],
       outcome: "skipped",
+      verdict: "skipped",
       testFiles: ["tests/d.test.ts"],
       codeFiles: ["src/d.ts"],
     },
@@ -551,6 +561,7 @@ describe("report rendering", () => {
     firmTests: 9,
     testsChanged: 4,
     counts: countOutcomes([]),
+    verdicts: countVerdicts([]),
     results: [],
     ...over,
   });
@@ -587,14 +598,18 @@ describe("report rendering", () => {
 
   test("renders one block per result and the counts", () => {
     const text = renderReplayBase(
-      report({ results: [...results], counts: countOutcomes(results) }),
+      report({
+        results: [...results],
+        counts: countOutcomes(results),
+        verdicts: countVerdicts(results),
+      }),
     );
     expect(text).toContain("main..HEAD (report only");
     expect(text).toContain(
       "9 test(s) verify a current firm requirement; 4 changed",
     );
-    expect(text).toContain("FAILS  TEST-a  (REQ-a)");
-    expect(text).toContain("possible weakening");
+    expect(text).toContain("behaviour changed  TEST-a  (REQ-a)");
+    expect(text).toContain("keeps its checks");
     expect(text).toContain("failed step: step 1 failed (exit 1): bun test");
     expect(text).toContain("  output (end):\n    line one\n    line two");
     expect(text).toContain("not runnable  TEST-b  (REQ-a, REQ-b)");
@@ -603,6 +618,9 @@ describe("report rendering", () => {
     expect(text).toContain("skipped  TEST-d  (REQ-d)");
     expect(text).toContain(
       "Replayed 4: 1 passes, 1 fails, 1 not runnable, 1 skipped.",
+    );
+    expect(text).toContain(
+      "Verdicts: 1 passes, 0 expected change, 0 possible weakening, 1 behaviour changed, 1 not runnable, 1 skipped.",
     );
     expect(text.match(/output \(end\)/g)).toHaveLength(1);
   });
@@ -614,6 +632,7 @@ describe("report rendering", () => {
       report({
         results: [{ ...results[0], outputTail: lines.join("\n") }],
         counts: countOutcomes([results[0]]),
+        verdicts: countVerdicts([results[0]]),
       }),
     );
     expect(text).not.toContain("row 24\n");
@@ -653,8 +672,286 @@ describe("report rendering", () => {
         planned: [],
         results: [results[3]],
         counts: countOutcomes([results[3]]),
+        verdicts: countVerdicts([results[3]]),
       }),
     );
     expect(withSkipped).toContain("Not replayable: 1 skipped.");
+  });
+});
+
+describe("planReplayBase restated, retired and companion files", () => {
+  const changes = [modified("tests/a.test.ts"), modified("src/a.ts")];
+
+  test("a status or firmness move of the requirement restates it", () => {
+    for (const [head, base] of [
+      [{ status: "closed" }, { status: "open" }],
+      [{ firmness: "firm" }, { firmness: "soft" }],
+    ] as const) {
+      const plan = planReplayBase({
+        knowledge: world({ req: head }),
+        baseKnowledge: world({ req: base }),
+        changes,
+      });
+      expect(plan.candidates[0]?.restatedRequirementIds).toStrictEqual([
+        "REQ-a",
+      ]);
+    }
+  });
+
+  test("a requirement the test verified at base that the range retires is named", () => {
+    const old = (fields: Record<string, unknown>) =>
+      entity("req", "REQ-old", { ...firm, ...fields });
+    const link: Link = ["specified_by", "REQ-old", "SCEN-a"];
+    const closed = planReplayBase({
+      knowledge: world({
+        extra: [old({ status: "superseded" })],
+        links: [link],
+      }),
+      baseKnowledge: world({
+        extra: [old({ status: "active" })],
+        links: [link],
+      }),
+      changes,
+    });
+    expect(closed.candidates[0]?.retiredRequirementIds).toStrictEqual([
+      "REQ-old",
+    ]);
+    // Superseded by a new link, though the record still reads active.
+    const successor = entity("req", "REQ-new", firm);
+    const supersedes: Link = ["supersedes", "REQ-new", "REQ-old"];
+    const replaced = planReplayBase({
+      knowledge: world({
+        extra: [old({}), successor],
+        links: [link, supersedes],
+      }),
+      baseKnowledge: world({ extra: [old({})], links: [link] }),
+      changes,
+    });
+    expect(replaced.candidates[0]?.retiredRequirementIds).toStrictEqual([
+      "REQ-old",
+    ]);
+    // Already retired at base, or retired but not behind this test: no note.
+    const already = planReplayBase({
+      knowledge: world({
+        extra: [old({ status: "superseded" })],
+        links: [link],
+      }),
+      baseKnowledge: world({
+        extra: [old({ status: "superseded" })],
+        links: [link],
+      }),
+      changes,
+    });
+    expect(already.candidates[0]).not.toHaveProperty("retiredRequirementIds");
+    const unrelated = planReplayBase({
+      knowledge: world({ extra: [old({ status: "superseded" })] }),
+      baseKnowledge: world({ extra: [old({ status: "active" })] }),
+      changes,
+    });
+    expect(unrelated.candidates[0]).not.toHaveProperty("retiredRequirementIds");
+    // The same retirement already carried a successor at base: not new.
+    const known = planReplayBase({
+      knowledge: world({
+        extra: [old({}), successor],
+        links: [link, supersedes],
+      }),
+      baseKnowledge: world({
+        extra: [old({}), successor],
+        links: [link, supersedes],
+      }),
+      changes,
+    });
+    expect(known.candidates[0]).not.toHaveProperty("retiredRequirementIds");
+  });
+
+  test("a retirement is carried onto a skipped test", () => {
+    const old = entity("req", "REQ-old", { ...firm, status: "superseded" });
+    const link: Link = ["specified_by", "REQ-old", "SCEN-a"];
+    const plan = planReplayBase({
+      knowledge: world({ extra: [old], links: [link] }),
+      baseKnowledge: world({
+        extra: [entity("req", "REQ-old", firm)],
+        links: [link],
+      }),
+      changes: [{ path: "tests/a.test.ts", status: "A" }, modified("src/a.ts")],
+    });
+    expect(plan.skipped[0]?.retiredRequirementIds).toStrictEqual(["REQ-old"]);
+  });
+
+  test("a step file the range changed travels with the test", () => {
+    const plan = planReplayBase({
+      knowledge: world(),
+      changes: [...changes, modified("proof/steps/TEST-a.json")],
+    });
+    expect(plan.candidates[0]?.companionFiles).toStrictEqual([
+      {
+        path: "proof/steps/TEST-a.json",
+        basePath: "proof/steps/TEST-a.json",
+        deleted: false,
+      },
+    ]);
+    const added = planReplayBase({
+      knowledge: world(),
+      changes: [...changes, { path: "proof/steps/TEST-a.json", status: "A" }],
+    });
+    expect(added.candidates[0]).not.toHaveProperty("companionFiles");
+    expect(plan.candidates[0]?.testFiles).toHaveLength(1);
+  });
+});
+
+describe("report rendering of the verdict evidence", () => {
+  test("lists retired requirements, step files, runs and the checks lost", () => {
+    const row: ReplayResult = {
+      testId: "TEST-w",
+      requirementIds: ["REQ-w"],
+      retiredRequirementIds: ["REQ-old"],
+      outcome: "fails",
+      verdict: "possible_weakening",
+      attempts: 2,
+      checks: {
+        languages: ["javascript"],
+        baseChecks: 3,
+        headChecks: 2,
+        baseCases: 1,
+        headCases: 1,
+        weakened: true,
+        evidence: ["assertions 3 -> 2"],
+      },
+      testFiles: ["tests/w.test.ts"],
+      codeFiles: ["src/w.ts"],
+    };
+    const text = renderReplayBase({
+      version: REPLAY_BASE_VERSION,
+      base: "a",
+      head: "b",
+      baseCommit: "a".repeat(40),
+      headCommit: "b".repeat(40),
+      firmTests: 1,
+      testsChanged: 1,
+      counts: countOutcomes([row]),
+      verdicts: countVerdicts([row]),
+      results: [row],
+      planned: [
+        {
+          testId: "TEST-w",
+          requirementIds: ["REQ-w"],
+          retiredRequirementIds: ["REQ-old"],
+          testFiles: [],
+          companionFiles: [
+            {
+              path: "proof/steps/TEST-w.json",
+              basePath: "proof/steps/TEST-w.json",
+              deleted: false,
+            },
+          ],
+          codeFiles: [],
+        },
+      ],
+    });
+    expect(text).toContain("POSSIBLE WEAKENING  TEST-w  (REQ-w)");
+    expect(text).toContain("check lost or loosened: assertions 3 -> 2");
+    expect(text).toContain("runs: 2 (a failing run is retried once)");
+    expect(text).toContain("retired in this range: REQ-old");
+    expect(text).toContain("  TEST-w  (REQ-w), retired: REQ-old");
+    expect(text).toContain("old step file: proof/steps/TEST-w.json");
+  });
+});
+
+describe("verdicts", () => {
+  const checks = (weakened: boolean) => ({
+    languages: ["javascript" as const],
+    baseChecks: 2,
+    headChecks: 1,
+    baseCases: 1,
+    headCases: 1,
+    weakened,
+    evidence: [],
+  });
+
+  test("only a failure is weighed against the change", () => {
+    expect(verdictFor({ outcome: "passes", restated: true })).toBe("passes");
+    expect(verdictFor({ outcome: "not_runnable", restated: false })).toBe(
+      "not_runnable",
+    );
+    expect(verdictFor({ outcome: "skipped", restated: false })).toBe("skipped");
+  });
+
+  test("a failure is expected when restated, else weakening or a changed behaviour", () => {
+    const failing = { outcome: "fails", restated: false } as const;
+    expect(
+      verdictFor({ ...failing, restated: true, checks: checks(true) }),
+    ).toBe("expected_change");
+    expect(verdictFor({ ...failing, checks: checks(true) })).toBe(
+      "possible_weakening",
+    );
+    expect(verdictFor({ ...failing, checks: checks(false) })).toBe(
+      "behaviour_changed",
+    );
+    expect(verdictFor(failing)).toBe("behaviour_changed");
+  });
+
+  test("a test is restated when every requirement is, or one was retired", () => {
+    const base = { requirementIds: ["REQ-a", "REQ-b"] };
+    expect(isRestated(base)).toBe(false);
+    expect(isRestated({ ...base, restatedRequirementIds: ["REQ-a"] })).toBe(
+      false,
+    );
+    expect(
+      isRestated({ ...base, restatedRequirementIds: ["REQ-a", "REQ-b"] }),
+    ).toBe(true);
+    expect(isRestated({ ...base, retiredRequirementIds: ["REQ-o"] })).toBe(
+      true,
+    );
+  });
+
+  test("counts each verdict", () => {
+    const row = (verdict: ReplayResult["verdict"]) =>
+      ({ verdict }) as ReplayResult;
+    expect(
+      countVerdicts([row("passes"), row("passes"), row("expected_change")]),
+    ).toStrictEqual({
+      passes: 2,
+      expected_change: 1,
+      possible_weakening: 0,
+      behaviour_changed: 0,
+      not_runnable: 0,
+      skipped: 0,
+    });
+  });
+});
+
+describe("environment failures", () => {
+  test("names the environment when no check failed", () => {
+    for (const output of [
+      'error: Test "x" timed out after 5000ms',
+      "Error: ENOENT: no such file or directory, open 'dist/x.js'",
+      "bin/hook-runner.mjs is out of date",
+      "npm error code 1",
+      "CampaignArtifactError target_budget_insufficient_before_canary",
+    ])
+      expect(looksEnvironmental(output)).toBe(true);
+    expect(looksEnvironmental("1 fail")).toBe(false);
+  });
+
+  test("a failing check keeps the failure even beside a timeout", () => {
+    expect(
+      looksEnvironmental(
+        "error: expect(received).toBe(expected)\nExpected: 1\nReceived: 2\ntimed out after 5000ms",
+      ),
+    ).toBe(false);
+  });
+
+  test("judges an environment failure not runnable, with or without a report", () => {
+    const output = "Error: ENOENT: no such file or directory";
+    expect(judgeRun({ exitCode: 1, output })).toMatchObject({
+      outcome: "not_runnable",
+      reasonCode: "environment_error",
+    });
+    expect(judgeRun({ exitCode: 1, reported: "failed", output })).toMatchObject(
+      { reasonCode: "environment_error" },
+    );
+    expect(judgeRun({ exitCode: 1, output: "1 fail" })).toStrictEqual({
+      outcome: "fails",
+    });
   });
 });

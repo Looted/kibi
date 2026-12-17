@@ -58291,6 +58291,8 @@ symbols:
         target: TEST-kibi-proof-replay-base-report
       - type: implements
         target: REQ-kibi-proof-replay-base-report
+      - type: implements
+        target: REQ-kibi-proof-replay-base-verdicts
   - id: SYM-replay-base-worktree-create-replay-worktree
     title: createReplayWorktree
     sourceFile: packages/cli/src/operations/proof/replay-base-worktree.ts
@@ -58317,3 +58319,29 @@ symbols:
         target: TEST-kibi-proof-replay-base-report
       - type: implements
         target: REQ-kibi-proof-replay-base-report
+  - id: SYM-replay-base-verdict-for
+    title: verdictFor
+    sourceFile: packages/cli/src/operations/proof/replay-base.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:21:16.087Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-proof-replay-base-report
+      - type: implements
+        target: REQ-kibi-proof-replay-base-verdicts
+  - id: SYM-replay-base-checks-compare-checks
+    title: compareChecks
+    sourceFile: packages/cli/src/operations/proof/replay-base-checks.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:21:18.276Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-proof-replay-base-report
+      - type: implements
+        target: REQ-kibi-proof-replay-base-verdicts

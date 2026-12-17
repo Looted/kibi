@@ -496,3 +496,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-94005c142f63
+  - type: implements
+    from: SYM-replay-base-run-replay-candidates
+    to: REQ-kibi-proof-replay-base-verdicts
+    created_at: 2026-12-17T15:21:21.619Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8070d7827825

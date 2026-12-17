@@ -25,11 +25,15 @@ import {
   type ReplayReport,
   type ReplayResult,
   countOutcomes,
+  countVerdicts,
   planReplayBase,
   renderReplayBase,
 } from "../operations/proof/replay-base.js";
 import { loadProofIntegrations } from "../proof/integrations.js";
-import { captureDiffSnapshot } from "../traceability/git-change-snapshot.js";
+import {
+  captureDiffSnapshot,
+  captureStagedSnapshot,
+} from "../traceability/git-change-snapshot.js";
 import { readSnapshotKnowledge } from "../traceability/snapshot-knowledge.js";
 import { refuseWithoutGit } from "../vcs/git-boundary.js";
 
@@ -37,8 +41,14 @@ import { refuseWithoutGit } from "../vcs/git-boundary.js";
 export const DEFAULT_REPLAY_TIMEOUT_MINUTES = 30;
 
 export type ProofReplayBaseOptions = Readonly<{
-  base: string;
+  /** The revision the change starts from; with `staged`, HEAD is the base. */
+  base?: string;
   head?: string;
+  /**
+   * Judge the staged change: base is HEAD and head is the index content,
+   * replayed in a temporary worktree with the staged tree checked out.
+   */
+  staged?: boolean;
   json?: boolean;
   /** Plan only: list the tests that would be replayed without running them. */
   dryRun?: boolean;
@@ -70,6 +80,36 @@ function resolveCommit(root: string, ref: string): string {
   } catch {
     throw new Error(`proof replay-base: '${ref}' is not a commit`);
   }
+}
+
+/**
+ * A commit object holding the index tree on top of HEAD, so the replay can
+ * check the staged content out like any revision. It is written to the object
+ * database only: no ref, index or working tree changes.
+ */
+function stagedCommit(root: string, parent: string): string {
+  const run = (args: string[]): string =>
+    execFileSync("git", args, {
+      cwd: root,
+      stdio: ["ignore", "pipe", "pipe"],
+      env: {
+        ...process.env,
+        GIT_AUTHOR_NAME: "kibi",
+        GIT_AUTHOR_EMAIL: "kibi@localhost",
+        GIT_COMMITTER_NAME: "kibi",
+        GIT_COMMITTER_EMAIL: "kibi@localhost",
+      },
+    })
+      .toString()
+      .trim();
+  return run([
+    "commit-tree",
+    run(["write-tree"]),
+    "-p",
+    parent,
+    "-m",
+    "staged",
+  ]);
 }
 
 /**
@@ -112,10 +152,23 @@ export async function proofReplayBaseCommand(
     "kibi proof replay-base",
   );
   if (refusal !== null) return refusal;
-  const head = options.head ?? "HEAD";
-  const baseCommit = resolveCommit(root, options.base);
-  const headCommit = resolveCommit(root, head);
-  const snapshot = captureDiffSnapshot(root, baseCommit, headCommit);
+  const staged = options.staged === true;
+  if (staged && (options.base !== undefined || options.head !== undefined))
+    throw new Error(
+      "proof replay-base: --staged judges the index against HEAD; do not combine it with --base or --head",
+    );
+  if (!staged && options.base === undefined)
+    throw new Error("proof replay-base: pass --base <ref> or --staged");
+  const planStarted = Date.now();
+  const base = staged ? "HEAD" : (options.base as string);
+  const head = staged ? "index" : (options.head ?? "HEAD");
+  const baseCommit = resolveCommit(root, base);
+  const headCommit = staged
+    ? stagedCommit(root, baseCommit)
+    : resolveCommit(root, head);
+  const snapshot = staged
+    ? captureStagedSnapshot(root)
+    : captureDiffSnapshot(root, baseCommit, headCommit);
   const planned = planReplayBase({
     knowledge: readSnapshotKnowledge(
       snapshot.readGit,
@@ -139,6 +192,8 @@ export async function proofReplayBaseCommand(
           ),
         };
 
+  const planMs = Date.now() - planStarted;
+  const replayStarted = Date.now();
   let results: ReplayResult[];
   if (options.dryRun === true || plan.candidates.length === 0) {
     results = [...plan.skipped];
@@ -169,6 +224,7 @@ export async function proofReplayBaseCommand(
           integrations: loadProofIntegrations(worktree.directory),
           restoreBase: worktree.restoreBase,
           restoreHead: worktree.restoreHead,
+          readSources: worktree.readSources,
           run: worktree.run,
         },
         (message) => process.stderr.write(`proof replay-base: ${message}\n`),
@@ -183,13 +239,15 @@ export async function proofReplayBaseCommand(
   results.sort((a, b) => (a.testId < b.testId ? -1 : 1));
   const report: ReplayReport = {
     version: REPLAY_BASE_VERSION,
-    base: options.base,
+    base,
     head,
     baseCommit,
     headCommit,
     firmTests: plan.firmTests,
     testsChanged: plan.testsChanged,
     counts: countOutcomes(results),
+    verdicts: countVerdicts(results),
+    timings: { planMs, replayMs: Date.now() - replayStarted },
     results,
     ...(options.dryRun === true ? { planned: plan.candidates } : {}),
   };

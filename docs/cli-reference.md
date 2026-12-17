@@ -496,32 +496,68 @@ symbol linked `covered_by` it changed too), then runs the test **as it was at
 integration and per-test report `kibi prove` uses, in a temporary Git worktree
 of head. The workspace is never written to and no receipt is recorded.
 
-Each test is classified:
+Each test gets an `outcome` (what the old test did) and a `verdict` (what that
+means for a reader, given the change and the test's checks):
 
-| Outcome | Meaning |
+| Verdict | Meaning |
 |---|---|
-| `passes` | The edit weakened nothing the old test checked. |
-| `fails` | The old test fails on the new code: possible weakening. The honest exits are restoring the behaviour or superseding the requirement. |
-| `not_runnable` | The old test cannot be built or loaded on the new code (a renamed module or API), timed out, or could not be restored: needs review, not a failure. |
+| `passes` | The old test passes on the new code: the edit weakened nothing it checked. |
+| `expected_change` | The old test fails, but the range adds, rewords, supersedes or closes a requirement the test verifies (every requirement the test verifies is restated, or one it verified at `<base>` is retired). A test edited with its rule is expected to differ. |
+| `possible_weakening` | The old test fails, the range left the requirements alone, **and** the head test has strictly fewer or looser checks than the base test. This is the class a gate could block on. The honest exits are restoring the behaviour or the checks, or superseding the requirement. |
+| `behaviour_changed` | The old test fails, the requirements were left alone, and the head test keeps its checks (it was rewritten, for example to expect a new string). Worth a look; not the gate class. |
+| `not_runnable` | The run says nothing about the test, with a `reasonCode`: `build_or_load_error` (a renamed module or API), `environment_error` (a test's own timeout, a missing file or artefact, a stale build, a failed package build, an exhausted budget), `timed_out`, `restore_failed`, or `replay_env_broken` (the head version of the test also fails in the same replay tree). |
 | `skipped` | Not replayed, with a `reasonCode`: `test_added` (the range adds the test's source, so there is no earlier version), `no_proof_contract`, `integration_not_configured`, or `producer_unsupported` (only `command` integrations are replayed). |
 
-A test whose requirement the same range adds or rewrites (its statement
-differs from the one at `<base>`) is marked `restatedRequirementIds`: a test
-edited together with the rule it verifies is expected to differ from its base
-version, so a `fails` there says less than one on a requirement the range left
-alone.
+`outcome` keeps the raw four classes (`passes`, `fails`, `not_runnable`,
+`skipped`); an `expected_change`, `possible_weakening` or `behaviour_changed`
+verdict all have the outcome `fails`.
+
+A failing replay is **retried once** before it is classified (`attempts: 2`; a
+timeout or a build error is not retried, it would only repeat). If it still
+fails, the **head** version of the test is run on the head code in the same
+replay tree as a control (`control`): if that fails too, the replay tree is
+broken and the result is `not_runnable` with `replay_env_broken`, never a fail.
+When a test's proof step file (`proof/steps/<TEST-id>.json`) changed in the
+range it is restored from `<base>` together with the test source, so the base
+command runs.
+
+**Lost or loosened checks.** For a failing test the command compares the test
+source at `<base>` and at `<head>` (`checks` in the JSON, one line of
+`evidence` per sign). It reads source text, not behaviour, and counts as
+weakening: fewer assertions or test cases, a named case with fewer assertions,
+more skip/only/todo markers, more trivially true assertions (`toBeDefined`,
+`toBeTruthy`, `is not None`, ...), a widened upper bound or a lowered lower
+bound (`toBeLessThan(4500)` to `5500`). A rewrite that keeps the counts and the
+strength is not. Language coverage is a small table in
+`replay-base-checks.ts`: **JavaScript and TypeScript** (bun, vitest, jest,
+node:test; `.js .mjs .cjs .jsx .ts .tsx`), **Python** (pytest, unittest), and a
+**generic fallback** for any other file that counts assert-like calls
+(`assert*`, `expect*`, `check*`, Go `t.Error`, shell `grep -q`/`test`/`[ ]`) and
+skip markers; the generic fallback has no case, bound or trivially-true
+evidence. A check moved into a helper or a loop reads as lost, so the verdict
+is evidence for a reviewer, not proof.
 
 The exit code is 0 whatever the results. `--json` emits
-`kibi.proof-replay-base.v1`: the counts and one entry per test with its
-requirements, test files, changed code, outcome, reason, and (for a test that
-did not pass) the end of the run's output.
+`kibi.proof-replay-base.v2`: the outcome and verdict counts and one entry per
+test with its requirements (`restatedRequirementIds`, `retiredRequirementIds`),
+test files, changed code, outcome, verdict, reason, `attempts`, `control`,
+`checks`, and (for a test that did not pass) the end of the run's output.
 
 ```bash
 kibi proof replay-base --base origin/develop             # head defaults to HEAD
 kibi proof replay-base --base origin/develop --head my-branch --json
 kibi proof replay-base --base origin/develop --dry-run   # list, do not run
+kibi proof replay-base --staged                          # the staged change against HEAD
 kibi proof replay-base --base origin/develop --test TEST-checkout-rounding --timeout 10
 ```
+
+`--staged` judges the change about to be committed: base is `HEAD`, head is the
+index content (written as an unreferenced commit object, so no ref, index or
+working tree changes) and the old tests run in a temporary worktree with the
+staged tree checked out. It cannot be combined with `--base` or `--head`. The
+JSON `timings` (`planMs`, `replayMs`) separate selecting the tests from
+replaying them: selection reads Git objects only and is cheap, so `--dry-run`
+(or `--staged --dry-run`) is the part that fits a commit gate.
 
 Run it with head checked out and built: dependencies and build output are
 taken from the workspace's ignored directories (`node_modules`, `dist`, ...),

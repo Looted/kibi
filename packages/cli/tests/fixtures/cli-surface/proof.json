@@ -176,12 +176,18 @@
             "flags": "--base <ref>",
             "description": "The revision the change starts from",
             "default": null,
-            "mandatory": true
+            "mandatory": false
           },
           {
             "flags": "--head <ref>",
             "description": "The revision the change ends at (default HEAD)",
             "default": null,
+            "mandatory": false
+          },
+          {
+            "flags": "--staged",
+            "description": "Judge the staged change instead: base is HEAD, head is the index content",
+            "default": false,
             "mandatory": false
           },
           {

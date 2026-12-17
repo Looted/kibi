@@ -58,6 +58,7 @@ export type ReplayWorktree = Readonly<{
   directory: string;
   restoreBase: ReplayRunDeps["restoreBase"];
   restoreHead: ReplayRunDeps["restoreHead"];
+  readSources: ReplayRunDeps["readSources"];
   run: ReplayRunDeps["run"];
   /** Remove the temporary tree. */
   dispose(): void;
@@ -152,6 +153,20 @@ export function createReplayWorktree(input: {
     }
     git(directory, ["checkout", input.headCommit, "--", file.path]);
   };
+  const show = (commit: string, file: string | undefined): string => {
+    if (file === undefined) return "";
+    try {
+      return git(input.workspaceRoot, ["show", `${commit}:${file}`]).toString(
+        "utf8",
+      );
+    } catch {
+      return "";
+    }
+  };
+  const readSources: ReplayRunDeps["readSources"] = (file) => ({
+    base: show(input.baseCommit, file.basePath),
+    head: file.deleted ? "" : show(input.headCommit, file.path),
+  });
   let active: { stop(): void } | undefined;
   const run: ReplayRunDeps["run"] = async ({
     integration,
@@ -172,7 +187,15 @@ export function createReplayWorktree(input: {
     active?.stop();
     dispose();
   };
-  return { directory, restoreBase, restoreHead, run, dispose, stop };
+  return {
+    directory,
+    restoreBase,
+    restoreHead,
+    readSources,
+    run,
+    dispose,
+    stop,
+  };
 }
 
 /**

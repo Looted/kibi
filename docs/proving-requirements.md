@@ -1541,8 +1541,12 @@ change edits both a test that verifies a firm requirement and the code in that
 requirement's scope, `kibi prove` re-runs the edited test, it passes, and the
 requirement is `tested` again. `kibi proof replay-base --base <ref>` reports
 those tests and runs each one's version from `<ref>` against the new code
-(`passes`, `fails`, `not_runnable` or `skipped`). It is report only and never
-changes an exit code or a receipt; see the
+(`passes`, `fails`, `not_runnable` or `skipped`) and gives each result a
+verdict: `expected_change` when the range restates the requirement,
+`possible_weakening` when the old test fails and the new test has fewer or
+looser checks, `behaviour_changed` when it was only rewritten, and
+`not_runnable` for environment failures. It is report only and never changes
+an exit code or a receipt; see the
 [CLI reference](cli-reference.md#kibi-proof-replay-base---base-ref).
 
 ## Receipt history compaction

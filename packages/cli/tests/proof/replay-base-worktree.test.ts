@@ -79,6 +79,29 @@ describe("createReplayWorktree", () => {
     );
   });
 
+  test("reads a file's source at base and head, empty where it is absent", () => {
+    const tree = open(one());
+    const file = {
+      path: "tests/TEST-a.sh",
+      basePath: "tests/TEST-a.sh",
+      deleted: false,
+    };
+    expect(tree.readSources(file)).toStrictEqual({
+      base: "grep -q 1 src/a.txt\n",
+      head: "true\n",
+    });
+    expect(tree.readSources({ ...file, deleted: true }).head).toBe("");
+    expect(
+      tree.readSources({ path: "tests/TEST-a.sh", deleted: false }),
+    ).toStrictEqual({ base: "", head: "true\n" });
+    expect(
+      tree.readSources({ ...file, path: "gone.sh", basePath: "gone.sh" }),
+    ).toStrictEqual({
+      base: "",
+      head: "",
+    });
+  });
+
   test("a deleted test file is removed again after the replay", () => {
     const made = one();
     made.git("rm", "-q", "tests/TEST-a.sh");

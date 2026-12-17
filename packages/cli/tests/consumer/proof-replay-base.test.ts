@@ -23,6 +23,7 @@ afterEach(() => {
 type Row = {
   testId: string;
   outcome: string;
+  verdict: string;
   reasonCode?: string;
   exitCode?: number;
 };
@@ -75,7 +76,7 @@ describe("kibi proof replay-base", () => {
     const run = replay(repo, "--json");
     expect(run.status).toBe(0);
     const report = JSON.parse(run.stdout) as Report;
-    expect(report.version).toBe("kibi.proof-replay-base.v1");
+    expect(report.version).toBe("kibi.proof-replay-base.v2");
     const outcome = Object.fromEntries(
       report.results.map((row) => [row.testId, row.outcome]),
     );
@@ -87,6 +88,15 @@ describe("kibi proof replay-base", () => {
     expect(
       report.results.find((row) => row.testId === "TEST-renamed")?.reasonCode,
     ).toBe("build_or_load_error");
+    expect(
+      Object.fromEntries(
+        report.results.map((row) => [row.testId, row.verdict]),
+      ),
+    ).toStrictEqual({
+      "TEST-kept": "passes",
+      "TEST-renamed": "not_runnable",
+      "TEST-weakened": "possible_weakening",
+    });
   });
 
   test("a weakened test fails on the new code and the command still exits zero", () => {
@@ -94,7 +104,8 @@ describe("kibi proof replay-base", () => {
     const before = repo.git("status", "--porcelain", "--ignored");
     const run = replay(repo);
     expect(run.status).toBe(0);
-    expect(run.stdout).toContain("FAILS  TEST-weakened");
+    expect(run.stdout).toContain("POSSIBLE WEAKENING  TEST-weakened");
+    expect(run.stdout).toContain("assertions 1 -> 0");
     expect(run.stdout).toContain(
       "Replayed 3: 1 passes, 1 fails, 1 not runnable",
     );
@@ -116,5 +127,33 @@ describe("kibi proof replay-base", () => {
       "TEST-weakened",
     ]);
     expect(report.results).toStrictEqual([]);
+  });
+
+  test("--staged replays the staged change against HEAD", () => {
+    const repo = makeRepo();
+    repo.git("reset", "--soft", repo.base);
+    const run = spawnSync(
+      "node",
+      [KIBI_CLI, "proof", "replay-base", "--staged", "--json"],
+      {
+        cwd: repo.root,
+        encoding: "utf8",
+        timeout: 120_000,
+        env: { ...process.env, KIBI_TELEMETRY: "0" },
+      },
+    );
+    expect(run.status).toBe(0);
+    const report = JSON.parse(run.stdout) as Report & { head: string };
+    expect(report.head).toBe("index");
+    expect(
+      Object.fromEntries(
+        report.results.map((row) => [row.testId, row.verdict]),
+      ),
+    ).toStrictEqual({
+      "TEST-kept": "passes",
+      "TEST-renamed": "not_runnable",
+      "TEST-weakened": "possible_weakening",
+    });
+    expect(repo.git("rev-parse", "HEAD")).toBe(repo.base);
   });
 });
