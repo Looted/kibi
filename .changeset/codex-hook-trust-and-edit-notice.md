@@ -1,5 +1,7 @@
 ---
 "@getkibi/codex": patch
+"@getkibi/agent-core": patch
+"@getkibi/cursor": patch
 ---
 
 <!-- release: fix -->
