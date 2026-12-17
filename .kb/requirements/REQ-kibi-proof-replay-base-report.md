@@ -59,6 +59,7 @@ logic_claims:
 id: REQ-kibi-proof-replay-base-report
 type: req
 rationale: Proof freshness re-runs an edited test after a change to both the test and the code it covers, so a weakened test passes and the requirement is tested again while nothing compares the test with its earlier version. The report measures how often that happens on Kibi's own history before any gate.
+required_evidence: tested
 ---
 Kibi proof replay-base must report, for each test that verifies a current firm requirement and whose source changed in a revision range together with the code its receipts cover, whether that test as it was at the base revision passes against the code at the head revision. The report must classify each test as passes, fails, not runnable or skipped. The command must exit zero whatever the outcomes. The command must not write proof receipts or change a requirement's status.
 
