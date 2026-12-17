@@ -12,7 +12,8 @@ semantic_clauses:
 rationale: A Kibi release that predates schema 22 rejects a receipt that carries case_witnesses and quarantines its test, and only kibi migrate says the schema is newer, so the upgrade note must tell a mixed-version team to upgrade together.
 origin:
   kind: agent
-  ref: 'Maintainer decision relayed in the session task, 2026-12-17, approving schema 22, which lets a proof receipt record the inputs its test observed: keep case_witnesses on the receipt and bump the KB schema as a hard rollout, so an older Kibi that meets a schema 22 knowledge base is asked to upgrade, and a newer Kibi migrates a schema 21 one.'
+  ref: 'Maintainer decision, 2026-12-17: keep case_witnesses on the proof receipt and bump the KB schema rather than store them in a separate file ("I''d rather upgrade if it means consistency"). Maintainer decision, 2026-12-17, approving this requirement as written: "Approve as is".'
+  approved_by: maintainer
   recorded_at: '2026-12-17T18:38:06.847Z'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
@@ -40,4 +41,4 @@ Released Kibi validates a proof receipt with additionalProperties false, so a te
 
 ## Source
 
-> Maintainer decision relayed in the session task, 2026-12-17, approving schema 22, which lets a proof receipt record the inputs its test observed: keep case_witnesses on the receipt and bump the KB schema as a hard rollout, so an older Kibi that meets a schema 22 knowledge base is asked to upgrade, and a newer Kibi migrates a schema 21 one.
+> Maintainer decision, 2026-12-17: keep case_witnesses on the proof receipt and bump the KB schema rather than store them in a separate file ("I'd rather upgrade if it means consistency"). Maintainer decision, 2026-12-17, approving this requirement as written: "Approve as is".
