@@ -58430,3 +58430,39 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-17T18:32:57.601Z
+  - id: SYM-codec-parse-prolog-value
+    title: parsePrologValue
+    sourceFile: packages/cli/src/prolog/codec.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T21:14:14.581Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-read-back-typed-string-literal
+      - type: implements
+        target: REQ-kibi-read-back-typed-string-literal
+  - id: SYM-test-kibi-read-back-typed-string-literal
+    title: route
+    status: active
+    sourceFile: packages/cli/tests/commands/upsert-keeps-omitted-properties.test.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T21:15:39.539Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-read-back-typed-string-literal
+  - id: SYM-codec-typed-literal-from-parts
+    title: typedLiteralFromParts
+    sourceFile: packages/cli/src/prolog/codec.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T21:21:23.583Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-read-back-typed-string-literal
+      - type: implements
+        target: REQ-kibi-read-back-typed-string-literal

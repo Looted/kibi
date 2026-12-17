@@ -1,0 +1,7 @@
+{
+  "test_id": "TEST-kibi-read-back-typed-string-literal",
+  "steps": [
+    ["bun", "test", "--timeout", "600000", "./packages/cli/tests/commands/upsert-keeps-omitted-properties.test.ts"],
+    ["bun", "test", "./packages/cli/tests/prolog/codec.test.ts"]
+  ]
+}
