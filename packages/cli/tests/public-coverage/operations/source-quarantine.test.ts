@@ -105,7 +105,13 @@ async function search(root: string, query: string) {
   } as unknown as OperationContext);
   return result.structuredContent as unknown as {
     notes?: string[];
-    meta?: { staleReasons: Array<{ code: string; path: string }> };
+    meta?: {
+      staleReasons: Array<{
+        code: string;
+        path: string;
+        entityIds?: string[];
+      }>;
+    };
     results: Array<{ entity: { id: string } }>;
   };
 }
