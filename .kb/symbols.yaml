@@ -12031,8 +12031,6 @@ symbols:
       - type: covered_by
         target: TEST-kibi-conservative-requirement-proof
       - type: implements
-        target: REQ-kibi-case-witness-report
-      - type: implements
         target: REQ-kibi-claim-mutant-report
       - type: implements
         target: REQ-kibi-proof-outcome-and-repair-guidance
@@ -36468,8 +36466,6 @@ symbols:
       - type: covered_by
         target: TEST-kibi-happy-path-gap
       - type: implements
-        target: REQ-kibi-case-witness-report
-      - type: implements
         target: REQ-kibi-happy-path-gap
   - id: SYM-test-capability-search-hints-v1
     title: search-hints.test.ts
@@ -58287,19 +58283,6 @@ symbols:
         target: TEST-kibi-case-witness-report
       - type: implements
         target: REQ-kibi-case-witness-report
-  - id: SYM-prove-read-case-witness-dir
-    title: readCaseWitnessDir
-    status: active
-    sourceFile: packages/cli/src/commands/prove.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-17T15:53:35.487Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-case-witness-report
-      - type: implements
-        target: REQ-kibi-case-witness-report
   - id: SYM-prove-attach-case-witnesses
     title: attachCaseWitnesses
     status: active
@@ -58308,45 +58291,6 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-17T15:53:38.994Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-case-witness-report
-      - type: implements
-        target: REQ-kibi-case-witness-report
-  - id: SYM-core-observation-witnesses-case
-    title: observation_witnesses_case
-    status: active
-    sourceFile: packages/core/src/cases.pl
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-17T15:53:42.398Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-case-witness-report
-      - type: implements
-        target: REQ-kibi-case-witness-report
-  - id: SYM-core-observation-contradicts-case
-    title: observation_contradicts_case
-    status: active
-    sourceFile: packages/core/src/cases.pl
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-17T15:53:45.985Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-case-witness-report
-      - type: implements
-        target: REQ-kibi-case-witness-report
-  - id: SYM-core-mutant-witnessed-by
-    title: mutant_witnessed_by
-    status: active
-    sourceFile: packages/core/src/claim_mutants.pl
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-17T15:53:49.463Z
     relationships:
       - type: covered_by
         target: TEST-kibi-case-witness-report

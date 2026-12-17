@@ -1,6 +1,10 @@
 ---
 "@getkibi/core": patch
 "@getkibi/cli": minor
+"@getkibi/runtime": patch
+"@getkibi/opencode": patch
+"@getkibi/codex": patch
+"@getkibi/cursor": patch
 ---
 
 <!-- release: new -->

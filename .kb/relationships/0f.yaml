@@ -391,17 +391,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-072dd9b01078
-  - type: implements
-    from: SYM-core-observation-witnesses-case
-    to: REQ-kibi-case-witness-report
-    created_at: 2026-12-17T15:53:43.564Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-b0e50dfa381f
-  - type: covered_by
-    from: SYM-core-observation-witnesses-case
-    to: TEST-kibi-case-witness-report
-    created_at: 2026-12-17T15:53:43.587Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-d2f1217af5e6
