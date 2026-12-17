@@ -433,3 +433,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-48a8d125a66d
+  - type: assumes
+    from: SCEN-kibi-proof-replay-base-report
+    to: FACT-PRED-kibi-proof-replay-base-exit-zero
+    created_at: 2026-12-17T11:18:12.118Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8d0fbb787412
+  - type: assumes
+    from: SCEN-kibi-proof-replay-base-report
+    to: FACT-PRED-kibi-proof-replay-base-report-only
+    created_at: 2026-12-17T11:19:36.878Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0eb3a580e93a
+  - type: assumes
+    from: SCEN-kibi-proof-replay-base-report
+    to: FACT-kibi-proof-replay-base-test-outcome-classes
+    created_at: 2026-12-17T11:20:58.598Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cc2604aa61d7
+  - type: assumes
+    from: SCEN-kibi-proof-replay-base-report
+    to: FACT-kibi-proof-replay-base-reported-test-selection
+    created_at: 2026-12-17T11:20:58.636Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-258020a5eb82

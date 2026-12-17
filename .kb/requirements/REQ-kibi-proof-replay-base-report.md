@@ -18,7 +18,7 @@ semantic_inventory:
   - claim_key: CLAIM-E3F2CEA0DD5CCD19
     claim_text: Kibi proof replay-base must report, for each test that verifies a current firm requirement and whose source changed in a revision range together with the code its receipts cover, whether that test as it was at the base revision passes against the code at the head revision
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 272
@@ -27,7 +27,7 @@ semantic_inventory:
   - claim_key: CLAIM-669ED6C19ABA4D5A
     claim_text: The report must classify each test as passes, fails, not runnable or skipped
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 274
       end: 350
@@ -36,7 +36,7 @@ semantic_inventory:
   - claim_key: CLAIM-3BF0FAB1B937E292
     claim_text: The command must exit zero whatever the outcomes
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 352
       end: 400
@@ -45,7 +45,7 @@ semantic_inventory:
   - claim_key: CLAIM-40374415FD0A75AD
     claim_text: The command must not write proof receipts or change a requirement's status
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 402
       end: 476

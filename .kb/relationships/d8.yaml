@@ -629,3 +629,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a8fc04c3c4a3
+  - type: assumes
+    from: SCEN-NEG-kibi-proof-replay-base-weakened-test
+    to: FACT-NEG-kibi-proof-replay-base-weakened-test
+    created_at: 2026-12-17T11:18:13.737Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-03e626de9275
+  - type: assumes
+    from: SCEN-NEG-kibi-proof-replay-base-weakened-test
+    to: FACT-NEG-kibi-proof-replay-base-report-only
+    created_at: 2026-12-17T11:19:35.069Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cc99a28b1b44
+  - type: assumes
+    from: SCEN-NEG-kibi-proof-replay-base-weakened-test
+    to: FACT-CASE-kibi-proof-replay-base-UNCLASSIFIED-OUTCOME
+    created_at: 2026-12-17T11:21:00.111Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-70640cd64325
+  - type: assumes
+    from: SCEN-NEG-kibi-proof-replay-base-weakened-test
+    to: FACT-CASE-kibi-proof-replay-base-UNSELECTED-TEST
+    created_at: 2026-12-17T11:21:00.163Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-267b87660f04
