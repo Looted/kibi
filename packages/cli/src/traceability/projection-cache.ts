@@ -1,11 +1,14 @@
 import { createHash } from "node:crypto";
 import {
-  existsSync,
+  lstatSync,
+  mkdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import {
   coreSourcesDirectory,
@@ -95,20 +98,20 @@ export function resetProjectionCacheKeyForTests(): void {
   currentKey = undefined;
 }
 
-/** The files of a cache in `storeDir`. */
-export function projectionCachePaths(storeDir: string): {
+/** The files of a cache in `cacheDir`. */
+export function projectionCachePaths(cacheDir: string): {
   manifest: string;
   snapshot: string;
 } {
   return {
-    manifest: path.join(storeDir, PROJECTION_CACHE_MANIFEST_FILE),
-    snapshot: path.join(storeDir, PROJECTION_CACHE_SNAPSHOT_FILE),
+    manifest: path.join(cacheDir, PROJECTION_CACHE_MANIFEST_FILE),
+    snapshot: path.join(cacheDir, PROJECTION_CACHE_SNAPSHOT_FILE),
   };
 }
 
 /** Where a snapshot is written before it replaces the cache's. */
-export function projectionSnapshotTemporary(storeDir: string): string {
-  return `${projectionCachePaths(storeDir).snapshot}.${process.pid}.tmp`;
+export function projectionSnapshotTemporary(cacheDir: string): string {
+  return `${projectionCachePaths(cacheDir).snapshot}.${process.pid}.tmp`;
 }
 
 function sha256(bytes: Uint8Array): string {
@@ -150,17 +153,17 @@ export type ProjectionCache = {
 };
 
 /**
- * The cache in `storeDir` when it was written for `key` and its snapshot is
+ * The cache in `cacheDir` when it was written for `key` and its snapshot is
  * the one its manifest names, else undefined: a missing, truncated, torn or
  * foreign file is no cache. The snapshot's digest is what ties the two files
  * together, since two runs may replace them at once; the bytes are returned
  * so the snapshot that is loaded is the one that was checked.
  */
 export function readProjectionCache(
-  storeDir: string,
+  cacheDir: string,
   key: string,
 ): ProjectionCache | undefined {
-  const paths = projectionCachePaths(storeDir);
+  const paths = projectionCachePaths(cacheDir);
   try {
     const parsed: unknown = JSON.parse(readFileSync(paths.manifest, "utf8"));
     if (!isManifest(parsed) || parsed.key !== key) return undefined;
@@ -183,18 +186,18 @@ export function discardProjectionFile(file: string): void {
 }
 
 /**
- * Replace the cache in `storeDir` with the snapshot at `temporary` and the
+ * Replace the cache in `cacheDir` with the snapshot at `temporary` and the
  * entities it holds. Both files are renamed into place, the manifest last.
  * A failed write only costs the next run its cache.
  */
 export function writeProjectionCache(
-  storeDir: string,
+  cacheDir: string,
   key: string,
   temporary: string,
   triples: number,
   entities: ReadonlyMap<string, ProjectedEntity>,
 ): void {
-  const paths = projectionCachePaths(storeDir);
+  const paths = projectionCachePaths(cacheDir);
   const manifestTemporary = `${paths.manifest}.${process.pid}.tmp`;
   try {
     const digest = sha256(readFileSync(temporary));
@@ -215,11 +218,66 @@ export function writeProjectionCache(
   }
 }
 
-/** True when `storeDir` can hold a cache. */
-export function projectionCacheDirectoryExists(
-  storeDir: string | undefined,
-): storeDir is string {
-  return storeDir !== undefined && existsSync(storeDir);
+/**
+ * The per-user directory of the projection cache of the branch store at
+ * `storePath`: `$XDG_CACHE_HOME/kibi/projection/<id>`, else
+ * `~/.cache/kibi/projection/<id>`, where `<id>` is a digest of the store's
+ * real path, so every workspace and branch has its own. It is outside the
+ * branch store, which the staged gate must leave as it found it. Undefined
+ * when the store does not exist.
+ */
+export function projectionCacheLocation(
+  storePath: string,
+  env: NodeJS.ProcessEnv = process.env,
+): string | undefined {
+  let real: string;
+  try {
+    real = realpathSync(storePath);
+  } catch {
+    return undefined;
+  }
+  const xdg = env.XDG_CACHE_HOME?.trim();
+  const root = xdg
+    ? path.join(xdg, "kibi", "projection")
+    : path.join(os.homedir(), ".cache", "kibi", "projection");
+  return path.join(root, sha256(Buffer.from(real)).slice(0, 32));
+}
+
+function isPrivateDirectory(directory: string): boolean {
+  const stats = lstatSync(directory);
+  // rationale: Windows has no process.getuid; the call throws there and the
+  // caller goes without a cache.
+  // biome-ignore lint/style/noNonNullAssertion: getuid exists off Windows
+  const owner = process.getuid!();
+  return (
+    stats.isDirectory() &&
+    !stats.isSymbolicLink() &&
+    stats.uid === owner &&
+    (stats.mode & 0o077) === 0
+  );
+}
+
+/**
+ * Create `directory` (and the cache directories above it) private to this
+ * user, and say whether it is one: a symbolic link, another owner's
+ * directory, or one others can read or write is no place for a cache.
+ */
+export function ensurePrivateCacheDirectory(directory: string): boolean {
+  const parent = path.dirname(directory);
+  try {
+    mkdirSync(path.dirname(parent), { recursive: true, mode: 0o700 });
+    for (const level of [parent, directory]) {
+      try {
+        mkdirSync(level, { mode: 0o700 });
+      } catch (error) {
+        // A level that exists is checked below.
+        if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      }
+    }
+    return isPrivateDirectory(parent) && isPrivateDirectory(directory);
+  } catch {
+    return false;
+  }
 }
 
 export type ProjectionDelta = {

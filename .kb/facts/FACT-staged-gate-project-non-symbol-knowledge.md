@@ -13,8 +13,8 @@ tags:
   - check
   - staged
   - performance
-claim_key: CLAIM-0884A09376FEB74A
-claim_text: The staged gate must project the non-symbol knowledge into its scratch store from a snapshot cached in the branch store plus only the entities that differ from it, and must project again each unchanged entity that points at a changed or removed one
+claim_key: CLAIM-8B891D47D0D327ED
+claim_text: The staged gate must project the non-symbol knowledge into its scratch store from a snapshot cached in the per-user Kibi cache directory, outside the branch store, plus only the entities that differ from it, and must project again each unchanged entity that points at a changed or removed one
 text_ref: REQ-staged-gate-project-non-symbol-knowledge
 origin:
   kind: agent
@@ -22,4 +22,4 @@ origin:
 id: FACT-staged-gate-project-non-symbol-knowledge
 type: fact
 ---
-The grounded claim of REQ-staged-gate-project-non-symbol-knowledge: The staged gate must project the non-symbol knowledge into its scratch store from a snapshot cached in the branch store plus only the entities that differ from it, and must project again each unchanged entity that points at a changed or removed one.
+The grounded claim of REQ-staged-gate-project-non-symbol-knowledge: The staged gate must project the non-symbol knowledge into its scratch store from a snapshot cached in the per-user Kibi cache directory, outside the branch store, plus only the entities that differ from it, and must project again each unchanged entity that points at a changed or removed one.

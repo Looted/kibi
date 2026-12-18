@@ -25,7 +25,7 @@ import {
   type ProjectionDelta,
   currentProjectionCacheKey,
   discardProjectionFile,
-  projectionCacheDirectoryExists,
+  ensurePrivateCacheDirectory,
   projectionDelta,
   projectionSnapshotTemporary,
   readProjectionCache,
@@ -691,21 +691,21 @@ async function restoreProjection(
   }
 }
 
-/** Save the scratch store's projected base as the cache of `storeDir`. */
+/** Save the scratch store's projected base as the cache of `cacheDir`. */
 async function saveProjection(
   ctx: TempKbContext,
-  storeDir: string,
+  cacheDir: string,
   key: string,
   entities: ReadonlyMap<string, ProjectedEntity>,
 ): Promise<void> {
-  const temporary = projectionSnapshotTemporary(storeDir);
+  const temporary = projectionSnapshotTemporary(cacheDir);
   try {
     const saved = await ctx.prolog.query(
       `kb:kb_graph(Graph), rdf_db:rdf_save_db(${escapePrologAtom(temporary)}, Graph), rdf_db:rdf_statistics(triples(Triples))`,
     );
     if (!saved.success) throw new Error(saved.error ?? "snapshot not saved");
     writeProjectionCache(
-      storeDir,
+      cacheDir,
       key,
       temporary,
       Number(saved.bindings.Triples),
@@ -721,7 +721,7 @@ async function saveProjection(
 
 /**
  * A scratch store holding `entities` and how it came by them. With the
- * branch store directory `storeDir`, the projection of an earlier run is
+ * cache directory `cacheDir`, the projection of an earlier run is
  * loaded and only the entities that differ from it are projected; the cache
  * is rewritten whenever the projection was not the cached one. A failed
  * projection removes the store again, so the caller owns it only when this
@@ -729,19 +729,20 @@ async function saveProjection(
  */
 export async function projectBase(
   entities: Parameters<typeof projectStagedEntities>[1],
-  storeDir?: string,
+  cacheDir?: string,
 ): Promise<{ ctx: TempKbContext; outcome: ProjectionOutcome }> {
-  const key = projectionCacheDirectoryExists(storeDir)
-    ? currentProjectionCacheKey()
-    : null;
-  if (key === null || storeDir === undefined)
+  const key =
+    cacheDir !== undefined && ensurePrivateCacheDirectory(cacheDir)
+      ? currentProjectionCacheKey()
+      : null;
+  if (key === null || cacheDir === undefined)
     return {
       ctx: await projectFresh(entities),
       outcome: { kind: "miss", reason: "uncached" },
     };
   const manifest = projectionEntities(entities);
   let outcome: ProjectionOutcome = { kind: "miss", reason: "no-cache" };
-  const cache = readProjectionCache(storeDir, key);
+  const cache = readProjectionCache(cacheDir, key);
   if (cache !== undefined) {
     const delta = projectionDelta(
       new Map(Object.entries(cache.manifest.entities)),
@@ -753,7 +754,7 @@ export async function projectBase(
       const attempt = await createTempKb();
       outcome = await restoreProjection(attempt, cache, delta, entities);
       if (outcome.kind === "delta")
-        await saveProjection(attempt, storeDir, key, manifest);
+        await saveProjection(attempt, cacheDir, key, manifest);
       if (outcome.kind !== "miss") {
         trace(
           `projection cache ${outcome.kind}${outcome.kind === "delta" ? ` (${outcome.reprojected} projected again, ${outcome.removed} removed)` : ""}`,
@@ -766,7 +767,7 @@ export async function projectBase(
   }
   trace(`projection cache miss (${outcome.reason})`);
   const ctx = await projectFresh(entities);
-  await saveProjection(ctx, storeDir, key, manifest);
+  await saveProjection(ctx, cacheDir, key, manifest);
   return { ctx, outcome };
 }
 
@@ -789,9 +790,9 @@ async function projectFresh(
  */
 export async function projectedTempKb(
   entities: Parameters<typeof projectStagedEntities>[1],
-  storeDir?: string,
+  cacheDir?: string,
 ): Promise<TempKbContext> {
-  return (await projectBase(entities, storeDir)).ctx;
+  return (await projectBase(entities, cacheDir)).ctx;
 }
 
 export async function createTempKb(

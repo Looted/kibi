@@ -3,11 +3,13 @@ import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { projectionCacheDirectory } from "../../src/commands/check.js";
+import { projectionCacheLocation } from "../../src/traceability/projection-cache.js";
 import {
   type BranchResolverDeps,
   _setBranchResolverDepsForTests,
   resolveReadBranchAttachment,
 } from "../../src/utils/branch-resolver.js";
+import { ensureBranchStoreManifest } from "../../src/utils/branch-store-locator.js";
 
 const HEAD = "0123456789abcdef0123456789abcdef01234567";
 const SHOW = "git branch --show-current";
@@ -31,12 +33,20 @@ function git(answers: Record<string, string>): void {
 
 let workspace = "";
 let savedBranch: string | undefined;
+let savedCacheHome: string | undefined;
+let cacheHome = "";
 beforeEach(() => {
   workspace = mkdtempSync(path.join(os.tmpdir(), "kibi-projection-dir-"));
+  cacheHome = path.join(workspace, "cache-home");
+  savedCacheHome = process.env.XDG_CACHE_HOME;
+  process.env.XDG_CACHE_HOME = cacheHome;
   savedBranch = process.env.KIBI_BRANCH;
   Reflect.deleteProperty(process.env, "KIBI_BRANCH");
 });
 afterEach(() => {
+  if (savedCacheHome === undefined)
+    Reflect.deleteProperty(process.env, "XDG_CACHE_HOME");
+  else process.env.XDG_CACHE_HOME = savedCacheHome;
   _setBranchResolverDepsForTests({});
   if (savedBranch === undefined)
     Reflect.deleteProperty(process.env, "KIBI_BRANCH");
@@ -49,8 +59,16 @@ describe("projectionCacheDirectory", () => {
     git({ [SHOW]: "main", [POINTS]: "main\n", [VERIFY]: HEAD });
     const attachment = resolveReadBranchAttachment(workspace);
     const directory = projectionCacheDirectory(workspace, { branch: "main" });
-    expect(directory).toBe((attachment as { storePath: string }).storePath);
-    expect(directory).toContain(path.join(".kb", "branches"));
+    const store = (attachment as { storePath: string }).storePath;
+    // The cache is outside the branch store, which the gate leaves alone.
+    expect(directory).toBeUndefined();
+    ensureBranchStoreManifest(workspace, "main");
+    const located = projectionCacheDirectory(workspace, { branch: "main" });
+    expect(located).toBe(projectionCacheLocation(store));
+    expect(
+      located?.startsWith(path.join(cacheHome, "kibi", "projection")),
+    ).toBe(true);
+    expect(located?.startsWith(store)).toBe(false);
   });
 
   test("is none for an explicit store", () => {

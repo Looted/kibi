@@ -109,6 +109,7 @@ import {
   formatOwnerFindings,
   withoutOwnedCauses,
 } from "../traceability/owner-findings.js";
+import { projectionCacheLocation } from "../traceability/projection-cache.js";
 import { readSnapshotKnowledge } from "../traceability/snapshot-knowledge.js";
 import {
   collectIntroducedConsistencyViolations,
@@ -913,9 +914,9 @@ async function attachReadBranch(
 }
 
 /**
- * The branch store directory the staged gate keeps its projection cache in:
- * none for an explicit store, an unresolvable branch, or the read-only
- * snapshot of a detached checkout, which nothing here writes into.
+ * The per-user directory the staged gate keeps its projection cache in,
+ * outside the branch store: none for an explicit store, an unresolvable
+ * branch, or the read-only snapshot of a detached checkout.
  */
 export function projectionCacheDirectory(
   workspaceRoot: string,
@@ -925,7 +926,7 @@ export function projectionCacheDirectory(
   const attachment = resolveReadBranchAttachment(workspaceRoot);
   if ("error" in attachment || attachment.readOnly !== undefined)
     return undefined;
-  return attachment.storePath;
+  return projectionCacheLocation(attachment.storePath);
 }
 
 /** A file's text in a captured tree; empty when the tree has no such file. */

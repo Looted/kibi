@@ -59296,19 +59296,6 @@ symbols:
         target: TEST-staged-projection-cache
       - type: implements
         target: REQ-staged-gate-projection-cache-validity
-  - id: SYM-projection-cache-projection-cache-directory-exists
-    title: projectionCacheDirectoryExists
-    sourceFile: packages/cli/src/traceability/projection-cache.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-18T16:40:16.957Z
-    relationships:
-      - type: covered_by
-        target: TEST-staged-projection-cache
-      - type: implements
-        target: REQ-staged-gate-projection-cache-validity
   - id: SYM-projection-cache-projection-cache-key
     title: projectionCacheKey
     sourceFile: packages/cli/src/traceability/projection-cache.ts
@@ -59440,3 +59427,29 @@ symbols:
         target: TEST-awkward-dimensions-consumer
       - type: executable_for
         target: TEST-workspace-path-spellings
+  - id: SYM-projection-cache-projection-cache-location
+    title: projectionCacheLocation
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T17:41:31.258Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-project-non-symbol-knowledge
+  - id: SYM-projection-cache-ensure-private-cache-directory
+    title: ensurePrivateCacheDirectory
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T17:41:33.106Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-project-non-symbol-knowledge

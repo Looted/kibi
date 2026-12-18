@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import {
+  chmodSync,
   cpSync,
   existsSync,
   mkdirSync,
@@ -7,10 +8,12 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  statSync,
+  symlinkSync,
   truncateSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
+import os, { tmpdir } from "node:os";
 import path from "node:path";
 import type {
   ExtractedEntity,
@@ -26,8 +29,9 @@ import {
   type ProjectedEntity,
   currentProjectionCacheKey,
   discardProjectionFile,
-  projectionCacheDirectoryExists,
+  ensurePrivateCacheDirectory,
   projectionCacheKey,
+  projectionCacheLocation,
   projectionCachePaths,
   projectionDelta,
   readProjectionCache,
@@ -119,8 +123,8 @@ const contexts: TempKbContext[] = [];
 
 beforeEach(() => {
   sandbox = mkdtempSync(path.join(tmpdir(), "kibi-projection-cache-"));
-  storeDir = path.join(sandbox, "store");
-  mkdirSync(storeDir);
+  storeDir = path.join(sandbox, "xdg", "kibi", "projection", "id");
+  expect(ensurePrivateCacheDirectory(storeDir)).toBe(true);
 });
 
 afterEach(async () => {
@@ -538,11 +542,38 @@ describe("without a branch store the projection is not cached", () => {
     await expectSameAsFresh(base(), projected);
   });
 
-  it("projects fresh when the directory does not exist", async () => {
-    const missing = path.join(sandbox, "missing");
-    const projected = await project(base(), missing);
+  it("creates a private directory that does not exist yet", async () => {
+    const created = path.join(sandbox, "other", "kibi", "projection", "id");
+    const projected = await project(base(), created);
+    expect(projected.outcome).toEqual({ kind: "miss", reason: "no-cache" });
+    expect(statSync(created).mode & 0o777).toBe(0o700);
+    expect(statSync(path.dirname(created)).mode & 0o777).toBe(0o700);
+    expect((await project(base(), created)).outcome).toEqual({ kind: "hit" });
+  });
+
+  it("projects fresh in a directory others can write to", async () => {
+    chmodSync(storeDir, 0o770);
+    const projected = await project(base());
     expect(projected.outcome).toEqual({ kind: "miss", reason: "uncached" });
-    expect(existsSync(missing)).toBe(false);
+    expect(readdirSync(storeDir)).toEqual([]);
+    await expectSameAsFresh(base(), projected);
+  });
+
+  it("projects fresh when the directory is a symbolic link", async () => {
+    const target = path.join(sandbox, "target");
+    mkdirSync(target, { mode: 0o700 });
+    const link = path.join(path.dirname(storeDir), "linked");
+    symlinkSync(target, link);
+    const projected = await project(base(), link);
+    expect(projected.outcome).toEqual({ kind: "miss", reason: "uncached" });
+    expect(readdirSync(target)).toEqual([]);
+  });
+
+  it("projects fresh when the directory cannot be created", async () => {
+    const file = path.join(sandbox, "file");
+    writeFileSync(file, "");
+    const projected = await project(base(), path.join(file, "a", "b"));
+    expect(projected.outcome).toEqual({ kind: "miss", reason: "uncached" });
   });
 
   it("projects fresh when the runtime cannot be identified", async () => {
@@ -798,11 +829,38 @@ describe("the cache files", () => {
     ).not.toThrow();
   });
 
-  it("need a directory that exists", () => {
-    expect(projectionCacheDirectoryExists(undefined)).toBe(false);
-    expect(projectionCacheDirectoryExists(path.join(sandbox, "none"))).toBe(
-      false,
+  it("are kept in a private directory the cache creates", () => {
+    expect(ensurePrivateCacheDirectory(storeDir)).toBe(true);
+    chmodSync(path.dirname(storeDir), 0o755);
+    expect(ensurePrivateCacheDirectory(storeDir)).toBe(false);
+  });
+});
+
+describe("projectionCacheLocation", () => {
+  it("is outside the store, named by the store's real path", () => {
+    const store = path.join(sandbox, "branches", "main");
+    mkdirSync(store, { recursive: true });
+    const env = { XDG_CACHE_HOME: path.join(sandbox, "xdg") };
+    const location = projectionCacheLocation(store, env);
+    expect(path.dirname(location ?? "")).toBe(
+      path.join(sandbox, "xdg", "kibi", "projection"),
     );
-    expect(projectionCacheDirectoryExists(storeDir)).toBe(true);
+    expect(path.basename(location ?? "")).toMatch(/^[0-9a-f]{32}$/);
+    const link = path.join(sandbox, "link");
+    symlinkSync(store, link);
+    expect(projectionCacheLocation(link, env)).toBe(location);
+    const other = path.join(sandbox, "branches", "other");
+    mkdirSync(other);
+    expect(projectionCacheLocation(other, env)).not.toBe(location);
+  });
+
+  it("falls back to the cache directory of the home directory", () => {
+    expect(
+      projectionCacheLocation(sandbox, { XDG_CACHE_HOME: " " }),
+    ).toStartWith(path.join(os.homedir(), ".cache", "kibi", "projection"));
+  });
+
+  it("is none for a store that does not exist", () => {
+    expect(projectionCacheLocation(path.join(sandbox, "none"))).toBeUndefined();
   });
 });

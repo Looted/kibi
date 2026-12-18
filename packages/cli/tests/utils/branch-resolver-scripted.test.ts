@@ -578,8 +578,6 @@ describe("copyCleanSnapshot", () => {
     const drop = [
       "sync-cache.json",
       "source-analysis-cache.json",
-      "projection-cache.json",
-      "projection-cache.snapshot",
       "journal.log",
       "audit.log",
       "lock",
