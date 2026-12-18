@@ -4,6 +4,8 @@ status: open
 firmness: default
 origin:
   kind: agent
+  approved_by: maintainer
+  ref: 'Maintainer-approved statement (2026-12-18, "Approve as written"): "A shell command that changes a file and then puts it back in the same command, by copying or moving back a backup it made of that file or with git checkout -- or git restore, in a step that runs whatever the steps between them return, must not count as an edit of that file in any host hook."'
   recorded_at: '2026-12-18T16:15:18.876Z'
 rationale: Agents measure or probe code with a temporary change that the same command undoes (a timing line added and the file restored from a copy). The firm-edit guard asked the person to confirm each such command although the file ends unchanged, which stopped unattended work many times a day.
 semantic_text: A shell command that changes a file and then puts it back in the same command, by copying or moving back a backup it made of that file or with git checkout -- or git restore, in a step that runs whatever the steps between them return, must not count as an edit of that file in any host hook.

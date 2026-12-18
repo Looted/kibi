@@ -734,3 +734,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4d0d5c046a54
+  - type: specified_by
+    from: REQ-shell-command-changes-file-then-puts
+    to: SCEN-shell-edit-undone-not-counted
+    created_at: 2026-12-18T16:58:50.862Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a83b1eb95357
+  - type: specified_by
+    from: REQ-shell-command-changes-file-then-puts
+    to: SCEN-NEG-shell-undone-edit-counted
+    created_at: 2026-12-18T17:01:13.541Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-04011e7b32dd

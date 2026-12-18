@@ -108,8 +108,9 @@ export function filesChangedSince(root: string, sinceMs: number): string[] {
   return [...changed];
 }
 
-// Simple commands of a command line: `;`, `&&`, `||`, `|` and newlines end one.
-const SIMPLE_COMMAND_SEPARATOR = /&&|\|\||[;|\n]/g;
+// Simple commands of a command line: `;`, `&&`, `||`, `|` (not the `>|`
+// redirection) and newlines end one.
+const SIMPLE_COMMAND_SEPARATOR = /&&|\|\||[;\n]|(?<!>)\|/g;
 // `> file`, `>> file`, `>| file`, `&> file`, `&>> file`, and numbered
 // redirections like `2> file` (not `2>&1`, `>&2`, `<>`, or `<<`). It runs on
 // the masked copy, where a quoted target is a run of `_`.
@@ -180,6 +181,10 @@ function maskQuoted(command: string): string {
 /** One simple command of a command line: its text, words and the separator before it. */
 type SimpleCommand = {
   text: string;
+  /** Its text with quoted characters masked (see `maskQuoted`). */
+  masked: string;
+  /** Where it starts in the command line. */
+  start: number;
   words: string[];
   /** The separator before it (`;`, `&&`, `||`, `|` or a newline), "" first. */
   after: string;
@@ -194,6 +199,8 @@ function* simpleCommands(
   let after = "";
   const cut = (end: number): SimpleCommand => ({
     text: command.slice(start, end),
+    masked: masked.slice(start, end),
+    start,
     words: [...masked.slice(start, end).matchAll(/\S+/g)].map((word) => {
       const from = start + word.index;
       return command.slice(from, from + word[0].length);
@@ -380,6 +387,113 @@ function* writtenNames(command: string): Generator<string> {
   }
 }
 
+/** A simple command and how the names it writes resolve to files. */
+type WriteStep = {
+  simple: SimpleCommand;
+  /**
+   * The absolute paths a name may mean there: against the directory the
+   * shell is in at that point, or against every directory it may be in.
+   */
+  resolveAll: (name: string) => string[];
+};
+
+// `<<EOF`, `<<-EOF`, `<< 'EOF'` (not a `<<<` here-string), on the masked copy.
+const HEREDOC = /(?<!<)<<(?!<)(-?)[ \t]*([^\s;&|<>()]+)/g;
+
+/** The ranges of a command line that are here-document bodies. */
+function heredocBodies(command: string, masked: string): [number, number][] {
+  const bodies: [number, number][] = [];
+  for (const match of masked.matchAll(HEREDOC)) {
+    const wordEnd = match.index + match[0].length;
+    // The delimiter word is masked when quoted; read it from the original.
+    const word = command
+      .slice(wordEnd - (match[2] as string).length, wordEnd)
+      .replace(/["'\\]/g, "");
+    const lineEnd = command.indexOf("\n", wordEnd);
+    if (lineEnd === -1 || bodies.some(([, end]) => lineEnd < end)) continue;
+    let at = lineEnd + 1;
+    while (at <= command.length) {
+      const next = command.indexOf("\n", at);
+      const end = next === -1 ? command.length : next;
+      const line = command.slice(at, end);
+      if ((match[1] === "-" ? line.replace(/^\t+/, "") : line) === word) {
+        bodies.push([lineEnd + 1, at]);
+        break;
+      }
+      at = end + 1;
+    }
+  }
+  return bodies;
+}
+
+/**
+ * The simple commands of a command line with the directory each runs in.
+ * `cd` (or `pushd`) to a plain path moves the shell; a subshell's `cd` ends
+ * with the subshell and a here-document's with its body, which runs in
+ * another shell, if at all. After a `cd` whose target is not a plain path
+ * (`cd -`, `cd $DIR`, `popd`) a name may mean a file in the call's cwd or in
+ * any directory the command line `cd`s into, and a `bash -c` script's names
+ * resolve against the shell's directory and every one its script `cd`s into.
+ */
+function writeSteps(command: string, cwd: string): WriteStep[] {
+  const masked = maskQuoted(command);
+  const everywhere = [cwd, ...cdTargets(command, cwd)];
+  const bodies = heredocBodies(command, masked);
+  let dirs = [cwd];
+  const saved: string[][] = [];
+  const bodySaved = new Map<number, string[]>();
+  const steps: WriteStep[] = [];
+  for (const simple of simpleCommands(command, masked)) {
+    for (const [index, [from, to]] of bodies.entries()) {
+      if (simple.start >= to && bodySaved.has(index)) {
+        dirs = bodySaved.get(index) as string[];
+        bodySaved.delete(index);
+      } else if (
+        simple.start >= from &&
+        simple.start < to &&
+        !bodySaved.has(index)
+      )
+        bodySaved.set(index, dirs);
+    }
+    const opened =
+      (simple.masked.match(/\(/g)?.length ?? 0) -
+      (simple.masked.match(/\)/g)?.length ?? 0);
+    for (let open = 0; open < opened; open++) saved.push(dirs);
+    const plain = unbracketed(simple.words);
+    const commandWords = plain.slice(commandStart(plain));
+    const [name, target, ...rest] = commandWords;
+    const script = shellScript(commandWords);
+    const here =
+      script === undefined
+        ? dirs
+        : [
+            ...new Set(
+              dirs.flatMap((dir) => [dir, ...cdTargets(unquote(script), dir)]),
+            ),
+          ];
+    steps.push({
+      simple,
+      resolveAll: (written) => {
+        const plainName = unquote(written);
+        if (!plainName || plainName.startsWith("-")) return [];
+        return [...new Set(here.map((dir) => path.resolve(dir, plainName)))];
+      },
+    });
+    if (name === "cd" || name === "pushd" || name === "popd") {
+      const plainTarget = target === undefined ? "" : unquote(target);
+      dirs =
+        name !== "popd" &&
+        rest.length === 0 &&
+        plainTarget !== "" &&
+        !/^[-~]|[$`*?]/.test(plainTarget)
+          ? [...new Set(dirs.map((dir) => path.resolve(dir, plainTarget)))]
+          : everywhere;
+    }
+    for (let close = 0; close < -opened; close++) dirs = saved.pop() ?? dirs;
+  }
+  return steps;
+}
+
 // Words that open a branch or loop body: a command after them may not run.
 const CONDITIONAL_OPENERS = new Set(["then", "else", "elif", "do"]);
 
@@ -402,20 +516,14 @@ function copyOperands(
  * moved) to a backup first and copies or moves back from that backup, or an
  * edit followed by `git checkout -- <file>` or `git restore <file>`. The
  * restore must start a new list (after `;` or a newline, outside a branch or
- * loop body), so it runs whether the steps between them succeed or not. Each
- * name resolves against every directory in `bases`, as the writes do.
+ * loop body), so it runs whether the steps between them succeed or not.
  */
-function revertedPaths(command: string, bases: readonly string[]): Set<string> {
-  const resolveAll = (name: string): string[] => {
-    const plainName = unquote(name);
-    if (!plainName || plainName.startsWith("-")) return [];
-    return bases.map((base) => path.resolve(base, plainName));
-  };
+function revertedPaths(steps: readonly WriteStep[]): Set<string> {
   // Backup file -> the files it holds a copy of.
   const backups = new Map<string, Set<string>>();
   // File -> whether it is left changed so far.
   const changed = new Map<string, boolean>();
-  for (const simple of simpleCommands(command, maskQuoted(command))) {
+  for (const { simple, resolveAll } of steps) {
     const plain = unbracketed(simple.words);
     const start = commandStart(plain);
     const commandWords = start === -1 ? [] : plain.slice(start);
@@ -484,17 +592,13 @@ function revertedPaths(command: string, bases: readonly string[]): Set<string> {
  */
 export function commandEditPaths(command: string, cwd: string): string[] {
   const scanned = command.slice(0, MAX_COMMAND_CHARS);
-  const bases = [cwd, ...cdTargets(scanned, cwd)];
+  const steps = writeSteps(scanned, cwd);
   const wanted = new Set<string>();
-  for (const target of writtenNames(scanned)) {
-    // An empty name resolves to a directory, which is never a named file,
-    // and an absolute one resolves to itself from every base.
-    const name = unquote(target);
-    if (!name || name.startsWith("-")) continue;
-    for (const base of bases) wanted.add(path.resolve(base, name));
-  }
+  for (const { simple, resolveAll } of steps)
+    for (const target of writtenNames(simple.text))
+      for (const absolute of resolveAll(target)) wanted.add(absolute);
   // A file the command puts back as it was is not an edit.
-  for (const absolute of revertedPaths(scanned, bases)) wanted.delete(absolute);
+  for (const absolute of revertedPaths(steps)) wanted.delete(absolute);
   const seen = new Set(
     commandFilePaths(scanned, cwd).filter((absolute) => wanted.has(absolute)),
   );

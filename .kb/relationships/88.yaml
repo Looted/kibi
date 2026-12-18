@@ -358,13 +358,6 @@ relationships:
     id: rel-b193f9424841
   - type: validates
     from: TEST-antigravity-plugin
-    to: REQ-antigravity-hook-lifecycle-and-scoping
-    created_at: 2026-11-22T05:08:53.768Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-fdd9d1e30f42
-  - type: validates
-    from: TEST-antigravity-plugin
     to: REQ-antigravity-hook-usage-telemetry
     created_at: 2026-11-22T05:08:53.781Z
     created_by: kibi/upsert
@@ -454,3 +447,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-79aff9b80734
+  - type: validates
+    from: TEST-antigravity-plugin
+    to: REQ-antigravity-hook-lifecycle-warns-firm-edits
+    created_at: 2026-12-18T16:33:21.907Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f1b56fba7cf0

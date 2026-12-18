@@ -533,6 +533,71 @@ describe("files a command writes in place", () => {
     expect(commandEditPaths(`x${fits}`, root)).toStrictEqual([]);
   });
 
+  test("a relative name resolves in the directory the shell is in", () => {
+    const root = workspace(["a.ts", "sub/a.ts"]);
+    const other = tempDir("kibi-other-checkout-");
+    write(other, "a.ts", "x");
+    const at = (name: string) => path.join(root, name);
+    // Another checkout: the name means its file, not the workspace's.
+    for (const command of [
+      `cd ${other} && echo x >> a.ts`,
+      `cd '${other}'; sed -i s/a/b/ a.ts`,
+      `cat > /tmp/run.sh <<'EOF'\ncd ${other}\necho x >> a.ts\nEOF\nbash /tmp/run.sh`,
+    ])
+      expect(commandEditPaths(command, root), command).toStrictEqual([
+        path.join(other, "a.ts"),
+      ]);
+    expect(commandEditPaths("cd sub; echo x >> a.ts", root)).toStrictEqual([
+      at("sub/a.ts"),
+    ]);
+    expect(
+      commandEditPaths("echo x >> a.ts; cd sub; echo y >> a.ts", root),
+    ).toStrictEqual([at("a.ts"), at("sub/a.ts")]);
+    // A subshell's cd ends with it; a here-document's with its body.
+    expect(
+      commandEditPaths(
+        "(cd sub && echo x >> a.ts); echo y >> a.ts",
+        root,
+      ).sort(),
+    ).toStrictEqual([at("a.ts"), at("sub/a.ts")]);
+    expect(
+      commandEditPaths(
+        "cat > /tmp/s.sh <<-EOF\n\tcd sub\n\tEOF\necho x >> a.ts",
+        root,
+      ),
+    ).toStrictEqual([at("a.ts")]);
+    // Two bodies, and a `<<` inside a body that opens none.
+    expect(
+      commandEditPaths(
+        "cat > /tmp/a <<A\ncat <<B\nA\ncat > /tmp/b <<'B'\ncd sub\nB\necho x >> a.ts",
+        root,
+      ),
+    ).toStrictEqual([at("a.ts")]);
+    // A here-string is not a here-document.
+    expect(
+      commandEditPaths("cat <<< x\ncd sub\necho x >> a.ts", root),
+    ).toStrictEqual([at("sub/a.ts")]);
+    // An unterminated body runs to the end.
+    expect(
+      commandEditPaths("cat > /tmp/s.sh <<EOF\ncd sub\necho x >> a.ts", root),
+    ).toStrictEqual([at("sub/a.ts")]);
+    expect(commandEditPaths("cat <<EOF", root)).toStrictEqual([]);
+    // Where a cd goes is unknown: any directory the line names.
+    for (const command of [
+      "cd sub; cd -; echo x >> a.ts",
+      "cd sub; cd $HOME; echo x >> a.ts",
+      "cd sub; popd; echo x >> a.ts",
+      "cd sub; cd; echo x >> a.ts",
+    ])
+      expect(commandEditPaths(command, root).sort(), command).toStrictEqual([
+        at("a.ts"),
+        at("sub/a.ts"),
+      ]);
+    expect(commandEditPaths("pushd sub; echo x >> a.ts", root)).toStrictEqual([
+      at("sub/a.ts"),
+    ]);
+  });
+
   test("a file put back in the same command is not an edit", () => {
     const root = workspace(["a.ts", "b.ts", "sub/c.ts"]);
     const at = (name: string) => path.join(root, name);

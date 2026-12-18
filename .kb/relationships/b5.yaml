@@ -181,27 +181,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f131980bfe4e
-  - type: implements
-    from: SYM-claude-firmEditConfirmation
-    to: REQ-claude-firm-edit-confirmation
-    created_at: 2026-10-14T16:59:37.055Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-a7d3b9d7cfd2
-  - type: covered_by
-    from: SYM-claude-firmEditConfirmation
-    to: TEST-claude-edit-snippet-hook
-    created_at: 2026-10-14T16:59:37.074Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-7dfbb08afbcf
-  - type: implements
-    from: SYM-agent-core-decision-guard-confirmfirmedits
-    to: REQ-claude-firm-edit-confirmation
-    created_at: 2026-10-14T17:47:33.339Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-f9520c61fb9d
   - type: covered_by
     from: SYM-agent-core-decision-guard-confirmfirmedits
     to: TEST-claude-edit-snippet-hook
@@ -566,3 +545,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-242006588caa
+  - type: implements
+    from: SYM-agent-core-decision-guard-confirmfirmedits
+    to: REQ-firm-edit-warns-agent-commit-gate-blocks
+    created_at: 2026-12-18T16:31:54.713Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a108c94cf2fd

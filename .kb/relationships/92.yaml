@@ -360,13 +360,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-42490fc3b7a9
-  - type: implements
-    from: SYM-agent-core-firm-edit-reviewed
-    to: REQ-claude-firm-edit-confirmation
-    created_at: 2026-11-16T07:02:54.514Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-e300f5007214
   - type: covered_by
     from: SYM-agent-core-firm-edit-reviewed
     to: TEST-claude-edit-snippet-hook
@@ -458,13 +451,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3814e1c19968
-  - type: implements
-    from: SYM-snippets-direct-kb-access-note
-    to: REQ-antigravity-hook-lifecycle-and-scoping
-    created_at: 2026-11-22T05:06:53.578Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-d13bba8a94c6
   - type: covered_by
     from: SYM-snippets-direct-kb-access-note
     to: TEST-antigravity-plugin
@@ -521,3 +507,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a68319aeebf4
+  - type: implements
+    from: SYM-agent-core-firm-edit-reviewed
+    to: REQ-firm-edit-warns-agent-commit-gate-blocks
+    created_at: 2026-12-18T16:31:54.713Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bec578b7b992
+  - type: implements
+    from: SYM-snippets-direct-kb-access-note
+    to: REQ-antigravity-hook-lifecycle-warns-firm-edits
+    created_at: 2026-12-18T16:33:21.907Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2c9a6781fbf6

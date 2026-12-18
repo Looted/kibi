@@ -412,3 +412,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-79990e93a8a1
+  - type: assumes
+    from: SCEN-claude-firm-edit-confirmation
+    to: FACT-claude-firm-edit-commit-gate-blocks
+    created_at: 2026-12-18T16:50:00.422Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-11fa55af8089

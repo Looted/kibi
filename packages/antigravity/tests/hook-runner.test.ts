@@ -330,7 +330,7 @@ describe("kibi-antigravity hook-runner lifecycle", () => {
     expect(JSON.stringify(await drain(3))).not.toContain("REQ-order-version");
   });
 
-  test("asks before editing code that implements a firm requirement, and stops asking after approval", async () => {
+  test("warns before editing code that implements a firm requirement, asks nobody, and stops warning once the edit lands", async () => {
     const { root, pluginData } = createKibiWorkspace({ firmRequirement: true });
     const env = { KIBI_TELEMETRY: "0" };
     const editArgs = {
@@ -338,6 +338,19 @@ describe("kibi-antigravity hook-runner lifecycle", () => {
       Target: "return Math.round(amount * 100) / 100;",
       Replacement: "return Math.floor(amount * 100) / 100;",
     };
+    const firmWarning = async (invocationNum: number) =>
+      (
+        await runHook(
+          {
+            hookEventName: "PreInvocation",
+            conversationId: "conv-firm",
+            cwd: root,
+            workspacePaths: [root],
+            invocationNum,
+          },
+          { pluginData, env },
+        )
+      ).injectSteps?.[0]?.systemMessage.systemMessage ?? "";
 
     const preEdit = await runHook(
       {
@@ -349,11 +362,15 @@ describe("kibi-antigravity hook-runner lifecycle", () => {
       },
       { pluginData, env },
     );
-    expect(preEdit.decision).toBe("force_ask");
-    expect(preEdit.reason).toContain("REQ-checkout-rounding");
-    expect(preEdit.reason).toContain("roundTotal");
+    // No prompt: the call passes and the warning reaches the agent next turn.
+    expect(preEdit).toEqual({ decision: "allow" });
+    const warning = await firmWarning(2);
+    expect(warning).toContain(
+      "Kibi: this edit changes roundTotal in src/checkout.ts, which implements a firm requirement",
+    );
+    expect(warning).toContain("kibi check --staged blocks the commit");
 
-    // Declined tool call (PostToolUse with error) must NOT confirm the firm requirement.
+    // A failed tool call (PostToolUse with error) must NOT settle the firm requirement.
     await runHook(
       {
         hookEventName: "PostToolUse",
@@ -376,9 +393,10 @@ describe("kibi-antigravity hook-runner lifecycle", () => {
       },
       { pluginData, env },
     );
-    expect(retryBeforeApproval.decision).toBe("force_ask");
+    expect(retryBeforeApproval).toEqual({ decision: "allow" });
+    expect(await firmWarning(3)).toContain("REQ-checkout-rounding");
 
-    // Approved edit reaches PostToolUse without error -> confirms REQ-checkout-rounding.
+    // The edit lands (PostToolUse without error) -> settles REQ-checkout-rounding.
     await runHook(
       {
         hookEventName: "PostToolUse",
@@ -408,8 +426,9 @@ describe("kibi-antigravity hook-runner lifecycle", () => {
       { pluginData, env },
     );
     expect(nextEdit).toEqual({ decision: "allow" });
+    expect(await firmWarning(4)).not.toContain("which implements a firm");
 
-    // Opt-out disables firm edit confirmation.
+    // Opt-out disables the firm edit warning.
     const optedOut = await runHook(
       {
         hookEventName: "PreToolUse",

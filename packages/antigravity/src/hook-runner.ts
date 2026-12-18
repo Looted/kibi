@@ -82,8 +82,7 @@ import {
   downstreamEditNote,
   editKnowledgeUpdate,
   fileKnowledgeSnippet,
-  firmEditConfirmation,
-  firmEditContext,
+  firmEditNotice,
   focusUpdate,
   focusedSymbols,
   isRequirementUpsert,
@@ -363,9 +362,11 @@ function firmEdit(
 }
 
 /**
- * Put an edit of firm-requirement code to the user via Antigravity's
- * `force_ask` PreToolUse decision, and queue the agent-facing context for the
- * next PreInvocation turn.
+ * Warn the agent about an edit of firm-requirement code: the call passes
+ * through and the firm-edit notice is queued for the next PreInvocation turn.
+ * The commit gate (kibi check --staged) blocks until each edited symbol has a
+ * current keeps receipt; no permission is asked, so a session nobody watches
+ * is never stopped here.
  */
 function withFirmConfirmation(
   firm: FirmEdit,
@@ -380,15 +381,17 @@ function withFirmConfirmation(
       at: Date.now(),
       edit: firm.edit,
     },
-    queueContextEvent(firmEditContext(firm.ids, firm.reviewInput)),
+    queueContextEvent(
+      firmEditNotice(
+        firm.where,
+        firm.ids.map((id) => workspace.summarize(id)),
+        firm.reviewInput,
+      ),
+    ),
   ]);
-  trace.action = "edit_firm_ask";
+  trace.action = "edit_firm_notice";
   trace.requirementIds = firm.ids;
-  const describe = (id: string) => workspace.summarize(id);
-  return {
-    decision: "force_ask",
-    reason: firmEditConfirmation(firm.where, firm.ids.map(describe)),
-  };
+  return passthroughPreToolDecision();
 }
 
 /**

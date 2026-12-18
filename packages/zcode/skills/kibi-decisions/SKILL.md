@@ -4,7 +4,7 @@ description: "Use when the person states a rule or decision (must, never, always
 license: AGPL-3.0-or-later
 metadata:
   id: kibi-decisions
-  version: 1.17.4
+  version: 1.17.5
   kibiCompatibility: ">=1.0.0"
   tags:
     - kibi
@@ -35,9 +35,10 @@ name the missing capability. Never read or edit `.kb/` files directly.
 - The person states a rule: "must", "never", "always", "from now on", "only
   admins may", "we decided X because Y". The prompt hook may have noted it
   ("this request reads as a rule or decision").
-- A hook says an edit changes code that implements a firm requirement: Claude
-  Code puts a permission prompt to the person; Codex, Cursor and ZCode tell
-  you to ask first unless the edit keeps the rule.
+- A hook warns that an edit changes code that implements a firm requirement.
+  No host prompts the person for it; unless the edit keeps the rule, ask the
+  person first. `kibi check --staged` blocks the commit until each edited
+  symbol has a current keeps receipt.
 - The Stop hook says the session changed source files and recorded nothing.
 - `kb_check` reports `requirement_statement_unverified`, quoting a requirement
   the changed code implements, and the code no longer does what it says.

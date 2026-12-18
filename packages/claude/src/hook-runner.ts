@@ -85,8 +85,7 @@ import {
   downstreamEditNote,
   editKnowledgeUpdate,
   fileKnowledgeSnippet,
-  firmEditConfirmation,
-  firmEditContext,
+  firmEditNotice,
   focusUpdate,
   focusedSymbols,
   isRequirementUpsert,
@@ -315,10 +314,11 @@ function firmEdit(
 }
 
 /**
- * Put the edit to the person: Claude Code shows the reason in its permission
- * prompt (or, in a run nobody can answer, refuses the call and gives the
- * reason to the agent), and the agent gets the context either way. The
- * PostToolUse of an allowed edit marks the requirements confirmed.
+ * Warn the agent about the edit: the call goes through with the firm-edit
+ * notice as context, and the commit gate (kibi check --staged) is what blocks
+ * until each edited symbol has a current keeps receipt. No permission is
+ * asked, so a session nobody watches is never stopped here. The PostToolUse
+ * of the edit marks the requirements confirmed.
  */
 function withFirmConfirmation(
   output: HookOutput,
@@ -335,23 +335,18 @@ function withFirmConfirmation(
       edit: firm.edit,
     },
   ]);
-  trace.action = "edit_firm_ask";
+  trace.action = "edit_firm_notice";
   trace.requirementIds = firm.ids;
   const describe = (id: string) => workspace.summarize(id);
   const agentContext = [
     output.hookSpecificOutput?.additionalContext,
-    firmEditContext(firm.ids, firm.reviewInput),
+    firmEditNotice(firm.where, firm.ids.map(describe), firm.reviewInput),
   ]
     .filter((part): part is string => part !== undefined)
     .join("\n\n");
   return {
     hookSpecificOutput: {
       hookEventName: "PreToolUse",
-      permissionDecision: "ask",
-      permissionDecisionReason: firmEditConfirmation(
-        firm.where,
-        firm.ids.map(describe),
-      ),
       additionalContext: agentContext,
     },
   };

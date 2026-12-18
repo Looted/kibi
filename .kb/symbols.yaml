@@ -18996,7 +18996,7 @@ symbols:
       - type: implements
         target: REQ-claude-decision-capture-nudges
       - type: implements
-        target: REQ-claude-firm-edit-confirmation
+        target: REQ-firm-edit-warns-agent-commit-gate-blocks
   - id: SYM-claude-loadSessionState
     title: loadSessionState
     status: active
@@ -26620,32 +26620,6 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kb-entity-body-context
-  - id: SYM-claude-firmEditConfirmation
-    title: firmEditConfirmation
-    status: active
-    sourceFile: packages/agent-core/src/decision-guard.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-10-14T16:59:36.331Z
-    relationships:
-      - type: covered_by
-        target: TEST-claude-edit-snippet-hook
-      - type: implements
-        target: REQ-claude-firm-edit-confirmation
-  - id: SYM-claude-firmEditContext
-    title: firmEditContext
-    status: active
-    sourceFile: packages/agent-core/src/decision-guard.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-10-14T16:59:39.252Z
-    relationships:
-      - type: covered_by
-        target: TEST-claude-edit-snippet-hook
-      - type: implements
-        target: REQ-claude-firm-edit-confirmation
   - id: SYM-claude-statedRule
     title: statedRule
     status: active
@@ -26748,7 +26722,7 @@ symbols:
       - type: covered_by
         target: TEST-zcode-kibi-plugin-v1
       - type: implements
-        target: REQ-claude-firm-edit-confirmation
+        target: REQ-firm-edit-warns-agent-commit-gate-blocks
   - id: SYM-agent-core-decision-guard-firmrequirementstouched
     title: firmRequirementsTouched
     status: active
@@ -26769,7 +26743,7 @@ symbols:
       - type: implements
         target: REQ-agent-hosts-decision-guard
       - type: implements
-        target: REQ-claude-firm-edit-confirmation
+        target: REQ-firm-edit-warns-agent-commit-gate-blocks
   - id: SYM-agent-core-decision-guard-firmeditnotice
     title: firmEditNotice
     status: active
@@ -26780,6 +26754,8 @@ symbols:
       recorded_at: 2026-10-14T17:47:38.692Z
     relationships:
       - type: covered_by
+        target: TEST-claude-edit-snippet-hook
+      - type: covered_by
         target: TEST-codex-firm-edit-hold
       - type: covered_by
         target: TEST-codex-kibi-plugin-v1
@@ -26789,6 +26765,8 @@ symbols:
         target: TEST-zcode-kibi-plugin-v1
       - type: implements
         target: REQ-agent-hosts-firm-edit-ask
+      - type: implements
+        target: REQ-firm-edit-warns-agent-commit-gate-blocks
   - id: SYM-agent-core-decision-guard-recordrequest
     title: recordRequest
     status: active
@@ -41592,7 +41570,7 @@ symbols:
       - type: covered_by
         target: TEST-claude-edit-snippet-hook
       - type: implements
-        target: REQ-claude-firm-edit-confirmation
+        target: REQ-firm-edit-warns-agent-commit-gate-blocks
   - id: SYM-test-mcp-short-field-descriptions
     title: Short MCP field description suite
     status: active
@@ -45006,7 +44984,7 @@ symbols:
       - type: implements
         target: REQ-agent-hosts-rule-reason-capture
       - type: implements
-        target: REQ-claude-firm-edit-confirmation
+        target: REQ-firm-edit-warns-agent-commit-gate-blocks
   - id: SYM-types-validate-upsert-payload
     title: ValidateUpsertPayload
     sourceFile: packages/cli/src/operations/mutation/types.ts
@@ -45298,7 +45276,7 @@ symbols:
       - type: covered_by
         target: TEST-claude-edit-snippet-hook
       - type: implements
-        target: REQ-claude-firm-edit-confirmation
+        target: REQ-firm-edit-warns-agent-commit-gate-blocks
   - id: SYM-agent-core-firm-edit-removed-code-hash
     title: FIRM_EDIT_REMOVED_CODE_HASH
     status: active
@@ -47933,7 +47911,7 @@ symbols:
       - type: covered_by
         target: TEST-antigravity-plugin
       - type: implements
-        target: REQ-antigravity-hook-lifecycle-and-scoping
+        target: REQ-antigravity-hook-lifecycle-warns-firm-edits
   - id: SYM-hook-input-parse-hook-input
     title: parseHookInput
     sourceFile: packages/antigravity/src/hook-input.ts
@@ -47946,7 +47924,7 @@ symbols:
       - type: covered_by
         target: TEST-antigravity-plugin
       - type: implements
-        target: REQ-antigravity-hook-lifecycle-and-scoping
+        target: REQ-antigravity-hook-lifecycle-warns-firm-edits
   - id: SYM-hook-runner-run-hook
     title: runHook
     sourceFile: packages/antigravity/src/hook-runner.ts
@@ -47961,7 +47939,7 @@ symbols:
       - type: covered_by
         target: TEST-antigravity-plugin
       - type: implements
-        target: REQ-antigravity-hook-lifecycle-and-scoping
+        target: REQ-antigravity-hook-lifecycle-warns-firm-edits
   - id: SYM-snippets-search-tip
     title: searchTip
     sourceFile: packages/antigravity/src/snippets.ts
@@ -47974,7 +47952,7 @@ symbols:
       - type: covered_by
         target: TEST-antigravity-plugin
       - type: implements
-        target: REQ-antigravity-hook-lifecycle-and-scoping
+        target: REQ-antigravity-hook-lifecycle-warns-firm-edits
   - id: SYM-snippets-direct-kb-access-note
     title: DIRECT_KB_ACCESS_NOTE
     sourceFile: packages/antigravity/src/snippets.ts
@@ -47986,7 +47964,7 @@ symbols:
       - type: covered_by
         target: TEST-antigravity-plugin
       - type: implements
-        target: REQ-antigravity-hook-lifecycle-and-scoping
+        target: REQ-antigravity-hook-lifecycle-warns-firm-edits
   - id: SYM-snippets-session-start-context
     title: sessionStartContext
     sourceFile: packages/antigravity/src/snippets.ts
@@ -47999,7 +47977,7 @@ symbols:
       - type: covered_by
         target: TEST-antigravity-plugin
       - type: implements
-        target: REQ-antigravity-hook-lifecycle-and-scoping
+        target: REQ-antigravity-hook-lifecycle-warns-firm-edits
   - id: SYM-snippets-stop-reminder
     title: stopReminder
     sourceFile: packages/antigravity/src/snippets.ts
@@ -48012,7 +47990,7 @@ symbols:
       - type: covered_by
         target: TEST-antigravity-plugin
       - type: implements
-        target: REQ-antigravity-hook-lifecycle-and-scoping
+        target: REQ-antigravity-hook-lifecycle-warns-firm-edits
   - id: SYM-usage-log-append-hook-usage
     title: appendHookUsage
     sourceFile: packages/antigravity/src/usage-log.ts

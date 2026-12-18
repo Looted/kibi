@@ -531,13 +531,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f284afb16ca2
-  - type: implements
-    from: SYM-hook-input-parse-hook-input
-    to: REQ-antigravity-hook-lifecycle-and-scoping
-    created_at: 2026-11-22T05:06:50.630Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-76f2e4f40d0c
   - type: covered_by
     from: SYM-hook-input-parse-hook-input
     to: TEST-antigravity-plugin
@@ -636,3 +629,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b7a08551896a
+  - type: implements
+    from: SYM-hook-input-parse-hook-input
+    to: REQ-antigravity-hook-lifecycle-warns-firm-edits
+    created_at: 2026-12-18T16:33:21.907Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5b4aadf8cbff

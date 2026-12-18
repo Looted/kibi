@@ -7016,7 +7016,7 @@ function filesChangedSince(root, sinceMs) {
   }
   return [...changed];
 }
-var SIMPLE_COMMAND_SEPARATOR = /&&|\|\||[;|\n]/g;
+var SIMPLE_COMMAND_SEPARATOR = /&&|\|\||[;\n]|(?<!>)\|/g;
 var REDIRECT_TARGET = /(?:^|[^&<>])(?:&>>?|>>?\|?)\s*(?!&)([^\s;&|<>()]+)/g;
 var IN_PLACE_FLAG = /^(-[A-Za-z]*i\S*|--in-place(=\S*)?)$/;
 var IN_PLACE_EDITORS = new Set(["sed", "gsed", "perl"]);
@@ -7073,6 +7073,8 @@ function* simpleCommands(command, masked) {
   let after = "";
   const cut = (end) => ({
     text: command.slice(start, end),
+    masked: masked.slice(start, end),
+    start,
     words: [...masked.slice(start, end).matchAll(/\S+/g)].map((word) => {
       const from = start + word.index;
       return command.slice(from, from + word[0].length);
@@ -7234,6 +7236,75 @@ function* writtenNames(command) {
     }
   }
 }
+var HEREDOC = /(?<!<)<<(?!<)(-?)[ \t]*([^\s;&|<>()]+)/g;
+function heredocBodies(command, masked) {
+  const bodies = [];
+  for (const match of masked.matchAll(HEREDOC)) {
+    const wordEnd = match.index + match[0].length;
+    const word = command.slice(wordEnd - match[2].length, wordEnd).replace(/["'\\]/g, "");
+    const lineEnd = command.indexOf(`
+`, wordEnd);
+    if (lineEnd === -1 || bodies.some(([, end]) => lineEnd < end))
+      continue;
+    let at = lineEnd + 1;
+    while (at <= command.length) {
+      const next = command.indexOf(`
+`, at);
+      const end = next === -1 ? command.length : next;
+      const line = command.slice(at, end);
+      if ((match[1] === "-" ? line.replace(/^\t+/, "") : line) === word) {
+        bodies.push([lineEnd + 1, at]);
+        break;
+      }
+      at = end + 1;
+    }
+  }
+  return bodies;
+}
+function writeSteps(command, cwd) {
+  const masked = maskQuoted(command);
+  const everywhere = [cwd, ...cdTargets(command, cwd)];
+  const bodies = heredocBodies(command, masked);
+  let dirs = [cwd];
+  const saved = [];
+  const bodySaved = new Map;
+  const steps = [];
+  for (const simple of simpleCommands(command, masked)) {
+    for (const [index, [from, to]] of bodies.entries()) {
+      if (simple.start >= to && bodySaved.has(index)) {
+        dirs = bodySaved.get(index);
+        bodySaved.delete(index);
+      } else if (simple.start >= from && simple.start < to && !bodySaved.has(index))
+        bodySaved.set(index, dirs);
+    }
+    const opened = (simple.masked.match(/\(/g)?.length ?? 0) - (simple.masked.match(/\)/g)?.length ?? 0);
+    for (let open = 0;open < opened; open++)
+      saved.push(dirs);
+    const plain = unbracketed(simple.words);
+    const commandWords = plain.slice(commandStart(plain));
+    const [name, target, ...rest] = commandWords;
+    const script = shellScript(commandWords);
+    const here = script === undefined ? dirs : [
+      ...new Set(dirs.flatMap((dir) => [dir, ...cdTargets(unquote(script), dir)]))
+    ];
+    steps.push({
+      simple,
+      resolveAll: (written) => {
+        const plainName = unquote(written);
+        if (!plainName || plainName.startsWith("-"))
+          return [];
+        return [...new Set(here.map((dir) => path.resolve(dir, plainName)))];
+      }
+    });
+    if (name === "cd" || name === "pushd" || name === "popd") {
+      const plainTarget = target === undefined ? "" : unquote(target);
+      dirs = name !== "popd" && rest.length === 0 && plainTarget !== "" && !/^[-~]|[$`*?]/.test(plainTarget) ? [...new Set(dirs.map((dir) => path.resolve(dir, plainTarget)))] : everywhere;
+    }
+    for (let close = 0;close < -opened; close++)
+      dirs = saved.pop() ?? dirs;
+  }
+  return steps;
+}
 var CONDITIONAL_OPENERS = new Set(["then", "else", "elif", "do"]);
 function copyOperands(program, args) {
   if (program !== "cp" && program !== "mv")
@@ -7245,16 +7316,10 @@ function copyOperands(program, args) {
     return;
   return [operands[0], operands[1]];
 }
-function revertedPaths(command, bases) {
-  const resolveAll = (name) => {
-    const plainName = unquote(name);
-    if (!plainName || plainName.startsWith("-"))
-      return [];
-    return bases.map((base) => path.resolve(base, plainName));
-  };
+function revertedPaths(steps) {
   const backups = new Map;
   const changed = new Map;
-  for (const simple of simpleCommands(command, maskQuoted(command))) {
+  for (const { simple, resolveAll } of steps) {
     const plain = unbracketed(simple.words);
     const start = commandStart(plain);
     const commandWords = start === -1 ? [] : plain.slice(start);
@@ -7306,16 +7371,13 @@ function revertedPaths(command, bases) {
 }
 function commandEditPaths(command, cwd) {
   const scanned = command.slice(0, MAX_COMMAND_CHARS);
-  const bases = [cwd, ...cdTargets(scanned, cwd)];
+  const steps = writeSteps(scanned, cwd);
   const wanted = new Set;
-  for (const target of writtenNames(scanned)) {
-    const name = unquote(target);
-    if (!name || name.startsWith("-"))
-      continue;
-    for (const base of bases)
-      wanted.add(path.resolve(base, name));
-  }
-  for (const absolute of revertedPaths(scanned, bases))
+  for (const { simple, resolveAll } of steps)
+    for (const target of writtenNames(simple.text))
+      for (const absolute of resolveAll(target))
+        wanted.add(absolute);
+  for (const absolute of revertedPaths(steps))
     wanted.delete(absolute);
   const seen = new Set(commandFilePaths(scanned, cwd).filter((absolute) => wanted.has(absolute)));
   for (const absolute of wanted) {
@@ -12056,24 +12118,6 @@ function removesOnlyDeadImplementsComments(absolutePath, toolInput, base) {
   }
   return pairs.every(([before, after]) => removesOnlyDeadComments(before, after));
 }
-function firmEditConfirmation(where, requirements) {
-  const shown = requirements.slice(0, 2).map((summary) => summary.title ? `${summary.id}: ${summary.title}` : summary.id);
-  const more = requirements.length > shown.length ? ` (+${requirements.length - shown.length} more)` : "";
-  const noun = requirements.length === 1 ? "a firm requirement" : "firm requirements";
-  const named = `${shown.join("; ")}${more}`.replace(/\.+$/, "");
-  const doubted = requirements.filter((summary) => summary.contradicted !== undefined || summary.codeChanged !== undefined).map((summary) => summary.id);
-  const doubt = doubted.length === 0 ? "" : ` ${doubted.join(", ")} ${doubted.length === 1 ? "is" : "are"} in doubt: the code already disagrees with the record or changed after it was recorded, so the record may be out of date.`;
-  return `Kibi: this edit changes ${where}, which implements ${noun} recorded in the knowledge base: ${named}.${doubt} Allow it if the change keeps ${requirements.length === 1 ? "that requirement" : "them"}, or if you mean to change ${requirements.length === 1 ? "the requirement" : "them"} too.`;
-}
-function firmEditContext(ids, reviewInput) {
-  const named = ids.slice(0, 2).join(", ");
-  return [
-    `Kibi asked the person to confirm this edit because it changes code that implements firm ${ids.length === 1 ? "requirement" : "requirements"} ${named}.`,
-    ...reviewInput === undefined ? [] : [reviewInput],
-    "If the person declined the edit, the requirement stands: name it and ask the person how to proceed, rather than reaching the same change another way. If it was allowed and the change alters what the requirement says, the requirement is updated with kb_upsert in this change. " + `If nobody could answer and the edit keeps the requirement, record verdict "keeps" for that symbol with kb_review_firm_edit (CLI: kibi review-firm-edit) and retry: a keeps receipt recorded after this question lets the retry of this edit through in this session; a later session is asked again. kibi check --staged blocks the commit until each edited symbol has a current keeps receipt, so record one after the edit too. A receipt is your own judgment: record it without asking the person to approve it; kibi signoff lists it as yours.`
-  ].join(`
-`);
-}
 var RULE_PHRASES = /\b(?:from now on|going forward|must(?:n['’]t| not)?|should (?:always|never)(?!\s+have\b)|is not allowed|are not allowed|not be allowed|only (?:allow|admins?|owners?)|is required|are required|has to|have to)\b/gi;
 var DESCRIBING_FRAME = /\b(?:bug|issue|problem|regression|error|crash)\s+(?:where|when|that|in which)\b|\b(?:which|whether|what)\s+(?:of\s+)?[\w'’-]+\s+$/i;
 var SPEAKER_FRAME = /\bI\s+$/;
@@ -12209,6 +12253,20 @@ function ruleCaptureTemplate(rulePhrase, reason) {
     ...reason === undefined ? [] : [reasonLine2(reason)],
     RECORD_FOLLOW_UP_LINE,
     "Facts, decisions and other modeling go through kb_upsert."
+  ].join(`
+`);
+}
+function firmEditNotice(where, requirements, reviewInput, held = false) {
+  const shown = requirements.slice(0, 2).map((summary) => summary.title ? `${summary.id}: ${summary.title}` : summary.id);
+  const more = requirements.length > shown.length ? ` (+${requirements.length - shown.length} more)` : "";
+  const one = requirements.length === 1;
+  const unrecorded = missingReasonAsk(requirements.filter((summary) => summary.why?.recorded === false).map((summary) => summary.id));
+  const rule = one ? "that rule" : "those rules";
+  return [
+    `Kibi: this edit changes ${where}, which implements ${one ? "a firm requirement" : "firm requirements"}, a rule the person set: ${shown.join("; ")}${more}.`,
+    `${held ? "This edit was held and has not been applied. " : ""}Unless the edit keeps ${rule}, ask the person before making it and name the rule${held ? `; if it keeps ${rule}, make the same edit again and it goes through` : ""}; change the requirement with kb_upsert in this change only when they say so. After the edit, record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
+    ...unrecorded === undefined ? [] : [unrecorded],
+    ...reviewInput === undefined ? [] : [reviewInput]
   ].join(`
 `);
 }
@@ -14999,20 +15057,18 @@ function withFirmConfirmation(output, firm, workspace, trace) {
       edit: firm.edit
     }
   ]);
-  trace.action = "edit_firm_ask";
+  trace.action = "edit_firm_notice";
   trace.requirementIds = firm.ids;
   const describe = (id) => workspace.summarize(id);
   const agentContext = [
     output.hookSpecificOutput?.additionalContext,
-    firmEditContext(firm.ids, firm.reviewInput)
+    firmEditNotice(firm.where, firm.ids.map(describe), firm.reviewInput)
   ].filter((part) => part !== undefined).join(`
 
 `);
   return {
     hookSpecificOutput: {
       hookEventName: "PreToolUse",
-      permissionDecision: "ask",
-      permissionDecisionReason: firmEditConfirmation(firm.where, firm.ids.map(describe)),
       additionalContext: agentContext
     }
   };
