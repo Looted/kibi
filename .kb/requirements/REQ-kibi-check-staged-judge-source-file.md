@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-AACD79BC46BD8D7B
     claim_text: kibi check --staged must judge a source file that a change replaces by a directory as the removal of the file, and analyse source text without reading the working tree
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 167
@@ -24,6 +24,7 @@ logic_claims:
   - CLAIM-AACD79BC46BD8D7B
 id: REQ-kibi-check-staged-judge-source-file
 type: req
+required_evidence: tested
 ---
 kibi check --staged must judge a source file that a change replaces by a directory as the removal of the file, and analyse source text without reading the working tree.
 

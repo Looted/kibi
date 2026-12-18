@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-6BA23C97EAE980B7
     claim_text: kb_query must refuse a sourceFile that is an absolute path outside the workspace with VALIDATION_FAILED, not retryable
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 118
@@ -24,6 +24,7 @@ logic_claims:
   - CLAIM-6BA23C97EAE980B7
 id: REQ-kb-query-refuse-sourcefile-absolute-path
 type: req
+required_evidence: tested
 ---
 kb_query must refuse a sourceFile that is an absolute path outside the workspace with VALIDATION_FAILED, not retryable.
 

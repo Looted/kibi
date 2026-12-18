@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-E7621FC9A0D54D1C
     claim_text: kb_query sourceFile and kb_check sourceFiles must read a file written with a leading ./, with backslashes, or as an absolute path inside the workspace as the same workspace-relative file
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 186
@@ -24,6 +24,7 @@ logic_claims:
   - CLAIM-E7621FC9A0D54D1C
 id: REQ-kb-query-sourcefile-kb-check-sourcefiles
 type: req
+required_evidence: tested
 ---
 kb_query sourceFile and kb_check sourceFiles must read a file written with a leading ./, with backslashes, or as an absolute path inside the workspace as the same workspace-relative file.
 

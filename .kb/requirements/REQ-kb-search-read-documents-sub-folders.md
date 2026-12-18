@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-CEC70489B5B080C0
     claim_text: kb_search must read the documents in sub-folders of a lane directory under .kb as sync does
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 91
@@ -24,6 +24,7 @@ logic_claims:
   - CLAIM-CEC70489B5B080C0
 id: REQ-kb-search-read-documents-sub-folders
 type: req
+required_evidence: tested
 ---
 kb_search must read the documents in sub-folders of a lane directory under .kb as sync does.
 

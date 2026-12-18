@@ -727,10 +727,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3365ddf4e86f
-  - type: verified_by
-    from: REQ-kb-search-read-file-named-question-2
-    to: TEST-search-reads-absolute-and-backslash-paths
-    created_at: 2026-12-18T12:59:06.012Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-c7123144a7e8

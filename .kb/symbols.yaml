@@ -3486,10 +3486,6 @@ symbols:
       - type: covered_by
         target: TEST-kibi-query-fact-filters
       - type: implements
-        target: REQ-kb-query-refuse-sourcefile-absolute-path
-      - type: implements
-        target: REQ-kb-query-sourcefile-kb-check-sourcefiles
-      - type: implements
         target: REQ-kibi-operation-interface-parity
       - type: implements
         target: REQ-kibi-query-fact-filters
@@ -51886,6 +51882,8 @@ symbols:
       recorded_at: 2026-11-25T19:25:50.139Z
     relationships:
       - type: covered_by
+        target: TEST-awkward-dimensions-consumer
+      - type: covered_by
         target: TEST-search-decision-answers
       - type: implements
         target: REQ-kb-search-read-documents-sub-folders
@@ -57983,8 +57981,6 @@ symbols:
         target: TEST-search-reads-absolute-and-backslash-paths
       - type: implements
         target: REQ-kb-search-read-file-named-question
-      - type: implements
-        target: REQ-kb-search-read-file-named-question-2
   - id: SYM-merge-driver-setup-resolve-kibi-driver-command
     title: resolveKibiDriverCommand
     sourceFile: packages/cli/src/utils/merge-driver-setup.ts
@@ -59056,6 +59052,8 @@ symbols:
       - type: covered_by
         target: TEST-workspace-path-spellings
       - type: implements
+        target: REQ-kb-query-refuse-sourcefile-absolute-path
+      - type: implements
         target: REQ-kb-query-sourcefile-kb-check-sourcefiles
   - id: SYM-source-changes-normalize-source-file
     title: normalizeSourceFile
@@ -59082,7 +59080,7 @@ symbols:
       - type: covered_by
         target: TEST-search-reads-absolute-and-backslash-paths
       - type: implements
-        target: REQ-kb-search-read-file-named-question-2
+        target: REQ-kb-search-read-file-named-question
   - id: SYM-ts-morph-runtime-create-text-project
     title: createTextProject
     sourceFile: packages/plugin-builtin/src/symbols/ts-morph-runtime.ts
@@ -59096,3 +59094,15 @@ symbols:
         target: TEST-awkward-dimensions-consumer
       - type: implements
         target: REQ-kibi-check-staged-judge-source-file
+  - id: SYM-test-awkward-dimensions-seed-canvas
+    title: seedCanvas
+    status: active
+    sourceFile: packages/cli/tests/consumer/awkward-dimensions.test.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T13:12:40.615Z
+    relationships:
+      - type: executable_for
+        target: TEST-awkward-dimensions-consumer
+      - type: executable_for
+        target: TEST-workspace-path-spellings
