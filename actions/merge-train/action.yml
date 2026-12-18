@@ -68,6 +68,74 @@ inputs:
     description: Branch prefix of train branches.
     required: false
     default: merge-train/
+  freeze-file:
+    description: >-
+      Path, in the base branch, of the release freeze announcement: JSON with
+      "freezeAt" and "until" (ISO 8601 times). From freeze-lead-hours before
+      freezeAt until "until", pull requests that are not release work do not
+      board; each is told when it can. A file that cannot be read holds them
+      all. Empty turns the rule off; a missing file is no freeze.
+    required: false
+    default: ""
+  freeze-lead-hours:
+    description: Hours before freezeAt that pull requests stop boarding.
+    required: false
+    default: "24"
+  freeze-label:
+    description: Label of release work that the freeze never holds.
+    required: false
+    default: release-fix
+  release-title:
+    description: >-
+      Title prefix of a release pull request. One that also changes
+      release-file is release work: the freeze and the size limit do not hold
+      it. Empty turns the exemption off.
+    required: false
+    default: ""
+  release-file:
+    description: File a release pull request changes, for example packages/core/release.json.
+    required: false
+    default: ""
+  refresh-branch:
+    description: >-
+      Head branch prefix of a pull request that only refreshes test receipts
+      (every changed file is .kb/tests/*.md). The freeze, the review and the
+      size limit do not hold it. Empty turns the exemption off.
+    required: false
+    default: ""
+  require-review:
+    description: >-
+      "true": a pull request boards only when a repository owner, member or
+      collaborator commented "Kibi review: pass <head sha>" (at least 12 hex
+      digits) on its current head, or on an earlier head whose later commits
+      only merge the base branch or refresh test receipts. The newest such
+      review decides: "Kibi review: changes <sha>" holds it.
+    required: false
+    default: "false"
+  review-brief:
+    description: Path of the reviewer brief, named in the note on a pull request without a review.
+    required: false
+    default: ""
+  max-lines:
+    description: >-
+      Most changed lines (additions plus deletions, leaving out size-exclude
+      paths) a pull request may have to board; 0 sets no limit.
+    required: false
+    default: "0"
+  max-files:
+    description: Most changed files (leaving out size-exclude paths) a pull request may have to board; 0 sets no limit.
+    required: false
+    default: "0"
+  size-exclude:
+    description: >-
+      Paths the size limit does not count, one glob per line (** crosses
+      directories, * stays in one): generated files, lockfiles, receipts.
+    required: false
+    default: ""
+  size-label:
+    description: Label that lifts the size limit for a pull request.
+    required: false
+    default: size-override
   github-token:
     description: >-
       Token gh uses to read pull requests and checks, open and merge trains,
@@ -101,6 +169,18 @@ runs:
         MERGE_TRAIN_KIBI_INPUT: ${{ inputs.kibi }}
         MERGE_TRAIN_CHECK: ${{ inputs.check }}
         MERGE_TRAIN_PREFIX: ${{ inputs.prefix }}
+        MERGE_TRAIN_FREEZE_FILE: ${{ inputs.freeze-file }}
+        MERGE_TRAIN_FREEZE_LEAD_HOURS: ${{ inputs.freeze-lead-hours }}
+        MERGE_TRAIN_FREEZE_LABEL: ${{ inputs.freeze-label }}
+        MERGE_TRAIN_RELEASE_TITLE: ${{ inputs.release-title }}
+        MERGE_TRAIN_RELEASE_FILE: ${{ inputs.release-file }}
+        MERGE_TRAIN_REFRESH_BRANCH: ${{ inputs.refresh-branch }}
+        MERGE_TRAIN_REQUIRE_REVIEW: ${{ inputs.require-review }}
+        MERGE_TRAIN_REVIEW_BRIEF: ${{ inputs.review-brief }}
+        MERGE_TRAIN_MAX_LINES: ${{ inputs.max-lines }}
+        MERGE_TRAIN_MAX_FILES: ${{ inputs.max-files }}
+        MERGE_TRAIN_SIZE_EXCLUDE: ${{ inputs.size-exclude }}
+        MERGE_TRAIN_SIZE_LABEL: ${{ inputs.size-label }}
       run: |
         set -euo pipefail
         kibi="$MERGE_TRAIN_KIBI_INPUT"

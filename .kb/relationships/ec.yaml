@@ -307,3 +307,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-870b8e365fae
+  - type: assumes
+    from: SCEN-ci-merge-train-size-limit
+    to: FACT-ci-merge-train-size-limit
+    created_at: 2026-12-18T14:46:27.775Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3e20cecfd413
+  - type: verified_by
+    from: SCEN-ci-merge-train-size-limit
+    to: TEST-ci-merge-train
+    created_at: 2026-12-18T14:46:27.824Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c00f07526564
