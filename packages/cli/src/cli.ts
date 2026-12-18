@@ -30,6 +30,7 @@ import { registerProofCommand } from "./cli-register-proof.js";
 import { registerReportingCommands } from "./cli-register-reporting.js";
 import { registerSkillsCommands } from "./cli-register-skills.js";
 import { bootstrapKibiEnvironment } from "./env/bootstrap.js";
+import { registerKbSchemaGuard } from "./kb-schema-guard.js";
 import { formatVersionLine, readKibiRelease } from "./kibi-release.js";
 import { finishUpdateCheck, trackUpdateCommand } from "./update-check.js";
 import { finishCliTelemetry, trackCommandPath } from "./usage-telemetry.js";
@@ -87,6 +88,7 @@ export function buildProgram(): Command {
   registerProofCommand(program);
   registerJsonOnlyCommands(program);
   registerJsonAliasGuard(program);
+  registerKbSchemaGuard(program);
   return program;
 }
 

@@ -33,6 +33,7 @@ import {
   bootstrapKibiEnvironment,
   secretSourceFromBootstrap,
 } from "../env/bootstrap.js";
+import { kbSchemaRefusalFor } from "../kb-schema-guard.js";
 import {
   type KibiReleaseManifest,
   readKibiRelease,
@@ -1011,6 +1012,17 @@ function checkKbManifest(): {
   message: string;
   remediation?: string;
 } {
+  // A schema a newer Kibi wrote: every other command refuses it, so say so
+  // first. A newer manifest format is reported as a future version below.
+  const newer = kbSchemaRefusalFor(process.cwd());
+  if (newer?.schemaVersion != null) {
+    return {
+      passed: false,
+      message: `schemaVersion ${newer.schemaVersion} (this Kibi supports ${newer.supported} at most)`,
+      remediation: newer.message,
+    };
+  }
+
   const status = readKbManifestStatus(process.cwd());
 
   if (status.state === "missing") {

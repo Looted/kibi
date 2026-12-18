@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-refuse-newer-kb-schema",
+  "sourceFile": "packages/agent-core/src/kb-schema.ts",
+  "symbol": "kbSchemaHookGate",
+  "verdict": "keeps",
+  "note": "Only the link moved: this code still makes agent hooks refuse a newer schema and say to upgrade Kibi, now recorded under REQ-kibi-hooks-newer-kb-schema-notice, which refines this requirement.",
+  "statementHash": "sha256:800c18dd81d7dbf8ddeb813032211a09966136a8a64e796e2ef3a49a31d6df25",
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-18T13:41:07.956Z"
+}

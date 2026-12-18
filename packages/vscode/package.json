@@ -144,6 +144,7 @@
     "typescript": "^5.0.0"
   },
   "dependencies": {
+    "@getkibi/agent-core": "^0.18.0",
     "js-yaml": "^4.1.0",
     "@getkibi/cli": "^2.47.0"
   },

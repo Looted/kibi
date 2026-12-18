@@ -1304,3 +1304,44 @@ describe("KibiCheckpointRunner", () => {
     assert.equal(syncRuns, 0);
   });
 });
+
+test("a smart-enforcement sync the CLI refused for a newer KB schema is logged as an error", async () => {
+  const clock = createFakeClock();
+  const errorSpy: string[] = [];
+  const origError = console.error;
+  console.error = (...args: unknown[]) => {
+    errorSpy.push(args.map(String).join(" "));
+  };
+
+  try {
+    const scheduler = createSyncScheduler({
+      worktree: process.cwd(),
+      config: {
+        ...DEFAULTS,
+        sync: { ...DEFAULTS.sync, enabled: true, debounceMs: 100 },
+      },
+      now: clock.now,
+      setTimeoutFn: clock.setTimeoutFn,
+      clearTimeoutFn: clock.clearTimeoutFn,
+      runSync: async () => ({
+        exitCode: 1,
+        syncStderr:
+          "Error [KB_SCHEMA_NEWER]: This knowledge base uses Kibi schema 23, but this Kibi supports schema 22 at most.",
+      }),
+    });
+
+    scheduler.scheduleSync("smart-enforcement.traceability", "src/feature.ts");
+    clock.advance(100);
+    await flushAsync();
+
+    assert.ok(
+      errorSpy.some(
+        (line) =>
+          line.includes("sync.failed") && line.includes("KB_SCHEMA_NEWER"),
+      ),
+      `the refusal must reach the operational log, got: ${JSON.stringify(errorSpy)}`,
+    );
+  } finally {
+    console.error = origError;
+  }
+});
