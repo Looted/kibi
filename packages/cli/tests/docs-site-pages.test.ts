@@ -1,6 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -18,6 +26,34 @@ function runDocsSite(out: string, extra: string[] = []) {
     encoding: "utf8",
     env,
   });
+}
+
+/**
+ * Mirrors the repository into `dst` with `overrides` (repo-relative path ->
+ * content) replaced. Every other entry is a symlink, so a build pointed at the
+ * mirror with `--source-root` reads the real tree and the test never writes a
+ * file in the repository.
+ */
+function mirrorRepoWith(
+  dst: string,
+  overrides: Record<string, string | Buffer>,
+  dir = "",
+): void {
+  mkdirSync(path.join(dst, dir), { recursive: true });
+  for (const name of readdirSync(path.join(repoRoot, dir))) {
+    if (!dir && (name === ".git" || name === "node_modules")) continue;
+    const rel = dir ? `${dir}/${name}` : name;
+    const target = path.join(dst, rel);
+    if (rel in overrides) {
+      writeFileSync(target, overrides[rel] as string | Buffer);
+    } else if (
+      Object.keys(overrides).some((key) => key.startsWith(`${rel}/`))
+    ) {
+      mirrorRepoWith(dst, overrides, rel);
+    } else {
+      symlinkSync(path.join(repoRoot, rel), target);
+    }
+  }
 }
 
 describe("documentation site pages", () => {
@@ -82,7 +118,9 @@ describe("documentation site pages", () => {
       const built = runDocsSite(out);
       expect(built.status).toBe(0);
       const index = readFileSync(path.join(out, "index.html"), "utf8");
-      expect(index).toContain("Requirements your agent maintains, backed by fresh tests.");
+      expect(index).toContain(
+        "Requirements your agent maintains, backed by fresh tests.",
+      );
       const workflow = readFileSync(
         path.join(repoRoot, ".github/workflows/pages.yml"),
         "utf8",
@@ -113,20 +151,25 @@ describe("documentation site pages", () => {
       rmSync(out, { recursive: true, force: true });
     }
 
-    const source = path.join(repoRoot, "docs-site/content/welcome.md");
-    const original = readFileSync(source, "utf8");
+    const welcome = "docs-site/content/welcome.md";
+    const original = readFileSync(path.join(repoRoot, welcome), "utf8");
     const brokenOut = mkdtempSync(
       path.join(tmpdir(), "kibi-docs-site-broken-"),
     );
+    const brokenRoot = mkdtempSync(
+      path.join(tmpdir(), "kibi-docs-site-broken-src-"),
+    );
     try {
-      writeFileSync(source, `${original}\n\n[missing](does-not-exist.md)\n`);
-      const broken = runDocsSite(brokenOut);
+      mirrorRepoWith(brokenRoot, {
+        [welcome]: `${original}\n\n[missing](does-not-exist.md)\n`,
+      });
+      const broken = runDocsSite(brokenOut, ["--source-root", brokenRoot]);
       expect(broken.status).toBe(1);
       const output = `${broken.stdout}\n${broken.stderr}`;
       expect(output).toContain("Broken documentation links");
       expect(output).toContain("does-not-exist.md");
     } finally {
-      writeFileSync(source, original);
+      rmSync(brokenRoot, { recursive: true, force: true });
       rmSync(brokenOut, { recursive: true, force: true });
     }
   });
@@ -229,23 +272,26 @@ describe("documentation site pages", () => {
 
     // A preview image of another size would contradict the declared
     // og:image dimensions, so the build refuses it.
-    const image = path.join(repoRoot, "assets/og-image.png");
-    const original = readFileSync(image);
+    const image = "assets/og-image.png";
+    const original = readFileSync(path.join(repoRoot, image));
     const resized = Buffer.from(original);
     resized.writeUInt32BE(2400, 16);
     resized.writeUInt32BE(1260, 20);
     const refusedOut = mkdtempSync(
       path.join(tmpdir(), "kibi-docs-site-preview-size-"),
     );
+    const refusedRoot = mkdtempSync(
+      path.join(tmpdir(), "kibi-docs-site-preview-src-"),
+    );
     try {
-      writeFileSync(image, resized);
-      const refused = runDocsSite(refusedOut);
+      mirrorRepoWith(refusedRoot, { [image]: resized });
+      const refused = runDocsSite(refusedOut, ["--source-root", refusedRoot]);
       expect(refused.status).toBe(1);
       expect(refused.stderr).toContain(
         "Link-preview image assets/og-image.png must be a 1200x630 PNG; found 2400x1260.",
       );
     } finally {
-      writeFileSync(image, original);
+      rmSync(refusedRoot, { recursive: true, force: true });
       rmSync(refusedOut, { recursive: true, force: true });
     }
   });
