@@ -1928,7 +1928,7 @@ describe("answer helpers", () => {
       { entity: { id: "C", type: "req" }, score: 3, reasons: [] },
       { entity: { type: "req" }, score: 4, reasons: [] },
     ];
-    expect(slimAnsweredMatches(rows, new Set())).toStrictEqual(rows);
+    expect(slimAnsweredMatches(rows, new Set())).toBe(rows);
     expect(
       slimAnsweredMatches(rows, new Set(["A", "B", "C"])) as unknown,
     ).toStrictEqual([

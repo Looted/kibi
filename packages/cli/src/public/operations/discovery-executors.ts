@@ -1655,6 +1655,7 @@ export function slimAnsweredMatches<
     readonly reasons: readonly string[];
   },
 >(matches: readonly TMatch[], quoted: ReadonlySet<string>): readonly TMatch[] {
+  if (quoted.size === 0) return matches;
   return matches.map((match) => {
     const id = match.entity.id as string;
     if (!quoted.has(id)) return match;
