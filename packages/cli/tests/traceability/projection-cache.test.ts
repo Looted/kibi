@@ -751,7 +751,9 @@ describe("projectionEntities", () => {
 });
 
 describe("the cache files", () => {
-  const entities = new Map([["a", { hash: "h", targets: ["b"] }]]);
+  const entities = new Map<string, ProjectedEntity>([
+    ["a", { hash: "h", targets: ["b"] }],
+  ]);
 
   it("are written atomically and read back for their key", () => {
     const temporary = path.join(storeDir, "snapshot.tmp");
@@ -764,7 +766,9 @@ describe("the cache files", () => {
     ]);
     const cache = readProjectionCache(storeDir, "key");
     expect(Buffer.from(cache?.snapshot ?? []).toString()).toBe("snapshot");
-    expect(cache?.manifest.entities).toEqual({ a: entities.get("a") });
+    expect(cache?.manifest.entities).toEqual({
+      a: { hash: "h", targets: ["b"] },
+    });
     expect(cache?.manifest.snapshot.triples).toBe(3);
     expect(readProjectionCache(storeDir, "other")).toBeUndefined();
   });
