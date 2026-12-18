@@ -720,3 +720,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-56a6839b2b15
+  - type: assumes
+    from: SCEN-check-changed-base-range
+    to: FACT-PROP-C2253D81D3580E0D
+    created_at: 2026-12-17T16:53:01.697Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bd62387443f1
