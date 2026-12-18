@@ -13,6 +13,22 @@ for the person (a conflict, a choice, an approval only they can give).
 Maintenance and migration work also reports, per quality diagnostic, its
 ID, one of `fixed`, `accepted` or `deferred`, and a rationale.
 
+## Checking your own work
+
+Test the way a user's setup would run it, not the way this repository does.
+
+- Run what Kibi prints. After a write, run `kb_check`; send back each retry
+  or corrected input as printed; execute each command you tell the person to
+  run.
+- Write each test from the rule's condition, both sides of it, before you
+  read the code path. A test of behavior outside the condition is a question
+  for the person.
+- A new route, tool or mode inherits its siblings' rules: `kb_search` the
+  subject and grep the lists that name them, then test each or say why not.
+- Vary fixtures: a file name that differs from the id, Kibi in a subfolder,
+  absolute and backslash paths, deletions as well as edits, no locale, a peer
+  that does not answer.
+
 ## Choosing a discovery mode
 
 `kb_search` defaults to deterministic intent ranking (`rankingMode:

@@ -58351,6 +58351,185 @@ symbols:
         target: TEST-kibi-proof-replay-base-report
       - type: implements
         target: REQ-kibi-proof-replay-base-verdicts
+  - id: SYM-check-patch-coverage-parse-lcov-line-hits
+    title: parseLcovLineHits
+    sourceFile: scripts/check-patch-coverage.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:29:26.261Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-unit-coverage-merge-job-fail
+      - type: implements
+        target: REQ-ci-unit-coverage-merge-job-fail
+  - id: SYM-check-patch-coverage-parse-added-lines
+    title: parseAddedLines
+    sourceFile: scripts/check-patch-coverage.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:29:28.538Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-unit-coverage-merge-job-fail
+      - type: implements
+        target: REQ-ci-unit-coverage-merge-job-fail
+  - id: SYM-check-patch-coverage-find-uncovered-added-lines
+    title: findUncoveredAddedLines
+    sourceFile: scripts/check-patch-coverage.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:29:30.066Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-unit-coverage-merge-job-fail
+      - type: implements
+        target: REQ-ci-unit-coverage-merge-job-fail
+  - id: SYM-check-patch-coverage-format-uncovered
+    title: formatUncovered
+    sourceFile: scripts/check-patch-coverage.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:29:31.756Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-unit-coverage-merge-job-fail
+      - type: implements
+        target: REQ-ci-unit-coverage-merge-job-fail
+  - id: SYM-check-patch-coverage-parse-base-argument
+    title: parseBaseArgument
+    sourceFile: scripts/check-patch-coverage.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:29:33.238Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-unit-coverage-merge-job-fail
+      - type: implements
+        target: REQ-ci-unit-coverage-merge-job-fail
+  - id: SYM-check-patch-coverage-added-lines-since-merge-base
+    title: addedLinesSinceMergeBase
+    sourceFile: scripts/check-patch-coverage.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:29:34.945Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-unit-coverage-merge-job-fail
+      - type: implements
+        target: REQ-ci-unit-coverage-merge-job-fail
+  - id: SYM-check-patch-coverage-run-patch-coverage-check
+    title: runPatchCoverageCheck
+    sourceFile: scripts/check-patch-coverage.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:29:36.449Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-unit-coverage-merge-job-fail
+      - type: implements
+        target: REQ-ci-unit-coverage-merge-job-fail
+  - id: SYM-check-patch-coverage-run-patch-coverage-if-main
+    title: runPatchCoverageIfMain
+    sourceFile: scripts/check-patch-coverage.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:29:38.034Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-unit-coverage-merge-job-fail
+      - type: implements
+        target: REQ-ci-unit-coverage-merge-job-fail
+  - id: SYM-coverage-floor-read-unit-line-floor
+    title: readUnitLineFloor
+    sourceFile: scripts/coverage-floor.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:29:39.704Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-unit-coverage-merge-job-fail
+      - type: implements
+        target: REQ-unit-coverage-run-fail-when-merged
+  - id: SYM-coverage-floor-floor-to
+    title: floorTo
+    sourceFile: scripts/coverage-floor.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:29:41.132Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-unit-coverage-merge-job-fail
+      - type: implements
+        target: REQ-unit-coverage-run-fail-when-merged
+  - id: SYM-coverage-floor-describe-distance-to-full
+    title: describeDistanceToFull
+    sourceFile: scripts/coverage-floor.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:29:42.613Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-unit-coverage-merge-job-fail
+      - type: implements
+        target: REQ-unit-coverage-run-fail-when-merged
+  - id: SYM-check-patch-coverage-line-hits
+    title: LineHits
+    status: active
+    sourceFile: scripts/check-patch-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:31:13.674Z
+  - id: SYM-check-patch-coverage-added-lines
+    title: AddedLines
+    status: active
+    sourceFile: scripts/check-patch-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:31:16.359Z
+  - id: SYM-check-patch-coverage-uncovered-line
+    title: UncoveredLine
+    status: active
+    sourceFile: scripts/check-patch-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:31:19.344Z
+  - id: SYM-test-ci-unit-coverage-merge-job-fail
+    title: patch coverage and floor tests
+    status: active
+    sourceFile: scripts/tests/check-patch-coverage.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:48:03.846Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-unit-coverage-merge-job-fail
   - id: SYM-kibi-skills-bundled-skill
     title: BundledSkill
     status: active
@@ -58702,3 +58881,39 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-codex-firm-edit-hold
+  - id: SYM-codec-parse-prolog-value
+    title: parsePrologValue
+    sourceFile: packages/cli/src/prolog/codec.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T21:14:14.581Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-read-back-typed-string-literal
+      - type: implements
+        target: REQ-kibi-read-back-typed-string-literal
+  - id: SYM-test-kibi-read-back-typed-string-literal
+    title: route
+    status: active
+    sourceFile: packages/cli/tests/commands/upsert-keeps-omitted-properties.test.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T21:15:39.539Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-read-back-typed-string-literal
+  - id: SYM-codec-typed-literal-from-parts
+    title: typedLiteralFromParts
+    sourceFile: packages/cli/src/prolog/codec.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T21:21:23.583Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-read-back-typed-string-literal
+      - type: implements
+        target: REQ-kibi-read-back-typed-string-literal
