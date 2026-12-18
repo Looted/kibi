@@ -154,3 +154,29 @@ export function guardNote(note, workspace, payload) {
 export function joinParts(parts) {
   return parts.filter((part) => typeof part === "string" && part).join("\n\n");
 }
+
+/**
+ * Whether the workspace's KB was written by a newer Kibi, which this build
+ * would misread: the hooks then build nothing from it. `gate` is the bundled
+ * kbSchemaGate the hook script imports from kibi-guard.mjs.
+ */
+export function kbRefused(workspace, payload, gate) {
+  try {
+    return gate(workspace, "other", payload, process.env).refused;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The upgrade notice a refused workspace's session_start or pre_agent hook
+ * hands the agent: { refused, notice }, the notice undefined when none is due.
+ */
+export function kbSchemaNotice(event, workspace, payload, gate) {
+  try {
+    const result = gate(workspace, event, payload, process.env);
+    return { refused: result.refused, notice: result.notice ?? undefined };
+  } catch {
+    return { refused: false, notice: undefined };
+  }
+}

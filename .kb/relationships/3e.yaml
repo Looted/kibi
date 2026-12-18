@@ -468,3 +468,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a51155efae35
+  - type: implements
+    from: SYM-kb-schema-newer-mcp-refusal-result
+    to: REQ-kibi-refuse-newer-kb-schema
+    created_at: 2026-12-18T12:39:56.886Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9e7b6e379fcc
+  - type: covered_by
+    from: SYM-kb-schema-newer-mcp-refusal-result
+    to: TEST-e2e-kb-schema-newer-refused
+    created_at: 2026-12-18T12:39:56.911Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b945ab9355f8

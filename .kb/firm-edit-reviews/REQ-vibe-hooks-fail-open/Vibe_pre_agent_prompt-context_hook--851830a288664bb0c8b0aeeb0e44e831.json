@@ -4,10 +4,11 @@
   "sourceFile": "packages/vibe/bin/hooks/kibi-prompt-context.mjs",
   "symbol": "Vibe pre_agent prompt-context hook",
   "verdict": "keeps",
-  "note": "The hook now only emits the rule note; it still resolves the workspace from the payload cwd and exits 0 with no output on any error or outside a Kibi workspace.",
+  "note": "Same workspace resolution from the payload and the same fail-open catch; kbSchemaNotice now receives the bundled kbSchemaGate as an argument, and a throwing gate reads as not refused.",
   "statementHash": "sha256:c339c739b735734199e6c6d88e7b8f066986a385ca514e53252568579c38b9ee",
-  "codeHash": "sha256:9c80895743569fcc0b3a39d8a199f042db86364ad07e974008840723fdbb0b9b",
+  "codeHash": "sha256:9a76f5f6ae50d2d22064acd56bb0023058c1f533bd660b6e747d35d84f5a1b08",
   "startLine": 1,
-  "endLine": 25,
-  "recordedAt": "2026-12-03T21:41:07.803Z"
+  "endLine": 32,
+  "stripFrom": 32,
+  "recordedAt": "2026-12-18T17:37:51.659Z"
 }
