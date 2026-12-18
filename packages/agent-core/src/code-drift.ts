@@ -212,11 +212,64 @@ function changesSince(
 /** Most files of a commit read to find the names it renamed. */
 const RENAME_FILES = 20;
 
-/** `path` of a commit as it was before the commit (`before`) and after it, with each file's text. */
-function commitFileTexts(
+/** Most output of one `git cat-file --batch` call: every file of a commit, before and after, at its largest. */
+const BATCH_BUFFER = 4 * 1024 * 1024 * RENAME_FILES * 2;
+
+/** The texts of `specs` (`<rev>:<path>`) in one `git cat-file --batch` call; undefined when any is missing or too large. */
+function blobTexts(
+  workspaceRoot: string,
+  specs: readonly string[],
+): string[] | undefined {
+  if (specs.length === 0) return [];
+  const result = spawnSync("git", ["cat-file", "--batch"], {
+    cwd: workspaceRoot,
+    input: `${specs.join("\n")}\n`,
+    timeout: GIT_TIMEOUT_MS,
+    stdio: ["pipe", "pipe", "ignore"],
+    maxBuffer: BATCH_BUFFER,
+  });
+  if (result.status !== 0) return undefined;
+  const out = result.stdout as Buffer;
+  const texts: string[] = [];
+  let at = 0;
+  for (let i = 0; i < specs.length; i++) {
+    const eol = out.indexOf(10, at);
+    const [, type, size] = out.toString("latin1", at, eol).split(" ");
+    const length = Number(size);
+    // A line that is not `<id> blob <size>` is a missing file or one that is no file.
+    if (eol === -1 || type !== "blob" || !(length <= MAX_BLOB))
+      return undefined;
+    texts.push(out.toString("utf8", eol + 1, eol + 1 + length));
+    at = eol + 1 + length + 1;
+  }
+  return texts;
+}
+
+/** Largest file text read for a rename check, as `git` buffers it for one file. */
+const MAX_BLOB = 4 * 1024 * 1024;
+
+/**
+ * The names a commit renamed, found from its files as they were before the
+ * commit and after it (at most `RENAME_FILES` files, read with one `git show`
+ * and one `git cat-file --batch`). A commit's files never change, so the
+ * answer is kept for the process: every requirement linked to code that
+ * commit changed shares it. Undefined when Git cannot say.
+ */
+function commitRenames(
   workspaceRoot: string,
   commit: string,
-): { before: string[]; after: string[] } | undefined {
+): ReturnType<typeof detectNameRenames> | undefined {
+  const key = `${path.resolve(workspaceRoot)}\0${commit}`;
+  if (renamesMemo.has(key)) return renamesMemo.get(key) ?? undefined;
+  const renames = readCommitRenames(workspaceRoot, commit);
+  renamesMemo.set(key, renames ?? null);
+  return renames;
+}
+
+function readCommitRenames(
+  workspaceRoot: string,
+  commit: string,
+): ReturnType<typeof detectNameRenames> | undefined {
   const listed = git(workspaceRoot, [
     "show",
     "--name-status",
@@ -225,25 +278,38 @@ function commitFileTexts(
     commit,
   ]);
   if (listed === undefined) return undefined;
-  const before: string[] = [];
-  const after: string[] = [];
+  const specs: string[] = [];
+  const slots: { before?: number; after?: number }[] = [];
   for (const row of listed
     .split("\n")
     .filter((line) => line.trim() !== "")
     .slice(0, RENAME_FILES)) {
     const [status = "", from = "", to = from] = row.split("\t");
-    const old = status.startsWith("A")
-      ? ""
-      : git(workspaceRoot, ["show", `${commit}^:${from}`]);
-    const now = status.startsWith("D")
-      ? ""
-      : git(workspaceRoot, ["show", `${commit}:${to}`]);
-    if (old === undefined || now === undefined) return undefined;
-    before.push(old);
-    after.push(now);
+    const slot: { before?: number; after?: number } = {};
+    if (!status.startsWith("A")) {
+      slot.before = specs.length;
+      specs.push(`${commit}^:${from}`);
+    }
+    if (!status.startsWith("D")) {
+      slot.after = specs.length;
+      specs.push(`${commit}:${to}`);
+    }
+    slots.push(slot);
   }
-  return { before, after };
+  const texts = blobTexts(workspaceRoot, specs);
+  if (texts === undefined) return undefined;
+  const text = (index: number | undefined) =>
+    index === undefined ? "" : (texts[index] as string);
+  return detectNameRenames(
+    slots.map((slot) => text(slot.before)),
+    slots.map((slot) => text(slot.after)),
+  );
 }
+
+const renamesMemo = new Map<
+  string,
+  ReturnType<typeof detectNameRenames> | null
+>();
 
 /**
  * True when a commit's changes to the code are the same once the names it
@@ -259,10 +325,8 @@ function onlyRenamesIdentifiers(
 ): boolean {
   const { added, removed } = patchSides(patch);
   if (added.length === 0 || removed.length === 0) return false;
-  const texts = commitFileTexts(workspaceRoot, commit);
-  if (texts === undefined) return false;
-  const renames = detectNameRenames(texts.before, texts.after);
-  if (renames.length === 0) return false;
+  const renames = commitRenames(workspaceRoot, commit);
+  if (renames === undefined || renames.length === 0) return false;
   const mapped = removed.map((line) => renameWords(line, renames));
   return (
     plainCode(mapped) !== plainCode(removed) &&
@@ -740,6 +804,7 @@ export function describeCodeChange(change: CodeChangedAfter): string {
 export function clearCodeChangeMemo(): void {
   memo.clear();
   anchorMemo.clear();
+  renamesMemo.clear();
 }
 
 /** The requirement document's text, or undefined. */
