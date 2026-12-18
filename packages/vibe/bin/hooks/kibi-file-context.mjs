@@ -10,18 +10,25 @@ import {
   emitAdditionalContext,
   guardNote,
   joinParts,
+  kbRefused,
   parseKibiData,
   readStdinJson,
   resolveHookWorkspace,
   runKibi,
   toRepoRelative,
 } from "./kibi-common.mjs";
-import { isReadTool, postEditNote, readRowsNote } from "./kibi-guard.mjs";
+import {
+  isReadTool,
+  kbSchemaGate,
+  postEditNote,
+  readRowsNote,
+} from "./kibi-guard.mjs";
 
 try {
   const payload = await readStdinJson();
   if (payload?.tool_status !== "success") process.exit(0);
   const workspace = resolveHookWorkspace(payload);
+  if (kbRefused(workspace, payload, kbSchemaGate)) process.exit(0);
   if (isReadTool(payload?.tool_name)) {
     const tool = String(payload?.tool_name ?? "").replace(/^file_system\./, "");
     const parts = [guardNote(readRowsNote, workspace, payload)];
