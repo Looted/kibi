@@ -39,7 +39,7 @@ import type {
   SourceFile,
   VariableDeclaration,
 } from "ts-morph";
-import { createSyntacticProject, tsMorph } from "./ts-morph-runtime.js";
+import { createTextProject, tsMorph } from "./ts-morph-runtime.js";
 import {
   SUPPORTED_SOURCE_EXTENSIONS,
   chooseScriptKind,
@@ -100,7 +100,7 @@ export function createBuiltinTsMorphSymbolExtractor(): SymbolExtractorV1 {
   let project: Project | undefined;
   const getProject = (): Project => {
     // Without a tsconfig path the project reads no tsconfig files.
-    project ??= createSyntacticProject();
+    project ??= createTextProject();
     return project;
   };
 
@@ -150,7 +150,7 @@ export function createBuiltinTsMorphSymbolExtractorV2(): SymbolExtractorV2 {
   // analysis rebuild a program over the whole lib closure.
   let project: Project | undefined;
   const getProject = (): Project => {
-    project ??= createSyntacticProject();
+    project ??= createTextProject();
     return project;
   };
 
