@@ -1,7 +1,7 @@
 ---
 title: A shell edit the same command undoes is not counted as an edit
 status: open
-firmness: default
+firmness: firm
 origin:
   kind: agent
   approved_by: maintainer
@@ -24,6 +24,7 @@ logic_claims:
   - CLAIM-EFCF41E7357C338B
 id: REQ-shell-command-changes-file-then-puts
 type: req
+required_evidence: tested
 ---
 A shell command that changes a file and then puts it back in the same command, by copying or moving back a backup it made of that file or with git checkout -- or git restore, in a step that runs whatever the steps between them return, must not count as an edit of that file in any host hook.
 
