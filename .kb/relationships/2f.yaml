@@ -552,3 +552,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-179831fe46dd
+  - type: implements
+    from: SYM-source-changes-normalize-source-file
+    to: REQ-kb-query-sourcefile-kb-check-sourcefiles
+    created_at: 2026-12-18T12:53:27.862Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e3ec4ff26ae6
+  - type: implements
+    from: SYM-decision-corpus-load-decision-corpus
+    to: REQ-kb-search-read-documents-sub-folders
+    created_at: 2026-12-18T12:55:54.042Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b582fcaddfc8
+  - type: covered_by
+    from: SYM-source-changes-normalize-source-file
+    to: TEST-workspace-path-spellings
+    created_at: 2026-12-18T12:59:01.461Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aa131ef8d1c4
+  - type: covered_by
+    from: SYM-decision-corpus-load-decision-corpus
+    to: TEST-awkward-dimensions-consumer
+    created_at: 2026-12-18T13:13:25.036Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b50d85faa87d

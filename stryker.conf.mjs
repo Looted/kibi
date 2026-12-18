@@ -50,6 +50,9 @@ export const MUTATION_TEST_EXCLUDES = [
 // tests (only they run against the module's mutants).
 export const CLI_MUTATION_MODULES = {
   "packages/cli/src/cli-input.ts": ["packages/cli/tests/cli-input.test.ts"],
+  "packages/cli/src/workspace-path.ts": [
+    "packages/cli/tests/workspace-path.test.ts",
+  ],
   "packages/cli/src/firm-decision-edit.ts": [
     "packages/cli/tests/firm-decision-edit.test.ts",
   ],
