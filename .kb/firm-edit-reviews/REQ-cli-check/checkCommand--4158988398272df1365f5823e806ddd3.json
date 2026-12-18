@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "The edit only passes a per-user cache directory to the staged gate scratch-store projection so it can reuse a cached snapshot; the rules run, the staged focus, the exit code and the violation output are unchanged (verdicts compared byte for byte with and without the cache).",
+  "note": "checkCommand still runs the staged rules and exits non-zero on violations; the only change passes the staged gate's projection cache directory on to the consistency check, which returns the same violations with or without it.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:401ba1930d386b6dc963b7d1fe8ca72fea6ccce3d3423076028198ca96e30fe8",
+  "codeHash": "sha256:d91405945686de5ee99d39b3c34ce7fc50d6d55c1e15fc6f95fb2781be7876c5",
   "startLine": 977,
-  "endLine": 2153,
-  "codeLines": 1100,
-  "recordedAt": "2026-12-18T18:30:11.394Z"
+  "endLine": 2154,
+  "codeLines": 1101,
+  "recordedAt": "2026-12-18T22:11:36.549Z"
 }
