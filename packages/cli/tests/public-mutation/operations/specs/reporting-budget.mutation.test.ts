@@ -95,7 +95,9 @@ const sizeOf = (value: unknown) => JSON.stringify(value).length;
 
 describe("the full-listing marker", () => {
   test("is the process-wide registry symbol", () => {
-    expect(COVERAGE_FULL_LISTING).toBe(Symbol.for("kibi.coverage.fullListing"));
+    expect(COVERAGE_FULL_LISTING as symbol).toBe(
+      Symbol.for("kibi.coverage.fullListing"),
+    );
   });
 });
 
