@@ -59088,3 +59088,352 @@ symbols:
         target: TEST-kibi-read-back-typed-string-literal
       - type: implements
         target: REQ-kibi-read-back-typed-string-literal
+  - id: SYM-test-changeset-claims-ledger
+    title: Changeset claims ledger test suite
+    status: active
+    sourceFile: scripts/tests/changeset-claims.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:38:40.774Z
+    relationships:
+      - type: executable_for
+        target: TEST-changeset-claims-ledger
+  - id: SYM-changeset-claims-classifySentence
+    title: classifySentence
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:57:41.964Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-forms
+  - id: SYM-changeset-claims-stanceOf
+    title: stanceOf
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:39:16.415Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-no-contradiction
+  - id: SYM-changeset-claims-extractClaims
+    title: extractClaims
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:57:50.606Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-forms
+      - type: implements
+        target: REQ-changeset-claims-no-contradiction
+  - id: SYM-changeset-claims-linkProblems
+    title: linkProblems
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:39:27.065Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-link-tests
+  - id: SYM-changeset-claims-contradictionProblems
+    title: contradictionProblems
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:39:30.417Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-no-contradiction
+  - id: SYM-changeset-claims-checkChangesetClaims
+    title: checkChangesetClaims
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:39:37.453Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-link-tests
+      - type: implements
+        target: REQ-changeset-claims-no-contradiction
+  - id: SYM-check-changeset-claims-indexRepo
+    title: indexRepo
+    status: active
+    sourceFile: scripts/check-changeset-claims.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:39:41.663Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-link-tests
+      - type: implements
+        target: REQ-changeset-claims-no-contradiction
+  - id: SYM-check-changeset-claims-main
+    title: main
+    status: active
+    sourceFile: scripts/check-changeset-claims.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:39:49.154Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-link-tests
+      - type: implements
+        target: REQ-changeset-claims-no-contradiction
+  - id: SYM-changeset-claims-stripClaimLinks
+    title: stripClaimLinks
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:56:59.319Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-forms
+  - id: SYM-changeset-claims-splitSentences
+    title: splitSentences
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:57:04.831Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-forms
+  - id: SYM-changeset-claims-findTest
+    title: findTest
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:57:09.962Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-link-tests
+  - id: SYM-changeset-claims-pendingChangesetFiles
+    title: pendingChangesetFiles
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:57:13.546Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-link-tests
+  - id: SYM-check-changeset-claims-worktreeRepo
+    title: worktreeRepo
+    status: active
+    sourceFile: scripts/check-changeset-claims.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:57:18.511Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-link-tests
+  - id: SYM-changeset-claims-claim-kind
+    title: ClaimKind
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:57:54.687Z
+  - id: SYM-changeset-claims-claim-repo
+    title: ClaimRepo
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:57:59.414Z
+  - id: SYM-changeset-claims-test-link
+    title: TestLink
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:58:03.962Z
+  - id: SYM-changeset-claims-claim
+    title: Claim
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:58:07.911Z
+  - id: SYM-changeset-claims-unclassified-sentence
+    title: UnclassifiedSentence
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:58:11.946Z
+  - id: SYM-changeset-claims-extraction
+    title: Extraction
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:58:15.981Z
+  - id: SYM-changeset-claims-claim-domain
+    title: ClaimDomain
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:58:41.398Z
+  - id: SYM-changeset-claims-stance-kind
+    title: StanceKind
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:58:59.535Z
+  - id: SYM-changeset-claims-stance
+    title: Stance
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:59:03.549Z
+  - id: SYM-changeset-claims-ledger-report
+    title: LedgerReport
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:59:15.698Z
+  - id: SYM-changeset-claims-equivalence-patterns
+    title: EQUIVALENCE_PATTERNS
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:59:55.746Z
+  - id: SYM-changeset-claims-refusal-verbs
+    title: REFUSAL_VERBS
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:59:59.945Z
+  - id: SYM-changeset-claims-refusal-with-code
+    title: REFUSAL_WITH_CODE
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:00:04.555Z
+  - id: SYM-changeset-claims-error-code
+    title: ERROR_CODE
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:00:09.070Z
+  - id: SYM-changeset-claims-claim-domains
+    title: CLAIM_DOMAINS
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:00:13.736Z
+  - id: SYM-changeset-claims-universality-pattern
+    title: UNIVERSALITY_PATTERN
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:00:17.950Z
+  - id: SYM-changeset-claims-removal-pattern
+    title: REMOVAL_PATTERN
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:00:22.442Z
+  - id: SYM-changeset-claims-claim-keywords
+    title: CLAIM_KEYWORDS
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:00:26.872Z
+  - id: SYM-changeset-claims-route-evidence
+    title: ROUTE_EVIDENCE
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:00:31.154Z
+  - id: SYM-changeset-claims-baseline-evidence
+    title: BASELINE_EVIDENCE
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:00:34.886Z

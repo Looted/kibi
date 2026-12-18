@@ -70,7 +70,7 @@ Graph coverage is useful for discovery but is **not semantic proof**.
 
 ## Before you open a PR
 
-- **Claims ledger.** List each sentence of your changeset with the test that fails without it, run through the CLI JSON or MCP route. A test of an inner function does not count.
+- **Claims ledger.** List each sentence of your changeset with the test that fails without it, run through the CLI JSON or MCP route. A test of an inner function does not count. Link each equivalence, refusal, universality and removal sentence with `<!-- test: path::test title -->` after it; the pre-commit hook, `release:check` and CI fail on one without a test, and on two changesets that contradict each other (CONTRIBUTING.md, "Changeset claims").
 - **"No behaviour change" needs a comparison you did not build.** Compare against the last release on inputs you did not write. Kibi's own KB is not enough: it follows Kibi's naming conventions.
 - **A new operation, tool, host or mode has siblings.** `kb_search` for every requirement on the same subject and grep for every list that names its siblings (tool catalogs, host hooks, docs, fixtures). Each one gets a test or a stated reason.
 - **Run your own output.** After a write, run `kibi check`. Send back every retry or corrected input you print. Execute every command you tell the user to run.

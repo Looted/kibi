@@ -493,6 +493,9 @@ jobs:
       - name: Verify the Kibi release manifest
         run: bun run release:check
 
+      - name: Check changeset claims against their tests
+        run: bun run scripts/check-changeset-claims.ts
+
       - name: Rehearse release decision with mock registry
         run: |
           PUBLISHED_TOKENS=$(bun scripts/package-catalog.ts --print-publishable-tsv | while IFS=$'\t' read -r dir _; do

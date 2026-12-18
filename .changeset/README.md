@@ -76,6 +76,8 @@ Technical summary: the summary projection drops ...
 
 `bun run release:check` fails on a missing or malformed marker, an unknown category or flag, a first paragraph without a bold title, and a `performance` entry without a number. `bun run release:notes` prints the draft notes the pending changesets would produce. The marker is left out of `CHANGELOG.md` by `.changeset/changelog.cjs`.
 
+A sentence that claims an equivalence ("the same output"), a refusal ("refuses with `CODE`"), a universal ("on every host") or a removal ("no longer needs X") links its test with `<!-- test: path::test title -->` after the sentence; `release:check` fails without it and on two changesets that contradict each other. See "Changeset claims" in `CONTRIBUTING.md`. The link comments are left out of `CHANGELOG.md` and the release notes.
+
 ## Release Workflow
 
 1. Create changeset files on `develop` with human-readable user impact first. Feature and fix PRs only add changesets; they never version packages

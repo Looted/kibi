@@ -493,3 +493,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9166f03a3076
+  - type: constrains
+    from: REQ-changeset-claims-link-tests
+    to: FACT-SUBJ-kibi-release-notes
+    created_at: 2026-12-18T14:37:31.132Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b87db27ee97b
+  - type: requires_property
+    from: REQ-changeset-claims-link-tests
+    to: FACT-kibi-release-notes-changeset-claims-linked-to-tests
+    created_at: 2026-12-18T14:37:31.158Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0b93f75d82c1
+  - type: specified_by
+    from: REQ-changeset-claims-link-tests
+    to: SCEN-changeset-claims-link-tests
+    created_at: 2026-12-18T14:38:05.638Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-34680849b1ff
+  - type: specified_by
+    from: REQ-changeset-claims-link-tests
+    to: SCEN-NEG-changeset-claims-link-tests
+    created_at: 2026-12-18T14:38:09.964Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2d29cf14fefd
+  - type: verified_by
+    from: REQ-changeset-claims-link-tests
+    to: TEST-changeset-claims-ledger
+    created_at: 2026-12-18T14:38:45.026Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-34a0b655cfbb

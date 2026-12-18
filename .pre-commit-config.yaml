@@ -8,6 +8,13 @@ repos:
         pass_filenames: false
         always_run: true
         stages: [pre-commit]
+      - id: kibi-changeset-claims
+        name: Kibi Changeset Claims
+        entry: bun run scripts/check-changeset-claims.ts --staged
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
       - id: kibi-proof-prepush
         name: Kibi Semantic Proof Gate
         entry: sh scripts/proof-prepush.sh

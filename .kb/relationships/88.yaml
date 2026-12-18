@@ -454,3 +454,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-79aff9b80734
+  - type: assumes
+    from: SCEN-NEG-changeset-claims-no-contradiction
+    to: FACT-NEG-kibi-release-notes-changesets-do-not-contradict
+    created_at: 2026-12-18T14:38:28.320Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-28bcf7cd295e
+  - type: verified_by
+    from: SCEN-NEG-changeset-claims-no-contradiction
+    to: TEST-changeset-claims-ledger
+    created_at: 2026-12-18T14:38:56.805Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d6e028dc1ca4

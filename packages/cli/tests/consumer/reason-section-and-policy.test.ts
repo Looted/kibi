@@ -191,6 +191,9 @@ describe("kb_supersede refuses a reason under the minimum", () => {
     const refused = call("supersede", input);
     expect(refused.status).toBe("error");
     expect(refused.error?.message).toContain("must be at least 12");
+    // Refused before anything is written: the replacement does not exist.
+    const written = ws.json(["query"], { type: "req", id: "REQ-d-new" });
+    expect((written.data as Json).entities).toEqual([]);
     const fine = call("supersede", {
       ...input,
       why: "Mail from outside the allowed lists kept reaching the archive, so the owners made the rule stricter.",
@@ -209,6 +212,21 @@ describe("impact review refusals", () => {
     expect(refused.status).toBe("error");
     expect(refused.error?.retryable).toBe(false);
     expect(refused.error?.message).toContain("commit .kibi/impact-policy.json");
+
+    const authored = call("author-impact-review", {
+      scope: { kind: "staged" },
+      scopeFingerprint: "x",
+      reviewer: { id: "me" },
+      files: [
+        {
+          path: "src/notes.ts",
+          decision: { kind: "no_impact", reason: "a note", rationale: "text" },
+        },
+      ],
+    });
+    expect(authored.status).toBe("error");
+    expect(authored.error?.message).toContain("commit .kibi/impact-policy.json");
+    expect(authored.error?.retryable).toBe(false);
   }, 300_000);
 
   test("a decision without its reason and rationale is refused by name", () => {
@@ -221,5 +239,27 @@ describe("impact review refusals", () => {
     expect(refused.status).toBe("error");
     expect(refused.error?.message).toContain("reason");
     expect(refused.error?.message).toContain("rationale");
+  }, 300_000);
+
+  test("every decision kind is refused naming the fields it lacks", () => {
+    const lacks: Array<[Json, string[]]> = [
+      [{ kind: "no_impact" }, ["reason", "rationale"]],
+      [{ kind: "not_applicable" }, ["policyReason", "rationale"]],
+      [{ kind: "impact" }, ["requirementIds", "knowledge"]],
+    ];
+    for (const [decision, fields] of lacks) {
+      const refused = call("author-impact-review", {
+        scope: { kind: "staged" },
+        scopeFingerprint: "x",
+        reviewer: { id: "me" },
+        files: [{ path: "src/notes.ts", decision }],
+      });
+      expect(refused.status, JSON.stringify(decision)).toBe("error");
+      for (const field of fields) {
+        expect(refused.error?.message, JSON.stringify(decision)).toContain(
+          field,
+        );
+      }
+    }
   }, 300_000);
 });

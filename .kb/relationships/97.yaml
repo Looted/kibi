@@ -433,3 +433,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e7f951634b49
+  - type: covered_by
+    from: SYM-check-changeset-claims-main
+    to: TEST-changeset-claims-ledger
+    created_at: 2026-12-18T14:39:50.419Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f9c47b98a0ea
+  - type: implements
+    from: SYM-check-changeset-claims-main
+    to: REQ-changeset-claims-link-tests
+    created_at: 2026-12-18T14:39:50.453Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-92f2b7cc3450
+  - type: implements
+    from: SYM-check-changeset-claims-main
+    to: REQ-changeset-claims-no-contradiction
+    created_at: 2026-12-18T14:39:50.473Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c43772366094

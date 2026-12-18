@@ -432,6 +432,36 @@ describe("checkRelease", () => {
     ]);
   });
 
+  test("fails a pending changeset whose claim has no test", () => {
+    const repo = memoryRepo(
+      {},
+      {
+        ...released(manifest()),
+        ".changeset/claim.md": changeset(
+          "fix",
+          "Refuses it.",
+          "It is refused with `SOME_CODE`.",
+        ),
+      },
+    );
+    const problems = checkRelease(repo);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain(".changeset/claim.md: refusal claim");
+    expect(problems[0]).toContain("has no test");
+  });
+
+  test("a claim link stays out of the release notes entry", () => {
+    const parsed = parseChangesetEntry(
+      "a.md",
+      changeset(
+        "fix",
+        "Fixed.",
+        "It is refused. <!-- test: a.test.ts::one -->",
+      ),
+    );
+    expect(parsed.entry?.text).toBe("It is refused.");
+  });
+
   test("requires the history to start with the manifest, newest first", () => {
     const m = manifest({ release: "2026.11.2" });
     const out = [
@@ -988,6 +1018,14 @@ describe("the changelog generator", () => {
     expect(generator.stripReleaseMarker("Plain summary.")).toBe(
       "Plain summary.",
     );
+  });
+
+  test("leaves claim test links out of the changelog entry", () => {
+    expect(
+      generator.stripReleaseMarker(
+        "<!-- release: fix -->\n\n**T.** It is refused. <!-- test: a.test.ts::one -->\n\nMore.",
+      ),
+    ).toBe("**T.** It is refused.\n\nMore.");
   });
 
   test("passes dependency lines through unchanged", async () => {
