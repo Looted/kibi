@@ -46,6 +46,10 @@ on:
   # request's head except to merge it into the train.
   pull_request_target:
     types: [labeled, ready_for_review]
+  # A review is a pull request comment that starts with "Kibi review: "; it
+  # runs develop's workflow, so the train can board the pull request at once.
+  issue_comment:
+    types: [created]
   workflow_run:
     workflows: ["CI", "Kibi strict requirement proof"]
     types: [completed]
@@ -67,9 +71,11 @@ jobs:
     name: Is there anything to land?
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # A labeled event for another label, or a ready_for_review event without
-    # the train label, boards nothing; skip the run.
-    if: ${{ github.event_name != 'pull_request_target' || (github.event.action == 'labeled' && github.event.label.name == 'train') || (github.event.action == 'ready_for_review' && contains(github.event.pull_request.labels.*.name, 'train')) }}
+    # A labeled event for another label, a ready_for_review event without the
+    # train label and a comment that is not a review boards nothing; skip the
+    # run. The release-fix and size-override labels lift a hold, so adding
+    # them runs the train too.
+    if: ${{ (github.event_name != 'pull_request_target' && github.event_name != 'issue_comment') || (github.event_name == 'issue_comment' && github.event.issue.pull_request && startsWith(github.event.comment.body, 'Kibi review')) || (github.event.action == 'labeled' && contains(fromJSON('["train","release-fix","size-override"]'), github.event.label.name)) || (github.event.action == 'ready_for_review' && contains(github.event.pull_request.labels.*.name, 'train')) }}
     permissions:
       contents: read
       pull-requests: read
@@ -154,3 +160,31 @@ jobs:
           # node so no bunfig.toml in the tree is read.
           check: KIBI_RUNNER=node sh ${{ github.workspace }}/scripts/proof-gate.sh
           github-token: ${{ secrets.KIBI_MERGE_TOKEN || github.token }}
+          # Boarding rules (docs/github-integration.md, AGENTS.md "Releases"):
+          # the release freeze announced in .github/release-freeze.json, one
+          # recorded review per pull request, and a size limit. Release
+          # pull requests and receipt refreshes board without them.
+          freeze-file: .github/release-freeze.json
+          freeze-lead-hours: "24"
+          freeze-label: release-fix
+          release-title: "chore(release): version packages for"
+          release-file: packages/core/release.json
+          refresh-branch: receipt-refresh/
+          require-review: "true"
+          review-brief: docs/reviewer-brief.md
+          max-lines: "2500"
+          max-files: "100"
+          size-label: size-override
+          size-exclude: |
+            .kb/**
+            bun.lock
+            skills-lock.json
+            **/package-lock.json
+            **/CHANGELOG.md
+            releases/**
+            **/hook-runner.mjs
+            **/signoff-display.mjs
+            packages/vibe/bin/hooks/kibi-guard.mjs
+            packages/*/skills/**
+            packages/cli/src/public/skills/**
+            packages/cursor/agent-plugin/skills/**

@@ -42,7 +42,11 @@ function manifest(packages: Record<string, string>): KibiReleaseManifest {
   };
 }
 
-const listed = manifest({ "@getkibi/opencode": "3.6.1" });
+const listed = manifest({
+  "@getkibi/opencode": "3.6.1",
+  "@getkibi/codex": "2.16.2",
+  "@getkibi/cursor": "2.17.2",
+});
 const linux = { platform: "linux" as const, env: {} };
 
 function plugin(dir: string, name: string, version: string): void {
@@ -273,6 +277,213 @@ describe("version comparison", () => {
   });
 });
 
+describe("marketplace plugins of Codex and Cursor", () => {
+  function codexPlugin(
+    home: string,
+    version: string,
+    marketplace = "kibi",
+  ): string {
+    const directory = path.join(
+      home,
+      ".codex",
+      "plugins",
+      "cache",
+      marketplace,
+      "kibi-codex",
+      version,
+    );
+    write(
+      path.join(directory, ".codex-plugin", "plugin.json"),
+      JSON.stringify({ name: "kibi-codex", version }),
+    );
+    return directory;
+  }
+
+  test("finds Codex cache versions, a CODEX_HOME one, and Cursor's local and cached copies", () => {
+    const home = temp();
+    const workspace = temp();
+    const first = codexPlugin(home, "2.15.0");
+    const second = codexPlugin(home, "2.16.2", "other");
+    write(
+      path.join(
+        home,
+        ".cursor",
+        "plugins",
+        "local",
+        "kibi-cursor",
+        ".cursor-plugin",
+        "plugin.json",
+      ),
+      JSON.stringify({ name: "kibi-cursor", version: "2.16.0" }),
+    );
+    write(
+      path.join(
+        home,
+        ".cursor",
+        "plugins",
+        "cache",
+        "m",
+        "kibi-cursor",
+        "2.17.2",
+        ".cursor-plugin",
+        "plugin.json",
+      ),
+      JSON.stringify({ name: "kibi-cursor", version: "2.17.2" }),
+    );
+    const custom = temp();
+    write(
+      path.join(
+        custom,
+        "plugins",
+        "local",
+        "kibi-codex",
+        ".codex-plugin",
+        "plugin.json",
+      ),
+      JSON.stringify({ name: "kibi-codex", version: "2.14.0" }),
+    );
+    // Another plugin under the same layout, or a manifest without a version, is not Kibi's.
+    write(
+      path.join(
+        home,
+        ".codex",
+        "plugins",
+        "cache",
+        "kibi",
+        "kibi-codex",
+        "bad",
+        ".codex-plugin",
+        "plugin.json",
+      ),
+      JSON.stringify({ name: "kibi-codex" }),
+    );
+    write(
+      path.join(
+        home,
+        ".cursor",
+        "plugins",
+        "local",
+        "other",
+        ".cursor-plugin",
+        "plugin.json",
+      ),
+      JSON.stringify({ name: "other", version: "1.0.0" }),
+    );
+
+    const found = findHostPluginInstalls(workspace, { home, ...linux });
+    expect(
+      found
+        .filter((install) => install.host !== "opencode")
+        .map(({ host, version, source, location }) => ({
+          host,
+          version,
+          source,
+          location,
+        }))
+        .sort((a, b) =>
+          `${a.host}${a.version}`.localeCompare(`${b.host}${b.version}`),
+        ),
+    ).toEqual([
+      {
+        host: "codex",
+        version: "2.15.0",
+        source: "marketplace_plugin",
+        location: first,
+      },
+      {
+        host: "codex",
+        version: "2.16.2",
+        source: "marketplace_plugin",
+        location: second,
+      },
+      {
+        host: "cursor",
+        version: "2.16.0",
+        source: "marketplace_plugin",
+        location: path.join(home, ".cursor", "plugins", "local", "kibi-cursor"),
+      },
+      {
+        host: "cursor",
+        version: "2.17.2",
+        source: "marketplace_plugin",
+        location: path.join(
+          home,
+          ".cursor",
+          "plugins",
+          "cache",
+          "m",
+          "kibi-cursor",
+          "2.17.2",
+        ),
+      },
+    ]);
+    expect(
+      findHostPluginInstalls(workspace, {
+        home,
+        platform: "linux",
+        env: { CODEX_HOME: custom },
+      }).filter((install) => install.host === "codex"),
+    ).toEqual([
+      {
+        host: "codex",
+        packageName: "@getkibi/codex",
+        version: "2.14.0",
+        source: "marketplace_plugin",
+        location: path.join(custom, "plugins", "local", "kibi-codex"),
+      },
+    ]);
+  });
+
+  test("compares each host's plugin with the version the release lists for it", () => {
+    const home = temp();
+    codexPlugin(home, "2.15.0");
+    codexPlugin(home, "2.16.2", "current");
+    const installs = findHostPluginInstalls(temp(), { home, ...linux });
+    const skews = hostPluginSkew(listed, installs);
+    expect(
+      skews.map((skew) => [
+        skew.install.host,
+        skew.install.version,
+        skew.listed,
+        skew.direction,
+      ]),
+    ).toEqual([["codex", "2.15.0", "2.16.2", "older"]]);
+    expect(hostPluginUpgrade(skews[0] as never)).toContain("kibi-codex plugin");
+    // A host the release lists no version for has nothing to compare.
+    expect(hostPluginSkew(manifest({}), installs)).toEqual([]);
+    const result = checkHostPlugins(listed, installs);
+    expect(result.warning).toBe(true);
+    expect(result.message).toContain(
+      "codex @getkibi/codex 2.15.0 (installed; release lists 2.16.2)",
+    );
+    expect(result.message).toContain(
+      "not version-checked: claude, zcode, antigravity, vibe",
+    );
+    expect(result.details).toMatchObject({
+      checkedHosts: ["opencode", "codex", "cursor"],
+      uncheckedHosts: ["claude", "zcode", "antigravity", "vibe"],
+    });
+  });
+
+  test("names the Cursor step for a skewed local copy", () => {
+    const upgrade = hostPluginUpgrade({
+      install: {
+        host: "cursor",
+        packageName: "@getkibi/cursor",
+        version: "2.16.0",
+        source: "marketplace_plugin",
+        location: "/h/.cursor/plugins/local/kibi-cursor",
+      },
+      listed: "2.17.2",
+      direction: "older",
+    });
+    expect(upgrade).toContain(
+      "kibi-cursor plugin in /h/.cursor/plugins/local/kibi-cursor",
+    );
+    expect(upgrade).toContain("reload Cursor");
+  });
+});
+
 describe("checkHostPlugins", () => {
   const found = (
     version: string,
@@ -290,18 +501,18 @@ describe("checkHostPlugins", () => {
     expect(checkHostPlugins(listed, [])).toMatchObject({
       passed: true,
       message:
-        "No install found (the plugins of the other hosts are not version-checked)",
+        "No opencode, codex, cursor plugin install found (not version-checked: claude, zcode, antigravity, vibe)",
     });
     expect(checkHostPlugins(null, [found("3.4.0")])).toMatchObject({
       passed: true,
       message:
-        "3.4.0 (no release manifest to compare with; the plugins of the other hosts are not version-checked)",
+        "opencode 3.4.0 (no release manifest to compare with; not version-checked: claude, zcode, antigravity, vibe)",
     });
     const same = checkHostPlugins(listed, [found("3.6.1")]);
     expect(same).toMatchObject({
       passed: true,
       message:
-        "Matches Kibi 2026.12.1 (the plugins of the other hosts are not version-checked)",
+        "opencode 3.6.1 match Kibi 2026.12.1 (not version-checked: claude, zcode, antigravity, vibe)",
     });
     expect(same.warning).toBeUndefined();
   });
@@ -314,7 +525,7 @@ describe("checkHostPlugins", () => {
     expect(result.passed).toBe(true);
     expect(result.warning).toBe(true);
     expect(result.message).toBe(
-      "Version skew for Kibi 2026.12.1: @getkibi/opencode 3.4.0 (pinned; release lists 3.6.1), @getkibi/opencode 3.5.0 (installed; release lists 3.6.1)",
+      "Version skew for Kibi 2026.12.1: opencode @getkibi/opencode 3.4.0 (pinned; release lists 3.6.1), opencode @getkibi/opencode 3.5.0 (installed; release lists 3.6.1) (not version-checked: claude, zcode, antigravity, vibe)",
     );
     expect(result.remediation).toContain(
       'to "@getkibi/opencode@3.6.1", then restart OpenCode.',

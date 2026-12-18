@@ -61,12 +61,50 @@
  *   MERGE_TRAIN_REMOTE  remote to fetch from and push to (default origin)
  *   MERGE_TRAIN_COMMITTER_NAME, MERGE_TRAIN_COMMITTER_EMAIL  merge identity
  *   GH_REPO             owner/name; gh uses GH_TOKEN
+ *
+ * Boarding rules, each off until its setting is given (gates.mts):
+ *   MERGE_TRAIN_FREEZE_FILE   path of the release freeze announcement in the
+ *                       base branch ({"freezeAt", "until"}); feature pull
+ *                       requests do not board from MERGE_TRAIN_FREEZE_LEAD_HOURS
+ *                       (default 24) before freezeAt until it ends
+ *   MERGE_TRAIN_FREEZE_LABEL  label of release work the freeze never holds
+ *                       (default release-fix)
+ *   MERGE_TRAIN_RELEASE_TITLE, MERGE_TRAIN_RELEASE_FILE  a pull request with
+ *                       this title prefix that changes this file is a release
+ *                       pull request: not held by the freeze or the size limit
+ *   MERGE_TRAIN_REFRESH_BRANCH  head branch prefix of a pull request that
+ *                       changes only test receipts: held by none of the rules
+ *   MERGE_TRAIN_REQUIRE_REVIEW  "true": a pull request boards only with a
+ *                       "Kibi review: pass <sha>" comment from a repository
+ *                       member on its head, or on an earlier head whose later
+ *                       commits only merge the base branch or refresh receipts
+ *   MERGE_TRAIN_REVIEW_BRIEF  path of the reviewer brief the notes point to
+ *   MERGE_TRAIN_MAX_LINES, MERGE_TRAIN_MAX_FILES  size limits (0: none) over
+ *                       the paths MERGE_TRAIN_SIZE_EXCLUDE (globs, one per
+ *                       line) does not leave out; MERGE_TRAIN_SIZE_LABEL
+ *                       (default size-override) lifts them
  */
 
 import { spawnSync } from "node:child_process";
 import { appendFileSync, mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import {
+  type ChangedFile,
+  type FreezeFile,
+  type Hold,
+  RECEIPT_FILE,
+  REVIEW_ASSOCIATIONS,
+  freezeHold,
+  globToRegExp,
+  holdBody,
+  isHoldNote,
+  parseFreeze,
+  parseReview,
+  reviewHold,
+  sizeHold,
+  sizeOf,
+} from "./gates.mts";
 
 export type Checks = "success" | "pending" | "failure";
 
@@ -80,6 +118,8 @@ export type Pull = Readonly<{
   checks: Checks;
   /** The head contains the base tip; read only for a pull request whose checks passed. */
   containsBase: boolean;
+  /** A freeze, review or size rule that keeps it off a train; read only for a pull request whose checks passed. */
+  hold: Hold | null;
 }>;
 
 export const META_VERSION = "kibi.merge-train.v1";
@@ -135,6 +175,7 @@ export function refusal(pull: Pull | undefined, config: Config): string | null {
   if (!pull.sameRepo) return "it comes from another repository";
   if (pull.checks !== "success")
     return "its required checks have not all passed on its current head";
+  if (pull.hold !== null) return pull.hold.reasons.join(" ");
   return null;
 }
 
@@ -391,12 +432,27 @@ export type Settings = Readonly<{
   workDir: string;
   /** The base branch checkout git runs in. */
   cwd: string;
+  /** Release freeze announcement path in the base branch; "" is no freeze rule. */
+  freezeFile: string;
+  freezeLeadHours: number;
+  /** Label of release work the freeze does not hold. */
+  freezeLabel: string;
+  releaseTitle: string;
+  releaseFile: string;
+  refreshBranch: string;
+  requireReview: boolean;
+  reviewBrief: string;
+  maxLines: number;
+  maxFiles: number;
+  sizeExclude: readonly string[];
+  sizeLabel: string;
   committerName: string;
   committerEmail: string;
 }>;
 
 type ApiPull = {
   number: number;
+  title?: string;
   draft: boolean;
   body: string | null;
   head: { ref: string; sha: string; repo: { full_name: string } | null };
@@ -484,6 +540,7 @@ export class MergeTrain {
     const listed = this.api(
       `repos/${repo}/pulls?state=open&base=${encodeURIComponent(base)}&per_page=100`,
     ) as ApiPull[];
+    const freeze = this.freezeFile();
     for (const pr of listed) {
       const sameRepo = pr.head.repo?.full_name === repo;
       if (pr.head.ref.startsWith(prefix) && sameRepo) {
@@ -516,9 +573,178 @@ export class MergeTrain {
           this.settings.direct &&
           checks === "success" &&
           this.contains(pr.head.sha, baseSha),
+        hold: checks === "success" ? this.holdOf(pr, labels, freeze) : null,
       });
     }
     return { base: baseSha, trains, pulls };
+  }
+
+  /** The release freeze announcement on the base tip: none, a window, or unreadable. */
+  freezeFile(): FreezeFile {
+    const { freezeFile, remote, base } = this.settings;
+    if (freezeFile === "") return { kind: "none" };
+    const spec = `${remote}/${base}:${freezeFile}`;
+    if (this.git(["cat-file", "-e", spec]).status !== 0)
+      return { kind: "none" };
+    return parseFreeze(this.mustGit(["show", spec]));
+  }
+
+  /** Every page of a list endpoint. */
+  private pages<T>(url: string): T[] {
+    const all: T[] = [];
+    for (let page = 1; ; page += 1) {
+      const got = this.api(
+        `${url}${url.includes("?") ? "&" : "?"}per_page=100&page=${page}`,
+      ) as T[];
+      all.push(...got);
+      if (got.length < 100) return all;
+    }
+  }
+
+  /** The files a pull request changes. */
+  private filesOf(number: number): ChangedFile[] {
+    return this.pages<ChangedFile>(
+      `repos/${this.settings.repo}/pulls/${number}/files`,
+    );
+  }
+
+  /**
+   * Why a pull request may not board although its checks passed: the release
+   * freeze, a missing review, or its size. Receipt refreshes and release pull
+   * requests are exempt where the settings say.
+   */
+  holdOf(
+    pr: ApiPull,
+    labels: readonly string[],
+    freeze: FreezeFile,
+  ): Hold | null {
+    const s = this.settings;
+    const wantsFiles =
+      s.maxLines > 0 ||
+      s.maxFiles > 0 ||
+      (s.refreshBranch !== "" && pr.head.ref.startsWith(s.refreshBranch)) ||
+      (s.releaseTitle !== "" && (pr.title ?? "").startsWith(s.releaseTitle));
+    const files = wantsFiles ? this.filesOf(pr.number) : [];
+    const refresh =
+      s.refreshBranch !== "" &&
+      pr.head.ref.startsWith(s.refreshBranch) &&
+      files.length > 0 &&
+      files.every((file) => RECEIPT_FILE.test(file.filename));
+    const release =
+      s.releaseTitle !== "" &&
+      s.releaseFile !== "" &&
+      (pr.title ?? "").startsWith(s.releaseTitle) &&
+      files.some((file) => file.filename === s.releaseFile);
+    const reasons: Hold[] = [];
+    const add = (hold: Hold | null) => {
+      if (hold !== null) reasons.push(hold);
+    };
+    if (!refresh && !release && !labels.includes(s.freezeLabel))
+      add(freezeHold(freeze, this.run.now(), s.freezeLeadHours, s.freezeLabel));
+    if (s.requireReview && !refresh) add(this.reviewOf(pr));
+    if (!refresh && !release && !labels.includes(s.sizeLabel))
+      add(
+        sizeHold(
+          sizeOf(files, s.sizeExclude.map(globToRegExp)),
+          s.maxLines,
+          s.maxFiles,
+          s.sizeLabel,
+        ),
+      );
+    return reasons.length === 0
+      ? null
+      : {
+          key: reasons.map((hold) => hold.key).join("+"),
+          reasons: reasons.flatMap((hold) => hold.reasons),
+        };
+  }
+
+  /** The review hold of a pull request: its newest review on a current head decides. */
+  reviewOf(pr: ApiPull): Hold | null {
+    const { repo, remote, base, reviewBrief } = this.settings;
+    const head = pr.head.sha;
+    this.mustGit([
+      "fetch",
+      "--quiet",
+      "--no-tags",
+      remote,
+      `+refs/heads/${pr.head.ref}:refs/remotes/${remote}/${pr.head.ref}`,
+    ]);
+    const comments = this.pages<{
+      id: number;
+      body: string | null;
+      author_association: string;
+    }>(`repos/${repo}/issues/${pr.number}/comments`)
+      .filter((comment) =>
+        REVIEW_ASSOCIATIONS.includes(comment.author_association),
+      )
+      .sort((a, b) => b.id - a.id);
+    for (const comment of comments) {
+      const review = parseReview(comment.body ?? "");
+      if (
+        review !== null &&
+        this.reviewHolds(review.sha, head, `${remote}/${base}`)
+      )
+        return reviewHold(head, review.verdict, reviewBrief);
+    }
+    return reviewHold(head, null, reviewBrief);
+  }
+
+  /**
+   * Whether a review of `sha` still covers `head`: it is `head`, or every
+   * commit after it that the base branch lacks is a merge or only refreshes
+   * test receipts.
+   */
+  reviewHolds(sha: string, head: string, baseRef: string): boolean {
+    const resolved = this.git([
+      "rev-parse",
+      "--verify",
+      "--quiet",
+      `${sha}^{commit}`,
+    ]);
+    if (resolved.status !== 0) return false;
+    const reviewed = resolved.stdout.trim();
+    if (reviewed === head) return true;
+    if (this.git(["merge-base", "--is-ancestor", reviewed, head]).status !== 0)
+      return false;
+    const later = this.mustGit([
+      "rev-list",
+      "--parents",
+      `${reviewed}..${head}`,
+      "--not",
+      baseRef,
+    ])
+      .split("\n")
+      .filter(Boolean);
+    return later.every((line) => {
+      const [commit, ...parents] = line.split(" ") as [string, ...string[]];
+      if (parents.length > 1) return true;
+      const files = this.mustGit([
+        "diff-tree",
+        "--no-commit-id",
+        "--name-only",
+        "-r",
+        commit,
+      ])
+        .split("\n")
+        .filter(Boolean);
+      return files.every((file) => RECEIPT_FILE.test(file));
+    });
+  }
+
+  /** Tells each held pull request why, once per reason. */
+  announce(pulls: readonly Pull[]): void {
+    for (const pull of pulls) {
+      const { hold } = pull;
+      if (hold === null) continue;
+      const said = this.pages<{ body: string | null }>(
+        `repos/${this.settings.repo}/issues/${pull.number}/comments`,
+      );
+      if (said.some((comment) => isHoldNote(comment.body ?? "", hold)))
+        continue;
+      this.comment(pull.number, holdBody(hold, this.settings.label));
+      this.note(`#${pull.number}: held, ${hold.reasons.join(" ")}`);
+    }
   }
 
   /** Whether `head` has `base` as an ancestor or is it, by the compare API. */
@@ -798,6 +1024,7 @@ export class MergeTrain {
         trainChecks: this.settings.trainChecks.length > 0,
       },
     });
+    this.announce(state.pulls);
     this.execute(actions, state.trains);
     if (actions.length === 0)
       this.note("nothing to do: no open train and no admitted pull request");
@@ -840,6 +1067,14 @@ export function settingsFromEnv(env: NodeJS.ProcessEnv): Settings {
   const max = Number(env.MERGE_TRAIN_MAX || "8");
   if (!Number.isSafeInteger(max) || max < 1)
     throw new Error("MERGE_TRAIN_MAX must be a positive integer");
+  const count = (name: string, fallback: string, least: number) => {
+    const value = Number(env[name]?.trim() || fallback);
+    if (!Number.isSafeInteger(value) || value < least)
+      throw new Error(
+        `${name} must be ${least === 0 ? "zero or a positive" : "a positive"} integer`,
+      );
+    return value;
+  };
   return {
     repo,
     base,
@@ -861,6 +1096,24 @@ export function settingsFromEnv(env: NodeJS.ProcessEnv): Settings {
     committerEmail:
       env.MERGE_TRAIN_COMMITTER_EMAIL?.trim() ||
       "41898282+github-actions[bot]@users.noreply.github.com",
+    freezeFile: env.MERGE_TRAIN_FREEZE_FILE?.trim() ?? "",
+    freezeLeadHours: count("MERGE_TRAIN_FREEZE_LEAD_HOURS", "24", 0),
+    freezeLabel: env.MERGE_TRAIN_FREEZE_LABEL?.trim() || "release-fix",
+    releaseTitle: env.MERGE_TRAIN_RELEASE_TITLE?.trim() ?? "",
+    releaseFile: env.MERGE_TRAIN_RELEASE_FILE?.trim() ?? "",
+    refreshBranch: env.MERGE_TRAIN_REFRESH_BRANCH?.trim() ?? "",
+    requireReview: flag(
+      env.MERGE_TRAIN_REQUIRE_REVIEW || "false",
+      "MERGE_TRAIN_REQUIRE_REVIEW",
+    ),
+    reviewBrief: env.MERGE_TRAIN_REVIEW_BRIEF?.trim() ?? "",
+    maxLines: count("MERGE_TRAIN_MAX_LINES", "0", 0),
+    maxFiles: count("MERGE_TRAIN_MAX_FILES", "0", 0),
+    sizeExclude: (env.MERGE_TRAIN_SIZE_EXCLUDE ?? "")
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean),
+    sizeLabel: env.MERGE_TRAIN_SIZE_LABEL?.trim() || "size-override",
   };
 }
 

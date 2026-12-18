@@ -5,7 +5,12 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
 import { createMcpRuntime } from "../../src/runtime/mcp-runtime.js";
 import type { ToolsRuntime } from "../../src/server/tools.js";
-import { addTool } from "../../src/server/tools.js";
+import {
+  _resetNoGitAdvisoryForTests,
+  addTool,
+  budgetedToolResult,
+  sessionNoGitNotice,
+} from "../../src/server/tools.js";
 import {
   type WorkspaceMismatchDiagnostic,
   type WorkspaceRouter,
@@ -175,6 +180,92 @@ describe("addTool, exact", () => {
       "kb_review_firm_edit writes, so it was not run in /b for the requested workspace /a (not_a_kibi_workspace).",
     );
     expect(ran).toBe(false);
+  });
+
+  test("only a write is refused for another workspace: a read is answered here", async () => {
+    const notice: WorkspaceMismatchDiagnostic = {
+      code: "workspace_mismatch",
+      severity: "warning",
+      message: "answered elsewhere",
+      detail: {
+        requested: "/a",
+        resolved: null,
+        answeredFrom: "/b",
+        reason: "not_a_kibi_workspace",
+      },
+    };
+    setWorkspaceRouter({
+      route: async (_name: string, args: Record<string, unknown>) => ({
+        kind: "local",
+        args,
+        notice,
+      }),
+    } as unknown as WorkspaceRouter);
+    const { runtime: tools } = runtime();
+    const specWith = (effects: string[]) =>
+      ({
+        name: "kb_query",
+        effects,
+        requiresProlog: false,
+        execute: async () => ({ content: [], structuredContent: {} }),
+      }) as unknown as RuntimeOperationSpec<Record<string, unknown>, unknown>;
+    const run = (effects: string[]) =>
+      register(
+        "kb_query",
+        async () => ({ ok: true }),
+        tools,
+        specWith(effects),
+      )({});
+    await expect(run(["workspace-read"])).resolves.toBeDefined();
+    await expect(run(["kb-read", "workspace-read"])).resolves.toBeDefined();
+    await expect(run(["kb-write"])).rejects.toThrow(
+      "writes, so it was not run",
+    );
+    await expect(run(["workspace-write"])).rejects.toThrow(
+      "writes, so it was not run",
+    );
+  });
+
+  test("a result cut to the budget reports the cut and how to page on", async () => {
+    const { runtime: tools } = runtime();
+    const rows = Array.from({ length: 80 }, (_, index) => ({
+      id: `REQ-${index}`,
+      type: "req",
+      title: "x".repeat(1000),
+    }));
+    const result = await register(
+      "kb_query",
+      async () => ({ entities: rows, count: rows.length, total: rows.length }),
+      tools,
+    )({});
+    const codes = (
+      result.structuredContent.diagnostics as { code: string }[]
+    ).map((diagnostic) => diagnostic.code);
+    expect(codes).toContain("RESULT_TRUNCATED");
+    expect(
+      (result.structuredContent.nextActions as unknown[]).length,
+    ).toBeGreaterThan(0);
+  });
+
+  test("a result that is not an operation result is fitted from empty content", () => {
+    const spec = { name: "kb_query", effects: ["kb-read"] } as never;
+    const raw = { entities: [], count: 0 };
+    const { fitted, result } = budgetedToolResult(spec, {}, raw);
+    expect(fitted.result.content).toStrictEqual([]);
+    expect(result).toStrictEqual(fitted.result.structuredContent);
+  });
+
+  test("the outside-Git advisory is given once per store until it is reset", () => {
+    const diagnostic = {
+      code: "no_git_repository",
+      detail: { storePath: "/reset-store" },
+    } as never;
+    _resetNoGitAdvisoryForTests();
+    expect(sessionNoGitNotice("kb_query", diagnostic)).toBe(diagnostic);
+    expect(sessionNoGitNotice("kb_query", diagnostic)).toBeUndefined();
+    _resetNoGitAdvisoryForTests();
+    expect(sessionNoGitNotice("kb_query", diagnostic)).toBe(diagnostic);
+    _resetNoGitAdvisoryForTests();
   });
 
   test("a coded error answers with the coded error envelope", async () => {

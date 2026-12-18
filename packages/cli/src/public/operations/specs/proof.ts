@@ -38,5 +38,6 @@ export const ingestProofSpec = {
   },
   requiresProlog: true,
   effects: ["kb-read", "kb-write", "workspace-read"],
+  kbEffect: "writes-kb",
   execute: executeIngestProof,
 } as const satisfies OperationSpec<IngestProofArgs, IngestProofResult>;

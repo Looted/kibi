@@ -142,5 +142,6 @@ export const sparqlRemoteSpec = {
   },
   requiresProlog: false,
   effects: ["network-read"],
+  kbEffect: "read",
   execute: executeSparqlRemote,
 } as const satisfies OperationSpec<SparqlRemoteInput, SparqlRemoteOutput>;

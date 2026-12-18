@@ -538,3 +538,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ba0b400db5e3
+  - type: executable_for
+    from: SYM-test-staged-mutation
+    to: TEST-ci-staged-mutation
+    created_at: 2026-12-18T15:40:56.907Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ea7bb2c2195c
