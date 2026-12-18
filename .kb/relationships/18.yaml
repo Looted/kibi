@@ -573,6 +573,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2dcaeca3dba3
+  - type: assumes
+    from: SCEN-kb-search-read-documents-sub-folders
+    to: FACT-kibi-search-lane-subfolder-documents-found
+    created_at: 2026-12-18T13:12:55.945Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5902f4d0c13d
   - type: implements
     from: SYM-decision-firmness-word-count
     to: REQ-kb-decision-firmness

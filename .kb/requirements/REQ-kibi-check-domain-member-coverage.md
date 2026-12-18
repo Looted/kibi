@@ -2,7 +2,7 @@
 title: A requirement that names members of a code-read domain must cover every member
 status: open
 priority: should
-firmness: default
+firmness: firm
 required_evidence: tested
 tags:
   - proof
@@ -24,8 +24,10 @@ semantic_inventory:
 logic_claims:
   - CLAIM-1AF2053FFCEE182A
 origin:
-  kind: agent
-  recorded_at: '2026-12-18T14:52:15.072Z'
+  kind: human
+  ref: 'Maintainer decision on 2026-12-18 approving this statement as worded, as a firm rule: "A requirement that names members of a domain Kibi reads from the code (operations, hosts, routes, statuses) must cover every member: the commit gate and kibi check report it when the domain gains a member it does not cover, and its proof passes only with a test witness for each member."'
+  approved_by: maintainer
+  recorded_at: '2026-12-18T18:22:07.055Z'
 id: REQ-kibi-check-domain-member-coverage
 type: req
 ---

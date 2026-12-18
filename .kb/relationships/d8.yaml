@@ -678,3 +678,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-47acdfc931f4
+  - type: implements
+    from: SYM-ts-morph-runtime-create-text-project
+    to: REQ-kibi-check-staged-judge-source-file
+    created_at: 2026-12-18T12:56:42.861Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1ea363e9b15b
+  - type: covered_by
+    from: SYM-ts-morph-runtime-create-text-project
+    to: TEST-awkward-dimensions-consumer
+    created_at: 2026-12-18T12:59:19.537Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c24b04e0e920

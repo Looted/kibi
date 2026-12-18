@@ -16,6 +16,7 @@ import * as graph from "../src/commands/graph.js";
 import * as report from "../src/commands/report.js";
 import * as signoff from "../src/commands/signoff.js";
 import * as kbDependency from "../src/dependencies/kb-dependency-cli.js";
+import * as baseRangeCheck from "../src/traceability/base-range-check.js";
 import * as changedIndex from "../src/traceability/changed-index.js";
 import {
   goldenSurface,
@@ -318,6 +319,79 @@ describe("kibi check", () => {
     expect(process.exitCode).toBe(1);
     expect(wrap.mock.calls.length).toBe(0);
     expect(String(errors.mock.calls[0]?.[0])).toContain("GIT_REQUIRED");
+  });
+
+  test("--changed --base judges the commit range as one staged commit, not the working tree", async () => {
+    const generated = stub(checkGenerated, "checkGeneratedManifests", {
+      exitCode: 0,
+    });
+    const checkSpy = stub(check, "checkCommand", { exitCode: 1 });
+    const index = spyOn(changedIndex, "withChangedIndex");
+    restores.push(() => index.mockRestore());
+    const seen: unknown[] = [];
+    const range = spyOn(baseRangeCheck, "withBaseRange").mockImplementation(
+      (async (root: string, base: string, fn: () => Promise<unknown>) => {
+        seen.push([root, base]);
+        return fn();
+      }) as never,
+    );
+    restores.push(() => range.mockRestore());
+    await run("check", "--changed", "--base", "origin/develop", "--json");
+    expect(seen).toStrictEqual([[process.cwd(), "origin/develop"]]);
+    expect(index.mock.calls.length).toBe(0);
+    expect(plainCalls(generated)).toStrictEqual([
+      [{ changedOnly: true, quiet: true }],
+    ]);
+    expect(plainCalls(checkSpy)).toStrictEqual([
+      [{ minLinks: "1", format: "json", staged: true }],
+    ]);
+    expect(process.exitCode).toBe(1);
+  });
+
+  test("--changed --base fails when the generated-manifest check does", async () => {
+    stub(checkGenerated, "checkGeneratedManifests", { exitCode: 1 });
+    stub(check, "checkCommand", { exitCode: 0 });
+    const range = spyOn(baseRangeCheck, "withBaseRange").mockImplementation(
+      (async (_root: string, _base: string, fn: () => Promise<unknown>) =>
+        fn()) as never,
+    );
+    restores.push(() => range.mockRestore());
+    await run("check", "--changed", "--base", "main");
+    expect(process.exitCode).toBe(1);
+  });
+
+  test("--changed --base names the code of a range it cannot judge", async () => {
+    const range = spyOn(baseRangeCheck, "withBaseRange").mockImplementation(
+      (async () => {
+        throw new InputError("VALIDATION_FAILED", "no common history");
+      }) as never,
+    );
+    restores.push(() => range.mockRestore());
+    const errors = spyOn(console, "error").mockImplementation(() => {});
+    restores.push(() => errors.mockRestore());
+    await run("check", "--changed", "--base", "main", "--json");
+    expect(errors.mock.calls).toStrictEqual([
+      ["Error [VALIDATION_FAILED]: no common history"],
+    ]);
+    expect(process.exitCode).toBe(1);
+  });
+
+  test("--base cannot be limited to paths, and needs --changed", async () => {
+    const range = spyOn(baseRangeCheck, "withBaseRange");
+    restores.push(() => range.mockRestore());
+    const errors = spyOn(console, "error").mockImplementation(() => {});
+    restores.push(() => errors.mockRestore());
+    await run("check", "--changed", "a.ts", "--base", "main");
+    expect(errors.mock.calls).toStrictEqual([
+      [
+        "Error [VALIDATION_FAILED]: check --changed --base judges the whole commit range; it cannot be limited to paths.",
+      ],
+    ]);
+    expect(process.exitCode).toBe(1);
+    expect(range.mock.calls.length).toBe(0);
+    await expect(run("check", "--base", "main")).rejects.toThrow(
+      "check: --base names the commit range --changed judges",
+    );
   });
 
   test("--changed runs the staged check over the changed index", async () => {
