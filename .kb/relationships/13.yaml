@@ -566,6 +566,48 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6afb7deac4cf
+  - type: implements
+    from: SYM-firm-edit-code-merge-value-type-pairs
+    to: REQ-firm-edit-gate-kb-review-firm
+    created_at: 2026-12-18T13:15:15.758Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6c796053147c
+  - type: constrains
+    from: REQ-firm-edit-gate-kb-review-firm
+    to: FACT-SUBJECT-kibi-firm-edit-value-type-pair
+    created_at: 2026-12-18T14:02:20.971Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-76097e718093
+  - type: requires_property
+    from: REQ-firm-edit-gate-kb-review-firm
+    to: FACT-firm-edit-value-type-pair-one-symbol
+    created_at: 2026-12-18T14:02:21.008Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-46521d6a4fbf
+  - type: specified_by
+    from: REQ-firm-edit-gate-kb-review-firm
+    to: SCEN-firm-edit-value-type-pair-one-symbol
+    created_at: 2026-12-18T14:02:21.031Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0a1344e6e69b
+  - type: specified_by
+    from: REQ-firm-edit-gate-kb-review-firm
+    to: SCEN-NEG-firm-edit-value-type-pair-one-symbol
+    created_at: 2026-12-18T14:02:21.049Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8bb4839e5026
+  - type: covered_by
+    from: SYM-firm-edit-code-merge-value-type-pairs
+    to: TEST-firm-edit-value-type-pair
+    created_at: 2026-12-18T14:02:25.457Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-528d27affea5
   - type: assumes
     from: SCEN-kibi-check-staged-judge-source-file
     to: FACT-kibi-staged-directory-replacement-judged-as-removal

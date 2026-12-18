@@ -6,7 +6,10 @@ import {
   firmEditOwnCode,
   plainCommentOnlyEdit,
 } from "@getkibi/agent-core/firm-edit-review";
-import type { ExtractedSymbol } from "../../traceability/symbol-extract.js";
+import {
+  type ExtractedSymbol,
+  isValueAndTypePair,
+} from "../../traceability/symbol-extract.js";
 
 /**
  * How firm code is read for a firm-edit review, in one place: the commit
@@ -16,6 +19,44 @@ import type { ExtractedSymbol } from "../../traceability/symbol-extract.js";
  * JS or TS file is not part of the code (see `plainLineComment`); anything
  * else, block and documentation comments and decorators included, is.
  */
+
+/**
+ * A value and a type of one name (a `const` and the `type` inferred from it, a
+ * class merged with an interface) are one declaration of that name: the gate
+ * and `kibi review-firm-edit` both read them as one symbol that spans from
+ * the first to the last of the two, so a receipt covers both halves, an edit,
+ * a deletion or a comment in either half is judged on that one symbol, and
+ * the review binds to the same code the gate hashes.
+ */
+export function mergeValueTypePairs(
+  symbols: readonly ExtractedSymbol[],
+): ExtractedSymbol[] {
+  const groups = new Map<string, ExtractedSymbol[]>();
+  for (const symbol of symbols) {
+    const key = `${symbol.location.file}\0${symbol.name}`;
+    groups.set(key, [...(groups.get(key) ?? []), symbol]);
+  }
+  const replaced = new Map<ExtractedSymbol, ExtractedSymbol | null>();
+  for (const group of groups.values()) {
+    if (!isValueAndTypePair(group.map((symbol) => symbol.kind))) continue;
+    const [first, second] = [...group].sort(
+      (left, right) => left.location.startLine - right.location.startLine,
+    ) as [ExtractedSymbol, ExtractedSymbol];
+    replaced.set(first, {
+      ...first,
+      location: {
+        ...first.location,
+        endLine: Math.max(first.location.endLine, second.location.endLine),
+      },
+      hunkRanges: [...first.hunkRanges, ...second.hunkRanges],
+    });
+    replaced.set(second, null);
+  }
+  return symbols.flatMap((symbol) => {
+    const merged = replaced.get(symbol);
+    return merged === undefined ? [symbol] : merged === null ? [] : [merged];
+  });
+}
 
 /** The code of a declaration, from its span in `content`. */
 export function symbolCode(

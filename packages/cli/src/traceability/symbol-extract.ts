@@ -364,7 +364,7 @@ export function partialAnalysisSymbolsUsable(analysis: {
 const TYPE_SIDE_KINDS: ReadonlySet<string> = new Set(["type", "interface"]);
 
 /** Whether `kinds` are one type-side declaration and one value-side one. */
-function isValueAndTypePair(kinds: readonly string[]): boolean {
+export function isValueAndTypePair(kinds: readonly string[]): boolean {
   return (
     kinds.length === 2 &&
     kinds.filter((kind) => TYPE_SIDE_KINDS.has(kind)).length === 1

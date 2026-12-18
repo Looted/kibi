@@ -433,3 +433,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-dde2b00242b7
+  - type: implements
+    from: SYM-symbol-extract-is-value-and-type-pair
+    to: REQ-firm-edit-gate-kb-review-firm
+    created_at: 2026-12-18T20:39:21.413Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5112081d0327
+  - type: covered_by
+    from: SYM-symbol-extract-is-value-and-type-pair
+    to: TEST-firm-edit-value-type-pair
+    created_at: 2026-12-18T20:39:21.435Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-911cc8843706
