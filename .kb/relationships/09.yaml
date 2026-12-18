@@ -715,15 +715,15 @@ relationships:
     id: rel-9e07b6528b48
   - type: implements
     from: SYM-kb-schema-newer-opencode-guard-hooks
-    to: REQ-kibi-refuse-newer-kb-schema
-    created_at: 2026-12-18T12:40:00.204Z
+    to: REQ-kibi-hooks-newer-kb-schema-notice
+    created_at: 2026-12-18T12:54:31.380Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-071d0dc7e457
+    id: rel-ca55f2648ece
   - type: covered_by
     from: SYM-kb-schema-newer-opencode-guard-hooks
-    to: TEST-e2e-kb-schema-newer-refused
-    created_at: 2026-12-18T12:40:00.236Z
+    to: TEST-e2e-kb-schema-newer-hook-notice
+    created_at: 2026-12-18T12:54:31.418Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-7e13040b0c9b
+    id: rel-5f1f40d2d19c

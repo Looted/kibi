@@ -7,7 +7,6 @@ required_evidence: tested
 tags:
   - migration
   - schema
-  - umbrella
 semantic_text: Every Kibi command, MCP tool and agent hook refuses a knowledge base whose manifest records a newer schema than it supports, and tells the person to upgrade Kibi, instead of reading part of it or quarantining what it cannot parse.
 rationale: A released Kibi refused a newer schema only in kibi migrate, so after the schema 22 bump an older Kibi synced the project and quarantined every test whose receipt carried case_witnesses; refusing everywhere with one upgrade message keeps a mixed-version team from silently losing records.
 origin:

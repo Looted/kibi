@@ -59140,9 +59140,9 @@ symbols:
       recorded_at: 2026-12-18T12:39:41.402Z
     relationships:
       - type: covered_by
-        target: TEST-e2e-kb-schema-newer-refused
+        target: TEST-e2e-kb-schema-newer-hook-notice
       - type: implements
-        target: REQ-kibi-refuse-newer-kb-schema
+        target: REQ-kibi-hooks-newer-kb-schema-notice
   - id: SYM-kb-schema-newer-cli-exempt-operation
     title: isKbSchemaExemptOperation
     status: active
@@ -59218,9 +59218,9 @@ symbols:
       recorded_at: 2026-12-18T12:39:59.067Z
     relationships:
       - type: covered_by
-        target: TEST-e2e-kb-schema-newer-refused
+        target: TEST-e2e-kb-schema-newer-hook-notice
       - type: implements
-        target: REQ-kibi-refuse-newer-kb-schema
+        target: REQ-kibi-hooks-newer-kb-schema-notice
   - id: SYM-kb-schema-newer-vibe-refused
     title: kbRefused
     status: active
@@ -59231,9 +59231,9 @@ symbols:
       recorded_at: 2026-12-18T12:40:02.293Z
     relationships:
       - type: covered_by
-        target: TEST-e2e-kb-schema-newer-refused
+        target: TEST-e2e-kb-schema-newer-hook-notice
       - type: implements
-        target: REQ-kibi-refuse-newer-kb-schema
+        target: REQ-kibi-hooks-newer-kb-schema-notice
   - id: SYM-kb-schema-newer-vibe-notice
     title: kbSchemaNotice
     status: active
@@ -59244,9 +59244,9 @@ symbols:
       recorded_at: 2026-12-18T12:40:05.315Z
     relationships:
       - type: covered_by
-        target: TEST-e2e-kb-schema-newer-refused
+        target: TEST-e2e-kb-schema-newer-hook-notice
       - type: implements
-        target: REQ-kibi-refuse-newer-kb-schema
+        target: REQ-kibi-hooks-newer-kb-schema-notice
   - id: SYM-kb-schema-newer-vibe-gate
     title: kbSchemaGate
     status: active
@@ -59257,6 +59257,18 @@ symbols:
       recorded_at: 2026-12-18T12:40:08.361Z
     relationships:
       - type: covered_by
-        target: TEST-e2e-kb-schema-newer-refused
+        target: TEST-e2e-kb-schema-newer-hook-notice
       - type: implements
-        target: REQ-kibi-refuse-newer-kb-schema
+        target: REQ-kibi-hooks-newer-kb-schema-notice
+  - id: SYM-e2e-test-kb-schema-newer-hook-notice
+    title: kb-schema-newer-hook-notice.test
+    status: active
+    sourceFile: documentation/tests/e2e/packed/kb-schema-newer-hook-notice.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T12:53:56.786Z
+    relationships:
+      - type: executable_for
+        target: TEST-e2e-kb-schema-newer-hook-notice
