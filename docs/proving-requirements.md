@@ -1569,6 +1569,33 @@ commit agree:
   machine's absolute path) contributes the fixed marker `outside-workspace`
   instead of whatever that path holds on the current machine.
 
+### Old tests on new code
+
+The freshness scope above is also how a weakened test can go unnoticed: when a
+change edits both a test that verifies a firm requirement and the code in that
+requirement's scope, `kibi prove` re-runs the edited test, it passes, and the
+requirement is `tested` again. `kibi proof replay-base --base <ref>` reports
+those tests and runs each one's version from `<ref>` against the new code
+(`passes`, `fails`, `not_runnable` or `skipped`) and gives each result a
+verdict: `expected_change` when the range restates the requirement,
+`possible_weakening` when the old test fails and the new test has fewer or
+looser checks, `behaviour_changed` when it was only rewritten, and
+`not_runnable` for environment failures. It is report only and never changes
+an exit code or a receipt; see the
+[CLI reference](cli-reference.md#kibi-proof-replay-base---base-ref).
+
+The pre-commit hook (`kibi check --staged`) runs the cheap part of the same
+report on every commit: it selects the tests of firm requirements that the
+commit edits together with the code they cover, compares each one's checks with
+`HEAD`, and only for a test that lost or loosened a check, on a requirement the
+commit leaves alone, replays the `HEAD` version against the staged tree. When
+that old test fails it prints a warning naming the test, the requirement and
+the lost check. The warning never blocks the commit or writes a receipt. The
+honest exits are to restore the check, or, when the rule really changed, to
+supersede the requirement with the owner's words.
+`KIBI_STAGED_WEAKENING_WARNING=0` turns it off and
+`KIBI_STAGED_WEAKENING_TIMEOUT=<seconds>` (default 120) bounds the replay.
+
 ## Receipt history compaction
 
 Every `kibi prove` run appends one receipt per test, so a long-lived branch

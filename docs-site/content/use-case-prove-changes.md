@@ -11,6 +11,8 @@ Each requirement is linked to the scenarios that describe it, the tests that ver
 
 Evidence comes from the test runner you already use. `kibi prove` runs the proof-bearing tests through an integration for Playwright, pytest or JUnit XML, Go or TAP, or any command with an exit code, and binds the result to the current snapshot of the code. Change the code, and the old evidence stops counting. The [proving requirements reference](../reference/proving.md) has the details.
 
+A change can edit a test together with the code it covers, so the edited test passes whatever it now checks. `kibi proof replay-base --base <ref>` reports those tests for firm requirements and runs each one as it was at the base revision against the new code, so you can see which edits weakened a check. It is report only and changes no status. The pre-commit hook prints the same finding as a warning, without blocking the commit, when a staged test dropped a check its old version would still catch (`KIBI_STAGED_WEAKENING_WARNING=0` turns it off).
+
 Some claims can go further than a test. Kibi reserves **proved** for a claim a checker established for every case, such as every state of a state machine or every route of an API, with a certificate a second program can re-check.
 
 ## While the agent works

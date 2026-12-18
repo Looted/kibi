@@ -231,6 +231,7 @@ The bootstrap skill has the agent ask the person for the level before it runs `k
 - At [Kibi level](#kibi-level) `remember` the pre-commit hook runs no verification rule: no `evidence-floor`, `must-positive-scenario` or `symbol-coverage` on the staged change. At `test`, a requirement the commit adds while it is below its floor is reported as a non-blocking evidence floor finding, not refused, so it can land before the scenario and test that lift it.
 - The pre-commit hook also blocks a commit that adds a current requirement, or changes the fields that set its evidence floor (`status`, `priority`, `firmness`, `required_evidence`, `origin`), while that requirement is below its floor (`evidence-floor`) or is an implemented, unapproved agent-written must requirement past its grace period (`agent-requirement-unapproved-implemented`). The requirement's front matter and links are judged as staged: its evidence (tests, symbols, proof receipts) is read from the synced branch store, as `kibi check` reads it, through a private copy with the staged requirement document projected over the synced one, so an edit not synced yet (adding or removing `origin.approved_by`, say) is judged as it will be committed. A requirement the store does not hold yet is not judged; run `kibi sync` first.
 - The pre-commit hook also blocks a commit that adds or edits an entity document without the body context full `kibi check` requires (`entity-context-missing`). An entity that already lacked context at the last commit, or that the schema 8 migration acknowledged in `.kb/manifest.json`, does not block.
+- The pre-commit hook warns, without blocking, when a commit edits the test of a current firm requirement and the code that test's receipts cover and the edit drops or loosens a check (fewer assertions or cases, more skip/only/todo markers, trivially true assertions, a widened bound) on a requirement the commit leaves alone. It replays the test as it is at `HEAD` against the staged tree to confirm, and prints `Warning (does not block the commit): TEST-... ` naming the test, the requirement and the lost check only when that old test fails. An old test that still passes draws no warning; a replay that cannot run (a timeout, a broken environment, no `command` integration) prints a short note that the weakening could not be confirmed. The exit code never changes and nothing is written (no receipt, status or `.kb/` file). `KIBI_STAGED_WEAKENING_WARNING=0` turns the warning off; `KIBI_STAGED_WEAKENING_TIMEOUT=<seconds>` (default 120) bounds the whole replay. The selection and the checks comparison need no test run and reuse the knowledge the gate already read; a commit that edits no such test pays only that, and the replay starts only for a test whose checks the comparison found lost. See [`kibi proof replay-base`](#kibi-proof-replay-base---base-ref) for the same report over a revision range.
 - Idempotent: safe to run multiple times
 - After initialization, ask the coding agent to bootstrap the repository. The
   bootstrap planner owns discovery, approval, source-first application, and
@@ -482,6 +483,92 @@ authoring, and troubleshooting. Playwright is an optional first-party
 producer (`@getkibi/cli/playwright-reporter`); Kibi itself is runner-neutral.
 See [the proof ladder](proof-ladder.md) for what each proof stage and status
 means.
+
+### `kibi proof replay-base --base <ref>`
+
+Report only: **old tests on new code** for firm requirements. When one change
+edits a test that verifies a current firm requirement *and* the code that
+test's receipts cover, `kibi prove` re-runs the edited test, so a weakened test
+passes and nothing compares it with the version before the change. This command
+finds each such test in `<base>..<head>` (the test's own source, taken from its
+`required_proofs`, `proof_bindings` and `executable_for` symbols, changed, and a
+symbol linked `covered_by` it changed too), then runs the test **as it was at
+`<base>`** against the code at `<head>`, through the same `command`
+integration and per-test report `kibi prove` uses, in a temporary Git worktree
+of head. The workspace is never written to and no receipt is recorded.
+
+Each test gets an `outcome` (what the old test did) and a `verdict` (what that
+means for a reader, given the change and the test's checks):
+
+| Verdict | Meaning |
+|---|---|
+| `passes` | The old test passes on the new code: the edit weakened nothing it checked. |
+| `expected_change` | The old test fails, but the range adds, rewords, supersedes or closes a requirement the test verifies (every requirement the test verifies is restated, or one it verified at `<base>` is retired). A test edited with its rule is expected to differ. |
+| `possible_weakening` | The old test fails, the range left the requirements alone, **and** the head test has strictly fewer or looser checks than the base test. This is the class a gate could block on. The honest exits are restoring the behaviour or the checks, or superseding the requirement. |
+| `behaviour_changed` | The old test fails, the requirements were left alone, and the head test keeps its checks (it was rewritten, for example to expect a new string). Worth a look; not the gate class. |
+| `not_runnable` | The run says nothing about the test, with a `reasonCode`: `build_or_load_error` (a renamed module or API), `environment_error` (a test's own timeout, a missing file or artefact, a stale build, a failed package build, an exhausted budget), `timed_out`, `restore_failed`, or `replay_env_broken` (the head version of the test also fails in the same replay tree). |
+| `skipped` | Not replayed, with a `reasonCode`: `test_added` (the range adds the test's source, so there is no earlier version), `no_proof_contract`, `integration_not_configured`, or `producer_unsupported` (only `command` integrations are replayed). |
+
+`outcome` keeps the raw four classes (`passes`, `fails`, `not_runnable`,
+`skipped`); an `expected_change`, `possible_weakening` or `behaviour_changed`
+verdict all have the outcome `fails`.
+
+A failing replay is **retried once** before it is classified (`attempts: 2`; a
+timeout or a build error is not retried, it would only repeat). If it still
+fails, the **head** version of the test is run on the head code in the same
+replay tree as a control (`control`): if that fails too, the replay tree is
+broken and the result is `not_runnable` with `replay_env_broken`, never a fail.
+When a test's proof step file (`proof/steps/<TEST-id>.json`) changed in the
+range it is restored from `<base>` together with the test source, so the base
+command runs.
+
+**Lost or loosened checks.** For a failing test the command compares the test
+source at `<base>` and at `<head>` (`checks` in the JSON, one line of
+`evidence` per sign). It reads source text, not behaviour, and counts as
+weakening: fewer assertions or test cases, a named case with fewer assertions,
+more skip/only/todo markers, more trivially true assertions (`toBeDefined`,
+`toBeTruthy`, `is not None`, ...), a widened upper bound or a lowered lower
+bound (`toBeLessThan(4500)` to `5500`). A rewrite that keeps the counts and the
+strength is not. Language coverage is a small table in
+`replay-base-checks.ts`: **JavaScript and TypeScript** (bun, vitest, jest,
+node:test; `.js .mjs .cjs .jsx .ts .tsx`), **Python** (pytest, unittest), and a
+**generic fallback** for any other file that counts assert-like calls
+(`assert*`, `expect*`, `check*`, Go `t.Error`, shell `grep -q`/`test`/`[ ]`) and
+skip markers; the generic fallback has no case, bound or trivially-true
+evidence. A check moved into a helper or a loop reads as lost, so the verdict
+is evidence for a reviewer, not proof. Named cases at base with no case of that
+name at head are listed as `removedCases` (information only: a renamed case
+reads the same way).
+
+The exit code is 0 whatever the results. `--json` emits
+`kibi.proof-replay-base.v2`: the outcome and verdict counts and one entry per
+test with its requirements (`restatedRequirementIds`, `retiredRequirementIds`),
+test files, changed code, outcome, verdict, reason, `attempts`, `control`,
+`checks`, and (for a test that did not pass) the end of the run's output.
+
+```bash
+kibi proof replay-base --base origin/develop             # head defaults to HEAD
+kibi proof replay-base --base origin/develop --head my-branch --json
+kibi proof replay-base --base origin/develop --dry-run   # list, do not run
+kibi proof replay-base --staged                          # the staged change against HEAD
+kibi proof replay-base --base origin/develop --test TEST-checkout-rounding --timeout 10
+```
+
+`--staged` judges the change about to be committed: base is `HEAD`, head is the
+index content (written as an unreferenced commit object, so no ref, index or
+working tree changes) and the old tests run in a temporary worktree with the
+staged tree checked out. It cannot be combined with `--base` or `--head`. The
+JSON `timings` (`planMs`, `replayMs`) separate selecting the tests from
+replaying them: selection reads Git objects only and is cheap, so `--dry-run`
+(or `--staged --dry-run`) is the part that fits a commit gate. The pre-commit
+hook runs that part on every commit and replays only a test whose checks the
+comparison found lost; see the pre-commit notes under `kibi init`.
+
+Run it with head checked out and built: dependencies and build output are
+taken from the workspace's ignored directories (`node_modules`, `dist`, ...),
+with links to the workspace's own packages pointed at the replay tree. `--test`
+(repeatable) replays only the named tests and `--timeout <minutes>` (default
+30) bounds each run.
 
 ### `kibi proof compact`
 
@@ -1155,7 +1242,7 @@ constant and leaves undeclared values unbound. Existing facts are converged by
 
 While editing, agents can run impact diagnostics through MCP `kb_check({sourceFiles:[...], includeImpactDiagnostics:true, includeWorkingTreeDiff:true})` or the equivalent `kibi check --input <file|->` JSON route. `kibi check --staged` remains the commit-time git-hook gate once files are staged.
 
-`kibi check --format json` (and `--staged --format json`) prints the MCP-shaped payload `{"structuredContent": {...}}`, the form the OpenCode scheduled check and other integrations read. The `kibi check --input <file|->` JSON route is a catalog route and prints the standard `{"kibiProtocol", "operation", "status", "data", ...}` envelope every JSON route prints, with the `kb_check` result (violations, quality diagnostics, migration plan) under `data`. Structured JSON output preserves the same two-lane model used by MCP: hard correctness failures appear under `structuredContent.violations[]`, while advisory audit signals appear under `structuredContent.qualityDiagnostics[]`. For `--staged`, one envelope is emitted for every outcome. `structuredContent.staged.files[]` records each path's Git status, analysis depth, disposition, ownership, evidence, provider, and skipped reason; file-level advisory findings appear in `structuredContent.diagnostics[]`. Advisory-only output is still a successful check; integrations should inspect `blocking` and `severity` instead of treating every diagnostic as a failure.
+`kibi check --format json` (and `--staged --format json`) prints the MCP-shaped payload `{"structuredContent": {...}}`, the form the OpenCode scheduled check and other integrations read. The `kibi check --input <file|->` JSON route is a catalog route and prints the standard `{"kibiProtocol", "operation", "status", "data", ...}` envelope every JSON route prints, with the `kb_check` result (violations, quality diagnostics, migration plan) under `data`. Structured JSON output preserves the same two-lane model used by MCP: hard correctness failures appear under `structuredContent.violations[]`, while advisory audit signals appear under `structuredContent.qualityDiagnostics[]`. For `--staged`, one envelope is emitted for every outcome. `structuredContent.staged.files[]` records each path's Git status, analysis depth, disposition, ownership, evidence, provider, and skipped reason; file-level advisory findings appear in `structuredContent.diagnostics[]`, and a commit-time warning about a weakened test appears in `structuredContent.advisories[]` (`id` `test_weakened` when the HEAD version of the test fails on the staged code, `test_weakening_unconfirmed` when the replay could not say; each carries `testId`, `requirementIds`, `evidence`, `blocks: "none"`; `kb_check` with `changed: true` returns the list as `advisories`). Advisory-only output is still a successful check; integrations should inspect `blocking` and `severity` instead of treating every diagnostic as a failure.
 
 **See also:** [Staged Symbol Traceability](#staged-symbol-traceability) for `--staged` usage details.
 
