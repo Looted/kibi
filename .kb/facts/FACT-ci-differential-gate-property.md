@@ -7,8 +7,8 @@ property_key: unexplained_differences_accepted_in_pull_requests
 operator: eq
 value_type: int
 value_int: 0
-claim_key: CLAIM-07186557A58187E9
-claim_text: The CI differential job must fail a pull request when a hunt-corpus scenario's normalized output differs between the last published release and this checkout without a pending changeset declaring that scenario, when a declared scenario does not differ, or when this checkout does not show the fixed behaviour the scenario asserts
+claim_key: CLAIM-58A8833B0AAB3E73
+claim_text: The CI differential job must fail a pull request when a hunt-corpus scenario's normalized output differs between the last published release and this checkout without a pending changeset or a changelog entry newer than that release declaring that scenario, when a declared scenario does not differ, or when this checkout does not show the fixed behaviour the scenario asserts
 tags:
   - strict-modeling
   - lane:strict

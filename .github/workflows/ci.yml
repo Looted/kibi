@@ -983,8 +983,9 @@ jobs:
       - name: Use the pipeline-built SWI-Prolog
         uses: ./.github/actions/use-bundled-swipl
 
-      # The last published release is read from release.json on master, so
-      # the cache key names the exact package versions the baseline installs.
+      # The last published release is what npm serves as `latest`, not what
+      # master's release.json names (it merges before the publish), so the
+      # cache key names the exact package versions the baseline installs.
       - name: Resolve the last published release
         id: baseline
         run: echo "key=$(bun scripts/differential/run.ts --cache-key)" >> "$GITHUB_OUTPUT"

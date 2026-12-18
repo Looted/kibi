@@ -7,8 +7,8 @@ property_key: comparisons_against_unpublished_baselines
 operator: eq
 value_type: int
 value_int: 0
-claim_key: CLAIM-1FF2731F919BD7A5
-claim_text: The differential runner must compare this checkout with the packages the last release published, read from release.json on master
+claim_key: CLAIM-4DE1B5399392BE8E
+claim_text: The differential runner must compare this checkout with the packages the last release published, as npm serves them under the latest dist-tag
 tags:
   - strict-modeling
   - lane:strict

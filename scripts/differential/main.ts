@@ -1,13 +1,18 @@
 import path from "node:path";
 import {
   type ManifestSources,
+  RELEASE_HISTORY_PATH,
   baselineCacheKey,
   resolveBaseline,
 } from "./baseline.js";
 import { loadCorpus } from "./corpus.js";
 import { type RunScenarioDeps, mapLimit, runScenario } from "./harness.js";
 import { judge } from "./judge.js";
-import { collectDeclarations } from "./markers.js";
+import {
+  type Changelog,
+  collectChangelogDeclarations,
+  collectDeclarations,
+} from "./markers.js";
 import { type SideDeps, candidateSide, installBaseline } from "./sides.js";
 import type { Scenario } from "./types.js";
 
@@ -81,6 +86,31 @@ function changesetFiles(deps: MainDeps): { file: string; text: string }[] {
     }));
 }
 
+/** The CHANGELOG.md of every package, with the package's name. */
+function changelogs(deps: MainDeps): Changelog[] {
+  const root = path.join(deps.repoRoot, "packages");
+  const found: Changelog[] = [];
+  for (const directory of deps.listDirectory(root).sort()) {
+    try {
+      const name = (
+        JSON.parse(
+          deps.readFile(path.join(root, directory, "package.json")),
+        ) as {
+          name: string;
+        }
+      ).name;
+      found.push({
+        name,
+        file: `packages/${directory}/CHANGELOG.md`,
+        text: deps.readFile(path.join(root, directory, "CHANGELOG.md")),
+      });
+    } catch {
+      // A directory without a package.json or a changelog declares nothing.
+    }
+  }
+  return found;
+}
+
 /** Returns the process exit code. */
 export async function runDifferential(deps: MainDeps): Promise<number> {
   const options = parseArguments(deps.argv);
@@ -105,7 +135,10 @@ export async function runDifferential(deps: MainDeps): Promise<number> {
     }
     return 0;
   }
-  const baseline = await resolveBaseline(deps.sources);
+  const baseline = await resolveBaseline(
+    deps.sources,
+    path.join(deps.repoRoot, RELEASE_HISTORY_PATH),
+  );
   if (options.cacheKey) {
     deps.log(baselineCacheKey(baseline));
     return 0;
@@ -163,7 +196,15 @@ export async function runDifferential(deps: MainDeps): Promise<number> {
     }
   }
 
-  const declarations = collectDeclarations(changesetFiles(deps));
+  // A marker is read from the pending changesets and, once `changeset
+  // version` has consumed them, from the changelog entries the published
+  // release lacks.
+  const pending = collectDeclarations(changesetFiles(deps));
+  const released = collectChangelogDeclarations(changelogs(deps), baseline.all);
+  const declarations = {
+    declared: [...pending.declared, ...released.declared],
+    problems: [...pending.problems, ...released.problems],
+  };
   const selectedIds = new Set(selected.map((scenario) => scenario.id));
   const verdict = judge({
     scenarios: selected,

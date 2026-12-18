@@ -39,13 +39,8 @@ const code = await runDifferential({
   sources: {
     env: process.env,
     readFile: (file) => readFileSync(file, "utf8"),
-    fetchText: async (url) => {
-      const response = await fetch(url);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      return response.text();
-    },
-    gitShow: (ref, file) =>
-      execFileSync("git", ["show", `${ref}:${file}`], {
+    npmLatest: async (name) =>
+      execFileSync("npm", ["view", name, "dist-tags.latest"], {
         cwd: repoRoot,
         encoding: "utf8",
       }),

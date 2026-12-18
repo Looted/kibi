@@ -9,19 +9,17 @@ export type BaselinePackages = Readonly<{
   release: string;
   /** Package name to published version. */
   versions: Readonly<Record<(typeof BASELINE_PACKAGES)[number], string>>;
+  /**
+   * Every package of the release to its published version, or only the
+   * packages above when the checkout's release history does not list it.
+   */
+  all: Readonly<Record<string, string>>;
 }>;
 
-export const RELEASE_MANIFEST_URL =
-  "https://raw.githubusercontent.com/Looted/kibi/master/packages/core/release.json";
+export const RELEASE_HISTORY_PATH = "releases/history.json";
 
-export function parseReleaseManifest(text: string): BaselinePackages {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch {
-    throw new Error("release manifest is not valid JSON");
-  }
-  const manifest = parsed as {
+function readManifest(value: unknown): BaselinePackages {
+  const manifest = value as {
     release?: unknown;
     packages?: Record<string, unknown>;
   };
@@ -40,45 +38,106 @@ export function parseReleaseManifest(text: string): BaselinePackages {
     }
     versions[name] = version;
   }
+  const all: Record<string, string> = {};
+  for (const [name, version] of Object.entries(manifest.packages)) {
+    if (typeof version === "string") all[name] = version;
+  }
   return {
     release: manifest.release,
     versions: versions as BaselinePackages["versions"],
+    all,
   };
+}
+
+export function parseReleaseManifest(text: string): BaselinePackages {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new Error("release manifest is not valid JSON");
+  }
+  return readManifest(parsed);
 }
 
 export type ManifestSources = Readonly<{
   env: Readonly<Record<string, string | undefined>>;
   readFile(path: string): string;
-  fetchText(url: string): Promise<string>;
-  gitShow(ref: string, path: string): string;
+  /** The version npm serves under the `latest` dist-tag of a package. */
+  npmLatest(name: string): Promise<string>;
 }>;
 
 /**
- * The last published release: an explicit file (for offline runs), then
- * release.json on master over HTTPS, then the local `origin/master` ref.
+ * The release that shipped these package versions, from the release history
+ * this checkout carries. A checkout that predates the published release does
+ * not list it.
+ */
+function releaseOf(
+  versions: BaselinePackages["versions"],
+  historyText: string | undefined,
+): BaselinePackages | undefined {
+  if (historyText === undefined) return undefined;
+  let history: unknown;
+  try {
+    history = JSON.parse(historyText);
+  } catch {
+    return undefined;
+  }
+  if (!Array.isArray(history)) return undefined;
+  for (const entry of history) {
+    try {
+      const release = readManifest(entry);
+      if (
+        BASELINE_PACKAGES.every(
+          (name) => release.versions[name] === versions[name],
+        )
+      ) {
+        return release;
+      }
+    } catch {
+      // An entry that is not a release manifest cannot be the baseline.
+    }
+  }
+  return undefined;
+}
+
+/**
+ * The last published release: an explicit file (for offline runs), else the
+ * versions npm serves as `latest`. Master's release.json names a release as
+ * soon as it merges, before npm has the packages, so it is not read.
+ * `historyFile` names the release history of this checkout, which says what
+ * else the published release carried.
  */
 export async function resolveBaseline(
   sources: ManifestSources,
+  historyFile: string,
 ): Promise<BaselinePackages> {
-  const failures: string[] = [];
   const override = sources.env.KIBI_DIFFERENTIAL_RELEASE_JSON;
   if (override !== undefined && override !== "") {
     return parseReleaseManifest(sources.readFile(override));
   }
-  try {
-    return parseReleaseManifest(await sources.fetchText(RELEASE_MANIFEST_URL));
-  } catch (error) {
-    failures.push(`${RELEASE_MANIFEST_URL}: ${(error as Error).message}`);
+  const versions: Record<string, string> = {};
+  for (const name of BASELINE_PACKAGES) {
+    try {
+      versions[name] = (await sources.npmLatest(name)).trim();
+    } catch (error) {
+      throw new Error(
+        `could not read the last published ${name} from npm: ${(error as Error).message}`,
+      );
+    }
   }
+  const typed = versions as BaselinePackages["versions"];
+  let history: string | undefined;
   try {
-    return parseReleaseManifest(
-      sources.gitShow("origin/master", "packages/core/release.json"),
-    );
-  } catch (error) {
-    failures.push(`origin/master: ${(error as Error).message}`);
+    history = sources.readFile(historyFile);
+  } catch {
+    history = undefined;
   }
-  throw new Error(
-    `could not read the last published release.\n${failures.join("\n")}`,
+  return (
+    releaseOf(typed, history) ?? {
+      release: "npm-latest",
+      versions: typed,
+      all: { ...versions },
+    }
   );
 }
 

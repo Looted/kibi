@@ -43,6 +43,8 @@ function setup(
   options: {
     scenarios?: Scenario[];
     changesets?: Record<string, string>;
+    /** Package directory to its package.json name and CHANGELOG.md. */
+    packages?: Record<string, { name?: string; changelog?: string }>;
     broken?: boolean;
   } = {},
 ) {
@@ -66,9 +68,13 @@ function setup(
     tmpRoot: "/tmp/differential-main-test",
     sources: {
       env: {},
-      readFile: () => "",
-      fetchText: async () => MANIFEST,
-      gitShow: () => "",
+      readFile: () => `[${MANIFEST}]`,
+      npmLatest: async (name) =>
+        ({
+          "@getkibi/cli": "2.48.0",
+          "@getkibi/mcp": "3.32.0",
+          "@getkibi/codex": "2.16.3",
+        })[name] ?? "",
     },
     sideDeps: {
       spawn: async () => ok,
@@ -86,14 +92,28 @@ function setup(
       node: "node",
     },
     listDirectory: (directory) =>
-      directory.endsWith(".changeset")
-        ? ["README.md", ...Object.keys(options.changesets ?? {}), "notes.txt"]
-        : scenarios
-            .map((entry) => `${entry.id}.scenario.ts`)
-            .concat(options.broken ? ["broken.scenario.ts"] : [])
-            .concat("helper.ts"),
-    readFile: (file) =>
-      options.changesets?.[file.split("/").pop() as string] ?? "",
+      directory.endsWith("/packages")
+        ? Object.keys(options.packages ?? {})
+        : directory.endsWith(".changeset")
+          ? ["README.md", ...Object.keys(options.changesets ?? {}), "notes.txt"]
+          : scenarios
+              .map((entry) => `${entry.id}.scenario.ts`)
+              .concat(options.broken ? ["broken.scenario.ts"] : [])
+              .concat("helper.ts"),
+    readFile: (file) => {
+      const pkg = /\/packages\/([^/]+)\/(package\.json|CHANGELOG\.md)$/.exec(
+        file,
+      );
+      if (pkg) {
+        const entry = options.packages?.[pkg[1] as string];
+        if (pkg[2] === "package.json" && entry?.name !== undefined)
+          return JSON.stringify({ name: entry.name });
+        if (pkg[2] === "CHANGELOG.md" && entry?.changelog !== undefined)
+          return entry.changelog;
+        throw new Error(`ENOENT ${file}`);
+      }
+      return options.changesets?.[file.split("/").pop() as string] ?? "";
+    },
     writeFile: (file, text) => {
       written[file] = text;
     },
@@ -203,6 +223,46 @@ describe("runDifferential", () => {
       changesets: { "a.md": "<!-- differential: one -->" },
     });
     expect(await runDifferential(declared.deps)).toBe(0);
+  });
+
+  test("a marker stays declared after the version step consumed its changeset", async () => {
+    BASELINE_TEXT = "broken";
+    CANDIDATE_TEXT = "fixed";
+    const changelog = [
+      "# kibi-cli",
+      "",
+      "## 2.49.0",
+      "",
+      "### Minor Changes",
+      "",
+      "- abc: **Fixed.** Text.\n  <!-- differential: one -->",
+      "",
+      "## 2.48.0",
+      "",
+      "- old: <!-- differential: two -->",
+      "",
+    ].join("\n");
+    // The release PR: no pending changeset, the changelog carries the marker.
+    const released = setup([], {
+      packages: {
+        cli: { name: "@getkibi/cli", changelog },
+        nothing: {},
+        nolog: { name: "@getkibi/nolog" },
+      },
+    });
+    expect(await runDifferential(released.deps)).toBe(0);
+    // The same run without the changelog is the reported failure.
+    const lost = setup([], {
+      packages: { cli: { name: "@getkibi/cli", changelog: "# kibi-cli\n" } },
+    });
+    expect(await runDifferential(lost.deps)).toBe(1);
+    // A section the published release already has declares nothing.
+    BASELINE_TEXT = "fixed";
+    const old = setup([], {
+      packages: { cli: { name: "@getkibi/cli", changelog } },
+    });
+    expect(await runDifferential(old.deps)).toBe(1);
+    expect(old.logs.some((line) => line.includes("one: declared"))).toBe(true);
   });
 
   test("with --only, declarations for other known scenarios are not judged, unknown ones still are", async () => {

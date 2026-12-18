@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
   BASELINE_PACKAGES,
-  RELEASE_MANIFEST_URL,
   baselineCacheKey,
   parseReleaseManifest,
   resolveBaseline,
@@ -50,62 +49,86 @@ describe("resolveBaseline", () => {
   const unused = (): never => {
     throw new Error("unused");
   };
+  const LATEST: Record<string, string> = {
+    "@getkibi/cli": "2.48.0",
+    "@getkibi/mcp": "3.32.0",
+    "@getkibi/codex": "2.16.3",
+  };
+  const npmLatest = async (name: string) => `${LATEST[name]}\n`;
+  const HISTORY = JSON.stringify([
+    "not a manifest",
+    { release: "2026.12.4", packages: { ...LATEST, "@getkibi/cli": "2.49.0" } },
+    JSON.parse(MANIFEST),
+  ]);
 
   test("prefers an explicit file", async () => {
-    const result = await resolveBaseline({
-      env: { KIBI_DIFFERENTIAL_RELEASE_JSON: "/tmp/r.json" },
-      readFile: (path) => (path === "/tmp/r.json" ? MANIFEST : unused()),
-      fetchText: unused,
-      gitShow: unused,
-    });
+    const result = await resolveBaseline(
+      {
+        env: { KIBI_DIFFERENTIAL_RELEASE_JSON: "/tmp/r.json" },
+        readFile: (path) => (path === "/tmp/r.json" ? MANIFEST : unused()),
+        npmLatest: unused,
+      },
+      "history.json",
+    );
     expect(result.release).toBe("2026.12.3");
+    expect(result.all["@getkibi/core"]).toBe("0.37.1");
   });
 
-  test("then reads release.json on master", async () => {
-    const urls: string[] = [];
-    const result = await resolveBaseline({
-      env: { KIBI_DIFFERENTIAL_RELEASE_JSON: "" },
-      readFile: unused,
-      fetchText: async (url) => {
-        urls.push(url);
-        return MANIFEST;
+  test("is what npm serves as latest, not what master's release.json names", async () => {
+    // History lists 2026.12.4 (cli 2.49.0) as released on master but npm still
+    // serves 2.48.0: the baseline is 2026.12.3.
+    const asked: string[] = [];
+    const result = await resolveBaseline(
+      {
+        env: { KIBI_DIFFERENTIAL_RELEASE_JSON: "" },
+        readFile: (path) => (path === "history.json" ? HISTORY : unused()),
+        npmLatest: async (name) => {
+          asked.push(name);
+          return npmLatest(name);
+        },
       },
-      gitShow: unused,
-    });
-    expect(urls).toEqual([RELEASE_MANIFEST_URL]);
+      "history.json",
+    );
+    expect(asked).toEqual([...BASELINE_PACKAGES]);
+    expect(result.release).toBe("2026.12.3");
     expect(result.versions["@getkibi/cli"]).toBe("2.48.0");
+    expect(result.all["@getkibi/core"]).toBe("0.37.1");
   });
 
-  test("falls back to the local origin/master ref", async () => {
-    const result = await resolveBaseline({
-      env: {},
-      readFile: unused,
-      fetchText: async () => {
-        throw new Error("offline");
-      },
-      gitShow: (ref, path) => {
-        expect([ref, path]).toEqual([
-          "origin/master",
-          "packages/core/release.json",
-        ]);
-        return MANIFEST;
-      },
-    });
-    expect(result.release).toBe("2026.12.3");
+  test("names the published versions when the history does not list them", async () => {
+    for (const history of [
+      HISTORY.replace("2.48.0", "2.47.0"),
+      "not json",
+      "{}",
+      undefined,
+    ]) {
+      const result = await resolveBaseline(
+        {
+          env: {},
+          readFile: () => history ?? unused(),
+          npmLatest,
+        },
+        "history.json",
+      );
+      expect(result.release).toBe("npm-latest");
+      expect(Object.keys(result.all).sort()).toEqual(
+        [...BASELINE_PACKAGES].sort(),
+      );
+    }
   });
 
-  test("names every source it tried when none works", async () => {
+  test("fails, naming the package, when npm cannot say what is published", async () => {
     await expect(
-      resolveBaseline({
-        env: {},
-        readFile: unused,
-        fetchText: async () => {
-          throw new Error("offline");
+      resolveBaseline(
+        {
+          env: {},
+          readFile: unused,
+          npmLatest: async () => {
+            throw new Error("offline");
+          },
         },
-        gitShow: () => {
-          throw new Error("no ref");
-        },
-      }),
-    ).rejects.toThrow(/offline[\s\S]*origin\/master: no ref/);
+        "history.json",
+      ),
+    ).rejects.toThrow("last published @getkibi/cli from npm: offline");
   });
 });

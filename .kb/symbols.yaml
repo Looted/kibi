@@ -59903,14 +59903,6 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-18T15:03:55.100Z
-  - id: SYM-differential-baseline-release-manifest-url
-    title: RELEASE_MANIFEST_URL
-    status: active
-    sourceFile: scripts/differential/baseline.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-18T15:04:05.029Z
   - id: SYM-differential-baseline-parse-release-manifest
     title: parseReleaseManifest
     status: active
@@ -61596,3 +61588,45 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-e2e-staged-mutation
+  - id: SYM-baseline-release-history-path
+    title: RELEASE_HISTORY_PATH
+    status: active
+    sourceFile: scripts/differential/baseline.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T23:28:49.497Z
+  - id: SYM-markers-changelog
+    title: Changelog
+    status: active
+    sourceFile: scripts/differential/markers.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T23:28:53.748Z
+  - id: SYM-markers-unreleased-changelog
+    title: unreleasedChangelog
+    sourceFile: scripts/differential/markers.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T23:29:01.090Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-job-fail-pull-request
+      - type: implements
+        target: REQ-ci-differential-job-fail-pull-request
+  - id: SYM-markers-collect-changelog-declarations
+    title: collectChangelogDeclarations
+    sourceFile: scripts/differential/markers.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T23:29:08.838Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-differential-job-fail-pull-request
+      - type: implements
+        target: REQ-ci-differential-job-fail-pull-request

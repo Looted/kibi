@@ -59,3 +59,55 @@ export function collectDeclarations(
   }
   return { declared, problems };
 }
+
+export type Changelog = Readonly<{
+  /** The package's name and its CHANGELOG.md. */
+  name: string;
+  file: string;
+  text: string;
+}>;
+
+const SECTION = /^## (\d+)\.(\d+)\.(\d+)[^\n]*$/gm;
+
+function newerThan(version: readonly number[], base: readonly number[]) {
+  for (let index = 0; index < 3; index += 1) {
+    const difference = (version[index] ?? 0) - (base[index] ?? 0);
+    if (difference !== 0) return difference > 0;
+  }
+  return false;
+}
+
+/**
+ * The text of the changelog sections for versions newer than `published`
+ * (all of them when it is undefined). `changeset version` moves a pending
+ * changeset's text, marker included, into the changelog of each package it
+ * bumps, so a marker of a change the last release lacks stays readable there
+ * once the changeset file is gone.
+ */
+export function unreleasedChangelog(
+  text: string,
+  published: string | undefined,
+): string {
+  const base = (published ?? "0.0.0").split(".").map(Number);
+  const starts = [...text.matchAll(SECTION)];
+  const kept: string[] = [];
+  starts.forEach((match, index) => {
+    if (newerThan([match[1], match[2], match[3]].map(Number), base)) {
+      kept.push(text.slice(match.index, starts[index + 1]?.index));
+    }
+  });
+  return kept.join("\n");
+}
+
+/** Declarations in the changelog entries the published release lacks. */
+export function collectChangelogDeclarations(
+  changelogs: readonly Changelog[],
+  published: Readonly<Record<string, string>>,
+): Declarations {
+  return collectDeclarations(
+    changelogs.map(({ name, file, text }) => ({
+      file,
+      text: unreleasedChangelog(text, published[name]),
+    })),
+  );
+}

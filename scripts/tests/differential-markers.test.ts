@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { collectDeclarations, parseMarkers } from "../differential/markers";
+import {
+  collectChangelogDeclarations,
+  collectDeclarations,
+  parseMarkers,
+  unreleasedChangelog,
+} from "../differential/markers";
 
 describe("differential markers", () => {
   test("reads scenario ids from a comment in the changeset body", () => {
@@ -50,5 +55,52 @@ describe("differential markers", () => {
     ]);
     expect(result.declared).toEqual([{ file: "a.md", id: "one" }]);
     expect(result.problems).toHaveLength(1);
+  });
+});
+
+describe("changelog markers", () => {
+  const log = [
+    "# kibi-cli",
+    "",
+    "## 2.50.0",
+    "- <!-- differential: newest -->",
+    "## 2.49.1",
+    "- <!-- differential: patch -->",
+    "## 2.49.0 (note)",
+    "- <!-- differential: minor -->",
+    "## 2.48.0",
+    "- <!-- differential: shipped -->",
+    "## 1.99.9",
+    "- <!-- differential: ancient -->",
+  ].join("\n");
+
+  test("keeps only the sections newer than the published version", () => {
+    const text = unreleasedChangelog(log, "2.48.0");
+    expect(text).toContain("newest");
+    expect(text).toContain("patch");
+    expect(text).toContain("minor");
+    expect(text).not.toContain("shipped");
+    expect(text).not.toContain("ancient");
+    expect(unreleasedChangelog(log, "2.49.1")).not.toContain("minor");
+    expect(unreleasedChangelog(log, "2.49.1")).toContain("newest");
+    expect(unreleasedChangelog(log, "1.99.9")).not.toContain("ancient");
+    expect(unreleasedChangelog(log, "3.0.0")).toBe("");
+    expect(unreleasedChangelog(log, undefined)).toContain("ancient");
+  });
+
+  test("reads every package against its own published version", () => {
+    const result = collectChangelogDeclarations(
+      [
+        { name: "@getkibi/cli", file: "packages/cli/CHANGELOG.md", text: log },
+        { name: "@getkibi/new", file: "packages/new/CHANGELOG.md", text: log },
+      ],
+      { "@getkibi/cli": "2.49.1" },
+    );
+    expect(
+      result.declared.filter((entry) => entry.file.includes("cli")),
+    ).toEqual([{ file: "packages/cli/CHANGELOG.md", id: "newest" }]);
+    expect(
+      result.declared.filter((entry) => entry.file.includes("new")),
+    ).toHaveLength(5);
   });
 });

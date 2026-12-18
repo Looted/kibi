@@ -7,4 +7,4 @@ origin:
 id: SCEN-differential-runner-baseline
 type: scenario
 ---
-Given release.json on master naming package versions, when the runner installs them into the cache and runs the corpus, then the baseline is those versions; given a scenario file whose id, findings or assertions are missing, the run refuses the corpus.
+Given npm serving package versions under the latest dist-tag while release.json on master already names newer ones, when the runner installs the served versions into the cache and runs the corpus, then the baseline is the served versions; given a scenario file whose id, findings or assertions are missing, the run refuses the corpus.

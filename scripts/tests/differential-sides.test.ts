@@ -14,6 +14,7 @@ const BASELINE: BaselinePackages = {
     "@getkibi/mcp": "3.32.0",
     "@getkibi/codex": "2.16.3",
   },
+  all: {},
 };
 const MARKER =
   "/cache/kibi-differential-2026.12.3-2.48.0-3.32.0-2.16.3/node_modules/@getkibi/cli/package.json";
