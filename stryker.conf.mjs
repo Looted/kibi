@@ -1448,6 +1448,7 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/public/operations/discovery-executors.ts": [
     "packages/cli/tests/public-mutation/operations/discovery-freshness.mutation.test.ts",
+    "packages/cli/tests/public-mutation/operations/discovery-query-reasons.mutation.test.ts",
     "packages/cli/tests/public-mutation/operations/discovery-query.mutation.test.ts",
     "packages/cli/tests/public-mutation/operations/discovery-search.mutation.test.ts",
     "packages/cli/tests/public-mutation/operations/discovery-status.mutation.test.ts",

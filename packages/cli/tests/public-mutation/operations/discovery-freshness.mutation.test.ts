@@ -9,6 +9,7 @@ import {
   executeSearch,
 } from "../../../src/public/operations/discovery-executors.js";
 import * as prologJson from "../../../src/public/operations/prolog-json.js";
+import * as subjects from "../../../src/public/operations/subject-domain.js";
 import * as answers from "../../../src/search-answer.js";
 import * as branchStore from "../../../src/utils/branch-store.js";
 import * as freshness from "../../../src/utils/content-freshness.js";
@@ -46,6 +47,8 @@ type World = {
   aborted?: boolean;
   noSignal?: boolean;
   noReason?: boolean;
+  uncompiled?: Row;
+  discovery?: unknown;
 };
 
 /** Stubs a healthy store and the evidence sources of one freshness check. */
@@ -60,10 +63,15 @@ function install(world: World) {
   );
   if (world.noReason)
     spy(branchStore, "branchStoreReason").mockReturnValue(null);
+  if (world.uncompiled)
+    spy(branchStore, "uncompiledBranchStoreReason").mockReturnValue(
+      world.uncompiled,
+    );
   const calls: { file: string; goal: string; label: string }[] = [];
   const queue = [...(world.payloads ?? [world.payload])];
   spy(prologJson, "runOperationJsonQuery").mockImplementation(
     async (_port: unknown, file: string, goal: string, label: string) => {
+      if (file === "discovery.pl") return world.discovery;
       calls.push({ file, goal, label });
       const next = queue.length > 1 ? queue.shift() : queue[0];
       if (next instanceof Error) throw next;
@@ -861,4 +869,127 @@ describe("decision search freshness", () => {
     const none = await decide({ payload: FRESH });
     expect(Object.keys(none.options)).not.toContain("supersededBy");
   });
+});
+
+describe("store state beside typed query answers", () => {
+  const STALE = {
+    payload: FRESH,
+    missing: [{ code: "cached_source_missing", path: "m.md" }],
+  };
+  const NOTE =
+    "Note: KB store is stale (1 uncompiled change (m.md)). Run `kibi sync` before relying on these results.";
+  const UNCOMPILED = { detail: "empty.", remediation: {} };
+  const UNCOMPILED_NOTE =
+    "Note: empty. Run kibi sync before relying on query results.";
+  const domain = (defined: boolean) => ({
+    defined,
+    subjectFacts: defined ? [{ id: "F1", title: "T", definition: "d" }] : [],
+    broader: [],
+    narrower: [],
+    distinctFrom: [],
+    requirements: [],
+    claims: [],
+    scenarios: [],
+  });
+
+  type Kind = {
+    name: string;
+    input: Row;
+    page: (empty: boolean) => Pick<World, "discovery">;
+    separator: string;
+  };
+  const kinds: Kind[] = [
+    {
+      name: "fact",
+      input: { predicate: "color" },
+      page: (empty) => ({
+        discovery: {
+          mode: "predicate",
+          rows: empty ? [] : [{ id: "F1", name: "color", args: ["a"] }],
+          count: empty ? 0 : 1,
+        },
+      }),
+      separator: "\n",
+    },
+    {
+      name: "subject",
+      input: { factKind: "subject", subjectKey: "order" },
+      page: (empty) => ({ discovery: empty }),
+      separator: "\n",
+    },
+    {
+      name: "entity",
+      input: {},
+      page: () => ({}),
+      separator: " ",
+    },
+  ];
+
+  async function runKind(kind: Kind, empty: boolean, world: World) {
+    const stubs = install({ ...kind.page(empty), ...world });
+    spy(subjects, "readSubjectDomain").mockResolvedValue(domain(!empty));
+    spy(entities, "queryEntitiesViaQuery").mockResolvedValue({
+      entities: empty
+        ? []
+        : [{ id: "A", type: "req", title: "T", status: "open" }],
+      count: empty ? 0 : 1,
+    });
+    const result = await executeQuery(kind.input as never, stubs.context());
+    return {
+      ...stubs,
+      text: result.content[0]?.text as string,
+      data: result.structuredContent as Loose,
+    };
+  }
+
+  for (const kind of kinds) {
+    test(`${kind.name}: a stale store adds its note and meta, empty or not`, async () => {
+      for (const empty of [true, false]) {
+        const run = await runKind(kind, empty, STALE);
+        expect(run.text).toEndWith(`${kind.separator}${NOTE}`);
+        expect(run.data.meta.staleReasonCount).toBe(1);
+        expect(run.data.branchStore).toBeUndefined();
+        expect(run.calls.map((call) => call.goal)).toEqual([
+          "status:kb_query_freshness_json([], JsonString)",
+        ]);
+      }
+    });
+
+    test(`${kind.name}: a fresh store adds nothing`, async () => {
+      for (const empty of [true, false]) {
+        const run = await runKind(kind, empty, { payload: FRESH });
+        expect(run.text).not.toContain("Note:");
+        expect(Object.keys(run.data)).not.toContain("meta");
+        expect(Object.keys(run.data)).not.toContain("branchStore");
+      }
+    });
+
+    test(`${kind.name}: an empty answer from a store never compiled names it`, async () => {
+      const run = await runKind(kind, true, {
+        store: { state: "missing", path: STORE },
+        uncompiled: UNCOMPILED,
+        ...STALE,
+      });
+      expect(run.text).toEndWith(`${kind.separator}${UNCOMPILED_NOTE}`);
+      expect(run.text).not.toContain("KB store is stale");
+      expect(run.data.branchStore).toStrictEqual({
+        state: "not_compiled",
+        code: branchStore.BRANCH_STORE_NOT_COMPILED,
+        path: STORE,
+        detail: "empty.",
+        remediation: {},
+      });
+      expect(Object.keys(run.data)).not.toContain("meta");
+      expect(run.calls).toEqual([]);
+    });
+
+    test(`${kind.name}: an answer with rows ignores an uncompiled store`, async () => {
+      const run = await runKind(kind, false, {
+        store: { state: "missing", path: STORE },
+        uncompiled: UNCOMPILED,
+      });
+      expect(run.text).not.toContain("Note:");
+      expect(Object.keys(run.data)).not.toContain("branchStore");
+    });
+  }
 });
