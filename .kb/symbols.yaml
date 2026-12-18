@@ -60841,9 +60841,11 @@ symbols:
       recorded_at: 2026-12-18T23:50:08.228Z
     relationships:
       - type: covered_by
+        target: TEST-cli-canonical-runtime
+      - type: covered_by
         target: TEST-cli-migrate
       - type: implements
-        target: REQ-cli-schema-migration
+        target: REQ-kibi-canonical-source-authoring
   - id: SYM-doctor-file-mentions-kibi
     title: fileMentionsKibi
     sourceFile: packages/cli/src/commands/doctor.ts
