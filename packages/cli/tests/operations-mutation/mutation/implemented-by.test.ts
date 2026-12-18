@@ -1992,7 +1992,7 @@ describe("the result of a written requirement", () => {
     const asks = result.structuredContent?.approvalsNeeded ?? [];
     expect(asks.length).toBeGreaterThan(0);
     const text = result.content
-      .map((part) => part.text)
+      .map((part) => String(part.text))
       .find((part) => part.startsWith("Only the person can settle these"));
     expect(text).toBe(
       [
@@ -2019,7 +2019,10 @@ describe("a failed symbol write", () => {
             return { content: [], structuredContent: payload() };
           }) as ImplementedByDeps["execute"],
         },
-      ).catch((caught: unknown) => caught as Error);
+      ).then(
+        () => new Error("expected a failure") as Error & { cause?: unknown },
+        (caught: unknown) => caught as Error & { cause?: unknown },
+      );
     const refusal = new KbRejection("VALIDATION_FAILED", "no", []);
     const rejected = await run(refusal);
     expect(rejected.cause).toBeUndefined();

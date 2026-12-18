@@ -432,7 +432,14 @@ describe("validateUpsertForCommit", () => {
         log.push(["boundary", "refused"]);
         throw error;
       });
-    const applied = [{ claim_key: "claim.one" }];
+    const applied = [
+      {
+        claim_key: "CLAIM-0123456789ABCDEF",
+        role: "rule",
+        status: "ambiguous",
+        claim_text: "A rule.",
+      },
+    ];
     const server = (result: (input: Row) => Row) =>
       spies.push(
         spyOn(
@@ -449,7 +456,10 @@ describe("validateUpsertForCommit", () => {
     test("is filled in from the prose and judged again as if it had been sent", async () => {
       refuseOnce(new KbRejection("INCOMPLETE_PROPOSITIONS", "incomplete"));
       server((input) => ({
-        input: { ...input, properties: { ...input.properties, filled: true } },
+        input: {
+          ...input,
+          properties: { ...(input.properties as Row), filled: true },
+        },
         applied,
       }));
       const result = await upsertModule.validateUpsertForCommit(
@@ -457,7 +467,7 @@ describe("validateUpsertForCommit", () => {
         context(),
       );
       expect(result.inventoryApplied).toStrictEqual(applied);
-      expect(result.validated.entity).toMatchObject({ filled: true });
+      expect((result.validated.entity as Row).filled).toBe(true);
       expect(names().filter((name) => name === "boundary")).toHaveLength(2);
       expect(validatedInputs().at(-1)?.properties).toMatchObject({
         filled: true,
@@ -477,7 +487,10 @@ describe("validateUpsertForCommit", () => {
 
     test("is completed from the prose when it sends partial entries, even if the boundary accepts them", async () => {
       server((input) => ({
-        input: { ...input, properties: { ...input.properties, filled: true } },
+        input: {
+          ...input,
+          properties: { ...(input.properties as Row), filled: true },
+        },
         applied,
       }));
       const filled = await upsertModule.validateUpsertForCommit(

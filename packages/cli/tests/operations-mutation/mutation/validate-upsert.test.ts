@@ -774,7 +774,9 @@ describe("batch removals", () => {
       storeContext(),
     );
     expect(refused.structuredContent.valid).toBe(false);
-    expect(refused.structuredContent.errors?.[0]).toContain(
+    expect(
+      (refused.structuredContent.errors as string[] | undefined)?.[0],
+    ).toContain(
       "batch the writes of a requirement, scenario, test or fact, not a symbol",
     );
     expect(commitCalls).toStrictEqual([]);

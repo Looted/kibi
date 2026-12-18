@@ -1661,8 +1661,10 @@ describe("a write refused before validation", () => {
     expect(error).toBeInstanceOf(KbRejection);
     expect(error.code).toBe("VALIDATION_FAILED");
     expect(validationCalls).toHaveLength(0);
-    const dryInput = { ...misplaced(), dryRun: true } as never;
-    const refusal = reasonFieldsMisplacedRefusal(dryInput) as KbRejection;
+    const dryInput = { ...(misplaced() as object), dryRun: true } as never;
+    const refusal = reasonFieldsMisplacedRefusal(
+      dryInput as unknown as Record<string, unknown>,
+    ) as KbRejection;
     const dry = await executeUpsert(dryInput, context());
     expect(dry).toStrictEqual(refusedDryRun(refusal));
     expect(dry.content).toStrictEqual([
@@ -1778,7 +1780,7 @@ describe("a batch write", () => {
   let preflight: (selectors: Row[], call: number) => Row;
   let published: { sourceWrites: Row[] };
   const answerWith = (kinds: string) => {
-    commitAnswer = () =>
+    commitAnswer = (): PrologQueryResult =>
       goals.at(-1)?.includes("what_if_analysis_json") === true
         ? { success: true, bindings: { JsonString: what } }
         : { success: true, bindings: { ChangeKinds: kinds } };
@@ -1803,7 +1805,10 @@ describe("a batch write", () => {
       spyOn(deleteModule, "preflightRelationshipRemovals").mockImplementation(
         async (...args) => {
           preflightCalls.push(args);
-          return preflight(args[0] as unknown as Row[], preflightCalls.length);
+          return preflight(
+            args[0] as unknown as Row[],
+            preflightCalls.length,
+          ) as never;
         },
       ),
       spyOn(deleteModule, "publishRelationshipRemovalFiles").mockImplementation(
@@ -2104,11 +2109,11 @@ describe("a batch write", () => {
       preflight = (selectors, call) =>
         call === 1
           ? {
-              ...preflight0(selectors),
+              ...preflight0(selectors, call),
               liveByKey: new Map([[key(removed), true]]),
             }
           : {
-              ...preflight0([again]),
+              ...preflight0([again], call),
               liveByKey: new Map([[key(again), true]]),
             };
       published = {
