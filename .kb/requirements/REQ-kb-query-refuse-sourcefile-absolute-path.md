@@ -4,6 +4,8 @@ status: open
 firmness: default
 origin:
   kind: agent
+  approved_by: maintainer
+  ref: Maintainer approved the statement as written, 2026-12-18
   recorded_at: '2026-12-18T12:54:13.601Z'
 rationale: The KB records only workspace files, so an outside path can never match; an empty answer read as 'nothing is recorded for this file'.
 semantic_text: kb_query must refuse a sourceFile that is an absolute path outside the workspace with VALIDATION_FAILED, not retryable.

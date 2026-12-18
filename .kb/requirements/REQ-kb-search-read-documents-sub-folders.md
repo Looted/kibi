@@ -4,6 +4,8 @@ status: open
 firmness: default
 origin:
   kind: agent
+  approved_by: maintainer
+  ref: Maintainer approved the statement as written, 2026-12-18
   recorded_at: '2026-12-18T12:55:50.538Z'
 rationale: Sync, check and query take .kb/requirements/team/REQ-x.md, but search listed only the files directly under the lane and never found it.
 semantic_text: kb_search must read the documents in sub-folders of a lane directory under .kb as sync does.

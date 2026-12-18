@@ -4,6 +4,8 @@ status: open
 firmness: default
 origin:
   kind: agent
+  approved_by: maintainer
+  ref: Maintainer approved the statement as written, 2026-12-18
   recorded_at: '2026-12-18T12:56:39.980Z'
 rationale: The base analysis opened the path on disk, found a directory and failed, so the commit was blocked with 'Source analysis failed' where a plain delete passes.
 semantic_text: kibi check --staged must judge a source file that a change replaces by a directory as the removal of the file, and analyse source text without reading the working tree.

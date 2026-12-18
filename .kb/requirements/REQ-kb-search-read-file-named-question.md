@@ -4,6 +4,8 @@ status: open
 firmness: default
 origin:
   kind: agent
+  approved_by: maintainer
+  ref: Maintainer approved the statement as written, 2026-12-18
   recorded_at: '2026-12-17T08:10:05.289Z'
 rationale: A question naming a file by absolute, Windows-style or non-ASCII path did not anchor to that file.
 semantic_text: kb_search must read a file named in the question by absolute path, with backslash separators, or with letters or digits outside ASCII in its path as the same repository-relative file.

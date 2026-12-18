@@ -4,6 +4,8 @@ status: open
 firmness: default
 origin:
   kind: agent
+  approved_by: maintainer
+  ref: Maintainer approved the statement as written, 2026-12-18
   recorded_at: '2026-12-18T12:53:24.622Z'
 rationale: 'A path spelled ./src/a.ts or src\a.ts matched nothing: kb_query answered no entities and kb_check scoped to nothing and hid its findings behind an omitted count.'
 semantic_text: kb_query sourceFile and kb_check sourceFiles must read a file written with a leading ./, with backslashes, or as an absolute path inside the workspace as the same workspace-relative file.
