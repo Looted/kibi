@@ -2,7 +2,11 @@ import { afterEach, describe, expect, test } from "bun:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { runHook } from "../src/hook-runner";
+import {
+  type HookResult,
+  type ZcodeHookEvent,
+  runHook,
+} from "../src/hook-runner";
 
 const MESSAGE =
   "This knowledge base uses Kibi schema 23, but this Kibi supports schema 22 at most. Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
@@ -37,7 +41,7 @@ afterEach(() => {
   }
 });
 
-function context(event: string, additionalContext: string) {
+function context(event: ZcodeHookEvent, additionalContext: string): HookResult {
   return {
     continue: true,
     hookSpecificOutput: { hookEventName: event, additionalContext },

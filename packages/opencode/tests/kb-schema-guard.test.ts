@@ -131,7 +131,7 @@ describe("opencode hooks on a knowledge base written by a newer Kibi", () => {
 describe("a background sync the CLI refused", () => {
   test("keeps the CLI's refusal in its failure result", () => {
     const result = syncFailureResult(
-      { code: 1, signal: null, message: "Command failed: kibi sync" },
+      { code: 1, message: "Command failed: kibi sync" },
       "",
       `Error [KB_SCHEMA_NEWER]: ${MESSAGE}\n`,
     );
