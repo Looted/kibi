@@ -8,7 +8,6 @@ import { spawn } from "node:child_process";
 import { dirname, join, posix, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isKibiWorkspace, resolveWorkspace } from "../kibi-runtime.mjs";
-import { kbSchemaGate } from "./kibi-guard.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const KIBI_RUNNER = join(HERE, "..", "kibi.mjs");
@@ -145,7 +144,6 @@ export function clip(text, max) {
 export function guardNote(note, workspace, payload) {
   try {
     if (!isKibiWorkspace(workspace)) return undefined;
-    if (kbRefused(workspace, payload)) return undefined;
     return note(workspace, payload, process.env) || undefined;
   } catch {
     return undefined;
@@ -159,11 +157,12 @@ export function joinParts(parts) {
 
 /**
  * Whether the workspace's KB was written by a newer Kibi, which this build
- * would misread: the hooks then build nothing from it.
+ * would misread: the hooks then build nothing from it. `gate` is the bundled
+ * kbSchemaGate the hook script imports from kibi-guard.mjs.
  */
-export function kbRefused(workspace, payload) {
+export function kbRefused(workspace, payload, gate) {
   try {
-    return kbSchemaGate(workspace, "other", payload, process.env).refused;
+    return gate(workspace, "other", payload, process.env).refused;
   } catch {
     return false;
   }
@@ -173,10 +172,10 @@ export function kbRefused(workspace, payload) {
  * The upgrade notice a refused workspace's session_start or pre_agent hook
  * hands the agent: { refused, notice }, the notice undefined when none is due.
  */
-export function kbSchemaNotice(event, workspace, payload) {
+export function kbSchemaNotice(event, workspace, payload, gate) {
   try {
-    const gate = kbSchemaGate(workspace, event, payload, process.env);
-    return { refused: gate.refused, notice: gate.notice ?? undefined };
+    const result = gate(workspace, event, payload, process.env);
+    return { refused: result.refused, notice: result.notice ?? undefined };
   } catch {
     return { refused: false, notice: undefined };
   }

@@ -11,12 +11,17 @@ import {
   resolveHookWorkspace,
   runKibi,
 } from "./kibi-common.mjs";
-import { sessionStartNote } from "./kibi-guard.mjs";
+import { kbSchemaGate, sessionStartNote } from "./kibi-guard.mjs";
 
 try {
   const payload = await readStdinJson();
   const workspace = resolveHookWorkspace(payload);
-  const refusal = kbSchemaNotice("session-start", workspace, payload);
+  const refusal = kbSchemaNotice(
+    "session-start",
+    workspace,
+    payload,
+    kbSchemaGate,
+  );
   if (refusal.refused) {
     // A KB a newer Kibi wrote: the upgrade notice, and nothing built from it.
     emitAdditionalContext(refusal.notice);

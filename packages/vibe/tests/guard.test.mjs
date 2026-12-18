@@ -878,3 +878,48 @@ test("kbSchemaGate refuses a KB from a newer Kibi and keeps the session's notice
     ws.cleanup();
   }
 });
+
+test("kbRefused and kbSchemaNotice ask the hook's gate and fail open", async () => {
+  const { kbRefused, kbSchemaNotice } = await import(
+    "../bin/hooks/kibi-common.mjs"
+  );
+  const ws = workspace();
+  try {
+    const payload = { session_id: "common-1", cwd: ws.root };
+    assert.equal(kbRefused(ws.root, payload, kbSchemaGate), false);
+    assert.deepEqual(
+      kbSchemaNotice("session-start", ws.root, payload, kbSchemaGate),
+      { refused: false, notice: undefined },
+    );
+    writeFileSync(
+      join(ws.root, ".kb", "manifest.json"),
+      JSON.stringify({ manifestVersion: 1, schemaVersion: 23 }),
+    );
+    assert.equal(kbRefused(ws.root, payload, kbSchemaGate), true);
+    const start = kbSchemaNotice(
+      "session-start",
+      ws.root,
+      payload,
+      kbSchemaGate,
+    );
+    assert.equal(start.refused, true);
+    assert.match(
+      String(start.notice),
+      /^This knowledge base uses Kibi schema 23, /,
+    );
+    assert.deepEqual(kbSchemaNotice("other", ws.root, payload, kbSchemaGate), {
+      refused: true,
+      notice: undefined,
+    });
+    const broken = () => {
+      throw new Error("boom");
+    };
+    assert.equal(kbRefused(ws.root, payload, broken), false);
+    assert.deepEqual(kbSchemaNotice("prompt", ws.root, payload, broken), {
+      refused: false,
+      notice: undefined,
+    });
+  } finally {
+    ws.cleanup();
+  }
+});
