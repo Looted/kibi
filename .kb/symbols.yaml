@@ -59306,3 +59306,24 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-evidence-floors
+  - id: SYM-domain-coverage-domain-members-binding-key
+    title: DOMAIN_MEMBERS_BINDING_KEY
+    status: active
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:12:03.335Z
+  - id: SYM-domain-coverage-domain-members-binding
+    title: domainMembersBinding
+    status: active
+    sourceFile: packages/cli/src/public/operations/domain-coverage.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:12:06.438Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-member-coverage
+      - type: implements
+        target: REQ-kibi-check-domain-member-coverage

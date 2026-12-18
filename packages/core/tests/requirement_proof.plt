@@ -157,7 +157,7 @@ rqp_full_stages(Overrides, Stages) :-
         negativePath: _{status: passed},
         dimension: _{status: not_required},
         cases: _{status: passed},
-        domainCoverage: _{status: not_required, unwitnessed: [], pendingReproof: false},
+        domainCoverage: _{status: not_required, unwitnessed: [], unnamed: [], unreadable: [], pendingReproof: false},
         scenarioTests: _{status: passed},
         passingE2e: _{status: passed, missingReceiptTests: [], staleReceiptTests: [], failedReceiptTests: [],
                       invalidReceiptTests: [], contractMismatchReceiptTests: [], snapshotUnavailableTests: []},
@@ -284,8 +284,8 @@ test(proof_repairs_follow_the_gap_definitions) :-
           action: "Re-run kibi prove against the current code snapshot and append fresh receipts."}
     ]),
     findall(G-P-S, requirement_proof:gap_definition(G, P, S, _), Defs),
-    length(Defs, 30),
-    msort(Defs, Sorted), length(Sorted, 30).
+    length(Defs, 32),
+    msort(Defs, Sorted), length(Sorted, 32).
 
 test(receipt_completeness_issues) :-
     findall(I, requirement_proof:receipt_completeness_issue(I), Issues),
@@ -420,7 +420,7 @@ rqp_fresh_stages(Overrides, Stages) :-
         negativePath: _{status: passed, claims: [], pendingReproofClaims: []},
         dimension: _{status: not_required, claims: [], pendingReproofClaims: []},
         cases: _{status: passed, uncoveredCases: [], pendingReproofClaims: []},
-        domainCoverage: _{status: passed, unwitnessed: [], pendingReproof: false},
+        domainCoverage: _{status: passed, unwitnessed: [], unnamed: [], unreadable: [], pendingReproof: false},
         productionSymbols: _{uncoveredSymbols: [], explanations: []}
     },
     foldl(rqp_override, Overrides, Base, Stages).
@@ -1417,7 +1417,8 @@ rqp_all_gap_stages(ContradictionStatus, ScenarioStatus, Stages) :-
         contradictions-status-ContradictionStatus,
         scenarios-status-ScenarioStatus, scenarios-infeasibleScenarios-[s], scenarios-unknownFeasibility-[s],
         negativePath-status-missing, dimension-status-missing, cases-status-missing,
-        domainCoverage-status-missing,
+        domainCoverage-status-missing, domainCoverage-unwitnessed-[f],
+        domainCoverage-unnamed-[f], domainCoverage-unreadable-[f],
         scenarioTests-status-missing,
         passingE2e-status-missing, passingE2e-missingReceiptTests-[t], passingE2e-staleReceiptTests-[t],
         passingE2e-failedReceiptTests-[t], passingE2e-invalidReceiptTests-[t],
@@ -1438,7 +1439,7 @@ test(every_gap_clause_answers) :-
            missing_logic_grounding,
            ambiguous_logic_grounding, ambiguous_logic_grounding, ambiguous_logic_grounding, ambiguous_logic_grounding,
            blocking_contradiction, missing_scenario, infeasible_scenario, unknown_scenario_feasibility,
-           happy_path_only, dimension_unrepresented, uncovered_case, domain_member_unwitnessed,
+           happy_path_only, dimension_unrepresented, uncovered_case, domain_member_unwitnessed, domain_member_unnamed, domain_unreadable,
            missing_passing_e2e,
            missing_proof_receipt, stale_proof_receipt, failed_proof_receipt, invalid_proof_receipt,
            proof_contract_mismatch, proof_snapshot_unavailable, missing_executable_test_symbol,
@@ -1460,7 +1461,8 @@ test(gap_definitions_table) :-
              blocking_contradiction-40-contradictions, contradiction_check_incomplete-41-contradictions,
              unknown_scenario_feasibility-49-scenarios, missing_scenario-50-scenarios,
              infeasible_scenario-49-scenarios, dimension_unrepresented-47-dimension, uncovered_case-46-cases,
-             domain_member_unwitnessed-45-domain_coverage, happy_path_only-48-negative_path, missing_scenario_test-51-scenario_tests,
+             domain_member_unwitnessed-45-domain_coverage, domain_member_unnamed-44-domain_coverage,
+             domain_unreadable-43-domain_coverage, happy_path_only-48-negative_path, missing_scenario_test-51-scenario_tests,
              missing_passing_e2e-52-passing_e2e, missing_proof_receipt-53-passing_e2e,
              stale_proof_receipt-54-passing_e2e, failed_proof_receipt-55-passing_e2e,
              invalid_proof_receipt-56-passing_e2e, proof_contract_mismatch-57-passing_e2e,
@@ -1760,6 +1762,8 @@ rqp_golden(
           domainCoverage-dict(
             [ pendingReproof-false,
               status-not_required,
+              unnamed-[],
+              unreadable-[],
               unwitnessed-[]
             ]),
           executableSymbols - dict(
@@ -3999,7 +4003,7 @@ test(a_requirement_without_a_bound_fact_needs_no_witness) :-
         rqp_upload_fixture,
         rqp_stage_context(C),
         once(requirement_proof:domain_stage('REQ-U', _{tests: []}, C, Stage)),
-        same(Stage, _{status: not_required, unwitnessed: [], pendingReproof: false})
+        same(Stage, _{status: not_required, unwitnessed: [], unnamed: [], unreadable: [], pendingReproof: false})
     )).
 
 test(a_member_without_a_witness_leaves_the_stage_missing) :-
@@ -4055,6 +4059,58 @@ test(a_stale_receipt_defers_the_witnesses_to_the_next_proof) :-
         \+ requirement_proof:domain_freshness_only(_{domainCoverage: Stage.put(pendingReproof, false)}),
         \+ requirement_proof:domain_freshness_only(_{domainCoverage: _{status: passed, pendingReproof: true}}),
         \+ requirement_proof:domain_freshness_only(_{})
+    )).
+
+rqp_domain_context(Domains, Context) :-
+    rqp_hash(0'e, Current),
+    requirement_proof_context(Current, '2026-05-02T00:00:00Z', 100000000, per_contract,
+                              _{'$domain_members': Domains}, Context).
+
+rqp_domain_stage(Domains, Tests, Stage) :-
+    rqp_domain_context(Domains, C),
+    once(requirement_proof:domain_stage('REQ-D', _{tests: Tests}, C, Stage)).
+
+test(a_member_the_code_has_and_the_fact_does_not_name_leaves_the_stage_missing) :-
+    rqp_kb((
+        rqp_domain_fixture,
+        rqp_hash(0'e, Fresh),
+        rqp_dw("email", "success", Email), rqp_dw("sms", "success", Sms),
+        rqp_domain_test('T-D1', passed, Fresh, [Email, Sms]),
+        rqp_domain_stage(_{'SYM-channels|': ["sms", push, "email"]}, ['T-D1'], Stage),
+        same(Stage, _{status: missing, unwitnessed: [], unreadable: [], pendingReproof: false,
+                      unnamed: [_{factId: 'F-D', members: ["push"]}]}),
+        % The same members, however the code spells their order, are covered.
+        rqp_domain_stage(_{'SYM-channels|': ["sms", "email"]}, ['T-D1'], Covered),
+        get_dict(status, Covered, passed),
+        % Nothing read from the code leaves only the named members judged.
+        rqp_domain_stage(_{}, ['T-D1'], Unread),
+        get_dict(status, Unread, passed)
+    )).
+
+test(a_domain_the_code_cannot_be_read_for_fails_closed) :-
+    rqp_kb((
+        rqp_domain_fixture,
+        rqp_hash(0'e, Fresh),
+        rqp_dw("email", "success", Email), rqp_dw("sms", "success", Sms),
+        rqp_domain_test('T-D1', passed, Fresh, [Email, Sms]),
+        rqp_domain_stage(_{'SYM-channels|': unreadable}, ['T-D1'], Stage),
+        same(Stage, _{status: missing, unwitnessed: [], unnamed: [], pendingReproof: false,
+                      unreadable: [_{factId: 'F-D', source: 'SYM-channels'}]})
+    )).
+
+test(the_code_gaps_are_never_freshness_only) :-
+    Stages = _{domainCoverage: _{status: missing, pendingReproof: true, unnamed: [x], unreadable: []}},
+    \+ requirement_proof:domain_freshness_only(Stages),
+    Stages2 = _{domainCoverage: _{status: missing, pendingReproof: true, unnamed: [], unreadable: [x]}},
+    \+ requirement_proof:domain_freshness_only(Stages2).
+
+test(domain_sources_lists_each_domain_once) :-
+    rqp_kb((
+        rqp_domain_fixture,
+        pf_entity(req, 'REQ-D2', [status=open]),
+        pf_raw_rel(requires_property, 'REQ-D2', 'F-D'),
+        requirement_proof:domain_sources(Sources),
+        Sources == ['SYM-channels'-'']
     )).
 
 test(a_stale_witness_gap_is_freshness_only) :-

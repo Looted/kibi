@@ -14,6 +14,7 @@
     evidence_floor_json/7,
     unapproved_implemented_json/2,
     domain_coverage_json/7,
+    domain_sources_json/1,
     requirement_proof_json/5,
     requirement_proof_json/7,
     symbol_proof_json/7,
@@ -36,7 +37,7 @@
 :- use_module(library(pairs)).
 :- use_module('kb.pl').
 :- use_module(library(semweb/rdf_db), [rdf_generation/1]).
-:- use_module('requirement_proof.pl', [requirement_proof_context/1, requirement_proof_context/4, requirement_proof_context/6, requirement_proof/4, requirement_domain_rows/4, unapproved_implemented_row/3, test_receipt_evidence/4]).
+:- use_module('requirement_proof.pl', [requirement_proof_context/1, requirement_proof_context/4, requirement_proof_context/6, requirement_proof/4, requirement_domain_rows/4, domain_sources/1, unapproved_implemented_row/3, test_receipt_evidence/4]).
 :- use_module('checks.pl', [scenario_feasibility_outcome/2, infeasible_scenario/5]).
 :- use_module('logic_ir.pl', [logic_rule_conflict/4]).
 :- use_module('status.pl', [status_meta_dict/1, status_scope_dict/1, entity_source_file_missing/2]).
@@ -443,6 +444,13 @@ unapproved_implemented_json(Scope, JsonString) :-
         Rows0),
     sort(id, @<, Rows0, Rows),
     dict_json_string(_{rows: Rows}, JsonString).
+
+% The code-read domains the set facts of current requirements name, as
+% [{source, field}], so the caller reads each once per run.
+domain_sources_json(JsonString) :-
+    domain_sources(Sources),
+    findall(_{source: Source, field: Field}, member(Source-Field, Sources), Items),
+    dict_json_string(Items, JsonString).
 
 % The members each requirement's domain-bound set facts name and the
 % members its tests witnessed, for the domain-member-uncovered check rule.

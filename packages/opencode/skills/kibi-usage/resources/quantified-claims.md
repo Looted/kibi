@@ -47,8 +47,9 @@ dropped, or when no passing test of the requirement records a case witness for
 a member. A commit that adds the member to the code is refused until the fact
 names it and a test witnesses it, even though no requirement changed. The
 proof holds the requirement to the same witnesses: while a member the fact
-names has none, `kb_coverage` reports the `domain_member_unwitnessed` gap and
-the requirement is not tested or proved.
+names has none (`domain_member_unwitnessed`), or the code has one the fact does
+not name (`domain_member_unnamed`), `kb_coverage` shows the requirement as not
+tested or proved.
 
 Witness each member from a test the requirement's scenarios reach: for each
 member call `recordCaseWitness({ version: "kibi.case-witness.v1", test_id,

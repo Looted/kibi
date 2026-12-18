@@ -6,6 +6,7 @@ firmness: default
 required_evidence: tested
 tags:
   - proof
+  - umbrella
 semantic_text: 'A requirement that names members of a domain Kibi reads from the code must cover every member: the commit gate and kibi check report it when the domain gains a member it does not cover, and its proof passes only with a test witness for each member.'
 rationale: Requirements that said every host, every operation or all routes went stale when the code gained a member their tests never exercised, and nothing reported it.
 semantic_inventory_version: kibi.semantic-inventory.v1

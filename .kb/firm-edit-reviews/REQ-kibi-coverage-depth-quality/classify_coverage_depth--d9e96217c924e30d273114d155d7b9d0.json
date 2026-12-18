@@ -6,9 +6,9 @@
   "verdict": "keeps",
   "note": "Only a new predicate and an export were added to the file; coverage depth classification is unchanged.",
   "statementHash": "sha256:e62e5fb6211f9c39ae9d639599762c984cfa50bf0025623955569c6650cd2292",
-  "codeHash": "sha256:0f43763d57890d0a31e96819e29288eaab87158e828bac2ae243e3a73436934b",
+  "codeHash": "sha256:bfda53c3d9ce466898c245cc51bd95e867137a269501b2eba929100baa444935",
   "startLine": 1,
-  "endLine": 1807,
-  "stripFrom": 1807,
-  "recordedAt": "2026-12-18T16:32:12.673Z"
+  "endLine": 1815,
+  "stripFrom": 1815,
+  "recordedAt": "2026-12-18T18:11:31.127Z"
 }

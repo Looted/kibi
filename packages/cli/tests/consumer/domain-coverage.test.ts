@@ -56,6 +56,7 @@ for (const testId of selected) {
     });
   }
 }
+export function channelProof() {}
 const reportPath = process.env.KIBI_PROOF_TEST_REPORT;
 if (reportPath) {
   writeFileSync(reportPath, JSON.stringify({
@@ -109,6 +110,15 @@ function seed(ws: ConsumerWorkspace, members: readonly string[]): Json {
       "    relationships:",
       "      - type: implements",
       "        target: REQ-CHANNELS",
+      "      - type: covered_by",
+      `        target: ${TEST}`,
+      "  - id: SYM-channels-test",
+      "    title: channelProof",
+      "    sourceFile: scripts/channel-proof.mjs",
+      "    symbol_role: behavioral",
+      "    relationships:",
+      "      - type: executable_for",
+      `        target: ${TEST}`,
       "",
     ].join("\n"),
   );
@@ -124,6 +134,35 @@ subject_key: ${SUBJECT}
 `),
   );
   ws.write(".kb/facts/FACT-CHANNELS.md", setFact(members, claim));
+  ws.write(
+    ".kb/facts/FACT-CHANNELS-FAX.md",
+    doc(`
+id: FACT-CHANNELS-FAX
+title: A channel nobody supports
+type: fact
+status: active
+fact_kind: property_value
+subject_key: ${SUBJECT}
+property_key: ${PROPERTY}
+operator: includes
+value_type: set
+value_set:
+  - fax
+`),
+  );
+  ws.write(
+    ".kb/scenarios/SCEN-CHANNELS-FAX.md",
+    doc(`
+id: SCEN-CHANNELS-FAX
+title: An unsupported channel is refused
+type: scenario
+status: active
+expects: rejection
+links:
+  - type: assumes
+    target: FACT-CHANNELS-FAX
+`),
+  );
   ws.write(
     ".kb/scenarios/SCEN-CHANNELS.md",
     doc(`
@@ -151,6 +190,8 @@ links:
     target: FACT-CHANNELS
   - type: specified_by
     target: SCEN-CHANNELS
+  - type: specified_by
+    target: SCEN-CHANNELS-FAX
 `,
       PROSE,
     ),
@@ -175,6 +216,8 @@ proof_contract:
 links:
   - type: validates
     target: SCEN-CHANNELS
+  - type: validates
+    target: SCEN-CHANNELS-FAX
 `,
       "Sends through every channel.",
     ),
@@ -271,7 +314,12 @@ describe("a requirement that names a code-read domain covers every member", () =
     // Witnessing each member clears it.
     prove(ws, ["email", "sms"]);
     expect(checkViolations(ws, RULE)).toEqual([]);
-    expect(proofOf(ws).gaps).not.toContain(GAP);
+    // Every member named and witnessed: nothing else is open, so the
+    // requirement is tested.
+    const proved = proofOf(ws);
+    expect(proved.gaps).toEqual([]);
+    expect(proved.status).toBe("tested");
+    expect(proved.level).toBe("tested");
 
     // The code gains a channel; no requirement, fact or test changes. The
     // commit gate refuses the commit that adds it.
@@ -282,6 +330,14 @@ describe("a requirement that names a code-read domain covers every member", () =
     expect(gate.text).toContain(RULE);
     expect(gate.text).toContain("push");
     ws.git("commit", "-q", "-m", "add push");
+
+    // The ladder holds the requirement to the code's members too: with
+    // push only in the code, it is no longer tested.
+    const grownProof = proofOf(ws);
+    expect(grownProof.gaps).toContain("domain_member_unnamed");
+    expect(grownProof.status).not.toBe("tested");
+    expect(["tested", "proved"]).not.toContain(grownProof.level);
+    expect(grownProof.unwitnessed).toContain("push");
 
     // kibi check reports it too, naming what is missing.
     const grown = checkViolations(ws, RULE);
@@ -313,7 +369,9 @@ describe("a requirement that names a code-read domain covers every member", () =
 
     prove(ws, ["email", "sms", "push"]);
     expect(checkViolations(ws, RULE)).toEqual([]);
-    expect(proofOf(ws).gaps).not.toContain(GAP);
+    const regrown = proofOf(ws);
+    expect(regrown.gaps).toEqual([]);
+    expect(regrown.level).toBe("tested");
 
     // A member the code dropped is reported while the fact still names it.
     ws.write("src/channels.ts", channels(["email", "sms"]));

@@ -139,7 +139,7 @@ const REPAIR_PHASES = {
   domain_witnesses: {
     order: 67,
     objective:
-      "Witness each member a domain-bound set fact names: make a passing test of the requirement record a kibi.case-witness.v1 observation with the fact's subject and property and the member as value, then run kibi prove. A member the code has and the fact does not name is reported by kibi check (domain-member-uncovered): add it to the fact.",
+      "Witness each member a domain-bound set fact names: make a passing test of the requirement record a kibi.case-witness.v1 observation with the fact's subject and property and the member as value, then run kibi prove. A member the code has and the fact does not name (domain_member_unnamed) belongs in the fact's value_set; a domain Kibi cannot read (domain_unreadable) needs a plain list export or a domain_field.",
     workflowSteps: [
       "kb_coverage",
       "execute_proof_run",
@@ -263,6 +263,8 @@ const GAP_PHASE = lookup<RepairPhase>({
   happy_path_only: "negative_scenarios",
   uncovered_case: "case_scenarios",
   domain_member_unwitnessed: "domain_witnesses",
+  domain_member_unnamed: "domain_witnesses",
+  domain_unreadable: "domain_witnesses",
   missing_scenario_test: "scenario_tests",
   proof_snapshot_unavailable: "snapshot_runtime",
   missing_passing_e2e: "proof_evidence",
@@ -296,6 +298,8 @@ const GAP_STAGE = lookup<string>({
   happy_path_only: "negative_path",
   uncovered_case: "cases",
   domain_member_unwitnessed: "domain_coverage",
+  domain_member_unnamed: "domain_coverage",
+  domain_unreadable: "domain_coverage",
   missing_scenario_test: "scenario_tests",
   missing_passing_e2e: "passing_e2e",
   missing_proof_receipt: "passing_e2e",

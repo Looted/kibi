@@ -103,6 +103,41 @@ export async function readDomainCoverageRows(
   return payload.requirements ?? [];
 }
 
+/** The reserved key of the proof bindings that carries the code-read domains. */
+export const DOMAIN_MEMBERS_BINDING_KEY = "$domain_members";
+
+/**
+ * The members of every code-read domain the current requirements name, as
+ * the entries of the proof bindings dict (key `source|field`, a list of
+ * members or `unreadable`), or null when none names one. Read once per
+ * operation, the way a certificate reads its domain, so the proof ladder
+ * can hold a requirement to the members the code has.
+ */
+export async function domainMembersBinding(
+  context: OperationContext,
+): Promise<string | null> {
+  const prolog = context.prolog ?? (await context.ensureProlog?.());
+  if (prolog === undefined) return null;
+  const sources = await runOperationJsonQuery<
+    readonly { source: string; field: string }[]
+  >(
+    prolog,
+    "discovery.pl",
+    "discovery:domain_sources_json(JsonString)",
+    "Domain source listing",
+  );
+  if (!Array.isArray(sources) || sources.length === 0) return null;
+  const entries: string[] = [];
+  for (const { source, field } of sources) {
+    const read = await readDomainMembers({ ...context, prolog }, source, field);
+    const value = read.ok
+      ? `[${read.members.map((member) => JSON.stringify(member)).join(", ")}]`
+      : "unreadable";
+    entries.push(`${toPrologAtom(`${source}|${field}`)}: ${value}`);
+  }
+  return entries.join(", ");
+}
+
 /**
  * The members of the domain a symbol's export defines, read from the code
  * the way a certificate's domain_source is: Kibi imports the file itself.

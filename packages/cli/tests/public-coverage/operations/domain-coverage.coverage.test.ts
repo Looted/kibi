@@ -11,6 +11,7 @@ import {
   domainGaps,
   judgeDomainCoverage,
   readDomainCoverageRows,
+  domainMembersBinding,
   readDomainMembers,
 } from "../../../src/public/operations/domain-coverage.js";
 import type { OperationContext } from "../../../src/public/operations/runtime-types.js";
@@ -407,6 +408,8 @@ describe("collectDomainCoverageViolations", () => {
       goals.push(goal);
       if (goal.includes("proof_contract") || goal.includes("kb_entity(_, test"))
         return { success: true, bindings: { Results: "[]" } };
+      if (goal.includes("domain_sources_json"))
+        return { success: true, bindings: { JsonString: "[]" } };
       return goal.includes("domain_coverage_json")
         ? {
             success: true,
@@ -528,5 +531,70 @@ describe("readDomainCoverageRows", () => {
       } as unknown as OperationContext),
     ).toStrictEqual([{ requirementId: "REQ-A", facts: [] }]);
     spyOn(console, "log").mockRestore();
+  });
+});
+
+describe("domainMembersBinding", () => {
+  const symbols = [
+    {
+      id: "SYM-hosts",
+      type: "symbol",
+      title: "HOSTS",
+      sourceFile: "src/hosts.ts",
+    },
+    {
+      id: "SYM-catalog",
+      type: "symbol",
+      title: "CATALOG",
+      sourceFile: "src/catalog.ts",
+    },
+    { id: "SYM-nofile", type: "symbol", title: "NOFILE" },
+  ];
+
+  function sourcesAnswer(sources: unknown) {
+    return (goal: string) =>
+      goal.includes("domain_sources_json")
+        ? { success: true, bindings: { JsonString: JSON.stringify(sources) } }
+        : undefined;
+  }
+
+  test("hands the proof the members of every domain, read once", async () => {
+    const dir = scratch({
+      "src/hosts.ts": 'export const HOSTS = ["codex", "claude"];\n',
+      "src/catalog.ts":
+        'export const CATALOG = [{ name: "kb_check" }, { name: "kb_upsert" }];\n',
+    });
+    cleanups.push(dir.cleanup);
+    const ctx = context(
+      dir.root,
+      symbols,
+      sourcesAnswer([
+        { source: "SYM-hosts", field: "" },
+        { source: "SYM-catalog", field: "name" },
+        { source: "SYM-nofile", field: "" },
+      ]),
+    );
+    expect(await domainMembersBinding(ctx)).toBe(
+      '\'SYM-hosts|\': ["claude", "codex"], \'SYM-catalog|name\': ["kb_check", "kb_upsert"], \'SYM-nofile|\': unreadable',
+    );
+  });
+
+  test("hands over nothing when no fact names a domain or no engine runs", async () => {
+    const dir = scratch();
+    cleanups.push(dir.cleanup);
+    expect(
+      await domainMembersBinding(context(dir.root, symbols, sourcesAnswer([]))),
+    ).toBeNull();
+    expect(
+      await domainMembersBinding(
+        context(dir.root, symbols, sourcesAnswer({ not: "a list" })),
+      ),
+    ).toBeNull();
+    expect(
+      await domainMembersBinding({
+        workspaceRoot: dir.root,
+        ensureProlog: async () => undefined,
+      } as unknown as OperationContext),
+    ).toBeNull();
   });
 });

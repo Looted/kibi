@@ -426,3 +426,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-71a4d933f221
+  - type: implements
+    from: SYM-domain-coverage-domain-members-binding
+    to: REQ-kibi-check-domain-member-coverage
+    created_at: 2026-12-18T18:12:07.386Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e153ecf0e559
+  - type: covered_by
+    from: SYM-domain-coverage-domain-members-binding
+    to: TEST-kibi-domain-member-coverage
+    created_at: 2026-12-18T18:12:07.404Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-24593d075996

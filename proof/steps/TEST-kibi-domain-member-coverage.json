@@ -19,7 +19,8 @@
       "./packages/cli/tests/consumer/domain-coverage.test.ts",
       "./packages/cli/tests/public-coverage/operations/domain-coverage.coverage.test.ts",
       "./packages/cli/tests/traceability/staged-domain-coverage.test.ts",
-      "./packages/cli/tests/operations/repair-plan.test.ts"
+      "./packages/cli/tests/operations/repair-plan.test.ts",
+      "./packages/cli/tests/public-mutation/operations/specs/reporting.mutation.test.ts"
     ]
   ]
 }
