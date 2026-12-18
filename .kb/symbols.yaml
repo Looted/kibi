@@ -59158,3 +59158,11 @@ symbols:
         target: TEST-awkward-dimensions-consumer
       - type: executable_for
         target: TEST-workspace-path-spellings
+  - id: SYM-stryker-treesitter-conf-treesitter-mutation-tests
+    title: TREESITTER_MUTATION_TESTS
+    status: active
+    sourceFile: stryker.treesitter.conf.mjs
+    symbol_role: config
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:47:12.321Z
