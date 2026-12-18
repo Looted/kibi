@@ -521,13 +521,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a68319aeebf4
-  - type: implements
-    from: SYM-projection-cache-projection-cache-key
-    to: REQ-staged-gate-project-non-symbol-knowledge
-    created_at: 2026-12-18T16:40:19.208Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-bb4bfbe7e7e6
   - type: covered_by
     from: SYM-projection-cache-projection-cache-key
     to: TEST-staged-projection-cache
@@ -535,3 +528,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c5f7b3bc6587
+  - type: implements
+    from: SYM-projection-cache-projection-cache-key
+    to: REQ-staged-gate-projection-cache-validity
+    created_at: 2026-12-18T16:55:13.310Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3da61e04e02d

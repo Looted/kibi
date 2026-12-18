@@ -2,7 +2,7 @@
 title: Staged gate projection cache tests
 status: passing
 priority: must
-verification_scope: integration
+verification_scope: end_to_end
 tags:
   - check
   - staged
@@ -21,17 +21,17 @@ id: TEST-staged-projection-cache
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-6a67ed04d4157610a5f4a3e6
+    receipt_id: PR-74326c6c96f74c755dd00d42
     test_id: TEST-staged-projection-cache
-    scope: integration
+    scope: end_to_end
     outcome: passed
-    code_snapshot: cf98e6481321b64f7b7f7b46929e8d158d4fffd25cbe41ac17f7aee976efc98e
+    code_snapshot: 71b5f72f93a7f768d65a49d5b6e18255cd0a22a92e260be861de9c53bb4ff48f
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-18T16:42:04.906Z'
-    finished_at: '2026-12-18T16:42:34.845Z'
-    artifact_digest: 55e9458ea042bd3ae86b88cf43058b314805454bf8cd26d1c06e436946d90e92
+    started_at: '2026-12-18T17:01:23.399Z'
+    finished_at: '2026-12-18T17:01:51.427Z'
+    artifact_digest: bd7424f3ed80d59286eb3b2ca574c978efa691269d94f3ce837211c5d7af651e
     contract_hash: bef72fb0f9048e35cba8de746232750b7ffcab7cf3c7ccb9390e3ea1e922904f
-    binding_hash: 405edd2cdb9072bd4d6fcfb78b087e0c96973df0613c18f646d97bdc11c55455
+    binding_hash: 989df1342e8b7abe8ec50bb1dec5d99fa9b5a78e808270eec0135f0fe4400e02
     fingerprint: 1ed7a877bdff0b5e3804bd7dd363076da8dac11af690fdf41aee32167c510ed7
     fingerprint_components:
       contract: bef72fb0f9048e35cba8de746232750b7ffcab7cf3c7ccb9390e3ea1e922904f

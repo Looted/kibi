@@ -59282,7 +59282,7 @@ symbols:
       - type: covered_by
         target: TEST-staged-projection-cache
       - type: implements
-        target: REQ-staged-gate-project-non-symbol-knowledge
+        target: REQ-staged-gate-projection-cache-validity
   - id: SYM-projection-cache-discard-projection-file
     title: discardProjectionFile
     sourceFile: packages/cli/src/traceability/projection-cache.ts
@@ -59295,7 +59295,7 @@ symbols:
       - type: covered_by
         target: TEST-staged-projection-cache
       - type: implements
-        target: REQ-staged-gate-project-non-symbol-knowledge
+        target: REQ-staged-gate-projection-cache-validity
   - id: SYM-projection-cache-projection-cache-directory-exists
     title: projectionCacheDirectoryExists
     sourceFile: packages/cli/src/traceability/projection-cache.ts
@@ -59308,7 +59308,7 @@ symbols:
       - type: covered_by
         target: TEST-staged-projection-cache
       - type: implements
-        target: REQ-staged-gate-project-non-symbol-knowledge
+        target: REQ-staged-gate-projection-cache-validity
   - id: SYM-projection-cache-projection-cache-key
     title: projectionCacheKey
     sourceFile: packages/cli/src/traceability/projection-cache.ts
@@ -59321,7 +59321,7 @@ symbols:
       - type: covered_by
         target: TEST-staged-projection-cache
       - type: implements
-        target: REQ-staged-gate-project-non-symbol-knowledge
+        target: REQ-staged-gate-projection-cache-validity
   - id: SYM-projection-cache-projection-cache-paths
     title: projectionCachePaths
     sourceFile: packages/cli/src/traceability/projection-cache.ts
@@ -59334,7 +59334,7 @@ symbols:
       - type: covered_by
         target: TEST-staged-projection-cache
       - type: implements
-        target: REQ-staged-gate-project-non-symbol-knowledge
+        target: REQ-staged-gate-projection-cache-validity
   - id: SYM-projection-cache-projection-snapshot-temporary
     title: projectionSnapshotTemporary
     sourceFile: packages/cli/src/traceability/projection-cache.ts
@@ -59347,7 +59347,7 @@ symbols:
       - type: covered_by
         target: TEST-staged-projection-cache
       - type: implements
-        target: REQ-staged-gate-project-non-symbol-knowledge
+        target: REQ-staged-gate-projection-cache-validity
   - id: SYM-projection-cache-reset-projection-cache-key-for-tests
     title: resetProjectionCacheKeyForTests
     sourceFile: packages/cli/src/traceability/projection-cache.ts
@@ -59360,7 +59360,7 @@ symbols:
       - type: covered_by
         target: TEST-staged-projection-cache
       - type: implements
-        target: REQ-staged-gate-project-non-symbol-knowledge
+        target: REQ-staged-gate-projection-cache-validity
   - id: SYM-projection-cache-write-projection-cache
     title: writeProjectionCache
     sourceFile: packages/cli/src/traceability/projection-cache.ts
@@ -59373,7 +59373,7 @@ symbols:
       - type: covered_by
         target: TEST-staged-projection-cache
       - type: implements
-        target: REQ-staged-gate-project-non-symbol-knowledge
+        target: REQ-staged-gate-projection-cache-validity
   - id: SYM-workspace-path-workspace-relative-path
     title: workspaceRelativePath
     sourceFile: packages/cli/src/workspace-path.ts
