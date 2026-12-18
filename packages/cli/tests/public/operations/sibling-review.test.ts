@@ -71,7 +71,7 @@ function entity(id: string, type: string, extra: object = {}) {
     status: "active",
     created_at: "",
     updated_at: "",
-    source: `.kb/${type}/${id}.md`,
+    source: `.kb/${type === "req" ? "requirements" : type}/${id}.md`,
     ...extra,
   };
 }
@@ -332,7 +332,11 @@ describe("sibling-rule verdicts", () => {
     expect(
       await refusal(root, [holds({ requirementId: "REQ-firm" })]),
     ).toContain("the siblings are REQ-evidence");
-    known = knowledge().filter((result) => result.entity.id !== "REQ-evidence");
+    known = knowledge().map((result) =>
+      result.entity.id === "REQ-evidence"
+        ? { entity: entity("REQ-evidence", "req"), relationships: [] }
+        : result,
+    );
     expect(await refusal(root, [holds()])).toContain(
       "no other current requirement shares a subject with REQ-new",
     );
@@ -348,6 +352,38 @@ describe("sibling-rule verdicts", () => {
     );
     write(root, "src/bulk.ts", "export const a = '\uFFFD';\n");
     expect(await refusal(root, [holds()])).toContain("binary or not UTF-8");
+  });
+
+  test("reads a requirement from the file the knowledge names, whatever its name or folder", async () => {
+    const root = workspace();
+    const moved = "docs/rules/Evidence Rule.md";
+    write(
+      root,
+      moved,
+      requirement("REQ-evidence").replace(STATEMENT, "Moved."),
+    );
+    rmSync(path.join(root, ".kb/requirements/REQ-evidence.md"));
+    known = knowledge().map((result) =>
+      result.entity.id === "REQ-evidence"
+        ? { ...result, entity: { ...result.entity, source: moved } }
+        : result,
+    );
+    await executeReviewFirmEdit({ reviews: [holds()] }, context(root), deps);
+    const stored = parseSiblingReview(
+      readFileSync(path.join(root, reviewPath()), "utf8"),
+    );
+    expect(stored?.statementHash).toBe(firmEditStatementHash("Moved."));
+    staged.set(moved, "---\nid: REQ-evidence\n---\n\nMoved in the index.\n");
+    await executeReviewFirmEdit(
+      { reviews: [holds()], staged: true },
+      context(root),
+      deps,
+    );
+    expect(
+      parseSiblingReview(readFileSync(path.join(root, reviewPath()), "utf8"))
+        ?.statementHash,
+    ).toBe(firmEditStatementHash("Moved in the index."));
+    staged.clear();
   });
 
   test("names every refused entry at once and writes none", async () => {

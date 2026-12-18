@@ -59788,14 +59788,6 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-18T16:25:31.214Z
-  - id: SYM-sibling-rules-sibling-narrow-subject
-    title: SIBLING_NARROW_SUBJECT
-    status: active
-    sourceFile: packages/cli/src/public/impact/sibling-rules.ts
-    symbol_role: type-shape
-    origin:
-      kind: agent
-      recorded_at: 2026-12-18T16:25:35.501Z
   - id: SYM-sibling-rules-sibling-review
     title: SiblingReview
     status: active

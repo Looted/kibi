@@ -269,4 +269,56 @@ describe("sibling rules of new code through the real CLI", () => {
     expect(String(finding?.message)).toContain("REQ-write-firmness");
     expect(String(finding?.message)).toContain("REQ-write-evidence");
   }, 180_000);
+
+  test("a requirement kept in a nested file with another name can be reviewed and clears the gate", () => {
+    const workspace = baseWorkspace();
+    workspace.git("mv", ".kb/requirements/REQ-write-evidence.md", "x.md");
+    workspace.write(
+      ".kb/requirements/team/write-evidence-rule.md",
+      workspace.read("x.md"),
+    );
+    workspace.git("rm", "-q", "-f", "x.md");
+    workspace.git("add", "-A");
+    workspace.git("commit", "-q", "-m", "move evidence");
+    addBulkRoute(workspace);
+    expect(siblingFindings(workspace)).toHaveLength(1);
+    const recorded = verdicts(workspace, [
+      holds(),
+      notApplicable(
+        "The bulk route writes only draft records, never a firm record.",
+      ),
+    ]);
+    expect(recorded.status).toBe("success");
+    workspace.git("add", ".kb/sibling-reviews");
+    expect(siblingFindings(workspace)).toEqual([]);
+  }, 180_000);
+
+  test("a later commit that edits the reviewed code asks again, and one that leaves it alone does not", () => {
+    const workspace = baseWorkspace();
+    addBulkRoute(workspace);
+    verdicts(workspace, [
+      holds(),
+      notApplicable(
+        "The bulk route writes only draft records, never a firm record.",
+      ),
+    ]);
+    workspace.git("add", "-A");
+    expect(siblingFindings(workspace)).toEqual([]);
+    workspace.git("commit", "-q", "-m", "bulk route");
+
+    workspace.write("src/routes.ts", `${ROUTES}// touched\n`);
+    workspace.git("add", "-A");
+    expect(siblingFindings(workspace)).toEqual([]);
+    workspace.git("commit", "-q", "-m", "unrelated");
+
+    workspace.write(
+      "src/bulk.ts",
+      BULK_SOURCE.replace("records.length", "records.filter(Boolean).length"),
+    );
+    workspace.git("add", "src/bulk.ts");
+    const [stale, ...more] = siblingFindings(workspace);
+    expect(more).toEqual([]);
+    expect(String(stale?.message)).toContain("edits bulkWrite");
+    expect(String(stale?.message)).toContain("the code changed after");
+  }, 180_000);
 });

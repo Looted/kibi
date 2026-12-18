@@ -298,7 +298,7 @@ describe("siblingIndex and siblingRulesOf", () => {
     test_("TEST-a"),
   ];
 
-  test("count a requirement's claim subjects and constrained facts, current requirements with code only", () => {
+  test("count a requirement's claim subjects and constrained facts, current requirements only", () => {
     const index = siblingIndex(knowledge);
     expect([...index.current.keys()].sort()).toEqual([
       "REQ-closed",
@@ -306,17 +306,22 @@ describe("siblingIndex and siblingRulesOf", () => {
       "REQ-evidence",
       "REQ-firm",
       "REQ-new",
+      "REQ-nocode",
       "REQ-successor",
       "REQ-unsubjected",
     ]);
     expect(index.subjects.get("REQ-evidence")).toEqual(["write.route"]);
     expect(index.subjects.get("REQ-firm")).toEqual(["write.route", "kept.too"]);
-    expect(index.groupSize.get("write.route")).toBe(3);
+    expect([...(index.bySubject.get("write.route") ?? [])].sort()).toEqual([
+      "REQ-evidence",
+      "REQ-firm",
+      "REQ-new",
+      "REQ-nocode",
+    ]);
   });
 
   test("a closed requirement still governs, so it is a sibling", () => {
     const siblings = siblingRulesOf(siblingIndex(knowledge), {
-      sourceFile: "src/done.ts",
       implemented: ["REQ-done-peer"],
     });
     expect(siblings.map((sibling) => sibling.id)).toEqual(["REQ-closed"]);
@@ -325,12 +330,12 @@ describe("siblingIndex and siblingRulesOf", () => {
   test("lists every requirement of a narrow subject", () => {
     const index = siblingIndex(knowledge);
     const siblings = siblingRulesOf(index, {
-      sourceFile: "src/routes/bulk.ts",
       implemented: ["REQ-new"],
     });
     expect(siblings.map((sibling) => sibling.id)).toEqual([
       "REQ-evidence",
       "REQ-firm",
+      "REQ-nocode",
     ]);
     expect(siblings[0]).toMatchObject({
       title: "REQ-evidence title",
@@ -338,99 +343,30 @@ describe("siblingIndex and siblingRulesOf", () => {
     });
     expect(
       siblingRulesOf(index, {
-        sourceFile: "src/routes/bulk.ts",
         implemented: ["REQ-new", "REQ-evidence"],
       }).map((sibling) => sibling.id),
-    ).toEqual(["REQ-firm"]);
-    expect(
-      siblingRulesOf(index, { sourceFile: "x.ts", implemented: ["REQ-un"] }),
-    ).toEqual([]);
+    ).toEqual(["REQ-firm", "REQ-nocode"]);
+    expect(siblingRulesOf(index, { implemented: ["REQ-un"] })).toEqual([]);
   });
 
-  test("lists only the rules implemented nearby for a broad subject", () => {
+  test("lists every rule of a broad subject, whatever its directory or code", () => {
     const broad = [
       ...knowledge,
       req("REQ-fourth", { subjects: ["write.route"] }),
+      req("REQ-fifth", { subjects: ["write.route"] }),
       symbol("SYM-fourth", "src/routes/fourth.ts", "fourth", ["REQ-fourth"]),
     ];
-    const index = siblingIndex(broad);
-    expect(index.groupSize.get("write.route")).toBe(4);
     expect(
-      siblingRulesOf(index, {
-        sourceFile: "src/routes/bulk.ts",
+      siblingRulesOf(siblingIndex(broad), {
         implemented: ["REQ-new"],
       }).map((sibling) => sibling.id),
-    ).toEqual(["REQ-evidence", "REQ-fourth"]);
-    expect(
-      siblingRulesOf(index, {
-        sourceFile: "top.ts",
-        implemented: ["REQ-new"],
-      }),
-    ).toEqual([]);
-  });
-});
-
-describe("siblingReviewState", () => {
-  const review: SiblingReview = {
-    version: 1,
-    requirementId: "REQ-a",
-    sourceFile: "src/x.ts",
-    symbol: "run",
-    verdict: "holds",
-    testId: "TEST-a",
-    note: "n",
-    statementHash: firmEditStatementHash(STATEMENT),
-    codeHash: "sha256:c",
-    recordedAt: "t",
-  };
-  const state = (
-    given: SiblingReview | undefined,
-    options: {
-      statement?: string;
-      codeHash?: string | undefined;
-      covers?: boolean;
-    } = {},
-  ) =>
-    siblingReviewState({
-      review: given,
-      statement: options.statement ?? STATEMENT,
-      codeHash: "codeHash" in options ? options.codeHash : "sha256:c",
-      covers: () => options.covers ?? true,
-    });
-
-  test("tells a missing, stale, uncovered and current verdict apart", () => {
-    expect(state(undefined)).toBe("missing");
-    expect(state(review, { statement: "Changed." })).toBe("statement-changed");
-    expect(state(review, { codeHash: "sha256:other" })).toBe("code-changed");
-    expect(state(review, { covers: false })).toBe("test-not-covering");
-    expect(state(review)).toBe("reviewed");
-    expect(state(review, { codeHash: undefined })).toBe("reviewed");
-    // not_applicable needs no test.
-    expect(
-      state({ ...review, verdict: "not_applicable" }, { covers: false }),
-    ).toBe("reviewed");
-  });
-});
-
-describe("siblingCodeReader", () => {
-  test("reads and extracts each file once", async () => {
-    const reads: string[] = [];
-    const declares: string[] = [];
-    const hash = siblingCodeReader({
-      readFile: (file) => {
-        reads.push(file);
-        return file === "gone.ts" ? undefined : "export const a = 1;\n";
-      },
-      declarationsOf: async (file) => {
-        declares.push(file);
-        return [];
-      },
-    });
-    const first = await hash("a.ts", "a");
-    expect(await hash("a.ts", "a")).toBe(first);
-    expect(await hash("gone.ts", "a")).toBe(FIRM_EDIT_REMOVED_CODE_HASH);
-    expect(reads).toEqual(["a.ts", "gone.ts"]);
-    expect(declares).toEqual(["a.ts"]);
+    ).toEqual([
+      "REQ-evidence",
+      "REQ-fifth",
+      "REQ-firm",
+      "REQ-fourth",
+      "REQ-nocode",
+    ]);
   });
 });
 
@@ -596,5 +532,93 @@ describe("createSiblingRuleDiagnostics", () => {
     });
     expect(finding?.message).toContain("2 other current requirements are");
     expect(finding?.message).toContain("links bulk in src/bulk.ts to REQ-new");
+  });
+
+  test("asks about a requirement no code implements yet, in another directory", async () => {
+    const more = [
+      ...head,
+      ...["a", "b", "c", "d"].map((name) =>
+        req(`REQ-x-${name}`, { subjects: ["write.route"] }),
+      ),
+      symbol("SYM-far", "src/routes/far.ts", "far", ["REQ-x-a"]),
+    ];
+    const findings = await createSiblingRuleDiagnostics({
+      ...options(undefined),
+      knowledge: more,
+    });
+    const finding = findings.find((item) => item.entityId === "SYM-far");
+    expect(finding?.message).toContain("5 other current requirements are");
+    expect(finding?.message).toContain("REQ-x-d on write.route");
+  });
+
+  describe("when the linked code changes later", () => {
+    const edited = (
+      stored: SiblingReview | undefined,
+      extra: Record<string, unknown> = {},
+    ) => ({
+      ...options(stored, {
+        readBaseKnowledge: () => head,
+        changedPaths: new Set(["src/bulk.ts"]),
+        codeHash: async () => "sha256:edited",
+        ...extra,
+      }),
+    });
+
+    test("asks again about the siblings the old code had a verdict for", async () => {
+      const [finding, ...more] = await createSiblingRuleDiagnostics(
+        edited(reviewFile()),
+      );
+      expect(more).toEqual([]);
+      expect(finding?.message).toContain(
+        "edits bulk in src/bulk.ts, which implements REQ-new",
+      );
+      expect(finding?.message).toContain("the code changed after the verdict");
+    });
+
+    test("does not ask again while the verdict still matches the code", async () => {
+      expect(
+        await createSiblingRuleDiagnostics(
+          edited(reviewFile(), { codeHash: async () => "sha256:code" }),
+        ),
+      ).toEqual([]);
+    });
+
+    test("does not ask about a symbol that has no verdict, a file the change leaves alone, or a retired symbol", async () => {
+      expect(await createSiblingRuleDiagnostics(edited(undefined))).toEqual([]);
+      expect(
+        await createSiblingRuleDiagnostics(
+          edited(reviewFile(), { changedPaths: new Set(["src/other.ts"]) }),
+        ),
+      ).toEqual([]);
+      expect(
+        await createSiblingRuleDiagnostics(
+          edited(reviewFile(), {
+            knowledge: head.map((result) =>
+              result.entity.id === "SYM-new"
+                ? { ...result, entity: { ...result.entity, status: "retired" } }
+                : result,
+            ),
+          }),
+        ),
+      ).toEqual([]);
+    });
+
+    test("does not rejudge in a range of commits, which has no code to compare", async () => {
+      const { codeHash: _code, ...range } = edited(
+        reviewFile({ codeHash: "sha256:old" }),
+      );
+      expect(await createSiblingRuleDiagnostics(range)).toEqual([]);
+    });
+
+    test("a verdict that still matches does not block a commit that links the symbol anew", async () => {
+      expect(
+        await createSiblingRuleDiagnostics(
+          options(reviewFile(), {
+            readBaseKnowledge: () => base,
+            changedPaths: new Set(["src/bulk.ts", ".kb/symbols.yaml"]),
+          }),
+        ),
+      ).toEqual([]);
+    });
   });
 });

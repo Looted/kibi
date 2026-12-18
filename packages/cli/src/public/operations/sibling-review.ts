@@ -15,7 +15,6 @@ import {
   resolveWorkspaceSourceAbsolute,
 } from "../../utils/repo-relative-path.js";
 import { requirementStatement } from "../impact/firm-edit-gate.js";
-import { readWorkspaceRequirement } from "../impact/requirement-statements.js";
 import {
   SIBLING_REASON_MIN_WORDS,
   SIBLING_REVIEW_VERSION,
@@ -151,9 +150,6 @@ export async function planSiblingReview(
 ): Promise<PlannedSiblingReview> {
   const requirementId = entry.requirementId.trim();
   const name = entry.symbol.trim();
-  const requirement = readWorkspaceRequirement(workspaceRoot, requirementId);
-  if (requirement === undefined)
-    refuse(`${requirementId} is not a requirement in .kb/requirements.`);
   const outside = () =>
     refuse(`${entry.sourceFile} is not a file inside the workspace.`);
   const sourceFile =
@@ -173,6 +169,14 @@ export async function planSiblingReview(
       `The note of a sibling_not_applicable verdict of ${name} for ${requirementId} must give the reason in at least ${SIBLING_REASON_MIN_WORDS} words; "${note}" does not say why the rule does not apply to this code.`,
     );
   const knowledge = deps.knowledge(workspaceRoot, staged);
+  // The requirement and its document come from the knowledge, as the commit
+  // gate reads them, whatever the document's file name or folder.
+  const requirement = knowledge.find(
+    (result) =>
+      result.entity.type === "req" && result.entity.id === requirementId,
+  )?.entity;
+  if (requirement === undefined)
+    refuse(`${requirementId} is not a requirement in the knowledge base.`);
   const record = knowledge.find(
     (result) =>
       result.entity.type === "symbol" &&
@@ -196,7 +200,6 @@ export async function planSiblingReview(
       `${name} in ${sourceFile} is not a symbol record that implements a requirement, so it has no sibling rules. Link it first (kb_upsert a symbol with an implements link).`,
     );
   const siblings = siblingRulesOf(siblingIndex(knowledge), {
-    sourceFile,
     implemented,
   });
   if (!siblings.some((sibling) => sibling.id === requirementId))
@@ -237,7 +240,7 @@ export async function planSiblingReview(
     refuse(
       `${sourceFile} is binary or not UTF-8 text, so Kibi cannot read the code in it.`,
     );
-  const requirementPath = `.kb/requirements/${requirementId}.md`;
+  const requirementPath = requirement.source;
   const statement = requirementStatement(
     requirement,
     staged

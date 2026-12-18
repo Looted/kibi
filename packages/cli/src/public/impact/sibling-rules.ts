@@ -40,14 +40,6 @@ export type SiblingVerdict = "holds" | "not_applicable";
  */
 export const SIBLING_REASON_MIN_WORDS = 6;
 
-/**
- * A subject shared by this many current implemented requirements or fewer is
- * narrow: its rules govern every symbol that implements one of them. A
- * broader subject lists a sibling only when code that implements the sibling
- * sits in the new symbol's directory (see `siblingRulesOf`).
- */
-export const SIBLING_NARROW_SUBJECT = 3;
-
 export type SiblingReview = {
   version: typeof SIBLING_REVIEW_VERSION;
   /** The sibling requirement the verdict is about. */
@@ -224,20 +216,11 @@ export type SiblingRule = {
 
 /** What the sibling search reads of the knowledge, built once per change. */
 export type SiblingIndex = {
-  /** The current requirements with code, by id. */
+  /** The current requirements, by id. */
   current: ReadonlyMap<string, ExtractedEntity>;
   subjects: ReadonlyMap<string, readonly string[]>;
-  /** Requirement id to the directories of the symbols that implement it. */
-  directories: ReadonlyMap<string, ReadonlySet<string>>;
-  /** Requirement id to the number of requirements sharing each subject. */
-  groupSize: ReadonlyMap<string, number>;
   /** Subject key to the current requirements that name it. */
   bySubject: ReadonlyMap<string, readonly string[]>;
-};
-
-const directoryOf = (file: string): string => {
-  const slash = file.lastIndexOf("/");
-  return slash === -1 ? "" : file.slice(0, slash);
 };
 
 /** The subjects a requirement is about: its claims' and its constrained facts'. */
@@ -259,10 +242,10 @@ function subjectsOf(
 }
 
 /**
- * The current requirements with code, and the subjects each is about. Not
- * current: one that is retired, or that a current requirement supersedes. A
- * closed requirement is done, not gone: it still governs. Without code: no symbol implements it, so nothing could hold
- * for new code in the way it describes.
+ * The current requirements, and the subjects each is about. Not current: one
+ * that is retired, or that a current requirement supersedes. A closed
+ * requirement is done, not gone: it still governs. A requirement no code
+ * implements yet is listed too: new code may have to honour it.
  */
 export function siblingIndex(head: readonly ExtractionResult[]): SiblingIndex {
   const factSubjects = new Map(
@@ -284,26 +267,12 @@ export function siblingIndex(head: readonly ExtractionResult[]): SiblingIndex {
         : [],
     ),
   );
-  const directories = new Map<string, Set<string>>();
-  for (const result of head) {
-    if (result.entity.type !== "symbol") continue;
-    for (const id of implementedBy(result)) {
-      const set = directories.get(id) ?? new Set<string>();
-      set.add(directoryOf(sourceFileOf(result)));
-      directories.set(id, set);
-    }
-  }
   const current = new Map<string, ExtractedEntity>();
   const subjects = new Map<string, readonly string[]>();
   const bySubject = new Map<string, string[]>();
   for (const result of head) {
     const { entity } = result;
-    if (
-      entity.type !== "req" ||
-      retired(entity) ||
-      superseded.has(entity.id) ||
-      !directories.has(entity.id)
-    )
+    if (entity.type !== "req" || retired(entity) || superseded.has(entity.id))
       continue;
     current.set(entity.id, entity);
     const own = subjectsOf(result, factSubjects);
@@ -311,37 +280,24 @@ export function siblingIndex(head: readonly ExtractionResult[]): SiblingIndex {
     for (const subject of own)
       bySubject.set(subject, [...(bySubject.get(subject) ?? []), entity.id]);
   }
-  const groupSize = new Map(
-    [...bySubject].map(([subject, ids]) => [subject, ids.length]),
-  );
-  return { current, subjects, directories, groupSize, bySubject };
+  return { current, subjects, bySubject };
 }
 
 /**
- * The sibling rules of a new symbol: the current requirements with code that
- * share a subject with a requirement the symbol implements, other than the
- * ones it implements. A subject that few requirements share
- * (`SIBLING_NARROW_SUBJECT`) lists all of them; a broader one lists those
- * implemented in the symbol's own directory, so a symbol is not asked about
- * every rule of a subject its neighbours never touch.
+ * The sibling rules of a new symbol: every other current requirement that
+ * shares a subject with a requirement the symbol implements, whatever its
+ * code or directory.
  */
 export function siblingRulesOf(
   index: SiblingIndex,
-  input: { sourceFile: string; implemented: readonly string[] },
+  input: { implemented: readonly string[] },
 ): SiblingRule[] {
   const own = new Set(input.implemented);
-  const directory = directoryOf(input.sourceFile);
   const found = new Map<string, Set<string>>();
   for (const id of input.implemented)
     for (const subject of index.subjects.get(id) ?? []) {
-      const narrow =
-        (index.groupSize.get(subject) ?? 0) <= SIBLING_NARROW_SUBJECT;
       for (const sibling of index.bySubject.get(subject) ?? []) {
-        if (
-          own.has(sibling) ||
-          !(narrow || index.directories.get(sibling)?.has(directory))
-        )
-          continue;
+        if (own.has(sibling)) continue;
         found.set(sibling, (found.get(sibling) ?? new Set()).add(subject));
       }
     }
@@ -474,11 +430,37 @@ export async function createSiblingRuleDiagnostics(
   options: SiblingRuleGateOptions,
 ): Promise<KibiImpactDiagnostic[]> {
   const head = options.knowledge;
-  const links = newImplementsLinks(
+  const links: NewSymbolLink[] = newImplementsLinks(
     options.readBaseKnowledge(),
     head,
     options.changedPaths,
   );
+  // A symbol whose file the change edits is asked again about the siblings
+  // it already has a verdict for: the verdict was given for the code before
+  // the edit. Only where the code is judged (not in a range of commits).
+  const rejudged = new Set<string>();
+  if (options.codeHash !== undefined) {
+    const fresh = new Set(links.map((link) => link.symbolId));
+    for (const result of head) {
+      const sourceFile = sourceFileOf(result);
+      if (
+        result.entity.type !== "symbol" ||
+        isRetiredStatus(result.entity.status as string | undefined) ||
+        fresh.has(result.entity.id) ||
+        !options.changedPaths.has(sourceFile)
+      )
+        continue;
+      for (const requirementId of implementedBy(result)) {
+        rejudged.add(result.entity.id);
+        links.push({
+          symbolId: result.entity.id,
+          sourceFile,
+          symbol: result.entity.title,
+          requirementId,
+        });
+      }
+    }
+  }
   if (links.length === 0) return [];
   const index = siblingIndex(head);
   const symbols = new Map(
@@ -500,10 +482,18 @@ export async function createSiblingRuleDiagnostics(
   )) {
     const record = symbols.get(symbolId) as ExtractionResult;
     const first = symbolLinks[0] as NewSymbolLink;
+    const reviewOf = (siblingId: string): SiblingReview | undefined => {
+      const path = siblingReviewPath(siblingId, first.sourceFile, first.symbol);
+      return parseSiblingReview(
+        path === undefined ? undefined : options.readReview(path),
+      );
+    };
     const siblings = siblingRulesOf(index, {
-      sourceFile: first.sourceFile,
       implemented: implementedBy(record),
-    });
+    }).filter(
+      (sibling) =>
+        !rejudged.has(symbolId) || reviewOf(sibling.id) !== undefined,
+    );
     if (siblings.length === 0) continue;
     const covered = new Set(
       record.relationships
@@ -516,15 +506,8 @@ export async function createSiblingRuleDiagnostics(
         sibling.entity,
         options.readRequirementText(sibling.entity),
       );
-      const path = siblingReviewPath(
-        sibling.id,
-        first.sourceFile,
-        first.symbol,
-      );
       const state = siblingReviewState({
-        review: parseSiblingReview(
-          path === undefined ? undefined : options.readReview(path),
-        ),
+        review: reviewOf(sibling.id),
         statement,
         codeHash,
         covers: (testId) => tests.has(testId) && covered.has(testId),
@@ -556,7 +539,7 @@ export async function createSiblingRuleDiagnostics(
       entityId: symbolId,
       files: [first.sourceFile],
       docs: ["docs/entity-schema.md"],
-      message: `The change links ${first.symbol} in ${first.sourceFile} to ${implemented.join(", ")}, and ${open.length === 1 ? "another current requirement is" : `${open.length} other current requirements are`} on the same subject without a verdict for this code: ${listed}.`,
+      message: `The change ${rejudged.has(symbolId) ? `edits ${first.symbol} in ${first.sourceFile}, which implements` : `links ${first.symbol} in ${first.sourceFile} to`} ${implemented.join(", ")}, and ${open.length === 1 ? "another current requirement is" : `${open.length} other current requirements are`} on the same subject without a verdict for this code: ${listed}.`,
       suggestion: `For each requirement listed, decide whether ${first.symbol} has to honour it. If it does, set verdict "sibling_holds" and testId to a test that covers ${first.symbol} (a covered_by link from the symbol to the test), and a note on how the code keeps the rule. If it does not, set verdict "sibling_not_applicable" and a note of at least ${SIBLING_REASON_MIN_WORDS} words saying why. Send it to kb_review_firm_edit (without MCP: pipe it to kibi review-firm-edit --input -), then stage the files it writes under ${SIBLING_REVIEWS_DIR}: ${JSON.stringify(reviewInput)}. If the code breaks a rule, fix the code or ask the person; do not record "sibling_holds" for it. A verdict is the agent's judgment, not the person's approval, and it stops matching when the requirement or the code changes.`,
       evidence: {
         symbol: first.symbol,
