@@ -242,15 +242,9 @@ describe("document file name is not the id", () => {
       expect(point.source).toEqual([stemPath("requirements", OPEN, style)]);
     }, 300_000);
 
-    // kb_search lists only the files directly under a lane directory, so a
-    // document in a sub-folder is in sync, check and query but not in search.
-    (style === "nested" ? test.failing : test)(
-      `${style} name: search answers as for the conventional name`,
-      () => {
-        expect(at(style).search).toEqual(at("id").search);
-      },
-      300_000,
-    );
+    test(`${style} name: search answers as for the conventional name`, () => {
+      expect(at(style).search).toEqual(at("id").search);
+    }, 300_000);
   }
 });
 
@@ -264,17 +258,6 @@ describe("a path spelled in every form", () => {
       `.\\${file.replaceAll("/", "\\")}`,
   } as const;
   type Form = keyof typeof FORMS;
-
-  /** Forms a route does not anchor yet; the tests flip when they do. */
-  const GAPS: Record<"search" | "query" | "check", ReadonlySet<Form>> = {
-    search: new Set(),
-    // kb_query sourceFile is documented as a substring filter over the
-    // stored workspace-relative path, so no other spelling matches.
-    query: new Set<Form>(["dot", "absolute", "backslash", "dot-backslash"]),
-    // kb_check sourceFiles takes repo-relative paths; an absolute path is
-    // made relative, `./` and backslashes are not.
-    check: new Set<Form>(["dot", "backslash", "dot-backslash"]),
-  };
 
   // One workspace for every spelling: the KB is the same, only the question
   // changes.
@@ -300,8 +283,6 @@ describe("a path spelled in every form", () => {
     FORMS[form](ws.root, "src/canvas.ts");
 
   const forms = Object.keys(FORMS) as Form[];
-  const run = (route: keyof typeof GAPS, form: Form) =>
-    GAPS[route].has(form) ? test.failing : test;
 
   function searchAnchored(ws: ConsumerWorkspace, form: Form) {
     return searchObservation(
@@ -322,6 +303,17 @@ describe("a path spelled in every form", () => {
       .sort(byRuleAndEntity);
   }
 
+  test("kb_query refuses an absolute path outside the workspace", () => {
+    const ws = seeded();
+    const run = ws.kibi(["query"], {
+      input: { sourceFile: "/elsewhere/src/canvas.ts" },
+    });
+    expect(run.status).not.toBe(0);
+    expect(`${run.stdout}${run.stderr}`).toContain("VALIDATION_FAILED");
+    expect(`${run.stdout}${run.stderr}`).toContain("outside the workspace");
+    expect(`${run.stdout}${run.stderr}`).not.toMatch(/"retryable":\s*true/);
+  }, 300_000);
+
   test("the relative spelling anchors every route (the conventional point)", () => {
     const ws = seeded();
     const search = searchAnchored(ws, "relative");
@@ -335,32 +327,18 @@ describe("a path spelled in every form", () => {
   }, 300_000);
 
   for (const form of forms.filter((form) => form !== "relative")) {
-    run("search", form)(
-      `kb_search anchors a question naming the ${form} path as the relative one`,
-      () => {
-        const ws = seeded();
-        expect(searchAnchored(ws, form)).toEqual(
-          searchAnchored(ws, "relative"),
-        );
-      },
-      300_000,
-    );
-    run("query", form)(
-      `kb_query sourceFile with the ${form} path finds what the relative one finds`,
-      () => {
-        const ws = seeded();
-        expect(queryAnchored(ws, form)).toEqual(queryAnchored(ws, "relative"));
-      },
-      300_000,
-    );
-    run("check", form)(
-      `kb_check sourceFiles with the ${form} path scopes to the same findings`,
-      () => {
-        const ws = seeded();
-        expect(checkAnchored(ws, form)).toEqual(checkAnchored(ws, "relative"));
-      },
-      300_000,
-    );
+    test(`kb_search anchors a question naming the ${form} path as the relative one`, () => {
+      const ws = seeded();
+      expect(searchAnchored(ws, form)).toEqual(searchAnchored(ws, "relative"));
+    }, 300_000);
+    test(`kb_query sourceFile with the ${form} path finds what the relative one finds`, () => {
+      const ws = seeded();
+      expect(queryAnchored(ws, form)).toEqual(queryAnchored(ws, "relative"));
+    }, 300_000);
+    test(`kb_check sourceFiles with the ${form} path scopes to the same findings`, () => {
+      const ws = seeded();
+      expect(checkAnchored(ws, form)).toEqual(checkAnchored(ws, "relative"));
+    }, 300_000);
   }
 });
 
@@ -408,20 +386,14 @@ describe("a non-ASCII source file under every locale", () => {
     }
   }, 600_000);
 
-  // The path pattern a question is read with matches ASCII word characters
-  // only, so a file name with other letters is never anchored.
-  test.failing(
-    "search anchors a question naming the file as it does for an ASCII name",
-    () => {
-      const ws = workspace("kibi-dim-locale-anchor-");
-      seedCanvas(ws, { sourceFile: SOURCE });
-      expect(
-        searchObservation(ws, `Does ${SOURCE} keep the review canvas open?`)
-          .anchors,
-      ).toEqual([{ path: SOURCE, via: "path" }]);
-    },
-    300_000,
-  );
+  test("search anchors a question naming the file as it does for an ASCII name", () => {
+    const ws = workspace("kibi-dim-locale-anchor-");
+    seedCanvas(ws, { sourceFile: SOURCE });
+    expect(
+      searchObservation(ws, `Does ${SOURCE} keep the review canvas open?`)
+        .anchors,
+    ).toEqual([{ path: SOURCE, via: "path" }]);
+  }, 300_000);
 });
 
 describe("the files on disk are in an awkward state", () => {
@@ -455,31 +427,27 @@ describe("the files on disk are in an awkward state", () => {
 
   // The removal of the file is judged from the base tree, whatever now
   // stands at its path in the working tree.
-  test.failing(
-    "a source file replaced by a directory is judged as a removed file, not as an operational failure",
-    () => {
-      const removed = workspace("kibi-dim-fs-removed-");
-      seedCanvas(removed);
-      replaceFileBy(removed, "nothing");
-      const replaced = workspace("kibi-dim-fs-replaced-");
-      seedCanvas(replaced);
-      replaceFileBy(replaced, "directory");
+  test("a source file replaced by a directory is judged as a removed file, not as an operational failure", () => {
+    const removed = workspace("kibi-dim-fs-removed-");
+    seedCanvas(removed);
+    replaceFileBy(removed, "nothing");
+    const replaced = workspace("kibi-dim-fs-replaced-");
+    seedCanvas(replaced);
+    replaceFileBy(replaced, "directory");
 
-      const expected = stagedFile(removed, "src/canvas.ts");
-      expect(expected.verdict.operationalError).toBeNull();
-      expect(expected.file).toMatchObject({
-        status: "D",
-        sourceAnalysis: { before: { status: "ok" }, after: null },
-      });
-      const actual = stagedFile(replaced, "src/canvas.ts");
-      expect(actual.verdict).toEqual(expected.verdict);
-      expect(actual.file).toMatchObject({
-        status: "D",
-        sourceAnalysis: { before: { status: "ok" }, after: null },
-      });
-    },
-    600_000,
-  );
+    const expected = stagedFile(removed, "src/canvas.ts");
+    expect(expected.verdict.operationalError).toBeNull();
+    expect(expected.file).toMatchObject({
+      status: "D",
+      sourceAnalysis: { before: { status: "ok" }, after: null },
+    });
+    const actual = stagedFile(replaced, "src/canvas.ts");
+    expect(actual.verdict).toEqual(expected.verdict);
+    expect(actual.file).toMatchObject({
+      status: "D",
+      sourceAnalysis: { before: { status: "ok" }, after: null },
+    });
+  }, 600_000);
 
   describe("an authored document Git does not track", () => {
     // Kibi reads only Git-tracked sources. An untracked document is ignored,

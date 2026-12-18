@@ -58,6 +58,16 @@ describe("path helpers", () => {
     expect(normalizeSourceFile("/ws", "src/b.ts")).toBe("src/b.ts");
   });
 
+  test("normalizeSourceFile reads ./ and backslash spellings as the relative path", () => {
+    expect(normalizeSourceFile("/ws", "./src/a.ts")).toBe("src/a.ts");
+    expect(normalizeSourceFile("/ws", "src\\a.ts")).toBe("src/a.ts");
+    expect(normalizeSourceFile("/ws", ".\\src\\a.ts")).toBe("src/a.ts");
+  });
+
+  test("normalizeSourceFile keeps a path outside the workspace as a ../ path", () => {
+    expect(normalizeSourceFile("/ws", "/other/a.ts")).toBe("../other/a.ts");
+  });
+
   test("uniqueSorted", () => {
     expect(uniqueSorted(["b", "a", "b", "c"])).toStrictEqual(["a", "b", "c"]);
   });

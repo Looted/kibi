@@ -412,3 +412,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-51db1f1db32d
+  - type: verified_by
+    from: REQ-kb-search-read-documents-sub-folders
+    to: TEST-awkward-dimensions-consumer
+    created_at: 2026-12-18T12:59:12.061Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2e17c66096f8

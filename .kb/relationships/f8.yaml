@@ -580,3 +580,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a911e90a195d
+  - type: verified_by
+    from: REQ-kibi-check-staged-judge-source-file
+    to: TEST-awkward-dimensions-consumer
+    created_at: 2026-12-18T12:59:15.437Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cd71e8e0ecee

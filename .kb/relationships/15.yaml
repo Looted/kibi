@@ -503,3 +503,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8070d7827825
+  - type: implements
+    from: SYM-discovery-execute-query
+    to: REQ-kb-query-sourcefile-kb-check-sourcefiles
+    created_at: 2026-12-18T12:53:29.261Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5701734b66a6
+  - type: implements
+    from: SYM-discovery-execute-query
+    to: REQ-kb-query-refuse-sourcefile-absolute-path
+    created_at: 2026-12-18T12:54:16.165Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-43f116ce4080
