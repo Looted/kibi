@@ -4,6 +4,8 @@ status: open
 firmness: default
 origin:
   kind: agent
+  approved_by: maintainer
+  ref: Maintainer approved the statement as written, 2026-12-18
   recorded_at: '2026-12-18T14:00:17.466Z'
 rationale: 'A failure wrapped without its cause shows telemetry only the wrapper, so unrelated crashes share one fingerprint and cannot be told apart. Source: the same kb_query handler failures seen in usage reports.'
 semantic_text: The kb_query operation must keep the error underneath as the cause of a query failure that is not a refusal, and must pass a refusal or other coded error through with its code.

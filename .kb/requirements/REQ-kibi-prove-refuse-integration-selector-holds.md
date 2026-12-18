@@ -4,6 +4,8 @@ status: open
 firmness: default
 origin:
   kind: agent
+  approved_by: maintainer
+  ref: Maintainer approved the statement as written, 2026-12-18
   recorded_at: '2026-12-18T13:55:57.428Z'
 rationale: 'A refused selector is the caller''s input to fix, so it must not be counted as an uncaught crash of kibi prove. Source: kibi prove selector failures seen in usage reports.'
 semantic_text: kibi prove must refuse an integration selector that holds a blank id or matches no proof-bearing test with the error code VALIDATION_FAILED and a message that names the flag to correct.

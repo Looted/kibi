@@ -4,6 +4,8 @@ status: open
 firmness: default
 origin:
   kind: agent
+  approved_by: maintainer
+  ref: Maintainer approved the statement as written, 2026-12-18
   recorded_at: '2026-12-18T13:59:21.187Z'
 rationale: 'A call that fails fast with a plain error reads as a broken tool and is counted as a failure of Kibi; a coded refusal tells the caller which field to correct. Source: kb_query handler failures seen in usage reports.'
 semantic_text: The kb_query operation must refuse an input it cannot answer with the error code VALIDATION_FAILED and a message that names the field to change.
