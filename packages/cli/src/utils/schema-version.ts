@@ -49,7 +49,10 @@
 // Schema 22 adds the inputs a test observed to its proof receipt
 // (case_witnesses); earlier releases reject such a receipt and quarantine the
 // test, so they ask for this release instead.
-export const LATEST_KB_SCHEMA_VERSION = 22;
+// Schema 23 checks that a set fact naming a code-read domain (domain_source)
+// covers every member of it: the fact names each member and a passing test
+// records a case witness for each (domain-member-uncovered).
+export const LATEST_KB_SCHEMA_VERSION = 23;
 
 export interface SchemaVersionStatus {
   status: "missing" | "invalid" | "older" | "current" | "newer";

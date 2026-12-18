@@ -134,9 +134,11 @@ import {
 import { createStagedEntityIdStyleDiagnostics } from "../traceability/staged-entity-id-style.js";
 import {
   addedRequirementIds,
+  collectStagedDomainCoverageViolations,
   collectStagedEvidenceFloorViolations,
   floorChangedRequirementIds,
   partitionStagedFloorFindings,
+  stagedRequirementIds,
   stagedRequirementProofRules,
 } from "../traceability/staged-evidence-floor.js";
 import {
@@ -1292,6 +1294,25 @@ export async function checkCommand(
                 async () => undefined,
               )
             : undefined;
+        // A requirement that names the members of a code-read domain must
+        // cover every member, and a commit that adds one to the code changes
+        // what it covers without touching the requirement.
+        const takeDomains =
+          "branch" in store
+            ? early.start(
+                () =>
+                  collectStagedDomainCoverageViolations({
+                    workspaceRoot: process.cwd(),
+                    branch: store.branch,
+                    requirementIds: stagedRequirementIds(markdownFiles),
+                    stagedPaths: stagedInventory.map((file) => file.path),
+                    schemaVersion: readTreeManifest(snapshot)?.schemaVersion,
+                    stagedEntities: snapshotEntities,
+                    level,
+                  }),
+                async () => undefined,
+              )
+            : undefined;
         // Only changed source files can bring symbols to validate, and the
         // rules open only those symbols: the store starts with everything
         // else and takes the changed symbols once they are known.
@@ -1408,6 +1429,16 @@ export async function checkCommand(
             coverage: stagedCoverage,
             violations: floor,
             messages: formatConsistencyViolations(floor, "blocking"),
+          });
+          return { exitCode: options.dryRun ? 0 : 1 };
+        }
+        const domainFindings = (await takeDomains?.()) ?? [];
+        if (domainFindings.length > 0) {
+          printSnapshotResult({
+            format: options.format,
+            coverage: stagedCoverage,
+            violations: domainFindings,
+            messages: formatConsistencyViolations(domainFindings, "blocking"),
           });
           return { exitCode: options.dryRun ? 0 : 1 };
         }

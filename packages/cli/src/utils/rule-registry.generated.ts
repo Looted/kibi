@@ -589,4 +589,12 @@ export const GENERATED_RULES = [
     category: "integrity",
     layer: "verification",
   },
+  {
+    name: "domain-member-uncovered",
+    description:
+      "From schema 23, a set fact a current requirement grounds a claim on that names a domain read from the code (domain_source: the symbol whose export is the domain) must name every member of the domain as the code defines it, and a passing test of the requirement must record a case witness for each member; reported when the domain gains a member the requirement does not cover. Receipts that are only older than the code defer the witness check, unless kibi check runs with --fresh-evidence",
+    enforcementClass: "canonical",
+    category: "integrity",
+    layer: "verification",
+  },
 ] as const;

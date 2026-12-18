@@ -102,6 +102,10 @@ entity_property(fact, dimension_waiver, string).
 entity_property(fact, dimension_waiver_approved_by, string).
 entity_property(fact, case_waiver, string).
 entity_property(fact, case_waiver_approved_by, string).
+% The code-read domain (a symbol's export, optionally a field of its records)
+% whose members the fact's value_set names.
+entity_property(fact, domain_source, string).
+entity_property(fact, domain_field, string).
 entity_property(fact, predicate_name, string).
 entity_property(fact, predicate_namespace, string).
 entity_property(fact, predicate_arity, integer).

@@ -438,6 +438,20 @@ export const ENTITY_PROPERTIES_SCHEMA = {
       minLength: 1,
       description: "Fact-only. The person who accepted case_waiver.",
     },
+    domain_source: {
+      type: "string",
+      minLength: 1,
+      description:
+        "Fact-only, on a set fact. The symbol (SYM-...) whose export is the domain value_set names the members of. kb_check reports domain-member-uncovered while a member is missing from value_set or no passing test of the requirement records a case witness for it.",
+      [ADVERTISED_DESCRIPTION]:
+        "Fact-only: symbol whose export is the domain value_set names.",
+    },
+    domain_field: {
+      type: "string",
+      minLength: 1,
+      description:
+        "Fact-only. With domain_source, the field of each catalog record that names its member.",
+    },
     predicate_name: {
       type: "string",
       description:

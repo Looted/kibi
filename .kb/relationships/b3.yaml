@@ -629,3 +629,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-99c71ef9e7e0
+  - type: implements
+    from: SYM-staged-evidence-floor-staged-requirement-ids
+    to: REQ-kibi-check-domain-member-coverage
+    created_at: 2026-12-18T14:54:03.567Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-508ed8d5f5aa
+  - type: covered_by
+    from: SYM-staged-evidence-floor-staged-requirement-ids
+    to: TEST-kibi-domain-member-coverage
+    created_at: 2026-12-18T14:56:06.451Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7ad415eec600

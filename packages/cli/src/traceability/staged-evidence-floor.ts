@@ -28,6 +28,11 @@ import {
   readAuthoredEntity,
 } from "../public/operations/entity-context.js";
 import {
+  DOMAIN_COVERAGE_SCHEMA_VERSION,
+  DOMAIN_MEMBER_UNCOVERED_RULE,
+  collectDomainCoverageViolations,
+} from "../public/operations/domain-coverage.js";
+import {
   EVIDENCE_FLOOR_RULE,
   EVIDENCE_FLOOR_SCHEMA_VERSION,
   REQUIREMENT_PROOF_RULES,
@@ -85,7 +90,24 @@ export function floorChangedRequirementIds(
   return ids;
 }
 
-/** The ids among `ids` that the attached store holds as requirements. */
+/** The current requirements whose documents the commit stages. */
+export function stagedRequirementIds(
+  stagedFiles: readonly Readonly<{ path: string; content?: string }>[],
+): string[] {
+  const ids: string[] = [];
+  for (const file of stagedFiles) {
+    if (file.content === undefined) continue;
+    const staged = readAuthoredEntity(file.content, file.path);
+    if (
+      staged !== null &&
+      staged.type === "req" &&
+      isCurrentAuthoredEntity(staged, new Set())
+    )
+      ids.push(staged.id);
+  }
+  return ids;
+}
+
 /**
  * The current requirements the commit adds: staged documents with no
  * version in the base tree.
@@ -268,6 +290,93 @@ export async function collectStagedEvidenceFloorViolations(
       { requirementIds: [...held] },
     );
     return findings.filter((finding) => held.has(finding.entityId));
+  } finally {
+    await cleanupTempKb(ctx.tempDir);
+  }
+}
+
+/**
+ * Whether the staged knowledge holds a set fact that names a code-read
+ * domain: without one, no commit can change what a requirement covers, so
+ * the store need not be opened.
+ */
+export function namesCodeDomain(
+  entities: readonly ExtractionResult[],
+): boolean {
+  return entities.some(
+    (result) =>
+      result.entity.type === "fact" &&
+      result.entity.domain_source !== undefined,
+  );
+}
+
+/**
+ * domain-member-uncovered for what a commit touches: the requirements it
+ * stages, and every requirement whose domain lives in a staged file, since
+ * a member added to the code changes what such a requirement must cover
+ * without changing the requirement. Judged on the synced store with the
+ * staged requirements and domain facts projected over it, like the floor.
+ */
+export async function collectStagedDomainCoverageViolations(
+  input: Readonly<{
+    workspaceRoot: string;
+    branch: string;
+    /** The requirements whose documents the commit stages. */
+    requirementIds: readonly string[];
+    /** Every path the commit changes, relative to the workspace. */
+    stagedPaths: readonly string[];
+    schemaVersion: number | undefined;
+    stagedEntities: readonly ExtractionResult[];
+    level: KibiLevel;
+  }>,
+): Promise<Violation[]> {
+  if (
+    input.schemaVersion === undefined ||
+    input.schemaVersion < DOMAIN_COVERAGE_SCHEMA_VERSION ||
+    !layerRunsAtLevel(
+      getRuleLayer(DOMAIN_MEMBER_UNCOVERED_RULE) ?? "verification",
+      input.level,
+    ) ||
+    !namesCodeDomain(input.stagedEntities)
+  )
+    return [];
+  const storePath = branchStorePath(input.workspaceRoot, input.branch);
+  if (!existsSync(storePath)) return [];
+  const ctx = await createTempKb(storePath);
+  try {
+    const held = await heldRequirementIds(ctx.prolog, input.requirementIds);
+    await projectStagedEntities(
+      ctx.prolog,
+      input.stagedEntities.filter(
+        (result) =>
+          (result.entity.type === "req" && held.has(result.entity.id)) ||
+          (result.entity.type === "fact" &&
+            result.entity.domain_source !== undefined),
+      ),
+    );
+    return await collectDomainCoverageViolations(
+      {
+        workspaceRoot: input.workspaceRoot,
+        signal: new AbortController().signal,
+        clock: () => new Date(),
+        git: nodeGit,
+        fs: nodeFilesystem,
+        prolog: {
+          oneShotMode: false,
+          query: (goal) => ctx.prolog.query(goal),
+          nextSolution: async () => null,
+          invalidateCache: () => ctx.prolog.invalidateCache(),
+          save: () => ctx.prolog.query("kb_save"),
+        },
+      },
+      new Set([DOMAIN_MEMBER_UNCOVERED_RULE]),
+      {
+        scope: {
+          requirementIds: new Set(input.requirementIds),
+          files: new Set(input.stagedPaths),
+        },
+      },
+    );
   } finally {
     await cleanupTempKb(ctx.tempDir);
   }

@@ -6,6 +6,7 @@
     requirement_proof_context/4,
     requirement_proof_context/6,
     requirement_proof/4,
+    requirement_domain_rows/4,
     unapproved_implemented_row/3,
     test_receipt_evidence/4
 ]).
@@ -29,11 +30,11 @@
 ]).
 :- use_module('logic_ir.pl', [logic_rule_safety/2]).
 :- use_module('code_certificates.pl', [code_certificate_check/2, code_certificate_digest/2]).
-:- use_module('claim_obligations.pl', [claim_obligation/3, obligation_equal/2]).
+:- use_module('claim_obligations.pl', [claim_obligation/3, obligation_equal/2, fact_set/3]).
 :- use_module('model_check.pl', [model_check_obligation/4]).
 :- use_module('cases.pl', [fact_cases/3, case_covering_scenarios/3, case_dict/2, fact_case_waiver/2,
                            observation_witnesses_case/2, observation_contradicts_case/2,
-                           observation_outcome/2]).
+                           observation_outcome/2, observation_targets/3]).
 :- use_module('claim_mutants.pl', [fact_mutants/3, mutant_dict/2, mutant_witnessed_by/3,
                                  resolve_observation/3]).
 
@@ -1008,6 +1009,98 @@ case_summary(Rows, _{generated: Generated, covered: Covered, uncovered: Uncovere
 
 resolve_observation_in(Facts, Observation, Resolved) :-
     resolve_observation(Observation, Facts, Resolved).
+
+%% requirement_domain_rows(+ReqId, +ReqProps, +Context, -Rows)
+% One row per set fact the requirement grounds a claim on with
+% requires_property that names a domain read from the code (domain_source):
+% the members the fact names and the members its tests witnessed.  A test
+% witnesses a member with a case observation of the fact's subject and
+% property whose value is, or lists, the member; each witness carries the
+% test and the state of its receipt (passed, stale, failed, missing, ...) so
+% the caller decides which receipts count.  Only a passed receipt carries
+% observations.  Reading the domain from the code is the caller's: the
+% members it lists are not in the KB.
+requirement_domain_rows(ReqId, ReqProps, Context, Rows) :-
+    kb:current_req(ReqId),
+    \+ proof_exempt(ReqProps, _),
+    findall(FactId-Source-Field,
+        (   kb_relationship(requires_property, ReqId, FactId),
+            domain_bound_fact(FactId, Source, Field)
+        ),
+        Bound0),
+    sort(Bound0, Bound),
+    Bound \== [],
+    !,
+    receipt_independent_stages(ReqId, ReqProps, Context,
+        ladder(_, _, _, _, _, ScenarioTestStage, _, _)),
+    get_dict(tests, ScenarioTestStage, Tests),
+    findall(_{testId: TestId, state: State, observations: Observations},
+        (   member(TestId, Tests),
+            domain_test_receipt(Context, TestId, State, Observations)
+        ),
+        TestStates),
+    findall(Row,
+        (   member(FactId-Source-Field, Bound),
+            domain_row(FactId, Source, Field, TestStates, Row)
+        ),
+        Rows).
+requirement_domain_rows(_, _, _, []).
+
+domain_bound_fact(FactId, Source, Field) :-
+    kb_entity(FactId, fact, Props),
+    memberchk(domain_source=RawSource, Props),
+    normalize_atom(RawSource, Source),
+    Source \== '',
+    (   memberchk(domain_field=RawField, Props),
+        normalize_atom(RawField, Field0),
+        Field0 \== ''
+    ->  Field = Field0
+    ;   Field = ''
+    ).
+
+domain_test_receipt(Context, TestId, State, Observations) :-
+    test_receipt_evidence(Context, [unit, integration, end_to_end], TestId, Evidence),
+    get_dict(state, Evidence, State),
+    (   get_dict(case_witnesses, Evidence, Observations0)
+    ->  Observations = Observations0
+    ;   Observations = []
+    ).
+
+domain_row(FactId, Source, Field, TestStates,
+           _{factId: FactId, subject: Subject, property: Property,
+             source: Source, field: Field, named: Named,
+             tests: Tests, witnessed: Witnessed}) :-
+    kb_entity(FactId, fact, Props),
+    memberchk(subject_key=RawSubject, Props),
+    normalize_atom(RawSubject, Subject),
+    memberchk(property_key=RawProperty, Props),
+    normalize_atom(RawProperty, Property),
+    (   fact_set(FactId, Named0, _)
+    ->  Named = Named0
+    ;   Named = []
+    ),
+    findall(_{testId: TestId, state: State},
+        member(_{testId: TestId, state: State, observations: _}, TestStates),
+        Tests),
+    findall(_{member: Member, outcome: Outcome, testId: TestId, state: State},
+        (   member(_{testId: TestId, state: State, observations: Observations}, TestStates),
+            member(Observation, Observations),
+            is_dict(Observation),
+            observation_targets(Observation, ObsFact, Subject-Property),
+            (   var(ObsFact) ; ObsFact == FactId ),
+            get_dict(value, Observation, Value),
+            domain_observed_member(Value, Member),
+            observation_outcome(Observation, Outcome)
+        ),
+        Witnessed0),
+    sort(Witnessed0, Witnessed).
+
+domain_observed_member(Value, Member) :-
+    (   is_list(Value)
+    ->  member(Item, Value)
+    ;   Item = Value
+    ),
+    format(string(Member), '~w', [Item]).
 
 %% case_witness_observations(+ScenarioTestStage, +Context, -Observations)
 % What the requirement's tests observed: each case witness of a fresh, passed

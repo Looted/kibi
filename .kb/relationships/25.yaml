@@ -335,3 +335,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d17e4128106c
+  - type: implements
+    from: SYM-domain-coverage-collect-domain-coverage-violations
+    to: REQ-kibi-check-domain-member-coverage
+    created_at: 2026-12-18T14:52:33.072Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9c854c4b70f4
+  - type: covered_by
+    from: SYM-domain-coverage-collect-domain-coverage-violations
+    to: TEST-kibi-domain-member-coverage
+    created_at: 2026-12-18T14:55:04.259Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-34313d917795

@@ -87,6 +87,7 @@ known_rule('evidence-floor').
 known_rule('agent-requirement-unapproved-implemented').
 known_rule('must-positive-scenario').
 known_rule('proof-contract-claims').
+known_rule('domain-member-uncovered').
 
 rule_enforcement_class('must-priority-coverage', canonical).
 rule_enforcement_class('symbol-coverage', canonical).
@@ -160,6 +161,7 @@ rule_enforcement_class('evidence-floor', canonical).
 rule_enforcement_class('agent-requirement-unapproved-implemented', canonical).
 rule_enforcement_class('must-positive-scenario', canonical).
 rule_enforcement_class('proof-contract-claims', canonical).
+rule_enforcement_class('domain-member-uncovered', canonical).
 
 rule_implementation('must-priority-coverage', prolog).
 rule_implementation('symbol-coverage', prolog).
@@ -233,6 +235,7 @@ rule_implementation('evidence-floor', typescript).
 rule_implementation('agent-requirement-unapproved-implemented', typescript).
 rule_implementation('must-positive-scenario', typescript).
 rule_implementation('proof-contract-claims', typescript).
+rule_implementation('domain-member-uncovered', typescript).
 
 rule_layer('must-priority-coverage', verification).
 rule_layer('symbol-coverage', verification).
@@ -306,6 +309,7 @@ rule_layer('evidence-floor', verification).
 rule_layer('agent-requirement-unapproved-implemented', knowledge).
 rule_layer('must-positive-scenario', verification).
 rule_layer('proof-contract-claims', verification).
+rule_layer('domain-member-uncovered', verification).
 
 rule_predicate('must-priority-coverage', check_must_priority_coverage).
 rule_predicate('symbol-coverage', check_symbol_coverage).
@@ -463,3 +467,4 @@ rule_description('evidence-floor', 'Every current requirement\'s computed eviden
 rule_description('agent-requirement-unapproved-implemented', 'A current priority must requirement authored by an agent (origin.kind agent) that production symbols implement must have a human approval (origin.approved_by) once it is older than 14 days by origin.recorded_at, else by an authored created_at; one with neither counts as older (KB schema 15)').
 rule_description('must-positive-scenario', 'A current must requirement must have an active scenario that specifies it, expects success, and assumes a property_value, predicate or rule fact (not the subject fact itself) on one of its subjects or a narrower one, which must be defined, so scenario-feasibility can refuse the behaviour it promises when another current requirement forbids it; must requirements the schema 17 migration recorded are exempt (KB schema 17)').
 rule_description('proof-contract-claims', 'From schema 12, every certificate-kind proof contract (exhaustive, typecheck, arithmetic, smt, rule, state_machine, regex) must name the claims it proves in proves, and each named claim must be a modeled claim of a current requirement the test reaches through its scenarios, grounded by a fact that proof kind can express or attest').
+rule_description('domain-member-uncovered', 'From schema 23, a set fact a current requirement grounds a claim on that names a domain read from the code (domain_source: the symbol whose export is the domain) must name every member of the domain as the code defines it, and a passing test of the requirement must record a case witness for each member; reported when the domain gains a member the requirement does not cover. Receipts that are only older than the code defer the witness check, unless kibi check runs with --fresh-evidence').

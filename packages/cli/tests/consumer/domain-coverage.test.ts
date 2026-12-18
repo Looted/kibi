@@ -1,0 +1,295 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import {
+  type ConsumerWorkspace,
+  type Json,
+  KIBI_CLI,
+  adviseProse,
+  checkViolations,
+  createConsumerWorkspace,
+  doc,
+  semanticFrontMatter,
+} from "./workspace.js";
+
+/**
+ * A requirement that names the members of a domain Kibi reads from the code
+ * must cover every member: the fact names each one and a passing test
+ * records a case witness for each. The check, the commit gate and the proof
+ * all say so when the code gains a member.
+ */
+
+let workspace: ConsumerWorkspace | undefined;
+
+afterEach(() => {
+  workspace?.cleanup();
+  workspace = undefined;
+});
+
+const RULE = "domain-member-uncovered";
+const PROSE = "Every notifier channel must be supported.";
+const INTEGRATION = "channel-proof";
+const PLAN_ENV = "CHANNEL_PROOF_MEMBERS";
+const TEST = "TEST-channels";
+const SUBJECT = "notifier.channels";
+const PROPERTY = "supported";
+
+const RECORDER = pathToFileURL(
+  join(KIBI_CLI, "../../dist/public/proof-certificates.js"),
+).href;
+
+/** The project's proof command: it witnesses the members the plan lists. */
+const PROOF_COMMAND = `import { writeFileSync } from "node:fs";
+import { recordCaseWitness } from ${JSON.stringify(RECORDER)};
+const members = JSON.parse(process.env.${PLAN_ENV} ?? "[]");
+const selected = JSON.parse(process.env.KIBI_PROOF_TEST_IDS ?? "[]");
+for (const testId of selected) {
+  for (const member of members) {
+    recordCaseWitness({
+      version: "kibi.case-witness.v1",
+      test_id: testId,
+      subject: ${JSON.stringify(SUBJECT)},
+      property: ${JSON.stringify(PROPERTY)},
+      value: [member],
+      outcome: "success",
+    });
+  }
+}
+const reportPath = process.env.KIBI_PROOF_TEST_REPORT;
+if (reportPath) {
+  writeFileSync(reportPath, JSON.stringify({
+    version: "kibi.proof-test-report.v1",
+    tests: selected.map((testId) => ({
+      test_id: testId,
+      outcome: "passed",
+      steps: [{ step_index: 1, command: ["node", "scripts/channel-proof.mjs", testId], outcome: "passed", exit_code: 0 }],
+    })),
+  }));
+}
+`;
+
+function channels(members: readonly string[]): string {
+  return `export const CHANNELS = ${JSON.stringify(members)};\n`;
+}
+
+function setFact(members: readonly string[], claim: Json): string {
+  return doc(`
+id: FACT-CHANNELS
+title: The notifier channels
+type: fact
+status: active
+fact_kind: property_value
+subject_key: ${SUBJECT}
+property_key: ${PROPERTY}
+operator: eq
+value_type: set
+value_set:
+${members.map((member) => `  - ${member}`).join("\n")}
+domain_source: SYM-channels
+claim_key: ${claim.claim_key}
+claim_text: ${claim.claim_text}
+`);
+}
+
+function seed(ws: ConsumerWorkspace, members: readonly string[]): Json {
+  const { contract, propositions } = adviseProse(ws, PROSE);
+  const [claim] = propositions;
+  if (claim === undefined || propositions.length !== 1)
+    throw new Error(`expected one proposition, got ${propositions.length}`);
+  ws.write("src/channels.ts", channels(members));
+  ws.write(
+    ".kb/symbols.yaml",
+    [
+      "symbols:",
+      "  - id: SYM-channels",
+      "    title: CHANNELS",
+      "    sourceFile: src/channels.ts",
+      "    symbol_role: behavioral",
+      "    relationships:",
+      "      - type: implements",
+      "        target: REQ-CHANNELS",
+      "",
+    ].join("\n"),
+  );
+  ws.write(
+    ".kb/facts/FACT-CHANNELS-SUBJECT.md",
+    doc(`
+id: FACT-CHANNELS-SUBJECT
+title: Notifier channels
+type: fact
+status: active
+fact_kind: subject
+subject_key: ${SUBJECT}
+`),
+  );
+  ws.write(".kb/facts/FACT-CHANNELS.md", setFact(members, claim));
+  ws.write(
+    ".kb/scenarios/SCEN-CHANNELS.md",
+    doc(`
+id: SCEN-CHANNELS
+title: Every channel delivers
+type: scenario
+status: active
+expects: success
+`),
+  );
+  ws.write(
+    ".kb/requirements/REQ-CHANNELS.md",
+    doc(
+      `
+id: REQ-CHANNELS
+title: Every notifier channel is supported
+type: req
+status: open
+priority: must
+${semanticFrontMatter(PROSE, contract, [{ ...claim, status: "modeled" }])}
+links:
+  - type: constrains
+    target: FACT-CHANNELS-SUBJECT
+  - type: requires_property
+    target: FACT-CHANNELS
+  - type: specified_by
+    target: SCEN-CHANNELS
+`,
+      PROSE,
+    ),
+  );
+  ws.write(
+    `.kb/tests/${TEST}.md`,
+    doc(
+      `
+id: ${TEST}
+title: Channels deliver
+type: test
+status: passing
+verification_scope: end_to_end
+verification_perspective: consumer
+proof_contract:
+  version: kibi.proof-contract.v1
+  integration: ${INTEGRATION}
+  required_proofs:
+    - symbol_id: SYM-channels-test
+      target: default
+  success_policy: all_required_first_attempt
+links:
+  - type: validates
+    target: SCEN-CHANNELS
+`,
+      "Sends through every channel.",
+    ),
+  );
+  ws.write(
+    ".kb/proof/integrations.json",
+    `${JSON.stringify(
+      {
+        version: "kibi.proof-integration.v1",
+        integrations: [
+          {
+            id: INTEGRATION,
+            producer: "command",
+            command: ["node", "scripts/channel-proof.mjs"],
+            targets: ["default"],
+          },
+        ],
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  ws.write("scripts/channel-proof.mjs", PROOF_COMMAND);
+  ws.git("add", "-A");
+  ws.git("commit", "-q", "-m", "channels");
+  ws.sync();
+  return claim;
+}
+
+function prove(ws: ConsumerWorkspace, witnessed: readonly string[]): void {
+  const run = ws.kibi(["prove", "--all"], {
+    env: { [PLAN_ENV]: JSON.stringify(witnessed) },
+  });
+  expect({ status: run.status, stderr: run.stderr }).toMatchObject({
+    status: 0,
+  });
+}
+
+type StagedResult = { violations?: Array<{ rule: string; message?: string }> };
+
+function stagedViolations(ws: ConsumerWorkspace): {
+  status: number | null;
+  rules: string[];
+  text: string;
+} {
+  const run = ws.kibi(["check", "--staged", "--format", "json"]);
+  let rules: string[] = [];
+  try {
+    const parsed = JSON.parse(run.stdout) as StagedResult;
+    rules = (parsed.violations ?? []).map((violation) => violation.rule);
+  } catch {
+    // Text output: the rule name is in it.
+  }
+  return { status: run.status, rules, text: `${run.stdout}${run.stderr}` };
+}
+
+describe("a requirement that names a code-read domain covers every member", () => {
+  test("the check, the commit gate and the proof follow the domain as the code grows", () => {
+    const ws = createConsumerWorkspace("kibi-domain-coverage-");
+    workspace = ws;
+    const claim = seed(ws, ["email", "sms"]);
+
+    // The fact names both members but no test witnessed either yet.
+    const unproven = checkViolations(ws, RULE);
+    expect(unproven.map((violation) => violation.entityId)).toEqual([
+      "REQ-CHANNELS",
+    ]);
+    expect(unproven[0]?.description).toContain(
+      "no passing test records a case witness for email, sms",
+    );
+
+    // Witnessing each member clears it.
+    prove(ws, ["email", "sms"]);
+    expect(checkViolations(ws, RULE)).toEqual([]);
+
+    // The code gains a channel; no requirement, fact or test changes. The
+    // commit gate refuses the commit that adds it.
+    ws.write("src/channels.ts", channels(["email", "sms", "push"]));
+    ws.git("add", "src/channels.ts");
+    const gate = stagedViolations(ws);
+    expect(gate.status).toBe(1);
+    expect(gate.text).toContain(RULE);
+    expect(gate.text).toContain("push");
+    ws.git("commit", "-q", "-m", "add push");
+
+    // kibi check reports it too, naming what is missing.
+    const grown = checkViolations(ws, RULE);
+    expect(grown).toHaveLength(1);
+    expect(grown[0]?.description).toContain(
+      "the code also has push, which the fact does not name",
+    );
+
+    // Naming the member is not enough: a test must witness it.
+    ws.write(
+      ".kb/facts/FACT-CHANNELS.md",
+      setFact(["email", "sms", "push"], claim),
+    );
+    ws.sync();
+    prove(ws, ["email", "sms"]);
+    const unwitnessed = checkViolations(ws, RULE);
+    expect(unwitnessed).toHaveLength(1);
+    expect(unwitnessed[0]?.description).toContain(
+      "no passing test records a case witness for push",
+    );
+    expect(unwitnessed[0]?.description).not.toContain(
+      "which the fact does not name",
+    );
+
+    prove(ws, ["email", "sms", "push"]);
+    expect(checkViolations(ws, RULE)).toEqual([]);
+
+    // A member the code dropped is reported while the fact still names it.
+    ws.write("src/channels.ts", channels(["email", "sms"]));
+    const dropped = checkViolations(ws, RULE);
+    expect(dropped[0]?.description).toContain(
+      "the fact names push, which the code no longer has",
+    );
+  }, 600_000);
+});

@@ -1,0 +1,206 @@
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { extractFromMarkdownString } from "../../src/extractors/markdown.js";
+import {
+  collectStagedDomainCoverageViolations,
+  namesCodeDomain,
+  stagedRequirementIds,
+} from "../../src/traceability/staged-evidence-floor.js";
+import {
+  execFileSync,
+  isolatedCliSandboxEnv,
+} from "../helpers/isolated-env.js";
+
+const kibiBin = path.resolve(import.meta.dir, "../../bin/kibi");
+const REQUIREMENT_PATH = ".kb/requirements/REQ-channels.md";
+const FACT_PATH = ".kb/facts/FACT-channels.md";
+
+const REQUIREMENT = `---
+id: REQ-channels
+type: req
+title: Every channel is supported
+status: open
+priority: must
+origin:
+  kind: agent
+  recorded_at: '2026-01-01T00:00:00.000Z'
+links:
+  - type: requires_property
+    target: FACT-channels
+---
+Every channel must be supported.
+
+## Context
+
+Added by an agent from reading src/channels.ts; who asked for it and why were not stated.
+
+## Source
+
+> Every channel must be supported.
+`;
+
+function fact(withDomain: boolean): string {
+  return `---
+id: FACT-channels
+type: fact
+title: The channels
+status: active
+fact_kind: property_value
+subject_key: notifier.channels
+property_key: supported
+operator: eq
+value_type: set
+value_set:
+  - email
+${withDomain ? "domain_source: SYM-channels\n" : ""}---
+`;
+}
+
+let root: string;
+
+function kibi(...args: string[]): void {
+  execFileSync("bun", [kibiBin, ...args], {
+    cwd: root,
+    env: isolatedCliSandboxEnv(),
+    stdio: "pipe",
+  });
+}
+
+const staged = (content: string, file: string) => ({
+  ...extractFromMarkdownString(content, file),
+  sourceFile: file,
+});
+
+function judge(
+  over: Partial<
+    Parameters<typeof collectStagedDomainCoverageViolations>[0]
+  > = {},
+) {
+  return collectStagedDomainCoverageViolations({
+    workspaceRoot: root,
+    branch: "main",
+    requirementIds: [],
+    stagedPaths: [],
+    schemaVersion: 23,
+    stagedEntities: [staged(fact(true), FACT_PATH)],
+    level: "test",
+    ...over,
+  });
+}
+
+beforeAll(() => {
+  root = mkdtempSync(path.join(os.tmpdir(), "kibi-staged-domain-"));
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd: root, stdio: "pipe" });
+  git("init", "-q", "-b", "main");
+  kibi("init");
+  mkdirSync(path.join(root, "src"), { recursive: true });
+  writeFileSync(
+    path.join(root, "src", "channels.ts"),
+    'export const CHANNELS = ["email", "sms"];\n',
+  );
+  writeFileSync(
+    path.join(root, ".kb", "symbols.yaml"),
+    `symbols:
+  - id: SYM-channels
+    title: CHANNELS
+    sourceFile: src/channels.ts
+    status: active
+    symbol_role: behavioral
+    relationships:
+      - type: implements
+        target: REQ-channels
+`,
+  );
+  mkdirSync(path.join(root, ".kb", "facts"), { recursive: true });
+  writeFileSync(path.join(root, REQUIREMENT_PATH), REQUIREMENT);
+  writeFileSync(path.join(root, FACT_PATH), fact(true));
+  git("add", "-A");
+  kibi("sync");
+});
+
+afterAll(() => {
+  rmSync(root, { recursive: true, force: true });
+});
+
+describe("namesCodeDomain", () => {
+  test("is true only when a staged fact names a domain", () => {
+    expect(namesCodeDomain([staged(fact(true), FACT_PATH)])).toBe(true);
+    expect(namesCodeDomain([staged(fact(false), FACT_PATH)])).toBe(false);
+    expect(namesCodeDomain([staged(REQUIREMENT, REQUIREMENT_PATH)])).toBe(
+      false,
+    );
+    expect(namesCodeDomain([])).toBe(false);
+  });
+});
+
+describe("stagedRequirementIds", () => {
+  test("lists the current requirements whose documents are staged", () => {
+    const retired = REQUIREMENT.replace(
+      "status: open",
+      "status: retired",
+    ).replace("id: REQ-channels", "id: REQ-old");
+    expect(
+      stagedRequirementIds([
+        { path: REQUIREMENT_PATH, content: REQUIREMENT },
+        { path: ".kb/requirements/REQ-old.md", content: retired },
+        { path: FACT_PATH, content: fact(true) },
+        { path: ".kb/requirements/REQ-deleted.md" },
+        { path: "src/channels.ts", content: "export {}" },
+      ]),
+    ).toStrictEqual(["REQ-channels"]);
+  });
+});
+
+describe("collectStagedDomainCoverageViolations", () => {
+  test("judges the requirements whose domain lives in a staged file", async () => {
+    const findings = await judge({ stagedPaths: ["src/channels.ts"] });
+    expect(findings.map((finding) => finding.rule)).toStrictEqual([
+      "domain-member-uncovered",
+    ]);
+    expect(findings[0]?.entityId).toBe("REQ-channels");
+    expect(findings[0]?.description).toContain(
+      "the code also has sms, which the fact does not name",
+    );
+  }, 120_000);
+
+  test("judges a staged requirement whatever else is staged", async () => {
+    const findings = await judge({ requirementIds: ["REQ-channels"] });
+    expect(findings).toHaveLength(1);
+  }, 120_000);
+
+  test("leaves alone a commit that touches neither the requirement nor the domain", async () => {
+    expect(await judge({ stagedPaths: ["README.md"] })).toStrictEqual([]);
+  }, 120_000);
+
+  test("judges a staged domain fact over the one the store holds", async () => {
+    // The staged fact drops domain_source: the store's copy is replaced, so
+    // nothing names a code-read domain any more.
+    expect(
+      await judge({
+        stagedEntities: [staged(fact(false), FACT_PATH)],
+        requirementIds: ["REQ-channels"],
+      }),
+    ).toStrictEqual([]);
+  }, 120_000);
+
+  test("judges nothing before schema 23, below the verification level, without a staged domain or without a store", async () => {
+    const touched = { stagedPaths: ["src/channels.ts"] };
+    expect(await judge({ ...touched, schemaVersion: 22 })).toStrictEqual([]);
+    expect(await judge({ ...touched, schemaVersion: undefined })).toStrictEqual(
+      [],
+    );
+    expect(await judge({ ...touched, level: "remember" })).toStrictEqual([]);
+    expect(
+      await judge({
+        ...touched,
+        stagedEntities: [staged(fact(false), FACT_PATH)],
+      }),
+    ).toStrictEqual([]);
+    expect(await judge({ ...touched, branch: "no-such-branch" })).toStrictEqual(
+      [],
+    );
+  }, 120_000);
+});

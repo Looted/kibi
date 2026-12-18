@@ -82,6 +82,10 @@ export interface FactFields {
   case_waiver?: string;
   /** The person who accepted the case waiver. */
   case_waiver_approved_by?: string;
+  /** The symbol whose export is the domain a set fact names the members of. */
+  domain_source?: string;
+  /** The field of the domain's records that names each member. */
+  domain_field?: string;
   predicate_name?: string;
   predicate_namespace?: string;
   predicate_arity?: number;

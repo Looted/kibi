@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/commands/migrate.ts",
   "symbol": "migrateCommand",
   "verdict": "keeps",
-  "note": "Adds the schema 21 note after the existing steps; the schema 13 gitignore and index handling is unchanged.",
+  "note": "A no-op 22 to 23 step and its note were added; the schema 13 gitignore and index handling is untouched.",
   "statementHash": "sha256:201c86e5ee4e66d300d6ecf7402f47dd6a2cf6eda6a2e9b0c36ce755586f792c",
-  "codeHash": "sha256:0388615475fcfe549d0ac5ebe615130d14c200c841a81a14c71e83b5bf6e7646",
-  "startLine": 992,
-  "endLine": 1742,
-  "recordedAt": "2026-12-08T18:03:21.284Z"
+  "codeHash": "sha256:ea17c45dec4e9d065d312e6f4529fd009dba81fccdd72bbd053799c55b9fad1c",
+  "startLine": 1042,
+  "endLine": 1803,
+  "codeLines": 735,
+  "recordedAt": "2026-12-18T16:32:12.673Z"
 }

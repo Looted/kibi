@@ -218,6 +218,60 @@ describe("knowledge consistency", () => {
     }
   });
 
+  test("a requirement that does not cover its domain blocks unless dry-run", async () => {
+    const spies = [
+      spyOn(resolver, "resolveReadBranchAttachment").mockImplementation(
+        () =>
+          ({
+            kbBranch: "kb-main",
+            gitBranch: "main",
+            migrationRequired: false,
+          }) as never,
+      ),
+      spyOn(detached, "refreshDetachedSnapshot").mockImplementation(
+        async () => undefined as never,
+      ),
+      spyOn(autoCompile, "ensureBranchStoreCompiled").mockImplementation(
+        async () => undefined as never,
+      ),
+    ];
+    try {
+      h.world.inventory = [md(), src("src/hosts.ts")];
+      const staged = {
+        entity: { id: "REQ-1", type: "req", source: REQ },
+        relationships: [],
+      };
+      h.world.entities = [staged] as never;
+      h.set("stagesKnowledge", () => true);
+      h.set("stagedRequirementIds", () => ["REQ-1"]);
+      h.set("readTreeManifest", () => ({ schemaVersion: 23 }));
+      h.set("collectStagedDomainCoverageViolations", async () => [
+        { rule: "domain-member-uncovered", entityId: "REQ-1" },
+      ]);
+      expect(await h.run({ kbPath: undefined })).toBe(1);
+      expect(h.calls.collectStagedDomainCoverageViolations?.[0]).toStrictEqual([
+        {
+          workspaceRoot: process.cwd(),
+          branch: "kb-main",
+          requirementIds: ["REQ-1"],
+          stagedPaths: [REQ, "src/hosts.ts"],
+          schemaVersion: 23,
+          stagedEntities: [staged],
+          level: "test",
+        },
+      ]);
+      expect(h.output()).toMatchObject({
+        violations: [{ rule: "domain-member-uncovered", entityId: "REQ-1" }],
+        messages: ["consistency blocking 1"],
+      });
+      expect(await h.run({ kbPath: undefined, dryRun: true })).toBe(0);
+      h.set("collectStagedDomainCoverageViolations", async () => []);
+      expect(await h.run({ kbPath: undefined })).toBe(0);
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
+  });
+
   test("a floor finding on a requirement the commit adds is reported, not refused; remember runs no floor", async () => {
     const spies = [
       spyOn(resolver, "resolveReadBranchAttachment").mockImplementation(
