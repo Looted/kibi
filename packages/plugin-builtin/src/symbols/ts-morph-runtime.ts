@@ -44,3 +44,15 @@ export function createSyntacticProject(): TsMorph.Project {
     compilerOptions: { noLib: true, noResolve: true, types: [] },
   });
 }
+
+/**
+ * A syntactic project for text a caller supplies, named by workspace path:
+ * nothing on disk is read, so a path the working tree now holds as a
+ * directory (a file the change replaced by one) is not read as the file.
+ */
+export function createTextProject(): TsMorph.Project {
+  return new (tsMorph().Project)({
+    useInMemoryFileSystem: true,
+    compilerOptions: { noLib: true, noResolve: true, types: [] },
+  });
+}

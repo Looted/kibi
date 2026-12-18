@@ -1,0 +1,14 @@
+{
+  "test_id": "TEST-awkward-dimensions-consumer",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "120000",
+      "./packages/cli/tests/consumer/awkward-dimensions.test.ts",
+      "./packages/cli/tests/decision-corpus.test.ts",
+      "./packages/plugin-builtin/tests/builtin.test.ts"
+    ]
+  ]
+}
