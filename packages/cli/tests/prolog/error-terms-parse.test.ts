@@ -101,6 +101,29 @@ describe("permission errors", () => {
       expect(term(context)).toStrictEqual(refused("load source f"));
   });
 
+  test("reads a context and a culprit with the whitespace around them dropped, and only a whole one", () => {
+    const term = (context: string) =>
+      parse(`error(permission_error(load,source,f),${context})`);
+    expect(term("  context(a/1,'msg')  ")).toStrictEqual(
+      refused("load source f (msg)"),
+    );
+    for (const context of [
+      "x_context(a/1,'msg')",
+      "context(a/1,'msg') trailing",
+      "context(a/1,abc')",
+    ])
+      expect(term(context)).toStrictEqual(refused("load source f"));
+    expect(term("context(a/1,'msg' x)")).toStrictEqual(
+      refused("load source f ('msg' x)"),
+    );
+    expect(parse("error(permission_error(load,source,f))")).toStrictEqual(
+      refused("load source f"),
+    );
+    expect(
+      parse("error(permission_error(open,source_sink, f ),c)"),
+    ).toStrictEqual(refused("open source_sink f"));
+  });
+
   test("names the refused operation, never a culprit that is not a plain atom", () => {
     expect(
       parse(
@@ -369,6 +392,45 @@ describe("fact contradiction errors", () => {
         { reason: "lte 2 vs gte 3", otherId: "REQ-B", requirementId: "REQ-A" },
       ],
       message: "Contradiction detected for fact FACT-1: listed",
+    });
+  });
+
+  test("lists every conflict of a list whose items are spaced, and only whole ones", () => {
+    const conflict = (a: string) => `conflict('${a}', 'REQ-B', "why")`;
+    expect(
+      parse(
+        `error(kb_fact_contradiction('F', [${conflict("REQ-A")} ,  ${conflict("REQ-C")}  , x${conflict("REQ-D")}, ${conflict("REQ-E")} junk]), 'm')`,
+      ),
+    ).toMatchObject({
+      conflicts: [
+        { requirementId: "REQ-A", otherId: "REQ-B", reason: "why" },
+        { requirementId: "REQ-C", otherId: "REQ-B", reason: "why" },
+      ],
+    });
+  });
+
+  test("a list needs both its brackets", () => {
+    const item = "conflict('REQ-A', 'REQ-B', \"why\")";
+    for (const list of [
+      `[${item}] x`,
+      `x [${item}]`,
+      `x${item}]`,
+      `x${item}x`,
+      item,
+    ])
+      expect(
+        parse(`error(kb_fact_contradiction('F', ${list}), 'm')`),
+      ).toMatchObject({ conflicts: [] });
+    expect(
+      parse(`error(kb_fact_contradiction('F',  [${item}] ), 'm')`),
+    ).toMatchObject({ conflicts: [{ requirementId: "REQ-A" }] });
+  });
+
+  test("a fact contradiction without arguments names no fact", () => {
+    expect(parse("error(kb_fact_contradiction(),c)")).toMatchObject({
+      code: "contradiction",
+      entityId: "",
+      conflicts: [],
     });
   });
 
