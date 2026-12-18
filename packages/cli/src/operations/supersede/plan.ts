@@ -28,7 +28,11 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { KbRejection } from "../../cli-errors.js";
-import { effectiveFirmness } from "../../decision-firmness.js";
+import {
+  MIN_WHY_CHANGED_WORDS,
+  effectiveFirmness,
+  wordCount,
+} from "../../decision-firmness.js";
 import { loadEntities } from "../../public/operations/discovery-entities.js";
 import { executeStatus } from "../../public/operations/discovery-executors.js";
 import type { OperationContext } from "../../public/operations/runtime-types.js";
@@ -42,6 +46,7 @@ import {
   carriedReason,
   droppedReasonNote,
   supersedeReasons,
+  whyTooShortRefusal,
 } from "../mutation/supersede-reason.js";
 import type { UpsertInput } from "../mutation/types.js";
 import { validatePlanSteps } from "../planning/apply-plan.js";
@@ -617,6 +622,13 @@ export async function buildSupersedePlan(
     prolog,
     workspaceRoot: root,
   });
+  if (wordCount(why) < MIN_WHY_CHANGED_WORDS)
+    throw whyTooShortRefusal({
+      replaced: from,
+      replacement: to,
+      why,
+      dropped: input.dropsReason !== undefined,
+    });
   const statementBody = `${input.statement.trim()}\n\n## Why this changed\n\n${why.trim()}\n`;
   let newRequirement: UpsertInput = {
     type: "req",

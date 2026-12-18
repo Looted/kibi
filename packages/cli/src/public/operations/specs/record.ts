@@ -38,7 +38,7 @@ export const recordSpec = {
       supersedes: {
         type: "array",
         items: { type: "string" },
-        description: "Replaced ids.",
+        description: "Ids it replaces and closes.",
       },
       dropsReason: {
         type: "string",
