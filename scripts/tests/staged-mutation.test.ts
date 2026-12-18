@@ -1,0 +1,718 @@
+import { describe, expect, test } from "bun:test";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import {
+  DEFAULT_TIMEOUT_SECONDS,
+  type Deps,
+  type Lane,
+  type RunOptions,
+  type RunResult,
+  formatSurvivors,
+  laneMutates,
+  loadLanes,
+  main,
+  mergeRanges,
+  mutateSpecs,
+  parseDiffHunks,
+  parseReport,
+  realDeps,
+  resolveScope,
+  runProcess,
+  stagedMutation,
+  strykerEnv,
+  timeoutSeconds,
+} from "../staged-mutation";
+
+const ROOT = join(import.meta.dir, "..", "..");
+
+/** Whether a process is alive; a zombie that nothing reaped is not. */
+function isRunning(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+  } catch {
+    return false;
+  }
+  try {
+    return !/^\d+ \(.*\) Z/.test(readFileSync(`/proc/${pid}/stat`, "utf8"));
+  } catch {
+    return true;
+  }
+}
+
+const MAIN: Lane = {
+  name: "main",
+  mutate: [
+    "packages/runtime/src/**/*.ts",
+    "!packages/runtime/src/index.ts",
+    "packages/cli/src/cli-input.ts",
+  ],
+  defaultTests: ["packages/runtime/tests/a.test.ts"],
+  modules: {
+    "packages/cli/src/cli-input.ts": {
+      ownerTests: ["packages/cli/tests/cli-input.test.ts"],
+      runTests: ["packages/cli/tests/cli-input.test.ts"],
+    },
+  },
+};
+const TREE: Lane = {
+  name: "treesitter",
+  mutate: ["packages/ts/src/references-c.ts"],
+  defaultTests: [
+    "packages/ts/tests/mutation-c.test.js",
+    "packages/ts/tests/x.test.js",
+  ],
+  modules: {
+    "packages/ts/src/references-c.ts": {
+      ownerTests: ["packages/ts/tests/mutation-c.test.js"],
+      runTests: [
+        "packages/ts/tests/mutation-c.test.js",
+        "packages/ts/tests/x.test.js",
+      ],
+    },
+  },
+};
+
+describe("diff hunks and ranges", () => {
+  test("reads the new side of each hunk and skips deletions", () => {
+    const diff = [
+      "@@ -1,2 +1,3 @@",
+      "@@ -10 +11 @@",
+      "@@ -20,3 +21,0 @@",
+      "@@ -30,0 +40,2 @@ function f() {",
+    ].join("\n");
+    expect(parseDiffHunks(diff)).toEqual([
+      { start: 1, end: 3 },
+      { start: 11, end: 11 },
+      { start: 40, end: 41 },
+    ]);
+    expect(parseDiffHunks("")).toEqual([]);
+  });
+
+  test("merges overlapping and touching ranges without mutating its input", () => {
+    const input = [
+      { start: 10, end: 12 },
+      { start: 1, end: 3 },
+      { start: 4, end: 5 },
+      { start: 11, end: 20 },
+      { start: 14, end: 15 },
+    ];
+    expect(mergeRanges(input)).toEqual([
+      { start: 1, end: 5 },
+      { start: 10, end: 20 },
+    ]);
+    expect(input[0]).toEqual({ start: 10, end: 12 });
+    expect(mergeRanges([])).toEqual([]);
+  });
+
+  test("formats Stryker line-range specs", () => {
+    expect(
+      mutateSpecs("a.ts", [
+        { start: 3, end: 4 },
+        { start: 9, end: 9 },
+      ]),
+    ).toEqual(["a.ts:3-4", "a.ts:9-9"]);
+  });
+});
+
+describe("lane scope", () => {
+  test("matches the lane globs and their exclusions", () => {
+    expect(laneMutates(MAIN, "packages/runtime/src/a/b.ts")).toBe(true);
+    expect(laneMutates(MAIN, "packages/runtime/src/index.ts")).toBe(false);
+    expect(laneMutates(MAIN, "packages/cli/src/cli-input.ts")).toBe(true);
+    expect(laneMutates(MAIN, "packages/cli/src/other.ts")).toBe(false);
+  });
+
+  test("scopes a source change to its changed lines and the lane tests", () => {
+    const scope = resolveScope(
+      [
+        "packages/runtime/src/a.ts",
+        "packages/cli/src/cli-input.ts",
+        "README.md",
+      ],
+      [MAIN, TREE],
+      (file) =>
+        file.endsWith("a.ts")
+          ? [
+              { start: 5, end: 6 },
+              { start: 7, end: 9 },
+            ]
+          : [{ start: 1, end: 1 }],
+    );
+    expect(scope.notes).toEqual([]);
+    expect(scope.lanes).toEqual([
+      {
+        lane: "main",
+        mutate: [
+          "packages/cli/src/cli-input.ts:1-1",
+          "packages/runtime/src/a.ts:5-9",
+        ],
+        tests: [
+          "packages/cli/tests/cli-input.test.ts",
+          "packages/runtime/tests/a.test.ts",
+        ],
+        modules: ["packages/cli/src/cli-input.ts", "packages/runtime/src/a.ts"],
+      },
+    ]);
+  });
+
+  test("a file with no changed lines is not in scope", () => {
+    const scope = resolveScope(["packages/runtime/src/a.ts"], [MAIN], () => []);
+    expect(scope).toEqual({ lanes: [], notes: [] });
+  });
+
+  test("a changed test of an explicit module mutates the whole module", () => {
+    const scope = resolveScope(
+      ["packages/cli/tests/cli-input.test.ts", "packages/cli/src/cli-input.ts"],
+      [MAIN],
+      () => [{ start: 3, end: 4 }],
+    );
+    expect(scope.lanes).toEqual([
+      {
+        lane: "main",
+        mutate: ["packages/cli/src/cli-input.ts"],
+        tests: ["packages/cli/tests/cli-input.test.ts"],
+        modules: ["packages/cli/src/cli-input.ts"],
+      },
+    ]);
+  });
+
+  test("a treesitter test mutates its reader but runs every lane test", () => {
+    const scope = resolveScope(
+      ["packages/ts/tests/mutation-c.test.js"],
+      [MAIN, TREE],
+      () => [],
+    );
+    expect(scope.lanes).toEqual([
+      {
+        lane: "treesitter",
+        mutate: ["packages/ts/src/references-c.ts"],
+        tests: [
+          "packages/ts/tests/mutation-c.test.js",
+          "packages/ts/tests/x.test.js",
+        ],
+        modules: ["packages/ts/src/references-c.ts"],
+      },
+    ]);
+  });
+
+  test("a changed test of a whole package is not expanded, and says so", () => {
+    const scope = resolveScope(
+      ["packages/runtime/tests/a.test.ts", "packages/ts/tests/x.test.js"],
+      [MAIN, TREE],
+      () => [],
+    );
+    expect(scope.lanes).toEqual([]);
+    expect(scope.notes).toHaveLength(2);
+    expect(scope.notes[0]).toContain("packages/runtime/tests/a.test.ts");
+    expect(scope.notes[0]).toContain("not expanded to the whole package");
+  });
+});
+
+describe("environment", () => {
+  test("reads the time cap, falling back to the default", () => {
+    expect(timeoutSeconds({})).toBe(DEFAULT_TIMEOUT_SECONDS);
+    expect(timeoutSeconds({ KIBI_STAGED_MUTATION_TIMEOUT: "30" })).toBe(30);
+    expect(timeoutSeconds({ KIBI_STAGED_MUTATION_TIMEOUT: "0" })).toBe(900);
+    expect(timeoutSeconds({ KIBI_STAGED_MUTATION_TIMEOUT: "-5" })).toBe(900);
+    expect(timeoutSeconds({ KIBI_STAGED_MUTATION_TIMEOUT: "soon" })).toBe(900);
+  });
+
+  test("passes the scope to the config and drops the shard selection", () => {
+    const env = strykerEnv(
+      { PATH: "/bin", MUTATION_SHARD: "2", MCP_MUTATION_SHARD: "3" },
+      {
+        lane: "mcp",
+        mutate: ["a.ts:1-2"],
+        tests: ["t.test.ts"],
+        modules: ["a.ts"],
+      },
+      ".stryker-tmp-x",
+    );
+    expect(env).toMatchObject({
+      PATH: "/bin",
+      MUTATION_SHARD: undefined,
+      MCP_MUTATION_SHARD: undefined,
+      KIBI_STAGED_MUTATION_LANE: "mcp",
+      KIBI_STAGED_MUTATION_MUTATE: '["a.ts:1-2"]',
+      KIBI_STAGED_MUTATION_TESTS: '["t.test.ts"]',
+      KIBI_STAGED_MUTATION_TEMP_DIR: ".stryker-tmp-x",
+    });
+  });
+});
+
+describe("report", () => {
+  const mutant = (
+    status: string,
+    line: number,
+    mutatorName = "M",
+    replacement?: string,
+  ) => ({ status, mutatorName, replacement, location: { start: { line } } });
+
+  test("collects survivors and uncovered mutants, in file and line order", () => {
+    const summary = parseReport(
+      JSON.stringify({
+        files: {
+          "b.ts": {
+            mutants: [mutant("Killed", 1), mutant("Survived", 9, "A", "x")],
+          },
+          "a.ts": {
+            mutants: [
+              mutant("NoCoverage", 4, "Z"),
+              mutant("Survived", 4, "B", "y"),
+              mutant("Timeout", 2),
+              mutant("Survived", 1, "B"),
+            ],
+          },
+        },
+      }),
+    );
+    expect(summary.total).toBe(6);
+    expect(
+      summary.survivors.map((m) => `${m.file}:${m.line}:${m.mutator}`),
+    ).toEqual(["a.ts:1:B", "a.ts:4:B", "a.ts:4:Z", "b.ts:9:A"]);
+    expect(summary.survivors[0]?.replacement).toBe("");
+  });
+
+  test("an empty report has no mutants", () => {
+    expect(parseReport("{}")).toEqual({ total: 0, survivors: [] });
+  });
+
+  test("formats each survivor and the hint", () => {
+    const lines = formatSurvivors([
+      {
+        file: "a.ts",
+        line: 3,
+        mutator: "M",
+        replacement: "a\n   b",
+        status: "Survived",
+      },
+      {
+        file: "a.ts",
+        line: 4,
+        mutator: "N",
+        replacement: "x".repeat(200),
+        status: "NoCoverage",
+      },
+    ]);
+    expect(lines[0]).toBe("  a.ts:3  M  -> a b");
+    expect(lines[1]).toContain("a.ts:4  N  (no test covers it) -> ");
+    expect(lines[1]?.endsWith("...")).toBe(true);
+    expect(lines[1]?.length).toBeLessThan(150);
+    expect(lines[2]).toContain("no test asserts the behaviour");
+  });
+});
+
+describe("runProcess", () => {
+  const base = {
+    cwd: ROOT,
+    env: { PATH: process.env.PATH },
+    timeoutMs: 10_000,
+  };
+
+  test("captures output and the exit code", async () => {
+    const result = await runProcess({
+      ...base,
+      command: "sh",
+      args: ["-c", "echo out; echo err >&2; exit 3"],
+    });
+    expect(result.code).toBe(3);
+    expect(result.timedOut).toBe(false);
+    expect(result.output).toContain("out");
+    expect(result.output).toContain("err");
+  });
+
+  test("kills the whole process group at the time cap", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "staged-mutation-"));
+    try {
+      const started = Date.now();
+      const result = await runProcess({
+        ...base,
+        timeoutMs: 200,
+        command: "sh",
+        args: ["-c", `sleep 30 & echo $! > ${dir}/pid; wait`],
+      });
+      expect(result.timedOut).toBe(true);
+      expect(Date.now() - started).toBeLessThan(10_000);
+      const pid = Number(readFileSync(join(dir, "pid"), "utf8"));
+      await Bun.sleep(100);
+      expect(isRunning(pid)).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("sends SIGKILL to a group that ignores SIGTERM", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "staged-mutation-"));
+    try {
+      const result = await runProcess({
+        ...base,
+        timeoutMs: 200,
+        killGraceMs: 100,
+        command: "sh",
+        args: [
+          "-c",
+          `trap '' TERM; (trap '' TERM; sleep 30) & echo $! > ${dir}/pid; while true; do sleep 1; done`,
+        ],
+      });
+      expect(result.timedOut).toBe(true);
+      const pid = Number(readFileSync(join(dir, "pid"), "utf8"));
+      await Bun.sleep(100);
+      expect(isRunning(pid)).toBe(false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("a group that is already gone is not an error", async () => {
+    const signals: string[] = [];
+    const result = await runProcess({
+      ...base,
+      timeoutMs: 50,
+      killGraceMs: 20,
+      kill: (pid, signal) => {
+        signals.push(signal);
+        process.kill(pid, signal);
+        throw new Error("ESRCH");
+      },
+      command: "sh",
+      args: ["-c", "sleep 30"],
+    });
+    expect(result.timedOut).toBe(true);
+    await Bun.sleep(60);
+    expect(signals[0]).toBe("SIGTERM");
+  });
+
+  test("reports a command that cannot start", async () => {
+    const result = await runProcess({
+      ...base,
+      command: "/nonexistent/stryker",
+      args: [],
+    });
+    expect(result.code).toBeNull();
+    expect(result.output).toContain("ENOENT");
+  });
+});
+
+describe("stagedMutation", () => {
+  const REPORT = JSON.stringify({
+    files: {
+      "packages/runtime/src/a.ts": {
+        mutants: [
+          {
+            status: "Killed",
+            mutatorName: "M",
+            location: { start: { line: 5 } },
+          },
+        ],
+      },
+    },
+  });
+
+  function harness(
+    options: {
+      env?: Record<string, string | undefined>;
+      staged?: string[];
+      report?: string | undefined;
+      result?: Partial<RunResult>;
+      lanes?: Lane[];
+    } = {},
+  ) {
+    const logs: string[] = [];
+    const runs: RunOptions[] = [];
+    const calls: string[] = [];
+    let clock = 1_000;
+    const deps: Deps = {
+      env: options.env ?? {},
+      root: "/repo",
+      git: (args) => {
+        calls.push(args.join(" "));
+        return args.includes("--cached")
+          ? `${(options.staged ?? []).join("\0")}\0`
+          : "@@ -4,0 +5,2 @@\n";
+      },
+      loadLanes: async () => options.lanes ?? [MAIN, TREE],
+      run: async (run) => {
+        runs.push(run);
+        clock += 2_000;
+        return { code: 0, timedOut: false, output: "", ...options.result };
+      },
+      readReport: () => ("report" in options ? options.report : REPORT),
+      clean: (dir) => calls.push(`clean ${dir}`),
+      removeSandbox: (dir) => calls.push(`remove ${dir}`),
+      now: () => clock,
+      log: (line) => logs.push(line),
+    };
+    return { deps, logs, runs, calls };
+  }
+
+  test("skips with a notice when opted out", async () => {
+    const h = harness({
+      env: { KIBI_STAGED_MUTATION: "0" },
+      staged: ["packages/runtime/src/a.ts"],
+    });
+    expect(await stagedMutation(h.deps)).toBe(0);
+    expect(h.logs).toEqual([
+      "staged mutation check skipped (KIBI_STAGED_MUTATION=0)",
+    ]);
+    expect(h.calls).toEqual([]);
+  });
+
+  test("exits quietly with nothing staged or nothing in scope", async () => {
+    const none = harness({ staged: [] });
+    expect(await stagedMutation(none.deps)).toBe(0);
+    expect(none.logs).toEqual([]);
+
+    const docs = harness({ staged: ["README.md"] });
+    expect(await stagedMutation(docs.deps)).toBe(0);
+    expect(docs.logs).toEqual([]);
+    expect(docs.runs).toEqual([]);
+  });
+
+  test("prints the whole-package test note and does not start Stryker", async () => {
+    const h = harness({ staged: ["packages/runtime/tests/a.test.ts"] });
+    expect(await stagedMutation(h.deps)).toBe(0);
+    expect(h.logs).toHaveLength(1);
+    expect(h.logs[0]).toContain("not expanded to the whole package");
+    expect(h.runs).toEqual([]);
+  });
+
+  test("runs one Stryker per lane and reports the summary", async () => {
+    const h = harness({
+      staged: ["packages/runtime/src/a.ts", "packages/ts/src/references-c.ts"],
+    });
+    expect(await stagedMutation(h.deps)).toBe(0);
+    expect(h.runs).toHaveLength(2);
+    expect(h.runs[0]).toMatchObject({
+      command: "/repo/node_modules/.bin/stryker",
+      args: ["run", "stryker.staged.conf.mjs"],
+      cwd: "/repo",
+    });
+    expect(h.runs[0]?.env.KIBI_STAGED_MUTATION_LANE).toBe("main");
+    expect(h.runs[0]?.env.KIBI_STAGED_MUTATION_MUTATE).toBe(
+      '["packages/runtime/src/a.ts:5-6"]',
+    );
+    expect(h.runs[1]?.env.KIBI_STAGED_MUTATION_LANE).toBe("treesitter");
+    expect(h.runs[0]?.env.KIBI_STAGED_MUTATION_TEMP_DIR).not.toBe(
+      h.runs[1]?.env.KIBI_STAGED_MUTATION_TEMP_DIR,
+    );
+    expect(h.calls.filter((c) => c.startsWith("remove"))).toHaveLength(2);
+    expect(h.logs.at(-1)).toMatch(
+      /^staged mutation: 2 module\(s\), 2 mutant\(s\), all killed \(\d+\.\d+s\)$/,
+    );
+  });
+
+  test("blocks on a surviving mutant and lists it", async () => {
+    const report = JSON.stringify({
+      files: {
+        "packages/runtime/src/a.ts": {
+          mutants: [
+            {
+              status: "Survived",
+              mutatorName: "EqualityOperator",
+              replacement: "a >= b",
+              location: { start: { line: 5 } },
+            },
+          ],
+        },
+      },
+    });
+    const h = harness({
+      staged: ["packages/runtime/src/a.ts"],
+      report,
+      result: { code: 1 },
+    });
+    expect(await stagedMutation(h.deps)).toBe(1);
+    const text = h.logs.join("\n");
+    expect(text).toContain("1 mutant(s) survived");
+    expect(text).toContain(
+      "packages/runtime/src/a.ts:5  EqualityOperator  -> a >= b",
+    );
+    expect(text).not.toContain("all killed");
+  });
+
+  test("fails closed when Stryker fails without a surviving mutant", async () => {
+    const h = harness({
+      staged: ["packages/runtime/src/a.ts"],
+      result: { code: 2, output: "boom" },
+    });
+    expect(await stagedMutation(h.deps)).toBe(1);
+    expect(h.logs.join("\n")).toContain("exited 2 with no surviving mutant");
+    expect(h.logs.join("\n")).toContain("boom");
+  });
+
+  test("fails closed when Stryker leaves no report", async () => {
+    const h = harness({
+      staged: ["packages/runtime/src/a.ts"],
+      report: undefined,
+      result: { code: 1, output: "dry run failed" },
+    });
+    expect(await stagedMutation(h.deps)).toBe(1);
+    expect(h.logs.join("\n")).toContain("failed without a report (exit 1)");
+    expect(h.logs.join("\n")).toContain("dry run failed");
+  });
+
+  test("fails closed at the time cap and names the modules", async () => {
+    const h = harness({
+      env: { KIBI_STAGED_MUTATION_TIMEOUT: "5" },
+      staged: ["packages/runtime/src/a.ts", "packages/ts/src/references-c.ts"],
+      result: { timedOut: true, code: null },
+    });
+    expect(await stagedMutation(h.deps)).toBe(1);
+    expect(h.runs).toHaveLength(1);
+    expect(h.runs[0]?.timeoutMs).toBe(5000);
+    const text = h.logs.join("\n");
+    expect(text).toContain("timed out after 5s");
+    expect(text).toContain("packages/runtime/src/a.ts");
+    expect(text).toContain("packages/ts/src/references-c.ts");
+    expect(text).toContain("KIBI_STAGED_MUTATION=0");
+  });
+
+  test("later lanes get what is left of the time cap", async () => {
+    const h = harness({
+      env: { KIBI_STAGED_MUTATION_TIMEOUT: "3" },
+      staged: ["packages/runtime/src/a.ts", "packages/ts/src/references-c.ts"],
+    });
+    await stagedMutation(h.deps);
+    expect(h.runs.map((r) => r.timeoutMs)).toEqual([3000, 1000]);
+  });
+
+  test("a spent budget times out without starting the next lane", async () => {
+    const h = harness({
+      env: { KIBI_STAGED_MUTATION_TIMEOUT: "1" },
+      staged: ["packages/runtime/src/a.ts", "packages/ts/src/references-c.ts"],
+    });
+    expect(await stagedMutation(h.deps)).toBe(1);
+    expect(h.runs).toHaveLength(1);
+    expect(h.logs.join("\n")).toContain("timed out after 1s");
+  });
+});
+
+describe("entry points", () => {
+  test("main fails closed when the check throws", async () => {
+    const logs: string[] = [];
+    const code = await main(ROOT, {
+      env: {},
+      root: ROOT,
+      git: () => {
+        throw new Error("no git");
+      },
+      loadLanes: async () => [],
+      run: async () => ({ code: 0, timedOut: false, output: "" }),
+      readReport: () => undefined,
+      clean: () => {},
+      removeSandbox: () => {},
+      now: () => 0,
+      log: (line) => logs.push(line),
+    });
+    expect(code).toBe(1);
+    expect(logs[0]).toContain("failed to run");
+    expect(logs[0]).toContain("no git");
+  });
+
+  test("main returns the check's own result", async () => {
+    const code = await main(ROOT, {
+      env: { KIBI_STAGED_MUTATION: "0" },
+      root: ROOT,
+      git: () => "",
+      loadLanes: async () => [],
+      run: async () => ({ code: 0, timedOut: false, output: "" }),
+      readReport: () => undefined,
+      clean: () => {},
+      removeSandbox: () => {},
+      now: () => 0,
+      log: () => {},
+    });
+    expect(code).toBe(0);
+  });
+
+  test("the real lanes follow the Stryker configs", async () => {
+    const lanes = await loadLanes(ROOT);
+    expect(lanes.map((lane) => lane.name)).toEqual([
+      "main",
+      "mcp",
+      "editors",
+      "treesitter",
+    ]);
+    const [main, mcp, editors, treesitter] = lanes as [Lane, Lane, Lane, Lane];
+
+    expect(laneMutates(main, "packages/cli/src/cli-input.ts")).toBe(true);
+    expect(laneMutates(main, "packages/swipl/index.js")).toBe(true);
+    expect(laneMutates(main, "packages/runtime/src/index.ts")).toBe(false);
+    expect(laneMutates(main, "packages/cli/src/diagnostics-other.ts")).toBe(
+      false,
+    );
+    expect(main.modules["packages/cli/src/cli-input.ts"]?.runTests).toEqual([
+      "packages/cli/tests/cli-input.test.ts",
+    ]);
+    expect(main.defaultTests).toContain(
+      "packages/agent-core/tests/agent-core.test.ts",
+    );
+    expect(main.defaultTests).not.toContain(
+      "packages/claude/tests/distribution.test.ts",
+    );
+
+    expect(laneMutates(mcp, "packages/mcp/src/server/tools.ts")).toBe(true);
+    expect(laneMutates(mcp, "packages/mcp/src/types/x.d.ts")).toBe(false);
+    expect(
+      mcp.defaultTests.every((t) => t.startsWith("packages/mcp/tests/")),
+    ).toBe(true);
+    expect(laneMutates(editors, "packages/vscode/src/extension.ts")).toBe(true);
+    expect(editors.defaultTests.length).toBeGreaterThan(0);
+
+    const php =
+      treesitter.modules["packages/plugin-treesitter/src/references-php.ts"];
+    expect(php?.ownerTests).toEqual([
+      "packages/plugin-treesitter/tests/mutation-php.test.js",
+    ]);
+    expect(php?.runTests).toEqual(treesitter.defaultTests);
+    expect(
+      treesitter.modules[
+        "packages/plugin-treesitter/src/preprocessor-idioms.ts"
+      ]?.ownerTests,
+    ).toEqual(["packages/plugin-treesitter/tests/preprocessor-idioms.test.js"]);
+    expect(
+      treesitter.modules["packages/plugin-treesitter/src/reference-nodes.ts"]
+        ?.ownerTests,
+    ).toEqual([]);
+  });
+
+  test("realDeps reads git and reports from the repository", () => {
+    const deps = realDeps(ROOT);
+    expect(deps.root).toBe(ROOT);
+    expect(deps.git(["rev-parse", "--is-inside-work-tree"]).trim()).toBe(
+      "true",
+    );
+    expect(() => deps.git(["no-such-subcommand"])).toThrow("failed");
+    expect(deps.now()).toBeGreaterThan(0);
+    expect(typeof deps.run).toBe("function");
+  });
+
+  test("realDeps prepares and removes the sandbox and report", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "staged-mutation-root-"));
+    try {
+      const deps = realDeps(dir);
+      expect(deps.readReport()).toBeUndefined();
+      deps.clean(".stryker-tmp-staged-t");
+      await Bun.write(join(dir, "reports/mutation/staged/mutation.json"), "{}");
+      await Bun.write(join(dir, ".stryker-tmp-staged-t/x"), "1");
+      expect(deps.readReport()).toBe("{}");
+      deps.removeSandbox(".stryker-tmp-staged-t");
+      expect(existsSync(join(dir, ".stryker-tmp-staged-t"))).toBe(false);
+      deps.clean(".stryker-tmp-staged-t");
+      expect(deps.readReport()).toBeUndefined();
+      const lines: string[] = [];
+      const spy = console.log;
+      console.log = (line: string) => lines.push(line);
+      try {
+        deps.log("hello");
+      } finally {
+        console.log = spy;
+      }
+      expect(lines).toEqual(["hello"]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

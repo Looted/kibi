@@ -587,3 +587,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5c598ba5b3a0
+  - type: implements
+    from: SYM-staged-mutation-format-survivors
+    to: REQ-pre-commit-mutation-check-mutate-only
+    created_at: 2026-12-18T15:40:31.789Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-662aa28f1d4c
+  - type: covered_by
+    from: SYM-staged-mutation-format-survivors
+    to: TEST-ci-staged-mutation
+    created_at: 2026-12-18T15:40:31.819Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6ed77203e108

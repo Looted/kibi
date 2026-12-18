@@ -503,3 +503,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-20a187c93733
+  - type: implements
+    from: SYM-staged-mutation-real-deps
+    to: REQ-pre-commit-mutation-check-mutate-only
+    created_at: 2026-12-18T15:40:42.917Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-03ec7ff3dfed
+  - type: covered_by
+    from: SYM-staged-mutation-real-deps
+    to: TEST-ci-staged-mutation
+    created_at: 2026-12-18T15:40:42.944Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a6fc732fe0e1

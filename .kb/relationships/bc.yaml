@@ -454,3 +454,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-63ab6f55ea58
+  - type: implements
+    from: SYM-staged-mutation-staged-mutation
+    to: REQ-pre-commit-mutation-check-mutate-only
+    created_at: 2026-12-18T15:37:58.707Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-24c3a86287a9
+  - type: covered_by
+    from: SYM-staged-mutation-staged-mutation
+    to: TEST-ci-staged-mutation
+    created_at: 2026-12-18T15:37:58.726Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3084ad1135a0

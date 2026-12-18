@@ -59158,3 +59158,246 @@ symbols:
         target: TEST-awkward-dimensions-consumer
       - type: executable_for
         target: TEST-workspace-path-spellings
+  - id: SYM-staged-mutation-staged-mutation
+    title: stagedMutation
+    sourceFile: scripts/staged-mutation.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:37:57.378Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: implements
+        target: REQ-pre-commit-mutation-check-mutate-only
+  - id: SYM-staged-mutation-resolve-scope
+    title: resolveScope
+    sourceFile: scripts/staged-mutation.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:37:59.380Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: implements
+        target: REQ-pre-commit-mutation-check-mutate-only
+  - id: SYM-staged-mutation-parse-diff-hunks
+    title: parseDiffHunks
+    sourceFile: scripts/staged-mutation.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:38:00.961Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: implements
+        target: REQ-pre-commit-mutation-check-mutate-only
+  - id: SYM-staged-mutation-merge-ranges
+    title: mergeRanges
+    status: active
+    sourceFile: scripts/staged-mutation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:09.397Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: implements
+        target: REQ-pre-commit-mutation-check-mutate-only
+  - id: SYM-staged-mutation-mutate-specs
+    title: mutateSpecs
+    status: active
+    sourceFile: scripts/staged-mutation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:12.895Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: implements
+        target: REQ-pre-commit-mutation-check-mutate-only
+  - id: SYM-staged-mutation-lane-mutates
+    title: laneMutates
+    status: active
+    sourceFile: scripts/staged-mutation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:16.408Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: implements
+        target: REQ-pre-commit-mutation-check-mutate-only
+  - id: SYM-staged-mutation-timeout-seconds
+    title: timeoutSeconds
+    status: active
+    sourceFile: scripts/staged-mutation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:20.088Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: implements
+        target: REQ-pre-commit-mutation-check-mutate-only
+  - id: SYM-staged-mutation-stryker-env
+    title: strykerEnv
+    status: active
+    sourceFile: scripts/staged-mutation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:23.558Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: implements
+        target: REQ-pre-commit-mutation-check-mutate-only
+  - id: SYM-staged-mutation-parse-report
+    title: parseReport
+    status: active
+    sourceFile: scripts/staged-mutation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:27.053Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: implements
+        target: REQ-pre-commit-mutation-check-mutate-only
+  - id: SYM-staged-mutation-format-survivors
+    title: formatSurvivors
+    status: active
+    sourceFile: scripts/staged-mutation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:30.639Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: implements
+        target: REQ-pre-commit-mutation-check-mutate-only
+  - id: SYM-staged-mutation-run-process
+    title: runProcess
+    status: active
+    sourceFile: scripts/staged-mutation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:34.271Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: implements
+        target: REQ-pre-commit-mutation-check-mutate-only
+  - id: SYM-staged-mutation-load-lanes
+    title: loadLanes
+    status: active
+    sourceFile: scripts/staged-mutation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:38.082Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: implements
+        target: REQ-pre-commit-mutation-check-mutate-only
+  - id: SYM-staged-mutation-real-deps
+    title: realDeps
+    status: active
+    sourceFile: scripts/staged-mutation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:41.739Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: implements
+        target: REQ-pre-commit-mutation-check-mutate-only
+  - id: SYM-staged-mutation-main
+    title: main
+    status: active
+    sourceFile: scripts/staged-mutation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:45.392Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: implements
+        target: REQ-pre-commit-mutation-check-mutate-only
+  - id: SYM-staged-mutation-staged-config
+    title: stagedConfig
+    status: active
+    sourceFile: stryker.staged.conf.mjs
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:48.903Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: implements
+        target: REQ-pre-commit-mutation-check-mutate-only
+  - id: SYM-test-staged-mutation
+    title: Staged mutation check suite
+    status: active
+    sourceFile: scripts/tests/staged-mutation.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:55.784Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-staged-mutation
+  - id: SYM-test-staged-mutation-config
+    title: Staged mutation Stryker config suite
+    status: active
+    sourceFile: scripts/tests/staged-mutation-config.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:59.274Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-staged-mutation
+  - id: SYM-stryker-staged-conf-staged-lane-configs
+    title: STAGED_LANE_CONFIGS
+    status: active
+    sourceFile: stryker.staged.conf.mjs
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:41:33.900Z
+  - id: SYM-stryker-staged-conf-staged-report-dir
+    title: STAGED_REPORT_DIR
+    status: active
+    sourceFile: stryker.staged.conf.mjs
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:41:37.403Z
+  - id: SYM-stryker-staged-conf-staged-ignore-patterns
+    title: STAGED_IGNORE_PATTERNS
+    status: active
+    sourceFile: stryker.staged.conf.mjs
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:41:40.847Z
