@@ -580,3 +580,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d479679fb52c
+  - type: covered_by
+    from: SYM-projection-cache-projection-cache-location
+    to: TEST-staged-projection-cache
+    created_at: 2026-12-18T17:41:32.435Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-57846d6e800d
+  - type: implements
+    from: SYM-projection-cache-projection-cache-location
+    to: REQ-staged-gate-project-non-symbol-knowledge
+    created_at: 2026-12-18T17:53:21.891Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ed74431cdbe5

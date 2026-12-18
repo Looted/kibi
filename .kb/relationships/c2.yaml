@@ -458,3 +458,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-faa41b59cec5
+  - type: assumes
+    from: SCEN-NEG-staged-gate-project-non-symbol-knowledge-INVALID
+    to: FACT-NEG-staged-gate-project-non-symbol-knowledge-INVALID
+    created_at: 2026-12-18T16:59:14.145Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c7175b9b1d3d

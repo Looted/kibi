@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "After merging develop the staged check still validates, exits non-zero on a violation and prints it; this branch only adds the blocking decision_unapproved finding next to develop's gates.",
+  "note": "After merging develop the staged check still validates, exits non-zero on a violation and prints it; this branch only adds the blocking decision_unapproved finding next to develop gates.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:9604bc89c244bb3a2337ddd63f696497a6fc0bb9819c58154a30fe94170ca14e",
-  "startLine": 966,
-  "endLine": 2171,
-  "codeLines": 1126,
-  "recordedAt": "2026-12-18T21:36:36.610Z"
+  "codeHash": "sha256:2231b86ebe71d77e6e89d59045be01948249887a57676080d03a4e25c83bb820",
+  "startLine": 983,
+  "endLine": 2193,
+  "codeLines": 1131,
+  "recordedAt": "2026-12-18T22:13:11.359Z"
 }

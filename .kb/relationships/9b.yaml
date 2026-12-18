@@ -440,3 +440,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b0da01e9e615
+  - type: assumes
+    from: SCEN-staged-gate-project-non-symbol-knowledge
+    to: FACT-staged-gate-project-non-symbol-knowledge
+    created_at: 2026-12-18T16:59:12.803Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-128453c3336f
