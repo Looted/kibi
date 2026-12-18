@@ -397,6 +397,23 @@ function uncompiledSearchNotice(
 const COMPACT_STALE_REASON_LIMIT = 10;
 const COMPACT_STALE_ENTITY_LIMIT = 10;
 
+/** The sync state and stale reasons of a Prolog freshness answer, if it is one. */
+function readFreshnessPayload(
+  value: unknown,
+): { syncState: string; staleReasons: Record<string, unknown>[] } | undefined {
+  const payload = value as
+    | { syncState?: unknown; staleReasons?: unknown }
+    | null
+    | undefined;
+  if (typeof payload?.syncState !== "string") return undefined;
+  return {
+    syncState: payload.syncState,
+    staleReasons: Array.isArray(payload.staleReasons)
+      ? (payload.staleReasons as Record<string, unknown>[])
+      : [],
+  };
+}
+
 type QueryFreshnessResult =
   | { readonly state: "fresh" }
   | {
@@ -452,7 +469,10 @@ function normalizeFilterPath(
   workspaceRoot: string,
   rawFilter: string,
 ): string | null {
-  const withoutFragment = (rawFilter.split("#", 1)[0] ?? "").trim();
+  const hash = rawFilter.indexOf("#");
+  const withoutFragment = (
+    hash < 0 ? rawFilter : rawFilter.slice(0, hash)
+  ).trim();
   if (withoutFragment === "") return null;
   const rel = path
     .relative(workspaceRoot, path.resolve(workspaceRoot, withoutFragment))
@@ -485,7 +505,6 @@ function isRelevantQueryStaleReason(
   if (typeof reason.path !== "string") return true;
   const posix = reason.path.replaceAll("\\", "/").replace(/^\.\//, "");
   if (posix === KB_ROOT || posix.startsWith(`${KB_ROOT}/`)) return true;
-  if (sourceFilterPaths.length === 0) return false;
   return sourceFilterPaths.some((candidate) =>
     sourcePathsOverlap(workspaceRoot, candidate, posix),
   );
@@ -559,18 +578,21 @@ function quarantineSearchNote(
   return `${ids.join(", ")} ${ids.length === 1 ? "comes" : "come"} from ${source}, a quarantined source: it is not compiled as written, so it may be missing from the governing answer or differ from the compiled KB.${remediation === "" ? "" : ` ${remediation}`}`;
 }
 
+// Stryker disable next-line ObjectLiteral: rationale: every reader takes `state ?? "unknown"`, so an object without a state means the same
+const UNKNOWN_FRESHNESS: QueryFreshnessResult = { state: "unknown" };
+
 async function inspectQueryFreshness(
   context: OperationContext,
   prolog: PrologPort,
   options: { readonly sourceFilterPaths: readonly string[] },
 ): Promise<QueryFreshnessResult> {
   const attachment = context.branchAttachment;
-  if (attachment === undefined) return { state: "unknown" };
+  if (attachment === undefined) return UNKNOWN_FRESHNESS;
   const store = inspectBranchStore(context.workspaceRoot, attachment.kbBranch);
-  if (store.state === "missing") return { state: "unknown" };
+  if (store.state === "missing") return UNKNOWN_FRESHNESS;
   if (store.state !== "healthy") {
     const storeReason = branchStoreReason(store);
-    if (storeReason === null) return { state: "unknown" };
+    if (storeReason === null) return UNKNOWN_FRESHNESS;
     return {
       state: "stale",
       meta: buildCompactStaleMeta([storeReason]),
@@ -579,9 +601,6 @@ async function inspectQueryFreshness(
     };
   }
 
-  let prologReasons: Record<string, unknown>[] = [];
-  let prologSyncState: string | undefined;
-  let prologUnavailable = false;
   const normalizedScopePaths = [
     ...new Set(
       options.sourceFilterPaths
@@ -590,9 +609,9 @@ async function inspectQueryFreshness(
     ),
   ];
   const scopeAtoms = normalizedScopePaths.map(toPrologAtom).join(",");
-  let statusPayload: Record<string, unknown> | undefined;
+  let statusPayload: unknown;
   try {
-    statusPayload = await runOperationJsonQuery<Record<string, unknown>>(
+    statusPayload = await runOperationJsonQuery<unknown>(
       prolog,
       "status.pl",
       `status:kb_query_freshness_json([${scopeAtoms}], JsonString)`,
@@ -600,11 +619,9 @@ async function inspectQueryFreshness(
       context.signal,
     );
   } catch {
-    if (context.signal?.aborted) {
-      prologUnavailable = true;
-    } else {
+    if (!context.signal?.aborted) {
       try {
-        statusPayload = await runOperationJsonQuery<Record<string, unknown>>(
+        statusPayload = await runOperationJsonQuery<unknown>(
           prolog,
           "status.pl",
           "status:kb_status_json(JsonString)",
@@ -612,23 +629,12 @@ async function inspectQueryFreshness(
           context.signal,
         );
       } catch {
-        prologUnavailable = true;
+        // No answer from Prolog: freshness rests on the local evidence alone.
       }
     }
   }
-  if (
-    statusPayload !== undefined &&
-    statusPayload !== null &&
-    typeof statusPayload === "object" &&
-    typeof statusPayload.syncState === "string"
-  ) {
-    prologSyncState = statusPayload.syncState;
-    prologReasons = Array.isArray(statusPayload.staleReasons)
-      ? (statusPayload.staleReasons as Record<string, unknown>[])
-      : [];
-  } else if (!prologUnavailable) {
-    prologUnavailable = true;
-  }
+  const prologStatus = readFreshnessPayload(statusPayload);
+  const prologReasons = prologStatus?.staleReasons ?? [];
 
   // Filter to query-relevant paths before content hashing so unrequested
   // production code edits do not trigger disk reads even on the fallback path.
@@ -660,9 +666,7 @@ async function inspectQueryFreshness(
     ),
   );
   if (relevantReasons.length > 0) {
-    const paths = relevantReasons.flatMap((reason) =>
-      typeof reason.path === "string" ? [reason.path] : [],
-    );
+    const paths = relevantReasons.map((reason) => String(reason.path ?? ""));
     return {
       state: "stale",
       meta: buildCompactStaleMeta(relevantReasons),
@@ -672,27 +676,19 @@ async function inspectQueryFreshness(
         relevantReasons.map((reason) => reason.code),
       ),
       staleReasonCount: relevantReasons.length,
-      untracked: relevantReasons.flatMap((reason) =>
-        reason.code === UNTRACKED_REASON_CODE && typeof reason.path === "string"
-          ? [reason.path]
-          : [],
-      ),
-      quarantined: relevantReasons.flatMap((reason) =>
-        typeof reason.code === "string" &&
-        QUARANTINE_REASON_CODES.has(reason.code) &&
-        typeof reason.path === "string"
-          ? [
-              {
-                path: reason.path,
-                remediation: String(reason.remediation ?? ""),
-              },
-            ]
-          : [],
-      ),
+      untracked: relevantReasons
+        .filter((reason) => reason.code === UNTRACKED_REASON_CODE)
+        .map((reason) => String(reason.path)),
+      quarantined: relevantReasons
+        .filter((reason) => QUARANTINE_REASON_CODES.has(String(reason.code)))
+        .map((reason) => ({
+          path: String(reason.path),
+          remediation: String(reason.remediation ?? ""),
+        })),
     };
   }
-  if (prologUnavailable || prologSyncState === "unknown") {
-    return { state: "unknown" };
+  if (prologStatus === undefined || prologStatus.syncState === "unknown") {
+    return UNKNOWN_FRESHNESS;
   }
   return { state: "fresh" };
 }

@@ -44,6 +44,7 @@ type World = {
   untracked?: Row[];
   missing?: Row[];
   aborted?: boolean;
+  noSignal?: boolean;
   noReason?: boolean;
 };
 
@@ -59,11 +60,11 @@ function install(world: World) {
   );
   if (world.noReason)
     spy(branchStore, "branchStoreReason").mockReturnValue(null);
-  const calls: { goal: string; label: string }[] = [];
+  const calls: { file: string; goal: string; label: string }[] = [];
   const queue = [...(world.payloads ?? [world.payload])];
   spy(prologJson, "runOperationJsonQuery").mockImplementation(
-    async (_port: unknown, _file: string, goal: string, label: string) => {
-      calls.push({ goal, label });
+    async (_port: unknown, file: string, goal: string, label: string) => {
+      calls.push({ file, goal, label });
       const next = queue.length > 1 ? queue.shift() : queue[0];
       if (next instanceof Error) throw next;
       return next;
@@ -113,7 +114,7 @@ function install(world: World) {
     context: (prolog: Loose = PROLOG) =>
       ({
         workspaceRoot: "/ws",
-        signal: controller.signal,
+        signal: world.noSignal ? undefined : controller.signal,
         clock: () => new Date(0),
         prolog,
         branchAttachment: { gitBranch: "main", kbBranch: "kb-main" },
@@ -188,6 +189,7 @@ describe("query freshness of the compiled store", () => {
     );
     expect(run.calls).toEqual([
       {
+        file: "status.pl",
         goal: "status:kb_query_freshness_json(['docs/a.md'], JsonString)",
         label: "Query freshness",
       },
@@ -220,10 +222,12 @@ describe("query freshness of the compiled store", () => {
     });
     expect(fallback.calls).toEqual([
       {
+        file: "status.pl",
         goal: "status:kb_query_freshness_json([], JsonString)",
         label: "Query freshness",
       },
       {
+        file: "status.pl",
         goal: "status:kb_status_json(JsonString)",
         label: "Status execution",
       },
@@ -237,6 +241,36 @@ describe("query freshness of the compiled store", () => {
     expect(both.data.meta.staleReasonCount).toBe(1);
     const aborted = await ask({ payloads: [new Error("gone")], aborted: true });
     expect(aborted.calls).toHaveLength(1);
+    const unsigned = await ask({
+      payloads: [new Error("no goal"), FRESH],
+      noSignal: true,
+    });
+    expect(unsigned.calls).toHaveLength(2);
+  });
+
+  test("a filter list keeps a reason when any one filter overlaps it", async () => {
+    const reasons = [{ code: "indexed_source_newer", path: "b/x.md" }];
+    const run = await ask(
+      { payload: { syncState: "stale", staleReasons: reasons } },
+      { sourceFile: "a/y.md" },
+    );
+    expect(run.confirm.mock.calls[0]?.[2]).toEqual([]);
+    const dotted = [{ code: "indexed_source_newer", path: "a./b.md" }];
+    const kept = await ask(
+      { payload: { syncState: "stale", staleReasons: dotted } },
+      { sourceFile: "a./b.md" },
+    );
+    expect(kept.confirm.mock.calls[0]?.[2]).toEqual(dotted);
+  });
+
+  test("a note names no path for a reason without one", async () => {
+    const run = await ask({
+      payload: FRESH,
+      compiler: { code: "compiler_changed" },
+    });
+    expect(run.text).toBe(
+      `${FOUND} Note: KB store is stale (1 uncompiled change). Run \`kibi sync\` before relying on these results.`,
+    );
   });
 
   test("a payload without a sync state leaves freshness unknown", async () => {
@@ -496,6 +530,7 @@ type Decide = {
   present?: string | null;
   supersededBy?: Record<string, string>;
   input?: Row;
+  detached?: boolean;
 };
 
 /** Run kb_search over decisions against a canned store and evidence. */
@@ -538,7 +573,9 @@ async function decide(world: World, options: Decide = {}) {
   };
   const result = await executeSearch(
     { query: "q", ...options.input } as never,
-    stubs.context(prolog),
+    options.detached
+      ? { ...stubs.context(prolog), branchAttachment: undefined }
+      : stubs.context(prolog),
   );
   return {
     ...stubs,
@@ -561,6 +598,47 @@ describe("decision search freshness", () => {
       "findall(Id, (member(Id, ['REQ-1']), kb_entity(Id, _, _)), Present)",
     ]);
     expect(run.text).not.toContain("stale");
+  });
+
+  test("an unattached or unreadable store leaves the search unknown", async () => {
+    const stubs = install({ payload: FRESH });
+    spy(decisionSearch, "searchDecisions").mockResolvedValue({
+      cards: [],
+      retrieval: {
+        cards: [],
+        ranking: [],
+        otherScopes: { count: 0, ids: [] },
+        uncoveredTerms: [],
+        coverage: 0,
+      },
+      meaning: [],
+      fused: false,
+      seeds: [],
+      weak: true,
+      decisionCount: 5,
+    });
+    const answer = spy(answers, "buildSearchAnswer").mockResolvedValue({
+      governing: [],
+      ungoverned: [],
+    });
+    const result = await executeSearch({ query: "q" } as never, {
+      ...stubs.context(),
+      branchAttachment: undefined,
+    });
+    expect(result.structuredContent as Loose).toMatchObject({ branch: null });
+    expect(stubs.calls).toEqual([]);
+    expect(answer).not.toHaveBeenCalled();
+    for (const world of [
+      { store: { state: "missing", path: STORE } },
+      { store: { state: "corrupt", path: STORE }, noReason: true },
+    ]) {
+      const run = await decide(world);
+      expect(run.options.syncState).toBe("unknown");
+      expect(run.calls).toEqual([]);
+    }
+    const detached = await decide({ payload: FRESH }, { detached: true });
+    expect(detached.options.syncState).toBe("unknown");
+    expect(detached.calls).toEqual([]);
   });
 
   test("a store that cannot be read leaves the search unknown", async () => {
@@ -732,6 +810,31 @@ describe("decision search freshness", () => {
       "untracked_authored_source@docs/u.md",
       "unindexed_corpus_entity@docs/v.md",
     ]);
+    expect(run.data.notes).toBeUndefined();
+  });
+
+  test("only an untracked or quarantined source with a path holds back a card", async () => {
+    const run = await decide(
+      {
+        payload: FRESH,
+        untracked: [
+          { code: "untracked_authored_source", path: "u.md" },
+          { code: "untracked_authored_source" },
+        ],
+        missing: [{ code: "cached_source_missing", path: "m.md" }],
+        quarantine: [{ code: "source_quarantined" }],
+      },
+      {
+        ids: ["REQ-u", "REQ-m", "REQ-n"],
+        sources: { "REQ-u": "u.md", "REQ-m": "m.md" },
+        present: "[]",
+      },
+    );
+    expect(
+      run.data.meta.staleReasons.flatMap((r: Row) =>
+        r.code === "unindexed_corpus_entity" ? [r.entityIds[0]] : [],
+      ),
+    ).toEqual(["REQ-m", "REQ-n"]);
     expect(run.data.notes).toBeUndefined();
   });
 
