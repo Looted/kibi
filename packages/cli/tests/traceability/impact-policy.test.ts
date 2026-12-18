@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { KbRejection } from "../../src/cli-errors.js";
 import type { GitChangeSnapshot } from "../../src/traceability/git-change-snapshot.js";
 import {
   approvedPartialClass,
@@ -163,9 +164,19 @@ describe("loadBaseImpactPolicy", () => {
       row("160000", "commit"),
       row("100644", "tree"),
     ]) {
-      expect(() =>
-        loadBaseImpactPolicy(snapshot(listing, policyBytes)),
-      ).toThrow(new Error(message));
+      let refusal: unknown;
+      try {
+        loadBaseImpactPolicy(snapshot(listing, policyBytes));
+      } catch (error) {
+        refusal = error;
+      }
+      // A refusal of the workspace state: coded, so it is never retried as is.
+      expect(refusal).toBeInstanceOf(KbRejection);
+      expect((refusal as KbRejection).code).toBe("IMPACT_POLICY_MISSING");
+      expect((refusal as KbRejection).message).toStartWith(message);
+      expect((refusal as KbRejection).message).toContain(
+        "commit .kibi/impact-policy.json",
+      );
     }
   });
 
