@@ -133,7 +133,7 @@ function isMutationEffect(effects: readonly string[]): boolean {
 function withAgentVisibleText(
   content: readonly { type: string; text?: string; [key: string]: unknown }[],
   data: unknown,
-  omitSummary = false,
+  omitSummary: boolean,
 ): { type: string; text?: string; [key: string]: unknown }[] {
   const nonTextParts = content.filter((part) => part.type !== "text");
   const payload = JSON.stringify(data);
