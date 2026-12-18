@@ -26,6 +26,7 @@ describe("rule layers", () => {
 
   test("the verification layer holds the rules that ask for tests or proof", () => {
     expect([...getLayerRules("verification")].sort()).toEqual([
+      "domain-member-uncovered",
       "evidence-floor",
       "must-positive-scenario",
       "must-priority-coverage",
