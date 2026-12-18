@@ -424,6 +424,7 @@
       "name": "kibi-vscode",
       "version": "1.2.1",
       "dependencies": {
+        "@getkibi/agent-core": "^0.18.0",
         "@getkibi/cli": "^2.47.0",
         "js-yaml": "^4.1.0",
       },

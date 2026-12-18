@@ -15,6 +15,7 @@
  * You should have received a copy of the GNU Affero General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
+import { newerKbSchemaRefusal } from "@getkibi/agent-core/kb-schema";
 import * as vscode from "vscode";
 import {
   getWorkspaceFolderUri,
@@ -43,6 +44,15 @@ function initializeWorkspaceFeatures(
   output: vscode.OutputChannel,
   workspaceRoot: string,
 ): void {
+  // A KB a newer Kibi wrote would be misread by this build: show the upgrade
+  // message and register nothing that reads it (tree, lenses, MCP server).
+  const refusal = newerKbSchemaRefusal(workspaceRoot);
+  if (refusal !== null) {
+    output.appendLine(refusal.message);
+    void vscode.window.showWarningMessage(refusal.message);
+    return;
+  }
+
   // Idempotency: ensure features are initialized exactly once
   if (workspaceFeaturesInitialized) {
     output.appendLine(

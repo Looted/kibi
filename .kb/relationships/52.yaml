@@ -734,3 +734,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b3ce6e8e7e56
+  - type: verified_by
+    from: SCEN-kibi-hooks-newer-kb-schema-notice
+    to: TEST-e2e-kb-schema-newer-hook-notice
+    created_at: 2026-12-18T12:54:00.487Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9b8f5a4c29e4
+  - type: assumes
+    from: SCEN-kibi-hooks-newer-kb-schema-notice
+    to: FACT-PROP-kibi-hooks-newer-kb-schema-notice
+    created_at: 2026-12-18T12:54:00.526Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8114c7d739a4

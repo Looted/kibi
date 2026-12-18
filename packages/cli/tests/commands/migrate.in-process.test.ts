@@ -220,7 +220,9 @@ status: open
     restores.push(io.restore);
     const future = await migrateCommand({ yes: true, workspaceRoot: cwd });
     expect(future.exitCode).toBe(1);
-    expect(io.errorText()).toContain("Unsupported schemaVersion");
+    expect(io.errorText()).toContain(
+      "This knowledge base uses Kibi schema 99, but this Kibi supports schema",
+    );
   });
 
   test("apply-safe requires an approval hash", async () => {
