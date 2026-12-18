@@ -575,6 +575,8 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/commands/install-hook-safety.test.ts",
     "packages/cli/tests/proofs/claims/git-hook-managed-names.proof.test.ts",
     "packages/cli/tests/commands/init-command-mutation.test.ts",
+    "packages/cli/tests/commands/hook-cli-route.test.ts",
+    "packages/cli/tests/commands/migrate-managed-hooks.test.ts",
   ],
   "packages/cli/src/commands/usage-metrics.ts": [
     "packages/cli/tests/commands/usage-metrics-mutation.test.ts",
