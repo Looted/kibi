@@ -325,3 +325,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fea024029a13
+  - type: verified_by
+    from: SCEN-NEG-kibi-hooks-newer-kb-schema-notice
+    to: TEST-e2e-kb-schema-newer-hook-notice
+    created_at: 2026-12-18T12:54:01.723Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-efa6618006cd
+  - type: assumes
+    from: SCEN-NEG-kibi-hooks-newer-kb-schema-notice
+    to: FACT-NEG-kibi-hooks-newer-kb-schema-notice
+    created_at: 2026-12-18T12:54:01.748Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fbee84d9186a

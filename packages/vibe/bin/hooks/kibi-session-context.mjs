@@ -5,21 +5,40 @@ import {
   emitAdditionalContext,
   guardNote,
   joinParts,
+  kbSchemaNotice,
   parseKibiData,
   readStdinJson,
   resolveHookWorkspace,
   runKibi,
 } from "./kibi-common.mjs";
-import { sessionStartNote } from "./kibi-guard.mjs";
+import { kbSchemaGate, sessionStartNote } from "./kibi-guard.mjs";
 
 try {
   const payload = await readStdinJson();
   const workspace = resolveHookWorkspace(payload);
+  const refusal = kbSchemaNotice(
+    "session-start",
+    workspace,
+    payload,
+    kbSchemaGate,
+  );
+  if (refusal.refused) {
+    // A KB a newer Kibi wrote: the upgrade notice, and nothing built from it.
+    emitAdditionalContext(refusal.notice);
+  } else {
+    await summarize(workspace, payload);
+  }
+} catch {
+  // fail-open
+}
+process.exitCode = 0;
+
+async function summarize(workspace, payload) {
   const guard = guardNote(sessionStartNote, workspace, payload);
   const res = await runKibi(workspace, ["status", "--format", "json"]);
-  if (res.code !== 0) process.exit(0);
+  if (res.code !== 0) return;
   const status = parseKibiData(res.stdout);
-  if (!status || typeof status !== "object") process.exit(0);
+  if (!status || typeof status !== "object") return;
   const lines = [
     `Kibi KB attached at this workspace: branch ${String(status.branch ?? "?")}, ` +
       `${status.dirty ? "dirty" : "clean"}, ${Number(status.staleReasonCount ?? 0)} stale reason(s).`,
@@ -27,7 +46,4 @@ try {
       "load the bundled skill with kb_skills {action:'load', id:'kibi-usage'} before Kibi mutations.",
   ];
   emitAdditionalContext(joinParts([lines.join("\n"), guard]));
-} catch {
-  // fail-open
 }
-process.exitCode = 0;

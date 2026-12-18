@@ -238,6 +238,26 @@ describe("doctorCommand manifest check", () => {
     expect(check.remediation).toMatch(/^Repair \.kb\/manifest\.json:/);
   });
 
+  test("fails the manifest row for a schema newer than this Kibi supports", async () => {
+    const cwd = preparedWorkspace();
+    mkdirSync(path.join(cwd, ".kb"), { recursive: true });
+    writeFileSync(
+      path.join(cwd, ".kb", "manifest.json"),
+      JSON.stringify({
+        manifestVersion: 1,
+        schemaVersion: LATEST_KB_SCHEMA_VERSION + 1,
+        semanticAdvisorBackfill: "not_applicable",
+      }),
+    );
+    const { payload } = await runDoctorJson(cwd);
+    const check = namedCheck(payload, ".kb/ manifest");
+    expect(check.passed).toBe(false);
+    expect(check.message).toBe(
+      `schemaVersion ${LATEST_KB_SCHEMA_VERSION + 1} (this Kibi supports ${LATEST_KB_SCHEMA_VERSION} at most)`,
+    );
+    expect(check.remediation).toContain("Upgrade Kibi");
+  });
+
   test("sends a knowledge base on an older schema to kibi migrate", async () => {
     const cwd = preparedWorkspace();
     mkdirSync(path.join(cwd, ".kb"), { recursive: true });
