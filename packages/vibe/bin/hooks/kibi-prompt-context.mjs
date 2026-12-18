@@ -7,17 +7,24 @@
 import {
   emitAdditionalContext,
   guardNote,
+  kbSchemaNotice,
   readStdinJson,
   resolveHookWorkspace,
 } from "./kibi-common.mjs";
-import { promptNote } from "./kibi-guard.mjs";
+import { kbSchemaGate, promptNote } from "./kibi-guard.mjs";
 
 try {
   const payload = await readStdinJson();
   const prompt = String(payload?.prompt ?? "").trim();
   if (!prompt) process.exit(0);
   const workspace = resolveHookWorkspace(payload);
-  emitAdditionalContext(guardNote(promptNote, workspace, payload));
+  const refusal = kbSchemaNotice("prompt", workspace, payload, kbSchemaGate);
+  // A KB a newer Kibi wrote: the upgrade notice once, and nothing built from it.
+  emitAdditionalContext(
+    refusal.refused
+      ? refusal.notice
+      : guardNote(promptNote, workspace, payload),
+  );
 } catch {
   // fail-open
 }

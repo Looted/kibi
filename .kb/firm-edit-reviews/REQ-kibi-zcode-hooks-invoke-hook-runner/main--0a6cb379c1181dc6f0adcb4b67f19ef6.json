@@ -4,10 +4,11 @@
   "sourceFile": "packages/zcode/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "Only updated workspace import specifier from kibi-agent-core to @getkibi/agent-core and rebuilt tracked hook-runner.mjs; ZCode hooks still invoke the tracked runner.",
+  "note": "The hook entry still runs the repository-tracked bin/hook-runner.mjs; the bundle was rebuilt with the new refusal and is committed with it.",
   "statementHash": "sha256:31f1666c85438febbff1b19c790d778d29c56bac8b5c71b81ae80714a9b93913",
-  "codeHash": "sha256:23f7cf1ea8069d1943920cd803693ad3bf23f8c297227b2f9e4632c97d4020e0",
+  "codeHash": "sha256:9f956e816843aec45d19514fa60cb1e44eb1b5f317c412e8491f88500532a1cb",
   "startLine": 1,
-  "endLine": 923,
-  "recordedAt": "2026-12-07T21:45:27.165Z"
+  "endLine": 944,
+  "stripFrom": 944,
+  "recordedAt": "2026-12-18T12:31:29.603Z"
 }
