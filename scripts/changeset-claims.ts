@@ -360,6 +360,8 @@ export const ROUTE_EVIDENCE: readonly RegExp[] = [
   /\b(?:callTool|tools\/call|tools\/list)\b/,
   /\b(?:runCliJsonRoute|runMCPAdapter)\(/,
   /\bPreToolUse\b|\bhook-runner\b|\brunHook\b/,
+  // The packed e2e suite runs the installed tarballs' binaries.
+  /\bkibi(?:Mcp)?\(sandbox\b|\bstartMcpStdioServer\(/,
 ];
 
 /** Words that make an equivalence test a comparison against something older. */
@@ -483,7 +485,10 @@ function checkLink(
   if (!found) {
     return `links '${label}', but ${link.path} has no test titled '${link.name}'`;
   }
-  if (!found.body.includes("expect(") && !/\bassert\w*\(/.test(found.body)) {
+  if (
+    !found.body.includes("expect(") &&
+    !/\bassert(?:\w*|\.\w+)\s*\(/.test(found.body)
+  ) {
     return `links '${label}', which asserts nothing (no expect call in its body)`;
   }
   if (!ROUTE_EVIDENCE.some((pattern) => pattern.test(source))) {

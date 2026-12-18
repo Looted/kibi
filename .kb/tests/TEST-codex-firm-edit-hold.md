@@ -29,17 +29,17 @@ id: TEST-codex-firm-edit-hold
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-030a37256aded74029385f28
+    receipt_id: PR-bb80e18292f24985df94af10
     test_id: TEST-codex-firm-edit-hold
     scope: end_to_end
     outcome: passed
-    code_snapshot: ce4e1d8d8330048c3f70f24c07469dd506a7dd5e40f6fd98d2803222713a77ea
+    code_snapshot: df64ec8207b718f5eecdff94795267b97d83c9b026a5cea308490260e64c7eb1
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-17T23:00:27.886Z'
-    finished_at: '2026-12-17T23:00:29.117Z'
-    artifact_digest: e4a324c25da4f0870596e883220ac1f8624d4096f14a231a51d00c6815296b72
+    started_at: '2026-12-18T19:38:13.663Z'
+    finished_at: '2026-12-18T19:51:17.971Z'
+    artifact_digest: a188e05c9d2e5733df8aa055cacb062599161b134fb4660544f1a982315e9b56
     contract_hash: 8769d7dd7067340526ec9b321e79d59c49c29e0fc26e75c8fc8453f1469ac567
-    binding_hash: 77322deb2b6335c3a3a043a87fb16230d0860a63d7f2bd1335cfc94a3e04493a
+    binding_hash: 88562c3452c41d7680484297e88bfea88f05fc6462a052970d3f6b6acf9a4d3b
     fingerprint: d6a27c1c86c47e1183f8a1a263967da02c5e60a4cffd02a3434ae688f4a46ba2
     fingerprint_components:
       contract: 8769d7dd7067340526ec9b321e79d59c49c29e0fc26e75c8fc8453f1469ac567

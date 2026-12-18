@@ -282,6 +282,10 @@ describe("outer", () => {
     ws.json(["x"], {});
   });
 
+  test("node assert methods", () => {
+    assert.match(JSON.stringify(ws.json(["x"], {})), /Upgrade/);
+  });
+
   for (const host of HOST_CAPABILITIES) {
     test(\`registry host \${host.id} through the CLI\`, () => {
       expect(ws.json([host.id], {})).toBeDefined();
@@ -315,6 +319,19 @@ describe("outer", () => {
 const PARITY_TEST = `import { test, expect } from "bun:test";
 test("parity route", async () => {
   expect((await runCliJsonRoute(root, "x", {})).exitCode).toBe(1);
+});
+`;
+
+const PACKED_TEST = `import assert from "node:assert";
+it("packed route", async () => {
+  assert.strictEqual((await kibi(sandbox, ["sync"])).exitCode, 1);
+});
+`;
+
+const PACKED_MCP_TEST = `import assert from "node:assert";
+it("packed mcp route", async () => {
+  const server = await startMcpStdioServer({ command: "node" });
+  assert.ok(server);
 });
 `;
 
@@ -382,6 +399,8 @@ describe("linkProblems", () => {
     [T]: ROUTE_TEST,
     "pkg/tests/inner.test.ts": INNER_TEST,
     "pkg/tests/parity.test.ts": PARITY_TEST,
+    "pkg/tests/packed.test.ts": PACKED_TEST,
+    "pkg/tests/packed-mcp.test.ts": PACKED_MCP_TEST,
   };
   const run = (c: Claim) => linkProblems([c], repo(files));
 
@@ -423,6 +442,23 @@ describe("linkProblems", () => {
     expect(
       run(claim({ links: [link("inner", "pkg/tests/inner.test.ts")] }))[0],
     ).toContain("never reaches a public route");
+  });
+
+  test("the packed e2e helpers count as public routes", () => {
+    expect(
+      run(claim({ links: [link("packed route", "pkg/tests/packed.test.ts")] })),
+    ).toEqual([]);
+    expect(
+      run(
+        claim({
+          links: [link("packed mcp route", "pkg/tests/packed-mcp.test.ts")],
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  test("node:assert methods such as assert.match count as assertions", () => {
+    expect(run(claim({ links: [link("node assert methods")] }))).toEqual([]);
   });
 
   test("the parity runners count as public routes", () => {
