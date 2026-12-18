@@ -449,3 +449,29 @@ describe("kibi-plugin-builtin", () => {
     }
   });
 });
+
+describe("analysis of a path the working tree holds as a directory", () => {
+  test("is analysed from the supplied text, never read from disk", async () => {
+    const { mkdirSync, mkdtempSync, rmSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const dir = mkdtempSync(join(tmpdir(), "kibi-builtin-dir-"));
+    const previous = process.cwd();
+    try {
+      mkdirSync(join(dir, "src", "canvas.ts"), { recursive: true });
+      process.chdir(dir);
+      const extractor = createBuiltinTsMorphSymbolExtractorV2();
+      const result = await extractor.analyze({
+        path: "src/canvas.ts",
+        content: "export function openCanvas() { return 1; }\n",
+      });
+      expect(result.status).toBe("ok");
+      expect(result.symbols.map((symbol) => symbol.name)).toContain(
+        "openCanvas",
+      );
+    } finally {
+      process.chdir(previous);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
