@@ -772,6 +772,17 @@ describe("downstream relevance by rarity", () => {
     },
   };
 
+  /** `count` unrelated rules that all mention "document". */
+  function fillers(count: number) {
+    const summaries: Record<string, Partial<EntitySummary>> = {};
+    const fillerIds: string[] = [];
+    for (let i = 0; i < count; i++) {
+      fillerIds.push(`REQ-z${i}`);
+      summaries[`REQ-z${i}`] = { title: `Document filler rule ${i}` };
+    }
+    return { summaries, fillerIds };
+  }
+
   /** One importer per rule, plus `extra` unrelated files that never import. */
   function setup(ids: string[], extra: string[] = []) {
     const root = makeTempDir();
@@ -816,16 +827,13 @@ describe("downstream relevance by rarity", () => {
       "REQ-content",
       "REQ-share",
     ];
-    const filler: Record<string, Partial<EntitySummary>> = {
-      "REQ-a": { title: "Document upload size limit" },
-      "REQ-b": { title: "Document names are unique" },
-    };
-    expect(run(ids, { ...rules, ...filler }, view, ["REQ-a", "REQ-b"])).toEqual(
-      ["REQ-share"],
-    );
+    const { summaries, fillerIds } = fillers(8);
+    expect(run(ids, { ...rules, ...summaries }, view, fillerIds)).toEqual([
+      "REQ-share",
+    ]);
   });
 
-  test("with fewer than six candidates no word is common", () => {
+  test("in a small set of rules no word is common (at most ten share it)", () => {
     const ids = [
       "REQ-search",
       "REQ-tags",
@@ -850,10 +858,10 @@ describe("downstream relevance by rarity", () => {
       "REQ-content",
       "REQ-share",
     ];
-    const summaries: Record<string, Partial<EntitySummary>> = {};
-    for (const id of [...ids, "REQ-a"])
+    const { summaries, fillerIds } = fillers(8);
+    for (const id of ids)
       summaries[id] = { title: `Document rule ${id.slice(4)}` };
-    expect(run(ids, summaries, { inView: ["documents"] }, ["REQ-a"])).toEqual([
+    expect(run(ids, summaries, { inView: ["documents"] }, fillerIds)).toEqual([
       "REQ-content",
       "REQ-search",
       "REQ-share",
@@ -870,6 +878,6 @@ describe("downstream relevance by rarity", () => {
       "REQ-content",
       "REQ-share",
     ];
-    expect(run(ids, rules, {}, ["REQ-a", "REQ-b"])).toHaveLength(5);
+    expect(run(ids, rules, {}, fillers(8).fillerIds)).toHaveLength(5);
   });
 });

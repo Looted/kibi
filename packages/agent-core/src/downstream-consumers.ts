@@ -23,10 +23,12 @@ const MAX_HEADER_BYTES = 12 * 1024;
 const MAX_DIRECT_FAN_IN = 6;
 /** Skip domain-module surfacing when more distinct consumer directories than this import from the target directory. */
 const MAX_MODULE_FAN_IN = 4;
-/** A term is common when it is in more than 1/COMMON_TERM_DENOMINATOR of the candidate requirements... */
-const COMMON_TERM_DENOMINATOR = 3;
-/** ...and only once there are at least this many candidates to judge by. */
-const MIN_CANDIDATES_FOR_COMMON = 6;
+/**
+ * A term is common when it is in more than this many candidate requirements,
+ * or in more than 1/COMMON_TERM_DENOMINATOR of them in a large index.
+ */
+const COMMON_TERM_MIN_DF = 10;
+const COMMON_TERM_DENOMINATOR = 50;
 
 const TEST_FILE = /(?:^|\/)(?:__tests__|tests?|e2e)\/|\.(?:test|spec)\.[^.]+$/i;
 const GENERIC_DIR = new Set([
@@ -293,8 +295,8 @@ type ScoredHit = DownstreamCandidate & {
  *
  * Only requirements sharing at least one meaningful word with the code in
  * view are kept (all are kept when the code in view yields no words). Words
- * found in more than a third of the candidate requirements (with at least six
- * candidates) are common to the module and do not count; if every word of the
+ * found in more than ten (or, in a large index, more than a fiftieth) of the
+ * candidate requirements are common to the module and do not count; if every word of the
  * view is common, all shared words count. Hits
  * are ranked by how many meaningful words the requirement's title and
  * statement share with the code in view (`inView`, `contextTerms`), then
@@ -356,15 +358,18 @@ export function downstreamFirmRequirements(
     }
   }
 
-  // A word found in more than a third of the candidate requirements (once
-  // there are at least MIN_CANDIDATES_FOR_COMMON of them) describes the whole
-  // module, not the code in view, so it neither passes the floor nor adds to
-  // the score. When every word of the view is that common, the floor would
-  // drop everything, so all shared words count as before.
+  // A word found in more than COMMON_TERM_MIN_DF of the candidate
+  // requirements, or in more than 1/COMMON_TERM_DENOMINATOR of them in a large
+  // index, describes the whole module, not the code in view, so it neither
+  // passes the floor nor adds to the score. When every word of the view is
+  // that common, the floor would drop everything, so all shared words count as
+  // before.
+  const commonAbove = Math.max(
+    COMMON_TERM_MIN_DF,
+    candidateIds.size / COMMON_TERM_DENOMINATOR,
+  );
   const isCommon = (term: string): boolean =>
-    candidateIds.size >= MIN_CANDIDATES_FOR_COMMON &&
-    (documentFrequency.get(term) ?? 0) * COMMON_TERM_DENOMINATOR >
-      candidateIds.size;
+    (documentFrequency.get(term) ?? 0) > commonAbove;
   const rareViewTerms = new Set<string>();
   for (const term of viewTerms) if (!isCommon(term)) rareViewTerms.add(term);
   const countedTerms = rareViewTerms.size === 0 ? viewTerms : rareViewTerms;
