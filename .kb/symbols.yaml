@@ -61213,3 +61213,11 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-e2e-staged-mutation
+  - id: SYM-changeset-claims-generic-error-codes
+    title: GENERIC_ERROR_CODES
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T23:15:48.095Z

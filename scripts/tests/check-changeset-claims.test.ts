@@ -91,6 +91,15 @@ describe("check-changeset-claims", () => {
     expect(indexRepo(root).list("nope")).toEqual([]);
   });
 
+  test("a changeset whose name has non-ASCII letters is listed", () => {
+    put(".changeset/zażółć-refusal.md", CHANGESET);
+    git("add", ".changeset");
+    expect(indexRepo(root).list(".changeset")).toContain("zażółć-refusal.md");
+    expect(run(["--staged"]).error.join("\n")).toContain("zażółć-refusal.md");
+    git("rm", "-q", "--cached", ".changeset/zażółć-refusal.md");
+    rmSync(join(root, ".changeset/zażółć-refusal.md"));
+  });
+
   test("outside a Git repository the index lists nothing", () => {
     const outside = mkdtempSync(join(tmpdir(), "kibi-claims-outside-"));
     try {

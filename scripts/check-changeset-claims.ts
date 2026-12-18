@@ -34,10 +34,10 @@ export function indexRepo(cwd: string): ClaimRepo {
       return shown.status === 0 ? shown.stdout : undefined;
     },
     list: (dir) => {
-      const listed = git(["ls-files", "--", dir]);
+      const listed = git(["ls-files", "-z", "--", dir]);
       if (listed.status !== 0) return [];
       return listed.stdout
-        .split("\n")
+        .split("\0")
         .filter((line) => line.startsWith(`${dir}/`))
         .map((line) => line.slice(dir.length + 1))
         .filter((name) => name !== "" && !name.includes("/"));

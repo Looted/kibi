@@ -368,7 +368,17 @@ export const ROUTE_EVIDENCE: readonly RegExp[] = [
 export const BASELINE_EVIDENCE =
   /baseline|differential|last release|previous release|published|golden|before the change|old output/i;
 
-type FoundTest = { context: string; body: string; title: string };
+type FoundTest = {
+  context: string;
+  body: string;
+  title: string;
+  /** The test, or a block that encloses it, is skipped or only a todo. */
+  skipped: boolean;
+};
+
+/** `test.skip(`, `it.todo(`, `describe.skip(`, `xit(`, `xdescribe(`. */
+const SKIPPED_HEADER =
+  /\b(?:(?:test|it|describe|suite)(?:\.\w+)*\.(?:skip|todo)|x(?:it|test|describe))\(/;
 
 function titleMatches(title: string, name: string): boolean {
   const plain = title.replace(/\\(.)/g, "$1");
@@ -418,6 +428,9 @@ export function findTest(source: string, name: string): FoundTest | undefined {
     const text = body.join("\n");
     return {
       title: match[3],
+      skipped: [lines[start], ...headers].some((line) =>
+        SKIPPED_HEADER.test(line),
+      ),
       body: text,
       context: `${headers.join("\n")}\n${text}`,
     };
@@ -485,6 +498,9 @@ function checkLink(
   if (!found) {
     return `links '${label}', but ${link.path} has no test titled '${link.name}'`;
   }
+  if (found.skipped) {
+    return `links '${label}', which is skipped or a todo (test.skip, it.todo, describe.skip, ...); a test that never runs proves nothing`;
+  }
   if (
     !found.body.includes("expect(") &&
     !/\bassert(?:\w*|\.\w+)\s*\(/.test(found.body)
@@ -528,6 +544,16 @@ function checkLink(
 const CONDITION =
   /\b(?:when|if|unless|under|below|over|above|without|only|except|until|before|after|while)\b/i;
 
+/**
+ * Codes many unrelated operations return. Two changesets that both name one
+ * say nothing about a shared subject, so it counts only beside a shared
+ * backticked name.
+ */
+export const GENERIC_ERROR_CODES: readonly string[] = [
+  "VALIDATION_FAILED",
+  "OPERATION_FAILED",
+];
+
 const OPPOSITE: Readonly<Record<StanceKind, StanceKind>> = {
   refuse: "accept",
   accept: "refuse",
@@ -547,10 +573,15 @@ export function contradictionProblems(stances: readonly Stance[]): string[] {
       const a = stances[i];
       const b = stances[j];
       if (a.file === b.file || OPPOSITE[a.stance] !== b.stance) continue;
-      const sharedCodes = a.codes.filter((code) => b.codes.includes(code));
       const sharedRefs = [
         ...new Set(a.refs.filter((ref) => b.refs.includes(ref))),
       ];
+      const sharedCodes = a.codes.filter(
+        (code) =>
+          b.codes.includes(code) &&
+          (!GENERIC_ERROR_CODES.includes(code) ||
+            sharedRefs.some((ref) => !GENERIC_ERROR_CODES.includes(ref))),
+      );
       // A sentence with a condition ("under 12 words", "when ...") says
       // something about that case only, so shared names alone are not enough.
       const unconditional =

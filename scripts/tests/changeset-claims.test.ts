@@ -210,6 +210,26 @@ describe("contradictions", () => {
     expect(problems[0]).toContain("FOO_BAR");
   });
 
+  test("a generic code shared by unrelated changesets is no contradiction", () => {
+    const generic = contradictionProblems(
+      stances({
+        "a.md": "Kibi refuses a bad range with `VALIDATION_FAILED`.",
+        "b.md":
+          "A `--base` that names a tag now passes, where it used to stop at `VALIDATION_FAILED`.",
+      }),
+    );
+    expect(generic).toEqual([]);
+    // Beside a shared name the generic code still names the subject.
+    expect(
+      contradictionProblems(
+        stances({
+          "a.md": "`kb_x` refuses it with `VALIDATION_FAILED`.",
+          "b.md": "`kb_x` now accepts input that raised `VALIDATION_FAILED`.",
+        }),
+      ),
+    ).toHaveLength(1);
+  });
+
   test("two shared names, opposite verbs, no condition", () => {
     const problems = contradictionProblems(
       stances({
@@ -388,6 +408,32 @@ describe("findTest", () => {
     expect(findTest(ROUTE_TEST, 'escaped "quote" title')).toBeDefined();
   });
 
+  test("a skipped or todo test, or one in a skipped block, is flagged", () => {
+    const src = (head: string) =>
+      `${head}\n  expect(1).toBe(1);\n});\n`;
+    for (const head of [
+      'test.skip("t", () => {',
+      'it.skip("t", () => {',
+      'test.todo("t", () => {',
+      'test.concurrent.skip("t", () => {',
+    ]) {
+      expect(findTest(src(head), "t")?.skipped).toBe(true);
+    }
+    expect(
+      findTest(
+        'describe.skip("outer", () => {\n  test("t", () => {\n    expect(1).toBe(1);\n  });\n});\n',
+        "t",
+      )?.skipped,
+    ).toBe(true);
+    expect(
+      findTest(
+        'xdescribe("outer", () => {\n  test("t", () => {\n    expect(1).toBe(1);\n  });\n});\n',
+        "t",
+      )?.skipped,
+    ).toBe(true);
+    expect(findTest(src('test("t", () => {'), "t")?.skipped).toBe(false);
+  });
+
   test("a missing title, or a template that does not fit, is not found", () => {
     expect(findTest(ROUTE_TEST, "nope")).toBeUndefined();
     expect(findTest(ROUTE_TEST, "covers  through the CLI")).toBeUndefined();
@@ -408,6 +454,24 @@ describe("linkProblems", () => {
     const [problem] = run(claim({}));
     expect(problem).toContain(".changeset/c.md: refusal claim");
     expect(problem).toContain("<!-- test: path/to/file.test.ts::test name -->");
+  });
+
+  test("a link to a skipped test is no evidence", () => {
+    const skipped = ROUTE_TEST.replace(
+      'test("a missing policy is refused',
+      'test.skip("a missing policy is refused',
+    );
+    expect(skipped).not.toBe(ROUTE_TEST);
+    const [problem] = linkProblems(
+      [
+        claim({
+          codes: [],
+          links: [link("a missing policy is refused with IMPACT_POLICY_MISSING")],
+        }),
+      ],
+      repo({ [T]: skipped }),
+    );
+    expect(problem).toContain("skipped or a todo");
   });
 
   test("a long sentence is shortened in the message", () => {

@@ -233,6 +233,26 @@ describe("the capability table", () => {
   });
 });
 
+describe("every host counts each KB write route", () => {
+  test("every host in HOST_CAPABILITIES runs each requirement-writing route through its hook runner, or is covered by the matcher test", () => {
+    expect(Object.keys(ROUTES).sort()).toEqual(
+      [...REQUIREMENT_WRITING_OPERATIONS].sort(),
+    );
+    const hosts = Object.keys(HOST_CAPABILITIES) as HostName[];
+    expect(hosts.length).toBeGreaterThan(0);
+    for (const host of hosts) {
+      if (drives(host, "kbWrite") && drives(host, "stop")) {
+        expect(OPENERS[host], `${host} has no hook-runner driver`).toBeDefined();
+      } else {
+        const kbWrite = HOST_CAPABILITIES[host].kbWrite;
+        expect(OPENERS[host]).toBeUndefined();
+        expect(kbWrite.supported).toBe(false);
+        expect((kbWrite as { reason: string }).reason).toContain("matcher");
+      }
+    }
+  });
+});
+
 describe("the same events give the same outcomes on every host", () => {
   for (const host of HOSTS.filter((candidate) => OPENERS[candidate])) {
     describe(host, () => {
