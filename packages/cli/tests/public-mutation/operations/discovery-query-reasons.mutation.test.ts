@@ -60,7 +60,10 @@ async function run(
     count: page.length,
   });
   const read = spy(knowledge, "readEntitySummary").mockImplementation(
-    (_root: string, id: string) => ({ id, ...(summaries[id] ?? {}) }),
+    (_root: string, id: string) => ({
+      id,
+      ...(summaries[id] ?? summaries["*"] ?? {}),
+    }),
   );
   const others = spy(otherRules, "otherRulesOf").mockReturnValue(
     options.others,
@@ -131,11 +134,7 @@ describe("kb_query of a firm requirement in doubt", () => {
   });
 
   test("only a single firm requirement looked up by id is checked", async () => {
-    const summaries = {
-      "REQ-1": CONTRADICTED,
-      "REQ-2": CONTRADICTED,
-      "ADR-1": CONTRADICTED,
-    };
+    const summaries = { "*": CONTRADICTED };
     const doubtful = async (input: Row, page: Row[]) =>
       (await run(input, page, summaries)).data.entities.some(
         (entity: Row) => entity.doubt !== undefined,
@@ -161,6 +160,14 @@ describe("kb_query of a firm requirement in doubt", () => {
     ).toEqual([]);
   });
 
+  test("an empty id lists summary rows and looks no requirement up", async () => {
+    const result = await run({ id: "" }, [req("REQ-1", { body: "dropped" })], {
+      "*": CONTRADICTED,
+    });
+    expect(Object.keys(result.data.entities[0])).not.toContain("body");
+    expect(result.read).not.toHaveBeenCalled();
+  });
+
   test("a requirement without authored firmness reads as firm", async () => {
     const result = await run(
       { id: "REQ-1" },
@@ -174,7 +181,10 @@ describe("kb_query of a firm requirement in doubt", () => {
 
 describe("kb_query of a requirement that replaces others", () => {
   const EARLIER = [{ id: "REQ-old", reason: "Because." }];
-  const RESTED = [{ from: "REQ-old", items: ["the clock is exact"] }];
+  const RESTED = [
+    { from: "REQ-old", items: ["the clock is exact"] },
+    { from: "REQ-older", items: ["the clock is local"] },
+  ];
 
   test("shows what a closed requirement rested on and why it was written", async () => {
     const result = await run({ id: "REQ-1" }, [req("REQ-1")], {
@@ -193,7 +203,7 @@ describe("kb_query of a requirement that replaces others", () => {
       },
     ]);
     expect(result.text).toContain(
-      ' REQ-1: still rested on by REQ-old (closed): "the clock is exact". REQ-1: earlier reasons: REQ-old (superseded): "Because.". Pass',
+      ' REQ-1: still rested on by REQ-old (closed): "the clock is exact"; still rested on by REQ-older (closed): "the clock is local". REQ-1: earlier reasons: REQ-old (superseded): "Because.". Pass',
     );
   });
 
@@ -206,10 +216,9 @@ describe("kb_query of a requirement that replaces others", () => {
       earlierReasons: EARLIER,
     });
     expect(Object.keys(result.data.entities[0])).not.toContain("stillRestedOn");
-    expect(result.text).toContain(
-      ' REQ-1: earlier reasons: REQ-old (superseded): "Because.". Pass',
+    expect(result.text).toBe(
+      'Found 1 entities. Showing 1 (offset 0, limit 100): REQ-1 (Title REQ-1, status=open) REQ-1: earlier reasons: REQ-old (superseded): "Because.". Pass includeBody: true to read its authored body.',
     );
-    expect(result.text).not.toContain("still rested");
   });
 
   test("a requirement that replaces nothing adds nothing", async () => {

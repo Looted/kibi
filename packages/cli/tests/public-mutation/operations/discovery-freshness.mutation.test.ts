@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import * as knowledge from "@getkibi/agent-core/knowledge-index";
 import * as syncCacheModule from "../../../src/commands/sync/cache.js";
 import * as quarantineModule from "../../../src/commands/sync/quarantine.js";
 import * as untrackedModule from "../../../src/commands/sync/untracked-targets.js";
@@ -512,7 +513,7 @@ describe("query freshness of the compiled store", () => {
 
 const card = (id: string) => ({
   id,
-  type: "req",
+  type: id.startsWith("ADR") ? "adr" : "req",
   title: `Title ${id}`,
   statement: "",
   status: "open",
@@ -525,7 +526,7 @@ const card = (id: string) => ({
 });
 const seed = (id: string) => ({
   id,
-  type: "req",
+  type: id.startsWith("ADR") ? "adr" : "req",
   title: `Title ${id}`,
   status: "open",
   score: 1,
@@ -535,7 +536,11 @@ const seed = (id: string) => ({
 type Decide = {
   ids?: string[];
   sources?: Record<string, string>;
-  present?: string | null;
+  present?: unknown;
+  seedIds?: string[];
+  governing?: string[];
+  summaries?: Record<string, Row>;
+  queryThrows?: boolean;
   supersededBy?: Record<string, string>;
   input?: Row;
   detached?: boolean;
@@ -546,7 +551,7 @@ async function decide(world: World, options: Decide = {}) {
   const stubs = install(world);
   const ids = options.ids ?? ["REQ-1"];
   const cards = ids.map(card);
-  const seeds = ids.map(seed);
+  const seeds = (options.seedIds ?? ids).map(seed);
   spy(decisionSearch, "searchDecisions").mockResolvedValue({
     cards,
     retrieval: {
@@ -565,17 +570,30 @@ async function decide(world: World, options: Decide = {}) {
     supersededBy: options.supersededBy,
   });
   const answer = spy(answers, "buildSearchAnswer").mockResolvedValue({
-    governing: [{ id: ids[0], facts: [] }],
+    governing: (options.governing ?? [ids[0]]).map((id) => ({
+      id,
+      facts: [],
+    })),
     ungoverned: [],
   });
+  const summaries = options.summaries ?? {};
+  const read = spy(knowledge, "readEntitySummary").mockImplementation(
+    (_root: string, id: string) => ({ id, ...(summaries[id] ?? {}) }),
+  );
   const queries: string[] = [];
   const prolog = {
     query: async (goal: string) => {
       queries.push(goal);
+      if (options.queryThrows) throw new Error("engine down");
       if (options.present === null) return { success: false, bindings: {} };
       return {
         success: true,
-        bindings: { Present: options.present ?? `[${ids.join(",")}]` },
+        bindings: {
+          Present:
+            options.present === undefined
+              ? `[${ids.join(",")}]`
+              : options.present,
+        },
       };
     },
   };
@@ -588,6 +606,7 @@ async function decide(world: World, options: Decide = {}) {
   return {
     ...stubs,
     answer,
+    read,
     queries,
     text: result.content[0]?.text as string,
     data: result.structuredContent as Loose,
@@ -860,6 +879,109 @@ describe("decision search freshness", () => {
     expect(run.queries).toHaveLength(1);
   });
 
+  test("asks the store about each distinct card and seed once", async () => {
+    const run = await decide(
+      { payload: FRESH },
+      {
+        ids: ["REQ-1", "REQ-2"],
+        seedIds: ["REQ-2", "REQ-3", ""],
+        present: "[kb:entity/REQ-1, REQ-2, 'REQ-3']",
+      },
+    );
+    expect(run.queries).toEqual([
+      "findall(Id, (member(Id, ['REQ-1','REQ-2','REQ-3']), kb_entity(Id, _, _)), Present)",
+    ]);
+    expect(run.options.syncState).toBe("fresh");
+    const none = await decide({ payload: FRESH }, { ids: [] });
+    expect(none.queries).toEqual([]);
+    expect(none.data.meta).toBeUndefined();
+  });
+
+  test("an answer the engine cannot give drops nothing", async () => {
+    for (const options of [
+      { queryThrows: true },
+      { present: null },
+      { present: 5 },
+    ]) {
+      const run = await decide({ payload: FRESH }, options);
+      expect(run.options.syncState).toBe("fresh");
+      expect(run.data.meta).toBeUndefined();
+      expect(run.answer.mock.calls[0]?.[1]).toHaveLength(1);
+    }
+  });
+
+  test("a requirement in doubt says so in its row, the answer and the text", async () => {
+    const run = await decide(
+      { payload: FRESH },
+      {
+        ids: ["REQ-1", "ADR-1", "REQ-2", "REQ-3"],
+        governing: ["REQ-1", "REQ-2"],
+        summaries: {
+          "REQ-1": {
+            contradicted: {
+              symbol: "expire",
+              sourceFile: "src/k.ts",
+              note: "  wrong\n  way ",
+            },
+          },
+          "ADR-1": {
+            contradicted: { symbol: "s", sourceFile: "f.ts", note: "n" },
+          },
+          "REQ-3": {
+            codeChanged: {
+              anchor: "added",
+              changes: [
+                { commit: "c0ffee", subject: "Rework", notes: [], lines: [] },
+              ],
+            },
+          },
+        },
+      },
+    );
+    expect(run.read.mock.calls).toEqual([
+      ["/ws", "REQ-1"],
+      ["/ws", "REQ-2"],
+      ["/ws", "REQ-3"],
+    ]);
+    const first =
+      "in doubt: the code was recorded as contradicting it (expire in src/k.ts: wrong way); not support for a change: ask the person which holds";
+    const third =
+      "in doubt: its code changed after it was added: c0ffee Rework; check the code and that change before relying on it; not support for a change: ask the person which holds";
+    const rows = run.data.results as Loose[];
+    expect(rows.map((row) => row.reasons)).toEqual([
+      [first, "title words"],
+      ["title words"],
+      ["title words"],
+      [third, "title words"],
+    ]);
+    expect(run.data.answer.governing).toStrictEqual([
+      { id: "REQ-1", facts: [], doubt: first },
+      { id: "REQ-2", facts: [] },
+    ]);
+    expect(run.text).toContain(
+      " In doubt: REQ-1 (the code was recorded as contradicting it), REQ-3 (its code changed after it was added: c0ffee Rework). A record in doubt is not support for a change: ask the person which holds.",
+    );
+    const quiet = await decide({ payload: FRESH }, { ids: ["REQ-1"] });
+    expect(quiet.text).not.toContain("In doubt");
+    expect(quiet.data.answer.governing).toStrictEqual([
+      { id: "REQ-1", facts: [] },
+    ]);
+    const noAnswer = await decide(
+      { payload: FRESH },
+      {
+        ids: ["REQ-1"],
+        summaries: {
+          "REQ-1": {
+            contradicted: { symbol: "s", sourceFile: "f", note: "n" },
+          },
+        },
+        input: { answer: false },
+      },
+    );
+    expect(noAnswer.data.answer).toBeUndefined();
+    expect(noAnswer.text).toContain("In doubt: REQ-1");
+  });
+
   test("a superseded card is passed to the answer", async () => {
     const run = await decide(
       { payload: FRESH },
@@ -966,7 +1088,6 @@ describe("store state beside typed query answers", () => {
 
     test(`${kind.name}: an empty answer from a store never compiled names it`, async () => {
       const run = await runKind(kind, true, {
-        store: { state: "missing", path: STORE },
         uncompiled: UNCOMPILED,
         ...STALE,
       });

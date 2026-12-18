@@ -581,6 +581,53 @@ function quarantineSearchNote(
 // Stryker disable next-line ObjectLiteral: rationale: every reader takes `state ?? "unknown"`, so an object without a state means the same
 const UNKNOWN_FRESHNESS: QueryFreshnessResult = { state: "unknown" };
 
+/** What a query answer says about the compiled store behind it. */
+type QueryStoreState = {
+  /** Set when an empty answer comes from a store that was never compiled. */
+  readonly notice: SearchBranchStoreNotice | null;
+  readonly freshness: QueryFreshnessResult;
+};
+
+async function readQueryStoreState(
+  context: OperationContext,
+  prolog: PrologPort,
+  options: {
+    readonly empty: boolean;
+    readonly sourceFilterPaths: readonly string[];
+  },
+): Promise<QueryStoreState> {
+  const notice = options.empty ? uncompiledSearchNotice(context) : null;
+  return {
+    notice,
+    freshness:
+      notice === null
+        ? await inspectQueryFreshness(context, prolog, {
+            sourceFilterPaths: options.sourceFilterPaths,
+          })
+        : UNKNOWN_FRESHNESS,
+  };
+}
+
+function uncompiledQueryNote(notice: SearchBranchStoreNotice): string {
+  return `Note: ${notice.detail} Run kibi sync before relying on query results.`;
+}
+
+/** The store note a query answer ends with, if the store needs one. */
+function queryStoreNote(state: QueryStoreState): string | undefined {
+  if (state.notice !== null) return uncompiledQueryNote(state.notice);
+  return state.freshness.state === "stale" ? state.freshness.note : undefined;
+}
+
+/** The structured fields that carry the store state of a query answer. */
+function queryStoreFields(state: QueryStoreState): Record<string, unknown> {
+  return {
+    ...(state.notice !== null ? { branchStore: state.notice } : {}),
+    ...(state.freshness.state === "stale"
+      ? { meta: state.freshness.meta }
+      : {}),
+  };
+}
+
 async function inspectQueryFreshness(
   context: OperationContext,
   prolog: PrologPort,
@@ -1161,18 +1208,11 @@ async function executeFactQuery(
         : response.mode === "schemas"
           ? "predicate schemas"
           : `${String(factKind)} facts`;
-  const storeNotice = count === 0 ? uncompiledSearchNotice(context) : null;
-  const freshness =
-    storeNotice === null
-      ? await inspectQueryFreshness(context, prolog, { sourceFilterPaths: [] })
-      : null;
-  const staleSuffix = storeNotice
-    ? [
-        `Note: ${storeNotice.detail} Run kibi sync before relying on query results.`,
-      ]
-    : freshness?.state === "stale"
-      ? [freshness.note]
-      : [];
+  const storeState = await readQueryStoreState(context, prolog, {
+    empty: count === 0,
+    sourceFilterPaths: [],
+  });
+  const storeNote = queryStoreNote(storeState);
   const lines = [
     count === 0
       ? `No ${subject} matched.`
@@ -1187,7 +1227,7 @@ async function executeFactQuery(
       : []),
     ...warnings.map((warning) => `Warning: ${warning}`),
     ...factQuery.next.map((entry) => `Next: ${entry.call} (${entry.why})`),
-    ...staleSuffix,
+    ...(storeNote !== undefined ? [storeNote] : []),
   ];
   return {
     content: [{ type: "text", text: lines.join("\n") }],
@@ -1195,8 +1235,7 @@ async function executeFactQuery(
       entities: rows,
       count,
       factQuery,
-      ...(storeNotice ? { branchStore: storeNotice } : {}),
-      ...(freshness?.state === "stale" ? { meta: freshness.meta } : {}),
+      ...queryStoreFields(storeState),
     },
   };
 }
@@ -1282,30 +1321,19 @@ async function executeSubjectDomainQuery(
     subjectKey,
     definition: fact.definition,
   }));
-  const storeNotice =
-    rows.length === 0 ? uncompiledSearchNotice(context) : null;
-  const freshness =
-    storeNotice === null
-      ? await inspectQueryFreshness(context, prolog, { sourceFilterPaths: [] })
-      : null;
-  const allLines = [
-    ...lines,
-    ...(storeNotice
-      ? [
-          `Note: ${storeNotice.detail} Run kibi sync before relying on query results.`,
-        ]
-      : freshness?.state === "stale"
-        ? [freshness.note]
-        : []),
-  ];
+  const storeState = await readQueryStoreState(context, prolog, {
+    empty: rows.length === 0,
+    sourceFilterPaths: [],
+  });
+  const storeNote = queryStoreNote(storeState);
+  const allLines = [...lines, ...(storeNote !== undefined ? [storeNote] : [])];
   return {
     content: [{ type: "text", text: allLines.join("\n") }],
     structuredContent: {
       entities: rows,
       count: rows.length,
       factQuery,
-      ...(storeNotice ? { branchStore: storeNotice } : {}),
-      ...(freshness?.state === "stale" ? { meta: freshness.meta } : {}),
+      ...queryStoreFields(storeState),
     },
   };
 }
@@ -1374,16 +1402,15 @@ export async function executeQuery(
     });
     // A firm requirement looked up by id says when it is in doubt, as search
     // and the hooks do. A list page skips it: each check reads Git history.
+    const only = paginated.length === 1 ? paginated[0] : undefined;
     const doubt =
       id !== undefined &&
       id !== "" &&
-      paginated.length === 1 &&
-      paginated[0]?.type === "req" &&
-      paginated[0]?.firmness === "firm"
+      only?.type === "req" &&
+      only.firmness === "firm"
         ? doubtOf(readEntitySummary(context.workspaceRoot, id))
         : undefined;
-    if (doubt !== undefined && paginated[0] !== undefined)
-      paginated[0] = { ...paginated[0], doubt: doubt.reason };
+    if (doubt !== undefined) paginated[0] = { ...only, doubt: doubt.reason };
     // A current requirement that supersedes others also shows what a closed
     // one rested on that it does not hold, and the reason each of them
     // recorded ("reason not recorded" for one without). Rows that carry no
@@ -1417,17 +1444,14 @@ export async function executeQuery(
       }
     // An empty page from a never-compiled store says nothing about the
     // authored entities, so the answer names the store state.
-    const storeNotice =
-      indexedPage.count === 0 ? uncompiledSearchNotice(context) : null;
-    const freshness =
-      storeNotice === null
-        ? await inspectQueryFreshness(context, prolog, {
-            sourceFilterPaths: sourceFile !== undefined ? [sourceFile] : [],
-          })
-        : null;
+    const storeState = await readQueryStoreState(context, prolog, {
+      empty: indexedPage.count === 0,
+      sourceFilterPaths: sourceFile !== undefined ? [sourceFile] : [],
+    });
+    const { freshness } = storeState;
     const baseText =
       indexedPage.count === 0
-        ? `No entities found${type ? ` of type '${type}'` : ""}.${storeNotice ? ` Note: ${storeNotice.detail} Run kibi sync before relying on query results.` : ""}`
+        ? `No entities found${type ? ` of type '${type}'` : ""}.${storeState.notice !== null ? ` ${uncompiledQueryNote(storeState.notice)}` : ""}`
         : `Found ${indexedPage.count} entities${type ? ` of type '${type}'` : ""}. Showing ${paginated.length} (offset ${offset}, limit ${limit}): ${paginated
             .map((entity) => {
               const entityId = String(entity.id ?? "").replace(
@@ -1444,7 +1468,7 @@ export async function executeQuery(
         (entity) =>
           entity.type === "req" &&
           entity.firmness === "firm" &&
-          !isRetiredStatus(String(entity.status ?? "")),
+          !isRetiredStatus(String(entity.status)),
       )
       .map((entity) => String(entity.id ?? ""));
     const others =
@@ -1458,7 +1482,7 @@ export async function executeQuery(
         ? `${doubtText} ${closedRests.join(" ")}`
         : doubtText;
     const staleText =
-      freshness?.state === "stale"
+      freshness.state === "stale"
         ? `${restedText} ${freshness.note}`
         : restedText;
     // An id lookup returns metadata only; say that the authored body is one
@@ -1493,8 +1517,7 @@ export async function executeQuery(
         ...(others
           ? { otherRules: others.rules, nextActions: [others.nextAction] }
           : {}),
-        ...(storeNotice ? { branchStore: storeNotice } : {}),
-        ...(freshness?.state === "stale" ? { meta: freshness.meta } : {}),
+        ...queryStoreFields(storeState),
         ...(body ? { body } : {}),
       },
     };
