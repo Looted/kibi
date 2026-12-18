@@ -524,3 +524,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-76a43c594b96
+  - type: supersedes
+    from: REQ-staged-mutation-scope
+    to: REQ-pre-commit-mutation-check-mutate-only
+    created_at: 2026-12-18T15:59:34.282Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4c2c1565eb31
+  - type: constrains
+    from: REQ-staged-mutation-scope
+    to: FACT-staged-mutation-check-subject
+    created_at: 2026-12-18T16:02:35.521Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3d34ad0dd946
+  - type: requires_property
+    from: REQ-staged-mutation-scope
+    to: FACT-staged-mutation-scope-changed-lines-mapped-tests
+    created_at: 2026-12-18T16:02:35.559Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-850b40a96874
+  - type: verified_by
+    from: REQ-staged-mutation-scope
+    to: TEST-e2e-staged-mutation
+    created_at: 2026-12-18T16:02:35.590Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d6bb0f342cbc
+  - type: specified_by
+    from: REQ-staged-mutation-scope
+    to: SCEN-staged-mutation-scope
+    created_at: 2026-12-18T16:02:35.622Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-244d98d5b39e
+  - type: specified_by
+    from: REQ-staged-mutation-scope
+    to: SCEN-NEG-staged-mutation-scope-OUT-OF-LANE
+    created_at: 2026-12-18T16:02:35.645Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-42de965b5197

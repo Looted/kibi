@@ -1,0 +1,13 @@
+{
+  "test_id": "TEST-staged-projection-cache",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "200000",
+      "./packages/cli/tests/traceability/projection-cache.test.ts",
+      "./packages/cli/tests/commands/check-projection-cache-directory.test.ts"
+    ]
+  ]
+}

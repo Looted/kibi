@@ -44,6 +44,7 @@ export const validateUpsertSpec = {
   },
   requiresProlog: true,
   effects: ["kb-read"],
+  kbEffect: "read",
   inputRecovery: upsertInputRecovery,
   execute: executeValidateUpsert,
 } as const satisfies OperationSpec<UpsertInput, ValidateUpsertPayload>;
@@ -101,5 +102,6 @@ export const deleteSpec = {
   },
   requiresProlog: true,
   effects: ["kb-write", "workspace-write"],
+  kbEffect: "writes-kb",
   execute: executeDelete,
 } as const satisfies OperationSpec<DeleteInput, DeletePayload>;

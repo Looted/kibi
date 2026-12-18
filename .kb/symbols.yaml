@@ -58041,8 +58041,12 @@ symbols:
         target: TEST-cli-doctor-workflows
       - type: covered_by
         target: TEST-doctor-host-plugin-check-wording
+      - type: covered_by
+        target: TEST-doctor-host-plugin-versions
       - type: implements
         target: REQ-cli-doctor
+      - type: implements
+        target: REQ-doctor-host-plugins-check-compare-installed
   - id: SYM-test-engine-stop-unresponsive
     title: Engine client stop suite
     status: active
@@ -58254,6 +58258,530 @@ symbols:
         target: TEST-mcp-launcher-routes-without-workspace
       - type: implements
         target: REQ-kibi-mcp-server-started-without-workspace
+  - id: SYM-types-operation-spec
+    title: OperationSpec
+    sourceFile: packages/cli/src/public/operations/types.ts
+    status: active
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:05:27.643Z
+    relationships:
+      - type: covered_by
+        target: TEST-operation-kb-effect-registry
+      - type: implements
+        target: REQ-every-operation-spec-catalog-declare-required
+  - id: SYM-kb-mcp-tools-host-kb-effect
+    title: hostKbEffect
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:05:29.118Z
+    relationships:
+      - type: covered_by
+        target: TEST-operation-kb-effect-registry
+      - type: implements
+        target: REQ-every-operation-spec-catalog-declare-required
+  - id: SYM-kb-mcp-tools-kb-call-effect
+    title: kbCallEffect
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:05:30.508Z
+    relationships:
+      - type: covered_by
+        target: TEST-operation-kb-effect-registry
+      - type: implements
+        target: REQ-every-operation-spec-catalog-declare-required
+  - id: SYM-host-plugin-install-listed-plugin-version
+    title: listedPluginVersion
+    sourceFile: packages/cli/src/plugins/host-plugin-install.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:06:17.901Z
+    relationships:
+      - type: covered_by
+        target: TEST-doctor-host-plugin-versions
+      - type: implements
+        target: REQ-doctor-host-plugins-check-compare-installed
+  - id: SYM-capabilities-host-capabilities
+    title: HOST_CAPABILITIES
+    sourceFile: test/host-matrix/capabilities.ts
+    status: active
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:07:04.277Z
+    relationships:
+      - type: covered_by
+        target: TEST-host-matrix-event-script
+      - type: implements
+        target: REQ-one-host-event-script-run-against
+  - id: SYM-bash-command-shell-tool-names
+    title: SHELL_TOOL_NAMES
+    status: active
+    sourceFile: packages/agent-core/src/bash-command.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:23:32.766Z
+  - id: SYM-kb-mcp-tools-requirement-writing-operations
+    title: REQUIREMENT_WRITING_OPERATIONS
+    status: active
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:23:35.732Z
+  - id: SYM-kb-mcp-tools-kb-writing-operations
+    title: KB_WRITING_OPERATIONS
+    status: active
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:23:38.650Z
+  - id: SYM-kb-mcp-tools-requirement-writing-cli-routes
+    title: REQUIREMENT_WRITING_CLI_ROUTES
+    status: active
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:23:41.690Z
+  - id: SYM-kb-mcp-tools-kb-mcp-tool-call
+    title: KbMcpToolCall
+    status: active
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:23:44.812Z
+  - id: SYM-operation-registry-generated-kb-effect
+    title: KbEffect
+    status: active
+    sourceFile: packages/agent-core/src/operation-registry.generated.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:23:47.680Z
+  - id: SYM-operation-registry-generated-operation-registry-entry
+    title: OperationRegistryEntry
+    status: active
+    sourceFile: packages/agent-core/src/operation-registry.generated.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:23:50.950Z
+  - id: SYM-operation-registry-generated-operation-registry
+    title: OPERATION_REGISTRY
+    status: active
+    sourceFile: packages/agent-core/src/operation-registry.generated.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:23:53.774Z
+  - id: SYM-src-kb-tools-kb-usage
+    title: KbUsage
+    status: active
+    sourceFile: packages/claude/src/kb-tools.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:23:56.602Z
+  - id: SYM-host-plugin-install-checked-plugin-hosts
+    title: CHECKED_PLUGIN_HOSTS
+    status: active
+    sourceFile: packages/cli/src/plugins/host-plugin-install.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:23:59.384Z
+  - id: SYM-host-plugin-install-checked-plugin-host
+    title: CheckedPluginHost
+    status: active
+    sourceFile: packages/cli/src/plugins/host-plugin-install.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:02.775Z
+  - id: SYM-host-plugin-install-unchecked-plugin-hosts
+    title: UNCHECKED_PLUGIN_HOSTS
+    status: active
+    sourceFile: packages/cli/src/plugins/host-plugin-install.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:05.924Z
+  - id: SYM-host-plugin-install-host-plugin-source
+    title: HostPluginSource
+    status: active
+    sourceFile: packages/cli/src/plugins/host-plugin-install.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:08.988Z
+  - id: SYM-host-plugin-install-host-plugin-install
+    title: HostPluginInstall
+    status: active
+    sourceFile: packages/cli/src/plugins/host-plugin-install.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:11.731Z
+  - id: SYM-composite-skills-spec
+    title: skillsSpec
+    status: active
+    sourceFile: packages/cli/src/public/operations/specs/composite.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:14.526Z
+  - id: SYM-composite-model-spec
+    title: modelSpec
+    status: active
+    sourceFile: packages/cli/src/public/operations/specs/composite.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:17.284Z
+  - id: SYM-proof-ingest-proof-spec
+    title: ingestProofSpec
+    status: active
+    sourceFile: packages/cli/src/public/operations/specs/proof.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:20.449Z
+  - id: SYM-supersede-supersede-spec
+    title: supersedeSpec
+    status: active
+    sourceFile: packages/cli/src/public/operations/specs/supersede.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:23.158Z
+  - id: SYM-types-operation-kb-effect
+    title: OperationKbEffect
+    status: active
+    sourceFile: packages/cli/src/public/operations/types.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:26.209Z
+  - id: SYM-kb-freshness-state-kb-freshness-evidence-store
+    title: KbFreshnessEvidenceStore
+    status: active
+    sourceFile: packages/opencode/src/kb-freshness-state.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:29.169Z
+  - id: SYM-smart-enforcement-events-kibi-event-env
+    title: KibiEventEnv
+    status: active
+    sourceFile: packages/opencode/src/smart-enforcement-events.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:32.193Z
+  - id: SYM-capabilities-host-events
+    title: HOST_EVENTS
+    status: active
+    sourceFile: test/host-matrix/capabilities.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:35.557Z
+  - id: SYM-capabilities-host-event
+    title: HostEvent
+    status: active
+    sourceFile: test/host-matrix/capabilities.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:38.916Z
+  - id: SYM-capabilities-host-name
+    title: HostName
+    status: active
+    sourceFile: test/host-matrix/capabilities.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:42.849Z
+  - id: SYM-capabilities-event-support
+    title: EventSupport
+    status: active
+    sourceFile: test/host-matrix/capabilities.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:46.568Z
+  - id: SYM-capabilities-shared-with-entry
+    title: SHARED_WITH_ENTRY
+    status: active
+    sourceFile: test/host-matrix/capabilities.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:49.902Z
+  - id: SYM-drivers-host-session
+    title: HostSession
+    status: active
+    sourceFile: test/host-matrix/drivers.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:53.245Z
+  - id: SYM-drivers-firm-file
+    title: FIRM_FILE
+    status: active
+    sourceFile: test/host-matrix/drivers.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:56.192Z
+  - id: SYM-drivers-source-file
+    title: SOURCE_FILE
+    status: active
+    sourceFile: test/host-matrix/drivers.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:24:58.943Z
+  - id: SYM-drivers-bundle-hosts
+    title: BUNDLE_HOSTS
+    status: active
+    sourceFile: test/host-matrix/drivers.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:01.822Z
+  - id: SYM-kb-mcp-tools-kb-effect-of
+    title: kbEffectOf
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:08.438Z
+    relationships:
+      - type: covered_by
+        target: TEST-operation-kb-effect-registry
+      - type: implements
+        target: REQ-every-operation-spec-catalog-declare-required
+  - id: SYM-kb-mcp-tools-is-kb-write-operation
+    title: isKbWriteOperation
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:10.118Z
+    relationships:
+      - type: covered_by
+        target: TEST-operation-kb-effect-registry
+      - type: implements
+        target: REQ-every-operation-spec-catalog-declare-required
+  - id: SYM-kb-mcp-tools-is-requirement-writing-operation
+    title: isRequirementWritingOperation
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:11.546Z
+    relationships:
+      - type: covered_by
+        target: TEST-operation-kb-effect-registry
+      - type: implements
+        target: REQ-every-operation-spec-catalog-declare-required
+  - id: SYM-kb-mcp-tools-kibi-cli-operation
+    title: kibiCliOperation
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:12.794Z
+    relationships:
+      - type: covered_by
+        target: TEST-operation-kb-effect-registry
+      - type: implements
+        target: REQ-every-operation-spec-catalog-declare-required
+  - id: SYM-kb-mcp-tools-kibi-cli-effect
+    title: kibiCliEffect
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:14.474Z
+    relationships:
+      - type: covered_by
+        target: TEST-operation-kb-effect-registry
+      - type: implements
+        target: REQ-every-operation-spec-catalog-declare-required
+  - id: SYM-kb-mcp-tools-host-kb-operation
+    title: hostKbOperation
+    sourceFile: packages/agent-core/src/kb-mcp-tools.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:15.804Z
+    relationships:
+      - type: covered_by
+        target: TEST-agent-hosts-first-write-record
+      - type: covered_by
+        target: TEST-operation-kb-effect-registry
+      - type: implements
+        target: REQ-every-agent-host-s-hooks-count
+  - id: SYM-host-plugin-install-find-host-plugin-installs
+    title: findHostPluginInstalls
+    sourceFile: packages/cli/src/plugins/host-plugin-install.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:22.430Z
+    relationships:
+      - type: covered_by
+        target: TEST-doctor-host-plugin-versions
+      - type: implements
+        target: REQ-doctor-host-plugins-check-compare-installed
+  - id: SYM-host-plugin-install-host-plugin-skew
+    title: hostPluginSkew
+    sourceFile: packages/cli/src/plugins/host-plugin-install.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:24.840Z
+    relationships:
+      - type: covered_by
+        target: TEST-doctor-host-plugin-versions
+      - type: implements
+        target: REQ-doctor-host-plugins-check-compare-installed
+  - id: SYM-host-plugin-install-host-plugin-upgrade
+    title: hostPluginUpgrade
+    sourceFile: packages/cli/src/plugins/host-plugin-install.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:26.499Z
+    relationships:
+      - type: covered_by
+        target: TEST-doctor-host-plugin-versions
+      - type: implements
+        target: REQ-doctor-host-plugins-check-compare-installed
+  - id: SYM-kibi-skills-skill-directory-source
+    title: skillDirectorySource
+    sourceFile: packages/opencode/src/kibi-skills.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:32.722Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-registers-bundled-skills
+      - type: implements
+        target: REQ-opencode-registers-bundled-skills
+  - id: SYM-drivers-cleanup-all
+    title: cleanupAll
+    sourceFile: test/host-matrix/drivers.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:38.585Z
+    relationships:
+      - type: covered_by
+        target: TEST-host-matrix-event-script
+      - type: implements
+        target: REQ-one-host-event-script-run-against
+  - id: SYM-drivers-create-workspace
+    title: createWorkspace
+    sourceFile: test/host-matrix/drivers.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:39.986Z
+    relationships:
+      - type: covered_by
+        target: TEST-host-matrix-event-script
+      - type: implements
+        target: REQ-one-host-event-script-run-against
+  - id: SYM-drivers-open-bundle-session
+    title: openBundleSession
+    sourceFile: test/host-matrix/drivers.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:41.263Z
+    relationships:
+      - type: covered_by
+        target: TEST-host-matrix-event-script
+      - type: implements
+        target: REQ-one-host-event-script-run-against
+  - id: SYM-opencode-driver-open-open-code-session
+    title: openOpenCodeSession
+    sourceFile: test/host-matrix/opencode-driver.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:25:42.338Z
+    relationships:
+      - type: covered_by
+        target: TEST-host-matrix-event-script
+      - type: implements
+        target: REQ-one-host-event-script-run-against
+  - id: SYM-test-operation-kb-effect-registry
+    title: operation-registry.test.ts suite
+    status: active
+    sourceFile: packages/cli/tests/operation-registry.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:35:14.949Z
+    relationships:
+      - type: executable_for
+        target: TEST-operation-kb-effect-registry
+  - id: SYM-test-doctor-host-plugin-versions
+    title: host-plugin-install.test.ts suite
+    status: active
+    sourceFile: packages/cli/tests/plugins/host-plugin-install.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:35:20.634Z
+    relationships:
+      - type: executable_for
+        target: TEST-doctor-host-plugin-versions
+  - id: SYM-test-host-matrix-event-script
+    title: host-matrix.test.ts suite
+    status: active
+    sourceFile: test/host-matrix/host-matrix.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:35:26.439Z
+    relationships:
+      - type: executable_for
+        target: TEST-host-matrix-event-script
   - id: SYM-base-range-prepare-base-range
     title: prepareBaseRange
     sourceFile: packages/cli/src/traceability/base-range.ts
@@ -59560,6 +60088,550 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-sibling-rule-verdicts
+  - id: SYM-temp-kb-project-base
+    title: projectBase
+    sourceFile: packages/cli/src/traceability/temp-kb.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:32:32.417Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-project-non-symbol-knowledge
+  - id: SYM-temp-kb-projection-entities
+    title: projectionEntities
+    sourceFile: packages/cli/src/traceability/temp-kb.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:32:34.220Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-project-non-symbol-knowledge
+  - id: SYM-projection-cache-projection-delta
+    title: projectionDelta
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:32:35.952Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-project-non-symbol-knowledge
+  - id: SYM-projection-cache-read-projection-cache
+    title: readProjectionCache
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:32:37.706Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-project-non-symbol-knowledge
+  - id: SYM-test-staged-projection-cache
+    title: staged projection cache suite
+    status: active
+    sourceFile: packages/cli/tests/traceability/projection-cache.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:33:18.556Z
+    relationships:
+      - type: executable_for
+        target: TEST-staged-projection-cache
+  - id: SYM-projection-cache-projection-cache-manifest-file
+    title: PROJECTION_CACHE_MANIFEST_FILE
+    status: active
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:39:33.991Z
+  - id: SYM-projection-cache-projection-cache-snapshot-file
+    title: PROJECTION_CACHE_SNAPSHOT_FILE
+    status: active
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:39:36.780Z
+  - id: SYM-projection-cache-projection-cache-version
+    title: PROJECTION_CACHE_VERSION
+    status: active
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:39:39.640Z
+  - id: SYM-projection-cache-projection-delta-limit
+    title: PROJECTION_DELTA_LIMIT
+    status: active
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:39:43.269Z
+  - id: SYM-projection-cache-projected-entity
+    title: ProjectedEntity
+    status: active
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:39:46.886Z
+  - id: SYM-projection-cache-projection-manifest
+    title: ProjectionManifest
+    status: active
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:39:49.471Z
+  - id: SYM-projection-cache-projection-key-inputs
+    title: ProjectionKeyInputs
+    status: active
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:39:52.557Z
+  - id: SYM-projection-cache-projection-cache
+    title: ProjectionCache
+    status: active
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:39:55.546Z
+  - id: SYM-traceability-projection-cache-projection-delta
+    title: ProjectionDelta
+    status: active
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:39:58.687Z
+  - id: SYM-temp-kb-projection-miss
+    title: ProjectionMiss
+    status: active
+    sourceFile: packages/cli/src/traceability/temp-kb.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:40:02.346Z
+  - id: SYM-temp-kb-projection-outcome
+    title: ProjectionOutcome
+    status: active
+    sourceFile: packages/cli/src/traceability/temp-kb.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:40:05.157Z
+  - id: SYM-check-projection-cache-directory
+    title: projectionCacheDirectory
+    sourceFile: packages/cli/src/commands/check.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:40:11.081Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-project-non-symbol-knowledge
+  - id: SYM-temp-kb-projected-temp-kb
+    title: projectedTempKb
+    sourceFile: packages/cli/src/traceability/temp-kb.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:40:12.854Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-project-non-symbol-knowledge
+  - id: SYM-projection-cache-current-projection-cache-key
+    title: currentProjectionCacheKey
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:40:14.329Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-projection-cache-validity
+  - id: SYM-projection-cache-discard-projection-file
+    title: discardProjectionFile
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:40:15.625Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-projection-cache-validity
+  - id: SYM-projection-cache-projection-cache-key
+    title: projectionCacheKey
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:40:18.429Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-projection-cache-validity
+  - id: SYM-projection-cache-projection-cache-paths
+    title: projectionCachePaths
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:40:19.666Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-projection-cache-validity
+  - id: SYM-projection-cache-projection-snapshot-temporary
+    title: projectionSnapshotTemporary
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:40:20.994Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-projection-cache-validity
+  - id: SYM-projection-cache-reset-projection-cache-key-for-tests
+    title: resetProjectionCacheKeyForTests
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:40:22.274Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-projection-cache-validity
+  - id: SYM-projection-cache-write-projection-cache
+    title: writeProjectionCache
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:40:23.545Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-projection-cache-validity
+  - id: SYM-gates-parse-freeze
+    title: parseFreeze
+    sourceFile: actions/merge-train/gates.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:44:57.359Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-release-freeze
+  - id: SYM-gates-freeze-hold
+    title: freezeHold
+    sourceFile: actions/merge-train/gates.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:45:01.590Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-release-freeze
+  - id: SYM-merge-train-merge-train-hold-of
+    title: MergeTrain.holdOf
+    sourceFile: actions/merge-train/merge-train.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:45:05.359Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-release-freeze
+  - id: SYM-gates-parse-review
+    title: parseReview
+    sourceFile: actions/merge-train/gates.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:45:21.364Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-review
+  - id: SYM-gates-review-hold
+    title: reviewHold
+    sourceFile: actions/merge-train/gates.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:45:23.271Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-review
+  - id: SYM-merge-train-merge-train-review-of
+    title: MergeTrain.reviewOf
+    sourceFile: actions/merge-train/merge-train.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:45:25.227Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-review
+  - id: SYM-merge-train-merge-train-review-holds
+    title: MergeTrain.reviewHolds
+    sourceFile: actions/merge-train/merge-train.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:45:27.271Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-review
+  - id: SYM-gates-glob-to-reg-exp
+    title: globToRegExp
+    sourceFile: actions/merge-train/gates.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:45:42.194Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-size-limit
+  - id: SYM-gates-size-of
+    title: sizeOf
+    sourceFile: actions/merge-train/gates.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:45:44.122Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-size-limit
+  - id: SYM-gates-size-hold
+    title: sizeHold
+    sourceFile: actions/merge-train/gates.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:45:46.306Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-size-limit
+  - id: SYM-gates-hold-body
+    title: holdBody
+    sourceFile: actions/merge-train/gates.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:51:30.114Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-hold-note
+  - id: SYM-gates-is-hold-note
+    title: isHoldNote
+    sourceFile: actions/merge-train/gates.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:51:34.291Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-hold-note
+  - id: SYM-merge-train-merge-train-announce
+    title: MergeTrain.announce
+    sourceFile: actions/merge-train/merge-train.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:51:39.636Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-hold-note
+  - id: SYM-merge-train-merge-train-step
+    title: MergeTrain.step
+    sourceFile: actions/merge-train/merge-train.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:51:44.064Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-hold-note
+  - id: SYM-merge-train-merge-train-freeze-file
+    title: MergeTrain.freezeFile
+    sourceFile: actions/merge-train/merge-train.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:53:29.644Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-release-freeze
+  - id: SYM-merge-train-gates-hold
+    title: Hold
+    status: active
+    sourceFile: actions/merge-train/gates.mts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:53:41.549Z
+  - id: SYM-merge-train-gates-hold-marker
+    title: HOLD_MARKER
+    status: active
+    sourceFile: actions/merge-train/gates.mts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:53:54.610Z
+  - id: SYM-merge-train-gates-freeze
+    title: Freeze
+    status: active
+    sourceFile: actions/merge-train/gates.mts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:54:07.082Z
+  - id: SYM-merge-train-gates-freeze-file
+    title: FreezeFile
+    status: active
+    sourceFile: actions/merge-train/gates.mts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:54:18.514Z
+  - id: SYM-merge-train-gates-review
+    title: Review
+    status: active
+    sourceFile: actions/merge-train/gates.mts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:54:29.174Z
+  - id: SYM-merge-train-gates-review-associations
+    title: REVIEW_ASSOCIATIONS
+    status: active
+    sourceFile: actions/merge-train/gates.mts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:54:40.181Z
+  - id: SYM-merge-train-gates-receipt-file
+    title: RECEIPT_FILE
+    status: active
+    sourceFile: actions/merge-train/gates.mts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:54:51.038Z
+  - id: SYM-merge-train-gates-changed-file
+    title: ChangedFile
+    status: active
+    sourceFile: actions/merge-train/gates.mts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:55:02.943Z
+  - id: SYM-merge-train-gates-size
+    title: Size
+    status: active
+    sourceFile: actions/merge-train/gates.mts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:55:13.227Z
+  - id: SYM-merge-train-merge-train-pull
+    title: Pull
+    status: active
+    sourceFile: actions/merge-train/merge-train.mts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:55:23.251Z
   - id: SYM-kb-schema-supported-kb-schema-version
     title: SUPPORTED_KB_SCHEMA_VERSION
     status: active
@@ -59862,3 +60934,322 @@ symbols:
         target: TEST-awkward-dimensions-consumer
       - type: executable_for
         target: TEST-workspace-path-spellings
+  - id: SYM-projection-cache-projection-cache-location
+    title: projectionCacheLocation
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T17:41:31.258Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-project-non-symbol-knowledge
+  - id: SYM-projection-cache-ensure-private-cache-directory
+    title: ensurePrivateCacheDirectory
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T17:41:33.106Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-project-non-symbol-knowledge
+  - id: SYM-stryker-treesitter-conf-treesitter-mutation-tests
+    title: TREESITTER_MUTATION_TESTS
+    status: active
+    sourceFile: stryker.treesitter.conf.mjs
+    symbol_role: config
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:47:12.321Z
+  - id: SYM-staged-mutation-staged-mutation
+    title: stagedMutation
+    sourceFile: scripts/staged-mutation.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:37:57.378Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
+      - type: implements
+        target: REQ-staged-mutation-blocks
+  - id: SYM-staged-mutation-resolve-scope
+    title: resolveScope
+    sourceFile: scripts/staged-mutation.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:37:59.380Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
+      - type: implements
+        target: REQ-staged-mutation-scope
+  - id: SYM-staged-mutation-parse-diff-hunks
+    title: parseDiffHunks
+    sourceFile: scripts/staged-mutation.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:38:00.961Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
+      - type: implements
+        target: REQ-staged-mutation-scope
+  - id: SYM-staged-mutation-merge-ranges
+    title: mergeRanges
+    status: active
+    sourceFile: scripts/staged-mutation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:09.397Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
+      - type: implements
+        target: REQ-staged-mutation-scope
+  - id: SYM-staged-mutation-mutate-specs
+    title: mutateSpecs
+    status: active
+    sourceFile: scripts/staged-mutation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:12.895Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
+      - type: implements
+        target: REQ-staged-mutation-scope
+  - id: SYM-staged-mutation-lane-mutates
+    title: laneMutates
+    status: active
+    sourceFile: scripts/staged-mutation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:16.408Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
+      - type: implements
+        target: REQ-staged-mutation-scope
+  - id: SYM-staged-mutation-timeout-seconds
+    title: timeoutSeconds
+    status: active
+    sourceFile: scripts/staged-mutation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:20.088Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
+      - type: implements
+        target: REQ-staged-mutation-blocks
+  - id: SYM-staged-mutation-stryker-env
+    title: strykerEnv
+    status: active
+    sourceFile: scripts/staged-mutation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:23.558Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
+      - type: implements
+        target: REQ-staged-mutation-scope
+  - id: SYM-staged-mutation-parse-report
+    title: parseReport
+    status: active
+    sourceFile: scripts/staged-mutation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:27.053Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
+      - type: implements
+        target: REQ-staged-mutation-blocks
+  - id: SYM-staged-mutation-format-survivors
+    title: formatSurvivors
+    status: active
+    sourceFile: scripts/staged-mutation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:30.639Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
+      - type: implements
+        target: REQ-staged-mutation-blocks
+  - id: SYM-staged-mutation-run-process
+    title: runProcess
+    status: active
+    sourceFile: scripts/staged-mutation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:34.271Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
+      - type: implements
+        target: REQ-staged-mutation-blocks
+  - id: SYM-staged-mutation-load-lanes
+    title: loadLanes
+    status: active
+    sourceFile: scripts/staged-mutation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:38.082Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
+      - type: implements
+        target: REQ-staged-mutation-scope
+  - id: SYM-staged-mutation-real-deps
+    title: realDeps
+    status: active
+    sourceFile: scripts/staged-mutation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:41.739Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
+      - type: implements
+        target: REQ-staged-mutation-blocks
+  - id: SYM-staged-mutation-main
+    title: main
+    status: active
+    sourceFile: scripts/staged-mutation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:45.392Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
+      - type: implements
+        target: REQ-staged-mutation-blocks
+  - id: SYM-staged-mutation-staged-config
+    title: stagedConfig
+    status: active
+    sourceFile: stryker.staged.conf.mjs
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:48.903Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
+      - type: implements
+        target: REQ-staged-mutation-scope
+  - id: SYM-test-staged-mutation
+    title: Staged mutation check suite
+    status: active
+    sourceFile: scripts/tests/staged-mutation.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:55.784Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-staged-mutation
+  - id: SYM-test-staged-mutation-config
+    title: Staged mutation Stryker config suite
+    status: active
+    sourceFile: scripts/tests/staged-mutation-config.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:40:59.274Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-staged-mutation
+  - id: SYM-stryker-staged-conf-staged-lane-configs
+    title: STAGED_LANE_CONFIGS
+    status: active
+    sourceFile: stryker.staged.conf.mjs
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:41:33.900Z
+  - id: SYM-stryker-staged-conf-staged-report-dir
+    title: STAGED_REPORT_DIR
+    status: active
+    sourceFile: stryker.staged.conf.mjs
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:41:37.403Z
+  - id: SYM-stryker-staged-conf-staged-ignore-patterns
+    title: STAGED_IGNORE_PATTERNS
+    status: active
+    sourceFile: stryker.staged.conf.mjs
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:41:40.847Z
+  - id: SYM-e2e-staged-mutation
+    title: Staged mutation check end-to-end suite
+    status: active
+    sourceFile: documentation/tests/e2e/staged-mutation.e2e.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:02:29.569Z
+    relationships:
+      - type: executable_for
+        target: TEST-e2e-staged-mutation
