@@ -105,14 +105,16 @@ export type ClaimDomain = Readonly<{
 export const CLAIM_DOMAINS: Readonly<Record<string, ClaimDomain>> = {
   hosts: {
     nouns: ["host", "harness", "platform", "editor", "agent"],
-    registries: ["HOST_ENV_KEYS",
+    registries: [
+      "HOST_CAPABILITIES",
+      "HOST_ENV_KEYS",
       "HOST_MATRIX",
       "hostMatrix",
     ],
   },
   operations: {
     nouns: ["operation", "tool", "command", "route"],
-    registries: ["OPERATION_CATALOG"],
+    registries: ["OPERATION_REGISTRY", "OPERATION_CATALOG"],
   },
   packages: {
     nouns: ["package", "plugin"],

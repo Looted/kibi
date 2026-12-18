@@ -282,6 +282,18 @@ describe("outer", () => {
     ws.json(["x"], {});
   });
 
+  for (const host of HOST_CAPABILITIES) {
+    test(\`registry host \${host.id} through the CLI\`, () => {
+      expect(ws.json([host.id], {})).toBeDefined();
+    });
+  }
+
+  for (const op of OPERATION_REGISTRY) {
+    test(\`registry operation \${op.name} through the CLI\`, () => {
+      expect(ws.json([op.name], {})).toBeDefined();
+    });
+  }
+
   for (const op of OPERATION_CATALOG) {
     test(\`covers \${op.name} through the CLI\`, () => {
       expect(ws.json([op.name], {}).status).toBeDefined();
@@ -505,6 +517,32 @@ describe("linkProblems", () => {
     expect(
       run(claim({ kind, links: [link("covers a hand list")] }))[0],
     ).toContain("PACKAGE_CATALOG");
+  });
+
+  test("the host and operation registries of the host matrix and the generated registry count", () => {
+    const hosts = claim({ kind: "universality", domain: "hosts" });
+    expect(
+      run({ ...hosts, links: [link("registry host claude through the CLI")] }),
+    ).toEqual([]);
+    const operations = claim({ kind: "universality", domain: "operations" });
+    expect(
+      run({
+        ...operations,
+        links: [link("registry operation kb_check through the CLI")],
+      }),
+    ).toEqual([]);
+    expect(
+      run({
+        ...hosts,
+        links: [link("registry operation kb_check through the CLI")],
+      })[0],
+    ).toContain("HOST_CAPABILITIES");
+    expect(
+      run({
+        ...operations,
+        links: [link("registry host claude through the CLI")],
+      })[0],
+    ).toContain("OPERATION_REGISTRY");
   });
 
   test("one passing link among several is enough; none passing reports each", () => {
