@@ -246,9 +246,12 @@ describe("perContractTestBindings", () => {
     const prolog = {
       query: async (goal: string) => {
         goals.push(goal);
-        return goal.includes("domain_sources_json")
-          ? { success: true, bindings: { JsonString: "[]" } }
-          : { success: true, bindings: { Results: "[]" } };
+        const bindings: Record<string, string> = goal.includes(
+          "domain_sources_json",
+        )
+          ? { JsonString: "[]" }
+          : { Results: "[]" };
+        return { success: true, bindings };
       },
     };
     expect(await perContractTestBindings(contextWith(prolog))).toBeNull();
