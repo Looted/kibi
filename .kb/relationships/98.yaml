@@ -685,3 +685,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3e1849410e56
+  - type: assumes
+    from: SCEN-NEG-install-layouts-write-project-installs-kibi
+    to: FACT-NEG-install-layouts-write-project-installs-kibi
+    created_at: 2026-12-18T16:20:44.961Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-619a34f65ba6

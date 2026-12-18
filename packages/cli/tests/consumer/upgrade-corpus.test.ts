@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
 import {
   mkdtempSync,
   readFileSync,
@@ -9,7 +10,14 @@ import {
 import os from "node:os";
 import path from "node:path";
 import {
+  excludeInstall,
+  installInto,
+  matrixCellFromEnv,
+  pathWithoutKibi,
+} from "../helpers/install-matrix.js";
+import {
   type CorpusFileContent,
+  git,
   parseCorpusFile,
   restoreScenario,
 } from "../helpers/upgrade-corpus.js";
@@ -17,6 +25,7 @@ import {
   type CliRun,
   type ConsumerWorkspace,
   type Json,
+  KIBI_CLI,
   consumerWorkspaceAt,
 } from "./workspace.js";
 
@@ -39,6 +48,11 @@ import {
  *   that depend on the machine, such as hooks and update notices, are not
  *   judged);
  * - a second `kibi migrate --yes` changes nothing;
+ * - `kibi hooks install` installs the Git hooks, a real `git commit` of the
+ *   upgraded knowledge base runs through the installed pre-commit hook and is
+ *   accepted, or refused with the findings listed under `<file>/<scenario>:commit`
+ *   in `expected-upgrade-findings.json`, and the whole of `kibi doctor` passes
+ *   afterwards;
  * - requirements the old CLI would write after the upgrade (copies of the
  *   fixture's own requirement files under new ids, staged) never leave
  *   `kibi sync` in a state `kibi migrate` cannot fix, and migrate leaves the
@@ -47,7 +61,11 @@ import {
 
 const CORPUS = path.resolve(import.meta.dir, "../fixtures/upgrade-corpus");
 
-/** `<file>/<scenario>` -> findings `kibi check` reports only after the upgrade. */
+/**
+ * `<file>/<scenario>` -> findings `kibi check` reports only after the upgrade;
+ * `<file>/<scenario>:commit` -> findings that refuse the commit of the upgraded
+ * knowledge base.
+ */
 type Expected = Record<string, Array<{ finding: string; reason: string }>>;
 
 const expected = JSON.parse(
@@ -67,7 +85,17 @@ const UPGRADE_CHECKS = [
   "Fresh-clone setup",
 ];
 
+/** Doctor checks about the machine or the network, not about the install. */
+const MACHINE_CHECKS = ["Kibi updates", "OpenCode plugin", "Engine daemon"];
+
 const STACK_TRACE = /\n\s+at .+\(.+:\d+:\d+\)|Unhandled|Uncaught|TypeError:/;
+
+const cell = matrixCellFromEnv();
+
+/** `PATH` for a case: the installed CLI only, or the built source's `kibi`. */
+const casePath = cell
+  ? pathWithoutKibi()
+  : `${path.dirname(KIBI_CLI)}${path.delimiter}${process.env.PATH ?? ""}`;
 
 let workspaces: ConsumerWorkspace[] = [];
 
@@ -80,8 +108,33 @@ function open(content: CorpusFileContent, scenario: string): ConsumerWorkspace {
   const root = realpathSync(
     mkdtempSync(path.join(os.tmpdir(), "kibi-upgrade-corpus-")),
   );
+  const installed = cell ? installInto(cell, root) : undefined;
+  if (installed) {
+    expect(
+      installed.problems,
+      `install warnings of ${cell?.manager} (${cell?.layout})`,
+    ).toEqual([]);
+  }
   restoreScenario(content, scenario, root);
-  const workspace = consumerWorkspaceAt(root);
+  if (installed) {
+    // The install's own files stay out of the case's status; its manifests
+    // join the history without disturbing what the scenario left staged.
+    excludeInstall(root);
+    git(root, ["add", "-f", "--", ...installed.tracked]);
+    git(root, [
+      "commit",
+      "-q",
+      "-o",
+      "-m",
+      "install kibi",
+      "--",
+      ...installed.tracked,
+    ]);
+  }
+  const workspace = consumerWorkspaceAt(root, {
+    ...(installed ? { cli: installed.kibi } : {}),
+    env: { PATH: casePath },
+  });
   workspaces.push(workspace);
   return workspace;
 }
@@ -143,6 +196,40 @@ function blocking(ws: ConsumerWorkspace): string[] {
   return (
     structured.violations as Array<{ rule: string; entityId: string }>
   ).map((violation) => `${violation.rule} ${violation.entityId}`);
+}
+
+/** `git commit` with the hooks the CLI installed and no override of them. */
+function commitThroughHook(ws: ConsumerWorkspace): CliRun {
+  const add = spawnSync("git", ["add", "-A"], {
+    cwd: ws.root,
+    encoding: "utf8",
+  });
+  expect(add.status, add.stderr).toBe(0);
+  const commit = spawnSync(
+    "git",
+    [
+      "-c",
+      "user.name=Corpus",
+      "-c",
+      "user.email=corpus@example.com",
+      "-c",
+      "commit.gpgsign=false",
+      "commit",
+      "-m",
+      "upgrade the knowledge base",
+    ],
+    {
+      cwd: ws.root,
+      encoding: "utf8",
+      env: { ...process.env, PATH: casePath },
+      timeout: 240_000,
+    },
+  );
+  return {
+    status: commit.status,
+    stdout: commit.stdout,
+    stderr: commit.stderr,
+  };
 }
 
 /** Requirement files as they are on disk now, tracked or not. */
@@ -228,6 +315,49 @@ for (const fileName of corpusFiles) {
         );
         expect(again.stdout).toContain("No migration needed");
         expect(ws.git("status", "--porcelain")).toBe(before);
+
+        // The commit an operator makes next, through the hook `kibi hooks
+        // install` writes.
+        succeeds("kibi hooks install", ws.kibi(["hooks", "install"]));
+        const commit = commitThroughHook(ws);
+        const commitOutput = `${commit.stdout}\n${commit.stderr}`;
+        expect(commitOutput, "git commit").not.toMatch(STACK_TRACE);
+        expect(commitOutput, "the hook finds the CLI").not.toContain(
+          "cannot locate the kibi CLI",
+        );
+        const refusing = (expected[`${key}:commit`] ?? []).map(
+          (entry) => entry.finding,
+        );
+        if (refusing.length === 0) {
+          expect(commit.status, `git commit\n${commitOutput}`).toBe(0);
+        } else {
+          expect(commit.status, `git commit\n${commitOutput}`).not.toBe(0);
+          for (const finding of refusing) {
+            const [rule, entityId] = finding.split(" ");
+            expect(commitOutput, finding).toContain(rule as string);
+            expect(commitOutput, finding).toContain(entityId as string);
+          }
+        }
+
+        // Every doctor check passes once the hooks are in; only the checks
+        // about the machine and the network are not judged.
+        const full = succeeds(
+          "kibi doctor",
+          ws.kibi(["doctor", "--format", "json"]),
+        );
+        const failed = (
+          (JSON.parse(full.stdout) as Json).checks as Array<{
+            name: string;
+            passed: boolean;
+            message: string;
+          }>
+        ).filter(
+          (check) => !check.passed && !MACHINE_CHECKS.includes(check.name),
+        );
+        expect(
+          failed.map((check) => `${check.name}: ${check.message}`),
+          "kibi doctor after the hooks are installed",
+        ).toEqual([]);
 
         // Requirements an old CLI writes after the upgrade.
         const accepted = new Map(

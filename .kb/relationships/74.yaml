@@ -482,3 +482,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a48259941af0
+  - type: implements
+    from: SYM-install-layouts-install-directory
+    to: REQ-install-layouts-write-project-installs-kibi
+    created_at: 2026-12-18T16:16:07.910Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fafd53f0d141
+  - type: covered_by
+    from: SYM-install-layouts-install-directory
+    to: TEST-install-layouts-write-project-installs-kibi
+    created_at: 2026-12-18T16:17:59.766Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f28791bafc6f
