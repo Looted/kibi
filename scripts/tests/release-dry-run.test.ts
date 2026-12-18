@@ -150,6 +150,7 @@ describe("dryRun", () => {
   function run(scenario: Scenario = {}, ref: string | null = "abc123") {
     const commands: Command[] = [];
     const log: string[] = [];
+    const made: string[] = [];
     const dependencies: DryRunDependencies = {
       run: (command) => {
         commands.push(command);
@@ -176,6 +177,7 @@ describe("dryRun", () => {
         if (directory === "/w/tarballs") return ["a.tgz", "b.tgz", "notes.txt"];
         return [];
       },
+      mkdir: (directory) => made.push(directory),
       log: (line) => log.push(line),
     };
     const installs: Array<{ manager: string; direct?: readonly string[] }> = [];
@@ -207,11 +209,11 @@ describe("dryRun", () => {
         },
       },
     );
-    return { problems, commands, installs, log };
+    return { problems, commands, installs, log, made };
   }
 
   test("clones, checks out the ref, builds, packs and installs with every manager", () => {
-    const { problems, commands, installs } = run({ pending: true });
+    const { problems, commands, installs, made } = run({ pending: true });
     expect(problems).toEqual([]);
     expect(
       commands.map((command) => `${command.command} ${command.args.join(" ")}`),
@@ -226,6 +228,7 @@ describe("dryRun", () => {
       "/w/install-bun/node_modules/.bin/kibi --version",
     ]);
     expect(installs.map((install) => install.manager)).toEqual(["npm", "bun"]);
+    expect(made).toEqual(["/w/install-npm", "/w/install-bun"]);
   });
 
   test("without a ref the clone's HEAD is used on a local branch, and with no changesets nothing is versioned", () => {
@@ -312,6 +315,7 @@ describe("command line", () => {
         },
         exists: () => false,
         list: () => [],
+        mkdir: () => {},
         log: (line) => log.push(line),
       },
     };
@@ -381,6 +385,12 @@ describe("the real dependencies", () => {
     expect(realDependencies.list(cwd)).toEqual(["a.txt"]);
     expect(realDependencies.list(join(cwd, "missing"))).toEqual([]);
     expect(realDependencies.exists(join(cwd, "a.txt"))).toBe(true);
+  });
+
+  test("make a folder and its parents", () => {
+    const cwd = scratch("kibi-dry-run-real-");
+    realDependencies.mkdir(join(cwd, "a", "b"));
+    expect(realDependencies.exists(join(cwd, "a", "b"))).toBe(true);
   });
 
   test("log to the console", () => {

@@ -60,6 +60,8 @@ export type DryRunDependencies = Readonly<{
   run: (command: Command) => number;
   exists: (file: string) => boolean;
   list: (directory: string) => string[];
+  /** Creates a folder and its parents. */
+  mkdir: (directory: string) => void;
   log: (line: string) => void;
 }>;
 
@@ -168,7 +170,7 @@ export function dryRun(
   const verify = tools.verify ?? verifyTarballs;
   const install = tools.install ?? installKibi;
   const overridesOf = tools.overrides ?? tarballOverrides;
-  const { run, exists, list, log } = dependencies;
+  const { run, exists, list, mkdir, log } = dependencies;
   const clone = path.join(options.work, "clone");
   const tarballs = path.join(options.work, "tarballs");
   const must = (step: string, command: Command): void => {
@@ -219,7 +221,7 @@ export function dryRun(
   for (const manager of options.managers) {
     log(`== install: every packed package with ${manager}`);
     const project = path.join(options.work, `install-${manager}`);
-    mkdirSync(project, { recursive: true });
+    mkdir(project);
     const result = install({
       manager,
       layout: "root",
@@ -259,6 +261,9 @@ export const realDependencies: DryRunDependencies = {
       stdio: "inherit",
     }).status ?? 1,
   exists: existsSync,
+  mkdir: (directory) => {
+    mkdirSync(directory, { recursive: true });
+  },
   list: (directory) => (existsSync(directory) ? readdirSync(directory) : []),
   log: (line) => console.log(line),
 };
