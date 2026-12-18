@@ -100,10 +100,10 @@ KIBI_MATRIX_MANAGER=pnpm KIBI_MATRIX_LAYOUT=member KIBI_TEST_TARBALLS=/tmp/tarba
   bun test --timeout 240000 tests/consumer/upgrade-corpus.test.ts -t "kibi-cli@2.47.1 staged-new"
 ```
 
-**`ci-release-dry-run`** (`scripts/release-dry-run.ts`) clones the pull request head in full into a temporary folder, with no `dist/` and no `node_modules`, and does what the release pull request and the publish workflow do: `bun run version-packages` (when changesets are pending), `bun run release:refresh`, and `scripts/pack-packages.ts`. It then fails when a tarball misses a file its `package.json` points at (`main`, `types`, `bin`, each `exports` target; `scripts/tarball-entrypoints.ts` also runs on its own on a folder of tarballs), when installing the tarballs with npm or Bun prints a peer-dependency, deprecated or engine warning, when a package's `bin` is not linked, or when the installed `kibi --version` fails. `--managers` chooses the package managers (pnpm and Yarn are left out of CI for now: they report unmet peer dependencies of `@opentui/core` under `@getkibi/opencode`).
+**`ci-release-dry-run`** (`scripts/release-dry-run.ts`) clones the pull request head in full into a temporary folder, with no `dist/` and no `node_modules`, and does what the release pull request and the publish workflow do: `bun run version-packages` (when changesets are pending), `bun run release:refresh`, and `scripts/pack-packages.ts`. It then fails when a tarball misses a file its `package.json` points at (`main`, `types`, `bin`, each `exports` target; `scripts/tarball-entrypoints.ts` also runs on its own on a folder of tarballs), when installing the tarballs with each package manager prints a peer-dependency, deprecated or engine warning, when a package's `bin` is not linked, or when the installed `kibi --version` fails. `--managers` chooses the package managers (CI uses all four).
 
 ```bash
-bun scripts/release-dry-run.ts --managers npm,bun     # from the checkout; clones HEAD
+bun scripts/release-dry-run.ts --managers npm,pnpm,yarn,bun     # from the checkout; clones HEAD
 ```
 
 ## Dogfooding Kibi in another repository

@@ -996,13 +996,10 @@ jobs:
         env:
           KIBI_TELEMETRY: "0"
         run: |
-          # npm and Bun install every packed package without a warning. pnpm
-          # and Yarn report unmet peer dependencies of @opentui/core under
-          # @getkibi/opencode; add them here once that is fixed.
           bun scripts/release-dry-run.ts \
             --source "$GITHUB_WORKSPACE" \
             --ref "$(git rev-parse HEAD)" \
-            --managers npm,bun \
+            --managers npm,pnpm,yarn,bun \
             --work "$RUNNER_TEMP/release-dry-run"
 
   # The one CI check a ruleset requires. It needs every other job, runs even

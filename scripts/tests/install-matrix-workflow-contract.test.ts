@@ -66,7 +66,7 @@ describe("ci-release-dry-run", () => {
     );
     expect(block).toContain("fetch-depth: 0");
     expect(block).toContain("bun scripts/release-dry-run.ts");
-    expect(block).toContain("--managers npm,bun");
+    expect(block).toContain(`--managers ${PACKAGE_MANAGERS.join(",")}`);
   });
 
   test("has the bundled SWI-Prolog that the refresh step needs", () => {
