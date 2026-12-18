@@ -480,11 +480,14 @@ Set `autoUpdate: false` in `.opencode/kibi.json` or
 `~/.config/opencode/kibi.json` to disable the startup updater entirely.
 
 A pinned or stale plugin can drift from the CLI beside it, so `kibi doctor` reads
-the plugin array of the OpenCode config files and OpenCode's plugin cache and
-warns ("OpenCode plugin") when the `@getkibi/opencode` version differs from the one
-the installed Kibi release lists, with the entry to change or the command to
-run. The plugins of the other hosts live in host-managed caches and are not
-version-checked.
+the plugin array of the OpenCode config files and OpenCode's plugin cache, the
+Codex plugin directory (`~/.codex/plugins`, or `$CODEX_HOME/plugins`) and the
+Cursor plugin directory (`~/.cursor/plugins`). It warns ("Host plugins") when a
+plugin's version differs from the one the installed Kibi release lists for
+`@getkibi/opencode`, `@getkibi/codex` or `@getkibi/cursor`, with the entry to
+change or the step to run. The release lists no version for the Claude Code,
+ZCode, Antigravity and Vibe plugins, so the check names them as not
+version-checked rather than reporting them as matching.
 
 On OpenCode 1.x a `plugin` array entry always installs from npm into OpenCode's
 cache, never from the project's `node_modules`, and a `file://` path there does

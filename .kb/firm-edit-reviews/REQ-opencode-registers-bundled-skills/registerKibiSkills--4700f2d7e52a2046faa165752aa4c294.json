@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-opencode-registers-bundled-skills",
+  "sourceFile": "packages/opencode/src/kibi-skills.ts",
+  "symbol": "registerKibiSkills",
+  "verdict": "keeps",
+  "note": "Only types were added; the skills folder is still appended to the user's paths without removing any.",
+  "statementHash": "sha256:b62777cb06579330fc7d0cc1565caa9e7e8a4f01e234df0bd4a036ecb701799e",
+  "codeHash": "sha256:ce41fd5ca741137042d054ac811454684e50128a88d5d6eda7f7a3566a9d2d7e",
+  "startLine": 49,
+  "endLine": 81,
+  "recordedAt": "2026-12-17T16:22:09.609Z"
+}

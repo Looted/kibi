@@ -28,6 +28,7 @@ describe("kibi-antigravity kb-tools edge cases", () => {
       operation: "kb_review_firm_edit",
       paths: ["src/a.ts"],
       ids: [],
+      effect: "writes-kb",
       check: true,
       checkAll: false,
     });
