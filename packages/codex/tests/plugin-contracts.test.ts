@@ -574,6 +574,7 @@ describe("Codex kb mcp tool call extraction", () => {
   test("non-record tool input still admits direct kb tool names", () => {
     expect(extractKbMcpToolCall(" kb_check ", null)).toEqual({
       toolName: "kb_check",
+      effect: "read",
       impactCheckRun: false,
       sourceFiles: [],
     });
@@ -586,6 +587,7 @@ describe("Codex kb mcp tool call extraction", () => {
       extractKbMcpToolCall(undefined, { ...base, toolName: "kb_status" }),
     ).toEqual({
       toolName: "kb_status",
+      effect: "read",
       impactCheckRun: false,
       sourceFiles: [],
     });
@@ -593,6 +595,7 @@ describe("Codex kb mcp tool call extraction", () => {
       extractKbMcpToolCall(undefined, { ...base, tool_name: "kb_status" }),
     ).toEqual({
       toolName: "kb_status",
+      effect: "read",
       impactCheckRun: false,
       sourceFiles: [],
     });
@@ -600,6 +603,7 @@ describe("Codex kb mcp tool call extraction", () => {
       extractKbMcpToolCall(undefined, { ...base, name: "kb_status" }),
     ).toEqual({
       toolName: "kb_status",
+      effect: "read",
       impactCheckRun: false,
       sourceFiles: [],
     });
@@ -624,6 +628,7 @@ describe("Codex kb mcp tool call extraction", () => {
       }),
     ).toEqual({
       toolName: "kb_check",
+      effect: "read",
       impactCheckRun: true,
       sourceFiles: ["src/a.ts"],
     });
@@ -633,6 +638,7 @@ describe("Codex kb mcp tool call extraction", () => {
       }),
     ).toEqual({
       toolName: "kb_check",
+      effect: "read",
       impactCheckRun: true,
       sourceFiles: ["src/a.ts"],
     });
@@ -644,6 +650,7 @@ describe("Codex kb mcp tool call extraction", () => {
       }),
     ).toEqual({
       toolName: "kb_check",
+      effect: "read",
       impactCheckRun: true,
       sourceFiles: ["src/a.ts"],
     });
@@ -656,6 +663,7 @@ describe("Codex kb mcp tool call extraction", () => {
       }),
     ).toEqual({
       toolName: "kb_check",
+      effect: "read",
       impactCheckRun: false,
       sourceFiles: ["src/a.ts"],
     });
@@ -665,6 +673,7 @@ describe("Codex kb mcp tool call extraction", () => {
       }),
     ).toEqual({
       toolName: "kb_check",
+      effect: "read",
       impactCheckRun: false,
       sourceFiles: [],
     });

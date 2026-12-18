@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "The staged check still runs every validation rule and exits non-zero on a violation; it only adds the sibling-rule diagnostics to the staged ones.",
+  "note": "The edit only passes a per-user cache directory to the staged gate scratch-store projection so it can reuse a cached snapshot; the rules run, the staged focus, the exit code and the violation output are unchanged (verdicts compared byte for byte with and without the cache).",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:662d5792f4934042a8aaa4f34a83735e6fc63c12ca26d5417e85cc957d564eb7",
-  "startLine": 964,
-  "endLine": 2192,
-  "codeLines": 1151,
-  "recordedAt": "2026-12-18T15:35:51.720Z"
+  "codeHash": "sha256:401ba1930d386b6dc963b7d1fe8ca72fea6ccce3d3423076028198ca96e30fe8",
+  "startLine": 977,
+  "endLine": 2153,
+  "codeLines": 1100,
+  "recordedAt": "2026-12-18T18:30:11.394Z"
 }

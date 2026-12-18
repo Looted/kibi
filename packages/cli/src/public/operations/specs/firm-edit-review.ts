@@ -79,5 +79,6 @@ export const reviewFirmEditSpec = {
   },
   requiresProlog: false,
   effects: ["workspace-read", "workspace-write"],
+  kbEffect: "writes-kb",
   execute: executeReviewFirmEdit,
 } as const satisfies OperationSpec;

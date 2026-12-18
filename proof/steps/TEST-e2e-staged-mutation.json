@@ -1,0 +1,10 @@
+{
+  "test_id": "TEST-e2e-staged-mutation",
+  "steps": [
+    [
+      "bun",
+      "run",
+      "documentation/tests/e2e/staged-mutation.e2e.ts"
+    ]
+  ]
+}

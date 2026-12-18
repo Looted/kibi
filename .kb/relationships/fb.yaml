@@ -734,3 +734,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6458cddfabbb
+  - type: implements
+    from: SYM-gates-size-hold
+    to: REQ-ci-merge-train-size-limit
+    created_at: 2026-12-18T14:45:47.372Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4295c387b987
+  - type: covered_by
+    from: SYM-gates-size-hold
+    to: TEST-ci-merge-train
+    created_at: 2026-12-18T14:45:47.393Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aea633083da0

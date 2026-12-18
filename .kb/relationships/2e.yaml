@@ -364,3 +364,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b21442d98566
+  - type: implements
+    from: SYM-kb-mcp-tools-kibi-cli-operation
+    to: REQ-every-operation-spec-catalog-declare-required
+    created_at: 2026-12-17T16:25:13.827Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a19a78a0e07a
+  - type: covered_by
+    from: SYM-kb-mcp-tools-kibi-cli-operation
+    to: TEST-operation-kb-effect-registry
+    created_at: 2026-12-17T16:31:16.204Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-18af88d753be

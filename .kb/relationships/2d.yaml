@@ -636,6 +636,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4135dfa74e49
+  - type: implements
+    from: SYM-kb-mcp-tools-is-kb-write-operation
+    to: REQ-every-operation-spec-catalog-declare-required
+    created_at: 2026-12-17T16:25:10.956Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7810f3c67260
+  - type: covered_by
+    from: SYM-kb-mcp-tools-is-kb-write-operation
+    to: TEST-operation-kb-effect-registry
+    created_at: 2026-12-17T16:31:00.219Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-98326d4f652f
   - type: assumes
     from: SCEN-kibi-proof-replay-base-verdicts
     to: FACT-kibi-proof-replay-base-verdict-classes
@@ -664,3 +678,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b65dcda8783e
+  - type: implements
+    from: SYM-check-projection-cache-directory
+    to: REQ-staged-gate-project-non-symbol-knowledge
+    created_at: 2026-12-18T16:40:12.280Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3a3eca5fb550
+  - type: covered_by
+    from: SYM-check-projection-cache-directory
+    to: TEST-staged-projection-cache
+    created_at: 2026-12-18T16:40:12.299Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-67b49f0b808d

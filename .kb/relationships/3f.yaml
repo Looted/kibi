@@ -517,6 +517,27 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3737c1da6493
+  - type: covered_by
+    from: SYM-kb-mcp-tools-host-kb-operation
+    to: TEST-operation-kb-effect-registry
+    created_at: 2026-12-17T16:30:55.813Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f6a0b328f2d3
+  - type: implements
+    from: SYM-kb-mcp-tools-host-kb-operation
+    to: REQ-every-agent-host-s-hooks-count
+    created_at: 2026-12-17T17:18:28.156Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bae86e63fc36
+  - type: covered_by
+    from: SYM-kb-mcp-tools-host-kb-operation
+    to: TEST-agent-hosts-first-write-record
+    created_at: 2026-12-17T17:19:28.150Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7c4a3bba5f21
   - type: implements
     from: SYM-replay-base-checks-compare-checks
     to: REQ-kibi-proof-replay-base-verdicts

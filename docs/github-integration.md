@@ -396,6 +396,48 @@ checks passed on.
   default branch moves, its branch moves, or a member loses its label or its
   passing checks.
 
+### Hold a pull request: freeze, review and size
+
+Three optional rules keep a labelled pull request off the train until it meets
+them. Each is off until its input is set, so the defaults board as before. A
+held pull request keeps its label, gets one comment that says why (and, for a
+freeze, when it can board), and boards by itself once the hold clears. A held
+member of an open train leaves it and the rest are assembled again.
+
+| Input | Default | What it does |
+| --- | --- | --- |
+| `freeze-file` | `""` | Path, in the default branch, of a JSON file `{"freezeAt": "<ISO time>", "until": "<ISO time>"}`. From `freeze-lead-hours` before `freezeAt` until `until`, a pull request that is not release work does not board. No file is no freeze; a file that is not valid holds every such pull request, so a typo cannot lift a freeze. |
+| `freeze-lead-hours` | `24` | Hours before `freezeAt` that boarding stops. |
+| `freeze-label` | `release-fix` | A pull request with this label is release work and is never held by the freeze. |
+| `release-title`, `release-file` | `""` | A pull request whose title starts with `release-title` and that changes `release-file` is a release pull request: the freeze and the size limit do not hold it. |
+| `refresh-branch` | `""` | A pull request from a branch with this prefix whose every changed file is `.kb/tests/*.md` only refreshes test receipts: no rule holds it. |
+| `require-review` | `false` | `true`: a pull request boards only with a review (below). |
+| `review-brief` | `""` | Path of the reviewer brief the comment on an unreviewed pull request points to. |
+| `max-lines`, `max-files` | `0`, `0` | Most changed lines (additions plus deletions) and files a pull request may have, not counting the `size-exclude` paths; `0` is no limit. |
+| `size-exclude` | `""` | Paths the size limit does not count, one glob per line (`**` crosses directories, `*` and `?` stay in one): generated bundles, lockfiles, receipts. |
+| `size-label` | `size-override` | A pull request with this label is not held by the size limit. |
+
+**Announcing a freeze.** Merge the announcement before the freeze starts, as
+release work (the `freeze-label` label), and remove the file or let `until`
+pass when the release is done:
+
+```json
+{ "freezeAt": "2026-12-20T12:00:00Z", "until": "2026-12-22T12:00:00Z" }
+```
+
+**Recording a review.** A repository owner, member or collaborator comments
+on the pull request with a first line `Kibi review: pass <head sha>` (or
+`Kibi review: changes <head sha>`), the head's full sha or its first 12 digits
+or more. The newest review of a current head decides: `pass` boards, `changes`
+holds. A review of an earlier head stays current while every commit after it
+that the default branch lacks is a merge commit or changes only test receipts
+(`.kb/tests/*.md`). Any other later commit needs a new review. The action
+reads the comments each run, and a workflow that also runs on `issue_comment`
+for comments that start with `Kibi review` boards the pull request at once
+(see `.github/workflows/merge-train.yml`). The train cannot tell whether the
+reviewer had fresh context; the brief describes the method (Kibi's own is in
+[`reviewer-brief.md`](reviewer-brief.md)).
+
 ### Merge a lone, up-to-date pull request directly
 
 A train exists to prove several pull requests together on the new tip. When
