@@ -18,17 +18,17 @@ id: TEST-cli-doctor-workflows
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-5472b93ce9d5200ab2234f00
+    receipt_id: PR-43d5a7c38048f5e462e0361b
     test_id: TEST-cli-doctor-workflows
     scope: end_to_end
     outcome: passed
-    code_snapshot: 16b280a21f70b6085fb731f6dd0fd97556d1c3c2c2b12dbccad270b697d760cd
+    code_snapshot: 3c2eea0148cd69a64c1bdd18c9a588e9d4bb88850af9416fd68259ef4beeba19
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-18T18:53:32.013Z'
-    finished_at: '2026-12-18T18:54:08.013Z'
-    artifact_digest: 357aa260cae25ed7c68e5dcae9add8bab9dab99335ea111e62bb3c6230432d9d
+    started_at: '2026-12-18T20:08:10.204Z'
+    finished_at: '2026-12-18T20:08:45.820Z'
+    artifact_digest: ced426cab7c8b145704ce8c04417e90b60d999e04fab8674495dc35e99133aa4
     contract_hash: e92ed821011bba8e755c5b874ed8db80c6d514ff109f21a96823e2d6f4366ddc
-    binding_hash: b09665d14b0037ba2467c2ec3aa43ad261fee4f48cb63ba8719c7c2a0e06d5c4
+    binding_hash: 386ae5e0bcb4466377f3239bd883d07cb25021c371093a349d1991da74bdba04
     fingerprint: c418203058eb1c11804725525899d641d78f32c22bec0f91de340e8c1c7bed5f
     fingerprint_components:
       contract: e92ed821011bba8e755c5b874ed8db80c6d514ff109f21a96823e2d6f4366ddc

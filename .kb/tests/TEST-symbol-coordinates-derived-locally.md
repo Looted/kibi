@@ -47,17 +47,17 @@ proof_bindings:
     source_file: packages/cli/tests/commands/derived-symbol-coordinates.test.ts
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-a37e8b8e87d56fd42d683cbc
+    receipt_id: PR-cd7e1ba74f620be4b48c7398
     test_id: TEST-symbol-coordinates-derived-locally
     scope: end_to_end
     outcome: passed
-    code_snapshot: 846a856636e4a85b15507a0e3175d19a73d5f1d1f5d466de18ea6c164633bdac
+    code_snapshot: 3c2eea0148cd69a64c1bdd18c9a588e9d4bb88850af9416fd68259ef4beeba19
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-17T19:24:15.655Z'
-    finished_at: '2026-12-17T19:24:31.439Z'
-    artifact_digest: 952bb29c1442ddd149b75740a8bc523fcfe7abd69f5b7310a0110d1460aab3b8
+    started_at: '2026-12-18T20:17:39.165Z'
+    finished_at: '2026-12-18T20:17:57.111Z'
+    artifact_digest: bc2ac457aebf8d7cdacbaaf80d32189b8a561b1477449a6f6574c4271fb0a2a7
     contract_hash: b0d771d7d0ab2645cd49dbd338a3d2f14f2630358551cee88869849902c2f169
-    binding_hash: dccbcc7c88de3df4f96df1676f69fd9634c36477c296dfb800f181b7edd3b8f0
+    binding_hash: 2f907a9b31ca531a0d97b7e03af87efe2c9e62ab3880895beaaaf44110696ebb
     fingerprint: 0e42f0bb02b3b334b7c3551099edb2f4d3010a263345b419726ac5f47cabdf52
     fingerprint_components:
       contract: b0d771d7d0ab2645cd49dbd338a3d2f14f2630358551cee88869849902c2f169
