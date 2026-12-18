@@ -177,22 +177,43 @@ function maskQuoted(command: string): string {
   return masked;
 }
 
+/** One simple command of a command line: its text, words and the separator before it. */
+type SimpleCommand = {
+  text: string;
+  words: string[];
+  /** The separator before it (`;`, `&&`, `||`, `|` or a newline), "" first. */
+  after: string;
+};
+
+/** The simple commands of a command line, quotes kept, in order. */
+function* simpleCommands(
+  command: string,
+  masked: string,
+): Generator<SimpleCommand> {
+  let start = 0;
+  let after = "";
+  const cut = (end: number): SimpleCommand => ({
+    text: command.slice(start, end),
+    words: [...masked.slice(start, end).matchAll(/\S+/g)].map((word) => {
+      const from = start + word.index;
+      return command.slice(from, from + word[0].length);
+    }),
+    after,
+  });
+  for (const separator of masked.matchAll(SIMPLE_COMMAND_SEPARATOR)) {
+    yield cut(separator.index);
+    start = separator.index + separator[0].length;
+    after = separator[0];
+  }
+  yield cut(masked.length);
+}
+
 /** The words of each simple command, quotes kept, in order. */
 function* simpleCommandWords(
   command: string,
   masked: string,
 ): Generator<string[]> {
-  let start = 0;
-  const cut = (end: number) =>
-    [...masked.slice(start, end).matchAll(/\S+/g)].map((word) => {
-      const from = start + word.index;
-      return command.slice(from, from + word[0].length);
-    });
-  for (const separator of masked.matchAll(SIMPLE_COMMAND_SEPARATOR)) {
-    yield cut(separator.index);
-    start = separator.index + separator[0].length;
-  }
-  yield cut(masked.length);
+  for (const simple of simpleCommands(command, masked)) yield simple.words;
 }
 
 function isCommandWord(word: string): boolean {
@@ -359,13 +380,107 @@ function* writtenNames(command: string): Generator<string> {
   }
 }
 
+// Words that open a branch or loop body: a command after them may not run.
+const CONDITIONAL_OPENERS = new Set(["then", "else", "elif", "do"]);
+
+/** The two operands of `cp SRC DST` or `mv SRC DST`, without a target directory. */
+function copyOperands(
+  program: string,
+  args: readonly string[],
+): [string, string] | undefined {
+  if (program !== "cp" && program !== "mv") return undefined;
+  if (args.some((arg) => /^(?:-t|--target-directory)/.test(arg)))
+    return undefined;
+  const operands = operandsSkipping(args, CP_MV_VALUE_FLAGS);
+  if (operands.length !== 2) return undefined;
+  return [operands[0] as string, operands[1] as string];
+}
+
+/**
+ * The files a command changes and then puts back later in the same command
+ * line, so it leaves them as they were: an edit of a file it copied (or
+ * moved) to a backup first and copies or moves back from that backup, or an
+ * edit followed by `git checkout -- <file>` or `git restore <file>`. The
+ * restore must start a new list (after `;` or a newline, outside a branch or
+ * loop body), so it runs whether the steps between them succeed or not. Each
+ * name resolves against every directory in `bases`, as the writes do.
+ */
+function revertedPaths(command: string, bases: readonly string[]): Set<string> {
+  const resolveAll = (name: string): string[] => {
+    const plainName = unquote(name);
+    if (!plainName || plainName.startsWith("-")) return [];
+    return bases.map((base) => path.resolve(base, plainName));
+  };
+  // Backup file -> the files it holds a copy of.
+  const backups = new Map<string, Set<string>>();
+  // File -> whether it is left changed so far.
+  const changed = new Map<string, boolean>();
+  for (const simple of simpleCommands(command, maskQuoted(command))) {
+    const plain = unbracketed(simple.words);
+    const start = commandStart(plain);
+    const commandWords = start === -1 ? [] : plain.slice(start);
+    const [name, ...args] = commandWords;
+    const program = path.basename(String(name));
+    const unconditional =
+      (simple.after === "" || simple.after === ";" || simple.after === "\n") &&
+      !plain
+        .slice(0, Math.max(start, 0))
+        .some((word) => CONDITIONAL_OPENERS.has(word));
+    // What this simple command restores, and whether from Git.
+    let restored: string[] = [];
+    let fromGit = false;
+    const copy = copyOperands(program, args);
+    if (copy !== undefined) {
+      const sources = resolveAll(copy[0]);
+      const held = new Set(
+        sources.flatMap((source) => [...(backups.get(source) ?? [])]),
+      );
+      restored = resolveAll(copy[1]).filter((target) => held.has(target));
+    } else if (program === "git") {
+      const subIndex = args.findIndex((arg) => !arg.startsWith("-"));
+      const sub = args[subIndex];
+      const subArgs = args.slice(subIndex + 1);
+      if (sub === "restore" && !subArgs.includes("--staged")) {
+        restored = operandsSkipping(subArgs, GIT_RESTORE_VALUE_FLAGS).flatMap(
+          resolveAll,
+        );
+        fromGit = true;
+      } else if (sub === "checkout" && subArgs.includes("--")) {
+        restored = subArgs.slice(subArgs.indexOf("--") + 1).flatMap(resolveAll);
+        fromGit = true;
+      }
+    }
+    if (!unconditional) restored = [];
+    const restoredSet = new Set(restored);
+    for (const written of [...writtenNames(simple.text)].flatMap(resolveAll)) {
+      backups.delete(written);
+      if (!restoredSet.has(written)) changed.set(written, true);
+    }
+    for (const target of restoredSet) {
+      // A backup copied back over a file this command never changed leaves
+      // it as it was; a Git restore of one discards changes made before.
+      if (fromGit) changed.set(target, changed.get(target) !== true);
+      else changed.set(target, false);
+    }
+    if (copy !== undefined && restoredSet.size === 0) {
+      const originals = new Set(resolveAll(copy[0]));
+      for (const backup of resolveAll(copy[1]))
+        if (!originals.has(backup)) backups.set(backup, originals);
+    }
+  }
+  return new Set(
+    [...changed].filter(([, isChanged]) => !isChanged).map(([file]) => file),
+  );
+}
+
 /**
  * Absolute paths of existing files a command will write in place before it
  * runs: the files of `sed -i` / `perl -i`, the targets of `>` and `>>`
  * redirections, and the files `tee` writes. A subset of
  * {@link commandFilePaths}, so the hook can treat them as edits up front
  * (what must stay true) instead of reads. Quoted text (a sed script, an
- * echoed string) is never read as a separator or a redirection.
+ * echoed string) is never read as a separator or a redirection. A file the
+ * command restores later in the same line (see `revertedPaths`) is left out.
  */
 export function commandEditPaths(command: string, cwd: string): string[] {
   const scanned = command.slice(0, MAX_COMMAND_CHARS);
@@ -378,6 +493,8 @@ export function commandEditPaths(command: string, cwd: string): string[] {
     if (!name || name.startsWith("-")) continue;
     for (const base of bases) wanted.add(path.resolve(base, name));
   }
+  // A file the command puts back as it was is not an edit.
+  for (const absolute of revertedPaths(scanned, bases)) wanted.delete(absolute);
   const seen = new Set(
     commandFilePaths(scanned, cwd).filter((absolute) => wanted.has(absolute)),
   );

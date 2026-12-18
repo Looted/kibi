@@ -52331,6 +52331,8 @@ symbols:
         target: TEST-agent-hosts-shell-edits-count
       - type: implements
         target: REQ-agent-hosts-shell-edits-count
+      - type: implements
+        target: REQ-shell-command-changes-file-then-puts
   - id: SYM-pnpm-upgrade-utils-tarballs
     title: Tarballs
     status: active

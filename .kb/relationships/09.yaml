@@ -713,3 +713,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9e07b6528b48
+  - type: verified_by
+    from: REQ-shell-command-changes-file-then-puts
+    to: TEST-agent-hosts-shell-edits-count
+    created_at: 2026-12-18T16:15:18.907Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-44b98681aaa7
+  - type: requires_property
+    from: REQ-shell-command-changes-file-then-puts
+    to: FACT-shell-undone-edit-not-counted
+    created_at: 2026-12-18T16:20:33.239Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-69e9dc39413a
+  - type: constrains
+    from: REQ-shell-command-changes-file-then-puts
+    to: FACT-SUBJECT-kibi-host-hook-inputs
+    created_at: 2026-12-18T16:22:11.521Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4d0d5c046a54

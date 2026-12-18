@@ -7044,17 +7044,27 @@ function maskQuoted(command) {
   }
   return masked;
 }
-function* simpleCommandWords(command, masked) {
+function* simpleCommands(command, masked) {
   let start = 0;
-  const cut = (end) => [...masked.slice(start, end).matchAll(/\S+/g)].map((word) => {
-    const from = start + word.index;
-    return command.slice(from, from + word[0].length);
+  let after = "";
+  const cut = (end) => ({
+    text: command.slice(start, end),
+    words: [...masked.slice(start, end).matchAll(/\S+/g)].map((word) => {
+      const from = start + word.index;
+      return command.slice(from, from + word[0].length);
+    }),
+    after
   });
   for (const separator of masked.matchAll(SIMPLE_COMMAND_SEPARATOR)) {
     yield cut(separator.index);
     start = separator.index + separator[0].length;
+    after = separator[0];
   }
   yield cut(masked.length);
+}
+function* simpleCommandWords(command, masked) {
+  for (const simple of simpleCommands(command, masked))
+    yield simple.words;
 }
 function isCommandWord(word) {
   return !COMMAND_PREFIXES.has(word) && !/^\w+=/.test(word);
@@ -7200,6 +7210,76 @@ function* writtenNames(command) {
     }
   }
 }
+var CONDITIONAL_OPENERS = new Set(["then", "else", "elif", "do"]);
+function copyOperands(program, args) {
+  if (program !== "cp" && program !== "mv")
+    return;
+  if (args.some((arg) => /^(?:-t|--target-directory)/.test(arg)))
+    return;
+  const operands = operandsSkipping(args, CP_MV_VALUE_FLAGS);
+  if (operands.length !== 2)
+    return;
+  return [operands[0], operands[1]];
+}
+function revertedPaths(command, bases) {
+  const resolveAll = (name) => {
+    const plainName = unquote(name);
+    if (!plainName || plainName.startsWith("-"))
+      return [];
+    return bases.map((base) => path.resolve(base, plainName));
+  };
+  const backups = new Map;
+  const changed = new Map;
+  for (const simple of simpleCommands(command, maskQuoted(command))) {
+    const plain = unbracketed(simple.words);
+    const start = commandStart(plain);
+    const commandWords = start === -1 ? [] : plain.slice(start);
+    const [name, ...args] = commandWords;
+    const program = path.basename(String(name));
+    const unconditional = (simple.after === "" || simple.after === ";" || simple.after === `
+`) && !plain.slice(0, Math.max(start, 0)).some((word) => CONDITIONAL_OPENERS.has(word));
+    let restored = [];
+    let fromGit = false;
+    const copy = copyOperands(program, args);
+    if (copy !== undefined) {
+      const sources = resolveAll(copy[0]);
+      const held = new Set(sources.flatMap((source) => [...backups.get(source) ?? []]));
+      restored = resolveAll(copy[1]).filter((target) => held.has(target));
+    } else if (program === "git") {
+      const subIndex = args.findIndex((arg) => !arg.startsWith("-"));
+      const sub = args[subIndex];
+      const subArgs = args.slice(subIndex + 1);
+      if (sub === "restore" && !subArgs.includes("--staged")) {
+        restored = operandsSkipping(subArgs, GIT_RESTORE_VALUE_FLAGS).flatMap(resolveAll);
+        fromGit = true;
+      } else if (sub === "checkout" && subArgs.includes("--")) {
+        restored = subArgs.slice(subArgs.indexOf("--") + 1).flatMap(resolveAll);
+        fromGit = true;
+      }
+    }
+    if (!unconditional)
+      restored = [];
+    const restoredSet = new Set(restored);
+    for (const written of [...writtenNames(simple.text)].flatMap(resolveAll)) {
+      backups.delete(written);
+      if (!restoredSet.has(written))
+        changed.set(written, true);
+    }
+    for (const target of restoredSet) {
+      if (fromGit)
+        changed.set(target, changed.get(target) !== true);
+      else
+        changed.set(target, false);
+    }
+    if (copy !== undefined && restoredSet.size === 0) {
+      const originals = new Set(resolveAll(copy[0]));
+      for (const backup of resolveAll(copy[1]))
+        if (!originals.has(backup))
+          backups.set(backup, originals);
+    }
+  }
+  return new Set([...changed].filter(([, isChanged]) => !isChanged).map(([file]) => file));
+}
 function commandEditPaths(command, cwd) {
   const scanned = command.slice(0, MAX_COMMAND_CHARS);
   const bases = [cwd, ...cdTargets(scanned, cwd)];
@@ -7211,6 +7291,8 @@ function commandEditPaths(command, cwd) {
     for (const base of bases)
       wanted.add(path.resolve(base, name));
   }
+  for (const absolute of revertedPaths(scanned, bases))
+    wanted.delete(absolute);
   const seen = new Set(commandFilePaths(scanned, cwd).filter((absolute) => wanted.has(absolute)));
   for (const absolute of wanted) {
     if (seen.has(absolute))

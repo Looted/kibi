@@ -532,6 +532,57 @@ describe("files a command writes in place", () => {
     ]);
     expect(commandEditPaths(`x${fits}`, root)).toStrictEqual([]);
   });
+
+  test("a file put back in the same command is not an edit", () => {
+    const root = workspace(["a.ts", "b.ts", "sub/c.ts"]);
+    const at = (name: string) => path.join(root, name);
+    const reverted = [
+      "cp a.ts /tmp/a.orig && echo x >> a.ts && bun test; cp /tmp/a.orig a.ts",
+      "cp -p a.ts /tmp/a.orig\nsed -i s/a/b/ a.ts\nbun test || true\ncp /tmp/a.orig ./a.ts",
+      "mv a.ts /tmp/a.orig; echo x > a.ts; bun test; mv /tmp/a.orig a.ts",
+      "sed -i s/a/b/ a.ts && bun test; git checkout -- a.ts",
+      "echo x >> a.ts; bun test; git restore a.ts",
+      "cp a.ts /tmp/a.orig; cp /tmp/a.orig a.ts",
+      // The edit inside a script the command writes and runs.
+      "cat > /tmp/run.sh <<'EOF'\ncp a.ts /tmp/a.orig\necho \"// probe\" >> a.ts\nfor i in 1 2; do\n  bun test\ndone\ncp /tmp/a.orig a.ts\nEOF\nbash /tmp/run.sh",
+      "cd sub && cp c.ts /tmp/c.orig && echo x >> c.ts; cp /tmp/c.orig c.ts",
+    ];
+    for (const command of reverted)
+      expect(commandEditPaths(command, root), command).toStrictEqual([]);
+    const kept = [
+      // The restore may not run.
+      "cp a.ts /tmp/a.orig; echo x >> a.ts && bun test && cp /tmp/a.orig a.ts",
+      "cp a.ts /tmp/a.orig; echo x >> a.ts; if bun test; then cp /tmp/a.orig a.ts; fi",
+      // Written again after the restore.
+      "cp a.ts /tmp/a.orig; echo x >> a.ts; cp /tmp/a.orig a.ts; echo y >> a.ts",
+      // The backup changed before it was copied back.
+      "cp a.ts /tmp/a.orig; echo x >> /tmp/a.orig; cp /tmp/a.orig a.ts",
+      // A copy of another file is not a backup of this one.
+      "cp b.ts /tmp/b.orig; echo x >> a.ts; cp /tmp/b.orig a.ts",
+      // Git restores discard changes made before the command.
+      "git checkout -- a.ts",
+      "git restore a.ts",
+      // Only the index is restored.
+      "echo x >> a.ts; git restore --staged a.ts",
+    ];
+    for (const command of kept)
+      expect(commandEditPaths(command, root), command).toStrictEqual([
+        at("a.ts"),
+      ]);
+    // Only the file put back is left out.
+    expect(
+      commandEditPaths(
+        "cp a.ts /tmp/a.orig; sed -i x a.ts b.ts; cp /tmp/a.orig a.ts",
+        root,
+      ),
+    ).toStrictEqual([at("b.ts")]);
+    expect(
+      commandEditPaths(
+        "cp -t /tmp a.ts; echo x >> a.ts; cp /tmp/a.ts a.ts",
+        root,
+      ),
+    ).toStrictEqual([at("a.ts")]);
+  });
 });
 
 describe("shellToolEditPaths", () => {
