@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "The staged check still runs every validation rule and exits non-zero on a violation; it only adds the sibling-rule diagnostics to the staged ones.",
+  "note": "The staged check adds sibling-rule diagnostics to its findings; it still validates the branch KB, restricts to staged changes and exits non-zero on failure.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:662d5792f4934042a8aaa4f34a83735e6fc63c12ca26d5417e85cc957d564eb7",
-  "startLine": 964,
-  "endLine": 2192,
-  "codeLines": 1151,
-  "recordedAt": "2026-12-18T15:35:51.720Z"
+  "codeHash": "sha256:c33ad08a0a8949e1b271a929975393ac834053958d17a050c149ad54019e4ad5",
+  "startLine": 981,
+  "endLine": 2214,
+  "codeLines": 1156,
+  "recordedAt": "2026-12-18T23:03:04.807Z"
 }
