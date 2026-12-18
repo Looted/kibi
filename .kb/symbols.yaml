@@ -58254,6 +58254,58 @@ symbols:
         target: TEST-mcp-launcher-routes-without-workspace
       - type: implements
         target: REQ-kibi-mcp-server-started-without-workspace
+  - id: SYM-decision-firmness-word-count
+    title: wordCount
+    sourceFile: packages/cli/src/decision-firmness.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:46:36.123Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-decision-firmness
+      - type: implements
+        target: REQ-kb-decision-firmness
+  - id: SYM-record-execute-close-replaced
+    title: closeReplaced
+    sourceFile: packages/cli/src/operations/mutation/record-execute.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:46:43.478Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-record
+      - type: implements
+        target: REQ-kb-record-upsert-equivalence
+  - id: SYM-impact-policy-load-base-impact-policy
+    title: loadBaseImpactPolicy
+    sourceFile: packages/cli/src/traceability/impact-policy.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T16:46:49.853Z
+    relationships:
+      - type: covered_by
+        target: TEST-impact-policy-stage-e-installed-e2e
+      - type: implements
+        target: REQ-impact-review-public-preparation
+  - id: SYM-supersede-reason-why-too-short-refusal
+    title: whyTooShortRefusal
+    sourceFile: packages/cli/src/operations/mutation/supersede-reason.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:14:19.907Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-upsert-capture-with-why
+      - type: implements
+        target: REQ-kb-upsert-kb-supersede-keep-why
   - id: SYM-proof-certificates-record-case-witness
     title: recordCaseWitness
     status: active

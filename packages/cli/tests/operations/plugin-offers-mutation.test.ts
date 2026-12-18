@@ -54,7 +54,10 @@ describe("the reference plugin offer reads the kibi block's pack lists", () => {
 
     const notAList = workspace({ declinedLanguagePacks: 5 }, SOURCES);
     const [full] = await pluginOffers(context(notAList), files);
-    expect(full?.alsoInstall).toEqual(["@getkibi/lang-go", "@getkibi/lang-ruby"]);
+    expect(full?.alsoInstall).toEqual([
+      "@getkibi/lang-go",
+      "@getkibi/lang-ruby",
+    ]);
   });
 
   it("leaves out files the project lists as generated, and ignores generatedPaths that is not a list", async () => {

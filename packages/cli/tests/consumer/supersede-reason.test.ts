@@ -264,16 +264,19 @@ describe("a replacement carries the reason of what it replaces", () => {
     const id = recorded.data.id as string;
     expect(stored(id)?.rationale).toBe(`${FORGED} ${OWNERS}`);
 
-    // Dropped on the person's words, it records only the new reason.
+    // Dropped on the person's words, it records only the new reason, which
+    // must be long enough to be the replacement's "Why this changed".
+    const longWhy = `${FORGED} Bounced mail repeats the same forged sender, so the archive keeps filling up.`;
     const dropped = succeed(
       "record",
       record({
+        why: longWhy,
         statement: "Intake mail must not be bounced mail.",
         quote: "Bounced mail must not get in, and forget the owners.",
         dropsReason: "forget the owners",
       }),
     );
-    expect(stored(dropped.data.id as string)?.rationale).toBe(FORGED);
+    expect(stored(dropped.data.id as string)?.rationale).toBe(longWhy);
   }, 300_000);
 
   test("a reason sent inside properties is refused as misplaced, not as a missing reason", () => {
