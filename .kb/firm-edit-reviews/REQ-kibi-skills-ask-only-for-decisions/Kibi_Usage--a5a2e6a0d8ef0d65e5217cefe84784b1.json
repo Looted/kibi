@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/public/skills/kibi-usage/SKILL.md",
   "symbol": "Kibi Usage",
   "verdict": "keeps",
-  "note": "The edits add reading rules and restsOn; the ask-only-for-decisions intro and the their-words-approve-it sentence are unchanged.",
+  "note": "The change adds a pointer to a self-check section; the body still asks the person only for decisions and still says a stated rule is approved by their own words.",
   "statementHash": "sha256:842f8f9cfa9724abb511dd37a0a97a5541b7e8f591977c3379e7d95b7e37abd7",
-  "codeHash": "sha256:e01cc29a891fddbf51528f182b3cb65d37457b4a4987a8eb8a9b8c4408de0a3e",
+  "codeHash": "sha256:0b11a0c48d4b875b790e577ab23bbc4feab9f4d89131b6b24d440021f72ac039",
   "startLine": 1,
-  "endLine": 141,
-  "recordedAt": "2026-12-08T20:53:30.433Z"
+  "endLine": 144,
+  "stripFrom": 144,
+  "recordedAt": "2026-12-17T15:45:48.486Z"
 }

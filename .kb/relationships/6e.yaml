@@ -391,3 +391,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a7d01c0fc699
+  - type: constrains
+    from: REQ-kibi-read-back-typed-string-literal
+    to: FACT-SUBJ-kibi-store-typed-string-literal
+    created_at: 2026-12-17T21:15:26.480Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-25886acf38f4
+  - type: requires_property
+    from: REQ-kibi-read-back-typed-string-literal
+    to: FACT-kibi-store-typed-string-literal-read-plain
+    created_at: 2026-12-17T21:15:26.496Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-55a61570dd18
+  - type: specified_by
+    from: REQ-kibi-read-back-typed-string-literal
+    to: SCEN-kibi-read-back-typed-string-literal
+    created_at: 2026-12-17T21:16:07.558Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d38d61cb4b07
+  - type: specified_by
+    from: REQ-kibi-read-back-typed-string-literal
+    to: SCEN-NEG-kibi-read-back-typed-string-literal
+    created_at: 2026-12-17T21:16:07.581Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ad53e9ff565e

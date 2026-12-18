@@ -671,3 +671,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b2649a7a3005
+  - type: executable_for
+    from: SYM-test-ci-unit-coverage-merge-job-fail
+    to: TEST-ci-unit-coverage-merge-job-fail
+    created_at: 2026-12-17T15:48:04.906Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7c42e78444ff
