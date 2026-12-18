@@ -1379,6 +1379,8 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/public/operations/firm-edit-review.ts": [
     "packages/cli/tests/public-mutation/operations/firm-edit-review.mutation.test.ts",
+    "packages/cli/tests/public-mutation/operations/firm-edit-review-history.test.ts",
+    "packages/cli/tests/public-mutation/operations/firm-edit-review-spans.test.ts",
   ],
   "packages/cli/src/public/operations/advertised-schema.ts": [
     "packages/cli/tests/operations/advertised-schema.test.ts",
