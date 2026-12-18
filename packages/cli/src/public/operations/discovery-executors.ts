@@ -583,6 +583,28 @@ function quarantineSearchNote(
 // Stryker disable next-line ObjectLiteral: rationale: every reader takes `state ?? "unknown"`, so an object without a state means the same
 const UNKNOWN_FRESHNESS: QueryFreshnessResult = { state: "unknown" };
 
+function staleFreshness(
+  reasons: readonly Readonly<Record<string, unknown>>[],
+  note: string,
+): QueryFreshnessResult {
+  return {
+    state: "stale",
+    meta: buildCompactStaleMeta(reasons),
+    note,
+    staleReasonCount: reasons.length,
+    reasons,
+    untracked: reasons
+      .filter((reason) => reason.code === UNTRACKED_REASON_CODE)
+      .map((reason) => String(reason.path)),
+    quarantined: reasons
+      .filter((reason) => QUARANTINE_REASON_CODES.has(String(reason.code)))
+      .map((reason) => ({
+        path: String(reason.path),
+        remediation: String(reason.remediation ?? ""),
+      })),
+  };
+}
+
 /** What a query answer says about the compiled store behind it. */
 type QueryStoreState = {
   /** Set when an empty answer comes from a store that was never compiled. */
@@ -642,15 +664,10 @@ async function inspectQueryFreshness(
   if (store.state !== "healthy") {
     const storeReason = branchStoreReason(store);
     if (storeReason === null) return UNKNOWN_FRESHNESS;
-    return {
-      state: "stale",
-      meta: buildCompactStaleMeta([storeReason]),
-      note: staleStoreWarningNote(1, [store.path]),
-      staleReasonCount: 1,
-      reasons: [storeReason],
-      untracked: [],
-      quarantined: [],
-    };
+    return staleFreshness(
+      [storeReason],
+      staleStoreWarningNote(1, [store.path]),
+    );
   }
 
   const normalizedScopePaths = [
@@ -719,26 +736,14 @@ async function inspectQueryFreshness(
   );
   if (relevantReasons.length > 0) {
     const paths = relevantReasons.map((reason) => String(reason.path ?? ""));
-    return {
-      state: "stale",
-      meta: buildCompactStaleMeta(relevantReasons),
-      note: staleStoreWarningNote(
+    return staleFreshness(
+      relevantReasons,
+      staleStoreWarningNote(
         relevantReasons.length,
         paths,
         relevantReasons.map((reason) => reason.code),
       ),
-      staleReasonCount: relevantReasons.length,
-      reasons: relevantReasons,
-      untracked: relevantReasons
-        .filter((reason) => reason.code === UNTRACKED_REASON_CODE)
-        .map((reason) => String(reason.path)),
-      quarantined: relevantReasons
-        .filter((reason) => QUARANTINE_REASON_CODES.has(String(reason.code)))
-        .map((reason) => ({
-          path: String(reason.path),
-          remediation: String(reason.remediation ?? ""),
-        })),
-    };
+    );
   }
   if (prologStatus === undefined || prologStatus.syncState === "unknown") {
     return UNKNOWN_FRESHNESS;
@@ -1780,21 +1785,21 @@ export function searchNextActions(options: {
   const actions: SearchNextAction[] = [];
   // A weak search whose question names code the KB records points at that code
   // first; listing the titles stays the last resort.
-  if (options.listTitles)
+  if (options.listTitles) {
     actions.push(
       ...weakAnchorActions({
         anchors: options.anchors,
         query: options.query,
         abstained: options.abstained,
       }),
+      {
+        operation: "kb_query",
+        input: { type: options.type ?? "req" },
+        reason: `The search ${options.abstained ? "abstained" : "matched weakly"}: no entity shares enough of the question's words. That is not evidence that nothing is recorded. List the ${options.type ?? "requirement"} titles to find the words the knowledge base uses, then search again in those words.`,
+        required: false,
+      },
     );
-  if (options.listTitles)
-    actions.push({
-      operation: "kb_query",
-      input: { type: options.type ?? "req" },
-      reason: `The search ${options.abstained ? "abstained" : "matched weakly"}: no entity shares enough of the question's words. That is not evidence that nothing is recorded. List the ${options.type ?? "requirement"} titles to find the words the knowledge base uses, then search again in those words.`,
-      required: false,
-    });
+  }
   if (options.unlocatedPaths.length > 0)
     actions.push({
       operation: "kb_search",
@@ -1864,7 +1869,7 @@ const WEAK_ANCHORED_AMBIGUOUS_DECISION_NOTE =
   "No decision in this workspace's scope matches the question strongly, so no requirement is named as governing. That is not evidence that nothing governs it: the question names code the KB records in several files, and the cards are the nearest decisions. Search again with sourceLocations for the file you will change (see nextActions), or ask again in the KB's words.";
 
 /** What the question's named code leaves to do: read a file, or pick one. */
-type NamedCode = "file" | "ambiguous" | "none";
+type NamedCode = "file" | "ambiguous" | undefined;
 
 function weakDecisionNote(named: NamedCode): string {
   if (named === "file") return WEAK_ANCHORED_DECISION_NOTE;
@@ -1895,18 +1900,18 @@ async function findUnindexedCorpusIds(
   const uniqueIds = [...new Set(ids.filter((id) => id.length > 0))];
   if (uniqueIds.length === 0) return new Set();
   const list = uniqueIds.map(toPrologAtom).join(",");
+  let result: Awaited<ReturnType<PrologPort["query"]>>;
   try {
-    const result = await prolog.query(
+    result = await prolog.query(
       `findall(Id, (member(Id, [${list}]), kb_entity(Id, _, _)), Present)`,
     );
-    if (typeof result.bindings.Present !== "string") return new Set();
-    const present = new Set(
-      parseAtomList(result.bindings.Present).map(normalizeEntityId),
-    );
-    return new Set(uniqueIds.filter((id) => !present.has(id)));
   } catch {
     return new Set();
   }
+  const present = result.bindings.Present;
+  if (typeof present !== "string") return new Set();
+  const stored = new Set(parseAtomList(present).map(normalizeEntityId));
+  return new Set(uniqueIds.filter((id) => !stored.has(id)));
 }
 
 /**
@@ -2048,19 +2053,19 @@ async function executeDecisionSearch(
     readonly branchFields: Record<string, unknown>;
     readonly storeNote: string;
     readonly anchors: SourceAnchors;
+    readonly sourceLocations: SearchInput["sourceLocations"];
   },
 ): Promise<OperationResult<SearchPayload>> {
   const {
     type,
     offset = 0,
     semanticFacets,
-    sourceLocations,
     fields,
     answer,
     hints: meaningWanted = true,
   } = input;
   const limit = input.limit ?? DECISION_CARD_LIMIT;
-  const { query, storeNotice } = shared;
+  const { query, storeNotice, sourceLocations } = shared;
   const facetWords = semanticFacets
     ? Object.values(semanticFacets).flatMap((values) => values ?? [])
     : [];
@@ -2126,13 +2131,13 @@ async function executeDecisionSearch(
   const supersededBy = found.supersededBy ?? {};
   const ambiguous = found.ambiguous ?? false;
   const quarantinedSources = stale?.quarantined ?? [];
-  const quarantinedPaths = new Set([
-    ...quarantinedSources.map(({ path }) => path),
-    ...(stale?.untracked ?? []),
-  ]);
+  const heldBack = (source: string | undefined): boolean =>
+    stale !== undefined &&
+    (stale.untracked.includes(source as string) ||
+      stale.quarantined.some(({ path }) => path === source));
   // An entity of a quarantined or untracked source is already reported.
   const unindexedReasons: Record<string, unknown>[] = missingList
-    .filter((id) => !quarantinedPaths.has(sources[id] as string))
+    .filter((id) => !heldBack(sources[id]))
     .map((id) => {
       const source = sources[id];
       return {
@@ -2319,7 +2324,7 @@ async function executeDecisionSearch(
       ? "file"
       : shared.anchors.ambiguous.length > 0
         ? "ambiguous"
-        : "none";
+        : undefined;
   const baseNotes =
     found.decisionCount === 0
       ? [EMPTY_KB_DECISION_NOTE]
@@ -2426,21 +2431,14 @@ export async function executeSearch(
     // Requirements and ADRs are ranked as decisions; scenarios, tests, facts
     // and symbols are rows of their own only when the caller asks for them.
     if (intentMode && (type === undefined || type === "req" || type === "adr"))
-      return await executeDecisionSearch(
-        {
-          ...input,
-          ...(sourceLocations !== undefined ? { sourceLocations } : {}),
-        },
-        context,
-        prolog,
-        {
-          query: trimmedQuery,
-          storeNotice,
-          branchFields,
-          storeNote,
-          anchors,
-        },
-      );
+      return await executeDecisionSearch(input, context, prolog, {
+        query: trimmedQuery,
+        storeNotice,
+        branchFields,
+        storeNote,
+        anchors,
+        sourceLocations,
+      });
     if (intentMode) {
       const intentInput = {
         query: trimmedQuery,

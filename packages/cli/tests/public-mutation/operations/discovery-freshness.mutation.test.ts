@@ -9,7 +9,10 @@ import * as entities from "../../../src/public/operations/discovery-entities.js"
 import {
   executeQuery,
   executeSearch,
+  searchNextActions,
+  slimAnsweredMatches,
 } from "../../../src/public/operations/discovery-executors.js";
+import * as otherRules from "../../../src/public/operations/other-rules.js";
 import * as prologJson from "../../../src/public/operations/prolog-json.js";
 import * as subjects from "../../../src/public/operations/subject-domain.js";
 import * as anchorsModule from "../../../src/search-anchors.js";
@@ -550,6 +553,8 @@ type Decide = {
   anchors?: Row;
   hints?: unknown;
   cards?: Row[];
+  others?: unknown;
+  ensure?: () => Promise<unknown>;
   supersededBy?: Record<string, string>;
   input?: Row;
   detached?: boolean;
@@ -565,6 +570,15 @@ async function decide(world: World, options: Decide = {}) {
     spy(anchorsModule, "inferSourceAnchors").mockReturnValue(options.anchors);
   if (options.hints !== undefined)
     spy(hintsModule, "searchHintsAnalysis").mockReturnValue(options.hints);
+  if (options.others !== undefined)
+    spy(otherRules, "otherRulesOf").mockReturnValue(options.others);
+  const reload = spy(entities, "reloadFullEntities").mockImplementation(
+    async (_prolog: unknown, rows: Row[]) =>
+      rows.map((row) => ({
+        ...row,
+        entity: { full: (row.entity as Row).id },
+      })),
+  );
   const searched = spy(decisionSearch, "searchDecisions").mockResolvedValue({
     cards,
     retrieval: {
@@ -612,15 +626,19 @@ async function decide(world: World, options: Decide = {}) {
       };
     },
   };
+  const base = stubs.context(prolog);
   const result = await executeSearch(
     { query: "q", ...options.input } as never,
-    options.detached
-      ? { ...stubs.context(prolog), branchAttachment: undefined }
-      : stubs.context(prolog),
+    {
+      ...base,
+      ...(options.detached ? { branchAttachment: undefined } : {}),
+      ...(options.ensure ? { ensurePlugins: options.ensure } : {}),
+    },
   );
   return {
     ...stubs,
     answer,
+    reload,
     searched,
     read,
     queries,
@@ -1145,7 +1163,11 @@ describe("decision search analysis", () => {
       sourceLocations: [{ path: "./docs/a.md" }, { path: "a./b.md" }],
     });
     expect(located.paths).toEqual(["docs/a.md", "a./b.md"]);
-    expect(located).toMatchObject({ limit: 5, offset: 0 });
+    expect(located).toMatchObject({ query: "q", limit: 5, offset: 0 });
+    const faceted = await asked({
+      semanticFacets: { subject: ["order", "cart"], action: ["pay"] },
+    });
+    expect(faceted.query).toBe("q order cart pay");
   });
 
   test("an uncompiled store, not stale evidence, speaks for the store", async () => {
@@ -1389,9 +1411,25 @@ describe("typed row search store state", () => {
 
   async function rows(
     world: World,
-    options: { input?: Row; matches?: Row[]; analysis?: Row } = {},
+    options: {
+      input?: Row;
+      matches?: Row[];
+      analysis?: Row;
+      answer?: Row;
+      anchors?: Row;
+    } = {},
   ) {
     const stubs = install(world);
+    const infer = spy(anchorsModule, "inferSourceAnchors").mockReturnValue(
+      options.anchors ?? { inferred: [], ambiguous: [] },
+    );
+    spy(entities, "reloadFullEntities").mockImplementation(
+      async (_prolog: unknown, rows: Row[]) =>
+        rows.map((row) => ({
+          ...row,
+          entity: { ...(row.entity as Row), full: true },
+        })),
+    );
     const matches = options.matches ?? [
       {
         entity: { id: "SC-1", type: "scenario", title: "S" },
@@ -1407,16 +1445,19 @@ describe("typed row search store state", () => {
       matches,
       analysis,
     });
-    const answer = spy(answers, "buildSearchAnswer").mockResolvedValue({
-      governing: [{ id: "REQ-g1", facts: [] }],
-      ungoverned: [],
-    });
+    const answer = spy(answers, "buildSearchAnswer").mockResolvedValue(
+      options.answer ?? {
+        governing: [{ id: "REQ-g1", facts: [] }],
+        ungoverned: [],
+      },
+    );
     const result = await executeSearch(
       { query: "q", type: "scenario", ...options.input } as never,
       stubs.context(),
     );
     return {
       ...stubs,
+      infer,
       searched,
       answer,
       text: result.content[0]?.text as string,
@@ -1552,6 +1593,93 @@ describe("typed row search store state", () => {
     expect(await at(undefined)).toHaveLength(1);
   });
 
+  test("infers the files a question names unless locations were given", async () => {
+    const run = await rows({ payload: FRESH });
+    expect(run.infer.mock.calls).toEqual([["/ws", "q"]]);
+    const located = await rows(
+      { payload: FRESH },
+      { input: { sourceLocations: [{ path: "src/a.ts" }] } },
+    );
+    expect(located.infer).not.toHaveBeenCalled();
+    const facets = await rows(
+      { payload: FRESH },
+      { input: { rankingMode: "legacy", semanticFacets: { subject: ["a"] } } },
+    );
+    expect(facets.infer).toHaveBeenCalledTimes(1);
+    const inferred = await rows(
+      { payload: FRESH },
+      {
+        anchors: {
+          inferred: [{ path: "src/a.ts", via: "path" }],
+          ambiguous: [],
+        },
+      },
+    );
+    expect(inferred.searched.mock.calls[0]?.[0].sourceLocations).toEqual([
+      { path: "src/a.ts" },
+    ]);
+    expect(inferred.text).toContain(" The question names src/a.ts;");
+  });
+
+  test("an abstained search says so in its text", async () => {
+    const run = await rows({ payload: FRESH }, { matches: [] });
+    expect(run.text).toBe(
+      "No intent search results for 'q' (abstained). No entity shares enough of the question's words: ask again in the words and language the KB is written in, or pass sourceLocations.",
+    );
+  });
+
+  test("names a top match that no requirement owns", async () => {
+    const answer = (rank: number) => ({
+      governing: [],
+      ungoverned: [{ id: "SC-1", type: "scenario", title: "S", rank }],
+    });
+    const owned = async (value: Row) =>
+      (await rows({ payload: FRESH }, { answer: value })).text;
+    expect(await owned(answer(1))).toContain(
+      ". Governing: none found (the top match SC-1 is linked to no requirement).",
+    );
+    expect(await owned(answer(2))).toEndWith("Governing: none found.");
+    expect(await owned({ governing: [] })).toEndWith("Governing: none found.");
+  });
+
+  test("a requirement the answer quotes is cut to its identity, unless full", async () => {
+    const matches = [
+      {
+        entity: {
+          id: "REQ-g1",
+          type: "req",
+          title: "T",
+          status: "open",
+          extra: 1,
+        },
+        score: 1,
+        reasons: ["title"],
+      },
+    ];
+    const answer = {
+      governing: [{ id: "REQ-g1", statement: "Whole.", facts: [] }],
+      ungoverned: [],
+    };
+    const slim = await rows({ payload: FRESH }, { matches, answer });
+    expect(slim.data.results[0].entity).toStrictEqual({
+      id: "REQ-g1",
+      type: "req",
+      title: "T",
+    });
+    const full = await rows(
+      { payload: FRESH },
+      { matches, answer, input: { fields: "full" } },
+    );
+    expect(full.data.results[0].entity).toStrictEqual({
+      id: "REQ-g1",
+      type: "req",
+      title: "T",
+      status: "open",
+      extra: 1,
+      full: true,
+    });
+  });
+
   test("full fields ask the answer for full detail", async () => {
     const run = await rows({ payload: FRESH }, { input: { fields: "full" } });
     expect(run.options.detail).toBe("full");
@@ -1609,5 +1737,235 @@ describe("lexical search store state", () => {
       " Note: empty. Run kibi sync before relying on search results.",
     );
     expect(Object.keys(uncompiled.data)).not.toContain("meta");
+  });
+});
+
+describe("decision search details", () => {
+  const found = (extra: Row = {}) => ({ payload: FRESH, ...extra });
+
+  test("a store with a problem leaves no source held back", async () => {
+    const run = await decide({
+      store: { state: "corrupt", path: STORE, errorCode: "bad", detail: "x" },
+    });
+    expect(run.data.notes).toBeUndefined();
+    expect(run.data.meta.staleReasons.map((r: Row) => r.code)).toEqual(["bad"]);
+  });
+
+  test("an answer needs a stored seed and a card", async () => {
+    const run = await decide(found(), {
+      cards: [],
+      ids: [],
+      seedIds: ["REQ-1"],
+      present: "[REQ-1]",
+      found: { weak: true },
+    });
+    expect(run.answer).not.toHaveBeenCalled();
+  });
+
+  test("lists several governing requirements and the other rules of a firm card", async () => {
+    const run = await decide(found(), {
+      ids: ["REQ-1", "REQ-2"],
+      governing: ["REQ-1", "REQ-2"],
+      cards: [{ ...card("REQ-1"), firm: true }, card("REQ-2")],
+      others: {
+        rules: [
+          { id: "REQ-9", statement: "Nine.", via: { kind: "same_file" } },
+        ],
+        text: "Others.",
+        nextAction: {
+          operation: "ask_person",
+          input: {},
+          reason: "Ask.",
+          required: false,
+        },
+      },
+    });
+    expect(run.text).toContain("Governing: REQ-1, REQ-2.");
+    expect(run.text).toContain("\nOthers.");
+    expect(run.data.otherRules).toHaveLength(1);
+    const plain = await decide(found(), { governing: [] });
+    expect(plain.text).not.toContain("Others.");
+  });
+
+  test("a firm card is reloaded with its firmness", async () => {
+    const run = await decide(found(), {
+      cards: [{ ...card("REQ-1"), firm: true }, card("REQ-2")],
+      ids: ["REQ-1", "REQ-2"],
+      input: { fields: "full" },
+    });
+    const rows = run.reload.mock.calls[0]?.[1] as Row[];
+    expect(rows.map((row) => row.entity)).toEqual([
+      {
+        id: "REQ-1",
+        type: "req",
+        title: "Title REQ-1",
+        status: "open",
+        firmness: "firm",
+      },
+      { id: "REQ-2", type: "req", title: "Title REQ-2", status: "open" },
+    ]);
+  });
+
+  test("a provider that cannot load is listed with no items", async () => {
+    const run = await decide(found(), {
+      input: { fields: "full" },
+      ensure: async () => {
+        throw new Error("no provider");
+      },
+    });
+    expect(run.data.queryAnalysis.hints).toStrictEqual({
+      provider: null,
+      items: [],
+      diagnostics: [
+        {
+          pluginId: "unresolved",
+          packageName: null,
+          mode: "replace",
+          code: "provider_unavailable",
+          message: "no provider",
+        },
+      ],
+    });
+  });
+
+  describe("hints in a summary", () => {
+    const item = { id: "R1", score: 0.5, title: "Related" };
+    const shadow = [{ provider: "p", items: [{ id: "S1", score: 0.2 }] }];
+    const diagnostics = [{ pluginId: "x", code: "c", message: "m" }];
+    const hinted = async (hints: Row, extra: Decide = {}) => {
+      const run = await decide(found(), {
+        hints,
+        found: { fused: true },
+        ...extra,
+      });
+      return { hints: run.data.queryAnalysis.hints, text: run.text };
+    };
+
+    test("keep the ids and scores of a fused strong answer", async () => {
+      const run = await hinted({ items: [item] });
+      expect(run.hints).toStrictEqual({ items: [{ id: "R1", score: 0.5 }] });
+      expect(run.text).toContain(" Related by meaning: R1.");
+    });
+
+    test("keep a shadow and diagnostics even without items", async () => {
+      expect((await hinted({ items: [], diagnostics })).hints).toStrictEqual({
+        diagnostics,
+      });
+      expect((await hinted({ shadow })).hints).toStrictEqual({ shadow });
+      expect(
+        (await hinted({ items: [item], shadow, diagnostics })).hints,
+      ).toStrictEqual({
+        items: [{ id: "R1", score: 0.5 }],
+        shadow,
+        diagnostics,
+      });
+    });
+
+    test("say nothing when there is nothing to show", async () => {
+      expect((await hinted({ items: [] })).hints).toBeUndefined();
+      expect((await hinted({})).hints).toBeUndefined();
+      const run = await decide(found());
+      expect(run.data.queryAnalysis.hints).toBeUndefined();
+    });
+
+    test("stay whole when the answer is not fused, weak, abstained or full", async () => {
+      const whole = { items: [item], shadow };
+      expect(
+        (await hinted(whole, { found: { fused: false } })).hints,
+      ).toStrictEqual(whole);
+      expect(
+        (await hinted(whole, { found: { fused: true, weak: true } })).hints,
+      ).toStrictEqual(whole);
+      expect(
+        (
+          await hinted(whole, {
+            cards: [{ ...card("REQ-1"), coverage: 0 }],
+          })
+        ).hints,
+      ).toStrictEqual(whole);
+      expect(
+        (await hinted(whole, { input: { fields: "full" } })).hints,
+      ).toStrictEqual(whole);
+    });
+
+    test("a later page carries none", async () => {
+      const run = await hinted({ items: [item] }, { input: { offset: 1 } });
+      expect(run.hints).toBeUndefined();
+    });
+  });
+
+  test("inferred anchors become the located paths, and given ones are not inferred over", async () => {
+    const anchors = {
+      inferred: [{ path: "src/a.ts", via: "path" }],
+      ambiguous: [],
+    };
+    const run = await decide(found(), { anchors });
+    expect(run.searched.mock.calls[0]?.[1].paths).toEqual(["src/a.ts"]);
+    expect(run.calls[0]?.goal).toBe(
+      "status:kb_query_freshness_json(['src/a.ts'], JsonString)",
+    );
+    const given = await decide(found(), {
+      anchors,
+      input: { sourceLocations: [{ path: "docs/b.md" }] },
+    });
+    expect(given.searched.mock.calls[0]?.[1].paths).toEqual(["docs/b.md"]);
+  });
+});
+
+describe("answer helpers", () => {
+  test("a quoted answer cuts a match to its identity", () => {
+    const rows = [
+      {
+        entity: { id: "A", type: "req", title: "T", status: "open" },
+        score: 1,
+        reasons: ["r"],
+      },
+      { entity: { id: "B", status: "open" }, score: 2, reasons: [] },
+      { entity: { id: "C", type: "req" }, score: 3, reasons: [] },
+      { entity: { type: "req" }, score: 4, reasons: [] },
+    ];
+    expect(slimAnsweredMatches(rows, new Set())).toStrictEqual(rows);
+    expect(slimAnsweredMatches(rows, new Set(["A", "B", "C"]))).toStrictEqual([
+      {
+        entity: { id: "A", type: "req", title: "T" },
+        score: 1,
+        reasons: ["r"],
+      },
+      { entity: { id: "B" }, score: 2, reasons: [] },
+      { entity: { id: "C", type: "req" }, score: 3, reasons: [] },
+      rows[3],
+    ]);
+  });
+
+  test("next actions list titles only for a weak or abstained page", () => {
+    const base = {
+      query: "q",
+      type: undefined,
+      abstained: false,
+      listTitles: false,
+      unlocatedPaths: [],
+      sourceLocations: undefined,
+    };
+    const anchors = {
+      inferred: [{ path: "src/a.ts", via: "path" as const }],
+      ambiguous: [],
+    };
+    expect(searchNextActions({ ...base, anchors })).toEqual([]);
+    expect(
+      searchNextActions({ ...base, listTitles: true, anchors }).map(
+        (action) => [action.operation, action.input],
+      ),
+    ).toEqual([
+      ["kb_query", { sourceFile: "src/a.ts" }],
+      ["kb_query", { type: "req" }],
+    ]);
+    expect(
+      searchNextActions({
+        ...base,
+        listTitles: true,
+        type: "adr",
+        abstained: true,
+      })[0]?.reason,
+    ).toStartWith("The search abstained:");
   });
 });
