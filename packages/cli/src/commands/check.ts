@@ -912,6 +912,22 @@ async function attachReadBranch(
   return attachment.kbBranch;
 }
 
+/**
+ * The branch store directory the staged gate keeps its projection cache in:
+ * none for an explicit store, an unresolvable branch, or the read-only
+ * snapshot of a detached checkout, which nothing here writes into.
+ */
+export function projectionCacheDirectory(
+  workspaceRoot: string,
+  store: { kbPath: string } | { branch: string },
+): string | undefined {
+  if (!("branch" in store)) return undefined;
+  const attachment = resolveReadBranchAttachment(workspaceRoot);
+  if ("error" in attachment || attachment.readOnly !== undefined)
+    return undefined;
+  return attachment.storePath;
+}
+
 /** A file's text in a captured tree; empty when the tree has no such file. */
 function readSnapshotText(
   snapshot: Pick<ReturnType<typeof captureStagedSnapshot>, "readGit">,
@@ -1296,10 +1312,14 @@ export async function checkCommand(
         // rules open only those symbols: the store starts with everything
         // else and takes the changed symbols once they are known.
         const symbolRules = symbolProjection(snapshotEntities);
+        const projectionStoreDir = projectionCacheDirectory(
+          process.cwd(),
+          store,
+        );
         const takeSymbolsKb =
           sourceFiles.length > 0
             ? early.start(
-                () => projectedTempKb(symbolRules.base),
+                () => projectedTempKb(symbolRules.base, projectionStoreDir),
                 (ctx) => cleanupTempKb(ctx.tempDir),
               )
             : undefined;
@@ -1799,7 +1819,8 @@ export async function checkCommand(
         > = [];
         if (allSymbols.length > 0 || activeStagedSymbolEntityIds.size > 0) {
           tempCtx = await (
-            takeSymbolsKb ?? (() => projectedTempKb(symbolRules.base))
+            takeSymbolsKb ??
+            (() => projectedTempKb(symbolRules.base, projectionStoreDir))
           )();
           await projectStagedEntities(
             tempCtx.prolog,

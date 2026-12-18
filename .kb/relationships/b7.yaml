@@ -636,3 +636,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7a66d159d278
+  - type: implements
+    from: SYM-projection-cache-write-projection-cache
+    to: REQ-staged-gate-project-non-symbol-knowledge
+    created_at: 2026-12-18T16:40:24.581Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9a23c2d0ade3
+  - type: covered_by
+    from: SYM-projection-cache-write-projection-cache
+    to: TEST-staged-projection-cache
+    created_at: 2026-12-18T16:40:24.592Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2f8be067531a

@@ -163,6 +163,9 @@ export function _setBranchResolverDepsForTests(
 const VOLATILE_ARTIFACTS = new Set([
   "sync-cache.json",
   "source-analysis-cache.json",
+  // The staged gate's projection cache (traceability/projection-cache.ts).
+  "projection-cache.json",
+  "projection-cache.snapshot",
   "journal.log",
   "audit.log",
   "lock",

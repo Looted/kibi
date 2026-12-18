@@ -503,3 +503,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c7cbdf051565
+  - type: implements
+    from: SYM-projection-cache-current-projection-cache-key
+    to: REQ-staged-gate-project-non-symbol-knowledge
+    created_at: 2026-12-18T16:40:15.177Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-18c93418944e
+  - type: covered_by
+    from: SYM-projection-cache-current-projection-cache-key
+    to: TEST-staged-projection-cache
+    created_at: 2026-12-18T16:40:15.187Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c84747138b00

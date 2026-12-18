@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "Only passes recorded code contradictions to the staged gate; check still runs the rules, honours --rules and --staged, and exits non-zero with violation logs.",
+  "note": "The edit only passes the branch store directory to the staged gate scratch-store projection so it can reuse a cached snapshot; the rules run, the staged focus, the exit code and the violation output are unchanged (verdicts compared byte for byte with and without the cache).",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:4310e6bbf33590c0d3aee187fbfa0842605707bb830c1f5e4915da35b9d7e84e",
-  "startLine": 870,
-  "endLine": 1936,
-  "recordedAt": "2026-12-02T20:02:03.126Z"
+  "codeHash": "sha256:401ba1930d386b6dc963b7d1fe8ca72fea6ccce3d3423076028198ca96e30fe8",
+  "startLine": 976,
+  "endLine": 2152,
+  "codeLines": 1100,
+  "recordedAt": "2026-12-18T16:40:56.673Z"
 }
