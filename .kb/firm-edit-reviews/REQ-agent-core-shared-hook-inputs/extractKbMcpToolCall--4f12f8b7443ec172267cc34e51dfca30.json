@@ -4,10 +4,11 @@
   "sourceFile": "packages/agent-core/src/kb-mcp-tools.ts",
   "symbol": "extractKbMcpToolCall",
   "verdict": "keeps",
-  "note": "Still the shared kibi-agent-core reader every host calls; the review case is decided here once, so all hosts reach the same decision for the same call.",
-  "statementHash": "sha256:d5ceb4a4ff3c0df848a33ffba649c15eb1f41f2addad2b90871850daa12d414c",
-  "codeHash": "sha256:eb90085a25a034fca5d61ba5b58421bf4bca0c7806715717f768d0e3f63a1ac2",
-  "startLine": 206,
-  "endLine": 257,
-  "recordedAt": "2026-12-01T21:40:24.850Z"
+  "note": "The extraction still recognizes the same Kibi MCP calls for every host; it adds an effect field read from the shared registry.",
+  "statementHash": "sha256:b6d4d773e69fafba601c4fefa1564e60e3986bf74252353ece45f5ef20d8545e",
+  "codeHash": "sha256:136805611ef3921f24b0197012a4f6eb1bcf81fad0eddc2097899f8ca6c147a3",
+  "startLine": 300,
+  "endLine": 359,
+  "codeLines": 55,
+  "recordedAt": "2026-12-17T16:22:09.609Z"
 }

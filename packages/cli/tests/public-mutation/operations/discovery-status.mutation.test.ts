@@ -1,7 +1,11 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import path from "node:path";
-import { SESSION_BRIEF } from "@getkibi/agent-core/session-brief";
+import {
+  NO_GIT_FINISH_LINE,
+  SESSION_BRIEF,
+} from "@getkibi/agent-core/session-brief";
 import * as syncCache from "../../../src/commands/sync/cache.js";
+import * as untracked from "../../../src/commands/sync/untracked-targets.js";
 import * as engine from "../../../src/engine.js";
 import * as activation from "../../../src/operations/bootstrap/activation.js";
 import * as schema6 from "../../../src/operations/migration/schema6.js";
@@ -455,6 +459,55 @@ describe("executeStatus stale reasons", () => {
     expect(other.content[0].text).toBe(
       "Branch kb-main is fresh (snapshot snap-1, dirty=false, proofSnapshot=ws-hash)",
     );
+  });
+
+  test("each extra source of staleness makes a fresh KB stale on its own", async () => {
+    const calls = harness();
+    const stale = async () => (await status()).structuredContent;
+    expect(await stale()).toMatchObject({ syncState: "fresh", dirty: false });
+    calls.extraction.mockReturnValue([
+      { code: "source_extraction_failed", path: "a.md" },
+    ]);
+    expect(await stale()).toMatchObject({ syncState: "stale", dirty: true });
+    calls.extraction.mockReturnValue([]);
+    spy(untracked, "untrackedAuthoredSourceReasons").mockReturnValue([
+      { code: "untracked_authored_source", path: "b.md" },
+    ]);
+    expect(await stale()).toMatchObject({ syncState: "stale", dirty: true });
+    spy(untracked, "untrackedAuthoredSourceReasons").mockReturnValue([]);
+    spy(freshness, "missingCachedKbSourceReasons").mockReturnValue([
+      { code: "cached_source_missing", path: "c.md" },
+    ]);
+    expect(await stale()).toMatchObject({ syncState: "stale", dirty: true });
+    spy(freshness, "missingCachedKbSourceReasons").mockReturnValue([]);
+    calls.compiler.mockReturnValue({ code: "compiler_changed", path: "d.md" });
+    expect(await stale()).toMatchObject({ syncState: "stale", dirty: true });
+  });
+
+  test("a workspace without Git says so and finishes with kibi check", async () => {
+    harness();
+    const noGit = {
+      reason: "no_repository",
+      explicitOverride: false,
+      notice: "No Git repository here.",
+    };
+    const attached = await status(
+      context({
+        branchAttachment: { ...ATTACHMENT, storePath: STORE.path, noGit },
+      }),
+    );
+    const data = attached.structuredContent;
+    expect(data.sessionBrief).toContain(NO_GIT_FINISH_LINE);
+    expect(data.versionControl).toMatchObject({
+      versionControl: "none",
+      reason: "no_repository",
+      kbBranch: "kb-main",
+      storePath: STORE.path,
+      alternative: "kibi check",
+    });
+    const git = (await status()).structuredContent;
+    expect(Object.keys(git)).not.toContain("versionControl");
+    expect(git.sessionBrief).toBe(SESSION_BRIEF);
   });
 
   test("points an unusable SWI-Prolog at the doctor", async () => {

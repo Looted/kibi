@@ -108,6 +108,7 @@ import {
   formatOwnerFindings,
   withoutOwnedCauses,
 } from "../traceability/owner-findings.js";
+import { projectionCacheLocation } from "../traceability/projection-cache.js";
 import { readSnapshotKnowledge } from "../traceability/snapshot-knowledge.js";
 import {
   collectIntroducedConsistencyViolations,
@@ -909,6 +910,22 @@ async function attachReadBranch(
   return attachment.kbBranch;
 }
 
+/**
+ * The per-user directory the staged gate keeps its projection cache in,
+ * outside the branch store: none for an explicit store, an unresolvable
+ * branch, or the read-only snapshot of a detached checkout.
+ */
+export function projectionCacheDirectory(
+  workspaceRoot: string,
+  store: { kbPath: string } | { branch: string },
+): string | undefined {
+  if (!("branch" in store)) return undefined;
+  const attachment = resolveReadBranchAttachment(workspaceRoot);
+  if ("error" in attachment || attachment.readOnly !== undefined)
+    return undefined;
+  return projectionCacheLocation(attachment.storePath);
+}
+
 /** A file's text in a captured tree; empty when the tree has no such file. */
 function readSnapshotText(
   snapshot: Pick<ReturnType<typeof captureStagedSnapshot>, "readGit">,
@@ -1291,10 +1308,14 @@ export async function checkCommand(
         // rules open only those symbols: the store starts with everything
         // else and takes the changed symbols once they are known.
         const symbolRules = symbolProjection(snapshotEntities);
+        const projectionStoreDir = projectionCacheDirectory(
+          process.cwd(),
+          store,
+        );
         const takeSymbolsKb =
           sourceFiles.length > 0
             ? early.start(
-                () => projectedTempKb(symbolRules.base),
+                () => projectedTempKb(symbolRules.base, projectionStoreDir),
                 (ctx) => cleanupTempKb(ctx.tempDir),
               )
             : undefined;
@@ -1794,7 +1815,8 @@ export async function checkCommand(
         > = [];
         if (allSymbols.length > 0 || activeStagedSymbolEntityIds.size > 0) {
           tempCtx = await (
-            takeSymbolsKb ?? (() => projectedTempKb(symbolRules.base))
+            takeSymbolsKb ??
+            (() => projectedTempKb(symbolRules.base, projectionStoreDir))
           )();
           await projectStagedEntities(
             tempCtx.prolog,

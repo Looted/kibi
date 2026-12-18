@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
+import { SHELL_TOOL_NAMES } from "../src/bash-command";
 import {
   KIBI_WORKSPACE_ARGUMENT,
   canonicalKbToolName,
@@ -8,6 +9,7 @@ import {
   extractKbMcpToolName,
   hostKbOperation,
   isKibiMcpToolName,
+  kbCallEffect,
   kibiCliOperation,
   ranCommitGate,
   reviewedSourceFiles,
@@ -156,6 +158,7 @@ describe("firm-edit reviews run the commit gate", () => {
       }),
     ).toStrictEqual({
       toolName: "kb_review_firm_edit",
+      effect: "writes-kb",
       impactCheckRun: true,
       sourceFiles: ["src/a.ts"],
     });
@@ -166,6 +169,7 @@ describe("firm-edit reviews run the commit gate", () => {
       }),
     ).toStrictEqual({
       toolName: "kb_review_firm_edit",
+      effect: "read",
       impactCheckRun: false,
       sourceFiles: [],
     });
@@ -177,6 +181,7 @@ describe("extractKbMcpToolCall", () => {
     for (const input of [null, "x", [IMPACT], 3]) {
       expect(extractKbMcpToolCall("mcp__kibi__kb_check", input)).toStrictEqual({
         toolName: "kb_check",
+        effect: "read",
         impactCheckRun: false,
         sourceFiles: [],
       });
@@ -227,6 +232,7 @@ describe("extractKbMcpToolCall", () => {
       }),
     ).toStrictEqual({
       toolName: "kb_check",
+      effect: "read",
       impactCheckRun: true,
       sourceFiles: ["b.ts"],
     });
@@ -255,6 +261,7 @@ describe("extractKbMcpToolCall", () => {
       }),
     ).toStrictEqual({
       toolName: "kb_check",
+      effect: "read",
       impactCheckRun: true,
       sourceFiles: ["src/a.ts"],
     });
@@ -300,24 +307,26 @@ describe("extractKbMcpToolCall", () => {
     );
   });
 
-  test("kb_record is a kb_upsert write, and its dry run validation only", () => {
-    expect(extractKbMcpToolCall("mcp__kibi__kb_record", {})?.toolName).toBe(
-      "kb_upsert",
-    );
-    expect(
-      extractKbMcpToolCall("kb_record", { arguments: { dryRun: true } })
-        ?.toolName,
-    ).toBe("kb_validate_upsert");
+  test("kb_record keeps its name and is a requirement write, its dry run validation only", () => {
+    const record = extractKbMcpToolCall("mcp__kibi__kb_record", {});
+    expect(record?.toolName).toBe("kb_record");
+    expect(record?.effect).toBe("writes-requirement");
+    const dry = extractKbMcpToolCall("kb_record", {
+      arguments: { dryRun: true },
+    });
+    expect(dry?.toolName).toBe("kb_validate_upsert");
+    expect(dry?.effect).toBe("read");
     expect(
       extractKbMcpToolCall("CallMcpTool", {
         arguments: { name: "kb_record", dryRun: true },
       })?.toolName,
     ).toBe("kb_validate_upsert");
-    expect(
-      extractKbMcpToolCall("CallMcpTool", { args: { name: "kb_record" } })
-        ?.toolName,
-    ).toBe("kb_upsert");
-    expect(effectiveKbOperation("kb_record", {})).toBe("kb_upsert");
+    const nested = extractKbMcpToolCall("CallMcpTool", {
+      args: { name: "kb_record" },
+    });
+    expect(nested?.toolName).toBe("kb_record");
+    expect(nested?.effect).toBe("writes-requirement");
+    expect(effectiveKbOperation("kb_record", {})).toBe("kb_record");
     expect(effectiveKbOperation("kb_record", { dryRun: true })).toBe(
       "kb_validate_upsert",
     );
@@ -328,40 +337,35 @@ describe("extractKbMcpToolCall", () => {
       "kb_delete",
     );
     expect(effectiveKbOperation("kb_record", { dryRun: "true" })).toBe(
-      "kb_upsert",
+      "kb_record",
     );
   });
 
-  test("an applied kb_supersede is a kb_upsert write, a plan or dry run is not", () => {
+  test("an applied kb_supersede is a requirement write, a plan or dry run is not", () => {
     const hash = "a".repeat(64);
-    expect(
-      effectiveKbOperation("kb_supersede", { approvedPlanHash: hash }),
-    ).toBe("kb_upsert");
-    expect(effectiveKbOperation("kb_supersede", {})).toBe("kb_supersede");
-    expect(
-      effectiveKbOperation("kb_supersede", {
-        approvedPlanHash: hash,
-        dryRun: true,
-      }),
-    ).toBe("kb_supersede");
-    expect(effectiveKbOperation("kb_supersede", { approvedPlanHash: "" })).toBe(
-      "kb_supersede",
+    expect(kbCallEffect("kb_supersede", { approvedPlanHash: hash })).toBe(
+      "writes-requirement",
     );
+    expect(kbCallEffect("kb_supersede", {})).toBe("read");
+    expect(
+      kbCallEffect("kb_supersede", { approvedPlanHash: hash, dryRun: true }),
+    ).toBe("read");
+    expect(kbCallEffect("kb_supersede", { approvedPlanHash: "" })).toBe("read");
     expect(
       extractKbMcpToolCall("mcp__kibi__kb_supersede", {
         from: "REQ-a",
         to: "REQ-b",
         approvedPlanHash: hash,
-      })?.toolName,
-    ).toBe("kb_upsert");
+      }),
+    ).toMatchObject({ toolName: "kb_supersede", effect: "writes-requirement" });
     expect(
       extractKbMcpToolCall("mcp__kibi__kb_supersede", {
         from: "REQ-a",
         to: "REQ-b",
-      })?.toolName,
-    ).toBe("kb_supersede");
+      }),
+    ).toMatchObject({ toolName: "kb_supersede", effect: "read" });
     expect(kibiCliOperation("npx --no-install kibi supersede --input -")).toBe(
-      "kb_upsert",
+      "kb_supersede",
     );
   });
 
@@ -372,6 +376,7 @@ describe("extractKbMcpToolCall", () => {
       }),
     ).toStrictEqual({
       toolName: "kb_check",
+      effect: "read",
       impactCheckRun: false,
       sourceFiles: [],
     });
@@ -411,7 +416,10 @@ describe("CLI and host operations", () => {
       "find-gaps": "kb_find_gaps",
       gaps: "kb_find_gaps",
       upsert: "kb_upsert",
-      record: "kb_upsert",
+      record: "kb_record",
+      supersede: "kb_supersede",
+      delete: "kb_delete",
+      "apply-plan": "kb_apply_plan",
       sync: "kb_sync",
     };
     for (const [route, operation] of Object.entries(routes)) {
@@ -429,7 +437,7 @@ describe("CLI and host operations", () => {
     expect(hostKbOperation("mcp__kibi__kb_find_gaps", {})).toBe("kb_find_gaps");
     expect(hostKbOperation("mcp__kibi__kb_x1", {})).toBeUndefined();
     expect(hostKbOperation("mcp__kibi__kb_", {})).toBeUndefined();
-    for (const shell of ["Bash", "bash", "Shell", "shell"]) {
+    for (const shell of SHELL_TOOL_NAMES) {
       expect(hostKbOperation(shell, { command: "kibi status" })).toBe(
         "kb_status",
       );

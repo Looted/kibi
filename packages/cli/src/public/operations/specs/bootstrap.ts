@@ -253,6 +253,7 @@ export const planBootstrapSpec = {
   },
   requiresProlog: false,
   effects: ["workspace-read"],
+  kbEffect: "read",
   execute: executePlanBootstrap,
 } as const satisfies OperationSpec<
   PlanBootstrapArgs,

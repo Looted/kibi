@@ -580,3 +580,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cbf60a4b7514
+  - type: implements
+    from: SYM-doctor-check-host-plugins
+    to: REQ-doctor-host-plugins-check-compare-installed
+    created_at: 2026-12-17T16:06:20.348Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b1eac13dcfba
+  - type: covered_by
+    from: SYM-doctor-check-host-plugins
+    to: TEST-doctor-host-plugin-versions
+    created_at: 2026-12-17T17:15:07.891Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ee8ac71ce063
+  - type: constrains
+    from: REQ-ci-merge-train-release-freeze
+    to: FACT-SUBJECT-kibi-ci-merge-train
+    created_at: 2026-12-18T14:44:56.402Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8c4b510a7270
+  - type: requires_property
+    from: REQ-ci-merge-train-release-freeze
+    to: FACT-ci-merge-train-release-freeze
+    created_at: 2026-12-18T14:44:56.510Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bf8ac8fd25fb
+  - type: verified_by
+    from: REQ-ci-merge-train-release-freeze
+    to: TEST-ci-merge-train
+    created_at: 2026-12-18T14:44:56.623Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b0e9cb74fe98
+  - type: specified_by
+    from: REQ-ci-merge-train-release-freeze
+    to: SCEN-ci-merge-train-release-freeze
+    created_at: 2026-12-18T14:46:30.128Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1354f8c496a6
+  - type: specified_by
+    from: REQ-ci-merge-train-release-freeze
+    to: SCEN-NEG-ci-merge-train-release-freeze-VIOLATED
+    created_at: 2026-12-18T14:46:30.200Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6cf5f2efdaf8
