@@ -643,3 +643,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7de011a1e46e
+  - type: covered_by
+    from: SYM-intent-search-question-paths
+    to: TEST-search-reads-absolute-and-backslash-paths
+    created_at: 2026-12-18T12:59:10.331Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0165239bf998
+  - type: implements
+    from: SYM-intent-search-question-paths
+    to: REQ-kb-search-read-file-named-question
+    created_at: 2026-12-18T13:09:19.064Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5f92f45dd3fe
