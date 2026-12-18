@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/migrate.ts",
   "symbol": "migrateCommand",
   "verdict": "keeps",
-  "note": "A no-op 22 to 23 step and its note were added; the schema 13 gitignore and index handling is untouched.",
+  "note": "A no-op 22 to 23 step and its note were added, and the refusal of a newer schema now prints the shared upgrade message; the schema 13 gitignore and index handling is untouched.",
   "statementHash": "sha256:201c86e5ee4e66d300d6ecf7402f47dd6a2cf6eda6a2e9b0c36ce755586f792c",
-  "codeHash": "sha256:ea17c45dec4e9d065d312e6f4529fd009dba81fccdd72bbd053799c55b9fad1c",
-  "startLine": 1042,
-  "endLine": 1803,
-  "codeLines": 735,
-  "recordedAt": "2026-12-18T16:32:12.673Z"
+  "codeHash": "sha256:ce2ea2eeefa8bdb1b137c9e9df88c8725883826634f18b1b22e74ff91a96a8b4",
+  "startLine": 1046,
+  "endLine": 1810,
+  "codeLines": 738,
+  "recordedAt": "2026-12-18T20:50:14.785Z"
 }
