@@ -283,11 +283,16 @@ async function tailDeletedNames(
 ): Promise<Set<string>> {
   const names = new Set<string>();
   const deletions = parseDeletions(file.diffText ?? "");
-  if (deletions.length === 0) return names;
+  // Only code that implements a requirement can be firm; the base is not
+  // read for any other file.
+  const implementing = symbols.filter(
+    (symbol) => implementedRequirementIds(symbol).length > 0,
+  );
+  if (deletions.length === 0 || implementing.length === 0) return names;
   const baseSymbols = await input.extractBase(file);
   for (const deletion of deletions) {
     const oldEnd = deletion.oldStart + deletion.oldCount - 1;
-    for (const symbol of symbols)
+    for (const symbol of implementing)
       if (
         symbol.location.endLine <= deletion.after &&
         baseSymbols.some(

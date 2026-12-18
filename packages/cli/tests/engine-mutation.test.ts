@@ -5854,7 +5854,7 @@ describe("client stop guards", () => {
     const workspace = tempDir();
     prepareStore(workspace);
     const { pidPath } = engineFiles(workspace);
-    await fakeEngine(workspace, (request) =>
+    const engine = await fakeEngine(workspace, (request) =>
       request.method === "handshake" ? "silent" : undefined,
     );
     fakePolls(1_000_000, true);
@@ -5865,17 +5865,69 @@ describe("client stop guards", () => {
       code: "ENGINE_UNRESPONSIVE",
       retryable: false,
     });
-    expect(failure.message).toContain(
-      "did not answer the handshake within 5 seconds",
+    expect(failure.message).toBe(
+      `Kibi engine is not responding: it accepted the connection but did not answer the handshake within 5 seconds. It is running as pid ${process.pid}. It may be frozen: run 'kibi engine stop' (or end that process), then retry.`,
     );
-    expect(failure.message).toContain(`It is running as pid ${process.pid}.`);
-    expect(failure.message).toContain("kibi engine stop");
+    // The connection to the silent peer is closed, not left open.
+    await Bun.sleep(20);
+    expect(engine.sockets.every((socket) => socket.destroyed)).toBe(true);
     // Without a pid file there is no process to name.
     rmSync(pidPath, { force: true });
     const unnamed = (await client(workspace)
       .start()
       .catch((error: unknown) => error)) as Error;
-    expect(unnamed.message).not.toContain("It is running as pid");
+    expect(unnamed.message).toBe(
+      "Kibi engine is not responding: it accepted the connection but did not answer the handshake within 5 seconds. It may be frozen: run 'kibi engine stop' (or end that process), then retry.",
+    );
+    // A pid file naming pid 1 names no process of the engine's either.
+    writeFileSync(pidPath, "1\n");
+    const one = (await client(workspace)
+      .start()
+      .catch((error: unknown) => error)) as Error;
+    expect(one.message).not.toContain("pid 1.");
+  });
+
+  test("clear the answer limit once the engine has answered", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    engineFiles(workspace);
+    await fakeEngine(workspace);
+    const limits: unknown[] = [];
+    const realSet = globalThis.setTimeout;
+    spyOn(globalThis, "setTimeout").mockImplementation(((
+      callback: () => void,
+      ms?: number,
+      ...rest: unknown[]
+    ) => {
+      const timer = (realSet as (...args: unknown[]) => unknown)(
+        callback,
+        ms,
+        ...rest,
+      );
+      if (ms === 5000) limits.push(timer);
+      return timer;
+    }) as never);
+    const cleared = spyOn(globalThis, "clearTimeout");
+    await client(workspace).start();
+    expect(limits.length).toBeGreaterThan(0);
+    for (const limit of limits) expect(cleared).toHaveBeenCalledWith(limit);
+  });
+
+  test("do not confirm the stop of a silent peer whose pid file names pid 1", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    const { pidPath } = engineFiles(workspace);
+    await fakeEngine(workspace, (request) =>
+      request.method === "stop" ? "silent" : undefined,
+    );
+    const c = client(workspace);
+    await c.start();
+    writeFileSync(pidPath, "1\n");
+    fakePolls(1_000_000, true);
+    const failure = (await c.stop().catch((error: unknown) => error)) as Error;
+    expect(failure.message).toStartWith(
+      "Could not confirm that the Kibi engine stopped",
+    );
   });
 
   test("refuse a stop whose daemon keeps its pid file", async () => {

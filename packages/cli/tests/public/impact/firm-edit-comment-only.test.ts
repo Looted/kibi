@@ -557,6 +557,36 @@ describe("a value and a type of one name are one symbol", () => {
     expect(await cutOff("@@ -7 +6,0 @@")).toEqual([{ start: 6, end: 6 }]);
   });
 
+  test("the base is not read for code that implements no requirement", async () => {
+    let asked = 0;
+    const gate = await stagedFirmEditGateOptions({
+      sourceFiles: [
+        {
+          path: "src/a.ts",
+          status: "M",
+          hunkRanges: [],
+          content: "x",
+          diffText: "@@ -7 +6,0 @@",
+        },
+      ] as StagedFile[],
+      extractAll: async () => [value({ reqLinks: [] })],
+      extractBase: async () => {
+        asked += 1;
+        return [value(), type()];
+      },
+      changedPaths: new Set(["src/a.ts"]),
+      knowledge: [],
+      readBaseKnowledge: () => [],
+      readChanged: () => "x",
+      readBase: () => "x",
+      readContent: () => "x",
+      readReceipt: () => undefined,
+      hasUnstagedChanges: () => false,
+    });
+    expect(gate.symbolsByFile.get("src/a.ts")?.[0]?.hunkRanges).toEqual([]);
+    expect(asked).toBe(0);
+  });
+
   test("a removal elsewhere, or a symbol the change already edits, is left as it is", async () => {
     // Old line 2 lies inside the value, which the removal edits in place.
     expect(await cutOff("@@ -2 +1,0 @@")).toEqual([]);

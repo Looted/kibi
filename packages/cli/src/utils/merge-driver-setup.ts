@@ -53,6 +53,9 @@ function commandRuns(cwd: string, command: string): boolean {
   const probe = spawnSync(`${command} --version`, {
     cwd,
     shell: true,
+    // rationale: without an encoding stdout is a Buffer, which the pattern
+    // reads as the same text.
+    // Stryker disable next-line StringLiteral
     encoding: "utf8",
     // rationale: only stdout is read; whether the probe's stdin and stderr
     // are ignored or piped changes nothing it reports.

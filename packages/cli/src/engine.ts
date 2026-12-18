@@ -1670,6 +1670,8 @@ export class EngineClient {
       );
     } catch (error) {
       if (!(error instanceof EngineAnswerTimeout)) throw error;
+      // rationale: the socket is connected here, so `?.` never short-circuits.
+      // Stryker disable next-line OptionalChaining
       this.socket?.destroy();
       this.socket = null;
       const pid = readPidFile(enginePidPath(this.workspaceRoot, this.branch));
@@ -1776,6 +1778,9 @@ export class EngineClient {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const answer = this.request<T>(request);
     // The abandoned request may still fail once its socket is destroyed.
+    // rationale: the race below also handles the answer's rejection, so
+    // dropping this handler changes nothing observable.
+    // Stryker disable next-line all
     answer.catch(() => undefined);
     const limit = new Promise<never>((_, reject) => {
       timer = setTimeout(
