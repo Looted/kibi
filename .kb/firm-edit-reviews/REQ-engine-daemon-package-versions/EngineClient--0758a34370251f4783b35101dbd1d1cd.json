@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "EngineClient",
   "verdict": "keeps",
-  "note": "Handshake, version rejection and daemon replacement are untouched; the stop request is now bounded by a wait.",
+  "note": "Only test-driven simplifications changed (socket probe errno parsing, rmSync options inside empty catches, a dropSocket helper, the drain-touch flag); the handshake still reports package versions, other-version clients are still refused except handshake and stop, and a daemon with other versions is still replaced.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:9ef34d5619b978fad8b730cd21c06b2b29a2226ab1cf69a4ce7b364a208ed467",
-  "startLine": 1150,
-  "endLine": 2019,
-  "recordedAt": "2026-12-16T23:57:57.426Z"
+  "codeHash": "sha256:1049d4c69ac155cf14146ba8d4fa71e681b3b953e4c54b47ec9a89c94218c150",
+  "startLine": 1148,
+  "endLine": 2026,
+  "codeLines": 828,
+  "recordedAt": "2026-12-18T23:20:37.550Z"
 }
