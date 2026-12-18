@@ -395,6 +395,7 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/prolog/janitor.ts": [
     "packages/cli/tests/prolog/janitor-mutation.test.ts",
+    "packages/cli/tests/prolog/janitor.test.ts",
   ],
   "packages/cli/src/prolog/error-terms.ts": [
     "packages/cli/tests/prolog/error-terms-parse.test.ts",
