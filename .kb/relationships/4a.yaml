@@ -237,3 +237,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a2766fda1a78
+  - type: covered_by
+    from: SYM-staged-mutation-main
+    to: TEST-ci-staged-mutation
+    created_at: 2026-12-18T15:40:46.527Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-28d3ae01922c
+  - type: implements
+    from: SYM-staged-mutation-main
+    to: REQ-staged-mutation-blocks
+    created_at: 2026-12-18T16:04:41.313Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-82b7dcff5e9c
+  - type: covered_by
+    from: SYM-staged-mutation-main
+    to: TEST-e2e-staged-mutation
+    created_at: 2026-12-18T16:04:41.329Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4b56e815c2f2

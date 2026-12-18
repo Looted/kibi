@@ -41,7 +41,7 @@ describe("kb tool evidence", () => {
     expect(tools).toEqual(["kb_validate_upsert", "kb_upsert"]);
   });
 
-  it("records kb_record as the kb_upsert it runs, and its dry run as validation", () => {
+  it("records kb_record as the requirement write it is, and its dry run as validation", () => {
     const tools: string[] = [];
     const env = envRecording(tools);
     for (const args of [{ statement: "s", saidBy: "user" }, { dryRun: true }])
@@ -61,7 +61,7 @@ describe("kb tool evidence", () => {
       } as never,
       "s1",
     );
-    expect(tools).toEqual(["kb_upsert", "kb_validate_upsert", "kb_upsert"]);
+    expect(tools).toEqual(["kb_record", "kb_validate_upsert", "kb_record"]);
   });
 
   it("records Kibi MCP tools under their server-prefixed host names", () => {

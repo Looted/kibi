@@ -253,6 +253,7 @@ describe("kb tool events", () => {
           fingerprint: "s1-main",
         },
         "kb_status",
+        "read",
       ],
     ]);
     expect(info).toEqual([
@@ -287,6 +288,7 @@ describe("kb tool events", () => {
           fingerprint: "-main",
         },
         "kb_status",
+        "read",
       ],
     ]);
   });
