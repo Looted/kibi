@@ -68,6 +68,17 @@ Graph coverage is useful for discovery but is **not semantic proof**.
 - New or modified symbols must trace to at least one requirement through their `.kb/symbols.yaml` entry: `implements` for production code, `executable_for` for test/e2e code. Code comments are never a traceability link; do not add `// implements` comments.
 - `.kb/symbol-coordinates.yaml` is a gitignored cache that every `kibi sync` derives; never commit it. Commit `.kb/symbols.yaml` changes (new, renamed or removed logical symbols) with the code.
 
+## Before you open a PR
+
+- **Claims ledger.** List each sentence of your changeset with the test that fails without it, run through the CLI JSON or MCP route. A test of an inner function does not count.
+- **"No behaviour change" needs a comparison you did not build.** Compare against the last release on inputs you did not write. Kibi's own KB is not enough: it follows Kibi's naming conventions.
+- **A new operation, tool, host or mode has siblings.** `kb_search` for every requirement on the same subject and grep for every list that names its siblings (tool catalogs, host hooks, docs, fixtures). Each one gets a test or a stated reason.
+- **Run your own output.** After a write, run `kibi check`. Send back every retry or corrected input you print. Execute every command you tell the user to run.
+- **Vary your fixtures away from this repository's habits.** Use a file name stem that differs from the id, Kibi in a member folder, absolute and backslash paths, deletions as well as edits, no `LANG`/`LC_ALL`, and a peer that does not answer.
+- **Write the test from the requirement's condition first, both sides of it,** before you read the code path. If a test asserts behaviour outside the requirement's condition, stop and ask.
+- **Host work says which hosts were run and which were only traced,** and is checked against the host's SDK types or documented events.
+- **Never commit code ahead of its record.** Make sure the Git hooks are installed in your clone before you write code.
+
 ## README and Landing Page
 
 Any meaningful change must update `README.md` and the docs-site landing page (`landingContent` in `docs-site/theme.ts`, plus the `docs-site/content/` pages it links to) in the same PR.

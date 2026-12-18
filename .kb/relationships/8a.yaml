@@ -468,3 +468,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ab4d5b913314
+  - type: implements
+    from: SYM-check-patch-coverage-added-lines-since-merge-base
+    to: REQ-ci-unit-coverage-merge-job-fail
+    created_at: 2026-12-17T15:29:35.888Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b5c05a3af0c8
+  - type: covered_by
+    from: SYM-check-patch-coverage-added-lines-since-merge-base
+    to: TEST-ci-unit-coverage-merge-job-fail
+    created_at: 2026-12-17T15:31:27.907Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b71bde95b593

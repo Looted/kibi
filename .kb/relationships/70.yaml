@@ -405,3 +405,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ea2d78ad6d18
+  - type: assumes
+    from: SCEN-NEG-kibi-read-back-typed-string-literal
+    to: FACT-NEG-kibi-store-typed-string-literal-read-wrapped
+    created_at: 2026-12-17T21:16:06.456Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fc982efa56d5

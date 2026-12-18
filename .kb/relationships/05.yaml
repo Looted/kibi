@@ -528,3 +528,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5ab54636e478
+  - type: implements
+    from: SYM-check-patch-coverage-parse-base-argument
+    to: REQ-ci-unit-coverage-merge-job-fail
+    created_at: 2026-12-17T15:29:34.258Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b89525d3f74b
+  - type: covered_by
+    from: SYM-check-patch-coverage-parse-base-argument
+    to: TEST-ci-unit-coverage-merge-job-fail
+    created_at: 2026-12-17T15:31:46.007Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5507e01b98ea

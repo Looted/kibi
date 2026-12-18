@@ -346,3 +346,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ea3e5c147216
+  - type: validates
+    from: TEST-ci-unit-coverage-merge-job-fail
+    to: SCEN-ci-unit-coverage-merge-job-fail
+    created_at: 2026-12-17T15:30:46.215Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-315f4ad6fad5
+  - type: validates
+    from: TEST-ci-unit-coverage-merge-job-fail
+    to: SCEN-unit-coverage-run-fail-when-merged
+    created_at: 2026-12-17T15:49:00.147Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6787b4b71b3e
+  - type: validates
+    from: TEST-ci-unit-coverage-merge-job-fail
+    to: SCEN-NEG-ci-unit-coverage-patch-gate-VIOLATED
+    created_at: 2026-12-17T17:14:27.781Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1ffe34329cef
+  - type: validates
+    from: TEST-ci-unit-coverage-merge-job-fail
+    to: SCEN-NEG-ci-unit-coverage-floor-gate-VIOLATED
+    created_at: 2026-12-17T17:14:33.209Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a93ec04b91b3

@@ -155,6 +155,12 @@ export function typedLiteralFromParts(
     return splitTopLevelGeneral(listContent, ",").map((item) => item.trim());
   }
 
+  // A string that is itself a serialized typed literal was wrapped by an
+  // earlier write; unwrap it so it is never written as a literal in a literal.
+  if (datatype.includes("#string") && literalValue.startsWith("^^(")) {
+    return parsePrologValue(literalValue);
+  }
+
   return literalValue;
 }
 
@@ -279,26 +285,35 @@ export function parsePropertyList(propsStr: string): Record<string, unknown> {
   return props;
 }
 
+/**
+ * The index of the parenthesis closing a typed literal whose arguments start
+ * at `innerStart`, or `innerStart` when it never closes. Parentheses inside a
+ * quoted value (a title such as "... (a call with ...") do not count.
+ */
+function typedLiteralEnd(value: string, innerStart: number): number {
+  let depth = 1;
+  let quote: PrologQuote | null = null;
+  for (let i = innerStart; i < value.length; i++) {
+    const char = value[i];
+    if (quote !== null) {
+      if (char === "\\") i++;
+      else if (char === quote) quote = null;
+      continue;
+    }
+    if (char === "'" || char === '"') quote = char;
+    else if (char === "(") depth++;
+    else if (char === ")" && --depth === 0) return i;
+  }
+  return innerStart;
+}
+
 export function parsePrologValue(valueInput: string): unknown {
   const value = valueInput.trim();
 
   // Handle typed literal: ^^("value", type)
   if (value.startsWith("^^(")) {
     const innerStart = value.indexOf("(") + 1;
-    let depth = 1;
-    let innerEnd = innerStart;
-    for (let i = innerStart; ; i++) {
-      const char = value[i];
-      if (char === undefined) break;
-      if (char === "(") depth++;
-      if (char === ")") {
-        depth--;
-        if (depth === 0) {
-          innerEnd = i;
-          break;
-        }
-      }
-    }
+    const innerEnd = typedLiteralEnd(value, innerStart);
     const innerContent = value.substring(innerStart, innerEnd);
     // Fewer than two parts leave the value as it is.
     return typedLiteralFromParts(

@@ -517,3 +517,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-dd9d1f24bf94
+  - type: verified_by
+    from: REQ-unit-coverage-run-fail-when-merged
+    to: TEST-ci-unit-coverage-merge-job-fail
+    created_at: 2026-12-17T15:44:54.519Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-75a6208f64ac
+  - type: specified_by
+    from: REQ-unit-coverage-run-fail-when-merged
+    to: SCEN-unit-coverage-run-fail-when-merged
+    created_at: 2026-12-17T15:48:56.451Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c9e7d97eda78
+  - type: constrains
+    from: REQ-unit-coverage-run-fail-when-merged
+    to: FACT-ci-unit-coverage-floor-subject
+    created_at: 2026-12-17T17:13:48.975Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a172662a2a3e
+  - type: requires_property
+    from: REQ-unit-coverage-run-fail-when-merged
+    to: FACT-ci-unit-coverage-floor-gate
+    created_at: 2026-12-17T17:13:48.997Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6622e2485759
+  - type: specified_by
+    from: REQ-unit-coverage-run-fail-when-merged
+    to: SCEN-NEG-ci-unit-coverage-floor-gate-VIOLATED
+    created_at: 2026-12-17T17:14:35.049Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-038756b947e3

@@ -1,5 +1,5 @@
 ---
-title: ^^("Every agent host's hooks must count an applied kb_supersede (a call with approvedPlanHash, or kibi…",'http://www.w3.org/2001/XMLSchema#string')
+title: Every agent host's hooks count an applied kb_supersede as a KB write
 status: open
 firmness: default
 origin:
