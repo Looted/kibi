@@ -1,5 +1,6 @@
 import {
   ADVERTISED_DESCRIPTION,
+  ADVERTISED_HIDDEN,
   ADVERTISED_OPEN,
 } from "../advertised-schema.js";
 import { executeCheck } from "../check-executor.js";
@@ -72,6 +73,18 @@ export const checkSpec = {
           'When true, run the commit gate (kibi check --staged) over the working tree plus the index, as a commit of every current change would be judged, without touching the real index; with sourceFiles, only those files and .kb are added. Returns commitAllowed and the gate\'s findings, each with blocks: "commit" when it refuses the commit or "none" when it is advice. Without changed, each finding carries blocks: "merge" (fails the full check run in CI), "commit" (a blocking impact diagnostic) or "none". Use after editing code, before finishing: it is the verdict git commit will give.',
         [ADVERTISED_DESCRIPTION]:
           "When true, give the commit gate's verdict on every current change (commitAllowed, findings with blocks).",
+      },
+      base: {
+        type: "string",
+        minLength: 1,
+        description:
+          "With changed:true: a git ref (for example origin/main). Judges merge-base(base, HEAD)..HEAD as one commit, exactly as kibi check --staged would judge that diff; for CI. Not with sourceFiles.",
+        [ADVERTISED_DESCRIPTION]:
+          "With changed:true: judge merge-base(base, HEAD)..HEAD as one commit.",
+        // rationale: the tool list is size-budgeted for every session, and
+        // the range check is a CI mode that kibi check --changed --base
+        // documents; the field is accepted, not advertised.
+        [ADVERTISED_HIDDEN]: true,
       },
       includeWorkingTreeDiff: {
         type: "boolean",
