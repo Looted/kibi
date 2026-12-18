@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/traceability/staged-symbols-manifest.ts",
   "symbol": "assessStagedSymbolsManifest",
   "verdict": "keeps",
-  "note": "Adding coarse-covered source files to coveredPaths still judges staged evidence purely from .kb/symbols.yaml records and declaration titles, never from symbol coordinates.",
+  "note": "This restores assessStagedSymbolsManifest to its earlier form; the staged check still judges symbol evidence by declaration titles and never by coordinates.",
   "statementHash": "sha256:201c86e5ee4e66d300d6ecf7402f47dd6a2cf6eda6a2e9b0c36ce755586f792c",
-  "codeHash": "sha256:64eb0eeb9d660e012f8054ee08a790a90fadf3a95b482d3b52229c334014445d",
-  "startLine": 498,
-  "endLine": 636,
-  "recordedAt": "2026-11-22T05:19:29.074Z"
+  "codeHash": "sha256:671ce865a3f4a1b8bf147d8c2fd6a3afdc78e511d29ce558a730ade58156fdaa",
+  "startLine": 489,
+  "endLine": 639,
+  "codeLines": 148,
+  "recordedAt": "2026-12-17T17:10:52.144Z"
 }

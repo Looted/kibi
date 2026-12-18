@@ -1,6 +1,7 @@
 import { once } from "node:events";
+import { KB_SCHEMA_NEWER_CODE } from "@getkibi/agent-core/kb-schema";
 import type { Command } from "commander";
-import { InputError } from "./cli-errors.js";
+import { InputError, OperationError } from "./cli-errors.js";
 import { loadInput } from "./cli-input.js";
 import { loadOperationSpec } from "./cli-operation-loader.js";
 import {
@@ -9,6 +10,11 @@ import {
 } from "./cli-protocol.js";
 import { prepareOperationInput } from "./cli-validate.js";
 import { scopeJsonInputToKbDependency } from "./dependencies/kb-dependency-cli.js";
+import { resolveKibiWorkspaceRoot } from "./env/bootstrap.js";
+import {
+  isKbSchemaExemptOperation,
+  kbSchemaRefusalFor,
+} from "./kb-schema-guard.js";
 import {
   appendCliDiagnosticUsage,
   diagnosticEnvOptIn,
@@ -197,6 +203,17 @@ export async function runJsonInvocation(
   let result: Awaited<ReturnType<typeof executeProtocolOperation>>;
   try {
     result = await withConsoleOnStderr(async () => {
+      // A KB a newer Kibi wrote is refused before anything compiles or opens.
+      const refusal = isKbSchemaExemptOperation(invocation.operationName)
+        ? null
+        : kbSchemaRefusalFor(resolveKibiWorkspaceRoot(workspaceRoot));
+      if (refusal !== null) {
+        return openFailureResult(
+          invocation.operationName,
+          spec,
+          new OperationError(KB_SCHEMA_NEWER_CODE, refusal.message),
+        );
+      }
       let context: Awaited<ReturnType<typeof runtime.open>>;
       try {
         context = await runtime.open(spec, { workspaceRoot });

@@ -31,6 +31,7 @@ import {
   createKbFreshnessEvidenceStore,
   evaluateKbFreshness,
 } from "./kb-freshness-state.js";
+import { guardHooksForNewerKbSchema } from "./kb-schema-guard.js";
 import {
   type OpenCodeConfigHookInput,
   getKibiBootstrapCommandCapability,
@@ -1127,7 +1128,11 @@ const kibiOpencodePlugin: Plugin = async (
       });
     }, 2000);
   }
-  return hooks;
+  return guardHooksForNewerKbSchema(
+    hooks,
+    input.worktree,
+    input.client ? makeToastClient(input.client) : undefined,
+  );
 };
 
 export default kibiOpencodePlugin;
