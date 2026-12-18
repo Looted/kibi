@@ -25,7 +25,9 @@ logic_claims:
   - CLAIM-D5D87CE68D49DDBD
 origin:
   kind: agent
-  recorded_at: '2026-12-18T15:03:53.382Z'
+  ref: 'Maintainer decision, 2026-12-18, approving schema 23 for the domain coverage check: "Approve schema 23".'
+  approved_by: maintainer
+  recorded_at: '2026-12-18T18:38:20.139Z'
 id: REQ-kibi-schema-23-domain-coverage
 type: req
 ---
