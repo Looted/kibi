@@ -2647,7 +2647,7 @@ symbols:
     granularity_reason: legacy-link
     relationships:
       - type: implements
-        target: REQ-codex-hook-limits
+        target: REQ-codex-hook-limits-v2
       - type: covered_by
         target: TEST-codex-kibi-plugin-v1
   - id: SYM-codex-freshnessReminder
@@ -2657,7 +2657,7 @@ symbols:
     granularity_reason: legacy-link
     relationships:
       - type: implements
-        target: REQ-codex-hook-limits
+        target: REQ-codex-hook-limits-v2
       - type: covered_by
         target: TEST-codex-kibi-plugin-v1
   - id: SYM-codex-impactCheckReminder
@@ -2671,7 +2671,7 @@ symbols:
       - type: covered_by
         target: TEST-hooks-recommend-changed-check
       - type: implements
-        target: REQ-codex-hook-limits
+        target: REQ-codex-hook-limits-v2
       - type: implements
         target: REQ-hooks-recommend-changed-check
   - id: SYM-codex-main
@@ -2680,10 +2680,12 @@ symbols:
     status: active
     granularity_reason: legacy-link
     relationships:
-      - type: implements
-        target: REQ-codex-hook-limits
+      - type: covered_by
+        target: TEST-codex-firm-edit-hold
       - type: covered_by
         target: TEST-codex-kibi-plugin-v1
+      - type: implements
+        target: REQ-codex-hook-limits-v2
   - id: SYM-codex-packageName
     title: packageName
     sourceFile: packages/codex/src/index.ts
@@ -2701,7 +2703,7 @@ symbols:
     granularity_reason: legacy-link
     relationships:
       - type: implements
-        target: REQ-codex-hook-limits
+        target: REQ-codex-hook-limits-v2
       - type: covered_by
         target: TEST-codex-kibi-plugin-v1
   - id: SYM-collectStagedAuthoredSymbolsManifestEvidence
@@ -26777,14 +26779,16 @@ symbols:
       kind: agent
       recorded_at: 2026-10-14T17:47:38.692Z
     relationships:
-      - type: implements
-        target: REQ-agent-hosts-firm-edit-ask
+      - type: covered_by
+        target: TEST-codex-firm-edit-hold
       - type: covered_by
         target: TEST-codex-kibi-plugin-v1
       - type: covered_by
         target: TEST-cursor-kibi-plugin-v1
       - type: covered_by
         target: TEST-zcode-kibi-plugin-v1
+      - type: implements
+        target: REQ-agent-hosts-firm-edit-ask
   - id: SYM-agent-core-decision-guard-recordrequest
     title: recordRequest
     status: active
@@ -26858,14 +26862,16 @@ symbols:
       kind: agent
       recorded_at: 2026-10-14T17:48:03.354Z
     relationships:
-      - type: implements
-        target: REQ-agent-hosts-firm-edit-ask
+      - type: covered_by
+        target: TEST-codex-firm-edit-hold
       - type: covered_by
         target: TEST-codex-kibi-plugin-v1
       - type: covered_by
         target: TEST-cursor-kibi-plugin-v1
       - type: covered_by
         target: TEST-zcode-kibi-plugin-v1
+      - type: implements
+        target: REQ-agent-hosts-firm-edit-ask
   - id: SYM-agent-core-decision-guard-holdrulenote
     title: holdRuleNote
     status: active
@@ -58982,6 +58988,18 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-17T18:32:57.601Z
+  - id: SYM-test-codex-firm-edit-hold
+    title: Codex hook command firm-edit hold suite
+    status: active
+    sourceFile: packages/codex/tests/hook-runner.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T22:57:39.575Z
+    relationships:
+      - type: executable_for
+        target: TEST-codex-firm-edit-hold
   - id: SYM-codec-parse-prolog-value
     title: parsePrologValue
     sourceFile: packages/cli/src/prolog/codec.ts

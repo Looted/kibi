@@ -725,9 +725,13 @@ Review hook trust policy before enabling automatic trust:
 - prefer warning-only behavior and disable automatic trust for unvetted sources
 
 Codex delivers a hook's context to the model together with the tool result, so
-on Codex the firm-edit notice arrives after the edit is applied: the agent
-checks the edit against the rule and reverts it or asks you if it breaks it.
-Kibi's Codex hooks never deny a tool call.
+context alone cannot stop an edit. On Codex the PreToolUse hook therefore
+denies the first edit of code that implements a firm requirement, once per
+requirement per session, with a reason that names the rule: the agent asks you
+before an edit that breaks it, or makes the same edit again when it keeps the
+rule, and the retry goes through. That is the only call Kibi's Codex hooks deny.
+A change to the Kibi level or to a requirement's evidence floor is not denied:
+the agent is told afterwards to ask you and undo it unless you agree.
 
 Manual MCP fallback (no plugin install required): keep base dependencies and configure
 your Codex MCP client directly:
