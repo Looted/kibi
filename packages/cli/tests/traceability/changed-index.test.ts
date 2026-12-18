@@ -14,6 +14,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { telemetryRootError } from "@getkibi/agent-core/usage-telemetry";
+import { GitRequired, OperationError } from "../../src/cli-errors.js";
 import {
   prepareChangedIndex,
   withChangedIndex,
@@ -251,6 +252,56 @@ describe("prepareChangedIndex", () => {
       expect(changedIn(changed.indexFile)).toContain("M\tb.ts");
     } finally {
       changed.dispose();
+    }
+  });
+
+  test("outside a Git repository it refuses with GIT_REQUIRED, not a failed build", () => {
+    const bare = mkdtempSync(path.join(tmpdir(), "kibi-no-git-"));
+    try {
+      const refusal = (() => {
+        try {
+          prepareChangedIndex(bare);
+        } catch (error) {
+          return error;
+        }
+        throw new Error("expected a refusal");
+      })();
+      expect(refusal).toBeInstanceOf(GitRequired);
+      expect(refusal).toMatchObject({ code: "GIT_REQUIRED", retryable: false });
+      expect((refusal as Error).message).toContain(
+        "kibi check --changed needs a Git repository",
+      );
+      expect((refusal as Error).message).not.toContain("Could not build");
+    } finally {
+      rmSync(bare, { recursive: true, force: true });
+    }
+  });
+
+  test("a repository whose Git cannot run refuses with GIT_NOT_AVAILABLE", () => {
+    const broken = mkdtempSync(path.join(tmpdir(), "kibi-git-missing-"));
+    const emptyPath = mkdtempSync(path.join(tmpdir(), "kibi-empty-path-"));
+    mkdirSync(path.join(broken, ".git"));
+    const previous = process.env.PATH;
+    process.env.PATH = emptyPath;
+    try {
+      const refusal = (() => {
+        try {
+          prepareChangedIndex(broken);
+        } catch (error) {
+          return error;
+        }
+        throw new Error("expected a refusal");
+      })();
+      expect(refusal).toBeInstanceOf(OperationError);
+      expect(refusal).toMatchObject({
+        code: "GIT_NOT_AVAILABLE",
+        retryable: false,
+      });
+      expect((refusal as Error).message).toContain("Install Git");
+    } finally {
+      process.env.PATH = previous;
+      rmSync(broken, { recursive: true, force: true });
+      rmSync(emptyPath, { recursive: true, force: true });
     }
   });
 

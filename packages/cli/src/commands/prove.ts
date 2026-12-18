@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { PROVE_FAILURE_KINDS } from "@getkibi/agent-core/usage-telemetry";
-import { OperationError } from "../cli-errors.js";
+import { KbRejection, OperationError } from "../cli-errors.js";
 import { noteCliDetail, noteCliErrorCategory } from "../usage-telemetry.js";
 
 import { executeIngestProof } from "../operations/proof/ingest-proof.js";
@@ -171,7 +171,11 @@ export function parseIntegrationSelector(
   for (const raw of value.split(",")) {
     const id = raw.trim();
     if (id === "")
-      throw new Error(`prove: ${flagName} contains an empty integration id`);
+      throw new KbRejection(
+        "VALIDATION_FAILED",
+        `prove: ${flagName} contains an empty integration id. Pass comma-separated integration ids with no blank item (a doubled or trailing comma leaves one), for example ${flagName} web-e2e,api-tests.`,
+        [{ rule: "prove_selector_invalid", field: flagName }],
+      );
     ids.add(id);
   }
   return ids;
@@ -179,7 +183,9 @@ export function parseIntegrationSelector(
 
 function withId(entity: Record<string, unknown>): SelectedTest {
   if (typeof entity.id !== "string" || entity.id === "")
-    throw new Error("prove: loaded test entity is missing an id");
+    throw new Error(
+      `prove: loaded test entity ${typeof entity.title === "string" ? `"${entity.title}" ` : ""}is missing an id, so it cannot be selected or given a receipt. The compiled KB holds a test with no id: run kibi sync to rebuild it, and check the test's authored file.`,
+    );
   return entity;
 }
 
@@ -594,6 +600,18 @@ async function selectTestsBySelector(
     "--integration-except",
   );
   if (includeIds.size === 0 && excludeIds.size === 0) return selected;
+  return filterByIntegration(selected, includeIds, excludeIds);
+}
+
+/**
+ * Keep the selected tests whose integration the selector names, refusing a
+ * selector that leaves none.
+ */
+export function filterByIntegration(
+  selected: readonly SelectedTest[],
+  includeIds: ReadonlySet<string>,
+  excludeIds: ReadonlySet<string>,
+): SelectedTest[] {
   const filtered = selected.filter((entity) => {
     const { integration } = parseContract(entity) as ProofContract;
     if (includeIds.size > 0 && !includeIds.has(integration)) return false;
@@ -608,8 +626,10 @@ async function selectTestsBySelector(
         ? [`excluding: ${[...excludeIds].sort().join(", ")}`]
         : []),
     ].join("; ");
-    throw new Error(
-      `prove: no proof-bearing tests match the integration selector (${requested})`,
+    throw new KbRejection(
+      "VALIDATION_FAILED",
+      `prove: no proof-bearing tests match the integration selector (${requested}). Name an integration that .kb/proof/integrations.json declares and that a selected test's proof contract uses; \`kibi prove --all --list\` prints every test a run without a selector would prove.`,
+      [{ rule: "prove_selector_no_match", field: "integration" }],
     );
   }
   return filtered;

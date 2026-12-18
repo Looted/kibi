@@ -17,7 +17,7 @@
 */
 
 import { findRepositoryMarker } from "@getkibi/agent-core/version-control";
-import { GitRequired } from "../cli-errors.js";
+import { GitRequired, OperationError } from "../cli-errors.js";
 import { noteCliErrorCategory } from "../usage-telemetry.js";
 import {
   type GitFeature,
@@ -51,6 +51,30 @@ export function assertGitWorkspace(
 ): void {
   if (outsideGit(workspaceRoot))
     throw new GitRequired(gitRequiredMessage(feature, operation));
+}
+
+/**
+ * The refusal for an operation that read Git and failed, when the cause is
+ * that there is no Git to read: outside any repository (`GIT_REQUIRED`), or a
+ * repository whose Git cannot run (`GIT_NOT_AVAILABLE`). Null for every other
+ * failure, which stays the caller's to report with its own cause. Checked
+ * after the failure, so a healthy workspace never pays for the probe.
+ */
+export function gitAbsenceRefusal(
+  workspaceRoot: string,
+  feature: GitFeature,
+  operation: string,
+): OperationError | null {
+  const vcs = probeWorkspaceVcs(workspaceRoot);
+  if (vcs.kind === "none")
+    return new GitRequired(gitRequiredMessage(feature, operation));
+  if (vcs.kind === "unresolved" && vcs.code === "GIT_NOT_AVAILABLE")
+    return new OperationError(
+      "GIT_NOT_AVAILABLE",
+      `${vcs.reason} Install Git (or put it on PATH), then retry.`,
+      false,
+    );
+  return null;
 }
 
 export function refuseWithoutGit(

@@ -13,6 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { InputError } from "../cli-errors.js";
+import { gitAbsenceRefusal } from "../vcs/git-boundary.js";
 
 /** A scratch git index holding the working tree's changes over the index. */
 export type ChangedIndex = Readonly<{
@@ -186,9 +187,11 @@ export function prepareChangedIndex(
         env,
       }).trim(),
     );
-  const realIndex = gitPath("index");
-  const indexFile = gitPath(`kibi-changed-index-${process.pid}-${Date.now()}`);
   try {
+    const realIndex = gitPath("index");
+    const indexFile = gitPath(
+      `kibi-changed-index-${process.pid}-${Date.now()}`,
+    );
     const scope =
       paths === undefined || paths.length === 0
         ? []
@@ -209,6 +212,14 @@ export function prepareChangedIndex(
   } catch (error) {
     // A named path that cannot be judged is the caller's input to fix.
     if (error instanceof InputError) throw error;
+    // Without a repository, or without a Git that runs, there is no index to
+    // copy: refuse like the entry point does, whatever the caller.
+    const refusal = gitAbsenceRefusal(
+      workspaceRoot,
+      "commit_gate",
+      "kibi check --changed",
+    );
+    if (refusal !== null) throw refusal;
     throw new Error(
       `Could not build the index of the working tree's changes: ${(error as Error).message}`,
       { cause: error },
