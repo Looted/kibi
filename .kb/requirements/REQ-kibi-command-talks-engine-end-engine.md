@@ -4,7 +4,8 @@ status: open
 firmness: default
 origin:
   kind: agent
-  ref: A frozen engine made read commands wait without limit, 2026-12-18
+  approved_by: maintainer
+  ref: A frozen engine made read commands wait without limit, 2026-12-18; maintainer approved the statement as written
   recorded_at: '2026-12-18T14:01:20.129Z'
 rationale: A stopped or wedged engine process made every command that reads through the engine wait without limit; a query a live engine is running has no deadline.
 semantic_text: A Kibi command must end with ENGINE_UNRESPONSIVE, naming the engine pid and kibi engine stop, when the engine it connected to does not answer the handshake within five seconds.
@@ -35,4 +36,4 @@ A stopped or wedged engine process made every command that reads through the eng
 
 ## Source
 
-> A frozen engine made read commands wait without limit, 2026-12-18
+> A frozen engine made read commands wait without limit, 2026-12-18; maintainer approved the statement as written

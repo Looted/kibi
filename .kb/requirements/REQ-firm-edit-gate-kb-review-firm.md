@@ -4,7 +4,8 @@ status: open
 firmness: default
 origin:
   kind: agent
-  ref: A firm-edit review of a value-and-type pair never cleared the gate, 2026-12-18
+  approved_by: maintainer
+  ref: A firm-edit review of a value-and-type pair never cleared the gate, 2026-12-18; maintainer approved the statement as written
   recorded_at: '2026-12-18T14:02:19.961Z'
 rationale: A review of the zod-style pair recorded the type declaration while the gate hashed the value, so no receipt cleared the gate; deleting the type was not seen, and a plain comment in the value asked for a review.
 semantic_text: The firm-edit gate and kb_review_firm_edit must read a value and a type of one name in a file as one symbol spanning both declarations.
@@ -35,4 +36,4 @@ A review of the zod-style pair recorded the type declaration while the gate hash
 
 ## Source
 
-> A firm-edit review of a value-and-type pair never cleared the gate, 2026-12-18
+> A firm-edit review of a value-and-type pair never cleared the gate, 2026-12-18; maintainer approved the statement as written
