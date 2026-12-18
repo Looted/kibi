@@ -1,4 +1,5 @@
 {
+  "kbEffect": "read",
   "name": "kb_sparql_remote",
   "cliName": "sparql-remote",
   "description": "Opt-in remote SPARQL query tool for external HTTP(S) RDF endpoints. This does not query Kibi's local RDF store directly, stores no credentials, and depends on network availability.",

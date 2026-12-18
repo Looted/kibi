@@ -489,3 +489,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-96a3c80c5bdd
+  - type: covered_by
+    from: SYM-staged-mutation-real-deps
+    to: TEST-ci-staged-mutation
+    created_at: 2026-12-18T15:40:42.944Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a6fc732fe0e1
+  - type: covered_by
+    from: SYM-staged-mutation-real-deps
+    to: TEST-e2e-staged-mutation
+    created_at: 2026-12-18T16:04:37.411Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-86d128e0dac3
+  - type: implements
+    from: SYM-staged-mutation-real-deps
+    to: REQ-staged-mutation-blocks
+    created_at: 2026-12-18T16:06:22.791Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7ad1ba29fe0e

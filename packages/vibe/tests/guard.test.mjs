@@ -849,6 +849,62 @@ test("postEditNote catches post-tool kibi init --level and kb_delete ids", () =>
   }
 });
 
+test("postEditNote catches a kb_supersede that lowered the floor of the requirement it wrote", () => {
+  const ws = workspace();
+  try {
+    const newPath = join(ws.root, ".kb/requirements/REQ-new.md");
+    writeFileSync(
+      join(ws.root, ".kb/requirements/REQ-old.md"),
+      "---\nid: REQ-old\ntitle: Old\nstatus: open\nrequired_evidence: tested\n---\nBody.\n",
+    );
+    writeFileSync(
+      newPath,
+      "---\nid: REQ-new\ntitle: New\nstatus: open\nrequired_evidence: tested\n---\nBody.\n",
+    );
+    execFileSync("git", ["init", "-q"], { cwd: ws.root });
+    execFileSync("git", ["add", "."], { cwd: ws.root });
+    execFileSync(
+      "git",
+      [
+        "-c",
+        "user.name=t",
+        "-c",
+        "user.email=t@example.com",
+        "commit",
+        "-qm",
+        "init",
+      ],
+      { cwd: ws.root },
+    );
+    // Simulate an applied kb_supersede (it carries the approved plan hash)
+    // from REQ-old to REQ-new having written
+    // REQ-new with a lower floor.
+    writeFileSync(
+      newPath,
+      "---\nid: REQ-new\ntitle: New\nstatus: open\nrequired_evidence: unverified\n---\nBody.\n",
+    );
+    const note = postEditNote(
+      ws.root,
+      {
+        hook_event_name: "post_tool",
+        session_id: "s-sup",
+        cwd: ws.root,
+        tool_name: "mcp_kibi.kb_supersede",
+        tool_input: {
+          from: "REQ-old",
+          to: " REQ-new ",
+          approvedPlanHash: "sha256:plan",
+        },
+        tool_status: "success",
+      },
+      ws.env,
+    );
+    assert.match(note ?? "", /REQ-new/);
+  } finally {
+    ws.cleanup();
+  }
+});
+
 test("kbSchemaGate refuses a KB from a newer Kibi and keeps the session's notice state", () => {
   const ws = workspace();
   try {

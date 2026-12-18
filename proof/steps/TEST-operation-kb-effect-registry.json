@@ -1,0 +1,15 @@
+{
+  "test_id": "TEST-operation-kb-effect-registry",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "--isolate",
+      "--max-concurrency=1",
+      "./packages/cli/tests/operation-registry.test.ts",
+      "./packages/agent-core/tests/operation-effects.test.ts"
+    ]
+  ]
+}

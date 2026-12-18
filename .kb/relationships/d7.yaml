@@ -496,3 +496,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3351ed4517fd
+  - type: supersedes
+    from: REQ-staged-mutation-blocks
+    to: REQ-pre-commit-mutation-check-mutate-only
+    created_at: 2026-12-18T15:59:38.520Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-01d80401ef3b
+  - type: constrains
+    from: REQ-staged-mutation-blocks
+    to: FACT-staged-mutation-check-subject
+    created_at: 2026-12-18T16:02:42.577Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7d1f1ab9a05d
+  - type: requires_property
+    from: REQ-staged-mutation-blocks
+    to: FACT-staged-mutation-blocks-survivor-uncovered-timeout
+    created_at: 2026-12-18T16:02:42.650Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-216944685d73
+  - type: verified_by
+    from: REQ-staged-mutation-blocks
+    to: TEST-e2e-staged-mutation
+    created_at: 2026-12-18T16:02:42.730Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5f096fb21b0a
+  - type: specified_by
+    from: REQ-staged-mutation-blocks
+    to: SCEN-staged-mutation-blocks
+    created_at: 2026-12-18T16:02:42.805Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-94243f5516de
+  - type: specified_by
+    from: REQ-staged-mutation-blocks
+    to: SCEN-NEG-staged-mutation-blocks-TIMEOUT
+    created_at: 2026-12-18T16:02:42.836Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d04b2878eed9

@@ -128,6 +128,7 @@ describe("agent-core Kibi tool recognition", () => {
       }),
     ).toEqual({
       toolName: "kb_check",
+      effect: "read",
       impactCheckRun: true,
       sourceFiles: ["src/a.ts"],
     });
@@ -147,6 +148,7 @@ describe("agent-core Kibi tool recognition", () => {
       }),
     ).toEqual({
       toolName: "kb_check",
+      effect: "read",
       impactCheckRun: true,
       sourceFiles: ["src/b.ts"],
     });

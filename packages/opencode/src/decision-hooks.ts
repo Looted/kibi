@@ -31,10 +31,7 @@ import {
   statedReason,
   takeRuleNote,
 } from "@getkibi/agent-core/decision-guard";
-import {
-  extractKbMcpToolCall,
-  hostKbOperation,
-} from "@getkibi/agent-core/kb-mcp-tools";
+import { hostKbEffect } from "@getkibi/agent-core/kb-mcp-tools";
 import { loadKnowledgeIndex } from "@getkibi/agent-core/knowledge-index";
 import {
   type GuardedChange,
@@ -408,13 +405,9 @@ export function createDecisionHooks(
       const session = sessionFor(sessionId);
       // OpenCode names an MCP tool `<server key>_<tool>`, whatever the
       // server key is; a write through the CLI runs in the bash tool.
-      const kbCall = extractKbMcpToolCall(kibiToolName(tool) ?? tool, args);
-      const kbOperation =
-        kbCall?.toolName ??
-        (tool === "bash" || tool === "shell"
-          ? hostKbOperation("Bash", args)
-          : undefined);
-      if (kbOperation === "kb_upsert") {
+      // A write through the CLI runs in a shell tool.
+      const kbEffect = hostKbEffect(kibiToolName(tool) ?? tool, args);
+      if (kbEffect === "writes-requirement") {
         markDecisionFlag(session, "kb-recorded");
         if (isRequirementUpsert(args)) {
           markDecisionFlag(session, "requirement-recorded");

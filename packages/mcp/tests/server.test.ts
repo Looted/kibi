@@ -8,6 +8,7 @@ import {
   branchStorePath,
   ensureBranchStoreManifest,
 } from "@getkibi/cli/public/branch-resolver";
+import { MCP_TOOL_ORDER } from "../src/tools-config.js";
 import {
   execSync,
   isolatedMcpSandboxEnv,
@@ -375,7 +376,7 @@ describe("MCP Server", () => {
     const result = response.result as Record<string, unknown>;
     expect(result.tools).toBeDefined();
     const tools = result.tools as Array<Record<string, unknown>>;
-    expect(tools.length).toBe(20);
+    expect(tools.length).toBe(MCP_TOOL_ORDER.length);
     expect(tools.map((tool) => tool.name)).toEqual([
       "kb_query",
       "kb_search",

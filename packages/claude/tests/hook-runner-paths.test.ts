@@ -1215,6 +1215,7 @@ describe("Kibi MCP usage after it runs", () => {
       {
         kind: "kb",
         operation: "kb_query",
+        effect: "read",
         paths: ["src/two.ts", "src/mixed.ts"],
         ids: ["REQ-two-a"],
       },
@@ -1224,7 +1225,13 @@ describe("Kibi MCP usage after it runs", () => {
         pathKind: "source",
         edit: expect.any(String),
       },
-      { kind: "kb", operation: "kb_check", paths: ["src/helper.ts"], ids: [] },
+      {
+        kind: "kb",
+        operation: "kb_check",
+        effect: "read",
+        paths: ["src/helper.ts"],
+        ids: [],
+      },
       { kind: "checked", paths: ["src/helper.ts"], all: false },
     ]);
     expect(h.rows().map((r) => [r.hook_action, r.kb_operation])).toStrictEqual([

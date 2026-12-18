@@ -994,11 +994,11 @@ function captureTemplateNote(
   workspace: Workspace,
   events: SessionEvent[],
 ): string | undefined {
-  const field = (event: SessionEvent, name: "pathKind" | "operation") =>
+  const field = (event: SessionEvent, name: "pathKind" | "effect") =>
     (event as Partial<Record<typeof name, string>>)[name];
   if (
     !events.some((event) => field(event, "pathKind") === "source") ||
-    events.some((event) => field(event, "operation") === "kb_upsert")
+    events.some((event) => field(event, "effect") === "writes-requirement")
   ) {
     return undefined;
   }
@@ -1028,6 +1028,7 @@ function recordKbUsage(
   events.push({
     kind: "kb",
     operation: usage.operation,
+    effect: usage.effect,
     paths,
     ids: usage.ids,
   });
@@ -1110,7 +1111,7 @@ function postToolUse(
     const usage = extractMcpKbUsage(toolName, input.toolArgs);
     if (usage) recordUsage(usage);
     if (
-      usage?.operation === "kb_upsert" &&
+      usage?.effect === "writes-requirement" &&
       isRequirementUpsert(unwrapped?.payload ?? input.toolArgs)
     ) {
       markDecisionFlag(

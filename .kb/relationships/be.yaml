@@ -713,3 +713,87 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-be28e9e5bc3f
+  - type: validates
+    from: TEST-ci-merge-train
+    to: REQ-ci-merge-train-release-freeze
+    created_at: 2026-12-18T14:46:45.566Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-431eb006219f
+  - type: validates
+    from: TEST-ci-merge-train
+    to: SCEN-ci-merge-train-release-freeze
+    created_at: 2026-12-18T14:46:45.634Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b55b53c45855
+  - type: validates
+    from: TEST-ci-merge-train
+    to: SCEN-NEG-ci-merge-train-release-freeze-VIOLATED
+    created_at: 2026-12-18T14:46:45.680Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bcd9a6b63d45
+  - type: validates
+    from: TEST-ci-merge-train
+    to: REQ-ci-merge-train-review
+    created_at: 2026-12-18T14:46:45.716Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5398b49f81d4
+  - type: validates
+    from: TEST-ci-merge-train
+    to: SCEN-ci-merge-train-review
+    created_at: 2026-12-18T14:46:45.745Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ff3e89a5dbc0
+  - type: validates
+    from: TEST-ci-merge-train
+    to: SCEN-NEG-ci-merge-train-review-VIOLATED
+    created_at: 2026-12-18T14:46:45.775Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-127ac3a80648
+  - type: validates
+    from: TEST-ci-merge-train
+    to: REQ-ci-merge-train-size-limit
+    created_at: 2026-12-18T14:46:45.801Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-05c4e5ca5896
+  - type: validates
+    from: TEST-ci-merge-train
+    to: SCEN-ci-merge-train-size-limit
+    created_at: 2026-12-18T14:46:45.817Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-da40527abe73
+  - type: validates
+    from: TEST-ci-merge-train
+    to: SCEN-NEG-ci-merge-train-size-limit-VIOLATED
+    created_at: 2026-12-18T14:46:45.832Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-786a308c4d4c
+  - type: validates
+    from: TEST-ci-merge-train
+    to: REQ-ci-merge-train-hold-note
+    created_at: 2026-12-18T14:52:02.569Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e979e325546b
+  - type: validates
+    from: TEST-ci-merge-train
+    to: SCEN-ci-merge-train-hold-note
+    created_at: 2026-12-18T14:52:02.675Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d256dbc7f94b
+  - type: validates
+    from: TEST-ci-merge-train
+    to: SCEN-NEG-ci-merge-train-hold-note-VIOLATED
+    created_at: 2026-12-18T14:52:02.815Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dfa45b0a5714

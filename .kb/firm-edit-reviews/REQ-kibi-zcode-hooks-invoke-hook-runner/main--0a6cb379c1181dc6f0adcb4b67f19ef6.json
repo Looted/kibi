@@ -6,9 +6,9 @@
   "verdict": "keeps",
   "note": "Every declared hook still invokes the tracked bin/hook-runner.mjs bundle; only the guarded-change text it emits differs.",
   "statementHash": "sha256:31f1666c85438febbff1b19c790d778d29c56bac8b5c71b81ae80714a9b93913",
-  "codeHash": "sha256:5604b79b77143989c5223752212f875d6a2456fc33423d09e6959cc83a7be140",
+  "codeHash": "sha256:ee80f918e1946aee862bca0128f93d36570b1e89102e7fed79f1f99bdaf80cc9",
   "startLine": 1,
-  "endLine": 944,
-  "stripFrom": 944,
-  "recordedAt": "2026-12-18T21:36:36.610Z"
+  "endLine": 945,
+  "stripFrom": 945,
+  "recordedAt": "2026-12-18T23:01:37.897Z"
 }

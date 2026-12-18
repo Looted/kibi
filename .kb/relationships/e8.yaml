@@ -475,3 +475,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-29e0e64ef566
+  - type: implements
+    from: SYM-gates-hold-body
+    to: REQ-ci-merge-train-hold-note
+    created_at: 2026-12-18T14:51:32.496Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f7f0f0a3cefe
+  - type: covered_by
+    from: SYM-gates-hold-body
+    to: TEST-ci-merge-train
+    created_at: 2026-12-18T14:51:32.534Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5cbf1458cebf

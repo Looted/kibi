@@ -965,11 +965,11 @@ function captureTemplateNote(
   events: SessionEvent[],
 ): string | undefined {
   // Only edited events carry a pathKind and only kb events an operation.
-  const field = (event: SessionEvent, name: "pathKind" | "operation") =>
+  const field = (event: SessionEvent, name: "pathKind" | "effect") =>
     (event as Partial<Record<typeof name, string>>)[name];
   if (
     !events.some((event) => field(event, "pathKind") === "source") ||
-    events.some((event) => field(event, "operation") === "kb_upsert")
+    events.some((event) => field(event, "effect") === "writes-requirement")
   )
     return undefined;
   const state = loadSessionState(workspace.stateDir);
@@ -998,6 +998,7 @@ function recordKbUsage(
   events.push({
     kind: "kb",
     operation: usage.operation,
+    effect: usage.effect,
     paths,
     ids: usage.ids,
   });
@@ -1081,7 +1082,7 @@ function postToolUse(
     const usage = extractMcpKbUsage(toolName, input.toolInput);
     if (usage) recordUsage(usage);
     if (
-      usage?.operation === "kb_upsert" &&
+      usage?.effect === "writes-requirement" &&
       isRequirementUpsert(input.toolInput)
     ) {
       markDecisionFlag(

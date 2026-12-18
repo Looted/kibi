@@ -1,0 +1,14 @@
+{
+  "test_id": "TEST-host-matrix-event-script",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "--isolate",
+      "--max-concurrency=1",
+      "./test/host-matrix"
+    ]
+  ]
+}

@@ -6,9 +6,9 @@
   "verdict": "keeps",
   "note": "Still denies only the first firm edit; the level and floor change adds the shared warning to the agent, denies nothing and writes nothing to .kb.",
   "statementHash": "sha256:9d64d7349740dbef305f49e37ca6d5fe87f4496ad7cf660de241e87d76017b50",
-  "codeHash": "sha256:5324e74a0de46b5d8740f5a9649214ab0b12bc4e411116d7b12a1549674e313c",
+  "codeHash": "sha256:6b1447c595877935e6c366d4badb4af737271b14d479488aff13e72209beefe9",
   "startLine": 1,
-  "endLine": 1018,
-  "stripFrom": 1018,
-  "recordedAt": "2026-12-18T21:36:36.610Z"
+  "endLine": 1019,
+  "stripFrom": 1019,
+  "recordedAt": "2026-12-18T23:01:37.897Z"
 }
