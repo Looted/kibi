@@ -600,6 +600,18 @@ async function selectTestsBySelector(
     "--integration-except",
   );
   if (includeIds.size === 0 && excludeIds.size === 0) return selected;
+  return filterByIntegration(selected, includeIds, excludeIds);
+}
+
+/**
+ * Keep the selected tests whose integration the selector names, refusing a
+ * selector that leaves none.
+ */
+export function filterByIntegration(
+  selected: readonly SelectedTest[],
+  includeIds: ReadonlySet<string>,
+  excludeIds: ReadonlySet<string>,
+): SelectedTest[] {
   const filtered = selected.filter((entity) => {
     const { integration } = parseContract(entity) as ProofContract;
     if (includeIds.size > 0 && !includeIds.has(integration)) return false;

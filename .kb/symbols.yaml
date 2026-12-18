@@ -3480,17 +3480,11 @@ symbols:
     granularity_reason: legacy-link
     relationships:
       - type: covered_by
-        target: TEST-kb-query-input-refusal
-      - type: covered_by
         target: TEST-kibi-change-to-proof-plan-compiler
       - type: covered_by
         target: TEST-kibi-operation-interface-parity
       - type: covered_by
         target: TEST-kibi-query-fact-filters
-      - type: implements
-        target: REQ-kb-query-operation-keep-error-underneath
-      - type: implements
-        target: REQ-kb-query-operation-refuse-input-cannot
       - type: implements
         target: REQ-kibi-operation-interface-parity
       - type: implements
@@ -15413,13 +15407,9 @@ symbols:
       - type: covered_by
         target: TEST-cli-prove-empty-selection
       - type: covered_by
-        target: TEST-kibi-prove-selector-refusal
-      - type: covered_by
         target: TEST-kibi-verification-evidence-contract
       - type: implements
         target: REQ-cli-prove-empty-selection
-      - type: implements
-        target: REQ-kibi-prove-refuse-integration-selector-holds
       - type: implements
         target: REQ-kibi-verification-evidence-contract
   - id: SYM-execute-ingest-proof
@@ -59085,3 +59075,79 @@ symbols:
         target: TEST-kb-query-input-refusal
       - type: implements
         target: REQ-kb-query-operation-refuse-input-cannot
+  - id: SYM-discovery-executors-query-refusal
+    title: queryRefusal
+    sourceFile: packages/cli/src/public/operations/discovery-executors.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:09:39.795Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-query-input-refusal
+      - type: implements
+        target: REQ-kb-query-operation-refuse-input-cannot
+  - id: SYM-discovery-executors-require-page
+    title: requirePage
+    sourceFile: packages/cli/src/public/operations/discovery-executors.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:09:41.318Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-query-input-refusal
+      - type: implements
+        target: REQ-kb-query-operation-refuse-input-cannot
+  - id: SYM-discovery-executors-query-failure
+    title: queryFailure
+    sourceFile: packages/cli/src/public/operations/discovery-executors.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:09:47.862Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-query-input-refusal
+      - type: implements
+        target: REQ-kb-query-operation-keep-error-underneath
+  - id: SYM-prove-filter-by-integration
+    title: filterByIntegration
+    sourceFile: packages/cli/src/commands/prove.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:09:56.196Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-prove-selector-refusal
+      - type: implements
+        target: REQ-kibi-prove-refuse-integration-selector-holds
+  - id: SYM-test-kb-query-input-refusal
+    title: TEST-kb-query-input-refusal suite
+    status: active
+    sourceFile: packages/cli/tests/public-coverage/operations/discovery-executors.coverage.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:10:12.659Z
+    relationships:
+      - type: executable_for
+        target: TEST-kb-query-input-refusal
+  - id: SYM-test-kibi-prove-selector-refusal
+    title: TEST-kibi-prove-selector-refusal suite
+    status: active
+    sourceFile: packages/cli/tests/proof/evaluate.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:10:17.421Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-prove-selector-refusal

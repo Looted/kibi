@@ -783,7 +783,7 @@ function isStatusPayload(value: unknown): value is StatusPayload {
  * A kb_query input Kibi refuses. The message names the field to change, so
  * the caller fixes the call instead of reading a failure of the tool.
  */
-function queryRefusal(message: string): KbRejection {
+export function queryRefusal(message: string): KbRejection {
   return new KbRejection("VALIDATION_FAILED", message, [
     { rule: "query_input_invalid" },
   ]);
@@ -796,7 +796,7 @@ const MAX_PAGE_VALUE = Number.MAX_SAFE_INTEGER;
  * `limit` and `offset` are row counts: whole numbers from 0 to a bound the
  * engine can page by. A fraction is cut to its whole part.
  */
-function requirePage(limit: number, offset: number): void {
+export function requirePage(limit: number, offset: number): void {
   for (const [field, value] of [
     ["limit", limit],
     ["offset", offset],
@@ -1522,13 +1522,19 @@ export async function executeQuery(
       },
     };
   } catch (error) {
-    // A refusal or another coded error keeps its code; any other failure
-    // keeps the error underneath as its cause.
-    if (error instanceof KbRejection || codedErrorOf(error) !== null)
-      throw error;
-    const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`Query execution failed: ${message}`, { cause: error });
+    throw queryFailure(error);
   }
+}
+
+/**
+ * The error a failed kb_query throws. A refusal or another coded error keeps
+ * its code; any other failure keeps the error underneath as its cause.
+ */
+export function queryFailure(error: unknown): unknown {
+  if (error instanceof KbRejection || codedErrorOf(error) !== null)
+    return error;
+  const message = error instanceof Error ? error.message : String(error);
+  return new Error(`Query execution failed: ${message}`, { cause: error });
 }
 
 // The body is read from the entity's authored document inside the

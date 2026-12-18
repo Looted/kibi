@@ -1,0 +1,14 @@
+{
+  "test_id": "TEST-kb-query-input-refusal",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "./packages/cli/tests/public-coverage/operations/discovery-executors.coverage.test.ts",
+      "./packages/cli/tests/public-mutation/operations/discovery-query.mutation.test.ts",
+      "./packages/mcp/tests/usage-telemetry.test.ts"
+    ]
+  ]
+}

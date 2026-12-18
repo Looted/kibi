@@ -144,28 +144,23 @@ describe("typed fact query arguments", () => {
           throw thrown;
         },
       }) as unknown as PrologPort;
-    const wrapped = await executeQuery(
-      { type: "req" },
-      context("/tmp", failing(crash)),
-    ).catch((error: unknown) => error as Error);
+    const thrownBy = async (thrown: unknown): Promise<unknown> => {
+      try {
+        await executeQuery({ type: "req" }, context("/tmp", failing(thrown)));
+      } catch (error) {
+        return error;
+      }
+      throw new Error("expected executeQuery to fail");
+    };
+    const wrapped = (await thrownBy(crash)) as Error;
     expect(wrapped.message).toBe("Query execution failed: engine crashed");
     expect(wrapped.cause).toBe(crash);
     expect(codedErrorOf(wrapped)).toBeNull();
 
     const coded = new OperationError("GIT_REQUIRED", "needs git");
-    expect(
-      await executeQuery(
-        { type: "req" },
-        context("/tmp", failing(coded)),
-      ).catch((error: unknown) => error),
-    ).toBe(coded);
+    expect(await thrownBy(coded)).toBe(coded);
     const rejection = new KbRejection("ENTITY_NOT_FOUND", "no such entity");
-    expect(
-      await executeQuery(
-        { type: "req" },
-        context("/tmp", failing(rejection)),
-      ).catch((error: unknown) => error),
-    ).toBe(rejection);
+    expect(await thrownBy(rejection)).toBe(rejection);
   });
 
   test("positional args with wildcards", async () => {
