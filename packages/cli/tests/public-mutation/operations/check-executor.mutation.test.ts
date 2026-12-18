@@ -1236,7 +1236,7 @@ describe("executeCheck changed", () => {
         },
       },
     );
-    expect(calls).toStrictEqual([["/ws/args", ["a.ts"]]]);
+    expect(calls).toStrictEqual([["/ws/args", ["a.ts"], undefined]]);
     expect(prolog.queries).toEqual([]);
     expect(result.structuredContent).toMatchObject({
       changed: true,
@@ -1249,7 +1249,7 @@ describe("executeCheck changed", () => {
         return { exitCode: 1, stdout: "{}" };
       },
     });
-    expect(defaulted).toStrictEqual([[ROOT, undefined]]);
+    expect(defaulted).toStrictEqual([[ROOT, undefined, undefined]]);
   });
 
   test("keeps the code of a refusal and does not call it a failed run", async () => {
@@ -1264,6 +1264,30 @@ describe("executeCheck changed", () => {
           },
         }),
       ).rejects.toBe(refusal);
+  });
+
+  test("judges a commit range when given a base, and refuses a base without changed, by code", async () => {
+    const calls: unknown[] = [];
+    await executeCheck(
+      { changed: true, base: "origin/develop" },
+      context({ prolog: prologPort() }),
+      {
+        changedGateRunner: async (...args) => {
+          calls.push(args);
+          return { exitCode: 0, stdout: "{}" };
+        },
+      },
+    );
+    expect(calls).toStrictEqual([[ROOT, undefined, "origin/develop"]]);
+    const refused = await executeCheck(
+      { base: "origin/develop" },
+      context({ prolog: prologPort() }),
+    ).catch((error: unknown) => error);
+    expect(refused).toBeInstanceOf(InputError);
+    expect(refused).toMatchObject({
+      code: "VALIDATION_FAILED",
+      retryable: false,
+    });
   });
 
   test("names a failed gate run", async () => {

@@ -449,6 +449,12 @@
         "mandatory": false
       },
       {
+        "flags": "--base <ref>",
+        "description": "With --changed: judge the commits merge-base(<ref>, HEAD)..HEAD as one commit onto the merge-base, exactly as kibi check --staged would judge that diff (for CI, where the pre-commit hook cannot be skipped)",
+        "default": null,
+        "mandatory": false
+      },
+      {
         "flags": "--min-links <n>",
         "description": "Minimum number of links required for symbol coverage",
         "default": "1",
