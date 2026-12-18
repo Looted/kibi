@@ -1,0 +1,15 @@
+{
+  "test_id": "TEST-check-changed-base-range",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "200000",
+      "./packages/cli/tests/traceability/base-range.test.ts",
+      "./packages/cli/tests/traceability/base-range-check.test.ts",
+      "./packages/cli/tests/cli-register-reporting.test.ts",
+      "./packages/cli/tests/consumer/changed-check-base.test.ts"
+    ]
+  ]
+}
