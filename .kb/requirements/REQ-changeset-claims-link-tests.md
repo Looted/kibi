@@ -5,7 +5,9 @@ firmness: default
 required_evidence: tested
 origin:
   kind: agent
-  recorded_at: '2026-12-18T14:47:34.525Z'
+  ref: Maintainer decision, 2026-12-18, approving this statement as worded.
+  approved_by: maintainer
+  recorded_at: '2026-12-18T16:39:02.122Z'
 semantic_text: A pending changeset's claim of equivalence, refusal, universality or removal must link a test that asserts it through a public route, and the pre-commit hook, bun run release:check and CI must fail on a claim that does not.
 rationale: Several changesets of one release promised behaviour the code did not have (the same output as before, a refusal with a named code, support on every host, an input no longer needed); a sentence tied to a CLI, MCP or hook test that asserts it makes the release notes a checked claim.
 semantic_inventory_version: kibi.semantic-inventory.v1

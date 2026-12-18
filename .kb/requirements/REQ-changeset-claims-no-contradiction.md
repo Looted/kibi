@@ -5,7 +5,9 @@ firmness: default
 required_evidence: tested
 origin:
   kind: agent
-  recorded_at: '2026-12-18T14:47:47.358Z'
+  ref: Maintainer decision, 2026-12-18, approving this statement as worded.
+  approved_by: maintainer
+  recorded_at: '2026-12-18T16:39:08.036Z'
 semantic_text: Two pending changesets that take opposite sides of one error code or one pair of named subjects must fail the pre-commit hook, bun run release:check and CI.
 rationale: Two changesets of one release said opposite things about the same behaviour and each looked right alone; comparing the pending changesets with each other is the only place the contradiction shows.
 semantic_inventory_version: kibi.semantic-inventory.v1

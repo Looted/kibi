@@ -5,7 +5,9 @@ firmness: default
 required_evidence: tested
 origin:
   kind: agent
-  recorded_at: '2026-12-18T15:03:32.650Z'
+  ref: Maintainer decision, 2026-12-18, approving this statement as worded.
+  approved_by: maintainer
+  recorded_at: '2026-12-18T16:38:55.428Z'
 semantic_text: A pending changeset sentence that claims equivalence, refusal, universality or removal in one of the explicit patterns must be extracted as a claim that needs a linked test.
 rationale: The check can only ask for a test of a promise it recognises; explicit, tested patterns keep what counts as a claim reviewable, and a sentence that only contains a claim keyword is reported as a note rather than blocking a commit on a guess.
 semantic_inventory_version: kibi.semantic-inventory.v1

@@ -5,7 +5,9 @@ firmness: default
 required_evidence: tested
 origin:
   kind: agent
-  recorded_at: '2026-12-18T15:57:01.152Z'
+  ref: Maintainer decision, 2026-12-18, approving this statement as worded.
+  approved_by: maintainer
+  recorded_at: '2026-12-18T16:39:12.516Z'
 semantic_text: An impact review whose base tree has no .kibi/impact-policy.json must fail on the CLI JSON route and on MCP with error code IMPACT_POLICY_MISSING and retryable false.
 rationale: The caller has to commit the policy file, not resend or reword the call; the generic OPERATION_FAILED code hid that the refusal is specific and permanent until the file exists.
 semantic_inventory_version: kibi.semantic-inventory.v1
