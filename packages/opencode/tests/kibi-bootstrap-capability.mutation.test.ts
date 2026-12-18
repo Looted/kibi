@@ -104,13 +104,12 @@ describe("host capability inputs", () => {
         realExists(candidate),
     );
     try {
-      // The SDK is not installed where this package can resolve it, so the
-      // lookup fails and leaves no inputs.
-      expect(getKibiBootstrapCommandCapability()).toEqual({
-        supported: false,
-        reason:
-          "@opencode-ai/plugin host Hooks definition is unavailable for config hook inspection.",
-      });
+      // The SDK is installed as a dependency of this package (its types
+      // check the config the plugin writes), so with nothing beside the
+      // plugin the lookup resolves it directly and the config hook is read.
+      const capability = getKibiBootstrapCommandCapability();
+      expect(capability.supported).toBe(true);
+      expect(capability.pluginVersion).toEqual(expect.any(String));
     } finally {
       exists.mockRestore();
     }

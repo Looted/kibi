@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "This restores checkCommand to its form before the range-exemption experiment; validation rules, staged focus and non-zero exit on failure are unchanged.",
+  "note": "The edit only passes a per-user cache directory to the staged gate scratch-store projection so it can reuse a cached snapshot; the rules run, the staged focus, the exit code and the violation output are unchanged (verdicts compared byte for byte with and without the cache).",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:64f2610f4a5945075ab0b3da2404fcf5b66fc1e8a7160bbc0e59d4c4b1828280",
-  "startLine": 904,
-  "endLine": 2059,
-  "codeLines": 1083,
-  "recordedAt": "2026-12-17T17:10:52.144Z"
+  "codeHash": "sha256:401ba1930d386b6dc963b7d1fe8ca72fea6ccce3d3423076028198ca96e30fe8",
+  "startLine": 977,
+  "endLine": 2153,
+  "codeLines": 1100,
+  "recordedAt": "2026-12-18T18:30:11.394Z"
 }

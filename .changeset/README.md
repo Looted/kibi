@@ -95,7 +95,7 @@ Technical summary: the summary projection drops ...
 ## Release Workflow
 
 1. Create changeset files on `develop` with human-readable user impact first. Feature and fix PRs only add changesets; they never version packages
-2. Freeze `develop` (take the `train` label off other PRs), run one bug-hunt round and fix every finding on `develop`
+2. Freeze `develop` (announce it in `.github/release-freeze.json`; the merge train stops boarding feature PRs 24 hours before the freeze), run one bug-hunt round and fix every finding on `develop`
 3. In the release PR only, run `bun run version-packages` on `develop` (after `git fetch --tags`) to consume changesets, bump versions, update changelogs, sync plugin manifests, and write the draft release notes to `releases/notes/YYYY.M.N.md`. Edit that file in the release PR; the `kibi@YYYY.M.N` GitHub release body is that file followed by the package table. An unpublished release keeps its `YYYY.M.N` number; the next number is assigned only after a release was published
 4. Refresh lockfile, formatting, plugin integrity manifests, analyzer qualifications, builds, and symbol coordinates in order:
    ```bash

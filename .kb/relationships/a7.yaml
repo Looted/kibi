@@ -360,3 +360,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-98c6708eeb0c
+  - type: executable_for
+    from: SYM-test-operation-kb-effect-registry
+    to: TEST-operation-kb-effect-registry
+    created_at: 2026-12-17T16:35:16.067Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8428e5d74001

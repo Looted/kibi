@@ -682,6 +682,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2a6921de704b
+  - type: executable_for
+    from: SYM-test-doctor-host-plugin-versions
+    to: TEST-doctor-host-plugin-versions
+    created_at: 2026-12-17T16:35:21.923Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d42bd835238b
   - type: implements
     from: SYM-check-patch-coverage-parse-lcov-line-hits
     to: REQ-ci-unit-coverage-merge-job-fail

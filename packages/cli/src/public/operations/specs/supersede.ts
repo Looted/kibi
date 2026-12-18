@@ -104,5 +104,6 @@ export const supersedeSpec = {
   },
   requiresProlog: true,
   effects: ["kb-write", "workspace-write"],
+  kbEffect: "writes-requirement",
   execute: executeSupersede,
 } as const satisfies OperationSpec<SupersedeInput, SupersedePayload>;

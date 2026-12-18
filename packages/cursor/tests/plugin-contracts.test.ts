@@ -498,11 +498,13 @@ describe("Cursor kb mcp tool call extraction", () => {
   test("direct kb tool names survive non-record tool input", () => {
     expect(extractKbMcpToolCall(" kb_check ", null)).toEqual({
       toolName: "kb_check",
+      effect: "read",
       impactCheckRun: false,
       sourceFiles: [],
     });
     expect(extractKbMcpToolCall("kb_status", undefined)).toEqual({
       toolName: "kb_status",
+      effect: "read",
       impactCheckRun: false,
       sourceFiles: [],
     });
@@ -512,18 +514,21 @@ describe("Cursor kb mcp tool call extraction", () => {
   test("tool name aliases inside tool input are honored", () => {
     expect(extractKbMcpToolCall(undefined, { toolName: "kb_status" })).toEqual({
       toolName: "kb_status",
+      effect: "read",
       impactCheckRun: false,
       sourceFiles: [],
     });
     expect(extractKbMcpToolCall(undefined, { tool_name: "kb_status" })).toEqual(
       {
         toolName: "kb_status",
+        effect: "read",
         impactCheckRun: false,
         sourceFiles: [],
       },
     );
     expect(extractKbMcpToolCall(undefined, { name: "kb_status" })).toEqual({
       toolName: "kb_status",
+      effect: "read",
       impactCheckRun: false,
       sourceFiles: [],
     });
@@ -537,6 +542,7 @@ describe("Cursor kb mcp tool call extraction", () => {
       extractKbMcpToolCall(undefined, { arguments: { name: "kb_upsert" } }),
     ).toEqual({
       toolName: "kb_upsert",
+      effect: "writes-requirement",
       impactCheckRun: false,
       sourceFiles: [],
     });
@@ -544,6 +550,7 @@ describe("Cursor kb mcp tool call extraction", () => {
       extractKbMcpToolCall(undefined, { args: { tool_name: "kb_delete" } }),
     ).toEqual({
       toolName: "kb_delete",
+      effect: "writes-kb",
       impactCheckRun: false,
       sourceFiles: [],
     });
@@ -598,6 +605,7 @@ describe("Cursor kb mcp tool call extraction", () => {
       }),
     ).toEqual({
       toolName: "kb_check",
+      effect: "read",
       impactCheckRun: false,
       sourceFiles: [],
     });
@@ -614,6 +622,7 @@ describe("Cursor kb mcp tool call extraction", () => {
       }),
     ).toEqual({
       toolName: "kb_check",
+      effect: "read",
       impactCheckRun: true,
       sourceFiles: ["src/a.ts"],
     });
@@ -623,6 +632,7 @@ describe("Cursor kb mcp tool call extraction", () => {
       }),
     ).toEqual({
       toolName: "kb_check",
+      effect: "read",
       impactCheckRun: false,
       sourceFiles: [],
     });
