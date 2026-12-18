@@ -10623,6 +10623,8 @@ var MAX_SCAN_MS = 120;
 var MAX_HEADER_BYTES = 12 * 1024;
 var MAX_DIRECT_FAN_IN = 6;
 var MAX_MODULE_FAN_IN = 4;
+var COMMON_TERM_MIN_DF = 10;
+var COMMON_TERM_DENOMINATOR = 50;
 var TEST_FILE = /(?:^|\/)(?:__tests__|tests?|e2e)\/|\.(?:test|spec)\.[^.]+$/i;
 var GENERIC_DIR = new Set([
   ".",
@@ -10847,18 +10849,19 @@ function downstreamFirmRequirements(input) {
   const inView = input.inView ?? [];
   const viewTerms = meaningfulTerms([...inView, ...input.contextTerms ?? []].join(" "));
   const viewNames = referencedNames(inView);
-  const floor = viewTerms.size === 0 ? 0 : 1;
-  const scores = new Map;
-  const scoreOf = (id) => {
-    let score = scores.get(id);
-    if (score === undefined) {
+  const termsCache = new Map;
+  const termsOf = (id) => {
+    let terms = termsCache.get(id);
+    if (terms === undefined) {
       const summary = input.summarize(id);
-      score = viewTerms.size === 0 ? 0 : sharedTerms(meaningfulTerms(`${summary.title ?? ""} ${summary.statement ?? ""}`), viewTerms);
-      scores.set(id, score);
+      terms = meaningfulTerms(`${summary.title ?? ""} ${summary.statement ?? ""}`);
+      termsCache.set(id, terms);
     }
-    return score;
+    return terms;
   };
-  const candidates = [];
+  const gathered = [];
+  const documentFrequency = new Map;
+  const candidateIds = new Set;
   for (const [rawPath, symbols] of Object.entries(input.files)) {
     const candidatePath = toPosix(rawPath);
     if (candidatePath === targetPath || TEST_FILE.test(candidatePath))
@@ -10866,6 +10869,34 @@ function downstreamFirmRequirements(input) {
     const firm = currentFirmRequirements(symbols, input.summarize, ownIds);
     if (firm.length === 0)
       continue;
+    gathered.push({ candidatePath, firm });
+    for (const { id } of firm) {
+      if (candidateIds.has(id))
+        continue;
+      candidateIds.add(id);
+      for (const term of termsOf(id))
+        documentFrequency.set(term, (documentFrequency.get(term) ?? 0) + 1);
+    }
+  }
+  const commonAbove = Math.max(COMMON_TERM_MIN_DF, candidateIds.size / COMMON_TERM_DENOMINATOR);
+  const isCommon = (term) => (documentFrequency.get(term) ?? 0) > commonAbove;
+  const rareViewTerms = new Set;
+  for (const term of viewTerms)
+    if (!isCommon(term))
+      rareViewTerms.add(term);
+  const countedTerms = rareViewTerms.size === 0 ? viewTerms : rareViewTerms;
+  const floor = viewTerms.size === 0 ? 0 : 1;
+  const scores = new Map;
+  const scoreOf = (id) => {
+    let score = scores.get(id);
+    if (score === undefined) {
+      score = sharedTerms(termsOf(id), countedTerms);
+      scores.set(id, score);
+    }
+    return score;
+  };
+  const candidates = [];
+  for (const { candidatePath, firm } of gathered) {
     const best = Math.max(...firm.map((item) => scoreOf(item.id)));
     if (best < floor)
       continue;
