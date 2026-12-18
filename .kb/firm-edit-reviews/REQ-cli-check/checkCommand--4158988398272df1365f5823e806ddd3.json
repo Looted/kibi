@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "The edit only passes a per-user cache directory to the staged gate scratch-store projection so it can reuse a cached snapshot; the rules run, the staged focus, the exit code and the violation output are unchanged (verdicts compared byte for byte with and without the cache).",
+  "note": "Only the firm-edit review plan field moved inline and the snapshot level fallback became required; the rules run, the staged focus, the exit codes and the printed violations are as before.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:401ba1930d386b6dc963b7d1fe8ca72fea6ccce3d3423076028198ca96e30fe8",
-  "startLine": 977,
-  "endLine": 2153,
+  "codeHash": "sha256:7bae11151a67422491b4bd2a160e25f43a4ceb8d50a21c66335a577c68858d2f",
+  "startLine": 974,
+  "endLine": 2152,
   "codeLines": 1100,
-  "recordedAt": "2026-12-18T18:30:11.394Z"
+  "recordedAt": "2026-12-18T23:10:13.700Z"
 }
