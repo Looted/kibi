@@ -59149,9 +59149,9 @@ symbols:
       recorded_at: 2026-12-18T15:35:20.578Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-commit-gate-sibling-rules
+        target: TEST-kibi-sibling-rule-verdicts
       - type: implements
-        target: REQ-kibi-commit-gate-sibling-rules
+        target: REQ-kibi-sibling-rule-verdicts
   - id: SYM-sibling-review-plan-sibling-review
     title: planSiblingReview
     sourceFile: packages/cli/src/public/operations/sibling-review.ts
@@ -59162,9 +59162,9 @@ symbols:
       recorded_at: 2026-12-18T15:35:00.691Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-commit-gate-sibling-rules
+        target: TEST-kibi-sibling-rule-verdicts
       - type: implements
-        target: REQ-kibi-commit-gate-sibling-rules
+        target: REQ-kibi-sibling-rule-verdicts
   - id: SYM-sibling-rules-range-assert-range-sibling-rules
     title: assertRangeSiblingRules
     sourceFile: packages/cli/src/public/impact/sibling-rules-range.ts
@@ -59345,9 +59345,15 @@ symbols:
       recorded_at: 2026-12-18T16:26:38.106Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-commit-gate-sibling-rules
+        target: TEST-cli-canonical-init
+      - type: covered_by
+        target: TEST-cli-canonical-runtime
+      - type: covered_by
+        target: TEST-cli-migrate-entity-type-backfill-exhaustive
+      - type: covered_by
+        target: TEST-proof-canonical-kb-lanes
       - type: implements
-        target: REQ-kibi-commit-gate-sibling-rules
+        target: REQ-cli-canonical-kb-lanes
   - id: SYM-sibling-review-is-sibling-review-entry
     title: isSiblingReviewEntry
     sourceFile: packages/cli/src/public/operations/sibling-review.ts
@@ -59358,9 +59364,9 @@ symbols:
       recorded_at: 2026-12-18T16:26:41.993Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-commit-gate-sibling-rules
+        target: TEST-kibi-sibling-rule-verdicts
       - type: implements
-        target: REQ-kibi-commit-gate-sibling-rules
+        target: REQ-kibi-sibling-rule-verdicts
   - id: SYM-sibling-rules-parse-sibling-review
     title: parseSiblingReview
     sourceFile: packages/cli/src/public/impact/sibling-rules.ts
@@ -59371,9 +59377,9 @@ symbols:
       recorded_at: 2026-12-18T16:26:45.094Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-commit-gate-sibling-rules
+        target: TEST-kibi-sibling-rule-verdicts
       - type: implements
-        target: REQ-kibi-commit-gate-sibling-rules
+        target: REQ-kibi-sibling-rule-verdicts
   - id: SYM-sibling-rules-range-range-sibling-rule-diagnostics
     title: rangeSiblingRuleDiagnostics
     sourceFile: packages/cli/src/public/impact/sibling-rules-range.ts
@@ -59397,9 +59403,9 @@ symbols:
       recorded_at: 2026-12-18T16:26:51.596Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-commit-gate-sibling-rules
+        target: TEST-kibi-sibling-rule-verdicts
       - type: implements
-        target: REQ-kibi-commit-gate-sibling-rules
+        target: REQ-kibi-sibling-rule-verdicts
   - id: SYM-snapshot-knowledge-read-workspace-knowledge
     title: readWorkspaceKnowledge
     sourceFile: packages/cli/src/traceability/snapshot-knowledge.ts
@@ -59423,9 +59429,9 @@ symbols:
       recorded_at: 2026-12-18T16:26:58.104Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-commit-gate-sibling-rules
+        target: TEST-kibi-sibling-rule-verdicts
       - type: implements
-        target: REQ-kibi-commit-gate-sibling-rules
+        target: REQ-kibi-sibling-rule-verdicts
   - id: SYM-sibling-rules-sibling-code-hash
     title: siblingCodeHash
     sourceFile: packages/cli/src/public/impact/sibling-rules.ts
@@ -59436,9 +59442,9 @@ symbols:
       recorded_at: 2026-12-18T16:27:01.178Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-commit-gate-sibling-rules
+        target: TEST-kibi-sibling-rule-verdicts
       - type: implements
-        target: REQ-kibi-commit-gate-sibling-rules
+        target: REQ-kibi-sibling-rule-verdicts
   - id: SYM-sibling-rules-sibling-code-reader
     title: siblingCodeReader
     sourceFile: packages/cli/src/public/impact/sibling-rules.ts
@@ -59462,9 +59468,15 @@ symbols:
       recorded_at: 2026-12-18T16:27:11.689Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-commit-gate-sibling-rules
+        target: TEST-cli-canonical-init
+      - type: covered_by
+        target: TEST-cli-canonical-runtime
+      - type: covered_by
+        target: TEST-cli-migrate-entity-type-backfill-exhaustive
+      - type: covered_by
+        target: TEST-proof-canonical-kb-lanes
       - type: implements
-        target: REQ-kibi-commit-gate-sibling-rules
+        target: REQ-cli-canonical-kb-lanes
   - id: SYM-sibling-review-write-sibling-review
     title: writeSiblingReview
     sourceFile: packages/cli/src/public/operations/sibling-review.ts
@@ -59475,9 +59487,9 @@ symbols:
       recorded_at: 2026-12-18T16:27:15.113Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-commit-gate-sibling-rules
+        target: TEST-kibi-sibling-rule-verdicts
       - type: implements
-        target: REQ-kibi-commit-gate-sibling-rules
+        target: REQ-kibi-sibling-rule-verdicts
   - id: SYM-sibling-rules-sibling-index-type
     title: SiblingIndex
     status: active
@@ -59486,3 +59498,15 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-18T16:27:23.041Z
+  - id: SYM-test-kibi-sibling-rule-verdicts
+    title: Sibling rule verdict route suite
+    status: active
+    sourceFile: packages/cli/tests/public/operations/sibling-review.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:36:28.422Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-sibling-rule-verdicts

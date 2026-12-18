@@ -253,7 +253,7 @@ describe("sibling rules of new code through the real CLI", () => {
     expect(siblingFindings(workspace)).toEqual([]);
   }, 180_000);
 
-  test("a closed sibling is not listed", () => {
+  test("a closed sibling is still listed", () => {
     const workspace = baseWorkspace();
     workspace.write(
       ".kb/requirements/REQ-write-firmness.md",
@@ -266,7 +266,7 @@ describe("sibling rules of new code through the real CLI", () => {
     workspace.git("commit", "-q", "-m", "close firmness");
     addBulkRoute(workspace);
     const [finding] = siblingFindings(workspace);
-    expect(String(finding?.message)).toContain("another current requirement");
-    expect(String(finding?.message)).not.toContain("REQ-write-firmness");
+    expect(String(finding?.message)).toContain("REQ-write-firmness");
+    expect(String(finding?.message)).toContain("REQ-write-evidence");
   }, 180_000);
 });

@@ -260,8 +260,8 @@ function subjectsOf(
 
 /**
  * The current requirements with code, and the subjects each is about. Not
- * current: one that is closed or retired, or that a current requirement
- * supersedes. Without code: no symbol implements it, so nothing could hold
+ * current: one that is retired, or that a current requirement supersedes. A
+ * closed requirement is done, not gone: it still governs. Without code: no symbol implements it, so nothing could hold
  * for new code in the way it describes.
  */
 export function siblingIndex(head: readonly ExtractionResult[]): SiblingIndex {
@@ -274,8 +274,7 @@ export function siblingIndex(head: readonly ExtractionResult[]): SiblingIndex {
         : [],
     ),
   );
-  const retired = (entity: ExtractedEntity) =>
-    isRetiredStatus(entity.status) || entity.status === "closed";
+  const retired = (entity: ExtractedEntity) => isRetiredStatus(entity.status);
   const superseded = new Set(
     head.flatMap((result) =>
       result.entity.type === "req" && !retired(result.entity)

@@ -519,15 +519,15 @@ relationships:
     id: rel-92a122b0ad51
   - type: implements
     from: SYM-sibling-rules-sibling-review-state
-    to: REQ-kibi-commit-gate-sibling-rules
-    created_at: 2026-12-18T15:02:34.993Z
+    to: REQ-kibi-sibling-rule-verdicts
+    created_at: 2026-12-18T16:38:12.449Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-5e667ae75c66
+    id: rel-79c161619075
   - type: covered_by
     from: SYM-sibling-rules-sibling-review-state
-    to: TEST-kibi-commit-gate-sibling-rules
-    created_at: 2026-12-18T15:35:23.115Z
+    to: TEST-kibi-sibling-rule-verdicts
+    created_at: 2026-12-18T16:46:19.035Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-041ffd566828
+    id: rel-980050b2874e

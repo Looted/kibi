@@ -279,7 +279,8 @@ describe("siblingIndex and siblingRulesOf", () => {
     req("REQ-new", { subjects: ["write.route"] }),
     req("REQ-evidence", { constrains: ["FACT-s", "FACT-nokey", "FACT-none"] }),
     req("REQ-firm", { subjects: ["write.route"], junk: true }),
-    req("REQ-closed", { status: "closed", subjects: ["write.route"] }),
+    req("REQ-closed", { status: "closed", subjects: ["done.route"] }),
+    req("REQ-done-peer", { subjects: ["done.route"] }),
     req("REQ-retired", { status: "deprecated", subjects: ["write.route"] }),
     req("REQ-old", { subjects: ["write.route"] }),
     req("REQ-successor", { supersedes: ["REQ-old"], subjects: ["other"] }),
@@ -289,6 +290,7 @@ describe("siblingIndex and siblingRulesOf", () => {
     symbol("SYM-evidence", "src/routes/one.ts", "one", ["REQ-evidence"]),
     symbol("SYM-firm", "src/elsewhere/firm.ts", "firm", ["REQ-firm"]),
     symbol("SYM-closed", "src/closed.ts", "closed", ["REQ-closed"]),
+    symbol("SYM-done", "src/done.ts", "done", ["REQ-done-peer"]),
     symbol("SYM-retired", "src/retired.ts", "retired", ["REQ-retired"]),
     symbol("SYM-old", "src/old.ts", "old", ["REQ-old"]),
     symbol("SYM-succ", "src/succ.ts", "succ", ["REQ-successor"]),
@@ -299,6 +301,8 @@ describe("siblingIndex and siblingRulesOf", () => {
   test("count a requirement's claim subjects and constrained facts, current requirements with code only", () => {
     const index = siblingIndex(knowledge);
     expect([...index.current.keys()].sort()).toEqual([
+      "REQ-closed",
+      "REQ-done-peer",
       "REQ-evidence",
       "REQ-firm",
       "REQ-new",
@@ -308,6 +312,14 @@ describe("siblingIndex and siblingRulesOf", () => {
     expect(index.subjects.get("REQ-evidence")).toEqual(["write.route"]);
     expect(index.subjects.get("REQ-firm")).toEqual(["write.route", "kept.too"]);
     expect(index.groupSize.get("write.route")).toBe(3);
+  });
+
+  test("a closed requirement still governs, so it is a sibling", () => {
+    const siblings = siblingRulesOf(siblingIndex(knowledge), {
+      sourceFile: "src/done.ts",
+      implemented: ["REQ-done-peer"],
+    });
+    expect(siblings.map((sibling) => sibling.id)).toEqual(["REQ-closed"]);
   });
 
   test("lists every requirement of a narrow subject", () => {

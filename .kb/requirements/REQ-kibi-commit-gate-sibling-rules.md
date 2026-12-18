@@ -6,7 +6,7 @@ firmness: default
 required_evidence: tested
 origin:
   kind: agent
-  recorded_at: '2026-12-18T16:30:23.576Z'
+  recorded_at: '2026-12-18T16:38:37.713Z'
 rationale: New routes and code paths that implemented one requirement have broken sibling rules on the same subject that the existing routes honour (for example a new write route that skipped the firmness or evidence rules the other write routes honour), because nothing asked the author to consider the other requirements on that subject.
 semantic_text: When a commit links new code to a requirement, the commit gate lists the other current requirements on the same subject and refuses the commit until each is marked as holding for the new code, with a test, or as not applying, with a reason.
 semantic_inventory_version: kibi.semantic-inventory.v1
@@ -25,11 +25,10 @@ logic_claims:
   - CLAIM-4A90E63B9E01857B
 id: REQ-kibi-commit-gate-sibling-rules
 type: req
-tags:
-  - umbrella
+tags: []
 ---
 When a commit links new code to a requirement, the commit gate lists the other current requirements on the same subject and refuses the commit until each is marked as holding for the new code, with a test, or as not applying, with a reason.
 
 ## Context
 
-New routes and paths have implemented their own requirement and broken sibling rules on the same subject, for example a new write route that skipped the firmness or evidence rules the other write routes honour. A sibling is a current requirement (not closed, retired or superseded) with code, that shares a claim subject with a requirement the new symbol implements; a subject shared by more than three requirements lists only those implemented in the symbol's directory. A verdict is one file under .kb/sibling-reviews, bound to the sibling's statement and the symbol's code, recorded with kb_review_firm_edit.
+New routes and paths have implemented their own requirement and broken sibling rules on the same subject, for example a new write route that skipped the firmness or evidence rules the other write routes honour. A sibling is a current requirement (not retired or superseded; a closed one still governs) with code, that shares a claim subject with a requirement the new symbol implements; a subject shared by more than three requirements lists only those implemented in the symbol's directory. Recording and storing the verdicts is REQ-kibi-sibling-rule-verdicts.

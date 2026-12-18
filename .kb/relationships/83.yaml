@@ -467,15 +467,15 @@ relationships:
     id: rel-f596bacc1c03
   - type: implements
     from: SYM-sibling-rules-serialize-sibling-review
-    to: REQ-kibi-commit-gate-sibling-rules
-    created_at: 2026-12-18T16:26:59.108Z
+    to: REQ-kibi-sibling-rule-verdicts
+    created_at: 2026-12-18T16:38:05.057Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-bd2ddc38a483
+    id: rel-814ae2b9ff26
   - type: covered_by
     from: SYM-sibling-rules-serialize-sibling-review
-    to: TEST-kibi-commit-gate-sibling-rules
-    created_at: 2026-12-18T16:26:59.136Z
+    to: TEST-kibi-sibling-rule-verdicts
+    created_at: 2026-12-18T16:46:02.398Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-0f607b6bd1e3
+    id: rel-f806b7d52263

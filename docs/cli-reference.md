@@ -1068,7 +1068,7 @@ each has a verdict for that symbol:
 
 The entry carries the sibling's id as `requirementId`, with the symbol and its
 file. The finding lists every sibling with its statement and the exact input
-to send. A sibling is a current requirement (not closed, retired or
+to send. A sibling is a current requirement (not retired or
 superseded) that some symbol implements and that shares a claim subject
 (`semantic_inventory[].subjects`, or the `subject_key` of a fact it
 `constrains`) with a requirement the symbol implements. A subject shared by

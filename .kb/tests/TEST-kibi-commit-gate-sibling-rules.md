@@ -21,17 +21,17 @@ id: TEST-kibi-commit-gate-sibling-rules
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-25710f8239f298d1f3425509
+    receipt_id: PR-bee3c7d7b871b0df3f8d513d
     test_id: TEST-kibi-commit-gate-sibling-rules
     scope: end_to_end
     outcome: passed
-    code_snapshot: a5ddbc1e248a081dce8004a06adad6539c92c758560dbe08abbceb4377dbceac
+    code_snapshot: e51076a2d44da124882bfa496fb7b7eb27acb8698ff5a292b23b1ed5dbb2582d
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-18T16:31:18.176Z'
-    finished_at: '2026-12-18T16:32:01.026Z'
-    artifact_digest: f066965fd8f0c20e03aa364c0e38e2037cd8a6e84541e0422bccf7fa81f8420c
+    started_at: '2026-12-18T16:51:11.788Z'
+    finished_at: '2026-12-18T16:51:59.888Z'
+    artifact_digest: 2fd8cb8e6c1b66b6174e849bf0fb7b160804b5e180f36fcc7f3de7eca5d7b689
     contract_hash: b1c2ff3e4b57e5d0990c255c4a4c7f09681f87cc1f80417e6a6cabe530fc22ca
-    binding_hash: 610953403ef5ea939f02f588958ea98cca4e93537e914cf397c183bd06d801bf
+    binding_hash: cb273c6da6b1890c9a99fbbf2632e53649c65cfd4d020dc94ddce7fb2d2ba763
     fingerprint: e4346279f41ecea5106bdab465549cf79f4c1ab9bcc1faa729f33b6f289702f6
     fingerprint_components:
       contract: b1c2ff3e4b57e5d0990c255c4a4c7f09681f87cc1f80417e6a6cabe530fc22ca
@@ -56,4 +56,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-The consumer test stages a commit in a fresh repository that links a new symbol to a requirement while two other requirements share its subject, and runs kibi check --staged: it must report sibling_rule_unreviewed with both siblings and the exact kb_review_firm_edit input, refuse a reason of fewer than six words and a test that does not cover the symbol, accept sibling_holds and sibling_not_applicable verdicts, and report the verdicts stale once the code changes. The unit tests cover the subject rule (narrow and broad subjects, closed and superseded requirements), the staleness states, the route and the pull request range check. A false pass would let a verdict for other code, or one recorded before the requirement changed, clear the gate.
+The consumer test stages a commit in a fresh repository that links a new symbol to a requirement while two other requirements share its subject, and runs kibi check --staged: it must report sibling_rule_unreviewed with both siblings and the exact kb_review_firm_edit input, refuse a reason of fewer than six words and a test that does not cover the symbol, accept sibling_holds and sibling_not_applicable verdicts, and report the verdicts stale once the code changes. The unit tests cover the subject rule (narrow and broad subjects, closed requirements still listed, retired and superseded ones not), the staleness states and the pull request range check. A false pass would let a verdict for other code, or one recorded before the requirement changed, clear the gate.
