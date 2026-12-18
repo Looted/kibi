@@ -678,3 +678,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ff7c99a94583
+  - type: implements
+    from: SYM-codec-typed-literal-from-parts
+    to: REQ-kibi-read-back-typed-string-literal
+    created_at: 2026-12-17T21:21:24.412Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-52a063d4302e
+  - type: covered_by
+    from: SYM-codec-typed-literal-from-parts
+    to: TEST-kibi-read-back-typed-string-literal
+    created_at: 2026-12-17T21:21:24.434Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a9d5d8854fbf

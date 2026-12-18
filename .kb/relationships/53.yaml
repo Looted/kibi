@@ -419,3 +419,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f02a53e3a9f8
+  - type: validates
+    from: TEST-kibi-proof-replay-base-report
+    to: SCEN-kibi-proof-replay-base-report
+    created_at: 2026-12-17T10:06:11.139Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6c6f1632298e
+  - type: validates
+    from: TEST-kibi-proof-replay-base-report
+    to: SCEN-NEG-kibi-proof-replay-base-weakened-test
+    created_at: 2026-12-17T10:06:11.180Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f5232762d1ce

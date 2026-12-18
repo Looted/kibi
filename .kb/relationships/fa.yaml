@@ -391,3 +391,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bec0e440cf61
+  - type: specified_by
+    from: REQ-ci-unit-coverage-merge-job-fail
+    to: SCEN-ci-unit-coverage-merge-job-fail
+    created_at: 2026-12-17T15:30:48.335Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d6fab51425a7
+  - type: constrains
+    from: REQ-ci-unit-coverage-merge-job-fail
+    to: FACT-ci-unit-coverage-gate-subject
+    created_at: 2026-12-17T17:13:45.196Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c5b385c24bd2
+  - type: requires_property
+    from: REQ-ci-unit-coverage-merge-job-fail
+    to: FACT-ci-unit-coverage-patch-gate
+    created_at: 2026-12-17T17:13:45.216Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fa8846c5daf9
+  - type: specified_by
+    from: REQ-ci-unit-coverage-merge-job-fail
+    to: SCEN-NEG-ci-unit-coverage-patch-gate-VIOLATED
+    created_at: 2026-12-17T17:14:29.066Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-81abe980b324

@@ -41190,13 +41190,13 @@ symbols:
       recorded_at: 2026-11-16T09:00:00.000Z
     relationships:
       - type: covered_by
+        target: TEST-check-staged-owner-block
+      - type: covered_by
         target: TEST-staged-gate-inherited-symbol-gaps
       - type: implements
-        target: REQ-staged-gate-reports-inherited-symbol-gaps
-      - type: covered_by
-        target: TEST-check-staged-owner-block
-      - type: implements
         target: REQ-check-staged-owner-block
+      - type: implements
+        target: REQ-staged-gate-reports-inherited-symbol-gaps
   - id: SYM-check-InheritedSymbolGaps
     title: InheritedSymbolGaps
     status: active
@@ -58286,6 +58286,290 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-17T15:58:25.194Z
+  - id: SYM-kibi-proof-replay-base-verifier
+    title: Proof replay-base verifier
+    status: active
+    sourceFile: packages/cli/tests/consumer/proof-replay-base.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T10:05:55.716Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-proof-replay-base-report
+  - id: SYM-replay-base-plan-replay-base
+    title: planReplayBase
+    sourceFile: packages/cli/src/operations/proof/replay-base.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T10:06:16.548Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-proof-replay-base-report
+      - type: implements
+        target: REQ-kibi-proof-replay-base-report
+  - id: SYM-replay-base-judge-run
+    title: judgeRun
+    sourceFile: packages/cli/src/operations/proof/replay-base.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T10:06:18.435Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-proof-replay-base-report
+      - type: implements
+        target: REQ-kibi-proof-replay-base-report
+  - id: SYM-replay-base-run-replay-candidates
+    title: replayCandidates
+    sourceFile: packages/cli/src/operations/proof/replay-base-run.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T10:06:20.096Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-proof-replay-base-report
+      - type: implements
+        target: REQ-kibi-proof-replay-base-report
+      - type: implements
+        target: REQ-kibi-proof-replay-base-verdicts
+  - id: SYM-replay-base-worktree-create-replay-worktree
+    title: createReplayWorktree
+    sourceFile: packages/cli/src/operations/proof/replay-base-worktree.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T10:06:21.771Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-proof-replay-base-report
+      - type: implements
+        target: REQ-kibi-proof-replay-base-report
+  - id: SYM-proof-replay-base-proof-replay-base-command
+    title: proofReplayBaseCommand
+    sourceFile: packages/cli/src/commands/proof-replay-base.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T10:06:23.385Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-proof-replay-base-report
+      - type: implements
+        target: REQ-kibi-proof-replay-base-report
+  - id: SYM-replay-base-verdict-for
+    title: verdictFor
+    sourceFile: packages/cli/src/operations/proof/replay-base.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:21:16.087Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-proof-replay-base-report
+      - type: implements
+        target: REQ-kibi-proof-replay-base-verdicts
+  - id: SYM-replay-base-checks-compare-checks
+    title: compareChecks
+    sourceFile: packages/cli/src/operations/proof/replay-base-checks.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:21:18.276Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-proof-replay-base-report
+      - type: implements
+        target: REQ-kibi-proof-replay-base-verdicts
+  - id: SYM-check-patch-coverage-parse-lcov-line-hits
+    title: parseLcovLineHits
+    sourceFile: scripts/check-patch-coverage.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:29:26.261Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-unit-coverage-merge-job-fail
+      - type: implements
+        target: REQ-ci-unit-coverage-merge-job-fail
+  - id: SYM-check-patch-coverage-parse-added-lines
+    title: parseAddedLines
+    sourceFile: scripts/check-patch-coverage.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:29:28.538Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-unit-coverage-merge-job-fail
+      - type: implements
+        target: REQ-ci-unit-coverage-merge-job-fail
+  - id: SYM-check-patch-coverage-find-uncovered-added-lines
+    title: findUncoveredAddedLines
+    sourceFile: scripts/check-patch-coverage.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:29:30.066Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-unit-coverage-merge-job-fail
+      - type: implements
+        target: REQ-ci-unit-coverage-merge-job-fail
+  - id: SYM-check-patch-coverage-format-uncovered
+    title: formatUncovered
+    sourceFile: scripts/check-patch-coverage.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:29:31.756Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-unit-coverage-merge-job-fail
+      - type: implements
+        target: REQ-ci-unit-coverage-merge-job-fail
+  - id: SYM-check-patch-coverage-parse-base-argument
+    title: parseBaseArgument
+    sourceFile: scripts/check-patch-coverage.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:29:33.238Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-unit-coverage-merge-job-fail
+      - type: implements
+        target: REQ-ci-unit-coverage-merge-job-fail
+  - id: SYM-check-patch-coverage-added-lines-since-merge-base
+    title: addedLinesSinceMergeBase
+    sourceFile: scripts/check-patch-coverage.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:29:34.945Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-unit-coverage-merge-job-fail
+      - type: implements
+        target: REQ-ci-unit-coverage-merge-job-fail
+  - id: SYM-check-patch-coverage-run-patch-coverage-check
+    title: runPatchCoverageCheck
+    sourceFile: scripts/check-patch-coverage.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:29:36.449Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-unit-coverage-merge-job-fail
+      - type: implements
+        target: REQ-ci-unit-coverage-merge-job-fail
+  - id: SYM-check-patch-coverage-run-patch-coverage-if-main
+    title: runPatchCoverageIfMain
+    sourceFile: scripts/check-patch-coverage.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:29:38.034Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-unit-coverage-merge-job-fail
+      - type: implements
+        target: REQ-ci-unit-coverage-merge-job-fail
+  - id: SYM-coverage-floor-read-unit-line-floor
+    title: readUnitLineFloor
+    sourceFile: scripts/coverage-floor.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:29:39.704Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-unit-coverage-merge-job-fail
+      - type: implements
+        target: REQ-unit-coverage-run-fail-when-merged
+  - id: SYM-coverage-floor-floor-to
+    title: floorTo
+    sourceFile: scripts/coverage-floor.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:29:41.132Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-unit-coverage-merge-job-fail
+      - type: implements
+        target: REQ-unit-coverage-run-fail-when-merged
+  - id: SYM-coverage-floor-describe-distance-to-full
+    title: describeDistanceToFull
+    sourceFile: scripts/coverage-floor.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:29:42.613Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-unit-coverage-merge-job-fail
+      - type: implements
+        target: REQ-unit-coverage-run-fail-when-merged
+  - id: SYM-check-patch-coverage-line-hits
+    title: LineHits
+    status: active
+    sourceFile: scripts/check-patch-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:31:13.674Z
+  - id: SYM-check-patch-coverage-added-lines
+    title: AddedLines
+    status: active
+    sourceFile: scripts/check-patch-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:31:16.359Z
+  - id: SYM-check-patch-coverage-uncovered-line
+    title: UncoveredLine
+    status: active
+    sourceFile: scripts/check-patch-coverage.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:31:19.344Z
+  - id: SYM-test-ci-unit-coverage-merge-job-fail
+    title: patch coverage and floor tests
+    status: active
+    sourceFile: scripts/tests/check-patch-coverage.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:48:03.846Z
+    relationships:
+      - type: executable_for
+        target: TEST-ci-unit-coverage-merge-job-fail
   - id: SYM-kibi-skills-bundled-skill
     title: BundledSkill
     status: active
@@ -58363,6 +58647,155 @@ symbols:
         target: TEST-opencode-v2-plugin-api
       - type: implements
         target: REQ-opencode-v2-plugin-api
+  - id: SYM-kibi-staged-weakening-warning-verifier
+    title: Staged gate weakened-test warning verifier
+    status: active
+    sourceFile: packages/cli/tests/consumer/staged-weakening-warning.test.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T17:44:56.329Z
+    granularity_reason: test-suite
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-staged-gate-weakened-test-warning
+  - id: SYM-replay-base-commit-staged-weakening-warnings
+    title: stagedWeakeningWarnings
+    status: active
+    sourceFile: packages/cli/src/operations/proof/replay-base-commit.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T17:45:22.312Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-gate-weakened-test-warning
+      - type: implements
+        target: REQ-kibi-staged-gate-weakened-test-warning
+  - id: SYM-replay-base-commit-read-config
+    title: readCommitWarningConfig
+    status: active
+    sourceFile: packages/cli/src/operations/proof/replay-base-commit.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T17:45:59.382Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-gate-weakened-test-warning
+      - type: implements
+        target: REQ-kibi-staged-gate-weakened-test-warning
+  - id: SYM-replay-base-commit-replay-in-staged-tree
+    title: replayInStagedTree
+    status: active
+    sourceFile: packages/cli/src/operations/proof/replay-base-commit.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T17:46:04.244Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-gate-weakened-test-warning
+      - type: implements
+        target: REQ-kibi-staged-gate-weakened-test-warning
+  - id: SYM-replay-base-commit-render-warnings
+    title: renderCommitWarnings
+    status: active
+    sourceFile: packages/cli/src/operations/proof/replay-base-commit.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T17:46:08.526Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-gate-weakened-test-warning
+      - type: implements
+        target: REQ-kibi-staged-gate-weakened-test-warning
+  - id: SYM-replay-base-worktree-without-repository-env
+    title: withoutRepositoryEnv
+    status: active
+    sourceFile: packages/cli/src/operations/proof/replay-base-worktree.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T17:46:12.726Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-gate-weakened-test-warning
+      - type: implements
+        target: REQ-kibi-staged-gate-weakened-test-warning
+  - id: SYM-replay-base-worktree-staged-commit
+    title: stagedCommit
+    status: active
+    sourceFile: packages/cli/src/operations/proof/replay-base-worktree.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T17:46:16.958Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-gate-weakened-test-warning
+      - type: implements
+        target: REQ-kibi-staged-gate-weakened-test-warning
+  - id: SYM-check-collect-weakening-warnings
+    title: collectWeakeningWarnings
+    status: active
+    sourceFile: packages/cli/src/commands/check.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T17:57:15.721Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-gate-weakened-test-warning
+      - type: implements
+        target: REQ-kibi-staged-gate-weakened-test-warning
+  - id: SYM-replay-base-commit-warning
+    title: CommitWarning
+    status: active
+    sourceFile: packages/cli/src/operations/proof/replay-base-commit.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:10:06.283Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-staged-gate-weakened-test-warning
+      - type: implements
+        target: REQ-kibi-staged-gate-weakened-test-warning
+  - id: SYM-replay-base-helper-replay-base-files
+    title: replayBaseFiles
+    status: active
+    sourceFile: packages/cli/tests/helpers/replay-base-repo.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:10:13.473Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-staged-gate-weakened-test-warning
+  - id: SYM-replay-base-helper-replay-head-files
+    title: replayHeadFiles
+    status: active
+    sourceFile: packages/cli/tests/helpers/replay-base-repo.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:10:17.107Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-staged-gate-weakened-test-warning
+  - id: SYM-replay-base-helper-make-replay-repo
+    title: makeReplayRepo
+    status: active
+    sourceFile: packages/cli/tests/helpers/replay-base-repo.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:10:20.725Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-staged-gate-weakened-test-warning
   - id: SYM-logger-operational-log-file
     title: operationalLogFile
     sourceFile: packages/opencode/src/logger.ts
@@ -58476,3 +58909,39 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-17T18:32:57.601Z
+  - id: SYM-codec-parse-prolog-value
+    title: parsePrologValue
+    sourceFile: packages/cli/src/prolog/codec.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T21:14:14.581Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-read-back-typed-string-literal
+      - type: implements
+        target: REQ-kibi-read-back-typed-string-literal
+  - id: SYM-test-kibi-read-back-typed-string-literal
+    title: route
+    status: active
+    sourceFile: packages/cli/tests/commands/upsert-keeps-omitted-properties.test.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T21:15:39.539Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-read-back-typed-string-literal
+  - id: SYM-codec-typed-literal-from-parts
+    title: typedLiteralFromParts
+    sourceFile: packages/cli/src/prolog/codec.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T21:21:23.583Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-read-back-typed-string-literal
+      - type: implements
+        target: REQ-kibi-read-back-typed-string-literal

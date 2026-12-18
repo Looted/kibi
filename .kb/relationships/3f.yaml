@@ -517,3 +517,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3737c1da6493
+  - type: implements
+    from: SYM-replay-base-checks-compare-checks
+    to: REQ-kibi-proof-replay-base-verdicts
+    created_at: 2026-12-17T15:21:19.567Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-92be1dab2758
+  - type: covered_by
+    from: SYM-replay-base-checks-compare-checks
+    to: TEST-kibi-proof-replay-base-report
+    created_at: 2026-12-17T15:27:44.083Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b4d81d54340d

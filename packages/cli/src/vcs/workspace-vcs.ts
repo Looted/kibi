@@ -108,7 +108,8 @@ export type GitFeature =
   | "impact_review"
   | "change_signoff"
   | "branch_stores"
-  | "branch_gc";
+  | "branch_gc"
+  | "proof_replay";
 
 type GitFeatureRefusal = {
   /** What the feature reads from Git, completing "it ...". */
@@ -152,6 +153,11 @@ const GIT_FEATURES: Readonly<Record<GitFeature, GitFeatureRefusal>> = {
   },
   branch_gc: {
     reads: "removes the stores of branches Git no longer has",
+    alternative: null,
+  },
+  proof_replay: {
+    reads:
+      "compares two revisions and runs the earlier tests on the later code",
     alternative: null,
   },
 };

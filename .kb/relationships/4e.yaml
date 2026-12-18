@@ -370,3 +370,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-448a6930355c
+  - type: executable_for
+    from: SYM-kibi-proof-replay-base-verifier
+    to: TEST-kibi-proof-replay-base-report
+    created_at: 2026-12-17T10:05:57.016Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3ed1aea9930a

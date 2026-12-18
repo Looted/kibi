@@ -93,4 +93,27 @@ describe("an upsert that omits properties keeps them in the store", () => {
       tags: ["pricing"],
     });
   }, 120_000);
+
+  test("a property-only update keeps a title with an unbalanced parenthesis as plain text", async () => {
+    const title =
+      "Every host's hooks count an applied kb_supersede (a call with approvedPlanHash, or kibi\u2026";
+    const created = await route(workspace, "upsert", {
+      type: "req",
+      id: "REQ-KEEP-TITLE",
+      properties: { title, status: "open" },
+    });
+    expect(created.exitCode, created.stdout).toBe(0);
+
+    for (let round = 0; round < 2; round++) {
+      const updated = await route(workspace, "upsert", {
+        type: "req",
+        id: "REQ-KEEP-TITLE",
+        properties: {
+          origin: { kind: "agent", ref: "approval", approved_by: "maintainer" },
+        },
+      });
+      expect(updated.exitCode, updated.stdout).toBe(0);
+      expect((await queried(workspace, "REQ-KEEP-TITLE"))?.title).toBe(title);
+    }
+  }, 120_000);
 });
