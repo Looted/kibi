@@ -133,6 +133,8 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/utils/content-freshness.ts": [
     "packages/cli/tests/utils/content-freshness-evidence.test.ts",
+    "packages/cli/tests/utils/content-freshness-memo.test.ts",
+    "packages/cli/tests/utils/content-freshness.test.ts",
   ],
   "packages/cli/src/utils/git-repository-context.ts": [
     "packages/cli/tests/utils/git-repository-context-fake.test.ts",
