@@ -489,3 +489,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e353996fd840
+  - type: implements
+    from: SYM-codec-parse-prolog-value
+    to: REQ-kibi-read-back-typed-string-literal
+    created_at: 2026-12-17T21:14:15.421Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b82d2d842fac
+  - type: covered_by
+    from: SYM-codec-parse-prolog-value
+    to: TEST-kibi-read-back-typed-string-literal
+    created_at: 2026-12-17T21:16:20.611Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c7cbdf051565
