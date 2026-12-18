@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-9031DA422832FFBD
     claim_text: The kb_query operation must keep the error underneath as the cause of a query failure that is not a refusal, and must pass a refusal or other coded error through with its code
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 175
@@ -33,6 +33,7 @@ pair_reviews:
       - CLAIM-9031DA422832FFBD
     origin:
       kind: agent
+required_evidence: tested
 ---
 The kb_query operation must keep the error underneath as the cause of a query failure that is not a refusal, and must pass a refusal or other coded error through with its code.
 

@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-C37AB023E35C127F
     claim_text: The kb_query operation must refuse an input it cannot answer with the error code VALIDATION_FAILED and a message that names the field to change
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 143
@@ -33,6 +33,7 @@ pair_reviews:
       - CLAIM-9031DA422832FFBD
     origin:
       kind: agent
+required_evidence: tested
 ---
 The kb_query operation must refuse an input it cannot answer with the error code VALIDATION_FAILED and a message that names the field to change.
 

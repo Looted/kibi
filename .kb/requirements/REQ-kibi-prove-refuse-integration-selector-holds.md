@@ -14,7 +14,7 @@ semantic_inventory:
   - claim_key: CLAIM-D093D983709B0FA9
     claim_text: kibi prove must refuse an integration selector that holds a blank id or matches no proof-bearing test with the error code VALIDATION_FAILED and a message that names the flag to correct
     role: normative
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 184
@@ -25,6 +25,7 @@ logic_claims:
 id: REQ-kibi-prove-refuse-integration-selector-holds
 type: req
 pair_reviews: []
+required_evidence: tested
 ---
 kibi prove must refuse an integration selector that holds a blank id or matches no proof-bearing test with the error code VALIDATION_FAILED and a message that names the flag to correct.
 
