@@ -39,7 +39,7 @@ export async function runChangedCheck(
   );
   if (refusal !== null) return refusal;
   const { withChangedIndex } = await import("./traceability/changed-index.js");
-  const { codedErrorOf } = await import("./cli-errors.js");
+  const { InputError, codedErrorOf } = await import("./cli-errors.js");
   const { noteCliErrorCategory } = await import("./usage-telemetry.js");
   try {
     if (base !== undefined) {
