@@ -893,7 +893,9 @@ describe("decision search freshness", () => {
     );
     expect(
       run.data.meta.staleReasons.flatMap((r: Row) =>
-        r.code === "unindexed_corpus_entity" ? [r.entityIds[0]] : [],
+        r.code === "unindexed_corpus_entity"
+          ? [(r.entityIds as string[])[0]]
+          : [],
       ),
     ).toEqual(["REQ-m", "REQ-n"]);
     expect(run.data.notes).toBeUndefined();
@@ -1211,7 +1213,9 @@ describe("decision search analysis", () => {
       present: "[]",
     });
     expect(
-      run.data.meta.staleReasons.map((reason: Row) => reason.entityIds[0]),
+      run.data.meta.staleReasons.map(
+        (reason: Row) => (reason.entityIds as string[])[0],
+      ),
     ).toEqual(["REQ-1", "REQ-2", "REQ-3"]);
   });
 
@@ -1925,7 +1929,9 @@ describe("answer helpers", () => {
       { entity: { type: "req" }, score: 4, reasons: [] },
     ];
     expect(slimAnsweredMatches(rows, new Set())).toStrictEqual(rows);
-    expect(slimAnsweredMatches(rows, new Set(["A", "B", "C"]))).toStrictEqual([
+    expect(
+      slimAnsweredMatches(rows, new Set(["A", "B", "C"])) as unknown,
+    ).toStrictEqual([
       {
         entity: { id: "A", type: "req", title: "T" },
         score: 1,
