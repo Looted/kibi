@@ -887,6 +887,70 @@ jobs:
         working-directory: packages/cli
         run: bun test --timeout 120000 tests/consumer tests/convergence tests/env
 
+  # The commit gate (kibi check --staged) as a pull request check, where a
+  # skipped or missing pre-commit hook cannot bypass it. It judges the commits
+  # merge-base(base branch, HEAD)..HEAD as one commit onto the merge-base:
+  # new symbols no requirement owns, unreviewed firm edits and every other
+  # refusal of the hook fail; symbols that already lacked an owner at the
+  # merge-base are inherited and do not. Only pull requests into develop have
+  # a range to judge. Every other event passes this job without running it,
+  # because ci-required counts a skipped job as a failure.
+  ci-change-gate:
+    needs: [reuse, swipl-bundle]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && !inputs.skip_tests && needs.swipl-bundle.result == 'success' }}
+    env:
+      JUDGE_RANGE: ${{ github.event_name == 'pull_request' && github.base_ref == 'develop' && 'true' || 'false' }}
+    steps:
+      - name: Checkout the full history
+        if: ${{ env.JUDGE_RANGE == 'true' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The merge-base of the base branch and this checkout needs both
+          # histories.
+          fetch-depth: 0
+
+      - name: Setup Bun
+        if: ${{ env.JUDGE_RANGE == 'true' }}
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: '1.4.4'
+
+      - name: Setup Node.js
+        if: ${{ env.JUDGE_RANGE == 'true' }}
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - name: Install JS deps
+        if: ${{ env.JUDGE_RANGE == 'true' }}
+        run: bun install --frozen-lockfile
+
+      - name: Use the pipeline-built SWI-Prolog
+        if: ${{ env.JUDGE_RANGE == 'true' }}
+        uses: ./.github/actions/use-bundled-swipl
+
+      - name: Build the CLI and what it loads
+        if: ${{ env.JUDGE_RANGE == 'true' }}
+        run: |
+          bun run build:plugin-sdk
+          bun run build:agent-core
+          bun run build:plugin-builtin
+          bun run build:plugin-treesitter
+          bun run build:plugin-jev
+          bun run build:plugin-ui
+          bun run build:plugin-search-hints
+          bun run build:cli
+
+      - name: Judge the pull request's commits as one commit
+        if: ${{ env.JUDGE_RANGE == 'true' }}
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+          node packages/cli/bin/kibi check --changed --base "origin/${BASE_REF}" --json
+
   # The one CI check a ruleset requires. It needs every other job, runs even
   # when one fails or is skipped, and passes only when all of them succeeded.
   # The one exception is a recorded reuse: the reuse job proved this checkout's
@@ -895,7 +959,7 @@ jobs:
   ci-required:
     name: ci-required
     if: ${{ always() && github.actor != 'nektos/act' }}
-    needs: [reuse, ci-typecheck-build, swipl-bundle, ci-unit-coverage, ci-unit-coverage-merge, ci-integration, ci-package-contract, packed-e2e-cli-regression, packed-e2e-mcp-regression, packed-e2e-tarball-verify, packed-e2e-branch-workflow, packed-e2e-windows-system-swipl, prolog-unit-coverage, lean-intervals-proof, ci-subprocess-suites]
+    needs: [reuse, ci-typecheck-build, swipl-bundle, ci-unit-coverage, ci-unit-coverage-merge, ci-integration, ci-package-contract, packed-e2e-cli-regression, packed-e2e-mcp-regression, packed-e2e-tarball-verify, packed-e2e-branch-workflow, packed-e2e-windows-system-swipl, prolog-unit-coverage, lean-intervals-proof, ci-subprocess-suites, ci-change-gate]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
