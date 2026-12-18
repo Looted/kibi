@@ -427,6 +427,9 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/proofs/claims/search-answer-limits.proof.test.ts",
     "packages/cli/tests/search-provenance-stubs.test.ts",
     "packages/cli/tests/negative-path-facts.test.ts",
+    "packages/cli/tests/search-answered-results.test.ts",
+    "packages/cli/tests/public/operations/discovery-search-doubt.test.ts",
+    "packages/cli/tests/consumer/search-answer-layer.test.ts",
   ],
   "packages/cli/src/commands/status.ts": [
     "packages/cli/tests/commands/discovery-wrappers-mutation.test.ts",
