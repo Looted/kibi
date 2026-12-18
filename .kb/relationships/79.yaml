@@ -412,3 +412,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0c482b901340
+  - type: implements
+    from: SYM-cli-engine-client-inspect-live-daemon
+    to: REQ-kibi-command-talks-engine-end-engine
+    created_at: 2026-12-18T13:14:34.581Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b35bbede5549

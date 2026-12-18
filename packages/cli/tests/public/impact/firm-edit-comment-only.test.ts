@@ -6,6 +6,7 @@ import type {
 } from "../../../src/extractors/markdown.js";
 import {
   fileCode,
+  mergeValueTypePairs,
   plainCommentOnlyChange,
   plainCommentOnlyFileChange,
   symbolCode,
@@ -450,5 +451,119 @@ describe("stagedFirmEditGateOptions counts a removed decorator or documentation 
     expect(await points("@@ -1 +1,0 @@", 2)).toEqual([1]);
     // No declaration starts right after the removal.
     expect(await points("@@ -4 +3,0 @@", 2)).toEqual([3]);
+  });
+});
+
+describe("a value and a type of one name are one symbol", () => {
+  const value = (extra: Partial<ExtractedSymbol> = {}) =>
+    symbol("Key", 3, 6, { kind: "variable", hunkRanges: [], ...extra });
+  const type = (extra: Partial<ExtractedSymbol> = {}) =>
+    symbol("Key", 7, 7, { kind: "type", hunkRanges: [], ...extra });
+
+  test("the pair spans from its first declaration to its last, with both halves' hunks", () => {
+    const other = symbol("other", 9, 12);
+    const merged = mergeValueTypePairs([
+      type({ hunkRanges: [{ start: 7, end: 7 }] }),
+      other,
+      value({ hunkRanges: [{ start: 4, end: 4 }] }),
+    ]);
+    expect(merged).toHaveLength(2);
+    // The type was listed first but the value starts first: it leads.
+    expect(merged.map((entry) => entry.name)).toEqual(["other", "Key"]);
+    const key = merged.find((entry) => entry.name === "Key") as ExtractedSymbol;
+    expect(key.kind).toBe("variable");
+    expect(key.location).toEqual({
+      file: "src/a.ts",
+      startLine: 3,
+      endLine: 7,
+    });
+    expect(key.hunkRanges).toEqual([
+      { start: 4, end: 4 },
+      { start: 7, end: 7 },
+    ]);
+  });
+
+  test("anything but one value and one type of a name is left as it is", () => {
+    const same = [
+      value(),
+      value({ location: { file: "src/a.ts", startLine: 8, endLine: 9 } }),
+    ];
+    expect(mergeValueTypePairs(same)).toEqual(same);
+    const otherFile = [
+      value(),
+      type({ location: { file: "src/b.ts", startLine: 7, endLine: 7 } }),
+    ];
+    expect(mergeValueTypePairs(otherFile)).toEqual(otherFile);
+    expect(mergeValueTypePairs([value()])).toEqual([value()]);
+  });
+
+  test("a plain comment in one half is no edit of the code", () => {
+    const base = [
+      "export const Key = z.object({",
+      "  id: z.string(),",
+      "});",
+      "export type Key = z.infer<typeof Key>;",
+    ].join("\n");
+    const content = base.replace("  id", "  // the id\n  id");
+    const before = mergeValueTypePairs([
+      symbol("Key", 1, 3, { kind: "variable" }),
+      symbol("Key", 4, 4, { kind: "type" }),
+    ]);
+    const after = mergeValueTypePairs([
+      symbol("Key", 1, 4, { kind: "variable" }),
+      symbol("Key", 5, 5, { kind: "type" }),
+    ]);
+    expect(
+      plainCommentOnlyChange({
+        symbol: after[0] as ExtractedSymbol,
+        content,
+        symbols: after,
+        baseContent: base,
+        baseSymbols: before,
+      }),
+    ).toBe(true);
+  });
+
+  const cutOff = async (
+    diffText: string,
+    hunks = [] as ExtractedSymbol["hunkRanges"],
+  ) =>
+    (
+      await stagedFirmEditGateOptions({
+        sourceFiles: [
+          {
+            path: "src/a.ts",
+            status: "M",
+            hunkRanges: [],
+            content: "x",
+            diffText,
+          },
+        ] as StagedFile[],
+        extractAll: async () => [value({ hunkRanges: hunks })],
+        extractBase: async () => [value(), type()],
+        changedPaths: new Set(["src/a.ts"]),
+        knowledge: [],
+        readBaseKnowledge: () => [],
+        readChanged: () => "x",
+        readBase: () => "x",
+        readContent: () => "x",
+        readReceipt: () => undefined,
+        hasUnstagedChanges: () => false,
+      })
+    ).symbolsByFile.get("src/a.ts")?.[0]?.hunkRanges;
+
+  test("lines removed from the end of a declaration count as an edit of it", async () => {
+    // The type (old line 7) was removed after the value's last line (6).
+    expect(await cutOff("@@ -7 +6,0 @@")).toEqual([{ start: 6, end: 6 }]);
+  });
+
+  test("a removal elsewhere, or a symbol the change already edits, is left as it is", async () => {
+    // Old line 2 lies inside the value, which the removal edits in place.
+    expect(await cutOff("@@ -2 +1,0 @@")).toEqual([]);
+    // Old line 9 was outside every declaration.
+    expect(await cutOff("@@ -9 +8,0 @@")).toEqual([]);
+    expect(await cutOff("@@ -7 +6,0 @@", [{ start: 4, end: 4 }])).toEqual([
+      { start: 4, end: 4 },
+    ]);
   });
 });

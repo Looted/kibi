@@ -9,6 +9,7 @@ import {
 import type { ExtractedSymbol } from "../../traceability/symbol-extract.js";
 import {
   fileCode,
+  mergeValueTypePairs,
   plainCommentOnlyChange,
   plainCommentOnlyFileChange,
 } from "./firm-edit-code.js";
@@ -269,14 +270,71 @@ async function deletionPointsInDeclarations(
   return points;
 }
 
-export async function stagedFirmEditGateOptions(
+/**
+ * The names of declarations the change cuts the end off: lines removed from
+ * the tail of a declaration, such as the type half of a value and a type of
+ * one name, lie after the symbol's new last line, which no changed line of
+ * the new file owns.
+ */
+async function tailDeletedNames(
   input: StagedFirmEditInput,
+  file: StagedFile,
+  symbols: readonly ExtractedSymbol[],
+): Promise<Set<string>> {
+  const names = new Set<string>();
+  const deletions = parseDeletions(file.diffText ?? "");
+  if (deletions.length === 0) return names;
+  const baseSymbols = await input.extractBase(file);
+  for (const deletion of deletions) {
+    const oldEnd = deletion.oldStart + deletion.oldCount - 1;
+    for (const symbol of symbols)
+      if (
+        symbol.location.endLine <= deletion.after &&
+        baseSymbols.some(
+          (base) =>
+            base.name === symbol.name &&
+            base.location.startLine <= deletion.oldStart &&
+            oldEnd <= base.location.endLine,
+        )
+      )
+        names.add(symbol.name);
+  }
+  return names;
+}
+
+export async function stagedFirmEditGateOptions(
+  rawInput: StagedFirmEditInput,
 ): Promise<FirmEditGateOptions> {
+  // A value and a type of one name are one symbol here, as in the review.
+  const input: StagedFirmEditInput = {
+    ...rawInput,
+    extractAll: async (file) =>
+      mergeValueTypePairs(await rawInput.extractAll(file)),
+    extractBase: async (file) =>
+      mergeValueTypePairs(await rawInput.extractBase(file)),
+  };
   const symbolsByFile = new Map<string, readonly ExtractedSymbol[]>();
   const deletedAfterByFile = new Map<string, readonly number[]>();
   for (const file of input.sourceFiles) {
     if (file.content === undefined) continue;
-    symbolsByFile.set(file.path, await input.extractAll(file));
+    const declared = await input.extractAll(file);
+    const cutOff = await tailDeletedNames(input, file, declared);
+    symbolsByFile.set(
+      file.path,
+      declared.map((symbol) =>
+        cutOff.has(symbol.name) && symbol.hunkRanges.length === 0
+          ? {
+              ...symbol,
+              hunkRanges: [
+                {
+                  start: symbol.location.endLine,
+                  end: symbol.location.endLine,
+                },
+              ],
+            }
+          : symbol,
+      ),
+    );
     deletedAfterByFile.set(
       file.path,
       await deletionPointsInDeclarations(

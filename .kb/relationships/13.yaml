@@ -566,3 +566,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6afb7deac4cf
+  - type: implements
+    from: SYM-firm-edit-code-merge-value-type-pairs
+    to: REQ-firm-edit-gate-kb-review-firm
+    created_at: 2026-12-18T13:15:15.758Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6c796053147c

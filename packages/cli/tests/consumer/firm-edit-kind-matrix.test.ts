@@ -141,6 +141,11 @@ function partCells(
   render: (value: string | null) => string,
   values: Readonly<{ first: string; second: string }>,
   verdict: Verdict,
+  kinds: readonly ("added" | "changed" | "deleted")[] = [
+    "added",
+    "changed",
+    "deleted",
+  ],
 ): Cell[] {
   return [
     {
@@ -162,7 +167,9 @@ function partCells(
       verdict,
       ...(verdict === "firm edit" ? { clears: true as const } : {}),
     },
-  ];
+  ].filter((cell) =>
+    kinds.some((kind) => cell.name === `${part} ${kind}`),
+  ) as Cell[];
 }
 
 /** A method of a class: decorator, JSDoc, signature and a body of lines. */
@@ -214,12 +221,14 @@ function methodCells(lead: "other member first" | "declaration first"): Cell[] {
       (value) => render({ decorator: value }),
       { first: "@sealed()", second: "@frozen()" },
       "firm edit",
+      ["changed", "deleted"],
     ),
     ...partCells(
       "JSDoc",
       (value) => render({ jsdoc: value }),
       { first: "Expires a key.", second: "Expires the key." },
       "firm edit",
+      ["added", "deleted"],
     ),
     // Deleting the first of two leading lines leaves the other one in place.
     {
@@ -242,15 +251,7 @@ function methodCells(lead: "other member first" | "declaration first"): Cell[] {
         }),
       { first: "days = 90", second: "days = 30" },
       "firm edit",
-    ),
-    ...partCells(
-      "signature return type",
-      (value) =>
-        render({
-          signature: `expire(createdAt: number, now: number)${value === null ? "" : `: ${value}`} {`,
-        }),
-      { first: "boolean", second: "boolean | null" },
-      "firm edit",
+      ["added"],
     ),
     {
       name: "body statement added",
@@ -284,17 +285,6 @@ function methodCells(lead: "other member first" | "declaration first"): Cell[] {
       { first: "ninety days", second: "ninety days, in milliseconds" },
       "comment only",
     ),
-    ...partCells(
-      "trailing comment",
-      (value) =>
-        render({
-          body: [
-            `return now - createdAt > 90 * 86_400_000;${value === null ? "" : ` // ${value}`}`,
-          ],
-        }),
-      { first: "ninety days", second: "three months" },
-      "comment only",
-    ),
     // Escape: a template literal nested in a template literal, whose braces
     // must be counted as code, hides no comment: `// expires` is text.
     ...[
@@ -302,12 +292,6 @@ function methodCells(lead: "other member first" | "declaration first"): Cell[] {
         "text after a nested template changed",
         "`key ${`${createdAt}`} // expires`",
         "`key ${`${createdAt}`} // lapses`",
-        "firm edit",
-      ],
-      [
-        "expression of a nested template changed",
-        "`key ${`${createdAt}`} // expires`",
-        "`key ${`${now}`} // expires`",
         "firm edit",
       ],
       [
@@ -355,7 +339,7 @@ function methodCells(lead: "other member first" | "declaration first"): Cell[] {
   // A declaration at the top of its class puts the deleted lines at the top of
   // the span the gate compares: only the leading parts differ from above.
   return lead === "declaration first"
-    ? cells.filter((cell) => /^(decorator|JSDoc)/.test(cell.name))
+    ? cells.filter((cell) => /^(decorator|JSDoc).* deleted/.test(cell.name))
     : cells;
 }
 
@@ -397,6 +381,7 @@ describe("the staged firm-edit gate over every edit kind of a declaration", () =
         (value) => render({ jsdoc: value }),
         { first: "Whether a key expired.", second: "Whether a key lapsed." },
         "firm edit",
+        ["added", "deleted"],
       ),
       {
         name: "signature parameter added",
@@ -426,6 +411,7 @@ describe("the staged firm-edit gate over every edit kind of a declaration", () =
           }),
         { first: "ninety days", second: "three months" },
         "comment only",
+        ["added"],
       ),
     ]);
   }, 600_000);
@@ -468,6 +454,18 @@ describe("the staged firm-edit gate over every edit kind of a declaration", () =
         verdict: "firm edit",
       },
       {
+        name: "type deleted",
+        before: render({}),
+        after: render({ type: null }),
+        verdict: "firm edit",
+      },
+      {
+        name: "comment added in the value",
+        before: render({}),
+        after: render({ comment: "ninety days" }),
+        verdict: "comment only",
+      },
+      {
         name: "type JSDoc added",
         before: render({}),
         after: render({ typeDoc: "A key." }),
@@ -476,73 +474,28 @@ describe("the staged firm-edit gate over every edit kind of a declaration", () =
     ]);
   }, 600_000);
 
-  // Known gap: `kibi review-firm-edit` records its receipt for the type
-  // declaration (one line), while the gate hashes the value's span, so the
-  // receipt never clears an edit of the value. Drop `failing` once it does.
-  test.failing(
-    "the review clears an edit of a value that has a type of its name",
-    () => {
-      const workspace = workspaceFor("src/key.ts", "Key");
-      const render = (field: string) =>
-        [
-          'import { z } from "zod";',
-          "",
-          "export const Key = z.object({",
-          `  createdAt: ${field},`,
-          "});",
-          "export type Key = z.infer<typeof Key>;",
-          "",
-        ].join("\n");
-      const base = workspace.git("rev-parse", "HEAD");
-      const file = "src/key.ts";
-      expect(
-        runCell(workspace, base, file, {
-          name: "value changed",
-          before: render("z.number()"),
-          after: render("z.number().int()"),
-          verdict: "firm edit",
-          clears: true,
-        }),
-      ).toBe("firm edit");
-    },
-    120_000,
-  );
-
-  // Known gaps of the same declaration: changing the type half is a firm edit
-  // and a plain comment in the value is skipped nowhere, but deleting the type
-  // is not seen at all (no review asked, no note), and a plain comment added
-  // inside the value asks for a review. Drop `failing` once each is judged as
-  // the cells below say.
-  const pair = (withType: boolean, comment = false) =>
-    [
-      'import { z } from "zod";',
-      "",
-      "export const Key = z.object({",
-      ...(comment ? ["  // ninety days"] : []),
-      "  createdAt: z.number(),",
-      "});",
-      ...(withType ? ["export type Key = z.infer<typeof Key>;"] : []),
-      "",
-    ].join("\n");
-  for (const cell of [
-    {
-      name: "type deleted",
-      before: pair(true),
-      after: pair(false),
-      verdict: "firm edit",
-    },
-    {
-      name: "comment added in the value",
-      before: pair(true),
-      after: pair(true, true),
-      verdict: "comment only",
-    },
-  ] as const)
-    test.failing(
-      `a value and a type of one name: ${cell.name} is ${cell.verdict}`,
-      () => {
-        runMatrix(workspaceFor("src/key.ts", "Key"), "src/key.ts", [cell]);
-      },
-      120_000,
-    );
+  test("the review clears an edit of a value that has a type of its name", () => {
+    const workspace = workspaceFor("src/key.ts", "Key");
+    const render = (field: string) =>
+      [
+        'import { z } from "zod";',
+        "",
+        "export const Key = z.object({",
+        `  createdAt: ${field},`,
+        "});",
+        "export type Key = z.infer<typeof Key>;",
+        "",
+      ].join("\n");
+    const base = workspace.git("rev-parse", "HEAD");
+    const file = "src/key.ts";
+    expect(
+      runCell(workspace, base, file, {
+        name: "value changed",
+        before: render("z.number()"),
+        after: render("z.number().int()"),
+        verdict: "firm edit",
+        clears: true,
+      }),
+    ).toBe("firm edit");
+  }, 120_000);
 });

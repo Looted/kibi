@@ -901,6 +901,8 @@ symbols:
       - type: covered_by
         target: TEST-prolog-daemon-runtime-identity
       - type: implements
+        target: REQ-kibi-command-talks-engine-end-engine
+      - type: implements
         target: REQ-prolog-daemon-runtime-identity
   - id: SYM-cli-engine-daemon-identity-type
     title: EngineDaemonIdentity
@@ -59036,3 +59038,14 @@ symbols:
         target: TEST-kibi-read-back-typed-string-literal
       - type: implements
         target: REQ-kibi-read-back-typed-string-literal
+  - id: SYM-firm-edit-code-merge-value-type-pairs
+    title: mergeValueTypePairs
+    sourceFile: packages/cli/src/public/impact/firm-edit-code.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T13:15:14.657Z
+    relationships:
+      - type: implements
+        target: REQ-firm-edit-gate-kb-review-firm
