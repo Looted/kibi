@@ -59053,3 +59053,16 @@ symbols:
         target: TEST-kibi-prove-selector-refusal
       - type: implements
         target: REQ-kibi-prove-refuse-integration-selector-holds
+  - id: SYM-git-boundary-git-absence-refusal
+    title: gitAbsenceRefusal
+    sourceFile: packages/cli/src/vcs/git-boundary.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T13:58:28.948Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-git-required
+      - type: implements
+        target: REQ-kibi-git-required-refusal
