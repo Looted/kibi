@@ -143,6 +143,8 @@ describe("activate", () => {
       "codeActions",
       "codeLens",
       "hover",
+      // The MCP server provider registration is a composite disposable.
+      undefined,
     ]);
   });
 
@@ -152,10 +154,17 @@ describe("activate", () => {
     const { activate } = await freshExtension();
     const context = { subscriptions: [] as Array<{ tag?: string }> };
     activate(context as never);
-    expect(tags(context.subscriptions).slice(-2)).toEqual([
+    expect(tags(context.subscriptions).slice(-3)).toEqual([
       "kibi.focusKnowledgeBase",
       "kibi.browseLinkedEntities",
+      // The MCP server provider registration is a composite disposable.
+      undefined,
     ]);
+    // No traceability registration, not even an empty one, was subscribed.
+    expect(context.subscriptions.every((entry) => entry !== undefined)).toBe(
+      true,
+    );
+    expect(context.subscriptions).toHaveLength(16);
   });
 
   test("without a workspace it waits for a folder that resolves", async () => {
