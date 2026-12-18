@@ -1471,6 +1471,8 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/commands-mutation/check/staged-results.test.ts",
     "packages/cli/tests/commands-mutation/check/symbol-records.test.ts",
     "packages/cli/tests/commands-mutation/check/staged-early-work.test.ts",
+    "packages/cli/tests/commands-mutation/check/staged-weakening-warning.test.ts",
+    "packages/cli/tests/commands-mutation/check/staged-gate-edges.test.ts",
   ],
   "packages/cli/src/commands/sync.ts": [
     "packages/cli/tests/commands-coverage/pending-receipt-branch.test.ts",

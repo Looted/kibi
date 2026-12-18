@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "This restores checkCommand to its form before the range-exemption experiment; validation rules, staged focus and non-zero exit on failure are unchanged.",
+  "note": "Only the advisories hand-off to the printer and a mutation-disable comment changed; the rules run, the exit codes and the printed violations are as before.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:64f2610f4a5945075ab0b3da2404fcf5b66fc1e8a7160bbc0e59d4c4b1828280",
-  "startLine": 904,
-  "endLine": 2059,
-  "codeLines": 1083,
-  "recordedAt": "2026-12-17T17:10:52.144Z"
+  "codeHash": "sha256:611880635e063e92225fd2add295870ea6a7943a49f72441810f118b057e7a74",
+  "startLine": 957,
+  "endLine": 2130,
+  "codeLines": 1095,
+  "recordedAt": "2026-12-18T20:56:33.169Z"
 }
