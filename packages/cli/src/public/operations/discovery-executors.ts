@@ -99,6 +99,7 @@ import {
   type NoGitRepositoryDiagnostic,
   noGitRepositoryDiagnostic,
 } from "../../vcs/advisory.js";
+import { workspaceRelativePath } from "../../workspace-path.js";
 import {
   loadEntities,
   loadSearchCandidates,
@@ -1351,9 +1352,21 @@ export async function executeQuery(
   input: QueryInput,
   context: OperationContext,
 ): Promise<OperationResult<QueryPayload>> {
-  const { type, id, tags, sourceFile, limit = 100, offset = 0 } = input;
+  const { type, id, tags, limit = 100, offset = 0 } = input;
+  let sourceFile = input.sourceFile;
   try {
     validateEntityType(type);
+    if (sourceFile !== undefined) {
+      // The filter matches the workspace-relative path the KB records, so
+      // every spelling of a file in the workspace is that path.
+      const relative = workspaceRelativePath(context.workspaceRoot, sourceFile);
+      if (relative === null)
+        throw new OperationError(
+          "VALIDATION_FAILED",
+          `sourceFile ${sourceFile} is outside the workspace ${context.workspaceRoot}; the KB records only workspace files. Pass a path inside it, relative or absolute.`,
+        );
+      sourceFile = relative;
+    }
     if (input.includeBody === true && (id === undefined || id === "")) {
       throw queryRefusal(
         "includeBody needs id: it returns the authored body of one entity. Pass the entity's id.",
