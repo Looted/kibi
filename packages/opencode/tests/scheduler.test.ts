@@ -1326,7 +1326,7 @@ test("a smart-enforcement sync the CLI refused for a newer KB schema is logged a
       runSync: async () => ({
         exitCode: 1,
         syncStderr:
-          "Error [KB_SCHEMA_NEWER]: This knowledge base uses Kibi schema 23, but this Kibi supports schema 22 at most.",
+          "Error [KB_SCHEMA_NEWER]: This knowledge base uses Kibi schema 24, but this Kibi supports schema 23 at most.",
       }),
     });
 

@@ -9,7 +9,7 @@ import {
 } from "../src/hook-runner";
 
 const MESSAGE =
-  "This knowledge base uses Kibi schema 23, but this Kibi supports schema 22 at most. Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
+  "This knowledge base uses Kibi schema 24, but this Kibi supports schema 23 at most. Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
 
 const tempRoots: string[] = [];
 
@@ -50,7 +50,7 @@ function context(event: ZcodeHookEvent, additionalContext: string): HookResult {
 
 describe("zcode hooks on a knowledge base written by a newer Kibi", () => {
   test("session start tells the agent to upgrade", async () => {
-    const cwd = workspace(23);
+    const cwd = workspace(24);
     const pluginData = tempRoot("kibi-zcode-newer-data-");
     expect(
       await runHook(
@@ -61,7 +61,7 @@ describe("zcode hooks on a knowledge base written by a newer Kibi", () => {
   });
 
   test("the first prompt says it once when the session start did not", async () => {
-    const cwd = workspace(23);
+    const cwd = workspace(24);
     const pluginData = tempRoot("kibi-zcode-newer-data-");
     const prompt = () =>
       runHook(
@@ -78,7 +78,7 @@ describe("zcode hooks on a knowledge base written by a newer Kibi", () => {
   });
 
   test("every other event is silent and writes nothing in the workspace", async () => {
-    const cwd = workspace(23);
+    const cwd = workspace(24);
     const pluginData = tempRoot("kibi-zcode-newer-data-");
     const before = tree(cwd);
     for (const input of [
@@ -103,7 +103,7 @@ describe("zcode hooks on a knowledge base written by a newer Kibi", () => {
   });
 
   test("a current schema keeps its session context", async () => {
-    const cwd = workspace(22);
+    const cwd = workspace(23);
     const pluginData = tempRoot("kibi-zcode-newer-data-");
     const result = await runHook(
       { event: "SessionStart", cwd, sessionId: "s1" },
