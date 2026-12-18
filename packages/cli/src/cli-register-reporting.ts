@@ -28,6 +28,7 @@ async function runJsonInvocation(invocation: JsonInvocation): Promise<void> {
 export async function runChangedCheck(
   changed: boolean | string[],
   checkOptions: Parameters<typeof checkCommand>[0],
+  base?: string,
 ): Promise<Awaited<ReturnType<typeof checkCommand>>> {
   // Outside a Git repository there is no index to copy: refuse like the
   // staged gate does, with the Git-free alternative.
@@ -41,6 +42,24 @@ export async function runChangedCheck(
   const { InputError } = await import("./cli-errors.js");
   const { noteCliErrorCategory } = await import("./usage-telemetry.js");
   try {
+    if (base !== undefined) {
+      if (Array.isArray(changed) && changed.length > 0)
+        throw new InputError(
+          "VALIDATION_FAILED",
+          "check --changed --base judges the whole commit range; it cannot be limited to paths.",
+        );
+      return await (
+        await import("./traceability/base-range-check.js")
+      ).withBaseRange(process.cwd(), base, async () => {
+        const generated = await (
+          await import("./commands/check-generated.js")
+        ).checkGeneratedManifests({ changedOnly: true, quiet: true });
+        const result = await (await import("./commands/check.js")).checkCommand(
+          { ...checkOptions, staged: true },
+        );
+        return generated.exitCode === 0 ? result : { exitCode: 1 };
+      });
+    }
     return await withChangedIndex(
       process.cwd(),
       Array.isArray(changed) ? changed : undefined,
@@ -315,6 +334,10 @@ export function registerReportingCommands(program: Command): void {
       "Judge the working tree plus the index as the commit gate would (--staged over a scratch index; the real index is untouched). Paths limit it to those files and .kb",
     )
     .option(
+      "--base <ref>",
+      "With --changed: judge the commits merge-base(<ref>, HEAD)..HEAD as one commit onto the merge-base, exactly as kibi check --staged would judge that diff (for CI, where the pre-commit hook cannot be skipped)",
+    )
+    .option(
       "--min-links <n>",
       "Minimum number of links required for symbol coverage",
       "1",
@@ -346,6 +369,7 @@ export function registerReportingCommands(program: Command): void {
             schema?: boolean;
             json?: boolean;
             changed?: boolean | string[];
+            base?: string;
             writeCertificates?: string;
             certificates?: string;
           },
@@ -388,9 +412,14 @@ export function registerReportingCommands(program: Command): void {
             throw new Error(
               "check: --write-certificates saves the full KB's bundle; it cannot be combined with --staged or --changed",
             );
-          const { writeCertificates, changed, ...checkOptions } = resolved;
+          const { writeCertificates, changed, base, ...checkOptions } =
+            resolved;
+          if (base !== undefined && changed === undefined)
+            throw new Error(
+              "check: --base names the commit range --changed judges; use it as kibi check --changed --base <ref>",
+            );
           if (changed !== undefined)
-            return runChangedCheck(changed, checkOptions);
+            return runChangedCheck(changed, checkOptions, base);
           const result = await (
             await import("./commands/check.js")
           ).checkCommand(checkOptions);
