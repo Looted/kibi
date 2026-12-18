@@ -22,6 +22,7 @@ logic_claims:
   - CLAIM-2E6BCB6EC009E000
 origin:
   kind: agent
+  approved_by: maintainer
   recorded_at: '2026-12-18T15:59:34.239Z'
 id: REQ-staged-mutation-scope
 type: req

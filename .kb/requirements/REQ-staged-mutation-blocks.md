@@ -22,6 +22,7 @@ logic_claims:
   - CLAIM-D2ADC9A27D18988C
 origin:
   kind: agent
+  approved_by: maintainer
   recorded_at: '2026-12-18T15:59:38.461Z'
 id: REQ-staged-mutation-blocks
 type: req
