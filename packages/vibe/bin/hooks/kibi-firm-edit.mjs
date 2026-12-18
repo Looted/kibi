@@ -8,14 +8,17 @@
 // Fails open: any error lets the edit run.
 import {
   guardNote,
+  kbRefused,
   readStdinJson,
   resolveHookWorkspace,
 } from "./kibi-common.mjs";
-import { firmEditBeforeReason } from "./kibi-guard.mjs";
+import { firmEditBeforeReason, kbSchemaGate } from "./kibi-guard.mjs";
 
 try {
   const payload = await readStdinJson();
   const workspace = resolveHookWorkspace(payload);
+  // A KB a newer Kibi wrote holds nothing this build can judge an edit by.
+  if (kbRefused(workspace, payload, kbSchemaGate)) process.exit(0);
   const reason = guardNote(firmEditBeforeReason, workspace, payload);
   if (reason)
     process.stdout.write(`${JSON.stringify({ decision: "deny", reason })}\n`);
