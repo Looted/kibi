@@ -151,7 +151,7 @@ export const CLI_OPERATION_METADATA = [
     name: "kb_review_firm_edit",
     cliName: "review-firm-edit",
     description:
-      "Firm-requirement edit verdict. keeps: code after does all it says; changes; contradicted: code before said otherwise, blocks until the person decides; holds: requestQuote: their words, or after a code-history conflict their reply to conflictQuestion (question naming the commit). keeps, contradicted need statementVersion. staged:true: Git index. dryRun:true writes nothing.",
+      "Firm: keeps, changes, contradicted (person decides), holds (requestQuote: their words, or reply to conflictQuestion naming the commit); keeps, contradicted need statementVersion. Sibling: sibling_holds (testId) or sibling_not_applicable (note). staged:true: Git index. dryRun:true: no writes.",
   },
   {
     name: "kb_sparql_remote",

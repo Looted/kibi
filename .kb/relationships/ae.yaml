@@ -559,3 +559,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-83f743148708
+  - type: validates
+    from: TEST-kibi-commit-gate-sibling-rules
+    to: SCEN-sibling-rules-commit-needs-verdicts
+    created_at: 2026-12-18T15:01:57.046Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0b167f6b7b9a
+  - type: validates
+    from: TEST-kibi-commit-gate-sibling-rules
+    to: SCEN-NEG-sibling-rules-commit-passes-unreviewed
+    created_at: 2026-12-18T15:01:57.194Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-221bf9037078

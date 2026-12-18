@@ -1,10 +1,10 @@
 ---
 name: kibi-commit-review
-description: "Use when kibi check --staged or the Kibi pre-commit hook blocks a commit (kibi_impact_evidence_missing, symbols_manifest_stale, symbol_granularity_violation, symbol-coverage, kibi check-generated drift, Staged impact review failed), or when preparing a commit or pull-request impact review. Covers reading the per-file Detail lines, authoring .kb/symbols.yaml symbol entries through kb_upsert, staging the tracked Kibi evidence with git add (symbol coordinates are derived and never staged), kb_prepare_impact_review for a staged or diff scope and kb_author_impact_review to write the record, the kibi signoff requirements summary to show before a commit, how merge commits and migration renames are judged, and which requirement a newly listed symbol belongs to without making that requirement too broad."
+description: "Use when kibi check --staged or the Kibi pre-commit hook blocks a commit (kibi_impact_evidence_missing, symbols_manifest_stale, symbol_granularity_violation, sibling_rule_unreviewed, symbol-coverage, kibi check-generated drift, Staged impact review failed), or when preparing a commit or pull-request impact review. Covers reading the per-file Detail lines, authoring .kb/symbols.yaml symbol entries through kb_upsert, staging the tracked Kibi evidence with git add (symbol coordinates are derived and never staged), kb_prepare_impact_review for a staged or diff scope and kb_author_impact_review to write the record, the kibi signoff requirements summary to show before a commit, how merge commits and migration renames are judged, and which requirement a newly listed symbol belongs to without making that requirement too broad."
 license: AGPL-3.0-or-later
 metadata:
   id: kibi-commit-review
-  version: 1.11.0
+  version: 1.12.0
   kibiCompatibility: ">=1.0.0"
   tags:
     - kibi
@@ -147,6 +147,21 @@ save your decisions as the author input, with `"reviewer": {"id": ""}`, to
 `npx --no-install kibi author-impact-review --input .kibi/impact-review-decisions.json`
 to run after they add their id; the gate stays shut until they do. Field details are in `resources/staged-gate.md`; the record
 schema is `resources/impact-review.schema.json`.
+
+## Sibling rules of new code
+
+When the commit links new code to a requirement (a new `implements` link),
+`sibling_rule_unreviewed` lists the other current requirements on the same
+subject, each with its statement, and blocks the commit until you record a
+verdict for every one. Read each statement against the new code, then send the
+input the finding carries to `kb_review_firm_edit` (CLI `kibi review-firm-edit
+--input -`): `sibling_holds` with a `testId` of a test the symbol is
+`covered_by` and a note on how the code keeps the rule, or
+`sibling_not_applicable` with a reason of at least six words. Stage
+`.kb/sibling-reviews`. If the code breaks the rule, fix the code or ask the
+person; never record `sibling_holds` for it, and do not copy one reason across
+siblings without reading each. A verdict goes stale when the sibling's
+statement or the symbol's code changes, so record it after the last edit.
 
 ## Merge commits and migrations
 

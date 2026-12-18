@@ -71,6 +71,10 @@ import {
 } from "../public/impact/firm-edit-gate.js";
 import { stagedFirmEditGateOptions } from "../public/impact/firm-edit-staged.js";
 import { readImpactManifestResults } from "../public/impact/manifest.js";
+import {
+  createSiblingRuleDiagnostics,
+  siblingCodeReader,
+} from "../public/impact/sibling-rules.js";
 import { executeCheck } from "../public/operations/check-executor.js";
 import { EVIDENCE_FLOOR_RULE } from "../public/operations/evidence-floor.js";
 import { tagBlocks } from "../public/operations/finding-blocks.js";
@@ -1786,6 +1790,63 @@ export async function checkCommand(
               },
             }),
           ),
+        );
+
+        stagedKibiDiagnostics.push(
+          ...(await createSiblingRuleDiagnostics({
+            knowledge: snapshotEntities,
+            readBaseKnowledge: () => {
+              try {
+                return readSnapshotKnowledge(
+                  snapshot.readGit,
+                  snapshot.baseTree,
+                  snapshot.readBlobs,
+                );
+              } catch {
+                // Knowledge the base cannot compile names no earlier link.
+                return [];
+              }
+            },
+            changedPaths: new Set(
+              snapshot.inventory.flatMap((file) =>
+                file.oldPath === undefined
+                  ? [file.path]
+                  : [file.path, file.oldPath],
+              ),
+            ),
+            codeHash: siblingCodeReader({
+              readFile: (file) =>
+                readTreeFile(snapshot.headTree)(file) ?? undefined,
+              declarationsOf: (file, content) =>
+                extractSymbolsFromStagedFileAsync(
+                  { path: file, status: "A", content, hunkRanges: [] },
+                  manifestLookup,
+                  {
+                    analyzeText: async () =>
+                      sourceAnalysis.has(file)
+                        ? (sourceAnalysis.get(file) as SourceChangeAnalysis)
+                            .after
+                        : sourceService.analyzeTextV2(file, content),
+                  },
+                ),
+            }),
+            readRequirementText: (requirement) =>
+              readTreeFile(snapshot.headTree)(requirement.source) ?? undefined,
+            readReview: (reviewPath) =>
+              readTreeFile(snapshot.headTree)(reviewPath) ?? undefined,
+            hasUnstagedChanges: (file) => {
+              try {
+                return (
+                  snapshot
+                    .readGit(["diff", "--name-only", "--", `:(literal)${file}`])
+                    .toString("utf8")
+                    .trim() !== ""
+                );
+              } catch {
+                return false;
+              }
+            },
+          })),
         );
 
         // Run the Prolog rules over the staged knowledge: the minLinks

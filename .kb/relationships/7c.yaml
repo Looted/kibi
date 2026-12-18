@@ -426,3 +426,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-dbbcc26a5ee5
+  - type: implements
+    from: SYM-sibling-review-write-sibling-review
+    to: REQ-kibi-commit-gate-sibling-rules
+    created_at: 2026-12-18T16:27:16.114Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5f1e867a8a70
+  - type: covered_by
+    from: SYM-sibling-review-write-sibling-review
+    to: TEST-kibi-commit-gate-sibling-rules
+    created_at: 2026-12-18T16:27:16.132Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1472aac5946c

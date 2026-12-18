@@ -706,3 +706,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8bbd2b0b75f1
+  - type: implements
+    from: SYM-sibling-review-read-review-knowledge
+    to: REQ-kibi-commit-gate-sibling-rules
+    created_at: 2026-12-18T16:26:52.454Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c7ec0818b11b
+  - type: covered_by
+    from: SYM-sibling-review-read-review-knowledge
+    to: TEST-kibi-commit-gate-sibling-rules
+    created_at: 2026-12-18T16:26:52.493Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-eba6c4542e4f

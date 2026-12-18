@@ -4,6 +4,7 @@ import {
   readSnapshotSourceConfig,
 } from "../plugins/maintenance-source-analysis.js";
 import { analyzeSourceChanges } from "../plugins/source-change-analysis.js";
+import { assertRangeSiblingRules } from "../public/impact/sibling-rules-range.js";
 import { captureDiffSnapshot } from "../traceability/git-change-snapshot.js";
 import {
   evaluateImpactReview,
@@ -78,6 +79,7 @@ export async function checkDiffCommand(
         .map((item) => `${item.code}: ${item.message}`)
         .join("\n"),
     );
+  await assertRangeSiblingRules(snapshot);
   const currentEvent = resolveTrustedPullRequestSnapshot(workspaceRoot);
   if (canonicalJson(currentEvent) !== canonicalJson(event))
     throw new Error(

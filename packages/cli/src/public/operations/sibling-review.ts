@@ -1,0 +1,281 @@
+import { execFileSync } from "node:child_process";
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { firmEditStatementHash } from "@getkibi/agent-core/firm-edit-review";
+import { isRetiredStatus } from "@getkibi/agent-core/snippets";
+import { KbRejection } from "../../cli-errors.js";
+import type { ExtractionResult } from "../../extractors/markdown.js";
+import {
+  readSnapshotKnowledge,
+  readWorkspaceKnowledge,
+} from "../../traceability/snapshot-knowledge.js";
+import type { ExtractedSymbol } from "../../traceability/symbol-extract.js";
+import {
+  normalizeRepoRelativePath,
+  resolveWorkspaceSourceAbsolute,
+} from "../../utils/repo-relative-path.js";
+import { requirementStatement } from "../impact/firm-edit-gate.js";
+import { readWorkspaceRequirement } from "../impact/requirement-statements.js";
+import {
+  SIBLING_REASON_MIN_WORDS,
+  SIBLING_REVIEW_VERSION,
+  type SiblingReview,
+  type SiblingVerdict,
+  serializeSiblingReview,
+  siblingCodeHash,
+  siblingIndex,
+  siblingReviewPath,
+  siblingRulesOf,
+} from "../impact/sibling-rules.js";
+import { placeholder } from "./input-recovery.js";
+
+/**
+ * Sibling-rule verdicts, recorded through `kb_review_firm_edit` (CLI
+ * `kibi review-firm-edit`): for a symbol the commit links to a requirement,
+ * the verdict that another current requirement on the same subject holds for
+ * its code (`sibling_holds`, with a test that covers the symbol) or does not
+ * apply (`sibling_not_applicable`, with a reason). The commit gate
+ * (`createSiblingRuleDiagnostics`) lists the siblings and reads the files
+ * this writes.
+ */
+
+/** The verdict names a review entry uses for a sibling-rule verdict. */
+export const SIBLING_ENTRY_VERDICTS = {
+  sibling_holds: "holds",
+  sibling_not_applicable: "not_applicable",
+} as const satisfies Record<string, SiblingVerdict>;
+
+export type SiblingReviewEntry = {
+  requirementId: string;
+  sourceFile: string;
+  symbol: string;
+  verdict: keyof typeof SIBLING_ENTRY_VERDICTS;
+  note: string;
+  testId?: string;
+};
+
+/** Whether a review entry is a sibling-rule verdict. */
+export function isSiblingReviewEntry(entry: {
+  verdict: string;
+}): entry is SiblingReviewEntry {
+  return Object.hasOwn(SIBLING_ENTRY_VERDICTS, entry.verdict);
+}
+
+export type SiblingReviewDeps = {
+  /** The symbols of a workspace file. */
+  symbolsOf: (
+    workspaceRoot: string,
+    sourceFile: string,
+    content: string,
+  ) => Promise<readonly ExtractedSymbol[]>;
+  /** A file's text in the Git index; undefined when it is not there. */
+  readStaged: (
+    workspaceRoot: string,
+    relativePath: string,
+  ) => string | undefined;
+  /**
+   * The authored knowledge the verdict is judged against: the Git index's
+   * when `staged`, else the working tree's. Throws when it cannot be read.
+   */
+  knowledge: (workspaceRoot: string, staged: boolean) => ExtractionResult[];
+};
+
+function readIndexKnowledge(workspaceRoot: string): ExtractionResult[] {
+  const git = (args: readonly string[]): Buffer =>
+    execFileSync("git", args, {
+      cwd: workspaceRoot,
+      maxBuffer: 64 * 1024 * 1024,
+      stdio: ["ignore", "pipe", "ignore"],
+    });
+  return readSnapshotKnowledge(
+    git,
+    git(["write-tree"]).toString("utf8").trim(),
+  );
+}
+
+/** The knowledge the sibling verdicts are judged against, as the route reads it. */
+export function readReviewKnowledge(
+  workspaceRoot: string,
+  staged: boolean,
+): ExtractionResult[] {
+  return staged
+    ? readIndexKnowledge(workspaceRoot)
+    : readWorkspaceKnowledge(workspaceRoot);
+}
+
+/** Why a sibling-rule verdict was refused, for the refusal telemetry. */
+export const SIBLING_REVIEW_ISSUE = {
+  rule: "sibling_review_invalid",
+  field: "reviews",
+};
+
+/** What a retry puts in a field only the caller can supply. */
+export const SIBLING_PLACEHOLDERS = {
+  testId: "a TEST id the symbol is covered_by",
+  note: "how the code keeps the rule, or why it does not apply",
+} as const;
+
+function refuse(message: string): never {
+  throw new KbRejection("VALIDATION_FAILED", message, [SIBLING_REVIEW_ISSUE]);
+}
+
+export type PlannedSiblingReview = {
+  path: string;
+  review: SiblingReview;
+};
+
+function readText(absolute: string): string | undefined {
+  try {
+    return readFileSync(absolute, "utf8");
+  } catch {
+    // A missing or unreadable file has no text.
+  }
+  return undefined;
+}
+
+const wordCount = (text: string): number =>
+  text.trim().split(/\s+/).filter(Boolean).length;
+
+/**
+ * One sibling-rule verdict, checked and ready to write. It refuses a
+ * requirement that is not a sibling rule of the symbol, a symbol the
+ * knowledge does not link to a requirement, a `sibling_holds` whose test the
+ * symbol is not covered by, and a `sibling_not_applicable` with a short reason.
+ */
+export async function planSiblingReview(
+  entry: SiblingReviewEntry,
+  workspaceRoot: string,
+  deps: SiblingReviewDeps,
+  recordedAt: string,
+  staged: boolean,
+): Promise<PlannedSiblingReview> {
+  const requirementId = entry.requirementId.trim();
+  const name = entry.symbol.trim();
+  const requirement = readWorkspaceRequirement(workspaceRoot, requirementId);
+  if (requirement === undefined)
+    refuse(`${requirementId} is not a requirement in .kb/requirements.`);
+  const outside = () =>
+    refuse(`${entry.sourceFile} is not a file inside the workspace.`);
+  const sourceFile =
+    normalizeRepoRelativePath(workspaceRoot, entry.sourceFile) ?? outside();
+  const absolute =
+    resolveWorkspaceSourceAbsolute(workspaceRoot, sourceFile) ?? outside();
+  const note = entry.note.trim();
+  if (note === "")
+    refuse(
+      `The sibling-rule verdict of ${name} for ${requirementId} needs a note: how the code keeps the rule, or why it does not apply.`,
+    );
+  if (
+    entry.verdict === "sibling_not_applicable" &&
+    wordCount(note) < SIBLING_REASON_MIN_WORDS
+  )
+    refuse(
+      `The note of a sibling_not_applicable verdict of ${name} for ${requirementId} must give the reason in at least ${SIBLING_REASON_MIN_WORDS} words; "${note}" does not say why the rule does not apply to this code.`,
+    );
+  const knowledge = deps.knowledge(workspaceRoot, staged);
+  const record = knowledge.find(
+    (result) =>
+      result.entity.type === "symbol" &&
+      result.entity.title === name &&
+      (result.sourceFile ?? result.entity.source) === sourceFile &&
+      !isRetiredStatus(result.entity.status as string | undefined),
+  );
+  const implemented = [
+    ...new Set(
+      (record?.relationships ?? [])
+        .filter(
+          (relationship) =>
+            relationship.type === "implements" &&
+            relationship.to.startsWith("REQ-"),
+        )
+        .map((relationship) => relationship.to),
+    ),
+  ];
+  if (record === undefined || implemented.length === 0)
+    refuse(
+      `${name} in ${sourceFile} is not a symbol record that implements a requirement, so it has no sibling rules. Link it first (kb_upsert a symbol with an implements link).`,
+    );
+  const siblings = siblingRulesOf(siblingIndex(knowledge), {
+    sourceFile,
+    implemented,
+  });
+  if (!siblings.some((sibling) => sibling.id === requirementId))
+    refuse(
+      `${requirementId} is not a sibling rule of ${name}: ${
+        siblings.length === 0
+          ? `no other current requirement shares a subject with ${implemented.join(", ")}.`
+          : `the siblings are ${siblings.map((sibling) => sibling.id).join(", ")}.`
+      }`,
+    );
+  const testId = entry.testId?.trim();
+  if (entry.verdict === "sibling_holds") {
+    if (!testId)
+      refuse(
+        `A sibling_holds verdict of ${name} for ${requirementId} needs testId: a test that covers ${name} (${placeholder(SIBLING_PLACEHOLDERS.testId)}).`,
+      );
+    const exists = knowledge.some(
+      (result) => result.entity.type === "test" && result.entity.id === testId,
+    );
+    const covers = record.relationships.some(
+      (relationship) =>
+        relationship.type === "covered_by" && relationship.to === testId,
+    );
+    if (!exists || !covers)
+      refuse(
+        exists
+          ? `${testId} does not cover ${name}: the symbol has no covered_by link to it. Link the test (kb_upsert covered_by from the symbol) or name a test that covers the code.`
+          : `${testId} is not a test in the knowledge base.`,
+      );
+  }
+  const content = staged
+    ? deps.readStaged(workspaceRoot, sourceFile)
+    : readText(absolute);
+  if (
+    content !== undefined &&
+    (content.includes("\u0000") || content.includes("\uFFFD"))
+  )
+    refuse(
+      `${sourceFile} is binary or not UTF-8 text, so Kibi cannot read the code in it.`,
+    );
+  const requirementPath = `.kb/requirements/${requirementId}.md`;
+  const statement = requirementStatement(
+    requirement,
+    staged
+      ? deps.readStaged(workspaceRoot, requirementPath)
+      : readText(path.join(workspaceRoot, requirementPath)),
+  );
+  const declared =
+    content === undefined
+      ? []
+      : await deps.symbolsOf(workspaceRoot, sourceFile, content);
+  return {
+    // A requirement id always yields a path.
+    path: siblingReviewPath(requirementId, sourceFile, name) as string,
+    review: {
+      version: SIBLING_REVIEW_VERSION,
+      requirementId,
+      sourceFile,
+      symbol: name,
+      verdict: SIBLING_ENTRY_VERDICTS[entry.verdict],
+      ...(entry.verdict === "sibling_holds"
+        ? { testId: testId as string }
+        : {}),
+      note,
+      statementHash: firmEditStatementHash(statement),
+      codeHash: siblingCodeHash(content, sourceFile, name, declared),
+      recordedAt,
+    },
+  };
+}
+
+/** Writes a planned verdict, replacing any earlier one for the same pair. */
+export function writeSiblingReview(
+  workspaceRoot: string,
+  planned: PlannedSiblingReview,
+): void {
+  const absolute = path.join(workspaceRoot, planned.path);
+  mkdirSync(path.dirname(absolute), { recursive: true });
+  const temporary = `${absolute}.${process.pid}.tmp`;
+  writeFileSync(temporary, serializeSiblingReview(planned.review));
+  renameSync(temporary, absolute);
+}

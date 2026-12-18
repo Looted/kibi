@@ -5,7 +5,10 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { captureStagedSnapshot } from "../../src/traceability/git-change-snapshot.js";
-import { readSnapshotKnowledge } from "../../src/traceability/snapshot-knowledge.js";
+import {
+  readSnapshotKnowledge,
+  readWorkspaceKnowledge,
+} from "../../src/traceability/snapshot-knowledge.js";
 
 const roots: string[] = [];
 afterEach(() => {
@@ -122,5 +125,22 @@ describe("snapshot knowledge", () => {
       ).some((row) => row.entity.id === "SYM-stable"),
     ).toBe(true);
     expect(() => snapshot.assertUnchanged()).toThrow();
+  });
+  test("workspace knowledge compiles the files on disk, staged or not", () => {
+    const f = fixture();
+    f.write(
+      ".kb/requirements/REQ-unstaged.md",
+      "---\nid: REQ-unstaged\ntitle: Unstaged requirement\nstatus: open\n---\nStay on disk.\n",
+    );
+    f.write(".kb/notes.txt", "not knowledge");
+    const knowledge = readWorkspaceKnowledge(f.root);
+    expect(knowledge.map((row) => row.entity.id).sort()).toEqual([
+      "REQ-snapshot",
+      "REQ-unstaged",
+      "SYM-stable",
+    ]);
+    expect(
+      knowledge.find((row) => row.entity.id === "SYM-stable")?.relationships,
+    ).toEqual([{ type: "implements", from: "SYM-stable", to: "REQ-snapshot" }]);
   });
 });

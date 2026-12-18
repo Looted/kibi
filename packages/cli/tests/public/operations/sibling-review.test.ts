@@ -1,0 +1,483 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { execFileSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import {
+  firmEditStatementHash,
+  firmEditStatementVersion,
+} from "@getkibi/agent-core/firm-edit-review";
+import { KbRejection } from "../../../src/cli-errors.js";
+import type { ExtractionResult } from "../../../src/extractors/markdown.js";
+import {
+  SIBLING_REVIEWS_DIR,
+  parseSiblingReview,
+  siblingCodeHash,
+  siblingReviewPath,
+} from "../../../src/public/impact/sibling-rules.js";
+import {
+  type FirmEditReviewEntry,
+  REVIEW_FIRM_EDIT_DEPS,
+  type ReviewFirmEditDeps,
+  executeReviewFirmEdit,
+} from "../../../src/public/operations/firm-edit-review.js";
+import {
+  type SiblingReviewEntry,
+  isSiblingReviewEntry,
+  readReviewKnowledge,
+} from "../../../src/public/operations/sibling-review.js";
+import type { OperationContext } from "../../../src/public/operations/types.js";
+import type { ExtractedSymbol } from "../../../src/traceability/symbol-extract.js";
+
+const roots: string[] = [];
+afterEach(() => {
+  for (const root of roots.splice(0))
+    rmSync(root, { recursive: true, force: true });
+});
+
+const STATEMENT = "Every write route records who asked.";
+const SOURCE = "export function bulk(): number {\n  return 1;\n}\n";
+
+function write(root: string, file: string, content: string): void {
+  mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+  writeFileSync(path.join(root, file), content);
+}
+
+const requirement = (id: string, frontmatter = "") =>
+  `---\nid: ${id}\ntitle: ${id} title\nstatus: open\nsemantic_text: ${STATEMENT}\n${frontmatter}---\n\n${STATEMENT}\n`;
+
+function workspace(): string {
+  const root = mkdtempSync(path.join(tmpdir(), "kibi-sibling-review-"));
+  roots.push(root);
+  write(root, ".kb/requirements/REQ-new.md", requirement("REQ-new"));
+  write(root, ".kb/requirements/REQ-evidence.md", requirement("REQ-evidence"));
+  write(root, ".kb/requirements/REQ-firm.md", requirement("REQ-firm"));
+  write(root, "src/bulk.ts", SOURCE);
+  return root;
+}
+
+function entity(id: string, type: string, extra: object = {}) {
+  return {
+    id,
+    type,
+    title: id,
+    status: "active",
+    created_at: "",
+    updated_at: "",
+    source: `.kb/${type}/${id}.md`,
+    ...extra,
+  };
+}
+
+const bulk = (
+  links: readonly { type: string; to: string }[] = [
+    { type: "implements", to: "REQ-new" },
+    { type: "covered_by", to: "TEST-a" },
+  ],
+): ExtractionResult => ({
+  entity: { ...entity("SYM-bulk", "symbol"), title: "bulk" },
+  sourceFile: "src/bulk.ts",
+  relationships: links.map((link) => ({ ...link, from: "SYM-bulk" })),
+});
+
+const inventory = [{ subjects: ["write.route"] }];
+const knowledge = (): ExtractionResult[] => [
+  bulk(),
+  {
+    entity: entity("REQ-new", "req", { semantic_inventory: inventory }),
+    relationships: [],
+  },
+  {
+    entity: entity("REQ-evidence", "req", { semantic_inventory: inventory }),
+    relationships: [],
+  },
+  { entity: entity("REQ-firm", "req"), relationships: [] },
+  { entity: entity("TEST-a", "test"), relationships: [] },
+  { entity: entity("TEST-b", "test"), relationships: [] },
+  {
+    entity: { ...entity("SYM-ev", "symbol"), title: "one" },
+    sourceFile: "src/one.ts",
+    relationships: [{ type: "implements", from: "SYM-ev", to: "REQ-evidence" }],
+  },
+];
+
+const BULK_SYMBOL = {
+  name: "bulk",
+  location: { file: "src/bulk.ts", startLine: 1, endLine: 3 },
+  reqLinks: ["REQ-firm"],
+} as unknown as ExtractedSymbol;
+
+const gateCalls: string[][] = [];
+const staged = new Map<string, string>();
+let known: ExtractionResult[] = knowledge();
+const modes: boolean[] = [];
+
+const deps: ReviewFirmEditDeps = {
+  ...REVIEW_FIRM_EDIT_DEPS,
+  symbolsOf: async () => [BULK_SYMBOL],
+  readStaged: (_root, file) => staged.get(file),
+  indexedSymbols: () => [],
+  headKnowledge: () => [],
+  readHead: () => undefined,
+  siblingKnowledge: (_root, stagedMode) => {
+    modes.push(stagedMode);
+    return known;
+  },
+  changedGate: async (_root, sourceFiles) => {
+    gateCalls.push([...(sourceFiles ?? [])]);
+    return {
+      exitCode: 0,
+      stdout: JSON.stringify({ structuredContent: { messages: [] } }),
+    };
+  },
+  now: () => new Date("2026-12-18T10:00:00.000Z"),
+};
+
+const context = (root: string) => ({ workspaceRoot: root }) as OperationContext;
+
+const holds = (
+  extra: Partial<SiblingReviewEntry> = {},
+): SiblingReviewEntry => ({
+  requirementId: "REQ-evidence",
+  sourceFile: "src/bulk.ts",
+  symbol: "bulk",
+  verdict: "sibling_holds",
+  testId: "TEST-a",
+  note: "bulk records the caller of each write.",
+  ...extra,
+});
+
+const notApplicable = (
+  extra: Partial<SiblingReviewEntry> = {},
+): SiblingReviewEntry => ({
+  ...holds(),
+  verdict: "sibling_not_applicable",
+  note: "The bulk route never touches firm records at all.",
+  ...extra,
+});
+
+async function refusal(
+  root: string,
+  reviews: (SiblingReviewEntry | FirmEditReviewEntry)[],
+  options: { staged?: boolean } = {},
+): Promise<string> {
+  try {
+    await executeReviewFirmEdit({ reviews, ...options }, context(root), deps);
+  } catch (error) {
+    expect(error).toBeInstanceOf(KbRejection);
+    const rejection = error as KbRejection;
+    expect(rejection.code).toBe("VALIDATION_FAILED");
+    expect(rejection.issues).toEqual([
+      { rule: "sibling_review_invalid", field: "reviews" },
+    ]);
+    return rejection.message;
+  }
+  throw new Error("expected a refusal");
+}
+
+const reviewPath = (id = "REQ-evidence") =>
+  siblingReviewPath(id, "src/bulk.ts", "bulk") as string;
+
+describe("sibling-rule verdicts", () => {
+  test("recognises its entries by verdict", () => {
+    expect(isSiblingReviewEntry({ verdict: "sibling_holds" })).toBe(true);
+    expect(isSiblingReviewEntry({ verdict: "sibling_not_applicable" })).toBe(
+      true,
+    );
+    expect(isSiblingReviewEntry({ verdict: "keeps" })).toBe(false);
+    expect(isSiblingReviewEntry({ verdict: "toString" })).toBe(false);
+  });
+
+  test("writes one file per entry, bound to the statement and the code", async () => {
+    const root = workspace();
+    known = knowledge();
+    gateCalls.length = 0;
+    modes.length = 0;
+    const result = await executeReviewFirmEdit(
+      {
+        reviews: [
+          holds({
+            requirementId: " REQ-evidence ",
+            sourceFile: "./src/bulk.ts",
+          }),
+        ],
+      },
+      context(root),
+      deps,
+    );
+    const stored = parseSiblingReview(
+      readFileSync(path.join(root, reviewPath()), "utf8"),
+    );
+    expect(stored).toEqual({
+      version: 1,
+      requirementId: "REQ-evidence",
+      sourceFile: "src/bulk.ts",
+      symbol: "bulk",
+      verdict: "holds",
+      testId: "TEST-a",
+      note: "bulk records the caller of each write.",
+      statementHash: firmEditStatementHash(STATEMENT),
+      codeHash: siblingCodeHash(SOURCE, "src/bulk.ts", "bulk", [BULK_SYMBOL]),
+      recordedAt: "2026-12-18T10:00:00.000Z",
+    });
+    expect(modes).toEqual([false]);
+    expect(gateCalls).toEqual([["src/bulk.ts"]]);
+    expect(result.structuredContent).toMatchObject({
+      dryRun: false,
+      receipts: [{ path: reviewPath(), verdict: "holds" }],
+      check: expect.anything(),
+    });
+    expect((result.content[0] as { text: string }).text).toContain(
+      "Recorded 1 sibling-rule verdict: REQ-evidence sibling_holds (bulk in src/bulk.ts).",
+    );
+    expect(reviewPath().startsWith(SIBLING_REVIEWS_DIR)).toBe(true);
+  });
+
+  test("records not_applicable without a test, and reads the index when asked", async () => {
+    const root = workspace();
+    known = knowledge();
+    modes.length = 0;
+    staged.clear();
+    staged.set(
+      "src/bulk.ts",
+      "export function bulk(): number {\n  return 2;\n}\n",
+    );
+    staged.set(
+      ".kb/requirements/REQ-evidence.md",
+      requirement("REQ-evidence").replace(STATEMENT, "Changed in the index."),
+    );
+    await executeReviewFirmEdit(
+      {
+        staged: true,
+        reviews: [
+          notApplicable({
+            testId: undefined as never,
+            requirementId: "REQ-evidence",
+          }),
+        ],
+      },
+      context(root),
+      deps,
+    );
+    const stored = parseSiblingReview(
+      readFileSync(path.join(root, reviewPath()), "utf8"),
+    );
+    expect(stored?.verdict).toBe("not_applicable");
+    expect(stored?.testId).toBeUndefined();
+    expect(stored?.codeHash).toBe(
+      siblingCodeHash(staged.get("src/bulk.ts"), "src/bulk.ts", "bulk", [
+        BULK_SYMBOL,
+      ]),
+    );
+    expect(stored?.statementHash).toBe(
+      firmEditStatementHash("Changed in the index."),
+    );
+    expect(modes).toEqual([true]);
+    staged.clear();
+  });
+
+  test("a dry run writes nothing and a missing file hashes as removed", async () => {
+    const root = workspace();
+    known = knowledge();
+    gateCalls.length = 0;
+    rmSync(path.join(root, "src/bulk.ts"));
+    const result = await executeReviewFirmEdit(
+      { dryRun: true, reviews: [holds()] },
+      context(root),
+      deps,
+    );
+    expect(existsSync(path.join(root, reviewPath()))).toBe(false);
+    expect(gateCalls).toEqual([]);
+    expect(result.structuredContent).toMatchObject({
+      dryRun: true,
+      receipts: [{ codeHash: "removed" }],
+    });
+    expect(
+      (result.content[0] as { text: string }).text.startsWith(
+        "Would record 1 ",
+      ),
+    ).toBe(true);
+  });
+
+  test("refuses what no verdict can stand on", async () => {
+    const root = workspace();
+    known = knowledge();
+    expect(
+      await refusal(root, [holds({ requirementId: "REQ-nope" })]),
+    ).toContain("REQ-nope is not a requirement");
+    expect(await refusal(root, [holds({ sourceFile: "../x.ts" })])).toContain(
+      "is not a file inside the workspace",
+    );
+    expect(await refusal(root, [holds({ note: "  " })])).toContain(
+      "needs a note",
+    );
+    expect(
+      await refusal(root, [notApplicable({ note: "does not apply" })]),
+    ).toContain("at least 6 words");
+    expect(await refusal(root, [holds({ symbol: "other" })])).toContain(
+      "is not a symbol record that implements a requirement",
+    );
+    known = [bulk([]), ...knowledge().slice(1)];
+    expect(await refusal(root, [holds()])).toContain(
+      "is not a symbol record that implements a requirement",
+    );
+    known = knowledge();
+    expect(
+      await refusal(root, [holds({ requirementId: "REQ-firm" })]),
+    ).toContain("the siblings are REQ-evidence");
+    known = knowledge().filter((result) => result.entity.id !== "REQ-evidence");
+    expect(await refusal(root, [holds()])).toContain(
+      "no other current requirement shares a subject with REQ-new",
+    );
+    known = knowledge();
+    expect(await refusal(root, [holds({ testId: undefined })])).toContain(
+      "needs testId",
+    );
+    expect(await refusal(root, [holds({ testId: "TEST-zzz" })])).toContain(
+      "TEST-zzz is not a test",
+    );
+    expect(await refusal(root, [holds({ testId: "TEST-b" })])).toContain(
+      "TEST-b does not cover bulk",
+    );
+    write(root, "src/bulk.ts", "export const a = '\uFFFD';\n");
+    expect(await refusal(root, [holds()])).toContain("binary or not UTF-8");
+  });
+
+  test("names every refused entry at once and writes none", async () => {
+    const root = workspace();
+    known = knowledge();
+    const message = await refusal(root, [
+      holds({ testId: "TEST-b" }),
+      holds({ requirementId: "REQ-nope" }),
+    ]);
+    expect(message).toContain("Sibling review 1: ");
+    expect(message).toContain("Sibling review 2: ");
+    expect(message.endsWith("Nothing was recorded.")).toBe(true);
+    expect(existsSync(path.join(root, SIBLING_REVIEWS_DIR))).toBe(false);
+    const duplicate = await refusal(root, [holds(), notApplicable()]);
+    expect(duplicate).toContain("Two sibling-rule verdicts name the same");
+  });
+
+  test("an unexpected failure while planning is not turned into a refusal", async () => {
+    const root = workspace();
+    known = knowledge();
+    const broken: ReviewFirmEditDeps = {
+      ...deps,
+      siblingKnowledge: () => {
+        throw new Error("index unreadable");
+      },
+    };
+    await expect(
+      executeReviewFirmEdit({ reviews: [holds()] }, context(root), broken),
+    ).rejects.toThrow("index unreadable");
+  });
+
+  test("goes with firm-edit reviews in one call, and a refused firm review writes no verdict", async () => {
+    const root = workspace();
+    known = knowledge();
+    const firm: FirmEditReviewEntry = {
+      requirementId: "REQ-firm",
+      sourceFile: "src/bulk.ts",
+      symbol: "bulk",
+      verdict: "keeps",
+      note: "Still holds.",
+      statementVersion: "00000000",
+    };
+    // The firm review is not of a firm requirement, so the call is refused
+    // before the sibling verdict is written.
+    try {
+      await executeReviewFirmEdit(
+        { reviews: [holds(), firm] },
+        context(root),
+        deps,
+      );
+      throw new Error("expected a refusal");
+    } catch (error) {
+      expect(error).toBeInstanceOf(KbRejection);
+    }
+    expect(existsSync(path.join(root, reviewPath()))).toBe(false);
+  });
+
+  test("a call with both kinds records both and reports both", async () => {
+    const root = workspace();
+    known = knowledge();
+    write(
+      root,
+      ".kb/requirements/REQ-firm.md",
+      requirement(
+        "REQ-firm",
+        "firmness: firm\norigin:\n  kind: human\n  ref: the maintainer\n",
+      ),
+    );
+    const result = await executeReviewFirmEdit(
+      {
+        reviews: [
+          holds(),
+          {
+            requirementId: "REQ-firm",
+            sourceFile: "src/bulk.ts",
+            symbol: "bulk",
+            verdict: "keeps",
+            note: "It still does that.",
+            statementVersion: firmEditStatementVersion(STATEMENT),
+          },
+        ],
+      },
+      context(root),
+      deps,
+    );
+    expect(existsSync(path.join(root, reviewPath()))).toBe(true);
+    expect(result.structuredContent).toMatchObject({
+      receipts: [
+        { requirementId: "REQ-firm", verdict: "keeps" },
+        { requirementId: "REQ-evidence", verdict: "holds" },
+      ],
+    });
+    const text = (result.content[0] as { text: string }).text;
+    expect(text).toContain("Recorded 1 firm-edit review");
+    expect(text).toContain("Recorded 1 sibling-rule verdict");
+  });
+});
+
+describe("readReviewKnowledge", () => {
+  test("reads the working tree, or the Git index when staged", () => {
+    const root = workspace();
+    const git = (...args: string[]) =>
+      execFileSync("git", args, { cwd: root, encoding: "utf8" });
+    git("init", "-q");
+    write(
+      root,
+      ".kb/symbols.yaml",
+      "symbols:\n  - id: SYM-bulk\n    title: bulk\n    sourceFile: src/bulk.ts\n    relationships:\n      - type: implements\n        target: REQ-new\n",
+    );
+    // Files that are not knowledge, in a folder of their own, are left out.
+    write(root, ".kb/notes/readme.txt", "not knowledge");
+    git("add", "-A");
+    // A requirement written after staging is in the working tree only.
+    write(root, ".kb/requirements/REQ-late.md", requirement("REQ-late"));
+    const ids = (staged: boolean) =>
+      readReviewKnowledge(root, staged)
+        .map((result) => result.entity.id)
+        .sort();
+    expect(ids(true)).toEqual([
+      "REQ-evidence",
+      "REQ-firm",
+      "REQ-new",
+      "SYM-bulk",
+    ]);
+    expect(ids(false)).toEqual([
+      "REQ-evidence",
+      "REQ-firm",
+      "REQ-late",
+      "REQ-new",
+      "SYM-bulk",
+    ]);
+  });
+});
