@@ -482,3 +482,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b2b9f3a26814
+  - type: implements
+    from: SYM-replay-base-run-replay-candidates
+    to: REQ-kibi-proof-replay-base-report
+    created_at: 2026-12-17T10:06:21.177Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9dbfffa4098c
+  - type: covered_by
+    from: SYM-replay-base-run-replay-candidates
+    to: TEST-kibi-proof-replay-base-report
+    created_at: 2026-12-17T10:06:21.188Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-94005c142f63
+  - type: implements
+    from: SYM-replay-base-run-replay-candidates
+    to: REQ-kibi-proof-replay-base-verdicts
+    created_at: 2026-12-17T15:21:21.619Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8070d7827825

@@ -368,6 +368,28 @@ describe("staged coverage rendering", () => {
     expect(io.errors()).toEqual([]);
   });
 
+  test("json output lists the warnings that never block, only when there are some", () => {
+    const io = captureConsole();
+    printStagedResult({
+      format: "json",
+      coverage: null,
+      advisories: [
+        { id: "test_weakened", severity: "warning", blocking: false },
+      ],
+    });
+    printStagedResult({ format: "json", coverage: null, advisories: [] });
+    const [first, second] = io.logs().map((line) => JSON.parse(line));
+    expect(first.structuredContent.advisories).toEqual([
+      {
+        id: "test_weakened",
+        severity: "warning",
+        blocking: false,
+        blocks: "none",
+      },
+    ]);
+    expect("advisories" in second.structuredContent).toBe(false);
+  });
+
   test("text output prints coverage, messages and the error", () => {
     const io = captureConsole();
     printStagedResult({

@@ -339,3 +339,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-22cadfea22c5
+  - type: verified_by
+    from: SCEN-kibi-staged-gate-weakened-test-warning
+    to: TEST-kibi-staged-gate-weakened-test-warning
+    created_at: 2026-12-17T17:45:40.178Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-887fa94158d0
+  - type: assumes
+    from: SCEN-kibi-staged-gate-weakened-test-warning
+    to: FACT-kibi-staged-weakening-warning-conditions
+    created_at: 2026-12-17T18:02:13.426Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9440b1095f72
+  - type: assumes
+    from: SCEN-kibi-staged-gate-weakened-test-warning
+    to: FACT-kibi-staged-weakening-warning-no-side-effects
+    created_at: 2026-12-17T18:02:13.461Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-898c0947449d
+  - type: assumes
+    from: SCEN-kibi-staged-gate-weakened-test-warning
+    to: FACT-kibi-staged-weakening-warning-bounded-replay
+    created_at: 2026-12-17T18:02:13.482Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f2c41b9a2444
+  - type: assumes
+    from: SCEN-kibi-staged-gate-weakened-test-warning
+    to: FACT-kibi-staged-weakening-warning-json-advisory
+    created_at: 2026-12-17T18:02:13.509Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f446e57801b3

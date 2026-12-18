@@ -30,6 +30,12 @@ import {
   type ExtractionResult,
   extractFromMarkdownString,
 } from "../extractors/markdown.js";
+import {
+  type CommitWarning,
+  readCommitWarningConfig,
+  renderCommitWarnings,
+  stagedWeakeningWarnings,
+} from "../operations/proof/replay-base-commit.js";
 import { stagedGeneratedPaths } from "../plugins/generated-sources.js";
 import {
   createMaintenanceSourceAnalysisService,
@@ -578,6 +584,8 @@ export function printStagedResult(input: {
   operationalError?: string;
   inheritedSymbolGaps?: readonly InheritedSymbolGaps[];
   ownerFindings?: readonly OwnerFinding[];
+  /** Warnings that never block the commit, listed for integrations. */
+  advisories?: readonly object[];
 }): void {
   const violations = input.violations ?? [];
   const qualityDiagnostics = input.qualityDiagnostics ?? [];
@@ -602,6 +610,9 @@ export function printStagedResult(input: {
             : {}),
           ...(input.inheritedSymbolGaps
             ? { inheritedSymbolGaps: input.inheritedSymbolGaps }
+            : {}),
+          ...(input.advisories !== undefined && input.advisories.length > 0
+            ? { advisories: tagBlocks(input.advisories, "commit") }
             : {}),
           ...(input.operationalError
             ? { operationalError: input.operationalError }
@@ -901,6 +912,51 @@ async function attachReadBranch(
   return attachment.kbBranch;
 }
 
+/** A file's text in a captured tree; empty when the tree has no such file. */
+function readSnapshotText(
+  snapshot: Pick<ReturnType<typeof captureStagedSnapshot>, "readGit">,
+  tree: string,
+  file: string | undefined,
+): string {
+  if (file === undefined) return "";
+  try {
+    return snapshot.readGit(["show", `${tree}:${file}`]).toString("utf8");
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * The staged gate's warnings about a test that lost a check (see
+ * replay-base-commit.ts): they never block, so a failure here leaves none.
+ */
+export function collectWeakeningWarnings(
+  snapshot: ReturnType<typeof captureStagedSnapshot>,
+  knowledge: readonly ExtractionResult[],
+  inventory: ReturnType<typeof captureStagedSnapshot>["inventory"],
+): Promise<CommitWarning[]> {
+  return stagedWeakeningWarnings({
+    workspaceRoot: process.cwd(),
+    baseCommit: snapshot.headCommit,
+    headTree: snapshot.headTree,
+    knowledge,
+    readBaseKnowledge: () =>
+      readSnapshotKnowledge(
+        snapshot.readGit,
+        snapshot.baseTree,
+        snapshot.readBlobs,
+      ),
+    changes: inventory,
+    readSources: (file) => ({
+      base: readSnapshotText(snapshot, snapshot.baseTree, file.basePath),
+      head: file.deleted
+        ? ""
+        : readSnapshotText(snapshot, snapshot.headTree, file.path),
+    }),
+    config: readCommitWarningConfig(),
+  }).catch(() => []);
+}
+
 export async function checkCommand(
   options: CheckOptions,
 ): Promise<{ exitCode: number }> {
@@ -1021,11 +1077,16 @@ export async function checkCommand(
         };
         // Set once the staged evidence is built; empty when nothing is inherited.
         const inheritedSymbolGaps: InheritedSymbolGaps[] = [];
+        // Non-blocking warnings the gate adds to every result it prints.
+        const commitWarnings: CommitWarning[] = [];
         const printNotedResult = (input: NotedResult): void => {
           printStagedResult({
             ...input,
             messages: [...baselineNotes, ...input.messages],
             ...(inheritedSymbolGaps.length > 0 ? { inheritedSymbolGaps } : {}),
+            ...(commitWarnings.length > 0
+              ? { advisories: commitWarnings }
+              : {}),
           });
         };
         const printSnapshotResult = (input: NotedResult): void => {
@@ -1242,6 +1303,17 @@ export async function checkCommand(
                 (ctx) => cleanupTempKb(ctx.tempDir),
               )
             : undefined;
+        // A test that lost checks while the code it covers changed: a
+        // warning that never blocks and never writes (see
+        // replay-base-commit.ts). The swipl processes above keep running
+        // while it replays.
+        const weakeningWarnings = await collectWeakeningWarnings(
+          snapshot,
+          snapshotEntities,
+          stagedInventory,
+        );
+        commitWarnings.push(...weakeningWarnings);
+        baselineNotes.push(...renderCommitWarnings(weakeningWarnings));
         // A commit must not introduce a contradiction or an infeasible
         // scenario that full `kibi check` would report on the same tree, nor
         // a requirement-scoped blocking finding on an entity it stages.

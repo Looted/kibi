@@ -664,3 +664,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5c8d7151946f
+  - type: executable_for
+    from: SYM-replay-base-helper-make-replay-repo
+    to: TEST-kibi-staged-gate-weakened-test-warning
+    created_at: 2026-12-17T18:10:22.112Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b2649a7a3005
