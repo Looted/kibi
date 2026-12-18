@@ -1,6 +1,9 @@
 import {
+  type KbEffect,
   canonicalKbToolName,
   effectiveKbOperation,
+  kbCallEffect,
+  kibiCliEffect,
   kibiCliOperation,
   reviewedSourceFiles,
 } from "@getkibi/agent-core/kb-mcp-tools";
@@ -22,6 +25,8 @@ export type KbUsage = {
   paths: string[];
   /** Entity IDs the call read. */
   ids: string[];
+  /** What the call writes to the knowledge base (a dry run writes nothing). */
+  effect: KbEffect;
   /** True for a check that acknowledges pending edits. */
   check: boolean;
   /** True when a check covered every path (CLI check without a source filter). */
@@ -77,12 +82,20 @@ function usageFromPayload(
   // A review's result carries the commit gate's verdict on its files.
   const reviewed = reviewedSourceFiles(operation, payload);
   if (reviewed.length > 0)
-    return { operation, paths: reviewed, ids, check: true, checkAll: false };
+    return {
+      operation,
+      paths: reviewed,
+      ids,
+      effect: kbCallEffect(operation, payload),
+      check: true,
+      checkAll: false,
+    };
   const check = operation === "kb_check";
   return {
     operation,
     paths,
     ids,
+    effect: kbCallEffect(operation, payload),
     check,
     // A working-tree-diff or changed check without a source filter covers
     // every edit.
@@ -139,6 +152,8 @@ export function extractCliKbUsage(command: string): KbUsage | undefined {
     }
   }
   const usage = usageFromPayload(operation, payload);
+  // The command, not only its inline JSON, tells what the call writes.
+  usage.effect = kibiCliEffect(command);
   if (operation === "kb_check" && usage.paths.length === 0) {
     usage.checkAll = true;
   }
