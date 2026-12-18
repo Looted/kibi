@@ -201,6 +201,184 @@ describe("coverageCommand --cases", () => {
     ]);
   });
 
+  test("counts observed rejection cases for a partial observation, a lone contradiction and rows without a list", async () => {
+    const [success, rejectionA, rejectionB] = casesRow.proofStages.cases
+      .cases as never[];
+    stubReport({
+      rows: [
+        {
+          id: "REQ-P",
+          proofStages: {
+            cases: {
+              status: "passed",
+              cases: [
+                { ...(rejectionA as object), witnessedBy: ["T-1"] },
+                { ...(rejectionB as object), witnessedBy: [] },
+                { ...(success as object), witnessedBy: [] },
+              ],
+            },
+          },
+        },
+        {
+          id: "REQ-L",
+          proofStages: {
+            cases: {
+              status: "passed",
+              cases: [rejectionA],
+              contradictingWitnesses: [
+                {
+                  testId: "T-4",
+                  caseId: "C2",
+                  factId: "F1",
+                  value: 0,
+                  observed: "success",
+                  predicted: "rejection",
+                },
+              ],
+              mutants: {
+                summary: { generated: 1, survived: 1 },
+                survivors: [
+                  {
+                    mutantId: "MUT-3",
+                    factId: "F1",
+                    original: "a",
+                    mutation: "b",
+                    witnessedBy: ["T-1", "T-2"],
+                  },
+                ],
+              },
+            },
+          },
+        },
+      ],
+    });
+    const logs = captureLog();
+    await coverageCommand({ cases: true });
+    const text = String(logs[0]);
+    expect(text).toContain(
+      [
+        "  C2 F1 min -> rejection: uncovered; observed by T-1",
+        '    assumes {"amount":0}',
+        "  C3 F2 eq -> rejection: uncovered",
+        "    assumes {}",
+        "  C1 F1 max -> success: covered by SCEN-1, SCEN-2",
+        "  Tests observed 1 of 2 rejection cases",
+      ].join("\n"),
+    );
+    expect(text).toContain(
+      [
+        "  Tests observed 0 of 1 rejection cases",
+        "  T-4 saw success at 0 for C2 (F1), where the claim predicts rejection",
+        "  mutants: 1 generated, 0 equivalent, 0 killed, 1 survived",
+        "  MUT-3 F1 a -> b: survived; observed apart by T-1, T-2",
+      ].join("\n"),
+    );
+  });
+
+  test("prints what tests observed after the cases and beside the survivors", async () => {
+    stubReport({
+      rows: [
+        {
+          id: "REQ-W",
+          proofStages: {
+            cases: {
+              status: "passed",
+              summary: { covered: 2 },
+              cases: [
+                {
+                  ...casesRow.proofStages.cases.cases[0],
+                  witnessedBy: ["T-1", "T-2"],
+                },
+                {
+                  ...casesRow.proofStages.cases.cases[1],
+                  witnessedBy: ["T-5"],
+                },
+                { ...casesRow.proofStages.cases.cases[2], witnessedBy: [] },
+              ],
+              contradictingWitnesses: [
+                {
+                  testId: "T-3",
+                  caseId: "C1",
+                  factId: "F1",
+                  value: [1, 2],
+                  observed: "rejection",
+                  predicted: "success",
+                },
+              ],
+              mutants: {
+                summary: { generated: 2, survived: 2, witnessed: 1 },
+                survivors: [
+                  {
+                    mutantId: "MUT-1",
+                    factId: "F1",
+                    original: "lte 5",
+                    mutation: "lt 5",
+                    witnessedBy: ["T-1"],
+                  },
+                  {
+                    mutantId: "MUT-2",
+                    factId: "F1",
+                    original: "lte 5",
+                    mutation: "lte 6",
+                    witnessedBy: [],
+                  },
+                ],
+              },
+            },
+          },
+        },
+        {
+          id: "REQ-V",
+          proofStages: {
+            cases: {
+              status: "passed",
+              cases: [
+                {
+                  ...casesRow.proofStages.cases.cases[0],
+                  witnessedBy: ["T-9"],
+                },
+              ],
+            },
+          },
+        },
+        {
+          id: "REQ-U",
+          proofStages: {
+            cases: {
+              status: "passed",
+              cases: [casesRow.proofStages.cases.cases[1]],
+              contradictingWitnesses: [],
+            },
+          },
+        },
+      ],
+    });
+    const logs = captureLog();
+    await coverageCommand({ cases: true });
+    expect(logs).toStrictEqual([
+      [
+        "REQ-W: passed (2 covered, 0 uncovered, 0 unspecified, 0 waived)",
+        "  C1 F1 max -> success: covered by SCEN-1, SCEN-2; observed by T-1, T-2",
+        "  C2 F1 min -> rejection: uncovered; observed by T-5",
+        '    assumes {"amount":0}',
+        "  C3 F2 eq -> rejection: uncovered",
+        "    assumes {}",
+        "  Tests observed 1 of 2 rejection cases",
+        "  T-3 saw rejection at [1,2] for C1 (F1), where the claim predicts success",
+        "  mutants: 2 generated, 0 equivalent, 0 killed, 2 survived",
+        "  MUT-1 F1 lte 5 -> lt 5: survived; observed apart by T-1",
+        "    assumes {} expects unknown",
+        "  MUT-2 F1 lte 5 -> lte 6: survived",
+        "    assumes {} expects unknown",
+        "REQ-V: passed (0 covered, 0 uncovered, 0 unspecified, 0 waived)",
+        "  C1 F1 max -> success: covered by SCEN-1, SCEN-2; observed by T-9",
+        "REQ-U: passed (0 covered, 0 uncovered, 0 unspecified, 0 waived)",
+        "  C2 F1 min -> rejection: uncovered",
+        '    assumes {"amount":0}',
+      ].join("\n"),
+    ]);
+  });
+
   test("says so when no returned requirement has edge cases", async () => {
     stubReport({ notRows: true });
     const logs = captureLog();

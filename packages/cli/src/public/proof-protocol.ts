@@ -13,6 +13,11 @@ export const PROOF_RECEIPT_VERSIONS = [
 ] as const;
 /** The certificate a certificate-kind proof leaves for Kibi to re-check. */
 export const CODE_CERTIFICATE_VERSION = "kibi.code-certificate.v1" as const;
+/** One observation a test records of an input it ran and the outcome it saw. */
+export const CASE_WITNESS_VERSION = "kibi.case-witness.v1" as const;
+export const CASE_WITNESS_OUTCOMES = ["success", "rejection", "error"] as const;
+/** Most distinct observations one receipt keeps per test. */
+export const MAX_CASE_WITNESSES = 500;
 export const PROOF_INTEGRATION_VERSION = "kibi.proof-integration.v1" as const;
 /**
  * Most results one kibi.proof-run.v1 artifact may carry. A producer reports
@@ -276,6 +281,24 @@ export const PROOF_RUN_ARTIFACT_SCHEMA = {
         "kibi.code-certificate.v1 objects for certificate-kind contracts, one per test; Kibi re-checks each.",
       maxItems: 1000,
       items: { type: "object", required: ["version", "kind", "test_id"] },
+    },
+    case_witnesses: {
+      type: "array",
+      description:
+        "kibi.case-witness.v1 observations the run's tests recorded: the inputs they ran and the outcomes they saw. Stored on each test's receipt; not checked here.",
+      [ADVERTISED_DESCRIPTION]:
+        "kibi.case-witness.v1 observations the tests recorded; stored on the receipt.",
+      items: {
+        type: "object",
+        required: [
+          "version",
+          "test_id",
+          "subject",
+          "property",
+          "value",
+          "outcome",
+        ],
+      },
     },
   },
   additionalProperties: false,
@@ -753,7 +776,145 @@ export function proofRunArtifactErrors(value: unknown): string[] {
           );
       });
   }
+  if (artifact.case_witnesses !== undefined) {
+    if (!Array.isArray(artifact.case_witnesses))
+      errors.push("artifact.case_witnesses must be an array when present");
+    else
+      artifact.case_witnesses.forEach((entry, index) => {
+        for (const problem of caseWitnessErrors(entry))
+          errors.push(`artifact.case_witnesses[${index}] ${problem}`);
+      });
+  }
   return errors;
+}
+
+/** What a test records with recordCaseWitness. */
+export type CaseWitnessObservation = Readonly<{
+  version: typeof CASE_WITNESS_VERSION;
+  test_id: string;
+  subject: string;
+  property: string;
+  value: CaseWitness["value"];
+  outcome: (typeof CASE_WITNESS_OUTCOMES)[number];
+  fact?: string;
+  /** Stored, not checked yet. */
+  steps?: CaseWitness["steps"];
+}>;
+
+/** What is wrong with one kibi.case-witness.v1 observation; [] when valid. */
+export function caseWitnessErrors(value: unknown): string[] {
+  const row = record(value);
+  if (!row || !isPlainJson(row)) return ["must be a JSON object"];
+  const errors: string[] = [];
+  if (row.version !== CASE_WITNESS_VERSION)
+    errors.push(`version must be ${CASE_WITNESS_VERSION}`);
+  for (const key of ["test_id", "subject", "property"])
+    if (!nonEmptyString(row[key]))
+      errors.push(`${key} must be a non-empty string`);
+  if (!validCaseWitnessValue(row.value))
+    errors.push(
+      "value must be a finite number, string, boolean, or an array of them",
+    );
+  if (!includes(CASE_WITNESS_OUTCOMES, row.outcome))
+    errors.push(`outcome must be one of ${CASE_WITNESS_OUTCOMES.join(", ")}`);
+  if (row.fact !== undefined && !nonEmptyString(row.fact))
+    errors.push("fact must be a non-empty string when present");
+  if (row.steps !== undefined) {
+    if (!Array.isArray(row.steps)) errors.push("steps must be an array");
+    else
+      row.steps.forEach((step, index) => {
+        const entry = record(step);
+        if (
+          !entry ||
+          !nonEmptyString(entry.action) ||
+          (entry.outcome !== undefined && !nonEmptyString(entry.outcome))
+        )
+          errors.push(
+            `steps[${index}] must be an object with a non-empty action and, when present, a non-empty outcome`,
+          );
+      });
+  }
+  return errors;
+}
+
+function validCaseWitnessValue(value: unknown): boolean {
+  const scalar = (entry: unknown) =>
+    typeof entry === "string" ||
+    typeof entry === "boolean" ||
+    // rationale: Number.isFinite is false for every non-number, so the typeof
+    // guard is redundant; dropping it accepts exactly the same values.
+    // Stryker disable next-line ConditionalExpression
+    (typeof entry === "number" && Number.isFinite(entry));
+  return Array.isArray(value) ? value.every(scalar) : scalar(value);
+}
+
+/** One observation as a receipt keeps it: no version or test_id, known keys only. */
+export type CaseWitness = Readonly<{
+  subject: string;
+  property: string;
+  value: string | number | boolean | readonly (string | number | boolean)[];
+  outcome: (typeof CASE_WITNESS_OUTCOMES)[number];
+  fact?: string;
+  steps?: readonly Readonly<{
+    action: string;
+    input?: unknown;
+    outcome?: string;
+    state?: unknown;
+  }>[];
+}>;
+
+function compareText(left: string, right: string): number {
+  // rationale: the sorted keys are distinct (they come from a Map), so the
+  // comparator never sees equal strings and the equal-case operators and
+  // the always-true second test change nothing.
+  // Stryker disable next-line EqualityOperator,ConditionalExpression
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
+/**
+ * The observations of one test as its receipt stores them: unknown keys
+ * dropped, one entry per subject/property/fact/value/outcome (the first
+ * steps win), sorted, and at most MAX_CASE_WITNESSES.
+ */
+export function canonicalCaseWitnesses(
+  observations: readonly Record<string, unknown>[],
+): { witnesses: CaseWitness[]; truncated: boolean } {
+  const byKey = new Map<string, CaseWitness>();
+  for (const row of observations) {
+    const steps = Array.isArray(row.steps)
+      ? (row.steps as Record<string, unknown>[]).map((step) => ({
+          action: step.action as string,
+          ...(step.input !== undefined ? { input: step.input } : {}),
+          ...(step.outcome !== undefined
+            ? { outcome: step.outcome as string }
+            : {}),
+          ...(step.state !== undefined ? { state: step.state } : {}),
+        }))
+      : undefined;
+    const witness = {
+      subject: row.subject as string,
+      property: row.property as string,
+      value: row.value as CaseWitness["value"],
+      outcome: row.outcome as CaseWitness["outcome"],
+      ...(row.fact !== undefined ? { fact: row.fact as string } : {}),
+      ...(steps !== undefined ? { steps } : {}),
+    } satisfies CaseWitness;
+    const key = JSON.stringify([
+      witness.subject,
+      witness.property,
+      witness.fact ?? null,
+      witness.value,
+      witness.outcome,
+    ]);
+    if (!byKey.has(key)) byKey.set(key, witness);
+  }
+  const sorted = [...byKey.entries()]
+    .sort(([left], [right]) => compareText(left, right))
+    .map(([, witness]) => witness);
+  return {
+    witnesses: sorted.slice(0, MAX_CASE_WITNESSES),
+    truncated: sorted.length > MAX_CASE_WITNESSES,
+  };
 }
 
 export function proofContractErrors(value: unknown): string[] {

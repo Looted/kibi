@@ -251,6 +251,159 @@ describe("requirement explain", () => {
   });
 });
 
+describe("case witnesses in the explain", () => {
+  const stage = {
+    status: "passed",
+    summary: { covered: 2 },
+    cases: [
+      {
+        caseId: "CASE-1",
+        factId: "F",
+        constraint: "gt 5",
+        predicted: "rejection",
+        coverage: "covered",
+        scenarios: ["S"],
+        witnessedBy: ["T-A", "T-B"],
+      },
+      {
+        caseId: "CASE-2",
+        factId: "F",
+        constraint: "lt 0",
+        predicted: "rejection",
+        coverage: "uncovered",
+        scenarios: [],
+        witnessedBy: [],
+      },
+      {
+        caseId: "CASE-3",
+        factId: "F",
+        constraint: "eq 5",
+        predicted: "success",
+        coverage: "covered",
+        scenarios: ["S"],
+        witnessedBy: ["T-A"],
+      },
+    ],
+    contradictingWitnesses: [
+      {
+        testId: "T-C",
+        caseId: "CASE-3",
+        factId: "F",
+        value: 5,
+        observed: "error",
+        predicted: "success",
+      },
+    ],
+  };
+
+  test("projects each case's witnesses and the contradicting ones", () => {
+    const view = projectRequirementExplain({
+      id: "REQ-w",
+      proofStages: { cases: stage },
+    });
+    expect(view.cases?.cases.map((row) => row.witnessedBy)).toStrictEqual([
+      ["T-A", "T-B"],
+      [],
+      ["T-A"],
+    ]);
+    expect(view.cases?.contradictingWitnesses).toStrictEqual(
+      stage.contradictingWitnesses,
+    );
+    const bare = projectRequirementExplain({
+      id: "REQ-x",
+      proofStages: {
+        cases: { contradictingWitnesses: [null, { testId: "T" }] },
+      },
+    });
+    expect(bare.cases?.contradictingWitnesses).toStrictEqual([
+      { testId: "", caseId: "", factId: "", value: undefined, observed: "", predicted: "" },
+      { testId: "T", caseId: "", factId: "", value: undefined, observed: "", predicted: "" },
+    ]);
+  });
+
+  test("renders what tests observed and what contradicts the claim", () => {
+    const text = renderProofExplain(
+      projectRequirementExplain({
+        id: "REQ-w",
+        proofStages: { cases: stage },
+      }),
+    );
+    expect(text).toContain(
+      [
+        "Edge cases: passed (2 covered, 0 uncovered, 0 unspecified, 0 waived)",
+        "  CASE-1 F gt 5 -> rejection: covered by S; observed by T-A, T-B",
+        "  CASE-2 F lt 0 -> rejection: uncovered",
+        '    add a scenario that assumes {} and expects rejection',
+        "  CASE-3 F eq 5 -> success: covered by S; observed by T-A",
+        "  Tests observed 1 of 2 rejection cases",
+        '  T-C saw error at 5 for CASE-3 (F), where the claim predicts success',
+        "",
+      ].join("\n"),
+    );
+  });
+
+  test("says nothing when no test recorded an observation", () => {
+    const text = renderProofExplain(
+      projectRequirementExplain({
+        id: "REQ-w",
+        proofStages: {
+          cases: {
+            ...stage,
+            cases: stage.cases.map((row) => ({ ...row, witnessedBy: [] })),
+            contradictingWitnesses: [],
+          },
+        },
+      }),
+    );
+    expect(text).not.toContain("Tests observed");
+  });
+
+  test("a partial observation reports the count without any contradiction", () => {
+    const text = renderProofExplain(
+      projectRequirementExplain({
+        id: "REQ-w",
+        proofStages: {
+          cases: { ...stage, contradictingWitnesses: [] },
+        },
+      }),
+    );
+    expect(text).toContain("  Tests observed 1 of 2 rejection cases\n");
+    expect(text).not.toContain("saw");
+  });
+
+  test("a contradiction alone reports the count against the rejection cases", () => {
+    const text = renderProofExplain(
+      projectRequirementExplain({
+        id: "REQ-w",
+        proofStages: {
+          cases: {
+            ...stage,
+            cases: stage.cases.map((row) => ({ ...row, witnessedBy: [] })),
+          },
+        },
+      }),
+    );
+    expect(text).toContain("  Tests observed 0 of 2 rejection cases\n");
+    expect(text).toContain("T-C saw error at 5 for CASE-3");
+  });
+
+  test("a requirement without a rejection case has no count line", () => {
+    const text = renderProofExplain(
+      projectRequirementExplain({
+        id: "REQ-w",
+        proofStages: {
+          cases: {
+            ...stage,
+            cases: [stage.cases[2]],
+          },
+        },
+      }),
+    );
+    expect(text).not.toContain("Tests observed");
+    expect(text).toContain("T-C saw error");
+  });
+});
+
 describe("executeProofExplain", () => {
   const context = (answers: Record<string, unknown>) =>
     ({

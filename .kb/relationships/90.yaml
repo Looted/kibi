@@ -748,3 +748,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-125ed8e0f078
+  - type: requires_predicate
+    from: REQ-kibi-case-witness-report
+    to: FACT-PRED-kibi-case-witness-stored
+    created_at: 2026-12-17T15:52:28.824Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-921c6ef28146
+  - type: requires_predicate
+    from: REQ-kibi-case-witness-report
+    to: FACT-PRED-kibi-case-witness-report
+    created_at: 2026-12-17T15:52:28.912Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-edc11f4a22a7
+  - type: requires_predicate
+    from: REQ-kibi-case-witness-report
+    to: FACT-PRED-kibi-case-witness-contradiction
+    created_at: 2026-12-17T15:52:28.978Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-732a947ca024
+  - type: requires_predicate
+    from: REQ-kibi-case-witness-report
+    to: FACT-PRED-kibi-case-witness-report-only
+    created_at: 2026-12-17T15:52:29.024Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cc76e1535a79
+  - type: specified_by
+    from: REQ-kibi-case-witness-report
+    to: SCEN-kibi-case-witness-report
+    created_at: 2026-12-17T15:53:11.604Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f58bc01193c9
+  - type: specified_by
+    from: REQ-kibi-case-witness-report
+    to: SCEN-NEG-kibi-case-witness-report-STALE
+    created_at: 2026-12-17T15:53:11.669Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5c7d027a7fcf

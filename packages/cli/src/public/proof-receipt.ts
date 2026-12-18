@@ -5,6 +5,10 @@ import {
   proofContractHash,
 } from "./proof-fingerprint.js";
 import {
+  CASE_WITNESS_OUTCOMES,
+  CASE_WITNESS_VERSION,
+  type CaseWitness,
+  MAX_CASE_WITNESSES,
   PROOF_KINDS,
   PROOF_RECEIPT_VERSION,
   PROOF_RECEIPT_VERSIONS,
@@ -12,6 +16,7 @@ import {
   PROOF_RUN_OUTCOMES,
   type ProofContract,
   type ProofKind,
+  caseWitnessErrors,
   isCertificateProofKind,
 } from "./proof-protocol.js";
 
@@ -192,6 +197,60 @@ export const PROOF_RECEIPT_SCHEMA = {
         additionalProperties: false,
       },
     },
+    case_witnesses: {
+      type: "array",
+      description:
+        "Observations the test recorded of the inputs it ran and the outcomes it saw (kibi.case-witness.v1), canonical and deduplicated. Counts only while the receipt is fresh and passed. steps is stored, not checked.",
+      maxItems: MAX_CASE_WITNESSES,
+      items: {
+        type: "object",
+        required: ["subject", "property", "value", "outcome"],
+        properties: {
+          subject: { type: "string", minLength: 1 },
+          property: { type: "string", minLength: 1 },
+          value: {
+            oneOf: [
+              { type: "string" },
+              { type: "number" },
+              { type: "boolean" },
+              {
+                type: "array",
+                items: {
+                  oneOf: [
+                    { type: "string" },
+                    { type: "number" },
+                    { type: "boolean" },
+                  ],
+                },
+              },
+            ],
+          },
+          outcome: { type: "string", enum: [...CASE_WITNESS_OUTCOMES] },
+          fact: { type: "string", minLength: 1 },
+          steps: {
+            type: "array",
+            items: {
+              type: "object",
+              required: ["action"],
+              properties: {
+                action: { type: "string", minLength: 1 },
+                input: {},
+                outcome: { type: "string", minLength: 1 },
+                state: {},
+              },
+              additionalProperties: false,
+            },
+          },
+        },
+        additionalProperties: false,
+      },
+    },
+    case_witnesses_truncated: {
+      type: "boolean",
+      const: true,
+      description:
+        "True when more distinct observations were recorded than the receipt keeps.",
+    },
     gaps: {
       type: "array",
       items: {
@@ -258,6 +317,9 @@ export type ProofReceipt = Readonly<{
   certificate_rejection?: string;
   /** Certificate kinds: the binding to each claim the contract names in proves. */
   claim_bindings?: readonly ClaimBinding[];
+  /** Observations the test recorded (kibi.case-witness.v1), canonical. */
+  case_witnesses?: readonly CaseWitness[];
+  case_witnesses_truncated?: true;
 }>;
 
 /** How one certificate binds to one requirement claim, judged at ingest. */
@@ -455,6 +517,27 @@ function validV2Fields(row: Record<string, unknown>): boolean {
   if (
     row.claim_bindings !== undefined &&
     !validClaimBindings(row.claim_bindings)
+  )
+    return false;
+  if (row.case_witnesses !== undefined) {
+    if (
+      !Array.isArray(row.case_witnesses) ||
+      row.case_witnesses.length > MAX_CASE_WITNESSES ||
+      !row.case_witnesses.every(
+        (entry) =>
+          isRecord(entry) &&
+          caseWitnessErrors({
+            version: CASE_WITNESS_VERSION,
+            test_id: "-",
+            ...entry,
+          }).length === 0,
+      )
+    )
+      return false;
+  }
+  if (
+    row.case_witnesses_truncated !== undefined &&
+    row.case_witnesses_truncated !== true
   )
     return false;
   return true;

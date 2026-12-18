@@ -7756,6 +7756,15 @@
             "additionalProperties": false,
             "description": "Producer-emitted kibi.proof-run.v1 artifact, from kibi prove or a direct call; Kibi evaluates the obligations.",
             "properties": {
+              "case_witnesses": {
+                "description": "kibi.case-witness.v1 observations the tests recorded; stored on the receipt.",
+                "items": {
+                  "additionalProperties": {},
+                  "properties": {},
+                  "type": "object"
+                },
+                "type": "array"
+              },
               "certificates": {
                 "description": "kibi.code-certificate.v1 objects for certificate-kind contracts, one per test; Kibi re-checks each.",
                 "items": {

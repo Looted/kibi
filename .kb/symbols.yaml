@@ -12025,6 +12025,8 @@ symbols:
       - type: covered_by
         target: TEST-e2e-coverage-proof-status
       - type: covered_by
+        target: TEST-kibi-case-witness-report
+      - type: covered_by
         target: TEST-kibi-claim-mutant-report
       - type: covered_by
         target: TEST-kibi-conservative-requirement-proof
@@ -36460,6 +36462,8 @@ symbols:
       recorded_at: 2026-10-29T22:40:00.000Z
     relationships:
       - type: covered_by
+        target: TEST-kibi-case-witness-report
+      - type: covered_by
         target: TEST-kibi-happy-path-gap
       - type: implements
         target: REQ-kibi-happy-path-gap
@@ -58240,6 +58244,96 @@ symbols:
         target: TEST-mcp-launcher-routes-without-workspace
       - type: implements
         target: REQ-kibi-mcp-server-started-without-workspace
+  - id: SYM-proof-certificates-record-case-witness
+    title: recordCaseWitness
+    status: active
+    sourceFile: packages/cli/src/public/proof-certificates.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:53:23.845Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-case-witness-report
+      - type: implements
+        target: REQ-kibi-case-witness-report
+  - id: SYM-proof-protocol-canonical-case-witnesses
+    title: canonicalCaseWitnesses
+    status: active
+    sourceFile: packages/cli/src/public/proof-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:53:27.409Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-case-witness-report
+      - type: implements
+        target: REQ-kibi-case-witness-report
+  - id: SYM-proof-protocol-case-witness-errors
+    title: caseWitnessErrors
+    status: active
+    sourceFile: packages/cli/src/public/proof-protocol.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:53:31.359Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-case-witness-report
+      - type: implements
+        target: REQ-kibi-case-witness-report
+  - id: SYM-prove-attach-case-witnesses
+    title: attachCaseWitnesses
+    status: active
+    sourceFile: packages/cli/src/commands/prove.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:53:38.994Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-case-witness-report
+      - type: implements
+        target: REQ-kibi-case-witness-report
+  - id: SYM-core-case-witness-observations
+    title: case_witness_observations
+    status: active
+    sourceFile: packages/core/src/requirement_proof.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:53:53.083Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-case-witness-report
+      - type: implements
+        target: REQ-kibi-case-witness-report
+  - id: SYM-core-contradicting-witnesses
+    title: contradicting_witnesses
+    status: active
+    sourceFile: packages/core/src/requirement_proof.pl
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:53:56.485Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-case-witness-report
+      - type: implements
+        target: REQ-kibi-case-witness-report
+  - id: SYM-kibi-case-witness-verifier
+    title: Case witness verifier
+    status: active
+    sourceFile: packages/cli/tests/consumer/case-witnesses.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T15:54:02.129Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-case-witness-report
   - id: SYM-kibi-proof-replay-base-verifier
     title: Proof replay-base verifier
     status: active
@@ -58601,6 +58695,31 @@ symbols:
         target: TEST-opencode-v2-plugin-api
       - type: implements
         target: REQ-opencode-v2-plugin-api
+  - id: SYM-test-kibi-schema-22-case-witnesses
+    title: Schema 22 upgrade note suite
+    status: active
+    sourceFile: packages/cli/tests/utils/schema-version.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:38:10.811Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-schema-22-case-witnesses
+  - id: SYM-migrate-case-witnesses-note
+    title: caseWitnessesNote
+    status: active
+    sourceFile: packages/cli/src/commands/migrate.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-17T18:38:13.833Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-schema-22-case-witnesses
+      - type: implements
+        target: REQ-kibi-schema-22-case-witnesses
   - id: SYM-kibi-staged-weakening-warning-verifier
     title: Staged gate weakened-test warning verifier
     status: active

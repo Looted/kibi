@@ -271,3 +271,4 @@ Generated from the public `OperationSpec` catalog by `scripts/generate-operation
 - `artifact`: Producer-emitted kibi.proof-run.v1 proof artifact. Producers report what happened; Kibi evaluates proof obligations and policies. Produce it via `kibi prove` or direct kb_ingest_proof calls.
 - `artifact.proof_results[]`: One observed proof result. binding distinguishes native-case observations from aggregate-run bindings; attempts must report facts only.
 - `artifact.certificates`: kibi.code-certificate.v1 objects the run left for certificate-kind contracts, one per test. Kibi re-checks each before a receipt counts as proved.
+- `artifact.case_witnesses`: kibi.case-witness.v1 observations the run's tests recorded: the inputs they ran and the outcomes they saw. Stored on each test's receipt; not checked here.

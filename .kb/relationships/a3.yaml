@@ -580,3 +580,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f112a74086a5
+  - type: assumes
+    from: SCEN-NEG-kibi-schema-22-case-witnesses
+    to: FACT-NEG-kibi-schema-22-case-witnesses
+    created_at: 2026-12-17T18:38:05.616Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-57d73b211614
+  - type: verified_by
+    from: SCEN-NEG-kibi-schema-22-case-witnesses
+    to: TEST-kibi-schema-22-case-witnesses
+    created_at: 2026-12-17T18:38:05.655Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bb2429be74e7

@@ -594,3 +594,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-361cb0544a04
+  - type: implements
+    from: SYM-migrate-case-witnesses-note
+    to: REQ-kibi-schema-22-case-witnesses
+    created_at: 2026-12-17T18:38:14.702Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-823e35ced3dd
+  - type: covered_by
+    from: SYM-migrate-case-witnesses-note
+    to: TEST-kibi-schema-22-case-witnesses
+    created_at: 2026-12-17T18:38:14.727Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-36269b8f53ab
