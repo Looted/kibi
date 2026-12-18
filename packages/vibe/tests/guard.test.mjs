@@ -21,6 +21,7 @@ import {
   firmEditBeforeReason,
   isEditTool,
   isReadTool,
+  kbSchemaGate,
   postEditNote,
   promptNote,
   readRowsNote,
@@ -842,6 +843,37 @@ test("postEditNote catches post-tool kibi init --level and kb_delete ids", () =>
       ws.env,
     );
     assert.match(delNote ?? "", /REQ-del/);
+  } finally {
+    ws.cleanup();
+  }
+});
+
+test("kbSchemaGate refuses a KB from a newer Kibi and keeps the session's notice state", () => {
+  const ws = workspace();
+  try {
+    const payload = { session_id: "gate-1", cwd: ws.root };
+    assert.deepEqual(kbSchemaGate(ws.root, "session-start", payload, ws.env), {
+      refused: false,
+    });
+    writeFileSync(
+      join(ws.root, ".kb", "manifest.json"),
+      JSON.stringify({ manifestVersion: 1, schemaVersion: 23 }),
+    );
+    const start = kbSchemaGate(ws.root, "session-start", payload, ws.env);
+    assert.equal(start.refused, true);
+    assert.match(
+      String(start.notice),
+      /^This knowledge base uses Kibi schema 23, /,
+    );
+    // The start event said it: the first prompt of that session does not.
+    assert.deepEqual(kbSchemaGate(ws.root, "prompt", payload, ws.env), {
+      refused: true,
+      notice: null,
+    });
+    assert.deepEqual(kbSchemaGate(ws.root, "other", payload, ws.env), {
+      refused: true,
+      notice: null,
+    });
   } finally {
     ws.cleanup();
   }

@@ -713,3 +713,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9e07b6528b48
+  - type: implements
+    from: SYM-kb-schema-newer-opencode-guard-hooks
+    to: REQ-kibi-refuse-newer-kb-schema
+    created_at: 2026-12-18T12:40:00.204Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-071d0dc7e457
+  - type: covered_by
+    from: SYM-kb-schema-newer-opencode-guard-hooks
+    to: TEST-e2e-kb-schema-newer-refused
+    created_at: 2026-12-18T12:40:00.236Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7e13040b0c9b

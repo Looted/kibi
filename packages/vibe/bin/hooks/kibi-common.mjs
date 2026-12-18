@@ -8,6 +8,7 @@ import { spawn } from "node:child_process";
 import { dirname, join, posix, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isKibiWorkspace, resolveWorkspace } from "../kibi-runtime.mjs";
+import { kbSchemaGate } from "./kibi-guard.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const KIBI_RUNNER = join(HERE, "..", "kibi.mjs");
@@ -144,6 +145,7 @@ export function clip(text, max) {
 export function guardNote(note, workspace, payload) {
   try {
     if (!isKibiWorkspace(workspace)) return undefined;
+    if (kbRefused(workspace, payload)) return undefined;
     return note(workspace, payload, process.env) || undefined;
   } catch {
     return undefined;
@@ -153,4 +155,29 @@ export function guardNote(note, workspace, payload) {
 /** Join the context parts that are set; empty when none is. */
 export function joinParts(parts) {
   return parts.filter((part) => typeof part === "string" && part).join("\n\n");
+}
+
+/**
+ * Whether the workspace's KB was written by a newer Kibi, which this build
+ * would misread: the hooks then build nothing from it.
+ */
+export function kbRefused(workspace, payload) {
+  try {
+    return kbSchemaGate(workspace, "other", payload, process.env).refused;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The upgrade notice a refused workspace's session_start or pre_agent hook
+ * hands the agent: { refused, notice }, the notice undefined when none is due.
+ */
+export function kbSchemaNotice(event, workspace, payload) {
+  try {
+    const gate = kbSchemaGate(workspace, event, payload, process.env);
+    return { refused: gate.refused, notice: gate.notice ?? undefined };
+  } catch {
+    return { refused: false, notice: undefined };
+  }
 }

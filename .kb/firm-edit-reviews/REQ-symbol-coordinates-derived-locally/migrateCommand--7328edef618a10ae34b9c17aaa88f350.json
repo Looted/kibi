@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/commands/migrate.ts",
   "symbol": "migrateCommand",
   "verdict": "keeps",
-  "note": "Adds the schema 21 note after the existing steps; the schema 13 gitignore and index handling is unchanged.",
+  "note": "Only the text of the refusal of a schema newer than this Kibi changed; the gitignore, index and coordinate behaviour of the schema 13 step is untouched.",
   "statementHash": "sha256:201c86e5ee4e66d300d6ecf7402f47dd6a2cf6eda6a2e9b0c36ce755586f792c",
-  "codeHash": "sha256:0388615475fcfe549d0ac5ebe615130d14c200c841a81a14c71e83b5bf6e7646",
-  "startLine": 992,
-  "endLine": 1742,
-  "recordedAt": "2026-12-08T18:03:21.284Z"
+  "codeHash": "sha256:0a3f4df8d038d85c53a0156733148a6fdeea5131a452045305bb98ad010ba741",
+  "startLine": 1029,
+  "endLine": 1788,
+  "codeLines": 733,
+  "recordedAt": "2026-12-18T12:31:29.603Z"
 }

@@ -4,10 +4,11 @@
   "sourceFile": "packages/vibe/bin/hooks/kibi-prompt-context.mjs",
   "symbol": "Vibe pre_agent prompt-context hook",
   "verdict": "keeps",
-  "note": "The hook now only emits the rule note; it still resolves the workspace from the payload cwd and exits 0 with no output on any error or outside a Kibi workspace.",
+  "note": "Same workspace resolution and fail-open catch as before; the only new output is the upgrade notice for a KB from a newer Kibi, and a non-Kibi workspace stays silent.",
   "statementHash": "sha256:c339c739b735734199e6c6d88e7b8f066986a385ca514e53252568579c38b9ee",
-  "codeHash": "sha256:9c80895743569fcc0b3a39d8a199f042db86364ad07e974008840723fdbb0b9b",
+  "codeHash": "sha256:d0cc4017c1a3ab82f664de6aa7c6677b5c458eb59e70ffb244ba891973e1bef0",
   "startLine": 1,
-  "endLine": 25,
-  "recordedAt": "2026-12-03T21:41:07.803Z"
+  "endLine": 32,
+  "stripFrom": 32,
+  "recordedAt": "2026-12-18T12:31:29.603Z"
 }
