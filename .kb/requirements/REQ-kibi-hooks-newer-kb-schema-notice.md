@@ -12,8 +12,9 @@ semantic_text: In a workspace whose knowledge base uses a newer schema than it s
 rationale: 'The hook side of REQ-kibi-refuse-newer-kb-schema: a hook that kept building snippets from a knowledge base it cannot read would show the agent a partial picture, so each hook says to upgrade once and then stays out of the way.'
 origin:
   kind: agent
-  ref: Refines REQ-kibi-refuse-newer-kb-schema, which the maintainer approved on 2026-12-18; this narrower wording is not approved yet.
-  recorded_at: '2026-12-18T12:54:03.512Z'
+  approved_by: maintainer
+  ref: 'Refines REQ-kibi-refuse-newer-kb-schema, which the maintainer approved on 2026-12-18. Maintainer decision, 2026-12-18, approving this requirement as written: "Approve as written".'
+  recorded_at: '2026-12-18T15:28:47.797Z'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
 semantic_source_hash: 5b2a579431eac6a046a2cc63f33f9b1698dda6e8821bee86e06b04b7bdb35a55
@@ -40,4 +41,4 @@ The hook side of REQ-kibi-refuse-newer-kb-schema: a hook that kept building snip
 
 ## Source
 
-> Refines REQ-kibi-refuse-newer-kb-schema (approved by the maintainer on 2026-12-18); this wording has not been approved yet.
+> Refines REQ-kibi-refuse-newer-kb-schema, which the maintainer approved on 2026-12-18. Maintainer decision, 2026-12-18, approving this requirement as written: "Approve as written".
