@@ -835,6 +835,7 @@ describe("kibi signoff --approve", () => {
       } catch (error) {
         return error;
       }
+      return undefined;
     })();
     expect(missing).toMatchObject({ code: "INPUT_READ_FAILED" });
     expect((missing as Error).message).toContain(
@@ -851,6 +852,7 @@ describe("kibi signoff --approve", () => {
       } catch (error) {
         return error;
       }
+      return undefined;
     })();
     expect((stdin as Error).message).toContain(
       "Unable to read the approvals from standard input: EAGAIN. Pipe the JSON in",
