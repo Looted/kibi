@@ -23,6 +23,10 @@ const MAX_HEADER_BYTES = 12 * 1024;
 const MAX_DIRECT_FAN_IN = 6;
 /** Skip domain-module surfacing when more distinct consumer directories than this import from the target directory. */
 const MAX_MODULE_FAN_IN = 4;
+/** A term is common when it is in more than 1/COMMON_TERM_DENOMINATOR of the candidate requirements... */
+const COMMON_TERM_DENOMINATOR = 3;
+/** ...and only once there are at least this many candidates to judge by. */
+const MIN_CANDIDATES_FOR_COMMON = 6;
 
 const TEST_FILE = /(?:^|\/)(?:__tests__|tests?|e2e)\/|\.(?:test|spec)\.[^.]+$/i;
 const GENERIC_DIR = new Set([
@@ -288,7 +292,10 @@ type ScoredHit = DownstreamCandidate & {
  * fan-in caps).
  *
  * Only requirements sharing at least one meaningful word with the code in
- * view are kept (all are kept when the code in view yields no words). Hits
+ * view are kept (all are kept when the code in view yields no words). Words
+ * found in more than a third of the candidate requirements (with at least six
+ * candidates) are common to the module and do not count; if every word of the
+ * view is common, all shared words count. Hits
  * are ranked by how many meaningful words the requirement's title and
  * statement share with the code in view (`inView`, `contextTerms`), then
  * direct before module, then consumers that reference a symbol in view, then
@@ -315,40 +322,75 @@ export function downstreamFirmRequirements(
     [...inView, ...(input.contextTerms ?? [])].join(" "),
   );
   const viewNames = referencedNames(inView);
-  // A requirement sharing no term with the code in view is noise. With no
-  // terms at all there is nothing to compare against, so nothing is dropped.
-  const floor = viewTerms.size === 0 ? 0 : 1;
-  const scores = new Map<string, number>();
-  const scoreOf = (id: string): number => {
-    let score = scores.get(id);
-    if (score === undefined) {
+  const termsCache = new Map<string, ReadonlySet<string>>();
+  const termsOf = (id: string): ReadonlySet<string> => {
+    let terms = termsCache.get(id);
+    if (terms === undefined) {
       const summary = input.summarize(id);
-      score =
-        viewTerms.size === 0
-          ? 0
-          : sharedTerms(
-              meaningfulTerms(
-                `${summary.title ?? ""} ${summary.statement ?? ""}`,
-              ),
-              viewTerms,
-            );
-      scores.set(id, score);
+      terms = meaningfulTerms(
+        `${summary.title ?? ""} ${summary.statement ?? ""}`,
+      );
+      termsCache.set(id, terms);
     }
-    return score;
+    return terms;
   };
 
-  // Cheap, in-memory pass: files with a current firm requirement, the most
-  // relevant first, so the read budget below reaches them in a large index.
-  const candidates: Array<{
+  // Cheap, in-memory pass: files with a current firm requirement.
+  const gathered: Array<{
     candidatePath: string;
     firm: Array<{ id: string; symbol: string }>;
-    best: number;
   }> = [];
+  const documentFrequency = new Map<string, number>();
+  const candidateIds = new Set<string>();
   for (const [rawPath, symbols] of Object.entries(input.files)) {
     const candidatePath = toPosix(rawPath);
     if (candidatePath === targetPath || TEST_FILE.test(candidatePath)) continue;
     const firm = currentFirmRequirements(symbols, input.summarize, ownIds);
     if (firm.length === 0) continue;
+    gathered.push({ candidatePath, firm });
+    for (const { id } of firm) {
+      if (candidateIds.has(id)) continue;
+      candidateIds.add(id);
+      for (const term of termsOf(id))
+        documentFrequency.set(term, (documentFrequency.get(term) ?? 0) + 1);
+    }
+  }
+
+  // A word found in more than a third of the candidate requirements (once
+  // there are at least MIN_CANDIDATES_FOR_COMMON of them) describes the whole
+  // module, not the code in view, so it neither passes the floor nor adds to
+  // the score. When every word of the view is that common, the floor would
+  // drop everything, so all shared words count as before.
+  const isCommon = (term: string): boolean =>
+    candidateIds.size >= MIN_CANDIDATES_FOR_COMMON &&
+    (documentFrequency.get(term) ?? 0) * COMMON_TERM_DENOMINATOR >
+      candidateIds.size;
+  const rareViewTerms = new Set<string>();
+  for (const term of viewTerms) if (!isCommon(term)) rareViewTerms.add(term);
+  const countedTerms = rareViewTerms.size === 0 ? viewTerms : rareViewTerms;
+
+  // A requirement sharing no counted term with the code in view is noise.
+  // With no terms at all there is nothing to compare against, so nothing is
+  // dropped.
+  const floor = viewTerms.size === 0 ? 0 : 1;
+  const scores = new Map<string, number>();
+  const scoreOf = (id: string): number => {
+    let score = scores.get(id);
+    if (score === undefined) {
+      score = sharedTerms(termsOf(id), countedTerms);
+      scores.set(id, score);
+    }
+    return score;
+  };
+
+  // Files most relevant first, so the read budget below reaches them in a
+  // large index.
+  const candidates: Array<{
+    candidatePath: string;
+    firm: Array<{ id: string; symbol: string }>;
+    best: number;
+  }> = [];
+  for (const { candidatePath, firm } of gathered) {
     const best = Math.max(...firm.map((item) => scoreOf(item.id)));
     if (best < floor) continue;
     candidates.push({ candidatePath, firm, best });

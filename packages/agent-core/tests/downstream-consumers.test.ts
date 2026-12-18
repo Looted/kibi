@@ -742,3 +742,134 @@ describe("downstream relevance floor", () => {
     expect(note?.ids).toEqual(["REQ-share"]);
   });
 });
+
+describe("downstream relevance by rarity", () => {
+  const target = "src/modules/documents/documents.repository.ts";
+  const view = {
+    inView: ["softDeleteDocument", "getTrashedDocuments", "deletedAt"],
+    contextTerms: ["documents.repository.ts"],
+  };
+  const rules: Record<string, Partial<EntitySummary>> = {
+    "REQ-search": {
+      title: "A plain search term matches document names",
+      statement: "Searching documents by a plain term matches their names.",
+    },
+    "REQ-tags": {
+      title: "Has-tags filter requires every tag",
+      statement: "A document passes the has-tags filter only with each tag.",
+    },
+    "REQ-sort": {
+      title: "Document sort falls back to import date",
+      statement: "Documents with equal sort keys are ordered by import date.",
+    },
+    "REQ-content": {
+      title: "Extracted document content is searchable",
+      statement: "The text extracted from a document is indexed for search.",
+    },
+    "REQ-share": {
+      title: "Share link of a trashed document stops working",
+      statement: "A deleted document's share link returns gone.",
+    },
+  };
+
+  /** One importer per rule, plus `extra` unrelated files that never import. */
+  function setup(ids: string[], extra: string[] = []) {
+    const root = makeTempDir();
+    writeFile(root, target, "export function listDocuments() {}\n");
+    const files: Record<string, IndexedSymbol[]> = {};
+    for (const id of ids) {
+      const rel = `src/modules/${id}/${id}.usecases.ts`;
+      writeFile(
+        root,
+        rel,
+        `import { listDocuments } from "../documents/documents.repository.js";\n`,
+      );
+      files[rel] = [sym(`${id}Use`, [id])];
+    }
+    for (const id of extra) {
+      files[`src/other/${id}.ts`] = [sym(`${id}Use`, [id])];
+    }
+    return { root, files };
+  }
+  const run = (
+    ids: string[],
+    overrides: Record<string, Partial<EntitySummary>>,
+    input: Partial<Parameters<typeof downstreamFirmRequirements>[0]> = view,
+    extra: string[] = [],
+  ) => {
+    const { root, files } = setup(ids, extra);
+    return downstreamFirmRequirements({
+      workspaceRoot: root,
+      relativePath: target,
+      files,
+      summarize: makeSummarizer(overrides),
+      maxResults: 5,
+      ...input,
+    }).map((hit) => hit.id);
+  };
+
+  test("a word most rules share neither passes the floor nor outranks the rule that matters", () => {
+    const ids = [
+      "REQ-search",
+      "REQ-tags",
+      "REQ-sort",
+      "REQ-content",
+      "REQ-share",
+    ];
+    const filler: Record<string, Partial<EntitySummary>> = {
+      "REQ-a": { title: "Document upload size limit" },
+      "REQ-b": { title: "Document names are unique" },
+    };
+    expect(run(ids, { ...rules, ...filler }, view, ["REQ-a", "REQ-b"])).toEqual(
+      ["REQ-share"],
+    );
+  });
+
+  test("with fewer than six candidates no word is common", () => {
+    const ids = [
+      "REQ-search",
+      "REQ-tags",
+      "REQ-sort",
+      "REQ-content",
+      "REQ-share",
+    ];
+    expect(run(ids, rules)).toEqual([
+      "REQ-share",
+      "REQ-content",
+      "REQ-search",
+      "REQ-sort",
+      "REQ-tags",
+    ]);
+  });
+
+  test("when every word of the view is common all shared words still count", () => {
+    const ids = [
+      "REQ-search",
+      "REQ-tags",
+      "REQ-sort",
+      "REQ-content",
+      "REQ-share",
+    ];
+    const summaries: Record<string, Partial<EntitySummary>> = {};
+    for (const id of [...ids, "REQ-a"])
+      summaries[id] = { title: `Document rule ${id.slice(4)}` };
+    expect(run(ids, summaries, { inView: ["documents"] }, ["REQ-a"])).toEqual([
+      "REQ-content",
+      "REQ-search",
+      "REQ-share",
+      "REQ-sort",
+      "REQ-tags",
+    ]);
+  });
+
+  test("with no terms in view nothing is filtered", () => {
+    const ids = [
+      "REQ-search",
+      "REQ-tags",
+      "REQ-sort",
+      "REQ-content",
+      "REQ-share",
+    ];
+    expect(run(ids, rules, {}, ["REQ-a", "REQ-b"])).toHaveLength(5);
+  });
+});
