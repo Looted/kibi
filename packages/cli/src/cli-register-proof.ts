@@ -202,6 +202,60 @@ export function registerProofCommand(program: Command): void {
       ),
     );
   proof
+    .command("replay-base")
+    .description(
+      "Report only: run the base revision's version of each test that verifies a firm requirement, and was edited together with the code its receipts cover, against the head code",
+    )
+    .option("--base <ref>", "The revision the change starts from")
+    .option("--head <ref>", "The revision the change ends at (default HEAD)")
+    .option(
+      "--staged",
+      "Judge the staged change instead: base is HEAD, head is the index content",
+      false,
+    )
+    .option(
+      "--dry-run",
+      "List the tests that would be replayed without running them",
+      false,
+    )
+    .option(
+      "--test <id...>",
+      "Replay only these tests (default: every test the range changes together with its covered code)",
+    )
+    .option(
+      "--timeout <minutes>",
+      "Longest a replayed test may run before it is reported not runnable (default 30)",
+    )
+    .option("--json", "Emit structured JSON", false)
+    .action(
+      withExitCode(
+        async (options: {
+          base?: string;
+          head?: string;
+          staged?: boolean;
+          dryRun?: boolean;
+          timeout?: string;
+          test?: string[];
+          json?: boolean;
+        }) => {
+          const { proofReplayBaseCommand, parseReplayTimeout } = await import(
+            "./commands/proof-replay-base.js"
+          );
+          return await proofReplayBaseCommand({
+            ...(options.base === undefined ? {} : { base: options.base }),
+            ...(options.head === undefined ? {} : { head: options.head }),
+            staged: options.staged === true,
+            dryRun: options.dryRun === true,
+            ...(options.test === undefined ? {} : { tests: options.test }),
+            ...(options.timeout === undefined
+              ? {}
+              : { timeoutMinutes: parseReplayTimeout(options.timeout) }),
+            json: options.json === true,
+          });
+        },
+      ),
+    );
+  proof
     .command("prune")
     .description(
       "Shrink each test's proof_receipts history to its newest entries (re-proving the same snapshot appends duplicates; prune removes the superseded ones)",

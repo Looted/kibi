@@ -482,6 +482,55 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c78bfe369ff8
+  - type: specified_by
+    from: REQ-kibi-proof-replay-base-report
+    to: SCEN-kibi-proof-replay-base-report
+    created_at: 2026-12-17T10:06:14.459Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d351f7eb6dce
+  - type: specified_by
+    from: REQ-kibi-proof-replay-base-report
+    to: SCEN-NEG-kibi-proof-replay-base-weakened-test
+    created_at: 2026-12-17T10:06:14.489Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1522a8551aa1
+  - type: requires_predicate
+    from: REQ-kibi-proof-replay-base-report
+    to: FACT-PRED-kibi-proof-replay-base-exit-zero
+    created_at: 2026-12-17T11:18:00.597Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-693f28264d7e
+  - type: requires_predicate
+    from: REQ-kibi-proof-replay-base-report
+    to: FACT-PRED-kibi-proof-replay-base-report-only
+    created_at: 2026-12-17T11:18:00.632Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ffa1aaa7d0ba
+  - type: requires_property
+    from: REQ-kibi-proof-replay-base-report
+    to: FACT-kibi-proof-replay-base-test-outcome-classes
+    created_at: 2026-12-17T11:22:34.216Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9f548c784435
+  - type: requires_property
+    from: REQ-kibi-proof-replay-base-report
+    to: FACT-kibi-proof-replay-base-reported-test-selection
+    created_at: 2026-12-17T11:22:34.245Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-48a493c2794e
+  - type: constrains
+    from: REQ-kibi-proof-replay-base-report
+    to: FACT-kibi-proof-replay-base-subject
+    created_at: 2026-12-17T11:22:34.268Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c6842de13ad8
   - type: implements
     from: SYM-opencode-v2-missing-v2-domains
     to: REQ-opencode-kibi-plugin-v1
