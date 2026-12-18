@@ -182,13 +182,20 @@ export function dryRun(
     args: ["clone", "--no-hardlinks", "--quiet", options.source, clone],
     cwd: options.work,
   });
-  if (options.ref !== undefined) {
-    must("checkout", {
-      command: "git",
-      args: ["checkout", "--quiet", "--detach", options.ref],
-      cwd: clone,
-    });
-  }
+  // A release runs on a branch, and `release:refresh` syncs the branch KB, which
+  // refuses a detached HEAD. CI checks out a detached merge commit, so the clone
+  // always gets a local branch at the ref (or at the clone's HEAD).
+  must("checkout", {
+    command: "git",
+    args: [
+      "checkout",
+      "--quiet",
+      "-B",
+      "release-dry-run",
+      options.ref ?? "HEAD",
+    ],
+    cwd: clone,
+  });
   const stale = staleOutputs(clone, exists, list);
   if (stale.length > 0) {
     throw new Error(`the clone is not clean: ${stale.join(", ")}`);

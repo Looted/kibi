@@ -217,7 +217,7 @@ describe("dryRun", () => {
       commands.map((command) => `${command.command} ${command.args.join(" ")}`),
     ).toEqual([
       "git clone --no-hardlinks --quiet /src /w/clone",
-      "git checkout --quiet --detach abc123",
+      "git checkout --quiet -B release-dry-run abc123",
       "bun install --frozen-lockfile",
       "bun run version-packages",
       "bun run release:refresh",
@@ -228,11 +228,13 @@ describe("dryRun", () => {
     expect(installs.map((install) => install.manager)).toEqual(["npm", "bun"]);
   });
 
-  test("without a ref the clone's HEAD is used, and with no changesets nothing is versioned", () => {
+  test("without a ref the clone's HEAD is used on a local branch, and with no changesets nothing is versioned", () => {
     const { commands } = run({}, null);
-    expect(commands.some((command) => command.args[0] === "checkout")).toBe(
-      false,
-    );
+    expect(
+      commands
+        .filter((command) => command.args[0] === "checkout")
+        .map((command) => command.args.join(" ")),
+    ).toEqual(["checkout --quiet -B release-dry-run HEAD"]);
     expect(
       commands.some((command) => command.args.includes("version-packages")),
     ).toBe(false);
