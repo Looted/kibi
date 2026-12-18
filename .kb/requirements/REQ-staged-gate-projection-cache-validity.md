@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-18T16:54:34.283Z'
+  ref: 'Maintainer decision, 2026-12-18, approving the staged gate projection cache requirements: "Approved"'
+  approved_by: maintainer
+  recorded_at: '2026-12-18T17:09:43.210Z'
 tags:
   - check
   - staged
