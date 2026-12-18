@@ -84,7 +84,7 @@ test("a staged cell finds the Kibi CLI and runs the changed check without kibi o
     const previousPath = process.env.PATH;
     process.env.PATH = "/usr/bin:/bin";
     try {
-      const run = await runChangedGate(isolation.target, ["src/a.ts"], {
+      const run = await runChangedGate(isolation.target, ["src/a.ts"], undefined, {
         moduleUrl: pathToFileURL(bundle).href,
         resolve: requireFromBundle.resolve,
         nodePath: launch.command,

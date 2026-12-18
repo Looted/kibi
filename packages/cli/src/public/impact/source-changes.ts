@@ -7,6 +7,7 @@ import {
   getStagedFiles,
   parseHunksFromDiff,
 } from "../../traceability/git-staged.js";
+import { workspaceRelativePath } from "../../workspace-path.js";
 import { hasMeaningfulSourceDiff } from "./diff-meaning.js";
 import type { ChangedFileImpactOptions, SourceChange } from "./types.js";
 
@@ -18,10 +19,12 @@ export function normalizeSourceFile(
   workspaceRoot: string,
   sourceFile: string,
 ): string {
-  const relativePath = path.isAbsolute(sourceFile)
-    ? path.relative(workspaceRoot, sourceFile)
-    : sourceFile;
-  return relativePath.split(path.sep).join("/");
+  // A path outside the workspace keeps its `..` form for the callers that
+  // judge it.
+  return (
+    workspaceRelativePath(workspaceRoot, sourceFile) ??
+    path.relative(workspaceRoot, sourceFile).split(path.sep).join("/")
+  );
 }
 
 export function uniqueSorted(values: Iterable<string>): string[] {

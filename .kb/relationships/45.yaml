@@ -447,3 +447,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3eadb70c9648
+  - type: assumes
+    from: SCEN-NEG-kb-query-refuse-sourcefile-absolute-path
+    to: FACT-kibi-query-outside-source-file-answered-gt
+    created_at: 2026-12-18T13:17:15.317Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-68aa0fe3ee1b
