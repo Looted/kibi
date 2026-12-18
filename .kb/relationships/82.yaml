@@ -419,3 +419,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6390cbad9528
+  - type: assumes
+    from: SCEN-differential-runner-baseline
+    to: FACT-differential-runner-release-baseline-property
+    created_at: 2026-12-18T15:29:46.779Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f0518bd2e79c
+  - type: assumes
+    from: SCEN-differential-runner-baseline
+    to: FACT-differential-runner-malformed-corpus-property
+    created_at: 2026-12-18T15:29:46.833Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0fd47589f83d

@@ -524,3 +524,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-866e1ce865cb
+  - type: executable_for
+    from: SYM-awkward-awkward-workspace-stem-differing-from-id
+    to: TEST-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:02:55.234Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-75eb4e07ddaa

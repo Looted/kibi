@@ -566,3 +566,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-463e9dcefc0e
+  - type: executable_for
+    from: SYM-awkward-awkward-workspace-add-untracked
+    to: TEST-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:03:35.917Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a01629765211

@@ -503,3 +503,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-20a187c93733
+  - type: assumes
+    from: SCEN-NEG-differential-runner-baseline-VIOLATED
+    to: FACT-NEG-differential-runner-baseline-VIOLATED
+    created_at: 2026-12-18T15:29:49.277Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1e5d47f227fd

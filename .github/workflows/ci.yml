@@ -884,6 +884,67 @@ jobs:
         working-directory: packages/cli
         run: bun test --timeout 120000 tests/consumer tests/convergence tests/env
 
+  # Runs the hunt corpus (test/hunt-corpus) with the last published
+  # @getkibi packages and with this checkout, and fails when their output
+  # differs for a scenario no pending changeset declares with
+  # `<!-- differential: scenario-id -->`, or when this checkout does not show
+  # the fixed behaviour a scenario asserts. It needs the published release, so
+  # it runs here only. The npm install of the release is cached by release.
+  ci-differential:
+    needs: [reuse, swipl-bundle]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    if: ${{ always() && (needs.reuse.result == 'skipped' || needs.reuse.outputs.execute != 'false') && !inputs.skip_tests && needs.swipl-bundle.result == 'success' }}
+    env:
+      KIBI_DIFFERENTIAL_CACHE: ${{ github.workspace }}/.kibi-differential-cache
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: '1.4.4'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+
+      - name: Install JS deps
+        run: bun install --frozen-lockfile
+
+      - name: Use the pipeline-built SWI-Prolog
+        uses: ./.github/actions/use-bundled-swipl
+
+      # The last published release is read from release.json on master, so
+      # the cache key names the exact package versions the baseline installs.
+      - name: Resolve the last published release
+        id: baseline
+        run: echo "key=$(bun scripts/differential/run.ts --cache-key)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the installed release
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.KIBI_DIFFERENTIAL_CACHE }}
+          key: ${{ steps.baseline.outputs.key }}
+
+      - name: Build all packages
+        run: bun run build
+
+      - name: Run the hunt corpus against the last release
+        run: bun scripts/differential/run.ts --out "$RUNNER_TEMP/differential"
+
+      - name: Upload the transcripts
+        if: ${{ failure() && github.actor != 'nektos/act' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: differential-transcripts
+          path: ${{ runner.temp }}/differential
+          retention-days: 7
+
   # The one CI check a ruleset requires. It needs every other job, runs even
   # when one fails or is skipped, and passes only when all of them succeeded.
   # The one exception is a recorded reuse: the reuse job proved this checkout's
@@ -892,7 +953,7 @@ jobs:
   ci-required:
     name: ci-required
     if: ${{ always() && github.actor != 'nektos/act' }}
-    needs: [reuse, ci-typecheck-build, swipl-bundle, ci-unit-coverage, ci-unit-coverage-merge, ci-integration, ci-package-contract, packed-e2e-cli-regression, packed-e2e-mcp-regression, packed-e2e-tarball-verify, packed-e2e-branch-workflow, packed-e2e-windows-system-swipl, prolog-unit-coverage, lean-intervals-proof, ci-subprocess-suites]
+    needs: [reuse, ci-typecheck-build, swipl-bundle, ci-unit-coverage, ci-unit-coverage-merge, ci-integration, ci-package-contract, packed-e2e-cli-regression, packed-e2e-mcp-regression, packed-e2e-tarball-verify, packed-e2e-branch-workflow, packed-e2e-windows-system-swipl, prolog-unit-coverage, lean-intervals-proof, ci-subprocess-suites, ci-differential]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:

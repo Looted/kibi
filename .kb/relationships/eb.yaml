@@ -503,3 +503,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c7cbdf051565
+  - type: implements
+    from: SYM-differential-baseline-parse-release-manifest
+    to: REQ-differential-runner-compare-checkout-packages-last
+    created_at: 2026-12-18T15:22:40.633Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d0e0aec43674
+  - type: covered_by
+    from: SYM-differential-baseline-parse-release-manifest
+    to: TEST-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:25:39.047Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cde5f274a62d
