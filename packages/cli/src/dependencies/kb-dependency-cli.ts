@@ -16,7 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
+import { KB_SCHEMA_NEWER_CODE } from "@getkibi/agent-core/kb-schema";
 import { InputError } from "../cli-errors.js";
+import { kbSchemaRefusalFor } from "../kb-schema-guard.js";
 import { KbDependencyError } from "./kb-dependencies.js";
 import {
   KB_DEPENDENCY_ARGUMENT,
@@ -70,6 +72,11 @@ export function scopeJsonInputToKbDependency(
 function enterKbDependencyOrThrow(name: string): void {
   try {
     enterKbDependency(name);
+    // The dependency's own KB may come from a newer Kibi than this one.
+    const refusal = kbSchemaRefusalFor(process.cwd());
+    if (refusal !== null) {
+      throw new InputError(KB_SCHEMA_NEWER_CODE, refusal.message);
+    }
   } catch (error) {
     if (error instanceof KbDependencyError) {
       throw new InputError(error.code, error.message);

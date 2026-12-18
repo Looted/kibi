@@ -53,6 +53,7 @@ import {
 
 export { CONFIRM_FIRM_EDITS_ENV };
 import { skillLoadTrace } from "@getkibi/agent-core/hook-usage-log";
+import { kbSchemaHookGate } from "@getkibi/agent-core/kb-schema";
 import { resolveKibiWorkspace } from "@getkibi/agent-core/workspace-optin";
 import {
   type KbUsage,
@@ -1171,6 +1172,22 @@ export async function runHook(
   if (!resolved.optedIn) return {};
 
   const dataDir = workspaceDataDir(pluginData, resolved.root);
+  // A KB a newer Kibi wrote may hold records this build would misread: say to
+  // upgrade at the start of the session, and build nothing from it.
+  const gate = kbSchemaHookGate(
+    resolved.root,
+    input.event === "SessionStart"
+      ? "session-start"
+      : input.event === "UserPromptSubmit"
+        ? "prompt"
+        : "other",
+    sessionDir(dataDir, input.sessionId),
+  );
+  if (gate.refused) {
+    return gate.notice === null
+      ? {}
+      : context(input.event as ContextEvent, gate.notice);
+  }
   let index: KnowledgeIndex | undefined;
   const workspace: Workspace = {
     root: resolved.root,

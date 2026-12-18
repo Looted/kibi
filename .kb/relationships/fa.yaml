@@ -419,3 +419,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-81abe980b324
+  - type: implements
+    from: SYM-kb-schema-newer-cli-exempt-operation
+    to: REQ-kibi-refuse-newer-kb-schema
+    created_at: 2026-12-18T12:39:44.843Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fde2e47b664a
+  - type: covered_by
+    from: SYM-kb-schema-newer-cli-exempt-operation
+    to: TEST-e2e-kb-schema-newer-refused
+    created_at: 2026-12-18T12:39:44.862Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-77c9eb2817fb

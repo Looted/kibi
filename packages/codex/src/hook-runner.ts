@@ -53,6 +53,7 @@ import {
   isKibiMcpToolName,
   stampKibiWorkspace,
 } from "@getkibi/agent-core/kb-mcp-tools";
+import { kbSchemaHookGate } from "@getkibi/agent-core/kb-schema";
 import {
   type IndexedSymbol,
   loadKnowledgeIndex,
@@ -615,6 +616,23 @@ export async function runHook(
   const workspace = resolveKibiWorkspace(input.cwd ?? process.cwd());
   if (!workspace.optedIn) {
     return defaultResult();
+  }
+  // A KB a newer Kibi wrote may hold records this build would misread: say to
+  // upgrade when the session opens, and build nothing from it. The state is
+  // per workspace, not per session, so only the start event speaks.
+  const gate = kbSchemaHookGate(
+    workspace.root,
+    input.event === "SessionStart" ? "session-start" : "other",
+  );
+  if (gate.refused) {
+    if (gate.notice === null) return defaultResult();
+    return {
+      continue: true,
+      hookSpecificOutput: {
+        hookEventName: "SessionStart",
+        additionalContext: gate.notice,
+      },
+    };
   }
   const stateDir = resolveWorkspaceStateDir(
     resolvePluginDataDir(environment.pluginData, env),

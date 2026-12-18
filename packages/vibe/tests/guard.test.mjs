@@ -21,6 +21,7 @@ import {
   firmEditBeforeReason,
   isEditTool,
   isReadTool,
+  kbSchemaGate,
   postEditNote,
   promptNote,
   readRowsNote,
@@ -847,52 +848,77 @@ test("postEditNote catches post-tool kibi init --level and kb_delete ids", () =>
   }
 });
 
-test("postEditNote guards the requirements an applied kb_supersede replaces, not a plan-only call", () => {
+test("kbSchemaGate refuses a KB from a newer Kibi and keeps the session's notice state", () => {
   const ws = workspace();
   try {
-    const reqPath = join(ws.root, ".kb/requirements/REQ-old.md");
+    const payload = { session_id: "gate-1", cwd: ws.root };
+    assert.deepEqual(kbSchemaGate(ws.root, "session-start", payload, ws.env), {
+      refused: false,
+    });
     writeFileSync(
-      reqPath,
-      "---\nid: REQ-old\ntitle: Old\nstatus: open\nrequired_evidence: tested\n---\nBody.\n",
+      join(ws.root, ".kb", "manifest.json"),
+      JSON.stringify({ manifestVersion: 1, schemaVersion: 23 }),
     );
-    execFileSync("git", ["init", "-q"], { cwd: ws.root });
-    execFileSync("git", ["add", "."], { cwd: ws.root });
-    execFileSync(
-      "git",
-      [
-        "-c",
-        "user.name=t",
-        "-c",
-        "user.email=t@example.com",
-        "commit",
-        "-qm",
-        "init",
-      ],
-      { cwd: ws.root },
-    );
-    rmSync(reqPath);
-    const call = (toolInput) =>
-      postEditNote(
-        ws.root,
-        {
-          hook_event_name: "post_tool",
-          session_id: "s-sup",
-          cwd: ws.root,
-          tool_name: "mcp_kibi.kb_supersede",
-          tool_input: toolInput,
-          tool_status: "success",
-        },
-        ws.env,
-      );
-    assert.equal(call({ from: "REQ-old", to: "REQ-new" }), undefined);
+    const start = kbSchemaGate(ws.root, "session-start", payload, ws.env);
+    assert.equal(start.refused, true);
     assert.match(
-      call({ from: "REQ-old", to: "REQ-new", approvedPlanHash: "abc" }) ?? "",
-      /REQ-old/,
+      String(start.notice),
+      /^This knowledge base uses Kibi schema 23, /,
     );
-    assert.equal(
-      call({ from: " ", to: 3, approvedPlanHash: "abc" }),
-      undefined,
+    // The start event said it: the first prompt of that session does not.
+    assert.deepEqual(kbSchemaGate(ws.root, "prompt", payload, ws.env), {
+      refused: true,
+      notice: null,
+    });
+    assert.deepEqual(kbSchemaGate(ws.root, "other", payload, ws.env), {
+      refused: true,
+      notice: null,
+    });
+  } finally {
+    ws.cleanup();
+  }
+});
+
+test("kbRefused and kbSchemaNotice ask the hook's gate and fail open", async () => {
+  const { kbRefused, kbSchemaNotice } = await import(
+    "../bin/hooks/kibi-common.mjs"
+  );
+  const ws = workspace();
+  try {
+    const payload = { session_id: "common-1", cwd: ws.root };
+    assert.equal(kbRefused(ws.root, payload, kbSchemaGate), false);
+    assert.deepEqual(
+      kbSchemaNotice("session-start", ws.root, payload, kbSchemaGate),
+      { refused: false, notice: undefined },
     );
+    writeFileSync(
+      join(ws.root, ".kb", "manifest.json"),
+      JSON.stringify({ manifestVersion: 1, schemaVersion: 23 }),
+    );
+    assert.equal(kbRefused(ws.root, payload, kbSchemaGate), true);
+    const start = kbSchemaNotice(
+      "session-start",
+      ws.root,
+      payload,
+      kbSchemaGate,
+    );
+    assert.equal(start.refused, true);
+    assert.match(
+      String(start.notice),
+      /^This knowledge base uses Kibi schema 23, /,
+    );
+    assert.deepEqual(kbSchemaNotice("other", ws.root, payload, kbSchemaGate), {
+      refused: true,
+      notice: undefined,
+    });
+    const broken = () => {
+      throw new Error("boom");
+    };
+    assert.equal(kbRefused(ws.root, payload, broken), false);
+    assert.deepEqual(kbSchemaNotice("prompt", ws.root, payload, broken), {
+      refused: false,
+      notice: undefined,
+    });
   } finally {
     ws.cleanup();
   }

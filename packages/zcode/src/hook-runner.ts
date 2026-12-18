@@ -80,6 +80,7 @@ import {
   parseStdinJson,
   readStdin,
 } from "@getkibi/agent-core/hook-input";
+import { kbSchemaHookGate } from "@getkibi/agent-core/kb-schema";
 import { resolveKibiWorkspace } from "@getkibi/agent-core/workspace-optin";
 import {
   addDirtyPaths,
@@ -598,6 +599,24 @@ export async function runHook(
     workspace.root,
     input.sessionId,
   );
+
+  // A KB a newer Kibi wrote may hold records this build would misread: say to
+  // upgrade at the start of the session (or the first prompt, once), and
+  // build nothing from it.
+  const gate = kbSchemaHookGate(
+    workspace.root,
+    input.event === "SessionStart"
+      ? "session-start"
+      : input.event === "UserPromptSubmit"
+        ? "prompt"
+        : "other",
+    stateDir,
+  );
+  if (gate.refused) {
+    return gate.notice === null
+      ? defaultResult()
+      : contextResult(input.event as ZcodeHookEvent, gate.notice);
+  }
 
   const session: DecisionSession = { stateDir, sessionId: input.sessionId };
   const trace: HookTrace = {};

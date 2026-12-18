@@ -4,11 +4,11 @@
   "sourceFile": "packages/zcode/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "The hooks still invoke the tracked hook-runner bundle, which was rebuilt and passes the bundle check.",
+  "note": "The hook entry still runs the repository-tracked bin/hook-runner.mjs; the bundle was rebuilt with the new refusal and is committed with it.",
   "statementHash": "sha256:31f1666c85438febbff1b19c790d778d29c56bac8b5c71b81ae80714a9b93913",
-  "codeHash": "sha256:e38d24a454474c00b4c3cead5c57e228b0d93957487084b6259007cd4f039894",
+  "codeHash": "sha256:9f956e816843aec45d19514fa60cb1e44eb1b5f317c412e8491f88500532a1cb",
   "startLine": 1,
-  "endLine": 926,
-  "stripFrom": 926,
-  "recordedAt": "2026-12-17T16:22:09.609Z"
+  "endLine": 944,
+  "stripFrom": 944,
+  "recordedAt": "2026-12-18T12:31:29.603Z"
 }

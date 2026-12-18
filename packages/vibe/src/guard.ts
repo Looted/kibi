@@ -46,6 +46,11 @@ import {
   kbCallEffect,
 } from "@getkibi/agent-core/kb-mcp-tools";
 import {
+  type KbSchemaHookEvent,
+  type KbSchemaHookGate,
+  kbSchemaHookGate,
+} from "@getkibi/agent-core/kb-schema";
+import {
   type EntitySummary,
   loadKnowledgeIndex,
 } from "@getkibi/agent-core/knowledge-index";
@@ -156,6 +161,26 @@ function session(
     stateDir: sessionStateDir(workspaceRoot, input.sessionId, env),
     sessionId: input.sessionId,
   };
+}
+
+/**
+ * Whether the workspace's KB was written by a newer Kibi, and the upgrade
+ * notice due now. A refused workspace builds nothing from the KB: the hooks
+ * stay silent, except that session_start (and the first pre_agent, once, when
+ * session_start did not) hands the agent the notice.
+ */
+export function kbSchemaGate(
+  workspaceRoot: string,
+  event: KbSchemaHookEvent,
+  payload: unknown,
+  env: NodeJS.ProcessEnv = process.env,
+): KbSchemaHookGate {
+  const input = parseHookInput(payload);
+  return kbSchemaHookGate(
+    workspaceRoot,
+    event,
+    sessionStateDir(workspaceRoot, input.sessionId, env),
+  );
 }
 
 /** session_start: start the session's markers; name missing git hooks. */

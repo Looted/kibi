@@ -59666,6 +59666,242 @@ symbols:
         target: TEST-kibi-read-back-typed-string-literal
       - type: implements
         target: REQ-kibi-read-back-typed-string-literal
+  - id: SYM-kb-schema-supported-kb-schema-version
+    title: SUPPORTED_KB_SCHEMA_VERSION
+    status: active
+    sourceFile: packages/agent-core/src/kb-schema.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T12:31:56.891Z
+  - id: SYM-kb-schema-supported-kb-manifest-version
+    title: SUPPORTED_KB_MANIFEST_VERSION
+    status: active
+    sourceFile: packages/agent-core/src/kb-schema.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T12:31:59.274Z
+  - id: SYM-kb-schema-kb-schema-newer-code
+    title: KB_SCHEMA_NEWER_CODE
+    status: active
+    sourceFile: packages/agent-core/src/kb-schema.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T12:32:01.660Z
+  - id: SYM-kb-schema-newer-kb-schema-refusal
+    title: NewerKbSchemaRefusal
+    status: active
+    sourceFile: packages/agent-core/src/kb-schema.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T12:32:04.226Z
+  - id: SYM-kb-schema-kb-schema-hook-event
+    title: KbSchemaHookEvent
+    status: active
+    sourceFile: packages/agent-core/src/kb-schema.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T12:32:06.604Z
+  - id: SYM-kb-schema-kb-schema-hook-gate
+    title: KbSchemaHookGate
+    status: active
+    sourceFile: packages/agent-core/src/kb-schema.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T12:32:08.965Z
+  - id: SYM-kb-schema-guard-kb-schema-exempt-commands
+    title: KB_SCHEMA_EXEMPT_COMMANDS
+    status: active
+    sourceFile: packages/cli/src/kb-schema-guard.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T12:32:11.454Z
+  - id: SYM-e2e-test-kb-schema-newer-refused
+    title: kb-schema-newer-refused.test
+    status: active
+    sourceFile: documentation/tests/e2e/packed/kb-schema-newer-refused.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T12:38:52.434Z
+    relationships:
+      - type: executable_for
+        target: TEST-e2e-kb-schema-newer-refused
+  - id: SYM-kb-schema-newer-agent-core-message
+    title: newerKbSchemaMessage
+    status: active
+    sourceFile: packages/agent-core/src/kb-schema.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T12:39:36.017Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-kb-schema-newer-refused
+      - type: implements
+        target: REQ-kibi-refuse-newer-kb-schema
+  - id: SYM-kb-schema-newer-agent-core-refusal
+    title: newerKbSchemaRefusal
+    status: active
+    sourceFile: packages/agent-core/src/kb-schema.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T12:39:38.704Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-kb-schema-newer-refused
+      - type: implements
+        target: REQ-kibi-refuse-newer-kb-schema
+  - id: SYM-kb-schema-newer-agent-core-hook-gate
+    title: kbSchemaHookGate
+    status: active
+    sourceFile: packages/agent-core/src/kb-schema.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T12:39:41.402Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-kb-schema-newer-hook-notice
+      - type: implements
+        target: REQ-kibi-hooks-newer-kb-schema-notice
+  - id: SYM-kb-schema-newer-cli-exempt-operation
+    title: isKbSchemaExemptOperation
+    status: active
+    sourceFile: packages/cli/src/kb-schema-guard.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T12:39:44.022Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-kb-schema-newer-refused
+      - type: implements
+        target: REQ-kibi-refuse-newer-kb-schema
+  - id: SYM-kb-schema-newer-cli-refusal-for
+    title: kbSchemaRefusalFor
+    status: active
+    sourceFile: packages/cli/src/kb-schema-guard.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T12:39:46.596Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-kb-schema-newer-refused
+      - type: implements
+        target: REQ-kibi-refuse-newer-kb-schema
+  - id: SYM-kb-schema-newer-cli-register-guard
+    title: registerKbSchemaGuard
+    status: active
+    sourceFile: packages/cli/src/kb-schema-guard.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T12:39:49.814Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-kb-schema-newer-refused
+      - type: implements
+        target: REQ-kibi-refuse-newer-kb-schema
+  - id: SYM-kb-schema-newer-mcp-exempt-tool
+    title: isKbSchemaExemptTool
+    status: active
+    sourceFile: packages/mcp/src/server/tools.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T12:39:52.836Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-kb-schema-newer-refused
+      - type: implements
+        target: REQ-kibi-refuse-newer-kb-schema
+  - id: SYM-kb-schema-newer-mcp-refusal-result
+    title: kbSchemaRefusalResult
+    status: active
+    sourceFile: packages/mcp/src/server/tools.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T12:39:55.785Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-kb-schema-newer-refused
+      - type: implements
+        target: REQ-kibi-refuse-newer-kb-schema
+  - id: SYM-kb-schema-newer-opencode-guard-hooks
+    title: guardHooksForNewerKbSchema
+    status: active
+    sourceFile: packages/opencode/src/kb-schema-guard.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T12:39:59.067Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-kb-schema-newer-hook-notice
+      - type: implements
+        target: REQ-kibi-hooks-newer-kb-schema-notice
+  - id: SYM-kb-schema-newer-vibe-refused
+    title: kbRefused
+    status: active
+    sourceFile: packages/vibe/bin/hooks/kibi-common.mjs
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T12:40:02.293Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-kb-schema-newer-hook-notice
+      - type: implements
+        target: REQ-kibi-hooks-newer-kb-schema-notice
+  - id: SYM-kb-schema-newer-vibe-notice
+    title: kbSchemaNotice
+    status: active
+    sourceFile: packages/vibe/bin/hooks/kibi-common.mjs
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T12:40:05.315Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-kb-schema-newer-hook-notice
+      - type: implements
+        target: REQ-kibi-hooks-newer-kb-schema-notice
+  - id: SYM-kb-schema-newer-vibe-gate
+    title: kbSchemaGate
+    status: active
+    sourceFile: packages/vibe/src/guard.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T12:40:08.361Z
+    relationships:
+      - type: covered_by
+        target: TEST-e2e-kb-schema-newer-hook-notice
+      - type: implements
+        target: REQ-kibi-hooks-newer-kb-schema-notice
+  - id: SYM-e2e-test-kb-schema-newer-hook-notice
+    title: kb-schema-newer-hook-notice.test
+    status: active
+    sourceFile: documentation/tests/e2e/packed/kb-schema-newer-hook-notice.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T12:53:56.786Z
+    relationships:
+      - type: executable_for
+        target: TEST-e2e-kb-schema-newer-hook-notice
   - id: SYM-workspace-path-workspace-relative-path
     title: workspaceRelativePath
     sourceFile: packages/cli/src/workspace-path.ts

@@ -26,6 +26,7 @@ import {
 import { firmEditReviewed } from "@getkibi/agent-core/firm-edit-review";
 import { parseStdinJson, readStdin } from "@getkibi/agent-core/hook-input";
 import { skillLoadTrace } from "@getkibi/agent-core/hook-usage-log";
+import { kbSchemaHookGate } from "@getkibi/agent-core/kb-schema";
 import {
   globFilter,
   hookReadRows,
@@ -1278,6 +1279,22 @@ export async function runHook(
   }
 
   const dataDir = workspaceDataDir(pluginData, resolved.root);
+  // A KB a newer Kibi wrote may hold records this build would misread: say to
+  // upgrade at the start of the session (or the first turn, once), and build
+  // nothing from it.
+  const gate = kbSchemaHookGate(
+    resolved.root,
+    input.event === "SessionStart"
+      ? "session-start"
+      : input.event === "PreInvocation"
+        ? "prompt"
+        : "other",
+    sessionDir(dataDir, input.conversationId),
+  );
+  if (gate.refused) {
+    if (gate.notice !== null) return injectSystem(gate.notice);
+    return input.event === "PreToolUse" ? passthroughPreToolDecision() : {};
+  }
   let index: KnowledgeIndex | undefined;
   const workspace: Workspace = {
     root: resolved.root,
