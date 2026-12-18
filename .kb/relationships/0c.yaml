@@ -636,3 +636,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-20df750f439d
+  - type: assumes
+    from: SCEN-staged-mutation-scope
+    to: FACT-staged-mutation-scope-changed-lines-mapped-tests
+    created_at: 2026-12-18T16:02:20.678Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-304769a72463

@@ -281,6 +281,7 @@ export const findGapsSpec = {
   },
   requiresProlog: true,
   effects: ["kb-read"],
+  kbEffect: "read",
   execute: executeFindGaps,
 } as const satisfies OperationSpec<FindGapsInput, FindGapsPayload>;
 
@@ -871,6 +872,7 @@ export const coverageSpec = {
   },
   requiresProlog: true,
   effects: ["kb-read"],
+  kbEffect: "read",
   execute: (input: CoverageInput, context: OperationContext) =>
     executeCoverage(input, context),
 } as const satisfies OperationSpec<CoverageInput, CoveragePayload>;
@@ -998,5 +1000,6 @@ export const graphSpec = {
   },
   requiresProlog: true,
   effects: ["kb-read"],
+  kbEffect: "read",
   execute: executeGraph,
 } as const satisfies OperationSpec<GraphInput, GraphPayload>;

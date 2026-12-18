@@ -21,7 +21,9 @@
 // these functions. All plugin-instance state is reached through the env.
 
 import {
+  type KbEffect,
   effectiveKbOperation,
+  kbCallEffect,
   reviewedSourceFiles,
 } from "@getkibi/agent-core/kb-mcp-tools";
 import type { CommentAnalysisResult } from "./comment-analysis.js";
@@ -83,7 +85,11 @@ export interface KibiEventEnv {
   };
   cache: { isSatisfied(key: CacheKey): boolean };
   freshnessStore: {
-    recordToolEvidence(scope: KbFreshnessScope, tool: string): void;
+    recordToolEvidence(
+      scope: KbFreshnessScope,
+      tool: string,
+      effect?: KbEffect,
+    ): void;
   };
   fileFilter: { shouldHandleFile(filePath: string, root: string): boolean };
   log: { info(...args: unknown[]): void; warn(...args: unknown[]): void };
@@ -170,15 +176,14 @@ export function handleKbToolEvent(
       (props.call as Record<string, unknown> | undefined)?.args) as
       | Record<string, unknown>
       | undefined;
-    // kb_record is a kb_upsert write; a dry run of either only validates.
+    // A dry run of an upsert only validates, and writes nothing.
     const operation = effectiveKbOperation(toolName, args ?? {});
     // A review of files ran the commit gate on them, as kb_check does.
-    const evidenceTool =
-      reviewedSourceFiles(operation, args ?? {}).length > 0
-        ? "kb_check"
-        : operation;
+    const reviewed = reviewedSourceFiles(operation, args ?? {}).length > 0;
+    const evidenceTool = reviewed ? "kb_check" : operation;
+    const effect = reviewed ? "read" : kbCallEffect(toolName, args ?? {});
     try {
-      env.freshnessStore.recordToolEvidence(scope, evidenceTool);
+      env.freshnessStore.recordToolEvidence(scope, evidenceTool, effect);
       env.log.info("kb-freshness.tool-evidence", {
         event: "kb_freshness_tool_evidence",
         tool: evidenceTool,
