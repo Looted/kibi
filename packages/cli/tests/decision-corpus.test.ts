@@ -281,4 +281,32 @@ describe("decision corpus", () => {
       symbolFileRows("symbols:\n  - id: S\n    relationships: nope\n").edges,
     ).toEqual([]);
   });
+  test("reads documents in sub-folders of a lane as sync does, skipping hidden folders", () => {
+    write(
+      ".kb/requirements/team/group/REQ-deep.md",
+      "---\nid: REQ-deep\ntitle: Deep card\nstatus: open\n---\nA deep card.",
+    );
+    write(
+      ".kb/requirements/.hidden/REQ-hidden.md",
+      "---\nid: REQ-hidden\ntitle: Hidden\nstatus: open\n---\nHidden.",
+    );
+    write(".kb/requirements/team/notes.txt", "not an entity");
+    const corpus = loadDecisionCorpus(workspace);
+    const deep = corpus.entities.find((entity) => entity.id === "REQ-deep");
+    expect(deep).toMatchObject({
+      type: "req",
+      source: ".kb/requirements/team/group/REQ-deep.md",
+      body: "A deep card.",
+    });
+    expect(corpus.entities.some((entity) => entity.id === "REQ-hidden")).toBe(
+      false,
+    );
+    expect(corpus.entities.some((entity) => entity.id === "REQ-a")).toBe(true);
+  });
+
+  test("a lane that cannot be listed holds nothing", () => {
+    rmSync(path.join(workspace, ".kb/adr"), { recursive: true });
+    write(".kb/adr", "a file where the lane directory should be");
+    expect(() => loadDecisionCorpus(workspace)).not.toThrow();
+  });
 });

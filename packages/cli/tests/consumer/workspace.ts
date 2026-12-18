@@ -16,7 +16,15 @@ import { execFileSync, spawnSync } from "../helpers/isolated-env.js";
  * JSON routes.
  */
 
-export const KIBI_CLI = path.resolve(import.meta.dir, "../../bin/kibi");
+/**
+ * The CLI the consumer tests spawn: this checkout's build, or the one
+ * `KIBI_CONSUMER_CLI` names (to run a suite against another build).
+ */
+export const KIBI_CLI =
+  process.env.KIBI_CONSUMER_CLI !== undefined &&
+  process.env.KIBI_CONSUMER_CLI !== ""
+    ? path.resolve(process.env.KIBI_CONSUMER_CLI)
+    : path.resolve(import.meta.dir, "../../bin/kibi");
 
 export type Json = Record<string, unknown>;
 
@@ -239,6 +247,78 @@ export function coverageRows(
     return undefined;
   };
   return new Map((find(result) ?? []).map((row) => [row.id, row]));
+}
+
+/**
+ * How a `.kb` document's file name relates to its id. Kibi reads every
+ * `.md` under the lane directory, so the stem is the author's choice; the
+ * conventional name is the id (`id`).
+ */
+export type StemStyle = "id" | "lowercase" | "slug" | "nested";
+
+export const STEM_STYLES: readonly StemStyle[] = [
+  "id",
+  "lowercase",
+  "slug",
+  "nested",
+];
+
+/**
+ * Where a document with this id lives under `.kb/<lane>/`: `id` is
+ * `<ID>.md`, `lowercase` the lowercased id, `slug` a name that shares
+ * nothing with the id, and `nested` the id under a sub-folder.
+ */
+export function stemPath(
+  lane: string,
+  id: string,
+  style: StemStyle = "id",
+): string {
+  switch (style) {
+    case "id":
+      return `.kb/${lane}/${id}.md`;
+    case "lowercase":
+      return `.kb/${lane}/${id.toLowerCase()}.md`;
+    case "slug":
+      return `.kb/${lane}/${id.replace(/^[A-Za-z]+-/, "").toLowerCase()}-notes.md`;
+    case "nested":
+      return `.kb/${lane}/team/${lane}-group/${id}.md`;
+  }
+}
+
+/** Write one authored `.kb` document under the chosen file-name style. */
+export function writeKbDocument(
+  workspace: ConsumerWorkspace,
+  lane: string,
+  id: string,
+  content: string,
+  style: StemStyle = "id",
+): string {
+  const relativePath = stemPath(lane, id, style);
+  workspace.write(relativePath, content);
+  return relativePath;
+}
+
+/** How the process locale is set for one CLI run. */
+export type LocaleMode = "unset" | "c" | "utf8";
+
+export const LOCALE_MODES: readonly LocaleMode[] = ["unset", "c", "utf8"];
+
+/**
+ * Environment overrides that pin the locale: `unset` removes every locale
+ * variable, `c` sets LC_ALL=C, `utf8` sets LC_ALL=C.UTF-8. Pass it as the
+ * `env` of `json` or `kibi`.
+ */
+export function localeEnv(mode: LocaleMode): NodeJS.ProcessEnv {
+  const cleared: NodeJS.ProcessEnv = {
+    LANG: undefined,
+    LANGUAGE: undefined,
+    LC_ALL: undefined,
+    LC_CTYPE: undefined,
+    LC_COLLATE: undefined,
+    LC_MESSAGES: undefined,
+  };
+  if (mode === "unset") return cleared;
+  return { ...cleared, LC_ALL: mode === "c" ? "C" : "C.UTF-8" };
 }
 
 /** Front-matter document for a `.kb` entity. */

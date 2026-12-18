@@ -239,8 +239,30 @@ function listFiles(workspaceRoot: string): SourceFile[] {
       return [];
     }
   };
+  // Sync reads `.kb/<lane>/**/*.md`: a document in a sub-folder is as much
+  // in the KB as one directly under the lane.
+  const listNested = (directory: string): string[] => {
+    const names: string[] = [];
+    try {
+      for (const entry of readdirSync(path.join(kb, directory), {
+        withFileTypes: true,
+      }).sort((left, right) => (left.name < right.name ? -1 : 1))) {
+        if (entry.name.startsWith(".")) continue;
+        if (entry.isDirectory())
+          names.push(
+            ...listNested(`${directory}/${entry.name}`).map(
+              (nested) => `${entry.name}/${nested}`,
+            ),
+          );
+        else names.push(entry.name);
+      }
+    } catch {
+      return [];
+    }
+    return names;
+  };
   for (const [directory, type] of ENTITY_DIRECTORIES) {
-    for (const name of list(directory)) {
+    for (const name of listNested(directory)) {
       if (!name.endsWith(".md")) continue;
       const relative = `.kb/${directory}/${name}`;
       files.push({
