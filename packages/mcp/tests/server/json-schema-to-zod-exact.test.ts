@@ -55,6 +55,15 @@ describe("jsonSchemaToZod, exact", () => {
     );
   });
 
+  test("an enum of no primitive keeps only a text description", () => {
+    expect(
+      jsonSchemaToZod({ enum: [{ x: 1 }], description: 5 }).description,
+    ).toBeUndefined();
+    expect(
+      jsonSchemaToZod({ enum: [{ x: 1 }], description: "d" }).description,
+    ).toBe("d");
+  });
+
   test("enums become literal unions", () => {
     const union = jsonSchemaToZod({
       enum: ["a", 2, true, null, { x: 1 }],

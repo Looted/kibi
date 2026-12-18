@@ -59535,6 +59535,275 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-install-layouts-write-project-installs-kibi
+  - id: SYM-temp-kb-project-base
+    title: projectBase
+    sourceFile: packages/cli/src/traceability/temp-kb.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:32:32.417Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-project-non-symbol-knowledge
+  - id: SYM-temp-kb-projection-entities
+    title: projectionEntities
+    sourceFile: packages/cli/src/traceability/temp-kb.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:32:34.220Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-project-non-symbol-knowledge
+  - id: SYM-projection-cache-projection-delta
+    title: projectionDelta
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:32:35.952Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-project-non-symbol-knowledge
+  - id: SYM-projection-cache-read-projection-cache
+    title: readProjectionCache
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:32:37.706Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-project-non-symbol-knowledge
+  - id: SYM-test-staged-projection-cache
+    title: staged projection cache suite
+    status: active
+    sourceFile: packages/cli/tests/traceability/projection-cache.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:33:18.556Z
+    relationships:
+      - type: executable_for
+        target: TEST-staged-projection-cache
+  - id: SYM-projection-cache-projection-cache-manifest-file
+    title: PROJECTION_CACHE_MANIFEST_FILE
+    status: active
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:39:33.991Z
+  - id: SYM-projection-cache-projection-cache-snapshot-file
+    title: PROJECTION_CACHE_SNAPSHOT_FILE
+    status: active
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:39:36.780Z
+  - id: SYM-projection-cache-projection-cache-version
+    title: PROJECTION_CACHE_VERSION
+    status: active
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:39:39.640Z
+  - id: SYM-projection-cache-projection-delta-limit
+    title: PROJECTION_DELTA_LIMIT
+    status: active
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:39:43.269Z
+  - id: SYM-projection-cache-projected-entity
+    title: ProjectedEntity
+    status: active
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:39:46.886Z
+  - id: SYM-projection-cache-projection-manifest
+    title: ProjectionManifest
+    status: active
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:39:49.471Z
+  - id: SYM-projection-cache-projection-key-inputs
+    title: ProjectionKeyInputs
+    status: active
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:39:52.557Z
+  - id: SYM-projection-cache-projection-cache
+    title: ProjectionCache
+    status: active
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:39:55.546Z
+  - id: SYM-traceability-projection-cache-projection-delta
+    title: ProjectionDelta
+    status: active
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:39:58.687Z
+  - id: SYM-temp-kb-projection-miss
+    title: ProjectionMiss
+    status: active
+    sourceFile: packages/cli/src/traceability/temp-kb.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:40:02.346Z
+  - id: SYM-temp-kb-projection-outcome
+    title: ProjectionOutcome
+    status: active
+    sourceFile: packages/cli/src/traceability/temp-kb.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:40:05.157Z
+  - id: SYM-check-projection-cache-directory
+    title: projectionCacheDirectory
+    sourceFile: packages/cli/src/commands/check.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:40:11.081Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-project-non-symbol-knowledge
+  - id: SYM-temp-kb-projected-temp-kb
+    title: projectedTempKb
+    sourceFile: packages/cli/src/traceability/temp-kb.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:40:12.854Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-project-non-symbol-knowledge
+  - id: SYM-projection-cache-current-projection-cache-key
+    title: currentProjectionCacheKey
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:40:14.329Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-projection-cache-validity
+  - id: SYM-projection-cache-discard-projection-file
+    title: discardProjectionFile
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:40:15.625Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-projection-cache-validity
+  - id: SYM-projection-cache-projection-cache-key
+    title: projectionCacheKey
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:40:18.429Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-projection-cache-validity
+  - id: SYM-projection-cache-projection-cache-paths
+    title: projectionCachePaths
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:40:19.666Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-projection-cache-validity
+  - id: SYM-projection-cache-projection-snapshot-temporary
+    title: projectionSnapshotTemporary
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:40:20.994Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-projection-cache-validity
+  - id: SYM-projection-cache-reset-projection-cache-key-for-tests
+    title: resetProjectionCacheKeyForTests
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:40:22.274Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-projection-cache-validity
+  - id: SYM-projection-cache-write-projection-cache
+    title: writeProjectionCache
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:40:23.545Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-projection-cache-validity
   - id: SYM-kb-schema-supported-kb-schema-version
     title: SUPPORTED_KB_SCHEMA_VERSION
     status: active
@@ -59850,3 +60119,37 @@ symbols:
         target: TEST-install-layouts-write-project-installs-kibi
       - type: implements
         target: REQ-install-layouts-write-project-installs-kibi
+  - id: SYM-projection-cache-projection-cache-location
+    title: projectionCacheLocation
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T17:41:31.258Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-project-non-symbol-knowledge
+  - id: SYM-projection-cache-ensure-private-cache-directory
+    title: ensurePrivateCacheDirectory
+    sourceFile: packages/cli/src/traceability/projection-cache.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T17:41:33.106Z
+    relationships:
+      - type: covered_by
+        target: TEST-staged-projection-cache
+      - type: implements
+        target: REQ-staged-gate-project-non-symbol-knowledge
+  - id: SYM-stryker-treesitter-conf-treesitter-mutation-tests
+    title: TREESITTER_MUTATION_TESTS
+    status: active
+    sourceFile: stryker.treesitter.conf.mjs
+    symbol_role: config
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:47:12.321Z
