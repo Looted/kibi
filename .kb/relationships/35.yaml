@@ -524,3 +524,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-65e3b67858ae
+  - type: assumes
+    from: SCEN-ci-merge-train-release-freeze
+    to: FACT-ci-merge-train-release-freeze
+    created_at: 2026-12-18T14:46:14.085Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-de18491ce789
+  - type: verified_by
+    from: SCEN-ci-merge-train-release-freeze
+    to: TEST-ci-merge-train
+    created_at: 2026-12-18T14:46:14.157Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c7ba75e38bf2

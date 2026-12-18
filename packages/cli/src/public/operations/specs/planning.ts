@@ -231,6 +231,7 @@ export const compileIntentSpec = {
   },
   requiresProlog: true,
   effects: ["kb-read", "workspace-read"],
+  kbEffect: "read",
   execute: executeCompileIntent,
 } as const satisfies OperationSpec<CompileIntentArgs, CompilePlanV1>;
 
@@ -302,5 +303,6 @@ export const applyPlanSpec = {
   // journals remain usable even when the engine is unavailable.
   requiresProlog: true,
   effects: ["kb-read", "kb-write", "workspace-read", "workspace-write"],
+  kbEffect: "writes-requirement",
   execute: executeApplyPlan,
 } as const satisfies OperationSpec<ApplyPlanInput, ApplyPlanResult>;

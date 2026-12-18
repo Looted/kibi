@@ -154,5 +154,6 @@ export const upsertSpec = {
   },
   requiresProlog: true,
   effects: ["kb-write", "workspace-write"],
+  kbEffect: "writes-requirement",
   execute: executeUpsertRequest,
 } as const satisfies OperationSpec<UpsertInput, UpsertPayload>;

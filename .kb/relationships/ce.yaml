@@ -650,3 +650,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-470cfb5facda
+  - type: implements
+    from: SYM-gates-review-hold
+    to: REQ-ci-merge-train-review
+    created_at: 2026-12-18T14:45:24.500Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-72c9e9fdec01
+  - type: covered_by
+    from: SYM-gates-review-hold
+    to: TEST-ci-merge-train
+    created_at: 2026-12-18T14:45:24.513Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-44cca60e2a78

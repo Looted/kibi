@@ -762,7 +762,7 @@ describe("doctor report", () => {
     const result = await report();
     expect(result.checks.map((entry) => entry.name)).toStrictEqual([
       "Kibi release",
-      "OpenCode plugin",
+      "Host plugins",
       "Kibi updates",
       "SWI-Prolog",
       ".kb/ directory",
@@ -906,7 +906,7 @@ describe("doctor report", () => {
     expect(logs).toStrictEqual([
       "Kibi Environment Diagnostics\n",
       "✓ Kibi release: Kibi 2026.1 (KB schema 3, protocol p1, api1)",
-      "✓ OpenCode plugin: No install found (the plugins of the other hosts are not version-checked)",
+      "✓ Host plugins: No opencode, codex, cursor plugin install found (not version-checked: claude, zcode, antigravity, vibe)",
       "! Kibi updates: Update available",
       "  → Run: upgrade",
       "✓ SWI-Prolog: Version 9.2.0 from the bundled build at /opt/swipl; required libraries load",

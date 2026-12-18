@@ -276,5 +276,6 @@ export const semanticAdvisorSpec = {
   },
   requiresProlog: false,
   effects: ["local-read"],
+  kbEffect: "read",
   execute: executeSemanticAdvisorInput,
 } as const satisfies OperationSpec;

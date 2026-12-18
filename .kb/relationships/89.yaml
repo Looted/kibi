@@ -538,3 +538,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-34228574e15c
+  - type: constrains
+    from: REQ-every-operation-spec-catalog-declare-required
+    to: FACT-SUBJ-kibi-agent-hooks-kb-write-count
+    created_at: 2026-12-17T16:15:59.789Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d6db5bb51070
+  - type: requires_property
+    from: REQ-every-operation-spec-catalog-declare-required
+    to: FACT-PROP-EA4CEF83E2E51151
+    created_at: 2026-12-17T16:15:59.820Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-23769f39efdf
+  - type: specified_by
+    from: REQ-every-operation-spec-catalog-declare-required
+    to: SCEN-every-operation-spec-effect-class
+    created_at: 2026-12-17T17:13:09.141Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f057b9ed8c7a
+  - type: specified_by
+    from: REQ-every-operation-spec-catalog-declare-required
+    to: SCEN-NEG-every-operation-spec-effect-class
+    created_at: 2026-12-17T17:13:09.164Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-435431b4ad65
+  - type: verified_by
+    from: REQ-every-operation-spec-catalog-declare-required
+    to: TEST-operation-kb-effect-registry
+    created_at: 2026-12-17T17:13:09.182Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-45007afd6028

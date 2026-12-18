@@ -68,6 +68,7 @@ describe("extractKbMcpToolCall", () => {
       }),
     ).toEqual({
       toolName: "kb_check",
+      effect: "read",
       impactCheckRun: true,
       sourceFiles: ["src/a.ts"],
     });
@@ -80,6 +81,7 @@ describe("extractKbMcpToolCall", () => {
       }),
     ).toEqual({
       toolName: "kb_delete",
+      effect: "writes-kb",
       impactCheckRun: false,
       sourceFiles: [],
     });
@@ -108,6 +110,7 @@ describe("host-prefixed Kibi tool names", () => {
       }),
     ).toEqual({
       toolName: "kb_check",
+      effect: "read",
       impactCheckRun: true,
       sourceFiles: ["src/a.ts"],
     });
