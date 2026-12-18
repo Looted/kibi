@@ -468,13 +468,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9889cd2b6317
-  - type: covered_by
-    from: SYM-packages-zcode-src-hook-runner-guarded-notice
-    to: TEST-agent-hosts-guarded-change-ask
-    created_at: 2026-11-25T14:07:06.062Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-7ba22e623191
   - type: implements
     from: SYM-read-context-purpose-sentence
     to: REQ-hook-read-row-budgets
@@ -526,8 +519,15 @@ relationships:
     id: rel-a56a9a97df58
   - type: implements
     from: SYM-packages-zcode-src-hook-runner-guarded-notice
-    to: REQ-agent-hosts-guarded-change-warns-agent
-    created_at: 2026-12-18T18:27:21.885Z
+    to: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent
+    created_at: 2026-12-18T21:00:59.281Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-15c611a03042
+    id: rel-20f891133438
+  - type: covered_by
+    from: SYM-packages-zcode-src-hook-runner-guarded-notice
+    to: TEST-codex-cursor-zcode-opencode-guarded-change-warns
+    created_at: 2026-12-18T21:00:59.300Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c76c0193cbe9

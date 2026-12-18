@@ -51380,18 +51380,6 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-11-25T10:45:15.276Z
-  - id: SYM-test-agent-hosts-guarded-change-ask
-    title: Each host's hook puts a change of the Kibi level or a lowered required_evidence to the person suite
-    status: active
-    sourceFile: packages/agent-core/tests/level-guard.test.ts
-    symbol_role: behavioral
-    granularity_reason: test-suite
-    origin:
-      kind: agent
-      recorded_at: 2026-11-25T13:40:10.260Z
-    relationships:
-      - type: executable_for
-        target: TEST-agent-hosts-guarded-change-ask
   - id: SYM-test-kibi-signoff-level
     title: Signoff and the Kibi level suite
     status: active
@@ -51414,9 +51402,9 @@ symbols:
       recorded_at: 2026-11-25T13:41:27.649Z
     relationships:
       - type: covered_by
-        target: TEST-agent-hosts-guarded-change-ask
+        target: TEST-claude-antigravity-guarded-change-warns
       - type: implements
-        target: REQ-agent-hosts-guarded-change-warns-agent
+        target: REQ-claude-antigravity-guarded-change-warns-agent
   - id: SYM-level-guard-proposed-content
     title: proposedContent
     sourceFile: packages/agent-core/src/level-guard.ts
@@ -51427,9 +51415,9 @@ symbols:
       recorded_at: 2026-11-25T13:41:28.786Z
     relationships:
       - type: covered_by
-        target: TEST-agent-hosts-guarded-change-ask
+        target: TEST-vibe-guarded-change-warns
       - type: implements
-        target: REQ-agent-hosts-guarded-change-warns-agent
+        target: REQ-vibe-guarded-change-warns-agent
   - id: SYM-level-guard-content-before-edit
     title: contentBeforeEdit
     sourceFile: packages/agent-core/src/level-guard.ts
@@ -51440,9 +51428,9 @@ symbols:
       recorded_at: 2026-11-25T13:41:29.871Z
     relationships:
       - type: covered_by
-        target: TEST-agent-hosts-guarded-change-ask
+        target: TEST-vibe-guarded-change-warns
       - type: implements
-        target: REQ-agent-hosts-guarded-change-warns-agent
+        target: REQ-vibe-guarded-change-warns-agent
   - id: SYM-level-guard-committed-content
     title: committedContent
     sourceFile: packages/agent-core/src/level-guard.ts
@@ -51453,9 +51441,9 @@ symbols:
       recorded_at: 2026-11-25T13:41:30.840Z
     relationships:
       - type: covered_by
-        target: TEST-agent-hosts-guarded-change-ask
+        target: TEST-vibe-guarded-change-warns
       - type: implements
-        target: REQ-agent-hosts-guarded-change-warns-agent
+        target: REQ-vibe-guarded-change-warns-agent
   - id: SYM-level-guard-guarded-change-since
     title: guardedChangeSince
     sourceFile: packages/agent-core/src/level-guard.ts
@@ -51466,9 +51454,9 @@ symbols:
       recorded_at: 2026-11-25T13:41:31.878Z
     relationships:
       - type: covered_by
-        target: TEST-agent-hosts-guarded-change-ask
+        target: TEST-vibe-guarded-change-warns
       - type: implements
-        target: REQ-agent-hosts-guarded-change-warns-agent
+        target: REQ-vibe-guarded-change-warns-agent
   - id: SYM-level-guard-guarded-change-notice
     title: guardedChangeNotice
     sourceFile: packages/agent-core/src/level-guard.ts
@@ -51479,9 +51467,9 @@ symbols:
       recorded_at: 2026-11-25T13:41:36.208Z
     relationships:
       - type: covered_by
-        target: TEST-agent-hosts-guarded-change-ask
+        target: TEST-codex-cursor-zcode-opencode-guarded-change-warns
       - type: implements
-        target: REQ-agent-hosts-guarded-change-warns-agent
+        target: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent
   - id: SYM-guard-search-replace-edits
     title: searchReplaceEdits
     sourceFile: packages/vibe/src/guard.ts
@@ -51492,9 +51480,9 @@ symbols:
       recorded_at: 2026-11-25T13:41:46.901Z
     relationships:
       - type: covered_by
-        target: TEST-agent-hosts-guarded-change-ask
+        target: TEST-vibe-guarded-change-warns
       - type: implements
-        target: REQ-agent-hosts-guarded-change-warns-agent
+        target: REQ-vibe-guarded-change-warns-agent
   - id: SYM-decision-guard-claim-guarded-change-notice
     title: claimGuardedChangeNotice
     sourceFile: packages/agent-core/src/decision-guard.ts
@@ -51505,9 +51493,9 @@ symbols:
       recorded_at: 2026-11-25T13:41:47.869Z
     relationships:
       - type: covered_by
-        target: TEST-agent-hosts-guarded-change-ask
+        target: TEST-vibe-guarded-change-warns
       - type: implements
-        target: REQ-agent-hosts-guarded-change-warns-agent
+        target: REQ-vibe-guarded-change-warns-agent
   - id: SYM-level-guard-evidence-floor
     title: evidenceFloor
     sourceFile: packages/agent-core/src/level-guard.ts
@@ -51642,9 +51630,9 @@ symbols:
       recorded_at: 2026-11-25T14:06:43.273Z
     relationships:
       - type: covered_by
-        target: TEST-agent-hosts-guarded-change-ask
+        target: TEST-claude-antigravity-guarded-change-warns
       - type: implements
-        target: REQ-agent-hosts-guarded-change-warns-agent
+        target: REQ-claude-antigravity-guarded-change-warns-agent
   - id: SYM-src-hook-runner-guarded-change-ask
     title: guardedChangeWarn
     sourceFile: packages/antigravity/src/hook-runner.ts
@@ -51655,9 +51643,9 @@ symbols:
       recorded_at: 2026-11-25T14:06:44.706Z
     relationships:
       - type: covered_by
-        target: TEST-agent-hosts-guarded-change-ask
+        target: TEST-claude-antigravity-guarded-change-warns
       - type: implements
-        target: REQ-agent-hosts-guarded-change-warns-agent
+        target: REQ-claude-antigravity-guarded-change-warns-agent
   - id: SYM-hook-runner-guarded-notice
     title: guardedNotice
     sourceFile: packages/codex/src/hook-runner.ts
@@ -51668,9 +51656,9 @@ symbols:
       recorded_at: 2026-11-25T14:07:02.963Z
     relationships:
       - type: covered_by
-        target: TEST-agent-hosts-guarded-change-ask
+        target: TEST-codex-cursor-zcode-opencode-guarded-change-warns
       - type: implements
-        target: REQ-agent-hosts-guarded-change-warns-agent
+        target: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent
   - id: SYM-src-hook-runner-guarded-notice
     title: guardedNotice
     sourceFile: packages/cursor/src/hook-runner.ts
@@ -51681,9 +51669,9 @@ symbols:
       recorded_at: 2026-11-25T14:07:04.199Z
     relationships:
       - type: covered_by
-        target: TEST-agent-hosts-guarded-change-ask
+        target: TEST-codex-cursor-zcode-opencode-guarded-change-warns
       - type: implements
-        target: REQ-agent-hosts-guarded-change-warns-agent
+        target: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent
   - id: SYM-packages-zcode-src-hook-runner-guarded-notice
     title: guardedNotice
     sourceFile: packages/zcode/src/hook-runner.ts
@@ -51694,9 +51682,9 @@ symbols:
       recorded_at: 2026-11-25T14:07:05.316Z
     relationships:
       - type: covered_by
-        target: TEST-agent-hosts-guarded-change-ask
+        target: TEST-codex-cursor-zcode-opencode-guarded-change-warns
       - type: implements
-        target: REQ-agent-hosts-guarded-change-warns-agent
+        target: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent
   - id: SYM-decision-hooks-guarded-change-stop
     title: guardedChangeWarning
     sourceFile: packages/opencode/src/decision-hooks.ts
@@ -51707,9 +51695,9 @@ symbols:
       recorded_at: 2026-11-25T14:07:06.474Z
     relationships:
       - type: covered_by
-        target: TEST-agent-hosts-guarded-change-ask
+        target: TEST-codex-cursor-zcode-opencode-guarded-change-warns
       - type: implements
-        target: REQ-agent-hosts-guarded-change-warns-agent
+        target: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent
   - id: SYM-guard-guarded-change-after
     title: guardedChangeAfter
     sourceFile: packages/vibe/src/guard.ts
@@ -51720,9 +51708,9 @@ symbols:
       recorded_at: 2026-11-25T14:07:20.979Z
     relationships:
       - type: covered_by
-        target: TEST-agent-hosts-guarded-change-ask
+        target: TEST-vibe-guarded-change-warns
       - type: implements
-        target: REQ-agent-hosts-guarded-change-warns-agent
+        target: REQ-vibe-guarded-change-warns-agent
   - id: SYM-collect-signoff-level
     title: signoffLevel
     sourceFile: packages/cli/src/signoff/collect.ts
@@ -52161,9 +52149,9 @@ symbols:
       recorded_at: 2026-11-26T17:45:51.517Z
     relationships:
       - type: covered_by
-        target: TEST-agent-hosts-guarded-change-ask
+        target: TEST-claude-antigravity-guarded-change-warns
       - type: implements
-        target: REQ-agent-hosts-guarded-change-warns-agent
+        target: REQ-claude-antigravity-guarded-change-warns-agent
   - id: SYM-session-brief-remember-finish-line
     title: REMEMBER_FINISH_LINE
     status: active
@@ -59425,3 +59413,39 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-18T18:35:30.298Z
+  - id: SYM-test-claude-antigravity-guarded-change-warns
+    title: Claude Code and Antigravity guarded change warning suite
+    status: active
+    sourceFile: packages/claude/tests/hook-runner.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T20:59:55.870Z
+    relationships:
+      - type: executable_for
+        target: TEST-claude-antigravity-guarded-change-warns
+  - id: SYM-test-codex-cursor-zcode-opencode-guarded-change-warns
+    title: Codex, Cursor, ZCode and OpenCode guarded change warning suite
+    status: active
+    sourceFile: packages/codex/tests/hook-runner.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T21:00:38.755Z
+    relationships:
+      - type: executable_for
+        target: TEST-codex-cursor-zcode-opencode-guarded-change-warns
+  - id: SYM-test-vibe-guarded-change-warns
+    title: Vibe guarded change warning suite
+    status: active
+    sourceFile: packages/vibe/tests/guard.test.mjs
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T21:01:23.036Z
+    relationships:
+      - type: executable_for
+        target: TEST-vibe-guarded-change-warns

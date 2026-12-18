@@ -349,13 +349,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-097e9307166c
-  - type: covered_by
-    from: SYM-hook-runner-guarded-notice
-    to: TEST-agent-hosts-guarded-change-ask
-    created_at: 2026-11-25T14:07:03.772Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-193c73d77ba1
   - type: executable_for
     from: SYM-vscode-mock-default-mcp-stdio-server-definition
     to: TEST-vscode-traceability
@@ -463,8 +456,15 @@ relationships:
     id: rel-701aed631b6a
   - type: implements
     from: SYM-hook-runner-guarded-notice
-    to: REQ-agent-hosts-guarded-change-warns-agent
-    created_at: 2026-12-18T18:27:18.549Z
+    to: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent
+    created_at: 2026-12-18T21:00:54.021Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-282b5e38908d
+    id: rel-9f91a2dfcb61
+  - type: covered_by
+    from: SYM-hook-runner-guarded-notice
+    to: TEST-codex-cursor-zcode-opencode-guarded-change-warns
+    created_at: 2026-12-18T21:00:54.038Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1d4b726767c0

@@ -580,3 +580,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a1dd8b804026
+  - type: executable_for
+    from: SYM-test-claude-antigravity-guarded-change-warns
+    to: TEST-claude-antigravity-guarded-change-warns
+    created_at: 2026-12-18T21:00:00.332Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-28064caaba77

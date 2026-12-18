@@ -430,13 +430,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f6be3d80699d
-  - type: covered_by
-    from: SYM-decision-hooks-guarded-change-stop
-    to: TEST-agent-hosts-guarded-change-ask
-    created_at: 2026-11-25T14:07:07.191Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-8d6f178029a3
   - type: implements
     from: SYM-retrieval-eval-replay-cases
     to: REQ-kibi-change-to-proof-evaluation
@@ -530,8 +523,15 @@ relationships:
     id: rel-6277c5dd353a
   - type: implements
     from: SYM-decision-hooks-guarded-change-stop
-    to: REQ-agent-hosts-guarded-change-warns-agent
-    created_at: 2026-12-18T18:27:15.307Z
+    to: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent
+    created_at: 2026-12-18T21:01:01.882Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-bf954957ef9f
+    id: rel-36d1163cf167
+  - type: covered_by
+    from: SYM-decision-hooks-guarded-change-stop
+    to: TEST-codex-cursor-zcode-opencode-guarded-change-warns
+    created_at: 2026-12-18T21:01:01.902Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e0773d635f2f

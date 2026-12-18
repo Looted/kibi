@@ -398,13 +398,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0af9c5f0447c
-  - type: covered_by
-    from: SYM-level-guard-guarded-change-of
-    to: TEST-agent-hosts-guarded-change-ask
-    created_at: 2026-11-25T14:06:46.673Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-0cd0966876a6
   - type: implements
     from: SYM-tools-config-has-impact-policy
     to: REQ-kibi-remember-level-tool-list
@@ -470,8 +463,15 @@ relationships:
     id: rel-1cafb6e4d5ba
   - type: implements
     from: SYM-level-guard-guarded-change-of
-    to: REQ-agent-hosts-guarded-change-warns-agent
-    created_at: 2026-12-18T18:23:34.914Z
+    to: REQ-claude-antigravity-guarded-change-warns-agent
+    created_at: 2026-12-18T21:00:16.461Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-2a0eba970098
+    id: rel-9a8f1d65fb0d
+  - type: covered_by
+    from: SYM-level-guard-guarded-change-of
+    to: TEST-claude-antigravity-guarded-change-warns
+    created_at: 2026-12-18T21:00:16.477Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-88235b5f8779

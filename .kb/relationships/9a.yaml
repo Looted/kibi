@@ -531,3 +531,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a1cb1d15358b
+  - type: assumes
+    from: SCEN-NEG-codex-cursor-zcode-opencode-guarded-change-asks-nobody
+    to: FACT-NEG-codex-cursor-zcode-opencode-guarded-change-asks-nobody
+    created_at: 2026-12-18T21:00:36.541Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6a3d10441a40
+  - type: verified_by
+    from: SCEN-NEG-codex-cursor-zcode-opencode-guarded-change-asks-nobody
+    to: TEST-codex-cursor-zcode-opencode-guarded-change-warns
+    created_at: 2026-12-18T21:00:47.278Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7849986f75a2

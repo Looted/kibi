@@ -636,3 +636,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7a66d159d278
+  - type: executable_for
+    from: SYM-test-codex-cursor-zcode-opencode-guarded-change-warns
+    to: TEST-codex-cursor-zcode-opencode-guarded-change-warns
+    created_at: 2026-12-18T21:00:43.075Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-09d744581304

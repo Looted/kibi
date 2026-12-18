@@ -402,13 +402,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b3b5c31d1159
-  - type: covered_by
-    from: SYM-hook-runner-guarded-change-ask
-    to: TEST-agent-hosts-guarded-change-ask
-    created_at: 2026-11-25T14:06:44.188Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-8d477ff871c7
   - type: executable_for
     from: SYM-test-search-decision-answers
     to: TEST-search-decision-answers
@@ -474,8 +467,15 @@ relationships:
     id: rel-9166f03a3076
   - type: implements
     from: SYM-hook-runner-guarded-change-ask
-    to: REQ-agent-hosts-guarded-change-warns-agent
-    created_at: 2026-12-18T18:23:34.914Z
+    to: REQ-claude-antigravity-guarded-change-warns-agent
+    created_at: 2026-12-18T21:00:11.393Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-fa73faeea3f3
+    id: rel-142ddf1f0a20
+  - type: covered_by
+    from: SYM-hook-runner-guarded-change-ask
+    to: TEST-claude-antigravity-guarded-change-warns
+    created_at: 2026-12-18T21:00:11.411Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c65a94683500

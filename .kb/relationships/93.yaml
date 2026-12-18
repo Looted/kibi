@@ -587,3 +587,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9fdf92544a05
+  - type: assumes
+    from: SCEN-NEG-claude-antigravity-guarded-change-names-commit-gate
+    to: FACT-NEG-claude-antigravity-guarded-change-names-commit-gate
+    created_at: 2026-12-18T20:59:47.668Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3b73fe1b17aa
+  - type: verified_by
+    from: SCEN-NEG-claude-antigravity-guarded-change-names-commit-gate
+    to: TEST-claude-antigravity-guarded-change-warns
+    created_at: 2026-12-18T21:00:03.437Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a75a306f47ce

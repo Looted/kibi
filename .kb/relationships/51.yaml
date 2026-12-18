@@ -391,13 +391,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8cd6c47b3be5
-  - type: covered_by
-    from: SYM-level-guard-guarded-change-since
-    to: TEST-agent-hosts-guarded-change-ask
-    created_at: 2026-11-25T14:07:26.247Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-ec581f3d100a
   - type: verified_by
     from: REQ-without-fields-set-full-kb-search
     to: TEST-search-answer-first-layer
@@ -561,8 +554,15 @@ relationships:
     id: rel-fc73d3026434
   - type: implements
     from: SYM-level-guard-guarded-change-since
-    to: REQ-agent-hosts-guarded-change-warns-agent
-    created_at: 2026-12-18T18:27:49.932Z
+    to: REQ-vibe-guarded-change-warns-agent
+    created_at: 2026-12-18T21:01:50.417Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-1edc3baeeca5
+    id: rel-172a277c3e4d
+  - type: covered_by
+    from: SYM-level-guard-guarded-change-since
+    to: TEST-vibe-guarded-change-warns
+    created_at: 2026-12-18T21:01:50.438Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-613b0a63cde4
