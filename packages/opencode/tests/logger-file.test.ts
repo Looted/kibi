@@ -108,14 +108,17 @@ describe("operational log file", () => {
 
   test("stopping the log touches no file, and an error with no file writes none", () => {
     logger._setConsoleError(() => {});
+    const dirname = spyOn(path, "dirname");
     const mkdir = spyOn(fs, "mkdirSync");
     const append = spyOn(fs, "appendFileSync");
     try {
       logger.setLogFile(null);
       logger.error("nowhere to write");
+      expect(dirname).not.toHaveBeenCalled();
       expect(mkdir).not.toHaveBeenCalled();
       expect(append).not.toHaveBeenCalled();
     } finally {
+      dirname.mockRestore();
       mkdir.mockRestore();
       append.mockRestore();
     }
