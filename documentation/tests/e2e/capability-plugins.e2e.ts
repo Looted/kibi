@@ -34,6 +34,7 @@ import {
   readProjectKibiConfig,
 } from "../../../packages/cli/src/plugins/index.ts";
 import { createStubBuiltinPlugin } from "../../../packages/cli/src/plugins/registry.ts";
+import { recordCaseWitness } from "../../../packages/cli/src/public/proof-certificates.ts";
 import {
   createBuiltinOntologyPack,
   createBuiltinSemanticClassifier,
@@ -125,7 +126,8 @@ try {
   ]) {
     const names = dependencyNames(relativePath);
     assert(
-      !names.includes("@getkibi/plugin-jev") && !names.includes("@typesafe-ai/sdk"),
+      !names.includes("@getkibi/plugin-jev") &&
+        !names.includes("@typesafe-ai/sdk"),
       `${relativePath} must not depend on optional Jev`,
     );
   }
@@ -144,6 +146,15 @@ try {
     describeConfiguredCapabilityPlugins(root).length === 0,
     "missing package.json describes no plugins",
   );
+  // No plugin at all: zero replace providers for the capability, accepted.
+  recordCaseWitness({
+    version: "kibi.case-witness.v1",
+    test_id: "TEST-e2e-capability-plugins",
+    subject: "kibi.capability_plugins.providers",
+    property: "replace_providers_per_capability",
+    value: 0,
+    outcome: "success",
+  });
 
   writeFileSync(
     join(root, "package.json"),
@@ -591,6 +602,15 @@ try {
     replaced.fallbackUsed === true,
     "replace failure falls back to builtin",
   );
+  // One replace provider for a capability is the bound of the claim: accepted.
+  recordCaseWitness({
+    version: "kibi.case-witness.v1",
+    test_id: "TEST-e2e-capability-plugins",
+    subject: "kibi.capability_plugins.providers",
+    property: "replace_providers_per_capability",
+    value: 1,
+    outcome: "success",
+  });
   assert(
     replaced.diagnostics.some(
       (diagnostic) =>
@@ -681,6 +701,14 @@ try {
     secondReplaceRefused && !secondReplaceClassified,
     "a second replace provider for the same capability is refused",
   );
+  recordCaseWitness({
+    version: "kibi.case-witness.v1",
+    test_id: "TEST-e2e-capability-plugins",
+    subject: "kibi.capability_plugins.providers",
+    property: "replace_providers_per_capability",
+    value: 2,
+    outcome: "rejection",
+  });
   writeFileSync(
     join(root, "package.json"),
     JSON.stringify({
@@ -752,9 +780,33 @@ try {
       refused && clientCalls === 0,
       `KIBI_JEV_TIMEOUT_MS=${outOfRange} outside 1..${JEV_MAX_TIMEOUT_MS} fails before any client call`,
     );
+    recordCaseWitness({
+      version: "kibi.case-witness.v1",
+      test_id: "TEST-e2e-capability-plugins",
+      subject: "kibi.plugin.jev",
+      property: "timeout_ms",
+      value: Number(outOfRange),
+      outcome: "rejection",
+      // The bound the value breaks: at least 1, or at most the maximum.
+      fact:
+        Number(outOfRange) < 1
+          ? "FACT-PRED-4F2880B080A3"
+          : "FACT-PRED-61EC1F54D4EB",
+    });
   }
   process.env.KIBI_JEV_TIMEOUT_MS = "1500";
   assert(resolveJevTimeoutMs(4000) === 4000, "programmatic timeout wins");
+  for (const fact of ["FACT-PRED-4F2880B080A3", "FACT-PRED-61EC1F54D4EB"]) {
+    recordCaseWitness({
+      version: "kibi.case-witness.v1",
+      test_id: "TEST-e2e-capability-plugins",
+      subject: "kibi.plugin.jev",
+      property: "timeout_ms",
+      value: 4000,
+      outcome: "success",
+      fact,
+    });
+  }
   assert(
     resolveJevModel("") === "env-model",
     "blank programmatic model is unset",

@@ -653,6 +653,53 @@ export function normalizedShape(
 }
 
 /**
+ * Close each requirement `input.supersedes` replaces, as kb_supersede does:
+ * a superseded requirement that stays open reads as current. Closing a firm
+ * one needs the person's words, so a refusal becomes the next step with a
+ * placeholder for them instead of failing the write that stands.
+ */
+export async function closeReplaced(
+  input: Pick<RecordInput, "supersedes" | "quote" | "saidBy">,
+  context: OperationContext,
+  deps: Pick<RecordDeps, "upsert">,
+): Promise<readonly unknown[]> {
+  const steps: unknown[] = [];
+  const words =
+    input.saidBy !== "agent" && input.quote !== undefined
+      ? input.quote
+      : undefined;
+  for (const old of input.supersedes ?? []) {
+    const close = (ref: string): UpsertInput => ({
+      type: "req",
+      id: old,
+      properties: {
+        status: "closed",
+        ...(ref === "" ? {} : { origin: { kind: "human", ref } }),
+      },
+    });
+    const attempt = async (ref: string): Promise<void> => {
+      await deps.upsert(validatedUpsert(close(ref)), context);
+    };
+    try {
+      // The old origin stays unless closing a firm requirement needs words.
+      await attempt("").catch(async (error: unknown) => {
+        if (!(error instanceof KbRejection) || words === undefined) throw error;
+        await attempt(words);
+      });
+    } catch (error) {
+      if (!(error instanceof KbRejection)) throw error;
+      steps.push({
+        operation: "kb_upsert",
+        input: close(`<the person's words that end ${old}>`),
+        reason: `${old} is replaced but stays open: ${error.message.split("\n")[0]} Close it with the person's words so it no longer reads as current.`,
+        required: true,
+      });
+    }
+  }
+  return steps;
+}
+
+/**
  * kb_record: translate the input into one kb_upsert payload and run it
  * through kb_upsert; a committed write is then judged by kb_check
  * changed:true over the recorded code. dryRun:true returns the payload and
@@ -765,12 +812,13 @@ export async function executeRecord(
       },
     };
   }
+  const closing = await closeReplaced(input, context, deps);
   const files = [...new Set(code.map((entry) => entry.file))];
   // The write's own next steps and approvals are the result's, once.
   const { nextActions, approvalsNeeded, ...record } = written;
   const steps = {
     ...(written.status !== undefined ? { status: written.status } : {}),
-    nextActions: distinctActions(nextActions ?? []),
+    nextActions: distinctActions([...(nextActions ?? []), ...closing]),
     ...(approvalsNeeded?.length ? { approvalsNeeded } : {}),
   };
   let verdict: OperationResult<ChangedCheckContent>;

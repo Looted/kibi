@@ -276,6 +276,75 @@ async function failure(run: () => Promise<unknown>) {
 const receiptsOf = (index = 0) =>
   (upserts[index]?.input.properties as Row).proof_receipts as (Row & { receipt_id: string })[];
 
+describe("case witnesses", () => {
+  const observation = (fields: Row = {}) => ({
+    version: "kibi.case-witness.v1",
+    test_id: "TEST-1",
+    subject: "workspace",
+    property: "owned_count",
+    value: 5,
+    outcome: "rejection",
+    ...fields,
+  });
+
+  test("a receipt keeps its own test's canonical witnesses", async () => {
+    await ingest({
+      case_witnesses: [
+        observation({ extra: 1 }),
+        observation(),
+        observation({ test_id: "TEST-2", value: 9 }),
+        observation({ value: 1, outcome: "success", fact: "FACT-x" }),
+      ],
+    });
+    const receipt = receiptsOf().at(-1) as Row;
+    expect(receipt.case_witnesses).toStrictEqual([
+      {
+        subject: "workspace",
+        property: "owned_count",
+        value: 1,
+        outcome: "success",
+        fact: "FACT-x",
+      },
+      {
+        subject: "workspace",
+        property: "owned_count",
+        value: 5,
+        outcome: "rejection",
+      },
+    ]);
+    expect("case_witnesses_truncated" in receipt).toBe(false);
+  });
+
+  test("a receipt without witnesses has neither field", async () => {
+    await ingest({ case_witnesses: [observation({ test_id: "TEST-2" })] });
+    const receipt = receiptsOf().at(-1) as Row;
+    expect("case_witnesses" in receipt).toBe(false);
+    expect("case_witnesses_truncated" in receipt).toBe(false);
+  });
+
+  test("past the cap the receipt says it is truncated", async () => {
+    await ingest({
+      case_witnesses: Array.from({ length: 501 }, (_, value) =>
+        observation({ value }),
+      ),
+    });
+    const receipt = receiptsOf().at(-1) as Row;
+    expect((receipt.case_witnesses as unknown[]).length).toBe(500);
+    expect(receipt.case_witnesses_truncated).toBe(true);
+  });
+
+  test("witnesses do not change the receipt's fingerprint or binding", async () => {
+    await ingest({});
+    const plain = receiptsOf().at(-1) as Row;
+    await ingest({ case_witnesses: [observation()] });
+    const withWitnesses = receiptsOf().at(-1) as Row;
+    expect([withWitnesses.fingerprint, withWitnesses.binding_hash]).toStrictEqual([
+      plain.fingerprint,
+      plain.binding_hash,
+    ]);
+  });
+});
+
 describe("a contracted test", () => {
   test("gets a receipt bound to its code, and reports it", async () => {
     verdict = { kind: "typecheck", evidence_level: "tested", certificate_rejection: "no witness" };

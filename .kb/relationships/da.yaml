@@ -829,3 +829,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-1a0ce7d95396
+  - type: covered_by
+    from: SYM-impact-policy-load-base-impact-policy
+    to: TEST-impact-policy-stage-e-installed-e2e
+    created_at: 2026-12-17T16:46:50.782Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-002ce64f1453
+  - type: implements
+    from: SYM-impact-policy-load-base-impact-policy
+    to: REQ-impact-review-public-preparation
+    created_at: 2026-12-17T18:06:08.417Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f5205738a198

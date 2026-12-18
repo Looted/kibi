@@ -156,6 +156,7 @@ describe("claim mutants through the kibi CLI", () => {
       equivalent: 0,
       killed: 4,
       survived: 2,
+      witnessed: 0,
     });
     // At most 5 read as exactly 5 or fewer than 5: four files and five
     // files tell them apart, both accepted.
@@ -206,6 +207,7 @@ describe("claim mutants through the kibi CLI", () => {
       equivalent: 0,
       killed: 6,
       survived: 0,
+      witnessed: 0,
     });
     expect(ws.text(["coverage", "--cases"])).toContain(
       "mutants: 6 generated, 0 equivalent, 6 killed, 0 survived",

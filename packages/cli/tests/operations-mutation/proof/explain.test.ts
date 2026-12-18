@@ -404,7 +404,13 @@ describe("projectRequirementExplain", () => {
     expect([view.negativePath, view.dimension, view.cases]).toStrictEqual([
       { status: "", negativeScenarios: [], claims: [], suggestedNegatives: [] },
       { status: "", claims: [], waivedClaims: [] },
-      { status: "", cases: [], summary: {}, limitReached: false },
+      {
+        status: "",
+        cases: [],
+        contradictingWitnesses: [],
+        summary: {},
+        limitReached: false,
+      },
     ]);
   });
 
@@ -451,9 +457,11 @@ describe("projectRequirementExplain", () => {
             predicted: "",
             coverage: "",
             scenarios: [],
+            witnessedBy: [],
             assumption: {},
           },
         ],
+        contradictingWitnesses: [],
         summary: {},
         limitReached: false,
       },

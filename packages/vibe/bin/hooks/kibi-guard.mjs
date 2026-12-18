@@ -8552,7 +8552,45 @@ function changesSince(workspaceRoot, anchor, code, statementTerms) {
   return changes;
 }
 var RENAME_FILES = 20;
-function commitFileTexts(workspaceRoot, commit) {
+var BATCH_BUFFER = 4 * 1024 * 1024 * RENAME_FILES * 2;
+function blobTexts(workspaceRoot, specs) {
+  if (specs.length === 0)
+    return [];
+  const result = spawnSync2("git", ["cat-file", "--batch"], {
+    cwd: workspaceRoot,
+    input: `${specs.join(`
+`)}
+`,
+    timeout: GIT_TIMEOUT_MS,
+    stdio: ["pipe", "pipe", "ignore"],
+    maxBuffer: BATCH_BUFFER
+  });
+  if (result.status !== 0)
+    return;
+  const out = result.stdout;
+  const texts = [];
+  let at = 0;
+  for (let i = 0;i < specs.length; i++) {
+    const eol = out.indexOf(10, at);
+    const [, type, size] = out.toString("latin1", at, eol).split(" ");
+    const length = Number(size);
+    if (eol === -1 || type !== "blob" || !(length <= MAX_BLOB))
+      return;
+    texts.push(out.toString("utf8", eol + 1, eol + 1 + length));
+    at = eol + 1 + length + 1;
+  }
+  return texts;
+}
+var MAX_BLOB = 4 * 1024 * 1024;
+function commitRenames(workspaceRoot, commit) {
+  const key = `${path6.resolve(workspaceRoot)}\x00${commit}`;
+  if (renamesMemo.has(key))
+    return renamesMemo.get(key) ?? undefined;
+  const renames = readCommitRenames(workspaceRoot, commit);
+  renamesMemo.set(key, renames ?? null);
+  return renames;
+}
+function readCommitRenames(workspaceRoot, commit) {
   const listed = git2(workspaceRoot, [
     "show",
     "--name-status",
@@ -8562,29 +8600,35 @@ function commitFileTexts(workspaceRoot, commit) {
   ]);
   if (listed === undefined)
     return;
-  const before = [];
-  const after = [];
+  const specs = [];
+  const slots = [];
   for (const row of listed.split(`
 `).filter((line) => line.trim() !== "").slice(0, RENAME_FILES)) {
     const [status = "", from = "", to = from] = row.split("\t");
-    const old = status.startsWith("A") ? "" : git2(workspaceRoot, ["show", `${commit}^:${from}`]);
-    const now = status.startsWith("D") ? "" : git2(workspaceRoot, ["show", `${commit}:${to}`]);
-    if (old === undefined || now === undefined)
-      return;
-    before.push(old);
-    after.push(now);
+    const slot = {};
+    if (!status.startsWith("A")) {
+      slot.before = specs.length;
+      specs.push(`${commit}^:${from}`);
+    }
+    if (!status.startsWith("D")) {
+      slot.after = specs.length;
+      specs.push(`${commit}:${to}`);
+    }
+    slots.push(slot);
   }
-  return { before, after };
+  const texts = blobTexts(workspaceRoot, specs);
+  if (texts === undefined)
+    return;
+  const text = (index) => index === undefined ? "" : texts[index];
+  return detectNameRenames(slots.map((slot) => text(slot.before)), slots.map((slot) => text(slot.after)));
 }
+var renamesMemo = new Map;
 function onlyRenamesIdentifiers(workspaceRoot, commit, patch) {
   const { added, removed } = patchSides(patch);
   if (added.length === 0 || removed.length === 0)
     return false;
-  const texts = commitFileTexts(workspaceRoot, commit);
-  if (texts === undefined)
-    return false;
-  const renames = detectNameRenames(texts.before, texts.after);
-  if (renames.length === 0)
+  const renames = commitRenames(workspaceRoot, commit);
+  if (renames === undefined || renames.length === 0)
     return false;
   const mapped = removed.map((line) => renameWords(line, renames));
   return plainCode(mapped) !== plainCode(removed) && plainCode(mapped) === plainCode(added);
@@ -9949,21 +9993,38 @@ function readEntitySummary(workspaceRoot, entityId, options = {}) {
   if (earlier.length > 0)
     summary.earlierReasons = earlier;
   if (options.doubt !== false && entityId.startsWith("REQ-") && isCurrentFirmSummary(summary)) {
-    const open = openWorkspaceContradictions(workspaceRoot, entityId)[0];
-    if (open !== undefined)
-      summary.contradicted = {
+    if (options.lazyDoubt)
+      attachDoubt(summary, workspaceRoot, entityId);
+    else
+      Object.assign(summary, readDoubt(workspaceRoot, entityId));
+  }
+  return summary;
+}
+function readDoubt(workspaceRoot, entityId) {
+  const open = openWorkspaceContradictions(workspaceRoot, entityId)[0];
+  if (open !== undefined)
+    return {
+      contradicted: {
         symbol: open.symbol,
         sourceFile: open.sourceFile,
         note: open.note
-      };
-    else {
-      const document = readRequirementDocument(workspaceRoot, entityId);
-      const changed = document === undefined ? undefined : codeChangedAfterRecord(workspaceRoot, entityId, document, linkedCodeOf(workspaceRoot, entityId));
-      if (changed !== undefined)
-        summary.codeChanged = changed;
-    }
-  }
-  return summary;
+      }
+    };
+  const document = readRequirementDocument(workspaceRoot, entityId);
+  const changed = document === undefined ? undefined : codeChangedAfterRecord(workspaceRoot, entityId, document, linkedCodeOf(workspaceRoot, entityId));
+  return changed === undefined ? {} : { codeChanged: changed };
+}
+function attachDoubt(summary, workspaceRoot, entityId) {
+  let doubt;
+  for (const field of ["contradicted", "codeChanged"])
+    Object.defineProperty(summary, field, {
+      enumerable: true,
+      configurable: true,
+      get: () => {
+        doubt ??= readDoubt(workspaceRoot, entityId);
+        return doubt[field];
+      }
+    });
 }
 var MAX_PREDECESSORS = 4;
 function predecessorsRestingOn(workspaceRoot, summary) {
@@ -11185,7 +11246,9 @@ function createEntitySummarizer(workspaceRoot) {
   return (entityId) => {
     let summary = summaries.get(entityId);
     if (!summary) {
-      summary = readEntitySummary(workspaceRoot, entityId);
+      summary = readEntitySummary(workspaceRoot, entityId, {
+        lazyDoubt: true
+      });
       summaries.set(entityId, summary);
     }
     return summary;
@@ -11680,7 +11743,10 @@ function settledFirmRequirements(session) {
 function settleFirmRequirements(session, ids) {
   try {
     writeMarker(sessionPath(session, "firm-settled.json"), JSON.stringify([...new Set([...readSettled(session), ...ids])]));
-  } catch {}
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // ../agent-core/dist/hook-input.js

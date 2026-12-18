@@ -1716,13 +1716,15 @@ rqp_golden(
       proofStages - dict(
         [ cases - dict(
             [ cases-[],
+              contradictingWitnesses-[],
               limitReached-false,
               mutants-dict(
                 [ summary-dict(
                     [ equivalent-0,
                       generated-0,
                       killed-0,
-                      survived-0
+                      survived-0,
+                      witnessed-0
                     ]),
                   survivors-[]
                 ]),
@@ -1733,7 +1735,9 @@ rqp_golden(
                   generated-0,
                   uncovered-0,
                   unspecified-0,
-                  waived-0
+                  unwitnessedRejection-0,
+                  waived-0,
+                  witnessed-0
                 ]),
               uncoveredCases-[],
               waivedCases-[]
@@ -2958,12 +2962,12 @@ test(cases_list_each_row_and_summarize_the_coverage) :-
                       "eq 0"-success-uncovered-[]-none,
                       "eq 1"-success-uncovered-[]-none],
                      [], [],
-                     dict([covered-1, generated-6, uncovered-3, unspecified-1, waived-1]),
+                     dict([covered-1, generated-6, uncovered-3, unspecified-1, unwitnessedRejection-1, waived-1, witnessed-0]),
                      false, []),
         % S-SIX at 6 files kills the mutants that accept 6 files; csv alone
         % or with another format tells the rest of F-I's apart.
         rqp_mutant_view(Stage, Mutants),
-        Mutants == dict([equivalent-0, generated-10, killed-4, survived-6])-[
+        Mutants == dict([equivalent-0, generated-10, killed-4, survived-6, witnessed-0])-[
             'F-I'-"eq [csv]"-success-['<a value outside the set>', csv],
             'F-I'-"subset_of [csv]"-rejection-[],
             'F-I'-"excludes [csv]"-rejection-[],
@@ -2984,7 +2988,7 @@ test(uncovered_rejection_cases_wait_on_stale_certificates) :-
                      ["eq 5"-success-uncovered-[]-none, "gt 5"-rejection-uncovered-[]-none,
                       "eq 0"-success-uncovered-[]-none, "eq 1"-success-uncovered-[]-none],
                      ["gt 5"-rejection-uncovered-[]-none], [],
-                     dict([covered-0, generated-4, uncovered-4, unspecified-0, waived-0]),
+                     dict([covered-0, generated-4, uncovered-4, unspecified-0, unwitnessedRejection-1, waived-0, witnessed-0]),
                      false, ['CLAIM-U'])
     )).
 
@@ -3001,7 +3005,7 @@ test(cases_without_a_rejection_case_are_not_required) :-
         View == view(not_required,
                      ["includes csv"-success-uncovered-[]-none,
                       "includes a value outside [csv]"-unspecified-unspecified-[]-none],
-                     [], [], dict([covered-0, generated-2, uncovered-1, unspecified-1, waived-0]),
+                     [], [], dict([covered-0, generated-2, uncovered-1, unspecified-1, unwitnessedRejection-0, waived-0, witnessed-0]),
                      false, [])
     )).
 
@@ -3019,7 +3023,7 @@ test(a_certified_claim_drops_only_its_own_cases) :-
         Rows == ['CLAIM-U'-"eq 5", 'CLAIM-U'-"gt 5", 'CLAIM-U'-"eq 0", 'CLAIM-U'-"eq 1"],
         % K-SET is certified: only CLAIM-U is mutated.
         rqp_mutant_view(Stage, Summary-_),
-        Summary == dict([equivalent-0, generated-6, killed-0, survived-6])
+        Summary == dict([equivalent-0, generated-6, killed-0, survived-6, witnessed-0])
     )).
 
 % x lte 0 admits the same counts as x eq 0: counted, never a survivor.
@@ -3033,11 +3037,251 @@ test(an_equivalent_mutant_is_counted_but_never_a_survivor) :-
         rqp_stage_context(C),
         once(requirement_proof:cases_stage('REQ-Z', _{scenarios: []}, _{tests: []}, C, Stage)),
         rqp_mutant_view(Stage, Mutants),
-        Mutants == dict([equivalent-1, generated-4, killed-0, survived-3])-[
+        Mutants == dict([equivalent-1, generated-4, killed-0, survived-3, witnessed-0])-[
             'F-Z'-"neq 0"-success-0,
             'F-Z'-"gte 0"-rejection-1,
             'F-Z'-"eq 1"-success-0
         ]
+    )).
+
+
+%% rqp_witness_test(+TestId, +Outcome, +Snapshot, +Witnesses)
+% A test with a v1 receipt on Snapshot and the contract it holds, carrying
+% the case witnesses ingest stored on the receipt.  Fresh on snapshot e.
+rqp_witness_test(TestId, Outcome, Snapshot, Witnesses) :-
+    rqp_json(_{kind: "exhaustive", proves: []}, ContractJson),
+    once(requirement_proof:proof_contract_hash(ContractJson, ContractHash)),
+    pf_receipt([test_id=TestId, scope=unit, code_snapshot=Snapshot, contract_hash=ContractHash,
+                outcome=Outcome, case_witnesses=Witnesses], Receipt),
+    pf_receipts_json([Receipt], ReceiptsJson),
+    pf_entity(test, TestId, [status=passing, verification_scope=unit, proof_contract=ContractJson,
+                             proof_receipts=ReceiptsJson]).
+
+rqp_w(Value, Outcome, _{subject: "upload.batch", property: "files", value: Value, outcome: Outcome}).
+
+rqp_witnessed_view(Stage, Rows-Summary-Mutants) :-
+    findall(Constraint-Predicted-WitnessedBy,
+        (   member(Row, Stage.cases),
+            get_dict(constraint, Row, Constraint),
+            get_dict(predicted, Row, Predicted),
+            get_dict(witnessedBy, Row, WitnessedBy)
+        ),
+        Rows),
+    get_dict(summary, Stage, Summary0),
+    rqp_canon(Summary0, Summary),
+    findall(Mutation-WitnessedBy,
+        (   member(Row, Stage.mutants.survivors),
+            get_dict(factId, Row, 'F-U'),
+            get_dict(mutation, Row, Mutation),
+            get_dict(witnessedBy, Row, WitnessedBy)
+        ),
+        Mutants).
+
+test(fresh_passed_receipts_witness_cases_and_survivors) :-
+    rqp_kb((
+        rqp_upload_fixture,
+        rqp_hash(0'e, Fresh), rqp_hash(0'f, Old),
+        rqp_w(7, "rejection", Seven), rqp_w(5, "success", Five), rqp_w(4, "success", Four),
+        rqp_w(0, "success", Zero), rqp_w(6.5, "rejection", Fraction),
+        rqp_witness_test('T-W1', passed, Fresh, [Seven, Five, Fraction]),
+        rqp_witness_test('T-W2', passed, Fresh, [Four, Zero, Seven.put(fact, "F-OTHER")]),
+        % A stale receipt and a failed one witness nothing.
+        rqp_witness_test('T-W3', passed, Old, [Seven]),
+        rqp_witness_test('T-W4', failed, Fresh, [Seven]),
+        % A test without witnesses, and one that is not a test.
+        rqp_witness_test('T-W5', passed, Fresh, []),
+        rqp_stage_context(C),
+        once(requirement_proof:cases_stage('REQ-U',
+            _{scenarios: ['S-SIX']}, _{tests: ['T-W1', 'T-W2', 'T-W3', 'T-W4', 'T-W5', 'T-NONE']}, C, Stage)),
+        rqp_witnessed_view(Stage, View),
+        % The mutants that only the witnessed values tell apart still survive.
+        get_dict(summary, Stage.mutants, MutantSummary),
+        get_dict(witnessed, MutantSummary, 2),
+        get_dict(survived, MutantSummary, 2),
+        View == [ "eq 5"-success-['T-W1'],
+                  "gt 5"-rejection-['T-W1'],
+                  "eq 0"-success-['T-W2'],
+                  "eq 1"-success-[]
+                ]-dict([covered-1, generated-4, uncovered-3, unspecified-0, unwitnessedRejection-0,
+                        waived-0, witnessed-3])
+                 -[ "eq 5"-['T-W2'],
+                    "lt 5"-['T-W1']
+                  ],
+        get_dict(contradictingWitnesses, Stage, [])
+    )).
+
+test(a_witness_the_claim_does_not_predict_is_a_contradiction) :-
+    rqp_kb((
+        rqp_upload_fixture,
+        rqp_hash(0'e, Fresh),
+        rqp_w(7, "success", SevenAccepted), rqp_w(5, "error", FiveFailed), rqp_w(5, "success", Five),
+        rqp_witness_test('T-W1', passed, Fresh, [SevenAccepted, FiveFailed, Five, SevenAccepted]),
+        rqp_stage_context(C),
+        once(requirement_proof:cases_stage('REQ-U', _{scenarios: []}, _{tests: ['T-W1']}, C, Stage)),
+        findall(Case-Test-Value-Observed-Predicted-Fact,
+            (   member(Row, Stage.contradictingWitnesses),
+                get_dict(caseId, Row, CaseId), once((member(CaseRow, Stage.cases), get_dict(caseId, CaseRow, CaseId),
+                                                   get_dict(constraint, CaseRow, Case))),
+                get_dict(testId, Row, Test), get_dict(value, Row, Value),
+                get_dict(observed, Row, Observed), get_dict(predicted, Row, Predicted),
+                get_dict(factId, Row, Fact)
+            ),
+            Contradictions),
+        msort(Contradictions, Sorted),
+        Sorted == [ "eq 5"-'T-W1'-5-error-success-'F-U',
+                    "gt 5"-'T-W1'-7-success-rejection-'F-U'
+                  ],
+        get_dict(summary, Stage, Summary),
+        get_dict(witnessed, Summary, 1),
+        get_dict(unwitnessedRejection, Summary, 1)
+    )).
+
+% A range: timeout_ms gte 1 and lte 120000 on one subject.
+rqp_range_fixture :-
+    pf_entity(req, 'REQ-R', [status=open]),
+    pf_entity(fact, 'F-GTE', [fact_kind=property_value, subject_key="job", property_key="timeout_ms",
+        operator=gte, value_type=int, value_int=1, claim_key="CLAIM-GTE",
+        claim_text="A timeout is at least 1 ms"]),
+    pf_entity(fact, 'F-LTE', [fact_kind=property_value, subject_key="job", property_key="timeout_ms",
+        operator=lte, value_type=int, value_int=120000, claim_key="CLAIM-LTE",
+        claim_text="A timeout is at most 120000 ms"]),
+    pf_raw_rel(requires_property, 'REQ-R', 'F-GTE'),
+    pf_raw_rel(requires_property, 'REQ-R', 'F-LTE').
+
+rqp_range_w(Value, Outcome, _{subject: "job", property: "timeout_ms", value: Value, outcome: Outcome}).
+
+rqp_range_stage(Witnesses, Stage) :-
+    rqp_hash(0'e, Fresh),
+    rqp_witness_test('T-R', passed, Fresh, Witnesses),
+    rqp_stage_context(C),
+    once(requirement_proof:cases_stage('REQ-R', _{scenarios: []}, _{tests: ['T-R']}, C, Stage)).
+
+rqp_range_witnessed(Stage, Witnessed) :-
+    findall(Fact-Constraint-Tests,
+        (   member(Row, Stage.cases), get_dict(witnessedBy, Row, Tests), Tests = [_|_],
+            get_dict(factId, Row, Fact), get_dict(constraint, Row, Constraint)
+        ),
+        Witnessed).
+
+test(an_unnamed_rejection_of_a_value_the_other_bound_refuses_is_no_contradiction) :-
+    rqp_kb((
+        rqp_range_fixture,
+        rqp_range_w(0, "rejection", Zero),
+        rqp_range_stage([Zero], Stage),
+        get_dict(contradictingWitnesses, Stage, []),
+        rqp_range_witnessed(Stage, Witnessed),
+        Witnessed == ['F-GTE'-"lt 1"-['T-R']]
+    )).
+
+test(an_unnamed_success_every_bound_accepts_witnesses_the_cases_of_both_facts) :-
+    rqp_kb((
+        rqp_range_fixture,
+        rqp_range_w(1, "success", One),
+        rqp_range_stage([One], Stage),
+        get_dict(contradictingWitnesses, Stage, []),
+        rqp_range_witnessed(Stage, Witnessed),
+        Witnessed == ['F-GTE'-"eq 1"-['T-R'], 'F-LTE'-"eq 1"-['T-R']]
+    )).
+
+test(an_unnamed_success_of_a_value_a_bound_refuses_is_one_contradiction) :-
+    rqp_kb((
+        rqp_range_fixture,
+        rqp_range_w(0, "success", Zero),
+        rqp_range_stage([Zero], Stage),
+        findall(Fact-Test-Value-Observed-Predicted,
+            (   member(Row, Stage.contradictingWitnesses),
+                get_dict(factId, Row, Fact), get_dict(testId, Row, Test), get_dict(value, Row, Value),
+                get_dict(observed, Row, Observed), get_dict(predicted, Row, Predicted)
+            ),
+            Contradictions),
+        Contradictions == ['F-GTE'-'T-R'-0-success-rejection],
+        rqp_range_witnessed(Stage, [])
+    )).
+
+test(a_named_observation_keeps_its_per_fact_judgement) :-
+    rqp_kb((
+        rqp_range_fixture,
+        rqp_range_w(0, "rejection", Zero),
+        rqp_range_stage([Zero.put(fact, "F-LTE")], Stage),
+        findall(Fact, (member(Row, Stage.contradictingWitnesses), get_dict(factId, Row, Fact)), Facts),
+        Facts == ['F-LTE']
+    )).
+
+test(a_certified_claim_has_no_case_witnesses) :-
+    rqp_kb((
+        rqp_derived_binding(B), rqp_cert_fixture([B]),
+        pf_entity(fact, 'F-U', [fact_kind=property_value, subject_key="upload.batch", property_key="files",
+            operator=lte, value_type=int, value_int=5, claim_key="CLAIM-U",
+            claim_text="A batch holds at most 5 files"]),
+        pf_raw_rel(requires_property, 'REQ-C', 'F-U'),
+        rqp_cert_context(C),
+        once(requirement_proof:cases_stage('REQ-C', _{scenarios: []}, _{tests: ['T-CERT']}, C, Stage)),
+        get_dict(contradictingWitnesses, Stage, [])
+    )).
+
+test(only_the_requirements_own_tests_witness) :-
+    rqp_kb((
+        rqp_upload_fixture,
+        rqp_hash(0'e, Fresh),
+        rqp_w(7, "rejection", Seven), rqp_w(5, "success", Five),
+        rqp_witness_test('T-W1', passed, Fresh, [Seven, Five]),
+        rqp_witness_test('T-W2', passed, Fresh, [Seven]),
+        rqp_stage_context(C),
+        % T-W1 and T-W2 exist and are fresh, but only T-W2 is linked.
+        once(requirement_proof:cases_stage('REQ-U', _{scenarios: []}, _{tests: ['T-W2']}, C, Own)),
+        rqp_witnessed_view(Own, OwnView),
+        OwnView = [_, "gt 5"-rejection-['T-W2'], _, _]-_-_,
+        once(requirement_proof:cases_stage('REQ-U', _{scenarios: []}, _{}, C, None)),
+        rqp_witnessed_view(None, NoneView),
+        NoneView = [_, "gt 5"-rejection-[], _, _]-_-_,
+        get_dict(witnessed, None.summary, 0)
+    )).
+
+test(a_witness_that_is_not_an_observation_is_ignored) :-
+    rqp_kb((
+        rqp_upload_fixture,
+        rqp_hash(0'e, Fresh),
+        rqp_w(7, "rejection", Seven),
+        rqp_witness_test('T-W1', passed, Fresh, ["junk", 3, Seven]),
+        rqp_stage_context(C),
+        once(requirement_proof:cases_stage('REQ-U', _{scenarios: []}, _{tests: ['T-W1']}, C, Stage)),
+        rqp_witnessed_view(Stage, View),
+        View = [_, "gt 5"-rejection-['T-W1'], _, _]-_-_
+    )).
+
+% K-SET is certified, so its cases are not generated and no witness
+% contradicts them; F-U's still are.
+test(a_certified_claim_has_no_contradicting_witness) :-
+    rqp_kb((
+        rqp_derived_binding(B), rqp_cert_fixture([B]),
+        pf_entity(fact, 'F-U', [fact_kind=property_value, subject_key="upload.batch", property_key="files",
+            operator=lte, value_type=int, value_int=5, claim_key="CLAIM-U",
+            claim_text="A batch holds at most 5 files"]),
+        pf_raw_rel(requires_property, 'REQ-C', 'F-U'),
+        rqp_hash(0'a, Fresh),
+        rqp_w(7, "success", AcceptedSeven),
+        Colors = _{subject: "palette", property: "colors", value: ["a"], outcome: "rejection"},
+        rqp_witness_test('T-W1', passed, Fresh, [AcceptedSeven, Colors]),
+        rqp_cert_context(C),
+        once(requirement_proof:cases_stage('REQ-C', _{scenarios: []}, _{tests: ['T-CERT', 'T-W1']}, C, Stage)),
+        findall(Test-Fact, (member(Row, Stage.contradictingWitnesses),
+                            get_dict(testId, Row, Test), get_dict(factId, Row, Fact)), Pairs),
+        Pairs == ['T-W1'-'F-U']
+    )).
+
+test(case_witnesses_reach_the_receipt_evidence) :-
+    rqp_kb((
+        rqp_upload_fixture,
+        rqp_hash(0'e, Fresh),
+        rqp_w(7, "rejection", Seven),
+        rqp_witness_test('T-W1', passed, Fresh, [Seven]),
+        rqp_witness_test('T-W2', passed, Fresh, []),
+        rqp_stage_context(C),
+        once(requirement_proof:test_receipt_evidence(C, [unit], 'T-W1', Evidence)),
+        get_dict(case_witnesses, Evidence, [Witness]),
+        get_dict(value, Witness, 7),
+        once(requirement_proof:test_receipt_evidence(C, [unit], 'T-W2', Plain)),
+        \+ get_dict(case_witnesses, Plain, _)
     )).
 
 :- end_tests(requirement_proof_case_stage).

@@ -898,18 +898,19 @@ export function ruleCaptureTemplate(
 }
 
 /**
+/**
  * Pre-edit context for hosts whose pre-tool hook cannot put a call to the
  * person: the edit is named as a change to the person's rule, and the agent
- * is told to ask before making it unless it keeps the rule. With
- * `appliedAlready`, for a host whose hook output reaches the agent only after
- * the tool ran (Codex), the edit is named as made and the agent is told to
- * check it against the rule, and to revert it and ask when it breaks the rule.
+ * is told to ask before making it unless it keeps the rule. With `held`, for
+ * a host whose hook has stopped the edit (Codex denies it once), the agent is
+ * also told the edit was not applied and that the same edit made again goes
+ * through when it keeps the rule.
  */
 export function firmEditNotice(
   where: string,
   requirements: readonly EntitySummary[],
   reviewInput?: string,
-  appliedAlready = false,
+  held = false,
 ): string {
   const shown = requirements
     .slice(0, 2)
@@ -926,9 +927,10 @@ export function firmEditNotice(
       .filter((summary) => summary.why?.recorded === false)
       .map((summary) => summary.id),
   );
+  const rule = one ? "that rule" : "those rules";
   return [
-    `Kibi: ${appliedAlready ? "the edit you just made changed" : "this edit changes"} ${where}, which implements ${one ? "a firm requirement" : "firm requirements"}, a rule the person set: ${shown.join("; ")}${more}.`,
-    `${appliedAlready ? `The edit is already applied. Check it against ${one ? "that rule" : "those rules"} now: unless it keeps ${one ? "it" : "them"}, revert it or ask the person whether to keep it, naming the rule` : `Unless the edit keeps ${one ? "that rule" : "those rules"}, ask the person before making it and name the rule`}; change the requirement with kb_upsert in this change only when they say so. After the edit, record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
+    `Kibi: this edit changes ${where}, which implements ${one ? "a firm requirement" : "firm requirements"}, a rule the person set: ${shown.join("; ")}${more}.`,
+    `${held ? "This edit was held and has not been applied. " : ""}Unless the edit keeps ${rule}, ask the person before making it and name the rule${held ? `; if it keeps ${rule}, make the same edit again and it goes through` : ""}; change the requirement with kb_upsert in this change only when they say so. After the edit, record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
     ...(unrecorded === undefined ? [] : [unrecorded]),
     ...(reviewInput === undefined ? [] : [reviewInput]),
   ].join("\n");
@@ -1348,18 +1350,24 @@ export function settledFirmRequirements(session: DecisionSession): Set<string> {
   return new Set(readSettled(session));
 }
 
-/** Remember that the agent was told about these firm requirements. */
+/**
+ * Remember that the agent was told about these firm requirements. Best
+ * effort: a lost write means the notice may repeat. Returns whether the mark
+ * was written, so a host that holds an edit once can tell that it will not
+ * hold the same edit again.
+ */
 export function settleFirmRequirements(
   session: DecisionSession,
   ids: readonly string[],
-): void {
+): boolean {
   try {
     writeMarker(
       sessionPath(session, "firm-settled.json"),
       JSON.stringify([...new Set([...readSettled(session), ...ids])]),
     );
+    return true;
   } catch {
-    // Best effort: a lost write means the notice may repeat.
+    return false;
   }
 }
 

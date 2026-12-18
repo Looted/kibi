@@ -19,15 +19,15 @@ id: TEST-scripts-coverage-shard-isolation
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-aa33bd1e7e2ffb811f8dacfa
+    receipt_id: PR-564467096150bda25cdb4815
     test_id: TEST-scripts-coverage-shard-isolation
     scope: end_to_end
     outcome: passed
-    code_snapshot: 4d9699f7681f60003b71b60c542cf985adf44ea50ddf418a9e5f3ac1d02b7ae0
+    code_snapshot: 6ce64ab2fed01e27da6d0b2249a5f1554c6ac82cbea88868b36f84ea310a6e38
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-18T10:01:05.348Z'
-    finished_at: '2026-12-18T10:01:05.481Z'
-    artifact_digest: 55024c55eeebf981570a16e73c0eed44b7554811558034772733d9732f95f58f
+    started_at: '2026-12-18T10:18:19.400Z'
+    finished_at: '2026-12-18T10:18:19.532Z'
+    artifact_digest: ec7de2da72a4abadda4eedc9137366665d5617340f71401b88ef09ea58dc5147
     contract_hash: 5e661405436cf51873e16c3d6e24a5658f3d12f9c2c72990c471e5782e7f0ee6
     binding_hash: 0a98f577dee7250fd10a0e77969fb86b9b2153697b711eaee9198a4625143e8b
     fingerprint: f89eb0dddea0fa542db441c7a5d3c208daa199cf35258acbf1ec3a8c6164eb11

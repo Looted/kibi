@@ -27,15 +27,15 @@ proof_contract:
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-cee31484ce23788e3c1164f8
+    receipt_id: PR-6d65ac36d174bd63b288c2ca
     test_id: TEST-skillopt-predicate-first-requirements
     scope: end_to_end
     outcome: passed
-    code_snapshot: 4d9699f7681f60003b71b60c542cf985adf44ea50ddf418a9e5f3ac1d02b7ae0
+    code_snapshot: 6ce64ab2fed01e27da6d0b2249a5f1554c6ac82cbea88868b36f84ea310a6e38
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-18T10:01:27.407Z'
-    finished_at: '2026-12-18T10:01:35.571Z'
-    artifact_digest: 96b1dfb3844183285ec0a7a1eb5f67270211bd9405a1253f6a89e57b0feebccd
+    started_at: '2026-12-18T10:18:42.493Z'
+    finished_at: '2026-12-18T10:18:51.320Z'
+    artifact_digest: 3104367b3b87851224eb0bc93b41ebc500053e83a438928c06538100e0fffe39
     contract_hash: e092b6bf33d7fd29a52293aee3315f2f79eacd27f5ff919cbfef4bcfc58cab1b
     binding_hash: cc6a70e192689718c652b8d83c602a2ad23d18c34c4f815b571407e882fec056
     fingerprint: 33139d2d3b766b02cc220617d1c855d2dffbe74f55cdacb7d405fff19097cec0

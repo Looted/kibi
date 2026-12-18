@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-firm-requirement-code-changed-doubt",
+  "sourceFile": "packages/agent-core/src/code-drift.ts",
+  "symbol": "clearCodeChangeMemo",
+  "verdict": "keeps",
+  "note": "The memo reset also clears the per-commit rename cache; which commits put a requirement in doubt is unchanged, and rename-only commits are still skipped.",
+  "statementHash": "sha256:775043261e00579c56c5bfb65abaa2db7985ed73510b53e491617d847a6daeb0",
+  "codeHash": "sha256:83a2c870629f394b268dff71ed4dfc56fc6dc3846a1a89dd2449de6e7b0ffba5",
+  "startLine": 803,
+  "endLine": 808,
+  "recordedAt": "2026-12-18T08:24:41.842Z"
+}

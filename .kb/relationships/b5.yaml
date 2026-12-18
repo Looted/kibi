@@ -559,3 +559,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-059ee616837e
+  - type: specified_by
+    from: REQ-kibi-check-changed-base-ref-kb
+    to: SCEN-check-changed-base-range
+    created_at: 2026-12-17T15:50:56.707Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-91a4ed0ffc74
+  - type: constrains
+    from: REQ-kibi-check-changed-base-ref-kb
+    to: FACT-SUBJECT-KIBI-CHECK
+    created_at: 2026-12-17T15:53:12.565Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b01f19e24fbd
+  - type: requires_property
+    from: REQ-kibi-check-changed-base-ref-kb
+    to: FACT-PROP-C2253D81D3580E0D
+    created_at: 2026-12-17T16:41:42.322Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3ba86bc09264
+  - type: specified_by
+    from: REQ-kibi-check-changed-base-ref-kb
+    to: SCEN-NEG-check-changed-base-range-DIFFERS
+    created_at: 2026-12-17T16:51:22.740Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f45cc84acb9b
+  - type: assumes
+    from: SCEN-kb-query-sourcefile-kb-check-sourcefiles
+    to: FACT-kibi-query-source-file-spellings-all-match
+    created_at: 2026-12-18T13:12:49.847Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-242006588caa

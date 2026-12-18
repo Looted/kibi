@@ -712,13 +712,17 @@ export function implementedRequirementIds(
 /**
  * Memoized entity summaries for one hook process: titles, statuses and links
  * are read from the workspace once per entity however often a snippet asks.
+ * A firm requirement's doubt (Git history, recorded contradictions) is read
+ * only for the rows that ask for it.
  */
 export function createEntitySummarizer(workspaceRoot: string): Summarize {
   const summaries = new Map<string, EntitySummary>();
   return (entityId) => {
     let summary = summaries.get(entityId);
     if (!summary) {
-      summary = readEntitySummary(workspaceRoot, entityId);
+      summary = readEntitySummary(workspaceRoot, entityId, {
+        lazyDoubt: true,
+      });
       summaries.set(entityId, summary);
     }
     return summary;

@@ -279,6 +279,19 @@ lists the survivors; `kibi coverage --cases` prints both under the cases.
 Numeric (`int`, `number`) and set claims are mutated; a claim a fresh
 certificate proves at code scope is left out, like its cases.
 
+A test can also record the inputs it ran and the outcome it saw
+(`kibi.case-witness.v1`; see [Case witnesses](proving-requirements.md#case-witnesses)).
+Kibi stores the observations on the test's receipt. For a fresh, passed
+receipt at any scope, each case row gains `witnessedBy`, the tests with an
+observation inside the case that has the outcome the claim predicts, and each
+surviving mutant gains `witnessedBy` when a test observed a value that the
+claim and the mutant decide differently, with the claim's outcome. An
+observation whose value lies in a case's class with an outcome the claim does
+not predict is listed in the stage's `contradictingWitnesses`. `kibi proof
+explain` and `kibi coverage --cases` print "Tests observed N of M rejection
+cases" and each contradiction. Observations never change a stage status, a gap
+or a decision.
+
 ### 6. Passing E2E tests
 
 **Checks:** every linked scenario has at least one end-to-end test, and every

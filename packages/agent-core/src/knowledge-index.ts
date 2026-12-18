@@ -1348,7 +1348,7 @@ function flushLink(links: EntityLink[], pending: PendingLink | undefined) {
 export function readEntitySummary(
   workspaceRoot: string,
   entityId: string,
-  options: { doubt?: boolean } = {},
+  options: { doubt?: boolean; lazyDoubt?: boolean } = {},
 ): EntitySummary {
   const summary = readSummaryHead(workspaceRoot, entityId);
   // Only a closed requirement can be a replaced one (an open one is flagged
@@ -1362,34 +1362,67 @@ export function readEntitySummary(
   if (rested.length > 0) summary.stillRestedOn = rested;
   const earlier = earlierReasonsOf(workspaceRoot, summary);
   if (earlier.length > 0) summary.earlierReasons = earlier;
-  // `doubt: false` skips the Git history and contradiction reads that decide whether a firm requirement is in doubt.
+  // `doubt: false` skips the Git history and contradiction reads that decide whether a firm requirement is in doubt;
+  // `lazyDoubt: true` makes them on the first read of `contradicted` or `codeChanged` (a hook that ranks many
+  // requirements and shows a few pays for the shown ones only).
   if (
     options.doubt !== false &&
     entityId.startsWith("REQ-") &&
     isCurrentFirmSummary(summary)
   ) {
-    const open = openWorkspaceContradictions(workspaceRoot, entityId)[0];
-    if (open !== undefined)
-      summary.contradicted = {
+    if (options.lazyDoubt) attachDoubt(summary, workspaceRoot, entityId);
+    else Object.assign(summary, readDoubt(workspaceRoot, entityId));
+  }
+  return summary;
+}
+
+/** What the Git history and the recorded contradictions say about a current firm requirement: `contradicted`, else `codeChanged`, or neither. */
+function readDoubt(
+  workspaceRoot: string,
+  entityId: string,
+): Pick<EntitySummary, "contradicted" | "codeChanged"> {
+  const open = openWorkspaceContradictions(workspaceRoot, entityId)[0];
+  if (open !== undefined)
+    return {
+      contradicted: {
         symbol: open.symbol,
         sourceFile: open.sourceFile,
         note: open.note,
-      };
-    else {
-      const document = readRequirementDocument(workspaceRoot, entityId);
-      const changed =
-        document === undefined
-          ? undefined
-          : codeChangedAfterRecord(
-              workspaceRoot,
-              entityId,
-              document,
-              linkedCodeOf(workspaceRoot, entityId),
-            );
-      if (changed !== undefined) summary.codeChanged = changed;
-    }
-  }
-  return summary;
+      },
+    };
+  const document = readRequirementDocument(workspaceRoot, entityId);
+  const changed =
+    document === undefined
+      ? undefined
+      : codeChangedAfterRecord(
+          workspaceRoot,
+          entityId,
+          document,
+          linkedCodeOf(workspaceRoot, entityId),
+        );
+  return changed === undefined ? {} : { codeChanged: changed };
+}
+
+/**
+ * Gives a summary its `contradicted` and `codeChanged` as enumerable
+ * properties read on first use, so a reader sees what `readDoubt` finds
+ * and a summary nothing asks about never pays for it.
+ */
+function attachDoubt(
+  summary: EntitySummary,
+  workspaceRoot: string,
+  entityId: string,
+): void {
+  let doubt: ReturnType<typeof readDoubt> | undefined;
+  for (const field of ["contradicted", "codeChanged"] as const)
+    Object.defineProperty(summary, field, {
+      enumerable: true,
+      configurable: true,
+      get: () => {
+        doubt ??= readDoubt(workspaceRoot, entityId);
+        return doubt[field];
+      },
+    });
 }
 
 /** Closed requirements a current requirement supersedes, read at most this many. */

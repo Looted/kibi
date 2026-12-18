@@ -546,6 +546,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-2350a8f1c684
   - type: assumes
+    from: SCEN-kibi-case-witness-report
+    to: FACT-PRED-kibi-case-witness-report
+    created_at: 2026-12-17T15:52:56.197Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c17afac609e3
+  - type: verified_by
+    from: SCEN-kibi-case-witness-report
+    to: TEST-kibi-case-witness-report
+    created_at: 2026-12-17T15:53:07.974Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-af335318824a
+  - type: assumes
     from: SCEN-NEG-kibi-proof-replay-base-environment-or-restated-failure
     to: FACT-kibi-proof-replay-base-environment-failure-verdict
     created_at: 2026-12-17T15:22:33.642Z

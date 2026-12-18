@@ -1,7 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import {
+  CASE_WITNESS_VERSION,
+  MAX_CASE_WITNESSES,
   PROOF_CONTRACT_VERSION,
   PROOF_RUN_VERSION,
+  canonicalCaseWitnesses,
+  caseWitnessErrors,
   isCertificateProofKind,
   optionalProofContractFields,
   proofContractErrors,
@@ -206,5 +210,176 @@ describe("optionalProofContractFields", () => {
     expect(
       optionalProofContractFields({ predicate_source: 1, domains: [] }),
     ).toStrictEqual({});
+  });
+});
+
+const witness = {
+  version: CASE_WITNESS_VERSION,
+  test_id: "T1",
+  subject: "workspace",
+  property: "owned_count",
+  value: 5,
+  outcome: "rejection",
+};
+
+describe("caseWitnessErrors", () => {
+  test("accepts the documented shape", () => {
+    expect(caseWitnessErrors(witness)).toStrictEqual([]);
+    expect(
+      caseWitnessErrors({
+        ...witness,
+        value: ["a", 1, true],
+        fact: "FACT-x",
+        steps: [
+          { action: "create", input: { n: 5 }, outcome: "error", state: [1] },
+        ],
+      }),
+    ).toStrictEqual([]);
+  });
+
+  test("names each problem", () => {
+    expect(caseWitnessErrors(null)).toStrictEqual(["must be a JSON object"]);
+    expect(caseWitnessErrors([])).toStrictEqual(["must be a JSON object"]);
+    expect(caseWitnessErrors({ ...witness, extra: undefined })).toStrictEqual([
+      "must be a JSON object",
+    ]);
+    expect(
+      caseWitnessErrors({
+        version: "v0",
+        test_id: " ",
+        property: 1,
+        value: { a: 1 },
+        outcome: "maybe",
+        fact: "",
+        steps: [{ action: "" }, { action: "a", outcome: " " }, 3],
+      }),
+    ).toStrictEqual([
+      "version must be kibi.case-witness.v1",
+      "test_id must be a non-empty string",
+      "subject must be a non-empty string",
+      "property must be a non-empty string",
+      "value must be a finite number, string, boolean, or an array of them",
+      "outcome must be one of success, rejection, error",
+      "fact must be a non-empty string when present",
+      "steps[0] must be an object with a non-empty action and, when present, a non-empty outcome",
+      "steps[1] must be an object with a non-empty action and, when present, a non-empty outcome",
+      "steps[2] must be an object with a non-empty action and, when present, a non-empty outcome",
+    ]);
+    expect(caseWitnessErrors({ ...witness, steps: "x" })).toStrictEqual([
+      "steps must be an array",
+    ]);
+    expect(caseWitnessErrors({ ...witness, value: Number.NaN })).toHaveLength(
+      1,
+    );
+    expect(caseWitnessErrors({ ...witness, value: [{}] })).toHaveLength(1);
+  });
+
+  test("a step needs no outcome, and one bad array member rejects the value", () => {
+    expect(
+      caseWitnessErrors({ ...witness, steps: [{ action: "a" }] }),
+    ).toStrictEqual([]);
+    expect(caseWitnessErrors({ ...witness, value: [1, {}] })).toHaveLength(1);
+    expect(caseWitnessErrors({ ...witness, value: [{}, 1] })).toHaveLength(1);
+  });
+});
+
+describe("canonicalCaseWitnesses", () => {
+  test("drops unknown keys, dedupes keeping the first steps, and sorts", () => {
+    const first = {
+      action: "a",
+      input: 1,
+      outcome: "success",
+      state: { s: 1 },
+    };
+    const result = canonicalCaseWitnesses([
+      { ...witness, property: "b", extra: 1 },
+      { ...witness, steps: [first, { action: "z" }] },
+      { ...witness, steps: [{ action: "later" }] },
+      { ...witness, fact: "FACT-x" },
+      { ...witness, value: [1, 2] },
+    ]);
+    expect(result).toStrictEqual({
+      truncated: false,
+      witnesses: [
+        {
+          subject: "workspace",
+          property: "b",
+          value: 5,
+          outcome: "rejection",
+        },
+        {
+          subject: "workspace",
+          property: "owned_count",
+          value: 5,
+          outcome: "rejection",
+          fact: "FACT-x",
+        },
+        {
+          subject: "workspace",
+          property: "owned_count",
+          value: 5,
+          outcome: "rejection",
+          steps: [first, { action: "z" }],
+        },
+        {
+          subject: "workspace",
+          property: "owned_count",
+          value: [1, 2],
+          outcome: "rejection",
+        },
+      ],
+    });
+  });
+
+  test("sorts by key whatever order the observations arrive in", () => {
+    const values = (rows: readonly (typeof witness)[]) =>
+      canonicalCaseWitnesses(rows).witnesses.map((row) => row.value);
+    const rows = [3, 1, 2].map((value) => ({ ...witness, value }));
+    expect(values(rows)).toStrictEqual([1, 2, 3]);
+    expect(values([...rows].reverse())).toStrictEqual([1, 2, 3]);
+    expect(values([rows[1], rows[2], rows[0]] as never)).toStrictEqual([
+      1, 2, 3,
+    ]);
+  });
+
+  test("keeps outcomes of one input apart and reports nothing for none", () => {
+    expect(canonicalCaseWitnesses([])).toStrictEqual({
+      witnesses: [],
+      truncated: false,
+    });
+    expect(
+      canonicalCaseWitnesses([witness, { ...witness, outcome: "success" }])
+        .witnesses,
+    ).toHaveLength(2);
+  });
+
+  test("caps the list and says so", () => {
+    const many = Array.from({ length: MAX_CASE_WITNESSES + 1 }, (_, value) => ({
+      ...witness,
+      value,
+    }));
+    const result = canonicalCaseWitnesses(many);
+    expect(result.witnesses).toHaveLength(MAX_CASE_WITNESSES);
+    expect(result.truncated).toBe(true);
+    expect(canonicalCaseWitnesses(many.slice(1)).truncated).toBe(false);
+  });
+});
+
+describe("proofRunArtifactErrors case witnesses", () => {
+  test("must be an array of valid observations", () => {
+    expect(
+      proofRunArtifactErrors({ ...artifact, case_witnesses: [witness] }),
+    ).toStrictEqual([]);
+    expect(
+      proofRunArtifactErrors({ ...artifact, case_witnesses: {} }),
+    ).toStrictEqual(["artifact.case_witnesses must be an array when present"]);
+    expect(
+      proofRunArtifactErrors({
+        ...artifact,
+        case_witnesses: [{ ...witness, outcome: "x" }],
+      }),
+    ).toStrictEqual([
+      "artifact.case_witnesses[0] outcome must be one of success, rejection, error",
+    ]);
   });
 });
