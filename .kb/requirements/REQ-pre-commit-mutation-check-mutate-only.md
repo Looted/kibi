@@ -1,6 +1,6 @@
 ---
 title: The pre-commit mutation check must mutate only the lines a staged change adds or modifies in…
-status: open
+status: closed
 firmness: default
 origin:
   kind: agent

@@ -412,13 +412,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-00d217958aee
-  - type: implements
-    from: SYM-staged-mutation-staged-config
-    to: REQ-pre-commit-mutation-check-mutate-only
-    created_at: 2026-12-18T15:40:50.017Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-5efb08736ac5
   - type: covered_by
     from: SYM-staged-mutation-staged-config
     to: TEST-ci-staged-mutation
@@ -426,3 +419,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0c34550e0504
+  - type: implements
+    from: SYM-staged-mutation-staged-config
+    to: REQ-staged-mutation-scope
+    created_at: 2026-12-18T16:03:35.914Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-32723b71bb66
+  - type: covered_by
+    from: SYM-staged-mutation-staged-config
+    to: TEST-e2e-staged-mutation
+    created_at: 2026-12-18T16:03:35.944Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5bf8d2f92254

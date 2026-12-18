@@ -454,10 +454,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2441a5211b0b
-  - type: verified_by
-    from: REQ-pre-commit-mutation-check-mutate-only
-    to: TEST-ci-staged-mutation
-    created_at: 2026-12-18T15:37:55.524Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-7b9b3675d7a8

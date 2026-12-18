@@ -59169,8 +59169,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
       - type: implements
-        target: REQ-pre-commit-mutation-check-mutate-only
+        target: REQ-staged-mutation-blocks
   - id: SYM-staged-mutation-resolve-scope
     title: resolveScope
     sourceFile: scripts/staged-mutation.ts
@@ -59182,8 +59184,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
       - type: implements
-        target: REQ-pre-commit-mutation-check-mutate-only
+        target: REQ-staged-mutation-scope
   - id: SYM-staged-mutation-parse-diff-hunks
     title: parseDiffHunks
     sourceFile: scripts/staged-mutation.ts
@@ -59195,8 +59199,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
       - type: implements
-        target: REQ-pre-commit-mutation-check-mutate-only
+        target: REQ-staged-mutation-scope
   - id: SYM-staged-mutation-merge-ranges
     title: mergeRanges
     status: active
@@ -59208,8 +59214,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
       - type: implements
-        target: REQ-pre-commit-mutation-check-mutate-only
+        target: REQ-staged-mutation-scope
   - id: SYM-staged-mutation-mutate-specs
     title: mutateSpecs
     status: active
@@ -59221,8 +59229,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
       - type: implements
-        target: REQ-pre-commit-mutation-check-mutate-only
+        target: REQ-staged-mutation-scope
   - id: SYM-staged-mutation-lane-mutates
     title: laneMutates
     status: active
@@ -59234,8 +59244,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
       - type: implements
-        target: REQ-pre-commit-mutation-check-mutate-only
+        target: REQ-staged-mutation-scope
   - id: SYM-staged-mutation-timeout-seconds
     title: timeoutSeconds
     status: active
@@ -59247,8 +59259,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
       - type: implements
-        target: REQ-pre-commit-mutation-check-mutate-only
+        target: REQ-staged-mutation-blocks
   - id: SYM-staged-mutation-stryker-env
     title: strykerEnv
     status: active
@@ -59260,8 +59274,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
       - type: implements
-        target: REQ-pre-commit-mutation-check-mutate-only
+        target: REQ-staged-mutation-scope
   - id: SYM-staged-mutation-parse-report
     title: parseReport
     status: active
@@ -59273,8 +59289,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
       - type: implements
-        target: REQ-pre-commit-mutation-check-mutate-only
+        target: REQ-staged-mutation-blocks
   - id: SYM-staged-mutation-format-survivors
     title: formatSurvivors
     status: active
@@ -59286,8 +59304,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
       - type: implements
-        target: REQ-pre-commit-mutation-check-mutate-only
+        target: REQ-staged-mutation-blocks
   - id: SYM-staged-mutation-run-process
     title: runProcess
     status: active
@@ -59299,8 +59319,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
       - type: implements
-        target: REQ-pre-commit-mutation-check-mutate-only
+        target: REQ-staged-mutation-blocks
   - id: SYM-staged-mutation-load-lanes
     title: loadLanes
     status: active
@@ -59312,8 +59334,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
       - type: implements
-        target: REQ-pre-commit-mutation-check-mutate-only
+        target: REQ-staged-mutation-scope
   - id: SYM-staged-mutation-real-deps
     title: realDeps
     status: active
@@ -59325,8 +59349,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
       - type: implements
-        target: REQ-pre-commit-mutation-check-mutate-only
+        target: REQ-staged-mutation-blocks
   - id: SYM-staged-mutation-main
     title: main
     status: active
@@ -59338,8 +59364,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
       - type: implements
-        target: REQ-pre-commit-mutation-check-mutate-only
+        target: REQ-staged-mutation-blocks
   - id: SYM-staged-mutation-staged-config
     title: stagedConfig
     status: active
@@ -59351,8 +59379,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
       - type: implements
-        target: REQ-pre-commit-mutation-check-mutate-only
+        target: REQ-staged-mutation-scope
   - id: SYM-test-staged-mutation
     title: Staged mutation check suite
     status: active
@@ -59401,3 +59431,15 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-18T15:41:40.847Z
+  - id: SYM-e2e-staged-mutation
+    title: Staged mutation check end-to-end suite
+    status: active
+    sourceFile: documentation/tests/e2e/staged-mutation.e2e.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T16:02:29.569Z
+    relationships:
+      - type: executable_for
+        target: TEST-e2e-staged-mutation

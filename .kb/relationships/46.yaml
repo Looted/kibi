@@ -664,3 +664,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-22dc6347ef13
+  - type: assumes
+    from: SCEN-NEG-staged-mutation-blocks-TIMEOUT
+    to: FACT-NEG-staged-mutation-blocks-TIMEOUT
+    created_at: 2026-12-18T16:02:26.056Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4982e212f9e6
