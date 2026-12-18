@@ -1019,6 +1019,99 @@
                 "additionalProperties": false
               }
             },
+            "case_witnesses": {
+              "type": "array",
+              "description": "Observations the test recorded of the inputs it ran and the outcomes it saw (kibi.case-witness.v1), canonical and deduplicated. Counts only while the receipt is fresh and passed. steps is stored, not checked.",
+              "maxItems": 500,
+              "items": {
+                "type": "object",
+                "required": [
+                  "subject",
+                  "property",
+                  "value",
+                  "outcome"
+                ],
+                "properties": {
+                  "subject": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "property": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "value": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "oneOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "boolean"
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "outcome": {
+                    "type": "string",
+                    "enum": [
+                      "success",
+                      "rejection",
+                      "error"
+                    ]
+                  },
+                  "fact": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "steps": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "action"
+                      ],
+                      "properties": {
+                        "action": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "input": {},
+                        "outcome": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "state": {}
+                      },
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "case_witnesses_truncated": {
+              "type": "boolean",
+              "const": true,
+              "description": "True when more distinct observations were recorded than the receipt keeps."
+            },
             "gaps": {
               "type": "array",
               "items": {

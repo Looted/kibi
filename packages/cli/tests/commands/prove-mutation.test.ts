@@ -1569,6 +1569,12 @@ describe("prove runs", () => {
     expect(env.KIBI_PROOF_CERTIFICATES).toBe(
       path.join(runsDir(), "certificates", "web"),
     );
+    expect(env.KIBI_PROOF_CASE_WITNESSES).toBe(
+      path.join(runsDir(), "case-witnesses", "web"),
+    );
+    expect(h.spawns[1]?.env.KIBI_PROOF_CASE_WITNESSES).toBe(
+      path.join(runsDir(), "case-witnesses", "api"),
+    );
     expect("KIBI_PROOF_TEST_REPORT" in env).toBe(false);
     expect(h.spawns[1]?.env.KIBI_PROOF_SOURCE_FILES).toBe("[]");
     expect(h.stderr).toEqual([

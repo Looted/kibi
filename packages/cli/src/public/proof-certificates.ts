@@ -26,10 +26,19 @@
  */
 
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  appendFileSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { evaluateSourceCode } from "../operations/proof/source-code-readers.js";
-import { CODE_CERTIFICATE_VERSION } from "./proof-protocol.js";
+import {
+  CODE_CERTIFICATE_VERSION,
+  type CaseWitnessObservation,
+  caseWitnessErrors,
+} from "./proof-protocol.js";
 import {
   type SourceModel,
   type SourceSpec,
@@ -542,5 +551,33 @@ export function writeCodeCertificate(
     `${certificate.test_id.replace(/[^A-Za-z0-9._-]/g, "_")}.json`,
   );
   writeFileSync(file, `${JSON.stringify(certificate, null, 2)}\n`, "utf8");
+  return file;
+}
+
+/** Where `kibi prove` asks a run to leave its case witnesses (JSON Lines). */
+export const PROOF_CASE_WITNESSES_ENV = "KIBI_PROOF_CASE_WITNESSES";
+
+/**
+ * Record one observation: an input the test ran and the outcome it saw.
+ * Appends one JSON line to `<test_id>.jsonl` in the directory `kibi prove`
+ * named, so a test with many cases or parallel workers needs no
+ * coordination. Returns the file, or null outside a `kibi prove` run. Throws
+ * on an invalid observation so the test author sees it.
+ */
+export function recordCaseWitness(
+  observation: CaseWitnessObservation,
+  env: NodeJS.ProcessEnv = process.env,
+): string | null {
+  const problems = caseWitnessErrors(observation);
+  if (problems.length > 0)
+    throw new Error(`invalid case witness: ${problems.join("; ")}`);
+  const directory = env[PROOF_CASE_WITNESSES_ENV];
+  if (directory === undefined || directory.trim() === "") return null;
+  mkdirSync(directory, { recursive: true });
+  const file = path.join(
+    directory,
+    `${observation.test_id.replace(/[^A-Za-z0-9._-]/g, "_")}.jsonl`,
+  );
+  appendFileSync(file, `${JSON.stringify(observation)}\n`, "utf8");
   return file;
 }

@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
+  PROOF_CASE_WITNESSES_ENV,
   PROOF_CERTIFICATES_ENV,
   arithmeticCertificate,
   canonicalCertificateJson,
@@ -10,6 +11,7 @@ import {
   failedCalls,
   failedMembers,
   readProjectSource,
+  recordCaseWitness,
   regexCertificate,
   ruleCertificate,
   smtCertificate,
@@ -341,5 +343,37 @@ describe("writeCodeCertificate", () => {
     expect(readFileSync(file as string, "utf8")).toBe(
       `${JSON.stringify(certificate, null, 2)}\n`,
     );
+  });
+});
+
+describe("recordCaseWitness", () => {
+  const observation = {
+    version: "kibi.case-witness.v1",
+    test_id: "TEST a/b",
+    subject: "workspace",
+    property: "owned_count",
+    value: 5,
+    outcome: "rejection",
+  } as const;
+
+  test("appends one JSON line per observation, or nothing outside a run", () => {
+    expect(recordCaseWitness(observation, {})).toBeNull();
+    expect(
+      recordCaseWitness(observation, { [PROOF_CASE_WITNESSES_ENV]: " " }),
+    ).toBeNull();
+    const directory = path.join(root, "witnesses", "nested");
+    const env = { [PROOF_CASE_WITNESSES_ENV]: directory };
+    const file = recordCaseWitness(observation, env);
+    recordCaseWitness({ ...observation, value: [1, "a"], fact: "FACT-x" }, env);
+    expect(file).toBe(path.join(directory, "TEST_a_b.jsonl"));
+    expect(readFileSync(file as string, "utf8")).toBe(
+      `${JSON.stringify(observation)}\n${JSON.stringify({ ...observation, value: [1, "a"], fact: "FACT-x" })}\n`,
+    );
+  });
+
+  test("throws on an invalid observation, even outside a run", () => {
+    expect(() =>
+      recordCaseWitness({ ...observation, outcome: "maybe" } as never, {}),
+    ).toThrow("invalid case witness: outcome must be one of");
   });
 });

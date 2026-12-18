@@ -461,3 +461,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-126fa8758d91
+  - type: implements
+    from: SYM-proof-protocol-canonical-case-witnesses
+    to: REQ-kibi-case-witness-report
+    created_at: 2026-12-17T15:53:28.647Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-44f757b6cd83
+  - type: covered_by
+    from: SYM-proof-protocol-canonical-case-witnesses
+    to: TEST-kibi-case-witness-report
+    created_at: 2026-12-17T15:53:28.676Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7e3ed2d0e3e2
+  - type: executable_for
+    from: SYM-test-codex-firm-edit-hold
+    to: TEST-codex-firm-edit-hold
+    created_at: 2026-12-17T22:57:40.422Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1cafb6e4d5ba

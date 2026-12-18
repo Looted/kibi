@@ -514,3 +514,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5b2b7c4bd3ac
+  - type: implements
+    from: SYM-codex-resolveWorkspaceStateDir
+    to: REQ-codex-hook-limits-v2
+    created_at: 2026-12-17T22:49:36.169Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a68319aeebf4

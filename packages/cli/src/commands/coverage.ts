@@ -76,7 +76,17 @@ type CaseRow = {
   predicted: string;
   coverage: string;
   scenarios?: string[];
+  witnessedBy?: string[];
   assumption?: Record<string, unknown>;
+};
+
+type ContradictingWitness = {
+  testId: string;
+  caseId: string;
+  factId: string;
+  value: unknown;
+  observed: string;
+  predicted: string;
 };
 
 type MutantRow = {
@@ -85,6 +95,7 @@ type MutantRow = {
   original: string;
   mutation: string;
   predicted?: string;
+  witnessedBy?: string[];
   assumption?: Record<string, unknown>;
 };
 
@@ -110,6 +121,7 @@ function printCaseTable(
           | {
               status?: string;
               cases?: CaseRow[];
+              contradictingWitnesses?: ContradictingWitness[];
               summary?: Record<string, number>;
               mutants?: MutantReport;
             }
@@ -144,15 +156,40 @@ function printCaseTable(
         row.coverage === "covered"
           ? ` by ${(row.scenarios ?? []).join(", ")}`
           : "";
+      const observed = row.witnessedBy?.length
+        ? `; observed by ${row.witnessedBy.join(", ")}`
+        : "";
       lines.push(
-        `  ${row.caseId} ${row.factId} ${row.constraint} -> ${row.predicted}: ${row.coverage}${where}`,
+        `  ${row.caseId} ${row.factId} ${row.constraint} -> ${row.predicted}: ${row.coverage}${where}${observed}`,
       );
       if (row.coverage === "uncovered" && row.predicted === "rejection")
         lines.push(`    assumes ${JSON.stringify(row.assumption ?? {})}`);
     }
+    lines.push(...witnessLines(cases, stage.contradictingWitnesses ?? []));
     lines.push(...mutantLines(stage.mutants));
   }
   console.log(lines.join("\n"));
+}
+
+// Report-only: how many rejection cases tests observed, and each observation
+// whose outcome the claim does not predict.  Silent when no test recorded one.
+function witnessLines(
+  cases: CaseRow[],
+  contradicting: ContradictingWitness[],
+): string[] {
+  const rejection = cases.filter((row) => row.predicted === "rejection");
+  const lines: string[] = [];
+  const observed =
+    cases.some((row) => row.witnessedBy?.length) || contradicting.length > 0;
+  if (observed && rejection.length > 0)
+    lines.push(
+      `  Tests observed ${rejection.filter((row) => row.witnessedBy?.length).length} of ${rejection.length} rejection cases`,
+    );
+  for (const row of contradicting)
+    lines.push(
+      `  ${row.testId} saw ${row.observed} at ${JSON.stringify(row.value)} for ${row.caseId} (${row.factId}), where the claim predicts ${row.predicted}`,
+    );
+  return lines;
 }
 
 function mutantLines(report: MutantReport | undefined): string[] {
@@ -162,8 +199,11 @@ function mutantLines(report: MutantReport | undefined): string[] {
     `  mutants: ${summary.generated} generated, ${summary.equivalent ?? 0} equivalent, ${summary.killed ?? 0} killed, ${summary.survived ?? 0} survived`,
   ];
   for (const row of report?.survivors ?? []) {
+    const observed = row.witnessedBy?.length
+      ? `; observed apart by ${row.witnessedBy.join(", ")}`
+      : "";
     lines.push(
-      `  ${row.mutantId} ${row.factId} ${row.original} -> ${row.mutation}: survived`,
+      `  ${row.mutantId} ${row.factId} ${row.original} -> ${row.mutation}: survived${observed}`,
       `    assumes ${JSON.stringify(row.assumption ?? {})} expects ${row.predicted ?? "unknown"}`,
     );
   }

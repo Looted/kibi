@@ -3,9 +3,11 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import {
   PROVE_PROGRESS_FILE,
+  attachCaseWitnesses,
   attachCertificates,
   parseProveExpiringWithin,
   proveCommand,
+  readCaseWitnessDir,
   readCertificateDir,
   readCommandAttribution,
   readProveProgress,
@@ -514,6 +516,58 @@ describe("proveCommand selection and reporting", () => {
     );
   });
 
+  test("hands a run its witness directory, attaches what it recorded and reports what it ignored", async () => {
+    const witness = JSON.stringify({
+      version: "kibi.case-witness.v1",
+      test_id: "TEST-001",
+      subject: "s",
+      property: "p",
+      value: 1,
+      outcome: "rejection",
+    });
+    const root = workspace([
+      {
+        id: "unit",
+        producer: "tap",
+        command: [
+          "node",
+          "-e",
+          `const fs=require("fs");fs.writeFileSync("results.tap","1..1\\nok 1 LoginTest::accepts\\n");fs.writeFileSync(require("path").join(process.env.KIBI_PROOF_CASE_WITNESSES,"TEST-001.jsonl"),process.argv[1])`,
+          `${witness}\n{broken\n`,
+        ],
+        artifact: "results.tap",
+        description: "TAP",
+      },
+    ]);
+    const artifacts: unknown[] = [];
+    const io = captureStreams();
+    await withCwd(root, () =>
+      proveCommand(
+        { all: true, workspaceRoot: root },
+        {
+          runtime: runtimeFor(root, [testRow("TEST-001", "unit", tapBindings)]),
+          ingestProof: async (input) => {
+            artifacts.push(input);
+            return ingested("unit")();
+          },
+        },
+      ),
+    );
+    mock.restore();
+    expect(JSON.stringify(artifacts)).toContain(
+      '"case_witnesses":[{"version":"kibi.case-witness.v1","test_id":"TEST-001"',
+    );
+    expect(io.stderr.join("")).toContain(
+      "prove: case witness ignored: TEST-001.jsonl:2: not valid JSON\n",
+    );
+    const report = JSON.parse(
+      io.stdout.join("").trim().split("\n").pop() ?? "",
+    );
+    expect(report.runs[0].case_witness_rejections).toStrictEqual([
+      "TEST-001.jsonl:2: not valid JSON",
+    ]);
+  });
+
   test("records a failed TAP case as a failed run", async () => {
     const root = workspace([
       {
@@ -555,5 +609,82 @@ describe("parseProveExpiringWithin", () => {
       expect(() => parseProveExpiringWithin(bad)).toThrow(
         `prove: --expiring-within must be a whole number of hours from 1 to 1000000 (got '${bad}')`,
       );
+  });
+});
+
+describe("case witnesses", () => {
+  const line = (fields: Record<string, unknown>) =>
+    JSON.stringify({
+      version: "kibi.case-witness.v1",
+      test_id: "T1",
+      subject: "s",
+      property: "p",
+      value: 1,
+      outcome: "success",
+      ...fields,
+    });
+
+  test("readCaseWitnessDir treats a missing directory as none", async () => {
+    expect(
+      await readCaseWitnessDir("/nonexistent/kibi/witnesses", new Set()),
+    ).toStrictEqual({ witnesses: [], rejections: [] });
+  });
+
+  test("readCaseWitnessDir keeps valid lines and reports the rest", async () => {
+    const dir = createTempDir("kibi-prove-witnesses-");
+    roots.push(dir);
+    writeFileSync(
+      path.join(dir, "a.jsonl"),
+      `${line({})}\n \t\n{broken\n${line({ outcome: "x", subject: "" })}\n${line({ test_id: "OTHER" })}\n${line({ value: 2 })}`,
+    );
+    writeFileSync(path.join(dir, "ignored.json"), line({}));
+    mkdirSync(path.join(dir, "b.jsonl"));
+    const read = await readCaseWitnessDir(dir, new Set(["T1"]));
+    expect(read.witnesses.map((row) => row.value)).toStrictEqual([1, 2]);
+    expect(read.rejections).toStrictEqual([
+      "a.jsonl:3: not valid JSON",
+      "a.jsonl:4: subject must be a non-empty string; outcome must be one of success, rejection, error",
+      "a.jsonl:5: test OTHER is not in this run",
+      "b.jsonl: could not be read",
+    ]);
+  });
+
+  test("attachCaseWitnesses gives each artifact its own tests' witnesses in a stable order", () => {
+    const artifact = (name: string) => ({ name }) as never;
+    const evaluated = {
+      artifacts: [
+        { artifact: artifact("one"), testIds: ["T1"] },
+        { artifact: artifact("two"), testIds: ["T2"] },
+      ],
+      wholeRun: artifact("whole"),
+    };
+    const rows = [
+      JSON.parse(line({ value: 2 })),
+      JSON.parse(line({ value: 1 })),
+      JSON.parse(line({ test_id: "T2" })),
+    ];
+    const result = attachCaseWitnesses(evaluated, rows);
+    expect(result.artifacts[0]?.artifact).toStrictEqual({
+      name: "one",
+      case_witnesses: [rows[1], rows[0]],
+    } as never);
+    expect(result.artifacts[1]?.artifact).toStrictEqual({
+      name: "two",
+      case_witnesses: [rows[2]],
+    } as never);
+    expect(result.wholeRun).toStrictEqual({
+      name: "whole",
+      case_witnesses: [rows[1], rows[0], rows[2]].sort((a, b) =>
+        JSON.stringify(a) < JSON.stringify(b) ? -1 : 1,
+      ),
+    } as never);
+    expect(attachCaseWitnesses(evaluated, [])).toBe(evaluated);
+    const without = attachCaseWitnesses({ artifacts: evaluated.artifacts }, [
+      rows[2] as never,
+    ]);
+    expect(without.artifacts[0]?.artifact).toStrictEqual({
+      name: "one",
+    } as never);
+    expect("wholeRun" in without).toBe(false);
   });
 });

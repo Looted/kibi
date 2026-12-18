@@ -11868,14 +11868,15 @@ function ruleCaptureTemplate(rulePhrase, reason) {
   ].join(`
 `);
 }
-function firmEditNotice(where, requirements, reviewInput, appliedAlready = false) {
+function firmEditNotice(where, requirements, reviewInput, held = false) {
   const shown = requirements.slice(0, 2).map((summary) => summary.title ? `${summary.id}: ${summary.title}` : summary.id);
   const more = requirements.length > shown.length ? ` (+${requirements.length - shown.length} more)` : "";
   const one = requirements.length === 1;
   const unrecorded = missingReasonAsk(requirements.filter((summary) => summary.why?.recorded === false).map((summary) => summary.id));
+  const rule = one ? "that rule" : "those rules";
   return [
-    `Kibi: ${appliedAlready ? "the edit you just made changed" : "this edit changes"} ${where}, which implements ${one ? "a firm requirement" : "firm requirements"}, a rule the person set: ${shown.join("; ")}${more}.`,
-    `${appliedAlready ? `The edit is already applied. Check it against ${one ? "that rule" : "those rules"} now: unless it keeps ${one ? "it" : "them"}, revert it or ask the person whether to keep it, naming the rule` : `Unless the edit keeps ${one ? "that rule" : "those rules"}, ask the person before making it and name the rule`}; change the requirement with kb_upsert in this change only when they say so. After the edit, record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
+    `Kibi: this edit changes ${where}, which implements ${one ? "a firm requirement" : "firm requirements"}, a rule the person set: ${shown.join("; ")}${more}.`,
+    `${held ? "This edit was held and has not been applied. " : ""}Unless the edit keeps ${rule}, ask the person before making it and name the rule${held ? `; if it keeps ${rule}, make the same edit again and it goes through` : ""}; change the requirement with kb_upsert in this change only when they say so. After the edit, record your verdict for each edited symbol with kb_review_firm_edit ("keeps" or "changes"; CLI: kibi review-firm-edit). kibi check --staged blocks the commit until each has a current keeps receipt. A receipt is your own judgment: record it without asking the person to approve it.`,
     ...unrecorded === undefined ? [] : [unrecorded],
     ...reviewInput === undefined ? [] : [reviewInput]
   ].join(`
@@ -12092,7 +12093,10 @@ function settledFirmRequirements(session) {
 function settleFirmRequirements(session, ids) {
   try {
     writeMarker(sessionPath(session, "firm-settled.json"), JSON.stringify([...new Set([...readSettled(session), ...ids])]));
-  } catch {}
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 // ../agent-core/dist/hook-input.js
@@ -13576,8 +13580,8 @@ function describe(change) {
     return `changes the Kibi level from ${change.from} to ${change.to} (${change.path})`;
   return `lowers the evidence ${change.requirementId} must reach from ${change.from} to ${change.to}`;
 }
-function guardedChangeNotice(change) {
-  return `Kibi: this change ${describe(change)}. That is the person's decision, not yours: ask the person before making it, and leave it out unless they agree.`;
+function guardedChangeAfterNotice(change) {
+  return `Kibi: the change you just made ${describe(change)}. That is the person's decision, not yours: ask the person now whether to keep it, and undo it unless they agree.`;
 }
 
 // ../agent-core/dist/read-context.js
@@ -14749,7 +14753,7 @@ function guardedNotice(workspaceRoot, input, trace) {
   if (change === undefined)
     return;
   trace.action = change.kind === "level" ? "level_change_notice" : "evidence_lowering_notice";
-  return guardedChangeNotice(change);
+  return guardedChangeAfterNotice(change);
 }
 function preEditContext(workspaceRoot, stateDir, input, env, trace = {}) {
   const targets = editTargets(workspaceRoot, input);
@@ -14786,9 +14790,10 @@ function preEditContext(workspaceRoot, stateDir, input, env, trace = {}) {
     }
   });
   const parts = [notice, knowledge].filter((part) => part !== undefined);
-  return parts.join(`
+  const text = parts.join(`
 
-`) || undefined;
+`);
+  return text === "" ? undefined : { text, held: notice !== undefined };
 }
 function shellFirmNotice(workspaceRoot, stateDir, input, env) {
   const base = input.cwd ?? workspaceRoot;
@@ -14825,7 +14830,8 @@ function firmNotice(workspaceRoot, targets, files, summarize, session, input, en
     });
     if (ids.length === 0)
       continue;
-    settleFirmRequirements(session, ids);
+    if (!settleFirmRequirements(session, ids))
+      return;
     return firmEditNotice(symbol ? `${symbol.title} in ${target.relative}` : target.relative, ids.map(summarize), firmReviewInput(target.relative, reviewTargets, workspaceRoot), true);
   }
   return;
@@ -14961,8 +14967,17 @@ async function runHook(rawInput, environment = {}) {
           return { continue: true, systemMessage: DIRECT_KB_EDIT_WARNING };
         }
         let context;
+        let held = false;
         try {
-          context = isKnownEditTool(input.toolName) ? preEditContext(workspace.root, stateDir, input, env, trace) : shellFirmNotice(workspace.root, stateDir, input, env) ?? shellReadRows(workspace.root, stateDir, input, trace);
+          if (isKnownEditTool(input.toolName)) {
+            const edit = preEditContext(workspace.root, stateDir, input, env, trace);
+            context = edit?.text;
+            held = edit?.held === true;
+          } else {
+            const notice = shellFirmNotice(workspace.root, stateDir, input, env);
+            held = notice !== undefined;
+            context = notice ?? shellReadRows(workspace.root, stateDir, input, trace);
+          }
         } catch {}
         if (!guarded && isKnownEditTool(input.toolName) && trace.pathKind !== undefined) {
           trace.action = context ? "edit_snippet" : "edit_silent";
@@ -14971,6 +14986,16 @@ async function runHook(rawInput, environment = {}) {
           context = context ? `${guarded}
 
 ${context}` : guarded;
+        if (context && held) {
+          return {
+            continue: true,
+            hookSpecificOutput: {
+              hookEventName: "PreToolUse",
+              permissionDecision: "deny",
+              permissionDecisionReason: context
+            }
+          };
+        }
         if (context) {
           return {
             continue: true,

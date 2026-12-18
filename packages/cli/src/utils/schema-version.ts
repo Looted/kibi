@@ -46,7 +46,10 @@
 // the upgrade leaves the level as it is and says how to choose remember.
 // Schema 21 adds what a requirement rests on (rests_on), carried to the
 // requirement that supersedes it; earlier releases would drop it.
-export const LATEST_KB_SCHEMA_VERSION = 21;
+// Schema 22 adds the inputs a test observed to its proof receipt
+// (case_witnesses); earlier releases reject such a receipt and quarantine the
+// test, so they ask for this release instead.
+export const LATEST_KB_SCHEMA_VERSION = 22;
 
 export interface SchemaVersionStatus {
   status: "missing" | "invalid" | "older" | "current" | "newer";

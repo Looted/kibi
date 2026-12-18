@@ -592,10 +592,12 @@ describe("Codex pre-edit knowledge", () => {
     tempRoots.push(pluginData);
 
     const result = await preEdit(cwd, pluginData);
+    const specific = result.hookSpecificOutput;
+    // The first edit of firm code is held once: its context is the reason.
+    expect(specific).toMatchObject({ permissionDecision: "deny" });
     const context =
-      result.hookSpecificOutput &&
-      "additionalContext" in result.hookSpecificOutput
-        ? result.hookSpecificOutput.additionalContext
+      specific && "permissionDecisionReason" in specific
+        ? specific.permissionDecisionReason
         : "";
     expect(result.hookSpecificOutput?.hookEventName).toBe("PreToolUse");
     expect(result.systemMessage).toBeUndefined();
@@ -810,6 +812,8 @@ describe("Codex decision guard", () => {
 
   function contextOf(result: HookResult): string {
     const specific = result.hookSpecificOutput;
+    if (specific && "permissionDecisionReason" in specific)
+      return specific.permissionDecisionReason;
     return specific && "additionalContext" in specific
       ? specific.additionalContext
       : "";
@@ -824,7 +828,7 @@ describe("Codex decision guard", () => {
       runHook({ session_id: sessionId, cwd, ...payload }, { pluginData, env });
   }
 
-  test("an edit of code implementing a firm requirement tells the agent the edit is applied and to check it, once per requirement per session", async () => {
+  test("an edit of code implementing a firm requirement is denied once per requirement per session, with the rule and what to do as the reason", async () => {
     const event = session();
     const patch = {
       hook_event_name: "PreToolUse",
@@ -832,16 +836,142 @@ describe("Codex decision guard", () => {
       tool_input: { command: CHECKOUT_PATCH },
     };
 
-    const first = contextOf(await event(patch));
+    const denied = await event(patch);
+    expect(denied.hookSpecificOutput).toMatchObject({
+      hookEventName: "PreToolUse",
+      permissionDecision: "deny",
+    });
+    const first = contextOf(denied);
     expect(first).toStartWith(
-      "Kibi: the edit you just made changed computeTotal in src/checkout.ts, which implements a firm requirement, a rule the person set: REQ-checkout-rounding: Checkout totals round to cents.\nThe edit is already applied. Check it against that rule now: unless it keeps it, revert it or ask the person whether to keep it, naming the rule;",
+      "Kibi: this edit changes computeTotal in src/checkout.ts, which implements a firm requirement, a rule the person set: REQ-checkout-rounding: Checkout totals round to cents.\nThis edit was held and has not been applied. Unless the edit keeps that rule, ask the person before making it and name the rule; if it keeps that rule, make the same edit again and it goes through;",
     );
-    expect(first).not.toContain("ask the person before making it");
+    expect(first).toContain("kb_review_firm_edit");
+    expect(first).not.toContain("already applied");
     expect(first).toContain("Kibi knowledge for src/checkout.ts");
     // The requirement's whole statement, with the version a keeps review carries.
     expect(first).toContain("- REQ-checkout-rounding [statement version ");
-    expect(contextOf(await event(patch))).not.toContain(FIRM_NOTICE);
+    // The same edit made again goes through.
+    const retry = await event(patch);
+    expect(contextOf(retry)).not.toContain(FIRM_NOTICE);
+    expect(JSON.stringify(retry)).not.toContain("permissionDecision");
+    // Another session is held again.
     expect(contextOf(await event(patch, "guard-2"))).toContain(FIRM_NOTICE);
+  });
+
+  test("the deny output has the shape Codex accepts: a non-empty reason and no other decision fields", async () => {
+    const event = session();
+    const denied = await event({
+      hook_event_name: "PreToolUse",
+      tool_name: "Write",
+      tool_input: {
+        file_path: "src/checkout.ts",
+        content: "export const computeTotal = 1;\n",
+      },
+    });
+    expect(Object.keys(denied).sort()).toEqual([
+      "continue",
+      "hookSpecificOutput",
+    ]);
+    expect(denied.continue).toBe(true);
+    const specific = denied.hookSpecificOutput as Record<string, unknown>;
+    expect(Object.keys(specific).sort()).toEqual([
+      "hookEventName",
+      "permissionDecision",
+      "permissionDecisionReason",
+    ]);
+    expect(String(specific.permissionDecisionReason).length).toBeGreaterThan(0);
+  });
+
+  test("an edit of code with no firm requirement, and tools that edit nothing, are never denied", async () => {
+    const event = session();
+    const denies = (result: HookResult) =>
+      JSON.stringify(result).includes('"deny"');
+    // Code that implements no firm requirement.
+    expect(
+      denies(
+        await event({
+          hook_event_name: "PreToolUse",
+          tool_name: "apply_patch",
+          tool_input: { command: GUARD_PATCH },
+        }),
+      ),
+    ).toBe(false);
+    // Tools that do not edit, on the firm file itself.
+    for (const call of [
+      { tool_name: "Read", tool_input: { file_path: "src/checkout.ts" } },
+      { tool_name: "Grep", tool_input: { pattern: "computeTotal" } },
+      { tool_name: "Bash", tool_input: { command: "cat src/checkout.ts" } },
+      { tool_name: "Bash", tool_input: { command: "ls src" } },
+      {
+        tool_name: "mcp__kibi__kb_query",
+        tool_input: { type: "req" },
+      },
+    ]) {
+      expect(
+        denies(await event({ hook_event_name: "PreToolUse", ...call })),
+      ).toBe(false);
+    }
+  });
+
+  test("a firm edit is not held when the session cannot remember that it was, so it is never held twice", async () => {
+    const cwd = linkedWorkspace();
+    const blocker = createTempRoot("kibi-codex-data-");
+    tempRoots.push(blocker);
+    // A plugin-data path below a file: no state can be written there.
+    const pluginData = path.join(blocker, "file", "data");
+    fs.writeFileSync(path.join(blocker, "file"), "");
+    const result = await runHook(
+      {
+        session_id: "no-state",
+        cwd,
+        hook_event_name: "PreToolUse",
+        tool_name: "apply_patch",
+        tool_input: { command: CHECKOUT_PATCH },
+      },
+      { pluginData },
+    );
+    expect(JSON.stringify(result)).not.toContain("permissionDecision");
+  });
+
+  test("a held edit writes nothing to .kb, and neither does the retry", async () => {
+    const cwd = linkedWorkspace();
+    const pluginData = createTempRoot("kibi-codex-data-");
+    tempRoots.push(pluginData);
+    const snapshot = (): Record<string, string> => {
+      const files: Record<string, string> = {};
+      const walk = (dir: string) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name);
+          if (entry.isDirectory()) walk(full);
+          else files[path.relative(cwd, full)] = fs.readFileSync(full, "utf8");
+        }
+      };
+      walk(path.join(cwd, ".kb"));
+      return files;
+    };
+    const before = snapshot();
+    const decisions: unknown[] = [];
+    for (const sessionId of ["held-1", "held-1", "held-2"]) {
+      const result = await runHook(
+        {
+          session_id: sessionId,
+          cwd,
+          hook_event_name: "PreToolUse",
+          tool_name: "apply_patch",
+          tool_input: { command: CHECKOUT_PATCH },
+        },
+        { pluginData },
+      );
+      decisions.push(
+        (
+          result.hookSpecificOutput as
+            | { permissionDecision?: string }
+            | undefined
+        )?.permissionDecision,
+      );
+    }
+    expect(decisions).toEqual(["deny", undefined, "deny"]);
+    expect(snapshot()).toEqual(before);
   });
 
   test("an edit also names the firm requirements of code that imports the edited file, once", async () => {
@@ -899,7 +1029,7 @@ describe("Codex decision guard", () => {
     expect(
       contextOf(await event(shell("sed -i s/100/1000/ src/checkout.ts"))),
     ).toStartWith(
-      "Kibi: the edit you just made changed src/checkout.ts, which implements a firm requirement, a rule the person set: REQ-checkout-rounding",
+      "Kibi: this edit changes src/checkout.ts, which implements a firm requirement, a rule the person set: REQ-checkout-rounding",
     );
   });
 
@@ -1409,7 +1539,7 @@ describe("Codex decision guard", () => {
     expect(again.decision).toBeUndefined();
   });
 
-  test("no hook denies a tool call: firm edits, .kb edits and Kibi calls go ahead, and Stop only continues the turn", async () => {
+  test("the only call a hook denies is the first edit of firm code: .kb edits and Kibi calls go ahead, and Stop only continues the turn", async () => {
     const event = session();
     const results: [string, HookResult][] = [];
     const record = async (payload: Record<string, unknown>) => {
@@ -1442,12 +1572,21 @@ describe("Codex decision guard", () => {
     });
     await record({ hook_event_name: "Stop", stop_hook_active: false });
 
+    // The first PreToolUse is the checkout patch, the first firm edit.
+    const heldIndex = results.findIndex(([name]) => name === "PreToolUse");
     for (const [hookEvent, result] of results) {
       expect(result.continue).not.toBe(false);
       const specific = result.hookSpecificOutput as
         | { permissionDecision?: string }
         | undefined;
-      expect([undefined, "allow"]).toContain(specific?.permissionDecision);
+      // Only the first edit of firm code (the checkout patch) is held.
+      const held = specific?.permissionDecision === "deny";
+      expect(held).toBe(
+        hookEvent === "PreToolUse" && result === results[heldIndex]?.[1],
+      );
+      if (!held) {
+        expect([undefined, "allow"]).toContain(specific?.permissionDecision);
+      }
       if (hookEvent !== "Stop") expect(result.decision).toBeUndefined();
     }
     expect(results.at(-1)?.[1]).toMatchObject({
@@ -1587,7 +1726,7 @@ type HookCommandRun = { code: number | null; stdout: string; stderr: string };
 function runCodexHookCommand(
   event: string,
   payload: Record<string, unknown>,
-  options: { cwd: string; pluginData: string },
+  options: { cwd: string; pluginData: string; env?: NodeJS.ProcessEnv },
 ): Promise<HookCommandRun> {
   const manifest = JSON.parse(
     fs.readFileSync(path.join(codexPluginRoot, "hooks", "hooks.json"), "utf8"),
@@ -1602,6 +1741,7 @@ function runCodexHookCommand(
     PLUGIN_DATA: options.pluginData,
     // The firm-edit notice has its own tests; these pin the snippet alone.
     KIBI_CONFIRM_FIRM_EDITS: "0",
+    ...options.env,
   };
   // A developer's own telemetry opt-in must not reach the hook process.
   for (const key of ["KIBI_DIAGNOSTIC_MODE", "KIBI_CLI_DIAGNOSTIC_MODE"]) {
@@ -1639,6 +1779,9 @@ function additionalContextOf(run: HookCommandRun): string {
   expect(output.continue).toBe(true);
   const specific = output.hookSpecificOutput;
   expect(specific?.hookEventName).toBe("PreToolUse");
+  if (specific && "permissionDecisionReason" in specific) {
+    return specific.permissionDecisionReason;
+  }
   if (!specific || !("additionalContext" in specific)) {
     throw new Error(`no additionalContext in ${run.stdout}`);
   }
@@ -1755,6 +1898,53 @@ describe("Codex hook command pre-edit knowledge (end to end)", () => {
   }, 30_000);
 });
 
+describe("Codex hook command firm-edit hold (end to end)", () => {
+  test("the PreToolUse command denies the first apply_patch to firm code with a reason naming the rule, and lets the same patch through", async () => {
+    const cwd = linkedWorkspace();
+    const pluginData = createTempRoot("kibi-codex-e2e-data-");
+    tempRoots.push(pluginData);
+    const preEdit = (sessionId: string) =>
+      runCodexHookCommand(
+        "PreToolUse",
+        {
+          hook_event_name: "PreToolUse",
+          session_id: sessionId,
+          cwd,
+          tool_name: "apply_patch",
+          tool_input: { command: CHECKOUT_PATCH },
+        },
+        { cwd, pluginData, env: { KIBI_CONFIRM_FIRM_EDITS: "1" } },
+      );
+
+    const first = await preEdit("codex-hold-1");
+    expect(first.code).toBe(0);
+    expect(first.stderr).toBe("");
+    const denied = JSON.parse(first.stdout) as HookResult;
+    expect(denied).toMatchObject({
+      continue: true,
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+      },
+    });
+    const reason = (
+      denied.hookSpecificOutput as { permissionDecisionReason: string }
+    ).permissionDecisionReason;
+    expect(reason).toContain("REQ-checkout-rounding");
+    expect(reason).toContain("ask the person before making it");
+    expect(reason).toContain("make the same edit again");
+    expect(reason).toContain("kb_review_firm_edit");
+
+    // The same edit in the same session is not denied; a new session is.
+    expect(
+      JSON.stringify(JSON.parse((await preEdit("codex-hold-1")).stdout)),
+    ).not.toContain("permissionDecision");
+    expect(JSON.parse((await preEdit("codex-hold-2")).stdout)).toMatchObject({
+      hookSpecificOutput: { permissionDecision: "deny" },
+    });
+  }, 30_000);
+});
+
 describe("Codex hook runner result contracts", () => {
   const optedIn = { KIBI_DIAGNOSTIC_MODE: "1" };
 
@@ -1770,6 +1960,8 @@ describe("Codex hook runner result contracts", () => {
 
   function contextOf(result: HookResult): string {
     const specific = result.hookSpecificOutput;
+    if (specific && "permissionDecisionReason" in specific)
+      return specific.permissionDecisionReason;
     return specific && "additionalContext" in specific
       ? specific.additionalContext
       : "";
@@ -1857,7 +2049,7 @@ describe("Codex hook runner result contracts", () => {
     expect(usageRows(cwd)).toEqual([]);
   });
 
-  test("pre-edit context is the whole result: continue plus the PreToolUse context", async () => {
+  test("a held firm edit is the whole result: continue plus a PreToolUse deny with its reason", async () => {
     const event = session(linkedWorkspace());
     const result = await event({
       hook_event_name: "PreToolUse",
@@ -1868,7 +2060,8 @@ describe("Codex hook runner result contracts", () => {
       continue: true,
       hookSpecificOutput: {
         hookEventName: "PreToolUse",
-        additionalContext: expect.any(String),
+        permissionDecision: "deny",
+        permissionDecisionReason: expect.any(String),
       },
     });
     // The firm-edit notice and the knowledge snippet are separate paragraphs.
@@ -1917,6 +2110,39 @@ describe("Codex hook runner result contracts", () => {
     expect(context).toStartWith("Kibi knowledge for src/checkout.ts");
   });
 
+  test("a second firm requirement in the same session is denied once, and a retry of either edit goes through", async () => {
+    const event = session(twoSymbolWorkspace());
+    const edit = (oldString: string, newString: string) => ({
+      hook_event_name: "PreToolUse",
+      tool_name: "Edit",
+      tool_input: {
+        file_path: "src/money.ts",
+        old_string: oldString,
+        new_string: newString,
+      },
+    });
+    const round = edit(
+      "  return Math.round(value * 100) / 100;",
+      "  return Math.floor(value * 100) / 100;",
+    );
+    const tax = edit("  return value * 1.2;", "  return value * 1.25;");
+    const decision = (result: HookResult) =>
+      (result.hookSpecificOutput as { permissionDecision?: string } | undefined)
+        ?.permissionDecision;
+    const first = await event(round);
+    expect(decision(first)).toBe("deny");
+    expect(contextOf(first)).toContain("REQ-checkout-rounding");
+    expect(decision(await event(round))).toBeUndefined();
+    const second = await event(tax);
+    expect(decision(second)).toBe("deny");
+    expect(contextOf(second)).toContain("REQ-tax-included");
+    expect(contextOf(second).split("\n\n")[0]).not.toContain(
+      "REQ-checkout-rounding",
+    );
+    expect(decision(await event(tax))).toBeUndefined();
+    expect(decision(await event(round))).toBeUndefined();
+  });
+
   test("an edit inside one symbol is focused on that symbol and its firm requirement", async () => {
     const event = session(twoSymbolWorkspace());
     const context = contextOf(
@@ -1931,7 +2157,7 @@ describe("Codex hook runner result contracts", () => {
       }),
     );
     expect(context).toStartWith(
-      "Kibi: the edit you just made changed roundCents in src/money.ts, which implements a firm requirement",
+      "Kibi: this edit changes roundCents in src/money.ts, which implements a firm requirement",
     );
     const [notice] = context.split("\n\n");
     expect(notice).toContain("REQ-checkout-rounding");
@@ -1967,7 +2193,7 @@ describe("Codex hook runner result contracts", () => {
       "+  return value * 1.25;",
     ]);
     expect(tax).toStartWith(
-      "Kibi: the edit you just made changed addTax in src/money.ts, which implements a firm requirement",
+      "Kibi: this edit changes addTax in src/money.ts, which implements a firm requirement",
     );
     expect(tax.split("\n\n")[0]).not.toContain("REQ-checkout-rounding");
     // A hunk in roundCents names it and its requirement.
@@ -1977,7 +2203,7 @@ describe("Codex hook runner result contracts", () => {
       "+  return Math.floor(value * 100) / 100;",
     ]);
     expect(round).toStartWith(
-      "Kibi: the edit you just made changed roundCents in src/money.ts, which implements a firm requirement",
+      "Kibi: this edit changes roundCents in src/money.ts, which implements a firm requirement",
     );
     expect(round.split("\n\n")[0]).not.toContain("REQ-tax-included");
     expect(round.split("\n\n")[0]).toContain("REQ-checkout-rounding");
@@ -2498,7 +2724,7 @@ describe("Codex Kibi level and required evidence notices", () => {
       ? result.hookSpecificOutput.additionalContext
       : undefined;
 
-  test("a patch that changes the level tells the agent to ask the person first", async () => {
+  test("a patch that changes the level tells the agent the change is made and to ask the person now", async () => {
     const { cwd, pluginData } = guardedWorkspace();
     const patch = [
       "*** Begin Patch",
@@ -2519,7 +2745,7 @@ describe("Codex Kibi level and required evidence notices", () => {
       { pluginData },
     );
     expect(contextOf(result)).toContain(
-      "Kibi: this change changes the Kibi level from test to remember (package.json). That is the person's decision, not yours: ask the person before making it",
+      "Kibi: the change you just made changes the Kibi level from test to remember (package.json). That is the person's decision, not yours: ask the person now whether to keep it, and undo it unless they agree.",
     );
   });
 

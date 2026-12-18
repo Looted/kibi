@@ -74,6 +74,7 @@ export type ProofRunArtifact = Readonly<{
   integration?: string;
   diagnostics?: readonly string[];
   certificates?: readonly Readonly<Record<string, unknown>>[];
+  case_witnesses?: readonly Readonly<Record<string, unknown>>[];
 }>;
 
 export type ProofObligation = Readonly<{
