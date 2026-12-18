@@ -1,5 +1,32 @@
 # kibi-opencode
 
+## 3.7.1
+
+### Patch Changes
+
+- 0412121: **On OpenCode 2.x the plugin now notes a stated rule and sends the idle reminders.** A prompt that states a rule ("totals must not be rounded") gets the same `kb_record` capture note after the first source edit as on OpenCode 1, and a session that changed source and recorded nothing is asked once to record the decision or run `kibi signoff` when it goes idle. Before this, OpenCode 2 sessions had neither, and nothing said so.
+
+  Technical summary: `registerSessionDecisionBridge` registers `session.hook("prompt")` (the admitted prompt's text goes to the v1 `chat.message` hook as a text part) and `session.hook("experimental.idle")` (a `session.idle` event goes to the v1 `event` hook, skipped while the idle payload lists background work, because OpenCode runs the hook again when that work ends). `legacyInputFromV2Context` supplies `sendPrompt`, which sends the reminder through `session.synthetic` (so it is not read back as a stated rule), else `session.prompt`. A session hook the host refuses is now named by `missingV2Domains` in the one notice Kibi prints at load, instead of only a missing `session` domain. The OpenCode 1.19 preview keeps its behaviour: no session domain, v1 hooks carry the decisions.
+
+- 0412121: **The OpenCode install guide and plugin README now describe OpenCode 1.x and 2.x accurately.** They said the firm-edit stop and the decision hooks were off on OpenCode 2, and that the plugin registers only skills there; both were out of date. They now say what 2.x supports, that the config key is `plugin` on 1.x and `plugins` on 2.x, and that the "load the project's installed version" re-export file loads nothing in a 2.x git worktree session, where an absolute directory entry in `plugins` works instead.
+
+  Technical summary: `docs/install.md`, `packages/opencode/README.md`, the root README, `docs-site/content` and `docs/cli-reference.md` updated; no code change.
+
+- 0412121: **On OpenCode 2.x Kibi's failure messages can be found.** OpenCode 2 shows a plugin's stderr only with `--print-logs`, not in `opencode.log` or the terminal UI, so a skill, command or hook that failed to register was invisible. Kibi now also appends those messages, and the notice about what OpenCode 2 does not offer, to `kibi-opencode-<uid>/kibi-opencode.log` under the system temp directory, and the notice names the path.
+
+  Technical summary: `logger.ts` gains `operationalLogFile()` and `setLogFile()`; `error()` (the operational channel) appends a timestamped line when a file is set, and the log restarts once it passes 256 KiB. The v2 `setup` sets the file when the v1 entry is not also loaded. Advisory logging is unchanged. OpenCode 2's plugin context offers no log domain (`app` has only `name`, `version` and `channel`), so there is no host log to use.
+
+- 0412121: **On OpenCode 2.x a `write` that creates a file is now treated as a new file.** It was reported as an edit, so the new-file advisory and the file-creation lifecycle rule never applied there.
+
+  Technical summary: OpenCode 2's `write` result is `{ output: "Created file successfully: …" }`, so the v1 `existed` flag was never present. The `execute.before` bridge (now registered whenever the plugin has an `event` hook) records whether the target file exists just before each `write` (`createWriteTracker`), and `legacyEventsFromToolExecution` emits `file.created` from that check; without it, the `existed` flag and then a `Created file` output line are used.
+
+- 3a77696: **The OpenCode plugin loads on OpenCode 2.x again.** In 2026.12.2 the plugin crashed while OpenCode 2.4 and later loaded it ("draft.source is not a function") and OpenCode disabled it, so those users had no Kibi hooks at all. The plugin now loads, the firm-requirement edit hold and the requirement rows after reads work, and Kibi's skills are added through OpenCode 2's skill editor, once each. OpenCode 2 publishes its plugin API as `@opencode/plugin` (not `@opencode-ai/plugin`), and its skill editor takes skills one by one instead of a directory source.
+
+  Technical summary: `registerSkills` feature-detects the editor: `source` (the `@opencode-ai/plugin` 1.19 preview) adds the skills directory, `add` (`@opencode/plugin` 2.x `SkillEditor`) adds each bundled skill (`bundledSkills` in `kibi-skills.ts`, id and name from the front matter, absolute `SKILL.md` path, body as content) unless `list`/`get` already has it, and an editor with neither is left alone. Every transform callback Kibi registers (skill, agent, command) now goes through `guardTransform`, which logs a throw or rejection with its domain and swallows it, because `createV2Setup`'s `attempt` cannot catch an error raised later inside OpenCode and one bad domain disabled the whole plugin.
+
+- Updated dependencies [7e68440]
+  - @getkibi/agent-core@0.18.1
+
 ## 3.7.0
 
 ### Minor Changes
