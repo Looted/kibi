@@ -313,7 +313,7 @@ describe("kibi migrate", () => {
 
     const result = runKibi(["migrate", "--yes"], tmpDir);
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain("Unsupported schemaVersion 999");
+    expect(result.stderr).toContain("This knowledge base uses Kibi schema 999");
   });
 
   test("second --yes run is a no-op", () => {

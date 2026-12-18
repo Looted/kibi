@@ -1,4 +1,6 @@
 ---
+"@getkibi/agent-core": patch
+"@getkibi/mcp": patch
 "@getkibi/core": patch
 "@getkibi/cli": minor
 "@getkibi/runtime": patch

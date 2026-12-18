@@ -26,6 +26,10 @@ import {
 } from "node:fs";
 import * as path from "node:path";
 import {
+  KB_SCHEMA_NEWER_CODE,
+  newerKbSchemaMessage,
+} from "@getkibi/agent-core/kb-schema";
+import {
   kibiLevelSettingName,
   readKibiLevel,
 } from "@getkibi/agent-core/kibi-level";
@@ -1148,7 +1152,10 @@ export async function migrateCommand(
 
   if (configStatus.status === "newer") {
     console.error(
-      `Unsupported schemaVersion ${configStatus.currentVersion}. Upgrade @getkibi/cli before migrating this KB.`,
+      `Error [${KB_SCHEMA_NEWER_CODE}]: ${newerKbSchemaMessage(
+        configStatus.currentVersion,
+        LATEST_KB_SCHEMA_VERSION,
+      )}`,
     );
     return { exitCode: 1 };
   }

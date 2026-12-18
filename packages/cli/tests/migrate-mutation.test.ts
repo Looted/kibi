@@ -507,7 +507,7 @@ describe("branch and lifecycle preconditions", () => {
     atVersion(LATEST + 1);
     expect(await yes()).toStrictEqual({ exitCode: 1 });
     expect(errors).toStrictEqual([
-      `Unsupported schemaVersion ${LATEST + 1}. Upgrade @getkibi/cli before migrating this KB.`,
+      `Error [KB_SCHEMA_NEWER]: This knowledge base uses Kibi schema ${LATEST + 1}, but this Kibi supports schema ${LATEST} at most. Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.`,
     ]);
     expect(logs).toContain(
       `Warning: ${(await import("../src/utils/schema-version.js")).getSchemaVersionStatus({ schemaVersion: LATEST + 1 }).warning}`,

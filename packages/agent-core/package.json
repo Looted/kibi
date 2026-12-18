@@ -94,6 +94,10 @@
       "types": "./dist/session-brief.d.ts",
       "default": "./dist/session-brief.js"
     },
+    "./kb-schema": {
+      "types": "./dist/kb-schema.d.ts",
+      "default": "./dist/kb-schema.js"
+    },
     "./workspace-optin": {
       "types": "./dist/workspace-optin.d.ts",
       "default": "./dist/workspace-optin.js"
