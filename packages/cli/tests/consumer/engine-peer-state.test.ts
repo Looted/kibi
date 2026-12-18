@@ -199,20 +199,18 @@ describe("kibi engine stop at every state of the engine", () => {
     expect(alive(pid)).toBe(true);
   }, 120_000);
 
-  // Known gap: a read request has no deadline, so `kibi status` waits on a
-  // frozen engine for as long as it stays frozen. When a read is bounded,
-  // drop `failing` and assert its documented outcome.
-  test.failing(
-    "a frozen engine does not hang a read command either",
-    async () => {
-      startWorkspace();
-      const { pid } = await startEngine();
-      process.kill(pid, "SIGSTOP");
-      const read = await runKibi(["status"], READ_BOUND_MS);
-      expect(read.hung, "kibi status hung on a frozen engine").toBe(false);
-    },
-    120_000,
-  );
+  test("a frozen engine does not hang a read command either", async () => {
+    startWorkspace();
+    const { pid } = await startEngine();
+    process.kill(pid, "SIGSTOP");
+    const read = await runKibi(["check"], READ_BOUND_MS);
+    expect(read.hung, "kibi check hung on a frozen engine").toBe(false);
+    expect(read.status).not.toBe(0);
+    const output = read.stdout + read.stderr;
+    expect(output).toContain("Kibi engine is not responding");
+    expect(output).toContain(`pid ${pid}`);
+    expect(output).toContain("kibi engine stop");
+  }, 120_000);
 
   test("a peer that accepts the connection and never replies", async () => {
     startWorkspace();
@@ -241,8 +239,12 @@ net.createServer((s) => { sockets.push(s); }).listen(${JSON.stringify(socket)}, 
     const stop = await runKibi(["engine", "stop"]);
     expect(stop.hung, "kibi engine stop hung on a silent peer").toBe(false);
     expect(stop.ms).toBeLessThan(STOP_BOUND_MS);
-    // The peer has no pid file, so there is no process to name; the stop
-    // still ends with a verdict rather than waiting for an answer.
-    expect([0, 1]).toContain(stop.status as number);
+    // The peer has no pid file, so there is no process to name: the stop is
+    // not confirmed, and the socket it listens on is named.
+    expect(stop.status).not.toBe(0);
+    const output = stop.stdout + stop.stderr;
+    expect(output).toContain("Could not confirm that the Kibi engine stopped");
+    expect(output).toContain(socket);
+    expect(output).not.toContain("Kibi engine stopped\n");
   }, 120_000);
 });

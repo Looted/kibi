@@ -5827,6 +5827,57 @@ describe("client stop guards", () => {
     expect(failure.message).toContain("It is still running as pid");
   });
 
+  test("do not confirm the stop of a silent peer that left no pid file", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    const { socketPath, pidPath } = engineFiles(workspace);
+    await fakeEngine(workspace, (request) =>
+      request.method === "stop" ? "silent" : undefined,
+    );
+    const c = client(workspace);
+    await c.start();
+    rmSync(pidPath, { force: true });
+    fakePolls(1_000_000, true);
+    const failure = (await c.stop().catch((error: unknown) => error)) as Error;
+    expect(failure).toMatchObject({
+      code: "ENGINE_STOP_TIMEOUT",
+      retryable: true,
+    });
+    expect(failure.message).toContain(
+      `Could not confirm that the Kibi engine stopped: whatever listens on ${socketPath} did not answer the stop request within 5 seconds`,
+    );
+    // Nothing is cleaned up for a peer that was never confirmed gone.
+    expect(existsSync(socketPath)).toBe(true);
+  });
+
+  test("report an engine that accepts the connection but never answers the handshake", async () => {
+    const workspace = tempDir();
+    prepareStore(workspace);
+    const { pidPath } = engineFiles(workspace);
+    await fakeEngine(workspace, (request) =>
+      request.method === "handshake" ? "silent" : undefined,
+    );
+    fakePolls(1_000_000, true);
+    const failure = (await client(workspace)
+      .start()
+      .catch((error: unknown) => error)) as Error;
+    expect(failure).toMatchObject({
+      code: "ENGINE_UNRESPONSIVE",
+      retryable: false,
+    });
+    expect(failure.message).toContain(
+      "did not answer the handshake within 5 seconds",
+    );
+    expect(failure.message).toContain(`It is running as pid ${process.pid}.`);
+    expect(failure.message).toContain("kibi engine stop");
+    // Without a pid file there is no process to name.
+    rmSync(pidPath, { force: true });
+    const unnamed = (await client(workspace)
+      .start()
+      .catch((error: unknown) => error)) as Error;
+    expect(unnamed.message).not.toContain("It is running as pid");
+  });
+
   test("refuse a stop whose daemon keeps its pid file", async () => {
     const workspace = tempDir();
     prepareStore(workspace);
