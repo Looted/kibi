@@ -5,9 +5,12 @@ import {
   getCanonicalRules,
   getDefaultRules,
   getEffectiveRules,
+  getLayerRules,
   getRuleDefinition,
   getRuleEnforcementClass,
+  getRuleLayer,
   isCanonicalRule,
+  layerRunsAtLevel,
   ruleRunsByDefault,
   validateRuleName,
 } from "../../src/utils/rule-registry.js";
@@ -65,6 +68,57 @@ describe("rule registry by enforcement class", () => {
     expect(validateRuleName("no-cycles")).toBeNull();
     expect(validateRuleName("nope")).toBe(
       `Unknown rule: nope. Valid rules: ${RULES.map((rule) => rule.name).join(", ")}`,
+    );
+  });
+});
+
+describe("rule registry by layer", () => {
+  const verification = [
+    "evidence-floor",
+    "must-positive-scenario",
+    "must-priority-coverage",
+    "proof-contract-claims",
+    "proof-contract-symbols",
+    "symbol-coverage",
+  ];
+
+  test("a rule's layer comes from the registry, unknown for an unknown rule", () => {
+    expect(getRuleLayer("symbol-coverage")).toBe("verification");
+    expect(getRuleLayer("no-cycles")).toBe("knowledge");
+    expect(getRuleLayer("nope")).toBeUndefined();
+  });
+
+  test("each layer holds exactly its own rules", () => {
+    expect([...getLayerRules("verification")].sort()).toStrictEqual(
+      verification,
+    );
+    const knowledge = getLayerRules("knowledge");
+    expect(knowledge.size + verification.length).toBe(RULES.length);
+    expect(knowledge.has("no-cycles")).toBe(true);
+    expect(knowledge.has("symbol-coverage")).toBe(false);
+    expect([...knowledge]).toStrictEqual(
+      RULES.filter((rule) => rule.layer === "knowledge").map(
+        (rule) => rule.name,
+      ),
+    );
+  });
+
+  test("the knowledge layer runs at every level, the verification layer only at test", () => {
+    expect(layerRunsAtLevel("knowledge", "remember")).toBe(true);
+    expect(layerRunsAtLevel("knowledge", "test")).toBe(true);
+    expect(layerRunsAtLevel("verification", "remember")).toBe(false);
+    expect(layerRunsAtLevel("verification", "test")).toBe(true);
+  });
+
+  test("the default rules of level remember leave the verification layer out", () => {
+    const atRemember = getDefaultRules("remember");
+    const atTest = getDefaultRules("test");
+    for (const rule of verification) expect(atRemember.has(rule)).toBe(false);
+    expect(atTest.has("symbol-coverage")).toBe(true);
+    expect(atRemember.has("no-cycles")).toBe(true);
+    expect([...getDefaultRules()].sort()).toStrictEqual([...atTest].sort());
+    expect([...getEffectiveRules(undefined, "remember")].sort()).toStrictEqual(
+      [...atRemember].sort(),
     );
   });
 });
