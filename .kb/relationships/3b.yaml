@@ -587,3 +587,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-28064caaba77
+  - type: verified_by
+    from: SCEN-NEG-kibi-refuse-newer-kb-schema
+    to: TEST-e2e-kb-schema-newer-refused
+    created_at: 2026-12-18T12:38:59.740Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9c1c3edccd78
+  - type: assumes
+    from: SCEN-NEG-kibi-refuse-newer-kb-schema
+    to: FACT-NEG-kibi-kb-schema-newer-refusal
+    created_at: 2026-12-18T12:38:59.769Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1b15d4fa2fa8

@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "The staged check still validates the staged KB, exits non-zero on a violation and prints it; the change only adds one more blocking violation (decision_unapproved), which skips requirement files a migration only moves into .kb.",
+  "note": "After merging develop the staged check still validates, exits non-zero on a violation and prints it; this branch only adds the blocking decision_unapproved finding next to develop's gates.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
   "codeHash": "sha256:9604bc89c244bb3a2337ddd63f696497a6fc0bb9819c58154a30fe94170ca14e",
   "startLine": 966,
   "endLine": 2171,
   "codeLines": 1126,
-  "recordedAt": "2026-12-18T20:15:32.254Z"
+  "recordedAt": "2026-12-18T21:36:36.610Z"
 }

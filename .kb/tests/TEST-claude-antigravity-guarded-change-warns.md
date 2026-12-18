@@ -19,17 +19,17 @@ id: TEST-claude-antigravity-guarded-change-warns
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-647f0f2a1fe9aa7cdd895ff8
+    receipt_id: PR-f44d4a331432d8314c985d14
     test_id: TEST-claude-antigravity-guarded-change-warns
     scope: end_to_end
     outcome: passed
-    code_snapshot: 8f833a6876593de63c4b7e8837c5fc0001906466f26776cf6f3561cd6cc54a33
+    code_snapshot: 53071f68b4070b48dbbe0fca715826152daaa62a3d0d4f3b680f8943fd50c9c1
     environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-18T21:07:54.780Z'
-    finished_at: '2026-12-18T21:07:55.387Z'
-    artifact_digest: c11bebad115985d0220f8fe5cbe727658b4f3c642b685e318e181681ad032923
+    started_at: '2026-12-18T21:37:22.726Z'
+    finished_at: '2026-12-18T21:46:34.302Z'
+    artifact_digest: 55e2389fcbe3deb1909dfba41e90a37d9d81438d702c655284c19bf58de25a0c
     contract_hash: c1f3e02d61662083672f1bf158a3624e9cb8811405e1654ed9c1ef8e128b3e41
-    binding_hash: 047a910ba24df2fbf14a0d98703525becc9d9f7efb996ceb7ed1dc1a2ebf0627
+    binding_hash: 6e209be361ebe2faa9a76fb0ff135d5f000466ab88cd21d2ecddcf4dfdd7d0f1
     fingerprint: e14c12b16a2f79b71726d8fd4a2c88e56085c429702f4893d815e19b025ad0f8
     fingerprint_components:
       contract: c1f3e02d61662083672f1bf158a3624e9cb8811405e1654ed9c1ef8e128b3e41

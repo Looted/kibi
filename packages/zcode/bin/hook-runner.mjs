@@ -6946,7 +6946,7 @@ var require_public_api = __commonJS(function(exports) {
 });
 
 // src/hook-runner.ts
-import path21 from "node:path";
+import path22 from "node:path";
 import { fileURLToPath as fileURLToPath2, pathToFileURL } from "node:url";
 
 // ../agent-core/dist/bash-command.js
@@ -14465,33 +14465,99 @@ function parseStdinJson(rawInput) {
   return JSON.parse(trimmed);
 }
 
-// ../agent-core/dist/workspace-optin.js
+// ../agent-core/dist/kb-schema.js
 import fs16 from "node:fs";
 import path19 from "node:path";
+var SUPPORTED_KB_SCHEMA_VERSION = 22;
+var SUPPORTED_KB_MANIFEST_VERSION = 1;
+var UPGRADE_ADVICE = "Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
+function newerKbSchemaMessage(schemaVersion, supported = SUPPORTED_KB_SCHEMA_VERSION) {
+  const used = schemaVersion === null ? "a newer Kibi manifest format" : `Kibi schema ${schemaVersion}`;
+  return `This knowledge base uses ${used}, but this Kibi supports schema ${supported} at most. ${UPGRADE_ADVICE}`;
+}
+function readManifest(workspaceRoot) {
+  let parsed;
+  try {
+    parsed = JSON.parse(fs16.readFileSync(path19.join(workspaceRoot, ".kb", "manifest.json"), "utf8"));
+  } catch {
+    return null;
+  }
+  return parsed !== null && typeof parsed === "object" ? parsed : null;
+}
+function newerKbSchemaRefusal(workspaceRoot, supported = SUPPORTED_KB_SCHEMA_VERSION) {
+  const manifest = readManifest(workspaceRoot);
+  if (manifest === null)
+    return null;
+  const { schemaVersion, manifestVersion } = manifest;
+  if (Number.isInteger(schemaVersion) && schemaVersion > supported) {
+    return {
+      schemaVersion,
+      supported,
+      message: newerKbSchemaMessage(schemaVersion, supported)
+    };
+  }
+  if (Number.isInteger(manifestVersion) && manifestVersion > SUPPORTED_KB_MANIFEST_VERSION) {
+    return {
+      schemaVersion: null,
+      supported,
+      message: newerKbSchemaMessage(null, supported)
+    };
+  }
+  return null;
+}
+var NOTICE_MARKER = "kb-schema-newer.noted";
+function markNoticed(stateDir) {
+  try {
+    fs16.mkdirSync(stateDir, { recursive: true });
+    fs16.writeFileSync(path19.join(stateDir, NOTICE_MARKER), "");
+  } catch {}
+}
+function kbSchemaHookGate(workspaceRoot, event, stateDir, supported = SUPPORTED_KB_SCHEMA_VERSION) {
+  const refusal = newerKbSchemaRefusal(workspaceRoot, supported);
+  if (refusal === null)
+    return { refused: false };
+  if (event === "session-start") {
+    if (stateDir !== undefined)
+      markNoticed(stateDir);
+    return { refused: true, notice: refusal.message };
+  }
+  if (event === "prompt" && stateDir !== undefined) {
+    if (fs16.existsSync(path19.join(stateDir, NOTICE_MARKER))) {
+      return { refused: true, notice: null };
+    }
+    markNoticed(stateDir);
+    return { refused: true, notice: refusal.message };
+  }
+  return { refused: true, notice: null };
+}
+
+// ../agent-core/dist/workspace-optin.js
+import fs17 from "node:fs";
+import path20 from "node:path";
 var KIBI_WORKSPACE_ENV_KEYS = [
   "KIBI_WORKSPACE",
   "KIBI_PROJECT_ROOT",
   "KIBI_ROOT"
 ];
 function nextAncestorDirectory(current) {
-  const parent = path19.dirname(current);
+  const parent = path20.dirname(current);
   return parent === current ? undefined : parent;
 }
 function hasKibiManifest(directory) {
-  return fs16.existsSync(path19.join(directory, ".kb", "manifest.json"));
+  return fs17.existsSync(path20.join(directory, ".kb", "manifest.json"));
 }
 function hasGitBoundary(directory) {
-  return fs16.existsSync(path19.join(directory, ".git"));
+  return fs17.existsSync(path20.join(directory, ".git"));
 }
 function resolveKibiWorkspace(startDir, env = process.env) {
   for (const key of KIBI_WORKSPACE_ENV_KEYS) {
     const value = env[key]?.trim();
     if (value) {
-      const root = path19.resolve(value);
+      const root = path20.resolve(value);
       return { root, optedIn: hasKibiManifest(root) };
     }
   }
-  const start = path19.resolve(startDir?.trim() ? startDir : process.cwd());
+  const start = path20.resolve(startDir?.trim() ? startDir : process.cwd());
   let current = start;
   while (current !== undefined) {
     if (hasKibiManifest(current)) {
@@ -14507,22 +14573,22 @@ function resolveKibiWorkspace(startDir, env = process.env) {
 
 // src/hook-state.ts
 import { createHash as createHash8, randomUUID as randomUUID5 } from "node:crypto";
-import fs17 from "node:fs";
+import fs18 from "node:fs";
 import os2 from "node:os";
-import path20 from "node:path";
+import path21 from "node:path";
 var stateFileName = "hook-state.json";
 var journalFileName = "hook-state.events.jsonl";
 var maxDirtyPaths = 50;
 var workspaceStateRoot = "workspaces";
 function resolvePluginDataDir(explicit, env = process.env) {
-  return explicit || env.ZCODE_PLUGIN_DATA?.trim() || env.CLAUDE_PLUGIN_DATA?.trim() || path20.join(os2.tmpdir(), `kibi-zcode-${process.getuid?.() ?? "user"}`);
+  return explicit || env.ZCODE_PLUGIN_DATA?.trim() || env.CLAUDE_PLUGIN_DATA?.trim() || path21.join(os2.tmpdir(), `kibi-zcode-${process.getuid?.() ?? "user"}`);
 }
 function resolveWorkspaceStateDir(pluginData, workspaceRoot) {
   if (!pluginData) {
     return;
   }
-  const workspaceKey = createHash8("sha256").update(path20.resolve(workspaceRoot)).digest("hex");
-  return path20.join(pluginData, workspaceStateRoot, workspaceKey);
+  const workspaceKey = createHash8("sha256").update(path21.resolve(workspaceRoot)).digest("hex");
+  return path21.join(pluginData, workspaceStateRoot, workspaceKey);
 }
 function resolveSessionStateDir(pluginData, workspaceRoot, sessionId) {
   const workspaceDir = resolveWorkspaceStateDir(pluginData, workspaceRoot);
@@ -14531,7 +14597,7 @@ function resolveSessionStateDir(pluginData, workspaceRoot, sessionId) {
   }
   const trimmed = sessionId?.trim();
   const sessionKey = trimmed ? createHash8("sha256").update(trimmed).digest("hex").slice(0, 32) : "unattributed";
-  return path20.join(workspaceDir, "sessions", sessionKey);
+  return path21.join(workspaceDir, "sessions", sessionKey);
 }
 function emptyHookState() {
   return {
@@ -14542,7 +14608,7 @@ function emptyHookState() {
   };
 }
 function statePath(pluginData) {
-  return path20.join(pluginData, stateFileName);
+  return path21.join(pluginData, stateFileName);
 }
 function pathEntries(value) {
   return Array.isArray(value) ? value.filter((entry) => typeof entry === "string").map((entry) => entry.trim().replaceAll("\\", "/")).filter((entry) => entry.length > 0) : [];
@@ -14551,7 +14617,7 @@ function mergePaths(existingPaths, addedPaths) {
   return [...new Set([...existingPaths, ...addedPaths])].slice(-maxDirtyPaths);
 }
 function uniqueTempPath(pluginData) {
-  return path20.join(pluginData, `${stateFileName}.${process.pid}.${Date.now()}.${randomUUID5()}.tmp`);
+  return path21.join(pluginData, `${stateFileName}.${process.pid}.${Date.now()}.${randomUUID5()}.tmp`);
 }
 function coerceHookState(value) {
   const record = value;
@@ -14566,7 +14632,7 @@ function coerceHookState(value) {
   };
 }
 function journalPath(pluginData) {
-  return path20.join(pluginData, journalFileName);
+  return path21.join(pluginData, journalFileName);
 }
 function withDirtyPaths(state, dirtyPaths) {
   const editedPaths = pathEntries(dirtyPaths);
@@ -14587,7 +14653,7 @@ function withKbCheck(state, impactCheckRun, sourceFiles) {
 function readJournal(pluginData, initialState) {
   let contents;
   try {
-    contents = fs17.readFileSync(journalPath(pluginData), "utf8");
+    contents = fs18.readFileSync(journalPath(pluginData), "utf8");
   } catch {
     return initialState;
   }
@@ -14609,13 +14675,13 @@ function readJournal(pluginData, initialState) {
   }, initialState);
 }
 function appendJournalEvent(pluginData, event) {
-  fs17.mkdirSync(pluginData, { recursive: true });
-  fs17.appendFileSync(journalPath(pluginData), `${JSON.stringify(event)}
+  fs18.mkdirSync(pluginData, { recursive: true });
+  fs18.appendFileSync(journalPath(pluginData), `${JSON.stringify(event)}
 `);
 }
 function readSnapshot(pluginData) {
   try {
-    return coerceHookState(JSON.parse(fs17.readFileSync(statePath(pluginData)).toString()));
+    return coerceHookState(JSON.parse(fs18.readFileSync(statePath(pluginData)).toString()));
   } catch {
     return emptyHookState();
   }
@@ -14630,9 +14696,9 @@ function saveHookState(pluginData, state) {
   const boundedState = coerceHookState(state);
   appendJournalEvent(pluginData, { kind: "replace", state: boundedState });
   const tempPath = uniqueTempPath(pluginData);
-  fs17.writeFileSync(tempPath, `${JSON.stringify(boundedState)}
+  fs18.writeFileSync(tempPath, `${JSON.stringify(boundedState)}
 `);
-  fs17.renameSync(tempPath, statePath(pluginData));
+  fs18.renameSync(tempPath, statePath(pluginData));
 }
 function addDirtyPaths(pluginData, dirtyPaths) {
   if (!pluginData) {
@@ -14818,7 +14884,7 @@ function toolReads(input, cwd) {
     return {
       reads: [
         {
-          absolute: path21.resolve(cwd, file),
+          absolute: path22.resolve(cwd, file),
           directory: false,
           ...focus ? { focus } : {}
         }
@@ -14899,7 +14965,7 @@ function firmNotice(workspaceRoot, targets, files, summarize, session, input, en
   }
   return;
 }
-var packageVersion = readPackageVersion(path21.join(path21.dirname(fileURLToPath2(import.meta.url)), "..", "package.json"));
+var packageVersion = readPackageVersion(path22.join(path22.dirname(fileURLToPath2(import.meta.url)), "..", "package.json"));
 function recordToolTelemetry(workspaceRoot, stateDir, input, startedAt, env) {
   if (!hookTracesWanted(env))
     return;
@@ -14987,6 +15053,10 @@ async function runHook(rawInput, environment = {}) {
     return defaultResult();
   }
   const stateDir = resolveSessionStateDir(pluginData, workspace.root, input.sessionId);
+  const gate = kbSchemaHookGate(workspace.root, input.event === "SessionStart" ? "session-start" : input.event === "UserPromptSubmit" ? "prompt" : "other", stateDir);
+  if (gate.refused) {
+    return gate.notice === null ? defaultResult() : contextResult(input.event, gate.notice);
+  }
   const session = { stateDir, sessionId: input.sessionId };
   const trace = {};
   try {
@@ -15136,7 +15206,7 @@ async function main() {
 `);
 }
 function isInvokedAsCli(argv1, moduleUrl) {
-  return argv1 !== undefined && moduleUrl === pathToFileURL(path21.resolve(argv1)).href;
+  return argv1 !== undefined && moduleUrl === pathToFileURL(path22.resolve(argv1)).href;
 }
 async function runHookCli(run = main) {
   try {

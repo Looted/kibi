@@ -454,6 +454,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d975fce7fd9f
+  - type: implements
+    from: SYM-base-range-prepare-base-range
+    to: REQ-kibi-check-changed-base-ref-kb
+    created_at: 2026-12-17T15:49:14.291Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1f2b25e1cb31
+  - type: covered_by
+    from: SYM-base-range-prepare-base-range
+    to: TEST-check-changed-base-range
+    created_at: 2026-12-17T15:53:26.229Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8476b436aa06
   - type: covered_by
     from: SYM-replay-base-commit-replay-in-staged-tree
     to: TEST-kibi-staged-gate-weakened-test-warning

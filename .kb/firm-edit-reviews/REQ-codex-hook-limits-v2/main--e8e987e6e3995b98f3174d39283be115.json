@@ -4,11 +4,11 @@
   "sourceFile": "packages/codex/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "The hook still denies only the first firm edit; the level and floor change now adds the shared warning text to the agent and denies nothing; it writes nothing to .kb.",
+  "note": "Still denies only the first firm edit; the level and floor change adds the shared warning to the agent, denies nothing and writes nothing to .kb.",
   "statementHash": "sha256:9d64d7349740dbef305f49e37ca6d5fe87f4496ad7cf660de241e87d76017b50",
-  "codeHash": "sha256:532b37b4544f8d314ab1bad959cf3c80e17ec8a06f78535de30893bd12c24d17",
+  "codeHash": "sha256:5324e74a0de46b5d8740f5a9649214ab0b12bc4e411116d7b12a1549674e313c",
   "startLine": 1,
-  "endLine": 1000,
-  "stripFrom": 1000,
-  "recordedAt": "2026-12-18T18:36:15.120Z"
+  "endLine": 1018,
+  "stripFrom": 1018,
+  "recordedAt": "2026-12-18T21:36:36.610Z"
 }

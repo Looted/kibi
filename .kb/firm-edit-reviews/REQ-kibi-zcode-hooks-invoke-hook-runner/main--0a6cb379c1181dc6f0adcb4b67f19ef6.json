@@ -4,11 +4,11 @@
   "sourceFile": "packages/zcode/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "The hook runner is still the tracked bin/hook-runner.mjs bundle that every declared hook invokes; only the guarded-change text it emits changed.",
+  "note": "Every declared hook still invokes the tracked bin/hook-runner.mjs bundle; only the guarded-change text it emits differs.",
   "statementHash": "sha256:31f1666c85438febbff1b19c790d778d29c56bac8b5c71b81ae80714a9b93913",
-  "codeHash": "sha256:4965a13ddc67385651adeb251cb0397f385f6406a2204b27d4dd044ef6a7192b",
+  "codeHash": "sha256:5604b79b77143989c5223752212f875d6a2456fc33423d09e6959cc83a7be140",
   "startLine": 1,
-  "endLine": 925,
-  "stripFrom": 925,
-  "recordedAt": "2026-12-18T18:36:15.120Z"
+  "endLine": 944,
+  "stripFrom": 944,
+  "recordedAt": "2026-12-18T21:36:36.610Z"
 }
