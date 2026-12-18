@@ -33,15 +33,14 @@ export interface BundledSkill {
 
 function frontMatterValue(front: string, key: string): string | undefined {
   const match = new RegExp(`^${key}:[ \\t]*(.*)$`, "m").exec(front);
-  const raw = match?.[1]?.trim();
-  if (raw === undefined || raw === "") return undefined;
-  if (raw.startsWith('"')) {
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      if (typeof parsed === "string") return parsed;
-    } catch {
-      // Not a JSON string: keep the text as written.
-    }
+  const raw = (match?.[1] ?? "").trim();
+  if (raw === "") return undefined;
+  try {
+    // Only a double-quoted value parses to a string.
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed === "string") return parsed;
+  } catch {
+    // Not a JSON string: keep the text as written.
   }
   return raw.replace(/^'(.*)'$/, "$1");
 }
@@ -57,17 +56,21 @@ export function bundledSkills(directory: string): BundledSkill[] {
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
     const file = path.join(directory, entry.name, "SKILL.md");
     if (!entry.isDirectory() || !fs.existsSync(file)) continue;
-    const text = fs.readFileSync(file, "utf8");
-    const parts = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(text);
-    const name = frontMatterValue(parts?.[1] ?? "", "name");
+    const parts = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)/.exec(
+      fs.readFileSync(file).toString(),
+    );
+    if (parts === null) continue;
+    // Both groups always take part in a match.
+    const [, front, body] = parts as unknown as [string, string, string];
+    const name = frontMatterValue(front, "name");
     if (name === undefined) continue;
-    const description = frontMatterValue(parts?.[1] ?? "", "description");
+    const description = frontMatterValue(front, "description");
     skills.push({
       id: name,
       name,
       ...(description !== undefined ? { description } : {}),
       path: path.resolve(file),
-      content: parts?.[2] ?? text,
+      content: body,
     });
   }
   return skills.sort((a, b) => a.id.localeCompare(b.id));
