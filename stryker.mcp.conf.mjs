@@ -88,8 +88,11 @@ const config = {
   mutate: mcpMutateFor(SHARD),
   bun: {
     testFiles: mcpTestFiles().map((test) => `./${test}`),
-    // The whole suite runs in one process in about two and a half minutes.
-    timeout: 300000,
+    // The whole suite (166 files, about 1,570 tests, many starting real
+    // engines and CLI processes) runs in one process in about five and a half
+    // minutes on 4 busy cores, so a run needs well over the five minutes it
+    // was first sized for.
+    timeout: 900000,
     inspectorTimeout: 30000,
   },
   ignorePatterns: [
@@ -106,6 +109,10 @@ const config = {
   htmlReporter: { fileName: `${REPORT_DIR}/mutation.html` },
   jsonReporter: { fileName: `${REPORT_DIR}/mutation.json` },
   warnings: { unknownOptions: false },
+  // Stryker's own bound on the initial run defaults to five minutes, which
+  // the whole suite now exceeds ("Initial test run timed out!"). The main
+  // gate sets the same bound.
+  dryRunTimeoutMinutes: 20,
   timeoutMS: 20000,
   timeoutFactor: 1.5,
 };
