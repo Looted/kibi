@@ -25,7 +25,9 @@ logic_claims:
   - CLAIM-BA4CBB09A4F269A5
 origin:
   kind: agent
-  recorded_at: '2026-12-18T18:17:14.968Z'
+  ref: Maintainer decision, 2026-12-18, approving this statement as worded.
+  approved_by: maintainer
+  recorded_at: '2026-12-18T18:37:33.507Z'
 id: REQ-kibi-proof-ladder-domain-members
 type: req
 ---
