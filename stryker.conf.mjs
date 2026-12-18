@@ -1316,6 +1316,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/operations/source-authoring-remaining.coverage.test.ts",
     "packages/cli/tests/operations/source-authoring-coverage.test.ts",
     "packages/cli/tests/operations/source-authoring.test.ts",
+    "packages/cli/tests/operations/consolidate-pending-source-receipts.test.ts",
     "packages/cli/tests/operations/workspace-path-alias.test.ts",
     "packages/cli/tests/proofs/claims/generated-coordinate-settings.proof.test.ts",
   ],
