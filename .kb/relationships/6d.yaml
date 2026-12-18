@@ -587,3 +587,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3f6c954dc428
+  - type: implements
+    from: SYM-replay-base-judge-run
+    to: REQ-kibi-proof-replay-base-report
+    created_at: 2026-12-17T10:06:19.521Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b4d2ba326af5
+  - type: covered_by
+    from: SYM-replay-base-judge-run
+    to: TEST-kibi-proof-replay-base-report
+    created_at: 2026-12-17T10:06:19.543Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4277634ac030

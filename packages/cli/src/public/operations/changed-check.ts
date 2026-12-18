@@ -55,6 +55,8 @@ export type ChangedCheckContent = Readonly<{
     }>
   >;
   staged?: unknown;
+  /** Warnings that never block the commit (a test that lost checks). */
+  advisories?: ReadonlyArray<Finding & { blocks: FindingBlocks }>;
   ownerFindings?: unknown;
   /**
    * One ready kb_review_firm_edit input for every unreviewed firm edit
@@ -289,6 +291,9 @@ export function changedCheckContent(run: ChangedGateRun): ChangedCheckContent {
     messages: [...messages, ...refusal],
     ...(reasonSteps.length > 0 ? { nextActions: reasonSteps } : {}),
     ...(gate.staged !== undefined ? { staged: gate.staged } : {}),
+    ...(list(gate.advisories).length > 0
+      ? { advisories: tagBlocks(list(gate.advisories), "commit") }
+      : {}),
     ...(gate.ownerFindings !== undefined
       ? { ownerFindings: gate.ownerFindings }
       : {}),

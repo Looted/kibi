@@ -1,0 +1,17 @@
+{
+  "test_id": "TEST-kibi-staged-gate-weakened-test-warning",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "./packages/cli/tests/consumer/staged-weakening-warning.test.ts",
+      "./packages/cli/tests/commands-mutation/check/staged-weakening-warning.test.ts",
+      "./packages/cli/tests/commands-mutation/check/staged-helpers.test.ts",
+      "./packages/cli/tests/public-mutation/operations/changed-check.mutation.test.ts",
+      "./packages/cli/tests/proof/replay-base-commit.test.ts",
+      "./packages/cli/tests/proof/replay-base-worktree.test.ts"
+    ]
+  ]
+}

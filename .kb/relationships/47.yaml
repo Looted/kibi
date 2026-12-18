@@ -426,3 +426,94 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8db963fb674c
+  - type: verified_by
+    from: SCEN-kibi-proof-replay-base-report
+    to: TEST-kibi-proof-replay-base-report
+    created_at: 2026-12-17T10:06:08.126Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-48a8d125a66d
+  - type: assumes
+    from: SCEN-kibi-proof-replay-base-report
+    to: FACT-PRED-kibi-proof-replay-base-exit-zero
+    created_at: 2026-12-17T11:18:12.118Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8d0fbb787412
+  - type: assumes
+    from: SCEN-kibi-proof-replay-base-report
+    to: FACT-PRED-kibi-proof-replay-base-report-only
+    created_at: 2026-12-17T11:19:36.878Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0eb3a580e93a
+  - type: assumes
+    from: SCEN-kibi-proof-replay-base-report
+    to: FACT-kibi-proof-replay-base-test-outcome-classes
+    created_at: 2026-12-17T11:20:58.598Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cc2604aa61d7
+  - type: assumes
+    from: SCEN-kibi-proof-replay-base-report
+    to: FACT-kibi-proof-replay-base-reported-test-selection
+    created_at: 2026-12-17T11:20:58.636Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-258020a5eb82
+  - type: requires_property
+    from: REQ-kibi-proof-replay-base-verdicts
+    to: FACT-kibi-proof-replay-base-verdict-classes
+    created_at: 2026-12-17T15:22:16.144Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7478d7c2e2a2
+  - type: requires_property
+    from: REQ-kibi-proof-replay-base-verdicts
+    to: FACT-kibi-proof-replay-base-weakening-conditions
+    created_at: 2026-12-17T15:22:16.177Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-159eacdf3143
+  - type: requires_property
+    from: REQ-kibi-proof-replay-base-verdicts
+    to: FACT-kibi-proof-replay-base-environment-failure-verdict
+    created_at: 2026-12-17T15:22:16.204Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-af8c131603f6
+  - type: requires_property
+    from: REQ-kibi-proof-replay-base-verdicts
+    to: FACT-kibi-proof-replay-base-failing-replay-runs
+    created_at: 2026-12-17T15:22:16.232Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-84a080078919
+  - type: constrains
+    from: REQ-kibi-proof-replay-base-verdicts
+    to: FACT-kibi-proof-replay-base-subject
+    created_at: 2026-12-17T15:22:16.261Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b2e39092482a
+  - type: specified_by
+    from: REQ-kibi-proof-replay-base-verdicts
+    to: SCEN-kibi-proof-replay-base-verdicts
+    created_at: 2026-12-17T15:22:35.292Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c7e424f9a2dc
+  - type: specified_by
+    from: REQ-kibi-proof-replay-base-verdicts
+    to: SCEN-NEG-kibi-proof-replay-base-environment-or-restated-failure
+    created_at: 2026-12-17T15:22:35.341Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f5ac7ee82af7
+  - type: verified_by
+    from: REQ-kibi-proof-replay-base-verdicts
+    to: TEST-kibi-proof-replay-base-report
+    created_at: 2026-12-17T15:26:49.413Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-96db2db74996
