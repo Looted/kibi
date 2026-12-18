@@ -1,0 +1,11 @@
+{
+  "test_id": "TEST-ci-unit-coverage-merge-job-fail",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "./scripts/tests/check-patch-coverage.test.ts",
+      "./scripts/tests/coverage-floor.test.ts"
+    ]
+  ]
+}

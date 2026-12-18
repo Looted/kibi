@@ -409,3 +409,59 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5cbf7ff44efb
+  - type: constrains
+    from: REQ-kibi-staged-gate-weakened-test-warning
+    to: FACT-kibi-staged-weakening-warning-subject
+    created_at: 2026-12-17T17:45:45.353Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-019515bbdef3
+  - type: requires_property
+    from: REQ-kibi-staged-gate-weakened-test-warning
+    to: FACT-kibi-staged-weakening-warning-conditions
+    created_at: 2026-12-17T17:45:45.385Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-03f4631c13f4
+  - type: requires_property
+    from: REQ-kibi-staged-gate-weakened-test-warning
+    to: FACT-kibi-staged-weakening-warning-no-side-effects
+    created_at: 2026-12-17T17:45:45.414Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-95b6bdf7fe5e
+  - type: requires_property
+    from: REQ-kibi-staged-gate-weakened-test-warning
+    to: FACT-kibi-staged-weakening-warning-bounded-replay
+    created_at: 2026-12-17T17:45:45.446Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3a7f089f1061
+  - type: requires_property
+    from: REQ-kibi-staged-gate-weakened-test-warning
+    to: FACT-kibi-staged-weakening-warning-json-advisory
+    created_at: 2026-12-17T17:45:45.473Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2890f442b0f4
+  - type: specified_by
+    from: REQ-kibi-staged-gate-weakened-test-warning
+    to: SCEN-kibi-staged-gate-weakened-test-warning
+    created_at: 2026-12-17T17:45:45.494Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-484a8564f2f3
+  - type: specified_by
+    from: REQ-kibi-staged-gate-weakened-test-warning
+    to: SCEN-NEG-kibi-staged-gate-weakened-test-no-warning
+    created_at: 2026-12-17T17:45:45.514Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2907c5727650
+  - type: verified_by
+    from: REQ-kibi-staged-gate-weakened-test-warning
+    to: TEST-kibi-staged-gate-weakened-test-warning
+    created_at: 2026-12-17T17:45:45.531Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f596bacc1c03

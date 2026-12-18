@@ -664,3 +664,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fb05b9b8f074
+  - type: verified_by
+    from: SCEN-NEG-kibi-staged-gate-weakened-test-no-warning
+    to: TEST-kibi-staged-gate-weakened-test-warning
+    created_at: 2026-12-17T17:45:42.188Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c6467227a60a
+  - type: assumes
+    from: SCEN-NEG-kibi-staged-gate-weakened-test-no-warning
+    to: FACT-CASE-kibi-staged-weakening-warning-MISSING-CONDITION
+    created_at: 2026-12-17T18:02:15.166Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-01507a71130a
+  - type: assumes
+    from: SCEN-NEG-kibi-staged-gate-weakened-test-no-warning
+    to: FACT-CASE-kibi-staged-weakening-warning-UNLISTED-CONDITION
+    created_at: 2026-12-17T18:02:15.214Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-54bd491f47c2
+  - type: assumes
+    from: SCEN-NEG-kibi-staged-gate-weakened-test-no-warning
+    to: FACT-CASE-kibi-staged-weakening-warning-BLOCKS-COMMIT
+    created_at: 2026-12-17T18:02:15.251Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0939337a1e45
+  - type: assumes
+    from: SCEN-NEG-kibi-staged-gate-weakened-test-no-warning
+    to: FACT-CASE-kibi-staged-weakening-warning-JSON-BLOCKS
+    created_at: 2026-12-17T18:02:15.288Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a49c51876887
+  - type: assumes
+    from: SCEN-NEG-kibi-staged-gate-weakened-test-no-warning
+    to: FACT-CASE-kibi-staged-weakening-warning-UNBOUNDED-REPLAY
+    created_at: 2026-12-17T18:02:15.314Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9b4c235cd64e
+  - type: assumes
+    from: SCEN-NEG-kibi-staged-gate-weakened-test-no-warning
+    to: FACT-CASE-kibi-staged-weakening-warning-UNLISTED-REPLAY
+    created_at: 2026-12-17T18:02:15.340Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-31844f797963

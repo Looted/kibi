@@ -622,3 +622,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2bcf2fd5c8fe
+  - type: covered_by
+    from: SYM-replay-base-commit-read-config
+    to: TEST-kibi-staged-gate-weakened-test-warning
+    created_at: 2026-12-17T17:46:00.804Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-427a1531ab22
+  - type: implements
+    from: SYM-replay-base-commit-read-config
+    to: REQ-kibi-staged-gate-weakened-test-warning
+    created_at: 2026-12-17T17:46:00.845Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ca470750350b

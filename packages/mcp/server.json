@@ -2,6 +2,13 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.Looted/kibi-mcp",
   "description": "Requirements framework for AI coding agents. Install as a project dev dependency.",
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/Looted/kibi/master/packages/vscode/icon.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    }
+  ],
   "repository": {
     "url": "https://github.com/Looted/kibi",
     "source": "github"

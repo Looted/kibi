@@ -7,6 +7,7 @@ import * as compact from "../src/commands/proof-compact.js";
 import * as explain from "../src/commands/proof-explain.js";
 import * as migrateLegacy from "../src/commands/proof-migrate-legacy.js";
 import * as prune from "../src/commands/proof-prune.js";
+import * as replayBase from "../src/commands/proof-replay-base.js";
 import * as prove from "../src/commands/prove.js";
 import * as inspect from "../src/proof/inspect.js";
 import * as stepRunner from "../src/proof/step-runner.js";
@@ -135,6 +136,46 @@ describe("kibi proof subcommands", () => {
         },
       ],
     ]);
+  });
+
+  test("replay-base passes its options and refuses a bad timeout", async () => {
+    const spy = stub(replayBase, "proofReplayBaseCommand", { exitCode: 0 });
+    await run("proof", "replay-base", "--base", "main");
+    await run("proof", "replay-base", "--staged");
+    await run(
+      "proof",
+      "replay-base",
+      "--base",
+      "main",
+      "--head",
+      "feature",
+      "--dry-run",
+      "--test",
+      "TEST-a",
+      "TEST-b",
+      "--timeout",
+      "12",
+      "--json",
+    );
+    expect(plainCalls(spy)).toStrictEqual([
+      [{ base: "main", staged: false, dryRun: false, json: false }],
+      [{ staged: true, dryRun: false, json: false }],
+      [
+        {
+          base: "main",
+          head: "feature",
+          staged: false,
+          dryRun: true,
+          tests: ["TEST-a", "TEST-b"],
+          timeoutMinutes: 12,
+          json: true,
+        },
+      ],
+    ]);
+    await expect(
+      run("proof", "replay-base", "--base", "main", "--timeout", "0"),
+    ).rejects.toThrow("proof replay-base: --timeout must be a whole number");
+    expect(spy.mock.calls.length).toBe(3);
   });
 
   test("explain, prune, compact and migrate-legacy pass their options", async () => {
