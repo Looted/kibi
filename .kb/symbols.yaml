@@ -51882,7 +51882,11 @@ symbols:
       recorded_at: 2026-11-25T19:25:50.139Z
     relationships:
       - type: covered_by
+        target: TEST-awkward-dimensions-consumer
+      - type: covered_by
         target: TEST-search-decision-answers
+      - type: implements
+        target: REQ-kb-search-read-documents-sub-folders
       - type: implements
         target: REQ-search-decisions-are-the-unit
   - id: SYM-search-hints-provider-meaning-ranker
@@ -59324,3 +59328,69 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-e2e-kb-schema-newer-hook-notice
+  - id: SYM-workspace-path-workspace-relative-path
+    title: workspaceRelativePath
+    sourceFile: packages/cli/src/workspace-path.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T12:53:25.313Z
+    relationships:
+      - type: covered_by
+        target: TEST-workspace-path-spellings
+      - type: implements
+        target: REQ-kb-query-refuse-sourcefile-absolute-path
+      - type: implements
+        target: REQ-kb-query-sourcefile-kb-check-sourcefiles
+  - id: SYM-source-changes-normalize-source-file
+    title: normalizeSourceFile
+    sourceFile: packages/cli/src/public/impact/source-changes.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T12:53:27.068Z
+    relationships:
+      - type: covered_by
+        target: TEST-workspace-path-spellings
+      - type: implements
+        target: REQ-kb-query-sourcefile-kb-check-sourcefiles
+  - id: SYM-intent-search-question-paths
+    title: questionPaths
+    sourceFile: packages/cli/src/intent-search.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T12:55:02.632Z
+    relationships:
+      - type: covered_by
+        target: TEST-search-reads-absolute-and-backslash-paths
+      - type: implements
+        target: REQ-kb-search-read-file-named-question
+  - id: SYM-ts-morph-runtime-create-text-project
+    title: createTextProject
+    sourceFile: packages/plugin-builtin/src/symbols/ts-morph-runtime.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T12:56:41.682Z
+    relationships:
+      - type: covered_by
+        target: TEST-awkward-dimensions-consumer
+      - type: implements
+        target: REQ-kibi-check-staged-judge-source-file
+  - id: SYM-test-awkward-dimensions-seed-canvas
+    title: seedCanvas
+    status: active
+    sourceFile: packages/cli/tests/consumer/awkward-dimensions.test.ts
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T13:12:40.615Z
+    relationships:
+      - type: executable_for
+        target: TEST-awkward-dimensions-consumer
+      - type: executable_for
+        target: TEST-workspace-path-spellings

@@ -14,8 +14,8 @@ tags:
   - lane:strict
   - fact:property_value
 text_ref: REQ-kb-search-read-file-named-question
-claim_key: CLAIM-0C6E8732D5CE3787
-claim_text: kb_search must read a file named in the question by absolute path or with backslash separators as the same repository-relative file
+claim_key: CLAIM-D4A2878E8D9EB8D4
+claim_text: kb_search must read a file named in the question by absolute path, with backslash separators, or with letters or digits outside ASCII in its path as the same repository-relative file
 id: FACT-search-reads-absolute-and-backslash-paths
 type: fact
 ---
