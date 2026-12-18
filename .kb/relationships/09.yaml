@@ -699,3 +699,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-521dbd4526ae
+  - type: covered_by
+    from: SYM-coverage-floor-read-unit-line-floor
+    to: TEST-ci-unit-coverage-merge-job-fail
+    created_at: 2026-12-17T15:32:09.651Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a32b32f97ea9
+  - type: implements
+    from: SYM-coverage-floor-read-unit-line-floor
+    to: REQ-unit-coverage-run-fail-when-merged
+    created_at: 2026-12-17T15:44:57.424Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9e07b6528b48
