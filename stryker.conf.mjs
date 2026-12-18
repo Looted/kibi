@@ -1169,6 +1169,9 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/public-mutation/operations/check-format-budget.mutation.test.ts",
     "packages/cli/tests/public/operations/check-scope.test.ts",
     "packages/cli/tests/public-mutation/operations/check-format-shared.mutation.test.ts",
+    "packages/cli/tests/public-mutation/operations/check-format-boundaries.mutation.test.ts",
+    "packages/cli/tests/public/impact/shared-advice.test.ts",
+    "packages/cli/tests/public/check-format-shared.coverage.test.ts",
   ],
   "packages/cli/src/public/ignore-policy.ts": [
     "packages/cli/tests/public-mutation/ignore-policy.mutation.test.ts",
