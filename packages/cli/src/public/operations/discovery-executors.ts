@@ -580,7 +580,6 @@ function quarantineSearchNote(
   return `${ids.join(", ")} ${ids.length === 1 ? "comes" : "come"} from ${source}, a quarantined source: it is not compiled as written, so it may be missing from the governing answer or differ from the compiled KB.${remediation === "" ? "" : ` ${remediation}`}`;
 }
 
-// Stryker disable next-line ObjectLiteral: rationale: every reader takes `state ?? "unknown"`, so an object without a state means the same
 const UNKNOWN_FRESHNESS: QueryFreshnessResult = { state: "unknown" };
 
 function staleFreshness(
