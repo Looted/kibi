@@ -496,3 +496,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f28791bafc6f
+  - type: implements
+    from: SYM-kb-mcp-tools-is-requirement-writing-operation
+    to: REQ-every-operation-spec-catalog-declare-required
+    created_at: 2026-12-17T16:25:12.302Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d0fec1133938
+  - type: covered_by
+    from: SYM-kb-mcp-tools-is-requirement-writing-operation
+    to: TEST-operation-kb-effect-registry
+    created_at: 2026-12-17T16:31:04.556Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-23c28c5e370d

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import { type KbEffect, kbEffectOf } from "@getkibi/agent-core/kb-mcp-tools";
 
 /**
  * Per-conversation hook memory for Antigravity, stored as an append-only
@@ -17,7 +18,14 @@ import path from "node:path";
 export type SessionEvent =
   | { kind: "shown"; surface: "read" | "edit"; path: string }
   | { kind: "notice"; name: string }
-  | { kind: "kb"; operation: string; paths: string[]; ids: string[] }
+  | {
+      kind: "kb";
+      operation: string;
+      /** What the call wrote (absent in older journals: the operation's own effect). */
+      effect?: KbEffect;
+      paths: string[];
+      ids: string[];
+    }
   | { kind: "edited"; path: string; pathKind: string; edit?: string }
   | { kind: "command_started"; at: number }
   | { kind: "checked"; paths: string[]; all: boolean }
@@ -133,7 +141,10 @@ function applyEvent(state: SessionState, event: SessionEvent): void {
       return;
     case "kb":
       state.kbUsed = true;
-      if (event.operation === "kb_upsert") state.kbRecorded = true;
+      if (
+        (event.effect ?? kbEffectOf(event.operation)) === "writes-requirement"
+      )
+        state.kbRecorded = true;
       for (const explored of event.paths) state.exploredPaths.add(explored);
       for (const id of event.ids) state.exploredIds.add(id);
       return;

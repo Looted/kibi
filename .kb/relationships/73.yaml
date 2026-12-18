@@ -538,6 +538,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-03172052312e
+  - type: implements
+    from: SYM-kb-mcp-tools-kb-call-effect
+    to: REQ-every-operation-spec-catalog-declare-required
+    created_at: 2026-12-17T16:05:31.237Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bd74c3fe449a
+  - type: covered_by
+    from: SYM-kb-mcp-tools-kb-call-effect
+    to: TEST-operation-kb-effect-registry
+    created_at: 2026-12-17T16:18:34.256Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c52ab7861e0e
   - type: verified_by
     from: SCEN-kibi-refuse-newer-kb-schema
     to: TEST-e2e-kb-schema-newer-refused

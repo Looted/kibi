@@ -433,3 +433,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-428958ea863d
+  - type: implements
+    from: SYM-capabilities-host-capabilities
+    to: REQ-one-host-event-script-run-against
+    created_at: 2026-12-17T16:07:05.157Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8f0ce1989e1e
+  - type: covered_by
+    from: SYM-capabilities-host-capabilities
+    to: TEST-host-matrix-event-script
+    created_at: 2026-12-17T16:18:41.162Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fb4df9cfab4c

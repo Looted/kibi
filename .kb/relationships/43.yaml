@@ -440,3 +440,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-aff88b473c6a
+  - type: verified_by
+    from: REQ-staged-gate-projection-cache-validity
+    to: TEST-staged-projection-cache
+    created_at: 2026-12-18T16:54:34.333Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0c4229a1dbde
+  - type: assumes
+    from: SCEN-staged-gate-projection-cache-validity
+    to: FACT-staged-gate-projection-cache-validity
+    created_at: 2026-12-18T16:59:26.179Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-314a120506fb
+  - type: specified_by
+    from: REQ-staged-gate-projection-cache-validity
+    to: SCEN-staged-gate-projection-cache-validity
+    created_at: 2026-12-18T16:59:30.544Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-af541db9b54f
+  - type: specified_by
+    from: REQ-staged-gate-projection-cache-validity
+    to: SCEN-NEG-staged-gate-projection-cache-validity-INVALID
+    created_at: 2026-12-18T16:59:30.567Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4d9ce3c7cae4
+  - type: constrains
+    from: REQ-staged-gate-projection-cache-validity
+    to: FACT-SUBJ-kibi-branch-store-projection-cache
+    created_at: 2026-12-18T16:59:30.579Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-819d0e1eaf6a
+  - type: requires_property
+    from: REQ-staged-gate-projection-cache-validity
+    to: FACT-staged-gate-projection-cache-validity
+    created_at: 2026-12-18T16:59:30.592Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3461f2762d40

@@ -419,3 +419,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-375536c0ea14
+  - type: assumes
+    from: SCEN-NEG-ci-merge-train-review-VIOLATED
+    to: FACT-NEG-ci-merge-train-review-VIOLATED
+    created_at: 2026-12-18T14:46:17.495Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7e02be8aa9de
+  - type: verified_by
+    from: SCEN-NEG-ci-merge-train-review-VIOLATED
+    to: TEST-ci-merge-train
+    created_at: 2026-12-18T14:46:17.540Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f9b15829dd92

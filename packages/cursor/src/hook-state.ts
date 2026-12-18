@@ -1,4 +1,8 @@
-import { ranCommitGate } from "@getkibi/agent-core/kb-mcp-tools";
+import {
+  type KbEffect,
+  kbEffectOf,
+  ranCommitGate,
+} from "@getkibi/agent-core/kb-mcp-tools";
 import {
   emptyHookState,
   loadHookState,
@@ -97,7 +101,12 @@ export function recordPlanDelivered(stateDir: string | undefined): HookState {
 export function recordKbMcpTool(
   stateDir: string | undefined,
   toolName: string,
-  options: { impactCheckRun?: boolean; sourceFiles?: readonly string[] } = {},
+  options: {
+    impactCheckRun?: boolean;
+    sourceFiles?: readonly string[];
+    /** What the call wrote; defaults to the operation's catalog effect. */
+    effect?: KbEffect;
+  } = {},
 ): HookState {
   const normalized = toolName.trim();
   // rationale: non-check names return the loaded state below without writing,
@@ -128,11 +137,14 @@ export function recordKbMcpTool(
       };
     }
 
-    if (normalized === "kb_upsert" || normalized === "kb_delete") {
+    if (
+      (options.effect ?? kbEffectOf(normalized)) !== undefined &&
+      (options.effect ?? kbEffectOf(normalized)) !== "read"
+    ) {
       return {
         ...observedState,
-        // rationale: only two mutation tool names exist and the list is
-        // deduped, so the 20-entry bound can never bind.
+        // rationale: only the catalog's few write operations are recorded
+        // and the list is deduped, so the 20-entry bound can never bind.
         // Stryker disable next-line MethodExpression
         kbMutationTools: mergeStringPaths(state.kbMutationTools, [
           normalized,

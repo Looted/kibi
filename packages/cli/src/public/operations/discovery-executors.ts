@@ -397,6 +397,23 @@ function uncompiledSearchNotice(
 const COMPACT_STALE_REASON_LIMIT = 10;
 const COMPACT_STALE_ENTITY_LIMIT = 10;
 
+/** The sync state and stale reasons of a Prolog freshness answer, if it is one. */
+function readFreshnessPayload(
+  value: unknown,
+): { syncState: string; staleReasons: Record<string, unknown>[] } | undefined {
+  const payload = value as
+    | { syncState?: unknown; staleReasons?: unknown }
+    | null
+    | undefined;
+  if (typeof payload?.syncState !== "string") return undefined;
+  return {
+    syncState: payload.syncState,
+    staleReasons: Array.isArray(payload.staleReasons)
+      ? (payload.staleReasons as Record<string, unknown>[])
+      : [],
+  };
+}
+
 type QueryFreshnessResult =
   | { readonly state: "fresh" }
   | {
@@ -404,10 +421,12 @@ type QueryFreshnessResult =
       readonly meta: Readonly<Record<string, unknown>>;
       readonly note: string;
       readonly staleReasonCount: number;
+      /** Every reason, before `meta` keeps the first few. */
+      readonly reasons: readonly Readonly<Record<string, unknown>>[];
       /** The authored files among the reasons that Git does not track. */
-      readonly untracked?: readonly string[];
+      readonly untracked: readonly string[];
       /** The quarantined sources among the reasons, with how to fix each. */
-      readonly quarantined?: readonly {
+      readonly quarantined: readonly {
         readonly path: string;
         readonly remediation: string;
       }[];
@@ -452,12 +471,14 @@ function normalizeFilterPath(
   workspaceRoot: string,
   rawFilter: string,
 ): string | null {
-  const withoutFragment = (rawFilter.split("#", 1)[0] ?? "").trim();
+  const hash = rawFilter.indexOf("#");
+  const withoutFragment = (
+    hash < 0 ? rawFilter : rawFilter.slice(0, hash)
+  ).trim();
   if (withoutFragment === "") return null;
   const rel = path
     .relative(workspaceRoot, path.resolve(workspaceRoot, withoutFragment))
-    .replaceAll(path.sep, "/")
-    .replace(/^\.\//, "");
+    .replaceAll(path.sep, "/");
   if (rel === ".." || rel.startsWith("../")) return null;
   return rel;
 }
@@ -469,7 +490,7 @@ function sourcePathsOverlap(
 ): boolean {
   const rel = normalizeFilterPath(workspaceRoot, rawFilter);
   if (rel === null) return false;
-  if (rel === "" || rel === ".") return true;
+  if (rel === "") return true;
   return (
     rel === reasonPosix ||
     reasonPosix.startsWith(`${rel}/`) ||
@@ -486,7 +507,6 @@ function isRelevantQueryStaleReason(
   if (typeof reason.path !== "string") return true;
   const posix = reason.path.replaceAll("\\", "/").replace(/^\.\//, "");
   if (posix === KB_ROOT || posix.startsWith(`${KB_ROOT}/`)) return true;
-  if (sourceFilterPaths.length === 0) return false;
   return sourceFilterPaths.some((candidate) =>
     sourcePathsOverlap(workspaceRoot, candidate, posix),
   );
@@ -560,29 +580,95 @@ function quarantineSearchNote(
   return `${ids.join(", ")} ${ids.length === 1 ? "comes" : "come"} from ${source}, a quarantined source: it is not compiled as written, so it may be missing from the governing answer or differ from the compiled KB.${remediation === "" ? "" : ` ${remediation}`}`;
 }
 
+const UNKNOWN_FRESHNESS: QueryFreshnessResult = { state: "unknown" };
+
+function staleFreshness(
+  reasons: readonly Readonly<Record<string, unknown>>[],
+  note: string,
+): QueryFreshnessResult {
+  return {
+    state: "stale",
+    meta: buildCompactStaleMeta(reasons),
+    note,
+    staleReasonCount: reasons.length,
+    reasons,
+    untracked: reasons
+      .filter((reason) => reason.code === UNTRACKED_REASON_CODE)
+      .map((reason) => String(reason.path)),
+    quarantined: reasons
+      .filter((reason) => QUARANTINE_REASON_CODES.has(String(reason.code)))
+      .map((reason) => ({
+        path: String(reason.path),
+        remediation: String(reason.remediation ?? ""),
+      })),
+  };
+}
+
+/** What a query answer says about the compiled store behind it. */
+type QueryStoreState = {
+  /** Set when an empty answer comes from a store that was never compiled. */
+  readonly notice: SearchBranchStoreNotice | null;
+  readonly freshness: QueryFreshnessResult;
+};
+
+async function readQueryStoreState(
+  context: OperationContext,
+  prolog: PrologPort,
+  options: {
+    readonly empty: boolean;
+    readonly sourceFilterPaths: readonly string[];
+  },
+): Promise<QueryStoreState> {
+  const notice = options.empty ? uncompiledSearchNotice(context) : null;
+  return {
+    notice,
+    freshness:
+      notice === null
+        ? await inspectQueryFreshness(context, prolog, {
+            sourceFilterPaths: options.sourceFilterPaths,
+          })
+        : UNKNOWN_FRESHNESS,
+  };
+}
+
+function uncompiledQueryNote(notice: SearchBranchStoreNotice): string {
+  return `Note: ${notice.detail} Run kibi sync before relying on query results.`;
+}
+
+/** The store note a query answer ends with, if the store needs one. */
+function queryStoreNote(state: QueryStoreState): string | undefined {
+  if (state.notice !== null) return uncompiledQueryNote(state.notice);
+  return (state.freshness as { readonly note?: string }).note;
+}
+
+/** The structured fields that carry the store state of a query answer. */
+function queryStoreFields(state: QueryStoreState): Record<string, unknown> {
+  return {
+    ...(state.notice !== null ? { branchStore: state.notice } : {}),
+    ...(state.freshness.state === "stale"
+      ? { meta: state.freshness.meta }
+      : {}),
+  };
+}
+
 async function inspectQueryFreshness(
   context: OperationContext,
   prolog: PrologPort,
   options: { readonly sourceFilterPaths: readonly string[] },
 ): Promise<QueryFreshnessResult> {
   const attachment = context.branchAttachment;
-  if (attachment === undefined) return { state: "unknown" };
+  if (attachment === undefined) return UNKNOWN_FRESHNESS;
   const store = inspectBranchStore(context.workspaceRoot, attachment.kbBranch);
-  if (store.state === "missing") return { state: "unknown" };
+  if (store.state === "missing") return UNKNOWN_FRESHNESS;
   if (store.state !== "healthy") {
     const storeReason = branchStoreReason(store);
-    if (storeReason === null) return { state: "unknown" };
-    return {
-      state: "stale",
-      meta: buildCompactStaleMeta([storeReason]),
-      note: staleStoreWarningNote(1, [store.path]),
-      staleReasonCount: 1,
-    };
+    if (storeReason === null) return UNKNOWN_FRESHNESS;
+    return staleFreshness(
+      [storeReason],
+      staleStoreWarningNote(1, [store.path]),
+    );
   }
 
-  let prologReasons: Record<string, unknown>[] = [];
-  let prologSyncState: string | undefined;
-  let prologUnavailable = false;
   const normalizedScopePaths = [
     ...new Set(
       options.sourceFilterPaths
@@ -591,9 +677,9 @@ async function inspectQueryFreshness(
     ),
   ];
   const scopeAtoms = normalizedScopePaths.map(toPrologAtom).join(",");
-  let statusPayload: Record<string, unknown> | undefined;
+  let statusPayload: unknown;
   try {
-    statusPayload = await runOperationJsonQuery<Record<string, unknown>>(
+    statusPayload = await runOperationJsonQuery<unknown>(
       prolog,
       "status.pl",
       `status:kb_query_freshness_json([${scopeAtoms}], JsonString)`,
@@ -601,11 +687,9 @@ async function inspectQueryFreshness(
       context.signal,
     );
   } catch {
-    if (context.signal?.aborted) {
-      prologUnavailable = true;
-    } else {
+    if (!context.signal?.aborted) {
       try {
-        statusPayload = await runOperationJsonQuery<Record<string, unknown>>(
+        statusPayload = await runOperationJsonQuery<unknown>(
           prolog,
           "status.pl",
           "status:kb_status_json(JsonString)",
@@ -613,23 +697,12 @@ async function inspectQueryFreshness(
           context.signal,
         );
       } catch {
-        prologUnavailable = true;
+        // No answer from Prolog: freshness rests on the local evidence alone.
       }
     }
   }
-  if (
-    statusPayload !== undefined &&
-    statusPayload !== null &&
-    typeof statusPayload === "object" &&
-    typeof statusPayload.syncState === "string"
-  ) {
-    prologSyncState = statusPayload.syncState;
-    prologReasons = Array.isArray(statusPayload.staleReasons)
-      ? (statusPayload.staleReasons as Record<string, unknown>[])
-      : [];
-  } else if (!prologUnavailable) {
-    prologUnavailable = true;
-  }
+  const prologStatus = readFreshnessPayload(statusPayload);
+  const prologReasons = prologStatus?.staleReasons ?? [];
 
   // Filter to query-relevant paths before content hashing so unrequested
   // production code edits do not trigger disk reads even on the fallback path.
@@ -661,39 +734,18 @@ async function inspectQueryFreshness(
     ),
   );
   if (relevantReasons.length > 0) {
-    const paths = relevantReasons.flatMap((reason) =>
-      typeof reason.path === "string" ? [reason.path] : [],
-    );
-    return {
-      state: "stale",
-      meta: buildCompactStaleMeta(relevantReasons),
-      note: staleStoreWarningNote(
+    const paths = relevantReasons.map((reason) => String(reason.path ?? ""));
+    return staleFreshness(
+      relevantReasons,
+      staleStoreWarningNote(
         relevantReasons.length,
         paths,
         relevantReasons.map((reason) => reason.code),
       ),
-      staleReasonCount: relevantReasons.length,
-      untracked: relevantReasons.flatMap((reason) =>
-        reason.code === UNTRACKED_REASON_CODE && typeof reason.path === "string"
-          ? [reason.path]
-          : [],
-      ),
-      quarantined: relevantReasons.flatMap((reason) =>
-        typeof reason.code === "string" &&
-        QUARANTINE_REASON_CODES.has(reason.code) &&
-        typeof reason.path === "string"
-          ? [
-              {
-                path: reason.path,
-                remediation: String(reason.remediation ?? ""),
-              },
-            ]
-          : [],
-      ),
-    };
+    );
   }
-  if (prologUnavailable || prologSyncState === "unknown") {
-    return { state: "unknown" };
+  if (prologStatus === undefined || prologStatus.syncState === "unknown") {
+    return UNKNOWN_FRESHNESS;
   }
   return { state: "fresh" };
 }
@@ -1166,18 +1218,11 @@ async function executeFactQuery(
         : response.mode === "schemas"
           ? "predicate schemas"
           : `${String(factKind)} facts`;
-  const storeNotice = count === 0 ? uncompiledSearchNotice(context) : null;
-  const freshness =
-    storeNotice === null
-      ? await inspectQueryFreshness(context, prolog, { sourceFilterPaths: [] })
-      : null;
-  const staleSuffix = storeNotice
-    ? [
-        `Note: ${storeNotice.detail} Run kibi sync before relying on query results.`,
-      ]
-    : freshness?.state === "stale"
-      ? [freshness.note]
-      : [];
+  const storeState = await readQueryStoreState(context, prolog, {
+    empty: count === 0,
+    sourceFilterPaths: [],
+  });
+  const storeNote = queryStoreNote(storeState);
   const lines = [
     count === 0
       ? `No ${subject} matched.`
@@ -1192,7 +1237,7 @@ async function executeFactQuery(
       : []),
     ...warnings.map((warning) => `Warning: ${warning}`),
     ...factQuery.next.map((entry) => `Next: ${entry.call} (${entry.why})`),
-    ...staleSuffix,
+    ...(storeNote !== undefined ? [storeNote] : []),
   ];
   return {
     content: [{ type: "text", text: lines.join("\n") }],
@@ -1200,8 +1245,7 @@ async function executeFactQuery(
       entities: rows,
       count,
       factQuery,
-      ...(storeNotice ? { branchStore: storeNotice } : {}),
-      ...(freshness?.state === "stale" ? { meta: freshness.meta } : {}),
+      ...queryStoreFields(storeState),
     },
   };
 }
@@ -1287,30 +1331,19 @@ async function executeSubjectDomainQuery(
     subjectKey,
     definition: fact.definition,
   }));
-  const storeNotice =
-    rows.length === 0 ? uncompiledSearchNotice(context) : null;
-  const freshness =
-    storeNotice === null
-      ? await inspectQueryFreshness(context, prolog, { sourceFilterPaths: [] })
-      : null;
-  const allLines = [
-    ...lines,
-    ...(storeNotice
-      ? [
-          `Note: ${storeNotice.detail} Run kibi sync before relying on query results.`,
-        ]
-      : freshness?.state === "stale"
-        ? [freshness.note]
-        : []),
-  ];
+  const storeState = await readQueryStoreState(context, prolog, {
+    empty: rows.length === 0,
+    sourceFilterPaths: [],
+  });
+  const storeNote = queryStoreNote(storeState);
+  const allLines = [...lines, ...(storeNote !== undefined ? [storeNote] : [])];
   return {
     content: [{ type: "text", text: allLines.join("\n") }],
     structuredContent: {
       entities: rows,
       count: rows.length,
       factQuery,
-      ...(storeNotice ? { branchStore: storeNotice } : {}),
-      ...(freshness?.state === "stale" ? { meta: freshness.meta } : {}),
+      ...queryStoreFields(storeState),
     },
   };
 }
@@ -1379,16 +1412,15 @@ export async function executeQuery(
     });
     // A firm requirement looked up by id says when it is in doubt, as search
     // and the hooks do. A list page skips it: each check reads Git history.
+    const only = paginated.length === 1 ? paginated[0] : undefined;
     const doubt =
       id !== undefined &&
       id !== "" &&
-      paginated.length === 1 &&
-      paginated[0]?.type === "req" &&
-      paginated[0]?.firmness === "firm"
+      only?.type === "req" &&
+      only.firmness === "firm"
         ? doubtOf(readEntitySummary(context.workspaceRoot, id))
         : undefined;
-    if (doubt !== undefined && paginated[0] !== undefined)
-      paginated[0] = { ...paginated[0], doubt: doubt.reason };
+    if (doubt !== undefined) paginated[0] = { ...only, doubt: doubt.reason };
     // A current requirement that supersedes others also shows what a closed
     // one rested on that it does not hold, and the reason each of them
     // recorded ("reason not recorded" for one without). Rows that carry no
@@ -1422,17 +1454,14 @@ export async function executeQuery(
       }
     // An empty page from a never-compiled store says nothing about the
     // authored entities, so the answer names the store state.
-    const storeNotice =
-      indexedPage.count === 0 ? uncompiledSearchNotice(context) : null;
-    const freshness =
-      storeNotice === null
-        ? await inspectQueryFreshness(context, prolog, {
-            sourceFilterPaths: sourceFile !== undefined ? [sourceFile] : [],
-          })
-        : null;
+    const storeState = await readQueryStoreState(context, prolog, {
+      empty: indexedPage.count === 0,
+      sourceFilterPaths: sourceFile !== undefined ? [sourceFile] : [],
+    });
+    const { freshness } = storeState;
     const baseText =
       indexedPage.count === 0
-        ? `No entities found${type ? ` of type '${type}'` : ""}.${storeNotice ? ` Note: ${storeNotice.detail} Run kibi sync before relying on query results.` : ""}`
+        ? `No entities found${type ? ` of type '${type}'` : ""}.${storeState.notice !== null ? ` ${uncompiledQueryNote(storeState.notice)}` : ""}`
         : `Found ${indexedPage.count} entities${type ? ` of type '${type}'` : ""}. Showing ${paginated.length} (offset ${offset}, limit ${limit}): ${paginated
             .map((entity) => {
               const entityId = String(entity.id ?? "").replace(
@@ -1449,7 +1478,7 @@ export async function executeQuery(
         (entity) =>
           entity.type === "req" &&
           entity.firmness === "firm" &&
-          !isRetiredStatus(String(entity.status ?? "")),
+          !isRetiredStatus(String(entity.status)),
       )
       .map((entity) => String(entity.id ?? ""));
     const others =
@@ -1463,7 +1492,7 @@ export async function executeQuery(
         ? `${doubtText} ${closedRests.join(" ")}`
         : doubtText;
     const staleText =
-      freshness?.state === "stale"
+      freshness.state === "stale"
         ? `${restedText} ${freshness.note}`
         : restedText;
     // An id lookup returns metadata only; say that the authored body is one
@@ -1498,8 +1527,7 @@ export async function executeQuery(
         ...(others
           ? { otherRules: others.rules, nextActions: [others.nextAction] }
           : {}),
-        ...(storeNotice ? { branchStore: storeNotice } : {}),
-        ...(freshness?.state === "stale" ? { meta: freshness.meta } : {}),
+        ...queryStoreFields(storeState),
         ...(body ? { body } : {}),
       },
     };
@@ -1629,8 +1657,8 @@ export function slimAnsweredMatches<
 >(matches: readonly TMatch[], quoted: ReadonlySet<string>): readonly TMatch[] {
   if (quoted.size === 0) return matches;
   return matches.map((match) => {
-    const id = match.entity.id;
-    if (typeof id !== "string" || !quoted.has(id)) return match;
+    const id = match.entity.id as string;
+    if (!quoted.has(id)) return match;
     const entity: Record<string, unknown> = { id };
     if (match.entity.type !== undefined) entity.type = match.entity.type;
     if (match.entity.title !== undefined) entity.title = match.entity.title;
@@ -1757,21 +1785,21 @@ export function searchNextActions(options: {
   const actions: SearchNextAction[] = [];
   // A weak search whose question names code the KB records points at that code
   // first; listing the titles stays the last resort.
-  if (options.listTitles)
+  if (options.listTitles) {
     actions.push(
       ...weakAnchorActions({
         anchors: options.anchors,
         query: options.query,
         abstained: options.abstained,
       }),
+      {
+        operation: "kb_query",
+        input: { type: options.type ?? "req" },
+        reason: `The search ${options.abstained ? "abstained" : "matched weakly"}: no entity shares enough of the question's words. That is not evidence that nothing is recorded. List the ${options.type ?? "requirement"} titles to find the words the knowledge base uses, then search again in those words.`,
+        required: false,
+      },
     );
-  if (options.listTitles)
-    actions.push({
-      operation: "kb_query",
-      input: { type: options.type ?? "req" },
-      reason: `The search ${options.abstained ? "abstained" : "matched weakly"}: no entity shares enough of the question's words. That is not evidence that nothing is recorded. List the ${options.type ?? "requirement"} titles to find the words the knowledge base uses, then search again in those words.`,
-      required: false,
-    });
+  }
   if (options.unlocatedPaths.length > 0)
     actions.push({
       operation: "kb_search",
@@ -1841,7 +1869,7 @@ const WEAK_ANCHORED_AMBIGUOUS_DECISION_NOTE =
   "No decision in this workspace's scope matches the question strongly, so no requirement is named as governing. That is not evidence that nothing governs it: the question names code the KB records in several files, and the cards are the nearest decisions. Search again with sourceLocations for the file you will change (see nextActions), or ask again in the KB's words.";
 
 /** What the question's named code leaves to do: read a file, or pick one. */
-type NamedCode = "file" | "ambiguous" | "none";
+type NamedCode = "file" | "ambiguous" | undefined;
 
 function weakDecisionNote(named: NamedCode): string {
   if (named === "file") return WEAK_ANCHORED_DECISION_NOTE;
@@ -1862,29 +1890,28 @@ const EMPTY_KB_DECISION_NOTE =
 
 /**
  * Checks which corpus ids actually exist in the attached compiled branch store.
- * Returns null when the Prolog port does not answer (e.g. a mock port in a unit
- * test), so callers only drop seeds on a confirmed store mismatch.
+ * Returns an empty set when the Prolog port does not answer (e.g. a mock port
+ * in a unit test), so callers only drop seeds on a confirmed store mismatch.
  */
 async function findUnindexedCorpusIds(
   prolog: PrologPort,
   ids: readonly string[],
-): Promise<Set<string> | null> {
+): Promise<Set<string>> {
   const uniqueIds = [...new Set(ids.filter((id) => id.length > 0))];
   if (uniqueIds.length === 0) return new Set();
   const list = uniqueIds.map(toPrologAtom).join(",");
+  let result: Awaited<ReturnType<PrologPort["query"]>>;
   try {
-    const result = await prolog.query(
+    result = await prolog.query(
       `findall(Id, (member(Id, [${list}]), kb_entity(Id, _, _)), Present)`,
     );
-    if (!result.success || typeof result.bindings.Present !== "string")
-      return null;
-    const present = new Set(
-      parseAtomList(result.bindings.Present).map(normalizeEntityId),
-    );
-    return new Set(uniqueIds.filter((id) => !present.has(id)));
   } catch {
-    return null;
+    return new Set();
   }
+  const present = result.bindings.Present;
+  if (typeof present !== "string") return new Set();
+  const stored = new Set(parseAtomList(present).map(normalizeEntityId));
+  return new Set(uniqueIds.filter((id) => !stored.has(id)));
 }
 
 /**
@@ -1960,7 +1987,7 @@ function answerSeeds(seeds: readonly AnswerSeed[]): IntentSearchMatch[] {
       status: seed.status,
     },
     score: seed.score,
-    reasons: seed.reasons.slice(),
+    reasons: [...seed.reasons],
     evidence: {
       normalizedScore: seed.score,
       matchedFacets: [],
@@ -2026,19 +2053,19 @@ async function executeDecisionSearch(
     readonly branchFields: Record<string, unknown>;
     readonly storeNote: string;
     readonly anchors: SourceAnchors;
+    readonly sourceLocations: SearchInput["sourceLocations"];
   },
 ): Promise<OperationResult<SearchPayload>> {
   const {
     type,
     offset = 0,
     semanticFacets,
-    sourceLocations,
     fields,
     answer,
     hints: meaningWanted = true,
   } = input;
   const limit = input.limit ?? DECISION_CARD_LIMIT;
-  const { query, storeNotice } = shared;
+  const { query, storeNotice, sourceLocations } = shared;
   const facetWords = semanticFacets
     ? Object.values(semanticFacets).flatMap((values) => values ?? [])
     : [];
@@ -2087,7 +2114,8 @@ async function executeDecisionSearch(
       ? await inspectQueryFreshness(context, prolog, {
           sourceFilterPaths: (sourceLocations ?? []).map((loc) => loc.path),
         })
-      : undefined;
+      : UNKNOWN_FRESHNESS;
+  const stale = freshness.state === "stale" ? freshness : undefined;
   // Cross-check corpus cards and answer seeds against the attached branch store
   // so un-ingested or sync-refused files are never named as Governing, and any
   // corpus-vs-store divergence emits a stale notice.
@@ -2097,20 +2125,19 @@ async function executeDecisionSearch(
           ...found.cards.map((card) => card.id),
           ...found.seeds.map((seed) => seed.id),
         ])
-      : null;
-  const missingList = unindexedIds ? [...unindexedIds].sort() : [];
+      : new Set<string>();
+  const missingList = [...unindexedIds].sort();
   const sources = found.sources ?? {};
   const supersededBy = found.supersededBy ?? {};
   const ambiguous = found.ambiguous ?? false;
-  const quarantinedSources =
-    freshness?.state === "stale" ? (freshness.quarantined ?? []) : [];
-  const quarantinedPaths = new Set([
-    ...quarantinedSources.map(({ path }) => path),
-    ...(freshness?.state === "stale" ? (freshness.untracked ?? []) : []),
-  ]);
+  const quarantinedSources = stale?.quarantined ?? [];
+  const heldBack = (source: string | undefined): boolean =>
+    stale !== undefined &&
+    (stale.untracked.includes(source as string) ||
+      stale.quarantined.some(({ path }) => path === source));
   // An entity of a quarantined or untracked source is already reported.
   const unindexedReasons: Record<string, unknown>[] = missingList
-    .filter((id) => !quarantinedPaths.has(sources[id] as string))
+    .filter((id) => !heldBack(sources[id]))
     .map((id) => {
       const source = sources[id];
       return {
@@ -2131,44 +2158,21 @@ async function executeDecisionSearch(
         : [quarantineSearchNote(ids, source, remediation)];
     },
   );
-  const storedSeeds =
-    unindexedIds && unindexedIds.size > 0
-      ? found.seeds.filter((seed) => !unindexedIds.has(seed.id))
-      : found.seeds;
-  const combinedStaleReasons: Record<string, unknown>[] = [
-    ...(freshness?.state === "stale" &&
-    Array.isArray(freshness.meta.staleReasons)
-      ? (freshness.meta.staleReasons as Record<string, unknown>[])
-      : []),
-    ...unindexedReasons,
-  ];
+  const storedSeeds = found.seeds.filter((seed) => !unindexedIds.has(seed.id));
+  const combinedStaleReasons = [...(stale?.reasons ?? []), ...unindexedReasons];
   const staleMeta =
     combinedStaleReasons.length > 0
       ? buildCompactStaleMeta(combinedStaleReasons)
-      : freshness?.state === "stale"
-        ? freshness.meta
-        : undefined;
-  const staleCount =
-    combinedStaleReasons.length > 0
-      ? combinedStaleReasons.length
-      : freshness?.state === "stale"
-        ? freshness.staleReasonCount
-        : undefined;
+      : undefined;
   const staleWarningNote =
-    freshness?.state === "stale"
-      ? freshness.note
-      : unindexedReasons.length > 0
-        ? staleStoreWarningNote(
-            unindexedReasons.length,
-            unindexedReasons.flatMap((reason) =>
-              typeof reason.path === "string" ? [reason.path] : [],
-            ),
-          )
-        : undefined;
+    stale !== undefined
+      ? stale.note
+      : staleStoreWarningNote(
+          unindexedReasons.length,
+          unindexedReasons.map((reason) => String(reason.path ?? "")),
+        );
   const syncState: "fresh" | "stale" | "unknown" =
-    storeNotice !== null || staleMeta !== undefined
-      ? "stale"
-      : (freshness?.state ?? "unknown");
+    storeNotice !== null || staleMeta !== undefined ? "stale" : freshness.state;
   // Only cards that cover enough of the question and exist in the compiled
   // branch store seed the answer: the rest are the nearest decisions, not ones
   // known to govern it.
@@ -2187,14 +2191,12 @@ async function executeDecisionSearch(
           ...(storeNotice !== null
             ? {
                 staleReasonCount: 1,
-                ...(shared.storeNote.trim()
-                  ? { staleWarningNote: shared.storeNote.trim() }
-                  : {}),
+                staleWarningNote: shared.storeNote.trim(),
               }
-            : staleCount !== undefined
+            : staleMeta !== undefined
               ? {
-                  staleReasonCount: staleCount,
-                  ...(staleWarningNote ? { staleWarningNote } : {}),
+                  staleReasonCount: combinedStaleReasons.length,
+                  staleWarningNote,
                 }
               : {}),
         })
@@ -2229,7 +2231,7 @@ async function executeDecisionSearch(
   // A governing requirement in doubt says so in the answer too, not only in
   // its card's reasons.
   const answerWithDoubts =
-    answerLayer === undefined || doubts.size === 0
+    answerLayer === undefined
       ? answerLayer
       : {
           ...answerLayer,
@@ -2252,7 +2254,7 @@ async function executeDecisionSearch(
       ? ""
       : ` In doubt: ${[...doubts.entries()].map(([id, doubt]) => `${id} (${doubt.brief})`).join(", ")}. A record in doubt is not support for a change: ask the person which holds.`;
   const staleOrStoreNote =
-    shared.storeNote || (staleWarningNote ? ` ${staleWarningNote}` : "");
+    shared.storeNote || (staleMeta !== undefined ? ` ${staleWarningNote}` : "");
   const summaryMode = fields !== "full";
   const compactHints: SearchHintsAnalysis | undefined =
     hints === undefined
@@ -2322,7 +2324,7 @@ async function executeDecisionSearch(
       ? "file"
       : shared.anchors.ambiguous.length > 0
         ? "ambiguous"
-        : "none";
+        : undefined;
   const baseNotes =
     found.decisionCount === 0
       ? [EMPTY_KB_DECISION_NOTE]
@@ -2429,21 +2431,14 @@ export async function executeSearch(
     // Requirements and ADRs are ranked as decisions; scenarios, tests, facts
     // and symbols are rows of their own only when the caller asks for them.
     if (intentMode && (type === undefined || type === "req" || type === "adr"))
-      return await executeDecisionSearch(
-        {
-          ...input,
-          ...(sourceLocations !== undefined ? { sourceLocations } : {}),
-        },
-        context,
-        prolog,
-        {
-          query: trimmedQuery,
-          storeNotice,
-          branchFields,
-          storeNote,
-          anchors,
-        },
-      );
+      return await executeDecisionSearch(input, context, prolog, {
+        query: trimmedQuery,
+        storeNotice,
+        branchFields,
+        storeNote,
+        anchors,
+        sourceLocations,
+      });
     if (intentMode) {
       const intentInput = {
         query: trimmedQuery,
@@ -2464,9 +2459,9 @@ export async function executeSearch(
           ? await inspectQueryFreshness(context, prolog, {
               sourceFilterPaths: (sourceLocations ?? []).map((loc) => loc.path),
             })
-          : undefined;
+          : UNKNOWN_FRESHNESS;
       const answerSyncState: "fresh" | "stale" | "unknown" =
-        storeNotice !== null ? "stale" : (freshness?.state ?? "unknown");
+        storeNotice !== null ? "stale" : freshness.state;
       // The answer layer summarizes the whole ranking, so it belongs to the
       // first page only.
       const answerLayer =
@@ -2479,7 +2474,7 @@ export async function executeSearch(
               ...(intentResult.analysis.ambiguous ? { ambiguous: true } : {}),
               ...(storeNotice !== null
                 ? { staleReasonCount: 1 }
-                : freshness?.state === "stale"
+                : freshness.state === "stale"
                   ? {
                       staleReasonCount: freshness.staleReasonCount,
                       staleWarningNote: freshness.note,
@@ -2512,7 +2507,7 @@ export async function executeSearch(
         anchors,
       });
       const staleOrStoreNote =
-        storeNote || (freshness?.state === "stale" ? ` ${freshness.note}` : "");
+        storeNote || (freshness.state === "stale" ? ` ${freshness.note}` : "");
       const text = `${
         intentResult.matches.length === 0
           ? `No intent search results for '${trimmedQuery}' (abstained). No entity shares enough of the question's words: ask again in the words and language the KB is written in, or pass sourceLocations.`
@@ -2540,7 +2535,7 @@ export async function executeSearch(
           ...(abstained ? { notes: [ABSTENTION_NOTE] } : {}),
           ...(nextActions.length > 0 ? { nextActions } : {}),
           ...branchFields,
-          ...(freshness?.state === "stale" ? { meta: freshness.meta } : {}),
+          ...(freshness.state === "stale" ? { meta: freshness.meta } : {}),
         }),
       };
     }
@@ -2566,9 +2561,9 @@ export async function executeSearch(
         ? await inspectQueryFreshness(context, prolog, {
             sourceFilterPaths: [],
           })
-        : undefined;
+        : UNKNOWN_FRESHNESS;
     const staleOrStoreNote =
-      storeNote || (freshness?.state === "stale" ? ` ${freshness.note}` : "");
+      storeNote || (freshness.state === "stale" ? ` ${freshness.note}` : "");
     const text = `${
       matches.length === 0
         ? `No search results for '${trimmedQuery}'.`
@@ -2587,7 +2582,7 @@ export async function executeSearch(
         returned: paginated.length,
         truncated: offset + paginated.length < matches.length,
         ...branchFields,
-        ...(freshness?.state === "stale" ? { meta: freshness.meta } : {}),
+        ...(freshness.state === "stale" ? { meta: freshness.meta } : {}),
       },
     };
   } catch (error) {
