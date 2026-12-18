@@ -54,6 +54,9 @@ function commandRuns(cwd: string, command: string): boolean {
     cwd,
     shell: true,
     encoding: "utf8",
+    // rationale: only stdout is read; whether the probe's stdin and stderr
+    // are ignored or piped changes nothing it reports.
+    // Stryker disable next-line ArrayDeclaration,StringLiteral
     stdio: ["ignore", "pipe", "ignore"],
     timeout: PROBE_TIMEOUT_MS,
   });

@@ -358,6 +358,27 @@ describe("setMergeDriver", () => {
     expect(resolveKibiDriverCommand(root)).toBeNull();
   });
 
+  test("only a line that begins with Kibi and a version counts", () => {
+    const probe = (output: string) => {
+      const dir = runnerDir("kibi", 0, output);
+      roots.push(dir);
+      const root = repo(ROUTED);
+      const bin = join(root, "packages", "app", "node_modules", ".bin");
+      mkdirSync(bin, { recursive: true });
+      writeFileSync(join(bin, "kibi"), readFileSync(join(dir, "kibi"), "utf8"));
+      chmodSync(join(bin, "kibi"), 0o755);
+      writeFileSync(join(root, "packages", "app", "package.json"), "{}\n");
+      git(root, ["add", "packages/app/package.json"]);
+      return resolveKibiDriverCommand(root) !== null;
+    };
+    expect(probe("Kibi 2026.1.1 (@getkibi/cli 1.0.0)")).toBe(true);
+    // The version line need not be the first line.
+    expect(probe("warning: update available\nKibi 2026.1.1")).toBe(true);
+    expect(probe("not Kibi 2026.1.1")).toBe(false);
+    expect(probe("Kibi, a tool")).toBe(false);
+    expect(probe("")).toBe(false);
+  });
+
   test("a member folder's kibi that does not run is not used", () => {
     const root = repo(ROUTED);
     const bin = join(root, "packages", "app", "node_modules", ".bin");
