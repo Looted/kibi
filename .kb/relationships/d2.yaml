@@ -720,3 +720,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0b45ed90b810
+  - type: verified_by
+    from: SCEN-agent-hosts-guarded-change-warns-agent
+    to: TEST-agent-hosts-guarded-change-ask
+    created_at: 2026-12-18T18:29:43.797Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-962a93b8cbe5
+  - type: assumes
+    from: SCEN-agent-hosts-guarded-change-warns-agent
+    to: FACT-agent-hosts-guarded-change-warns-every-host
+    created_at: 2026-12-18T18:32:31.959Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7d1fe3cfb64b

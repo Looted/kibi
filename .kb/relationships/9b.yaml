@@ -328,13 +328,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c92c457207b4
-  - type: implements
-    from: SYM-src-hook-runner-guarded-change-ask
-    to: REQ-agent-hosts-guarded-change-prompt
-    created_at: 2026-11-25T14:06:45.571Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-d3876677e18b
   - type: covered_by
     from: SYM-src-hook-runner-guarded-change-ask
     to: TEST-agent-hosts-guarded-change-ask
@@ -440,3 +433,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-ee2cacffc717
+  - type: implements
+    from: SYM-src-hook-runner-guarded-change-ask
+    to: REQ-agent-hosts-guarded-change-warns-agent
+    created_at: 2026-12-18T18:23:34.914Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-273b2323ad81

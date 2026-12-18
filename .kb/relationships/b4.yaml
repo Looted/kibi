@@ -601,3 +601,66 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-b771781c4854
+  - type: specified_by
+    from: REQ-decision-approval-commit-gate
+    to: SCEN-NEG-decision-approval-unapproved-change-allowed
+    created_at: 2026-12-18T18:31:16.204Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3af762eac3d5
+  - type: specified_by
+    from: REQ-decision-approval-commit-gate
+    to: SCEN-NEG-decision-approval-approval-without-person
+    created_at: 2026-12-18T18:31:16.238Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7ca4a22bd4a6
+  - type: specified_by
+    from: REQ-decision-approval-commit-gate
+    to: SCEN-NEG-decision-approval-decision-without-status
+    created_at: 2026-12-18T18:31:16.265Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-55f1c757cbff
+  - type: specified_by
+    from: REQ-decision-approval-commit-gate
+    to: SCEN-decision-approval-commit-gate
+    created_at: 2026-12-18T18:31:16.301Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-184fa85cfda4
+  - type: verified_by
+    from: REQ-decision-approval-commit-gate
+    to: TEST-decision-approval-commit-gate
+    created_at: 2026-12-18T18:31:16.317Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f10498926dab
+  - type: constrains
+    from: REQ-decision-approval-commit-gate
+    to: FACT-SUBJ-kibi-decision-approval
+    created_at: 2026-12-18T18:31:16.340Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-064fa46e2e90
+  - type: requires_property
+    from: REQ-decision-approval-commit-gate
+    to: FACT-decision-approval-unapproved-change-allowed
+    created_at: 2026-12-18T18:32:29.230Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ed98142f2e11
+  - type: requires_property
+    from: REQ-decision-approval-commit-gate
+    to: FACT-decision-approval-approval-without-person
+    created_at: 2026-12-18T18:32:29.252Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e4fc2d2270f8
+  - type: requires_property
+    from: REQ-decision-approval-commit-gate
+    to: FACT-decision-approval-decision-without-status
+    created_at: 2026-12-18T18:32:29.270Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-38f2818fb419

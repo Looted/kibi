@@ -32,9 +32,8 @@ import {
 } from "@getkibi/agent-core/kb-mcp-tools";
 import {
   type GuardedChange,
-  guardedChangeConfirmation,
-  guardedChangeContext,
   guardedChangeOf,
+  guardedChangeNotice,
   guardedChangeOfShellCommand,
 } from "@getkibi/agent-core/level-guard";
 import {
@@ -353,32 +352,85 @@ function withFirmConfirmation(
 }
 
 /**
- * Put a change of the Kibi level, or a lowered required_evidence, to the
- * person: the choice is theirs, so Claude Code asks every time.
+ * Warn the agent about a change of the Kibi level, or a lowered
+ * required_evidence: the call goes through with the notice as context, and the
+ * commit gate (kibi check --staged) blocks until the person has approved the
+ * change at signoff. No permission is asked, so a session nobody watches is
+ * never stopped here.
  */
-export function guardedChangeAsk(
+export function guardedChangeWarn(
+  output: HookOutput,
   change: GuardedChange,
   trace: HookTrace,
-  updatedInput?: Record<string, unknown>,
 ): HookOutput {
   trace.action =
-    change.kind === "level" ? "level_change_ask" : "evidence_lowering_ask";
+    change.kind === "level"
+      ? "level_change_notice"
+      : "evidence_lowering_notice";
   if (change.kind === "evidence") trace.requirementIds = [change.requirementId];
+  const hookSpecificOutput = output.hookSpecificOutput;
+  const agentContext = [
+    hookSpecificOutput?.additionalContext,
+    guardedChangeNotice(change),
+  ]
+    .filter((part): part is string => part !== undefined)
+    .join("\n\n");
   return {
+    ...output,
     hookSpecificOutput: {
+      ...hookSpecificOutput,
       hookEventName: "PreToolUse",
-      permissionDecision: "ask",
-      permissionDecisionReason: guardedChangeConfirmation(change),
-      additionalContext: guardedChangeContext(change),
-      ...(updatedInput ? { updatedInput } : {}),
+      additionalContext: agentContext,
     },
   };
+}
+
+/** The guarded change a PreToolUse call makes, if it makes one. */
+function guardedChangeOfCall(
+  input: HookInput,
+  workspace: Workspace,
+): GuardedChange | undefined {
+  const toolName = input.toolName;
+  if (isKibiMcpToolName(toolName))
+    return guardedChangeOf({
+      workspaceRoot: workspace.root,
+      toolName,
+      toolInput: input.toolInput,
+    });
+  if (toolName === "Bash")
+    return guardedChangeOfShellCommand(
+      workspace.root,
+      bashCommand(input.toolInput),
+      input.cwd ?? workspace.root,
+    );
+  if (!editTools.has(toolName)) return undefined;
+  const rawPath = toolPath(input.toolInput);
+  const target = rawPath
+    ? toWorkspacePath(workspace.root, rawPath, input.cwd)
+    : undefined;
+  if (!target) return undefined;
+  return guardedChangeOf({
+    workspaceRoot: workspace.root,
+    toolName,
+    toolInput: input.toolInput,
+    relativePath: target.relative,
+  });
 }
 
 function preToolUse(
   input: HookInput,
   workspace: Workspace,
   trace: HookTrace = {},
+): HookOutput {
+  const output = preToolUseFlow(input, workspace, trace);
+  const change = guardedChangeOfCall(input, workspace);
+  return change ? guardedChangeWarn(output, change, trace) : output;
+}
+
+function preToolUseFlow(
+  input: HookInput,
+  workspace: Workspace,
+  trace: HookTrace,
 ): HookOutput {
   const toolName = input.toolName;
   // Name the session's workspace on a Kibi MCP call that carries none, so
@@ -390,12 +442,6 @@ function preToolUse(
       input.toolInput,
       workspace.root,
     );
-    const lowering = guardedChangeOf({
-      workspaceRoot: workspace.root,
-      toolName,
-      toolInput: input.toolInput,
-    });
-    if (lowering) return guardedChangeAsk(lowering, trace, stamped);
     return stamped === undefined
       ? {}
       : {
@@ -447,16 +493,6 @@ function preToolUse(
   const kind = classifyPath(target.relative);
   trace.path = target.relative;
   trace.pathKind = kind;
-
-  if (isEdit) {
-    const change = guardedChangeOf({
-      workspaceRoot: workspace.root,
-      toolName,
-      toolInput: input.toolInput,
-      relativePath: target.relative,
-    });
-    if (change) return guardedChangeAsk(change, trace);
-  }
 
   if (kind === "kb") {
     trace.action = "kb_direct_silent";
@@ -738,7 +774,6 @@ function bashPreToolUse(
     return context("PreToolUse", text);
   };
   const cwd = input.cwd ?? workspace.root;
-  const guarded = guardedChangeOfShellCommand(workspace.root, command, cwd);
   const edited = new Set(commandEditPaths(command, cwd));
   const firm = [...edited]
     .map((absolute) => {
@@ -766,7 +801,6 @@ function bashPreToolUse(
     events,
     emit,
   );
-  if (guarded) return guardedChangeAsk(guarded, trace);
   return firm ? withFirmConfirmation(output, firm, workspace, trace) : output;
 }
 

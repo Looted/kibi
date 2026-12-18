@@ -13043,13 +13043,8 @@ function describe(change) {
     return `changes the Kibi level from ${change.from} to ${change.to} (${change.path})`;
   return `lowers the evidence ${change.requirementId} must reach from ${change.from} to ${change.to}`;
 }
-function guardedChangeConfirmation(change) {
-  if (change.kind === "level")
-    return `Kibi: this edit ${describe(change)}. ${change.to === "remember" ? "At remember, Kibi stops asking for the scenarios, tests and proofs that show each requirement holds." : "At test, Kibi asks for the scenarios and linked tests that show each requirement holds, and blocks commits that leave them out."} Allow it only if you chose this level.`;
-  return `Kibi: this change ${describe(change)}, so kibi check stops asking for the evidence it asked for before. Allow it only if you agree the requirement needs less evidence.`;
-}
-function guardedChangeContext(change) {
-  return `Kibi asked the person to confirm this change because it ${describe(change)}. That is the person's decision: do not make it again a different way if they decline, and say in your reply what you changed.`;
+function guardedChangeNotice(change) {
+  return `Kibi: this change ${describe(change)}. That is the person's decision, not yours: nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff. Carry on with the work and put it to them at the end (kibi signoff --questions). When they answer, record it with their own words quoted: pipe the approval to kibi signoff --approve - (the failing check prints its input). If they decline, revert the change. Never undo it and make it again another way to get past the check.`;
 }
 
 // ../agent-core/dist/read-context.js
@@ -15073,31 +15068,58 @@ function withFirmConfirmation(output, firm, workspace, trace) {
     }
   };
 }
-function guardedChangeAsk(change, trace, updatedInput) {
-  trace.action = change.kind === "level" ? "level_change_ask" : "evidence_lowering_ask";
+function guardedChangeWarn(output, change, trace) {
+  trace.action = change.kind === "level" ? "level_change_notice" : "evidence_lowering_notice";
   if (change.kind === "evidence")
     trace.requirementIds = [change.requirementId];
+  const hookSpecificOutput = output.hookSpecificOutput;
+  const agentContext = [
+    hookSpecificOutput?.additionalContext,
+    guardedChangeNotice(change)
+  ].filter((part) => part !== undefined).join(`
+
+`);
   return {
+    ...output,
     hookSpecificOutput: {
+      ...hookSpecificOutput,
       hookEventName: "PreToolUse",
-      permissionDecision: "ask",
-      permissionDecisionReason: guardedChangeConfirmation(change),
-      additionalContext: guardedChangeContext(change),
-      ...updatedInput ? { updatedInput } : {}
+      additionalContext: agentContext
     }
   };
 }
-function preToolUse(input, workspace, trace = {}) {
+function guardedChangeOfCall(input, workspace) {
   const toolName = input.toolName;
-  if (isKibiMcpToolName(toolName)) {
-    const stamped = stampKibiWorkspace(toolName, input.toolInput, workspace.root);
-    const lowering = guardedChangeOf({
+  if (isKibiMcpToolName(toolName))
+    return guardedChangeOf({
       workspaceRoot: workspace.root,
       toolName,
       toolInput: input.toolInput
     });
-    if (lowering)
-      return guardedChangeAsk(lowering, trace, stamped);
+  if (toolName === "Bash")
+    return guardedChangeOfShellCommand(workspace.root, bashCommand(input.toolInput), input.cwd ?? workspace.root);
+  if (!editTools.has(toolName))
+    return;
+  const rawPath = toolPath(input.toolInput);
+  const target = rawPath ? toWorkspacePath2(workspace.root, rawPath, input.cwd) : undefined;
+  if (!target)
+    return;
+  return guardedChangeOf({
+    workspaceRoot: workspace.root,
+    toolName,
+    toolInput: input.toolInput,
+    relativePath: target.relative
+  });
+}
+function preToolUse(input, workspace, trace = {}) {
+  const output = preToolUseFlow(input, workspace, trace);
+  const change = guardedChangeOfCall(input, workspace);
+  return change ? guardedChangeWarn(output, change, trace) : output;
+}
+function preToolUseFlow(input, workspace, trace) {
+  const toolName = input.toolName;
+  if (isKibiMcpToolName(toolName)) {
+    const stamped = stampKibiWorkspace(toolName, input.toolInput, workspace.root);
     return stamped === undefined ? {} : {
       hookSpecificOutput: {
         hookEventName: "PreToolUse",
@@ -15142,16 +15164,6 @@ function preToolUse(input, workspace, trace = {}) {
   const kind = classifyPath2(target.relative);
   trace.path = target.relative;
   trace.pathKind = kind;
-  if (isEdit) {
-    const change = guardedChangeOf({
-      workspaceRoot: workspace.root,
-      toolName,
-      toolInput: input.toolInput,
-      relativePath: target.relative
-    });
-    if (change)
-      return guardedChangeAsk(change, trace);
-  }
   if (kind === "kb") {
     trace.action = "kb_direct_silent";
     if (state.notices.has("kb-direct"))
@@ -15304,7 +15316,6 @@ function bashPreToolUse(input, workspace, state, trace) {
     return context("PreToolUse", text);
   };
   const cwd = input.cwd ?? workspace.root;
-  const guarded = guardedChangeOfShellCommand(workspace.root, command, cwd);
   const edited = new Set(commandEditPaths(command, cwd));
   const firm = [...edited].map((absolute) => {
     const target = toWorkspacePath2(workspace.root, absolute, input.cwd);
@@ -15314,8 +15325,6 @@ function bashPreToolUse(input, workspace, state, trace) {
     return firmEdit(target.relative, symbols, undefined, true, state, workspace, editFingerprint("Bash", command));
   }).find((candidate) => candidate !== undefined);
   const output = bashContext(input, workspace, state, trace, command, edited, events, emit);
-  if (guarded)
-    return guardedChangeAsk(guarded, trace);
   return firm ? withFirmConfirmation(output, firm, workspace, trace) : output;
 }
 function bashContext(input, workspace, state, trace, command, edited, events, emit) {
@@ -15641,7 +15650,7 @@ runHookCliIfMain();
 export {
   CONFIRM_FIRM_EDITS_ENV,
   editFocus2 as editFocus,
-  guardedChangeAsk,
+  guardedChangeWarn,
   isInvokedAsCli,
   main,
   readFocus,

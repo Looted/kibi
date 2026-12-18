@@ -440,13 +440,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7a4a3d75cabd
-  - type: implements
-    from: SYM-level-guard-content-before-edit
-    to: REQ-vibe-guarded-change-after-notice
-    created_at: 2026-11-25T14:07:23.989Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-2b37c0e196fd
   - type: covered_by
     from: SYM-level-guard-content-before-edit
     to: TEST-agent-hosts-guarded-change-ask
@@ -496,3 +489,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4dee2acd9c96
+  - type: implements
+    from: SYM-level-guard-content-before-edit
+    to: REQ-agent-hosts-guarded-change-warns-agent
+    created_at: 2026-12-18T18:27:47.062Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b1021973cc1d

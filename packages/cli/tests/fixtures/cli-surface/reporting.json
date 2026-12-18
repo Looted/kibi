@@ -23,9 +23,7 @@
   },
   {
     "name": "find-gaps",
-    "aliases": [
-      "gaps"
-    ],
+    "aliases": ["gaps"],
     "description": "List KB entities by the relationships they lack or have. Use for questions like which requirements lack scenarios or tests; all filters must match, and a relationship counts in either direction. Use kb_coverage instead for proof status and repair plans, and kb_check for rule violations. No mutation side effects.",
     "summary": "List KB entities by the relationships they lack or have.",
     "arguments": [
@@ -163,6 +161,12 @@
       {
         "flags": "--questions <path>",
         "description": "Render decision questions from a JSON file (use - for stdin): {\"questions\":[{\"statement\":\"...\",\"quote\":\"...\",\"firmness\":\"firm\"}]}",
+        "default": null,
+        "mandatory": false
+      },
+      {
+        "flags": "--approve <path>",
+        "description": "Record the person's answer to a decision only they make (a moved Kibi level, a lowered required_evidence) from a JSON file (use - for stdin): {\"approvals\":[{\"kind\":\"evidence\",\"requirementId\":\"REQ-...\",\"from\":\"tested\",\"to\":\"asserted\",\"approvedBy\":\"...\",\"ref\":\"their words, quoted\"}]}",
         "default": null,
         "mandatory": false
       },

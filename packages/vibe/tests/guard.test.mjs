@@ -463,7 +463,7 @@ test("searchReplaceEdits reads SEARCH/REPLACE blocks as replacements", () => {
   assert.equal(searchReplaceEdits("x"), "x");
 });
 
-test("postEditNote tells the agent once to ask the person about a level change", () => {
+test("postEditNote tells the agent once that a level change is the person's decision the commit gate holds", () => {
   const ws = workspace();
   try {
     const pkg = (level) =>
@@ -474,9 +474,10 @@ test("postEditNote tells the agent once to ask the person about a level change",
       new_string: '"level": "remember"',
     });
     const note = postEditNote(ws.root, change, ws.env);
-    assert.equal(
-      note,
-      "Kibi: the change you just made changes the Kibi level from test to remember (package.json). That is the person's decision, not yours: ask the person now whether to keep it, and undo it unless they agree.",
+    assert.ok(
+      note?.startsWith(
+        "Kibi: this change changes the Kibi level from test to remember (package.json). That is the person's decision, not yours: nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff.",
+      ),
     );
     assert.equal(postEditNote(ws.root, change, ws.env), undefined);
     // A whole-file write has no earlier text and outside Git no commit, so
@@ -581,7 +582,7 @@ test("postEditNote compares a whole-file write with the last commit", () => {
         upsert({ id: "REQ-floor", properties: {} }),
         ws.env,
       ) ?? "",
-      /ask the person now whether to keep it/,
+      /kibi check --staged blocks the commit until they approve it at signoff/,
     );
     assert.match(
       postEditNote(
@@ -593,7 +594,7 @@ test("postEditNote compares a whole-file write with the last commit", () => {
         },
         ws.env,
       ) ?? "",
-      /ask the person now whether to keep it/,
+      /kibi check --staged blocks the commit until they approve it at signoff/,
     );
     assert.match(
       postEditNote(

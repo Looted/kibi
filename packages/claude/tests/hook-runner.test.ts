@@ -1984,7 +1984,7 @@ describe("hook command pre-edit snippet (end to end)", () => {
   }, 30_000);
 });
 
-describe("Kibi level and required evidence confirmation", () => {
+describe("Kibi level and required evidence warning", () => {
   const requirementDoc = (evidence: string) =>
     `---\nid: REQ-floor\ntitle: Floor\nstatus: open\nrequired_evidence: ${evidence}\norigin:\n  kind: agent\n---\nBody.\n`;
 
@@ -2008,7 +2008,7 @@ describe("Kibi level and required evidence confirmation", () => {
     return { fixture, raw };
   }
 
-  test("an edit that changes the level is put to the person every time", async () => {
+  test("an edit that changes the level warns the agent every time and asks nobody", async () => {
     const { raw } = guarded();
     const write = {
       file_path: "package.json",
@@ -2016,26 +2016,24 @@ describe("Kibi level and required evidence confirmation", () => {
     };
     for (let attempt = 0; attempt < 2; attempt++) {
       const specific = (await raw("Write", write)).hookSpecificOutput;
-      expect(specific?.permissionDecision).toBe("ask");
-      expect(specific?.permissionDecisionReason).toBe(
-        "Kibi: this edit changes the Kibi level from test to remember (package.json). At remember, Kibi stops asking for the scenarios, tests and proofs that show each requirement holds. Allow it only if you chose this level.",
-      );
+      expect(specific?.permissionDecision).toBeUndefined();
+      expect(specific?.permissionDecisionReason).toBeUndefined();
       expect(specific?.additionalContext).toContain(
-        "That is the person's decision",
+        "this change changes the Kibi level from test to remember (package.json). That is the person's decision, not yours: nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff.",
       );
     }
-    // An edit that keeps the level is not asked.
+    // An edit that keeps the level is not warned about.
     expect(
       (
         await raw("Write", {
           file_path: "package.json",
           content: JSON.stringify({ name: "renamed" }),
         })
-      ).hookSpecificOutput?.permissionDecision,
+      ).hookSpecificOutput?.additionalContext,
     ).toBeUndefined();
   });
 
-  test("an edit of a requirement that lowers its floor is put to the person", async () => {
+  test("an edit of a requirement that lowers its floor warns the agent", async () => {
     const { raw } = guarded();
     const specific = (
       await raw("Edit", {
@@ -2044,13 +2042,26 @@ describe("Kibi level and required evidence confirmation", () => {
         new_string: "required_evidence: asserted",
       })
     ).hookSpecificOutput;
-    expect(specific?.permissionDecision).toBe("ask");
-    expect(specific?.permissionDecisionReason).toContain(
+    expect(specific?.permissionDecision).toBeUndefined();
+    expect(specific?.additionalContext).toContain(
       "lowers the evidence REQ-floor must reach from tested to asserted",
     );
   });
 
-  test("a kb_upsert that lowers a floor is asked, with the workspace still stamped", async () => {
+  test("a shell command that moves the level warns the agent", async () => {
+    const { raw } = guarded();
+    const specific = (
+      await raw("Bash", {
+        command: "kibi init --level remember",
+      })
+    ).hookSpecificOutput;
+    expect(specific?.permissionDecision).toBeUndefined();
+    expect(specific?.additionalContext).toContain(
+      "the Kibi level from test to remember",
+    );
+  });
+
+  test("a kb_upsert that lowers a floor warns the agent, with the workspace still stamped", async () => {
     const { fixture, raw } = guarded();
     const specific = (
       await raw("mcp__kibi__kb_upsert", {
@@ -2059,7 +2070,10 @@ describe("Kibi level and required evidence confirmation", () => {
         properties: { required_evidence: "unverified" },
       })
     ).hookSpecificOutput;
-    expect(specific?.permissionDecision).toBe("ask");
+    expect(specific?.permissionDecision).toBeUndefined();
+    expect(specific?.additionalContext).toContain(
+      "lowers the evidence REQ-floor must reach from tested to unverified",
+    );
     expect(specific?.updatedInput?.workspaceRoot).toBe(fixture.root);
     const raised = (
       await raw("mcp__kibi__kb_upsert", {

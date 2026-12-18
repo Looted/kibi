@@ -62,6 +62,45 @@ proof_receipts:
           status: unavailable
     kind: e2e
     evidence_level: tested
+  - version: kibi.proof-receipt.v2
+    receipt_id: PR-1dc55962cde2af0f6b86d298
+    test_id: TEST-cli-migration-first-commit
+    scope: end_to_end
+    outcome: failed
+    code_snapshot: 156846e5116f5bbda09b512e99aba63ff7428f7284095a458fcf193fbfd67af2
+    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
+    started_at: '2026-12-18T18:46:56.137Z'
+    finished_at: '2026-12-18T19:07:01.005Z'
+    artifact_digest: e739456381757a05bc65c9c2ba7ed1c96867f69945d2851cc0b88858c048d80d
+    contract_hash: 5eda75c2f8fc058098b9e899240055e60d6ddf847784ca2498e5aac154a6cdf0
+    binding_hash: f7ee9746a28bcabb52c0cf392aeaeb0f0a8271166017f28750e40771e9434ef2
+    fingerprint: d3c95c66be5fee6ba5a7edce1702e53a91d4f2400f10adfc2ae811439aae130b
+    fingerprint_components:
+      contract: 5eda75c2f8fc058098b9e899240055e60d6ddf847784ca2498e5aac154a6cdf0
+      integration: 41d3ed0ab7afab1838edccfd3c24450bd77214cd1a41cdc82378e69a99b2e84f
+      command: 7c365191a875641a88c83d96feedbb95a8c54007a2602b1eaa2e7742d2ae0e24
+      bindings: 7c2cde63165f4214f8cd46ce1f1face74173c4331f0626512e7da5b820a81670
+      producer: 3f1ef45ea6f7a150dff44ba43ea098e729d8dcd4e35f67bb455191a7f38609be
+    integration_id: self-proof
+    producer:
+      name: kibi-command-producer
+    command_argv:
+      - node
+      - scripts/run-proof-producer.mjs
+    run_outcome: failed
+    proof_results:
+      - symbol_id: SYM-test-cli-migration-first-commit
+        target: default
+        outcome: failed
+        binding: aggregate_run
+        attempts:
+          status: unavailable
+    gaps:
+      - symbol_id: SYM-test-cli-migration-first-commit
+        target: default
+        reason: 'run did not pass (outcome: failed, phase: execution); this obligation''s own result outcome is ''failed''; failing member result(s): SYM-test-check-staged-owner-block (failed), SYM-impact-stage-e-runinstalledimpactpolicye2e (failed), SYM-test-kibi-staged-firm-edit-gate (failed), SYM-e2e-multilingual-source-analysis (failed)'
+    kind: e2e
+    evidence_level: tested
 ---
 Consumer test for REQ-cli-migration-first-commit (SCEN-cli-migration-first-commit). In a temporary Git repository with a committed legacy-layout KB (schema 4, knowledge under `documentation/`, one class-level symbol link that migrate marks legacy-link, no covering tests), it runs `kibi migrate --yes`, `kibi init` and `kibi sync`, stages everything and runs the two pre-commit gates through the CLI.
 

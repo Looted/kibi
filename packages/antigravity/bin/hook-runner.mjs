@@ -14623,13 +14623,8 @@ function describe(change) {
     return `changes the Kibi level from ${change.from} to ${change.to} (${change.path})`;
   return `lowers the evidence ${change.requirementId} must reach from ${change.from} to ${change.to}`;
 }
-function guardedChangeConfirmation(change) {
-  if (change.kind === "level")
-    return `Kibi: this edit ${describe(change)}. ${change.to === "remember" ? "At remember, Kibi stops asking for the scenarios, tests and proofs that show each requirement holds." : "At test, Kibi asks for the scenarios and linked tests that show each requirement holds, and blocks commits that leave them out."} Allow it only if you chose this level.`;
-  return `Kibi: this change ${describe(change)}, so kibi check stops asking for the evidence it asked for before. Allow it only if you agree the requirement needs less evidence.`;
-}
-function guardedChangeContext(change) {
-  return `Kibi asked the person to confirm this change because it ${describe(change)}. That is the person's decision: do not make it again a different way if they decline, and say in your reply what you changed.`;
+function guardedChangeNotice(change) {
+  return `Kibi: this change ${describe(change)}. That is the person's decision, not yours: nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff. Carry on with the work and put it to them at the end (kibi signoff --questions). When they answer, record it with their own words quoted: pipe the approval to kibi signoff --approve - (the failing check prints its input). If they decline, revert the change. Never undo it and make it again another way to get past the check.`;
 }
 
 // src/hook-input.ts
@@ -15268,31 +15263,49 @@ function withFirmConfirmation(firm, workspace, trace) {
 function passthroughPreToolDecision() {
   return { decision: "allow" };
 }
-function guardedChangeAsk(change, workspace, trace, overwrite) {
+function guardedChangeWarn(change, workspace, trace) {
   appendSessionEvents(workspace.stateDir, [
-    queueContextEvent(guardedChangeContext(change))
+    queueContextEvent(guardedChangeNotice(change))
   ]);
-  trace.action = change.kind === "level" ? "level_change_ask" : "evidence_lowering_ask";
+  trace.action = change.kind === "level" ? "level_change_notice" : "evidence_lowering_notice";
   if (change.kind === "evidence")
     trace.requirementIds = [change.requirementId];
-  return {
-    decision: "force_ask",
-    reason: guardedChangeConfirmation(change),
-    ...overwrite ? { overwrite } : {}
-  };
+}
+function guardedChangeOfCall(input, workspace) {
+  const toolName = input.toolName;
+  const call = unwrapKibiMcpCall(toolName, input.toolArgs);
+  if (call)
+    return guardedChangeOf({
+      workspaceRoot: workspace.root,
+      toolName: call.operation,
+      toolInput: call.payload
+    });
+  if (shellTools.has(toolName))
+    return guardedChangeOfShellCommand(workspace.root, shellCommand(input.toolArgs), input.cwd ?? workspace.root);
+  if (!editTools.has(toolName))
+    return;
+  const rawPath = toolPath(input.toolArgs);
+  const target = rawPath ? toWorkspacePath(workspace.root, rawPath, input.cwd) : undefined;
+  if (!target)
+    return;
+  return guardedChangeOf({
+    workspaceRoot: workspace.root,
+    toolName,
+    toolInput: normalizeEditArgs(toolName, input.toolArgs),
+    relativePath: target.relative
+  });
 }
 function preToolUse(input, workspace, trace = {}) {
+  const output = preToolUseFlow(input, workspace, trace);
+  const change = guardedChangeOfCall(input, workspace);
+  if (change)
+    guardedChangeWarn(change, workspace, trace);
+  return output;
+}
+function preToolUseFlow(input, workspace, trace) {
   const passthrough = passthroughPreToolDecision();
   const toolName = input.toolName;
   const overwrite = workspaceOverwrite(toolName, input.toolArgs, workspace.root);
-  const call = unwrapKibiMcpCall(toolName, input.toolArgs);
-  const lowering = call ? guardedChangeOf({
-    workspaceRoot: workspace.root,
-    toolName: call.operation,
-    toolInput: call.payload
-  }) : undefined;
-  if (lowering)
-    return guardedChangeAsk(lowering, workspace, trace, overwrite);
   if (overwrite) {
     return {
       decision: passthrough.decision ?? "allow",
@@ -15338,16 +15351,6 @@ function preToolUse(input, workspace, trace = {}) {
   const kind = classifyPath(target.relative);
   trace.path = target.relative;
   trace.pathKind = kind;
-  if (isEdit) {
-    const change = guardedChangeOf({
-      workspaceRoot: workspace.root,
-      toolName,
-      toolInput: normalizeEditArgs(toolName, input.toolArgs),
-      relativePath: target.relative
-    });
-    if (change)
-      return guardedChangeAsk(change, workspace, trace);
-  }
   if (kind === "kb") {
     trace.action = "kb_direct_silent";
     if (state.notices.has("kb-direct"))
@@ -15514,7 +15517,6 @@ function shellPreToolUse(input, workspace, state, trace, passthrough) {
     appendSessionEvents(workspace.stateDir, events);
   };
   const cwd = input.cwd ?? workspace.root;
-  const guarded = guardedChangeOfShellCommand(workspace.root, command, cwd);
   const edited = new Set(commandEditPaths(command, cwd));
   const firm = [...edited].map((absolute) => {
     const target = toWorkspacePath(workspace.root, absolute, input.cwd);
@@ -15524,8 +15526,6 @@ function shellPreToolUse(input, workspace, state, trace, passthrough) {
     return firmEdit(target.relative, symbols, undefined, true, state, workspace, editFingerprint("run_command", command));
   }).find((candidate) => candidate !== undefined);
   queueShellContext(input, workspace, state, trace, command, edited, events, queueAndCommit);
-  if (guarded)
-    return guardedChangeAsk(guarded, workspace, trace);
   return firm ? withFirmConfirmation(firm, workspace, trace) : passthrough;
 }
 function queueShellContext(input, workspace, state, trace, command, edited, events, queueAndCommit) {
@@ -15939,7 +15939,7 @@ runHookCliIfMain();
 export {
   CONFIRM_FIRM_EDITS_ENV,
   editFocus2 as editFocus,
-  guardedChangeAsk,
+  guardedChangeWarn,
   isInvokedAsCli,
   main,
   normalizeEditArgs,

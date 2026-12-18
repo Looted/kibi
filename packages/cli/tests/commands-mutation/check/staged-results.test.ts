@@ -111,7 +111,11 @@ describe("snapshot symbols for granularity", () => {
       [{ start: 1, end: Number.MAX_SAFE_INTEGER }],
       [{ start: 1, end: Number.MAX_SAFE_INTEGER }],
     ]);
-    expect(gitCalls.filter((args) => args[0] === "ls-tree")).toEqual([
+    expect(
+      gitCalls.filter(
+        (args) => args[0] === "ls-tree" && args[5] !== ".kb/decision-approvals",
+      ),
+    ).toEqual([
       ["ls-tree", "HEAD", "--", ":(literal)src/active.ts"],
       ["ls-tree", "HEAD", "--", ":(literal)src/reg.ts"],
     ]);

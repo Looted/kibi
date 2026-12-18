@@ -13558,7 +13558,7 @@ function describe(change) {
   return `lowers the evidence ${change.requirementId} must reach from ${change.from} to ${change.to}`;
 }
 function guardedChangeNotice(change) {
-  return `Kibi: this change ${describe(change)}. That is the person's decision, not yours: ask the person before making it, and leave it out unless they agree.`;
+  return `Kibi: this change ${describe(change)}. That is the person's decision, not yours: nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff. Carry on with the work and put it to them at the end (kibi signoff --questions). When they answer, record it with their own words quoted: pipe the approval to kibi signoff --approve - (the failing check prints its input). If they decline, revert the change. Never undo it and make it again another way to get past the check.`;
 }
 
 // ../agent-core/dist/read-context.js

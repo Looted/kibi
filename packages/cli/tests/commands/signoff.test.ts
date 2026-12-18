@@ -11,7 +11,10 @@ import {
 import os from "node:os";
 import path from "node:path";
 
-import { signoffCommand } from "../../src/commands/signoff.js";
+import {
+  approveDecisionsCommand,
+  signoffCommand,
+} from "../../src/commands/signoff.js";
 import { parseSignoffQuestionsInput } from "../../src/signoff/collect.js";
 import { renderSignoffHtml } from "../../src/signoff/html.js";
 import {
@@ -731,5 +734,156 @@ describe("signoff evidence floors and certificates", () => {
     expect(html).toContain(
       "TEST-x: certificate rejected, the domain gained a member",
     );
+  });
+});
+
+describe("kibi signoff --approve", () => {
+  const input = JSON.stringify({
+    approvals: [
+      {
+        kind: "level",
+        from: "test",
+        to: "remember",
+        approvedBy: "Ann",
+        ref: "yes, remember is fine",
+      },
+      {
+        kind: "evidence",
+        requirementId: "REQ-refunds-approval",
+        from: "tested",
+        to: "asserted",
+        approvedBy: "Ann",
+        ref: "asserted is enough here",
+      },
+    ],
+  });
+
+  test("writes one approval file per decision and says to stage them", () => {
+    const out = capture();
+    const written = approveDecisionsCommand("-", {
+      cwd: () => root,
+      readStdin: () => input,
+      write: out.write,
+      now,
+    });
+    expect(written).toHaveLength(2);
+    for (const file of written)
+      expect(existsSync(path.join(root, file))).toBe(true);
+    expect(
+      JSON.parse(readFileSync(path.join(root, written[0] as string), "utf8")),
+    ).toStrictEqual({
+      version: 1,
+      kind: "level",
+      from: "test",
+      to: "remember",
+      approvedBy: "Ann",
+      ref: "yes, remember is fine",
+      recordedAt: "2026-10-22T09:00:00.000Z",
+    });
+    expect(out.chunks.join("")).toBe(
+      `Recorded 2 approvals:\n  ${written[0]}\n  ${written[1]}\nStage them (git add) with the change they approve.\n`,
+    );
+  });
+
+  test("reads a file, and says 1 approval for one", () => {
+    const out = capture();
+    writeFileSync(
+      path.join(root, "approve.json"),
+      JSON.stringify([
+        {
+          kind: "level",
+          from: "test",
+          to: "remember",
+          approvedBy: "Ann",
+          ref: "ok",
+        },
+      ]),
+    );
+    approveDecisionsCommand("approve.json", {
+      cwd: () => root,
+      write: out.write,
+    });
+    expect(out.chunks.join("")).toMatch(/^Recorded 1 approval:\n/);
+  });
+
+  test("refuses an approval without the person's words and writes nothing", () => {
+    expect(() =>
+      approveDecisionsCommand("-", {
+        cwd: () => root,
+        readStdin: () =>
+          JSON.stringify([
+            {
+              kind: "level",
+              from: "test",
+              to: "remember",
+              approvedBy: "Ann",
+              ref: "",
+            },
+          ]),
+        write: () => undefined,
+      }),
+    ).toThrow(/ref is required/);
+    expect(existsSync(path.join(root, ".kb", "decision-approvals"))).toBe(
+      false,
+    );
+  });
+
+  test("refuses a missing file and unreadable standard input with a typed error", () => {
+    const missing = (() => {
+      try {
+        approveDecisionsCommand("nope.json", { cwd: () => root });
+      } catch (error) {
+        return error;
+      }
+    })();
+    expect(missing).toMatchObject({ code: "INPUT_READ_FAILED" });
+    expect((missing as Error).message).toContain(
+      "Unable to read the approvals file 'nope.json': it does not exist.",
+    );
+    const stdin = (() => {
+      try {
+        approveDecisionsCommand("-", {
+          cwd: () => root,
+          readStdin: () => {
+            throw new Error("EAGAIN");
+          },
+        });
+      } catch (error) {
+        return error;
+      }
+    })();
+    expect((stdin as Error).message).toContain(
+      "Unable to read the approvals from standard input: EAGAIN. Pipe the JSON in",
+    );
+  });
+
+  test("prints to stdout and records from the current directory by default", () => {
+    const chunks: string[] = [];
+    const realWrite = process.stdout.write.bind(process.stdout);
+    const realCwd = process.cwd();
+    writeFileSync(
+      path.join(root, "approve.json"),
+      JSON.stringify([
+        {
+          kind: "level",
+          from: "test",
+          to: "remember",
+          approvedBy: "Ann",
+          ref: "ok",
+        },
+      ]),
+    );
+    process.stdout.write = ((text: string) => {
+      chunks.push(text);
+      return true;
+    }) as typeof process.stdout.write;
+    process.chdir(root);
+    try {
+      approveDecisionsCommand("approve.json");
+    } finally {
+      process.chdir(realCwd);
+      process.stdout.write = realWrite;
+    }
+    expect(chunks.join("")).toMatch(/^Recorded 1 approval:\n/);
   });
 });

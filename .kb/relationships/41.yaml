@@ -573,3 +573,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d4211b8f08d4
+  - type: implements
+    from: SYM-model-decision-status
+    to: REQ-decision-approval-commit-gate
+    created_at: 2026-12-18T18:34:23.193Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-47e4f74382ca
+  - type: covered_by
+    from: SYM-model-decision-status
+    to: TEST-decision-approval-commit-gate
+    created_at: 2026-12-18T18:34:23.201Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9f9e93314362

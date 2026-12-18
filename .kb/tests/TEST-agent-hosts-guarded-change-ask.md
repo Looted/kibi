@@ -1,5 +1,5 @@
 ---
-title: Each host's hook puts a change of the Kibi level or a lowered required_evidence to the person
+title: Each host's hook warns the agent about a change of the Kibi level or a lowered required_evidence
 status: passing
 verification_scope: end_to_end
 verification_perspective: internal
@@ -19,17 +19,17 @@ id: TEST-agent-hosts-guarded-change-ask
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-4598ce5f012a2d5293a2fcca
+    receipt_id: PR-13d916166224a252c8e6dc44
     test_id: TEST-agent-hosts-guarded-change-ask
     scope: end_to_end
     outcome: passed
-    code_snapshot: 05e208990f12ac6041dbca3cd08ad1014f3609983b624d65c3152cf7bcf3f0ed
+    code_snapshot: 156846e5116f5bbda09b512e99aba63ff7428f7284095a458fcf193fbfd67af2
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-17T23:04:29.687Z'
-    finished_at: '2026-12-17T23:27:08.823Z'
-    artifact_digest: 7317e35e9e88524b824f899351ec717d1674c9fe03b72a9d7ae23c65f48316a6
+    started_at: '2026-12-18T18:38:25.306Z'
+    finished_at: '2026-12-18T18:38:27.610Z'
+    artifact_digest: 1eff4d92aba6fc2d4ee2b18decd2a15f987806f1b80cac0110ba3f4a6df76a71
     contract_hash: 7b10951144bf3dbf9b6e7526e42995cd99c0bb79ddfeea8cc6a71e69ca0749d6
-    binding_hash: f0fff61b8d2afeb6dd17eef759c721988796b05c773af1c18818efa67a2c64bd
+    binding_hash: fbfd9824c1b7fbd482cca95864574901cd644c76e140563d4f2369ab2d0400d7
     fingerprint: 2a648b5f6af382b2c8712c5d888c122f56cd2735014176f97cc5b3a66252ade3
     fingerprint_components:
       contract: 7b10951144bf3dbf9b6e7526e42995cd99c0bb79ddfeea8cc6a71e69ca0749d6
@@ -54,4 +54,4 @@ proof_receipts:
     kind: e2e
     evidence_level: tested
 ---
-Automated verification lives in `packages/agent-core/tests/level-guard.test.ts` (which edits change the level or lower a floor, before and after the edit, and the texts), the `Kibi level and required evidence` suites of the Claude Code, Antigravity, Codex, Cursor, ZCode and OpenCode hook tests, and the Vibe `guard.test.mjs` and `hooks.test.mjs`. They check that Claude Code and Antigravity put such an edit or kb_upsert to the person in a permission prompt, that Codex, Cursor and ZCode tell the agent to ask the person first and grant no permission, that OpenCode stops the change once per session, and that the Vibe hook tells the agent after the edit or kb_upsert, once per change.
+Automated verification lives in `packages/agent-core/tests/level-guard.test.ts` (which edits change the level or lower a floor, before and after the edit, and the notice text), the `Kibi level and required evidence` suites of the Claude Code, Antigravity, Codex, Cursor, ZCode and OpenCode hook tests, and the Vibe `guard.test.mjs` and `hooks.test.mjs`. They check that every host only warns the agent that the change is the person's decision and that kibi check --staged blocks the commit until they approve it, and that no host prompts the person, denies the call or stops it.

@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "Only passes recorded code contradictions to the staged gate; check still runs the rules, honours --rules and --staged, and exits non-zero with violation logs.",
+  "note": "The staged check still validates the staged KB, exits non-zero on a violation and prints it; the change only adds one more blocking violation (decision_unapproved), which skips requirement files a migration only moves into .kb.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:4310e6bbf33590c0d3aee187fbfa0842605707bb830c1f5e4915da35b9d7e84e",
-  "startLine": 870,
-  "endLine": 1936,
-  "recordedAt": "2026-12-02T20:02:03.126Z"
+  "codeHash": "sha256:9604bc89c244bb3a2337ddd63f696497a6fc0bb9819c58154a30fe94170ca14e",
+  "startLine": 966,
+  "endLine": 2171,
+  "codeLines": 1126,
+  "recordedAt": "2026-12-18T20:15:32.254Z"
 }

@@ -426,3 +426,87 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f1cf61e9f380
+  - type: constrains
+    from: REQ-agent-hosts-guarded-change-warns-agent
+    to: FACT-SUBJ-kibi-agent-hooks-guarded-change
+    created_at: 2026-12-18T18:23:34.914Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2d165cdd12f9
+  - type: requires_property
+    from: REQ-agent-hosts-guarded-change-warns-agent
+    to: FACT-agent-hosts-guarded-change-asks-nobody
+    created_at: 2026-12-18T18:23:34.914Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-823f80049f41
+  - type: requires_property
+    from: REQ-agent-hosts-guarded-change-warns-agent
+    to: FACT-agent-hosts-guarded-change-warning-names-commit-gate
+    created_at: 2026-12-18T18:23:34.914Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8dead48a50a9
+  - type: requires_property
+    from: REQ-agent-hosts-guarded-change-warns-agent
+    to: FACT-agent-hosts-guarded-change-warns-every-host
+    created_at: 2026-12-18T18:23:34.914Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ee2721ffee7d
+  - type: supersedes
+    from: REQ-agent-hosts-guarded-change-warns-agent
+    to: REQ-agent-hosts-guarded-change-prompt
+    created_at: 2026-12-18T18:23:34.914Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a6a5fb38166b
+  - type: verified_by
+    from: REQ-agent-hosts-guarded-change-warns-agent
+    to: TEST-agent-hosts-guarded-change-ask
+    created_at: 2026-12-18T18:23:34.914Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-726770ffabf5
+  - type: supersedes
+    from: REQ-agent-hosts-guarded-change-warns-agent
+    to: REQ-agent-hosts-guarded-change-notice
+    created_at: 2026-12-18T18:27:08.025Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-98da71305d4a
+  - type: supersedes
+    from: REQ-agent-hosts-guarded-change-warns-agent
+    to: REQ-vibe-guarded-change-after-notice
+    created_at: 2026-12-18T18:27:08.047Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d5334edfff60
+  - type: specified_by
+    from: REQ-agent-hosts-guarded-change-warns-agent
+    to: SCEN-NEG-agent-hosts-guarded-change-warns-every-host
+    created_at: 2026-12-18T18:29:28.428Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e0cb4c98cdd9
+  - type: specified_by
+    from: REQ-agent-hosts-guarded-change-warns-agent
+    to: SCEN-NEG-agent-hosts-guarded-change-warning-names-commit-gate
+    created_at: 2026-12-18T18:29:34.946Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-78ff823cad60
+  - type: specified_by
+    from: REQ-agent-hosts-guarded-change-warns-agent
+    to: SCEN-NEG-agent-hosts-guarded-change-asks-nobody
+    created_at: 2026-12-18T18:29:41.303Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6f0e3b98f997
+  - type: specified_by
+    from: REQ-agent-hosts-guarded-change-warns-agent
+    to: SCEN-agent-hosts-guarded-change-warns-agent
+    created_at: 2026-12-18T18:29:45.137Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c3bbbdad456e

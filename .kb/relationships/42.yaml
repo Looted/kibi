@@ -692,3 +692,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a9d5d8854fbf
+  - type: assumes
+    from: SCEN-NEG-agent-hosts-guarded-change-asks-nobody
+    to: FACT-NEG-agent-hosts-guarded-change-asks-nobody
+    created_at: 2026-12-18T18:29:39.949Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dd156ba86e2e
+  - type: verified_by
+    from: SCEN-NEG-agent-hosts-guarded-change-asks-nobody
+    to: TEST-agent-hosts-guarded-change-ask
+    created_at: 2026-12-18T18:29:39.987Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9e74a6b62173

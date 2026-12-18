@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import {
   isEntityLanePath,
+  isDecisionApprovalPath,
   isFirmEditReceiptPath,
   isKbKnowledgePath,
   isSymbolsManifestPath,
@@ -341,6 +342,7 @@ function isMetadataPath(path: string): boolean {
     (normalized.endsWith(".md") && isEntityLanePath(normalized)) ||
     relationshipShard ||
     isFirmEditReceiptPath(normalized) ||
+    isDecisionApprovalPath(normalized) ||
     normalized === ".kb/manifest.json" ||
     normalized === ".kb/symbols.yml" ||
     isSymbolsManifestPath(normalized)

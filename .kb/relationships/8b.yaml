@@ -433,13 +433,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-62b052b2fbcb
-  - type: implements
-    from: SYM-level-guard-guarded-change-of-shell-command
-    to: REQ-agent-hosts-guarded-change-prompt
-    created_at: 2026-11-26T17:45:52.324Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-fb207d9c03f1
   - type: covered_by
     from: SYM-level-guard-guarded-change-of-shell-command
     to: TEST-agent-hosts-guarded-change-ask
@@ -461,3 +454,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a8195c1d9d26
+  - type: implements
+    from: SYM-level-guard-guarded-change-of-shell-command
+    to: REQ-agent-hosts-guarded-change-warns-agent
+    created_at: 2026-12-18T18:23:34.914Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9a2eeeb827b0

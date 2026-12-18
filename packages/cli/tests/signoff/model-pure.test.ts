@@ -13,6 +13,7 @@ import {
   approvalNumbers,
   approvalSentence,
   awaitsApproval,
+  decisionStatus,
   floorLabel,
   proofLabel,
   questionKind,
@@ -275,5 +276,33 @@ describe("approvals", () => {
     expect(approvalSentence([1, 2, 5])).toBe(
       "Requirements 1, 2 and 5 were written by the agent and wait for your approval.",
     );
+  });
+});
+
+describe("the status of a decision", () => {
+  const level = {
+    kind: "level",
+    from: "test",
+    to: "remember",
+    setting: "level in .kb/setup.json",
+  } as const;
+
+  test("a decision with no approval waits for the person", () => {
+    expect(decisionStatus(level)).toBe(
+      "Waiting for your answer: kibi check --staged blocks the commit until you approve it.",
+    );
+  });
+
+  test("an approved decision names who approved it and their words", () => {
+    expect(
+      decisionStatus({
+        ...level,
+        approval: {
+          approvedBy: "Ann",
+          ref: "yes, remember is fine",
+          recordedAt: "2026-12-18T10:00:00.000Z",
+        },
+      }),
+    ).toBe('Approved by Ann: "yes, remember is fine"');
   });
 });

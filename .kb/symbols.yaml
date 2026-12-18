@@ -51416,9 +51416,7 @@ symbols:
       - type: covered_by
         target: TEST-agent-hosts-guarded-change-ask
       - type: implements
-        target: REQ-agent-hosts-guarded-change-notice
-      - type: implements
-        target: REQ-agent-hosts-guarded-change-prompt
+        target: REQ-agent-hosts-guarded-change-warns-agent
   - id: SYM-level-guard-proposed-content
     title: proposedContent
     sourceFile: packages/agent-core/src/level-guard.ts
@@ -51431,9 +51429,7 @@ symbols:
       - type: covered_by
         target: TEST-agent-hosts-guarded-change-ask
       - type: implements
-        target: REQ-agent-hosts-guarded-change-prompt
-      - type: implements
-        target: REQ-vibe-guarded-change-after-notice
+        target: REQ-agent-hosts-guarded-change-warns-agent
   - id: SYM-level-guard-content-before-edit
     title: contentBeforeEdit
     sourceFile: packages/agent-core/src/level-guard.ts
@@ -51446,7 +51442,7 @@ symbols:
       - type: covered_by
         target: TEST-agent-hosts-guarded-change-ask
       - type: implements
-        target: REQ-vibe-guarded-change-after-notice
+        target: REQ-agent-hosts-guarded-change-warns-agent
   - id: SYM-level-guard-committed-content
     title: committedContent
     sourceFile: packages/agent-core/src/level-guard.ts
@@ -51459,7 +51455,7 @@ symbols:
       - type: covered_by
         target: TEST-agent-hosts-guarded-change-ask
       - type: implements
-        target: REQ-vibe-guarded-change-after-notice
+        target: REQ-agent-hosts-guarded-change-warns-agent
   - id: SYM-level-guard-guarded-change-since
     title: guardedChangeSince
     sourceFile: packages/agent-core/src/level-guard.ts
@@ -51472,33 +51468,7 @@ symbols:
       - type: covered_by
         target: TEST-agent-hosts-guarded-change-ask
       - type: implements
-        target: REQ-vibe-guarded-change-after-notice
-  - id: SYM-level-guard-guarded-change-confirmation
-    title: guardedChangeConfirmation
-    sourceFile: packages/agent-core/src/level-guard.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-11-25T13:41:34.142Z
-    relationships:
-      - type: covered_by
-        target: TEST-agent-hosts-guarded-change-ask
-      - type: implements
-        target: REQ-agent-hosts-guarded-change-prompt
-  - id: SYM-level-guard-guarded-change-context
-    title: guardedChangeContext
-    sourceFile: packages/agent-core/src/level-guard.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-11-25T13:41:35.160Z
-    relationships:
-      - type: covered_by
-        target: TEST-agent-hosts-guarded-change-ask
-      - type: implements
-        target: REQ-agent-hosts-guarded-change-prompt
+        target: REQ-agent-hosts-guarded-change-warns-agent
   - id: SYM-level-guard-guarded-change-notice
     title: guardedChangeNotice
     sourceFile: packages/agent-core/src/level-guard.ts
@@ -51511,20 +51481,7 @@ symbols:
       - type: covered_by
         target: TEST-agent-hosts-guarded-change-ask
       - type: implements
-        target: REQ-agent-hosts-guarded-change-notice
-  - id: SYM-level-guard-guarded-change-after-notice
-    title: guardedChangeAfterNotice
-    sourceFile: packages/agent-core/src/level-guard.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-11-25T13:41:37.270Z
-    relationships:
-      - type: covered_by
-        target: TEST-agent-hosts-guarded-change-ask
-      - type: implements
-        target: REQ-vibe-guarded-change-after-notice
+        target: REQ-agent-hosts-guarded-change-warns-agent
   - id: SYM-guard-search-replace-edits
     title: searchReplaceEdits
     sourceFile: packages/vibe/src/guard.ts
@@ -51537,7 +51494,7 @@ symbols:
       - type: covered_by
         target: TEST-agent-hosts-guarded-change-ask
       - type: implements
-        target: REQ-vibe-guarded-change-after-notice
+        target: REQ-agent-hosts-guarded-change-warns-agent
   - id: SYM-decision-guard-claim-guarded-change-notice
     title: claimGuardedChangeNotice
     sourceFile: packages/agent-core/src/decision-guard.ts
@@ -51550,7 +51507,7 @@ symbols:
       - type: covered_by
         target: TEST-agent-hosts-guarded-change-ask
       - type: implements
-        target: REQ-vibe-guarded-change-after-notice
+        target: REQ-agent-hosts-guarded-change-warns-agent
   - id: SYM-level-guard-evidence-floor
     title: evidenceFloor
     sourceFile: packages/agent-core/src/level-guard.ts
@@ -51676,7 +51633,7 @@ symbols:
       kind: agent
       recorded_at: 2026-11-25T13:51:48.991Z
   - id: SYM-hook-runner-guarded-change-ask
-    title: guardedChangeAsk
+    title: guardedChangeWarn
     sourceFile: packages/claude/src/hook-runner.ts
     status: active
     symbol_role: behavioral
@@ -51687,9 +51644,9 @@ symbols:
       - type: covered_by
         target: TEST-agent-hosts-guarded-change-ask
       - type: implements
-        target: REQ-agent-hosts-guarded-change-prompt
+        target: REQ-agent-hosts-guarded-change-warns-agent
   - id: SYM-src-hook-runner-guarded-change-ask
-    title: guardedChangeAsk
+    title: guardedChangeWarn
     sourceFile: packages/antigravity/src/hook-runner.ts
     status: active
     symbol_role: behavioral
@@ -51700,7 +51657,7 @@ symbols:
       - type: covered_by
         target: TEST-agent-hosts-guarded-change-ask
       - type: implements
-        target: REQ-agent-hosts-guarded-change-prompt
+        target: REQ-agent-hosts-guarded-change-warns-agent
   - id: SYM-hook-runner-guarded-notice
     title: guardedNotice
     sourceFile: packages/codex/src/hook-runner.ts
@@ -51713,7 +51670,7 @@ symbols:
       - type: covered_by
         target: TEST-agent-hosts-guarded-change-ask
       - type: implements
-        target: REQ-agent-hosts-guarded-change-notice
+        target: REQ-agent-hosts-guarded-change-warns-agent
   - id: SYM-src-hook-runner-guarded-notice
     title: guardedNotice
     sourceFile: packages/cursor/src/hook-runner.ts
@@ -51726,7 +51683,7 @@ symbols:
       - type: covered_by
         target: TEST-agent-hosts-guarded-change-ask
       - type: implements
-        target: REQ-agent-hosts-guarded-change-notice
+        target: REQ-agent-hosts-guarded-change-warns-agent
   - id: SYM-packages-zcode-src-hook-runner-guarded-notice
     title: guardedNotice
     sourceFile: packages/zcode/src/hook-runner.ts
@@ -51739,9 +51696,9 @@ symbols:
       - type: covered_by
         target: TEST-agent-hosts-guarded-change-ask
       - type: implements
-        target: REQ-agent-hosts-guarded-change-notice
+        target: REQ-agent-hosts-guarded-change-warns-agent
   - id: SYM-decision-hooks-guarded-change-stop
-    title: guardedChangeStop
+    title: guardedChangeWarning
     sourceFile: packages/opencode/src/decision-hooks.ts
     status: active
     symbol_role: behavioral
@@ -51752,7 +51709,7 @@ symbols:
       - type: covered_by
         target: TEST-agent-hosts-guarded-change-ask
       - type: implements
-        target: REQ-agent-hosts-guarded-change-notice
+        target: REQ-agent-hosts-guarded-change-warns-agent
   - id: SYM-guard-guarded-change-after
     title: guardedChangeAfter
     sourceFile: packages/vibe/src/guard.ts
@@ -51765,7 +51722,7 @@ symbols:
       - type: covered_by
         target: TEST-agent-hosts-guarded-change-ask
       - type: implements
-        target: REQ-vibe-guarded-change-after-notice
+        target: REQ-agent-hosts-guarded-change-warns-agent
   - id: SYM-collect-signoff-level
     title: signoffLevel
     sourceFile: packages/cli/src/signoff/collect.ts
@@ -52206,7 +52163,7 @@ symbols:
       - type: covered_by
         target: TEST-agent-hosts-guarded-change-ask
       - type: implements
-        target: REQ-agent-hosts-guarded-change-prompt
+        target: REQ-agent-hosts-guarded-change-warns-agent
   - id: SYM-session-brief-remember-finish-line
     title: REMEMBER_FINISH_LINE
     status: active
@@ -59138,3 +59095,329 @@ symbols:
         target: TEST-awkward-dimensions-consumer
       - type: executable_for
         target: TEST-workspace-path-spellings
+  - id: SYM-test-decision-approval-commit-gate
+    title: Decision approvals and the commit gate suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/decision-approval-gate.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:31:05.312Z
+    relationships:
+      - type: executable_for
+        target: TEST-decision-approval-commit-gate
+  - id: SYM-decision-approvals-decision-key-of
+    title: decisionKeyOf
+    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:34:02.284Z
+    relationships:
+      - type: covered_by
+        target: TEST-decision-approval-commit-gate
+      - type: implements
+        target: REQ-decision-approval-commit-gate
+  - id: SYM-decision-approvals-approval-matches
+    title: approvalMatches
+    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:34:03.801Z
+    relationships:
+      - type: covered_by
+        target: TEST-decision-approval-commit-gate
+      - type: implements
+        target: REQ-decision-approval-commit-gate
+  - id: SYM-decision-approvals-approval-for
+    title: approvalFor
+    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:34:05.028Z
+    relationships:
+      - type: covered_by
+        target: TEST-decision-approval-commit-gate
+      - type: implements
+        target: REQ-decision-approval-commit-gate
+  - id: SYM-decision-approvals-decision-approval-path
+    title: decisionApprovalPath
+    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:34:06.516Z
+    relationships:
+      - type: covered_by
+        target: TEST-decision-approval-commit-gate
+      - type: implements
+        target: REQ-decision-approval-commit-gate
+  - id: SYM-decision-approvals-serialize-decision-approval
+    title: serializeDecisionApproval
+    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:34:07.927Z
+    relationships:
+      - type: covered_by
+        target: TEST-decision-approval-commit-gate
+      - type: implements
+        target: REQ-decision-approval-commit-gate
+  - id: SYM-decision-approvals-parse-decision-approval
+    title: parseDecisionApproval
+    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:34:09.022Z
+    relationships:
+      - type: covered_by
+        target: TEST-decision-approval-commit-gate
+      - type: implements
+        target: REQ-decision-approval-commit-gate
+  - id: SYM-decision-approvals-read-workspace-approvals
+    title: readWorkspaceApprovals
+    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:34:10.137Z
+    relationships:
+      - type: covered_by
+        target: TEST-decision-approval-commit-gate
+      - type: implements
+        target: REQ-decision-approval-commit-gate
+  - id: SYM-decision-approvals-read-approvals
+    title: readApprovals
+    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:34:11.367Z
+    relationships:
+      - type: covered_by
+        target: TEST-decision-approval-commit-gate
+      - type: implements
+        target: REQ-decision-approval-commit-gate
+  - id: SYM-decision-approvals-read-index-approvals
+    title: readIndexApprovals
+    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:34:12.554Z
+    relationships:
+      - type: covered_by
+        target: TEST-decision-approval-commit-gate
+      - type: implements
+        target: REQ-decision-approval-commit-gate
+  - id: SYM-decision-approvals-decision-approval-input
+    title: decisionApprovalInput
+    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:34:13.697Z
+    relationships:
+      - type: covered_by
+        target: TEST-decision-approval-commit-gate
+      - type: implements
+        target: REQ-decision-approval-commit-gate
+  - id: SYM-decision-approvals-parse-decision-approvals-input
+    title: parseDecisionApprovalsInput
+    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:34:14.906Z
+    relationships:
+      - type: covered_by
+        target: TEST-decision-approval-commit-gate
+      - type: implements
+        target: REQ-decision-approval-commit-gate
+  - id: SYM-decision-approvals-write-decision-approvals
+    title: writeDecisionApprovals
+    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:34:16.049Z
+    relationships:
+      - type: covered_by
+        target: TEST-decision-approval-commit-gate
+      - type: implements
+        target: REQ-decision-approval-commit-gate
+  - id: SYM-decision-gate-create-decision-gate-diagnostics
+    title: createDecisionGateDiagnostics
+    sourceFile: packages/cli/src/public/impact/decision-gate.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:34:17.259Z
+    relationships:
+      - type: covered_by
+        target: TEST-decision-approval-commit-gate
+      - type: implements
+        target: REQ-decision-approval-commit-gate
+  - id: SYM-collect-git-runner
+    title: gitRunner
+    sourceFile: packages/cli/src/signoff/collect.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:34:18.446Z
+    relationships:
+      - type: covered_by
+        target: TEST-decision-approval-commit-gate
+      - type: implements
+        target: REQ-decision-approval-commit-gate
+  - id: SYM-collect-collect-decisions
+    title: collectDecisions
+    sourceFile: packages/cli/src/signoff/collect.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:34:19.756Z
+    relationships:
+      - type: covered_by
+        target: TEST-decision-approval-commit-gate
+      - type: implements
+        target: REQ-decision-approval-commit-gate
+  - id: SYM-signoff-approve-decisions-command
+    title: approveDecisionsCommand
+    sourceFile: packages/cli/src/commands/signoff.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:34:20.953Z
+    relationships:
+      - type: covered_by
+        target: TEST-decision-approval-commit-gate
+      - type: implements
+        target: REQ-decision-approval-commit-gate
+  - id: SYM-model-decision-status
+    title: decisionStatus
+    sourceFile: packages/cli/src/signoff/model.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:34:22.264Z
+    relationships:
+      - type: covered_by
+        target: TEST-decision-approval-commit-gate
+      - type: implements
+        target: REQ-decision-approval-commit-gate
+  - id: SYM-kb-paths-is-decision-approval-path
+    title: isDecisionApprovalPath
+    sourceFile: packages/cli/src/utils/kb-paths.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:34:23.631Z
+    relationships:
+      - type: covered_by
+        target: TEST-decision-approval-commit-gate
+      - type: implements
+        target: REQ-decision-approval-commit-gate
+  - id: SYM-signoff-signoff-options
+    title: SignoffOptions
+    status: active
+    sourceFile: packages/cli/src/commands/signoff.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:34:26.515Z
+  - id: SYM-decision-approvals-decision-kind
+    title: DecisionKind
+    status: active
+    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:34:36.028Z
+  - id: SYM-decision-approvals-decision-key
+    title: DecisionKey
+    status: active
+    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:34:39.598Z
+  - id: SYM-decision-approvals-decision-approval
+    title: DecisionApproval
+    status: active
+    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:34:43.858Z
+  - id: SYM-model-signoff-approval
+    title: SignoffApproval
+    status: active
+    sourceFile: packages/cli/src/signoff/model.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:34:52.793Z
+  - id: SYM-decision-approvals-approvals-dir
+    title: DECISION_APPROVALS_DIR
+    status: active
+    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:35:18.498Z
+  - id: SYM-decision-approvals-approval-version
+    title: DECISION_APPROVAL_VERSION
+    status: active
+    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:35:21.547Z
+  - id: SYM-decision-approvals-approved-by-placeholder
+    title: APPROVED_BY_PLACEHOLDER
+    status: active
+    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:35:24.488Z
+  - id: SYM-decision-approvals-ref-placeholder
+    title: REF_PLACEHOLDER
+    status: active
+    sourceFile: packages/cli/src/signoff/decision-approvals.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:35:27.522Z
+  - id: SYM-kb-paths-kb-paths
+    title: KB_PATHS
+    status: active
+    sourceFile: packages/cli/src/utils/kb-paths.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:35:30.298Z

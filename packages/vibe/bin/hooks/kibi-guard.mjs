@@ -12153,8 +12153,8 @@ function describe(change) {
     return `changes the Kibi level from ${change.from} to ${change.to} (${change.path})`;
   return `lowers the evidence ${change.requirementId} must reach from ${change.from} to ${change.to}`;
 }
-function guardedChangeAfterNotice(change) {
-  return `Kibi: the change you just made ${describe(change)}. That is the person's decision, not yours: ask the person now whether to keep it, and undo it unless they agree.`;
+function guardedChangeNotice(change) {
+  return `Kibi: this change ${describe(change)}. That is the person's decision, not yours: nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff. Carry on with the work and put it to them at the end (kibi signoff --questions). When they answer, record it with their own words quoted: pipe the approval to kibi signoff --approve - (the failing check prints its input). If they decline, revert the change. Never undo it and make it again another way to get past the check.`;
 }
 
 // ../agent-core/dist/read-context.js
@@ -13214,7 +13214,7 @@ function postEditNote(workspaceRoot, payload, env = process.env) {
   })).filter((target) => target.relative !== undefined);
   const decision = session(workspaceRoot, input, env);
   const guarded = guardedChangeAfter(workspaceRoot, input, edited);
-  const guardedNote = guarded !== undefined && claimGuardedChangeNotice(decision, guarded) ? guardedChangeAfterNotice(guarded) : undefined;
+  const guardedNote = guarded !== undefined && claimGuardedChangeNotice(decision, guarded) ? guardedChangeNotice(guarded) : undefined;
   const targets = edited.filter((target) => !target.relative.startsWith(".kb/"));
   if (targets.length === 0)
     return guardedNote;

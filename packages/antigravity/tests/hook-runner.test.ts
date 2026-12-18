@@ -588,7 +588,7 @@ describe("kibi-antigravity hook-runner lifecycle", () => {
   });
 });
 
-describe("Kibi level and required evidence confirmation", () => {
+describe("Kibi level and required evidence warning", () => {
   const env = { KIBI_TELEMETRY: "0" };
   function guarded() {
     const { root, pluginData } = createKibiWorkspace();
@@ -612,30 +612,44 @@ describe("Kibi level and required evidence confirmation", () => {
         },
         { pluginData, env },
       );
-    return { root, pre };
+    // The warnings queued for the agent's next turn.
+    const warning = async (invocationNum: number) =>
+      (
+        await runHook(
+          {
+            hookEventName: "PreInvocation",
+            conversationId: "conv-guard",
+            cwd: root,
+            workspacePaths: [root],
+            invocationNum,
+          },
+          { pluginData, env },
+        )
+      ).injectSteps?.[0]?.systemMessage.systemMessage ?? "";
+    return { root, pre, warning };
   }
 
-  test("a write that changes the level is force-asked", async () => {
-    const { root, pre } = guarded();
+  test("a write that changes the level passes and warns the agent", async () => {
+    const { root, pre, warning } = guarded();
     const output = await pre("write_to_file", {
       TargetFile: path.join(root, "package.json"),
       CodeContent: JSON.stringify({ name: "app", kibi: { level: "remember" } }),
     });
-    expect(output.decision).toBe("force_ask");
-    expect(output.reason).toContain(
-      "changes the Kibi level from test to remember",
-    );
+    expect(output).toEqual({ decision: "allow" });
+    const text = await warning(2);
+    expect(text).toContain("changes the Kibi level from test to remember");
+    expect(text).toContain("kibi check --staged blocks the commit");
   });
 
-  test("an edit or a kb_upsert that lowers a floor is force-asked", async () => {
-    const { root, pre } = guarded();
+  test("an edit, a kb_upsert or a shell command that lowers a floor or moves the level passes and warns the agent", async () => {
+    const { root, pre, warning } = guarded();
     const edit = await pre("replace_file_content", {
       TargetFile: path.join(root, ".kb", "requirements", "REQ-floor.md"),
       TargetContent: "required_evidence: tested",
       ReplacementContent: "required_evidence: asserted",
     });
-    expect(edit.decision).toBe("force_ask");
-    expect(edit.reason).toContain(
+    expect(edit).toEqual({ decision: "allow" });
+    expect(await warning(2)).toContain(
       "REQ-floor must reach from tested to asserted",
     );
     const call = await pre("call_mcp_tool", {
@@ -647,8 +661,11 @@ describe("Kibi level and required evidence confirmation", () => {
         properties: { required_evidence: "unverified" },
       }),
     });
-    expect(call.decision).toBe("force_ask");
+    expect(call.decision).toBe("allow");
     expect(call.overwrite).toBeDefined();
+    expect(await warning(3)).toContain(
+      "REQ-floor must reach from tested to unverified",
+    );
     const raised = await pre("call_mcp_tool", {
       ServerName: "kibi",
       ToolName: "kb_upsert",
@@ -659,13 +676,13 @@ describe("Kibi level and required evidence confirmation", () => {
       }),
     });
     expect(raised.decision).toBe("allow");
+    expect(await warning(4)).toBe("");
 
-    // Shell kibi init --level remember is force-asked too.
     const shellLevel = await pre("run_command", {
       CommandLine: "kibi init --level remember",
     });
-    expect(shellLevel.decision).toBe("force_ask");
-    expect(shellLevel.reason).toContain(
+    expect(shellLevel.decision).toBe("allow");
+    expect(await warning(5)).toContain(
       "changes the Kibi level from test to remember",
     );
   });

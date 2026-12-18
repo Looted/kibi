@@ -57,7 +57,7 @@ import {
   loadKnowledgeIndex,
 } from "@getkibi/agent-core/knowledge-index";
 import {
-  guardedChangeAfterNotice,
+  guardedChangeNotice,
   guardedChangeOf,
   guardedChangeOfShellCommand,
 } from "@getkibi/agent-core/level-guard";
@@ -259,12 +259,11 @@ function editTargets(
 }
 
 /**
- * Codex's pre-tool hook cannot put a call to the person, and it delivers its
- * context after the call has run. So an edit that changes the Kibi level or
- * lowers a requirement's required_evidence, or a Kibi call that lowers one,
- * gets a notice saying the change is made and telling the agent to ask the
- * person now and undo it unless they agree. The call is not denied: the
- * choice is the person's, so the notice is given every time.
+ * An edit that changes the Kibi level or lowers a requirement's
+ * required_evidence, or a Kibi call that lowers one, gets a notice that the
+ * choice is the person's: nobody is asked now, the commit gate blocks until
+ * the person approves it at signoff. Codex delivers its context after the
+ * call has run and never denies it, so the notice is given every time.
  */
 export function guardedNotice(
   workspaceRoot: string,
@@ -304,7 +303,7 @@ export function guardedNotice(
     change.kind === "level"
       ? "level_change_notice"
       : "evidence_lowering_notice";
-  return guardedChangeAfterNotice(change);
+  return guardedChangeNotice(change);
 }
 
 /**

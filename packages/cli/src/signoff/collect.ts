@@ -34,6 +34,12 @@ import {
   type SignoffStatementRef,
   type SignoffSummary,
 } from "./model.js";
+import {
+  type DecisionApproval,
+  approvalFor,
+  readIndexApprovals,
+  readWorkspaceApprovals,
+} from "./decision-approvals.js";
 
 const REQUIREMENTS_DIR = ".kb/requirements";
 const SCENARIOS_DIR = ".kb/scenarios";
@@ -55,7 +61,7 @@ export type SignoffCollectDeps = Readonly<{
   now?: () => Date;
 }>;
 
-function gitRunner(workspaceRoot: string) {
+export function gitRunner(workspaceRoot: string) {
   return (args: readonly string[]): string =>
     execFileSync("git", [...args], {
       cwd: workspaceRoot,
@@ -352,6 +358,76 @@ export function loweredFloorDecision(
   };
 }
 
+type RequirementStatus = { id: string; status?: string };
+
+/**
+ * Whether a requirement is retired, and whether a change retires it now. A
+ * closed requirement is done and still governs, unless a current requirement
+ * supersedes it; one that kept its status is not newly retired by a
+ * supersede written elsewhere.
+ */
+function retirementOf(workspaceRoot: string) {
+  const superseded = (id: string) =>
+    supersedingRequirement(workspaceRoot, id) !== undefined;
+  const retired = (entity: RequirementStatus) =>
+    isRetiredStatus(entity.status) ||
+    (entity.status === "closed" && superseded(entity.id));
+  const retiredNow = (
+    entity: RequirementStatus,
+    before: ExtractedEntity | undefined,
+  ) =>
+    retired(entity) &&
+    (before === undefined ||
+      !(
+        isRetiredStatus(before.status) ||
+        (before.status === entity.status && superseded(entity.id))
+      ));
+  return { retired, retiredNow };
+}
+
+/**
+ * The decisions only the person makes in the reviewed scope against the base
+ * commit: a moved Kibi level, and each requirement whose evidence floor the
+ * change lowers. `kibi signoff` lists them and `kibi check --staged` blocks
+ * the commit until each has a recorded approval.
+ */
+export function collectDecisions(
+  workspaceRoot: string,
+  scope: SignoffScope,
+  deps: Readonly<{
+    git?: (args: readonly string[]) => string;
+    /** The commit or tree the change is read against; HEAD by default. */
+    base?: string;
+    /**
+     * Requirement files that the change only moves into .kb from a legacy
+     * location (kibi migrate): the move pins the floor they already had, so
+     * it is not a decision.
+     */
+    relocated?: readonly string[];
+  }> = {},
+): SignoffDecision[] {
+  const git = deps.git ?? gitRunner(workspaceRoot);
+  if (!headExists(git)) return [];
+  const base = deps.base ?? "HEAD";
+  const decisions: SignoffDecision[] = [];
+  const level = signoffLevel(workspaceRoot, git, scope, true, base);
+  if (level.decision) decisions.push(level.decision);
+  const { retiredNow } = retirementOf(workspaceRoot);
+  for (const { status, file } of changedRequirementFiles(git, scope, base)) {
+    if (status !== "M" || deps.relocated?.includes(file)) continue;
+    const before = parseEntity(tryGit(git, ["show", `${base}:${file}`]), file);
+    const entity = parseEntity(
+      currentContent(workspaceRoot, git, scope, file),
+      file,
+    );
+    if (before?.type !== "req" || entity?.type !== "req") continue;
+    if (retiredNow(entity, before)) continue;
+    const lowered = loweredFloorDecision(before, entity);
+    if (lowered) decisions.push(lowered);
+  }
+  return decisions;
+}
+
 function headExists(git: (args: readonly string[]) => string): boolean {
   return (
     tryGit(git, ["rev-parse", "--verify", "--quiet", "HEAD"]) !== undefined
@@ -388,6 +464,26 @@ function resolveWorkingBase(
   return "HEAD";
 }
 
+/** Each decision with the person's recorded approval of it, when there is one. */
+function withApprovals(
+  decisions: readonly SignoffDecision[],
+  approvals: readonly DecisionApproval[],
+): SignoffDecision[] {
+  return decisions.map((decision) => {
+    const approval = approvalFor(approvals, decision);
+    return approval === undefined
+      ? decision
+      : {
+          ...decision,
+          approval: {
+            approvedBy: approval.approvedBy,
+            ref: flat(approval.ref),
+            recordedAt: approval.recordedAt,
+          },
+        };
+  });
+}
+
 /**
  * The end-of-work signoff summary: the requirements the change adds, rewrites,
  * retires, or leaves unchanged while changing code that implements them, each
@@ -406,13 +502,7 @@ export async function collectSignoffSummary(
   let level = signoffLevel(workspaceRoot, git, scope, hasBase, base);
   const decisions: SignoffDecision[] = level.decision ? [level.decision] : [];
   const readRequirement = workspaceRequirements(workspaceRoot);
-  // A closed requirement is done and still governs, unless a current
-  // requirement supersedes it.
-  const superseded = (id: string) =>
-    supersedingRequirement(workspaceRoot, id) !== undefined;
-  const retired = (entity: { id: string; status?: string }) =>
-    isRetiredStatus(entity.status) ||
-    (entity.status === "closed" && superseded(entity.id));
+  const { retired, retiredNow: retiredSince } = retirementOf(workspaceRoot);
   const relationships = readRelationships(workspaceRoot);
   const outgoing = (id: string, type: string) =>
     relationships
@@ -524,13 +614,7 @@ export async function collectSignoffSummary(
     if (entity?.type !== "req") continue;
     // A requirement that kept its status is not newly retired by a
     // supersede written elsewhere.
-    const retiredNow =
-      retired(entity) &&
-      (before === undefined ||
-        !(
-          isRetiredStatus(before.status) ||
-          (before.status === entity.status && superseded(entity.id))
-        ));
+    const retiredNow = retiredSince(entity, before);
     const change: SignoffChange =
       status === "A" ? "new" : retiredNow ? "retired" : "changed";
     drafts.set(entity.id, draftFor(entity, change, file, before));
@@ -635,7 +719,12 @@ export async function collectSignoffSummary(
     generatedAt: (deps.now ?? (() => new Date()))().toISOString(),
     ...(branch && branch !== "HEAD" ? { branch } : {}),
     level: level.level,
-    decisions,
+    decisions: withApprovals(
+      decisions,
+      scope === "staged"
+        ? readIndexApprovals(git)
+        : readWorkspaceApprovals(workspaceRoot),
+    ),
     requirements,
     notes,
   };

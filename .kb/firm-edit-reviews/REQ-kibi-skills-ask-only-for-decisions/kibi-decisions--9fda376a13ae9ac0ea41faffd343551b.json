@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/skills/kibi-decisions/SKILL.md",
   "symbol": "kibi-decisions",
   "verdict": "keeps",
-  "note": "Only the firm-edit hook bullet changed: hooks now warn instead of prompting. The skill still tells the agent to ask the person only for a decision (an edit that breaks a firm rule) and that a stated rule is approved by the person's own words.",
+  "note": "The added section is about a change only the person decides and says to put it to them at the end with their own words recorded; the rest still says to ask only for a decision.",
   "statementHash": "sha256:842f8f9cfa9724abb511dd37a0a97a5541b7e8f591977c3379e7d95b7e37abd7",
-  "codeHash": "sha256:5008754d0afd6c06217415b5d85968d28df3b08166d66b98b75fc46ab0c9b385",
+  "codeHash": "sha256:d7552e3875e0015e881a00e49a02742be10e2e5a431ac5547d50911e2e6a7db3",
   "startLine": 1,
-  "endLine": 325,
-  "stripFrom": 325,
-  "recordedAt": "2026-12-18T16:45:08.930Z"
+  "endLine": 357,
+  "stripFrom": 357,
+  "recordedAt": "2026-12-18T18:36:15.120Z"
 }
