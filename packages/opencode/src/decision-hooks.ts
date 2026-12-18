@@ -299,6 +299,10 @@ export function createDecisionHooks(
   ): string | undefined => {
     try {
       const { reads, admits } = toolReads(workspaceRoot, tool, args);
+      // rationale: a call that reads nothing gets the same undefined without
+      // this return; it only skips loading the knowledge index (about 10 ms a call).
+      // Stryker disable next-line all
+      if (reads.length === 0) return undefined;
       // rationale: a call that shows nothing makes `.text` throw, and the catch below leaves the output as it is: the same result.
       // Stryker disable OptionalChaining
       return hookReadRows(reads, {
