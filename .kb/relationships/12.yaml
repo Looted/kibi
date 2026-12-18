@@ -503,3 +503,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-eb80b1795c36
+  - type: implements
+    from: SYM-host-plugin-install-host-plugin-upgrade
+    to: REQ-doctor-host-plugins-check-compare-installed
+    created_at: 2026-12-17T16:25:27.488Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7f8eabf99b4b
+  - type: covered_by
+    from: SYM-host-plugin-install-host-plugin-upgrade
+    to: TEST-doctor-host-plugin-versions
+    created_at: 2026-12-17T16:30:52.151Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b2cb4338564e

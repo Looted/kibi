@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { KB_WRITING_OPERATIONS } from "@getkibi/agent-core/kb-mcp-tools";
 
 import {
   createKbFreshnessEvidenceStore,
@@ -302,6 +303,21 @@ describe("createKbFreshnessEvidenceStore", () => {
 
     expect(evidence.kbMutation).toBe(true);
     expect(evidence.decision).toBe("updated");
+  });
+
+  it("counts every KB-writing operation of the catalog as a mutation, and a call that wrote nothing as none", () => {
+    for (const operation of KB_WRITING_OPERATIONS) {
+      const store = createKbFreshnessEvidenceStore();
+      store.recordToolEvidence(scopeA, operation);
+      expect(store.getEvidence(scopeA, ["src/foo.ts"]).kbMutation).toBe(true);
+
+      const dry = createKbFreshnessEvidenceStore();
+      dry.recordToolEvidence(scopeA, operation, "read");
+      expect(dry.getEvidence(scopeA, ["src/foo.ts"]).kbMutation).toBe(false);
+    }
+    const store = createKbFreshnessEvidenceStore();
+    store.recordToolEvidence(scopeA, "kb_search");
+    expect(store.getEvidence(scopeA, ["src/foo.ts"]).kbMutation).toBe(false);
   });
 
   it("records kb_check and returns kbCheck=true", () => {

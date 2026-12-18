@@ -1,3 +1,11 @@
+import { shellToolCommand } from "./bash-command.js";
+import {
+  type KbEffect,
+  OPERATION_REGISTRY,
+} from "./operation-registry.generated.js";
+
+export type { KbEffect };
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -60,6 +68,75 @@ function readRecord(
   }
 
   return undefined;
+}
+
+const EFFECT_BY_OPERATION: ReadonlyMap<string, KbEffect> = new Map(
+  OPERATION_REGISTRY.map((entry) => [entry.name, entry.kbEffect]),
+);
+
+/** The operations that can create or change a requirement, from the catalog. */
+export const REQUIREMENT_WRITING_OPERATIONS: readonly string[] =
+  OPERATION_REGISTRY.filter(
+    (entry) => entry.kbEffect === "writes-requirement",
+  ).map((entry) => entry.name);
+
+/**
+ * The operations that change the knowledge base: every requirement-writing
+ * operation, and the ones that write other records (deletes, proof, review
+ * receipts).
+ */
+export const KB_WRITING_OPERATIONS: readonly string[] =
+  OPERATION_REGISTRY.filter((entry) => entry.kbEffect !== "read").map(
+    (entry) => entry.name,
+  );
+
+/**
+ * The CLI routes of the requirement-writing operations (`kibi upsert`,
+ * `kibi record`, `kibi supersede`, `kibi apply-plan`).
+ */
+export const REQUIREMENT_WRITING_CLI_ROUTES: readonly string[] =
+  OPERATION_REGISTRY.filter(
+    (entry) => entry.kbEffect === "writes-requirement",
+  ).map((entry) => entry.cliName);
+
+/** What the catalog says an operation does to the knowledge base. */
+export function kbEffectOf(
+  operation: string | undefined,
+): KbEffect | undefined {
+  return operation === undefined
+    ? undefined
+    : EFFECT_BY_OPERATION.get(operation);
+}
+
+/** True for an operation that changes the knowledge base (see {@link KbEffect}). */
+export function isKbWriteOperation(operation: string | undefined): boolean {
+  const effect = kbEffectOf(operation);
+  return effect === "writes-kb" || effect === "writes-requirement";
+}
+
+/** True for an operation that can create or change a requirement. */
+export function isRequirementWritingOperation(
+  operation: string | undefined,
+): boolean {
+  return kbEffectOf(operation) === "writes-requirement";
+}
+
+/**
+ * What one call of `operation` does to the knowledge base. A dry run writes
+ * nothing, and neither does a kb_supersede call that only returns its plan
+ * (it carries no approvedPlanHash); every other call has its operation's
+ * effect.
+ */
+export function kbCallEffect(
+  operation: string | undefined,
+  payload: Readonly<Record<string, unknown>>,
+): KbEffect {
+  const effect = kbEffectOf(operation) ?? "read";
+  if (effect === "read" || payload.dryRun === true) return "read";
+  if (operation === "kb_supersede" && !isAppliedSupersede(payload)) {
+    return "read";
+  }
+  return effect;
 }
 
 /**
@@ -143,23 +220,19 @@ export function isAppliedSupersede(
 }
 
 /**
- * The operation a Kibi call amounts to for the hooks: kb_record is one
- * kb_upsert payload run through kb_upsert, and an applied kb_supersede writes
- * the new requirement, so both are a kb_upsert; a dry run of either only
- * validates, so it is kb_validate_upsert and writes nothing. A kb_supersede
- * that only returns its plan stays kb_supersede.
+ * The operation a Kibi call amounts to for the hooks: a dry run of kb_upsert
+ * or kb_record only validates, so it is kb_validate_upsert and writes
+ * nothing. Every other call keeps its name; what it writes is
+ * {@link kbCallEffect}.
  */
 export function effectiveKbOperation(
   operation: string,
   payload: Readonly<Record<string, unknown>>,
 ): string {
-  if (operation === "kb_supersede") {
-    return isAppliedSupersede(payload) ? "kb_upsert" : operation;
-  }
-  const write = operation === "kb_record" ? "kb_upsert" : operation;
-  return write === "kb_upsert" && payload.dryRun === true
+  return (operation === "kb_upsert" || operation === "kb_record") &&
+    payload.dryRun === true
     ? "kb_validate_upsert"
-    : write;
+    : operation;
 }
 
 /**
@@ -203,6 +276,8 @@ export function ranCommitGate(
 
 export type KbMcpToolCall = {
   toolName: string;
+  /** What the call writes (see {@link kbCallEffect}). */
+  effect: KbEffect;
   impactCheckRun: boolean;
   sourceFiles: string[];
 };
@@ -241,6 +316,7 @@ export function extractKbMcpToolCall(
             nestedTool,
             nested as Record<string, unknown>,
           ),
+          effect: kbCallEffect(nestedTool, nested as Record<string, unknown>),
           impactCheckRun: false,
           sourceFiles: [],
         }
@@ -248,15 +324,22 @@ export function extractKbMcpToolCall(
   }
 
   const payload = readRecord(input, ["arguments", "args"]) ?? input;
-  // kb_record is a kb_upsert write; a dry run of either only validates, so
-  // hooks do not treat it as a KB write.
+  const effect = kbCallEffect(name, payload);
+  // A dry run of kb_upsert or kb_record only validates, so hooks do not
+  // treat it as a KB write.
   name = effectiveKbOperation(name, payload);
   const reviewed = reviewedSourceFiles(name, payload);
   if (reviewed.length > 0)
-    return { toolName: name, impactCheckRun: true, sourceFiles: reviewed };
+    return {
+      toolName: name,
+      effect,
+      impactCheckRun: true,
+      sourceFiles: reviewed,
+    };
   const sourceFiles = readStringArray(payload, ["sourceFiles", "source_files"]);
   return {
     toolName: name,
+    effect,
     // The commit gate's verdict on the changes (changed:true) checks them
     // as fully as the impact diagnostics of the working tree.
     impactCheckRun:
@@ -282,25 +365,20 @@ export function extractKbMcpToolName(
   return extractKbMcpToolCall(toolName, toolInput)?.toolName;
 }
 
-/** Project-local CLI routes and the Kibi operation each one runs. */
-const KIBI_CLI_ROUTES: Readonly<Record<string, string>> = {
-  check: "kb_check",
-  query: "kb_query",
-  "kb-query": "kb_query",
-  search: "kb_search",
-  status: "kb_status",
-  graph: "kb_graph",
-  coverage: "kb_coverage",
-  "find-gaps": "kb_find_gaps",
-  gaps: "kb_find_gaps",
-  upsert: "kb_upsert",
-  // kibi record runs its one payload through kb_upsert.
-  record: "kb_upsert",
-  // kibi supersede applies its plan when given approvedPlanHash (see
-  // isRequirementUpsert for the shell form).
-  supersede: "kb_upsert",
-  sync: "kb_sync",
-};
+/**
+ * Project-local CLI routes and the Kibi operation each one runs: every
+ * catalog operation's route (`kibi record`, `kibi apply-plan`, ...), a few
+ * short aliases, and the CLI-only `kibi sync`.
+ */
+const KIBI_CLI_ROUTES: ReadonlyMap<string, string> = new Map([
+  ...OPERATION_REGISTRY.map((entry): [string, string] => [
+    entry.cliName.split(" ")[0] as string,
+    entry.name,
+  ]),
+  ["kb-query", "kb_query"],
+  ["gaps", "kb_find_gaps"],
+  ["sync", "kb_sync"],
+]);
 
 /**
  * The Kibi operation a shell command runs through the project-local CLI
@@ -309,11 +387,29 @@ const KIBI_CLI_ROUTES: Readonly<Record<string, string>> = {
 export function kibiCliOperation(command: unknown): string | undefined {
   if (typeof command !== "string") return undefined;
   const route = /(?:^|[\s;&|(/])kibi\s+([a-z-]+)/.exec(command)?.[1];
-  return route ? KIBI_CLI_ROUTES[route] : undefined;
+  return route ? KIBI_CLI_ROUTES.get(route) : undefined;
 }
 
-/** Host tool names that run a shell command from `tool_input.command`. */
-const SHELL_TOOL_NAMES = new Set(["Bash", "bash", "Shell", "shell"]);
+/**
+ * What a shell command's Kibi CLI call writes. A dry run writes nothing, and
+ * neither does `kibi supersede` with inline JSON that has no approvedPlanHash
+ * (the plan-only call); input read from a file or a pipe is not visible and
+ * counts as the operation's effect.
+ */
+export function kibiCliEffect(command: unknown): KbEffect {
+  const operation = kibiCliOperation(command);
+  const effect = kbEffectOf(operation) ?? "read";
+  if (effect === "read" || typeof command !== "string") return effect;
+  if (/--dry-run\b|"dryRun"\s*:\s*true/.test(command)) return "read";
+  if (
+    operation === "kb_supersede" &&
+    command.includes("{") &&
+    !/"approvedPlanHash"\s*:/.test(command)
+  ) {
+    return "read";
+  }
+  return effect;
+}
 
 /**
  * The Kibi operation a host tool call ran through either peer surface: a Kibi
@@ -327,8 +423,19 @@ export function hostKbOperation(
   // matches, so only the operation's characters are checked.
   const mcp = canonicalKbToolName(toolName);
   if (/kb_[a-z_]+$/.test(String(mcp))) return mcp;
-  if (!toolName || !SHELL_TOOL_NAMES.has(toolName) || !isRecord(toolInput)) {
-    return undefined;
-  }
-  return kibiCliOperation(toolInput.command);
+  return kibiCliOperation(shellToolCommand(toolName, toolInput));
+}
+
+/**
+ * What a host tool call writes to the knowledge base, through either peer
+ * surface: a Kibi MCP tool under any host prefix, or the project-local CLI in
+ * a shell tool. Any other tool call writes nothing.
+ */
+export function hostKbEffect(
+  toolName: string | undefined,
+  toolInput: unknown,
+): KbEffect {
+  const call = extractKbMcpToolCall(toolName, toolInput);
+  if (call) return call.effect;
+  return kibiCliEffect(shellToolCommand(toolName, toolInput));
 }
