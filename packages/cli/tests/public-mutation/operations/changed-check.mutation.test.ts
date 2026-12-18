@@ -225,7 +225,7 @@ describe("executeChangedCheck", () => {
         return REFUSED;
       },
     );
-    expect(calls).toStrictEqual([["/repo", ["a.ts"]]]);
+    expect(calls).toStrictEqual([["/repo", ["a.ts"], undefined]]);
     expect(result.structuredContent).toStrictEqual(
       changedCheckContent(REFUSED),
     );
@@ -235,6 +235,47 @@ describe("executeChangedCheck", () => {
         text: changedCheckSummary(changedCheckContent(REFUSED)),
       },
     ]);
+  });
+});
+
+describe("executeChangedCheck with a base", () => {
+  test("hands the base to the runner", async () => {
+    const calls: unknown[] = [];
+    await executeChangedCheck(
+      "/repo",
+      undefined,
+      async (...a) => {
+        calls.push(a);
+        return REFUSED;
+      },
+      0,
+      "origin/develop",
+    );
+    expect(calls).toStrictEqual([["/repo", undefined, "origin/develop"]]);
+  });
+
+  test("refuses to limit a range to files, by code, without running the gate", async () => {
+    let ran = 0;
+    const runner = async () => {
+      ran += 1;
+      return REFUSED;
+    };
+    const error = await executeChangedCheck(
+      "/repo",
+      ["a.ts"],
+      runner,
+      0,
+      "main",
+    ).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(InputError);
+    expect(error).toMatchObject({
+      code: "VALIDATION_FAILED",
+      retryable: false,
+    });
+    expect(ran).toBe(0);
+    // No files named is the whole range.
+    await executeChangedCheck("/repo", [], runner, 0, "main");
+    expect(ran).toBe(1);
   });
 });
 
@@ -308,6 +349,17 @@ process.stdin.resume();
         "--changed",
         "./--rules",
         "./-x.ts",
+        "--format",
+        "json",
+      ]);
+      const ranged = await runner("print")(dir, undefined, "origin/develop");
+      expect(
+        JSON.parse(ranged.stdout.trim().split("\n")[1] as string).args,
+      ).toStrictEqual([
+        "check",
+        "--changed",
+        "--base",
+        "origin/develop",
         "--format",
         "json",
       ]);
@@ -423,6 +475,7 @@ describe("runChangedGate finds the kibi CLI", () => {
     const run = await runChangedGate(
       path.join(dir, "ws"),
       ["a.ts"],
+      undefined,
       probe(existing, resolve),
     );
     return JSON.parse(run.stdout) as { bin: string; args: string[] };
@@ -523,7 +576,7 @@ describe("runChangedGate finds the kibi CLI", () => {
       // No CLI beside the module: the default resolve finds kibi-cli's own
       // bin, which refuses a workspace that is not a git repository.
       await expect(
-        runChangedGate(path.join(dir, "ws"), ["a.ts"], {
+        runChangedGate(path.join(dir, "ws"), ["a.ts"], undefined, {
           moduleUrl: pathToFileURL(path.join(dir, "none/a/b/c/x.js")).href,
         }),
       ).rejects.toThrow(/^kibi check --changed needs a Git repository/);
