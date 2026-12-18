@@ -421,10 +421,12 @@ type QueryFreshnessResult =
       readonly meta: Readonly<Record<string, unknown>>;
       readonly note: string;
       readonly staleReasonCount: number;
+      /** Every reason, before `meta` keeps the first few. */
+      readonly reasons: readonly Readonly<Record<string, unknown>>[];
       /** The authored files among the reasons that Git does not track. */
-      readonly untracked?: readonly string[];
+      readonly untracked: readonly string[];
       /** The quarantined sources among the reasons, with how to fix each. */
-      readonly quarantined?: readonly {
+      readonly quarantined: readonly {
         readonly path: string;
         readonly remediation: string;
       }[];
@@ -615,7 +617,7 @@ function uncompiledQueryNote(notice: SearchBranchStoreNotice): string {
 /** The store note a query answer ends with, if the store needs one. */
 function queryStoreNote(state: QueryStoreState): string | undefined {
   if (state.notice !== null) return uncompiledQueryNote(state.notice);
-  return state.freshness.state === "stale" ? state.freshness.note : undefined;
+  return (state.freshness as { readonly note?: string }).note;
 }
 
 /** The structured fields that carry the store state of a query answer. */
@@ -645,6 +647,9 @@ async function inspectQueryFreshness(
       meta: buildCompactStaleMeta([storeReason]),
       note: staleStoreWarningNote(1, [store.path]),
       staleReasonCount: 1,
+      reasons: [storeReason],
+      untracked: [],
+      quarantined: [],
     };
   }
 
@@ -723,6 +728,7 @@ async function inspectQueryFreshness(
         relevantReasons.map((reason) => reason.code),
       ),
       staleReasonCount: relevantReasons.length,
+      reasons: relevantReasons,
       untracked: relevantReasons
         .filter((reason) => reason.code === UNTRACKED_REASON_CODE)
         .map((reason) => String(reason.path)),
@@ -1645,10 +1651,9 @@ export function slimAnsweredMatches<
     readonly reasons: readonly string[];
   },
 >(matches: readonly TMatch[], quoted: ReadonlySet<string>): readonly TMatch[] {
-  if (quoted.size === 0) return matches;
   return matches.map((match) => {
-    const id = match.entity.id;
-    if (typeof id !== "string" || !quoted.has(id)) return match;
+    const id = match.entity.id as string;
+    if (!quoted.has(id)) return match;
     const entity: Record<string, unknown> = { id };
     if (match.entity.type !== undefined) entity.type = match.entity.type;
     if (match.entity.title !== undefined) entity.title = match.entity.title;
@@ -1880,13 +1885,13 @@ const EMPTY_KB_DECISION_NOTE =
 
 /**
  * Checks which corpus ids actually exist in the attached compiled branch store.
- * Returns null when the Prolog port does not answer (e.g. a mock port in a unit
- * test), so callers only drop seeds on a confirmed store mismatch.
+ * Returns an empty set when the Prolog port does not answer (e.g. a mock port
+ * in a unit test), so callers only drop seeds on a confirmed store mismatch.
  */
 async function findUnindexedCorpusIds(
   prolog: PrologPort,
   ids: readonly string[],
-): Promise<Set<string> | null> {
+): Promise<Set<string>> {
   const uniqueIds = [...new Set(ids.filter((id) => id.length > 0))];
   if (uniqueIds.length === 0) return new Set();
   const list = uniqueIds.map(toPrologAtom).join(",");
@@ -1894,14 +1899,13 @@ async function findUnindexedCorpusIds(
     const result = await prolog.query(
       `findall(Id, (member(Id, [${list}]), kb_entity(Id, _, _)), Present)`,
     );
-    if (!result.success || typeof result.bindings.Present !== "string")
-      return null;
+    if (typeof result.bindings.Present !== "string") return new Set();
     const present = new Set(
       parseAtomList(result.bindings.Present).map(normalizeEntityId),
     );
     return new Set(uniqueIds.filter((id) => !present.has(id)));
   } catch {
-    return null;
+    return new Set();
   }
 }
 
@@ -1978,7 +1982,7 @@ function answerSeeds(seeds: readonly AnswerSeed[]): IntentSearchMatch[] {
       status: seed.status,
     },
     score: seed.score,
-    reasons: seed.reasons.slice(),
+    reasons: [...seed.reasons],
     evidence: {
       normalizedScore: seed.score,
       matchedFacets: [],
@@ -2105,7 +2109,8 @@ async function executeDecisionSearch(
       ? await inspectQueryFreshness(context, prolog, {
           sourceFilterPaths: (sourceLocations ?? []).map((loc) => loc.path),
         })
-      : undefined;
+      : UNKNOWN_FRESHNESS;
+  const stale = freshness.state === "stale" ? freshness : undefined;
   // Cross-check corpus cards and answer seeds against the attached branch store
   // so un-ingested or sync-refused files are never named as Governing, and any
   // corpus-vs-store divergence emits a stale notice.
@@ -2115,16 +2120,15 @@ async function executeDecisionSearch(
           ...found.cards.map((card) => card.id),
           ...found.seeds.map((seed) => seed.id),
         ])
-      : null;
-  const missingList = unindexedIds ? [...unindexedIds].sort() : [];
+      : new Set<string>();
+  const missingList = [...unindexedIds].sort();
   const sources = found.sources ?? {};
   const supersededBy = found.supersededBy ?? {};
   const ambiguous = found.ambiguous ?? false;
-  const quarantinedSources =
-    freshness?.state === "stale" ? (freshness.quarantined ?? []) : [];
+  const quarantinedSources = stale?.quarantined ?? [];
   const quarantinedPaths = new Set([
     ...quarantinedSources.map(({ path }) => path),
-    ...(freshness?.state === "stale" ? (freshness.untracked ?? []) : []),
+    ...(stale?.untracked ?? []),
   ]);
   // An entity of a quarantined or untracked source is already reported.
   const unindexedReasons: Record<string, unknown>[] = missingList
@@ -2149,44 +2153,21 @@ async function executeDecisionSearch(
         : [quarantineSearchNote(ids, source, remediation)];
     },
   );
-  const storedSeeds =
-    unindexedIds && unindexedIds.size > 0
-      ? found.seeds.filter((seed) => !unindexedIds.has(seed.id))
-      : found.seeds;
-  const combinedStaleReasons: Record<string, unknown>[] = [
-    ...(freshness?.state === "stale" &&
-    Array.isArray(freshness.meta.staleReasons)
-      ? (freshness.meta.staleReasons as Record<string, unknown>[])
-      : []),
-    ...unindexedReasons,
-  ];
+  const storedSeeds = found.seeds.filter((seed) => !unindexedIds.has(seed.id));
+  const combinedStaleReasons = [...(stale?.reasons ?? []), ...unindexedReasons];
   const staleMeta =
     combinedStaleReasons.length > 0
       ? buildCompactStaleMeta(combinedStaleReasons)
-      : freshness?.state === "stale"
-        ? freshness.meta
-        : undefined;
-  const staleCount =
-    combinedStaleReasons.length > 0
-      ? combinedStaleReasons.length
-      : freshness?.state === "stale"
-        ? freshness.staleReasonCount
-        : undefined;
+      : undefined;
   const staleWarningNote =
-    freshness?.state === "stale"
-      ? freshness.note
-      : unindexedReasons.length > 0
-        ? staleStoreWarningNote(
-            unindexedReasons.length,
-            unindexedReasons.flatMap((reason) =>
-              typeof reason.path === "string" ? [reason.path] : [],
-            ),
-          )
-        : undefined;
+    stale !== undefined
+      ? stale.note
+      : staleStoreWarningNote(
+          unindexedReasons.length,
+          unindexedReasons.map((reason) => String(reason.path ?? "")),
+        );
   const syncState: "fresh" | "stale" | "unknown" =
-    storeNotice !== null || staleMeta !== undefined
-      ? "stale"
-      : (freshness?.state ?? "unknown");
+    storeNotice !== null || staleMeta !== undefined ? "stale" : freshness.state;
   // Only cards that cover enough of the question and exist in the compiled
   // branch store seed the answer: the rest are the nearest decisions, not ones
   // known to govern it.
@@ -2205,14 +2186,12 @@ async function executeDecisionSearch(
           ...(storeNotice !== null
             ? {
                 staleReasonCount: 1,
-                ...(shared.storeNote.trim()
-                  ? { staleWarningNote: shared.storeNote.trim() }
-                  : {}),
+                staleWarningNote: shared.storeNote.trim(),
               }
-            : staleCount !== undefined
+            : staleMeta !== undefined
               ? {
-                  staleReasonCount: staleCount,
-                  ...(staleWarningNote ? { staleWarningNote } : {}),
+                  staleReasonCount: combinedStaleReasons.length,
+                  staleWarningNote,
                 }
               : {}),
         })
@@ -2247,7 +2226,7 @@ async function executeDecisionSearch(
   // A governing requirement in doubt says so in the answer too, not only in
   // its card's reasons.
   const answerWithDoubts =
-    answerLayer === undefined || doubts.size === 0
+    answerLayer === undefined
       ? answerLayer
       : {
           ...answerLayer,
@@ -2270,7 +2249,7 @@ async function executeDecisionSearch(
       ? ""
       : ` In doubt: ${[...doubts.entries()].map(([id, doubt]) => `${id} (${doubt.brief})`).join(", ")}. A record in doubt is not support for a change: ask the person which holds.`;
   const staleOrStoreNote =
-    shared.storeNote || (staleWarningNote ? ` ${staleWarningNote}` : "");
+    shared.storeNote || (staleMeta !== undefined ? ` ${staleWarningNote}` : "");
   const summaryMode = fields !== "full";
   const compactHints: SearchHintsAnalysis | undefined =
     hints === undefined
@@ -2482,9 +2461,9 @@ export async function executeSearch(
           ? await inspectQueryFreshness(context, prolog, {
               sourceFilterPaths: (sourceLocations ?? []).map((loc) => loc.path),
             })
-          : undefined;
+          : UNKNOWN_FRESHNESS;
       const answerSyncState: "fresh" | "stale" | "unknown" =
-        storeNotice !== null ? "stale" : (freshness?.state ?? "unknown");
+        storeNotice !== null ? "stale" : freshness.state;
       // The answer layer summarizes the whole ranking, so it belongs to the
       // first page only.
       const answerLayer =
@@ -2497,7 +2476,7 @@ export async function executeSearch(
               ...(intentResult.analysis.ambiguous ? { ambiguous: true } : {}),
               ...(storeNotice !== null
                 ? { staleReasonCount: 1 }
-                : freshness?.state === "stale"
+                : freshness.state === "stale"
                   ? {
                       staleReasonCount: freshness.staleReasonCount,
                       staleWarningNote: freshness.note,
@@ -2530,7 +2509,7 @@ export async function executeSearch(
         anchors,
       });
       const staleOrStoreNote =
-        storeNote || (freshness?.state === "stale" ? ` ${freshness.note}` : "");
+        storeNote || (freshness.state === "stale" ? ` ${freshness.note}` : "");
       const text = `${
         intentResult.matches.length === 0
           ? `No intent search results for '${trimmedQuery}' (abstained). No entity shares enough of the question's words: ask again in the words and language the KB is written in, or pass sourceLocations.`
@@ -2558,7 +2537,7 @@ export async function executeSearch(
           ...(abstained ? { notes: [ABSTENTION_NOTE] } : {}),
           ...(nextActions.length > 0 ? { nextActions } : {}),
           ...branchFields,
-          ...(freshness?.state === "stale" ? { meta: freshness.meta } : {}),
+          ...(freshness.state === "stale" ? { meta: freshness.meta } : {}),
         }),
       };
     }
@@ -2584,9 +2563,9 @@ export async function executeSearch(
         ? await inspectQueryFreshness(context, prolog, {
             sourceFilterPaths: [],
           })
-        : undefined;
+        : UNKNOWN_FRESHNESS;
     const staleOrStoreNote =
-      storeNote || (freshness?.state === "stale" ? ` ${freshness.note}` : "");
+      storeNote || (freshness.state === "stale" ? ` ${freshness.note}` : "");
     const text = `${
       matches.length === 0
         ? `No search results for '${trimmedQuery}'.`
@@ -2605,7 +2584,7 @@ export async function executeSearch(
         returned: paginated.length,
         truncated: offset + paginated.length < matches.length,
         ...branchFields,
-        ...(freshness?.state === "stale" ? { meta: freshness.meta } : {}),
+        ...(freshness.state === "stale" ? { meta: freshness.meta } : {}),
       },
     };
   } catch (error) {

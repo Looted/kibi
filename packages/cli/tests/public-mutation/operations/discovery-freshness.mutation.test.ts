@@ -4,6 +4,7 @@ import * as syncCacheModule from "../../../src/commands/sync/cache.js";
 import * as quarantineModule from "../../../src/commands/sync/quarantine.js";
 import * as untrackedModule from "../../../src/commands/sync/untracked-targets.js";
 import * as decisionSearch from "../../../src/decision-search.js";
+import * as intent from "../../../src/intent-search.js";
 import * as entities from "../../../src/public/operations/discovery-entities.js";
 import {
   executeQuery,
@@ -11,7 +12,10 @@ import {
 } from "../../../src/public/operations/discovery-executors.js";
 import * as prologJson from "../../../src/public/operations/prolog-json.js";
 import * as subjects from "../../../src/public/operations/subject-domain.js";
+import * as anchorsModule from "../../../src/search-anchors.js";
 import * as answers from "../../../src/search-answer.js";
+import * as hintsModule from "../../../src/search-hints.js";
+import * as ranking from "../../../src/search-ranking.js";
 import * as branchStore from "../../../src/utils/branch-store.js";
 import * as freshness from "../../../src/utils/content-freshness.js";
 
@@ -541,6 +545,11 @@ type Decide = {
   governing?: string[];
   summaries?: Record<string, Row>;
   queryThrows?: boolean;
+  found?: Row;
+  retrieval?: Row;
+  anchors?: Row;
+  hints?: unknown;
+  cards?: Row[];
   supersededBy?: Record<string, string>;
   input?: Row;
   detached?: boolean;
@@ -550,9 +559,13 @@ type Decide = {
 async function decide(world: World, options: Decide = {}) {
   const stubs = install(world);
   const ids = options.ids ?? ["REQ-1"];
-  const cards = ids.map(card);
+  const cards = options.cards ?? ids.map(card);
   const seeds = (options.seedIds ?? ids).map(seed);
-  spy(decisionSearch, "searchDecisions").mockResolvedValue({
+  if (options.anchors)
+    spy(anchorsModule, "inferSourceAnchors").mockReturnValue(options.anchors);
+  if (options.hints !== undefined)
+    spy(hintsModule, "searchHintsAnalysis").mockReturnValue(options.hints);
+  const searched = spy(decisionSearch, "searchDecisions").mockResolvedValue({
     cards,
     retrieval: {
       cards,
@@ -560,6 +573,7 @@ async function decide(world: World, options: Decide = {}) {
       otherScopes: { count: 0, ids: [] },
       uncoveredTerms: [],
       coverage: 0.8,
+      ...options.retrieval,
     },
     meaning: [],
     fused: false,
@@ -568,6 +582,7 @@ async function decide(world: World, options: Decide = {}) {
     decisionCount: 5,
     sources: options.sources,
     supersededBy: options.supersededBy,
+    ...options.found,
   });
   const answer = spy(answers, "buildSearchAnswer").mockResolvedValue({
     governing: (options.governing ?? [ids[0]]).map((id) => ({
@@ -606,6 +621,7 @@ async function decide(world: World, options: Decide = {}) {
   return {
     ...stubs,
     answer,
+    searched,
     read,
     queries,
     text: result.content[0]?.text as string,
@@ -1113,4 +1129,485 @@ describe("store state beside typed query answers", () => {
       expect(Object.keys(run.data)).not.toContain("branchStore");
     });
   }
+});
+
+describe("decision search analysis", () => {
+  const found = (extra: Row = {}) => ({ payload: FRESH, ...extra });
+
+  test("the type filter and located paths reach the decision search", async () => {
+    const asked = async (input: Row) =>
+      (await decide(found(), { input })).searched.mock.calls[0]?.[1];
+    expect((await asked({})).types).toBeUndefined();
+    expect(Object.keys(await asked({}))).not.toContain("types");
+    expect((await asked({ type: "req" })).types).toEqual(["req"]);
+    expect((await asked({ type: "adr" })).types).toEqual(["adr"]);
+    const located = await asked({
+      sourceLocations: [{ path: "./docs/a.md" }, { path: "a./b.md" }],
+    });
+    expect(located.paths).toEqual(["docs/a.md", "a./b.md"]);
+    expect(located).toMatchObject({ limit: 5, offset: 0 });
+  });
+
+  test("an uncompiled store, not stale evidence, speaks for the store", async () => {
+    const run = await decide({
+      payload: FRESH,
+      uncompiled: { detail: "empty.", remediation: {} },
+      missing: [{ code: "cached_source_missing", path: "m.md" }],
+    });
+    expect(run.calls).toEqual([]);
+    expect(run.queries).toEqual([]);
+    expect(run.data.meta).toBeUndefined();
+    expect(run.options).toMatchObject({
+      syncState: "stale",
+      staleReasonCount: 1,
+      staleWarningNote:
+        "Note: empty. Run kibi sync before relying on search results.",
+    });
+    expect(run.text).toEndWith(
+      " Note: empty. Run kibi sync before relying on search results.",
+    );
+  });
+
+  test("a stale list longer than the meta keeps its true count", async () => {
+    const missing = Array.from({ length: 12 }, (_, index) => ({
+      code: "cached_source_missing",
+      path: `f${String(index).padStart(2, "0")}.md`,
+    }));
+    const run = await decide(found({ missing }), {
+      ids: ["REQ-1", "REQ-2"],
+      present: "[REQ-1]",
+    });
+    expect(run.data.meta.staleReasonCount).toBe(13);
+    expect(run.data.meta.staleReasons).toHaveLength(10);
+    expect(run.data.meta.staleReasonsTruncated).toBe(true);
+    expect(run.options.staleReasonCount).toBe(13);
+  });
+
+  test("unindexed cards are reported in id order", async () => {
+    const run = await decide(found(), {
+      ids: ["REQ-3", "REQ-1", "REQ-2"],
+      present: "[]",
+    });
+    expect(
+      run.data.meta.staleReasons.map((reason: Row) => reason.entityIds[0]),
+    ).toEqual(["REQ-1", "REQ-2", "REQ-3"]);
+  });
+
+  test("a quarantine note names the cards and the seeds of the source", async () => {
+    const run = await decide(
+      {
+        payload: FRESH,
+        quarantine: [{ code: "source_quarantined", path: "q.md" }],
+      },
+      {
+        ids: ["REQ-1"],
+        seedIds: ["REQ-2"],
+        sources: { "REQ-1": "q.md", "REQ-2": "q.md" },
+        present: "[REQ-1, REQ-2]",
+      },
+    );
+    expect(run.data.notes).toEqual([
+      "REQ-1, REQ-2 come from q.md, a quarantined source: it is not compiled as written, so it may be missing from the governing answer or differ from the compiled KB.",
+    ]);
+    const fresh = await decide(found(), {
+      sources: { "REQ-1": "q.md" },
+    });
+    expect(fresh.data.notes).toBeUndefined();
+  });
+
+  test("cards without a stored seed give no answer", async () => {
+    const run = await decide(found(), { ids: ["REQ-1"], seedIds: [] });
+    expect(run.answer).not.toHaveBeenCalled();
+    const noCards = await decide(found(), {
+      cards: [],
+      ids: [],
+      seedIds: ["REQ-1"],
+      found: { weak: true },
+      retrieval: { ranking: [] },
+    });
+    expect(noCards.answer).not.toHaveBeenCalled();
+  });
+
+  test("an ambiguous answer passes the flag on", async () => {
+    const run = await decide(found(), { found: { ambiguous: true } });
+    expect(run.options.ambiguous).toBe(true);
+    expect(run.data.queryAnalysis.ambiguous).toBe(true);
+    const plain = await decide(found());
+    expect(Object.keys(plain.options)).not.toContain("ambiguous");
+    expect(Object.keys(plain.data.queryAnalysis)).not.toContain("ambiguous");
+  });
+
+  test("the summary analysis lists only what it has", async () => {
+    const bare = await decide(found());
+    expect(bare.data.queryAnalysis).toStrictEqual({
+      rankingMode: "intent-v1",
+      unit: "decision",
+      decisionCount: 5,
+      fused: false,
+      coverage: 0.8,
+    });
+    const rich = await decide(found(), {
+      found: { weak: true, abstained: true },
+      retrieval: {
+        uncoveredTerms: ["zebra", "yak"],
+        otherScopes: { count: 2, ids: ["REQ-x", "REQ-y"] },
+        coverage: 0.81234,
+      },
+    });
+    expect(rich.data.queryAnalysis).toStrictEqual({
+      rankingMode: "intent-v1",
+      unit: "decision",
+      decisionCount: 5,
+      fused: false,
+      weak: true,
+      coverage: 0.812,
+      uncoveredTerms: ["zebra", "yak"],
+      otherScopes: { count: 2, ids: ["REQ-x", "REQ-y"] },
+    });
+    expect(rich.text).toContain(
+      "Not in any card: zebra, yak. 2 more in other scopes (REQ-x, REQ-y).",
+    );
+  });
+
+  test("the full analysis states every field", async () => {
+    const run = await decide(found(), {
+      input: { fields: "full" },
+      retrieval: { coverage: 0.81234 },
+    });
+    expect(run.data.queryAnalysis).toStrictEqual({
+      rankingMode: "intent-v1",
+      unit: "decision",
+      decisionCount: 5,
+      fused: false,
+      weak: false,
+      ambiguous: false,
+      abstained: false,
+      coverage: 0.812,
+      uncoveredTerms: [],
+      otherScopes: { count: 0, ids: [] },
+    });
+    expect(run.options.detail).toBe("full");
+    const summary = await decide(found());
+    expect(summary.options.detail).toBe("summary");
+  });
+
+  test("a card with no shared word abstains, and says what the question names", async () => {
+    const zero = { ...card("REQ-1"), coverage: 0 };
+    const run = await decide(found(), { cards: [zero] });
+    expect(run.data.queryAnalysis.abstained).toBe(true);
+    const named = (inferred: Row[], ambiguous: Row[]) => ({
+      anchors: { inferred, ambiguous },
+      cards: [] as Row[],
+      ids: [] as string[],
+      seedIds: [] as string[],
+      retrieval: { ranking: [] as string[] },
+    });
+    const file = [{ path: "src/a.ts", via: "path" }];
+    const several = [{ name: "go", paths: ["a.ts", "b.ts"] }];
+    const notes = async (options: Row) =>
+      (await decide(found(), options as Decide)).data.notes[0];
+    const anchored = (await notes(named(file, []))) as string;
+    expect(anchored).toStartWith(
+      "The search abstained: no entity shares enough of the question's words, though the question names code the KB records.",
+    );
+    expect(anchored).toContain("kb_query sourceFile");
+    expect(await notes(named([], several))).toContain(
+      "names code the KB records in several files",
+    );
+    expect(await notes(named([], []))).toStartWith(
+      "The search abstained: no entity shares enough of the question's words.",
+    );
+    expect(await notes(named([], []))).not.toContain("names code");
+    const weak = (inferred: Row[], ambiguous: Row[]) => ({
+      ...named(inferred, ambiguous),
+      cards: [card("REQ-1")],
+      ids: ["REQ-1"],
+      found: { weak: true },
+      retrieval: { ranking: ["REQ-1"] },
+    });
+    expect(await notes(weak(file, []))).toContain(
+      "the question names code the KB records, and the cards are the nearest decisions. Read what is linked to that code with kb_query sourceFile",
+    );
+    expect(await notes(weak([], several))).toContain(
+      "the question names code the KB records in several files, and the cards are the nearest decisions. Search again with sourceLocations",
+    );
+    expect(await notes(weak([], []))).toContain(
+      "the cards are the nearest decisions, and the words listed in queryAnalysis.uncoveredTerms appear in none of them",
+    );
+  });
+
+  test("an empty knowledge base and an empty page have their own notes", async () => {
+    const empty = await decide(found(), {
+      cards: [],
+      ids: [],
+      seedIds: [],
+      found: { decisionCount: 0, weak: true },
+      retrieval: { ranking: [] },
+    });
+    expect(empty.data.notes).toEqual([
+      "No decisions (requirements or ADRs) are recorded in this knowledge base yet.",
+    ]);
+    const page = async (offset: number, ranked: number) =>
+      (
+        await decide(found(), {
+          cards: [],
+          ids: [],
+          seedIds: [],
+          found: { weak: true },
+          retrieval: {
+            ranking: Array.from({ length: ranked }, (_, i) => `R-${i}`),
+          },
+          input: { offset },
+        })
+      ).data.notes[0];
+    expect(await page(5, 1)).toBe(
+      "No rows on this page: the question matched 1 decision, and this page starts at offset 5 with the limit given. Lower the offset or raise the limit to see them.",
+    );
+    expect(await page(5, 3)).toContain("matched 3 decisions, and");
+  });
+
+  test("a weak search lists titles on the first page only", async () => {
+    const first = await decide(found(), { found: { weak: true } });
+    expect(first.data.nextActions).toHaveLength(1);
+    const later = await decide(found(), {
+      found: { weak: true },
+      input: { offset: 1 },
+    });
+    expect(later.data.nextActions).toBeUndefined();
+    const strong = await decide(found());
+    expect(strong.data.nextActions).toBeUndefined();
+  });
+});
+
+describe("typed row search store state", () => {
+  const ROW_NOTE =
+    "Note: KB store is stale (1 uncompiled change (m.md)). Run `kibi sync` before relying on these results.";
+  const STALE = {
+    payload: FRESH,
+    missing: [{ code: "cached_source_missing", path: "m.md" }],
+  };
+
+  async function rows(
+    world: World,
+    options: { input?: Row; matches?: Row[]; analysis?: Row } = {},
+  ) {
+    const stubs = install(world);
+    const matches = options.matches ?? [
+      {
+        entity: { id: "SC-1", type: "scenario", title: "S" },
+        score: 1,
+        reasons: ["title"],
+      },
+    ];
+    const analysis = { ambiguous: false, topScore: 0.9, ...options.analysis };
+    spy(intent, "validateIntentSearchInput").mockImplementation(
+      () => undefined,
+    );
+    const searched = spy(intent, "executeIntentSearch").mockResolvedValue({
+      matches,
+      analysis,
+    });
+    const answer = spy(answers, "buildSearchAnswer").mockResolvedValue({
+      governing: [{ id: "REQ-g1", facts: [] }],
+      ungoverned: [],
+    });
+    const result = await executeSearch(
+      { query: "q", type: "scenario", ...options.input } as never,
+      stubs.context(),
+    );
+    return {
+      ...stubs,
+      searched,
+      answer,
+      text: result.content[0]?.text as string,
+      data: result.structuredContent as Loose,
+      options: answer.mock.calls[0]?.[2] as Loose,
+    };
+  }
+
+  test("a stale store is named in the text, the meta and the answer", async () => {
+    const run = await rows(STALE);
+    expect(run.text).toEndWith(` ${ROW_NOTE}`);
+    expect(run.data.meta.staleReasonCount).toBe(1);
+    expect(run.options).toMatchObject({
+      syncState: "stale",
+      staleReasonCount: 1,
+      staleWarningNote: ROW_NOTE,
+    });
+    expect(run.calls.map((call) => call.goal)).toEqual([
+      "status:kb_query_freshness_json([], JsonString)",
+    ]);
+  });
+
+  test("a fresh or unreadable store adds nothing but its state", async () => {
+    const fresh = await rows({ payload: FRESH });
+    expect(fresh.text).not.toContain("Note:");
+    expect(Object.keys(fresh.data)).not.toContain("meta");
+    expect(fresh.options.syncState).toBe("fresh");
+    expect(Object.keys(fresh.options)).not.toContain("staleReasonCount");
+    expect(Object.keys(fresh.options)).not.toContain("staleWarningNote");
+    const unknown = await rows({ payload: null });
+    expect(unknown.options.syncState).toBe("unknown");
+  });
+
+  test("an uncompiled store is named instead of the stale evidence", async () => {
+    const run = await rows({
+      ...STALE,
+      uncompiled: { detail: "empty.", remediation: {} },
+    });
+    expect(run.calls).toEqual([]);
+    expect(run.text).toEndWith(
+      " Note: empty. Run kibi sync before relying on search results.",
+    );
+    expect(run.text).not.toContain("KB store is stale");
+    expect(Object.keys(run.data)).not.toContain("meta");
+    expect(run.options).toStrictEqual({
+      workspaceRoot: "/ws",
+      branch: "kb-main",
+      detail: "summary",
+      syncState: "stale",
+      staleReasonCount: 1,
+    });
+  });
+
+  test("the answer covers the first page of a ranking that found something", async () => {
+    const none = await rows({ payload: FRESH }, { matches: [] });
+    expect(none.answer).not.toHaveBeenCalled();
+    expect(none.data.notes).toHaveLength(1);
+    const later = await rows({ payload: FRESH }, { input: { offset: 1 } });
+    expect(later.answer).not.toHaveBeenCalled();
+    const off = await rows({ payload: FRESH }, { input: { answer: false } });
+    expect(off.answer).not.toHaveBeenCalled();
+    const close = await rows(
+      { payload: FRESH },
+      { analysis: { ambiguous: true } },
+    );
+    expect(close.options.ambiguous).toBe(true);
+    expect(close.text).toContain(
+      " (top matches are close; confirm before relying on one)",
+    );
+    const plain = await rows({ payload: FRESH });
+    expect(Object.keys(plain.options)).not.toContain("ambiguous");
+  });
+
+  test("passes the facets, locations and score floor to the ranking", async () => {
+    const run = await rows(
+      { payload: FRESH },
+      {
+        input: {
+          semanticFacets: { subject: ["order"] },
+          sourceLocations: [{ path: "src/a.ts" }],
+          minScore: 0.3,
+        },
+      },
+    );
+    expect(run.searched.mock.calls[0]?.[0]).toStrictEqual({
+      query: "q",
+      type: "scenario",
+      semanticFacets: { subject: ["order"] },
+      sourceLocations: [{ path: "src/a.ts" }],
+      minScore: 0.3,
+    });
+    expect(run.calls[0]?.goal).toBe(
+      "status:kb_query_freshness_json(['src/a.ts'], JsonString)",
+    );
+    const bare = await rows({ payload: FRESH });
+    expect(bare.searched.mock.calls[0]?.[0]).toStrictEqual({
+      query: "q",
+      type: "scenario",
+    });
+  });
+
+  test("a question naming a missing file suggests the search with it", async () => {
+    const run = await rows(
+      { payload: FRESH },
+      {
+        input: { query: "what about src/missing.ts" },
+        analysis: { topScore: 0.9 },
+      },
+    );
+    expect(run.data.nextActions).toEqual([
+      {
+        operation: "kb_search",
+        input: {
+          query: "what about src/missing.ts",
+          sourceLocations: [{ path: "src/missing.ts" }],
+        },
+        reason:
+          "The question names src/missing.ts; its words were left out of the topic. Pass it as sourceLocations to also see the requirements linked to that file.",
+        required: false,
+      },
+    ]);
+    expect(run.text).toContain(
+      " The question names src/missing.ts; its words were left out of the topic.",
+    );
+  });
+
+  test("a weak top match lists titles only below the score floor", async () => {
+    const at = async (topScore: number | undefined) =>
+      (await rows({ payload: FRESH }, { analysis: { topScore } })).data
+        .nextActions;
+    expect(await at(0.43)).toHaveLength(1);
+    expect(await at(0.44)).toBeUndefined();
+    expect(await at(undefined)).toHaveLength(1);
+  });
+
+  test("full fields ask the answer for full detail", async () => {
+    const run = await rows({ payload: FRESH }, { input: { fields: "full" } });
+    expect(run.options.detail).toBe("full");
+  });
+});
+
+describe("lexical search store state", () => {
+  const NOTE =
+    "Note: KB store is stale (1 uncompiled change (m.md)). Run `kibi sync` before relying on these results.";
+  const STALE = {
+    payload: FRESH,
+    missing: [{ code: "cached_source_missing", path: "m.md" }],
+  };
+
+  async function lexical(world: World) {
+    const stubs = install(world);
+    spy(entities, "loadSearchCandidates").mockResolvedValue([{ id: "A" }]);
+    spy(ranking, "rankEntities").mockResolvedValue([
+      { entity: { id: "A" }, score: 1, reasons: ["title"] },
+    ]);
+    const result = await executeSearch(
+      { query: "q", rankingMode: "legacy" } as never,
+      stubs.context(),
+    );
+    return {
+      ...stubs,
+      text: result.content[0]?.text as string,
+      data: result.structuredContent as Loose,
+    };
+  }
+
+  test("a stale store is named in the text and the meta", async () => {
+    const run = await lexical(STALE);
+    expect(run.text).toBe(
+      `Found 1 search results for 'q'. Showing 1 (offset 0, limit 10): A [title] ${NOTE}`,
+    );
+    expect(run.data.meta.staleReasonCount).toBe(1);
+    expect(run.calls.map((call) => call.goal)).toEqual([
+      "status:kb_query_freshness_json([], JsonString)",
+    ]);
+  });
+
+  test("a fresh store adds nothing, and an uncompiled one is named alone", async () => {
+    const fresh = await lexical({ payload: FRESH });
+    expect(fresh.text).toBe(
+      "Found 1 search results for 'q'. Showing 1 (offset 0, limit 10): A [title]",
+    );
+    expect(Object.keys(fresh.data)).not.toContain("meta");
+    const uncompiled = await lexical({
+      ...STALE,
+      uncompiled: { detail: "empty.", remediation: {} },
+    });
+    expect(uncompiled.calls).toEqual([]);
+    expect(uncompiled.text).toEndWith(
+      " Note: empty. Run kibi sync before relying on search results.",
+    );
+    expect(Object.keys(uncompiled.data)).not.toContain("meta");
+  });
 });
