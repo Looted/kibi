@@ -442,6 +442,7 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/commands/coverage.ts": [
     "packages/cli/tests/commands/discovery-wrappers-mutation.test.ts",
+    "packages/cli/tests/commands-coverage/coverage-command.test.ts",
   ],
   "packages/cli/src/commands/telemetry.ts": [
     "packages/cli/tests/commands/telemetry-command-mutation.test.ts",
@@ -1359,6 +1360,7 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/public/proof-protocol.ts": [
     "packages/cli/tests/public-mutation/proof-protocol.mutation.test.ts",
+    "packages/cli/tests/public-coverage/proof-protocol.coverage.test.ts",
   ],
   "packages/cli/src/public/proof-sources.ts": [
     "packages/cli/tests/public-mutation/proof-sources.mutation.test.ts",

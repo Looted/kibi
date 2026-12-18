@@ -808,3 +808,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c26c339e2139
+  - type: covered_by
+    from: SYM-reqcompiler-coverage-command
+    to: TEST-kibi-case-witness-report
+    created_at: 2026-12-17T15:54:21.283Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1a9cad409a6a

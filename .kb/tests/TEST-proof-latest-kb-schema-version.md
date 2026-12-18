@@ -1,5 +1,5 @@
 ---
-title: The latest knowledge base schema version shall be 21, by an arithmetic proof
+title: The latest knowledge base schema version shall be 22, by an arithmetic proof
 status: passing
 tags:
   - proof
@@ -18,7 +18,7 @@ proof_contract:
   value_source:
     - symbol_id: SYM-LATEST-KB-SCHEMA-VERSION
   proves:
-    - CLAIM-0E6E3040E714EF10
+    - CLAIM-707742B09670EE2A
 origin:
   kind: agent
   recorded_at: '2026-10-29T10:58:21.157Z'
@@ -26,20 +26,20 @@ id: TEST-proof-latest-kb-schema-version
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-d30c7310fb79148e64dcf5f6
+    receipt_id: PR-0bd6f6ea8776cbce064ea4ab
     test_id: TEST-proof-latest-kb-schema-version
     scope: unit
     outcome: passed
-    code_snapshot: dcd7ea1bf380f9aaf2a6b66eb142b73e16ad551d3a423b7ef62c06f7fc1e183e
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-14T04:52:42.973Z'
-    finished_at: '2026-12-14T04:54:36.985Z'
-    artifact_digest: 537053258d4c828bcc9150a362184174c87592347e4c472ba97e4536ef359ed4
-    contract_hash: 6a2985dc638967c83df29a11d991aa10786f8df576b2fe5005b289deeed7a0a2
-    binding_hash: 5e2a53767388a77648b9e2dd79bf2978ceaff6f2280775ab83bf779301f61dce
-    fingerprint: 91cdc9ec7dc3ff15331946800b16202b6d3bf0d0b2e347555ae28833bc9a9620
+    code_snapshot: 846a856636e4a85b15507a0e3175d19a73d5f1d1f5d466de18ea6c164633bdac
+    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
+    started_at: '2026-12-17T19:22:47.924Z'
+    finished_at: '2026-12-17T19:22:48.024Z'
+    artifact_digest: afcf44b22912f8958b3affbd5083946f0387b83f30bb06793e4f54e0a2e4e861
+    contract_hash: f22a0cf887a50b7d5d229e08182fda53a59df0cd2b33c9c1667254e4851a07f8
+    binding_hash: 89af0a13d1a5a99a22cf51c42a7918085723409eb00579d85717788bf629c5e8
+    fingerprint: dc6f4e1bbc79c24f75e73ebb81f1af31bd5d637fb6006c108490ad38f07f99fd
     fingerprint_components:
-      contract: 6a2985dc638967c83df29a11d991aa10786f8df576b2fe5005b289deeed7a0a2
+      contract: f22a0cf887a50b7d5d229e08182fda53a59df0cd2b33c9c1667254e4851a07f8
       integration: 41d3ed0ab7afab1838edccfd3c24450bd77214cd1a41cdc82378e69a99b2e84f
       command: 7c365191a875641a88c83d96feedbb95a8c54007a2602b1eaa2e7742d2ae0e24
       bindings: 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
@@ -68,13 +68,13 @@ proof_receipts:
       value_type: int
       assumptions:
         - operator: eq
-          value: 21
+          value: 22
       claim:
         operator: eq
-        value: 21
-    certificate_digest: aed942b518b16bf0151406cfeac1728cb8b47e72691bd93eb581a1ab9e233fbb
+        value: 22
+    certificate_digest: 75c7c997f38d24a2c591b762f43bf122d9a9b9343bc760006edee08ab5fa9889
     claim_bindings:
-      - claim_key: CLAIM-0E6E3040E714EF10
+      - claim_key: CLAIM-707742B09670EE2A
         requirement_id: REQ-kibi-latest-kb-schema-version
         fact_id: FACT-latest-kb-schema-version
         binding: derived
@@ -82,7 +82,7 @@ proof_receipts:
         obligation:
           kind: numeric_constraint
           operator: eq
-          value: 21
+          value: 22
           value_type: int
           variable: latest_schema_version
 ---

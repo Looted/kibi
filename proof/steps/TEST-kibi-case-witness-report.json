@@ -1,0 +1,12 @@
+{
+  "test_id": "TEST-kibi-case-witness-report",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "300000",
+      "./packages/cli/tests/consumer/case-witnesses.test.ts"
+    ]
+  ]
+}

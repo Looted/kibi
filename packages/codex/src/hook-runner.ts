@@ -57,7 +57,7 @@ import {
   loadKnowledgeIndex,
 } from "@getkibi/agent-core/knowledge-index";
 import {
-  guardedChangeNotice,
+  guardedChangeAfterNotice,
   guardedChangeOf,
   guardedChangeOfShellCommand,
 } from "@getkibi/agent-core/level-guard";
@@ -122,6 +122,16 @@ export type HookResult = {
         hookEventName: "PreToolUse";
         permissionDecision: "allow";
         updatedInput: Record<string, unknown>;
+      }
+    | {
+        /**
+         * PreToolUse only: Codex stops the tool call and shows `reason` to
+         * the model instead. Used once per firm requirement per session
+         * (REQ-codex-hook-limits-v2); Codex rejects an empty reason.
+         */
+        hookEventName: "PreToolUse";
+        permissionDecision: "deny";
+        permissionDecisionReason: string;
       }
     | {
         /**
@@ -249,10 +259,12 @@ function editTargets(
 }
 
 /**
- * Codex's pre-tool hook cannot put a call to the person, so an edit that
- * changes the Kibi level or lowers a requirement's required_evidence, or a
- * Kibi call that lowers one, gets a notice telling the agent to ask first.
- * The choice is the person's, so it is given every time.
+ * Codex's pre-tool hook cannot put a call to the person, and it delivers its
+ * context after the call has run. So an edit that changes the Kibi level or
+ * lowers a requirement's required_evidence, or a Kibi call that lowers one,
+ * gets a notice saying the change is made and telling the agent to ask the
+ * person now and undo it unless they agree. The call is not denied: the
+ * choice is the person's, so the notice is given every time.
  */
 export function guardedNotice(
   workspaceRoot: string,
@@ -292,7 +304,7 @@ export function guardedNotice(
     change.kind === "level"
       ? "level_change_notice"
       : "evidence_lowering_notice";
-  return guardedChangeNotice(change);
+  return guardedChangeAfterNotice(change);
 }
 
 /**
@@ -300,7 +312,8 @@ export function guardedNotice(
  * the edit targets, shown once per file per Codex session. A source file
  * without a linked symbol gets the discovery note instead (once per file),
  * unless the manifest itself could not be read, which is said once per
- * session rather than calling the file unlinked.
+ * session rather than calling the file unlinked. `held` is set when the
+ * context opens with a firm-edit notice: the edit is then denied once.
  */
 function preEditContext(
   workspaceRoot: string,
@@ -308,7 +321,7 @@ function preEditContext(
   input: ReturnType<typeof parseHookInput>,
   env: NodeJS.ProcessEnv,
   trace: HookTrace = {},
-): string | undefined {
+): PreEditContext | undefined {
   const targets = editTargets(workspaceRoot, input);
   const first = targets[0];
   // rationale: with no targets the read of first.relative below throws, and
@@ -381,8 +394,12 @@ function preEditContext(
   const parts = [notice, knowledge].filter(
     (part): part is string => part !== undefined,
   );
-  return parts.join("\n\n") || undefined;
+  const text = parts.join("\n\n");
+  return text === "" ? undefined : { text, held: notice !== undefined };
 }
+
+/** What a pre-tool hook tells the agent, and whether the call is held. */
+type PreEditContext = { text: string; held: boolean };
 
 /**
  * A shell call that writes files in place (`sed -i`, `perl -i`, `>`, `tee`)
@@ -422,12 +439,15 @@ function shellFirmNotice(
 }
 
 /**
- * Codex applies the tool call before it sends the pre-tool hook's context to
- * the model, and its hooks never deny a call (REQ-codex-hook-limits). So an
- * edit of code that implements a firm requirement gets a notice that the edit
- * is applied and must be checked against the rule, reverted or put to the
- * person if it breaks it, once per requirement per session. An edit whose location the hook
- * cannot resolve counts as touching the whole file.
+ * Codex applies a tool call before it sends the pre-tool hook's context to the
+ * model, so context alone cannot stop an edit. An edit of code that implements
+ * a firm requirement is therefore denied once per requirement per session
+ * (REQ-codex-hook-limits-v2), with this notice as the reason: ask the person
+ * before an edit that breaks the rule, or make the same edit again when it
+ * keeps it. The requirement is marked settled first, so the retry goes
+ * through; when the mark cannot be written the edit is not held, since it
+ * would then be held every time. An edit whose location the hook cannot
+ * resolve counts as touching the whole file.
  */
 function firmNotice(
   workspaceRoot: string,
@@ -460,7 +480,7 @@ function firmNotice(
       ),
     });
     if (ids.length === 0) continue;
-    settleFirmRequirements(session, ids);
+    if (!settleFirmRequirements(session, ids)) return undefined;
     return firmEditNotice(
       symbol ? `${symbol.title} in ${target.relative}` : target.relative,
       ids.map(summarize),
@@ -713,13 +733,32 @@ export async function runHook(
         }
 
         let context: string | undefined;
+        let held = false;
         try {
-          context = isKnownEditTool(input.toolName)
-            ? preEditContext(workspace.root, stateDir, input, env, trace)
-            : (shellFirmNotice(workspace.root, stateDir, input, env) ??
+          if (isKnownEditTool(input.toolName)) {
+            const edit = preEditContext(
+              workspace.root,
+              stateDir,
+              input,
+              env,
+              trace,
+            );
+            context = edit?.text;
+            held = edit?.held === true;
+          } else {
+            const notice = shellFirmNotice(
+              workspace.root,
+              stateDir,
+              input,
+              env,
+            );
+            held = notice !== undefined;
+            context =
+              notice ??
               // Codex reads and searches through its shell tool: the files
               // a command names get the rows of the code in view.
-              shellReadRows(workspace.root, stateDir, input, trace));
+              shellReadRows(workspace.root, stateDir, input, trace);
+          }
         } catch {
           // Requirement context is advisory; an unreadable manifest or file
           // leaves the edit without it rather than reporting a hook error.
@@ -732,6 +771,18 @@ export async function runHook(
           trace.action = context ? "edit_snippet" : "edit_silent";
         }
         if (guarded) context = context ? `${guarded}\n\n${context}` : guarded;
+        if (context && held) {
+          // The edit of firm code is stopped once; the same edit made again
+          // goes through because the requirement is now settled.
+          return {
+            continue: true,
+            hookSpecificOutput: {
+              hookEventName: "PreToolUse",
+              permissionDecision: "deny",
+              permissionDecisionReason: context,
+            },
+          };
+        }
         if (context) {
           return {
             continue: true,

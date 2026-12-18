@@ -580,6 +580,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-84927d4cc024
+  - type: implements
+    from: SYM-prove-attach-case-witnesses
+    to: REQ-kibi-case-witness-report
+    created_at: 2026-12-17T15:53:39.999Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bccb2d7f2778
+  - type: covered_by
+    from: SYM-prove-attach-case-witnesses
+    to: TEST-kibi-case-witness-report
+    created_at: 2026-12-17T15:53:40.034Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a20802c41850
   - type: executable_for
     from: SYM-test-kibi-read-back-typed-string-literal
     to: TEST-kibi-read-back-typed-string-literal

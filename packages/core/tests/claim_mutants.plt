@@ -80,6 +80,8 @@ mutants_fixture :-
     set_fact('F-SETEQ', eq, ["b", "a"]),
     set_fact('F-SETINC', includes, ["a"]),
     set_fact('F-SETEXC', excludes, ["x"]),
+    property_fact('F-RANGE-GTE', "svc.range", [operator=gte, value_type=int, value_int=1]),
+    property_fact('F-RANGE-LTE', "svc.range", [operator=lte, value_type=int, value_int=120000]),
     property_fact('F-STR', [operator=eq, value_type=string, value_string="x"]),
     property_fact('F-BOOL', [operator=eq, value_type=bool, value_bool=true]),
     fixture_entity(fact, 'F-PLAIN', []),
@@ -398,3 +400,158 @@ test(a_set_mutant_reports_its_members) :-
     Mutation == "includes [a, b]".
 
 :- end_tests(claim_mutants_reporting).
+
+:- begin_tests(claim_mutants_witnesses).
+
+% A survivor of lte 5 that is lt 5: only 5 tells them apart, and the
+% original gives it success.
+mutant_of(Original, Mutated,
+          mutant('MUT-1', 'K-1', 'F-1', 'svc.api'-limit, relational, Original, Mutated, survived, 0, success, [])).
+
+obs(Test, Value, Outcome, _{testId: Test, subject: "svc.api", property: "limit", value: Value, outcome: Outcome}).
+
+witnessed_by(Original, Mutated, Observations, Tests) :-
+    mutant_of(Original, Mutated, Mutant),
+    mutant_witnessed_by(Mutant, Observations, Tests).
+
+test(an_observation_in_the_distinguishing_region_with_the_original_outcome_witnesses) :-
+    obs('T-B', 5, "success", B),
+    obs('T-A', 5.0, success, A),
+    witnessed_by(claim(int, lte, 5), claim(int, lt, 5), [B, A, B], Tests),
+    Tests == ['T-A', 'T-B'].
+
+test(an_observation_the_two_claims_decide_alike_witnesses_nothing) :-
+    obs('T-1', 4, "success", Inside),
+    obs('T-2', 6, "rejection", Outside),
+    witnessed_by(claim(int, lte, 5), claim(int, lt, 5), [Inside, Outside], []).
+
+test(an_observation_against_the_original_claim_witnesses_nothing) :-
+    obs('T-1', 5, "rejection", Rejected),
+    obs('T-2', 5, "error", Errored),
+    obs('T-3', 5, "bogus", Bogus),
+    witnessed_by(claim(int, lte, 5), claim(int, lt, 5), [Rejected, Errored, Bogus], []).
+
+test(a_rejection_the_original_predicts_is_witnessed_by_a_rejection_or_error) :-
+    obs('T-1', 5, "rejection", Rejected),
+    obs('T-2', 5, "error", Errored),
+    obs('T-3', 5, "success", Succeeded),
+    witnessed_by(claim(int, gt, 4), claim(int, gt, 5), [Rejected, Errored, Succeeded], ['T-3']),
+    witnessed_by(claim(int, lt, 5), claim(int, lte, 5), [Rejected, Errored, Succeeded], ['T-1', 'T-2']).
+
+test(an_int_claim_is_observed_on_whole_numbers_only) :-
+    obs('T-1', 4.5, "success", Fraction),
+    witnessed_by(claim(int, lte, 4), claim(int, lt, 4), [Fraction], []),
+    obs('T-4', 4.5, "rejection", Rejected),
+    witnessed_by(claim(int, lte, 4), claim(int, lte, 5), [Rejected], []),
+    witnessed_by(claim(number, lte, 4), claim(number, lte, 5), [Rejected], ['T-4']),
+    witnessed_by(claim(number, lte, 4), claim(number, lt, 4), [Fraction], []),
+    obs('T-2', 4.0, "success", Whole),
+    witnessed_by(claim(number, lte, 4), claim(number, lt, 4), [Whole], ['T-2']),
+    obs('T-3', 4, "success", Four),
+    witnessed_by(claim(number, lte, 4), claim(number, lt, 4), [Four], ['T-3']).
+
+test(a_number_claim_is_observed_on_fractions) :-
+    obs('T-1', 4.5, "rejection", Fraction),
+    witnessed_by(claim(number, lt, 5), claim(number, lt, 4), [Fraction], []),
+    obs('T-2', 4.5, "success", Fine),
+    witnessed_by(claim(number, lt, 5), claim(number, lt, 4), [Fine], ['T-2']).
+
+test(a_value_that_is_no_number_is_no_witness_of_a_numeric_claim) :-
+    obs('T-1', "5", "success", Text),
+    obs('T-2', [5], "success", List),
+    witnessed_by(claim(int, lte, 5), claim(int, lt, 5), [Text, List], []).
+
+test(a_set_observation_is_judged_on_its_members) :-
+    obs('T-1', ["csv", "json"], "success", Both),
+    obs('T-2', [csv], "success", One),
+    obs('T-3', ["csv"], "rejection", Refused),
+    obs('T-4', "csv", "success", NotASet),
+    witnessed_by(claim(set, includes, [csv]), claim(set, eq, [csv]), [Both, One, Refused, NotASet], ['T-1']),
+    witnessed_by(claim(set, eq, [csv]), claim(set, includes, [csv]), [Both], []).
+
+test(an_observation_on_another_property_or_fact_witnesses_nothing) :-
+    Base = _{testId: 'T-1', subject: "svc.api", property: "limit", value: 5, outcome: "success"},
+    witnessed_by(claim(int, lte, 5), claim(int, lt, 5), [Base.put(property, "rate")], []),
+    witnessed_by(claim(int, lte, 5), claim(int, lt, 5), [Base.put(subject, "svc.x")], []),
+    witnessed_by(claim(int, lte, 5), claim(int, lt, 5), [Base.put(fact, "F-2")], []),
+    witnessed_by(claim(int, lte, 5), claim(int, lt, 5), [Base.put(fact, "F-1")], ['T-1']),
+    del_dict(testId, Base, _, Anonymous),
+    witnessed_by(claim(int, lte, 5), claim(int, lt, 5), [Anonymous], []).
+
+:- end_tests(claim_mutants_witnesses).
+
+:- begin_tests(claim_mutants_combined_witnesses, [setup(mutants_kb_open), cleanup(mutants_kb_close)]).
+
+% svc.range.limit is a range: gte 1 and lte 120000.  An observation that
+% names no fact is judged against both claims together.
+range_obs(Test, Value, Outcome, _{testId: Test, subject: "svc.range", property: "limit", value: Value, outcome: Outcome}).
+
+range_mutant(Original, Mutated,
+             mutant('MUT-R', 'K-R', 'F-RANGE-GTE', 'svc.range'-limit, relational, Original, Mutated, survived, 0, success, [])).
+
+resolved(Value, Outcome, Expected-Deciders) :-
+    range_obs('T-1', Value, Outcome, Obs),
+    resolve_observation(Obs, ['F-RANGE-GTE', 'F-RANGE-LTE'], Resolved),
+    get_dict(expected, Resolved, Expected),
+    get_dict(deciders, Resolved, Deciders).
+
+test(a_value_one_claim_refuses_is_expected_rejected_by_that_fact) :-
+    resolved(0, "rejection", Below),
+    Below == rejection-['F-RANGE-GTE'],
+    resolved(200000, "rejection", Above),
+    Above == rejection-['F-RANGE-LTE'].
+
+test(a_value_every_claim_accepts_is_expected_to_succeed_on_all) :-
+    resolved(5, "success", Inside),
+    Inside == success-['F-RANGE-GTE', 'F-RANGE-LTE'].
+
+test(a_named_observation_or_one_no_claim_judges_is_left_as_it_is) :-
+    range_obs('T-1', 0, "rejection", Obs),
+    Named = Obs.put(fact, "F-RANGE-LTE"),
+    resolve_observation(Named, ['F-RANGE-GTE', 'F-RANGE-LTE'], Named),
+    resolve_observation(Obs, [], Obs),
+    resolve_observation(Obs, ['F-STR', 'F-LTE5'], Obs),
+    resolve_observation(Obs.put(value, "0"), ['F-RANGE-GTE'], _{testId: 'T-1', subject: "svc.range",
+        property: "limit", value: "0", outcome: "rejection"}),
+    resolve_observation(Obs.put(property, "rate"), ['F-RANGE-GTE'], Other),
+    \+ get_dict(expected, Other, _).
+
+test(a_survivor_is_witnessed_apart_only_by_the_combined_outcome) :-
+    % Dropping the lower bound of gte 1 is told apart by 0, which the range refuses.
+    range_mutant(claim(int, gte, 1), claim(int, gte, 0), Mutant),
+    forall(member(Outcome-Tests, ["rejection"-['T-1'], "error"-['T-1'], "success"-[]]),
+           (   range_obs('T-1', 0, Outcome, Obs),
+               resolve_observation(Obs, ['F-RANGE-GTE', 'F-RANGE-LTE'], Resolved),
+               mutant_witnessed_by(Mutant, [Resolved], Found),
+               Found == Tests
+           )).
+
+test(an_unnamed_observation_witnesses_by_the_combined_outcome_not_the_mutated_claims) :-
+    % lte 5 against lt 5 differ at 5.  The range accepts 5 together, so an
+    % unnamed rejection of 5 is no witness, and a success is.
+    range_obs('T-1', 5, "rejection", Rejected),
+    range_obs('T-2', 5, "success", Succeeded),
+    range_mutant(claim(int, lte, 5), claim(int, lt, 5), Mutant),
+    forall(member(Obs, [Rejected, Succeeded]),
+           (   resolve_observation(Obs, ['F-RANGE-GTE', 'F-RANGE-LTE'], Resolved),
+               mutant_witnessed_by(Mutant, [Resolved], Found),
+               get_dict(testId, Obs, Test),
+               (   Test == 'T-2' -> Found == ['T-2'] ; Found == [] )
+           )).
+
+test(the_combined_outcome_replaces_the_original_claims_own_for_an_unnamed_observation) :-
+    % lte 0 against lt 0 differ at 0, which lte 0 alone accepts; the range
+    % refuses it, so an unnamed rejection of 0 is the outcome to see.
+    range_mutant(claim(int, lte, 0), claim(int, lt, 0), Mutant),
+    forall(member(Outcome-Tests, ["rejection"-['T-1'], "success"-[]]),
+           (   range_obs('T-1', 0, Outcome, Obs),
+               resolve_observation(Obs, ['F-RANGE-GTE', 'F-RANGE-LTE'], Resolved),
+               mutant_witnessed_by(Mutant, [Resolved], Found),
+               Found == Tests
+           )),
+    % A named observation keeps the original claim's own outcome.
+    range_obs('T-1', 0, "success", Named0),
+    Named = Named0.put(fact, "F-RANGE-GTE"),
+    mutant_witnessed_by(Mutant, [Named], ['T-1']).
+
+:- end_tests(claim_mutants_combined_witnesses).
