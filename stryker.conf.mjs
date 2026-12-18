@@ -1455,6 +1455,11 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/commands/doctor.ts": [
     "packages/cli/tests/doctor-mutation.test.ts",
+    "packages/cli/tests/commands-coverage/doctor.test.ts",
+    "packages/cli/tests/commands/doctor.test.ts",
+    "packages/cli/tests/commands/doctor-behavior.test.ts",
+    "packages/cli/tests/commands/doctor-git-context.test.ts",
+    "packages/cli/tests/plugins/host-plugin-install.test.ts",
   ],
   "packages/cli/src/commands/migrate.ts": [
     "packages/cli/tests/migrate-mutation.test.ts",
