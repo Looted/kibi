@@ -267,12 +267,12 @@ function expandIdentifiers(value: string): string {
 // A workspace file path written in the question: at least one directory
 // and a file extension ("src/app/auth.service.ts"), not a URL.
 const QUESTION_PATH =
-  /(?<![\w:/.-])(?:\.{1,2}\/)?(?:[\w@~+-][\w@.~+-]*\/)+[\w@~+-][\w@.~+-]*\.[A-Za-z0-9]{1,8}(?![\w/])/g;
+  /(?<![\p{L}\p{N}_:/.-])(?:\.{1,2}\/)?(?:[\p{L}\p{N}_@~+-][\p{L}\p{N}_@.~+-]*\/)+[\p{L}\p{N}_@~+-][\p{L}\p{N}_@.~+-]*\.[A-Za-z0-9]{1,8}(?![\p{L}\p{N}_/])/gu;
 
 // A path written with backslashes (and a drive letter), as Windows tools and
 // agents on Windows print it.
 const BACKSLASH_PATH =
-  /(?<![\w:/.\\-])(?:[A-Za-z]:\\)?(?:\.{1,2}\\)?(?:[\w@~+-][\w@.~+-]*\\)+[\w@~+-][\w@.~+-]*\.[A-Za-z0-9]{1,8}(?![\w\\])/g;
+  /(?<![\p{L}\p{N}_:/.\\-])(?:[A-Za-z]:\\)?(?:\.{1,2}\\)?(?:[\p{L}\p{N}_@~+-][\p{L}\p{N}_@.~+-]*\\)+[\p{L}\p{N}_@~+-][\p{L}\p{N}_@.~+-]*\.[A-Za-z0-9]{1,8}(?![\p{L}\p{N}_\\])/gu;
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -299,8 +299,8 @@ export function relativizeQuestionPaths(
   if (root.length === 0) return slashed;
   return slashed.replace(
     new RegExp(
-      `(?<![\\w.~@+-])${escapeRegExp(root)}/`,
-      /^[A-Za-z]:/.test(root) ? "gi" : "g",
+      `(?<![\\p{L}\\p{N}_.~@+-])${escapeRegExp(root)}/`,
+      /^[A-Za-z]:/.test(root) ? "giu" : "gu",
     ),
     "",
   );

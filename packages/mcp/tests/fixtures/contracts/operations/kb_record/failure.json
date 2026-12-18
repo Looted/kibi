@@ -68,7 +68,7 @@
           "type": "string"
         },
         "supersedes": {
-          "description": "Replaced ids.",
+          "description": "Ids it replaces and closes.",
           "items": {
             "type": "string"
           },

@@ -816,3 +816,36 @@ describe("relativizeQuestionPaths", () => {
     );
   });
 });
+
+describe("paths with non-ASCII letters", () => {
+  test("a question naming a file with accents, other scripts or digits names it", () => {
+    expect(questionPaths("why src/zażółć.ts rejects")).toEqual([
+      "src/zażółć.ts",
+    ]);
+    expect(questionPaths("see ./文档/说明2.md and 'src/ünï/a.ts'")).toEqual([
+      "文档/说明2.md",
+      "src/ünï/a.ts",
+    ]);
+    // A letter in front of the path makes it part of a longer word.
+    expect(questionPaths("xsrc/zażółć.ts")).toEqual(["xsrc/zażółć.ts"]);
+    expect(questionPaths("https://é.example/a/ü.ts")).toEqual([]);
+  });
+
+  test("backslash and absolute spellings of such a path read as the relative one", () => {
+    expect(
+      relativizeQuestionPaths("why src\\zażółć.ts rejects", "/work/app"),
+    ).toBe("why src/zażółć.ts rejects");
+    expect(
+      relativizeQuestionPaths(
+        "why /work/app/src/zażółć.ts rejects",
+        "/work/app",
+      ),
+    ).toBe("why src/zażółć.ts rejects");
+    expect(
+      relativizeQuestionPaths("why /x/é/work/app/src/a.ts", "/work/app"),
+    ).toBe("why /x/é/work/app/src/a.ts");
+    expect(
+      relativizeQuestionPaths("read é/work/app/src/a.ts", "/work/app"),
+    ).toBe("read é/work/app/src/a.ts");
+  });
+});
