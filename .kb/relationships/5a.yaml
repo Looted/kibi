@@ -517,3 +517,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-098f6ad44e0e
+  - type: implements
+    from: SYM-gates-parse-review
+    to: REQ-ci-merge-train-review
+    created_at: 2026-12-18T14:45:22.575Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-68ac53148097
+  - type: covered_by
+    from: SYM-gates-parse-review
+    to: TEST-ci-merge-train
+    created_at: 2026-12-18T14:45:22.604Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-49686e2fcbc7

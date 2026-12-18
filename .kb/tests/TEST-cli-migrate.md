@@ -25,15 +25,15 @@ proof_contract:
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-359785a5b9eba08649b06c54
+    receipt_id: PR-1203b7058c13b3bd8147e7d2
     test_id: TEST-cli-migrate
     scope: end_to_end
     outcome: passed
-    code_snapshot: df64ec8207b718f5eecdff94795267b97d83c9b026a5cea308490260e64c7eb1
+    code_snapshot: e182c74f526eb3ae3a3a2f695d7142684ff1e3ac0eae27d78b9cf9a0be0bc894
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-18T19:38:13.663Z'
-    finished_at: '2026-12-18T19:51:17.971Z'
-    artifact_digest: a188e05c9d2e5733df8aa055cacb062599161b134fb4660544f1a982315e9b56
+    started_at: '2026-12-18T19:42:42.183Z'
+    finished_at: '2026-12-18T19:42:45.196Z'
+    artifact_digest: 6fd30f47e0677b9271ee49456c687e3f384529d0989de898bd7a9881d1bd17a2
     contract_hash: efcba361d12e6bd0b6b9b2f0f2968b0ed570e1c852137e4c76d928e879522789
     binding_hash: ae5297006be8dc52ade995df40f9777ba0cbbd32fe6cb93ca8b92ea2ef3a2182
     fingerprint: 780b43954075cf42305ee9c49ba240bd4b28b390deacb110772e86dd168b6d1f

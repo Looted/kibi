@@ -8,9 +8,9 @@ repos:
         pass_filenames: false
         always_run: true
         stages: [pre-commit]
-      - id: kibi-changeset-claims
-        name: Kibi Changeset Claims
-        entry: bun run scripts/check-changeset-claims.ts --staged
+      - id: kibi-staged-mutation
+        name: Kibi Staged Mutation Check
+        entry: bun scripts/staged-mutation.ts
         language: system
         pass_filenames: false
         always_run: true

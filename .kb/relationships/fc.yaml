@@ -531,6 +531,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d76c333a4374
+  - type: implements
+    from: SYM-host-plugin-install-listed-plugin-version
+    to: REQ-doctor-host-plugins-check-compare-installed
+    created_at: 2026-12-17T16:06:18.837Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-81ac9305e597
+  - type: covered_by
+    from: SYM-host-plugin-install-listed-plugin-version
+    to: TEST-doctor-host-plugin-versions
+    created_at: 2026-12-17T16:18:37.783Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2350a8f1c684
   - type: assumes
     from: SCEN-kibi-case-witness-report
     to: FACT-PRED-kibi-case-witness-report
@@ -594,3 +608,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4c84bad63011
+  - type: implements
+    from: SYM-gates-size-of
+    to: REQ-ci-merge-train-size-limit
+    created_at: 2026-12-18T14:45:45.527Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a701c48755b0
+  - type: covered_by
+    from: SYM-gates-size-of
+    to: TEST-ci-merge-train
+    created_at: 2026-12-18T14:45:45.569Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cf6f144d7403
+  - type: assumes
+    from: SCEN-staged-mutation-blocks
+    to: FACT-staged-mutation-blocks-survivor-uncovered-timeout
+    created_at: 2026-12-18T16:02:24.324Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2117b8ba0205

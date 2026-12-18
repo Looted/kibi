@@ -201,6 +201,7 @@ export const skillsSpec = {
   },
   requiresProlog: false,
   effects: ["local-read"],
+  kbEffect: "read",
   execute: (input, context) =>
     dispatchComposite("action", SKILL_ROUTES, input, context),
 } as const satisfies OperationSpec;
@@ -227,6 +228,7 @@ export const modelSpec = {
   },
   requiresProlog: true,
   effects: ["kb-read"],
+  kbEffect: "read",
   execute: (input, context) =>
     dispatchComposite("mode", MODEL_ROUTES, input, context),
 } as const satisfies OperationSpec;

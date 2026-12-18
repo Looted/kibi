@@ -226,6 +226,13 @@ const BATCHES: Batch[] = [
     args: ["test", "--timeout", "15000", "./packages/antigravity"],
   },
   {
+    // One event script against every host's built hook runner and both
+    // OpenCode entries (test/host-matrix/capabilities.ts lists what each
+    // host lacks).
+    label: "host matrix",
+    args: ["test", "--timeout", "60000", "./test/host-matrix"],
+  },
+  {
     label: "vscode activation",
     args: [
       "test",

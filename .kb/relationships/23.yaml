@@ -528,3 +528,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f8a427bb143a
+  - type: implements
+    from: SYM-kb-mcp-tools-kb-effect-of
+    to: REQ-every-operation-spec-catalog-declare-required
+    created_at: 2026-12-17T16:25:09.384Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dc220fcf238b
+  - type: covered_by
+    from: SYM-kb-mcp-tools-kb-effect-of
+    to: TEST-operation-kb-effect-registry
+    created_at: 2026-12-17T16:31:08.229Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b1ca05a13784

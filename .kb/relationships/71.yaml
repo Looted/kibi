@@ -615,3 +615,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-233f23dc61d4
+  - type: implements
+    from: SYM-drivers-cleanup-all
+    to: REQ-one-host-event-script-run-against
+    created_at: 2026-12-17T16:25:39.424Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-61d67d89a965
+  - type: covered_by
+    from: SYM-drivers-cleanup-all
+    to: TEST-host-matrix-event-script
+    created_at: 2026-12-17T16:30:28.452Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-225e4c057db0
+  - type: covered_by
+    from: SYM-staged-mutation-resolve-scope
+    to: TEST-ci-staged-mutation
+    created_at: 2026-12-18T15:38:00.370Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b3b4ad8e5154
+  - type: implements
+    from: SYM-staged-mutation-resolve-scope
+    to: REQ-staged-mutation-scope
+    created_at: 2026-12-18T16:03:15.225Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5ce1859b6cf3
+  - type: covered_by
+    from: SYM-staged-mutation-resolve-scope
+    to: TEST-e2e-staged-mutation
+    created_at: 2026-12-18T16:03:15.264Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-48e26bf1ea91
