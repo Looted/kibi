@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-18T15:22:36.078Z'
+  ref: Maintainer decision, 2026-12-18, approving this statement as worded.
+  approved_by: maintainer
+  recorded_at: '2026-12-18T16:08:27.670Z'
 rationale: The baseline has to be what users have installed, not a rebuilt copy of the branch, and a run that silently compared against the wrong release or skipped a malformed scenario would pass for the wrong reason.
 semantic_text: The differential runner must compare this checkout with the packages the last release published, read from release.json on master and installed once per release, and must refuse a corpus whose scenarios are malformed.
 semantic_inventory_version: kibi.semantic-inventory.v1

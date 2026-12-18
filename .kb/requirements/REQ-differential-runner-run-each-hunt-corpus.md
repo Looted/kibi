@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-18T15:21:10.874Z'
+  ref: Maintainer decision, 2026-12-18, approving this statement as worded.
+  approved_by: maintainer
+  recorded_at: '2026-12-18T16:08:23.582Z'
 rationale: A comparison against the last release is only worth reading if every difference is a behaviour change, so state the runner cannot control, such as the host's locale, home directory, Git configuration or run-specific paths, must not reach the output.
 semantic_text: The differential runner must run each hunt-corpus scenario in an isolated environment with no locale, kill any program that outlives its timeout, and compare only output normalised for paths, versions, times and process ids.
 semantic_inventory_version: kibi.semantic-inventory.v1
