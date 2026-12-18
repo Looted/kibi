@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import {
   chmodSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -10,6 +11,19 @@ import {
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import {
+  type ChangedFile,
+  type Hold,
+  freezeHold,
+  globToRegExp,
+  holdBody,
+  isHoldNote,
+  parseFreeze,
+  parseReview,
+  reviewHold,
+  sizeHold,
+  sizeOf,
+} from "../../actions/merge-train/gates.mts";
 import {
   type Action,
   type Config,
@@ -57,6 +71,7 @@ function pull(number: number, extra: Partial<Pull> = {}): Pull {
     labels: ["train"],
     checks: "success",
     containsBase: false,
+    hold: null,
     ...extra,
   };
 }
@@ -523,6 +538,7 @@ process.exit(3);
 
 type FakePull = {
   number: number;
+  title?: string;
   draft: boolean;
   body: string | null;
   state: "open" | "closed" | "merged";
@@ -552,6 +568,16 @@ class World {
   /** Calls made with the checks token. */
   checksCalls: string[] = [];
   comments: Array<[number, string]> = [];
+  /** What GitHub lists as comments of a pull request, oldest first. */
+  thread = new Map<
+    number,
+    Array<{ id: number; body: string; author_association: string }>
+  >();
+  /** The files GitHub lists for a pull request. */
+  files = new Map<
+    number,
+    Array<{ filename: string; additions: number; deletions: number }>
+  >();
   next = 100;
   clock = 1000;
 
@@ -608,8 +634,8 @@ class World {
     number: number,
     files: Record<string, string>,
     extra: Partial<FakePull> = {},
+    branch = `feature/${number}`,
   ): FakePull {
-    const branch = `feature/${number}`;
     const sha = this.commit(branch, files);
     const pr: FakePull = {
       number,
@@ -623,6 +649,13 @@ class World {
     this.pulls.push(pr);
     this.pass(sha);
     return pr;
+  }
+
+  /** Adds a comment to a pull request's thread. */
+  say(number: number, body: string, association = "OWNER"): void {
+    const thread = this.thread.get(number) ?? [];
+    thread.push({ id: this.next++, body, author_association: association });
+    this.thread.set(number, thread);
   }
 
   pass(sha: string, conclusion = "success"): void {
@@ -709,10 +742,29 @@ class World {
         (m) => ({ commit: { sha: this.tip(m[1] as string) } }),
       ],
       [
+        "GET",
+        /^repos\/o\/r\/issues\/(\d+)\/comments\?per_page=100&page=(\d+)$/,
+        (m) =>
+          (this.thread.get(Number(m[1])) ?? []).slice(
+            (Number(m[2]) - 1) * 100,
+            Number(m[2]) * 100,
+          ),
+      ],
+      [
+        "GET",
+        /^repos\/o\/r\/pulls\/(\d+)\/files\?per_page=100&page=(\d+)$/,
+        (m) =>
+          (this.files.get(Number(m[1])) ?? []).slice(
+            (Number(m[2]) - 1) * 100,
+            Number(m[2]) * 100,
+          ),
+      ],
+      [
         "POST",
         /^repos\/o\/r\/issues\/(\d+)\/comments$/,
         (m, body) => {
           this.comments.push([Number(m[1]), body.body]);
+          this.say(Number(m[1]), body.body, "NONE");
           return {};
         },
       ],
@@ -835,6 +887,18 @@ class World {
       cwd: this.ws,
       committerName: "bot",
       committerEmail: "bot@example.com",
+      freezeFile: "",
+      freezeLeadHours: 24,
+      freezeLabel: "release-fix",
+      releaseTitle: "",
+      releaseFile: "",
+      refreshBranch: "",
+      requireReview: false,
+      reviewBrief: "",
+      maxLines: 0,
+      maxFiles: 0,
+      sizeExclude: [],
+      sizeLabel: "size-override",
       ...extra,
     };
   }
@@ -1319,6 +1383,716 @@ describe("merge train step", () => {
   });
 });
 
+// --- Boarding rules: freeze, review, size ------------------------------------
+
+describe("boarding rules as data", () => {
+  const T = (iso: string) => Date.parse(iso);
+  const window = parseFreeze(
+    '{"freezeAt":"2026-12-20T12:00:00Z","until":"2026-12-22T12:00:00Z"}',
+  );
+
+  test("a freeze announcement is two ISO times, and anything else is invalid", () => {
+    expect(parseFreeze(null)).toEqual({ kind: "none" });
+    expect(window).toEqual({
+      kind: "window",
+      window: {
+        freezeAt: T("2026-12-20T12:00:00Z"),
+        until: T("2026-12-22T12:00:00Z"),
+      },
+    });
+    for (const [text, why] of [
+      ["{nope", "it is not JSON"],
+      ["null", 'it needs "freezeAt" and "until" as ISO 8601 times'],
+      ["[]", 'it needs "freezeAt" and "until" as ISO 8601 times'],
+      [
+        '{"freezeAt":"2026-12-20T12:00:00Z"}',
+        'it needs "freezeAt" and "until" as ISO 8601 times',
+      ],
+      [
+        '{"freezeAt":"soon","until":"2026-12-22T12:00:00Z"}',
+        'it needs "freezeAt" and "until" as ISO 8601 times',
+      ],
+      [
+        '{"freezeAt":5,"until":"2026-12-22T12:00:00Z"}',
+        'it needs "freezeAt" and "until" as ISO 8601 times',
+      ],
+      [
+        '{"freezeAt":"2026-12-22T12:00:00Z","until":"2026-12-20T12:00:00Z"}',
+        '"until" must be after "freezeAt"',
+      ],
+      [
+        '{"freezeAt":"2026-12-22T12:00:00Z","until":"2026-12-22T12:00:00Z"}',
+        '"until" must be after "freezeAt"',
+      ],
+    ] as const)
+      expect(parseFreeze(text)).toEqual({ kind: "invalid", why });
+  });
+
+  test("the freeze holds feature pull requests from the lead time before it until it ends", () => {
+    const at = (iso: string) => freezeHold(window, T(iso), 24, "release-fix");
+    expect(at("2026-12-19T11:59:59Z")).toBeNull();
+    for (const iso of [
+      "2026-12-19T12:00:00Z",
+      "2026-12-20T12:00:00Z",
+      "2026-12-22T11:59:59Z",
+    ])
+      expect(at(iso)).toEqual({
+        key: "freeze:2026-12-20T12:00:00.000Z:2026-12-22T12:00:00.000Z",
+        reasons: [
+          "A release freeze runs from 2026-12-20T12:00:00.000Z to 2026-12-22T12:00:00.000Z, and feature pull requests stop boarding 24 h before it, from 2026-12-19T12:00:00.000Z. This pull request can board after 2026-12-22T12:00:00.000Z. A pull request labelled `release-fix` (release work) is not held.",
+        ],
+      });
+    expect(at("2026-12-22T12:00:00Z")).toBeNull();
+    expect(
+      freezeHold({ kind: "none" }, T("2026-12-21T00:00:00Z"), 24, "x"),
+    ).toBeNull();
+    expect(
+      freezeHold(
+        {
+          kind: "window",
+          window:
+            window.kind === "window"
+              ? window.window
+              : { freezeAt: 0, until: 1 },
+        },
+        T("2026-12-19T00:00:00Z"),
+        0,
+        "x",
+      ),
+    ).toBeNull();
+    expect(
+      freezeHold(
+        { kind: "invalid", why: "it is not JSON" },
+        0,
+        24,
+        "release-fix",
+      ),
+    ).toEqual({
+      key: "freeze:invalid",
+      reasons: [
+        "The release freeze file cannot be read (it is not JSON), so feature pull requests do not board until it is fixed. A pull request labelled `release-fix` (release work) is not held.",
+      ],
+    });
+  });
+
+  test("a review is a comment whose first line names the verdict and a head of at least twelve hex digits", () => {
+    const sha = "0123456789abcdef0123456789abcdef01234567";
+    expect(parseReview(`Kibi review: pass ${sha}\nNo findings.`)).toEqual({
+      verdict: "pass",
+      sha,
+    });
+    expect(parseReview("Kibi review: changes 0123456789ab")).toEqual({
+      verdict: "changes",
+      sha: "0123456789ab",
+    });
+    expect(
+      parseReview("Kibi review: changes 0123456789ab (two findings)"),
+    ).toEqual({ verdict: "changes", sha: "0123456789ab" });
+    for (const body of [
+      "",
+      "kibi review: pass 0123456789ab",
+      "Kibi review: approve 0123456789ab",
+      "Kibi review: pass 0123456789a",
+      "Kibi review: pass 0123456789abg",
+      "Kibi review: pass 0123456789ABCDEF",
+      `Looks good.\nKibi review: pass ${sha}`,
+      ` Kibi review: pass ${sha}`,
+      `Kibi review: pass ${sha}0`,
+    ])
+      expect(parseReview(body)).toBeNull();
+  });
+
+  test("the review hold says what to post and names the brief when there is one", () => {
+    const head = "a".repeat(40);
+    expect(reviewHold(head, "pass", "docs/brief.md")).toBeNull();
+    const none = reviewHold(head, null, "docs/brief.md");
+    expect(none?.key).toBe("review:none:aaaaaaaaaaaa");
+    expect(none?.reasons[0]).toContain(`Kibi review: pass ${head}`);
+    expect(none?.reasons[0]).toContain(
+      "Follow the reviewer brief in docs/brief.md.",
+    );
+    const changes = reviewHold(head, "changes", "");
+    expect(changes?.key).toBe("review:changes:aaaaaaaaaaaa");
+    expect(changes?.reasons[0]).toContain("asks for changes");
+    expect(changes?.reasons[0]).not.toContain("reviewer brief");
+  });
+
+  test("globs cross directories with ** and stay inside one with * and ?", () => {
+    const hit = (glob: string, file: string) => globToRegExp(glob).test(file);
+    expect(hit(".kb/**", ".kb/tests/TEST-a.md")).toBe(true);
+    expect(hit(".kb/**", "x.kb/a")).toBe(false);
+    expect(hit("**/hook-runner.mjs", "hook-runner.mjs")).toBe(true);
+    expect(hit("**/hook-runner.mjs", "packages/a/bin/hook-runner.mjs")).toBe(
+      true,
+    );
+    expect(hit("**/hook-runner.mjs", "packages/a/hook-runner.mjsx")).toBe(
+      false,
+    );
+    expect(
+      hit("packages/*/skills/**", "packages/claude/skills/a/SKILL.md"),
+    ).toBe(true);
+    expect(hit("packages/*/skills/**", "packages/a/b/skills/x")).toBe(false);
+    expect(hit("bun.lock", "bun.lock")).toBe(true);
+    expect(hit("bun.lock", "bunxlock")).toBe(false);
+    expect(hit("a?c", "abc")).toBe(true);
+    expect(hit("a?c", "a/c")).toBe(false);
+    expect(hit("a+(b).c", "a+(b).c")).toBe(true);
+  });
+
+  test("size counts changed lines and files outside the excluded paths", () => {
+    const file = (
+      filename: string,
+      additions: number,
+      deletions = 0,
+    ): ChangedFile => ({ filename, additions, deletions });
+    const exclude = [".kb/**", "bun.lock"].map(globToRegExp);
+    const size = sizeOf(
+      [
+        file("a.ts", 10, 2),
+        file(".kb/x.md", 900),
+        file("bun.lock", 500),
+        file("b.ts", 1),
+      ],
+      exclude,
+    );
+    expect(size).toEqual({ lines: 13, files: 2 });
+    expect(sizeOf([], exclude)).toEqual({ lines: 0, files: 0 });
+    expect(sizeHold(size, 13, 2, "size-override")).toBeNull();
+    expect(sizeHold(size, 0, 0, "size-override")).toBeNull();
+    expect(sizeHold(size, 12, 0, "size-override")).toEqual({
+      key: "size:13:2",
+      reasons: [
+        "It changes 13 changed lines (the limit is 12), not counting generated or mechanical files (the size-exclude paths). Split it into smaller pull requests, or add the `size-override` label if it cannot be split.",
+      ],
+    });
+    expect(sizeHold(size, 12, 1, "size-override")?.reasons[0]).toContain(
+      "13 changed lines (the limit is 12) and 2 changed files (the limit is 1)",
+    );
+    expect(sizeHold(size, 0, 1, "size-override")?.reasons[0]).toContain(
+      "It changes 2 changed files (the limit is 1),",
+    );
+  });
+
+  test("a hold note carries its key, and is recognised by it", () => {
+    const hold: Hold = { key: "size:1:1", reasons: ["too big", "too late"] };
+    const body = holdBody(hold, "train");
+    expect(body).toContain("- too big\n- too late");
+    expect(body).toContain("keeps the `train` label and boards by itself");
+    expect(isHoldNote(body, hold)).toBe(true);
+    expect(isHoldNote(body, { ...hold, key: "size:1:2" })).toBe(false);
+    expect(isHoldNote("unrelated", hold)).toBe(false);
+  });
+
+  test("a held pull request is refused with its reasons, and leaves a train it was in", () => {
+    const held = pull(1, {
+      hold: { key: "k", reasons: ["first.", "second."] },
+    });
+    expect(refusal(held, config)).toBe("first. second.");
+    expect(
+      refusal(pull(1, { checks: "pending", hold: held.hold }), config),
+    ).toBe("its required checks have not all passed on its current head");
+    const actions = plan({
+      base: BASE,
+      trains: [train(10, [1, 2])],
+      pulls: [held, pull(2)],
+      config,
+    });
+    expect(actions).toEqual([
+      { kind: "close", train: 10, reason: "#1 left the train: first. second." },
+      { kind: "assemble", prs: [2], reason: "the rest of train #10" },
+    ]);
+  });
+
+  test("the rules are off by default and read from the action's environment", () => {
+    const base = {
+      MERGE_TRAIN_BASE: "d",
+      GH_REPO: "o/r",
+      MERGE_TRAIN_CHECKS: "c",
+    };
+    expect(settingsFromEnv(base)).toMatchObject({
+      freezeFile: "",
+      freezeLeadHours: 24,
+      freezeLabel: "release-fix",
+      releaseTitle: "",
+      releaseFile: "",
+      refreshBranch: "",
+      requireReview: false,
+      reviewBrief: "",
+      maxLines: 0,
+      maxFiles: 0,
+      sizeExclude: [],
+      sizeLabel: "size-override",
+    });
+    expect(
+      settingsFromEnv({
+        ...base,
+        MERGE_TRAIN_FREEZE_FILE: " .github/freeze.json ",
+        MERGE_TRAIN_FREEZE_LEAD_HOURS: "12",
+        MERGE_TRAIN_FREEZE_LABEL: "urgent",
+        MERGE_TRAIN_RELEASE_TITLE: "chore(release): ",
+        MERGE_TRAIN_RELEASE_FILE: "release.json",
+        MERGE_TRAIN_REFRESH_BRANCH: "receipts/",
+        MERGE_TRAIN_REQUIRE_REVIEW: "TRUE",
+        MERGE_TRAIN_REVIEW_BRIEF: "docs/brief.md",
+        MERGE_TRAIN_MAX_LINES: "100",
+        MERGE_TRAIN_MAX_FILES: "7",
+        MERGE_TRAIN_SIZE_EXCLUDE: "\n .kb/** \n\nbun.lock, x\n",
+        MERGE_TRAIN_SIZE_LABEL: "big",
+      }),
+    ).toMatchObject({
+      freezeFile: ".github/freeze.json",
+      freezeLeadHours: 12,
+      freezeLabel: "urgent",
+      releaseTitle: "chore(release):",
+      releaseFile: "release.json",
+      refreshBranch: "receipts/",
+      requireReview: true,
+      reviewBrief: "docs/brief.md",
+      maxLines: 100,
+      maxFiles: 7,
+      sizeExclude: [".kb/**", "bun.lock, x"],
+      sizeLabel: "big",
+    });
+    expect(
+      settingsFromEnv({ ...base, MERGE_TRAIN_FREEZE_LEAD_HOURS: "0" })
+        .freezeLeadHours,
+    ).toBe(0);
+    for (const [env, message] of [
+      [
+        { MERGE_TRAIN_FREEZE_LEAD_HOURS: "-1" },
+        "MERGE_TRAIN_FREEZE_LEAD_HOURS must be zero or a positive integer",
+      ],
+      [
+        { MERGE_TRAIN_MAX_LINES: "many" },
+        "MERGE_TRAIN_MAX_LINES must be zero or a positive integer",
+      ],
+      [
+        { MERGE_TRAIN_MAX_FILES: "1.5" },
+        "MERGE_TRAIN_MAX_FILES must be zero or a positive integer",
+      ],
+      [
+        { MERGE_TRAIN_REQUIRE_REVIEW: "maybe" },
+        "MERGE_TRAIN_REQUIRE_REVIEW must be true or false",
+      ],
+    ] as const)
+      expect(() => settingsFromEnv({ ...base, ...env })).toThrow(message);
+  });
+});
+
+describe("boarding rules in a step", () => {
+  const FREEZE_AT = Date.parse("2026-12-20T12:00:00Z");
+  const UNTIL = Date.parse("2026-12-22T12:00:00Z");
+  const FREEZE = ".github/release-freeze.json";
+  const announce = (w: World, text?: string) =>
+    w.commit("develop", {
+      [FREEZE]:
+        text ??
+        JSON.stringify({
+          freezeAt: new Date(FREEZE_AT).toISOString(),
+          until: new Date(UNTIL).toISOString(),
+        }),
+    });
+  const freezing = { freezeFile: FREEZE };
+
+  test("feature pull requests wait out the freeze, are told once when they can board, and release work boards", () => {
+    const w = new World();
+    announce(w);
+    w.open(1, { "one.txt": "1\n" });
+    w.open(
+      2,
+      { "two.txt": "2\n" },
+      { labels: [{ name: "train" }, { name: "release-fix" }] },
+    );
+    w.open(
+      3,
+      { "three.txt": "3\n" },
+      { title: "chore(release): version packages for 2026.12.3" },
+    );
+    w.files.set(3, [
+      { filename: "packages/core/release.json", additions: 1, deletions: 1 },
+    ]);
+    w.open(4, { "four.txt": "4\n" }, { title: "chore(release): sneaky" });
+    w.files.set(4, [{ filename: "four.txt", additions: 1, deletions: 0 }]);
+    w.open(5, { ".kb/tests/TEST-a.md": "r\n" }, {}, "receipt-refresh/5");
+    w.files.set(5, [
+      { filename: ".kb/tests/TEST-a.md", additions: 3, deletions: 3 },
+    ]);
+    w.open(6, { "six.txt": "6\n" }, {}, "receipt-refresh/6");
+    w.files.set(6, [{ filename: "six.txt", additions: 1, deletions: 0 }]);
+    const rules = {
+      ...freezing,
+      releaseTitle: "chore(release): version packages for ",
+      releaseFile: "packages/core/release.json",
+      refreshBranch: "receipt-refresh/",
+    };
+
+    w.clock = FREEZE_AT - 24 * 3_600_000 - 1000;
+    expect(kinds(w.step(rules).actions)).toEqual(["assemble 1,2,3,4,5,6"]);
+    for (const pr of w.pulls.filter((p) =>
+      p.head.ref.startsWith("merge-train/"),
+    ))
+      pr.state = "closed";
+
+    w.clock = FREEZE_AT - 3_600_000;
+    const held = w.step(rules);
+    expect(kinds(held.actions)).toEqual(["assemble 2,3,5"]);
+    expect(w.comments.map(([n]) => n)).toEqual([1, 4, 6]);
+    expect(w.comments[0]?.[1]).toContain(
+      "can board after 2026-12-22T12:00:00.000Z",
+    );
+    expect(w.comments[0]?.[1]).toContain("<!-- kibi-merge-train-hold freeze:");
+    for (const pr of w.pulls.filter((p) =>
+      p.head.ref.startsWith("merge-train/"),
+    ))
+      pr.state = "closed";
+
+    // The next run says nothing more to a pull request it already told.
+    w.step(rules);
+    expect(w.comments.map(([n]) => n)).toEqual([1, 4, 6]);
+
+    // The freeze ends and everything boards.
+    w.clock = UNTIL;
+    for (const pr of w.pulls.filter((p) =>
+      p.head.ref.startsWith("merge-train/"),
+    ))
+      pr.state = "closed";
+    expect(kinds(w.step(rules).actions)).toEqual(["assemble 1,2,3,4,5,6"]);
+  });
+
+  test("no freeze file, or a rule left unset, holds nothing; an unreadable file holds feature pull requests", () => {
+    const w = new World();
+    w.open(1, { "one.txt": "1\n" });
+    w.clock = FREEZE_AT;
+    expect(kinds(w.step(freezing).actions)).toEqual(["assemble 1"]);
+    for (const pr of w.pulls.filter((p) =>
+      p.head.ref.startsWith("merge-train/"),
+    ))
+      pr.state = "closed";
+    announce(w);
+    expect(kinds(w.step({}).actions)).toEqual(["assemble 1"]);
+    for (const pr of w.pulls.filter((p) =>
+      p.head.ref.startsWith("merge-train/"),
+    ))
+      pr.state = "closed";
+    announce(w, "{ not json");
+    w.open(
+      2,
+      { "two.txt": "2\n" },
+      { labels: [{ name: "train" }, { name: "release-fix" }] },
+    );
+    const bad = w.step(freezing);
+    expect(kinds(bad.actions)).toEqual(["assemble 2"]);
+    expect(w.comments[0]?.[1]).toContain("cannot be read (it is not JSON)");
+  });
+
+  test("a pull request in an open train leaves it when the freeze begins", () => {
+    const w = new World();
+    w.open(1, { "one.txt": "1\n" });
+    w.open(2, { "two.txt": "2\n" });
+    expect(kinds(w.step({}).actions)).toEqual(["assemble 1,2"]);
+    announce(w);
+    w.clock = FREEZE_AT;
+    expect(kinds(w.step(freezing).actions)).toEqual(["close"]);
+    expect(
+      w.comments.some(([, body]) =>
+        body.includes("#1 left the train: A release freeze runs from"),
+      ),
+    ).toBe(true);
+  });
+
+  const sha = (pr: FakePull) => pr.head.sha;
+  const review = (
+    w: World,
+    pr: FakePull,
+    verdict = "pass",
+    association = "OWNER",
+    at = sha(pr),
+  ) =>
+    w.say(
+      pr.number,
+      `Kibi review: ${verdict} ${at}\nChecked against the last release.`,
+      association,
+    );
+  const closeTrains = (w: World) => {
+    for (const pr of w.pulls.filter((p) =>
+      p.head.ref.startsWith("merge-train/"),
+    ))
+      pr.state = "closed";
+  };
+
+  test("a pull request boards only with a pass review of its head from a repository member", () => {
+    const w = new World();
+    const one = w.open(1, { "one.txt": "1\n" });
+    const rules = {
+      requireReview: true,
+      reviewBrief: "docs/reviewer-brief.md",
+    };
+
+    expect(w.step(rules).actions).toEqual([]);
+    expect(w.comments).toHaveLength(1);
+    expect(w.comments[0]?.[1]).toContain(`Kibi review: pass ${sha(one)}`);
+    expect(w.comments[0]?.[1]).toContain("docs/reviewer-brief.md");
+    w.step(rules);
+    expect(w.comments).toHaveLength(1);
+
+    // A stranger's comment, a review of another commit, and a comment that
+    // is not a review leave it held.
+    review(w, one, "pass", "NONE");
+    review(w, one, "pass", "CONTRIBUTOR");
+    w.say(1, "Kibi review: pass deadbeefdeadbeef", "OWNER");
+    w.say(1, "LGTM", "OWNER");
+    w.thread.get(1)?.push({
+      id: w.next++,
+      body: null as unknown as string,
+      author_association: "OWNER",
+    });
+    expect(w.step(rules).actions).toEqual([]);
+
+    review(w, one, "pass", "MEMBER", sha(one).slice(0, 12));
+    expect(kinds(w.step(rules).actions)).toEqual(["assemble 1"]);
+  });
+
+  test("the newest review of a current head decides: changes holds, and a later pass boards", () => {
+    const w = new World();
+    const one = w.open(1, { "one.txt": "1\n" });
+    const rules = { requireReview: true };
+    review(w, one, "pass");
+    review(w, one, "changes", "COLLABORATOR");
+    expect(w.step(rules).actions).toEqual([]);
+    expect(w.comments[0]?.[1]).toContain("asks for changes");
+    review(w, one, "pass");
+    expect(kinds(w.step(rules).actions)).toEqual(["assemble 1"]);
+  });
+
+  test("a review of an earlier head holds only through merges of the base and receipt refreshes", () => {
+    const w = new World();
+    const one = w.open(1, { "one.txt": "1\n" });
+    const rules = { requireReview: true };
+    const reviewed = sha(one);
+    review(w, one, "pass");
+
+    const push = (pr: FakePull, edit: () => void) => {
+      git(w.seed, "fetch", "-q", "origin");
+      git(w.seed, "checkout", "-q", "-B", pr.head.ref, `origin/${pr.head.ref}`);
+      edit();
+      git(w.seed, "push", "-q", "origin", `HEAD:refs/heads/${pr.head.ref}`);
+      pr.head.sha = git(w.seed, "rev-parse", "HEAD");
+      w.pass(pr.head.sha);
+    };
+    const attempt = () => {
+      const { actions } = w.step(rules);
+      closeTrains(w);
+      return kinds(actions);
+    };
+
+    // A merge of the base branch.
+    w.commit("develop", { "base.txt": "b\n" });
+    push(one, () =>
+      git(
+        w.seed,
+        "merge",
+        "-q",
+        "--no-ff",
+        "-m",
+        "Merge develop",
+        "origin/develop",
+      ),
+    );
+    expect(attempt()).toEqual(["assemble 1"]);
+
+    // A receipt refresh on top of it.
+    push(one, () => {
+      write(path.join(w.seed, ".kb", "tests", "TEST-a.md"), "receipt\n");
+      git(w.seed, "add", "-A");
+      git(w.seed, "commit", "-q", "-m", "receipts");
+    });
+    expect(attempt()).toEqual(["assemble 1"]);
+
+    // A change to code is not covered by the review.
+    push(one, () => {
+      write(path.join(w.seed, "one.txt"), "changed\n");
+      git(w.seed, "add", "-A");
+      git(w.seed, "commit", "-q", "-m", "more");
+    });
+    expect(attempt()).toEqual([]);
+
+    // Nor is a branch merged in that is not the base.
+    const other = w.open(2, { "other.txt": "o\n" });
+    review(w, other, "pass");
+    review(w, one, "pass");
+    expect(attempt()).toEqual(["assemble 1,2"]);
+    w.commit("feature/side", { "side.txt": "s\n" });
+    push(other, () =>
+      git(
+        w.seed,
+        "merge",
+        "-q",
+        "--no-ff",
+        "-m",
+        "Merge side",
+        "origin/feature/side",
+      ),
+    );
+    expect(attempt()).toEqual(["assemble 1"]);
+
+    // A review of a commit that is not in the head's history does not count.
+    const stray = w.commit("feature/stray", { "stray.txt": "s\n" });
+    review(w, other, "pass", "OWNER", stray);
+    push(other, () => {
+      write(path.join(w.seed, "other.txt"), "again\n");
+      git(w.seed, "add", "-A");
+      git(w.seed, "commit", "-q", "-m", "again");
+    });
+    review(w, other, "pass", "OWNER", reviewed);
+    expect(attempt()).toEqual(["assemble 1"]);
+  });
+
+  test("a receipt refresh needs no review, and finds its way past every rule", () => {
+    const w = new World();
+    w.open(1, { ".kb/tests/TEST-a.md": "r\n" }, {}, "receipt-refresh/1");
+    w.files.set(1, [
+      { filename: ".kb/tests/TEST-a.md", additions: 400, deletions: 400 },
+    ]);
+    announce(w);
+    w.clock = FREEZE_AT;
+    const rules = {
+      ...freezing,
+      requireReview: true,
+      maxLines: 10,
+      refreshBranch: "receipt-refresh/",
+    };
+    expect(kinds(w.step(rules).actions)).toEqual(["assemble 1"]);
+  });
+
+  test("a pull request over the size limit waits for a split or the override label", () => {
+    const w = new World();
+    const file = (filename: string, additions: number, deletions = 0) => ({
+      filename,
+      additions,
+      deletions,
+    });
+    w.open(1, { "one.txt": "1\n" });
+    w.files.set(1, [
+      file("src/a.ts", 80, 30),
+      file(".kb/x.md", 5000),
+      file("bun.lock", 900),
+    ]);
+    w.open(2, { "two.txt": "2\n" });
+    w.files.set(2, [file("src/b.ts", 70, 41)]);
+    w.open(3, { "three.txt": "3\n" });
+    w.files.set(3, [file("a", 1), file("b", 1), file("c", 1), file("d", 1)]);
+    w.open(
+      4,
+      { "four.txt": "4\n" },
+      { labels: [{ name: "train" }, { name: "size-override" }] },
+    );
+    w.files.set(4, [file("src/c.ts", 9000)]);
+    w.open(
+      5,
+      { "five.txt": "5\n" },
+      { title: "chore(release): version packages for 2026.12.3" },
+    );
+    w.files.set(5, [file("packages/core/release.json", 9000)]);
+    const rules = {
+      maxLines: 110,
+      maxFiles: 3,
+      sizeExclude: [".kb/**", "bun.lock"],
+      releaseTitle: "chore(release): version packages for ",
+      releaseFile: "packages/core/release.json",
+    };
+    expect(kinds(w.step(rules).actions)).toEqual(["assemble 1,4,5"]);
+    expect(w.comments.map(([n]) => n)).toEqual([2, 3]);
+    expect(w.comments[0]?.[1]).toContain(
+      "It changes 111 changed lines (the limit is 110)",
+    );
+    expect(w.comments[1]?.[1]).toContain(
+      "It changes 4 changed files (the limit is 3)",
+    );
+    expect(w.comments[1]?.[1]).toContain("`size-override` label");
+  });
+
+  test("a pull request's files and comments are read only when a rule needs them, and in pages", () => {
+    const w = new World();
+    w.open(1, { "one.txt": "1\n" });
+    const two = w.open(2, { "two.txt": "2\n" });
+    w.checks.set(two.head.sha, []);
+    expect(kinds(w.step({}).actions)).toEqual(["assemble 1"]);
+    expect(
+      w.calls.some(
+        (call) => /\/files$|\/comments$/.test(call) && call.startsWith("GET"),
+      ),
+    ).toBe(false);
+    closeTrains(w);
+
+    w.files.set(
+      1,
+      Array.from({ length: 101 }, (_, index) => ({
+        filename: `f${index}`,
+        additions: 1,
+        deletions: 0,
+      })),
+    );
+    w.step({ maxFiles: 1000 });
+    expect(
+      w.calls.filter((call) => call === "GET repos/o/r/pulls/1/files"),
+    ).toHaveLength(2);
+    // Only a pull request whose checks passed is looked at.
+    expect(w.calls).not.toContain("GET repos/o/r/pulls/2/files");
+
+    const long = new World();
+    const pr = long.open(1, { "one.txt": "1\n" });
+    review(long, pr);
+    for (let index = 0; index < 100; index += 1) long.say(1, `chat ${index}`);
+    expect(kinds(long.step({ requireReview: true }).actions)).toEqual([
+      "assemble 1",
+    ]);
+    expect(
+      long.calls.filter((call) => call === "GET repos/o/r/issues/1/comments"),
+    ).toHaveLength(2);
+  });
+
+  test("every held reason is said in one note, and a new reason is said again", () => {
+    const w = new World();
+    announce(w);
+    w.open(1, { "one.txt": "1\n" });
+    w.files.set(1, [{ filename: "a", additions: 20, deletions: 0 }]);
+    w.clock = FREEZE_AT;
+    const rules = { ...freezing, requireReview: true, maxLines: 10 };
+    w.step(rules);
+    expect(w.comments).toHaveLength(1);
+    const note = w.comments[0]?.[1] as string;
+    expect(note).toContain("release freeze");
+    expect(note).toContain("no review of its current head");
+    expect(note).toContain("It changes 20 changed lines");
+    w.step(rules);
+    expect(w.comments).toHaveLength(1);
+    w.files.set(1, [{ filename: "a", additions: 30, deletions: 0 }]);
+    w.step(rules);
+    expect(w.comments).toHaveLength(2);
+  });
+
+  test("the action's own source starts under Node's type stripping", () => {
+    const result = spawnSync(
+      "node",
+      [
+        "--experimental-strip-types",
+        "--no-warnings",
+        path.join(
+          import.meta.dir,
+          "..",
+          "..",
+          "actions",
+          "merge-train",
+          "merge-train.mts",
+        ),
+      ],
+      { encoding: "utf8", env: { PATH: process.env.PATH } },
+    );
+    expect(result.status).toBe(2);
+    expect(result.stdout).toContain("MERGE_TRAIN_BASE names the base branch");
+  });
+});
+
 describe("merge train workflow and action", () => {
   const root = path.join(import.meta.dir, "..", "..");
   const yaml = (...parts: string[]) =>
@@ -1397,7 +2171,9 @@ describe("merge train workflow and action", () => {
       const preflight = workflow.jobs.preflight;
       expect(preflight.needs).toBeUndefined();
       expect(preflight.if).toBe(
-        "${{ github.event_name != 'pull_request_target' || (github.event.action == 'labeled' && github.event.label.name == 'train') || (github.event.action == 'ready_for_review' && contains(github.event.pull_request.labels.*.name, 'train')) }}",
+        file.startsWith(".github")
+          ? "${{ (github.event_name != 'pull_request_target' && github.event_name != 'issue_comment') || (github.event_name == 'issue_comment' && github.event.issue.pull_request && startsWith(github.event.comment.body, 'Kibi review')) || (github.event.action == 'labeled' && contains(fromJSON('[\"train\",\"release-fix\",\"size-override\"]'), github.event.label.name)) || (github.event.action == 'ready_for_review' && contains(github.event.pull_request.labels.*.name, 'train')) }}"
+          : "${{ github.event_name != 'pull_request_target' || (github.event.action == 'labeled' && github.event.label.name == 'train') || (github.event.action == 'ready_for_review' && contains(github.event.pull_request.labels.*.name, 'train')) }}",
       );
       expect(preflight.outputs).toEqual({
         work: "${{ steps.scan.outputs.work }}",
@@ -1425,6 +2201,69 @@ describe("merge train workflow and action", () => {
         "${{ needs.preflight.outputs.work == 'true' }}",
       );
     }
+  });
+
+  test("Kibi's own train turns the freeze, review and size rules on, and the action leaves them off", () => {
+    const step = yaml(
+      ".github",
+      "workflows",
+      "merge-train.yml",
+    ).jobs.train.steps.find(
+      (s: { uses?: string }) => s.uses === "./actions/merge-train",
+    );
+    expect(step.with).toMatchObject({
+      "freeze-file": ".github/release-freeze.json",
+      "freeze-lead-hours": "24",
+      "freeze-label": "release-fix",
+      "release-title": "chore(release): version packages for",
+      "release-file": "packages/core/release.json",
+      "refresh-branch": "receipt-refresh/",
+      "require-review": "true",
+      "review-brief": "docs/reviewer-brief.md",
+      "max-lines": "2500",
+      "max-files": "100",
+      "size-label": "size-override",
+    });
+    const excluded = step.with["size-exclude"].trim().split("\n");
+    expect(excluded).toContain(".kb/**");
+    expect(excluded).toContain("bun.lock");
+    // The brief the notes point to exists, and the freeze file and the
+    // paths named are the ones the release flow touches.
+    expect(existsSync(path.join(root, step.with["review-brief"]))).toBe(true);
+    expect(existsSync(path.join(root, step.with["release-file"]))).toBe(true);
+    const action = yaml("actions", "merge-train", "action.yml");
+    const env = action.runs.steps[0].env as Record<string, string>;
+    for (const input of [
+      "freeze-file",
+      "freeze-lead-hours",
+      "freeze-label",
+      "release-title",
+      "release-file",
+      "refresh-branch",
+      "require-review",
+      "review-brief",
+      "max-lines",
+      "max-files",
+      "size-exclude",
+      "size-label",
+    ]) {
+      const name = `MERGE_TRAIN_${input.toUpperCase().replaceAll("-", "_")}`;
+      expect(env[name]).toBe(`\${{ inputs.${input} }}`);
+    }
+    for (const input of [
+      "freeze-file",
+      "release-title",
+      "release-file",
+      "refresh-branch",
+      "review-brief",
+      "max-lines",
+      "max-files",
+      "size-exclude",
+    ])
+      expect(action.inputs[input].default).toBe(
+        input.startsWith("max-") ? "0" : "",
+      );
+    expect(action.inputs["require-review"].default).toBe("false");
   });
 
   test("the action runs the TypeScript source on Node, and the example uses it", () => {

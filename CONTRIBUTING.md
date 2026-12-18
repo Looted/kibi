@@ -160,6 +160,8 @@ Use the following prefixes:
 - [ ] Documentation updated if needed
 - [ ] Tests added for new features
 - [ ] Commit messages follow conventions
+- [ ] Under 2,500 changed lines and 100 files (not counting `.kb/`, lockfiles, generated bundles and skill mirrors); split it otherwise
+- [ ] A reviewer with fresh context commented `Kibi review: pass <head sha>` (method in [docs/reviewer-brief.md](docs/reviewer-brief.md)); the merge train boards a pull request only with one
 
 ### KB Modeling Note
 

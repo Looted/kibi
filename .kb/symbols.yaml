@@ -59088,3 +59088,278 @@ symbols:
         target: TEST-kibi-read-back-typed-string-literal
       - type: implements
         target: REQ-kibi-read-back-typed-string-literal
+  - id: SYM-gates-parse-freeze
+    title: parseFreeze
+    sourceFile: actions/merge-train/gates.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:44:57.359Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-release-freeze
+  - id: SYM-gates-freeze-hold
+    title: freezeHold
+    sourceFile: actions/merge-train/gates.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:45:01.590Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-release-freeze
+  - id: SYM-merge-train-merge-train-hold-of
+    title: MergeTrain.holdOf
+    sourceFile: actions/merge-train/merge-train.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:45:05.359Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-release-freeze
+  - id: SYM-gates-parse-review
+    title: parseReview
+    sourceFile: actions/merge-train/gates.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:45:21.364Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-review
+  - id: SYM-gates-review-hold
+    title: reviewHold
+    sourceFile: actions/merge-train/gates.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:45:23.271Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-review
+  - id: SYM-merge-train-merge-train-review-of
+    title: MergeTrain.reviewOf
+    sourceFile: actions/merge-train/merge-train.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:45:25.227Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-review
+  - id: SYM-merge-train-merge-train-review-holds
+    title: MergeTrain.reviewHolds
+    sourceFile: actions/merge-train/merge-train.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:45:27.271Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-review
+  - id: SYM-gates-glob-to-reg-exp
+    title: globToRegExp
+    sourceFile: actions/merge-train/gates.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:45:42.194Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-size-limit
+  - id: SYM-gates-size-of
+    title: sizeOf
+    sourceFile: actions/merge-train/gates.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:45:44.122Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-size-limit
+  - id: SYM-gates-size-hold
+    title: sizeHold
+    sourceFile: actions/merge-train/gates.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:45:46.306Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-size-limit
+  - id: SYM-gates-hold-body
+    title: holdBody
+    sourceFile: actions/merge-train/gates.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:51:30.114Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-hold-note
+  - id: SYM-gates-is-hold-note
+    title: isHoldNote
+    sourceFile: actions/merge-train/gates.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:51:34.291Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-hold-note
+  - id: SYM-merge-train-merge-train-announce
+    title: MergeTrain.announce
+    sourceFile: actions/merge-train/merge-train.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:51:39.636Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-hold-note
+  - id: SYM-merge-train-merge-train-step
+    title: MergeTrain.step
+    sourceFile: actions/merge-train/merge-train.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:51:44.064Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-hold-note
+  - id: SYM-merge-train-merge-train-freeze-file
+    title: MergeTrain.freezeFile
+    sourceFile: actions/merge-train/merge-train.mts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:53:29.644Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-merge-train
+      - type: implements
+        target: REQ-ci-merge-train-release-freeze
+  - id: SYM-merge-train-gates-hold
+    title: Hold
+    status: active
+    sourceFile: actions/merge-train/gates.mts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:53:41.549Z
+  - id: SYM-merge-train-gates-hold-marker
+    title: HOLD_MARKER
+    status: active
+    sourceFile: actions/merge-train/gates.mts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:53:54.610Z
+  - id: SYM-merge-train-gates-freeze
+    title: Freeze
+    status: active
+    sourceFile: actions/merge-train/gates.mts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:54:07.082Z
+  - id: SYM-merge-train-gates-freeze-file
+    title: FreezeFile
+    status: active
+    sourceFile: actions/merge-train/gates.mts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:54:18.514Z
+  - id: SYM-merge-train-gates-review
+    title: Review
+    status: active
+    sourceFile: actions/merge-train/gates.mts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:54:29.174Z
+  - id: SYM-merge-train-gates-review-associations
+    title: REVIEW_ASSOCIATIONS
+    status: active
+    sourceFile: actions/merge-train/gates.mts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:54:40.181Z
+  - id: SYM-merge-train-gates-receipt-file
+    title: RECEIPT_FILE
+    status: active
+    sourceFile: actions/merge-train/gates.mts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:54:51.038Z
+  - id: SYM-merge-train-gates-changed-file
+    title: ChangedFile
+    status: active
+    sourceFile: actions/merge-train/gates.mts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:55:02.943Z
+  - id: SYM-merge-train-gates-size
+    title: Size
+    status: active
+    sourceFile: actions/merge-train/gates.mts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:55:13.227Z
+  - id: SYM-merge-train-merge-train-pull
+    title: Pull
+    status: active
+    sourceFile: actions/merge-train/merge-train.mts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:55:23.251Z

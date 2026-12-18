@@ -503,3 +503,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8070d7827825
+  - type: implements
+    from: SYM-merge-train-merge-train-review-of
+    to: REQ-ci-merge-train-review
+    created_at: 2026-12-18T14:45:26.403Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fcde9fa83ca9
+  - type: covered_by
+    from: SYM-merge-train-merge-train-review-of
+    to: TEST-ci-merge-train
+    created_at: 2026-12-18T14:45:26.421Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c3de8f128dd8
+  - type: constrains
+    from: REQ-ci-merge-train-size-limit
+    to: FACT-SUBJECT-kibi-ci-merge-train
+    created_at: 2026-12-18T14:45:41.893Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2c57333165ef
+  - type: requires_property
+    from: REQ-ci-merge-train-size-limit
+    to: FACT-ci-merge-train-size-limit
+    created_at: 2026-12-18T14:45:41.923Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d98af8cd41fd
+  - type: verified_by
+    from: REQ-ci-merge-train-size-limit
+    to: TEST-ci-merge-train
+    created_at: 2026-12-18T14:45:41.943Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-de9ef0ee0813
+  - type: specified_by
+    from: REQ-ci-merge-train-size-limit
+    to: SCEN-ci-merge-train-size-limit
+    created_at: 2026-12-18T14:46:38.036Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c7169207a0b9
+  - type: specified_by
+    from: REQ-ci-merge-train-size-limit
+    to: SCEN-NEG-ci-merge-train-size-limit-VIOLATED
+    created_at: 2026-12-18T14:46:38.102Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c3d61030ee2b
