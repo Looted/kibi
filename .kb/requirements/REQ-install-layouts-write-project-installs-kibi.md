@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-18T16:15:58.462Z'
+  ref: Maintainer decision, 2026-12-18, approving this statement as worded.
+  approved_by: maintainer
+  recorded_at: '2026-12-18T16:42:30.278Z'
 rationale: The install matrix and the release dry run need one description of how Kibi is installed under npm, pnpm, Yarn and Bun, at the root and in a workspace member, so both judge the same install.
 semantic_text: The install layouts must write a project that installs Kibi from the packed tarballs under npm, pnpm, Yarn and Bun, at the repository root and in a workspace member folder, and name the installed kibi binary.
 semantic_inventory_version: kibi.semantic-inventory.v1

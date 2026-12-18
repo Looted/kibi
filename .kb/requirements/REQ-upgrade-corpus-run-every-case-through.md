@@ -4,7 +4,9 @@ status: open
 firmness: default
 origin:
   kind: agent
-  recorded_at: '2026-12-18T16:03:09.636Z'
+  ref: Maintainer decision, 2026-12-18, approving this statement as worded.
+  approved_by: maintainer
+  recorded_at: '2026-12-18T16:42:26.650Z'
 rationale: Install-layout and package-manager defects escaped to a pre-release because the corpus ran without the real hook and doctor, with Kibi only at the repository root and under one package manager.
 semantic_text: The upgrade corpus must run its cases through the installed pre-commit hook and kibi doctor with Kibi installed from the packed tarballs under npm, pnpm, Yarn and Bun, at the repository root and in a workspace member folder.
 semantic_inventory_version: kibi.semantic-inventory.v1
