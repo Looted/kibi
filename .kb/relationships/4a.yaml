@@ -202,3 +202,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cc3361416ac9
+  - type: relates_to
+    from: REQ-kb-query-operation-refuse-input-cannot
+    to: REQ-kb-query-operation-keep-error-underneath
+    created_at: 2026-12-18T14:01:12.967Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2288f51cb050

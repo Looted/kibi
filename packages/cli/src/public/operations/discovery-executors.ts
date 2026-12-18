@@ -14,7 +14,12 @@ import {
   formatCardLine,
 } from "@getkibi/agent-core/retrieval";
 import { sessionBriefFor } from "@getkibi/agent-core/session-brief";
-import { BranchResolutionFailure, OperationError } from "../../cli-errors.js";
+import {
+  BranchResolutionFailure,
+  KbRejection,
+  OperationError,
+  codedErrorOf,
+} from "../../cli-errors.js";
 import {
   compilerFingerprintReason,
   sourceExtractionFailureReasons,
@@ -774,13 +779,45 @@ function isStatusPayload(value: unknown): value is StatusPayload {
   );
 }
 
+/**
+ * A kb_query input Kibi refuses. The message names the field to change, so
+ * the caller fixes the call instead of reading a failure of the tool.
+ */
+function queryRefusal(message: string): KbRejection {
+  return new KbRejection("VALIDATION_FAILED", message, [
+    { rule: "query_input_invalid" },
+  ]);
+}
+
+/** The largest page size or offset a query accepts. */
+const MAX_PAGE_VALUE = Number.MAX_SAFE_INTEGER;
+
+/**
+ * `limit` and `offset` are row counts: whole numbers from 0 to a bound the
+ * engine can page by. A fraction is cut to its whole part.
+ */
+function requirePage(limit: number, offset: number): void {
+  for (const [field, value] of [
+    ["limit", limit],
+    ["offset", offset],
+  ] as const) {
+    if (!(value >= 0 && value <= MAX_PAGE_VALUE)) {
+      throw queryRefusal(
+        `limit and offset must be non-negative numbers. Got ${field} ${value}: pass a whole number from 0 to ${MAX_PAGE_VALUE}, or leave it out for the default (limit 100, offset 0).`,
+      );
+    }
+  }
+}
+
 function hasTypedFactFilters(input: QueryInput): boolean {
   return TYPED_FACT_FILTERS.some((key) => input[key] !== undefined);
 }
 
 function requireAtomString(value: unknown, field: string): string {
   if (typeof value !== "string" || value.trim() === "") {
-    throw new Error(`${field} must be a non-empty string.`);
+    throw queryRefusal(
+      `${field} must be a non-empty string. Pass a value, or leave the field out.`,
+    );
   }
   return value.trim();
 }
@@ -791,7 +828,7 @@ function requireEnum<T extends string>(
   allowed: readonly T[],
 ): T {
   if (!allowed.includes(value as T)) {
-    throw new Error(`${field} must be one of: ${allowed.join(", ")}.`);
+    throw queryRefusal(`${field} must be one of: ${allowed.join(", ")}.`);
   }
   return value as T;
 }
@@ -803,7 +840,7 @@ function requireEnum<T extends string>(
  */
 function predicateArgSpec(input: QueryInput): string {
   if (input.where !== undefined && input.args !== undefined) {
-    throw new Error(
+    throw queryRefusal(
       "Use either where (named arguments) or args (positional), not both.",
     );
   }
@@ -813,7 +850,7 @@ function predicateArgSpec(input: QueryInput): string {
       typeof input.where !== "object" ||
       Array.isArray(input.where)
     ) {
-      throw new Error("where must be an object of argument name to value.");
+      throw queryRefusal("where must be an object of argument name to value.");
     }
     const pairs = Object.entries(input.where).map(([key, value]) => {
       const name = requireAtomString(key, "where argument name");
@@ -824,7 +861,7 @@ function predicateArgSpec(input: QueryInput): string {
   }
   if (input.args !== undefined) {
     if (!Array.isArray(input.args)) {
-      throw new Error("args must be an array of constants (null = any).");
+      throw queryRefusal("args must be an array of constants (null = any).");
     }
     const entries = input.args.map((value, index) =>
       value === null || value === "*"
@@ -1047,26 +1084,19 @@ async function executeFactQuery(
   offset: number,
 ): Promise<OperationResult<QueryPayload>> {
   if (input.type !== undefined && input.type !== "fact") {
-    throw new Error(
+    throw queryRefusal(
       "Typed fact filters (factKind, predicate, subjectKey, ...) apply to type 'fact' only.",
     );
   }
   for (const key of ["id", "tags", "sourceFile"] as const) {
     if (input[key] !== undefined) {
-      throw new Error(
+      throw queryRefusal(
         `${key} cannot be combined with typed fact filters; run a separate kb_query.`,
       );
     }
   }
   const prolog = requireProlog(context);
-  if (
-    !Number.isFinite(limit) ||
-    !Number.isFinite(offset) ||
-    limit < 0 ||
-    offset < 0
-  ) {
-    throw new Error("limit and offset must be non-negative numbers.");
-  }
+  requirePage(limit, offset);
   if (input.factKind === "subject" && input.subjectKey !== undefined) {
     return executeSubjectDomainQuery(input, context, prolog);
   }
@@ -1086,7 +1116,7 @@ async function executeFactQuery(
             ? "fact_kind"
             : undefined;
   if (mode === undefined) {
-    throw new Error(
+    throw queryRefusal(
       "Typed fact filters need a predicate, a subjectKey or a factKind; where/args/polarity/distinct/propertyKey refine one of those.",
     );
   }
@@ -1094,7 +1124,7 @@ async function executeFactQuery(
     (key) => input[key] !== undefined && !MODE_FILTERS[mode].has(key),
   );
   if (unused.length > 0) {
-    throw new Error(
+    throw queryRefusal(
       `${unused.join(", ")} do${unused.length === 1 ? "es" : ""} not apply to a ${mode} question; allowed with it: ${[...MODE_FILTERS[mode]].join(", ")}.`,
     );
   }
@@ -1220,7 +1250,7 @@ async function executeSubjectDomainQuery(
     (key) => input[key] !== undefined && !MODE_FILTERS.subject.has(key),
   );
   if (unused.length > 0) {
-    throw new Error(
+    throw queryRefusal(
       `${unused.join(", ")} do${unused.length === 1 ? "es" : ""} not apply to a subject question; allowed with it: factKind, subjectKey.`,
     );
   }
@@ -1325,7 +1355,7 @@ export async function executeQuery(
   try {
     validateEntityType(type);
     if (input.includeBody === true && (id === undefined || id === "")) {
-      throw new Error(
+      throw queryRefusal(
         "includeBody needs id: it returns the authored body of one entity. Pass the entity's id.",
       );
     }
@@ -1333,14 +1363,15 @@ export async function executeQuery(
       return await executeFactQuery(input, context, limit, offset);
     }
     const prolog = requireProlog(context);
+    requirePage(limit, offset);
     const signal = context.signal;
     const pageInput = {
       ...(type !== undefined ? { type } : {}),
       ...(id !== undefined ? { id } : {}),
       ...(tags !== undefined ? { tags } : {}),
       ...(sourceFile !== undefined ? { sourceFile } : {}),
-      limit,
-      offset,
+      limit: Math.trunc(limit),
+      offset: Math.trunc(offset),
     };
     // Both paths return one bounded page plus the total count. Ports without
     // the engine method page kb_query_entities through `query` instead of
@@ -1491,8 +1522,12 @@ export async function executeQuery(
       },
     };
   } catch (error) {
+    // A refusal or another coded error keeps its code; any other failure
+    // keeps the error underneath as its cause.
+    if (error instanceof KbRejection || codedErrorOf(error) !== null)
+      throw error;
     const message = error instanceof Error ? error.message : String(error);
-    throw new Error(`Query execution failed: ${message}`);
+    throw new Error(`Query execution failed: ${message}`, { cause: error });
   }
 }
 

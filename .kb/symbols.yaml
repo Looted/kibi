@@ -3480,11 +3480,17 @@ symbols:
     granularity_reason: legacy-link
     relationships:
       - type: covered_by
+        target: TEST-kb-query-input-refusal
+      - type: covered_by
         target: TEST-kibi-change-to-proof-plan-compiler
       - type: covered_by
         target: TEST-kibi-operation-interface-parity
       - type: covered_by
         target: TEST-kibi-query-fact-filters
+      - type: implements
+        target: REQ-kb-query-operation-keep-error-underneath
+      - type: implements
+        target: REQ-kb-query-operation-refuse-input-cannot
       - type: implements
         target: REQ-kibi-operation-interface-parity
       - type: implements
@@ -59066,3 +59072,16 @@ symbols:
         target: TEST-kibi-git-required
       - type: implements
         target: REQ-kibi-git-required-refusal
+  - id: SYM-discovery-entities-validate-entity-type
+    title: validateEntityType
+    sourceFile: packages/cli/src/public/operations/discovery-entities.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T13:59:23.174Z
+    relationships:
+      - type: covered_by
+        target: TEST-kb-query-input-refusal
+      - type: implements
+        target: REQ-kb-query-operation-refuse-input-cannot
