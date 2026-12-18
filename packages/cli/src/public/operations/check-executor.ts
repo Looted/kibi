@@ -112,6 +112,11 @@ export type CheckInput = {
    * and .kb are added to the index it judges.
    */
   readonly changed?: boolean;
+  /**
+   * With `changed`: judge the commit range merge-base(base, HEAD)..HEAD as
+   * one commit onto the merge-base, instead of the working tree.
+   */
+  readonly base?: string;
   readonly includeWorkingTreeDiff?: boolean;
   readonly includeImpactDiagnostics?: boolean;
   readonly maxDiagnostics?: number;
@@ -344,12 +349,18 @@ export async function executeCheck(
   const context = withCallScopedSnapshot(hostContext);
   try {
     const workspaceRoot = args.workspaceRoot ?? context.workspaceRoot;
+    if (args.base !== undefined && args.changed !== true)
+      throw new InputError(
+        "VALIDATION_FAILED",
+        "base names the commit range the changed check judges; send it with changed:true.",
+      );
     if (args.changed === true)
       return (await executeChangedCheck(
         workspaceRoot,
         args.sourceFiles,
         options.changedGateRunner,
         args.offset,
+        args.base,
       )) as unknown as OperationResult<CheckPayload>;
     const prolog = requireProlog(context);
     const snapshotEvidence = await readWorkspaceSnapshot(context);
@@ -768,7 +779,7 @@ export async function executeCheck(
     // judged) keep their code and are not retryable: they are not a failed
     // run of the check, so an agent must not run it again as it is.
     if (
-      args.changed === true &&
+      (args.changed === true || args.base !== undefined) &&
       (error instanceof InputError || error instanceof OperationError)
     )
       throw error;
