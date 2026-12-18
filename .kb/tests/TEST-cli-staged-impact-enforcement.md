@@ -17,15 +17,15 @@ proof_contract:
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-66a72dd14534ad2d5b76941a
+    receipt_id: PR-d4792e6a1638164d26fc4ea8
     test_id: TEST-cli-staged-impact-enforcement
     scope: end_to_end
     outcome: passed
-    code_snapshot: b48bf950e0a7078f9acb24d934b8d93c4707f7074e66112be195c3bef8932ad7
+    code_snapshot: 4aff101470bae03025bd21c9c303a2fd7b5bba2d3dcee7502f11934b7398afaa
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-18T18:55:11.898Z'
-    finished_at: '2026-12-18T19:02:22.543Z'
-    artifact_digest: 31b5299222d8224540c6072151a3e08c961eb6c6f2f742ac0c18c66d0a67f138
+    started_at: '2026-12-18T18:27:37.164Z'
+    finished_at: '2026-12-18T18:29:47.398Z'
+    artifact_digest: b72830abbbcec00ffacd009673585457b5ead72fa83b1ef899de6d67c5d08726
     contract_hash: 6907ef1dd1aafd78b6175964c54f50e6a3e16c4660bbf6b8ecf05d3c6f654bb4
     binding_hash: 21a7a18f9751f67d77cf1e5a8e8a69faaaa66dd10f4864d5d08c0dcfa0d3da35
     fingerprint: 5802a43cc4640a02573b20e676f828c1d5e5aff77b3354c3d78855fbba53e8ae

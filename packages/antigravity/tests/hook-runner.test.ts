@@ -86,6 +86,7 @@ describe("kibi-antigravity kb-tools helpers", () => {
       operation: "kb_check",
       paths: ["src/checkout.ts"],
       ids: [],
+      effect: "read",
       check: true,
       checkAll: false,
     });

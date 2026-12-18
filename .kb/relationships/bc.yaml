@@ -468,3 +468,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f010e8467ade
+  - type: implements
+    from: SYM-temp-kb-project-base
+    to: REQ-staged-gate-project-non-symbol-knowledge
+    created_at: 2026-12-18T16:32:33.628Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c3fadc7f33b9
+  - type: covered_by
+    from: SYM-temp-kb-project-base
+    to: TEST-staged-projection-cache
+    created_at: 2026-12-18T16:32:33.640Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-64c20ca1d2c1
+  - type: covered_by
+    from: SYM-staged-mutation-staged-mutation
+    to: TEST-ci-staged-mutation
+    created_at: 2026-12-18T15:37:58.726Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3084ad1135a0
+  - type: implements
+    from: SYM-staged-mutation-staged-mutation
+    to: REQ-staged-mutation-blocks
+    created_at: 2026-12-18T16:03:40.157Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bc91b6c8225f
+  - type: covered_by
+    from: SYM-staged-mutation-staged-mutation
+    to: TEST-e2e-staged-mutation
+    created_at: 2026-12-18T16:03:40.197Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-88078e2578b3

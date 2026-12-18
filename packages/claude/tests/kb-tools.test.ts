@@ -54,6 +54,7 @@ describe("Kibi MCP usage", () => {
       operation: "kb_review_firm_edit",
       paths: ["src/a.ts"],
       ids: [],
+      effect: "writes-kb",
       check: true,
       checkAll: false,
     });
@@ -87,6 +88,7 @@ describe("Kibi MCP usage", () => {
       operation: "kb_query",
       paths: ["a.ts", "b.ts", "c.ts", "d.ts", "e.ts"],
       ids: ["REQ-1", "REQ-2"],
+      effect: "read",
       check: false,
       checkAll: false,
     });
@@ -109,13 +111,13 @@ describe("Kibi MCP usage", () => {
     );
   });
 
-  test("kb_record is reported as the kb_upsert it runs, its dry run as validation", () => {
-    expect(
-      extractMcpKbUsage("mcp__plugin_kibi-claude_kibi__kb_record", {
-        statement: "Totals stay positive.",
-        saidBy: "user",
-      })?.operation,
-    ).toBe("kb_upsert");
+  test("kb_record is reported as the requirement write it is, its dry run as validation", () => {
+    const recorded = extractMcpKbUsage(
+      "mcp__plugin_kibi-claude_kibi__kb_record",
+      { statement: "Totals stay positive.", saidBy: "user" },
+    );
+    expect(recorded?.operation).toBe("kb_record");
+    expect(recorded?.effect).toBe("writes-requirement");
     expect(
       extractMcpKbUsage("kb_record", { arguments: { dryRun: true } })
         ?.operation,
@@ -135,6 +137,7 @@ describe("Kibi MCP usage", () => {
       operation: "kb_query",
       paths: [],
       ids: [],
+      effect: "read",
       check: false,
       checkAll: false,
     });
@@ -160,6 +163,7 @@ describe("Kibi MCP usage", () => {
         operation: "kb_status",
         paths: [],
         ids: [],
+        effect: "read",
         check: false,
         checkAll: false,
       });
@@ -189,6 +193,7 @@ describe("Kibi MCP usage", () => {
       operation: "kb_check",
       paths: [],
       ids: [],
+      effect: "read",
       check: true,
       checkAll: true,
     });
@@ -219,6 +224,7 @@ describe("Kibi CLI usage", () => {
       operation: "kb_check",
       paths: [],
       ids: [],
+      effect: "read",
       check: true,
       checkAll: true,
     });
@@ -233,6 +239,7 @@ describe("Kibi CLI usage", () => {
       operation: "kb_check",
       paths: ["a.ts"],
       ids: [],
+      effect: "read",
       check: true,
       checkAll: false,
     });
@@ -242,6 +249,7 @@ describe("Kibi CLI usage", () => {
       operation: "kb_query",
       paths: [],
       ids: ["REQ-1"],
+      effect: "read",
       check: false,
       checkAll: false,
     });
@@ -252,6 +260,7 @@ describe("Kibi CLI usage", () => {
       operation: "kb_query",
       paths: [],
       ids: [],
+      effect: "read" as const,
       check: false,
       checkAll: false,
     };

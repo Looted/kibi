@@ -433,3 +433,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0fd47589f83d
+  - type: implements
+    from: SYM-merge-train-merge-train-freeze-file
+    to: REQ-ci-merge-train-release-freeze
+    created_at: 2026-12-18T14:53:33.832Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b2e0e83be8fb
+  - type: covered_by
+    from: SYM-merge-train-merge-train-freeze-file
+    to: TEST-ci-merge-train
+    created_at: 2026-12-18T14:53:33.905Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f72eb5eab05e

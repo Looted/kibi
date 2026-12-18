@@ -7,13 +7,44 @@ import {
 } from "../kibi-release.js";
 
 /**
- * Host plugins that OpenCode installs for itself (from its `plugin` array
- * into its own cache, never from the project's `node_modules`), so the
- * release check that resolves packages from this CLI's install graph cannot
- * see them. Found from OpenCode's own config files and cache directories.
+ * Host plugins that a host installs for itself (OpenCode from its `plugin`
+ * array into its own cache, Codex and Cursor from their plugin marketplaces
+ * into their own plugin directories, never from the project's
+ * `node_modules`), so the release check that resolves packages from this
+ * CLI's install graph cannot see them. Found from each host's own config
+ * files and plugin directories.
+ *
+ * Only the hosts whose plugin the release manifest lists have a version to
+ * compare; the other hosts' plugins ship with the repository's marketplace
+ * and are named as not checked, never counted as a match.
  */
 
-const OPENCODE_PACKAGES = ["@getkibi/opencode", "kibi-opencode"] as const;
+/** The host plugins the release manifest lists a version for. */
+export const CHECKED_PLUGIN_HOSTS = ["opencode", "codex", "cursor"] as const;
+export type CheckedPluginHost = (typeof CHECKED_PLUGIN_HOSTS)[number];
+
+/** The agent hosts whose plugin the release manifest lists no version of. */
+export const UNCHECKED_PLUGIN_HOSTS = [
+  "claude",
+  "zcode",
+  "antigravity",
+  "vibe",
+] as const;
+
+/** The release-manifest packages of each checked host's plugin, first listed wins. */
+const HOST_PACKAGES: Readonly<Record<CheckedPluginHost, readonly string[]>> = {
+  opencode: ["@getkibi/opencode", "kibi-opencode"],
+  codex: ["@getkibi/codex"],
+  cursor: ["@getkibi/cursor"],
+};
+
+/** The plugin id each marketplace host installs the package under. */
+const MARKETPLACE_PLUGIN_IDS = {
+  codex: { id: "kibi-codex", manifest: ".codex-plugin" },
+  cursor: { id: "kibi-cursor", manifest: ".cursor-plugin" },
+} as const;
+
+const OPENCODE_PACKAGES = HOST_PACKAGES.opencode;
 const EXACT_VERSION =
   /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 
@@ -22,10 +53,12 @@ export type HostPluginSource =
   /** An exact version in the plugin array of an OpenCode config file. */
   | "pinned_entry"
   /** A package OpenCode installed into its config or cache directory. */
-  | "installed_package";
+  | "installed_package"
+  /** A plugin a host's marketplace installed into the host's plugin directory. */
+  | "marketplace_plugin";
 
 export type HostPluginInstall = Readonly<{
-  host: "opencode";
+  host: CheckedPluginHost;
   packageName: string;
   version: string;
   source: HostPluginSource;
@@ -190,7 +223,56 @@ function installedPackages(
   return found;
 }
 
-/** The OpenCode plugin versions this machine and workspace would load. */
+function codexHome(environment: Required<HostPluginEnvironment>): string {
+  return environment.env.CODEX_HOME ?? path.join(environment.home, ".codex");
+}
+
+function listDirectory(directory: string): string[] {
+  try {
+    return readdirSync(directory);
+  } catch {
+    // A missing or unreadable plugin directory lists no installs.
+    return [];
+  }
+}
+
+/**
+ * Plugins a host's marketplace installed: a plugin directory per version
+ * (`<plugins>/cache/<marketplace>/<id>/<version>`), or one local copy
+ * (`<plugins>/local/<id>`), each with the host's plugin manifest.
+ */
+function marketplaceInstalls(
+  host: "codex" | "cursor",
+  pluginsDirectory: string,
+): HostPluginInstall[] {
+  const { id, manifest } = MARKETPLACE_PLUGIN_IDS[host];
+  const packageName = HOST_PACKAGES[host][0] as string;
+  const directories = [path.join(pluginsDirectory, "local", id)];
+  const cache = path.join(pluginsDirectory, "cache");
+  for (const marketplace of listDirectory(cache)) {
+    for (const version of listDirectory(path.join(cache, marketplace, id)))
+      directories.push(path.join(cache, marketplace, id, version));
+  }
+  const found: HostPluginInstall[] = [];
+  for (const directory of directories) {
+    const parsed = readJson(
+      path.join(directory, manifest, "plugin.json"),
+      false,
+    ) as { name?: unknown; version?: unknown } | null;
+    if (parsed?.name === id && typeof parsed.version === "string")
+      found.push({
+        host,
+        packageName,
+        version: parsed.version,
+        source: "marketplace_plugin",
+        location: directory,
+      });
+  }
+  return found;
+}
+
+/** The plugin versions of every checked host this machine and workspace would load. */
+
 export function findHostPluginInstalls(
   workspaceRoot: string,
   environment: HostPluginEnvironment = {},
@@ -203,6 +285,11 @@ export function findHostPluginInstalls(
   return [
     ...pinnedEntries(workspaceRoot, resolved),
     ...installedPackages(resolved),
+    ...marketplaceInstalls("codex", path.join(codexHome(resolved), "plugins")),
+    ...marketplaceInstalls(
+      "cursor",
+      path.join(resolved.home, ".cursor", "plugins"),
+    ),
   ];
 }
 
@@ -230,6 +317,18 @@ export type HostPluginSkew = Readonly<{
   direction: "older" | "newer";
 }>;
 
+/** The version the release lists for a host's plugin, or undefined. */
+export function listedPluginVersion(
+  release: KibiReleaseManifest,
+  host: CheckedPluginHost,
+): string | undefined {
+  for (const packageName of HOST_PACKAGES[host]) {
+    const listed = release.packages[packageName];
+    if (listed !== undefined) return listed;
+  }
+  return undefined;
+}
+
 /** Installed host plugins whose version is not the one the release lists. */
 export function hostPluginSkew(
   release: KibiReleaseManifest,
@@ -237,9 +336,7 @@ export function hostPluginSkew(
 ): HostPluginSkew[] {
   const skews: HostPluginSkew[] = [];
   for (const install of installs) {
-    const listed =
-      release.packages["@getkibi/opencode"] ??
-      release.packages["kibi-opencode"];
+    const listed = listedPluginVersion(release, install.host);
     if (listed === undefined || matchesListedVersion(install.version, listed))
       continue;
     skews.push({
@@ -254,9 +351,14 @@ export function hostPluginSkew(
 /** The step that brings one skewed plugin install to the release. */
 export function hostPluginUpgrade(skew: HostPluginSkew): string {
   const { install, listed } = skew;
+  const name = install.packageName;
   if (skew.direction === "newer")
-    return `Update the Kibi packages beside it: npm install --save-dev @getkibi/cli@latest @getkibi/mcp@latest @getkibi/core@latest (Kibi lists @getkibi/opencode ${listed}).`;
+    return `Update the Kibi packages beside it: npm install --save-dev @getkibi/cli@latest @getkibi/mcp@latest @getkibi/core@latest (Kibi lists ${name} ${listed}).`;
+  if (install.host === "codex")
+    return `Update the kibi-codex plugin in ${install.location} from Codex's /plugins (or run: codex plugin marketplace add Looted/kibi), then restart Codex (Kibi lists ${name} ${listed}).`;
+  if (install.host === "cursor")
+    return `Update the kibi-cursor plugin in ${install.location} (reinstall it from the Kibi marketplace, or copy the installed ${name} ${listed} over it), then reload Cursor.`;
   if (install.source === "pinned_entry")
-    return `Change "${install.packageName}@${install.version}" in ${install.location} to "@getkibi/opencode" (it then updates itself) or to "@getkibi/opencode@${listed}", then restart OpenCode.`;
+    return `Change "${name}@${install.version}" in ${install.location} to "@getkibi/opencode" (it then updates itself) or to "@getkibi/opencode@${listed}", then restart OpenCode.`;
   return `Restart OpenCode so its updater refreshes the plugin, or run: cd ${install.location} && bun add @getkibi/opencode@${listed}`;
 }

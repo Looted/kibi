@@ -556,3 +556,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7ca1dab3c0a9
+  - type: validates
+    from: TEST-staged-projection-cache
+    to: SCEN-staged-gate-project-non-symbol-knowledge
+    created_at: 2026-12-18T16:59:16.152Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8005a2753497
+  - type: validates
+    from: TEST-staged-projection-cache
+    to: SCEN-NEG-staged-gate-project-non-symbol-knowledge-INVALID
+    created_at: 2026-12-18T16:59:16.181Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-987859ca9ec9
+  - type: validates
+    from: TEST-staged-projection-cache
+    to: SCEN-staged-gate-projection-cache-validity
+    created_at: 2026-12-18T16:59:28.436Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-57e75e4cf0b1
+  - type: validates
+    from: TEST-staged-projection-cache
+    to: SCEN-NEG-staged-gate-projection-cache-validity-INVALID
+    created_at: 2026-12-18T16:59:28.469Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a7bb1e7e848a
