@@ -542,3 +542,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5507e01b98ea
+  - type: assumes
+    from: SCEN-kibi-signoff-level-approval-status
+    to: FACT-decision-approval-decision-without-status
+    created_at: 2026-12-18T20:42:05.260Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9e954b75e9f5
+  - type: verified_by
+    from: SCEN-kibi-signoff-level-approval-status
+    to: TEST-kibi-signoff-level
+    created_at: 2026-12-18T20:42:05.292Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8949d1a8f99e

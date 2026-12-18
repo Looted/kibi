@@ -2,7 +2,7 @@
 title: The signoff view lists a guarded change without saying whether it is approved
 status: active
 fact_kind: property_value
-subject_key: kibi.decision_approval
+subject_key: kibi.signoff_views.decisions
 property_key: guarded_changes_listed_without_approval_status
 operator: eq
 value_type: int

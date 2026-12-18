@@ -364,3 +364,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c1bd258215fd
+  - type: verified_by
+    from: SCEN-NEG-decision-approval-decision-without-status
+    to: TEST-kibi-signoff-level
+    created_at: 2026-12-18T20:42:09.838Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5c1a47c5b50b

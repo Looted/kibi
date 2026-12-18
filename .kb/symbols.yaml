@@ -59158,7 +59158,7 @@ symbols:
       - type: covered_by
         target: TEST-decision-approval-commit-gate
       - type: implements
-        target: REQ-decision-approval-commit-gate
+        target: REQ-decision-approval-record
   - id: SYM-decision-approvals-serialize-decision-approval
     title: serializeDecisionApproval
     sourceFile: packages/cli/src/signoff/decision-approvals.ts
@@ -59171,7 +59171,7 @@ symbols:
       - type: covered_by
         target: TEST-decision-approval-commit-gate
       - type: implements
-        target: REQ-decision-approval-commit-gate
+        target: REQ-decision-approval-record
   - id: SYM-decision-approvals-parse-decision-approval
     title: parseDecisionApproval
     sourceFile: packages/cli/src/signoff/decision-approvals.ts
@@ -59184,7 +59184,7 @@ symbols:
       - type: covered_by
         target: TEST-decision-approval-commit-gate
       - type: implements
-        target: REQ-decision-approval-commit-gate
+        target: REQ-decision-approval-record
   - id: SYM-decision-approvals-read-workspace-approvals
     title: readWorkspaceApprovals
     sourceFile: packages/cli/src/signoff/decision-approvals.ts
@@ -59196,8 +59196,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-decision-approval-commit-gate
+      - type: covered_by
+        target: TEST-kibi-signoff-level
       - type: implements
-        target: REQ-decision-approval-commit-gate
+        target: REQ-kibi-signoff-level
   - id: SYM-decision-approvals-read-approvals
     title: readApprovals
     sourceFile: packages/cli/src/signoff/decision-approvals.ts
@@ -59236,7 +59238,7 @@ symbols:
       - type: covered_by
         target: TEST-decision-approval-commit-gate
       - type: implements
-        target: REQ-decision-approval-commit-gate
+        target: REQ-decision-approval-record
   - id: SYM-decision-approvals-parse-decision-approvals-input
     title: parseDecisionApprovalsInput
     sourceFile: packages/cli/src/signoff/decision-approvals.ts
@@ -59249,7 +59251,7 @@ symbols:
       - type: covered_by
         target: TEST-decision-approval-commit-gate
       - type: implements
-        target: REQ-decision-approval-commit-gate
+        target: REQ-decision-approval-record
   - id: SYM-decision-approvals-write-decision-approvals
     title: writeDecisionApprovals
     sourceFile: packages/cli/src/signoff/decision-approvals.ts
@@ -59262,7 +59264,7 @@ symbols:
       - type: covered_by
         target: TEST-decision-approval-commit-gate
       - type: implements
-        target: REQ-decision-approval-commit-gate
+        target: REQ-decision-approval-record
   - id: SYM-decision-gate-create-decision-gate-diagnostics
     title: createDecisionGateDiagnostics
     sourceFile: packages/cli/src/public/impact/decision-gate.ts
@@ -59314,7 +59316,7 @@ symbols:
       - type: covered_by
         target: TEST-decision-approval-commit-gate
       - type: implements
-        target: REQ-decision-approval-commit-gate
+        target: REQ-decision-approval-record
   - id: SYM-model-decision-status
     title: decisionStatus
     sourceFile: packages/cli/src/signoff/model.ts
@@ -59326,8 +59328,10 @@ symbols:
     relationships:
       - type: covered_by
         target: TEST-decision-approval-commit-gate
+      - type: covered_by
+        target: TEST-kibi-signoff-level
       - type: implements
-        target: REQ-decision-approval-commit-gate
+        target: REQ-kibi-signoff-level
   - id: SYM-kb-paths-is-decision-approval-path
     title: isDecisionApprovalPath
     sourceFile: packages/cli/src/utils/kb-paths.ts
@@ -59340,7 +59344,7 @@ symbols:
       - type: covered_by
         target: TEST-decision-approval-commit-gate
       - type: implements
-        target: REQ-decision-approval-commit-gate
+        target: REQ-decision-approval-record
   - id: SYM-signoff-signoff-options
     title: SignoffOptions
     status: active

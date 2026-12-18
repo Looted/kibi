@@ -2,14 +2,14 @@
 title: Every listed guarded change says whether it is approved
 status: active
 fact_kind: property_value
-subject_key: kibi.decision_approval
+subject_key: kibi.signoff_views.decisions
 property_key: guarded_changes_listed_without_approval_status
 operator: eq
 value_type: int
 value_int: 0
-claim_key: CLAIM-F54725BA42A609D6
-claim_text: The signoff view (kibi signoff) must list each such change as approved or as waiting for the person's answer
-text_ref: REQ-decision-approval-commit-gate
+claim_key: CLAIM-A0FAFC1044EA1C7A
+claim_text: Signoff must show each such decision as approved, with who approved it and in what words, or as waiting for the person's answer
+text_ref: REQ-kibi-signoff-level
 tags:
   - levels
   - signoff

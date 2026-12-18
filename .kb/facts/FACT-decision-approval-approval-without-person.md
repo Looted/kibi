@@ -7,9 +7,9 @@ property_key: approvals_recorded_without_person_name_or_words
 operator: eq
 value_type: int
 value_int: 0
-claim_key: CLAIM-1B38A6FBFB3C6D59
-claim_text: The approval route (kibi signoff --approve) must refuse an approval that has no person's name or no words
-text_ref: REQ-decision-approval-commit-gate
+claim_key: CLAIM-0E2C48A1EFADB86D
+claim_text: The approval route (kibi signoff --approve) must record an approval as a file under .kb/decision-approvals/ and must refuse an approval that has no person's name or no words
+text_ref: REQ-decision-approval-record
 tags:
   - levels
   - signoff
