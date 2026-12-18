@@ -15,18 +15,27 @@ import {
   OperationError,
 } from "../../../src/cli-errors.js";
 import * as manifestModule from "../../../src/extractors/manifest.js";
+import * as assumptions from "../../../src/operations/mutation/assumptions.js";
+import * as closingWords from "../../../src/operations/mutation/closing-words.js";
 import * as contextWarning from "../../../src/operations/mutation/context-warning.js";
 import * as contradictions from "../../../src/operations/mutation/contradictions.js";
+import * as deleteModule from "../../../src/operations/mutation/delete.js";
 import * as inventoryWarning from "../../../src/operations/mutation/inventory-commit-warning.js";
 import * as journalModule from "../../../src/operations/mutation/plan-apply-journal.js";
+import * as quantityModule from "../../../src/operations/mutation/quantity-warnings.js";
+import * as reasonNote from "../../../src/operations/mutation/reason-note.js";
+import { reasonFieldsMisplacedRefusal } from "../../../src/operations/mutation/reason-placement.js";
 import { MutationRollbackFailureError } from "../../../src/operations/mutation/saga.js";
+import * as siblingModule from "../../../src/operations/mutation/sibling-requirements.js";
 import * as sourceAuthoring from "../../../src/operations/mutation/source-authoring.js";
+import * as supersedeReason from "../../../src/operations/mutation/supersede-reason.js";
 import * as compilerLock from "../../../src/operations/mutation/symbol-compiler-lock.js";
 import * as symbolRefresh from "../../../src/operations/mutation/symbol-refresh.js";
 import * as upsertModule from "../../../src/operations/mutation/upsert.js";
 import {
   assertRelationshipShardContained,
   executeUpsert,
+  refusedDryRun,
 } from "../../../src/operations/mutation/upsert.js";
 import * as validateModule from "../../../src/operations/mutation/validate-upsert.js";
 import * as warningsModule from "../../../src/operations/mutation/warnings.js";
@@ -54,6 +63,8 @@ let goals: string[];
 let invalidations: number;
 let commitAnswer: () => PrologQueryResult;
 let validation: Row;
+let validationFor: ((payload: Row) => Row) | undefined;
+let sourceWriteFor: ((input: Row) => Row | null) | undefined;
 let validationCalls: unknown[][];
 let validationFailure: unknown;
 let scope: Row | null;
@@ -96,6 +107,8 @@ beforeEach(() => {
     relationships: [],
     semantic: { receipt: null, warnings: ["semantic"] },
   };
+  validationFor = undefined;
+  sourceWriteFor = undefined;
   validationCalls = [];
   validationFailure = undefined;
   scope = null;
@@ -133,7 +146,8 @@ beforeEach(() => {
       async (...args) => {
         validationCalls.push(args);
         if (validationFailure !== undefined) throw validationFailure;
-        return validation as never;
+        return (validationFor?.(args[0] as unknown as Row) ??
+          validation) as never;
       },
     ),
     spyOn(upsertModule, "sourceWriteScope").mockImplementation(
@@ -142,9 +156,12 @@ beforeEach(() => {
     spyOn(sourceAuthoring, "writeSourceForUpsert").mockImplementation(
       async (...args) => {
         sourceWriteCalls.push(args);
-        if (sourceWrite === null) return null;
+        const write = sourceWriteFor
+          ? sourceWriteFor(args[0] as unknown as Row)
+          : sourceWrite;
+        if (write === null) return null;
         return {
-          ...sourceWrite,
+          ...write,
           rollback: async () => {
             sourceRollbacks += 1;
             if (sourceRollbackFailure !== undefined)
@@ -1631,5 +1648,870 @@ describe("deferred commits", () => {
     });
     expect("sourceWrites" in (result.structuredContent ?? {})).toBe(false);
     expect("semanticAdvisor" in (result.structuredContent ?? {})).toBe(false);
+  });
+});
+
+describe("a write refused before validation", () => {
+  const misplaced = () => fact({ properties: { title: "A", why: "reason" } });
+
+  test("throws the placement refusal, or reports it as an invalid dry run", async () => {
+    const error = (await failure(
+      executeUpsert(misplaced(), context()),
+    )) as KbRejection;
+    expect(error).toBeInstanceOf(KbRejection);
+    expect(error.code).toBe("VALIDATION_FAILED");
+    expect(validationCalls).toHaveLength(0);
+    const dryInput = { ...misplaced(), dryRun: true } as never;
+    const refusal = reasonFieldsMisplacedRefusal(dryInput) as KbRejection;
+    const dry = await executeUpsert(dryInput, context());
+    expect(dry).toStrictEqual(refusedDryRun(refusal));
+    expect(dry.content).toStrictEqual([
+      {
+        type: "text",
+        text: `kb_validate_upsert: payload is invalid. ${refusal.message}`,
+      },
+    ]);
+    expect(dry.structuredContent).toStrictEqual({
+      valid: false,
+      errors: [refusal.message],
+      warnings: [],
+      semanticAdvisor: null,
+      normalizedPreview: null,
+      errorCode: "VALIDATION_FAILED",
+      rejection: {
+        code: "VALIDATION_FAILED",
+        issues: [{ rule: "reason_field_misplaced", field: "properties.why" }],
+      },
+      dryRun: true,
+      skippedEffects: ["kb-write", "workspace-write"],
+    } as never);
+  });
+
+  test("throws anything but a refusal, even from a dry run", async () => {
+    spies.push(
+      spyOn(assumptions, "carrySupersededAssumptions").mockRejectedValue(
+        new Error("broken"),
+      ),
+    );
+    for (const dryRun of [true, false])
+      expect(
+        (await failure(executeUpsert(fact({ dryRun }), context()))).message,
+      ).toBe("broken");
+  });
+
+  test("reads the reasons of what a requirement supersedes with the store, and keeps their notes first", async () => {
+    const reasons = spyOn(
+      supersedeReason,
+      "assertSupersededReasons",
+    ).mockResolvedValue(["reason note"]);
+    const carry = spyOn(
+      assumptions,
+      "carrySupersededAssumptions",
+    ).mockImplementation(async (input) => ({
+      input,
+      notes: ["carried note"],
+    }));
+    spies.push(reasons, carry);
+    const input = { type: "req", id: "REQ-a", properties: { title: "A" } };
+    const result = await executeUpsert(input as never, context());
+    expect(reasons.mock.calls).toStrictEqual([
+      [input, { prolog, workspaceRoot: root }],
+    ] as never);
+    expect(carry.mock.calls).toStrictEqual([[input, prolog]] as never);
+    const warnings = result.structuredContent?.warnings ?? [];
+    expect(warnings.indexOf("reason note")).toBeGreaterThan(-1);
+    expect(warnings.indexOf("carried note")).toBe(
+      warnings.indexOf("reason note") + 1,
+    );
+  });
+
+  test("a dry run without a store reads no reasons", async () => {
+    const reasons = spyOn(
+      supersedeReason,
+      "assertSupersededReasons",
+    ).mockResolvedValue(["reason note"]);
+    const carry = spyOn(
+      assumptions,
+      "carrySupersededAssumptions",
+    ).mockImplementation(async (input) => ({ input, notes: [] }));
+    const preview = spyOn(
+      validateModule,
+      "executeValidateUpsert",
+    ).mockResolvedValue({
+      content: [{ type: "text", text: "preview" }],
+      structuredContent: { valid: true } as never,
+    });
+    spies.push(reasons, carry, preview);
+    const input = fact({ dryRun: true });
+    const result = await executeUpsert(input, context({ prolog: undefined }));
+    expect(result.structuredContent).toMatchObject({ valid: true });
+    expect(reasons.mock.calls).toHaveLength(0);
+    expect(carry.mock.calls).toStrictEqual([[input, undefined]] as never);
+  });
+});
+
+describe("a batch write", () => {
+  const edge = (from: string, to: string) => ({
+    type: "relates_to",
+    from,
+    to,
+  });
+  const key = (selector: Row) =>
+    `${selector.type}\0${selector.from}\0${selector.to}`;
+  const factInput = (id: string) => ({
+    type: "fact",
+    id,
+    properties: { title: id },
+  });
+  const factEntity = (id: string) => ({ id, type: "fact", title: id });
+  const what = JSON.stringify({
+    after: [],
+    introduced: [],
+    removed: [],
+    unchanged: [],
+  });
+  let batchGoalCalls: unknown[][];
+  let preflightCalls: unknown[][];
+  let publishCalls: unknown[][];
+  let publishRollbacks: number;
+  let publishRollbackFailure: unknown;
+  let preflight: (selectors: Row[], call: number) => Row;
+  let published: { sourceWrites: Row[] };
+  const answerWith = (kinds: string) => {
+    commitAnswer = () =>
+      goals.at(-1)?.includes("what_if_analysis_json") === true
+        ? { success: true, bindings: { JsonString: what } }
+        : { success: true, bindings: { ChangeKinds: kinds } };
+  };
+
+  beforeEach(() => {
+    batchGoalCalls = [];
+    preflightCalls = [];
+    publishCalls = [];
+    publishRollbacks = 0;
+    publishRollbackFailure = undefined;
+    published = { sourceWrites: [] };
+    preflight = (selectors) => ({
+      shardRoot: "",
+      preflight: selectors,
+      liveByKey: new Map(selectors.map((selector) => [key(selector), true])),
+      sourcePatches: new Map(),
+      errors: [],
+      errorCodes: [],
+    });
+    spies.push(
+      spyOn(deleteModule, "preflightRelationshipRemovals").mockImplementation(
+        async (...args) => {
+          preflightCalls.push(args);
+          return preflight(args[0] as unknown as Row[], preflightCalls.length);
+        },
+      ),
+      spyOn(deleteModule, "publishRelationshipRemovalFiles").mockImplementation(
+        async (...args) => {
+          publishCalls.push(args);
+          return {
+            ...published,
+            rollback: async () => {
+              publishRollbacks += 1;
+              if (publishRollbackFailure !== undefined)
+                throw publishRollbackFailure;
+            },
+          } as never;
+        },
+      ),
+      spyOn(contradictions, "buildUpsertBatchCommitGoal").mockImplementation(
+        (...args) => {
+          batchGoalCalls.push(args);
+          return "kb_commit_upsert_batch(stub)";
+        },
+      ),
+    );
+    validationFor = (payload) => ({
+      ...validation,
+      validated: {
+        entity: { ...factEntity(String(payload.id)) },
+        relationships:
+          payload.id === "FACT-b"
+            ? [edge("FACT-b", "FACT-x"), edge("FACT-b", "FACT-y")]
+            : payload.id === "FACT-a"
+              ? [edge("FACT-a", "FACT-b")]
+              : [],
+      },
+    });
+  });
+
+  test("validates the payload with the planned facts staged, and refuses a removal the batch adds", async () => {
+    answerWith("[created,created]");
+    const planned = [factInput("FACT-b")];
+    const added = await failure(
+      executeUpsert(
+        fact({
+          plannedFacts: planned,
+          removeRelationships: [edge("FACT-b", "FACT-x")],
+        }),
+        context(),
+      ),
+    );
+    expect(added.message).toContain(
+      "removeRelationships: relates_to FACT-b->FACT-x is also added by this batch. Nothing was written.",
+    );
+    const own = await failure(
+      executeUpsert(
+        fact({
+          plannedFacts: planned,
+          removeRelationships: [edge("FACT-a", "FACT-b")],
+        }),
+        context(),
+      ),
+    );
+    expect(own.message).toContain(
+      "relates_to FACT-a->FACT-b is also added by this batch",
+    );
+    const staged = (
+      validationCalls.at(-1)?.[2] as {
+        staged: { entities: Map<string, unknown> };
+      }
+    ).staged;
+    expect([...staged.entities.keys()]).toStrictEqual(["FACT-b"]);
+    expect(validationCalls.at(-1)?.[2]).toMatchObject({
+      allowReceiptsPrune: false,
+    });
+    expect(goals).toStrictEqual([]);
+  });
+
+  test("a batch contradiction is refused before anything is written", async () => {
+    commitAnswer = () => ({
+      success: true,
+      bindings: {
+        JsonString: JSON.stringify({
+          after: [],
+          introduced: [{ requirements: ["FACT-a", "REQ-z"], reason: "clash" }],
+          removed: [],
+          unchanged: [],
+        }),
+      },
+    });
+    scope = { existing: undefined };
+    sourceWrite = { receipt: { path: "docs/a.md" } };
+    const error = await failure(
+      executeUpsert(
+        fact({ plannedFacts: [factInput("FACT-b")] }),
+        context({ fs: nodeFilesystem }),
+      ),
+    );
+    expect(error.message).toContain("Contradiction detected");
+    expect(sourceWriteCalls).toHaveLength(0);
+    expect(batchGoalCalls).toHaveLength(0);
+  });
+
+  test("a plain upsert needs no batch module and commits one entity", async () => {
+    commitAnswer = () => ({
+      success: true,
+      bindings: { ChangeKind: "updated" },
+    });
+    await executeUpsert(fact(), context());
+    expect(goals).toStrictEqual(["commit-goal"]);
+    expect(batchGoalCalls).toHaveLength(0);
+    expect(preflightCalls).toHaveLength(0);
+  });
+
+  test("writes each fact's document ahead of the payload's and commits them in one batch", async () => {
+    answerWith("[updated,created,created]");
+    scope = { existing: undefined };
+    sourceWriteFor = (input) => ({
+      receipt: { path: `docs/${input.id}.md`, afterHash: `h-${input.id}` },
+    });
+    validation = { ...validation, relationships: [1, 2, 3] };
+    const input = fact({
+      plannedFacts: [factInput("FACT-b"), factInput("FACT-c")],
+    });
+    const ctx = context({ fs: nodeFilesystem });
+    const result = await executeUpsert(input, ctx);
+    expect(sourceWriteCalls.map((call) => (call[0] as Row).id)).toStrictEqual([
+      "FACT-b",
+      "FACT-c",
+      "FACT-a",
+    ]);
+    expect(sourceWriteCalls[0]).toStrictEqual([
+      factInput("FACT-b"),
+      factEntity("FACT-b"),
+      undefined,
+      ctx,
+    ]);
+    const payloadEntry = {
+      entity: { ...factEntity("FACT-a"), source: "docs/FACT-a.md" },
+      relationships: [edge("FACT-a", "FACT-b")],
+      skipContradictionCheck: false,
+    };
+    expect(batchGoalCalls).toStrictEqual([
+      [
+        [
+          {
+            entity: { ...factEntity("FACT-b"), source: "docs/FACT-b.md" },
+            relationships: [edge("FACT-b", "FACT-x"), edge("FACT-b", "FACT-y")],
+            skipContradictionCheck: false,
+          },
+          {
+            entity: { ...factEntity("FACT-c"), source: "docs/FACT-c.md" },
+            relationships: [],
+            skipContradictionCheck: false,
+          },
+          payloadEntry,
+        ],
+        [],
+      ],
+    ]);
+    expect(result.content[0]).toStrictEqual({
+      type: "text",
+      text: "Upserted FACT-a (created) with 3 relationship(s), after 2 planned fact(s) in one atomic batch.",
+    });
+    expect(result.structuredContent).toMatchObject({
+      created: 2,
+      updated: 1,
+      relationships_created: 3,
+      stagedFacts: ["FACT-b", "FACT-c"],
+    });
+    expect(result.structuredContent?.sourceWrites?.slice(0, 3)).toStrictEqual([
+      { path: "docs/FACT-b.md", afterHash: "h-FACT-b" },
+      { path: "docs/FACT-c.md", afterHash: "h-FACT-c" },
+      { path: "docs/FACT-a.md", afterHash: "h-FACT-a" },
+    ] as never);
+    expect(result.structuredContent).not.toHaveProperty("removedRelationships");
+    expect(preflightCalls).toHaveLength(0);
+    expect(publishCalls).toHaveLength(0);
+  });
+
+  test("keeps a fact the scope or the writer leaves without a document as the store would hold it", async () => {
+    answerWith("[updated,updated]");
+    const input = fact({ plannedFacts: [factInput("FACT-b")] });
+    // No document scope: nothing is written for the fact.
+    scope = null;
+    const quiet = await executeUpsert(input, context({ fs: nodeFilesystem }));
+    expect(sourceWriteCalls).toHaveLength(0);
+    // A document scope the writer declines.
+    scope = { existing: undefined };
+    sourceWrite = null;
+    const declined = await executeUpsert(
+      input,
+      context({ fs: nodeFilesystem }),
+    );
+    expect(sourceWriteCalls).toHaveLength(2);
+    for (const result of [quiet, declined]) {
+      expect(result.structuredContent).toMatchObject({
+        created: 0,
+        updated: 2,
+        stagedFacts: ["FACT-b"],
+      });
+      // Only the relationship shards were published.
+      expect(
+        result.structuredContent?.sourceWrites?.every((write) =>
+          write.path.startsWith(".kb/relationships/"),
+        ),
+      ).toBe(true);
+    }
+    for (const call of batchGoalCalls)
+      expect((call[0] as Row[])[0]?.entity).toStrictEqual(factEntity("FACT-b"));
+    expect(publishRollbacks).toBe(0);
+  });
+
+  test("reports only the facts' documents when the payload writes none", async () => {
+    answerWith("[created,created]");
+    scope = { existing: undefined };
+    sourceWriteFor = (input) =>
+      input.id === "FACT-a"
+        ? null
+        : { receipt: { path: `docs/${input.id}.md`, afterHash: "h" } };
+    validationFor = (payload) => ({
+      ...validation,
+      validated: { entity: factEntity(String(payload.id)), relationships: [] },
+    });
+    const result = await executeUpsert(
+      fact({ plannedFacts: [factInput("FACT-b")] }),
+      context({ fs: nodeFilesystem }),
+    );
+    expect(result.structuredContent?.sourceWrites).toStrictEqual([
+      { path: "docs/FACT-b.md", afterHash: "h" },
+    ] as never);
+  });
+
+  test("restores each fact's document, and names the step when its rollback fails", async () => {
+    answerWith("[created,created]");
+    scope = { existing: undefined };
+    sourceWrite = { receipt: { path: "docs/x.md", afterHash: "h" } };
+    sourceRollbackFailure = new Error("disk full");
+    commitAnswer = () =>
+      goals.at(-1)?.includes("what_if_analysis_json") === true
+        ? { success: true, bindings: { JsonString: what } }
+        : ({ success: false, bindings: {}, error: "no" } as never);
+    const error = await failure(
+      executeUpsert(
+        fact({ plannedFacts: [factInput("FACT-b")] }),
+        context({ fs: nodeFilesystem }),
+      ),
+    );
+    expect(error).toBeInstanceOf(MutationRollbackFailureError);
+    expect(
+      (error as MutationRollbackFailureError).rollbackFailures,
+    ).toStrictEqual([
+      { step: "authored-source", error: sourceRollbackFailure },
+      { step: "authored-source", error: sourceRollbackFailure },
+    ]);
+  });
+
+  describe("removing relationships", () => {
+    const removed = edge("FACT-a", "FACT-gone");
+
+    test("commits the retracted edges with the payload, and reports them", async () => {
+      answerWith("[updated]");
+      const result = await executeUpsert(
+        fact({ removeRelationships: [removed] }),
+        context(),
+      );
+      expect(preflightCalls).toHaveLength(1);
+      expect(preflightCalls[0]?.[0]).toStrictEqual([removed]);
+      expect(batchGoalCalls).toStrictEqual([
+        [
+          [
+            {
+              entity: factEntity("FACT-a"),
+              relationships: [edge("FACT-a", "FACT-b")],
+              skipContradictionCheck: false,
+            },
+          ],
+          [removed],
+        ],
+      ]);
+      expect(publishCalls).toHaveLength(0);
+      expect(result.content[0]).toStrictEqual({
+        type: "text",
+        text: "Upserted FACT-a (updated) with 0 relationship(s), removing 1 relationship(s).",
+      });
+      expect(result.structuredContent).toMatchObject({
+        created: 0,
+        updated: 1,
+        relationships_created: 1,
+        removedRelationships: [removed],
+      });
+      expect(result.structuredContent).not.toHaveProperty("stagedFacts");
+      expect(result.structuredContent).not.toHaveProperty("sourceWrites");
+    });
+
+    test("with a filesystem reads them again once the write's own files are published, and publishes the removal", async () => {
+      answerWith("[created]");
+      scope = null;
+      const again = edge("FACT-a", "FACT-again");
+      const preflight0 = preflight;
+      preflight = (selectors, call) =>
+        call === 1
+          ? {
+              ...preflight0(selectors),
+              liveByKey: new Map([[key(removed), true]]),
+            }
+          : {
+              ...preflight0([again]),
+              liveByKey: new Map([[key(again), true]]),
+            };
+      published = {
+        sourceWrites: [
+          {
+            path: ".kb/relationships/a.yaml",
+            mode: "write",
+            beforeHash: "b1",
+            afterHash: "a1",
+            created: false,
+          },
+          {
+            path: "docs/old.md",
+            mode: "write",
+            beforeHash: "b2",
+            afterHash: null,
+            created: false,
+          },
+        ],
+      };
+      const ctx = context({ fs: nodeFilesystem });
+      const result = await executeUpsert(
+        fact({ removeRelationships: [removed] }),
+        ctx,
+      );
+      expect(preflightCalls).toHaveLength(2);
+      expect(publishCalls).toStrictEqual([
+        [
+          expect.objectContaining({
+            preflight: [again],
+            liveByKey: new Map([[key(again), true]]),
+          }),
+          ctx,
+        ],
+      ] as never);
+      expect((batchGoalCalls[0] as unknown[])[1]).toStrictEqual([again]);
+      // Only a file the removal leaves in place is bound to a receipt.
+      expect(
+        receipts.filter((call) => call[1] === ".kb/relationships/a.yaml"),
+      ).toStrictEqual([[root, ".kb/relationships/a.yaml", "a1"]]);
+      expect(receipts.some((call) => call[1] === "docs/old.md")).toBe(false);
+      expect(result.structuredContent?.sourceWrites?.slice(1)).toStrictEqual([
+        {
+          path: ".kb/relationships/a.yaml",
+          mode: "write",
+          beforeHash: "b1",
+          afterHash: "a1",
+          created: false,
+        },
+        {
+          path: "docs/old.md",
+          mode: "write",
+          beforeHash: "b2",
+          afterHash: null,
+          created: false,
+        },
+      ] as never);
+      expect(result.structuredContent?.removedRelationships).toStrictEqual([
+        removed,
+      ] as never);
+    });
+
+    test("restores the removal's files when the store refuses the batch", async () => {
+      commitAnswer = () =>
+        goals.at(-1)?.includes("what_if_analysis_json") === true
+          ? { success: true, bindings: { JsonString: what } }
+          : ({ success: false, bindings: {}, error: "no" } as never);
+      await failure(
+        executeUpsert(
+          fact({ removeRelationships: [removed] }),
+          context({ fs: nodeFilesystem }),
+        ),
+      );
+      expect(publishRollbacks).toBe(1);
+      publishRollbackFailure = new Error("locked");
+      const error = await failure(
+        executeUpsert(
+          fact({ removeRelationships: [removed] }),
+          context({ fs: nodeFilesystem }),
+        ),
+      );
+      expect(
+        (error as MutationRollbackFailureError).rollbackFailures,
+      ).toStrictEqual([
+        { step: "relationship-removal", error: publishRollbackFailure },
+      ]);
+    });
+
+    test("is not part of a symbol write, which is refused whole", async () => {
+      const error = await failure(
+        executeUpsert(
+          {
+            type: "symbol",
+            id: "SYM-a",
+            properties: {},
+            removeRelationships: [],
+          } as never,
+          context(),
+        ),
+      );
+      expect((error as KbRejection).code).toBe("VALIDATION_FAILED");
+      expect(preflightCalls).toHaveLength(0);
+    });
+  });
+});
+
+describe("the notes and advice a write reports", () => {
+  const written = { id: "REQ-a", type: "req", title: "A", source: "mcp://x" };
+  const prior = { id: "REQ-a", type: "req", title: "Before" };
+  let stopgapCalls: unknown[][];
+  let droppedCalls: unknown[][];
+  let closingCalls: unknown[][];
+  let reasonCalls: unknown[];
+  let footingInputs: unknown[][];
+  let siblingCalls: unknown[];
+  let quantityCalls: unknown[];
+  let bodyCalls: unknown[][];
+  let footing: Row | undefined;
+  let stopgap: string | undefined;
+  let closing: string | undefined;
+  const footingAction = {
+    operation: "kb_upsert",
+    reason: "footing reason",
+    required: true,
+  };
+  const siblingAction = {
+    operation: "kb_query",
+    input: { id: "REQ-s", includeBody: true },
+    reason: "sibling decides",
+    required: true,
+  };
+  const siblingRow = { requirementId: "REQ-s" };
+  let siblings: Row;
+  const requirement = () =>
+    ({ type: "req", id: "REQ-a", properties: { title: "A" } }) as never;
+  const answer = (kind: "created" | "updated") => {
+    commitAnswer = () => ({ success: true, bindings: { ChangeKind: kind } });
+  };
+
+  beforeEach(() => {
+    stopgapCalls = [];
+    droppedCalls = [];
+    closingCalls = [];
+    reasonCalls = [];
+    footingInputs = [];
+    siblingCalls = [];
+    quantityCalls = [];
+    bodyCalls = [];
+    footing = footingAction;
+    stopgap = "stopgap note";
+    closing = "closing note";
+    siblings = { siblings: [], warnings: [], nextActions: [] };
+    validation = {
+      ...validation,
+      validated: {
+        entity: written,
+        relationships: [
+          { type: "supersedes", from: "REQ-a", to: "REQ-old" },
+          { type: "supersedes", from: "REQ-a", to: 7 },
+          { type: "relates_to", from: "REQ-a", to: "REQ-other" },
+        ],
+      },
+    };
+    spies.push(
+      spyOn(assumptions, "stopgapNote").mockImplementation((...args) => {
+        stopgapCalls.push(args);
+        return stopgap;
+      }),
+      spyOn(assumptions, "droppedStopgapNote").mockImplementation((...args) => {
+        droppedCalls.push(args);
+        return undefined;
+      }),
+      spyOn(closingWords, "closingWordNote").mockImplementation((...args) => {
+        closingCalls.push(args);
+        return closing;
+      }),
+      spyOn(assumptions, "exceptionFootingInput").mockImplementation(
+        (...args) => {
+          footingInputs.push(args);
+          return { id: "REQ-a", statement: "s", after: {}, changed: true };
+        },
+      ),
+      spyOn(assumptions, "exceptionFootingAction").mockImplementation(
+        () => footing as never,
+      ),
+      spyOn(reasonNote, "reasonNotes").mockImplementation(async (input) => {
+        reasonCalls.push(input);
+        return ["reason note"];
+      }),
+      spyOn(siblingModule, "siblingRequirements").mockImplementation(
+        (input) => {
+          siblingCalls.push(input);
+          return siblings as never;
+        },
+      ),
+      spyOn(quantityModule, "quantityWarnings").mockImplementation((input) => {
+        quantityCalls.push(input);
+        return ["quantity"];
+      }),
+      spyOn(contextWarning, "upsertDocumentBody").mockImplementation(
+        (...args) => {
+          bodyCalls.push(args);
+          return "BODY";
+        },
+      ),
+    );
+  });
+
+  test("a created requirement rests on what it says, and reads its siblings with no value before", async () => {
+    answer("created");
+    scope = { existing: prior };
+    siblings = {
+      siblings: [siblingRow],
+      warnings: ["sibling warning"],
+      nextActions: [siblingAction],
+    };
+    validation = { ...validation, derivedFields: [{ field: "title" }] };
+    const input = requirement();
+    const result = await executeUpsert(input, context({ fs: nodeFilesystem }));
+    expect(stopgapCalls).toStrictEqual([["REQ-a", undefined, written]]);
+    expect(droppedCalls).toStrictEqual([["REQ-a", undefined, written]]);
+    expect(closingCalls).toStrictEqual([["REQ-a", undefined, written]]);
+    expect(reasonCalls).toStrictEqual([
+      {
+        type: "req",
+        id: "REQ-a",
+        before: undefined,
+        after: written,
+        supersededIds: ["REQ-old"],
+        prolog,
+        workspaceRoot: root,
+      },
+    ]);
+    expect(footingInputs).toStrictEqual([
+      [input, true, prior, written, "BODY"],
+    ]);
+    expect(bodyCalls.map((call) => call[3])).toStrictEqual([
+      { writtenPath: undefined },
+      { writtenPath: undefined },
+    ]);
+    expect(bodyCalls[1]).toStrictEqual([
+      input,
+      written,
+      root,
+      {
+        writtenPath: undefined,
+      },
+    ]);
+    expect(siblingCalls).toStrictEqual([
+      {
+        type: "req",
+        id: "REQ-a",
+        entity: written,
+        before: null,
+        workspaceRoot: root,
+      },
+    ]);
+    // A requirement's quantities are read once, before the write.
+    expect(quantityCalls).toStrictEqual([
+      {
+        type: "req",
+        id: "REQ-a",
+        entity: written,
+        relationships: validation.validated
+          ? (validation.validated as Row).relationships
+          : [],
+        workspaceRoot: root,
+      },
+    ]);
+    const warnings = result.structuredContent?.warnings ?? [];
+    expect(warnings[0]).toBe("sibling warning");
+    expect(warnings.slice(-5)).toStrictEqual([
+      "quantity",
+      "reason note",
+      "stopgap note",
+      "closing note",
+      "footing reason",
+    ]);
+    expect(result.structuredContent?.siblings).toStrictEqual([
+      siblingRow,
+    ] as never);
+    expect(result.structuredContent?.nextActions).toStrictEqual([
+      siblingAction,
+      { operation: "kb_upsert", reason: "stopgap note", required: false },
+      { operation: "kb_upsert", reason: "closing note", required: false },
+      footingAction,
+    ] as never);
+    expect(result.structuredContent?.derivedFields).toStrictEqual([
+      { field: "title" },
+    ] as never);
+    expect(result.content[1]).toStrictEqual({
+      type: "text",
+      text: `Requirements on the same quantity: 1 required step(s), also in nextActions:\n1. kb_query: sibling decides Input: ${JSON.stringify(siblingAction.input)}`,
+    });
+  });
+
+  test("an updated requirement is compared with the document it replaced", async () => {
+    answer("updated");
+    scope = { existing: prior };
+    footing = undefined;
+    const input = requirement();
+    const result = await executeUpsert(input, context({ fs: nodeFilesystem }));
+    expect(stopgapCalls).toStrictEqual([["REQ-a", prior, written]]);
+    expect(droppedCalls).toStrictEqual([["REQ-a", prior, written]]);
+    expect(closingCalls).toStrictEqual([["REQ-a", prior, written]]);
+    expect(reasonCalls).toMatchObject([{ before: prior, after: written }]);
+    expect(footingInputs).toStrictEqual([
+      [input, false, prior, written, "BODY"],
+    ]);
+    expect(siblingCalls).toMatchObject([{ before: prior }]);
+    const warnings = result.structuredContent?.warnings ?? [];
+    expect(warnings.slice(-4)).toStrictEqual([
+      "quantity",
+      "reason note",
+      "stopgap note",
+      "closing note",
+    ]);
+    expect(result.structuredContent?.nextActions).toStrictEqual([
+      { operation: "kb_upsert", reason: "stopgap note", required: false },
+      { operation: "kb_upsert", reason: "closing note", required: false },
+    ] as never);
+    expect(result.structuredContent).not.toHaveProperty("siblings");
+    expect(result.structuredContent).not.toHaveProperty("derivedFields");
+  });
+
+  test("an update that read no document is compared with what it wrote, and reads no reasons", async () => {
+    answer("updated");
+    scope = null;
+    footing = undefined;
+    await executeUpsert(requirement(), context());
+    expect(stopgapCalls).toStrictEqual([["REQ-a", written, written]]);
+    expect(droppedCalls).toStrictEqual([["REQ-a", written, written]]);
+    expect(closingCalls).toStrictEqual([["REQ-a", written, written]]);
+    expect(siblingCalls).toMatchObject([{ before: written }]);
+    expect(reasonCalls).toStrictEqual([]);
+  });
+
+  test("a created requirement with no document read still reads the reasons it replaces", async () => {
+    answer("created");
+    scope = null;
+    await executeUpsert(requirement(), context());
+    expect(reasonCalls).toMatchObject([{ before: undefined, after: written }]);
+    expect(footingInputs[0]?.[2]).toBeUndefined();
+  });
+
+  test("another entity is advised on its quantities after the write, and has no requirement notes", async () => {
+    answer("updated");
+    scope = { existing: prior };
+    validation = {
+      ...validation,
+      validated: {
+        entity: { id: "FACT-a", type: "fact", title: "A" },
+        relationships: [{ type: "relates_to", from: "FACT-a", to: "FACT-b" }],
+      },
+    };
+    const result = await executeUpsert(fact(), context({ fs: nodeFilesystem }));
+    expect(quantityCalls).toStrictEqual([
+      {
+        type: "fact",
+        id: "FACT-a",
+        entity: { id: "FACT-a", type: "fact", title: "A" },
+        before: prior,
+        relationships: [{ type: "relates_to", from: "FACT-a", to: "FACT-b" }],
+        workspaceRoot: root,
+      },
+    ]);
+    expect(stopgapCalls).toStrictEqual([]);
+    expect(droppedCalls).toStrictEqual([]);
+    expect(closingCalls).toStrictEqual([]);
+    expect(footingInputs).toStrictEqual([]);
+    expect(result.structuredContent?.warnings).toContain("quantity");
+    expect(result.structuredContent).not.toHaveProperty("nextActions");
+    expect(result.structuredContent).not.toHaveProperty("contradictionCheck");
+    // Without a document read it is compared with what it wrote.
+    scope = null;
+    quantityCalls = [];
+    await executeUpsert(fact(), context());
+    expect((quantityCalls[0] as Row).before).toStrictEqual({
+      id: "FACT-a",
+      type: "fact",
+      title: "A",
+    });
+  });
+
+  test("keeps the notes that need no action out of the advice when a requirement has none", async () => {
+    answer("updated");
+    scope = null;
+    footing = undefined;
+    siblings = {
+      siblings: [],
+      warnings: [],
+      nextActions: [siblingAction],
+    };
+    stopgap = undefined;
+    closing = undefined;
+    const result = await executeUpsert(requirement(), context());
+    expect(result.structuredContent?.nextActions).toStrictEqual([
+      siblingAction,
+    ] as never);
+    expect(result.structuredContent?.warnings).not.toContain("footing reason");
+    expect(result.structuredContent?.warnings.slice(-2)).toStrictEqual([
+      "context",
+      "quantity",
+    ]);
   });
 });

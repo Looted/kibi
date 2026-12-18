@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { InputError, type KbRejection } from "../../../src/cli-errors.js";
+import { InputError, KbRejection } from "../../../src/cli-errors.js";
 import * as firmGuard from "../../../src/operations/mutation/firm-decision-guard.js";
 import * as omitted from "../../../src/operations/mutation/omitted-properties.js";
 import * as origin from "../../../src/operations/mutation/origin.js";
@@ -409,6 +409,181 @@ describe("validateUpsertForCommit", () => {
       title: "A",
       status: "open",
       origin: { kind: "human" },
+    });
+  });
+
+  describe("a requirement sent without its inventory contract", () => {
+    const partial = [
+      { claim_key: "CLAIM-0123456789ABCDEF", status: "ambiguous" },
+    ];
+    const requirement = (properties: Row = {}) =>
+      payload({
+        type: "req",
+        id: "REQ-a",
+        properties: { title: "A", status: "open", ...properties },
+        relationships: [],
+      });
+    const refuseOnce = (error: unknown) =>
+      (
+        requirementSemantics.assertStoredRequirementBoundary as unknown as {
+          mockImplementationOnce: (fn: () => Promise<void>) => void;
+        }
+      ).mockImplementationOnce(async () => {
+        log.push(["boundary", "refused"]);
+        throw error;
+      });
+    const applied = [{ claim_key: "claim.one" }];
+    const server = (result: (input: Row) => Row) =>
+      spies.push(
+        spyOn(
+          requirementSemantics,
+          "withServerSemanticInventory",
+        ).mockImplementation((async (...args: unknown[]) => {
+          log.push(["server", args[0], args[1]]);
+          return result(args[1] as Row);
+        }) as never),
+      );
+    const validatedInputs = () =>
+      log.filter((entry) => entry[0] === "validate").map((e) => e[1] as Row);
+
+    test("is filled in from the prose and judged again as if it had been sent", async () => {
+      refuseOnce(new KbRejection("INCOMPLETE_PROPOSITIONS", "incomplete"));
+      server((input) => ({
+        input: { ...input, properties: { ...input.properties, filled: true } },
+        applied,
+      }));
+      const result = await upsertModule.validateUpsertForCommit(
+        requirement(),
+        context(),
+      );
+      expect(result.inventoryApplied).toStrictEqual(applied);
+      expect(result.validated.entity).toMatchObject({ filled: true });
+      expect(names().filter((name) => name === "boundary")).toHaveLength(2);
+      expect(validatedInputs().at(-1)?.properties).toMatchObject({
+        filled: true,
+      });
+      expect(validatedInputs()).toHaveLength(2);
+    });
+
+    test("keeps the refusal when the server cannot fill it in", async () => {
+      const refusal = new KbRejection("INCOMPLETE_PROPOSITIONS", "incomplete");
+      refuseOnce(refusal);
+      server((input) => ({ input }));
+      await expect(
+        upsertModule.validateUpsertForCommit(requirement(), context()),
+      ).rejects.toBe(refusal);
+      expect(names().filter((name) => name === "boundary")).toHaveLength(1);
+    });
+
+    test("is completed from the prose when it sends partial entries, even if the boundary accepts them", async () => {
+      server((input) => ({
+        input: { ...input, properties: { ...input.properties, filled: true } },
+        applied,
+      }));
+      const filled = await upsertModule.validateUpsertForCommit(
+        requirement({ semantic_inventory: partial }),
+        context(),
+      );
+      expect(filled.inventoryApplied).toStrictEqual(applied);
+      // The partial entries are not an entity field: the write is first
+      // judged without them, then whole once Kibi has filled them in.
+      expect(validatedInputs()[0]?.properties).not.toHaveProperty(
+        "semantic_inventory",
+      );
+      expect(validatedInputs()).toHaveLength(2);
+      expect(validatedInputs()[1]?.properties).toMatchObject({ filled: true });
+      expect(names().filter((name) => name === "boundary")).toHaveLength(2);
+    });
+
+    test("is judged as the entity it is when Kibi cannot complete the partial entries", async () => {
+      server((input) => ({ input }));
+      const result = await upsertModule.validateUpsertForCommit(
+        requirement({ semantic_inventory: partial }),
+        context(),
+      );
+      expect(result.inventoryApplied).toBeUndefined();
+      expect("inventoryApplied" in result).toBe(false);
+      expect(validatedInputs()).toHaveLength(2);
+      expect(validatedInputs()[0]?.properties).not.toHaveProperty(
+        "semantic_inventory",
+      );
+      expect(validatedInputs()[1]?.properties).toHaveProperty(
+        "semantic_inventory",
+        partial,
+      );
+      expect(names().filter((name) => name === "boundary")).toHaveLength(1);
+    });
+
+    test("is never partial for another type", async () => {
+      server((input) => ({ input }));
+      await upsertModule.validateUpsertForCommit(
+        payload({
+          properties: {
+            title: "A",
+            status: "open",
+            semantic_inventory: partial,
+          },
+        }),
+        context(),
+      );
+      expect(names()).not.toContain("server");
+      // Validated as sent, inventory included.
+      expect(validatedInputs()).toHaveLength(1);
+      expect(validatedInputs()[0]?.properties).toHaveProperty(
+        "semantic_inventory",
+        partial,
+      );
+    });
+
+    test("reports a stored ledger's contract fields as filled only when Kibi derived the inventory", async () => {
+      semantics = (input) => ({
+        ...input,
+        properties: {
+          ...(input.properties as Row),
+          semantic_source_field: "body",
+        },
+      });
+      const stored = await upsertModule.validateUpsertForCommit(
+        requirement(),
+        context(),
+      );
+      expect("derivedFields" in stored).toBe(false);
+      refuseOnce(new KbRejection("INCOMPLETE_PROPOSITIONS", "incomplete"));
+      server((input) => ({ input, applied }));
+      const derived = await upsertModule.validateUpsertForCommit(
+        requirement(),
+        context(),
+      );
+      expect(derived.derivedFields).toStrictEqual([
+        { field: "semantic_source_field", action: "filled" },
+      ]);
+    });
+
+    test("leaves a requirement sent without properties to the schema's refusal", async () => {
+      const refusal = new KbRejection("VALIDATION_FAILED", "no properties");
+      (
+        validationModule.validateUpsertInput as unknown as {
+          mockImplementationOnce: (fn: () => never) => void;
+        }
+      ).mockImplementationOnce(() => {
+        throw refusal;
+      });
+      await expect(
+        upsertModule.validateUpsertForCommit(
+          payload({ type: "req", id: "REQ-a", properties: undefined }),
+          context(),
+        ),
+      ).rejects.toBe(refusal);
+    });
+
+    test("is not partial when it sends no inventory entries", async () => {
+      server((input) => ({ input }));
+      await upsertModule.validateUpsertForCommit(requirement(), context());
+      await upsertModule.validateUpsertForCommit(
+        requirement({ semantic_inventory: [] }),
+        context(),
+      );
+      expect(names()).not.toContain("server");
     });
   });
 
