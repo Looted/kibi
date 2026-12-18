@@ -1,0 +1,13 @@
+{
+  "test_id": "TEST-ci-staged-mutation",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "60000",
+      "./scripts/tests/staged-mutation.test.ts",
+      "./scripts/tests/staged-mutation-config.test.ts"
+    ]
+  ]
+}

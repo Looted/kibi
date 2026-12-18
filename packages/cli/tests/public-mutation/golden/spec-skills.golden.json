@@ -1,5 +1,6 @@
 [
   {
+    "kbEffect": "read",
     "name": "kb_skills_list",
     "cliName": "skills list",
     "description": "List bundled Kibi agent skills available for progressive disclosure. Read-only; does not mutate the KB or require Prolog.",
@@ -149,6 +150,7 @@
     ]
   },
   {
+    "kbEffect": "read",
     "name": "kb_skills_load",
     "cliName": "skills load",
     "description": "Load a bundled Kibi agent skill by ID, returning its manifest metadata, Markdown body, declared resources, content hash, and source type. Read-only; does not execute scripts or require Prolog.",
@@ -316,6 +318,7 @@
     ]
   },
   {
+    "kbEffect": "read",
     "name": "kb_skills_read",
     "cliName": "skills read",
     "description": "Read a declared resource from a bundled Kibi agent skill. Resource paths are restricted to the skill manifest; arbitrary file paths are not exposed. Read-only; does not require Prolog.",

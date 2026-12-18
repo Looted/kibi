@@ -384,6 +384,27 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3a8435b74bd4
+  - type: validates
+    from: TEST-doctor-host-plugin-versions
+    to: REQ-doctor-host-plugins-check-compare-installed
+    created_at: 2026-12-17T16:18:15.425Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-119db3f0765a
+  - type: validates
+    from: TEST-doctor-host-plugin-versions
+    to: SCEN-doctor-host-plugin-versions
+    created_at: 2026-12-17T17:13:18.075Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-046da69dafc5
+  - type: validates
+    from: TEST-doctor-host-plugin-versions
+    to: SCEN-NEG-doctor-host-plugin-versions
+    created_at: 2026-12-17T17:13:18.097Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ea2d78ad6d18
   - type: assumes
     from: SCEN-NEG-kibi-read-back-typed-string-literal
     to: FACT-NEG-kibi-store-typed-string-literal-read-wrapped

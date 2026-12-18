@@ -11,6 +11,8 @@
 // Types
 // ---------------------------------------------------------------------------
 
+import { type KbEffect, kbEffectOf } from "@getkibi/agent-core/kb-mcp-tools";
+
 export type KbFreshnessDecision =
   | "updated"
   | "no-impact"
@@ -216,13 +218,19 @@ const TOOL_EFFECTS: Record<string, Array<keyof ScopeEvidence>> = {
   kb_graph: ["sourceLinkedDiscovery"],
   kb_find_gaps: ["sourceLinkedDiscovery"],
   kb_coverage: ["sourceLinkedDiscovery"],
-  kb_upsert: ["kbMutation"],
-  kb_delete: ["kbMutation"],
   kb_check: ["kbCheck"],
 };
 
 export interface KbFreshnessEvidenceStore {
-  recordToolEvidence(scope: KbFreshnessScope, toolName: string): void;
+  /**
+   * Record a Kibi tool call. `effect` is what the call wrote (a dry run
+   * wrote nothing); it defaults to the operation's catalog effect.
+   */
+  recordToolEvidence(
+    scope: KbFreshnessScope,
+    toolName: string,
+    effect?: KbEffect,
+  ): void;
   recordNoImpact(scope: KbFreshnessScope, rationale: string): void;
   getEvidence(
     scope: KbFreshnessScope,
@@ -264,9 +272,15 @@ export function createKbFreshnessEvidenceStore(): KbFreshnessEvidenceStore {
   }
 
   return {
-    recordToolEvidence(scope: KbFreshnessScope, toolName: string): void {
+    recordToolEvidence(
+      scope: KbFreshnessScope,
+      toolName: string,
+      effect: KbEffect = kbEffectOf(toolName) ?? "read",
+    ): void {
       const record = getOrCreate(scope);
-      const effects = TOOL_EFFECTS[toolName];
+      // A call that wrote the KB is a mutation, whichever operation wrote it.
+      const effects: Array<keyof ScopeEvidence> | undefined =
+        effect === "read" ? TOOL_EFFECTS[toolName] : ["kbMutation"];
 
       if (!effects) {
         return;

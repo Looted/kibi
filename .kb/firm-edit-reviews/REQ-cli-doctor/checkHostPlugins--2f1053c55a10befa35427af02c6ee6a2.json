@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/commands/doctor.ts",
   "symbol": "checkHostPlugins",
   "verdict": "keeps",
-  "note": "The check still reports the installed host plugin versions with a remediation; only its wording for hosts it does not version-check changed.",
+  "note": "The check still diagnoses plugin setup with remediation text; it now compares Codex and Cursor too and names the hosts it cannot check.",
   "statementHash": "sha256:a5e375ec89b77691766f2ef2d9bc9c1ec6cbfa2fbd31d4195e74505ebf6a2d41",
-  "codeHash": "sha256:23b57f84efe5c6af9781810e64d172b91fbca4a56f841c76dac15261f71364f4",
-  "startLine": 856,
-  "endLine": 917,
-  "recordedAt": "2026-12-16T23:57:57.426Z"
+  "codeHash": "sha256:38d00b673ab4cabb20d8e0312253eb82fd34c2c5645eaa6ce30b81b677f6cde5",
+  "startLine": 858,
+  "endLine": 927,
+  "recordedAt": "2026-12-17T16:22:09.609Z"
 }
