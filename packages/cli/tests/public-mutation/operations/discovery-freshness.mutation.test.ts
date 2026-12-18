@@ -1,0 +1,761 @@
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import * as syncCacheModule from "../../../src/commands/sync/cache.js";
+import * as quarantineModule from "../../../src/commands/sync/quarantine.js";
+import * as untrackedModule from "../../../src/commands/sync/untracked-targets.js";
+import * as decisionSearch from "../../../src/decision-search.js";
+import * as entities from "../../../src/public/operations/discovery-entities.js";
+import {
+  executeQuery,
+  executeSearch,
+} from "../../../src/public/operations/discovery-executors.js";
+import * as prologJson from "../../../src/public/operations/prolog-json.js";
+import * as answers from "../../../src/search-answer.js";
+import * as branchStore from "../../../src/utils/branch-store.js";
+import * as freshness from "../../../src/utils/content-freshness.js";
+
+// biome-ignore lint/suspicious/noExplicitAny: fakes stand in for wide types
+type Loose = any;
+type Row = Record<string, unknown>;
+
+const spies: { mockRestore: () => void }[] = [];
+afterEach(() => {
+  for (const spy of spies.splice(0)) spy.mockRestore();
+});
+
+// biome-ignore lint/suspicious/noExplicitAny: see Loose
+function spy(module: any, name: string): Loose {
+  const created = spyOn(module, name);
+  spies.push(created);
+  return created;
+}
+
+const STORE = "/ws/.kb/branches/kb-main";
+const PROLOG = { query: async () => ({ success: true, bindings: {} }) };
+
+type World = {
+  store?: Row;
+  payload?: unknown;
+  payloads?: unknown[];
+  syncCache?: Row | null;
+  confirmed?: (reasons: Row[]) => Row[];
+  compiler?: Row | null;
+  extraction?: Row[];
+  quarantine?: Row[];
+  untracked?: Row[];
+  missing?: Row[];
+  aborted?: boolean;
+  noReason?: boolean;
+};
+
+/** Stubs a healthy store and the evidence sources of one freshness check. */
+function install(world: World) {
+  for (const earlier of spies.splice(0)) earlier.mockRestore();
+  spy(entities, "queryEntitiesViaQuery").mockResolvedValue({
+    entities: [{ id: "A", type: "req", title: "T", status: "open" }],
+    count: 1,
+  });
+  spy(branchStore, "inspectBranchStore").mockReturnValue(
+    world.store ?? { state: "healthy", path: STORE },
+  );
+  if (world.noReason)
+    spy(branchStore, "branchStoreReason").mockReturnValue(null);
+  const calls: { goal: string; label: string }[] = [];
+  const queue = [...(world.payloads ?? [world.payload])];
+  spy(prologJson, "runOperationJsonQuery").mockImplementation(
+    async (_port: unknown, _file: string, goal: string, label: string) => {
+      calls.push({ goal, label });
+      const next = queue.length > 1 ? queue.shift() : queue[0];
+      if (next instanceof Error) throw next;
+      return next;
+    },
+  );
+  const read = spy(freshness, "readSyncCacheRecord").mockReturnValue(
+    world.syncCache ?? null,
+  );
+  const confirm = spy(
+    freshness,
+    "confirmSourceNewerReasons",
+  ).mockImplementation((_root: string, _store: string, reasons: Row[]) => ({
+    kept: world.confirmed ? world.confirmed(reasons) : reasons,
+    dropped: [],
+  }));
+  const compiler = spy(
+    syncCacheModule,
+    "compilerFingerprintReason",
+  ).mockReturnValue(world.compiler ?? null);
+  const extraction = spy(
+    syncCacheModule,
+    "sourceExtractionFailureReasons",
+  ).mockReturnValue(world.extraction ?? []);
+  const quarantine = spy(
+    quarantineModule,
+    "sourceQuarantineReasons",
+  ).mockReturnValue(world.quarantine ?? []);
+  const untracked = spy(
+    untrackedModule,
+    "untrackedAuthoredSourceReasons",
+  ).mockReturnValue(world.untracked ?? []);
+  const missing = spy(
+    freshness,
+    "missingCachedKbSourceReasons",
+  ).mockReturnValue(world.missing ?? []);
+  const controller = new AbortController();
+  if (world.aborted) controller.abort();
+  return {
+    calls,
+    read,
+    confirm,
+    compiler,
+    extraction,
+    quarantine,
+    untracked,
+    missing,
+    context: (prolog: Loose = PROLOG) =>
+      ({
+        workspaceRoot: "/ws",
+        signal: controller.signal,
+        clock: () => new Date(0),
+        prolog,
+        branchAttachment: { gitBranch: "main", kbBranch: "kb-main" },
+      }) as Loose,
+  };
+}
+
+/** Run kb_query against a canned healthy store and the stubbed evidence. */
+async function ask(world: World, input: Row = {}) {
+  const stubs = install(world);
+  const result = await executeQuery(input as never, stubs.context());
+  return {
+    ...stubs,
+    text: result.content[0]?.text as string,
+    data: result.structuredContent as Loose,
+  };
+}
+
+const FRESH = { syncState: "fresh", staleReasons: [] };
+const FOUND =
+  "Found 1 entities. Showing 1 (offset 0, limit 100): A (T, status=open)";
+
+describe("query freshness of the compiled store", () => {
+  test("a fresh store adds no note and no meta", async () => {
+    const run = await ask({ payload: FRESH });
+    expect(run.text).toBe(FOUND);
+    expect(run.data.meta).toBeUndefined();
+    expect(Object.keys(run.data)).not.toContain("meta");
+  });
+
+  test("a store that needs attention is stale on its own reason", async () => {
+    const run = await ask({
+      store: {
+        state: "corrupt",
+        path: STORE,
+        errorCode: "store_broken",
+        detail: "broken",
+        recoveryRequired: false,
+      },
+    });
+    expect(run.calls).toEqual([]);
+    expect(run.text).toBe(
+      `${FOUND} Note: KB store is stale (1 uncompiled change (${STORE})). Run \`kibi sync\` before relying on these results.`,
+    );
+    expect(run.data.meta).toStrictEqual({
+      syncState: "stale",
+      dirty: true,
+      staleReasonCount: 1,
+      staleReasons: [{ code: "store_broken", path: STORE, entityIds: [] }],
+    });
+  });
+
+  test("a missing store, or one without a reason, says nothing", async () => {
+    const missing = await ask({ store: { state: "missing", path: STORE } });
+    expect(missing.text).toBe(FOUND);
+    expect(missing.data.meta).toBeUndefined();
+    const none = await ask({
+      store: { state: "corrupt", path: STORE },
+      noReason: true,
+    });
+    expect(none.text).toBe(FOUND);
+    expect(none.data.meta).toBeUndefined();
+    expect(none.calls).toEqual([]);
+  });
+
+  test("asks the freshness goal for the normalized source filters", async () => {
+    const run = await ask(
+      { payload: FRESH },
+      {
+        sourceFile: " docs/a.md#heading ",
+      },
+    );
+    expect(run.calls).toEqual([
+      {
+        goal: "status:kb_query_freshness_json(['docs/a.md'], JsonString)",
+        label: "Query freshness",
+      },
+    ]);
+    const none = await ask({ payload: FRESH }, { sourceFile: "#only" });
+    expect(none.calls[0]?.goal).toBe(
+      "status:kb_query_freshness_json([], JsonString)",
+    );
+    const outside = await ask({ payload: FRESH }, { sourceFile: "../x.md" });
+    expect(outside.calls[0]?.goal).toBe(
+      "status:kb_query_freshness_json([], JsonString)",
+    );
+    const parent = await ask({ payload: FRESH }, { sourceFile: ".." });
+    expect(parent.calls[0]?.goal).toBe(
+      "status:kb_query_freshness_json([], JsonString)",
+    );
+    const dotted = await ask({ payload: FRESH }, { sourceFile: "./a/../b.md" });
+    expect(dotted.calls[0]?.goal).toBe(
+      "status:kb_query_freshness_json(['b.md'], JsonString)",
+    );
+    const dotdot = await ask({ payload: FRESH }, { sourceFile: "..b/c.md" });
+    expect(dotdot.calls[0]?.goal).toBe(
+      "status:kb_query_freshness_json(['..b/c.md'], JsonString)",
+    );
+  });
+
+  test("falls back to the full status when the freshness goal fails", async () => {
+    const fallback = await ask({
+      payloads: [new Error("no goal"), FRESH],
+    });
+    expect(fallback.calls).toEqual([
+      {
+        goal: "status:kb_query_freshness_json([], JsonString)",
+        label: "Query freshness",
+      },
+      {
+        goal: "status:kb_status_json(JsonString)",
+        label: "Status execution",
+      },
+    ]);
+    expect(fallback.text).toBe(FOUND);
+    const both = await ask({
+      payloads: [new Error("no goal"), new Error("no status")],
+      compiler: { code: "compiler_changed", path: "a.md" },
+    });
+    expect(both.calls).toHaveLength(2);
+    expect(both.data.meta.staleReasonCount).toBe(1);
+    const aborted = await ask({ payloads: [new Error("gone")], aborted: true });
+    expect(aborted.calls).toHaveLength(1);
+  });
+
+  test("a payload without a sync state leaves freshness unknown", async () => {
+    for (const payload of [
+      null,
+      undefined,
+      "text",
+      { staleReasons: [] },
+      { syncState: 3 },
+      { syncState: "unknown", staleReasons: [] },
+    ]) {
+      const run = await ask({ payload });
+      expect(run.text).toBe(FOUND);
+      expect(run.data.meta).toBeUndefined();
+      expect(run.confirm).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  test("an unreadable payload still reports stale evidence", async () => {
+    const run = await ask({
+      payload: "text",
+      compiler: { code: "compiler_changed", path: "x.md" },
+    });
+    expect(run.data.meta.staleReasonCount).toBe(1);
+    const unknown = await ask({
+      payload: { syncState: "unknown", staleReasons: "none" },
+      compiler: { code: "compiler_changed", path: "x.md" },
+    });
+    expect(unknown.data.meta.staleReasonCount).toBe(1);
+    const stale = await ask({
+      payload: { syncState: "stale", staleReasons: "none" },
+    });
+    expect(stale.confirm.mock.calls[0]?.[2]).toEqual([]);
+  });
+
+  test("hands the confirmation step only the reasons a query can care about", async () => {
+    const reasons = [
+      { code: "indexed_source_newer", path: "src/other.ts" },
+      { code: "indexed_source_newer", path: "./docs\\a.md" },
+      { code: "indexed_source_newer", path: "docs/a.md/inner.md" },
+      { code: "indexed_source_newer", path: ".kb" },
+      { code: "indexed_source_newer", path: ".kb/requirements/r.md" },
+      { code: "indexed_source_newer", path: ".kbx/other.md" },
+      { code: "indexed_source_newer" },
+      { code: "knowledge_source_newer", path: "src/other.ts" },
+    ];
+    const run = await ask(
+      { payload: { syncState: "stale", staleReasons: reasons } },
+      { sourceFile: "docs/a.md" },
+    );
+    expect(run.confirm).toHaveBeenCalledWith("/ws", STORE, [
+      reasons[1],
+      reasons[2],
+      reasons[3],
+      reasons[4],
+      reasons[6],
+      reasons[7],
+    ]);
+    const unscoped = await ask({
+      payload: { syncState: "stale", staleReasons: reasons },
+    });
+    expect(unscoped.confirm.mock.calls[0]?.[2]).toEqual([
+      reasons[3],
+      reasons[4],
+      reasons[6],
+      reasons[7],
+    ]);
+  });
+
+  test("a filter overlaps a reason path as a file or a directory", async () => {
+    const reason = (p: string) => ({ code: "indexed_source_newer", path: p });
+    const kept = async (filter: string, p: string) =>
+      (
+        await ask(
+          { payload: { syncState: "stale", staleReasons: [reason(p)] } },
+          { sourceFile: filter },
+        )
+      ).confirm.mock.calls[0]?.[2].length;
+    expect(await kept("src", "src/a.ts")).toBe(1);
+    expect(await kept("src/a.ts", "src")).toBe(1);
+    expect(await kept("src/a.ts", "src/a.ts")).toBe(1);
+    expect(await kept("src", "srcx/a.ts")).toBe(0);
+    expect(await kept("srcx/a.ts", "src")).toBe(0);
+    expect(await kept("src/a.ts", "src/b.ts")).toBe(0);
+    expect(await kept("src", "other/src/a.ts")).toBe(0);
+    expect(await kept("a/b", "a")).toBe(1);
+    expect(await kept("a", "a/b/c.ts")).toBe(1);
+    expect(await kept(".", "src/a.ts")).toBe(1);
+    expect(await kept("#frag", "src/a.ts")).toBe(0);
+    expect(await kept("../src", "src/a.ts")).toBe(0);
+  });
+
+  test("passes the cached sync record to every evidence source", async () => {
+    const cache = { fingerprint: "x" };
+    const run = await ask({ payload: FRESH, syncCache: cache });
+    expect(run.read).toHaveBeenCalledWith(STORE);
+    expect(run.confirm.mock.calls[0]).toEqual(["/ws", STORE, [], cache]);
+    expect(run.compiler.mock.calls[0]).toEqual([STORE, undefined, cache]);
+    expect(run.extraction.mock.calls[0]).toEqual([
+      "/ws",
+      STORE,
+      undefined,
+      cache,
+    ]);
+    expect(run.quarantine.mock.calls[0]).toEqual(["/ws", STORE, cache]);
+    expect(run.untracked.mock.calls[0]).toEqual(["/ws"]);
+    expect(run.missing.mock.calls[0]).toEqual(["/ws", STORE, undefined, cache]);
+    const bare = await ask({ payload: FRESH });
+    expect(bare.confirm.mock.calls[0]).toEqual(["/ws", STORE, []]);
+    expect(bare.compiler.mock.calls[0]).toEqual([STORE]);
+    expect(bare.extraction.mock.calls[0]).toEqual(["/ws", STORE]);
+    expect(bare.quarantine.mock.calls[0]).toEqual(["/ws", STORE, null]);
+    expect(bare.missing.mock.calls[0]).toEqual(["/ws", STORE, undefined]);
+  });
+
+  test("gathers every evidence source, sorted by path", async () => {
+    const run = await ask({
+      payload: {
+        syncState: "stale",
+        staleReasons: [{ code: "kb_changed", path: "m.md" }],
+      },
+      compiler: { code: "compiler_changed", path: "z.md" },
+      extraction: [{ code: "extraction_failed", path: "b.md" }],
+      quarantine: [{ code: "source_quarantined", path: "d.md" }],
+      untracked: [{ code: "untracked_authored_source", path: "a.md" }],
+      missing: [{ code: "cached_source_missing", path: "c.md" }],
+    });
+    expect(run.data.meta.staleReasonCount).toBe(6);
+    expect(
+      run.data.meta.staleReasons.map((r: Row) => `${r.code}@${r.path}`),
+    ).toEqual([
+      "untracked_authored_source@a.md",
+      "extraction_failed@b.md",
+      "cached_source_missing@c.md",
+      "source_quarantined@d.md",
+      "kb_changed@m.md",
+      "compiler_changed@z.md",
+    ]);
+    expect(run.text).toBe(
+      `${FOUND} Note: KB store is stale (6 uncompiled changes (a.md, b.md, c.md (+3 more))), 1 of them quarantined. Run \`kibi sync\` for the others before relying on these results; \`kibi sync\` cannot lift a quarantine: fix the source as \`kibi check\` (kb_check) describes, then sync.`,
+    );
+  });
+
+  test("reasons without a path sort first and a single reason reads singular", async () => {
+    const run = await ask({
+      payload: FRESH,
+      compiler: { code: "compiler_changed" },
+      missing: [{ code: "cached_source_missing", path: "a.md" }],
+    });
+    expect(run.data.meta.staleReasons).toEqual([
+      { code: "compiler_changed", entityIds: [] },
+      { code: "cached_source_missing", path: "a.md", entityIds: [] },
+    ]);
+    expect(Object.keys(run.data.meta.staleReasons[0])).toEqual([
+      "code",
+      "entityIds",
+    ]);
+    const one = await ask({
+      payload: FRESH,
+      missing: [{ code: "cached_source_missing", path: "a.md" }],
+    });
+    expect(one.text).toBe(
+      `${FOUND} Note: KB store is stale (1 uncompiled change (a.md)). Run \`kibi sync\` before relying on these results.`,
+    );
+  });
+
+  test("irrelevant stale evidence leaves a fresh store fresh", async () => {
+    const run = await ask({
+      payload: FRESH,
+      compiler: { code: "indexed_source_newer", path: "src/other.ts" },
+    });
+    expect(run.text).toBe(FOUND);
+    expect(run.data.meta).toBeUndefined();
+    const filtered = await ask(
+      {
+        payload: FRESH,
+        compiler: { code: "indexed_source_newer", path: "a.md" },
+      },
+      { sourceFile: "b.md" },
+    );
+    expect(filtered.data.meta).toBeUndefined();
+    const stale = await ask({
+      payload: { syncState: "stale", staleReasons: [] },
+      compiler: { code: "indexed_source_newer", path: "src/other.ts" },
+    });
+    expect(stale.data.meta).toBeUndefined();
+  });
+
+  test("compacts a reason to a code, a path and at most ten entity ids", async () => {
+    const ids = Array.from({ length: 12 }, (_, index) => `REQ-${index}`);
+    const run = await ask({
+      payload: FRESH,
+      compiler: {
+        code: 7,
+        path: 9,
+        entityIds: ["X", 1, null, ...ids],
+        detail: "dropped",
+      },
+      missing: [
+        { code: "a", path: "p.md", entityIds: "none" },
+        { code: "b", path: "q.md", entityIds: ids.slice(0, 10) },
+      ],
+    });
+    expect(run.data.meta.staleReasons).toStrictEqual([
+      { code: "stale_source", entityIds: ["X", ...ids.slice(0, 9)] },
+      { code: "a", path: "p.md", entityIds: [] },
+      { code: "b", path: "q.md", entityIds: ids.slice(0, 10) },
+    ]);
+  });
+
+  test("flags a truncated reason list only past ten reasons", async () => {
+    const make = (count: number) =>
+      Array.from({ length: count }, (_, index) => ({
+        code: "cached_source_missing",
+        path: `f${String(index).padStart(2, "0")}.md`,
+      }));
+    const ten = await ask({ payload: FRESH, missing: make(10) });
+    expect(ten.data.meta).toStrictEqual({
+      syncState: "stale",
+      dirty: true,
+      staleReasonCount: 10,
+      staleReasons: make(10).map((r) => ({ ...r, entityIds: [] })),
+    });
+    const eleven = await ask({ payload: FRESH, missing: make(11) });
+    expect(eleven.data.meta.staleReasonCount).toBe(11);
+    expect(eleven.data.meta.staleReasons).toHaveLength(10);
+    expect(eleven.data.meta.staleReasonsTruncated).toBe(true);
+    expect(eleven.data.meta.staleReasons[9].path).toBe("f09.md");
+  });
+});
+
+const card = (id: string) => ({
+  id,
+  type: "req",
+  title: `Title ${id}`,
+  statement: "",
+  status: "open",
+  firm: false,
+  scope: "in",
+  score: 1,
+  coverage: 0.8,
+  evidence: ["title words"],
+  folded: [],
+});
+const seed = (id: string) => ({
+  id,
+  type: "req",
+  title: `Title ${id}`,
+  status: "open",
+  score: 1,
+  reasons: ["title words"],
+});
+
+type Decide = {
+  ids?: string[];
+  sources?: Record<string, string>;
+  present?: string | null;
+  supersededBy?: Record<string, string>;
+  input?: Row;
+};
+
+/** Run kb_search over decisions against a canned store and evidence. */
+async function decide(world: World, options: Decide = {}) {
+  const stubs = install(world);
+  const ids = options.ids ?? ["REQ-1"];
+  const cards = ids.map(card);
+  const seeds = ids.map(seed);
+  spy(decisionSearch, "searchDecisions").mockResolvedValue({
+    cards,
+    retrieval: {
+      cards,
+      ranking: ids,
+      otherScopes: { count: 0, ids: [] },
+      uncoveredTerms: [],
+      coverage: 0.8,
+    },
+    meaning: [],
+    fused: false,
+    seeds,
+    weak: false,
+    decisionCount: 5,
+    sources: options.sources,
+    supersededBy: options.supersededBy,
+  });
+  const answer = spy(answers, "buildSearchAnswer").mockResolvedValue({
+    governing: [{ id: ids[0], facts: [] }],
+    ungoverned: [],
+  });
+  const queries: string[] = [];
+  const prolog = {
+    query: async (goal: string) => {
+      queries.push(goal);
+      if (options.present === null) return { success: false, bindings: {} };
+      return {
+        success: true,
+        bindings: { Present: options.present ?? `[${ids.join(",")}]` },
+      };
+    },
+  };
+  const result = await executeSearch(
+    { query: "q", ...options.input } as never,
+    stubs.context(prolog),
+  );
+  return {
+    ...stubs,
+    answer,
+    queries,
+    text: result.content[0]?.text as string,
+    data: result.structuredContent as Loose,
+    options: answer.mock.calls[0]?.[2] as Loose,
+  };
+}
+
+describe("decision search freshness", () => {
+  test("a fresh store and every card in it leaves the search fresh", async () => {
+    const run = await decide({ payload: FRESH });
+    expect(run.options.syncState).toBe("fresh");
+    expect(run.options.staleReasonCount).toBeUndefined();
+    expect(Object.keys(run.options)).not.toContain("staleWarningNote");
+    expect(run.data.meta).toBeUndefined();
+    expect(run.queries).toEqual([
+      "findall(Id, (member(Id, ['REQ-1']), kb_entity(Id, _, _)), Present)",
+    ]);
+    expect(run.text).not.toContain("stale");
+  });
+
+  test("a store that cannot be read leaves the search unknown", async () => {
+    const run = await decide({ payload: null });
+    expect(run.options.syncState).toBe("unknown");
+    expect(run.data.meta).toBeUndefined();
+    const unknown = await decide({
+      payload: { syncState: "unknown", staleReasons: [] },
+    });
+    expect(unknown.options.syncState).toBe("unknown");
+  });
+
+  test("asks freshness for the located files, without a leading ./", async () => {
+    const run = await decide(
+      { payload: FRESH },
+      {
+        input: {
+          sourceLocations: [{ path: "./docs/a.md" }, { path: "src/b.ts" }],
+        },
+      },
+    );
+    expect(run.calls[0]?.goal).toBe(
+      "status:kb_query_freshness_json(['docs/a.md','src/b.ts'], JsonString)",
+    );
+  });
+
+  test("a card missing from the compiled store is reported and not seeded", async () => {
+    const run = await decide(
+      { payload: FRESH },
+      {
+        ids: ["REQ-1", "REQ-2", "REQ-3"],
+        sources: { "REQ-2": "docs/two.md" },
+        present: "[REQ-1]",
+      },
+    );
+    expect(run.options.syncState).toBe("stale");
+    expect(run.options.staleReasonCount).toBe(2);
+    expect(run.options.staleWarningNote).toBe(
+      "Note: KB store is stale (2 uncompiled changes (docs/two.md (+1 more))). Run `kibi sync` before relying on these results.",
+    );
+    expect(
+      run.answer.mock.calls[0]?.[1].map((m: Loose) => m.entity.id),
+    ).toEqual(["REQ-1"]);
+    expect(run.data.meta).toStrictEqual({
+      syncState: "stale",
+      dirty: true,
+      staleReasonCount: 2,
+      staleReasons: [
+        {
+          code: "unindexed_corpus_entity",
+          path: "docs/two.md",
+          entityIds: ["REQ-2"],
+        },
+        { code: "unindexed_corpus_entity", entityIds: ["REQ-3"] },
+      ],
+    });
+    expect(run.text).toEndWith(` ${run.options.staleWarningNote}`);
+  });
+
+  test("when no card is in the compiled store nothing seeds the answer", async () => {
+    const run = await decide({ payload: FRESH }, { present: "[]" });
+    expect(run.answer).not.toHaveBeenCalled();
+    expect(run.data.answer).toBeUndefined();
+    expect(run.data.meta.staleReasonCount).toBe(1);
+  });
+
+  test("a store the engine cannot answer about drops no seed", async () => {
+    const run = await decide({ payload: FRESH }, { present: null });
+    expect(run.options.syncState).toBe("fresh");
+    expect(run.answer.mock.calls[0]?.[1]).toHaveLength(1);
+    const throwing = install({ payload: FRESH });
+    expect(throwing.calls).toEqual([]);
+  });
+
+  test("stale evidence adds to the cards missing from the store", async () => {
+    const run = await decide(
+      {
+        payload: FRESH,
+        missing: [{ code: "cached_source_missing", path: "m.md" }],
+      },
+      {
+        ids: ["REQ-1", "REQ-2"],
+        present: "[REQ-1]",
+        sources: { "REQ-2": "n.md" },
+      },
+    );
+    expect(run.data.meta.staleReasonCount).toBe(2);
+    expect(run.data.meta.staleReasons.map((r: Row) => r.code)).toEqual([
+      "cached_source_missing",
+      "unindexed_corpus_entity",
+    ]);
+    expect(run.options.staleReasonCount).toBe(2);
+    expect(run.options.staleWarningNote).toBe(
+      "Note: KB store is stale (1 uncompiled change (m.md)). Run `kibi sync` before relying on these results.",
+    );
+  });
+
+  test("a stale store reports its own meta and count when every card is indexed", async () => {
+    const run = await decide({
+      payload: FRESH,
+      missing: [{ code: "cached_source_missing", path: "m.md" }],
+    });
+    expect(run.options.syncState).toBe("stale");
+    expect(run.options.staleReasonCount).toBe(1);
+    expect(run.data.meta.staleReasonCount).toBe(1);
+  });
+
+  test("a quarantined source is named for the cards it holds, and not reported as unindexed", async () => {
+    const quarantined = {
+      code: "source_quarantined",
+      path: "docs/q.md",
+      remediation: "Fix the front matter.",
+    };
+    const run = await decide(
+      { payload: FRESH, quarantine: [quarantined] },
+      {
+        ids: ["REQ-1", "REQ-2", "REQ-3"],
+        sources: {
+          "REQ-1": "docs/q.md",
+          "REQ-2": "docs/q.md",
+          "REQ-3": "x.md",
+        },
+        present: "[REQ-3]",
+      },
+    );
+    expect(run.data.notes).toEqual([
+      "REQ-1, REQ-2 come from docs/q.md, a quarantined source: it is not compiled as written, so it may be missing from the governing answer or differ from the compiled KB. Fix the front matter.",
+    ]);
+    expect(run.data.meta.staleReasons.map((r: Row) => r.code)).toEqual([
+      "source_quarantined",
+    ]);
+    const single = await decide(
+      {
+        payload: FRESH,
+        extraction: [{ code: "source_extraction_failed", path: "docs/q.md" }],
+      },
+      { sources: { "REQ-1": "docs/q.md" } },
+    );
+    expect(single.data.notes).toEqual([
+      "REQ-1 comes from docs/q.md, a quarantined source: it is not compiled as written, so it may be missing from the governing answer or differ from the compiled KB.",
+    ]);
+    const elsewhere = await decide(
+      { payload: FRESH, quarantine: [quarantined] },
+      { sources: { "REQ-1": "other.md" } },
+    );
+    expect(elsewhere.data.notes).toBeUndefined();
+    const neither = await decide(
+      { payload: FRESH, quarantine: [quarantined] },
+      {},
+    );
+    expect(neither.data.notes).toBeUndefined();
+  });
+
+  test("an untracked source holds back the unindexed report of its cards", async () => {
+    const run = await decide(
+      {
+        payload: FRESH,
+        untracked: [{ code: "untracked_authored_source", path: "docs/u.md" }],
+      },
+      {
+        ids: ["REQ-1", "REQ-2"],
+        sources: { "REQ-1": "docs/u.md", "REQ-2": "docs/v.md" },
+        present: "[]",
+      },
+    );
+    expect(
+      run.data.meta.staleReasons.map((r: Row) => `${r.code}@${r.path}`),
+    ).toEqual([
+      "untracked_authored_source@docs/u.md",
+      "unindexed_corpus_entity@docs/v.md",
+    ]);
+    expect(run.data.notes).toBeUndefined();
+  });
+
+  test("a store the engine cannot read is named in the answer and the text", async () => {
+    const run = await decide({
+      store: {
+        state: "corrupt",
+        path: STORE,
+        errorCode: "bad",
+        detail: "broken",
+      },
+    });
+    expect(run.options.syncState).toBe("stale");
+    expect(run.options.staleReasonCount).toBe(1);
+    expect(run.queries).toHaveLength(1);
+  });
+
+  test("a superseded card is passed to the answer", async () => {
+    const run = await decide(
+      { payload: FRESH },
+      { supersededBy: { "REQ-old": "REQ-1" } },
+    );
+    expect(run.options.supersededBy).toStrictEqual({ "REQ-old": "REQ-1" });
+    const none = await decide({ payload: FRESH });
+    expect(Object.keys(none.options)).not.toContain("supersededBy");
+  });
+});

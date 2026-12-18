@@ -456,8 +456,7 @@ function normalizeFilterPath(
   if (withoutFragment === "") return null;
   const rel = path
     .relative(workspaceRoot, path.resolve(workspaceRoot, withoutFragment))
-    .replaceAll(path.sep, "/")
-    .replace(/^\.\//, "");
+    .replaceAll(path.sep, "/");
   if (rel === ".." || rel.startsWith("../")) return null;
   return rel;
 }
@@ -469,7 +468,7 @@ function sourcePathsOverlap(
 ): boolean {
   const rel = normalizeFilterPath(workspaceRoot, rawFilter);
   if (rel === null) return false;
-  if (rel === "" || rel === ".") return true;
+  if (rel === "") return true;
   return (
     rel === reasonPosix ||
     reasonPosix.startsWith(`${rel}/`) ||
