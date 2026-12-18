@@ -482,3 +482,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7eb8effcb889
+  - type: validates
+    from: TEST-kibi-prove-selector-refusal
+    to: REQ-kibi-prove-refuse-integration-selector-holds
+    created_at: 2026-12-18T13:57:37.661Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-011412f1e61b

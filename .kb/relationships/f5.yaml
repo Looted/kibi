@@ -608,3 +608,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-36269b8f53ab
+  - type: implements
+    from: SYM-prove-command
+    to: REQ-kibi-prove-refuse-integration-selector-holds
+    created_at: 2026-12-18T13:56:02.322Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-75b362d8e9fe
+  - type: covered_by
+    from: SYM-prove-command
+    to: TEST-kibi-prove-selector-refusal
+    created_at: 2026-12-18T13:57:45.994Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2f27a2049f5b

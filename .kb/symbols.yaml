@@ -15407,9 +15407,13 @@ symbols:
       - type: covered_by
         target: TEST-cli-prove-empty-selection
       - type: covered_by
+        target: TEST-kibi-prove-selector-refusal
+      - type: covered_by
         target: TEST-kibi-verification-evidence-contract
       - type: implements
         target: REQ-cli-prove-empty-selection
+      - type: implements
+        target: REQ-kibi-prove-refuse-integration-selector-holds
       - type: implements
         target: REQ-kibi-verification-evidence-contract
   - id: SYM-execute-ingest-proof
@@ -59036,3 +59040,16 @@ symbols:
         target: TEST-kibi-read-back-typed-string-literal
       - type: implements
         target: REQ-kibi-read-back-typed-string-literal
+  - id: SYM-prove-parse-integration-selector
+    title: parseIntegrationSelector
+    sourceFile: packages/cli/src/commands/prove.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T13:55:59.527Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-prove-selector-refusal
+      - type: implements
+        target: REQ-kibi-prove-refuse-integration-selector-holds

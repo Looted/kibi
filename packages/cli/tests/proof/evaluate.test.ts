@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { KbRejection } from "../../src/cli-errors.js";
 import {
   commandEnvironment,
   parseIntegrationSelector,
@@ -206,6 +207,25 @@ describe("parseIntegrationSelector", () => {
     expect(() =>
       parseIntegrationSelector("web-e2e,,api-tests", "--integration"),
     ).toThrow("empty integration id");
+  });
+
+  test("a blank item is a coded refusal that names the flag and the fix", () => {
+    const refusal = (() => {
+      try {
+        parseIntegrationSelector("web-e2e,", "--integration-except");
+      } catch (error) {
+        return error as KbRejection;
+      }
+      throw new Error("expected a refusal");
+    })();
+    expect(refusal).toBeInstanceOf(KbRejection);
+    expect(refusal.code).toBe("VALIDATION_FAILED");
+    expect(refusal.message).toContain(
+      "prove: --integration-except contains an empty integration id. Pass comma-separated integration ids with no blank item",
+    );
+    expect(refusal.issues).toEqual([
+      { rule: "prove_selector_invalid", field: "--integration-except" },
+    ]);
   });
 });
 
