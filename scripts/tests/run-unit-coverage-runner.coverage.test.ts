@@ -216,7 +216,7 @@ describe("runUnitCoverage mocked shards", () => {
       await runUnitCoverageIfMain(false);
       expect(spawnSpy).not.toHaveBeenCalled();
       await runUnitCoverageIfMain(true, isolatedCoverageOptions(root));
-      expect(errors.join("\n")).toMatch(/below the 50% floor/);
+      expect(errors.join("\n")).toMatch(/below the [\d.]+% floor/);
       expect(errors.join("\n")).toMatch(/absent from LCOV/);
       expect(process.exitCode).toBe(1);
     } finally {
@@ -263,7 +263,7 @@ describe("runUnitCoverage mocked shards", () => {
         runUnitCoverage(isolatedCoverageOptions(root)),
       ).rejects.toBeInstanceOf(UnitCoverageFailure);
       expect(errors.join("\n")).toContain("Coverage manifest audit failed");
-      expect(errors.join("\n")).not.toContain("below the 50% floor");
+      expect(errors.join("\n")).not.toMatch(/below the [\d.]+% floor/);
     } finally {
       process.chdir(previousCwd);
       spawnSpy.mockRestore();

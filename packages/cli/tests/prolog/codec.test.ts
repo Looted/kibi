@@ -63,6 +63,36 @@ describe("atom escaping helpers", () => {
   });
 });
 
+describe("typed string literals read back as plain strings", () => {
+  const title =
+    "Every agent host's hooks must count an applied kb_supersede (a call with approvedPlanHash, or kibi\u2026";
+  const literal = `^^(${toPrologString(title)},'${xsd}#string')`;
+
+  test("an unbalanced parenthesis inside the quoted value does not end the literal", () => {
+    expect(parsePrologValue(literal)).toBe(title);
+    expect(parsePropertyList(`[title=${literal}, status=open]`)).toEqual({
+      title,
+      status: "open",
+    });
+  });
+
+  test("a closing parenthesis and escaped quotes inside the value are kept", () => {
+    const value = 'say "hi) there" (twice';
+    expect(
+      parsePrologValue(`^^(${toPrologString(value)},'${xsd}#string')`),
+    ).toBe(value);
+  });
+
+  test("a literal wrapped in a literal by an earlier write is unwrapped", () => {
+    const wrapped = `^^(${toPrologString(literal)},'${xsd}#string')`;
+    expect(parsePrologValue(wrapped)).toBe(title);
+  });
+
+  test("an unclosed literal is left as it is", () => {
+    expect(parsePrologValue('^^("open')).toBe('^^("open');
+  });
+});
+
 describe("parseListOfLists", () => {
   test("returns an empty array for an empty outer list", () => {
     expect(parseListOfLists("[]")).toEqual([]);

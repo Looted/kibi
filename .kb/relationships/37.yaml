@@ -594,3 +594,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a20802c41850
+  - type: executable_for
+    from: SYM-test-kibi-read-back-typed-string-literal
+    to: TEST-kibi-read-back-typed-string-literal
+    created_at: 2026-12-17T21:16:17.666Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a7c3bf900c63

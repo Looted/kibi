@@ -461,3 +461,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6c129c7d4f5c
+  - type: assumes
+    from: SCEN-kibi-read-back-typed-string-literal
+    to: FACT-kibi-store-typed-string-literal-read-plain
+    created_at: 2026-12-17T21:18:35.337Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a51155efae35

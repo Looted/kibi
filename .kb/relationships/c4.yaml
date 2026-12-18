@@ -419,3 +419,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-162d49e80e7e
+  - type: assumes
+    from: SCEN-unit-coverage-run-fail-when-merged
+    to: FACT-ci-unit-coverage-floor-gate
+    created_at: 2026-12-17T17:15:26.389Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-aab46645c721

@@ -24,6 +24,11 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { isolatedUnitBatchEnv, stopTestEngines } from "../test/root.test.js";
+import {
+  describeDistanceToFull,
+  floorTo,
+  readUnitLineFloor,
+} from "./coverage-floor";
 import { writeCoverageManifestAudit } from "./coverage-manifest";
 import { finalizeLcov } from "./finalize-lcov";
 import { mergeLcovContentsWithDiagnostics } from "./merge-lcov";
@@ -53,7 +58,7 @@ const BUN_DEFAULT_LCOV_PATH = join(COVERAGE_DIR, "lcov.info");
 // process. Keep intermediate shard copies in a sibling directory so they
 // survive until the final merge.
 const SHARD_DIR = "coverage/.unit-shards";
-const UNIT_LINE_COVERAGE_FLOOR = 50;
+const UNIT_LINE_COVERAGE_FLOOR = readUnitLineFloor();
 const DEFAULT_SHARD_TIMEOUT_MS = 15_000;
 // This is deliberately separate from Bun's per-test timeout. Some valid
 // shards contain hundreds of tests that invoke the CLI serially; the complete
@@ -923,14 +928,19 @@ async function runBunTest(
   }
 }
 
-function lineCoveragePercent(lcov: string): number {
-  let linesFound = 0;
-  let linesHit = 0;
+function lineCounts(lcov: string): { found: number; hit: number } {
+  let found = 0;
+  let hit = 0;
   for (const line of lcov.split("\n")) {
-    if (line.startsWith("LF:")) linesFound += Number(line.slice(3));
-    if (line.startsWith("LH:")) linesHit += Number(line.slice(3));
+    if (line.startsWith("LF:")) found += Number(line.slice(3));
+    if (line.startsWith("LH:")) hit += Number(line.slice(3));
   }
-  return linesFound === 0 ? 0 : (linesHit / linesFound) * 100;
+  return { found, hit };
+}
+
+function lineCoveragePercent(lcov: string): number {
+  const { found, hit } = lineCounts(lcov);
+  return found === 0 ? 0 : (hit / found) * 100;
 }
 
 async function captureLcovArtifact(
@@ -1060,6 +1070,13 @@ function publishUnitCoverage(
     `Merged unit line coverage: ${lineCoverage.toFixed(2)}% (floor ${UNIT_LINE_COVERAGE_FLOOR}%)`,
   );
   console.log(branchSummary);
+  const counts = lineCounts(mergedLcov);
+  console.log(describeDistanceToFull(counts.found, counts.hit));
+  if (lineCoverage > UNIT_LINE_COVERAGE_FLOOR + 0.1) {
+    console.log(
+      `Coverage improved: raise unitLineFloor in scripts/coverage-floor.json to ${floorTo(lineCoverage)}.`,
+    );
+  }
   writeFileSync(
     join(input.coverageDir, "coverage-summary.txt"),
     `${[
