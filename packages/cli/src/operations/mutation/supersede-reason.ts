@@ -33,6 +33,11 @@ import {
   withEarlierReason,
 } from "@getkibi/agent-core/reason-text";
 import { KbRejection } from "../../cli-errors.js";
+import {
+  MIN_WHY_CHANGED_WORDS,
+  WHY_THIS_CHANGED_HEADING,
+  wordCount,
+} from "../../decision-firmness.js";
 import { toPrologAtom } from "../../prolog/codec.js";
 import { loadEntities } from "../../public/operations/discovery-entities.js";
 import type { PrologPort } from "../../public/operations/runtime-types.js";
@@ -253,4 +258,23 @@ export async function assertSupersededReasons(
           text((input as { dropsReason?: unknown }).dropsReason),
         ),
       ];
+}
+
+/**
+ * The refusal of a reason too short to become the replacement's
+ * '## Why this changed' section, the same from kb_supersede, kb_upsert and
+ * kb_record so the routes agree.
+ */
+export function whyTooShortRefusal(input: {
+  replaced: string;
+  replacement: string;
+  why: string;
+  dropped: boolean;
+}): KbRejection {
+  const count = wordCount(input.why);
+  return new KbRejection(
+    "VALIDATION_FAILED",
+    `The reason for replacing ${input.replaced} is ${count} words and must be at least ${MIN_WHY_CHANGED_WORDS}, because it becomes ${input.replacement}'s '## ${WHY_THIS_CHANGED_HEADING}' section, which kb_check blocks below that. Send why with the evidence or the person's instruction that changed the rule${input.dropped ? " (the reason of the replaced rule is dropped, so none is carried to make up the length)" : ""}.`,
+    [{ rule: "why_too_short", field: "why" }],
+  );
 }

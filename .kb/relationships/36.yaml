@@ -818,3 +818,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fca3c790e25b
+  - type: assumes
+    from: SCEN-codex-firm-edit-hold
+    to: FACT-codex-hooks-no-kb-writes
+    created_at: 2026-12-17T22:57:20.104Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f75f1b2379e1
+  - type: verified_by
+    from: SCEN-codex-firm-edit-hold
+    to: TEST-codex-firm-edit-hold
+    created_at: 2026-12-17T22:57:38.578Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6e3213415fef

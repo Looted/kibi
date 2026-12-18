@@ -20,7 +20,7 @@ import {
 } from "../src/code-drift";
 import { firmEditStatementHash } from "../src/firm-edit-review";
 import { linkedCodeOf, readEntitySummary } from "../src/knowledge-index";
-import { describeEntity } from "../src/snippets";
+import { createEntitySummarizer, describeEntity } from "../src/snippets";
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -125,6 +125,32 @@ function repository(origin = "  ref: 'merged pull requests: #10'"): string {
   return root;
 }
 
+/** `git` calls made while `run` executes, one argument line each. */
+function gitCalls(run: () => void): string[] {
+  const real = execFileSync("sh", ["-c", "command -v git"], {
+    encoding: "utf8",
+  }).trim();
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-git-shim-"));
+  dirs.push(bin);
+  const log = path.join(bin, "calls.log");
+  const shim = path.join(bin, "git");
+  fs.writeFileSync(
+    shim,
+    `#!/bin/sh\nprintf '%s\\n' "$*" >> '${log}'\nexec '${real}' "$@"\n`,
+    { mode: 0o755 },
+  );
+  const saved = process.env.PATH;
+  process.env.PATH = `${bin}${path.delimiter}${saved ?? ""}`;
+  try {
+    run();
+  } finally {
+    process.env.PATH = saved;
+  }
+  return fs.existsSync(log)
+    ? fs.readFileSync(log, "utf8").split("\n").filter(Boolean)
+    : [];
+}
+
 function changed(root: string) {
   const document = fs.readFileSync(
     path.join(root, ".kb/requirements/REQ-a.md"),
@@ -171,6 +197,38 @@ describe("code changed after the change a requirement records", () => {
     expect(describeEntity(summary)).toContain(
       "[firm, but in doubt: its code changed after the change it records (#10)",
     );
+  });
+
+  test("the summarizer reads a firm requirement's doubt only when a row asks for it", () => {
+    const root = repository();
+    const eager = readEntitySummary(root, "REQ-a");
+    clearCodeChangeMemo();
+    const summarize = createEntitySummarizer(root);
+    let summary = summarize("REQ-a");
+    // Ranking reads status and firmness: no Git call.
+    const ranked = gitCalls(() => {
+      summary = summarize("REQ-a");
+      expect(summary.firmness).toBe("firm");
+    });
+    expect(ranked).toEqual([]);
+    // A shown row reads the doubt once, and it is what the eager summary holds.
+    const shown = gitCalls(() => {
+      expect(summary.codeChanged).toEqual(eager.codeChanged);
+      expect(summary.contradicted).toBeUndefined();
+      expect(describeEntity(summary)).toBe(describeEntity(eager));
+    });
+    expect(shown.length).toBeGreaterThan(0);
+    expect(summarize("REQ-a")).toBe(summary);
+    expect(gitCalls(() => void summary.codeChanged)).toEqual([]);
+  });
+
+  test("a requirement removed before its row is shown has no doubt to read", () => {
+    const root = repository();
+    const summary = createEntitySummarizer(root)("REQ-a");
+    fs.rmSync(path.join(root, ".kb/requirements/REQ-a.md"));
+    expect(summary.firmness).toBe("firm");
+    expect(summary.codeChanged).toBeUndefined();
+    expect(summary.contradicted).toBeUndefined();
   });
 
   test("a requirement that cites nothing is anchored on the commit that added it", () => {
@@ -481,6 +539,16 @@ describe("code changed after the change a requirement records", () => {
       ).toBeUndefined();
     });
 
+    test("a commit whose files Git cannot name is still a change to the code", () => {
+      // Git quotes a path with non-ASCII letters in its listing, so the files cannot be read to find renames.
+      const found = renamed(
+        { "src/réfund.ts": CAP("refundLimit") },
+        { "src/réfund.ts": CAP("refundCap") },
+        [{ title: "refundCap", file: "src/réfund.ts" }],
+      );
+      expect(found?.changes[0]?.subject).toBe("feat: rework the cap");
+    });
+
     test("covers several names, nested helpers and callers in other files", () => {
       const before = {
         "src/refund.ts":
@@ -592,6 +660,107 @@ describe("code changed after the change a requirement records", () => {
           linked,
         );
         expect(found?.changes[0]?.subject).toBe("feat: rework the cap");
+      });
+    });
+
+    describe("with many requirements linked to the same code", () => {
+      const COUNT = 6;
+      const PAID = (name: string) =>
+        `export function ${name}(order: Order) {\n  return order.total;\n}\n`;
+
+      /** A repository with `count` requirements implemented by one file, a rename commit and a behaviour commit after them. */
+      function crowded(count: number): {
+        root: string;
+        read: () => (ReturnType<typeof changed> | undefined)[];
+      } {
+        const root = fs.mkdtempSync(
+          path.join(os.tmpdir(), "kibi-code-drift-crowd-"),
+        );
+        dirs.push(root);
+        git(root, "init", "-q", "-b", "main");
+        write(root, "src/refund.ts", CAP("refundLimit"));
+        write(root, "src/order.ts", PAID("paidOf"));
+        commit(root, "feat: cap refunds (#10)", "2026-01-01T00:00:00Z");
+        const ids = Array.from({ length: count }, (_, i) => `REQ-refund-${i}`);
+        for (const id of ids)
+          write(
+            root,
+            `.kb/requirements/${id}.md`,
+            `---\nid: ${id}\ntitle: Refund cap\nstatus: active\nfirmness: firm\nsemantic_text: ${REFUND_RULE}\norigin:\n  kind: import\n  ref: 'merged pull requests: #10'\n---\n\n${REFUND_RULE}\n`,
+          );
+        write(
+          root,
+          ".kb/symbols.yaml",
+          `symbols:\n${ids
+            .map(
+              (id) =>
+                `  - id: SYM-${id}\n    title: refundCap\n    sourceFile: src/refund.ts\n    relationships:\n      - type: implements\n        target: ${id}\n`,
+            )
+            .join("")}`,
+        );
+        commit(root, "chore(kb): onboard", "2026-01-02T00:00:00Z");
+        write(root, "src/refund.ts", CAP("refundCap"));
+        write(root, "src/order.ts", PAID("amountPaid"));
+        commit(root, "feat: rename the cap", "2026-02-01T00:00:00Z");
+        write(root, "src/refund.ts", CAP("refundCap", " * 2"));
+        commit(root, "feat: double the cap", "2026-03-01T00:00:00Z");
+        clearCodeChangeMemo();
+        return {
+          root,
+          read: () =>
+            ids.map((id) =>
+              codeChangedAfterRecord(
+                root,
+                id,
+                fs.readFileSync(
+                  path.join(root, ".kb", "requirements", `${id}.md`),
+                  "utf8",
+                ),
+                linkedCodeOf(root, id),
+              ),
+            ),
+        };
+      }
+
+      /** The calls that read commits' files: a listing of each, and the batch of their texts. */
+      function fileReads(requirements: number): string[] {
+        const { read } = crowded(requirements);
+        return gitCalls(() => {
+          read();
+        }).filter(
+          (call) =>
+            call.startsWith("cat-file") ||
+            /^show .*--name-status/.test(call) ||
+            /^show \S+:src\//.test(call),
+        );
+      }
+
+      test("reads each commit's files once, not once per requirement", () => {
+        const many = fileReads(COUNT);
+        // Two commits changed the code after the record: a listing and a batch each, never one `show` per file.
+        expect(many.filter((call) => call.startsWith("cat-file"))).toHaveLength(
+          2,
+        );
+        expect(many).toHaveLength(4);
+        expect(many.map((call) => call.split(" ")[0]).sort()).toEqual(
+          fileReads(1)
+            .map((call) => call.split(" ")[0])
+            .sort(),
+        );
+      });
+
+      test("every requirement gets the answer a lone requirement gets", () => {
+        const many = crowded(COUNT).read();
+        const lone = crowded(1).read();
+        for (const found of many) {
+          expect(found?.anchor).toBe("#10");
+          expect(found?.changes.map((c) => c.subject)).toEqual([
+            "feat: double the cap",
+          ]);
+          expect(found?.changes.map((c) => ({ ...c, commit: "" }))).toEqual(
+            lone[0]?.changes.map((c) => ({ ...c, commit: "" })),
+          );
+        }
       });
     });
 

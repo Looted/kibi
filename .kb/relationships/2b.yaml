@@ -475,3 +475,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-18dfcaecbbbd
+  - type: implements
+    from: SYM-codex-directKbEditWarning
+    to: REQ-codex-hook-limits-v2
+    created_at: 2026-12-17T22:49:36.169Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5b6c0ad8c9e6
+  - type: implements
+    from: SYM-codex-freshnessReminder
+    to: REQ-codex-hook-limits-v2
+    created_at: 2026-12-17T22:49:36.169Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ce554bc67003

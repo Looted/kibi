@@ -692,3 +692,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-8c68e69ed7d2
+  - type: implements
+    from: SYM-codex-impactCheckReminder
+    to: REQ-codex-hook-limits-v2
+    created_at: 2026-12-17T22:49:36.169Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-72e9f7c91a22

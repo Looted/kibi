@@ -120,7 +120,8 @@ export function firmnessRef(entity: {
   return undefined;
 }
 
-function wordCount(text: string): number {
+/** Words of prose in a text: whitespace-separated tokens with a letter or digit. */
+export function wordCount(text: string): number {
   return text.split(/\s/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
 }
 

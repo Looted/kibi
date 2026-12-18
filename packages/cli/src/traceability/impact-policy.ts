@@ -1,3 +1,4 @@
+import { KbRejection } from "../cli-errors.js";
 import type { GitChangeSnapshot } from "./git-change-snapshot.js";
 import { blobBytes, treeEntry } from "./impact-git-tree.js";
 import {
@@ -41,8 +42,9 @@ export function loadBaseImpactPolicy(
     entry.type !== "blob" ||
     (entry.mode !== "100644" && entry.mode !== "100755")
   )
-    throw new Error(
-      `Trusted base policy missing or not a regular file: ${IMPACT_POLICY_PATH}`,
+    throw new KbRejection(
+      "IMPACT_POLICY_MISSING",
+      `Trusted base policy missing or not a regular file: ${IMPACT_POLICY_PATH}. An impact review is judged by the policy committed in the base tree, so commit ${IMPACT_POLICY_PATH} (a kibi.impact-policy.v1 file) to the branch the change is reviewed against; adding it in the staged change cannot authorize that change's own review.`,
     );
   // blobBytes returns undefined only for non-blob entries, rejected above, and
   // throws when the snapshot has no bytes for the blob.

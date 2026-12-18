@@ -26,17 +26,17 @@ id: TEST-proof-jev-max-timeout
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-6238274296be4f832d5953db
+    receipt_id: PR-c6bf0388ad13e3badb59f6d3
     test_id: TEST-proof-jev-max-timeout
     scope: unit
     outcome: passed
-    code_snapshot: 3b48ec20b546353a08268ef73d8f23655891bb0daeb5d73ea01858404caaca01
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-16T04:46:35.329Z'
-    finished_at: '2026-12-16T05:04:32.961Z'
-    artifact_digest: e923f3ca80424ee20f79674b243b77f2d7f1a91f534220a26934ff2fded6becd
+    code_snapshot: 1f85e5b019dc2ec6dae1621b19f9a08595b33a559fe2e1f293dcbe3cd2260f55
+    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
+    started_at: '2026-12-18T11:12:36.948Z'
+    finished_at: '2026-12-18T11:12:37.151Z'
+    artifact_digest: 1083c15ba1ace10251aa3f6b0e25dabb86965c638164b4623e6362109af3ee49
     contract_hash: cb400eef3ea81b71026f1f995b83197267b9f4b65a2b0b019596b79a18621487
-    binding_hash: 5b22c702947ebbd51b7c0f049d402724b892f89fb7a34a8eed00924b84190ad8
+    binding_hash: 18f3fd1f08a47bd053e0a7f4b1716f6d5724e39b514e09be670c34969f80fd6a
     fingerprint: e095667f63b709421f33ab62c29eef5b6189ffb92c239e5001c2e8222de77682
     fingerprint_components:
       contract: cb400eef3ea81b71026f1f995b83197267b9f4b65a2b0b019596b79a18621487
@@ -85,5 +85,56 @@ proof_receipts:
           value: 120000
           value_type: int
           variable: max_timeout_ms
+    case_witnesses:
+      - subject: kibi.plugin.jev
+        property: timeout_ms
+        value: 0
+        outcome: rejection
+        fact: FACT-PRED-4F2880B080A3
+      - subject: kibi.plugin.jev
+        property: timeout_ms
+        value: 1
+        outcome: success
+        fact: FACT-PRED-4F2880B080A3
+      - subject: kibi.plugin.jev
+        property: timeout_ms
+        value: 119999
+        outcome: success
+        fact: FACT-PRED-4F2880B080A3
+      - subject: kibi.plugin.jev
+        property: timeout_ms
+        value: 120000
+        outcome: success
+        fact: FACT-PRED-4F2880B080A3
+      - subject: kibi.plugin.jev
+        property: timeout_ms
+        value: 2
+        outcome: success
+        fact: FACT-PRED-4F2880B080A3
+      - subject: kibi.plugin.jev
+        property: timeout_ms
+        value: 1
+        outcome: success
+        fact: FACT-PRED-61EC1F54D4EB
+      - subject: kibi.plugin.jev
+        property: timeout_ms
+        value: 119999
+        outcome: success
+        fact: FACT-PRED-61EC1F54D4EB
+      - subject: kibi.plugin.jev
+        property: timeout_ms
+        value: 120000
+        outcome: success
+        fact: FACT-PRED-61EC1F54D4EB
+      - subject: kibi.plugin.jev
+        property: timeout_ms
+        value: 120001
+        outcome: rejection
+        fact: FACT-PRED-61EC1F54D4EB
+      - subject: kibi.plugin.jev
+        property: timeout_ms
+        value: 2
+        outcome: success
+        fact: FACT-PRED-61EC1F54D4EB
 ---
 Reads JEV_MAX_TIMEOUT_MS and proves the maximum Jev timeout is 120000 milliseconds.

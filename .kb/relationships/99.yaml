@@ -220,3 +220,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-119637b8b0b7
+  - type: executable_for
+    from: SYM-test-kibi-schema-22-case-witnesses
+    to: TEST-kibi-schema-22-case-witnesses
+    created_at: 2026-12-17T18:38:11.791Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8f050504bf90

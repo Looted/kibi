@@ -1,6 +1,6 @@
 ---
 title: kibi-codex hooks never deny a tool call and never write to .kb
-status: open
+status: closed
 semantic_text: 'kibi-codex hooks must never deny a tool call: they add reminders and warnings, and at Stop they ask the agent to continue. kibi-codex hooks must not write to the .kb directory.'
 semantic_clauses:
   - 'kibi-codex hooks must never deny a tool call: they add reminders and warnings, and at Stop they ask the agent to continue.'
@@ -36,10 +36,11 @@ origin:
 priority: must
 firmness: firm
 tags:
-  - kibi
   - codex
-  - plugin
+  - historical-status:superseded
+  - kibi
   - mcp
+  - plugin
 owner: codex-team
 id: REQ-codex-hook-limits
 type: req
