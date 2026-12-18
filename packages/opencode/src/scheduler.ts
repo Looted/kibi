@@ -1,5 +1,6 @@
 import { type ExecException, exec } from "node:child_process";
 import path from "node:path";
+import { KB_SCHEMA_NEWER_CODE } from "@getkibi/agent-core/kb-schema";
 import type { KibiConfig } from "./config.js";
 import { shouldHandleFile } from "./file-filter.js";
 import * as logger from "./logger.js";
@@ -288,6 +289,10 @@ class WorktreeSyncScheduler implements SyncScheduler {
     // A ".trailing" suffix never changes the reason's prefix.
     const isSmartEnforcementSync =
       trigger.reason.startsWith("smart-enforcement.");
+    // The CLI refuses a KB a newer Kibi wrote: that is not an advisory
+    // background failure, so it is always logged (with the CLI's message).
+    const refusedByNewerSchema =
+      syncStderr?.includes(KB_SCHEMA_NEWER_CODE) === true;
     const meta: SyncRunMetadata = {
       reason: trigger.reason,
       worktree: this.worktree,
@@ -305,7 +310,7 @@ class WorktreeSyncScheduler implements SyncScheduler {
 
     if (exitCode === 0) {
       logger.info(`sync.succeeded ${JSON.stringify(meta)}`);
-    } else if (isSmartEnforcementSync) {
+    } else if (isSmartEnforcementSync && !refusedByNewerSchema) {
       logger.errorStructuredOnly(`sync.failed ${JSON.stringify(meta)}`);
     } else {
       logger.error(`sync.failed ${JSON.stringify(meta)}`);

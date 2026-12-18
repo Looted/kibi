@@ -49,6 +49,9 @@
 // Schema 22 adds the inputs a test observed to its proof receipt
 // (case_witnesses); earlier releases reject such a receipt and quarantine the
 // test, so they ask for this release instead.
+// A bump updates SUPPORTED_KB_SCHEMA_VERSION in
+// packages/agent-core/src/kb-schema.ts too: it is the newer-schema refusal's
+// copy of this number, and a unit test pins the two together.
 export const LATEST_KB_SCHEMA_VERSION = 22;
 
 export interface SchemaVersionStatus {
