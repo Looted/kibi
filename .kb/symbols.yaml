@@ -59204,3 +59204,16 @@ symbols:
         target: TEST-awkward-dimensions-consumer
       - type: executable_for
         target: TEST-workspace-path-spellings
+  - id: SYM-decision-hooks-message-text
+    title: messageText
+    sourceFile: packages/opencode/src/decision-hooks.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:54:36.985Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-decision-hooks
+      - type: implements
+        target: REQ-opencode-decision-hooks
