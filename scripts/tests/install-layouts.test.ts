@@ -34,6 +34,7 @@ import {
   projectFiles,
   readTarballManifest,
   tarballOverrides,
+  yarnCacheFolder,
 } from "../install-layouts";
 
 const temporary: string[] = [];
@@ -268,6 +269,30 @@ describe("installProblems", () => {
   });
 });
 
+describe("yarnCacheFolder", () => {
+  test("names the folder by every tarball's bytes", () => {
+    const bytes: Record<string, string> = {
+      "/t/getkibi-cli-1.0.0.tgz": "cli",
+      "/t/getkibi-core-1.0.0.tgz": "core",
+    };
+    const read = (file: string) => Buffer.from(bytes[file]);
+    const first = yarnCacheFolder(OVERRIDES, read, "/tmp");
+    expect(first).toMatch(/^\/tmp\/kibi-yarn-cache-[0-9a-f]{16}$/);
+    expect(yarnCacheFolder(OVERRIDES, read, "/tmp")).toBe(first);
+    bytes["/t/getkibi-core-1.0.0.tgz"] = "rebuilt core";
+    expect(yarnCacheFolder(OVERRIDES, read, "/tmp")).not.toBe(first);
+  });
+
+  test("reads the tarballs from disk by default", () => {
+    const dir = scratch();
+    const file = join(dir, "a.tgz");
+    writeFileSync(file, "a");
+    expect(yarnCacheFolder({ a: `file:${file}` })).toContain(
+      "kibi-yarn-cache-",
+    );
+  });
+});
+
 describe("installKibi", () => {
   const ok = (stdout = "", stderr = "") => ({
     status: 0,
@@ -339,7 +364,7 @@ describe("installKibi", () => {
     ).toEqual(OVERRIDES);
   });
 
-  test("clears Yarn's cache of the packed packages before a Yarn install", () => {
+  test("gives Yarn a cache folder named by the tarballs' contents", () => {
     const calls: string[] = [];
     installKibi(
       {
@@ -354,11 +379,11 @@ describe("installKibi", () => {
           return ok();
         },
         exists: () => true,
+        yarnCacheFolder: () => "/cache/abc",
       },
     );
     expect(calls).toEqual([
-      ...Object.keys(OVERRIDES).map((name) => `yarn cache clean ${name}`),
-      "yarn install --non-interactive",
+      "yarn install --non-interactive --cache-folder /cache/abc",
     ]);
   });
 
@@ -397,6 +422,7 @@ describe("installKibi", () => {
         {
           run: () => ({ status: null, stdout: "", stderr: "", error: failure }),
           exists: () => true,
+          yarnCacheFolder: () => "/cache",
         },
       ),
     ).toThrow(failure);

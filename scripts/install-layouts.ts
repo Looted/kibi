@@ -9,7 +9,15 @@
  */
 
 import { type SpawnSyncReturns, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 /**
@@ -235,7 +243,28 @@ export type InstallDependencies = Readonly<{
     options: Readonly<{ cwd: string; env: NodeJS.ProcessEnv }>,
   ) => Pick<SpawnSyncReturns<string>, "status" | "stdout" | "stderr" | "error">;
   exists: (file: string) => boolean;
+  /** The Yarn cache folder for these tarballs; see {@link yarnCacheFolder}. */
+  yarnCacheFolder?: (overrides: Readonly<Record<string, string>>) => string;
 }>;
+
+/**
+ * A Yarn cache folder named by the contents of the tarballs. Yarn 1 caches a
+ * `file:` tarball by name and version and reuses that copy for a rebuilt
+ * tarball of the same version (`yarn cache clean <name>` does not reliably
+ * drop it), so a shared cache would install an earlier build's package.
+ */
+export function yarnCacheFolder(
+  overrides: Readonly<Record<string, string>>,
+  read: (file: string) => Buffer = readFileSync,
+  tmp: string = os.tmpdir(),
+): string {
+  const hash = createHash("sha256");
+  for (const name of Object.keys(overrides).sort()) {
+    hash.update(name);
+    hash.update(read(overrides[name].replace(/^file:/, "")));
+  }
+  return path.join(tmp, `kibi-yarn-cache-${hash.digest("hex").slice(0, 16)}`);
+}
 
 const realDependencies: InstallDependencies = {
   run: (command, args, options) =>
@@ -288,16 +317,15 @@ export function installKibi(
     }
     return output;
   };
-  if (options.manager === "yarn") {
-    // Yarn 1 caches a `file:` tarball by name and version, so a cache restored
-    // from an earlier build would install that build's package in place of the
-    // tarball packed now.
-    for (const name of Object.keys(options.overrides)) {
-      run("yarn", ["cache", "clean", name]);
-    }
-  }
   const { command, args } = installCommand(options.manager);
-  const output = run(command, args);
+  const cacheFolder =
+    options.manager === "yarn"
+      ? (dependencies.yarnCacheFolder ?? yarnCacheFolder)(options.overrides)
+      : undefined;
+  const output = run(
+    command,
+    cacheFolder === undefined ? args : [...args, "--cache-folder", cacheFolder],
+  );
   const kibi = kibiBinaryCandidates(options.layout, options.projectDir).find(
     (candidate) => dependencies.exists(candidate),
   );

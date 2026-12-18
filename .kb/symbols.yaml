@@ -59837,3 +59837,16 @@ symbols:
         target: TEST-awkward-dimensions-consumer
       - type: executable_for
         target: TEST-workspace-path-spellings
+  - id: SYM-install-layouts-yarn-cache-folder
+    title: yarnCacheFolder
+    sourceFile: scripts/install-layouts.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T21:39:42.459Z
+    relationships:
+      - type: covered_by
+        target: TEST-install-layouts-write-project-installs-kibi
+      - type: implements
+        target: REQ-install-layouts-write-project-installs-kibi
