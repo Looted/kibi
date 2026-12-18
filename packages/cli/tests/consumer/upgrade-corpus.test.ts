@@ -15,6 +15,7 @@ import {
   matrixCellFromEnv,
   pathWithoutKibi,
 } from "../helpers/install-matrix.js";
+import { isolatedCliSandboxEnv } from "../helpers/isolated-env.js";
 import {
   type CorpusFileContent,
   git,
@@ -221,7 +222,7 @@ function commitThroughHook(ws: ConsumerWorkspace): CliRun {
     {
       cwd: ws.root,
       encoding: "utf8",
-      env: { ...process.env, PATH: casePath },
+      env: isolatedCliSandboxEnv({ PATH: casePath }),
       timeout: 240_000,
     },
   );
