@@ -440,6 +440,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-54d3628b5a23
+  - type: assumes
+    from: SCEN-NEG-every-operation-spec-effect-class
+    to: FACT-NEG-every-operation-spec-effect-class
+    created_at: 2026-12-17T17:14:56.721Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-69e669d9bbc3
   - type: implements
     from: SYM-kb-schema-newer-agent-core-refusal
     to: REQ-kibi-refuse-newer-kb-schema

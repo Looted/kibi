@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-bootstrap-shared-planner-routing",
+  "sourceFile": "packages/opencode/src/kibi-bootstrap-capability.ts",
+  "symbol": "registerKibiBootstrapCommand",
+  "verdict": "keeps",
+  "note": "Routing to the shared planner and skills is unchanged; the config it writes is now typed against the SDK.",
+  "statementHash": "sha256:9c2a275e0eec09a7796a2385a81327a815661f37fa97febd1cd6d25238294eb0",
+  "codeHash": "sha256:875cd6479dea5fe034c7fc13d2105e90eb605ad033d7522f9510766f88feb27e",
+  "startLine": 325,
+  "endLine": 360,
+  "codeLines": 34,
+  "recordedAt": "2026-12-17T16:22:09.609Z"
+}

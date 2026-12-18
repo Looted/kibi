@@ -4,11 +4,11 @@
   "sourceFile": "packages/codex/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "The new refusal for a KB written by a newer Kibi returns a plain continue result (or the SessionStart context) and never denies a tool call or writes to .kb, so the deny-only-for-firm-edits and no-.kb-writes limits still hold.",
+  "note": "Only how a KB write is detected for the session flag changed (catalog effect instead of tool name); no new deny path and no .kb write.",
   "statementHash": "sha256:9d64d7349740dbef305f49e37ca6d5fe87f4496ad7cf660de241e87d76017b50",
-  "codeHash": "sha256:a240702032b083081b3ae60c42cfdc00b128b9d2517863c6c81c2b839bcb0dba",
+  "codeHash": "sha256:7336341898f42d7418f1b5a76c2d625159a24dee1d7205d5aab00e8d1d74d0cd",
   "startLine": 1,
-  "endLine": 1019,
-  "stripFrom": 1019,
-  "recordedAt": "2026-12-18T12:31:29.603Z"
+  "endLine": 1020,
+  "stripFrom": 1020,
+  "recordedAt": "2026-12-18T20:27:31.948Z"
 }

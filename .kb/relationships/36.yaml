@@ -818,6 +818,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-fca3c790e25b
+  - type: implements
+    from: SYM-opencode-driver-open-open-code-session
+    to: REQ-one-host-event-script-run-against
+    created_at: 2026-12-17T16:25:43.074Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ca762167f649
+  - type: covered_by
+    from: SYM-opencode-driver-open-open-code-session
+    to: TEST-host-matrix-event-script
+    created_at: 2026-12-17T16:30:40.174Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6be12aa09b91
   - type: assumes
     from: SCEN-codex-firm-edit-hold
     to: FACT-codex-hooks-no-kb-writes

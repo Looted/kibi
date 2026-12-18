@@ -559,3 +559,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d363f5d56139
+  - type: implements
+    from: SYM-merge-train-merge-train-hold-of
+    to: REQ-ci-merge-train-release-freeze
+    created_at: 2026-12-18T14:45:07.215Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-52f56f125d1c
+  - type: covered_by
+    from: SYM-merge-train-merge-train-hold-of
+    to: TEST-ci-merge-train
+    created_at: 2026-12-18T14:45:07.235Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-279bac46190c
