@@ -60831,3 +60831,29 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-e2e-staged-mutation
+  - id: SYM-source-authoring-consolidate-pending-source-receipts
+    title: consolidatePendingSourceReceipts
+    sourceFile: packages/cli/src/operations/mutation/source-authoring.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T23:50:08.228Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-migrate
+      - type: implements
+        target: REQ-cli-schema-migration
+  - id: SYM-doctor-file-mentions-kibi
+    title: fileMentionsKibi
+    sourceFile: packages/cli/src/commands/doctor.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T23:50:14.837Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-doctor-workflows
+      - type: implements
+        target: REQ-cli-doctor

@@ -615,3 +615,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2b84f52f7197
+  - type: implements
+    from: SYM-source-authoring-consolidate-pending-source-receipts
+    to: REQ-cli-schema-migration
+    created_at: 2026-12-18T23:50:09.299Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6af21c2fcb8f
+  - type: covered_by
+    from: SYM-source-authoring-consolidate-pending-source-receipts
+    to: TEST-cli-migrate
+    created_at: 2026-12-18T23:50:09.338Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-505296e00e48
