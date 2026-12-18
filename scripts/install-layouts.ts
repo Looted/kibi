@@ -275,19 +275,29 @@ export function installKibi(
     mkdirSync(path.dirname(target), { recursive: true });
     writeFileSync(target, content);
   }
-  const { command, args } = installCommand(options.manager);
   const cwd = installDirectory(options.layout, options.projectDir);
-  const result = dependencies.run(command, args, {
-    cwd,
-    env: { ...process.env, ...options.env, CI: "true" },
-  });
-  const output = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
-  if (result.error !== undefined) throw result.error;
-  if (result.status !== 0) {
-    throw new Error(
-      `${command} ${args.join(" ")} failed (${String(result.status)}) in ${cwd}\n${output}`,
-    );
+  const env = { ...process.env, ...options.env, CI: "true" };
+  const run = (command: string, args: readonly string[]): string => {
+    const result = dependencies.run(command, args, { cwd, env });
+    const output = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
+    if (result.error !== undefined) throw result.error;
+    if (result.status !== 0) {
+      throw new Error(
+        `${command} ${args.join(" ")} failed (${String(result.status)}) in ${cwd}\n${output}`,
+      );
+    }
+    return output;
+  };
+  if (options.manager === "yarn") {
+    // Yarn 1 caches a `file:` tarball by name and version, so a cache restored
+    // from an earlier build would install that build's package in place of the
+    // tarball packed now.
+    for (const name of Object.keys(options.overrides)) {
+      run("yarn", ["cache", "clean", name]);
+    }
   }
+  const { command, args } = installCommand(options.manager);
+  const output = run(command, args);
   const kibi = kibiBinaryCandidates(options.layout, options.projectDir).find(
     (candidate) => dependencies.exists(candidate),
   );

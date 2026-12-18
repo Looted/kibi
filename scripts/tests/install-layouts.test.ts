@@ -339,6 +339,29 @@ describe("installKibi", () => {
     ).toEqual(OVERRIDES);
   });
 
+  test("clears Yarn's cache of the packed packages before a Yarn install", () => {
+    const calls: string[] = [];
+    installKibi(
+      {
+        manager: "yarn",
+        layout: "root",
+        projectDir: scratch(),
+        overrides: OVERRIDES,
+      },
+      {
+        run: (command, args) => {
+          calls.push([command, ...args].join(" "));
+          return ok();
+        },
+        exists: () => true,
+      },
+    );
+    expect(calls).toEqual([
+      ...Object.keys(OVERRIDES).map((name) => `yarn cache clean ${name}`),
+      "yarn install --non-interactive",
+    ]);
+  });
+
   test("throws the output of an install that fails", () => {
     expect(() =>
       installKibi(
