@@ -4,10 +4,11 @@
   "sourceFile": "packages/opencode/src/kibi-skills.ts",
   "symbol": "bundledSkills",
   "verdict": "keeps",
-  "note": "Keeps the statement and tightens its last sentence: the setup still registers on both hosts' domains, and each transform callback now logs and swallows its own failure so one domain cannot stop the others or disable the plugin; skills use whichever editor OpenCode 1.19 or 2.x offers.",
+  "note": "Refactor only: same plugin shape and hook registration; front-matter parsing, skill listing and the session bridge return the same results, and a hook registration failure is still reported without stopping the others.",
   "statementHash": "sha256:11b484410b4cf478773b7c2c30c2d0420c24c2f0133a8db8fdd3784afe9a680a",
-  "codeHash": "sha256:e771725334f0da68f275dd8c32805f1f59028b723e91f5db1855085e87e12c14",
-  "startLine": 49,
-  "endLine": 74,
-  "recordedAt": "2026-12-17T16:23:57.615Z"
+  "codeHash": "sha256:4590dbc414c34fbe12a0306d79c9f917c1af06227b193596f90a34c8a28b8a4d",
+  "startLine": 48,
+  "endLine": 77,
+  "codeLines": 29,
+  "recordedAt": "2026-12-18T18:56:38.189Z"
 }
