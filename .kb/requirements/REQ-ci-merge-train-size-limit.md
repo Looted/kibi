@@ -8,7 +8,9 @@ tags:
   - proof
 origin:
   kind: agent
-  recorded_at: '2026-12-18T14:45:40.673Z'
+  ref: Maintainer decision, 2026-12-18, approving this statement as worded.
+  approved_by: maintainer
+  recorded_at: '2026-12-18T15:28:35.062Z'
 semantic_text: When size limits are set, the merge train boards no pull request, other than a release pull request or a receipt refresh, that changes more lines or files than they allow, not counting generated and mechanical paths, unless it carries the size-override label.
 rationale: The pull request with 390 changed files that brought a bug into a release had no reviewer who could read it, and the limit forces a split before it can board. Generated bundles, lockfiles, receipts and the knowledge base do not count because a reader does not read them. A pull request that cannot be split carries an explicit label, so the exception is visible on the pull request.
 semantic_inventory_version: kibi.semantic-inventory.v1

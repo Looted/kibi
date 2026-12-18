@@ -8,7 +8,9 @@ tags:
   - proof
 origin:
   kind: agent
-  recorded_at: '2026-12-18T14:45:19.278Z'
+  ref: Maintainer decision, 2026-12-18, approving this statement as worded.
+  approved_by: maintainer
+  recorded_at: '2026-12-18T15:28:31.066Z'
 semantic_text: When review is required, the merge train boards a pull request, other than a receipt refresh, only when a repository owner, member or collaborator recorded a passing review of its current head, or of an earlier head whose later commits only merge the base branch or refresh test receipts.
 rationale: None of the 16 pull requests examined after a pre-release bug hunt had a review on record, and a fresh reader found 14 defects in five of them within 90 minutes. The author's own tests share the author's assumptions, so one reader with fresh context has to look at every pull request before it lands. A review of an old head says nothing about later code, so only merges of the base branch and receipt refreshes, which add no reviewed content, keep it.
 semantic_inventory_version: kibi.semantic-inventory.v1

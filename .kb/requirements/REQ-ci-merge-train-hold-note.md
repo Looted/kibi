@@ -8,7 +8,9 @@ tags:
   - proof
 origin:
   kind: agent
-  recorded_at: '2026-12-18T14:51:26.531Z'
+  ref: Maintainer decision, 2026-12-18, approving this statement as worded.
+  approved_by: maintainer
+  recorded_at: '2026-12-18T15:28:39.574Z'
 semantic_text: The merge train comments once per reason on a pull request it holds back and keeps its train label, so the pull request boards when the hold clears.
 rationale: A pull request that is silently left off the train looks stuck, and one that loses its label needs someone to notice and board it again. Saying why once, with the time or the step that clears it, and leaving the label on, makes a hold something the author can act on without the train repeating itself on every run.
 semantic_inventory_version: kibi.semantic-inventory.v1
