@@ -664,3 +664,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9e681c1c02e6
+  - type: validates
+    from: TEST-engine-unresponsive-reported
+    to: SCEN-engine-unresponsive-reported
+    created_at: 2026-12-18T14:01:02.788Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-daebd208cf8e
+  - type: validates
+    from: TEST-engine-unresponsive-reported
+    to: SCEN-NEG-engine-unresponsive-reported
+    created_at: 2026-12-18T14:01:02.834Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d6bb050653c0

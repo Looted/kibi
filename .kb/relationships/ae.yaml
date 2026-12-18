@@ -559,3 +559,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-83f743148708
+  - type: executable_for
+    from: SYM-test-firm-edit-comment-only-unit
+    to: TEST-firm-edit-value-type-pair
+    created_at: 2026-12-18T14:02:14.547Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-56c6aac5b3b7

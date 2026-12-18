@@ -899,6 +899,8 @@ symbols:
     status: active
     relationships:
       - type: covered_by
+        target: TEST-engine-unresponsive-reported
+      - type: covered_by
         target: TEST-prolog-daemon-runtime-identity
       - type: implements
         target: REQ-kibi-command-talks-engine-end-engine
@@ -58049,10 +58051,12 @@ symbols:
     granularity_reason: test-suite
     origin:
       kind: agent
-      recorded_at: 2026-12-17T00:04:25.973Z
+      recorded_at: 2026-12-18T14:01:16.732Z
     relationships:
       - type: executable_for
         target: TEST-engine-stop-bounded
+      - type: executable_for
+        target: TEST-engine-unresponsive-reported
   - id: SYM-test-engine-stop-orphan-prolog
     title: Engine command suite
     status: active
@@ -59045,7 +59049,57 @@ symbols:
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-18T13:15:14.657Z
+      recorded_at: 2026-12-18T14:02:24.457Z
     relationships:
+      - type: covered_by
+        target: TEST-firm-edit-value-type-pair
       - type: implements
         target: REQ-firm-edit-gate-kb-review-firm
+  - id: SYM-test-engine-peer-state-consumer
+    title: Engine peer state consumer suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/engine-peer-state.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:01:13.732Z
+    relationships:
+      - type: executable_for
+        target: TEST-engine-unresponsive-reported
+  - id: SYM-test-firm-edit-kind-matrix
+    title: Firm-edit edit kind matrix suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/firm-edit-kind-matrix.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:02:10.453Z
+    relationships:
+      - type: executable_for
+        target: TEST-firm-edit-value-type-pair
+  - id: SYM-test-firm-edit-comment-only-unit
+    title: Firm-edit comment-only and pair unit suite
+    status: active
+    sourceFile: packages/cli/tests/public/impact/firm-edit-comment-only.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:02:13.561Z
+    relationships:
+      - type: executable_for
+        target: TEST-firm-edit-value-type-pair
+  - id: SYM-test-firm-edit-review-mutation
+    title: Firm-edit review suite
+    status: active
+    sourceFile: packages/cli/tests/public-mutation/operations/firm-edit-review.mutation.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T14:02:16.620Z
+    relationships:
+      - type: executable_for
+        target: TEST-firm-edit-value-type-pair
