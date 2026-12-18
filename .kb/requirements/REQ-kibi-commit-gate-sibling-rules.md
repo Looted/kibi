@@ -2,11 +2,13 @@
 title: A commit that links new code to a requirement must have a verdict on each sibling rule
 status: open
 priority: must
-firmness: default
+firmness: firm
 required_evidence: tested
 origin:
-  kind: agent
-  recorded_at: '2026-12-18T16:38:37.713Z'
+  kind: human
+  ref: 'Maintainer decision on 2026-12-18 approving this statement as worded, as a firm rule: "When a commit links new code to a requirement, the commit gate lists the other current requirements on the same subject and refuses the commit until each is marked as holding for the new code, with a test, or as not applying, with a reason."'
+  approved_by: maintainer
+  recorded_at: '2026-12-18T16:55:28.260Z'
 rationale: New routes and code paths that implemented one requirement have broken sibling rules on the same subject that the existing routes honour (for example a new write route that skipped the firmness or evidence rules the other write routes honour), because nothing asked the author to consider the other requirements on that subject.
 semantic_text: When a commit links new code to a requirement, the commit gate lists the other current requirements on the same subject and refuses the commit until each is marked as holding for the new code, with a test, or as not applying, with a reason.
 semantic_inventory_version: kibi.semantic-inventory.v1

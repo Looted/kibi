@@ -6,7 +6,9 @@ firmness: default
 required_evidence: tested
 origin:
   kind: agent
-  recorded_at: '2026-12-18T16:36:32.459Z'
+  ref: Maintainer decision, 2026-12-18, approving this statement as worded.
+  approved_by: maintainer
+  recorded_at: '2026-12-18T17:08:13.328Z'
 rationale: The commit gate asks for a verdict on each sibling rule of new code. A verdict that stayed valid after the sibling's statement or the new code changed would let the commit through on a judgement made about something else.
 semantic_text: Kibi records a verdict on a sibling rule of new code through kb_review_firm_edit, as a file bound to the sibling's statement and to the new code, and a later edit to either makes the verdict stale and asks again.
 semantic_inventory_version: kibi.semantic-inventory.v1
