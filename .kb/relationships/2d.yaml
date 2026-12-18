@@ -650,3 +650,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-98326d4f652f
+  - type: assumes
+    from: SCEN-kibi-proof-replay-base-verdicts
+    to: FACT-kibi-proof-replay-base-verdict-classes
+    created_at: 2026-12-17T15:22:32.059Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-073e31e98c8c
+  - type: assumes
+    from: SCEN-kibi-proof-replay-base-verdicts
+    to: FACT-kibi-proof-replay-base-weakening-conditions
+    created_at: 2026-12-17T15:22:32.101Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1371a2ca9f18
+  - type: assumes
+    from: SCEN-kibi-proof-replay-base-verdicts
+    to: FACT-kibi-proof-replay-base-failing-replay-runs
+    created_at: 2026-12-17T15:22:32.131Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-544010e7c679
+  - type: verified_by
+    from: SCEN-kibi-proof-replay-base-verdicts
+    to: TEST-kibi-proof-replay-base-report
+    created_at: 2026-12-17T15:27:05.782Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b65dcda8783e
