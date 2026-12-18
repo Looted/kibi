@@ -10,8 +10,8 @@ value_set:
   - member_not_named_by_fact
   - member_without_test_witness
   - name_not_in_domain
-claim_key: CLAIM-B5D9263BBECF4F03
-claim_text: 'A requirement that names members of a domain Kibi reads from the code must cover every member: the commit gate and kibi check report it when the domain gains a member it does not cover, and its proof passes only with a test witness for each member'
+claim_key: CLAIM-1AF2053FFCEE182A
+claim_text: 'A requirement that names members of a domain Kibi reads from the code (operations, hosts, routes, statuses) must cover every member: the commit gate and kibi check report it when the domain gains a member it does not cover, and its proof passes only with a test witness for each member'
 text_ref: packages/cli/src/public/operations/domain-coverage.ts
 origin:
   kind: agent

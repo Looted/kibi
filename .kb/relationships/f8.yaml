@@ -580,3 +580,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a911e90a195d
+  - type: assumes
+    from: SCEN-NEG-kibi-domain-proof-ladder
+    to: FACT-NEG-kibi-domain-proof-ladder
+    created_at: 2026-12-18T18:17:08.372Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5cab3bb4dd09

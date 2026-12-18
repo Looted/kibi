@@ -59324,6 +59324,18 @@ symbols:
       recorded_at: 2026-12-18T18:12:06.438Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-domain-member-coverage
+        target: TEST-kibi-proof-ladder-domain-members
       - type: implements
-        target: REQ-kibi-check-domain-member-coverage
+        target: REQ-kibi-proof-ladder-domain-members
+  - id: SYM-test-kibi-proof-ladder-domain-members
+    title: Domain proof ladder suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/domain-coverage.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:17:11.751Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-proof-ladder-domain-members
