@@ -133,6 +133,8 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/utils/content-freshness.ts": [
     "packages/cli/tests/utils/content-freshness-evidence.test.ts",
+    "packages/cli/tests/utils/content-freshness-memo.test.ts",
+    "packages/cli/tests/utils/content-freshness.test.ts",
   ],
   "packages/cli/src/utils/git-repository-context.ts": [
     "packages/cli/tests/utils/git-repository-context-fake.test.ts",
@@ -1377,6 +1379,8 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/public/operations/firm-edit-review.ts": [
     "packages/cli/tests/public-mutation/operations/firm-edit-review.mutation.test.ts",
+    "packages/cli/tests/public-mutation/operations/firm-edit-review-history.test.ts",
+    "packages/cli/tests/public-mutation/operations/firm-edit-review-spans.test.ts",
   ],
   "packages/cli/src/public/operations/advertised-schema.ts": [
     "packages/cli/tests/operations/advertised-schema.test.ts",
