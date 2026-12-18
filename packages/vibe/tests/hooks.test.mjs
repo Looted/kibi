@@ -395,3 +395,113 @@ test("the prompt hook gives the rule note and runs no KB search, as on the other
     ws.cleanup();
   }
 });
+
+// A KB written by a newer Kibi (schema 23 against this build's 22) is one
+// this build would misread: the session start and the first prompt of a
+// session carry the upgrade notice, and no other hook builds anything from it.
+const NEWER_SCHEMA_NOTICE =
+  "This knowledge base uses Kibi schema 23, but this Kibi supports schema 22 at most. Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
+
+function newerWorkspace() {
+  const ws = workspace();
+  writeFileSync(
+    join(ws.root, ".kb", "manifest.json"),
+    JSON.stringify({ manifestVersion: 1, schemaVersion: 23 }),
+  );
+  return ws;
+}
+
+test("session start on a KB from a newer Kibi tells the agent to upgrade, without asking the CLI", async () => {
+  const ws = newerWorkspace();
+  const log = join(ws.root, "cli-calls.log");
+  try {
+    const result = await runHook(
+      "kibi-session-context.mjs",
+      { hook_event_name: "session_start", session_id: "s1", cwd: ws.root },
+      { ...ws.env, FAKE_KIBI_LOG: log },
+    );
+    assert.equal(result.code, 0);
+    assert.equal(result.context, NEWER_SCHEMA_NOTICE);
+    assert.throws(() => readFileSync(log, "utf8"), /ENOENT/);
+  } finally {
+    ws.cleanup();
+  }
+});
+
+test("the first prompt on a KB from a newer Kibi says it once when no session start did", async () => {
+  const ws = newerWorkspace();
+  try {
+    const prompt = {
+      hook_event_name: "pre_agent",
+      session_id: "s2",
+      cwd: ws.root,
+      prompt: RULE_PROMPT,
+    };
+    const first = await runHook("kibi-prompt-context.mjs", prompt, ws.env);
+    assert.equal(first.context, NEWER_SCHEMA_NOTICE);
+    const second = await runHook("kibi-prompt-context.mjs", prompt, ws.env);
+    assert.equal(second.context, "");
+  } finally {
+    ws.cleanup();
+  }
+});
+
+test("a prompt after the session start stays quiet on a KB from a newer Kibi", async () => {
+  const ws = newerWorkspace();
+  try {
+    await runHook(
+      "kibi-session-context.mjs",
+      { hook_event_name: "session_start", session_id: "s3", cwd: ws.root },
+      ws.env,
+    );
+    const prompt = await runHook(
+      "kibi-prompt-context.mjs",
+      {
+        hook_event_name: "pre_agent",
+        session_id: "s3",
+        cwd: ws.root,
+        prompt: RULE_PROMPT,
+      },
+      ws.env,
+    );
+    assert.equal(prompt.context, "");
+  } finally {
+    ws.cleanup();
+  }
+});
+
+test("tool hooks stay silent on a KB from a newer Kibi", async () => {
+  const ws = newerWorkspace();
+  const log = join(ws.root, "cli-calls.log");
+  try {
+    const env = { ...ws.env, FAKE_KIBI_LOG: log };
+    for (const [tool, input] of [
+      ["file_system.read_file", { path: "src/invoices.ts" }],
+      ["search_replace", { file_path: "src/invoices.ts", content: "x" }],
+    ]) {
+      const result = await runHook(
+        "kibi-file-context.mjs",
+        postTool(ws.root, tool, input),
+        env,
+      );
+      assert.equal(result.code, 0);
+      assert.equal(result.stdout, "");
+    }
+    const edit = await runHook(
+      "kibi-firm-edit.mjs",
+      {
+        hook_event_name: "pre_tool",
+        session_id: "s4",
+        cwd: ws.root,
+        tool_name: "search_replace",
+        tool_input: { file_path: "src/invoices.ts", content: "x" },
+      },
+      env,
+    );
+    assert.equal(edit.code, 0);
+    assert.equal(edit.stdout, "");
+    assert.throws(() => readFileSync(log, "utf8"), /ENOENT/);
+  } finally {
+    ws.cleanup();
+  }
+});

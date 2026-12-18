@@ -1,0 +1,10 @@
+{
+  "test_id": "TEST-e2e-kb-schema-newer-hook-notice",
+  "steps": [
+    [
+      "node",
+      "scripts/run-proof-packed-e2e.mjs",
+      "documentation/tests/e2e/packed/kb-schema-newer-hook-notice.test.ts"
+    ]
+  ]
+}

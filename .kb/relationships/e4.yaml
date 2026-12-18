@@ -587,3 +587,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9911996af9f7
+  - type: executable_for
+    from: SYM-e2e-test-kb-schema-newer-refused
+    to: TEST-e2e-kb-schema-newer-refused
+    created_at: 2026-12-18T12:38:53.246Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-af0ce422f392
