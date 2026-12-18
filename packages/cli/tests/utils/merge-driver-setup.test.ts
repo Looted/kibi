@@ -25,11 +25,18 @@ import {
   setMergeDriver,
 } from "../../src/utils/merge-driver-setup.js";
 
-/** A directory whose `name` script answers every call with `status`. */
-function runnerDir(name: string, status: number): string {
+/**
+ * A directory whose `name` script answers every call with `status`, printing
+ * `output` (Kibi's version line by default).
+ */
+function runnerDir(
+  name: string,
+  status: number,
+  output = "Kibi 2026.1.1 (@getkibi/cli 1.0.0)",
+): string {
   const dir = mkdtempSync(join(tmpdir(), "kibi-fake-runner-"));
   const script = join(dir, name);
-  writeFileSync(script, `#!/bin/sh\nexit ${status}\n`);
+  writeFileSync(script, `#!/bin/sh\necho '${output}'\nexit ${status}\n`);
   chmodSync(script, 0o755);
   return dir;
 }
@@ -322,7 +329,10 @@ describe("setMergeDriver", () => {
     const root = repo(ROUTED);
     const bin = join(root, "packages", "app", "node_modules", ".bin");
     mkdirSync(bin, { recursive: true });
-    writeFileSync(join(bin, "kibi"), "#!/bin/sh\nexit 0\n");
+    writeFileSync(
+      join(bin, "kibi"),
+      "#!/bin/sh\necho 'Kibi 2026.1.1 (@getkibi/cli 1.0.0)'\n",
+    );
     chmodSync(join(bin, "kibi"), 0o755);
     writeFileSync(join(root, "packages", "app", "package.json"), "{}\n");
     git(root, ["add", "packages/app/package.json"]);
@@ -335,6 +345,17 @@ describe("setMergeDriver", () => {
       command: '"packages/app/node_modules/.bin/kibi" merge-driver %O %A %B',
     });
     expect(manifestMergeDriverGaps(root)).toBeNull();
+  });
+
+  test("a runner that exits 0 without Kibi's version line is not used", () => {
+    // `yarn exec kibi --version` prints Yarn's own version when no kibi is
+    // installed, and exits 0.
+    const impostor = runnerDir("pnpm", 0, "1.22.22");
+    roots.push(impostor);
+    process.env.PATH = [impostor, process.env.PATH].join(delimiter);
+    const root = repo(ROUTED);
+    writeFileSync(join(root, "pnpm-lock.yaml"), "");
+    expect(resolveKibiDriverCommand(root)).toBeNull();
   });
 
   test("a member folder's kibi that does not run is not used", () => {

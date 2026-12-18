@@ -40,8 +40,6 @@ type Layout = Readonly<{
    * reaches Kibi, so `hooks install` says so and leaves it unset.
    */
   noDriver?: boolean;
-  /** A known gap: the layout's merge does not resolve yet. */
-  knownGap?: string;
 }>;
 
 const LAYOUTS: readonly Layout[] = [
@@ -67,10 +65,6 @@ const LAYOUTS: readonly Layout[] = [
     name: "member install, yarn lockfile",
     installAt: "packages/app",
     lockfile: "yarn.lock",
-    // `yarn exec kibi --version` prints yarn's own version and exits 0 even
-    // when no kibi is installed at the root, so the probe accepts a driver
-    // command that cannot run.
-    knownGap: "yarn exec swallows --version, so the driver probe passes",
   },
   {
     name: "member install, root package.json without kibi",
@@ -218,100 +212,91 @@ function kibiInit(fixture: Fixture) {
 
 describe("Git reaches the project's kibi at every install layout", () => {
   for (const layout of LAYOUTS) {
-    const register = layout.knownGap === undefined ? test : test.failing;
-    register(
-      `${layout.name}: pre-commit hook and merge driver run`,
-      () => {
-        const fixture = buildFixture(layout);
-        const { root, env } = fixture;
-        fixture.git("init", "-q", "-b", "main");
-        for (const manifest of [
-          "package.json",
-          `${layout.installAt}/package.json`,
-        ])
-          if (existsSync(path.join(root, manifest)))
-            fixture.git("add", manifest);
-        kibiInit(fixture);
+    test(`${layout.name}: pre-commit hook and merge driver run`, () => {
+      const fixture = buildFixture(layout);
+      const { root, env } = fixture;
+      fixture.git("init", "-q", "-b", "main");
+      for (const manifest of [
+        "package.json",
+        `${layout.installAt}/package.json`,
+      ])
+        if (existsSync(path.join(root, manifest))) fixture.git("add", manifest);
+      kibiInit(fixture);
 
-        // The manifests are routed to the driver; `hooks install` then wires it.
-        writeFileSync(
-          path.join(root, ".gitattributes"),
-          ".kb/symbols.yaml merge=kibi\n.kb/relationships/*.yaml merge=kibi\n",
-        );
-        mkdirSync(path.join(root, "src"), { recursive: true });
-        writeFileSync(path.join(root, "src/app.ts"), "export const app = 1;\n");
-        writeFileSync(
-          path.join(root, ".kb/requirements/REQ-layout.md"),
-          requirement,
-        );
-        writeFileSync(
-          path.join(root, ".kb/symbols.yaml"),
-          `symbols:\n${symbolRecord("SYM-base")}`,
-        );
-        fixture.git("add", "-A");
-        fixture.git("commit", "-q", "-m", "base");
+      // The manifests are routed to the driver; `hooks install` then wires it.
+      writeFileSync(
+        path.join(root, ".gitattributes"),
+        ".kb/symbols.yaml merge=kibi\n.kb/relationships/*.yaml merge=kibi\n",
+      );
+      mkdirSync(path.join(root, "src"), { recursive: true });
+      writeFileSync(path.join(root, "src/app.ts"), "export const app = 1;\n");
+      writeFileSync(
+        path.join(root, ".kb/requirements/REQ-layout.md"),
+        requirement,
+      );
+      writeFileSync(
+        path.join(root, ".kb/symbols.yaml"),
+        `symbols:\n${symbolRecord("SYM-base")}`,
+      );
+      fixture.git("add", "-A");
+      fixture.git("commit", "-q", "-m", "base");
 
-        const install = spawnSync(fixture.shim, ["hooks", "install"], {
-          cwd: root,
-          env,
-          encoding: "utf8",
-          timeout: 120_000,
-        });
-        expect(install.status, install.stdout + install.stderr).toBe(0);
-        if (layout.noDriver) {
-          expect(install.stdout).toContain("Left merge.kibi.driver unset");
-          expect(() =>
-            fixture.git("config", "--get", "merge.kibi.driver"),
-          ).toThrow();
-          return runHook(fixture);
-        }
-        const driver = fixture.git("config", "--get", "merge.kibi.driver");
-        expect(driver, "the merge driver is configured").toContain(
-          "merge-driver %O %A %B",
-        );
+      const install = spawnSync(fixture.shim, ["hooks", "install"], {
+        cwd: root,
+        env,
+        encoding: "utf8",
+        timeout: 120_000,
+      });
+      expect(install.status, install.stdout + install.stderr).toBe(0);
+      if (layout.noDriver) {
+        expect(install.stdout).toContain("Left merge.kibi.driver unset");
+        expect(() =>
+          fixture.git("config", "--get", "merge.kibi.driver"),
+        ).toThrow();
+        return runHook(fixture);
+      }
+      const driver = fixture.git("config", "--get", "merge.kibi.driver");
+      expect(driver, "the merge driver is configured").toContain(
+        "merge-driver %O %A %B",
+      );
 
-        // Merge driver: two branches each add a record to the same place.
-        fixture.git("checkout", "-q", "-b", "other");
-        writeFileSync(
-          path.join(root, ".kb/symbols.yaml"),
-          `symbols:\n${symbolRecord("SYM-base")}${symbolRecord("SYM-other")}`,
+      // Merge driver: two branches each add a record to the same place.
+      fixture.git("checkout", "-q", "-b", "other");
+      writeFileSync(
+        path.join(root, ".kb/symbols.yaml"),
+        `symbols:\n${symbolRecord("SYM-base")}${symbolRecord("SYM-other")}`,
+      );
+      fixture.git("commit", "-q", "-am", "other");
+      fixture.git("checkout", "-q", "main");
+      writeFileSync(
+        path.join(root, ".kb/symbols.yaml"),
+        `symbols:\n${symbolRecord("SYM-base")}${symbolRecord("SYM-main")}`,
+      );
+      fixture.git("commit", "-q", "-am", "main");
+      const before = fixture.invocations().length;
+      let merge = "";
+      try {
+        merge = fixture.git("merge", "--no-edit", "other");
+      } catch (error) {
+        merge = String((error as { stdout?: string }).stdout);
+        throw new Error(
+          `merge conflicted with "${driver}": ${merge}\n${readFileSync(path.join(root, ".kb/symbols.yaml"), "utf8")}`,
         );
-        fixture.git("commit", "-q", "-am", "other");
-        fixture.git("checkout", "-q", "main");
-        writeFileSync(
-          path.join(root, ".kb/symbols.yaml"),
-          `symbols:\n${symbolRecord("SYM-base")}${symbolRecord("SYM-main")}`,
-        );
-        fixture.git("commit", "-q", "-am", "main");
-        const before = fixture.invocations().length;
-        let merge = "";
-        try {
-          merge = fixture.git("merge", "--no-edit", "other");
-        } catch (error) {
-          merge = String((error as { stdout?: string }).stdout);
-          throw new Error(
-            `merge conflicted with "${driver}": ${merge}\n${readFileSync(path.join(root, ".kb/symbols.yaml"), "utf8")}`,
-          );
-        }
-        const merged = readFileSync(
-          path.join(root, ".kb/symbols.yaml"),
-          "utf8",
-        );
-        expect(merged).not.toContain("<<<<<<<");
-        expect(merged).toContain("SYM-main");
-        expect(merged).toContain("SYM-other");
-        expect(
-          fixture
-            .invocations()
-            .slice(before)
-            .some((line) => line.startsWith("merge-driver")),
-          `the merge driver ran kibi: ${merge}`,
-        ).toBe(true);
+      }
+      const merged = readFileSync(path.join(root, ".kb/symbols.yaml"), "utf8");
+      expect(merged).not.toContain("<<<<<<<");
+      expect(merged).toContain("SYM-main");
+      expect(merged).toContain("SYM-other");
+      expect(
+        fixture
+          .invocations()
+          .slice(before)
+          .some((line) => line.startsWith("merge-driver")),
+        `the merge driver ran kibi: ${merge}`,
+      ).toBe(true);
 
-        runHook(fixture);
-      },
-      240_000,
-    );
+      runHook(fixture);
+    }, 240_000);
   }
 });
 

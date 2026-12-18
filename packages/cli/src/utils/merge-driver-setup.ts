@@ -41,15 +41,23 @@ const DRIVER_ARGUMENTS = " merge-driver %O %A %B";
 /** A runner command that ends in the `kibi` binary. */
 const KIBI_RUNNER = /(?:^|[\s/"])kibi"?$/;
 
-/** Whether `command --version` runs from the repository root. */
+/** The line `kibi --version` prints, which no other tool's version matches. */
+const KIBI_VERSION_LINE = /^Kibi \d/m;
+
+/**
+ * Whether `command --version` runs from the repository root and answers with
+ * Kibi's own version line. Exit status alone is not enough: `yarn exec kibi
+ * --version` prints Yarn's version and exits 0 when no kibi is installed.
+ */
 function commandRuns(cwd: string, command: string): boolean {
   const probe = spawnSync(`${command} --version`, {
     cwd,
     shell: true,
-    stdio: "ignore",
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "ignore"],
     timeout: PROBE_TIMEOUT_MS,
   });
-  return probe.status === 0;
+  return probe.status === 0 && KIBI_VERSION_LINE.test(probe.stdout);
 }
 
 /** Folders of tracked `package.json` files below the root, shallowest first. */
@@ -65,7 +73,8 @@ function memberFolders(cwd: string): string[] {
  * The command Git can run from the repository root to reach this project's
  * Kibi: the lockfile's runner when it resolves, else the `kibi` binary
  * installed in a member folder (the places the hooks look). Null when none
- * answers `--version`, so no driver is set that would fail every merge.
+ * answers `--version` with Kibi's version line, so no driver is set that
+ * would fail every merge.
  */
 export function resolveKibiDriverCommand(cwd: string): string | null {
   const local = localKibiCommand(cwd);
