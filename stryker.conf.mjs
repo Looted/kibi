@@ -1398,6 +1398,9 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/public/operations/specs/reporting.ts": [
     "packages/cli/tests/public-mutation/operations/specs/reporting.mutation.test.ts",
+    "packages/cli/tests/public-mutation/operations/specs/reporting-budget.mutation.test.ts",
+    "packages/cli/tests/public/operations/coverage-budget.test.ts",
+    "packages/cli/tests/operations/coverage-paging.test.ts",
   ],
   "packages/cli/src/public/operations/entity-context.ts": [
     "packages/cli/tests/public-mutation/operations/entity-context.mutation.test.ts",
