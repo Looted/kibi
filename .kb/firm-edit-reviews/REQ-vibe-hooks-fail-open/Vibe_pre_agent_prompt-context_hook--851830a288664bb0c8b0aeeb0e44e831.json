@@ -4,11 +4,11 @@
   "sourceFile": "packages/vibe/bin/hooks/kibi-prompt-context.mjs",
   "symbol": "Vibe pre_agent prompt-context hook",
   "verdict": "keeps",
-  "note": "Same workspace resolution and fail-open catch as before; the only new output is the upgrade notice for a KB from a newer Kibi, and a non-Kibi workspace stays silent.",
+  "note": "Same workspace resolution from the payload and the same fail-open catch; kbSchemaNotice now receives the bundled kbSchemaGate as an argument, and a throwing gate reads as not refused.",
   "statementHash": "sha256:c339c739b735734199e6c6d88e7b8f066986a385ca514e53252568579c38b9ee",
-  "codeHash": "sha256:d0cc4017c1a3ab82f664de6aa7c6677b5c458eb59e70ffb244ba891973e1bef0",
+  "codeHash": "sha256:9a76f5f6ae50d2d22064acd56bb0023058c1f533bd660b6e747d35d84f5a1b08",
   "startLine": 1,
   "endLine": 32,
   "stripFrom": 32,
-  "recordedAt": "2026-12-18T12:31:29.603Z"
+  "recordedAt": "2026-12-18T17:37:51.659Z"
 }

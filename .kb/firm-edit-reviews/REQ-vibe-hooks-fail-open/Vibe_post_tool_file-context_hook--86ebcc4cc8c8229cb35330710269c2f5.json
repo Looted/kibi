@@ -4,11 +4,11 @@
   "sourceFile": "packages/vibe/bin/hooks/kibi-file-context.mjs",
   "symbol": "Vibe post_tool file-context hook",
   "verdict": "keeps",
-  "note": "The hook still resolves the workspace from the payload cwd and fails open; for a KB from a newer Kibi it exits 0 with no output, and a non-Kibi workspace is unchanged.",
+  "note": "Same workspace resolution from the payload and the same fail-open catch; the newer-schema check now receives the bundled kbSchemaGate as an argument and still exits 0 when it refuses.",
   "statementHash": "sha256:c339c739b735734199e6c6d88e7b8f066986a385ca514e53252568579c38b9ee",
-  "codeHash": "sha256:a3b1290a5eecdfedb4b7ea268e9886c2667a634ef3ad4295c6daac833efb0462",
+  "codeHash": "sha256:f9de706bd316ad85528c9f4a94bb28bda4cef6acc48bbcbad5541f63ceddad14",
   "startLine": 1,
-  "endLine": 73,
-  "stripFrom": 73,
-  "recordedAt": "2026-12-18T12:31:29.603Z"
+  "endLine": 78,
+  "stripFrom": 78,
+  "recordedAt": "2026-12-18T17:37:51.659Z"
 }

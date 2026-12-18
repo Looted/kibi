@@ -4,11 +4,11 @@
   "sourceFile": "packages/vibe/bin/hooks/kibi-session-context.mjs",
   "symbol": "Vibe session_start hook",
   "verdict": "keeps",
-  "note": "Same workspace resolution and fail-open catch as before; a KB from a newer Kibi gets the upgrade notice instead of the CLI summary, and a non-Kibi workspace stays silent.",
+  "note": "Same workspace resolution from the payload and the same fail-open catch; kbSchemaNotice now receives the bundled kbSchemaGate as an argument, and a non-Kibi workspace stays silent.",
   "statementHash": "sha256:c339c739b735734199e6c6d88e7b8f066986a385ca514e53252568579c38b9ee",
-  "codeHash": "sha256:50ebfa95faec7767f84ae12818e1b0f1cd1e9e12a4d7dbfbfca1185acf5de30f",
+  "codeHash": "sha256:4c32295a87b4b73f03053655fd74e6d66700a8ec9be2834ff788bc5d6d342768",
   "startLine": 1,
-  "endLine": 45,
-  "stripFrom": 45,
-  "recordedAt": "2026-12-18T12:31:29.603Z"
+  "endLine": 50,
+  "stripFrom": 50,
+  "recordedAt": "2026-12-18T17:37:51.659Z"
 }
