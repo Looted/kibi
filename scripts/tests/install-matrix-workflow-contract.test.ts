@@ -77,6 +77,13 @@ describe("ci-release-dry-run", () => {
   test("restores the install caches", () => {
     expect(block).toContain("actions/cache@");
   });
+
+  test("sets pnpm up and shows every manager it installs with", () => {
+    expect(block).toContain("corepack prepare pnpm@");
+    for (const manager of PACKAGE_MANAGERS) {
+      expect(block).toContain(`${manager} --version`);
+    }
+  });
 });
 
 describe("ci-required", () => {

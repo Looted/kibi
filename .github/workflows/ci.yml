@@ -981,12 +981,24 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
+      - name: Setup pnpm
+        run: |
+          corepack enable pnpm
+          corepack prepare pnpm@10.24.0 --activate
+      - name: Show the package managers
+        run: |
+          npm --version
+          pnpm --version
+          yarn --version
+          bun --version
       - name: Restore the package manager cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.npm
             ~/.bun/install/cache
+            ~/.local/share/pnpm/store
+            ~/.cache/yarn
           key: release-dry-run-${{ runner.os }}-${{ hashFiles('bun.lock') }}
           restore-keys: |
             release-dry-run-${{ runner.os }}-
