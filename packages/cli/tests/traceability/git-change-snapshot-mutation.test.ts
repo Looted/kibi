@@ -1170,7 +1170,7 @@ describe("snapshot Git calls", () => {
     );
     expect(byPath.get('quo"te.txt')?.diffText).toContain("+Q2\n");
     for (const row of result.inventory)
-      expect(row.diffText.match(/^diff --git /gm)).toHaveLength(1);
+      expect(row.diffText?.match(/^diff --git /gm)).toHaveLength(1);
   });
 
   test("a line of file content that looks like a diff header does not split the diff", () => {

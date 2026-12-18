@@ -83,8 +83,8 @@ const shellToolName = (tool: string): string =>
   tool === "bash" ? "Bash" : tool;
 
 /** A session's key in markers and rows; calls with no session id share one. */
-// Stryker disable next-line StringLiteral
 // rationale: the key only has to be one stable string for a missing session id; which string is not observable.
+// Stryker disable next-line StringLiteral
 const sessionKeyOf = (sessionId: string | undefined): string => sessionId ?? "";
 
 export type DecisionHookOptions = {

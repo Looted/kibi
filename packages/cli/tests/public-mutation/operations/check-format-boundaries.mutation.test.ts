@@ -192,7 +192,7 @@ describe("pageCheckFindings at its boundaries", () => {
     expect(page.violations).toStrictEqual(three.violations.slice(1));
     expect(page.diagnostics).toStrictEqual(three.diagnostics.slice(1));
     expect(page.truncated).toBe(true);
-    expect(page.truncation).toStrictEqual({
+    expect(page.truncation as unknown).toStrictEqual({
       budgetChars: 100_000,
       returned: 2,
       total: 3,
@@ -433,7 +433,7 @@ describe("fitScopedCheckToBudget impact lists", () => {
       sourceFiles: strings(60, 100),
     });
     const fitted = fitScopedCheckToBudget(input, budget);
-    expect(fitted.impactDiagnostics).toStrictEqual([
+    expect(fitted.impactDiagnostics as unknown).toStrictEqual([
       { id: "hard", blocks: "commit" },
       { id: "soft", blocks: "none" },
     ]);
