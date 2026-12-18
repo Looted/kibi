@@ -59306,16 +59306,3 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-kibi-evidence-floors
-  - id: SYM-staged-evidence-floor-names-code-domain
-    title: namesCodeDomain
-    status: active
-    sourceFile: packages/cli/src/traceability/staged-evidence-floor.ts
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-18T16:34:43.314Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-domain-member-coverage
-      - type: implements
-        target: REQ-kibi-evidence-floors

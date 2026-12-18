@@ -24,14 +24,14 @@ import type { PrologProcess } from "../prolog.js";
 import { toPrologAtom } from "../prolog/codec.js";
 import type { Violation } from "../public/check-types.js";
 import {
-  isCurrentAuthoredEntity,
-  readAuthoredEntity,
-} from "../public/operations/entity-context.js";
-import {
   DOMAIN_COVERAGE_SCHEMA_VERSION,
   DOMAIN_MEMBER_UNCOVERED_RULE,
   collectDomainCoverageViolations,
 } from "../public/operations/domain-coverage.js";
+import {
+  isCurrentAuthoredEntity,
+  readAuthoredEntity,
+} from "../public/operations/entity-context.js";
 import {
   EVIDENCE_FLOOR_RULE,
   EVIDENCE_FLOOR_SCHEMA_VERSION,
@@ -300,9 +300,7 @@ export async function collectStagedEvidenceFloorViolations(
  * domain: without one, no commit can change what a requirement covers, so
  * the store need not be opened.
  */
-export function namesCodeDomain(
-  entities: readonly ExtractionResult[],
-): boolean {
+function namesCodeDomain(entities: readonly ExtractionResult[]): boolean {
   return entities.some(
     (result) =>
       result.entity.type === "fact" &&

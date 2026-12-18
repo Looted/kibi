@@ -489,17 +489,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-21dcbc8a66fa
-  - type: implements
-    from: SYM-staged-evidence-floor-names-code-domain
-    to: REQ-kibi-evidence-floors
-    created_at: 2026-12-18T16:34:44.231Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-02d58fb28735
-  - type: covered_by
-    from: SYM-staged-evidence-floor-names-code-domain
-    to: TEST-kibi-domain-member-coverage
-    created_at: 2026-12-18T16:34:44.254Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-763ef6f95948

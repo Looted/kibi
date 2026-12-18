@@ -5,7 +5,6 @@ import path from "node:path";
 import { extractFromMarkdownString } from "../../src/extractors/markdown.js";
 import {
   collectStagedDomainCoverageViolations,
-  namesCodeDomain,
   stagedRequirementIds,
 } from "../../src/traceability/staged-evidence-floor.js";
 import {
@@ -123,17 +122,6 @@ beforeAll(() => {
 
 afterAll(() => {
   rmSync(root, { recursive: true, force: true });
-});
-
-describe("namesCodeDomain", () => {
-  test("is true only when a staged fact names a domain", () => {
-    expect(namesCodeDomain([staged(fact(true), FACT_PATH)])).toBe(true);
-    expect(namesCodeDomain([staged(fact(false), FACT_PATH)])).toBe(false);
-    expect(namesCodeDomain([staged(REQUIREMENT, REQUIREMENT_PATH)])).toBe(
-      false,
-    );
-    expect(namesCodeDomain([])).toBe(false);
-  });
 });
 
 describe("stagedRequirementIds", () => {
