@@ -1480,6 +1480,11 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/commands-mutation/sync/sync-semantic.test.ts",
     "packages/cli/tests/commands-mutation/sync/sync-engine.test.ts",
     "packages/cli/tests/commands-mutation/sync/sync-staging.test.ts",
+    "packages/cli/tests/commands-mutation/sync/sync-remaining.test.ts",
+    "packages/cli/tests/commands/sync-quarantine.test.ts",
+    "packages/cli/tests/commands/sync-coverage.test.ts",
+    "packages/cli/tests/public-coverage/operations/source-quarantine.test.ts",
+    "packages/cli/tests/commands-coverage/sync-command.test.ts",
   ],
   "packages/cli/src/engine.ts": ["packages/cli/tests/engine-mutation.test.ts"],
 };
