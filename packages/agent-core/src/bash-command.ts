@@ -392,15 +392,20 @@ export function commandEditPaths(command: string, cwd: string): string[] {
   return [...seen];
 }
 
-/** Hosts' shell tool names: a `sed -i` or `>` through them edits files too. */
-const SHELL_TOOLS = new Set([
+/**
+ * Hosts' shell tool names: a `sed -i` or `>` through them edits files too,
+ * and a `kibi` command through them is a Kibi CLI call.
+ */
+export const SHELL_TOOL_NAMES: readonly string[] = [
   "Bash",
+  "bash",
   "Shell",
   "shell",
   "local_shell",
   "exec_command",
   "run_shell_command",
-]);
+];
+const SHELL_TOOLS: ReadonlySet<string> = new Set(SHELL_TOOL_NAMES);
 
 /**
  * The command line of a shell tool call, or undefined when the call is not

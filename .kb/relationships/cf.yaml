@@ -398,3 +398,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f83ac0d93080
+  - type: implements
+    from: SYM-types-operation-spec
+    to: REQ-every-operation-spec-catalog-declare-required
+    created_at: 2026-12-17T16:05:28.536Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-11876edd64cc
+  - type: covered_by
+    from: SYM-types-operation-spec
+    to: TEST-operation-kb-effect-registry
+    created_at: 2026-12-17T16:18:27.067Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dbe7dee1d478
+  - type: assumes
+    from: SCEN-NEG-ci-merge-train-size-limit-VIOLATED
+    to: FACT-NEG-ci-merge-train-size-limit-VIOLATED
+    created_at: 2026-12-18T14:46:24.087Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-651b806bf4f9
+  - type: verified_by
+    from: SCEN-NEG-ci-merge-train-size-limit-VIOLATED
+    to: TEST-ci-merge-train
+    created_at: 2026-12-18T14:46:24.135Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7eb7c204fb67

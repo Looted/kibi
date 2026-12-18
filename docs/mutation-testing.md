@@ -15,6 +15,59 @@ trigger. Run a lane locally with the commands below, or start its workflow by
 hand from the Actions tab (pick the branch to test). The contract test in
 `scripts/tests/mutation-workflow-contract.test.ts` keeps it that way.
 
+### Commit-time check
+
+The one automatic check is change-scoped: the `kibi-staged-mutation`
+pre-commit hook (`scripts/staged-mutation.ts`, also `bun run
+test:mutation:staged`) mutates only the lines a commit adds or changes in
+modules a Stryker lane gates, runs only the tests that lane maps to those
+modules, and blocks the commit if any of those mutants survives or is not
+covered by a test. The full lanes stay dispatch-only; this check keeps a new
+change from adding to their drift.
+
+Scope rules:
+
+- It reads the staged files (added, copied, modified, renamed). A file is in
+  scope when a lane's `mutate` globs select it: the main lane (the
+  `CLI_MUTATION_MODULES` and `PLUGIN_MUTATION_MODULES` keys and the
+  `src/**/*.ts` of `MUTATION_PACKAGES`, less the lane's excludes), the
+  kibi-mcp lane, the editor hosts lane and the tree-sitter lane. Anything
+  else, or a commit with nothing in scope, exits at once without starting
+  Stryker.
+- The changed lines come from `git diff -U0 HEAD -- <file>`: the working tree
+  against `HEAD`, because Stryker reads the working tree (so unstaged edits to
+  a staged file count too). They go to Stryker as `path:start-end` mutate
+  ranges; a hunk that only deletes lines adds none.
+- A staged change to a test file that a lane names for specific modules (the
+  tests listed under `CLI_MUTATION_MODULES` and `PLUGIN_MUTATION_MODULES`, and
+  the tree-sitter `mutation-<language>.test.js` and `preprocessor-idioms.test.js`
+  tests) mutates those whole modules, so a weakened test is caught.
+  A test of a whole package (`MUTATION_PACKAGES`, kibi-mcp, the editor hosts)
+  runs against every module of the package; the check does not expand such a
+  change to the whole package and prints a note saying so.
+- Each lane with scope gets one Stryker run, with only the tests the lane
+  maps to the scoped modules (the module's own tests, or the lane's test list
+  for a whole package), the lane's own settings, and a thresholds gate of
+  100. The configuration is `stryker.staged.conf.mjs`, which wraps the lane's
+  config; the script passes it the scope through `KIBI_STAGED_MUTATION_*`
+  environment variables. The report goes to `reports/mutation/staged/`, and the
+  sandbox copy ignores `.stryker-tmp*` directories, `.kb/branches/**` and
+  `reports/**`.
+
+On a survivor the check lists each surviving or uncovered mutant (file, line,
+mutator, replacement) and exits 1. Add a test that asserts the behaviour of
+the line; if the mutant is equivalent, suppress it as described under
+"Equivalent mutants and exclusions".
+
+| Variable | Effect |
+| --- | --- |
+| `KIBI_STAGED_MUTATION_TIMEOUT` | Time cap in seconds for the whole check (default 900). When it passes, Stryker's process group is killed, the check names the modules in scope and fails the commit (it fails closed). |
+| `KIBI_STAGED_MUTATION=0` | Skips the check, with a one-line notice. Use it for a commit you will test later, or to get past a timeout. |
+
+A run needs a dry run of the lane's mapped tests, so it takes from several
+seconds (one module with its own tests) to many minutes (the mcp lane, whose
+tests start real engines).
+
 ## Quick start
 
 | Task | Command |

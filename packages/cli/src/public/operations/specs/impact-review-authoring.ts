@@ -95,5 +95,6 @@ export const authorImpactReviewSpec = {
   },
   requiresProlog: false,
   effects: ["workspace-read", "kb-read", "workspace-write"],
+  kbEffect: "writes-kb",
   execute: executeAuthorImpactReview,
 } as const satisfies OperationSpec;

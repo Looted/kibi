@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import type { Config } from "@opencode-ai/sdk/v2";
 import { buildKibiBootstrapAlias } from "./kibi-bootstrap-alias.js";
 
 export const KIBI_BOOTSTRAP_COMMAND_NAME = "kibi-bootstrap";
@@ -235,9 +236,6 @@ function resolveHostCapabilityInputs(): KibiBootstrapCapabilityDetectionInput {
     const pluginRoot = path.dirname(pluginPackageJsonPath);
     const sdkPackageJsonPath =
       findSdkPackageJsonForPluginRoot(pluginRoot) ??
-      // rationale: this repository installs the SDK only beside the plugin,
-      // so resolving it from here fails whatever name is asked for
-      // Stryker disable next-line StringLiteral
       require.resolve("@opencode-ai/sdk/package.json");
     const sdkRoot = path.dirname(sdkPackageJsonPath);
 
@@ -347,13 +345,16 @@ export function registerKibiBootstrapCommand(
     );
   }
 
-  configInput.command = {
+  // Declared with the SDK's own type, so a command shape OpenCode's
+  // configuration does not have fails the type check.
+  const commands: NonNullable<Config["command"]> = {
     ...(existingCommands ?? {}),
     [KIBI_BOOTSTRAP_COMMAND_NAME]: {
       template: KIBI_BOOTSTRAP_COMMAND_TEMPLATE,
       description: KIBI_BOOTSTRAP_COMMAND_DESCRIPTION,
     },
-  } satisfies Record<string, OpenCodeCommandDefinition>;
+  };
+  configInput.command = commands;
 
   return capability;
 }

@@ -664,3 +664,45 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-22dc6347ef13
+  - type: validates
+    from: TEST-operation-kb-effect-registry
+    to: REQ-every-operation-spec-catalog-declare-required
+    created_at: 2026-12-17T16:18:13.291Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c4e7f18cabc8
+  - type: validates
+    from: TEST-operation-kb-effect-registry
+    to: SCEN-every-operation-spec-effect-class
+    created_at: 2026-12-17T17:13:12.065Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d07eecd8572f
+  - type: validates
+    from: TEST-operation-kb-effect-registry
+    to: SCEN-NEG-every-operation-spec-effect-class
+    created_at: 2026-12-17T17:13:12.112Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a92c129b8c43
+  - type: implements
+    from: SYM-gates-parse-freeze
+    to: REQ-ci-merge-train-release-freeze
+    created_at: 2026-12-18T14:45:00.590Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-85ea356a298c
+  - type: covered_by
+    from: SYM-gates-parse-freeze
+    to: TEST-ci-merge-train
+    created_at: 2026-12-18T14:45:00.631Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fb0a3c59b5db
+  - type: assumes
+    from: SCEN-NEG-staged-mutation-blocks-TIMEOUT
+    to: FACT-NEG-staged-mutation-blocks-TIMEOUT
+    created_at: 2026-12-18T16:02:26.056Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4982e212f9e6
