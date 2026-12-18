@@ -86,6 +86,33 @@ export function isKbRejection(error: unknown): boolean {
 }
 
 /**
+ * Rejections that keep their own code on the public routes (the CLI JSON
+ * route and MCP) instead of the generic OPERATION_FAILED, because the caller
+ * has to tell them apart: an impact review without a committed base policy
+ * needs that file committed, not a different input.
+ */
+export const PUBLIC_REJECTION_CODES: readonly KbRejectionCode[] = [
+  "IMPACT_POLICY_MISSING",
+];
+
+/**
+ * The public code of a rejection, itself or as the cause of a wrapper, when it
+ * is one of PUBLIC_REJECTION_CODES; undefined for any other failure.
+ */
+export function publicRejectionCode(error: unknown): string | undefined {
+  let current = error;
+  for (let depth = 0; depth < 5 && current instanceof Error; depth += 1) {
+    if (
+      current instanceof KbRejection &&
+      PUBLIC_REJECTION_CODES.includes(current.code)
+    )
+      return current.code;
+    current = current.cause;
+  }
+  return undefined;
+}
+
+/**
  * Wrap a failure in a message prefix such as `Upsert execution failed: `,
  * keeping a rejection's code so the refusal is not counted as a fault, and
  * any other failure as the `cause`, so telemetry names the error underneath

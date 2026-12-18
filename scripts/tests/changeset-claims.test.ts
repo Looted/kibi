@@ -300,6 +300,12 @@ describe("outer", () => {
 });
 `;
 
+const PARITY_TEST = `import { test, expect } from "bun:test";
+test("parity route", async () => {
+  expect((await runCliJsonRoute(root, "x", {})).exitCode).toBe(1);
+});
+`;
+
 const INNER_TEST = `import { test, expect } from "bun:test";
 test("inner", () => {
   expect(parse("x")).toBe(1);
@@ -360,7 +366,11 @@ describe("findTest", () => {
 });
 
 describe("linkProblems", () => {
-  const files = { [T]: ROUTE_TEST, "pkg/tests/inner.test.ts": INNER_TEST };
+  const files = {
+    [T]: ROUTE_TEST,
+    "pkg/tests/inner.test.ts": INNER_TEST,
+    "pkg/tests/parity.test.ts": PARITY_TEST,
+  };
   const run = (c: Claim) => linkProblems([c], repo(files));
 
   test("a claim with no link says how to add one", () => {
@@ -401,6 +411,12 @@ describe("linkProblems", () => {
     expect(
       run(claim({ links: [link("inner", "pkg/tests/inner.test.ts")] }))[0],
     ).toContain("never reaches a public route");
+  });
+
+  test("the parity runners count as public routes", () => {
+    expect(
+      run(claim({ links: [link("parity route", "pkg/tests/parity.test.ts")] })),
+    ).toEqual([]);
   });
 
   test("a refusal test must mention the claimed code", () => {

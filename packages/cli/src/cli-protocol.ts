@@ -3,6 +3,7 @@ import {
   InputError,
   OperationError,
   isKbRejection,
+  publicRejectionCode,
   retryOf,
 } from "./cli-errors.js";
 import { loadOperationSpec } from "./cli-operation-loader.js";
@@ -294,7 +295,7 @@ export async function executeOperation(
       return errorResult(
         catalogName,
         new OperationError(
-          "OPERATION_FAILED",
+          publicRejectionCode(error) ?? "OPERATION_FAILED",
           error.message,
           !isKbRejection(error),
         ),

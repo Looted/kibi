@@ -535,3 +535,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6277c5dd353a
+  - type: executable_for
+    from: SYM-test-impact-policy-missing-code
+    to: TEST-impact-policy-missing-code
+    created_at: 2026-12-18T15:57:12.284Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a5686fcae6af

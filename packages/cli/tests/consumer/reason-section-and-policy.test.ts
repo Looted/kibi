@@ -210,6 +210,7 @@ describe("impact review refusals", () => {
       scope: { kind: "staged" },
     });
     expect(refused.status).toBe("error");
+    expect(refused.error?.code).toBe("IMPACT_POLICY_MISSING");
     expect(refused.error?.retryable).toBe(false);
     expect(refused.error?.message).toContain("commit .kibi/impact-policy.json");
 
@@ -225,6 +226,7 @@ describe("impact review refusals", () => {
       ],
     });
     expect(authored.status).toBe("error");
+    expect(authored.error?.code).toBe("IMPACT_POLICY_MISSING");
     expect(authored.error?.message).toContain("commit .kibi/impact-policy.json");
     expect(authored.error?.retryable).toBe(false);
   }, 300_000);

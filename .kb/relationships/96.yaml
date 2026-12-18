@@ -769,3 +769,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3df6cbdb181e
+  - type: assumes
+    from: SCEN-NEG-impact-review-policy-missing-code
+    to: FACT-NEG-impact-review-policy-missing-code
+    created_at: 2026-12-18T15:57:22.255Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-362a3ff7a871
+  - type: verified_by
+    from: SCEN-NEG-impact-review-policy-missing-code
+    to: TEST-impact-policy-missing-code
+    created_at: 2026-12-18T15:57:33.321Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cc7c4c155bf5

@@ -105,7 +105,10 @@ export type ClaimDomain = Readonly<{
 export const CLAIM_DOMAINS: Readonly<Record<string, ClaimDomain>> = {
   hosts: {
     nouns: ["host", "harness", "platform", "editor", "agent"],
-    registries: ["HOST_ENV_KEYS", "HOST_MATRIX", "hostMatrix"],
+    registries: ["HOST_ENV_KEYS",
+      "HOST_MATRIX",
+      "hostMatrix",
+    ],
   },
   operations: {
     nouns: ["operation", "tool", "command", "route"],
@@ -353,6 +356,7 @@ export const ROUTE_EVIDENCE: readonly RegExp[] = [
   /\bKIBI_CLI\b|bin\/kibi\b/,
   /\b(?:spawnSync|execFileSync|execSync|Bun\.spawn(?:Sync)?|spawn)\(/,
   /\b(?:callTool|tools\/call|tools\/list)\b/,
+  /\b(?:runCliJsonRoute|runMCPAdapter)\(/,
   /\bPreToolUse\b|\bhook-runner\b|\brunHook\b/,
 ];
 

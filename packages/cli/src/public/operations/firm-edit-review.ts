@@ -308,7 +308,9 @@ function reviewedSpan(
     codeHash: code.hash,
     startLine,
     endLine,
-    ...(code.lines === endLine - startLine + 1 ? {} : { codeLines: code.lines }),
+    ...(code.lines === endLine - startLine + 1
+      ? {}
+      : { codeLines: code.lines }),
     ...(code.stripFrom === 0 ? {} : { stripFrom: code.stripFrom }),
   };
 }

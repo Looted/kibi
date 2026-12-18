@@ -35,6 +35,7 @@ import {
   noGitDiagnosticOfResult,
   noGitRepositoryDiagnostic,
   noGitStoreAdoptedDiagnostic,
+  publicRejectionCode,
   queryLimitExceededOf,
   retryAction,
   retryOf,
@@ -831,7 +832,7 @@ export function addTool<TProlog>(
           codedErrorOf(error) ??
           (isKbRejection(error)
             ? {
-                code: "OPERATION_FAILED",
+                code: publicRejectionCode(error) ?? "OPERATION_FAILED",
                 message: (error as Error).message,
                 retryable: false,
               }

@@ -12,6 +12,7 @@ export type CliResult = {
 export type McpResult = {
   readonly structuredContent: unknown;
   readonly error?: unknown;
+  readonly errorEnvelope?: unknown;
 };
 
 export type ComparisonResult = {

@@ -59437,3 +59437,36 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-18T15:00:34.886Z
+  - id: SYM-test-impact-policy-missing-code
+    title: Impact policy missing code parity suite
+    status: active
+    sourceFile: packages/cli/tests/parity/impact-policy-missing.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:57:10.977Z
+    relationships:
+      - type: executable_for
+        target: TEST-impact-policy-missing-code
+  - id: SYM-cli-errors-publicRejectionCode
+    title: publicRejectionCode
+    status: active
+    sourceFile: packages/cli/src/cli-errors.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:57:36.011Z
+    relationships:
+      - type: covered_by
+        target: TEST-impact-policy-missing-code
+      - type: implements
+        target: REQ-impact-review-policy-missing-code
+  - id: SYM-cli-errors-public-rejection-codes
+    title: PUBLIC_REJECTION_CODES
+    status: active
+    sourceFile: packages/cli/src/cli-errors.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T15:57:41.193Z
