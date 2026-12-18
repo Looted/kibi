@@ -370,3 +370,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-c50c9527619e
+  - type: assumes
+    from: SCEN-NEG-ci-merge-train-hold-note-VIOLATED
+    to: FACT-NEG-ci-merge-train-hold-note-VIOLATED
+    created_at: 2026-12-18T14:50:09.943Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6f7d7e987bd8
+  - type: verified_by
+    from: SCEN-NEG-ci-merge-train-hold-note-VIOLATED
+    to: TEST-ci-merge-train
+    created_at: 2026-12-18T14:50:09.971Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-902d67bb5a22

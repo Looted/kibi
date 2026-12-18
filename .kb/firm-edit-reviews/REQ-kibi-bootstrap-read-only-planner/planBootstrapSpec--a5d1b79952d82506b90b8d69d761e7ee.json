@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-bootstrap-read-only-planner",
+  "sourceFile": "packages/cli/src/public/operations/specs/bootstrap.ts",
+  "symbol": "planBootstrapSpec",
+  "verdict": "keeps",
+  "note": "Only a kbEffect of read is declared on the spec; the planner stays read-only and hash-bound.",
+  "statementHash": "sha256:337cec64cd999b17341039c8f0ccc05d6ce1d5b7025eecfd8a34e5fe220d7f62",
+  "codeHash": "sha256:75b4e9fad9e4bb043ba773f690edca08d22325d677eb04217ce18a0f02454158",
+  "startLine": 19,
+  "endLine": 261,
+  "recordedAt": "2026-12-17T16:22:09.609Z"
+}

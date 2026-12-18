@@ -48,6 +48,7 @@ documentation/tests/e2e/packed/.compiled/
 
 # --- Mutation testing ---
 .stryker-tmp/
+.stryker-tmp-staged-*/
 reports/mutation/
 
 # --- Bun ---
