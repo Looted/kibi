@@ -84,6 +84,7 @@ also carries a typed `reason` when it does not pass.
 | 5a | [Failure side](#5a-failure-side) | `negativePath` |
 | 5b | [Quantified claims](#5b-quantified-claims) | `dimension` |
 | 5c | [Edge cases](#5c-edge-cases) | `cases` |
+| 5d | [Domain members](#5d-domain-members) | `domainCoverage` |
 | 6 | [Passing E2E tests](#6-passing-e2e-tests) | `passingE2e` |
 | 7 | [Executable test symbols](#7-executable-test-symbols) | `executableSymbols` |
 | 8 | [Production symbols](#8-production-symbols) | `productionSymbols` |
@@ -291,6 +292,28 @@ not predict is listed in the stage's `contradictingWitnesses`. `kibi proof
 explain` and `kibi coverage --cases` print "Tests observed N of M rejection
 cases" and each contradiction. Observations never change a stage status, a gap
 or a decision.
+
+### 5d. Domain members
+
+A set fact with `domain_source` names the members of a domain the code
+defines (see [entity schema](entity-schema.md)). The stage passes only when a
+passed, fresh receipt of a test of the requirement carries a case witness
+(`kibi.case-witness.v1`, with the fact's `subject` and `property` and the
+member as `value`, or a list holding it) for each member the fact names; an
+`error` outcome witnesses nothing.
+
+- `missing`: `unwitnessed` lists, per fact, the members without a witness, and
+  the requirement gets the `domain_member_unwitnessed` gap, so it is not
+  `tested` and holds no `tested` or `proved` evidence level. A stale receipt
+  that may hold the witnesses sets `pendingReproof`, and the gap then counts
+  as freshness-only: `kibi prove` clears it.
+- `passed`: every named member is witnessed.
+- `not_required`: no fact of the requirement names a domain.
+
+The ladder reads only the members the fact names, because it cannot read
+code. The members the code has beyond the fact, and the ones the fact names
+that the code dropped, are reported by `kibi check` as
+`domain-member-uncovered`.
 
 ### 6. Passing E2E tests
 

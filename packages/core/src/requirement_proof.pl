@@ -170,6 +170,7 @@ compute_requirement_proof(ReqId, ReqProps, Context, Proof) :-
     negative_path_stage(ReqId, ScenarioStage, ScenarioTestStage, Context, NegativePathStage),
     dimension_stage(ReqId, ScenarioTestStage, Context, DimensionStage),
     cases_stage(ReqId, ScenarioStage, ScenarioTestStage, Context, CasesStage),
+    domain_stage(ReqId, ScenarioTestStage, Context, DomainStage),
     Stages0 = _{
         semanticInventory: SemanticStage,
         logicGrounding: LogicStage,
@@ -179,6 +180,7 @@ compute_requirement_proof(ReqId, ReqProps, Context, Proof) :-
         negativePath: NegativePathStage,
         dimension: DimensionStage,
         cases: CasesStage,
+        domainCoverage: DomainStage,
         passingE2e: PassingE2eStage,
         executableSymbols: ExecutableStage,
         productionSymbols: ProductionStage,
@@ -1023,16 +1025,23 @@ resolve_observation_in(Facts, Observation, Resolved) :-
 requirement_domain_rows(ReqId, ReqProps, Context, Rows) :-
     kb:current_req(ReqId),
     \+ proof_exempt(ReqProps, _),
+    domain_bound_facts(ReqId, [_|_]),
+    !,
+    receipt_independent_stages(ReqId, ReqProps, Context,
+        ladder(_, _, _, _, _, ScenarioTestStage, _, _)),
+    domain_rows_from(ReqId, ScenarioTestStage, Context, Rows).
+requirement_domain_rows(_, _, _, []).
+
+domain_bound_facts(ReqId, Bound) :-
     findall(FactId-Source-Field,
         (   kb_relationship(requires_property, ReqId, FactId),
             domain_bound_fact(FactId, Source, Field)
         ),
         Bound0),
-    sort(Bound0, Bound),
-    Bound \== [],
-    !,
-    receipt_independent_stages(ReqId, ReqProps, Context,
-        ladder(_, _, _, _, _, ScenarioTestStage, _, _)),
+    sort(Bound0, Bound).
+
+domain_rows_from(ReqId, ScenarioTestStage, Context, Rows) :-
+    domain_bound_facts(ReqId, Bound),
     get_dict(tests, ScenarioTestStage, Tests),
     findall(_{testId: TestId, state: State, observations: Observations},
         (   member(TestId, Tests),
@@ -1044,7 +1053,54 @@ requirement_domain_rows(ReqId, ReqProps, Context, Rows) :-
             domain_row(FactId, Source, Field, TestStates, Row)
         ),
         Rows).
-requirement_domain_rows(_, _, _, []).
+
+%% domain_stage(+ReqId, +ScenarioTestStage, +Context, -Stage)
+% A set fact that names a code-read domain (domain_source) is proved only
+% when a passed, fresh receipt of a test of the requirement carries a case
+% witness for each member the fact names (an error outcome does not count).
+% The members the code has beyond the fact are read from the code, which this
+% module cannot do; kibi check reports them as domain-member-uncovered.
+% Status is not_required (no bound fact), passed or missing.  pendingReproof
+% is true when a stale receipt may hold the missing witnesses, so kibi prove
+% clears the stage.
+domain_stage(ReqId, ScenarioTestStage, Context, Stage) :-
+    domain_rows_from(ReqId, ScenarioTestStage, Context, Rows),
+    Rows \== [],
+    !,
+    findall(_{factId: FactId, members: Missing},
+        (   member(Row, Rows),
+            get_dict(factId, Row, FactId),
+            domain_unwitnessed(Row, Missing),
+            Missing \== []
+        ),
+        Open),
+    (   Open == []
+    ->  Status = passed
+    ;   Status = missing
+    ),
+    (   Open \== [],
+        member(Row, Rows),
+        member(Test, Row.tests),
+        Test.state == stale
+    ->  Pending = true
+    ;   Pending = false
+    ),
+    Stage = _{status: Status, unwitnessed: Open, pendingReproof: Pending}.
+domain_stage(_, _, _, _{status: not_required, unwitnessed: [], pendingReproof: false}).
+
+% The members a fact names that no passed receipt witnesses.
+domain_unwitnessed(Row, Missing) :-
+    findall(Name,
+        (   member(Named, Row.named),
+            format(string(Name), '~w', [Named]),
+            \+ (   member(Witness, Row.witnessed),
+                    Witness.state == passed,
+                    Witness.outcome \== error,
+                    Witness.member == Name
+                )
+        ),
+        Names),
+    sort(Names, Missing).
 
 domain_bound_fact(FactId, Source, Field) :-
     kb_entity(FactId, fact, Props),
@@ -2980,6 +3036,7 @@ freshness_only_gaps(Gaps, Stages) :-
     ;   negative_path_freshness_only(Stages)
     ;   dimension_freshness_only(Stages)
     ;   cases_freshness_only(Stages)
+    ;   domain_freshness_only(Stages)
     ),
     exclude(freshness_gap, Gaps, Rest0),
     (   negative_path_freshness_only(Stages)
@@ -2991,8 +3048,12 @@ freshness_only_gaps(Gaps, Stages) :-
     ;   Rest2 = Rest1
     ),
     (   cases_freshness_only(Stages)
-    ->  exclude(==(uncovered_case), Rest2, Rest)
-    ;   Rest = Rest2
+    ->  exclude(==(uncovered_case), Rest2, Rest3)
+    ;   Rest3 = Rest2
+    ),
+    (   domain_freshness_only(Stages)
+    ->  exclude(==(domain_member_unwitnessed), Rest3, Rest)
+    ;   Rest = Rest3
     ),
     (   Rest == []
     ->  true
@@ -3024,6 +3085,12 @@ cases_freshness_only(Stages) :-
     sort(Keys0, Keys),
     Keys \== [],
     subtract(Keys, Stage.pendingReproofClaims, []).
+
+% The unwitnessed members wait only on a stale receipt.
+domain_freshness_only(Stages) :-
+    get_dict(domainCoverage, Stages, Stage),
+    Stage.status == missing,
+    Stage.pendingReproof == true.
 
 production_coverage_freshness_only(Stages) :-
     Stage = Stages.productionSymbols,
@@ -3188,6 +3255,7 @@ proof_gap_present(unknown_scenario_feasibility, Stages) :-
 proof_gap_present(happy_path_only, Stages) :- Stages.negativePath.status == missing.
 proof_gap_present(dimension_unrepresented, Stages) :- Stages.dimension.status == missing.
 proof_gap_present(uncovered_case, Stages) :- Stages.cases.status == missing.
+proof_gap_present(domain_member_unwitnessed, Stages) :- Stages.domainCoverage.status == missing.
 proof_gap_present(missing_scenario_test, Stages) :- memberchk(Stages.scenarios.status, [passed, blocked]), Stages.scenarioTests.status == missing.
 proof_gap_present(missing_passing_e2e, Stages) :- Stages.passingE2e.status == missing.
 proof_gap_present(missing_proof_receipt, Stages) :- Stages.passingE2e.missingReceiptTests \= [].
@@ -3222,6 +3290,7 @@ gap_definition(missing_scenario, 50, scenarios, "Add a specified_by scenario for
 gap_definition(infeasible_scenario, 49, scenarios, "Set expects: rejection on the scenario, correct its assumes fact, or record a human-approved exception requirement that exempts the forbidding requirement.").
 gap_definition(dimension_unrepresented, 47, dimension, "Ground the quantified claim on what varies: an integer count or bound, a set of members, a rule over a variable, or a state machine. If the quantifier word ranges over nothing, record a dimension_waiver on the grounding fact for a person to approve, and record their approval in the same pull request.").
 gap_definition(uncovered_case, 46, cases, "Cover each rejection case: add a scenario that assumes a value in the case's class (the case's assumption), expects rejection or error, is linked with specified_by and is verified by a passing end-to-end test. If a person accepts the cases as covered another way, record a case_waiver on the grounding fact for them to approve, and record their approval in the same pull request.").
+gap_definition(domain_member_unwitnessed, 45, domain_coverage, "Record a case witness (kibi.case-witness.v1 with the fact's subject and property and the member as value) from a passing test of the requirement for each member the fact names, then run kibi prove. A member the code has and the fact does not name is reported by kibi check.").
 gap_definition(happy_path_only, 48, negative_path, "Add a scenario that expects rejection or error and assumes a value this requirement forbids, link it with specified_by, and verify it with a passing end-to-end test.").
 gap_definition(missing_scenario_test, 51, scenario_tests, "Link the scenario to a test with verified_by or validates.").
 gap_definition(missing_passing_e2e, 52, passing_e2e, "Record fresh passing end-to-end evidence on a scenario-backed test.").

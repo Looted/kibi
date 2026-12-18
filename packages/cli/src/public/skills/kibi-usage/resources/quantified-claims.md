@@ -45,7 +45,10 @@ gate, `kibi check --staged`) then reports `domain-member-uncovered` when the
 code gains a member the fact does not name, when the fact names one the code
 dropped, or when no passing test of the requirement records a case witness for
 a member. A commit that adds the member to the code is refused until the fact
-names it and a test witnesses it, even though no requirement changed.
+names it and a test witnesses it, even though no requirement changed. The
+proof holds the requirement to the same witnesses: while a member the fact
+names has none, `kb_coverage` reports the `domain_member_unwitnessed` gap and
+the requirement is not tested or proved.
 
 Witness each member from a test the requirement's scenarios reach: for each
 member call `recordCaseWitness({ version: "kibi.case-witness.v1", test_id,

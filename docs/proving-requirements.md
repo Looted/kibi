@@ -417,7 +417,10 @@ line; TypeScript tests call `recordCaseWitness` from
   require a witness whose `subject` and `property` are the fact's and whose
   `value` is, or lists, each member the code's export holds (outcome other than
   `error`). A witness on a receipt older than the code waits for the next
-  `kibi prove`.
+  `kibi prove`. The proof ladder holds the requirement to the same witnesses:
+  while a member the fact names has none it reports the
+  `domain_member_unwitnessed` gap, and the requirement is neither `tested`
+  nor `proved`.
 - Name `fact` when a test checks one bound of a range on purpose; without it,
   Kibi judges the value against all of the property's facts together (a value
   that `timeout_ms lte 120000` accepts but `timeout_ms gte 1` refuses is

@@ -7,6 +7,7 @@ import {
   KIBI_CLI,
   adviseProse,
   checkViolations,
+  coverageRows,
   createConsumerWorkspace,
   doc,
   semanticFrontMatter,
@@ -212,6 +213,20 @@ function prove(ws: ConsumerWorkspace, witnessed: readonly string[]): void {
   });
 }
 
+const GAP = "domain_member_unwitnessed";
+
+/** The requirement's row in kibi coverage: its gaps, status and level. */
+function proofOf(ws: ConsumerWorkspace) {
+  const row = coverageRows(ws).get("REQ-CHANNELS");
+  if (row === undefined) throw new Error("REQ-CHANNELS has no coverage row");
+  return {
+    gaps: row.proofGaps,
+    status: String(row.proofStatus),
+    level: String(row.evidenceLevel),
+    unwitnessed: JSON.stringify(row.proofStages.domainCoverage),
+  };
+}
+
 type StagedResult = { violations?: Array<{ rule: string; message?: string }> };
 
 function stagedViolations(ws: ConsumerWorkspace): {
@@ -245,9 +260,18 @@ describe("a requirement that names a code-read domain covers every member", () =
       "no passing test records a case witness for email, sms",
     );
 
+    // The proof says the same: not proved, at no tested level, while a
+    // member the fact names has no witness.
+    const before = proofOf(ws);
+    expect(before.gaps).toContain(GAP);
+    expect(before.status).not.toBe("tested");
+    expect(["tested", "proved"]).not.toContain(before.level);
+    expect(before.unwitnessed).toContain("email");
+
     // Witnessing each member clears it.
     prove(ws, ["email", "sms"]);
     expect(checkViolations(ws, RULE)).toEqual([]);
+    expect(proofOf(ws).gaps).not.toContain(GAP);
 
     // The code gains a channel; no requirement, fact or test changes. The
     // commit gate refuses the commit that adds it.
@@ -273,6 +297,11 @@ describe("a requirement that names a code-read domain covers every member", () =
     );
     ws.sync();
     prove(ws, ["email", "sms"]);
+    const open = proofOf(ws);
+    expect(open.gaps).toContain(GAP);
+    expect(["tested", "proved"]).not.toContain(open.level);
+    expect(open.unwitnessed).toContain("push");
+    expect(open.unwitnessed).not.toContain("email");
     const unwitnessed = checkViolations(ws, RULE);
     expect(unwitnessed).toHaveLength(1);
     expect(unwitnessed[0]?.description).toContain(
@@ -284,6 +313,7 @@ describe("a requirement that names a code-read domain covers every member", () =
 
     prove(ws, ["email", "sms", "push"]);
     expect(checkViolations(ws, RULE)).toEqual([]);
+    expect(proofOf(ws).gaps).not.toContain(GAP);
 
     // A member the code dropped is reported while the fact still names it.
     ws.write("src/channels.ts", channels(["email", "sms"]));

@@ -17,17 +17,17 @@ origin:
   recorded_at: '2026-10-04T01:17:15.284Z'
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-1f0e3f5b02248583de851d95
+    receipt_id: PR-f06c7fbf77d7815552bf4274
     test_id: TEST-coordinate-repair-capability
     scope: unit
     outcome: passed
-    code_snapshot: 3b48ec20b546353a08268ef73d8f23655891bb0daeb5d73ea01858404caaca01
-    environment_hash: 8c28bfe97999f50f6b499d06d26c16ce63bd84a450e406e91985a733468b47c7
-    started_at: '2026-12-16T04:46:35.329Z'
-    finished_at: '2026-12-16T05:04:32.961Z'
-    artifact_digest: e923f3ca80424ee20f79674b243b77f2d7f1a91f534220a26934ff2fded6becd
+    code_snapshot: 20754fe522154e3baf5de94a4b1be5b9917013e21c03f9d3c2211c8b5c306ef1
+    environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
+    started_at: '2026-12-18T17:20:49.034Z'
+    finished_at: '2026-12-18T17:20:49.566Z'
+    artifact_digest: 8fcff87534c69bb65fb3e9a6fab11ce199d8ac0d1e0847f35e11a85744afa841
     contract_hash: 7a41f673d5b8dabe333d2c4ed4292ad8695745474ca2ca80aab0674b6d684107
-    binding_hash: 379919520034ec432d2aa06764ed88290aaac38c51340d68147c313fc8ef0fd9
+    binding_hash: 4e9b1288697f7ce5bc9e8333dd00f47a448932a4f7f7029f4d4e7815d9b59eea
     fingerprint: 7393803fb2c04fd4a19b8b9a2d16dfbba821c68680e4c305440e76f58d0812fd
     fingerprint_components:
       contract: 7a41f673d5b8dabe333d2c4ed4292ad8695745474ca2ca80aab0674b6d684107
