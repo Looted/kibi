@@ -59507,3 +59507,16 @@ symbols:
         target: TEST-awkward-dimensions-consumer
       - type: executable_for
         target: TEST-workspace-path-spellings
+  - id: SYM-symbol-extract-is-value-and-type-pair
+    title: isValueAndTypePair
+    sourceFile: packages/cli/src/traceability/symbol-extract.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T20:39:20.151Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-value-type-pair
+      - type: implements
+        target: REQ-firm-edit-gate-kb-review-firm

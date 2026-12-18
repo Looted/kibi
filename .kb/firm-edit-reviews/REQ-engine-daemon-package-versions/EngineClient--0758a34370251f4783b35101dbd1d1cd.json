@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "EngineClient",
   "verdict": "keeps",
-  "note": "Handshake, version rejection and daemon replacement are untouched; the stop request is now bounded by a wait.",
+  "note": "The handshake still reports and checks package versions and a mismatched daemon is still replaced; the change only bounds the handshake to five seconds and ends with ENGINE_UNRESPONSIVE when no answer comes, and stop reports a peer it cannot confirm stopped.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:9ef34d5619b978fad8b730cd21c06b2b29a2226ab1cf69a4ce7b364a208ed467",
-  "startLine": 1150,
-  "endLine": 2019,
-  "recordedAt": "2026-12-16T23:57:57.426Z"
+  "codeHash": "sha256:6954fe88cbee87f42e49f6329bb18125119cbc2df6090dec5597ceea56b0ebcb",
+  "startLine": 1153,
+  "endLine": 2064,
+  "codeLines": 858,
+  "recordedAt": "2026-12-18T20:38:48.728Z"
 }
