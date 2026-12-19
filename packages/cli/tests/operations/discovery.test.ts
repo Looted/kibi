@@ -123,7 +123,7 @@ describe("shared discovery operation executors", () => {
       count: 1,
     });
     expect(query.mock.calls[0]?.[0]).toBe(
-      "kb_query_entities(none, 'REQ-exact', [], none, 20, 0, Rows, Count)",
+      "kb_query_entities(none, 'REQ-exact', [], none, 20, 0, Rows, Count, Consumed)",
     );
   });
 
@@ -228,7 +228,7 @@ describe("shared discovery operation executors", () => {
       }),
     );
     expect(query.mock.calls[0]?.[0]).toBe(
-      "kb_query_entities('req', none, ['wanted'], none, 1, 1, Rows, Count)",
+      "kb_query_entities('req', none, ['wanted'], none, 1, 1, Rows, Count, Consumed)",
     );
   });
 

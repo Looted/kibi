@@ -19,14 +19,14 @@ import {
  * and MCP operations. Kibi reads every constant itself at ingest, so the certificate is checked against the code.
  */
 
-/** An entity query shall load at most 25 entities per chunk. */
+/** An entity query shall load at most 200 entities per chunk. */
 export function entityQueryChunkSizeCertificate(): CodeCertificate {
   return arithmeticCertificate({
     testId: "TEST-proof-entity-query-chunk-size",
     variable: "entity_chunk_size",
     valueType: "int",
     assumptions: [{ operator: "eq", value: ENTITY_QUERY_CHUNK_SIZE }],
-    claim: { operator: "eq", value: 25 },
+    claim: { operator: "eq", value: 200 },
   });
 }
 
@@ -89,9 +89,9 @@ export async function queryEntityTypesCertificate(): Promise<CodeCertificate> {
 }
 
 describe("Operation query page sizes and entity types", () => {
-  test("An entity query shall load at most 25 entities per chunk", () => {
+  test("An entity query shall load at most 200 entities per chunk", () => {
     writeCodeCertificate(entityQueryChunkSizeCertificate());
-    expect(ENTITY_QUERY_CHUNK_SIZE).toBe(25);
+    expect(ENTITY_QUERY_CHUNK_SIZE).toBe(200);
   });
 
   test("A proof contract page shall hold at most 100 contracts", () => {
