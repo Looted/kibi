@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { recordRoute } from "@getkibi/agent-core/route-trace";
 
 import {
   type ShellRead,
@@ -960,6 +961,7 @@ export async function runHook(
 }
 
 export async function main(): Promise<void> {
+  recordRoute("hook", "cursor");
   const result = await runHook(parseStdinJson(await readStdin()), {
     workspaceTrusted: process.argv.includes("--trusted-workspace"),
   });

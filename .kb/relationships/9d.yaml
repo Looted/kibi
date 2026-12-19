@@ -493,3 +493,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-afc06f120eb8
+  - type: implements
+    from: SYM-plugin-trace-hooks
+    to: REQ-route-trace-entrypoints
+    created_at: 2026-12-19T03:10:54.062Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-76d890705cba
+  - type: covered_by
+    from: SYM-plugin-trace-hooks
+    to: TEST-route-trace-entrypoints
+    created_at: 2026-12-19T03:10:54.078Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-827b2b998c5a

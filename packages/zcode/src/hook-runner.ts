@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { recordRoute } from "@getkibi/agent-core/route-trace";
 
 import {
   type ShellRead,
@@ -906,6 +907,7 @@ export async function runHook(
 }
 
 export async function main(): Promise<void> {
+  recordRoute("hook", "zcode");
   const result = await runHook(parseStdinJson(await readStdin()));
   process.stdout.write(`${JSON.stringify(result)}\n`);
 }

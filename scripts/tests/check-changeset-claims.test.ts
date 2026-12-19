@@ -1,9 +1,25 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { indexRepo, main, worktreeRepo } from "../check-changeset-claims.ts";
+import { recordRoute } from "../../packages/agent-core/src/route-trace.ts";
+import type { RouteRunner } from "../changeset-claims.ts";
+import {
+  indexRepo,
+  main,
+  parseBunCounts,
+  parseNodeCounts,
+  stagedChangesets,
+  testRouteRunner,
+  worktreeRepo,
+} from "../check-changeset-claims.ts";
 
 const CHANGESET =
   '---\n"@getkibi/cli": patch\n---\n\n<!-- release: fix -->\n\n**Refuses it.** It is refused.';
@@ -22,13 +38,18 @@ const put = (path: string, text: string) => {
   writeFileSync(join(root, path), text);
 };
 
-function run(argv: string[]) {
+function run(argv: string[], runner: RouteRunner | null = null) {
   const log: string[] = [];
   const error: string[] = [];
-  const code = main(argv, root, {
-    log: (line) => log.push(line),
-    error: (line) => error.push(line),
-  });
+  const code = main(
+    argv,
+    root,
+    {
+      log: (line) => log.push(line),
+      error: (line) => error.push(line),
+    },
+    runner,
+  );
   return { code, log, error };
 }
 
@@ -107,5 +128,188 @@ describe("check-changeset-claims", () => {
     } finally {
       rmSync(outside, { recursive: true, force: true });
     }
+  });
+});
+
+describe("running the links", () => {
+  const entered: RouteRunner = () => ({
+    ran: true,
+    passed: true,
+    routes: [{ route: "cli", name: "sync" }],
+  });
+
+  test("the gate runs the links of the changesets the commit touches, CI all", () => {
+    put(
+      ".changeset/a.md",
+      `${CHANGESET} <!-- test: t/a.test.ts::it is refused -->\n`,
+    );
+    git("add", ".changeset/a.md");
+    git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "a");
+    const ran: string[] = [];
+    const recording: RouteRunner = (link) => {
+      ran.push(link.name);
+      return entered(link);
+    };
+    // Nothing of .changeset is staged: the gate runs no link.
+    expect(run(["--staged"], recording).code).toBe(0);
+    expect(ran).toEqual([]);
+    expect(run([], recording).code).toBe(0);
+    expect(ran).toEqual(["it is refused"]);
+    put(
+      ".changeset/a.md",
+      `${CHANGESET} <!-- test: t/a.test.ts::it is refused --> Again.\n`,
+    );
+    git("add", ".changeset/a.md");
+    ran.length = 0;
+    expect(run(["--staged"], recording).code).toBe(0);
+    expect(ran).toEqual(["it is refused"]);
+    // A link whose test enters no route fails the run.
+    const result = run([], () => ({ ran: true, passed: true, routes: [] }));
+    expect(result.code).toBe(1);
+    expect(result.error.join("\n")).toContain("reached no public route");
+  });
+
+  test("--static runs no link", () => {
+    let calls = 0;
+    const counting: RouteRunner = (link) => {
+      calls++;
+      return entered(link);
+    };
+    expect(run(["--static"], counting).code).toBe(0);
+    expect(calls).toBe(0);
+  });
+
+  test("stagedChangesets lists added and changed changesets, with any name", () => {
+    put(".changeset/zażółć.md", CHANGESET);
+    git("add", ".changeset/zażółć.md");
+    expect([...stagedChangesets(root)].sort()).toEqual(["a.md", "zażółć.md"]);
+    expect([...stagedChangesets(tmpdir())]).toEqual([]);
+    git("rm", "-q", "--cached", ".changeset/zażółć.md");
+    rmSync(join(root, ".changeset/zażółć.md"));
+  });
+
+  test("the test counts are read from bun's and Node's summaries", () => {
+    expect(parseBunCounts(" 3 pass\n 1 fail\n")).toEqual({ pass: 3, fail: 1 });
+    expect(parseBunCounts("nothing")).toEqual({ pass: 0, fail: 0 });
+    expect(
+      parseNodeCounts("# tests 3\n# pass 2\n# fail 1\n# cancelled 1\n"),
+    ).toEqual({ pass: 2, fail: 2 });
+  });
+
+  test("the runner runs a test alone with the trace on, and reads the trace", () => {
+    const calls: { command: string; args: string[]; trace: string }[] = [];
+    const fake = ((
+      command: string,
+      args: string[],
+      options: { env: NodeJS.ProcessEnv },
+    ) => {
+      const trace = options.env.KIBI_ROUTE_TRACE as string;
+      calls.push({ command, args, trace });
+      if (args.some((arg) => arg.startsWith("enters")))
+        recordRoute("mcp", "kb_query", options.env, 7);
+      return {
+        status: args.includes("fails") ? 1 : 0,
+        stdout: args.includes("silent") ? undefined : " 1 pass\n 0 fail\n",
+        stderr: "",
+      };
+    }) as never;
+    const runner = testRouteRunner(root, 1000, fake);
+
+    const entering = runner({ path: "t/a.test.ts", name: "enters (a.b)" });
+    expect(calls[0]?.command).toBe("bun");
+    expect(calls[0]?.args.slice(0, 3)).toEqual(["test", "./t/a.test.ts", "-t"]);
+    expect(calls[0]?.args[3]).toBe("enters \\(a\\.b\\)");
+    expect(entering).toMatchObject({
+      ran: true,
+      passed: true,
+      routes: [{ route: "mcp", name: "kb_query", pid: 7 }],
+    });
+    expect(existsSync(calls[0]?.trace as string)).toBe(false);
+
+    const failing = runner({ path: "t/a.test.ts", name: "fails" });
+    expect(failing).toMatchObject({ ran: true, passed: false, routes: [] });
+    const silent = runner({ path: "t/a.test.ts", name: "silent" });
+    expect(silent).toMatchObject({ ran: false, passed: false });
+  });
+
+  test("a packed end-to-end file runs once on Node and its links share the run", () => {
+    let spawned = 0;
+    const fake = ((
+      command: string,
+      args: string[],
+      options: { env: NodeJS.ProcessEnv },
+    ) => {
+      spawned++;
+      expect(command).toBe("node");
+      expect(args).toEqual([
+        "scripts/run-proof-packed-e2e.mjs",
+        "documentation/tests/e2e/packed/x.test.ts",
+      ]);
+      recordRoute("hook", "claude", options.env, 9);
+      return { status: 0, stdout: "# pass 4\n# fail 0\n", stderr: "" };
+    }) as never;
+    const runner = testRouteRunner(root, 1000, fake);
+    const link = {
+      path: "documentation/tests/e2e/packed/x.test.ts",
+      name: "a",
+    };
+    const first = runner(link);
+    const second = runner({ ...link, name: "b" });
+    expect(spawned).toBe(1);
+    expect(second).toBe(first);
+    expect(first.routes).toEqual([{ route: "hook", name: "claude", pid: 9 }]);
+  });
+});
+
+describe("the real runner on tests that only look like routes", () => {
+  const repoRoot = join(import.meta.dir, "../..");
+  const kibiBin = join(repoRoot, "packages/cli/bin/kibi");
+  const header = `import { test, expect } from "bun:test";
+import { spawnSync } from "node:child_process";
+`;
+  const FAKES: Record<string, string> = {
+    "a comment":
+      "// Driven through spawnSync( elsewhere.\n  expect(1).toBe(1);",
+    "a local object": `const open = { stop: () => "LOCK" };\n  expect(open.stop()).toBe("LOCK");`,
+    "a string argument": `expect(["X"], "never calls spawn(").toContain("X");`,
+    "an unrelated process": `expect(spawnSync("echo", ["hi"]).status).toBe(0);`,
+    "dead code": `if (Date.now() < 0) spawnSync("kibi", ["sync"]);\n  expect(1).toBe(1);`,
+    "a local fake helper":
+      "const kibi = () => ({ status: 1 });\n  expect(kibi().status).toBe(1);",
+    "a regex literal": `const quote = /'/;\n  expect(quote.test("'")).toBe(true); // spawnSync(`,
+  };
+  const real = `expect(spawnSync(process.execPath, [${JSON.stringify(kibiBin)}, "--version"]).status).toBe(0);`;
+  let dir: string;
+  beforeAll(() => {
+    dir = mkdtempSync(join(tmpdir(), "kibi-claims-real-"));
+    const body = Object.entries({ ...FAKES, "a real CLI run": real })
+      .map(
+        ([name, code]) =>
+          `test(${JSON.stringify(name)}, () => {\n  ${code}\n});`,
+      )
+      .join("\n\n");
+    writeFileSync(join(dir, "fakes.test.ts"), `${header}\n${body}\n`);
+  });
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  test("each of the seven fakes passes but reaches no route", () => {
+    const runner = testRouteRunner(dir);
+    for (const name of Object.keys(FAKES)) {
+      const result = runner({ path: "fakes.test.ts", name });
+      expect(result, name).toMatchObject({
+        ran: true,
+        passed: true,
+        routes: [],
+      });
+    }
+  });
+
+  test("a test that runs the CLI binary enters the cli route", () => {
+    const result = testRouteRunner(dir)({
+      path: "fakes.test.ts",
+      name: "a real CLI run",
+    });
+    expect(result.passed).toBe(true);
+    expect(result.routes.map((entry) => entry.route)).toContain("cli");
   });
 });

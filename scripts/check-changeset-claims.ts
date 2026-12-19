@@ -16,13 +16,33 @@
  *
  * `--staged` is the pre-commit entry: it reads the changesets and the test
  * files they link from the index, so it judges what the commit would record.
- * `release:check` and CI run the working-tree form.
+ * Each link is also run: the linked test is run alone with `KIBI_ROUTE_TRACE`
+ * set, and must pass and enter a public route (CLI, MCP tool or host hook).
+ * The gate runs the links of the changesets the commit touches; the
+ * working-tree form (CI) runs every link; `--static` runs none.
  */
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type ClaimRepo, checkChangesetClaims } from "./changeset-claims";
+import {
+  ROUTE_TRACE_ENV,
+  readRouteTrace,
+} from "../packages/agent-core/src/route-trace";
+import {
+  type ClaimRepo,
+  type LinkOptions,
+  type RouteRun,
+  type RouteRunner,
+  checkChangesetClaims,
+} from "./changeset-claims";
 
 /** Reads files and lists `.changeset` as the Git index holds them. */
 export function indexRepo(cwd: string): ClaimRepo {
@@ -56,14 +76,112 @@ export function worktreeRepo(cwd: string): ClaimRepo {
   };
 }
 
+/** What `bun test` printed for one run: tests passed and failed. */
+export function parseBunCounts(output: string): { pass: number; fail: number } {
+  const count = (word: string) =>
+    Number(new RegExp(`^\\s*(\\d+) ${word}\\b`, "m").exec(output)?.[1] ?? 0);
+  return { pass: count("pass"), fail: count("fail") };
+}
+
+/** The packed end-to-end suites run on Node against built tarballs. */
+const PACKED_E2E = "documentation/tests/e2e/packed/";
+
+/** What the TAP summary of a Node test run printed: tests passed and failed. */
+export function parseNodeCounts(output: string): {
+  pass: number;
+  fail: number;
+} {
+  const count = (word: string) =>
+    Number(new RegExp(`^# ${word} (\\d+)\\s*$`, "m").exec(output)?.[1] ?? 0);
+  return { pass: count("pass"), fail: count("fail") + count("cancelled") };
+}
+
+/**
+ * Runs one linked test alone with `KIBI_ROUTE_TRACE` pointing at a fresh
+ * directory, and reads the routes the CLI, MCP server and hooks it started
+ * wrote there. A packed end-to-end test cannot be filtered by title: its file
+ * runs once (through the proof runner) and every link into it shares the run.
+ */
+export function testRouteRunner(
+  cwd: string,
+  timeoutMs = 600_000,
+  spawn: typeof spawnSync = spawnSync,
+): RouteRunner {
+  const packedRuns = new Map<string, RouteRun>();
+  return (link) => {
+    const packed = link.path.startsWith(PACKED_E2E);
+    const cached = packed ? packedRuns.get(link.path) : undefined;
+    if (cached) return cached;
+    const trace = mkdtempSync(join(tmpdir(), "kibi-route-trace-"));
+    try {
+      const pattern = link.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const [command, args] = packed
+        ? ["node", ["scripts/run-proof-packed-e2e.mjs", link.path]]
+        : ["bun", ["test", `./${link.path}`, "-t", pattern]];
+      const run = spawn(command as string, args as string[], {
+        cwd,
+        encoding: "utf8",
+        timeout: timeoutMs,
+        maxBuffer: 64 << 20,
+        env: { ...process.env, [ROUTE_TRACE_ENV]: trace },
+      });
+      const output = `${run.stdout ?? ""}\n${run.stderr ?? ""}`;
+      const counts = packed ? parseNodeCounts(output) : parseBunCounts(output);
+      const result: RouteRun = {
+        ran: counts.pass + counts.fail > 0,
+        passed: run.status === 0 && counts.fail === 0 && counts.pass > 0,
+        routes: readRouteTrace(trace),
+        output: output.trim().split("\n").slice(-15).join("\n"),
+      };
+      if (packed) packedRuns.set(link.path, result);
+      return result;
+    } finally {
+      rmSync(trace, { recursive: true, force: true });
+    }
+  };
+}
+
+/** The changesets the index adds or changes, as `<name>.md` file names. */
+export function stagedChangesets(cwd: string): Set<string> {
+  const listed = spawnSync(
+    "git",
+    [
+      "diff",
+      "--cached",
+      "--name-only",
+      "--diff-filter=ACMR",
+      "-z",
+      "--",
+      ".changeset",
+    ],
+    { cwd, encoding: "utf8" },
+  );
+  return new Set(
+    (listed.stdout ?? "")
+      .split("\0")
+      .filter((name) => name.startsWith(".changeset/"))
+      .map((name) => name.slice(".changeset/".length)),
+  );
+}
+
 /** Runs the check; returns the process exit code. */
 export function main(
   argv: readonly string[],
   cwd: string = process.cwd(),
   out: { log: (line: string) => void; error: (line: string) => void } = console,
+  run: RouteRunner | null = testRouteRunner(cwd),
 ): number {
-  const repo = argv.includes("--staged") ? indexRepo(cwd) : worktreeRepo(cwd);
-  const report = checkChangesetClaims(repo);
+  const staged = argv.includes("--staged");
+  // `--static` skips running the links (the proof of this script runs it).
+  const runner = argv.includes("--static") ? null : run;
+  const repo = staged ? indexRepo(cwd) : worktreeRepo(cwd);
+  // The gate runs the links of the changesets the commit touches; CI runs all.
+  const changed = staged ? stagedChangesets(cwd) : undefined;
+  const options: LinkOptions = {
+    run: runner ?? undefined,
+    runFor: changed ? (file) => changed.has(file) : undefined,
+  };
+  const report = checkChangesetClaims(repo, options);
   for (const note of report.notes) out.log(`note: ${note}`);
   if (report.problems.length === 0) {
     out.log(

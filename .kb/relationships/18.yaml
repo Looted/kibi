@@ -594,3 +594,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a296fe5218e2
+  - type: validates
+    from: TEST-changeset-claims-ledger
+    to: SCEN-changeset-claims-run-linked-tests
+    created_at: 2026-12-19T03:11:49.368Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fdf218c34a5d
+  - type: validates
+    from: TEST-changeset-claims-ledger
+    to: SCEN-NEG-changeset-claims-run-linked-tests
+    created_at: 2026-12-19T03:11:51.165Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a6ad623db0f8

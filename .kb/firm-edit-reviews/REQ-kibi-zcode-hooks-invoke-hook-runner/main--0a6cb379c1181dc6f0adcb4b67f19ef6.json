@@ -4,11 +4,11 @@
   "sourceFile": "packages/zcode/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "Only how a KB write is detected for the session flag changed; the hooks still invoke the repository-tracked runner unchanged.",
+  "note": "main only gains a recordRoute call that is a no-op unless KIBI_ROUTE_TRACE is set; the hook runner is still the repository-tracked bundle the hooks start.",
   "statementHash": "sha256:31f1666c85438febbff1b19c790d778d29c56bac8b5c71b81ae80714a9b93913",
-  "codeHash": "sha256:a22e8b3094b0ed28e5a66448427357dcd3c8a2366316ffc64b850efcdd15e849",
+  "codeHash": "sha256:c737468788296cf82683bbc53a6616aedd19fc8bd292dc149fdc164599cd129a",
   "startLine": 1,
-  "endLine": 945,
-  "stripFrom": 945,
-  "recordedAt": "2026-12-18T20:29:24.908Z"
+  "endLine": 947,
+  "stripFrom": 947,
+  "recordedAt": "2026-12-19T03:33:31.705Z"
 }

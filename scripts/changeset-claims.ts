@@ -347,43 +347,29 @@ export function extractClaims(file: string, markdown: string): Extraction {
 /* ------------------------------------------------------------------ */
 /* Linking */
 
+/** What one run of a linked test showed. */
+export type RouteRun = Readonly<{
+  /** The runner started the test and exactly the tests it matched passed. */
+  passed: boolean;
+  /** At least one test matched the title and ran. */
+  ran: boolean;
+  /** The routes the run entered, from the route trace. */
+  routes: readonly Readonly<{ route: string; name: string }>[];
+  /** The tail of the runner's output, for a failure message. */
+  output?: string;
+}>;
+
+/** Runs one linked test alone, with the route trace on. */
+export type RouteRunner = (link: TestLink) => RouteRun;
+
+export type LinkOptions = Readonly<{
+  /** Without a runner only the static checks run. */
+  run?: RouteRunner;
+  /** Which changesets' links to run; all when absent. */
+  runFor?: (file: string) => boolean;
+}>;
+
 const TEST_FILE = /\.(?:test|spec)\.(?:[cm]?[jt]sx?)$/;
-
-/**
- * What makes a test reach a public route: it runs the CLI binary, calls an
- * MCP tool, or feeds a host hook. An inner function test does not count.
- *
- * Evidence is code, not text: comments and string contents are removed first,
- * and a name counts only when the file imports it from a module (the Node
- * process API, or a test helper or driver), or the call is `Bun.spawn*`.
- */
-export const CHILD_PROCESS_CALLS: readonly string[] = [
-  "spawn",
-  "spawnSync",
-  "execFile",
-  "execFileSync",
-  "exec",
-  "execSync",
-  "fork",
-];
-
-/** Test helpers and drivers whose call runs the CLI, MCP or a host hook. */
-export const ROUTE_HELPERS: readonly string[] = [
-  "createConsumerWorkspace",
-  "consumerWorkspaceAt",
-  "runCliJsonRoute",
-  "runMCPAdapter",
-  "startMcpStdioServer",
-  "openBundleSession",
-  "openOpenCodeSession",
-  "callTool",
-  "kibi",
-  "kibiMcp",
-  "runHook",
-];
-
-/** Methods of a workspace, session or client that run a route. */
-const ROUTE_METHODS = "kibi|json|mcp|shell|stop|callTool";
 
 /** The code of a source: comments removed, string and template contents emptied. */
 export function stripNoise(source: string): string {
@@ -418,70 +404,6 @@ export function stripNoise(source: string): string {
     }
   }
   return out;
-}
-
-/** The local names a file imports (or requires), with the module of each. */
-export function importedNames(source: string): Map<string, string> {
-  const names = new Map<string, string>();
-  const add = (clause: string, module: string) => {
-    for (const part of clause.split(/[{},]/)) {
-      const words = part
-        .replace(/^\s*type\s+/, "")
-        .trim()
-        .split(/\s+as\s+|\s*:\s*/);
-      const imported = words[0] ?? "";
-      const local = words[words.length - 1] ?? "";
-      if (/^[A-Za-z_$][\w$]*$/.test(local) && /^[\w$*]+$/.test(imported)) {
-        names.set(local, `${module}\u0000${imported}`);
-      }
-    }
-  };
-  for (const match of source.matchAll(
-    /\bimport\s+(?:type\s+)?([^;'"]*?)\s+from\s+["']([^"']+)["']/g,
-  )) {
-    add(match[1] as string, match[2] as string);
-  }
-  for (const match of source.matchAll(
-    /\b(?:const|let|var)\s*(\{[^}]*\})\s*=\s*require\(\s*["']([^"']+)["']\s*\)/g,
-  )) {
-    add(match[1] as string, match[2] as string);
-  }
-  return names;
-}
-
-/** Whether the text calls a route: see `CHILD_PROCESS_CALLS` and `ROUTE_HELPERS`. */
-export function reachesRoute(source: string, text: string): boolean {
-  const code = stripNoise(text);
-  if (/\bBun\.spawn(?:Sync)?\(/.test(code)) return true;
-  const imports = importedNames(source);
-  const importedRoute = (name: string): boolean => {
-    const entry = imports.get(name);
-    if (entry === undefined) return false;
-    const [module, imported] = entry.split("\u0000") as [string, string];
-    return /^(?:node:)?child_process$/.test(module)
-      ? CHILD_PROCESS_CALLS.includes(imported)
-      : ROUTE_HELPERS.includes(imported);
-  };
-  for (const call of code.matchAll(/(?<![\w$.])([A-Za-z_$][\w$]*)\(/g)) {
-    if (importedRoute(call[1] as string)) return true;
-  }
-  // `ws.kibi(...)`: the receiver must be bound to a route helper's result.
-  const wholeFile = stripNoise(source);
-  const method = new RegExp(
-    `(?<![\\w$.])([A-Za-z_$][\\w$]*)\\.(?:${ROUTE_METHODS})\\(`,
-    "g",
-  );
-  for (const call of code.matchAll(method)) {
-    const receiver = call[1] as string;
-    const bound = new RegExp(
-      `(?<![\\w$.])${receiver.replace(/\$/g, "\\$")}\\s*(?::[^=;\\n]+)?=\\s*(?:await\\s+)?([A-Za-z_$][\\w$]*)\\(`,
-      "g",
-    );
-    for (const binding of wholeFile.matchAll(bound)) {
-      if (importedRoute(binding[1] as string)) return true;
-    }
-  }
-  return false;
 }
 
 /** Words that make an equivalence test a comparison against something older. */
@@ -559,46 +481,6 @@ export function findTest(source: string, name: string): FoundTest | undefined {
   return undefined;
 }
 
-/**
- * The text of the same-file definitions a test body uses (`function f`,
- * `const f` or `class f` at the top level), followed through their own uses,
- * so a `turnWith(...)` helper or an `OPENERS` table counts as part of the
- * test.
- */
-export function helperSource(source: string, text: string): string {
-  const lines = source.split(/\r?\n/);
-  const seen = new Set<string>();
-  const found: string[] = [];
-  const queue = [text];
-  while (queue.length > 0 && found.length < 40) {
-    for (const call of stripNoise(queue.pop() as string).matchAll(
-      /(?<![\w$.])([A-Za-z_$][\w$]*)/g,
-    )) {
-      const name = call[1] as string;
-      if (seen.has(name)) continue;
-      seen.add(name);
-      const definition = new RegExp(
-        `^\\s*(?:export\\s+)?(?:async\\s+)?(?:function\\s+${name}\\b|(?:const|let|var|class)\\s+${name}\\b)`,
-      );
-      const start = lines.findIndex((line) => definition.test(line));
-      if (start < 0) continue;
-      const margin = (lines[start] as string).search(/\S/);
-      let end = start;
-      // The definition runs to the next line at its own indent or less (its
-      // closing `}` or `);`), which belongs to it.
-      while (end + 1 < lines.length) {
-        end++;
-        const line = lines[end] as string;
-        if (line.trim() !== "" && line.search(/\S/) <= margin) break;
-      }
-      const body = lines.slice(start, end + 1).join("\n");
-      found.push(body);
-      queue.push(body);
-    }
-  }
-  return found.join("\n");
-}
-
 function mentions(context: string, token: string): boolean {
   return context.toLowerCase().includes(token.toLowerCase());
 }
@@ -613,8 +495,10 @@ function hasWord(context: string, word: string): boolean {
 export function linkProblems(
   claims: readonly Claim[],
   repo: Pick<ClaimRepo, "read">,
+  options: LinkOptions = {},
 ): string[] {
   const problems: string[] = [];
+  const runs = new Map<string, string | undefined>();
   for (const claim of claims) {
     const where = `.changeset/${claim.file}`;
     const quote =
@@ -634,13 +518,45 @@ export function linkProblems(
       }
       continue;
     }
-    const verdicts = claim.links.map((link) => checkLink(claim, link, repo));
+    const verdicts = claim.links.map((link) => {
+      const verdict = checkLink(claim, link, repo);
+      if (
+        verdict !== undefined ||
+        options.run === undefined ||
+        options.runFor?.(claim.file) === false
+      ) {
+        return verdict;
+      }
+      // A test linked from several claims runs once.
+      const key = `${link.path}::${link.name}`;
+      if (!runs.has(key)) runs.set(key, runVerdict(link, options.run));
+      return runs.get(key);
+    });
     // One passing link is enough; report the first failure when none passes.
     if (verdicts.every((verdict) => verdict !== undefined)) {
       for (const verdict of verdicts) say(verdict as string);
     }
   }
   return problems;
+}
+
+/**
+ * Runs a linked test and judges the trace: it must pass, and it must have
+ * entered the CLI, an MCP tool or a host hook.
+ */
+function runVerdict(link: TestLink, run: RouteRunner): string | undefined {
+  const label = `${link.path}::${link.name}`;
+  const result = run(link);
+  if (!result.ran) {
+    return `links '${label}', but running it alone matched and ran no test`;
+  }
+  if (!result.passed) {
+    return `links '${label}', whose test failed when the ledger ran it alone${result.output ? `:\n${result.output}` : ""}`;
+  }
+  if (result.routes.length === 0) {
+    return `links '${label}', which ran but reached no public route (no CLI binary, MCP tool or host hook was entered); a test that never enters a route does not prove a claim about one`;
+  }
+  return undefined;
 }
 
 function checkLink(
@@ -665,11 +581,6 @@ function checkLink(
   const code = stripNoise(found.body);
   if (!code.includes("expect(") && !/\bassert(?:\w*|\.\w+)\s*\(/.test(code)) {
     return `links '${label}', which asserts nothing (no expect call in its body)`;
-  }
-  if (
-    !reachesRoute(source, `${found.body}\n${helperSource(source, found.body)}`)
-  ) {
-    return `links '${label}', but its body (and the helpers of ${link.path} it calls) never reaches a public route (CLI binary, MCP tool or host hook); an inner-function test does not count`;
   }
   const context = found.context;
   for (const code of claim.codes) {
@@ -784,7 +695,10 @@ export function pendingChangesetFiles(repo: Pick<ClaimRepo, "list">): string[] {
 }
 
 /** Extracts, links and cross-checks every pending changeset. */
-export function checkChangesetClaims(repo: ClaimRepo): LedgerReport {
+export function checkChangesetClaims(
+  repo: ClaimRepo,
+  options: LinkOptions = {},
+): LedgerReport {
   const claims: Claim[] = [];
   const stances: Stance[] = [];
   const notes: string[] = [];
@@ -803,7 +717,7 @@ export function checkChangesetClaims(repo: ClaimRepo): LedgerReport {
   }
   return {
     problems: [
-      ...linkProblems(claims, repo),
+      ...linkProblems(claims, repo, options),
       ...contradictionProblems(stances),
     ],
     notes,

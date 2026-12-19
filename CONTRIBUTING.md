@@ -194,13 +194,13 @@ Write the link as an inline comment right after the sentence (or after its full 
 ```
 
 - The link is `path::test title`, with the title exactly as written in `test("...")` or `it("...")`. Put several comments after a sentence when several tests share the claim; one passing link is enough.
-- The test file must be a `*.test.*` file that reaches a public route: it runs the CLI binary (`createConsumerWorkspace`, `ws.kibi`, `ws.json`, `KIBI_CLI`, `spawnSync`), calls an MCP tool (`callTool`, `tools/call`) or feeds a host hook (`PreToolUse`, `runHook`). A test of an inner function does not count. The test must assert (`expect`).
+- The test file must be a `*.test.*` file, and the test must assert (`expect`). The ledger runs the linked test alone (`bun test <file> -t <title>`; a packed end-to-end file runs once on Node through `scripts/run-proof-packed-e2e.mjs`) with `KIBI_ROUTE_TRACE` pointing at a temporary directory. The CLI binary, every MCP tool call and every host hook append their route to that directory, so the test passes the check only when it passes and entered at least one of them. A test of an inner function, or one that only looks like a route test (a comment, a local fake, a process that is not Kibi), enters none and is refused. A packed end-to-end test must pass as a whole file.
 - A universality claim names a domain by its noun. The test's body, title or an enclosing `for`/`describe` must mention one of that domain's registry identifiers: `HOST_CAPABILITIES` (`test/host-matrix/capabilities.ts`), `HOST_ENV_KEYS`, `HOST_MATRIX` or `hostMatrix` for hosts, `OPERATION_REGISTRY` (`packages/agent-core/src/operation-registry.generated.ts`) or `OPERATION_CATALOG` for operations and tools, `PACKAGE_CATALOG` for packages. `CLAIM_DOMAINS` in `scripts/changeset-claims.ts` lists them; add a registry there when one lands.
 - When a sentence makes a claim you cannot test, reword it so it does not. If the test shows the claim is false, fix the code or the sentence; do not link a test that does not assert it.
 - Two pending changesets that take opposite sides of one subject fail: the same error code with opposite verbs (refuses against accepts), or the same two backticked names with opposite verbs (needs against no longer needs). Keep one, or supersede the earlier changeset.
 - A sentence that has a claim keyword ("no longer", "identical", "same as", "refuses", "on every") but fits no form is printed as a note and never fails the check. If it promises behaviour, link a test anyway.
 
-The check runs on three paths: `scripts/check-changeset-claims.ts --staged` in the pre-commit hook (it reads the index), `bun run release:check`, and CI. Run it yourself with `bun run scripts/check-changeset-claims.ts`.
+The check runs on three paths: `scripts/check-changeset-claims.ts --staged` in the pre-commit hook (it reads the index and runs only the links of the changesets the commit touches), `bun run release:check` (the static checks, without running the tests), and CI (every link is run). Run it yourself with `bun run scripts/check-changeset-claims.ts`.
 
 ## Staged Symbol Traceability: Contributor Guidelines
 

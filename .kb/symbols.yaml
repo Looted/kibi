@@ -61213,19 +61213,6 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-18T23:15:48.095Z
-  - id: SYM-changeset-claims-helper-source
-    title: helperSource
-    sourceFile: scripts/changeset-claims.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-19T02:16:07.562Z
-    relationships:
-      - type: covered_by
-        target: TEST-changeset-claims-ledger
-      - type: implements
-        target: REQ-changeset-claims-link-tests
   - id: SYM-changeset-claims-strip-noise
     title: stripNoise
     sourceFile: scripts/changeset-claims.ts
@@ -61239,45 +61226,154 @@ symbols:
         target: TEST-changeset-claims-ledger
       - type: implements
         target: REQ-changeset-claims-link-tests
-  - id: SYM-changeset-claims-imported-names
-    title: importedNames
-    sourceFile: scripts/changeset-claims.ts
+  - id: SYM-test-route-trace-entrypoints
+    title: Route trace test suite
+    status: active
+    sourceFile: packages/agent-core/tests/route-trace.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T03:07:10.336Z
+    relationships:
+      - type: executable_for
+        target: TEST-route-trace-entrypoints
+  - id: SYM-check-changeset-claims-test-route-runner
+    title: testRouteRunner
+    sourceFile: scripts/check-changeset-claims.ts
     status: active
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-19T02:32:03.796Z
+      recorded_at: 2026-12-19T03:07:48.035Z
     relationships:
       - type: covered_by
         target: TEST-changeset-claims-ledger
       - type: implements
-        target: REQ-changeset-claims-link-tests
-  - id: SYM-changeset-claims-reaches-route
-    title: reachesRoute
-    sourceFile: scripts/changeset-claims.ts
+        target: REQ-changeset-claims-run-linked-tests
+  - id: SYM-check-changeset-claims-parse-bun-counts
+    title: parseBunCounts
+    sourceFile: scripts/check-changeset-claims.ts
     status: active
     symbol_role: behavioral
     origin:
       kind: agent
-      recorded_at: 2026-12-19T02:32:16.606Z
+      recorded_at: 2026-12-19T03:07:50.003Z
     relationships:
       - type: covered_by
         target: TEST-changeset-claims-ledger
       - type: implements
-        target: REQ-changeset-claims-link-tests
-  - id: SYM-changeset-claims-child-process-calls
-    title: CHILD_PROCESS_CALLS
+        target: REQ-changeset-claims-run-linked-tests
+  - id: SYM-check-changeset-claims-parse-node-counts
+    title: parseNodeCounts
+    sourceFile: scripts/check-changeset-claims.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T03:07:51.786Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-run-linked-tests
+  - id: SYM-check-changeset-claims-staged-changesets
+    title: stagedChangesets
+    sourceFile: scripts/check-changeset-claims.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T03:07:53.514Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-run-linked-tests
+  - id: SYM-route-trace-record-route
+    title: recordRoute
+    sourceFile: packages/agent-core/src/route-trace.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T03:10:49.148Z
+    relationships:
+      - type: covered_by
+        target: TEST-route-trace-entrypoints
+      - type: implements
+        target: REQ-route-trace-entrypoints
+  - id: SYM-route-trace-read-route-trace
+    title: readRouteTrace
+    sourceFile: packages/agent-core/src/route-trace.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T03:10:50.968Z
+    relationships:
+      - type: covered_by
+        target: TEST-route-trace-entrypoints
+      - type: implements
+        target: REQ-route-trace-entrypoints
+  - id: SYM-plugin-trace-hooks
+    title: traceHooks
+    sourceFile: packages/opencode/src/plugin.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T03:10:52.924Z
+    relationships:
+      - type: covered_by
+        target: TEST-route-trace-entrypoints
+      - type: implements
+        target: REQ-route-trace-entrypoints
+  - id: SYM-route-trace-route-trace-env
+    title: ROUTE_TRACE_ENV
+    status: active
+    sourceFile: packages/agent-core/src/route-trace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T03:34:25.582Z
+  - id: SYM-route-trace-route-kind
+    title: RouteKind
+    status: active
+    sourceFile: packages/agent-core/src/route-trace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T03:34:29.193Z
+  - id: SYM-route-trace-route-entry
+    title: RouteEntry
+    status: active
+    sourceFile: packages/agent-core/src/route-trace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T03:34:32.865Z
+  - id: SYM-changeset-claims-route-run
+    title: RouteRun
     status: active
     sourceFile: scripts/changeset-claims.ts
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-12-19T02:32:24.492Z
-  - id: SYM-changeset-claims-route-helpers
-    title: ROUTE_HELPERS
+      recorded_at: 2026-12-19T03:34:36.563Z
+  - id: SYM-changeset-claims-route-runner
+    title: RouteRunner
     status: active
     sourceFile: scripts/changeset-claims.ts
     symbol_role: type-shape
     origin:
       kind: agent
-      recorded_at: 2026-12-19T02:32:31.771Z
+      recorded_at: 2026-12-19T03:34:40.272Z
+  - id: SYM-changeset-claims-link-options
+    title: LinkOptions
+    status: active
+    sourceFile: scripts/changeset-claims.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T03:34:44.143Z

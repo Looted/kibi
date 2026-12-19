@@ -20,6 +20,7 @@ import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { recordRoute } from "@getkibi/agent-core/route-trace";
 import { Command } from "commander";
 import { errorWasReported } from "./cli-command.js";
 import { registerJsonAliasGuard } from "./cli-json-alias.js";
@@ -103,6 +104,7 @@ export function isClosedOutputError(error: unknown): boolean {
 }
 
 export async function main(): Promise<never> {
+  recordRoute("cli", process.argv[2] ?? "");
   const workspace = resolveWorkspaceCwd(
     process.argv,
     process.cwd(),

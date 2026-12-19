@@ -13,7 +13,8 @@
     [
       "bun",
       "run",
-      "scripts/check-changeset-claims.ts"
+      "scripts/check-changeset-claims.ts",
+      "--static"
     ]
   ]
 }

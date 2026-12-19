@@ -7,11 +7,8 @@ import {
   contradictionProblems,
   extractClaims,
   findTest,
-  helperSource,
-  importedNames,
   linkProblems,
   pendingChangesetFiles,
-  reachesRoute,
   splitSentences,
   stanceOf,
   stripClaimLinks,
@@ -342,129 +339,18 @@ describe("outer", () => {
 });
 `;
 
-const PARITY_TEST = `import { test, expect } from "bun:test";
-import { runCliJsonRoute } from "./parity.js";
-test("parity route", async () => {
-  expect((await runCliJsonRoute(root, "x", {})).exitCode).toBe(1);
-});
-`;
-
-const PACKED_TEST = `import assert from "node:assert";
-import { kibi } from "./helpers.js";
-it("packed route", async () => {
-  assert.strictEqual((await kibi(sandbox, ["sync"])).exitCode, 1);
-});
-`;
-
-const PACKED_MCP_TEST = `import assert from "node:assert";
-import { startMcpStdioServer } from "./helpers.js";
-it("packed mcp route", async () => {
-  const server = await startMcpStdioServer({ command: "node" });
-  assert.ok(server);
-});
-`;
-
-const HELPER_TEST = `import { test, expect } from "bun:test";
-import { openBundleSession } from "./drivers.js";
-
-const MESSAGE = "needs a hook-runner";
-
-function inner(x: number) {
-  return x + 1;
-}
-
-async function turnWith(host: string) {
-  const session = await openBundleSession(host);
-  return inner(session.length);
-}
-
-const viaArrow = async (host: string) => {
-  return turnWith(host);
-};
-
-export async function unrelated() {
-  return 1;
-}
-
-test("table only", () => {
-  expect(MESSAGE).toContain("hook-runner");
-  expect(inner(1)).toBe(2);
-});
-
-test("reaches the route through two helpers", async () => {
-  expect(await viaArrow("claude")).toBeDefined();
-});
-
-test("calls a helper that is not defined here", () => {
-  expect(imported(1)).toBe(2);
-});
+const COND_TEST = `import { test, expect } from "bun:test";
 
 test.if(process.platform !== "none")("a conditional title", async () => {
-  expect(await turnWith("claude")).toBeDefined();
+  expect(1).toBe(1);
 });
 
 test.if(false)("a conditional title that never runs", async () => {
-  expect(await turnWith("claude")).toBeDefined();
+  expect(1).toBe(1);
 });
 
 test("a plain title next to a conditional one", async () => {
-  expect(await turnWith("claude")).toBeDefined();
-});
-`;
-
-const WORKSPACE_TEST = `import { test, expect } from "bun:test";
-import { createConsumerWorkspace } from "./workspace.js";
-let workspace: ReturnType<typeof createConsumerWorkspace>;
-workspace = createConsumerWorkspace("x");
-test("through a workspace variable", () => {
-  const run = workspace.kibi(["check"]);
-  expect(run.status).toBe(1);
-});
-`;
-
-const NOISE_TEST = `import { test, expect } from "bun:test";
-import { spawnSync } from "node:child_process";
-import { openBundleSession as open2 } from "./drivers.js";
-import { createConsumerWorkspace } from "./workspace.js";
-
-const CODES = ["MANIFEST_BROKEN"];
-
-test("a comment", () => {
-  // Driven through spawnSync( elsewhere.
-  /* and through open2( too */
-  expect(CODES).toContain("MANIFEST_BROKEN");
-});
-
-test("a local object", () => {
-  const open = { stop: () => "LOCK_BROKEN" };
-  expect(open.stop()).toContain("LOCK_BROKEN");
-});
-
-test("a string argument", () => {
-  expect(["INDEX_BROKEN"], "never calls spawnSync(").toContain("INDEX_BROKEN");
-});
-
-test("an unbound receiver with a template", () => {
-  const stop = \`not a call to spawnSync(\`;
-  expect(client.stop(stop)).toBeDefined();
-});
-
-test("a real spawn, imported", () => {
-  const run = spawnSync("kibi", ["sync"]);
-  expect(run.status).toBe(1);
-});
-
-test("a real call through an alias", () => {
-  expect(open2("claude")).toBeDefined(); // 'quoted' // text
-});
-
-test("a global Bun spawn", () => {
-  expect(Bun.spawnSync(["kibi"]).exitCode).toBe(1);
-});
-
-test("a receiver bound to a helper's result", async () => {
-  const session = await createConsumerWorkspace("x");
-  expect(session.json(["x"])).toBeDefined();
+  expect(1).toBe(1);
 });
 `;
 
@@ -514,54 +400,6 @@ describe("stripNoise", () => {
     expect(stripNoise("a('oops\nb();")).toBe("a(''\nb();");
     expect(stripNoise("a('open")).toBe("a(''");
     expect(stripNoise("x / y")).toBe("x / y");
-  });
-});
-
-describe("importedNames", () => {
-  test("reads import clauses and destructured requires with their modules", () => {
-    const names = importedNames(
-      [
-        'import def, { a, b as c, type T } from "./m.js";',
-        'import * as ns from "node:child_process";',
-        'import type { U } from "./types";',
-        'const { spawn, exec: run } = require("child_process");',
-        'import "./side-effect";',
-      ].join("\n"),
-    );
-    expect(names.get("a")).toBe("./m.js\u0000a");
-    expect(names.get("c")).toBe("./m.js\u0000b");
-    expect(names.get("T")).toBe("./m.js\u0000T");
-    expect(names.get("ns")).toBe("node:child_process\u0000*");
-    expect(names.get("run")).toBe("child_process\u0000exec");
-    expect(names.has("def")).toBe(true);
-    expect(names.has("b")).toBe(false);
-  });
-});
-
-describe("reachesRoute", () => {
-  const src =
-    'import { spawnSync as run, nothing } from "node:child_process";\nimport { kibi } from "./h";\nconst $ws = kibi();\n';
-  test("a child_process call, a route helper, or a bound receiver", () => {
-    expect(reachesRoute(src, "run('x')")).toBe(true);
-    expect(reachesRoute(src, "nothing('x')")).toBe(false);
-    expect(reachesRoute(src, "kibi(sandbox)")).toBe(true);
-    expect(reachesRoute(src, "$ws.json([])")).toBe(true);
-    expect(reachesRoute(src, "other.json([])")).toBe(false);
-    expect(reachesRoute(src, "// run('x')")).toBe(false);
-  });
-});
-
-describe("helperSource", () => {
-  test("follows same-file definitions through their calls, once each", () => {
-    const text = helperSource(
-      HELPER_TEST,
-      "const x = await viaArrow(1); viaArrow(2); other.method(3); imported(4);",
-    );
-    expect(text).toContain("function turnWith");
-    expect(text).toContain("const viaArrow");
-    expect(text).toContain("function inner");
-    expect(text).not.toContain("function unrelated");
-    expect(helperSource(HELPER_TEST, "nothing(1)")).toBe("");
   });
 });
 
@@ -621,12 +459,7 @@ describe("linkProblems", () => {
   const files = {
     [T]: ROUTE_TEST,
     "pkg/tests/inner.test.ts": INNER_TEST,
-    "pkg/tests/parity.test.ts": PARITY_TEST,
-    "pkg/tests/packed.test.ts": PACKED_TEST,
-    "pkg/tests/packed-mcp.test.ts": PACKED_MCP_TEST,
-    "pkg/tests/helper.test.ts": HELPER_TEST,
-    "pkg/tests/workspace.test.ts": WORKSPACE_TEST,
-    "pkg/tests/noise.test.ts": NOISE_TEST,
+    "pkg/tests/cond.test.ts": COND_TEST,
   };
   const run = (c: Claim) => linkProblems([c], repo(files));
 
@@ -681,64 +514,14 @@ describe("linkProblems", () => {
     );
   });
 
-  test("a test with no assertion, or that never reaches a public route", () => {
+  test("a test with no assertion", () => {
     expect(run(claim({ links: [link("no assertion")] }))[0]).toContain(
       "asserts nothing",
     );
-    expect(
-      run(claim({ links: [link("inner", "pkg/tests/inner.test.ts")] }))[0],
-    ).toContain("never reaches a public route");
-  });
-
-  test("route evidence is read from the test and its helpers, not from the file", () => {
-    const H = "pkg/tests/helper.test.ts";
-    // The file names a hook runner in a string, but this test never runs one.
-    expect(run(claim({ links: [link("table only", H)] }))[0]).toContain(
-      "never reaches a public route",
-    );
-    expect(
-      run(
-        claim({ links: [link("calls a helper that is not defined here", H)] }),
-      )[0],
-    ).toContain("never reaches a public route");
-    expect(
-      run(claim({ links: [link("reaches the route through two helpers", H)] })),
-    ).toEqual([]);
-    expect(
-      run(
-        claim({
-          links: [
-            link("through a workspace variable", "pkg/tests/workspace.test.ts"),
-          ],
-        }),
-      ),
-    ).toEqual([]);
-  });
-
-  test("a comment, a string or a local object named like a driver is no evidence", () => {
-    const N = "pkg/tests/noise.test.ts";
-    for (const name of [
-      "a comment",
-      "a local object",
-      "a string argument",
-      "an unbound receiver with a template",
-    ]) {
-      expect(run(claim({ links: [link(name, N)] }))[0]).toContain(
-        "never reaches a public route",
-      );
-    }
-    for (const name of [
-      "a real spawn, imported",
-      "a real call through an alias",
-      "a global Bun spawn",
-      "a receiver bound to a helper's result",
-    ]) {
-      expect(run(claim({ links: [link(name, N)] }))).toEqual([]);
-    }
   });
 
   test("a test.if(cond)(title) test is found, and one that never runs is not evidence", () => {
-    const H = "pkg/tests/helper.test.ts";
+    const H = "pkg/tests/cond.test.ts";
     expect(run(claim({ links: [link("a conditional title", H)] }))).toEqual([]);
     expect(
       run(
@@ -752,27 +535,85 @@ describe("linkProblems", () => {
     ).toEqual([]);
   });
 
-  test("the packed e2e helpers count as public routes", () => {
-    expect(
-      run(claim({ links: [link("packed route", "pkg/tests/packed.test.ts")] })),
-    ).toEqual([]);
-    expect(
-      run(
-        claim({
-          links: [link("packed mcp route", "pkg/tests/packed-mcp.test.ts")],
-        }),
-      ),
-    ).toEqual([]);
+  describe("running the linked test", () => {
+    const named = link(
+      "a missing policy is refused with IMPACT_POLICY_MISSING",
+    );
+    const good = {
+      ran: true,
+      passed: true,
+      routes: [{ route: "cli", name: "x" }],
+    };
+    const runWith = (
+      result: object,
+      extra: object = {},
+      c = claim({ links: [named] }),
+    ) =>
+      linkProblems([c], repo(files), {
+        run: () => result as never,
+        ...extra,
+      });
+
+    test("a passing test that entered a route is evidence", () => {
+      expect(runWith(good)).toEqual([]);
+    });
+
+    test("a test that ran but entered no route is refused", () => {
+      expect(runWith({ ...good, routes: [] })[0]).toContain(
+        "reached no public route",
+      );
+    });
+
+    test("a failing test is refused, with the tail of its output", () => {
+      const [problem] = runWith({ ...good, passed: false, output: "boom" });
+      expect(problem).toContain("failed when the ledger ran it alone:\nboom");
+      expect(runWith({ ...good, passed: false })[0]).toEndWith("alone");
+    });
+
+    test("a title that matched no test is refused", () => {
+      expect(runWith({ ...good, ran: false })[0]).toContain("ran no test");
+    });
+
+    test("the static checks come first, and runFor limits which links run", () => {
+      let calls = 0;
+      const counting = () => {
+        calls++;
+        return good as never;
+      };
+      linkProblems([claim({ links: [link("no assertion")] })], repo(files), {
+        run: counting,
+      });
+      expect(calls).toBe(0);
+      linkProblems([claim({ links: [named] })], repo(files), {
+        run: counting,
+        runFor: (file) => file !== "c.md",
+      });
+      expect(calls).toBe(0);
+      linkProblems([claim({ links: [named] })], repo(files), {
+        run: counting,
+        runFor: (file) => file === "c.md",
+      });
+      expect(calls).toBe(1);
+    });
+
+    test("a test linked from two claims runs once", () => {
+      let calls = 0;
+      linkProblems(
+        [claim({ links: [named] }), claim({ links: [named] })],
+        repo(files),
+        {
+          run: () => {
+            calls++;
+            return good as never;
+          },
+        },
+      );
+      expect(calls).toBe(1);
+    });
   });
 
   test("node:assert methods such as assert.match count as assertions", () => {
     expect(run(claim({ links: [link("node assert methods")] }))).toEqual([]);
-  });
-
-  test("the parity runners count as public routes", () => {
-    expect(
-      run(claim({ links: [link("parity route", "pkg/tests/parity.test.ts")] })),
-    ).toEqual([]);
   });
 
   test("a refusal test must mention the claimed code", () => {

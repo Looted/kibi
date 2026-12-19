@@ -552,3 +552,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0dec3eac4527
+  - type: assumes
+    from: SCEN-route-trace-entrypoints
+    to: FACT-PROP-0AEB0CE7C1A2F61E
+    created_at: 2026-12-19T03:29:51.786Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-81feb581df73
