@@ -98,7 +98,7 @@ export function usesYarnBerry(
         ) as Record<string, unknown>
       ).packageManager;
     } catch {
-      // An unreadable manifest names no packageManager: the check below is false.
+      return false;
     }
   }
   return (
