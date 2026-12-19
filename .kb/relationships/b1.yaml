@@ -580,3 +580,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9f336bd47511
+  - type: implements
+    from: SYM-cli-head-lines
+    to: REQ-holds-needs-answer-after-conflict
+    created_at: 2026-12-18T19:34:33.582Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c39c7334ccf4
+  - type: covered_by
+    from: SYM-cli-head-lines
+    to: TEST-firm-edit-holds-needs-answer
+    created_at: 2026-12-18T19:34:33.634Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-34b7df5cfac3

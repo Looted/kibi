@@ -22,15 +22,15 @@ proof_contract:
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-9d7ea62ab1cb88f01fdd5400
+    receipt_id: PR-5fd6b75881310e836ae54eae
     test_id: TEST-cli-branch-store-recovery
     scope: end_to_end
     outcome: passed
-    code_snapshot: 33ef1dd86645779226f50371b575685e642d4c849ad49011b5f586e067b9cb28
+    code_snapshot: fb950b0eafe0d0199eec8514de901e29c375111d654803bf65b620ccec9d0354
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-18T23:51:42.778Z'
-    finished_at: '2026-12-18T23:51:54.867Z'
-    artifact_digest: 9d55605e8438abc18ed5d78a21cd760f17a7740465cf04c217cdc9e1ee8a154e
+    started_at: '2026-12-18T23:40:01.598Z'
+    finished_at: '2026-12-18T23:40:12.382Z'
+    artifact_digest: 15777ba684a0368eab93c26dd50ccd7f250ef2a54c74a3a4bf1386be35e686cf
     contract_hash: cda95051897bf6845a0c48154d5b50b8151327f2af0cd08087fcae5b9d1ecefd
     binding_hash: b57e74959407e9bd7fd33273c02b607864fb0a5d7d2f49666435e7b795109202
     fingerprint: ee53ad48db3b932dc6de445243f0ba6daf8eccce144f17b391b96067211ce0df

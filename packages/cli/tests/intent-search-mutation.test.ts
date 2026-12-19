@@ -12,6 +12,7 @@ import {
   graphGoal,
   inheritedSourceMatches,
   intentTokens,
+  isBroadRationaleQuery,
   loadIntentCandidates,
   normalize,
   queryClauses,
@@ -19,6 +20,7 @@ import {
   questionPaths,
   rankIntentEntities,
   readBodies,
+  relativizeQuestionPaths,
   scoreEntity,
   sourceMatches,
   tokenCache,
@@ -1659,5 +1661,212 @@ describe("candidate and neighbour bookkeeping", () => {
         ],
       }),
     ).not.toThrow();
+  });
+});
+
+describe("tokens: plurals and stems", () => {
+  test("a three-letter word ending in s is not a plural", () => {
+    expect(intentTokens("ops")).toStrictEqual(["ops"]);
+    expect(intentTokens("ids")).toStrictEqual(["id"]);
+    expect(intentTokens("tags")).toStrictEqual(["tag"]);
+  });
+
+  test("only a word's final -ies or -ied becomes -y", () => {
+    expect(intentTokens("tiedemann")).toStrictEqual(["tiedemann"]);
+    expect(intentTokens("dependencies")).toStrictEqual(["dependency"]);
+    expect(intentTokens("applied")).toStrictEqual(["apply"]);
+  });
+});
+
+describe("isBroadRationaleQuery", () => {
+  const broad = (query: string, rest: Partial<IntentSearchOptions> = {}) =>
+    isBroadRationaleQuery({ query, ...rest });
+
+  test("recognises each rationale cue", () => {
+    for (const query of [
+      "adr for storage",
+      "architecture of search",
+      "design of search",
+      "decision on search",
+      "rationale for search",
+      "trade-off in search",
+      "trade-offs in search",
+      "trade off in search",
+      "tradeoff in search",
+      "tradeoffs in search",
+      "why did we pick search",
+      "why  did we pick search",
+      "why\tdid we pick search",
+      "chosen search engine",
+      "alternative search engines",
+      "alternatives to search",
+    ]) {
+      expect(broad(query)).toBe(true);
+    }
+  });
+
+  test("rejects plain questions and word fragments", () => {
+    for (const query of [
+      "how does search rank",
+      "why not",
+      "redesigned search",
+      "tradeoffer",
+      "alternativeness of search",
+    ]) {
+      expect(broad(query)).toBe(false);
+    }
+  });
+
+  test("a named entity id makes the question specific", () => {
+    expect(broad("rationale for REQ-001")).toBe(false);
+    expect(broad("rationale for ADR-x1")).toBe(false);
+    expect(broad("rationale for SYM-9")).toBe(false);
+    expect(broad("rationale for REQ- and ADR--")).toBe(true);
+    expect(broad("rationale for REQ")).toBe(true);
+  });
+
+  test("a type filter or source location makes it specific", () => {
+    expect(broad("design rationale", { type: "req" })).toBe(false);
+    expect(
+      broad("design rationale", { sourceLocations: [{ path: "src/a.ts" }] }),
+    ).toBe(false);
+    expect(broad("design rationale", { sourceLocations: [] })).toBe(true);
+    expect(broad("design rationale", { type: undefined })).toBe(true);
+  });
+});
+
+describe("relativizeQuestionPaths edges", () => {
+  test("a short extension is converted before a space and at the end", () => {
+    expect(relativizeQuestionPaths("see src\\a.c now", "/w")).toBe(
+      "see src/a.c now",
+    );
+    expect(relativizeQuestionPaths("see src\\a.ts", "/w")).toBe("see src/a.ts");
+  });
+
+  test("a backslash path continued by a word character stays as written", () => {
+    for (const query of [
+      "see src\\a.ts_x",
+      "see src\\a.tsé",
+      "see src\\a.ts\\",
+    ]) {
+      expect(relativizeQuestionPaths(query, "/w")).toBe(query);
+    }
+  });
+
+  test("a root with regex characters matches only itself", () => {
+    expect(
+      relativizeQuestionPaths("read /work/a.b/src/x.ts", "/work/a.b"),
+    ).toBe("read src/x.ts");
+    expect(
+      relativizeQuestionPaths("read /work/axb/src/x.ts", "/work/a.b"),
+    ).toBe("read /work/axb/src/x.ts");
+    expect(
+      relativizeQuestionPaths("read /work/a+b/src/x.ts", "/work/a+b"),
+    ).toBe("read src/x.ts");
+    expect(
+      relativizeQuestionPaths("read /work/aab/src/x.ts", "/work/a+b"),
+    ).toBe("read /work/aab/src/x.ts");
+  });
+
+  test("a root written with backslashes or trailing separators is matched with slashes", () => {
+    const here = process.cwd().replaceAll("\\", "/").replace(/\/+$/, "");
+    expect(relativizeQuestionPaths(`read ${here}/rt/src/x.ts`, "rt\\\\")).toBe(
+      "read src/x.ts",
+    );
+    expect(relativizeQuestionPaths(`read ${here}/rt/src/x.ts`, "rt\\")).toBe(
+      "read src/x.ts",
+    );
+    expect(relativizeQuestionPaths(`read ${here}/a/b/src/x.ts`, "a\\b")).toBe(
+      "read src/x.ts",
+    );
+  });
+
+  test("a Windows drive root matches without regard to case", () => {
+    const win = path.win32.resolve;
+    expect(
+      relativizeQuestionPaths("read c:\\Proj\\src\\a.ts", "C:\\proj", win),
+    ).toBe("read src/a.ts");
+    expect(
+      relativizeQuestionPaths("read C:/PROJ/src/a.ts", "C:\\proj\\", win),
+    ).toBe("read src/a.ts");
+    expect(
+      relativizeQuestionPaths("read D:\\proj\\src\\a.ts", "C:\\proj", win),
+    ).toBe("read D:/proj/src/a.ts");
+    expect(
+      relativizeQuestionPaths("read C:\\projx\\src\\a.ts", "C:\\proj", win),
+    ).toBe("read C:/projx/src/a.ts");
+  });
+
+  test("a root that is not a drive path matches with case", () => {
+    const posix = path.posix.resolve;
+    expect(
+      relativizeQuestionPaths("read /WORK/APP/src/a.ts", "/work/app", posix),
+    ).toBe("read /WORK/APP/src/a.ts");
+    expect(relativizeQuestionPaths("read /:APP/src/a.ts", "/:app", posix)).toBe(
+      "read /:APP/src/a.ts",
+    );
+    expect(relativizeQuestionPaths("read /a:B/src/a.ts", "/a:b", posix)).toBe(
+      "read /a:B/src/a.ts",
+    );
+  });
+});
+
+describe("rankIntentEntities: broad rationale ordering", () => {
+  const rankBroad = (
+    entities: Record<string, unknown>[],
+    query = "design rationale kibi tool",
+  ) => rankIntentEntities(entities, { query, minScore: 0 }, temp(), []);
+  const order = (result: Awaited<ReturnType<typeof rankBroad>>) =>
+    result.matches.map((match) => match.entity.id);
+
+  test("orders by id when the id is missing on the left", async () => {
+    const options = { query: "zzzz", minScore: 0 };
+    const result = await rankIntentEntities(
+      [{ type: "b" }, { id: "A", type: "b" }],
+      options,
+      temp(),
+      [],
+    );
+    expect(order(result)).toStrictEqual([undefined, "A"]);
+    const reversed = await rankIntentEntities(
+      [{ id: "A", type: "b" }, { type: "b" }],
+      options,
+      temp(),
+      [],
+    );
+    expect(order(reversed)).toStrictEqual([undefined, "A"]);
+  });
+
+  test("lifts current ADRs by at most the sort bonus, never past a clearly stronger match", async () => {
+    const result = await rankIntentEntities(
+      [
+        { id: "C", type: "test", title: "kibi tool" },
+        { id: "D", type: "adr", status: "DEPRECATED ", title: "kibi tool" },
+        { id: "S", type: "adr", title: "kibi tool" },
+        { id: "G", type: "adr", status: "accepted", title: "design" },
+        {
+          id: "T1",
+          type: "test",
+          title: "kibi tool design rationale kibi tool",
+        },
+        { id: "H", type: "adr", status: "accepted", title: "kibi tool" },
+      ],
+      { query: "design rationale kibi tool", minScore: 0 },
+      temp(),
+      [{ relationship: "supersedes", from: "N", to: "S" }],
+    );
+    // T1 outscores every ADR by more than the bonus. H, G tie with C, S, D
+    // on raw score only through the bonus; a deprecated ADR (D) and an ADR a
+    // supersedes edge retires (S) get none, so both stay behind C.
+    expect(order(result).slice(0, 4)).toStrictEqual(["T1", "G", "H", "C"]);
+    expect(order(result).slice(4).sort()).toStrictEqual(["D", "S"]);
+    const byId = new Map(
+      result.matches.map((match) => [match.entity.id, match]),
+    );
+    const raw = (id: string) => byId.get(id)?.score as number;
+    expect(raw("H")).toBeCloseTo(raw("C"), 10);
+    expect(raw("D")).toBeLessThan(raw("C"));
+    expect(byId.get("S")?.reasons).toContain("demoted: superseded");
+    expect(byId.get("D")?.reasons).toContain("demoted: deprecated");
   });
 });

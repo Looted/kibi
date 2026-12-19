@@ -397,6 +397,27 @@ describe("result rendering", () => {
     expect(logs).toEqual(["✓ No violations. 0 rules."]);
   });
 
+  test("warning diagnostics print ahead of the verdict, with their suggestion when they have one", async () => {
+    checkResult = {
+      structuredContent: {
+        diagnostics: [
+          { severity: "warning", message: "first", suggestion: "do this" },
+          { severity: "info", message: "skipped", suggestion: "not shown" },
+          { severity: "warning", message: "second" },
+        ],
+      },
+    };
+    expect(await checkCommand({ kbPath: "/kb" })).toEqual({ exitCode: 0 });
+    expect(logs).toEqual([
+      "Warning: first",
+      "  Suggestion: do this",
+      "",
+      "Warning: second",
+      "",
+      "✓ No violations. 0 rules.",
+    ]);
+  });
+
   test("a clean result counts its rules and symbol debt on the verdict line", async () => {
     checkResult = {
       structuredContent: {

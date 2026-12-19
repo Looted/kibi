@@ -340,9 +340,8 @@ const kibiOpencodePlugin: Plugin = async (
   // and, where the host takes plugin commands, the /kibi-bootstrap command.
   hooks.config = async (configInput) => {
     registerKibiSkills(configInput);
-    if (kibiBootstrapCommandCapability.supported) {
-      registerKibiBootstrapCommand(configInput, kibiBootstrapCommandCapability);
-    }
+    // Adds nothing where the host takes no plugin commands.
+    registerKibiBootstrapCommand(configInput, kibiBootstrapCommandCapability);
   };
 
   // Plugin instance state (not module globals)

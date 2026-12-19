@@ -4,11 +4,11 @@
   "sourceFile": "packages/codex/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "main now first calls recordRoute, which only appends to a file in the directory a test names in KIBI_ROUTE_TRACE and does nothing when it is unset; it denies nothing and writes nothing under .kb.",
+  "note": "Only mutation-testing rationale comments changed; the hook still denies only the first edit of firm code and otherwise adds context.",
   "statementHash": "sha256:9d64d7349740dbef305f49e37ca6d5fe87f4496ad7cf660de241e87d76017b50",
-  "codeHash": "sha256:71302d75e2819b678ed0187cc6800ea084e57922a464c6c5d030d23094440e1c",
+  "codeHash": "sha256:48ff29ff736c534f63084142a9004b04325a3eac815011cae21751d6d444333e",
   "startLine": 1,
-  "endLine": 1022,
-  "stripFrom": 1022,
-  "recordedAt": "2026-12-19T03:33:31.705Z"
+  "endLine": 1030,
+  "stripFrom": 1030,
+  "recordedAt": "2026-12-19T07:15:58.167Z"
 }

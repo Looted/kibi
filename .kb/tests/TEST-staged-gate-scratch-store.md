@@ -20,15 +20,15 @@ proof_contract:
   success_policy: all_required_first_attempt
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-b547075aed369588ca662360
+    receipt_id: PR-5f01ae477fa4f61a971e0ebb
     test_id: TEST-staged-gate-scratch-store
     scope: end_to_end
     outcome: passed
-    code_snapshot: 33ef1dd86645779226f50371b575685e642d4c849ad49011b5f586e067b9cb28
+    code_snapshot: fb950b0eafe0d0199eec8514de901e29c375111d654803bf65b620ccec9d0354
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-19T00:43:53.523Z'
-    finished_at: '2026-12-19T00:44:25.621Z'
-    artifact_digest: 3c622d872951af921812ea18e4c0671d6f9030dc368a8b31d46fbe4938f5d1df
+    started_at: '2026-12-19T00:04:50.213Z'
+    finished_at: '2026-12-19T00:05:22.783Z'
+    artifact_digest: c6622316cae29484276f021c10df001c0613c72976937d410356ac56d8570593
     contract_hash: e006222ed4a7d9ff00b7ff57c1ab1bf719955547d841c769002068e14682aa77
     binding_hash: 5e360d1436176dca3e52815db2fc01fde6669165e919e995813449d66da80e3c
     fingerprint: bf9093a5a1a5a2f6009d68b6189d7cc9349f315dc1408061bb4581fcc40aad08

@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/commands/query.ts",
   "symbol": "queryCommand",
   "verdict": "keeps",
-  "note": "The change only notes an error category for telemetry on refused input and on a caught failure; filtering by type, id, tag and source, table and JSON output and relationship queries are unchanged.",
+  "note": "Only the read of result.structuredContent inside queryCommand changed: the entities, other rules and next actions are read from one fallback object instead of three optional chains, so filtering, table and JSON output and relationship queries behave as before.",
   "statementHash": "sha256:e614f687213d17f21123931e27e8470409df35b9ed59b2898feda3d0666d5ea5",
-  "codeHash": "sha256:f19115c88d3b607fd33ffb96416d919890a6fdde0ff20829b322b0bdb8f7ba41",
-  "startLine": 31,
-  "endLine": 85,
-  "recordedAt": "2026-12-09T08:23:10.699Z"
+  "codeHash": "sha256:a1d4307a77bb9fecc21dffbb2140f0f0480e750d4a9385f144fd267b8659dad5",
+  "startLine": 32,
+  "endLine": 109,
+  "codeLines": 75,
+  "recordedAt": "2026-12-19T09:27:27.799Z"
 }

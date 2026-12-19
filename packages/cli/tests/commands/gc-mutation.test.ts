@@ -138,7 +138,9 @@ describe("gc outside Git", () => {
     expect(calls).toStrictEqual([]);
     expect(logs).toStrictEqual([]);
     expect(errors).toHaveLength(1);
-    expect(errors[0]).toStartWith("Error [GIT_REQUIRED]: ");
+    expect(errors[0]).toStartWith(
+      "Error [GIT_REQUIRED]: kibi gc needs a Git repository: ",
+    );
     expect(process.exitCode).toBe(1);
     // Restoring an undefined exit code does not clear it in Bun.
     process.exitCode = 0;

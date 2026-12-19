@@ -633,3 +633,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2b657de2ffe9
+  - type: assumes
+    from: SCEN-NEG-differential-runner-malformed-corpus-VIOLATED
+    to: FACT-NEG-differential-runner-malformed-corpus-VIOLATED
+    created_at: 2026-12-18T15:32:13.766Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a955c6a817ca

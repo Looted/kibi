@@ -1,0 +1,24 @@
+{
+  "test_id": "TEST-ci-differential-job-fail-pull-request",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "./scripts/tests/differential-baseline.test.ts",
+      "./scripts/tests/differential-corpus-files.test.ts",
+      "./scripts/tests/differential-corpus.test.ts",
+      "./scripts/tests/differential-harness.test.ts",
+      "./scripts/tests/differential-judge.test.ts",
+      "./scripts/tests/differential-main.test.ts",
+      "./scripts/tests/differential-markers.test.ts",
+      "./scripts/tests/differential-normalize.test.ts",
+      "./scripts/tests/differential-sides.test.ts",
+      "./scripts/tests/ci-differential-job.test.ts"
+    ],
+    [
+      "bun",
+      "test",
+      "./packages/cli/tests/helpers/awkward-workspace.test.ts"
+    ]
+  ]
+}

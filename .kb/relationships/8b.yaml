@@ -475,3 +475,52 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-d2256a34afef
+  - type: requires_property
+    from: REQ-differential-runner-compare-checkout-packages-last
+    to: FACT-differential-runner-release-baseline-property
+    created_at: 2026-12-18T15:25:16.212Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-93b0a667d8c4
+  - type: requires_property
+    from: REQ-differential-runner-compare-checkout-packages-last
+    to: FACT-differential-runner-malformed-corpus-property
+    created_at: 2026-12-18T15:25:16.249Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ba0b850859f5
+  - type: constrains
+    from: REQ-differential-runner-compare-checkout-packages-last
+    to: FACT-ci-differential-gate-subject
+    created_at: 2026-12-18T15:25:16.368Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0c0a62afb669
+  - type: verified_by
+    from: REQ-differential-runner-compare-checkout-packages-last
+    to: TEST-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:25:16.389Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-081bbe9f905e
+  - type: specified_by
+    from: REQ-differential-runner-compare-checkout-packages-last
+    to: SCEN-differential-runner-baseline
+    created_at: 2026-12-18T15:29:56.947Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-034a9fbe50ad
+  - type: specified_by
+    from: REQ-differential-runner-compare-checkout-packages-last
+    to: SCEN-NEG-differential-runner-baseline-VIOLATED
+    created_at: 2026-12-18T15:29:57.001Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6d242ccf88e5
+  - type: specified_by
+    from: REQ-differential-runner-compare-checkout-packages-last
+    to: SCEN-NEG-differential-runner-malformed-corpus-VIOLATED
+    created_at: 2026-12-18T15:32:16.643Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-735c3afabc66

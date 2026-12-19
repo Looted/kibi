@@ -578,6 +578,241 @@ describe("prepareChangedIndex", () => {
   });
 });
 
+/** Runs real git, except that the first `add` fails with `failure`. */
+const failingAdd =
+  (failure: unknown, calls: string[][] = []) =>
+  (
+    args: readonly string[],
+    options: { cwd: string; env: NodeJS.ProcessEnv },
+  ) => {
+    calls.push([...args]);
+    if (args[0] === "add") throw failure;
+    return execFileSync("git", [...args], { ...options, encoding: "utf8" });
+  };
+const mode = (file: string) => statSync(file).mode & 0o777;
+
+describe("prepareChangedIndex read-only detection", () => {
+  test("a listed error code alone falls back to the temp directory", () => {
+    for (const code of ["EROFS", "EACCES", "EPERM"]) {
+      const changed = prepareChangedIndex(
+        root,
+        undefined,
+        failingAdd(Object.assign(new Error("simulated"), { code })),
+      );
+      try {
+        expect(changed.env?.GIT_OBJECT_DIRECTORY).toBeDefined();
+      } finally {
+        changed.dispose();
+      }
+    }
+  });
+
+  test("another error code, or a non-string one, is not a read-only failure", () => {
+    for (const code of ["ENOENT", 13, undefined]) {
+      const calls: string[][] = [];
+      expect(() =>
+        prepareChangedIndex(
+          root,
+          undefined,
+          failingAdd(Object.assign(new Error("simulated"), { code }), calls),
+        ),
+      ).toThrow(
+        "Could not build the index of the working tree's changes: simulated",
+      );
+      expect(calls.some((args) => args[0] === "-c")).toBe(false);
+    }
+  });
+
+  test("the read-only wording in a git message or stderr buffer is recognised", () => {
+    for (const failure of [
+      new Error("git: Permission denied"),
+      Object.assign(new Error("failed"), { stderr: "error: EPERM on index" }),
+      Object.assign(new Error("failed"), {
+        stderr: Buffer.from("fatal: Operation not permitted\n"),
+      }),
+    ]) {
+      const changed = prepareChangedIndex(root, undefined, failingAdd(failure));
+      try {
+        expect(changed.env?.GIT_OBJECT_DIRECTORY).toBeDefined();
+      } finally {
+        changed.dispose();
+      }
+    }
+  });
+
+  test("a stderr that is neither text nor a buffer is ignored", () => {
+    const calls: string[][] = [];
+    const stderr = { toString: () => "fatal: Read-only file system" };
+    expect(() =>
+      prepareChangedIndex(
+        root,
+        undefined,
+        failingAdd(Object.assign(new Error("failed"), { stderr }), calls),
+      ),
+    ).toThrow("failed");
+    expect(calls.some((args) => args[0] === "-c")).toBe(false);
+  });
+
+  test("a thrown value that is not an object is never a read-only failure", () => {
+    for (const failure of [
+      "EROFS: read-only file system",
+      Object.assign(() => {}, { code: "EROFS" }),
+    ]) {
+      const calls: string[][] = [];
+      expect(() =>
+        prepareChangedIndex(root, undefined, failingAdd(failure, calls)),
+      ).toThrow("Could not build the index of the working tree's changes");
+      expect(calls.some((args) => args[0] === "-c")).toBe(false);
+    }
+  });
+});
+
+describe("prepareChangedIndex scratch files", () => {
+  test("the copy in the git directory keeps the real index's mode", () => {
+    rmSync(path.join(root, ".kb"), { recursive: true });
+    git(["rm", "-q", "-r", "--cached", ".kb"]);
+    chmodSync(path.join(root, ".git", "index"), 0o644);
+    const changed = prepareChangedIndex(root, [".kb"]);
+    try {
+      expect(mode(changed.indexFile)).toBe(0o644);
+    } finally {
+      changed.dispose();
+    }
+  });
+
+  test("the temp copy of a read-only index and split-index parts is writable and holds nothing else", () => {
+    git(["update-index", "--split-index"]);
+    write("a.ts", "export const a = 3;\n");
+    git(["add", "a.ts"]);
+    const gitDir = path.join(root, ".git");
+    const shared = readdirSync(gitDir).filter((entry) =>
+      entry.startsWith("sharedindex."),
+    );
+    expect(shared.length).toBeGreaterThan(0);
+    chmodSync(path.join(gitDir, "index"), 0o444);
+    for (const entry of shared) chmodSync(path.join(gitDir, entry), 0o444);
+    const changed = prepareChangedIndex(
+      root,
+      undefined,
+      failingAdd(Object.assign(new Error("simulated"), { code: "EROFS" })),
+    );
+    const tempDir = path.dirname(changed.indexFile);
+    try {
+      expect(path.basename(tempDir)).toStartWith("kibi-changed-index-");
+      expect(readdirSync(tempDir).sort()).toStrictEqual(
+        ["index", "objects", ...shared].sort(),
+      );
+      for (const entry of shared)
+        expect(mode(path.join(tempDir, entry))).toBe(0o600);
+    } finally {
+      changed.dispose();
+    }
+    // Disposing again finds nothing left and is not an error.
+    expect(() => changed.dispose()).not.toThrow();
+    expect(existsSync(tempDir)).toBe(false);
+  });
+
+  test("a repository with no index yet gets a temp index holding the working tree", () => {
+    rmSync(root, { recursive: true, force: true });
+    root = mkdtempSync(path.join(tmpdir(), "kibi-changed-index-"));
+    git(["init", "-q", "-b", "main"]);
+    write("first.ts", "export const first = 1;\n");
+    expect(existsSync(path.join(root, ".git", "index"))).toBe(false);
+    const changed = prepareChangedIndex(
+      root,
+      undefined,
+      failingAdd(Object.assign(new Error("simulated"), { code: "EROFS" })),
+    );
+    try {
+      expect(changed.env).toBeDefined();
+      expect(
+        git(["ls-files"], {
+          ...gitEnv(),
+          ...changed.env,
+          GIT_INDEX_FILE: changed.indexFile,
+        }),
+      ).toBe("first.ts\n");
+    } finally {
+      changed.dispose();
+    }
+  });
+
+  test("with only .kb named and no .kb, the temp index is a writable copy that adds nothing", () => {
+    rmSync(path.join(root, ".kb"), { recursive: true });
+    git(["rm", "-q", "-r", "--cached", ".kb"]);
+    chmodSync(path.join(root, ".git", "index"), 0o444);
+    // The scratch index cannot be created in the git directory: the copy
+    // fails with a message that names EPERM, as a read-only .git does.
+    const changed = prepareChangedIndex(root, [".kb"], (args, options) =>
+      args[0] === "rev-parse" && args[2]?.startsWith("kibi-changed-index-")
+        ? ".git/EPERM/scratch"
+        : execFileSync("git", [...args], { ...options, encoding: "utf8" }),
+    );
+    try {
+      expect(changed.env).toBeDefined();
+      expect(mode(changed.indexFile)).toBe(0o600);
+      expect(changedIn(changed.indexFile, changed.env)).toStrictEqual(
+        changedIn(),
+      );
+    } finally {
+      changed.dispose();
+    }
+  });
+});
+
+describe("prepareChangedIndex named paths", () => {
+  test("a path staged for the first time and then deleted records its removal", () => {
+    write("staged.ts", "export const s = 1;\n");
+    write("sdir/x.ts", "export const x = 1;\n");
+    git(["add", "staged.ts", "sdir"]);
+    rmSync(path.join(root, "staged.ts"));
+    rmSync(path.join(root, "sdir"), { recursive: true });
+    const changed = prepareChangedIndex(root, ["staged.ts", "sdir"]);
+    try {
+      const paths = changedIn(changed.indexFile);
+      expect(paths.some((entry) => entry.endsWith("staged.ts"))).toBe(false);
+      expect(paths.some((entry) => entry.includes("sdir"))).toBe(false);
+    } finally {
+      changed.dispose();
+    }
+  });
+
+  test("a directory whose deletion is staged is judged through the last commit", () => {
+    write("dir/x.ts", "export const x = 1;\n");
+    git(["add", "dir"]);
+    git(["commit", "-q", "-m", "dir"]);
+    git(["rm", "-q", "-r", "dir"]);
+    expect(existsSync(path.join(root, "dir"))).toBe(false);
+    const changed = prepareChangedIndex(root, ["dir"]);
+    try {
+      expect(changedIn(changed.indexFile)).toContain("D\tdir/x.ts");
+    } finally {
+      changed.dispose();
+    }
+  });
+
+  test("the last commit is asked about only for paths that are nowhere else", () => {
+    const calls: string[][] = [];
+    const changed = prepareChangedIndex(root, ["a.ts"], (args, options) => {
+      calls.push([...args]);
+      return execFileSync("git", [...args], { ...options, encoding: "utf8" });
+    });
+    changed.dispose();
+    expect(calls.some((args) => args[0] === "ls-tree")).toBe(false);
+  });
+
+  test("a path outside a workspace with no directory name says so", () => {
+    expect(() =>
+      prepareChangedIndex("/", ["../x.ts"], (args) =>
+        args[0] === "rev-parse" ? ".git/x" : "",
+      ),
+    ).toThrow("Name paths inside the workspace (paths are read");
+    expect(() => prepareChangedIndex(root, ["../x.ts"])).toThrow(
+      `Name paths inside ${path.basename(root)} (paths are read`,
+    );
+  });
+});
+
 describe("withChangedIndex", () => {
   test("points git at the changed index for the call, then restores it", async () => {
     const previous = process.env.GIT_INDEX_FILE;

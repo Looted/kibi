@@ -1,11 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import {
   BranchResolutionFailure,
+  GitListingFailure,
   GitRequired,
   InputError,
   KbRejection,
   OperationError,
   codedErrorOf,
+  failureReason,
   isKbRejection,
   prefixedFailure,
   publicRejectionCode,
@@ -324,5 +326,63 @@ describe("publicRejectionCode", () => {
     ).toBeUndefined();
     expect(publicRejectionCode(new Error("boom"))).toBeUndefined();
     expect(publicRejectionCode("text")).toBeUndefined();
+  });
+});
+
+describe("GitListingFailure", () => {
+  test("is a coded refusal that is not retryable and keeps its cause", () => {
+    const cause = new Error("spawn failed");
+    const failure = new GitListingFailure(
+      "GIT_REPOSITORY_UNREADABLE",
+      "dubious ownership",
+      cause,
+    );
+    expect(failure).toBeInstanceOf(OperationError);
+    expect(failure.cause).toBe(cause);
+    expect(failure.retryable).toBe(false);
+    expect(codedErrorOf(failure)).toStrictEqual({
+      code: "GIT_REPOSITORY_UNREADABLE",
+      message:
+        "Git could not list the workspace files: dubious ownership. Run 'git status' in the workspace to see why Git refuses it (a repository owned by another user needs 'git config --global --add safe.directory <path>'), then retry.",
+      retryable: false,
+    });
+  });
+});
+
+describe("failureReason", () => {
+  test("prefers the first line of what the command wrote to stderr", () => {
+    expect(
+      failureReason({
+        stderr: "fatal: not a repository\nhint: more",
+        message: "Command failed: git ls-files",
+      }),
+    ).toBe("fatal: not a repository");
+  });
+
+  test("falls back to the message when stderr is empty, blank or not text", () => {
+    for (const stderr of ["", "  \n ", undefined, null, 3, Buffer.from("x")])
+      expect(failureReason({ stderr, message: "Command failed: git" })).toBe(
+        "Command failed: git",
+      );
+  });
+
+  test("skips a blank message and names the error itself", () => {
+    expect(failureReason({ stderr: "", message: "  " })).toBe(
+      "[object Object]",
+    );
+    expect(failureReason(new Error(""))).toBe("Error");
+    expect(failureReason({ message: 5 })).toBe("[object Object]");
+  });
+
+  test("trims the text and keeps only its first line", () => {
+    expect(failureReason({ stderr: "\n  fatal: x\nrest  " })).toBe("fatal: x");
+    expect(failureReason({ message: "  a\nb  " })).toBe("a");
+  });
+
+  test("describes a failure that is not an object", () => {
+    expect(failureReason(undefined)).toBe("undefined");
+    expect(failureReason(null)).toBe("null");
+    expect(failureReason("plain text\nsecond")).toBe("plain text");
+    expect(failureReason(42)).toBe("42");
   });
 });

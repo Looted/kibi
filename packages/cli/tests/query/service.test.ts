@@ -238,6 +238,19 @@ describe("query service", () => {
   test("validateEntityType accepts only supported types", () => {
     expect(service.validateEntityType("req")).toBe(true);
     expect(service.validateEntityType("unknown")).toBe(false);
+    expect(service.VALID_ENTITY_TYPES).toStrictEqual([
+      "req",
+      "scenario",
+      "test",
+      "adr",
+      "flag",
+      "event",
+      "symbol",
+      "fact",
+    ]);
+    for (const type of service.VALID_ENTITY_TYPES)
+      expect(service.validateEntityType(type)).toBe(true);
+    expect(service.validateEntityType("")).toBe(false);
   });
 });
 

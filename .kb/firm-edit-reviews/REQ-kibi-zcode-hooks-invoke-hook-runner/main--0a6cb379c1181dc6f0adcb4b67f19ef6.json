@@ -4,11 +4,11 @@
   "sourceFile": "packages/zcode/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "main only gains a recordRoute call that is a no-op unless KIBI_ROUTE_TRACE is set; the hook runner is still the repository-tracked bundle the hooks start.",
+  "note": "Only mutation-testing rationale comments changed; the tracked hook runner is invoked as before.",
   "statementHash": "sha256:31f1666c85438febbff1b19c790d778d29c56bac8b5c71b81ae80714a9b93913",
-  "codeHash": "sha256:c737468788296cf82683bbc53a6616aedd19fc8bd292dc149fdc164599cd129a",
+  "codeHash": "sha256:c1da067c80e51f29d60ee9b5371d79b9a8350d0bd7618722fd61999d98b29bd5",
   "startLine": 1,
-  "endLine": 947,
-  "stripFrom": 947,
-  "recordedAt": "2026-12-19T03:33:31.705Z"
+  "endLine": 952,
+  "stripFrom": 952,
+  "recordedAt": "2026-12-19T07:15:58.167Z"
 }

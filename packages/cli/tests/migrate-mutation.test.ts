@@ -970,6 +970,17 @@ describe("helper output", () => {
     );
   });
 
+  test("an upgrade folds stray pending-source receipts for real, never as a dry run", async () => {
+    atVersion(21);
+    s.consolidate.mockReturnValue(3);
+    expect((await yes()).exitCode).toBe(0);
+    expect(s.consolidate).toHaveBeenCalledTimes(1);
+    expect(s.consolidate).toHaveBeenCalledWith(cwd, false);
+    expect(logs).toContain(
+      "Folded 3 stray pending-source receipt(s) into the receipt of their file, so kibi sync no longer reads a stale hash for it.",
+    );
+  });
+
   test("describe lifecycle repairs on a dry run", async () => {
     s.planClosures.mockReturnValue({
       closures: [{ id: "R1" }, { id: "R2" }],
