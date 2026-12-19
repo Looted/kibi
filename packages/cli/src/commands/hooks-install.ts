@@ -219,14 +219,10 @@ export function hasEarlierKibiPrepareStep(worktreeRoot: string): boolean {
       manifest.scripts[
         installScriptName(worktreeRoot, manifest as Record<string, unknown>)
       ];
-    return (
-      // rationale: a script that is no string has no split method, so
-      // splitSteps throws and the catch below answers false, as the guard does.
-      // Stryker disable next-line ConditionalExpression
-      typeof prepare === "string" &&
-      splitSteps(prepare).some((step) =>
-        EARLIER_PREPARE_COMMANDS.includes(step),
-      )
+    // A script that is no string has no split method: splitSteps throws and
+    // the catch below answers false.
+    return splitSteps(prepare as string).some((step) =>
+      EARLIER_PREPARE_COMMANDS.includes(step),
     );
   } catch {
     return false;
