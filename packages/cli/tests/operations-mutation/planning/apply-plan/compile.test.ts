@@ -5,6 +5,7 @@ import { OperationError } from "../../../../src/cli-errors.js";
 import * as journalModule from "../../../../src/operations/mutation/plan-apply-journal.js";
 import * as upsertModule from "../../../../src/operations/mutation/upsert.js";
 import { executeApplyPlan } from "../../../../src/operations/planning/apply-plan.js";
+import { planWhatIfGoal } from "../../../../src/operations/planning/compile-intent.js";
 import type {
   CompilePlanV1,
   SourceWritePlan,
@@ -15,7 +16,7 @@ import type {
   OperationContext,
   PrologQueryResult,
 } from "../../../../src/public/operations/runtime-types.js";
-import { whatIfResult } from "../../../helpers/what-if.js";
+import { isWhatIfGoal, whatIfResult } from "../../../helpers/what-if.js";
 import { tempWorkspace } from "../../workspace.js";
 import {
   HASH,
@@ -1436,5 +1437,109 @@ describe("post-commit readback", () => {
     expect("status" in result.structuredContent).toBe(false);
     expect(readFileSync).toBeDefined();
     expect((h.context as OperationContext).workspaceRoot).toBe(h.root);
+  });
+});
+
+describe("plan retractions", () => {
+  const RETRACTIONS = [
+    { type: "relates_to", from: "REQ-old", to: "REQ-gone" },
+    { type: "depends_on", from: "REQ-older", to: "REQ-gone" },
+  ];
+
+  test("the preflight stages the retractions the plan lists", async () => {
+    const s = setup({ retractions: RETRACTIONS } as never);
+    await s.run();
+    expect(s.goals.filter(isWhatIfGoal)).toEqual([
+      planWhatIfGoal(s.plan.steps, NOW, RETRACTIONS),
+    ]);
+  });
+
+  test("a plan without retractions stages none", async () => {
+    const s = setup();
+    await s.run();
+    expect(s.goals.filter(isWhatIfGoal)).toEqual([
+      planWhatIfGoal(s.plan.steps, NOW, []),
+    ]);
+  });
+
+  test("the commit retracts each edge and journals the entities they leave", async () => {
+    const s = setup({ retractions: RETRACTIONS } as never);
+    await s.run();
+    expect(s.prepared().store.entityIds).toEqual([
+      "REQ-apply",
+      "REQ-old",
+      "REQ-older",
+    ]);
+    const commit = s.goals.find((goal) => goal.includes("kb_commit_upsert"));
+    for (const edge of RETRACTIONS) {
+      expect(commit).toContain(edge.type);
+      expect(commit).toContain(edge.from);
+    }
+    expect(commit).toContain("REQ-gone");
+  });
+
+  test("without a filesystem the same edges are retracted in the one transaction", async () => {
+    const s = setup({ retractions: RETRACTIONS } as never, { fs: null });
+    await s.run();
+    const commit = s.goals.find((goal) => goal.includes("kb_commit_upsert"));
+    for (const edge of RETRACTIONS) {
+      expect(commit).toContain(edge.type);
+      expect(commit).toContain(edge.from);
+    }
+    expect(commit).toContain("REQ-gone");
+  });
+
+  test("a retraction edge carries only its type and endpoints", async () => {
+    const edge = { type: "relates_to", from: "REQ-old", to: "REQ-gone" };
+    const s = setup({
+      retractions: [{ ...edge, note: "ignored" }],
+    } as never);
+    await s.run();
+    const commit = s.goals.find((goal) => goal.includes("kb_commit_upsert"));
+    expect(commit).not.toContain("ignored");
+  });
+});
+
+describe("source writes the steps render into", () => {
+  const document = ".kb/requirements/REQ-apply.md";
+  const base = "---\nid: REQ-apply\n---\nBase prose.\n";
+  const sw = (renderSteps?: boolean): SourceWritePlan => ({
+    path: document,
+    mode: "write",
+    beforeHash: null,
+    afterHash: sha(base),
+    body: base,
+    ...(renderSteps === undefined ? {} : { renderSteps }),
+  });
+  const plan = (renderSteps?: boolean) => ({
+    steps: [req("REQ-apply", { document: { path: document } })] as never,
+    sourceWrites: [sw(renderSteps)],
+  });
+
+  test("an approved write is the document as given", async () => {
+    const s = setup(plan());
+    await s.run();
+    expect(s.read(document)).toBe(base);
+    expect(s.prepared().files[0].after).toBe(base);
+  });
+
+  test("a write that is not marked to render stays the document as given", async () => {
+    const s = setup(plan(false));
+    await s.run();
+    expect(s.read(document)).toBe(base);
+  });
+
+  test("a write marked to render has the steps merged into it", async () => {
+    const s = setup(plan(true));
+    await s.run();
+    const written = s.read(document);
+    expect(written).not.toBe(base);
+    expect(written).toContain("Base prose.");
+    expect(written).toContain("title: REQ-apply");
+    expect(s.prepared().files[0]).toMatchObject({
+      origin: "plan",
+      after: written,
+      afterHash: sha(written),
+    });
   });
 });

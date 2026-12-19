@@ -183,14 +183,14 @@ const STATUS_VALUES_BY_TYPE: ReadonlyMap<string, readonly string[]> = new Map([
  * value error on a field a type restriction says to remove is moot.
  */
 export function reportedEntityErrors(
-  entity: Readonly<Record<string, unknown>>,
   errors: readonly ErrorObject[],
 ): ErrorObject[] {
+  // Only a field the entity carries can have a value error, so listing every
+  // field of every type restriction never hides an error that applies.
   const removed = new Set(
     errors
       .filter((error) => error.keyword === "not")
-      .flatMap((error) => typeRestrictedFields(error.schemaPath).fields)
-      .filter((field) => Object.hasOwn(entity, field)),
+      .flatMap((error) => typeRestrictedFields(error.schemaPath).fields),
   );
   let unknownReported = false;
   return errors.filter((error) => {
@@ -309,7 +309,7 @@ export function validateUpsertInput(
       [{ rule: "id_format", field: "id" }],
     );
   }
-  if (Buffer.byteLength(String(input.id), "utf8") > MAX_ID_BYTES) {
+  if (Buffer.byteLength(String(input.id)) > MAX_ID_BYTES) {
     throw new KbRejection(
       "VALIDATION_FAILED",
       `'id' must be at most ${MAX_ID_BYTES} bytes, since it names the entity's file: ${JSON.stringify(String(input.id).slice(0, 40))}...`,
@@ -326,10 +326,7 @@ export function validateUpsertInput(
   entity.source ??= "mcp://kibi/upsert";
   const validateEntity = entitySchemaValidator();
   if (!validateEntity(entity)) {
-    const errors = reportedEntityErrors(
-      entity,
-      validateEntity.errors as ErrorObject[],
-    );
+    const errors = reportedEntityErrors(validateEntity.errors as ErrorObject[]);
     throw new KbRejection(
       "ENTITY_VALIDATION_FAILED",
       `Entity validation failed: ${formatEntityErrors(entity, errors)}`,
@@ -456,12 +453,13 @@ function validateSemanticInventorySubjects(
 ): void {
   const inventory = entity.semantic_inventory;
   if (!Array.isArray(inventory)) return;
+  // The entity schema has already accepted the inventory: every entry is an
+  // object whose optional subjects are an array of strings.
   for (const [index, entry] of inventory.entries()) {
-    if (typeof entry !== "object" || entry === null) continue;
-    const subjects = (entry as Record<string, unknown>).subjects;
-    if (!Array.isArray(subjects)) continue;
+    const subjects = (entry as { subjects?: string[] }).subjects;
+    if (subjects === undefined) continue;
     for (const subject of subjects) {
-      if (typeof subject === "string" && /[<>]/.test(subject)) {
+      if (/[<>]/.test(subject)) {
         throw new KbRejection(
           "ENTITY_VALIDATION_FAILED",
           `Entity validation failed: semantic_inventory[${index}].subjects contains placeholder '${subject}'. Replace it with a defined subject key (e.g. 'component.aspect'), or define the subject fact first.`,
