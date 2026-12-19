@@ -620,6 +620,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/proof/prove-command.test.ts",
     "packages/cli/tests/commands/prove-remaining.coverage.test.ts",
     "packages/cli/tests/commands/prove-drift.test.ts",
+    "packages/cli/tests/commands/prove-shard.test.ts",
     "packages/cli/tests/proof/evaluate.test.ts",
     "packages/cli/tests/cli-register-proof-coverage.test.ts",
   ],
