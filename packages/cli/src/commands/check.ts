@@ -71,7 +71,10 @@ import {
 } from "../public/impact/firm-edit-gate.js";
 import { stagedFirmEditGateOptions } from "../public/impact/firm-edit-staged.js";
 import { readImpactManifestResults } from "../public/impact/manifest.js";
-import { siblingReviewListing } from "../public/impact/sibling-rules-range.js";
+import {
+  mergeInheritsKnowledge,
+  siblingReviewListing,
+} from "../public/impact/sibling-rules-range.js";
 import {
   createSiblingRuleDiagnostics,
   siblingCodeReader,
@@ -1196,7 +1199,10 @@ export async function checkCommand(
           return { exitCode: options.dryRun ? 0 : 1 };
         }
         const stagedFiles = supportedStagedFiles(stagedInventory);
-        if (stagedInventory.length === 0) {
+        if (
+          stagedInventory.length === 0 &&
+          !mergeInheritsKnowledge(snapshot.mergeInherited)
+        ) {
           printSnapshotResult({
             format: options.format,
             coverage: stagedCoverage,

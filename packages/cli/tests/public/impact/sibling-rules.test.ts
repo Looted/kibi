@@ -672,6 +672,29 @@ describe("createSiblingRuleDiagnostics", () => {
       }
     });
 
+    test("finds the verdict in the base tree when the change deletes it", async () => {
+      const stored = reviewFile();
+      const text = serializeSiblingReview(stored);
+      const oldPath = siblingReviewPath("REQ-evidence", "src/bulk.ts", "bulk");
+      const gone = {
+        ...movedOptions(stored, "src/write/bulk.ts", "bulk"),
+        readReview: () => undefined,
+      };
+      expect(await createSiblingRuleDiagnostics(gone)).toEqual([]);
+      const [finding, ...more] = await createSiblingRuleDiagnostics({
+        ...gone,
+        readBaseReview: (path: string) => (path === oldPath ? text : undefined),
+      });
+      expect(more).toEqual([]);
+      expect(finding?.message).toContain("moved or was renamed");
+      expect(
+        await createSiblingRuleDiagnostics({
+          ...gone,
+          readBaseReview: () => undefined,
+        }),
+      ).toEqual([]);
+    });
+
     test("names a change of the code at the old place first", async () => {
       const [finding] = await createSiblingRuleDiagnostics(
         movedOptions(
@@ -742,6 +765,30 @@ describe("createSiblingRuleDiagnostics", () => {
         }),
       );
       expect(finding?.message).toContain("the requirement changed after");
+    });
+
+    test("judges the merged tree's verdicts when a merge takes the restated requirement and the verdict from its parents", async () => {
+      const merge = statementOptions(
+        reviewFile({ statementHash: "sha256:old" }),
+        {
+          changedPaths: new Set(),
+          mergeInherited: [".kb/requirements/REQ-evidence.md"],
+        },
+      );
+      const [finding] = await createSiblingRuleDiagnostics(merge);
+      expect(finding?.message).toContain("the requirement changed after");
+      expect(
+        await createSiblingRuleDiagnostics({
+          ...merge,
+          mergeInherited: ["src/else.ts"],
+        }),
+      ).toEqual([]);
+      expect(
+        await createSiblingRuleDiagnostics({
+          ...statementOptions(reviewFile(), { changedPaths: new Set() }),
+          mergeInherited: reviewPaths,
+        }),
+      ).toEqual([]);
     });
 
     test("judges a range of commits the same way", async () => {

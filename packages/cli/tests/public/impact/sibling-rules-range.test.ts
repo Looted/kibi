@@ -7,6 +7,7 @@ import { firmEditStatementHash } from "@getkibi/agent-core/firm-edit-review";
 import {
   assertRangeSiblingRules,
   listSnapshotReviews,
+  mergeInheritsKnowledge,
   rangeSiblingRuleDiagnostics,
   siblingReviewListing,
 } from "../../../src/public/impact/sibling-rules-range.js";
@@ -165,7 +166,46 @@ describe("listSnapshotReviews", () => {
   test("the gate option lists the same files", () => {
     const readGit = () => Buffer.from(".kb/sibling-reviews/REQ-a/x--1.json\0");
     expect(
-      siblingReviewListing({ headTree: "tree", readGit }).listReviews(),
+      siblingReviewListing({
+        headTree: "tree",
+        baseTree: "base",
+        readGit,
+      }).listReviews(),
     ).toEqual([".kb/sibling-reviews/REQ-a/x--1.json"]);
+  });
+
+  test("the gate option reads a verdict file from the base tree and carries a merge's inherited paths", () => {
+    const shown: string[] = [];
+    const option = siblingReviewListing({
+      headTree: "tree",
+      baseTree: "base",
+      readGit: (args) => {
+        shown.push(args.join(" "));
+        if (args.at(-1) === "base:gone.json") throw new Error("not there");
+        return Buffer.from("text");
+      },
+      mergeInherited: [".kb/requirements/REQ-a.md"],
+    });
+    expect(option.readBaseReview("x.json")).toBe("text");
+    expect(shown).toEqual(["show base:x.json"]);
+    expect(option.readBaseReview("gone.json")).toBeUndefined();
+    expect(option.mergeInherited).toEqual([".kb/requirements/REQ-a.md"]);
+    expect(
+      "mergeInherited" in
+        siblingReviewListing({
+          headTree: "tree",
+          baseTree: "base",
+          readGit: () => Buffer.from(""),
+        }),
+    ).toBe(false);
+  });
+
+  test("only knowledge files taken from a merged parent count", () => {
+    expect(mergeInheritsKnowledge(undefined)).toBe(false);
+    expect(mergeInheritsKnowledge([])).toBe(false);
+    expect(mergeInheritsKnowledge(["src/a.ts", "docs/.kb/x"])).toBe(false);
+    expect(mergeInheritsKnowledge(["src/a.ts", ".kb/requirements/R.md"])).toBe(
+      true,
+    );
   });
 });

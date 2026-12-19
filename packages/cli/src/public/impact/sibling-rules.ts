@@ -408,11 +408,24 @@ export type SiblingRuleGateOptions = {
   /** A verdict file's text, by workspace-relative path; undefined when absent. */
   readReview: (relativePath: string) => string | undefined;
   /**
+   * A verdict file's text in the tree the change starts from. A moved symbol's
+   * old verdict files are asked about even when the change deletes them.
+   */
+  readBaseReview?: (relativePath: string) => string | undefined;
+  /**
    * The verdict files of the change's tree (workspace-relative paths): those
    * whose requirement or file the change edits are checked against the
    * requirement's current statement.
    */
   listReviews?: () => readonly string[];
+  /**
+   * Staged merge commits: paths the merge takes unchanged from a merged
+   * parent. They are not the merge's own changes, but a requirement or a
+   * verdict file among them can stale a verdict only in the combination (one
+   * side restated a sibling, the other recorded the verdict), so the merged
+   * tree's verdicts are judged against the merged statements.
+   */
+  mergeInherited?: readonly string[];
   /** Whether the working tree holds edits of the file the change does not. */
   hasUnstagedChanges?: (file: string) => boolean;
 };
@@ -504,7 +517,11 @@ export async function createSiblingRuleDiagnostics(
   );
   // Only a change to a requirement or to a verdict can stale one, so the
   // tree's verdict files are listed only then.
-  const touched = [...options.changedPaths].some(
+  const statementPaths = new Set([
+    ...options.changedPaths,
+    ...(options.mergeInherited ?? []),
+  ]);
+  const touched = [...statementPaths].some(
     (file) =>
       requirementSources.has(file) ||
       file.startsWith(`${SIBLING_REVIEWS_DIR}/`),
@@ -514,10 +531,7 @@ export async function createSiblingRuleDiagnostics(
     const requirement = index.current.get(requirementId as string);
     if (
       requirement === undefined ||
-      !(
-        options.changedPaths.has(file) ||
-        options.changedPaths.has(requirement.source)
-      )
+      !(statementPaths.has(file) || statementPaths.has(requirement.source))
     )
       continue;
     const review = parseSiblingReview(options.readReview(file));
@@ -570,17 +584,28 @@ export async function createSiblingRuleDiagnostics(
     const reviewOf = (
       siblingId: string,
     ): { review: SiblingReview; moved: boolean } | undefined => {
-      const read = (file: string, symbol: string) => {
+      const read = (
+        file: string,
+        symbol: string,
+        reader: (relativePath: string) => string | undefined,
+      ) => {
         const path = siblingReviewPath(siblingId, file, symbol);
         return parseSiblingReview(
-          path === undefined ? undefined : options.readReview(path),
+          path === undefined ? undefined : reader(path),
         );
       };
-      const here = read(first.sourceFile, first.symbol);
+      const here = read(first.sourceFile, first.symbol, options.readReview);
       if (here !== undefined) return { review: here, moved: false };
       const old =
         moved && previous !== undefined
-          ? read(previous.sourceFile, previous.symbol)
+          ? (read(previous.sourceFile, previous.symbol, options.readReview) ??
+            (options.readBaseReview === undefined
+              ? undefined
+              : read(
+                  previous.sourceFile,
+                  previous.symbol,
+                  options.readBaseReview,
+                )))
           : undefined;
       return old === undefined ? undefined : { review: old, moved: true };
     };

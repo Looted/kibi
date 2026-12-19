@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "The change only passes the verdict-file listing to the sibling-rule check; the command still validates the staged change and fails with a non-zero exit.",
+  "note": "The staged check still runs its validation rules unchanged; it no longer stops early on a merge that takes knowledge files from its parents, so the sibling-rule gate can judge their verdicts.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:44a86496dddb3afd711162fa3ed4dda0e4a387ec1e8eae180b8159c88f58657d",
-  "startLine": 982,
-  "endLine": 2216,
-  "codeLines": 1157,
-  "recordedAt": "2026-12-19T03:18:17.041Z"
+  "codeHash": "sha256:68777150dfcfe463af79c44aa07fda2a87230a41da6d0c8aa92c8a5455eaa702",
+  "startLine": 985,
+  "endLine": 2222,
+  "codeLines": 1160,
+  "recordedAt": "2026-12-19T11:24:08.282Z"
 }

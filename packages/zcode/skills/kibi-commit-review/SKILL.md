@@ -164,13 +164,17 @@ siblings without reading each. A verdict goes stale when the sibling's
 statement or the symbol's code changes, and the gate asks again on a later
 commit that edits the code or the statement. When the symbol moved or was
 renamed, record the verdicts again at its new file and name; recording removes
-the old files, so stage `.kb/sibling-reviews` as a whole.
+the old files of that symbol only (the route names them), so stage
+`.kb/sibling-reviews` as a whole.
 
 ## Merge commits and migrations
 
 During a merge (`MERGE_HEAD` exists), files staged unchanged from a merged
 parent are skipped (`Merge commit: N staged file(s) are taken unchanged ...`);
-only what the merge resolved or edited is judged. A commit that moves
+only what the merge resolved or edited is judged, except that the sibling
+verdicts of the merged tree are judged against the merged statements (a
+restated sibling on one side and a verdict recorded for its old statement on the
+other stale each other only in the merge). A commit that moves
 knowledge into `.kb/` after `kibi migrate` is compared with the old paths
 (`Baseline: HEAD with N staged knowledge rename(s) ...`), and symbol records
 changed only by the migration are not judged as changed. Debt reported there

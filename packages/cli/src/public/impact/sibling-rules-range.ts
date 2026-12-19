@@ -73,11 +73,44 @@ export function rangeSiblingRuleDiagnostics(
   });
 }
 
-/** The gate option that lists the verdict files of a snapshot's head tree. */
+/**
+ * The gate options that read verdict files from a snapshot: the head tree's
+ * listing, the base tree's files (a moved symbol's old verdicts are asked
+ * about even when the change deletes them) and, for a staged merge commit,
+ * the paths taken unchanged from a merged parent (the merged tree's verdicts
+ * are judged against the merged statements).
+ */
 export function siblingReviewListing(
-  snapshot: Pick<GitChangeSnapshot, "readGit" | "headTree">,
-): { listReviews: () => string[] } {
-  return { listReviews: () => listSnapshotReviews(snapshot) };
+  snapshot: Pick<GitChangeSnapshot, "readGit" | "headTree" | "baseTree"> &
+    Pick<Partial<GitChangeSnapshot>, "mergeInherited">,
+): {
+  listReviews: () => string[];
+  readBaseReview: (file: string) => string | undefined;
+  mergeInherited?: readonly string[];
+} {
+  return {
+    listReviews: () => listSnapshotReviews(snapshot),
+    readBaseReview: (file) => {
+      try {
+        return snapshot
+          .readGit(["show", `${snapshot.baseTree}:${file}`])
+          .toString("utf8");
+      } catch {
+        // A file the base tree does not hold has no text.
+      }
+      return undefined;
+    },
+    ...(snapshot.mergeInherited === undefined
+      ? {}
+      : { mergeInherited: snapshot.mergeInherited }),
+  };
+}
+
+/** Whether a merge takes knowledge files from its parents, which can stale a verdict only together. */
+export function mergeInheritsKnowledge(
+  inherited: readonly string[] | undefined,
+): boolean {
+  return (inherited ?? []).some((file) => file.startsWith(".kb/"));
 }
 
 /** Throws one error naming every sibling-rule finding of the range; returns when it has none. */

@@ -129,7 +129,7 @@ function refuse(message: string): never {
 
 export type PlannedSiblingReview = {
   path: string;
-  review: SiblingReview;
+  review: SiblingReview & { deletedVerdictFiles?: string[] };
   /**
    * Verdict files of the same requirement for a symbol the knowledge no
    * longer has where the verdict says (it moved or was renamed): this verdict
@@ -138,12 +138,18 @@ export type PlannedSiblingReview = {
   orphans: string[];
 };
 
-/** The verdict files of one requirement that no symbol record matches any more. */
+/**
+ * The verdict files of one requirement that the symbol being recorded left
+ * behind: same symbol name, a place no symbol record has any more (it moved).
+ * Another symbol's verdicts are never touched, so the gate still asks about
+ * them.
+ */
 function orphanedVerdicts(
   workspaceRoot: string,
   requirementId: string,
   knowledge: readonly ExtractionResult[],
   keep: string,
+  symbol: string,
 ): string[] {
   let names: string[] = [];
   try {
@@ -162,6 +168,7 @@ function orphanedVerdicts(
       return (
         file !== keep &&
         review !== undefined &&
+        review.symbol === symbol &&
         !knowledge.some(
           (result) =>
             result.entity.type === "symbol" &&
@@ -307,14 +314,16 @@ export async function planSiblingReview(
     sourceFile,
     name,
   ) as string;
+  const orphans = orphanedVerdicts(
+    workspaceRoot,
+    requirementId,
+    knowledge,
+    reviewPath,
+    name,
+  );
   return {
     path: reviewPath,
-    orphans: orphanedVerdicts(
-      workspaceRoot,
-      requirementId,
-      knowledge,
-      reviewPath,
-    ),
+    orphans,
     review: {
       version: SIBLING_REVIEW_VERSION,
       requirementId,
@@ -328,6 +337,8 @@ export async function planSiblingReview(
       statementHash: firmEditStatementHash(statement),
       codeHash: siblingCodeHash(content, sourceFile, name, declared),
       recordedAt,
+      // The route reports it in the receipt: a deleted file is never silent.
+      ...(orphans.length === 0 ? {} : { deletedVerdictFiles: orphans }),
     },
   };
 }

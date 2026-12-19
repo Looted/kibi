@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/impact/sibling-rules.ts",
   "symbol": "createSiblingRuleDiagnostics",
   "verdict": "keeps",
-  "note": "Still lists every other current requirement on the subject and refuses until each has a current verdict; it also finds verdicts across a move or rename and after a statement edit, listing the verdict files only when a requirement or verdict changed.",
+  "note": "The gate still lists every sibling and refuses until each has a current verdict; it now also finds a moved symbol's deleted verdicts in the base tree and judges a merge's verdicts against the merged statements.",
   "statementHash": "sha256:51fb5a8df8280c6423bbf6a1978a2e300ac7913446f50e5198c62226df8f3c0b",
-  "codeHash": "sha256:9f76a79e3329726483ba5bac2ddafa3dc1f41b0bcb3f7327694375ea63ad5cde",
-  "startLine": 439,
-  "endLine": 671,
-  "codeLines": 224,
-  "recordedAt": "2026-12-19T03:12:07.323Z"
+  "codeHash": "sha256:55e7b7d2986ec58951d5c098946b24348b45d9e20c9bb7bf9f51708020326423",
+  "startLine": 452,
+  "endLine": 696,
+  "codeLines": 236,
+  "recordedAt": "2026-12-19T07:30:42.714Z"
 }

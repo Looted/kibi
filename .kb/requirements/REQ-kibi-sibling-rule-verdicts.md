@@ -1,5 +1,5 @@
 ---
-title: A verdict on a sibling rule of new code is recorded as a file that goes stale when the statement or the code changes
+title: A sibling-rule verdict is bound to the sibling's statement and to the new symbol, and goes stale when either changes
 status: open
 priority: must
 firmness: default

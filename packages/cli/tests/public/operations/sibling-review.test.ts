@@ -407,15 +407,29 @@ describe("sibling-rule verdicts", () => {
     };
     const old = put("src/old/bulk.ts", "bulk");
     const kept = put("src/one.ts", "one");
+    const another = put("src/gone/other.ts", "other");
     write(root, `${path.dirname(old)}/notes.json`, "not a verdict");
-    await executeReviewFirmEdit(
+    const preview = await executeReviewFirmEdit(
       { reviews: [holds()], dryRun: true },
       context(root),
       deps,
     );
+    expect(preview.structuredContent).toMatchObject({
+      receipts: [{ deletedVerdictFiles: [old] }],
+    });
     expect(existsSync(path.join(root, old))).toBe(true);
-    await executeReviewFirmEdit({ reviews: [holds()] }, context(root), deps);
+    const result = await executeReviewFirmEdit(
+      { reviews: [holds()] },
+      context(root),
+      deps,
+    );
     expect(existsSync(path.join(root, old))).toBe(false);
+    // The deletion is reported in the receipt, never silent.
+    expect(result.structuredContent).toMatchObject({
+      receipts: [{ deletedVerdictFiles: [old] }],
+    });
+    // A verdict of another symbol with no record is not this call's to delete.
+    expect(existsSync(path.join(root, another))).toBe(true);
     expect(existsSync(path.join(root, kept))).toBe(true);
     expect(existsSync(path.join(root, path.dirname(old), "notes.json"))).toBe(
       true,

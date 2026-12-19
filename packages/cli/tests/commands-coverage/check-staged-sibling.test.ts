@@ -167,4 +167,83 @@ describe("checkCommand --staged sibling rules", () => {
     expect(text).toContain("sibling_rule_unreviewed");
     expect(text).toContain('"staged":true');
   });
+  test("a moved symbol is asked about even when the commit deletes its old verdict file", async () => {
+    const root = repo({
+      "src/bulk.ts": BULK,
+      ".kb/symbols.yaml": `symbols:\n${link("SYM-one", "src/one.ts", "one", "REQ-evidence")}${link("SYM-bulk", "src/bulk.ts", "bulk", "REQ-new")}`,
+    });
+    const { siblingReviewPath, serializeSiblingReview } = await import(
+      "../../src/public/impact/sibling-rules.js"
+    );
+    const old = siblingReviewPath(
+      "REQ-evidence",
+      "src/bulk.ts",
+      "bulk",
+    ) as string;
+    put(root, {
+      [old]: serializeSiblingReview({
+        version: 1,
+        requirementId: "REQ-evidence",
+        sourceFile: "src/bulk.ts",
+        symbol: "bulk",
+        verdict: "not_applicable",
+        note: "The bulk route never writes through that path.",
+        statementHash: "sha256:x",
+        codeHash: "sha256:y",
+        recordedAt: "2026-12-18T00:00:00.000Z",
+      }),
+    });
+    git(root, "add -A");
+    git(root, "commit --no-verify -qm verdict");
+    git(root, "mv src/bulk.ts src/write-bulk.ts");
+    git(root, `rm -q -f ${old}`);
+    put(root, {
+      ".kb/symbols.yaml": `symbols:\n${link("SYM-one", "src/one.ts", "one", "REQ-evidence")}${link("SYM-bulk", "src/write-bulk.ts", "bulk", "REQ-new")}`,
+    });
+    git(root, "add -A");
+    const { result, text } = await stagedCheck(root);
+    expect(result).toStrictEqual({ exitCode: 1 });
+    expect(text).toContain("sibling_rule_unreviewed");
+    expect(text).toContain("src/write-bulk.ts");
+  });
+
+  test("a merge that takes a restated sibling and a verdict recorded for the old statement from its parents asks again", async () => {
+    const root = repo({}, {});
+    const { siblingReviewPath, serializeSiblingReview } = await import(
+      "../../src/public/impact/sibling-rules.js"
+    );
+    const { firmEditStatementHash } = await import(
+      "@getkibi/agent-core/firm-edit-review"
+    );
+    git(root, "commit --no-verify -qm second");
+    git(root, "checkout -q -b feature");
+    put(root, {
+      [siblingReviewPath("REQ-evidence", "src/bulk.ts", "bulk") as string]:
+        serializeSiblingReview({
+          version: 1,
+          requirementId: "REQ-evidence",
+          sourceFile: "src/bulk.ts",
+          symbol: "bulk",
+          verdict: "not_applicable",
+          note: "The bulk route never writes through that path.",
+          statementHash: firmEditStatementHash(STATEMENT),
+          codeHash: "sha256:y",
+          recordedAt: "2026-12-18T00:00:00.000Z",
+        }),
+    });
+    git(root, "add -A");
+    git(root, "commit --no-verify -qm verdict");
+    git(root, "checkout -q main");
+    put(root, {
+      ".kb/requirements/REQ-evidence.md": requirement(
+        "REQ-evidence",
+      ).replaceAll(STATEMENT, `${STATEMENT} Always.`),
+    });
+    git(root, "add -A");
+    git(root, "commit --no-verify -qm restate");
+    git(root, "merge -q --no-commit --no-ff feature");
+    const { result, text } = await stagedCheck(root);
+    expect(result).toStrictEqual({ exitCode: 1 });
+    expect(text).toContain("the requirement changed after");
+  });
 });

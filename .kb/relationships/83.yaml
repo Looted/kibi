@@ -493,3 +493,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-857f47ecd7cd
+  - type: assumes
+    from: SCEN-sibling-verdicts-from-change-tree
+    to: FACT-sibling-verdicts-from-change-tree
+    created_at: 2026-12-19T06:30:21.286Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-838186a7ebed

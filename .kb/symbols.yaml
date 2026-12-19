@@ -61257,7 +61257,7 @@ symbols:
       - type: covered_by
         target: TEST-kibi-commit-gate-sibling-rules
       - type: implements
-        target: REQ-kibi-commit-gate-sibling-rules
+        target: REQ-kibi-sibling-verdicts-from-change-tree
   - id: SYM-sibling-rules-range-sibling-review-listing
     title: siblingReviewListing
     sourceFile: packages/cli/src/public/impact/sibling-rules-range.ts
@@ -61270,4 +61270,17 @@ symbols:
       - type: covered_by
         target: TEST-kibi-commit-gate-sibling-rules
       - type: implements
-        target: REQ-kibi-commit-gate-sibling-rules
+        target: REQ-kibi-sibling-verdicts-from-change-tree
+  - id: SYM-sibling-rules-range-merge-inherits-knowledge
+    title: mergeInheritsKnowledge
+    status: active
+    sourceFile: packages/cli/src/public/impact/sibling-rules-range.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T11:14:10.067Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-commit-gate-sibling-rules
+      - type: implements
+        target: REQ-kibi-sibling-verdicts-from-change-tree

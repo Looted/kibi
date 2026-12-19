@@ -4,11 +4,10 @@
   "sourceFile": "packages/cli/src/public/impact/sibling-rules-range.ts",
   "symbol": "listSnapshotReviews",
   "verdict": "keeps",
-  "note": "It only hands the shared gate the verdict files of the tree, so verdicts that no longer match their requirement are found.",
+  "note": "The listing of a tree's verdict files is unchanged; it now belongs to the child requirement that reads verdicts from the change's own tree.",
   "statementHash": "sha256:51fb5a8df8280c6423bbf6a1978a2e300ac7913446f50e5198c62226df8f3c0b",
-  "codeHash": "sha256:973f0fcb36d3b205bb98467a3959449be14bedea78ea883fcb0c2ca0594798a8",
-  "startLine": 9,
-  "endLine": 31,
-  "codeLines": 22,
-  "recordedAt": "2026-12-19T03:17:21.674Z"
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-19T07:30:42.714Z"
 }

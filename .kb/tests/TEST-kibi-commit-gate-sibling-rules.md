@@ -21,17 +21,17 @@ id: TEST-kibi-commit-gate-sibling-rules
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-d61a68988c7de552600f1b73
+    receipt_id: PR-9eae83a29e706ab968bf9463
     test_id: TEST-kibi-commit-gate-sibling-rules
     scope: end_to_end
     outcome: passed
-    code_snapshot: ed7f14a1903a1f90dc0e8c4d49d907e7ddf9eb45ab935477578cce39920baf19
+    code_snapshot: dd261ce16e4b7c1edebed295e1c0d06c3106bfba429499ffb58c6287b675a22b
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-19T00:51:49.389Z'
-    finished_at: '2026-12-19T00:53:26.359Z'
-    artifact_digest: 46bfac3b77ab21daffd1c28ade9b0f14df2174fed1cb837ff31a2a7263a82222
+    started_at: '2026-12-19T12:36:05.887Z'
+    finished_at: '2026-12-19T12:41:26.174Z'
+    artifact_digest: 4e5766ac52f022cbed24f281eeec1f81bdc3defb08f2fa329ee232aa1d007017
     contract_hash: b1c2ff3e4b57e5d0990c255c4a4c7f09681f87cc1f80417e6a6cabe530fc22ca
-    binding_hash: b5e93613b15bc6975b430d11784f0fa2b40c594e3db111276938fcd4a3259711
+    binding_hash: cfd89b48acdec788cee05a43f56b18fefa8ba7b06ea66934f80466aeec59bf58
     fingerprint: e4346279f41ecea5106bdab465549cf79f4c1ab9bcc1faa729f33b6f289702f6
     fingerprint_components:
       contract: b1c2ff3e4b57e5d0990c255c4a4c7f09681f87cc1f80417e6a6cabe530fc22ca

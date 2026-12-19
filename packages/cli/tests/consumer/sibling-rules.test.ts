@@ -316,19 +316,6 @@ describe("sibling rules of new code through the real CLI", () => {
       BULK_SOURCE.replace("records.length", "records.filter(Boolean).length"),
     );
     workspace.git("add", "src/bulk.ts");
-    console.log(
-      "DBG",
-      workspace
-        .kibi(["check", "--staged", "--format", "json"])
-        .stdout.slice(0, 900),
-    );
-    console.log(
-      "DBG",
-      workspace.git("status", "--short"),
-      workspace
-        .kibi(["check", "--staged", "--format", "json"])
-        .stdout.slice(0, 1500),
-    );
     const [stale, ...more] = siblingFindings(workspace);
     expect(more).toEqual([]);
     expect(String(stale?.message)).toContain("edits bulkWrite");
@@ -433,4 +420,113 @@ describe("sibling rules of new code through the real CLI", () => {
     workspace.git("add", "-A");
     expect(siblingFindings(workspace)).toEqual([]);
   }, 240_000);
+  test("recording a verdict deletes only the files the recorded symbol left behind", () => {
+    const workspace = baseWorkspace();
+    reviewedAndCommitted(workspace);
+
+    workspace.git("mv", "src/bulk.ts", "src/write-bulk.ts");
+    workspace.write(
+      "src/batch.ts",
+      "export function batchWrite(records: string[]): number {\n  return records.length;\n}\n",
+    );
+    workspace.write(
+      ".kb/symbols.yaml",
+      `${manifest(true, "src/write-bulk.ts")}${[
+        "  - id: SYM-batch-write",
+        "    title: batchWrite",
+        "    sourceFile: src/batch.ts",
+        "    relationships:",
+        "      - type: implements",
+        "        target: REQ-bulk-write",
+        "      - type: covered_by",
+        "        target: TEST-bulk-write",
+        "",
+      ].join("\n")}`,
+    );
+    workspace.git("add", "-A");
+    const describe = (finding: Json) =>
+      (finding.evidence as { symbol: string; siblings: Json[] }).siblings.map(
+        (entry) =>
+          `${(finding.evidence as { symbol: string }).symbol}:${entry.state}`,
+      );
+    const asked = siblingFindings(workspace).flatMap(describe).sort();
+    expect(asked).toEqual([
+      "batchWrite:missing",
+      "batchWrite:missing",
+      "bulkWrite:moved",
+      "bulkWrite:moved",
+    ]);
+
+    const recorded = verdicts(workspace, [
+      { ...holds(), sourceFile: "src/batch.ts", symbol: "batchWrite" },
+      {
+        ...notApplicable(
+          "The batch route writes only draft records, never a firm record.",
+        ),
+        sourceFile: "src/batch.ts",
+        symbol: "batchWrite",
+      },
+    ]);
+    expect(recorded.status).toBe("success");
+    expect(JSON.stringify(recorded)).not.toContain("Deleted");
+    workspace.git("add", "-A");
+    expect(
+      workspace
+        .git("ls-files", ".kb/sibling-reviews")
+        .split("\n")
+        .filter(Boolean),
+    ).toHaveLength(4);
+    expect(siblingFindings(workspace).flatMap(describe)).toEqual([
+      "bulkWrite:moved",
+      "bulkWrite:moved",
+    ]);
+
+    // Even with the old verdict files deleted in the same change, the moved
+    // symbol is asked about: they are read from the base tree.
+    const old = workspace
+      .git("ls-tree", "-r", "--name-only", "HEAD", ".kb/sibling-reviews")
+      .split("\n")
+      .filter(Boolean);
+    expect(old).toHaveLength(2);
+    for (const file of old) workspace.git("rm", "-q", "-f", file);
+    expect(
+      siblingFindings(workspace)
+        .flatMap(describe)
+        .filter((entry) => entry.startsWith("bulkWrite")),
+    ).toEqual(["bulkWrite:moved", "bulkWrite:moved"]);
+  }, 300_000);
+
+  test("a merge that combines a restated sibling with a verdict recorded for the old statement asks again", () => {
+    const workspace = baseWorkspace();
+    const main = workspace.git("branch", "--show-current").trim();
+    workspace.git("checkout", "-q", "-b", "feature");
+    reviewedAndCommitted(workspace);
+    workspace.git("checkout", "-q", main);
+    workspace.write(
+      ".kb/requirements/REQ-write-evidence.md",
+      requirement(
+        workspace,
+        "REQ-write-evidence",
+        "Every write route records who asked for the write, as the handbook describes.",
+      ),
+    );
+    workspace.git("add", "-A");
+    workspace.git("commit", "-q", "-m", "restate the sibling");
+
+    // Merging the feature into main, and main into the feature, both combine
+    // the restated statement with the verdicts recorded for the old one.
+    workspace.git("merge", "-q", "--no-commit", "--no-ff", "feature");
+    const [stale, ...more] = siblingFindings(workspace);
+    expect(more).toEqual([]);
+    expect(
+      (stale?.evidence as { siblings: Json[] }).siblings.map(
+        (entry) => `${entry.requirement}:${entry.state}`,
+      ),
+    ).toEqual(["REQ-write-evidence:statement-changed"]);
+    workspace.git("merge", "--abort");
+
+    workspace.git("checkout", "-q", "feature");
+    workspace.git("merge", "-q", "--no-commit", "--no-ff", main);
+    expect(siblingFindings(workspace)).toHaveLength(1);
+  }, 300_000);
 });

@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { firmEditStatementHash } from "@getkibi/agent-core/firm-edit-review";
 import { analyzeChangedFileImpact } from "../../../src/public/impact/analyzer.js";
 import {
   serializeSiblingReview,
@@ -160,6 +161,61 @@ describe("staged impact sibling rules", () => {
       requirement("REQ-evidence").replaceAll(STATEMENT, `${STATEMENT} Always.`),
     );
     repo.git("add", ".");
+    const [finding, ...more] = await repo.siblings();
+    expect(more).toEqual([]);
+    expect(finding?.message).toContain("the requirement changed after");
+  });
+  const verdictFor = (statement: string) =>
+    serializeSiblingReview({
+      version: 1,
+      requirementId: "REQ-evidence",
+      sourceFile: "src/bulk.ts",
+      symbol: "bulk",
+      verdict: "not_applicable",
+      note: "The bulk route never writes through that path.",
+      statementHash: firmEditStatementHash(statement),
+      codeHash: "sha256:x",
+      recordedAt: "2026-12-18T00:00:00.000Z",
+    });
+  const verdictPath = siblingReviewPath(
+    "REQ-evidence",
+    "src/bulk.ts",
+    "bulk",
+  ) as string;
+
+  test("a moved symbol is asked about even when the change deletes its old verdict file", async () => {
+    const repo = repository({
+      "src/bulk.ts": BULK,
+      ".kb/symbols.yaml": BOTH,
+      [verdictPath]: verdictFor(STATEMENT),
+    });
+    repo.git("mv", "src/bulk.ts", "src/write-bulk.ts");
+    repo.git("rm", "-q", "-f", verdictPath);
+    repo.write(
+      ".kb/symbols.yaml",
+      `symbols:\n${link("SYM-one", "src/one.ts", "one", "REQ-evidence")}${link("SYM-bulk", "src/write-bulk.ts", "bulk", "REQ-new")}`,
+    );
+    repo.git("add", ".");
+    const [finding, ...more] = await repo.siblings();
+    expect(more).toEqual([]);
+    expect(finding?.message).toContain("REQ-evidence");
+    expect(finding?.entityId).toBe("SYM-bulk");
+  });
+
+  test("a merge that takes a restated sibling and a verdict recorded for the old statement from its parents asks again", async () => {
+    const repo = repository({ "src/bulk.ts": BULK, ".kb/symbols.yaml": BOTH });
+    repo.git("checkout", "-q", "-b", "feature");
+    repo.write(verdictPath, verdictFor(STATEMENT));
+    repo.git("add", ".");
+    repo.git("commit", "-qm", "verdict");
+    repo.git("checkout", "-q", "main");
+    repo.write(
+      ".kb/requirements/REQ-evidence.md",
+      requirement("REQ-evidence").replaceAll(STATEMENT, `${STATEMENT} Always.`),
+    );
+    repo.git("add", ".");
+    repo.git("commit", "-qm", "restate");
+    repo.git("merge", "-q", "--no-commit", "--no-ff", "feature");
     const [finding, ...more] = await repo.siblings();
     expect(more).toEqual([]);
     expect(finding?.message).toContain("the requirement changed after");
