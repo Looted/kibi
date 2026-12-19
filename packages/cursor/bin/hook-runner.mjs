@@ -12954,31 +12954,6 @@ function newerKbSchemaRefusal(workspaceRoot, supported = SUPPORTED_KB_SCHEMA_VER
   }
   return null;
 }
-var NOTICE_MARKER = "kb-schema-newer.noted";
-function markNoticed(stateDir) {
-  try {
-    fs14.mkdirSync(stateDir, { recursive: true });
-    fs14.writeFileSync(path17.join(stateDir, NOTICE_MARKER), "");
-  } catch {}
-}
-function kbSchemaHookGate(workspaceRoot, event, stateDir, supported = SUPPORTED_KB_SCHEMA_VERSION) {
-  const refusal = newerKbSchemaRefusal(workspaceRoot, supported);
-  if (refusal === null)
-    return { refused: false };
-  if (event === "session-start") {
-    if (stateDir !== undefined)
-      markNoticed(stateDir);
-    return { refused: true, notice: refusal.message };
-  }
-  if (event === "prompt" && stateDir !== undefined) {
-    if (fs14.existsSync(path17.join(stateDir, NOTICE_MARKER))) {
-      return { refused: true, notice: null };
-    }
-    markNoticed(stateDir);
-    return { refused: true, notice: refusal.message };
-  }
-  return { refused: true, notice: null };
-}
 
 // ../agent-core/dist/level-guard.js
 import fs15 from "node:fs";
@@ -15164,8 +15139,8 @@ async function runHook(rawInput, environment = {}) {
   const stateDir = resolveStateDir(pluginData, input.conversationId);
   const workspace = cursorKibiWorkspace(resolveWorkspaceRoot(input), environment.env ?? process.env);
   const cwd = workspace.root;
-  const schemaGate = workspace.optedIn ? kbSchemaHookGate(workspace.root, input.event === "sessionStart" ? "session-start" : "other") : { refused: false };
-  const kibiReady = workspace.optedIn && !schemaGate.refused;
+  const schemaRefusal = workspace.optedIn ? newerKbSchemaRefusal(workspace.root) : null;
+  const kibiReady = workspace.optedIn && schemaRefusal === null;
   const workspaceTrusted = environment.workspaceTrusted === true;
   const initialState = loadHookState(stateDir);
   const session = {
@@ -15177,8 +15152,8 @@ async function runHook(rawInput, environment = {}) {
     switch (input.event) {
       case "sessionStart":
         trace.action = "session_start";
-        if (schemaGate.refused && schemaGate.notice !== null) {
-          return { additional_context: schemaGate.notice };
+        if (schemaRefusal !== null) {
+          return { additional_context: schemaRefusal.message };
         }
         if (!kibiReady)
           return emptyResult();

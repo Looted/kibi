@@ -7,7 +7,8 @@
       "--timeout",
       "200000",
       "./packages/cli/tests/traceability/projection-cache.test.ts",
-      "./packages/cli/tests/commands/check-projection-cache-directory.test.ts"
+      "./packages/cli/tests/commands/check-projection-cache-directory.test.ts",
+      "./packages/cli/tests/traceability/staged-consistency-cache.test.ts"
     ]
   ]
 }

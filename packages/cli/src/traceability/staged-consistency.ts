@@ -1,3 +1,4 @@
+import path from "node:path";
 import { runAggregatedChecks } from "../commands/aggregated-checks.js";
 import type { ExtractionResult } from "../extractors/markdown.js";
 import type { Violation } from "../public/check-types.js";
@@ -9,11 +10,7 @@ import type { stagedRequirementRules } from "./staged-requirement-rules.js";
 type StagedRequirementRules = NonNullable<
   ReturnType<typeof stagedRequirementRules>
 >;
-import {
-  cleanupTempKb,
-  createTempKb,
-  projectStagedEntities,
-} from "./temp-kb.js";
+import { cleanupTempKb, projectedTempKb } from "./temp-kb.js";
 
 /**
  * Canonical rules that decide whether the staged knowledge is consistent:
@@ -88,10 +85,10 @@ async function consistencyViolations(
   knowledge: ExtractionResult[],
   tree: string,
   scoped: StagedRequirementRules | undefined,
+  cacheDir: string | undefined,
 ): Promise<Violation[]> {
-  const ctx = await createTempKb();
+  const ctx = await projectedTempKb(withoutSymbols(knowledge), cacheDir);
   try {
-    await projectStagedEntities(ctx.prolog, withoutSymbols(knowledge));
     const found = await runAggregatedChecks(
       ctx.prolog,
       new Set([...STAGED_CONSISTENCY_RULES, ...(scoped?.rules ?? [])]),
@@ -110,6 +107,9 @@ async function consistencyViolations(
  * unrelated commit; full `kibi check` still reports it. The base tree is
  * only analyzed when the staged tree has violations.
  *
+ * With `cacheDir` each tree's projected knowledge is cached between runs
+ * (see temp-kb.ts projectBase); the violations are the same without it.
+ *
  * `scoped` adds requirement-scoped rules (see staged-requirement-rules):
  * their findings block only on an entity the commit stages, and only when
  * the base tree has no finding of the same rule on that entity.
@@ -118,14 +118,28 @@ export async function collectIntroducedConsistencyViolations(
   snapshot: SnapshotReader,
   headKnowledge: ExtractionResult[],
   scoped?: StagedRequirementRules,
+  cacheDir?: string,
 ): Promise<Violation[]> {
+  // Each tree has its own cache directory: they hold different entities (and
+  // neither the symbols the gate's symbol store keeps), so sharing one would
+  // rewrite it on every run. The base tree is the HEAD commit and so matches
+  // the cache of the previous run; the head tree differs by what was staged.
+  const cacheIn = (name: string): string | undefined =>
+    cacheDir === undefined ? undefined : path.join(cacheDir, name);
+  const headCache = cacheIn("consistency-head");
+  const baseCache = cacheIn("consistency-base");
   const consistencyRules = new Set(STAGED_CONSISTENCY_RULES);
   const key = (violation: Violation): string =>
     consistencyRules.has(violation.rule)
       ? violationKey(violation)
       : scopedKey(violation);
   const head = (
-    await consistencyViolations(headKnowledge, snapshot.headTree, scoped)
+    await consistencyViolations(
+      headKnowledge,
+      snapshot.headTree,
+      scoped,
+      headCache,
+    )
   ).filter(
     (violation) =>
       consistencyRules.has(violation.rule) ||
@@ -140,6 +154,7 @@ export async function collectIntroducedConsistencyViolations(
     ),
     snapshot.baseTree,
     scoped,
+    baseCache,
   );
   const existing = new Set(base.map(key));
   return head.filter((violation) => !existing.has(key(violation)));
