@@ -960,15 +960,15 @@ relationships:
     id: rel-82707ac0cc60
   - type: implements
     from: SYM-code-certificates-evaluate-domain
-    to: REQ-kibi-code-proof-kinds
-    created_at: 2026-12-19T19:32:58.793Z
+    to: REQ-kibi-multilingual-code-proofs
+    created_at: 2026-12-19T19:59:47.792Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-351bf5590f3d
+    id: rel-0ddcc4690f22
   - type: covered_by
     from: SYM-code-certificates-evaluate-domain
-    to: TEST-kibi-code-proof-kinds
-    created_at: 2026-12-19T19:32:58.830Z
+    to: TEST-kibi-multilingual-code-proofs
+    created_at: 2026-12-19T19:59:47.826Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-66ef9b58f0dd
+    id: rel-ec8173879a3a

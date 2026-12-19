@@ -62204,6 +62204,6 @@ symbols:
       recorded_at: 2026-12-19T19:32:57.830Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-code-proof-kinds
+        target: TEST-kibi-multilingual-code-proofs
       - type: implements
-        target: REQ-kibi-code-proof-kinds
+        target: REQ-kibi-multilingual-code-proofs
