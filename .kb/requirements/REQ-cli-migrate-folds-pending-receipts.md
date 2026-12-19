@@ -12,7 +12,7 @@ semantic_inventory:
   - claim_key: CLAIM-B0492CBE1F28FF14
     claim_text: kibi migrate folds pending-source receipts that a legacy storage move left under a stale file name into the current receipt
     role: descriptive
-    status: missing
+    status: modeled
     span:
       start: 0
       end: 123
