@@ -345,21 +345,46 @@ function retitledSymbols(
 const escapeIdentifier = (name: string): string =>
   name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+const swapIdentifier = (text: string, from: string, to: string): string =>
+  text.replace(
+    new RegExp(`(?<![\\w$])${escapeIdentifier(from)}(?![\\w$])`, "g"),
+    () => to,
+  );
+
+/** The lines of a declaration, as written but for trailing whitespace. */
+function declarationText(
+  content: string,
+  symbol: Pick<ExtractedSymbol, "location">,
+): string {
+  return content
+    .split(/\r?\n/)
+    .slice(symbol.location.startLine - 1, symbol.location.endLine)
+    .map((line) => line.trimEnd())
+    .join("\n");
+}
+
 /**
  * The pairs of `renamedSymbols`, and the symbols that keep their id and
- * change their title, that are a rename and nothing else: the
- * predecessor's file, with its name swapped for the new one, is the file the
- * new symbol sits in. New code that replaces a linked function, or a rename
- * with an edit beside it, is not paired and its links are judged as new, so
- * without both files' text nothing is paired.
+ * change their title, that are a rename and nothing else. Where the
+ * declarations of both files are known, the predecessor's declaration, with
+ * the renamed identifiers swapped (the last segment of a qualified title for
+ * a method, the qualifier for a class, both if both changed), is the new
+ * declaration; an edit elsewhere in the file does not matter. Without
+ * declarations (a language nothing reads) the whole file is compared with the
+ * title swapped. New code that replaces a linked function, or a rename with an
+ * edit inside the declaration, is not paired and its links are judged as new,
+ * so without both files' text nothing is paired.
  */
-export function confirmedRenames(input: {
+export async function confirmedRenames(input: {
   base: readonly ExtractionResult[];
   head: readonly ExtractionResult[];
   renames?: ReadonlyMap<string, string> | undefined;
   readBaseFile?: ((file: string) => string | null | undefined) | undefined;
   readHeadFile?: ((file: string) => string | null | undefined) | undefined;
-}): ReadonlyMap<string, RenamedSymbol> {
+  declarationsOf?:
+    | ((file: string, content: string) => Promise<readonly ExtractedSymbol[]>)
+    | undefined;
+}): Promise<ReadonlyMap<string, RenamedSymbol>> {
   const places = (results: readonly ExtractionResult[]) =>
     new Map(
       results
@@ -371,31 +396,46 @@ export function confirmedRenames(input: {
     );
   const was = places(input.base);
   const now = places(input.head);
-  return new Map(
-    [
-      ...renamedSymbols(input.base, input.head, input.renames),
-      ...retitledSymbols(input.base, input.head),
-    ].filter(([symbolId, pair]) => {
-      const previous = was.get(pair.previousId) as {
-        sourceFile: string;
-        symbol: string;
-      };
-      const next = now.get(symbolId) as typeof previous;
-      const before = input.readBaseFile?.(previous.sourceFile) ?? undefined;
-      const after = input.readHeadFile?.(next.sourceFile) ?? undefined;
-      return (
-        before !== undefined &&
-        after !== undefined &&
-        before.replace(
-          new RegExp(
-            `(?<![\\w$])${escapeIdentifier(previous.symbol)}(?![\\w$])`,
-            "g",
-          ),
-          () => next.symbol,
-        ) === after
-      );
-    }),
-  );
+  const declared = async (file: string, content: string, title: string) =>
+    (await input.declarationsOf?.(file, content))?.find(
+      (candidate) => candidate.name === title,
+    );
+  const same = async (
+    previous: { sourceFile: string; symbol: string },
+    next: typeof previous,
+  ): Promise<boolean> => {
+    const before = input.readBaseFile?.(previous.sourceFile) ?? undefined;
+    const after = input.readHeadFile?.(next.sourceFile) ?? undefined;
+    if (before === undefined || after === undefined) return false;
+    const oldDeclaration = await declared(
+      previous.sourceFile,
+      before,
+      previous.symbol,
+    );
+    const newDeclaration = await declared(next.sourceFile, after, next.symbol);
+    if (oldDeclaration === undefined || newDeclaration === undefined)
+      return swapIdentifier(before, previous.symbol, next.symbol) === after;
+    const from = previous.symbol.split(".");
+    const to = next.symbol.split(".");
+    if (from.length !== to.length) return false;
+    let code = declarationText(before, oldDeclaration);
+    for (const [index, segment] of from.entries())
+      code = swapIdentifier(code, segment, to[index] as string);
+    return code === declarationText(after, newDeclaration);
+  };
+  const confirmed = new Map<string, RenamedSymbol>();
+  for (const [symbolId, pair] of [
+    ...renamedSymbols(input.base, input.head, input.renames),
+    ...retitledSymbols(input.base, input.head),
+  ])
+    if (
+      await same(
+        was.get(pair.previousId) as { sourceFile: string; symbol: string },
+        now.get(symbolId) as { sourceFile: string; symbol: string },
+      )
+    )
+      confirmed.set(symbolId, pair);
+  return confirmed;
 }
 
 /**
@@ -691,6 +731,11 @@ export type SiblingRuleGateOptions = {
    */
   readBaseFile?: (file: string) => string | null | undefined;
   readHeadFile?: (file: string) => string | null | undefined;
+  /** The declarations of a file's text, to compare a renamed declaration alone. */
+  declarationsOf?: (
+    file: string,
+    content: string,
+  ) => Promise<readonly ExtractedSymbol[]>;
   /**
    * The symbol's code hash in the change (see `siblingCodeHash`). Without it
    * a verdict is judged on the requirement and the test only: a range of
@@ -763,12 +808,13 @@ export async function createSiblingRuleDiagnostics(
     links: NewSymbolLink[];
   };
   // A symbol re-created under a new id with the code of the one it replaces.
-  const renamed = confirmedRenames({
+  const renamed = await confirmedRenames({
     base,
     head,
     renames: options.renames,
     readBaseFile: options.readBaseFile,
     readHeadFile: options.readHeadFile,
+    declarationsOf: options.declarationsOf,
   });
   const entries = new Map<string, Entry>();
   for (const link of newImplementsLinks(base, head, renamed)) {

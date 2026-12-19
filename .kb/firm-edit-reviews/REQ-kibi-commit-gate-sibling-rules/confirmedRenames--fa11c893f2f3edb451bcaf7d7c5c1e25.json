@@ -4,10 +4,10 @@
   "sourceFile": "packages/cli/src/public/impact/sibling-rules.ts",
   "symbol": "confirmedRenames",
   "verdict": "keeps",
-  "note": "A retitled record is confirmed as a rename only when the file is the same code under the new name; anything else is left to be judged as new code, which the gate lists and refuses.",
+  "note": "A rename is confirmed on the symbol's own declaration with its renamed identifiers swapped; code that differs inside the declaration stays new, so the gate still lists and refuses it.",
   "statementHash": "sha256:51fb5a8df8280c6423bbf6a1978a2e300ac7913446f50e5198c62226df8f3c0b",
-  "codeHash": "sha256:0abf9ccbdd1c606dd5b15cc4f3f1cbeb4ce8b491e3d4495161349e4686cc9649",
-  "startLine": 348,
-  "endLine": 399,
-  "recordedAt": "2026-12-19T22:32:31.043Z"
+  "codeHash": "sha256:9990735e34972aa262ccaaf62e1937fc09a66428a40d7288834b87fda5e860f4",
+  "startLine": 366,
+  "endLine": 439,
+  "recordedAt": "2026-12-19T23:15:35.829Z"
 }

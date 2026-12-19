@@ -552,6 +552,100 @@ describe("sibling rules of new code through the real CLI", () => {
     expect(ranged.stdout).toContain("sibling_rule_unreviewed");
   }, 240_000);
 
+  describe("renaming a method or its class", () => {
+    const STORE = `export class GadgetStore {
+  write(record: string, caller: string): string {
+    return \`\${caller}:\${record}\`;
+  }
+}
+`;
+    const records = (cls: string, method: string, id = "SYM-store-write") =>
+      `  - id: SYM-gadget-store\n    title: ${cls}\n    sourceFile: src/store.ts\n  - id: ${id}\n    title: ${cls}.${method}\n    sourceFile: src/store.ts\n    relationships:\n      - type: implements\n        target: REQ-write-evidence\n`;
+    function storeWorkspace(): ConsumerWorkspace {
+      const workspace = baseWorkspace();
+      workspace.git("checkout", "-qb", "topic");
+      workspace.write("src/store.ts", STORE);
+      workspace.write(
+        ".kb/symbols.yaml",
+        `${manifest(false)}${records("GadgetStore", "write")}`,
+      );
+      workspace.git("add", "-A");
+      workspace.git("commit", "-q", "-m", "store");
+      return workspace;
+    }
+    const renamed = (
+      workspace: ConsumerWorkspace,
+      source: string,
+      cls: string,
+      method: string,
+      id?: string,
+    ) => {
+      workspace.write("src/store.ts", source);
+      workspace.write(
+        ".kb/symbols.yaml",
+        `${manifest(false)}${records(cls, method, id)}`,
+      );
+      workspace.git("add", "-A");
+    };
+    const clean = (workspace: ConsumerWorkspace) => {
+      expect(siblingFindings(workspace)).toEqual([]);
+      workspace.git("commit", "-q", "-m", "rename");
+      expect(
+        workspace.kibi(["check", "--changed", "--base", "HEAD~1", "--json"])
+          .stdout,
+      ).not.toContain("sibling_rule_unreviewed");
+    };
+
+    test("a class rename keeps the links of its methods", () => {
+      const workspace = storeWorkspace();
+      renamed(
+        workspace,
+        STORE.replace(/GadgetStore/g, "GadgetRepo"),
+        "GadgetRepo",
+        "write",
+      );
+      clean(workspace);
+    }, 240_000);
+
+    test("a method rename keeps its links, whether the record keeps its id or not", () => {
+      const workspace = storeWorkspace();
+      renamed(
+        workspace,
+        STORE.replace("write(", "writeRecord("),
+        "GadgetStore",
+        "writeRecord",
+      );
+      clean(workspace);
+      const fresh = storeWorkspace();
+      renamed(
+        fresh,
+        STORE.replace("write(", "writeRecord("),
+        "GadgetStore",
+        "writeRecord",
+        "SYM-store-write-record",
+      );
+      clean(fresh);
+    }, 480_000);
+
+    test("a rename beside another edit in the file is still a rename", () => {
+      const workspace = baseWorkspace();
+      workspace.git("checkout", "-qb", "topic");
+      workspace.write(
+        "src/routes.ts",
+        ROUTES.replace(/writeOne/g, "writeRecord").replace(
+          '"firm"',
+          '"firm record"',
+        ),
+      );
+      workspace.write(
+        ".kb/symbols.yaml",
+        manifest(false).replace(/writeOne/g, "writeRecord"),
+      );
+      workspace.git("add", "-A");
+      clean(workspace);
+    }, 240_000);
+  });
+
   test("a removed function and an unrelated new one in the same file are new code, at the commit and in a range", () => {
     const workspace = baseWorkspace();
     workspace.git("checkout", "-qb", "topic");

@@ -252,7 +252,7 @@ describe("newImplementsLinks", () => {
     symbol("SYM-none", "src/none.ts", "none", []),
   ];
 
-  test("lists links the base lacks, on new symbols and on existing code", () => {
+  test("lists links the base lacks, on new symbols and on existing code", async () => {
     expect(
       newImplementsLinks(
         base,
@@ -294,14 +294,14 @@ describe("newImplementsLinks", () => {
       newImplementsLinks(
         base,
         retitled,
-        confirmed("export function renamed() {}\n"),
+        await confirmed("export function renamed() {}\n"),
       ).map((link) => link.requirementId),
     ).toEqual(["REQ-b"]);
     expect(
       newImplementsLinks(
         base,
         retitled,
-        confirmed("export function renamed() { return 1; }\n"),
+        await confirmed("export function renamed() { return 1; }\n"),
       ).map((link) => link.requirementId),
     ).toEqual(["REQ-a", "REQ-b"]);
     // Retired symbols are not retitles.
@@ -444,48 +444,152 @@ describe("symbols re-created under a new id", () => {
     ).toEqual(["SYM-new"]);
   });
 
-  test("a rename is confirmed by the predecessor's file with its name swapped", () => {
+  test("a rename in a language nothing reads is confirmed by the file with its name swapped", async () => {
     const base = [link("SYM-old", "src/a.ts", "old$1"), req("REQ-a")];
     const head = [link("SYM-new", "src/b.ts", "fresh"), req("REQ-a")];
     const renames = renamedFilesOf([{ path: "src/b.ts", oldPath: "src/a.ts" }]);
-    const confirmed = (
+    const confirmed = async (
       before: string | undefined,
       after: string | undefined,
     ) => [
-      ...confirmedRenames({
-        base,
-        head,
-        renames,
-        readBaseFile: (file) => (file === "src/a.ts" ? before : undefined),
-        readHeadFile: (file) => (file === "src/b.ts" ? after : undefined),
-      }).keys(),
+      ...(
+        await confirmedRenames({
+          base,
+          head,
+          renames,
+          readBaseFile: (file) => (file === "src/a.ts" ? before : undefined),
+          readHeadFile: (file) => (file === "src/b.ts" ? after : undefined),
+        })
+      ).keys(),
     ];
     const code =
       "export function old$1(a: string) {\n  return old$1x(a) + old$1;\n}\n";
     // Only the whole identifier is swapped.
     expect(
-      confirmed(
+      await confirmed(
         code,
         "export function fresh(a: string) {\n  return old$1x(a) + fresh;\n}\n",
       ),
     ).toEqual(["SYM-new"]);
     // A different body, an added function, or a missing file is not a rename.
-    expect(confirmed(code, code.replace("old$1(a", "fresh(a"))).toEqual([]);
+    expect(await confirmed(code, code.replace("old$1(a", "fresh(a"))).toEqual(
+      [],
+    );
     expect(
-      confirmed(code, "export function fresh(a: string) {\n  return 1;\n}\n"),
+      await confirmed(
+        code,
+        "export function fresh(a: string) {\n  return 1;\n}\n",
+      ),
     ).toEqual([]);
-    expect(confirmed(code, undefined)).toEqual([]);
+    expect(await confirmed(code, undefined)).toEqual([]);
     expect([
-      ...confirmedRenames({
+      ...(
+        await confirmedRenames({
+          base,
+          head,
+          renames,
+          readBaseFile: () => null,
+          readHeadFile: () => null,
+        })
+      ).keys(),
+    ]).toEqual([]);
+    expect(await confirmed(undefined, code)).toEqual([]);
+    expect([...(await confirmedRenames({ base, head, renames }))].length).toBe(
+      0,
+    );
+  });
+
+  describe("a rename judged on its own declaration", () => {
+    const declare = (content: string, names: string[]): ExtractedSymbol[] =>
+      names.map((name) => {
+        const last = name.split(".").at(-1) as string;
+        const start = content
+          .split("\n")
+          .findIndex((line) => new RegExp(`\\b${last}\\(`).test(line));
+        return {
+          name,
+          location: { file: "x.ts", startLine: start + 1, endLine: start + 3 },
+        } as unknown as ExtractedSymbol;
+      });
+    const run = async (
+      before: { title: string; text: string },
+      after: { title: string; text: string },
+      fresh = false,
+    ) => {
+      const base = [link("SYM-m", "src/s.ts", before.title), req("REQ-a")];
+      const head = [
+        link(fresh ? "SYM-n" : "SYM-m", "src/s.ts", after.title),
+        req("REQ-a"),
+      ];
+      const found = await confirmedRenames({
         base,
         head,
-        renames,
-        readBaseFile: () => null,
-        readHeadFile: () => null,
-      }).keys(),
-    ]).toEqual([]);
-    expect(confirmed(undefined, code)).toEqual([]);
-    expect([...confirmedRenames({ base, head, renames })].length).toBe(0);
+        readBaseFile: () => before.text,
+        readHeadFile: () => after.text,
+        declarationsOf: async (_file, content) =>
+          declare(content, [
+            content === before.text ? before.title : after.title,
+          ]),
+      });
+      return [...found.keys()];
+    };
+    const store = (cls: string, method: string, extra = "") =>
+      `export class ${cls} {\n  ${method}(a: string): string {\n    return a + "${extra}";\n  }\n}\n`;
+
+    test("a method rename, a class rename or both, whatever else the file holds", async () => {
+      const before = {
+        title: "GadgetStore.write",
+        text: `// header\n${store("GadgetStore", "write")}`,
+      };
+      for (const fresh of [false, true]) {
+        // The method alone, the class alone, then both.
+        for (const [title, text] of [
+          ["GadgetStore.writeRecord", store("GadgetStore", "writeRecord")],
+          ["GadgetRepo.write", store("GadgetRepo", "write")],
+          ["GadgetRepo.writeRecord", store("GadgetRepo", "writeRecord")],
+        ] as const)
+          expect(
+            await run(
+              before,
+              { title, text: `// edited header\n${text}` },
+              fresh,
+            ),
+          ).toEqual([fresh ? "SYM-n" : "SYM-m"]);
+      }
+    });
+
+    test("a change inside the declaration, or of its shape, is not a rename", async () => {
+      const before = {
+        title: "GadgetStore.write",
+        text: store("GadgetStore", "write"),
+      };
+      expect(
+        await run(before, {
+          title: "GadgetStore.writeRecord",
+          text: store("GadgetStore", "writeRecord", "!"),
+        }),
+      ).toEqual([]);
+      // A method that becomes a function has a different shape.
+      expect(
+        await run(before, {
+          title: "writeRecord",
+          text: store("GadgetStore", "writeRecord"),
+        }),
+      ).toEqual([]);
+    });
+
+    test("a declaration the analysis does not find falls back to the file", async () => {
+      const base = [link("SYM-m", "src/s.ts", "old"), req("REQ-a")];
+      const head = [link("SYM-m", "src/s.ts", "fresh"), req("REQ-a")];
+      const found = await confirmedRenames({
+        base,
+        head,
+        readBaseFile: () => "def old(): pass\n",
+        readHeadFile: () => "def fresh(): pass\n",
+        declarationsOf: async () => [],
+      });
+      expect([...found.keys()]).toEqual(["SYM-m"]);
+    });
   });
 
   test("anything but exactly one removed and one added symbol is judged as new", () => {

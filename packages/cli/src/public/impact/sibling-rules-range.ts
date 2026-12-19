@@ -2,6 +2,10 @@ import type { GitChangeSnapshot } from "../../traceability/git-change-snapshot.j
 import { readSnapshotKnowledge } from "../../traceability/snapshot-knowledge.js";
 import type { KibiImpactDiagnostic } from "../../traceability/staged-diagnostics.js";
 import {
+  type ExtractedSymbol,
+  extractSymbolsFromStagedFileAsync,
+} from "../../traceability/symbol-extract.js";
+import {
   SIBLING_REVIEWS_DIR,
   createSiblingRuleDiagnostics,
   renamedFilesOf,
@@ -90,6 +94,10 @@ export function siblingReviewListing(
   readBaseReview: (file: string) => string | undefined;
   readBaseFile: (file: string) => string | undefined;
   readHeadFile: (file: string) => string | undefined;
+  declarationsOf: (
+    file: string,
+    content: string,
+  ) => Promise<readonly ExtractedSymbol[]>;
   mergeInherited?: readonly string[];
 } {
   const show =
@@ -109,6 +117,14 @@ export function siblingReviewListing(
     // The files' text, to tell a rename from new code that replaces a symbol.
     readBaseFile: readBase,
     readHeadFile: show(snapshot.headTree),
+    // The declarations the built-in analysis reads: a rename is judged on its
+    // own declaration, and a language it does not read on the whole file.
+    declarationsOf: (file, content) =>
+      extractSymbolsFromStagedFileAsync(
+        { path: file, status: "A", content, hunkRanges: [] },
+        undefined,
+        {},
+      ),
     ...(snapshot.mergeInherited === undefined
       ? {}
       : { mergeInherited: snapshot.mergeInherited }),
