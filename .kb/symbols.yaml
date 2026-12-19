@@ -61875,6 +61875,51 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-cli-migrate-folds-pending-receipts
+  - id: SYM-staged-mutation-commit-change
+    title: commitChange
+    status: active
+    sourceFile: scripts/staged-mutation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T13:59:45.854Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
+      - type: implements
+        target: REQ-staged-mutation-merge-scope
+  - id: SYM-staged-mutation-intersect-ranges
+    title: intersectRanges
+    status: active
+    sourceFile: scripts/staged-mutation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T13:59:49.416Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
+      - type: implements
+        target: REQ-staged-mutation-merge-scope
+  - id: SYM-staged-mutation-parse-merge-heads
+    title: parseMergeHeads
+    status: active
+    sourceFile: scripts/staged-mutation.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T13:59:52.928Z
+    relationships:
+      - type: covered_by
+        target: TEST-ci-staged-mutation
+      - type: covered_by
+        target: TEST-e2e-staged-mutation
+      - type: implements
+        target: REQ-staged-mutation-merge-scope
   - id: SYM-discovery-entities-query-entity-chunks
     title: queryEntityChunks
     sourceFile: packages/cli/src/public/operations/discovery-entities.ts
