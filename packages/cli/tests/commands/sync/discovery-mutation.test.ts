@@ -12,6 +12,11 @@ import {
   unlinkOrEnoent,
 } from "../../../src/commands/sync/discovery.js";
 import {
+  pendingDriftQuarantine,
+  pendingMissingQuarantine,
+} from "../../../src/commands/sync/quarantine.js";
+import type { SourceQuarantine } from "../../../src/commands/sync/quarantine.js";
+import {
   createGitWorkspace,
   createTempDir,
   git,
@@ -241,6 +246,23 @@ describe("discoverSourceFiles tracked-only", () => {
         `; expected ${sha("original")}, found ${sha("edited")}`,
       ),
     });
+  });
+
+  test("quarantines a missing or drifted source when asked, instead of refusing", async () => {
+    const root = repo({ "d.md": "edited" });
+    receipt(root, "m.json", { path: "gone.md", afterHash: sha("x") });
+    receipt(root, "d.json", { path: "d.md", afterHash: sha("original") });
+    const quarantined: SourceQuarantine[] = [];
+    const result = await discoverSourceFiles(root, {
+      trackedOnly: true,
+      quarantined,
+    });
+    expect(quarantined).toStrictEqual([
+      pendingDriftQuarantine("d.md", sha("original"), sha("edited")),
+      pendingMissingQuarantine("gone.md", sha("x")),
+    ]);
+    expect(result.markdownFiles).toStrictEqual([]);
+    expect(result.recoveredPendingReceiptPaths).toStrictEqual([]);
   });
 
   test("returns missing sources for recovery", async () => {
