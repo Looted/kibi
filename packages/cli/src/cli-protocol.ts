@@ -146,9 +146,7 @@ function withAttachmentNotices<
       : undefined,
     noGitStoreAdoptedDiagnostic(),
   ].filter((notice) => notice !== undefined);
-  return notices.length > 0
-    ? { ...envelope, diagnostics: [...envelope.diagnostics, ...notices] }
-    : envelope;
+  return { ...envelope, diagnostics: [...envelope.diagnostics, ...notices] };
 }
 
 function protocolValid(

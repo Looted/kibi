@@ -701,3 +701,155 @@ describe("a card row without its title", () => {
     expect(forbidden).toContain("Forbidden: Spelled title");
   });
 });
+
+describe("renderDiscoveryTable decision digest", () => {
+  const card = (id: string) => ({
+    entity: { id, type: "req", title: id },
+    score: 0.1,
+    reasons: [],
+    line: `${id}: ${id}`,
+  });
+  const search = (payload: Record<string, unknown>) =>
+    render({ count: 0, results: [], ...payload }) as string;
+
+  test("a result row that carries a card line makes the search a decision search, without the unit", () => {
+    const answer = { governing: [{ id: "REQ-a" }] };
+    expect(search({ answer, results: [card("REQ-1")] })).toContain(
+      "Governing: REQ-a.",
+    );
+    // One card among plain rows is enough.
+    expect(
+      search({
+        answer,
+        results: [{ entity: { id: "X", type: "fact" } }, card("REQ-1")],
+      }),
+    ).toContain("Governing: REQ-a.");
+    // No card line and no decision unit: a plain search has no digest.
+    expect(
+      search({
+        answer,
+        queryAnalysis: { unit: "entity", weak: true },
+        results: [{ entity: { id: "X", type: "fact" }, line: 5 }],
+      }),
+    ).not.toMatch(/Governing|No strong match|No matching/);
+    expect(search({ answer, queryAnalysis: { weak: true } })).not.toMatch(
+      /Governing|No strong match|No matching/,
+    );
+  });
+
+  test("says that nothing matched, or that the nearest decisions are shown, only for a weak search", () => {
+    const decision = { unit: "decision" };
+    expect(
+      search({ queryAnalysis: { ...decision, weak: true }, results: [] }),
+    ).toContain("No matching decisions found in this workspace's scope.\n");
+    const nearest = search({
+      queryAnalysis: { ...decision, weak: true },
+      results: [card("REQ-1")],
+    });
+    expect(nearest).toContain(
+      "No strong match in this workspace's scope; showing nearest decisions (not confirmed to govern).\n",
+    );
+    expect(nearest).not.toContain("No matching decisions");
+    for (const weak of [false, undefined, "true", 1]) {
+      expect(
+        search({ queryAnalysis: { ...decision, weak }, results: [] }),
+      ).not.toMatch(/No strong match|No matching/);
+    }
+  });
+
+  test("lists the governing ids that are non-empty strings, and labels candidates only when it has some", () => {
+    const decision = { unit: "decision" };
+    const mixed = [{ id: "REQ-a" }, { id: "" }, {}, { id: 5 }, { id: "REQ-b" }];
+    expect(
+      search({
+        queryAnalysis: { ...decision, ambiguous: true },
+        answer: { governing: mixed },
+      }),
+    ).toContain(
+      "Candidate requirements, not confirmed to govern: REQ-a, REQ-b.\n",
+    );
+    expect(
+      search({
+        queryAnalysis: { ...decision, ambiguous: false },
+        answer: { governing: mixed },
+      }),
+    ).toContain("Governing: REQ-a, REQ-b.\n");
+    // Nothing to name: the plain label, with the empty-answer sentence.
+    expect(
+      search({
+        queryAnalysis: { ...decision, ambiguous: true },
+        answer: { governing: [{ id: "" }, {}, { id: 5 }] },
+      }),
+    ).toContain(
+      "Governing: no current requirement among the cards.\nSearch results",
+    );
+    expect(
+      search({ queryAnalysis: decision, answer: { governing: [] } }),
+    ).toContain(
+      "Governing: no current requirement among the cards.\nSearch results",
+    );
+    // No governing list, no governing line.
+    expect(
+      search({ queryAnalysis: decision, answer: { governing: "x" } }),
+    ).not.toContain("Governing");
+  });
+
+  test("names the terms no card covers, as text, and says nothing for none", () => {
+    const decision = { unit: "decision" };
+    expect(
+      search({
+        queryAnalysis: { ...decision, uncoveredTerms: ["alpha", 7, "beta"] },
+      }),
+    ).toContain("Not in any card: alpha, 7, beta.\n");
+    for (const uncoveredTerms of [[], "alpha", undefined]) {
+      expect(
+        search({ queryAnalysis: { ...decision, uncoveredTerms } }),
+      ).not.toContain("Not in any card");
+    }
+  });
+
+  test("names the related hints by id, skipping empty and non-text ids, and says nothing without any", () => {
+    const decision = { unit: "decision" };
+    expect(
+      search({
+        queryAnalysis: {
+          ...decision,
+          hints: {
+            items: [
+              { id: "REQ-h1" },
+              { id: "" },
+              {},
+              { id: 3 },
+              { id: "REQ-h2" },
+            ],
+          },
+        },
+      }),
+    ).toContain("Related by meaning: REQ-h1, REQ-h2.\n");
+    for (const items of [
+      [],
+      [{ id: "" }, { title: "no id" }],
+      "x",
+      undefined,
+    ]) {
+      expect(
+        search({ queryAnalysis: { ...decision, hints: { items } } }),
+      ).not.toContain("Related by meaning");
+    }
+  });
+
+  test("says that no reason is recorded only when the answer states recorded false", () => {
+    const decision = { unit: "decision" };
+    const text = (why: unknown) =>
+      search({
+        queryAnalysis: decision,
+        answer: { governing: [{ id: "REQ-a", why }] },
+      });
+    expect(text({ recorded: false })).toContain(
+      "    Why: no reason is recorded.",
+    );
+    for (const why of [{}, undefined, { recorded: true }, { recorded: "no" }]) {
+      expect(text(why)).not.toContain("no reason is recorded");
+    }
+  });
+});

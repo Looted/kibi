@@ -857,6 +857,26 @@ describe("interactive queries", () => {
     );
   });
 
+  test("a process opened with saveAfterWrites false never appends kb_save", async () => {
+    const { prolog, child } = await started(undefined, {
+      saveAfterWrites: false,
+    });
+    await prolog.query("kb_assert_entity(a)");
+    expect(child.written.slice(1)).toStrictEqual([
+      wrapped("kb_assert_entity(a)"),
+    ]);
+  });
+
+  test("saveAfterWrites true or unset persists mutating goals", async () => {
+    for (const options of [{ saveAfterWrites: true }, {}]) {
+      const { prolog, child } = await started(undefined, options);
+      await prolog.query("kb_assert_entity(a)");
+      expect(child.written.slice(1)).toStrictEqual([
+        wrapped("(kb_assert_entity(a), kb_save)"),
+      ]);
+    }
+  });
+
   test("report a failed goal but not a bound false", async () => {
     const replies = [
       "false.\n\n",

@@ -65,6 +65,35 @@ describe("agentInstructionsFor", () => {
     expect(KIBI_AGENT_INSTRUCTIONS).toContain(steps(SESSION_BRIEF).join("\n"));
   });
 
+  test("lays the section out as the lead, the brief's steps, the rules, the input shapes, the commit line and the skill", () => {
+    for (const noGit of [false, true]) {
+      const lines = agentInstructionsFor(noGit).split("\n");
+      const briefLines = sessionBriefFor(noGit).split("\n");
+      const briefSteps = briefLines.slice(1);
+      expect(lines.slice(0, 2)).toEqual(["## Kibi", ""]);
+      expect(lines[2]).toStartWith(
+        "This repository records its requirements, decisions, tests and code ownership in a Kibi knowledge base (`.kb/`).",
+      );
+      expect(lines[3]).toBe("");
+      expect(lines.slice(4, 4 + briefSteps.length)).toEqual(briefSteps);
+      // The brief's own lead sentence stays out: the section has its own.
+      expect(lines).not.toContain(briefLines[0] as string);
+      const rest = lines.slice(4 + briefSteps.length);
+      expect(rest[0]).toStartWith("- Ask the person only for a decision");
+      expect(rest[1]).toStartWith(
+        "- Before editing code that implements a firm requirement",
+      );
+      expect(rest[2]).toBe("- Do not edit `.kb/` files by hand.");
+      expect(rest.slice(3, -2)).toEqual(
+        operationInputShapeLines().map((line) => `- Input: \`${line}\``),
+      );
+      expect(rest.at(-2)).toStartWith(
+        noGit ? "- This directory has no Git repository" : "- When you commit",
+      );
+      expect(rest.at(-1)).toStartWith("- Workflow guidance: the `kibi-usage`");
+    }
+  });
+
   test("adds whom to ask, firm edits, committing and the skill after the steps", () => {
     const text = agentInstructionsFor(false);
     expect(text.startsWith("## Kibi\n\n")).toBe(true);

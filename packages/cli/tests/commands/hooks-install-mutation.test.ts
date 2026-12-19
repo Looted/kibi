@@ -288,6 +288,30 @@ describe("Yarn 2 or newer", () => {
       expect(usesYarnBerry(npmRoot, { packageManager })).toBe(false);
   });
 
+  test("reads the manifest it is given, not the file", () => {
+    expect(usesYarnBerry(tempRoot(), { packageManager: "yarn@4.5.0" })).toBe(
+      true,
+    );
+    const root = withPackage(JSON.stringify({ packageManager: "yarn@4.5.0" }));
+    expect(usesYarnBerry(root, { packageManager: "pnpm@9.0.0" })).toBe(false);
+    expect(usesYarnBerry(root, {})).toBe(false);
+  });
+
+  test("takes only a text packageManager that starts with yarn@2 or newer", () => {
+    for (const packageManager of [
+      ["yarn@4.5.0"],
+      { toString: () => "yarn@4.5.0" },
+      "corepack-yarn@4.5.0",
+      " yarn@4.5.0",
+      "yarn@4",
+      4,
+    ] as const) {
+      const root = withPackage(JSON.stringify({ packageManager }));
+      expect(usesYarnBerry(root)).toBe(false);
+      expect(usesYarnBerry(tempRoot(), { packageManager })).toBe(false);
+    }
+  });
+
   test("puts the Kibi step in postinstall, which Yarn 2 runs instead of prepare", () => {
     const root = withPackage(
       JSON.stringify({
@@ -322,6 +346,22 @@ describe("hasKibiPrepareScript", () => {
 });
 
 describe("hasEarlierKibiPrepareStep", () => {
+  test("recognizes every command earlier releases wrote", () => {
+    const writes = [
+      "node -e \"let b;for(const n of['@getkibi/cli','kibi-cli'])try{b=require.resolve(n+'/bin/kibi');break}catch{}if(!b)process.exit(0);require('child_process').spawnSync(process.execPath,[b,'hooks','install','--quiet'],{stdio:'inherit'})\"",
+      "node -e \"let b;try{b=require.resolve('kibi-cli/bin/kibi')}catch{process.exit(0)}require('child_process').spawnSync(process.execPath,[b,'hooks','install','--quiet'],{stdio:'inherit'})\"",
+      "node -e \"let b;try{b=require.resolve('@getkibi/cli/bin/kibi')}catch{process.exit(0)}require('child_process').spawnSync(process.execPath,[b,'hooks','install','--quiet'],{stdio:'inherit'})\"",
+    ];
+    for (const earlier of writes) {
+      const root = withPackage(
+        JSON.stringify({ scripts: { prepare: earlier } }),
+      );
+      expect(hasEarlierKibiPrepareStep(root)).toBe(true);
+      expect(syncPrepareScript(root, true)).toBe("updated");
+      expect(pkg(root).scripts.prepare).toBe(KIBI_PREPARE_COMMAND);
+    }
+  });
+
   test("is true only for a one-name step an earlier release wrote", () => {
     const earlier = `node -e "let b;try{b=require.resolve('kibi-cli/bin/kibi')}catch{process.exit(0)}require('child_process').spawnSync(process.execPath,[b,'hooks','install','--quiet'],{stdio:'inherit'})"`;
     expect(

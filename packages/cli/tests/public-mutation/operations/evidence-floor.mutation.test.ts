@@ -643,10 +643,23 @@ describe("agent-requirement-unapproved-implemented", () => {
     expect(prolog.goals[0]).toEndWith(
       "discovery:unapproved_implemented_json(all, JsonString))",
     );
+    expect(prolog.goals[0]).toContain("discovery.pl");
     expect(await judge(15, [EVIDENCE_FLOOR_RULE])).toStrictEqual([
       "evidence-floor:REQ-APPROVED",
       "evidence-floor:REQ-FIRM",
     ]);
+  });
+
+  test("a failed read of the unapproved requirements is named as that evaluation", async () => {
+    await expect(
+      judge(15, [AGENT_REQUIREMENT_UNAPPROVED_IMPLEMENTED_RULE], {
+        success: false,
+        bindings: {},
+        error: "engine down",
+      }),
+    ).rejects.toThrow(
+      "Unapproved requirement evaluation query failed: engine down",
+    );
   });
 
   test("unapproved rows are read for the requirements in scope", async () => {

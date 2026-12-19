@@ -182,16 +182,16 @@ function kbDocumentEntityId(
   const match = /(?:^|\/)(\.kb\/[^/]+\/([^/]+)\.md)$/.exec(file);
   if (!match) return undefined;
   const relative = match[1] as string;
+  let entity: ReturnType<typeof readAuthoredEntity> | undefined;
   try {
-    const entity = readAuthoredEntity(
+    entity = readAuthoredEntity(
       readFileSync(path.join(workspaceRoot, relative), "utf8"),
       relative,
     );
-    if (entity) return entity.id;
   } catch {
-    // Deleted: the file name is all that is left.
+    // Deleted: the file name is all that is left (entity stays unset).
   }
-  return match[2];
+  return entity ? entity.id : match[2];
 }
 
 /**

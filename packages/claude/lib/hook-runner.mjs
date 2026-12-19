@@ -14834,9 +14834,11 @@ function applyEvent(state, event) {
         state.exploredIds.add(id);
       return;
     case "edited": {
-      for (const id of state.firmAsked.get(event.path) ?? []) {
-        if (event.edit !== undefined && state.firmAskedEdit.get(id) === event.edit)
-          state.firmConfirmed.add(id);
+      const asked = state.firmAsked.get(event.path);
+      if (asked !== undefined && event.edit !== undefined) {
+        for (const id of asked)
+          if (state.firmAskedEdit.get(id) === event.edit)
+            state.firmConfirmed.add(id);
       }
       state.firmAsked.delete(event.path);
       if (event.pathKind !== "source")

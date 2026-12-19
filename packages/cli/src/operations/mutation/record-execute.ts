@@ -231,7 +231,7 @@ export function authoredRequirementIds(workspaceRoot: string): Set<string> {
   const root = path.join(workspaceRoot, ".kb", "requirements");
   let files: string[];
   try {
-    files = readdirSync(root, { recursive: true, encoding: "utf8" });
+    files = readdirSync(root, { recursive: true }) as string[];
   } catch {
     return ids;
   }
@@ -239,12 +239,15 @@ export function authoredRequirementIds(workspaceRoot: string): Set<string> {
     if (!file.endsWith(".md")) continue;
     let text: string;
     try {
-      text = readFileSync(path.join(root, file), "utf8");
+      text = readFileSync(path.join(root, file)).toString();
     } catch {
       continue;
     }
-    const head = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text)?.[1] ?? "";
-    const id = /^id:\s*["']?([^"'\s]+)["']?\s*$/m.exec(head)?.[1];
+    const head = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+    const id =
+      head === null
+        ? undefined
+        : /^id:\s*["']?([^"'\s]+)["']?\s*$/m.exec(head[1] as string)?.[1];
     if (id !== undefined) ids.add(id);
   }
   return ids;
@@ -664,10 +667,7 @@ export async function closeReplaced(
   deps: Pick<RecordDeps, "upsert">,
 ): Promise<readonly unknown[]> {
   const steps: unknown[] = [];
-  const words =
-    input.saidBy !== "agent" && input.quote !== undefined
-      ? input.quote
-      : undefined;
+  const words = input.saidBy !== "agent" ? input.quote : undefined;
   for (const old of input.supersedes ?? []) {
     const close = (ref: string): UpsertInput => ({
       type: "req",
