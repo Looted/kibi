@@ -1143,15 +1143,14 @@ const kibiOpencodePlugin: Plugin = async (
  * made by the real entry point records, never a hook object a caller wraps.
  */
 function traceHooks(hooks: Hooks): Hooks {
+  // Every hook the entry returns is a function (the route-trace test pins it).
   const traced: Record<string, unknown> = {};
   for (const [key, hook] of Object.entries(hooks)) {
-    traced[key] =
-      typeof hook === "function"
-        ? (...args: unknown[]) => {
-            recordRoute("hook", `opencode:${key}`);
-            return (hook as (...rest: unknown[]) => unknown)(...args);
-          }
-        : hook;
+    const name = `opencode:${key}`;
+    traced[key] = (...args: unknown[]) => {
+      recordRoute("hook", name);
+      return (hook as (...rest: unknown[]) => unknown)(...args);
+    };
   }
   return traced as Hooks;
 }

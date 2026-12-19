@@ -13,13 +13,18 @@ test("each hook of the plugin made by the real entry records the hook route when
     directory: workspace,
     worktree: workspace,
   });
+  expect(
+    Object.values(hooks).every((hook) => typeof hook === "function"),
+  ).toBe(true);
   process.env.KIBI_ROUTE_TRACE = directory;
   try {
     await hooks.event?.({ event: { type: "session.start", properties: {} } });
   } finally {
     Reflect.deleteProperty(process.env, "KIBI_ROUTE_TRACE");
   }
-  const names = readRouteTrace(directory).map(({ name }) => name);
+  const entries = readRouteTrace(directory);
+  const names = entries.map(({ name }) => name);
+  expect(entries.every(({ route }) => route === "hook")).toBe(true);
   rmSync(directory, { recursive: true, force: true });
   rmSync(workspace, { recursive: true, force: true });
   expect(names).toContain("opencode:event");
