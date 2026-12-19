@@ -1230,6 +1230,7 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/operations/migration/inventory-rederive.ts": [
     "packages/cli/tests/operations-mutation/migration/inventory-rederive.test.ts",
+    "packages/cli/tests/operations/migration/inventory-rederive.test.ts",
   ],
   "packages/cli/src/operations/migration/schema6.ts": [
     "packages/cli/tests/operations-mutation/migration/schema6.test.ts",
