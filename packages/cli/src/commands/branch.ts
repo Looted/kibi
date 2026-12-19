@@ -592,15 +592,17 @@ export async function branchRecoverCommand(
 /** What `kibi gc` journals beside a quarantined store (`quarantine.json`). */
 type QuarantineMetadata = { branch?: unknown; sourcePath?: unknown };
 
-/** The journal of a quarantine entry, or null when it cannot be read. */
-function readQuarantineMetadata(entry: string): QuarantineMetadata | null {
+/** The journal of a quarantine entry; empty when it cannot be read. */
+function readQuarantineMetadata(entry: string): QuarantineMetadata {
   try {
-    return JSON.parse(
-      fs.readFileSync(path.join(entry, "quarantine.json")).toString(),
+    return (
+      JSON.parse(
+        fs.readFileSync(path.join(entry, "quarantine.json")).toString(),
+      ) ?? {}
     );
   } catch {
     // Unreadable metadata names no branch.
-    return null;
+    return {};
   }
 }
 
@@ -617,7 +619,7 @@ function newestQuarantinedStore(
     .map((name) => path.join(keyRoot, name))
     .sort()
     .reverse()
-    .find((candidate) => readQuarantineMetadata(candidate)?.branch === branch);
+    .find((candidate) => readQuarantineMetadata(candidate).branch === branch);
 }
 
 /**
@@ -631,7 +633,7 @@ function quarantinedFromLegacyPath(
   entry: string,
   branch: string,
 ): boolean {
-  const recorded = readQuarantineMetadata(entry)?.sourcePath;
+  const recorded = readQuarantineMetadata(entry).sourcePath;
   if (typeof recorded !== "string") return false;
   // gc journals the path with the separators of the platform it ran on.
   const resolved = path.resolve(workspaceRoot, ...recorded.split(/[\\/]/));
