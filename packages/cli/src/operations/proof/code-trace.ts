@@ -18,7 +18,7 @@
 
 import { readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
-import { type CodeLanguage, codeLanguage } from "./code-languages.js";
+import type { CodeLanguage } from "./code-languages.js";
 
 /**
  * What reading a domain actually loaded, observed while the code ran: the
@@ -247,6 +247,8 @@ const PROLOG_PURE_LIBRARIES = new Set([
 /** Libraries the evaluator itself, or the pure ones above, load in turn. */
 const PROLOG_SUPPORT_LIBRARIES = new Set([
   "http/json",
+  "json",
+  "debug",
   "memfile",
   "predicate_options",
   "quasi_quotations",
@@ -263,7 +265,12 @@ const PROLOG_LIBRARY = /\blibrary\(\s*([\w/]+)\s*\)/g;
 /** The library a SWI-Prolog system file belongs to, or null when it is not one. */
 function prologLibrary(file: string): string | null {
   const at = file.lastIndexOf("/library/");
-  return at < 0 ? null : file.slice(at + "/library/".length).replace(/\.pl$/, "");
+  if (at < 0) return null;
+  // SWI-Prolog 10 keeps package libraries under library/ext/<package>/.
+  return file
+    .slice(at + "/library/".length)
+    .replace(/\.pl$/, "")
+    .replace(/^ext\/[^/]+\//, "");
 }
 
 /**
@@ -364,20 +371,10 @@ export function relativeTrace(
   };
 }
 
-const LOADABLE_DATA = /\.(?:json|ya?ml|toml|csv|tsv|txt|ini|xml)$/i;
-
-/**
- * Whether a staged path is code or the data code reads: what an opaque or
- * unobserved read can depend on.
- */
-function isLoadablePath(file: string): boolean {
-  return codeLanguage(file) !== null || LOADABLE_DATA.test(file);
-}
-
 /**
  * Whether a commit that stages `staged` can change what the read loaded. A
- * read with no trace, or an opaque one, may depend on any staged code or
- * data file. Otherwise a staged path counts when it is a path the read
+ * read with no trace, or an opaque one, may depend on any staged file
+ * outside the knowledge base (code, data, notes, files without an extension). Otherwise a staged path counts when it is a path the read
  * probed or opened, or lies under one it listed or probed (a directory, at
  * any depth), existing or not.
  */
@@ -386,7 +383,7 @@ export function traceTouches(
   staged: ReadonlySet<string>,
 ): boolean {
   if (trace === undefined || trace.opaque)
-    return [...staged].some(isLoadablePath);
+    return [...staged].some((file) => !file.startsWith(".kb/"));
   const observed = [...trace.files, ...trace.directories];
   return [...staged].some((file) =>
     observed.some(

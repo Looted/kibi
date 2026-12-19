@@ -412,7 +412,7 @@ describe("judgeDomainCoverage", () => {
       ]);
     });
 
-    test("an opaque read, or one without a trace, may depend on any staged code or data", async () => {
+    test("an opaque read, or one without a trace, may depend on any staged file outside the knowledge base", async () => {
       for (const read of [
         observed([], [], true),
         { ok: true, members } as DomainRead,
@@ -422,7 +422,8 @@ describe("judgeDomainCoverage", () => {
           "REQ-A",
         ]);
         expect(await judged(read, ["data/all.json"])).toStrictEqual(["REQ-A"]);
-        expect(await judged(read, ["README.md"])).toStrictEqual([]);
+        expect(await judged(read, ["README.md"])).toStrictEqual(["REQ-A"]);
+        expect(await judged(read, [".kb/facts/F.md"])).toStrictEqual([]);
       }
     });
 
@@ -530,9 +531,7 @@ describe("readDomainMembers", () => {
           widened.push(file);
           return options.complete === false ? null : roots.whole;
         },
-        ...(options.differs === undefined
-          ? {}
-          : { differs: options.differs }),
+        ...(options.differs === undefined ? {} : { differs: options.differs }),
       }).then((result) => ({ result, widened }));
     };
 

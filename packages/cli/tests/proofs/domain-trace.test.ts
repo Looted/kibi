@@ -268,10 +268,10 @@ describe("the observation's helpers", () => {
     ).toBe(true);
   });
 
-  test("code and the data it reads are loadable, anything else is not", () => {
-    for (const file of ["a.ts", "a.py", "a.pl", "a.json", "a.YAML", "a.csv"])
+  test("an unobserved read may depend on any staged file outside the knowledge base", () => {
+    for (const file of ["a.ts", "data.db", "docs/x.md", "Makefile", "logo.png"])
       expect(traceTouches(undefined, new Set([file]))).toBe(true);
-    for (const file of ["README.md", "logo.png", "Makefile"])
+    for (const file of [".kb/requirements/REQ-a.md", ".kb/symbols.yaml"])
       expect(traceTouches(undefined, new Set([file]))).toBe(false);
   });
 
@@ -304,8 +304,11 @@ describe("the observation's helpers", () => {
       true,
     );
     expect(traceTouches({ ...trace, opaque: true }, new Set(["x.md"]))).toBe(
-      false,
+      true,
     );
+    expect(
+      traceTouches({ ...trace, opaque: true }, new Set([".kb/x.md"])),
+    ).toBe(false);
     expect(traceTouches(undefined, new Set(["x.json"]))).toBe(true);
     expect(traceTouches(undefined, new Set())).toBe(false);
   });
@@ -468,13 +471,50 @@ describe("recursive listings, autoloaded Prolog libraries and Windows probes", (
     expect(prolog("kind(C) :- directory_member('d', _, []), C = email.")).toBe(
       true,
     );
-    expect(prolog("kind(C) :- yaml_read('d.yaml', _), C = email.")).toBe(true);
+    // A runtime without the yaml package (the bundled one) cannot read it at all.
+    try {
+      expect(prolog("kind(C) :- yaml_read('d.yaml', _), C = email.")).toBe(
+        true,
+      );
+    } catch (error) {
+      if (!String(error).includes("Unknown procedure")) throw error;
+    }
     // Pure libraries, loaded or autoloaded, are accounted for.
     expect(
       prolog(
         "kind(C) :- sum_list([1], _), msort([b,a], _), aggregate_all(count, member(_, [a]), _), C = email.",
       ),
     ).toBe(false);
+  });
+
+  test("libraries under library/ext/<package> are named without it", () => {
+    // SWI-Prolog 10 keeps json, clib and other packages there.
+    expect(
+      readTrace(
+        {
+          files: [
+            "/x/lib/swipl/library/ext/json/http/json.pl",
+            "/x/lib/swipl/library/ext/json/json.pl",
+            "/x/lib/swipl/library/debug.pl",
+          ],
+          directories: [],
+          opaque: false,
+        },
+        "prolog",
+        "/w",
+      )?.opaque,
+    ).toBe(false);
+    expect(
+      readTrace(
+        {
+          files: ["/x/lib/swipl/library/ext/clib/process.pl"],
+          directories: [],
+          opaque: false,
+        },
+        "prolog",
+        "/w",
+      )?.opaque,
+    ).toBe(true);
   });
 
   test("a system file outside the library directory is opaque", () => {

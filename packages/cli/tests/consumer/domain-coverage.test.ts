@@ -978,6 +978,85 @@ describe("the commit gate reads the directories and paths a domain looks at", ()
   }, 900_000);
 
   test.skipIf(!hasSwipl)(
+    "a SWI-Prolog domain that reads terms from a data file with an unlisted extension",
+    () => {
+      const ws = directoryLayout("kibi-staged-prolog-db-", {
+        file: "src/channels.pl",
+        title: "channel/1",
+        files: {
+          "data/channels.db": "kind(email).\nkind(sms).\n",
+          "src/channels.pl": [
+            ":- module(channels, [channel/1]).",
+            ":- dynamic kind/1.",
+            ":- initialization(load_kinds).",
+            "load_kinds :- open('data/channels.db', read, S), call_cleanup(rd(S), close(S)).",
+            "rd(S) :- read(S, T), ( T == end_of_file -> true ; assertz(T), rd(S) ).",
+            "channel(C) :- kind(C).",
+            "",
+          ].join("\n"),
+        },
+      });
+      expectGateReadsAround(ws, {
+        file: "src/channels.pl",
+        comment: slash("% comment"),
+        added: {
+          file: "data/channels.db",
+          content: "kind(email).\nkind(sms).\nkind(push).\n",
+          original: "kind(email).\nkind(sms).\n",
+        },
+      });
+    },
+    900_000,
+  );
+
+  test.skipIf(!hasSwipl)(
+    "a SWI-Prolog domain that lists a directory of Markdown files",
+    () => {
+      const ws = directoryLayout("kibi-staged-prolog-md-", {
+        file: "src/channels.pl",
+        title: "channel/1",
+        files: {
+          "docs/channels/email.md": "x",
+          "docs/channels/sms.md": "x",
+          "src/channels.pl": [
+            ":- module(channels, [channel/1]).",
+            "channel(C) :- expand_file_name('docs/channels/*.md', Fs), member(F, Fs), file_base_name(F, B), file_name_extension(C, md, B).",
+            "",
+          ].join("\n"),
+        },
+      });
+      expectGateReadsAround(ws, {
+        file: "src/channels.pl",
+        comment: slash("% comment"),
+        added: { file: "docs/channels/push.md", content: "x" },
+      });
+    },
+    900_000,
+  );
+
+  test("a JS domain that globs Markdown files", () => {
+    const ws = directoryLayout("kibi-staged-glob-md-", {
+      file: "src/channels.ts",
+      files: {
+        "docs/channels/email.md": "x",
+        "docs/channels/sms.md": "x",
+        "src/channels.ts": [
+          'import { globSync } from "node:fs";',
+          'import { fileURLToPath } from "node:url";',
+          'const root = fileURLToPath(new URL("..", import.meta.url));',
+          'export const CHANNELS = globSync("docs/channels/*.md", { cwd: root }).map((f) => f.split("/").pop()!.replace(".md", ""));',
+          "",
+        ].join("\n"),
+      },
+    });
+    expectGateReadsAround(ws, {
+      file: "src/channels.ts",
+      comment: slash("// comment"),
+      added: { file: "docs/channels/push.md", content: "x" },
+    });
+  }, 900_000);
+
+  test.skipIf(!hasSwipl)(
     "a SWI-Prolog domain that reads a CSV file through an autoloaded library",
     () => {
       const ws = directoryLayout("kibi-staged-prolog-csv-", {
