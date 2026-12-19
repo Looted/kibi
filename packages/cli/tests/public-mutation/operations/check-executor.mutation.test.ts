@@ -6,6 +6,7 @@ import * as impact from "../../../src/public/impact-diagnostics.js";
 import {
   analysisCacheDir,
   executeCheck,
+  invalidLevelDiagnostic,
   uncompiledBranchStoreViolation,
   withMergeBlocks,
   withSymbolDebtSummary,
@@ -27,6 +28,7 @@ import type {
 } from "../../../src/public/operations/runtime-types.js";
 import * as analysisCache from "../../../src/public/operations/source-analysis-cache.js";
 import * as dangling from "../../../src/public/operations/source-path-dangling.js";
+import * as quarantine from "../../../src/public/operations/source-quarantine.js";
 import * as parity from "../../../src/public/operations/source-relationship-parity.js";
 import * as reporting from "../../../src/public/operations/specs/reporting.js";
 import * as coordinates from "../../../src/public/operations/symbol-coordinates-check.js";
@@ -1112,6 +1114,9 @@ describe("executeCheck", () => {
     expect(
       withSymbolDebtSummary({ total: 0, fileCount: 0, files: [] }, "S"),
     ).toBe("S");
+    expect(withSymbolDebtSummary({ total: 3, fileCount: 2 }, "S")).toBe(
+      "S\nSymbol records (not blocking): 3 declaration(s) in 2 file(s) with symbol records have none; a commit is judged on them only when it adds or changes them. includeSymbolDebt: true lists them.",
+    );
     expect(
       withSymbolDebtSummary(
         {
@@ -1286,6 +1291,8 @@ describe("executeCheck changed", () => {
     expect(refused).toBeInstanceOf(InputError);
     expect(refused).toMatchObject({
       code: "VALIDATION_FAILED",
+      message:
+        "base names the commit range the changed check judges; send it with changed:true.",
       retryable: false,
     });
   });
@@ -1298,5 +1305,132 @@ describe("executeCheck changed", () => {
         },
       }),
     ).rejects.toThrow(/^Check execution failed: no git$/);
+  });
+});
+
+describe("executeCheck details", () => {
+  test("names the file a level setting came from", () => {
+    const resolved = (source: "package.json" | ".kb/setup.json") => ({
+      level: "test" as const,
+      source,
+      invalid: "prove",
+    });
+    expect(invalidLevelDiagnostic(ROOT, resolved("package.json")).file).toBe(
+      "package.json",
+    );
+    expect(invalidLevelDiagnostic(ROOT, resolved(".kb/setup.json")).file).toBe(
+      ".kb/setup.json",
+    );
+  });
+
+  test("runs the source quarantine rule only when it is selected", async () => {
+    const quarantined = spy(
+      quarantine,
+      "collectSourceQuarantineViolations",
+    ).mockResolvedValue([finding("source-quarantined")]);
+    const calls = harness({ rules: ["source-quarantined"] });
+    await run({ workspaceRoot: "/ws/args" });
+    expect(quarantined).toHaveBeenCalledWith("/ws/args");
+    expect(
+      calls.structured.mock.calls
+        .at(-1)[0]
+        .violations.map((violation: Loose) => violation.rule),
+    ).toContain("source-quarantined");
+
+    quarantined.mockClear();
+    const others = harness({ rules: ["required-fields"] });
+    await run({});
+    expect(quarantined).not.toHaveBeenCalled();
+    expect(
+      others.structured.mock.calls
+        .at(-1)[0]
+        .violations.map((violation: Loose) => violation.rule),
+    ).not.toContain("source-quarantined");
+  });
+
+  test("leaves coverage-depth findings out of a remember-level check only", async () => {
+    const calls = harness({
+      rules: ["aggregated"],
+      partitionQuality: [
+        { id: "coverage_depth_review" },
+        { id: "logical_coverage_review" },
+        { id: "Q-advisory" },
+      ],
+    });
+    calls.full.mockResolvedValue([
+      { id: "logical_coverage_review" },
+      { id: "Q-full" },
+    ]);
+    const qualityIds = async (level: "remember" | "test") => {
+      const read = spyOn(kibiLevel, "readKibiLevel").mockReturnValue({
+        level,
+        source: "package.json",
+      });
+      try {
+        await run({});
+        return calls.structured.mock.calls
+          .at(-1)[0]
+          .qualityDiagnostics.map((diagnostic: Loose) => diagnostic.id);
+      } finally {
+        read.mockRestore();
+      }
+    };
+    expect(await qualityIds("remember")).toStrictEqual([
+      "Q-advisory",
+      "Q-full",
+    ]);
+    expect(await qualityIds("test")).toStrictEqual([
+      "coverage_depth_review",
+      "logical_coverage_review",
+      "Q-advisory",
+      "logical_coverage_review",
+      "Q-full",
+    ]);
+  });
+
+  test("pages a rule selection from the offset asked for", async () => {
+    harness({ rules: ALL_RULES });
+    const page = spy(format, "pageCheckFindings");
+    await run({ rules: ALL_RULES });
+    expect(page.mock.calls.at(-1).slice(1)).toStrictEqual([0, false, false]);
+    await run({ rules: ALL_RULES, offset: 7, includeMigrationPlan: true });
+    expect(page.mock.calls.at(-1).slice(1)).toStrictEqual([7, false, true]);
+    await run({ rules: ALL_RULES, offset: 2, includeMigrationPlan: false });
+    expect(page.mock.calls.at(-1).slice(1)).toStrictEqual([2, false, false]);
+  });
+
+  test("a full listing keeps the whole symbol debt list", async () => {
+    const files = Array.from({ length: 4000 }, (_, index) => ({
+      path: `src/f${index}.ts`,
+      unrecorded: ["a", "b"],
+    }));
+    harness({ rules: ALL_RULES });
+    spy(debt, "collectSymbolDebt").mockResolvedValue({
+      total: 8000,
+      fileCount: 4000,
+      files,
+    });
+    const full = await run({ includeSymbolDebt: true }, context(), {
+      fullListing: true,
+    });
+    expect(full.structuredContent.symbolDebt.files).toHaveLength(4000);
+    expect(
+      Object.hasOwn(full.structuredContent.symbolDebt, "filesOmitted"),
+    ).toBe(false);
+    const fitted = await run({ includeSymbolDebt: true });
+    expect(fitted.structuredContent.symbolDebt.files.length).toBeLessThan(4000);
+    expect(fitted.structuredContent.symbolDebt.filesOmitted).toBeGreaterThan(0);
+  });
+
+  test("an unchanged check wraps a refusal that only a changed check keeps", async () => {
+    harness();
+    spy(snapshots, "readWorkspaceSnapshot").mockRejectedValue(
+      new InputError("VALIDATION_FAILED", "nope.ts is untracked"),
+    );
+    const refused = await run({}).catch((error: unknown) => error);
+    expect(refused).not.toBeInstanceOf(InputError);
+    expect((refused as Error).message).toBe(
+      "Check execution failed: nope.ts is untracked",
+    );
   });
 });
