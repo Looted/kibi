@@ -349,6 +349,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e351afbf4903
+  - type: implements
+    from: SYM-kb-mcp-tools-kibi-cli-operation
+    to: REQ-every-operation-spec-catalog-declare-required
+    created_at: 2026-12-17T16:25:13.827Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a19a78a0e07a
+  - type: covered_by
+    from: SYM-kb-mcp-tools-kibi-cli-operation
+    to: TEST-operation-kb-effect-registry
+    created_at: 2026-12-17T16:31:16.204Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-18af88d753be
   - type: assumes
     from: SCEN-NEG-decision-approval-decision-without-status
     to: FACT-NEG-decision-approval-decision-without-status
@@ -370,17 +384,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5c1a47c5b50b
-  - type: implements
-    from: SYM-kb-mcp-tools-kibi-cli-operation
-    to: REQ-every-operation-spec-catalog-declare-required
-    created_at: 2026-12-17T16:25:13.827Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-a19a78a0e07a
-  - type: covered_by
-    from: SYM-kb-mcp-tools-kibi-cli-operation
-    to: TEST-operation-kb-effect-registry
-    created_at: 2026-12-17T16:31:16.204Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-18af88d753be

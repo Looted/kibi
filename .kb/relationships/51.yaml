@@ -553,20 +553,6 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-fc73d3026434
   - type: implements
-    from: SYM-level-guard-guarded-change-since
-    to: REQ-vibe-guarded-change-warns-agent
-    created_at: 2026-12-18T21:01:50.417Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-172a277c3e4d
-  - type: covered_by
-    from: SYM-level-guard-guarded-change-since
-    to: TEST-vibe-guarded-change-warns
-    created_at: 2026-12-18T21:01:50.438Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-613b0a63cde4
-  - type: implements
     from: SYM-kb-schema-newer-vibe-notice
     to: REQ-kibi-hooks-newer-kb-schema-notice
     created_at: 2026-12-18T12:54:43.258Z
@@ -580,3 +566,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f4bd6339813a
+  - type: implements
+    from: SYM-level-guard-guarded-change-since
+    to: REQ-vibe-guarded-change-warns-agent
+    created_at: 2026-12-18T21:01:50.417Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-172a277c3e4d
+  - type: covered_by
+    from: SYM-level-guard-guarded-change-since
+    to: TEST-vibe-guarded-change-warns
+    created_at: 2026-12-18T21:01:50.438Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-613b0a63cde4

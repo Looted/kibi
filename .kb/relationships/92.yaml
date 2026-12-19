@@ -503,34 +503,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a68319aeebf4
+  - type: covered_by
+    from: SYM-projection-cache-projection-cache-key
+    to: TEST-staged-projection-cache
+    created_at: 2026-12-18T16:40:19.219Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c5f7b3bc6587
   - type: implements
-    from: SYM-agent-core-firm-edit-reviewed
-    to: REQ-firm-edit-warns-agent-commit-gate-blocks
-    created_at: 2026-12-18T16:31:54.713Z
+    from: SYM-projection-cache-projection-cache-key
+    to: REQ-staged-gate-projection-cache-validity
+    created_at: 2026-12-18T16:55:13.310Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-bec578b7b992
-  - type: implements
-    from: SYM-snippets-direct-kb-access-note
-    to: REQ-antigravity-hook-lifecycle-warns-firm-edits
-    created_at: 2026-12-18T16:33:21.907Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-2c9a6781fbf6
-  - type: assumes
-    from: SCEN-vibe-guarded-change-warns-agent
-    to: FACT-vibe-guarded-change-warns
-    created_at: 2026-12-18T21:01:21.950Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-8ebd9667c0ad
-  - type: verified_by
-    from: SCEN-vibe-guarded-change-warns-agent
-    to: TEST-vibe-guarded-change-warns
-    created_at: 2026-12-18T21:01:32.299Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-f13a42a5f4b7
+    id: rel-3da61e04e02d
   - type: specified_by
     from: REQ-kibi-hooks-newer-kb-schema-notice
     to: SCEN-kibi-hooks-newer-kb-schema-notice
@@ -566,17 +552,31 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6067e8ffa674
-  - type: covered_by
-    from: SYM-projection-cache-projection-cache-key
-    to: TEST-staged-projection-cache
-    created_at: 2026-12-18T16:40:19.219Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-c5f7b3bc6587
   - type: implements
-    from: SYM-projection-cache-projection-cache-key
-    to: REQ-staged-gate-projection-cache-validity
-    created_at: 2026-12-18T16:55:13.310Z
+    from: SYM-agent-core-firm-edit-reviewed
+    to: REQ-firm-edit-warns-agent-commit-gate-blocks
+    created_at: 2026-12-18T16:31:54.713Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-3da61e04e02d
+    id: rel-bec578b7b992
+  - type: implements
+    from: SYM-snippets-direct-kb-access-note
+    to: REQ-antigravity-hook-lifecycle-warns-firm-edits
+    created_at: 2026-12-18T16:33:21.907Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2c9a6781fbf6
+  - type: assumes
+    from: SCEN-vibe-guarded-change-warns-agent
+    to: FACT-vibe-guarded-change-warns
+    created_at: 2026-12-18T21:01:21.950Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8ebd9667c0ad
+  - type: verified_by
+    from: SCEN-vibe-guarded-change-warns-agent
+    to: TEST-vibe-guarded-change-warns
+    created_at: 2026-12-18T21:01:32.299Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f13a42a5f4b7

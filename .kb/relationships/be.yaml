@@ -636,83 +636,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f0d75bcaab03
-  - type: requires_property
-    from: REQ-claude-antigravity-guarded-change-warns-agent
-    to: FACT-claude-antigravity-guarded-change-warns
-    created_at: 2026-12-18T21:00:08.056Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-ea19879ee4f9
-  - type: requires_property
-    from: REQ-claude-antigravity-guarded-change-warns-agent
-    to: FACT-claude-antigravity-guarded-change-names-commit-gate
-    created_at: 2026-12-18T21:00:08.075Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-1120573933d4
-  - type: requires_property
-    from: REQ-claude-antigravity-guarded-change-warns-agent
-    to: FACT-claude-antigravity-guarded-change-asks-nobody
-    created_at: 2026-12-18T21:00:08.092Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-051492aebd4e
-  - type: constrains
-    from: REQ-claude-antigravity-guarded-change-warns-agent
-    to: FACT-SUBJ-kibi-agent-hooks-guarded-change
-    created_at: 2026-12-18T21:00:08.105Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-adb86dbed9c1
-  - type: verified_by
-    from: REQ-claude-antigravity-guarded-change-warns-agent
-    to: TEST-claude-antigravity-guarded-change-warns
-    created_at: 2026-12-18T21:00:08.115Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-62b31fb1ee68
-  - type: specified_by
-    from: REQ-claude-antigravity-guarded-change-warns-agent
-    to: SCEN-NEG-claude-antigravity-guarded-change-warns
-    created_at: 2026-12-18T21:00:08.124Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-6b51b81b346a
-  - type: specified_by
-    from: REQ-claude-antigravity-guarded-change-warns-agent
-    to: SCEN-NEG-claude-antigravity-guarded-change-names-commit-gate
-    created_at: 2026-12-18T21:00:08.131Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-f6b1f0a545cf
-  - type: specified_by
-    from: REQ-claude-antigravity-guarded-change-warns-agent
-    to: SCEN-NEG-claude-antigravity-guarded-change-asks-nobody
-    created_at: 2026-12-18T21:00:08.139Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-b75e20576a8b
-  - type: specified_by
-    from: REQ-claude-antigravity-guarded-change-warns-agent
-    to: SCEN-claude-antigravity-guarded-change-warns-agent
-    created_at: 2026-12-18T21:00:08.148Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-bff7e90eb9db
-  - type: supersedes
-    from: REQ-claude-antigravity-guarded-change-warns-agent
-    to: REQ-agent-hosts-guarded-change-prompt
-    created_at: 2026-12-18T21:04:22.037Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-a2fb5f75d037
-  - type: supersedes
-    from: REQ-claude-antigravity-guarded-change-warns-agent
-    to: REQ-agent-hosts-guarded-change-warns-agent
-    created_at: 2026-12-18T21:04:53.177Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-be28e9e5bc3f
   - type: validates
     from: TEST-ci-merge-train
     to: REQ-ci-merge-train-release-freeze
@@ -797,3 +720,80 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-dfa45b0a5714
+  - type: requires_property
+    from: REQ-claude-antigravity-guarded-change-warns-agent
+    to: FACT-claude-antigravity-guarded-change-warns
+    created_at: 2026-12-18T21:00:08.056Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ea19879ee4f9
+  - type: requires_property
+    from: REQ-claude-antigravity-guarded-change-warns-agent
+    to: FACT-claude-antigravity-guarded-change-names-commit-gate
+    created_at: 2026-12-18T21:00:08.075Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1120573933d4
+  - type: requires_property
+    from: REQ-claude-antigravity-guarded-change-warns-agent
+    to: FACT-claude-antigravity-guarded-change-asks-nobody
+    created_at: 2026-12-18T21:00:08.092Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-051492aebd4e
+  - type: constrains
+    from: REQ-claude-antigravity-guarded-change-warns-agent
+    to: FACT-SUBJ-kibi-agent-hooks-guarded-change
+    created_at: 2026-12-18T21:00:08.105Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-adb86dbed9c1
+  - type: verified_by
+    from: REQ-claude-antigravity-guarded-change-warns-agent
+    to: TEST-claude-antigravity-guarded-change-warns
+    created_at: 2026-12-18T21:00:08.115Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-62b31fb1ee68
+  - type: specified_by
+    from: REQ-claude-antigravity-guarded-change-warns-agent
+    to: SCEN-NEG-claude-antigravity-guarded-change-warns
+    created_at: 2026-12-18T21:00:08.124Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-6b51b81b346a
+  - type: specified_by
+    from: REQ-claude-antigravity-guarded-change-warns-agent
+    to: SCEN-NEG-claude-antigravity-guarded-change-names-commit-gate
+    created_at: 2026-12-18T21:00:08.131Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f6b1f0a545cf
+  - type: specified_by
+    from: REQ-claude-antigravity-guarded-change-warns-agent
+    to: SCEN-NEG-claude-antigravity-guarded-change-asks-nobody
+    created_at: 2026-12-18T21:00:08.139Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b75e20576a8b
+  - type: specified_by
+    from: REQ-claude-antigravity-guarded-change-warns-agent
+    to: SCEN-claude-antigravity-guarded-change-warns-agent
+    created_at: 2026-12-18T21:00:08.148Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bff7e90eb9db
+  - type: supersedes
+    from: REQ-claude-antigravity-guarded-change-warns-agent
+    to: REQ-agent-hosts-guarded-change-prompt
+    created_at: 2026-12-18T21:04:22.037Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a2fb5f75d037
+  - type: supersedes
+    from: REQ-claude-antigravity-guarded-change-warns-agent
+    to: REQ-agent-hosts-guarded-change-warns-agent
+    created_at: 2026-12-18T21:04:53.177Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-be28e9e5bc3f

@@ -1,74 +1,32 @@
 relationships:
+  - id: rel-7abee1aa8b68
+    type: verified_by
+    from: SCEN-kibi-fresh-verification-receipts
+    to: TEST-kibi-fresh-verification-receipts
+    created_at: "2026-08-15T12:41:40.304Z"
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
   - type: covered_by
-    from: SYM-code-contradictions-workspace-code-contradictions
-    to: TEST-firm-requirement-contradicted
-    created_at: 2026-12-02T20:26:46.535Z
+    from: SYM-HeldOutExecutionLeaseError-name
+    to: TEST-skillopt-external-adoption-verdict
+    created_at: 2026-09-05T18:08:21.256Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-0960a4ef4826
+    id: rel-5002e32b6509
   - type: covered_by
-    from: SYM-decision-approvals-decision-approval-input
-    to: TEST-decision-approval-commit-gate
-    created_at: 2026-12-18T18:34:14.443Z
+    from: SYM-KIBI-FOCUS-KB-COMMAND
+    to: TEST-vscode-traceability-coverage
+    created_at: 2026-09-05T18:26:03.718Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-0d0f37ca51c8
-  - type: verified_by
-    from: REQ-search-meaning-list
-    to: TEST-kibi-search-hints-host
-    created_at: 2026-11-25T19:29:20.590Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-0d5275d1b5ed
-  - type: requires_property
-    from: REQ-prolog-spike-config-validation
-    to: FACT-prolog-spike-config-rejects-unsupported-target
-    created_at: 2026-09-30T08:50:38.432Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-0fdd67b0147d
-  - type: implements
-    from: SYM-decision-approvals-decision-approval-input
-    to: REQ-decision-approval-record
-    created_at: 2026-12-18T20:42:34.942Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-10d075c993c4
-  - type: specified_by
-    from: REQ-prolog-spike-config-validation
-    to: SCEN-NEG-prolog-spike-config-validation-UNSUPPORTED-TARGET
-    created_at: 2026-10-29T20:54:47.057Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-10f5a1c51459
+    id: rel-e7c4a64fa123
   - type: covered_by
-    from: SYM-agent-core-appendHookUsageRows
-    to: TEST-opencode-tool-telemetry-acceptance
-    created_at: 2026-10-04T05:46:48.758Z
+    from: SYM-KIBI-FOCUS-KB-COMMAND
+    to: TEST-e2e-vscode-extension-lifecycle
+    created_at: 2026-09-19T19:29:45.036Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-13270e73ee31
-  - type: covered_by
-    from: SYM-agent-core-appendHookUsageRows
-    to: TEST-host-hook-usage-telemetry
-    created_at: 2026-10-04T03:15:28.013Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-1ab87bc5b8e7
-  - type: covered_by
-    from: SYM-differential-baseline-resolve-baseline
-    to: TEST-ci-differential-job-fail-pull-request
-    created_at: 2026-12-18T15:04:19.509Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-1ecfec273c52
-  - type: supersedes
-    from: REQ-search-meaning-list
-    to: REQ-kibi-search-hints-shown
-    created_at: 2026-11-25T19:29:20.597Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-24c2e7d3a1c6
+    id: rel-7f8411da9541
   - type: implements
     from: SYM-HeldOutExecutionLeaseError-name
     to: REQ-skillopt-paid-matrix-infrastructure
@@ -76,6 +34,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2b69cff5da8b
+  - type: covered_by
+    from: SYM-source-analysis-timing-max-bytes
+    to: TEST-installed-staged-impact-timing-integrity
+    created_at: 2026-09-28T09:40:19.286Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9b336efe32dc
+  - type: constrains
+    from: REQ-prolog-spike-config-validation
+    to: FACT-prolog-spike-config-subject
+    created_at: 2026-09-30T08:50:38.372Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-63fd2932894d
   - type: requires_property
     from: REQ-prolog-spike-config-validation
     to: FACT-prolog-spike-config-accepts-pinned-source
@@ -84,173 +56,26 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-2f1996613ef3
   - type: requires_property
-    from: REQ-search-meaning-list
-    to: FACT-search-meaning-list-credited-through-links
-    created_at: 2026-11-25T20:05:24.107Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-3f148685adc2
-  - type: requires_property
     from: REQ-prolog-spike-config-validation
     to: FACT-prolog-spike-config-rejects-malformed-metadata
     created_at: 2026-09-30T08:50:38.416Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-4069dbf3585b
-  - type: verified_by
-    from: SCEN-NEG-search-meaning-fusion-FAILING-PROVIDER
-    to: TEST-kibi-search-hints-host
-    created_at: 2026-11-25T19:28:21.835Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-413bea67a642
-  - type: implements
-    from: SYM-markers-parse-markers
-    to: REQ-ci-differential-job-fail-pull-request
-    created_at: 2026-12-18T14:58:10.993Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-421f10624dd4
-  - type: executable_for
-    from: SYM-proof-success-policies
-    to: TEST-proof-success-policies
-    created_at: 2026-10-28T17:48:17.738Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-4d846604d525
-  - type: supersedes
-    from: REQ-search-meaning-list
-    to: REQ-search-answers-search-hints-lift-two
-    created_at: 2026-11-25T19:29:20.620Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-4f3f433320c8
-  - type: covered_by
-    from: SYM-HeldOutExecutionLeaseError-name
-    to: TEST-skillopt-external-adoption-verdict
-    created_at: 2026-09-05T18:08:21.256Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-5002e32b6509
-  - type: verified_by
-    from: SCEN-CASE-kibi-distribution-parity-matrix-TWO-CAPABILITY-STATES
-    to: TEST-kibi-distribution-parity-matrix
-    created_at: 2026-10-30T14:51:40.145Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-52d18685adb8
-  - type: assumes
-    from: SCEN-CASE-core-journaled-engine-persistence-NO-WRITER
-    to: FACT-CASE-core-journaled-engine-persistence-NO-WRITER
-    created_at: 2026-10-30T14:56:37.127Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-5696c0d9fb99
-  - type: assumes
-    from: SCEN-kibi-required-evidence-at-remember
-    to: FACT-PROP-kibi-required-evidence-at-remember-c02
-    created_at: 2026-11-25T09:48:41.165Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-5cacddae2e5d
-  - type: assumes
-    from: SCEN-NEG-kibi-telemetry-agent-signals-RAW-RETRY-MARKER
-    to: FACT-NEG-kibi-telemetry-agent-signals-RAW-RETRY-MARKER
-    created_at: 2026-11-05T07:55:00.000Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-5db50b4feb7e
-  - type: implements
-    from: SYM-mcp-session-ensureProlog
-    to: REQ-core-prolog-process-management
-    created_at: 2026-10-04T03:03:49.085Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-5f1b9b527416
-  - type: constrains
+  - type: requires_property
     from: REQ-prolog-spike-config-validation
-    to: FACT-prolog-spike-config-subject
-    created_at: 2026-09-30T08:50:38.372Z
+    to: FACT-prolog-spike-config-rejects-unsupported-target
+    created_at: 2026-09-30T08:50:38.432Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-63fd2932894d
-  - type: covered_by
-    from: SYM-markers-parse-markers
-    to: TEST-ci-differential-job-fail-pull-request
-    created_at: 2026-12-18T15:08:56.348Z
+    id: rel-0fdd67b0147d
+  - type: requires_property
+    from: REQ-prolog-spike-config-validation
+    to: FACT-prolog-spike-config-reports-pinned-configuration
+    created_at: 2026-09-30T08:50:38.442Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-64a0f8b158f6
-  - type: verified_by
-    from: SCEN-bootstrap-write-safety
-    to: TEST-KIBI-BOOTSTRAP-PLAN-APPLY
-    created_at: 2026-10-04T16:04:27.489Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-682d889cc2f4
-  - type: assumes
-    from: SCEN-NEG-kb-search-question-alias
-    to: FACT-NEG-kb-search-query-aliases-OTHER-NAME
-    created_at: 2026-11-26T11:09:28.787Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-72eb80338687
-  - type: verified_by
-    from: SCEN-NEG-kibi-telemetry-agent-signals-RAW-RETRY-MARKER
-    to: TEST-kibi-telemetry-expected-outcomes-cli
-    created_at: 2026-11-05T07:55:00.000Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-74e73e542988
-  - id: rel-7abee1aa8b68
-    type: verified_by
-    from: SCEN-kibi-fresh-verification-receipts
-    to: TEST-kibi-fresh-verification-receipts
-    created_at: "2026-08-15T12:41:40.304Z"
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-  - type: implements
-    from: SYM-requirement-statements-without-quoted-statement
-    to: REQ-kb-check-impact-statement-quoted-once
-    created_at: 2026-11-24T19:21:31.467Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-7adbf540c14f
-  - type: implements
-    from: SYM-source-analysis-timing-max-bytes
-    to: REQ-source-analysis-timing-limits
-    created_at: 2026-10-29T10:52:22.407Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-7e32c1e3a86b
-  - type: covered_by
-    from: SYM-KIBI-FOCUS-KB-COMMAND
-    to: TEST-e2e-vscode-extension-lifecycle
-    created_at: 2026-09-19T19:29:45.036Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-7f8411da9541
-  - type: supersedes
-    from: REQ-search-meaning-list
-    to: REQ-kibi-search-hints-summed-order
-    created_at: 2026-11-25T19:29:20.607Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-7fc2f722e7bd
-  - type: covered_by
-    from: SYM-KIBI-FOCUS-KB-COMMAND
-    to: TEST-proof-vscode-focus-command
-    created_at: 2026-10-29T17:08:12.573Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-80ec9b575ec6
-  - type: assumes
-    from: SCEN-result-ceiling
-    to: FACT-result-ceiling-chars
-    created_at: 2026-11-19T15:26:47.678Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-825a6b9ef24b
+    id: rel-ecf42bb0c06d
   - type: requires_property
     from: REQ-prolog-spike-config-validation
     to: FACT-prolog-spike-config-avoids-native-build
@@ -258,20 +83,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-83a46b0f0e8e
-  - type: covered_by
-    from: SYM-requirement-statements-without-quoted-statement
-    to: TEST-kibi-compact-results
-    created_at: 2026-11-24T19:21:31.481Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-8445a3c525db
-  - type: specified_by
-    from: REQ-search-meaning-list
-    to: SCEN-NEG-search-meaning-list-MISORDERED
-    created_at: 2026-11-25T20:05:29.406Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-881e1c9a4ffd
   - type: specified_by
     from: REQ-prolog-spike-config-validation
     to: SCEN-prolog-spike-config-validation
@@ -279,20 +90,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-88912aef72d5
-  - type: assumes
-    from: SCEN-NEG-search-meaning-fusion-FAILING-PROVIDER
-    to: FACT-NEG-search-meaning-fusion-failing-provider-FAILS
-    created_at: 2026-11-25T19:24:35.921Z
+  - type: verified_by
+    from: SCEN-prolog-coverage-test-selection
+    to: TEST-prolog-coverage-test-selection
+    created_at: 2026-09-30T09:08:27.291Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-88d495eb642c
-  - type: specified_by
-    from: REQ-search-meaning-list
-    to: SCEN-NEG-search-meaning-list-SUPERSEDED
-    created_at: 2026-11-25T19:29:20.580Z
+    id: rel-d2fcbae46cf5
+  - type: implements
+    from: SYM-mcp-session-ensureProlog
+    to: REQ-core-prolog-process-management
+    created_at: 2026-10-04T03:03:49.085Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-90cbb843b8ba
+    id: rel-5f1b9b527416
   - type: implements
     from: SYM-agent-core-appendHookUsageRows
     to: REQ-claude-hook-usage-telemetry-v2
@@ -301,82 +112,26 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-9b08ddd377e0
   - type: covered_by
-    from: SYM-source-analysis-timing-max-bytes
-    to: TEST-installed-staged-impact-timing-integrity
-    created_at: 2026-09-28T09:40:19.286Z
+    from: SYM-agent-core-appendHookUsageRows
+    to: TEST-host-hook-usage-telemetry
+    created_at: 2026-10-04T03:15:28.013Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-9b336efe32dc
-  - type: specified_by
-    from: REQ-search-meaning-list
-    to: SCEN-search-meaning-list
-    created_at: 2026-11-25T19:29:20.572Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-9d389a6c41c4
-  - type: implements
-    from: SYM-KIBI-FOCUS-KB-COMMAND
-    to: REQ-vscode-extension-ids
-    created_at: 2026-10-29T17:07:54.733Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-a04626056b6c
+    id: rel-1ab87bc5b8e7
   - type: covered_by
-    from: SYM-record-execute-recorded-requirement
-    to: TEST-kb-record-stated-shapes
-    created_at: 2026-12-13T19:40:24.524Z
+    from: SYM-agent-core-appendHookUsageRows
+    to: TEST-opencode-tool-telemetry-acceptance
+    created_at: 2026-10-04T05:46:48.758Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-a63b79cd8e5c
-  - type: implements
-    from: SYM-cli-reason-note-reason-note-input
-    to: REQ-upsert-notes-missing-reason
-    created_at: 2026-11-16T14:58:50.462Z
+    id: rel-13270e73ee31
+  - type: verified_by
+    from: SCEN-bootstrap-write-safety
+    to: TEST-KIBI-BOOTSTRAP-PLAN-APPLY
+    created_at: 2026-10-04T16:04:27.489Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-b0954637f635
-  - type: requires_property
-    from: REQ-search-meaning-list
-    to: FACT-search-meaning-list-no-superseded-or-other-scope
-    created_at: 2026-11-25T19:29:20.563Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-b780064239cf
-  - type: implements
-    from: SYM-differential-baseline-resolve-baseline
-    to: REQ-differential-runner-compare-checkout-packages-last
-    created_at: 2026-12-18T15:22:42.945Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-b8c6cc7611dc
-  - type: implements
-    from: SYM-code-contradictions-workspace-code-contradictions
-    to: REQ-code-contradiction-store
-    created_at: 2026-12-02T20:26:46.529Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-bdcac557be9b
-  - type: assumes
-    from: SCEN-CASE-kibi-distribution-parity-matrix-TWO-CAPABILITY-STATES
-    to: FACT-CASE-kibi-distribution-parity-matrix-TWO-CAPABILITY-STATES
-    created_at: 2026-10-30T14:51:40.019Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-c1650b8c02b7
-  - type: implements
-    from: SYM-record-execute-recorded-requirement
-    to: REQ-kb-record-duplicate-lists-differences
-    created_at: 2026-12-13T19:34:11.090Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-c63b4a5360b4
-  - type: validates
-    from: TEST-proof-vscode-view-id
-    to: SCEN-vscode-sidebar-kb-tree
-    created_at: 2026-10-29T17:07:03.079Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-c6db8b84e0b8
+    id: rel-682d889cc2f4
   - type: validates
     from: TEST-cli-migrate-entity-type-backfill-exhaustive
     to: SCEN-cli-migrate-entity-type-backfill
@@ -384,27 +139,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cad2e98e5c08
-  - type: requires_property
-    from: REQ-search-meaning-list
-    to: FACT-search-meaning-list-lists-related-decisions
-    created_at: 2026-11-25T19:29:20.541Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-cd3d1afbe2d0
-  - type: covered_by
-    from: SYM-cli-reason-note-reason-note-input
-    to: TEST-upsert-reason-notes
-    created_at: 2026-11-16T14:58:50.478Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-cef6a7ee0ed2
-  - type: verified_by
-    from: SCEN-prolog-coverage-test-selection
-    to: TEST-prolog-coverage-test-selection
-    created_at: 2026-09-30T09:08:27.291Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-d2fcbae46cf5
   - type: validates
     from: TEST-proof-claude-published-parts
     to: SCEN-claude-code-kibi-plugin-v1
@@ -413,19 +147,19 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-dcf5f9f55e06
   - type: executable_for
-    from: SYM-test-upgrade-boundary
-    to: TEST-migrate-derives-inventories-new-requirements
-    created_at: 2026-12-17T00:05:31.563Z
+    from: SYM-proof-success-policies
+    to: TEST-proof-success-policies
+    created_at: 2026-10-28T17:48:17.738Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-dde2b00242b7
-  - type: constrains
-    from: REQ-search-meaning-list
-    to: FACT-search-meaning-subject
-    created_at: 2026-11-25T19:29:20.505Z
+    id: rel-4d846604d525
+  - type: implements
+    from: SYM-source-analysis-timing-max-bytes
+    to: REQ-source-analysis-timing-limits
+    created_at: 2026-10-29T10:52:22.407Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-e592f617d2b7
+    id: rel-7e32c1e3a86b
   - type: covered_by
     from: SYM-source-analysis-timing-max-bytes
     to: TEST-proof-source-timing-max-bytes
@@ -433,34 +167,62 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-e735c9a79f04
+  - type: validates
+    from: TEST-proof-vscode-view-id
+    to: SCEN-vscode-sidebar-kb-tree
+    created_at: 2026-10-29T17:07:03.079Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c6db8b84e0b8
+  - type: implements
+    from: SYM-KIBI-FOCUS-KB-COMMAND
+    to: REQ-vscode-extension-ids
+    created_at: 2026-10-29T17:07:54.733Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a04626056b6c
   - type: covered_by
     from: SYM-KIBI-FOCUS-KB-COMMAND
-    to: TEST-vscode-traceability-coverage
-    created_at: 2026-09-05T18:26:03.718Z
+    to: TEST-proof-vscode-focus-command
+    created_at: 2026-10-29T17:08:12.573Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-e7c4a64fa123
-  - type: requires_property
+    id: rel-80ec9b575ec6
+  - type: specified_by
     from: REQ-prolog-spike-config-validation
-    to: FACT-prolog-spike-config-reports-pinned-configuration
-    created_at: 2026-09-30T08:50:38.442Z
+    to: SCEN-NEG-prolog-spike-config-validation-UNSUPPORTED-TARGET
+    created_at: 2026-10-29T20:54:47.057Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-ecf42bb0c06d
+    id: rel-10f5a1c51459
   - type: assumes
-    from: SCEN-kibi-required-evidence-at-remember
-    to: FACT-PROP-kibi-required-evidence-at-remember-c01
-    created_at: 2026-11-25T09:48:41.109Z
+    from: SCEN-CASE-core-journaled-engine-persistence-NO-WRITER
+    to: FACT-CASE-core-journaled-engine-persistence-NO-WRITER
+    created_at: 2026-10-30T14:56:37.127Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-ef35593939e3
+    id: rel-5696c0d9fb99
   - type: verified_by
-    from: SCEN-NEG-generated-coordinate-MALFORMED-ARTIFACT
-    to: TEST-generated-coordinate-repair
-    created_at: 2026-11-04T18:30:00.000Z
+    from: SCEN-CASE-core-journaled-engine-persistence-NO-WRITER
+    to: TEST-core-journaled-engine-lifecycle
+    created_at: 2026-10-30T14:56:37.238Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-ef66272aa414
+    id: rel-fa5024033528
+  - type: assumes
+    from: SCEN-CASE-kibi-distribution-parity-matrix-TWO-CAPABILITY-STATES
+    to: FACT-CASE-kibi-distribution-parity-matrix-TWO-CAPABILITY-STATES
+    created_at: 2026-10-30T14:51:40.019Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c1650b8c02b7
+  - type: verified_by
+    from: SCEN-CASE-kibi-distribution-parity-matrix-TWO-CAPABILITY-STATES
+    to: TEST-kibi-distribution-parity-matrix
+    created_at: 2026-10-30T14:51:40.145Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-52d18685adb8
   - type: assumes
     from: SCEN-NEG-generated-coordinate-MALFORMED-ARTIFACT
     to: FACT-NEG-generated-coordinate-MALFORMED-ARTIFACT
@@ -469,9 +231,247 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-f0399d946ba5
   - type: verified_by
-    from: SCEN-CASE-core-journaled-engine-persistence-NO-WRITER
-    to: TEST-core-journaled-engine-lifecycle
-    created_at: 2026-10-30T14:56:37.238Z
+    from: SCEN-NEG-generated-coordinate-MALFORMED-ARTIFACT
+    to: TEST-generated-coordinate-repair
+    created_at: 2026-11-04T18:30:00.000Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-fa5024033528
+    id: rel-ef66272aa414
+  - type: assumes
+    from: SCEN-NEG-kibi-telemetry-agent-signals-RAW-RETRY-MARKER
+    to: FACT-NEG-kibi-telemetry-agent-signals-RAW-RETRY-MARKER
+    created_at: 2026-11-05T07:55:00.000Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5db50b4feb7e
+  - type: verified_by
+    from: SCEN-NEG-kibi-telemetry-agent-signals-RAW-RETRY-MARKER
+    to: TEST-kibi-telemetry-expected-outcomes-cli
+    created_at: 2026-11-05T07:55:00.000Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-74e73e542988
+  - type: implements
+    from: SYM-cli-reason-note-reason-note-input
+    to: REQ-upsert-notes-missing-reason
+    created_at: 2026-11-16T14:58:50.462Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b0954637f635
+  - type: covered_by
+    from: SYM-cli-reason-note-reason-note-input
+    to: TEST-upsert-reason-notes
+    created_at: 2026-11-16T14:58:50.478Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cef6a7ee0ed2
+  - type: assumes
+    from: SCEN-result-ceiling
+    to: FACT-result-ceiling-chars
+    created_at: 2026-11-19T15:26:47.678Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-825a6b9ef24b
+  - type: implements
+    from: SYM-requirement-statements-without-quoted-statement
+    to: REQ-kb-check-impact-statement-quoted-once
+    created_at: 2026-11-24T19:21:31.467Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7adbf540c14f
+  - type: covered_by
+    from: SYM-requirement-statements-without-quoted-statement
+    to: TEST-kibi-compact-results
+    created_at: 2026-11-24T19:21:31.481Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8445a3c525db
+  - type: assumes
+    from: SCEN-kibi-required-evidence-at-remember
+    to: FACT-PROP-kibi-required-evidence-at-remember-c01
+    created_at: 2026-11-25T09:48:41.109Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ef35593939e3
+  - type: assumes
+    from: SCEN-kibi-required-evidence-at-remember
+    to: FACT-PROP-kibi-required-evidence-at-remember-c02
+    created_at: 2026-11-25T09:48:41.165Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5cacddae2e5d
+  - type: assumes
+    from: SCEN-NEG-search-meaning-fusion-FAILING-PROVIDER
+    to: FACT-NEG-search-meaning-fusion-failing-provider-FAILS
+    created_at: 2026-11-25T19:24:35.921Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-88d495eb642c
+  - type: verified_by
+    from: SCEN-NEG-search-meaning-fusion-FAILING-PROVIDER
+    to: TEST-kibi-search-hints-host
+    created_at: 2026-11-25T19:28:21.835Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-413bea67a642
+  - type: constrains
+    from: REQ-search-meaning-list
+    to: FACT-search-meaning-subject
+    created_at: 2026-11-25T19:29:20.505Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e592f617d2b7
+  - type: requires_property
+    from: REQ-search-meaning-list
+    to: FACT-search-meaning-list-lists-related-decisions
+    created_at: 2026-11-25T19:29:20.541Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cd3d1afbe2d0
+  - type: requires_property
+    from: REQ-search-meaning-list
+    to: FACT-search-meaning-list-no-superseded-or-other-scope
+    created_at: 2026-11-25T19:29:20.563Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b780064239cf
+  - type: specified_by
+    from: REQ-search-meaning-list
+    to: SCEN-search-meaning-list
+    created_at: 2026-11-25T19:29:20.572Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9d389a6c41c4
+  - type: specified_by
+    from: REQ-search-meaning-list
+    to: SCEN-NEG-search-meaning-list-SUPERSEDED
+    created_at: 2026-11-25T19:29:20.580Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-90cbb843b8ba
+  - type: verified_by
+    from: REQ-search-meaning-list
+    to: TEST-kibi-search-hints-host
+    created_at: 2026-11-25T19:29:20.590Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0d5275d1b5ed
+  - type: supersedes
+    from: REQ-search-meaning-list
+    to: REQ-kibi-search-hints-shown
+    created_at: 2026-11-25T19:29:20.597Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-24c2e7d3a1c6
+  - type: supersedes
+    from: REQ-search-meaning-list
+    to: REQ-kibi-search-hints-summed-order
+    created_at: 2026-11-25T19:29:20.607Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7fc2f722e7bd
+  - type: supersedes
+    from: REQ-search-meaning-list
+    to: REQ-search-answers-search-hints-lift-two
+    created_at: 2026-11-25T19:29:20.620Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-4f3f433320c8
+  - type: requires_property
+    from: REQ-search-meaning-list
+    to: FACT-search-meaning-list-credited-through-links
+    created_at: 2026-11-25T20:05:24.107Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3f148685adc2
+  - type: specified_by
+    from: REQ-search-meaning-list
+    to: SCEN-NEG-search-meaning-list-MISORDERED
+    created_at: 2026-11-25T20:05:29.406Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-881e1c9a4ffd
+  - type: assumes
+    from: SCEN-NEG-kb-search-question-alias
+    to: FACT-NEG-kb-search-query-aliases-OTHER-NAME
+    created_at: 2026-11-26T11:09:28.787Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-72eb80338687
+  - type: implements
+    from: SYM-code-contradictions-workspace-code-contradictions
+    to: REQ-code-contradiction-store
+    created_at: 2026-12-02T20:26:46.529Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-bdcac557be9b
+  - type: covered_by
+    from: SYM-code-contradictions-workspace-code-contradictions
+    to: TEST-firm-requirement-contradicted
+    created_at: 2026-12-02T20:26:46.535Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0960a4ef4826
+  - type: implements
+    from: SYM-record-execute-recorded-requirement
+    to: REQ-kb-record-duplicate-lists-differences
+    created_at: 2026-12-13T19:34:11.090Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c63b4a5360b4
+  - type: covered_by
+    from: SYM-record-execute-recorded-requirement
+    to: TEST-kb-record-stated-shapes
+    created_at: 2026-12-13T19:40:24.524Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a63b79cd8e5c
+  - type: executable_for
+    from: SYM-test-upgrade-boundary
+    to: TEST-migrate-derives-inventories-new-requirements
+    created_at: 2026-12-17T00:05:31.563Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dde2b00242b7
+  - type: implements
+    from: SYM-markers-parse-markers
+    to: REQ-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T14:58:10.993Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-421f10624dd4
+  - type: covered_by
+    from: SYM-differential-baseline-resolve-baseline
+    to: TEST-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:04:19.509Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-1ecfec273c52
+  - type: covered_by
+    from: SYM-markers-parse-markers
+    to: TEST-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:08:56.348Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-64a0f8b158f6
+  - type: implements
+    from: SYM-differential-baseline-resolve-baseline
+    to: REQ-differential-runner-compare-checkout-packages-last
+    created_at: 2026-12-18T15:22:42.945Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b8c6cc7611dc
+  - type: covered_by
+    from: SYM-decision-approvals-decision-approval-input
+    to: TEST-decision-approval-commit-gate
+    created_at: 2026-12-18T18:34:14.443Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0d0f37ca51c8
+  - type: implements
+    from: SYM-decision-approvals-decision-approval-input
+    to: REQ-decision-approval-record
+    created_at: 2026-12-18T20:42:34.942Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-10d075c993c4

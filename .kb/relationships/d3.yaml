@@ -104,13 +104,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-11495b16b7c9
-  - type: assumes
-    from: SCEN-claude-firm-edit-confirmation
-    to: FACT-claude-firm-edit-commit-gate-blocks
-    created_at: 2026-12-18T16:50:00.422Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-11fa55af8089
   - type: implements
     from: SYM-search-answer-fitSearchAnswer
     to: REQ-kibi-search-answer-layer-v2
@@ -125,13 +118,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9d74f2128a92
-  - type: covered_by
-    from: SYM-guard-guarded-change-after
-    to: TEST-vibe-guarded-change-warns
-    created_at: 2026-12-18T21:01:37.617Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-a2e856251119
   - type: covered_by
     from: SYM-search-answer-fitSearchAnswer
     to: TEST-kibi-search-answer-layer
@@ -342,13 +328,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5be6b8546771
-  - type: implements
-    from: SYM-guard-guarded-change-after
-    to: REQ-vibe-guarded-change-warns-agent
-    created_at: 2026-12-18T21:01:37.601Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-5c72d6545e18
   - type: verified_by
     from: SCEN-kb-upsert-related-requirements-NONE
     to: TEST-kb-upsert-capture-with-why
@@ -440,3 +419,24 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-6a2c2c69ba67
+  - type: assumes
+    from: SCEN-claude-firm-edit-confirmation
+    to: FACT-claude-firm-edit-commit-gate-blocks
+    created_at: 2026-12-18T16:50:00.422Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-11fa55af8089
+  - type: covered_by
+    from: SYM-guard-guarded-change-after
+    to: TEST-vibe-guarded-change-warns
+    created_at: 2026-12-18T21:01:37.617Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-a2e856251119
+  - type: implements
+    from: SYM-guard-guarded-change-after
+    to: REQ-vibe-guarded-change-warns-agent
+    created_at: 2026-12-18T21:01:37.601Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5c72d6545e18

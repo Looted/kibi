@@ -580,13 +580,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9911996af9f7
-  - type: implements
-    from: SYM-snippets-session-start-context
-    to: REQ-antigravity-hook-lifecycle-warns-firm-edits
-    created_at: 2026-12-18T16:33:21.907Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-496f04b68d29
   - type: executable_for
     from: SYM-e2e-test-kb-schema-newer-refused
     to: TEST-e2e-kb-schema-newer-refused
@@ -594,3 +587,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-af0ce422f392
+  - type: implements
+    from: SYM-snippets-session-start-context
+    to: REQ-antigravity-hook-lifecycle-warns-firm-edits
+    created_at: 2026-12-18T16:33:21.907Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-496f04b68d29

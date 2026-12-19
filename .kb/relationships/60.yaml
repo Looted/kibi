@@ -349,20 +349,6 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-cb86884ee972
-  - type: assumes
-    from: SCEN-shell-edit-undone-not-counted
-    to: FACT-shell-undone-edit-not-counted
-    created_at: 2026-12-18T16:58:49.702Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-c81247616db0
-  - type: verified_by
-    from: SCEN-shell-edit-undone-not-counted
-    to: TEST-agent-hosts-shell-edits-count
-    created_at: 2026-12-18T16:58:49.728Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-51c9becbdff2
   - type: validates
     from: TEST-e2e-staged-mutation
     to: SCEN-staged-mutation-scope
@@ -391,3 +377,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-9c63879eb2cd
+  - type: assumes
+    from: SCEN-shell-edit-undone-not-counted
+    to: FACT-shell-undone-edit-not-counted
+    created_at: 2026-12-18T16:58:49.702Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-c81247616db0
+  - type: verified_by
+    from: SCEN-shell-edit-undone-not-counted
+    to: TEST-agent-hosts-shell-edits-count
+    created_at: 2026-12-18T16:58:49.728Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-51c9becbdff2
