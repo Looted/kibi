@@ -506,6 +506,52 @@ describe("sibling rules of new code through the real CLI", () => {
     expect(siblingFindings(workspace)).toEqual([]);
   }, 240_000);
 
+  test("a retitled symbol record is a rename of the same code, or another function under the old record", () => {
+    const workspace = baseWorkspace();
+    workspace.git("checkout", "-qb", "topic");
+    const retitled = (name: string) =>
+      manifest(false).replace(/writeOne/g, name);
+    // The same code under a new name, keeping the record's id.
+    workspace.write(
+      "src/routes.ts",
+      ROUTES.replace(/writeOne/g, "writeSingle"),
+    );
+    workspace.write(".kb/symbols.yaml", retitled("writeSingle"));
+    workspace.git("add", "-A");
+    expect(siblingFindings(workspace)).toEqual([]);
+    workspace.git("commit", "-q", "-m", "rename the write route");
+    expect(
+      workspace.kibi(["check", "--changed", "--base", "HEAD~1", "--json"])
+        .stdout,
+    ).not.toContain("sibling_rule_unreviewed");
+
+    // Another function under the same record is new code.
+    workspace.write(
+      "src/routes.ts",
+      ROUTES.replace(/export function writeOne[\s\S]*?\n}\n\n/, "").concat(
+        "\nexport function purgeAllGadgets(store: Map<string, string>): number {\n  const n = store.size;\n  store.clear();\n  return n;\n}\n",
+      ),
+    );
+    workspace.write(".kb/symbols.yaml", retitled("purgeAllGadgets"));
+    workspace.git("add", "-A");
+    const [finding, ...more] = siblingFindings(workspace);
+    expect(more).toEqual([]);
+    expect(finding).toMatchObject({
+      id: "sibling_rule_unreviewed",
+      entityId: "SYM-write-one",
+    });
+    expect(String(finding?.message)).toContain("links purgeAllGadgets in");
+    workspace.git("commit", "-q", "-m", "replace the write route");
+    const ranged = workspace.kibi([
+      "check",
+      "--changed",
+      "--base",
+      "HEAD~1",
+      "--json",
+    ]);
+    expect(ranged.stdout).toContain("sibling_rule_unreviewed");
+  }, 240_000);
+
   test("a removed function and an unrelated new one in the same file are new code, at the commit and in a range", () => {
     const workspace = baseWorkspace();
     workspace.git("checkout", "-qb", "topic");

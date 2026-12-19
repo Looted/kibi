@@ -307,11 +307,47 @@ export function renamedSymbols(
   return result;
 }
 
+/**
+ * The symbols that keep their id and change their title, with the
+ * requirements they implemented before: a retitle is a rename of the code,
+ * or a different function under the old record.
+ */
+function retitledSymbols(
+  base: readonly ExtractionResult[],
+  head: readonly ExtractionResult[],
+): ReadonlyMap<string, RenamedSymbol> {
+  const live = (result: ExtractionResult) =>
+    result.entity.type === "symbol" &&
+    !isRetiredStatus(result.entity.status as string | undefined);
+  const before = new Map(
+    base.filter(live).map((result) => [result.entity.id, result] as const),
+  );
+  return new Map(
+    head.flatMap((result) => {
+      const previous = before.get(result.entity.id);
+      return live(result) &&
+        previous !== undefined &&
+        previous.entity.title !== result.entity.title
+        ? [
+            [
+              result.entity.id,
+              {
+                previousId: result.entity.id,
+                requirements: new Set(implementedBy(previous)),
+              },
+            ] as const,
+          ]
+        : [];
+    }),
+  );
+}
+
 const escapeIdentifier = (name: string): string =>
   name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
- * The pairs of `renamedSymbols` that are a rename and nothing else: the
+ * The pairs of `renamedSymbols`, and the symbols that keep their id and
+ * change their title, that are a rename and nothing else: the
  * predecessor's file, with its name swapped for the new one, is the file the
  * new symbol sits in. New code that replaces a linked function, or a rename
  * with an edit beside it, is not paired and its links are judged as new, so
@@ -336,28 +372,29 @@ export function confirmedRenames(input: {
   const was = places(input.base);
   const now = places(input.head);
   return new Map(
-    [...renamedSymbols(input.base, input.head, input.renames)].filter(
-      ([symbolId, pair]) => {
-        const previous = was.get(pair.previousId) as {
-          sourceFile: string;
-          symbol: string;
-        };
-        const next = now.get(symbolId) as typeof previous;
-        const before = input.readBaseFile?.(previous.sourceFile) ?? undefined;
-        const after = input.readHeadFile?.(next.sourceFile) ?? undefined;
-        return (
-          before !== undefined &&
-          after !== undefined &&
-          before.replace(
-            new RegExp(
-              `(?<![\\w$])${escapeIdentifier(previous.symbol)}(?![\\w$])`,
-              "g",
-            ),
-            () => next.symbol,
-          ) === after
-        );
-      },
-    ),
+    [
+      ...renamedSymbols(input.base, input.head, input.renames),
+      ...retitledSymbols(input.base, input.head),
+    ].filter(([symbolId, pair]) => {
+      const previous = was.get(pair.previousId) as {
+        sourceFile: string;
+        symbol: string;
+      };
+      const next = now.get(symbolId) as typeof previous;
+      const before = input.readBaseFile?.(previous.sourceFile) ?? undefined;
+      const after = input.readHeadFile?.(next.sourceFile) ?? undefined;
+      return (
+        before !== undefined &&
+        after !== undefined &&
+        before.replace(
+          new RegExp(
+            `(?<![\\w$])${escapeIdentifier(previous.symbol)}(?![\\w$])`,
+            "g",
+          ),
+          () => next.symbol,
+        ) === after
+      );
+    }),
   );
 }
 
@@ -416,9 +453,15 @@ export function newImplementsLinks(
         new Set(implementedBy(result).filter((id) => !revived(id))),
       ]),
   );
+  const retitled = retitledSymbols(base, head);
   return head.flatMap((result) => {
     if (result.entity.type !== "symbol") return [];
-    const known = before.get(result.entity.id);
+    // A retitle that is not a rename of the same code is another function
+    // under the old record: nothing it implements is known.
+    const known =
+      retitled.has(result.entity.id) && !renamed.has(result.entity.id)
+        ? undefined
+        : before.get(result.entity.id);
     // A symbol re-created under a new id keeps the links of the one it replaces.
     const replaced = renamed.get(result.entity.id)?.requirements;
     const sourceFile = sourceFileOf(result);

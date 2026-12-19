@@ -272,13 +272,43 @@ describe("newImplementsLinks", () => {
         (link) => `${link.symbolId}>${link.requirementId}`,
       ),
     ).toEqual(["SYM-old>REQ-b", "SYM-new>REQ-a"]);
-    // A link the base had stays known when the symbol is renamed or moves.
+    // A link the base had stays known when the symbol moves.
     const moved = [
-      symbol("SYM-old", "src/moved/old.ts", "renamed", ["REQ-a", "REQ-b"]),
+      symbol("SYM-old", "src/moved/old.ts", "old", ["REQ-a", "REQ-b"]),
     ];
     expect(
       newImplementsLinks(base, moved).map((link) => link.requirementId),
     ).toEqual(["REQ-b"]);
+    // A retitle keeps them only when it is the same code under the new name.
+    const retitled = [
+      symbol("SYM-old", "src/old.ts", "renamed", ["REQ-a", "REQ-b"]),
+    ];
+    const confirmed = (after: string) =>
+      confirmedRenames({
+        base,
+        head: retitled,
+        readBaseFile: () => "export function old() {}\n",
+        readHeadFile: () => after,
+      });
+    expect(
+      newImplementsLinks(
+        base,
+        retitled,
+        confirmed("export function renamed() {}\n"),
+      ).map((link) => link.requirementId),
+    ).toEqual(["REQ-b"]);
+    expect(
+      newImplementsLinks(
+        base,
+        retitled,
+        confirmed("export function renamed() { return 1; }\n"),
+      ).map((link) => link.requirementId),
+    ).toEqual(["REQ-a", "REQ-b"]);
+    // Retired symbols are not retitles.
+    const retired = (title: string) => [
+      symbol("SYM-old", "src/old.ts", title, ["REQ-a"], [], "retired"),
+    ];
+    expect(newImplementsLinks(retired("old"), retired("other"))).toEqual([]);
   });
 
   test("a retired symbol the change revives, or adds already retired, has new links", () => {
