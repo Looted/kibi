@@ -55,6 +55,7 @@
 :- module(claim_obligations, [
     claim_obligation/3,
     fact_obligation/3,
+    fact_set/3,
     obligation_equal/2,
     proof_contract_claim_candidates_json/1,
     proof_contract_claim_issues_json/1,

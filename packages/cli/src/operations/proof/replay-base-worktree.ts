@@ -116,6 +116,29 @@ export function stagedCommit(
   ]);
 }
 
+/**
+ * Link the workspace's ignored entries (installed dependencies, build output)
+ * into a checkout of a revision, which a clean checkout lacks. Returns the
+ * links made; removing a link never touches what it points at.
+ */
+export function linkIgnoredEntries(
+  workspaceRoot: string,
+  directory: string,
+): string[] {
+  const links: string[] = [];
+  for (const entry of ignoredEntries(workspaceRoot)) {
+    const target = path.join(directory, entry);
+    if (lstatSyncSafe(target)) continue;
+    mkdirSync(path.dirname(target), { recursive: true });
+    const source = path.join(workspaceRoot, entry);
+    if (path.basename(entry) === "node_modules")
+      mirrorNodeModules(source, target, workspaceRoot, directory);
+    else symlinkSync(source, target);
+    links.push(target);
+  }
+  return links;
+}
+
 export type ReplayWorktree = Readonly<{
   /** The temporary tree the old tests run in. */
   directory: string;
@@ -190,16 +213,7 @@ export function createReplayWorktree(input: {
       directory,
       input.headCommit,
     ]);
-    for (const entry of ignoredEntries(input.workspaceRoot)) {
-      const target = path.join(directory, entry);
-      if (lstatSyncSafe(target)) continue;
-      mkdirSync(path.dirname(target), { recursive: true });
-      const source = path.join(input.workspaceRoot, entry);
-      if (path.basename(entry) === "node_modules")
-        mirrorNodeModules(source, target, input.workspaceRoot, directory);
-      else symlinkSync(source, target);
-      links.push(target);
-    }
+    links.push(...linkIgnoredEntries(input.workspaceRoot, directory));
   } catch (error) {
     dispose();
     throw error;

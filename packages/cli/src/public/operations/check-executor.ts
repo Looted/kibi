@@ -68,6 +68,7 @@ import { collectCheckPolicyViolations } from "./check-policy-rules.js";
 import { collectFirmRequirementContradictedViolations } from "./code-contradictions.js";
 import { collectDecisionFirmnessViolations } from "./decision-firmness.js";
 import { executeStatus } from "./discovery-executors.js";
+import { collectDomainCoverageViolations } from "./domain-coverage.js";
 import { collectEntityContextViolations } from "./entity-context.js";
 import { collectEvidenceFloorViolations } from "./evidence-floor.js";
 import { tagBlocks } from "./finding-blocks.js";
@@ -582,6 +583,15 @@ export async function executeCheck(
     );
     const proofContractClaimFindings =
       await collectProofContractClaimViolations(context, rulesAllowlist);
+    const domainCoverageFindings = await collectDomainCoverageViolations(
+      context,
+      rulesAllowlist,
+      {
+        freshEvidence: args.freshEvidence === true,
+        checkedAt,
+        snapshotEvidence,
+      },
+    );
     const positiveScenarioFindings = await collectPositiveScenarioViolations(
       context,
       rulesAllowlist,
@@ -605,6 +615,7 @@ export async function executeCheck(
       ...checkPolicyFindings,
       ...evidenceFloorFindings,
       ...proofContractClaimFindings,
+      ...domainCoverageFindings,
       ...positiveScenarioFindings,
     ]);
     const allViolations: Violation[] = partitioned.violations;

@@ -53,6 +53,8 @@ const STRING_FIELDS = new Set([
   "dimension_waiver_approved_by",
   "case_waiver",
   "case_waiver_approved_by",
+  "domain_source",
+  "domain_field",
   "predicate_name",
   "predicate_namespace",
   "rule_hash",

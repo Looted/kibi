@@ -465,7 +465,7 @@ test("a KB written by a newer Kibi gets the upgrade message and no features", as
   setupMinimalWorkspace(tmpDir);
   fs.writeFileSync(
     path.join(tmpDir, ".kb", "manifest.json"),
-    JSON.stringify({ manifestVersion: 1, schemaVersion: 23 }),
+    JSON.stringify({ manifestVersion: 1, schemaVersion: 24 }),
   );
   getWorkspaceMock().workspaceFolders = [
     { uri: { fsPath: tmpDir, path: tmpDir, scheme: "file" } },
@@ -479,7 +479,7 @@ test("a KB written by a newer Kibi gets the upgrade message and no features", as
   };
   expect(window.showWarningMessage.mock.calls).toHaveLength(1);
   expect(String(window.showWarningMessage.mock.calls[0]?.[0])).toStartWith(
-    "This knowledge base uses Kibi schema 23, but this Kibi supports schema 22 at most.",
+    "This knowledge base uses Kibi schema 24, but this Kibi supports schema 23 at most.",
   );
   expect(window.createTreeViewCalls).toHaveLength(0);
 });

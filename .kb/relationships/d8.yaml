@@ -665,6 +665,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-9e681c1c02e6
   - type: implements
+    from: SYM-domain-coverage-domain-coverage-violations
+    to: REQ-kibi-check-domain-member-coverage
+    created_at: 2026-12-18T14:53:32.614Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-37c7d0ce72ba
+  - type: covered_by
+    from: SYM-domain-coverage-domain-coverage-violations
+    to: TEST-kibi-domain-member-coverage
+    created_at: 2026-12-18T14:55:46.071Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-47acdfc931f4
+  - type: implements
     from: SYM-ts-morph-runtime-create-text-project
     to: REQ-kibi-check-staged-judge-source-file
     created_at: 2026-12-18T12:56:42.861Z

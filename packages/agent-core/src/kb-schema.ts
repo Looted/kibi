@@ -14,7 +14,7 @@ import path from "node:path";
  * schema bump updates both, and a unit test pins them together.
  */
 
-export const SUPPORTED_KB_SCHEMA_VERSION = 22;
+export const SUPPORTED_KB_SCHEMA_VERSION = 23;
 
 /** Highest `.kb/manifest.json` `manifestVersion` this build understands. */
 export const SUPPORTED_KB_MANIFEST_VERSION = 1;

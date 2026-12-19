@@ -5,7 +5,7 @@ import path from "node:path";
 import { runHook } from "../src/hook-runner";
 
 const MESSAGE =
-  "This knowledge base uses Kibi schema 23, but this Kibi supports schema 22 at most. Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
+  "This knowledge base uses Kibi schema 24, but this Kibi supports schema 23 at most. Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
 
 const tempRoots: string[] = [];
 
@@ -15,7 +15,7 @@ function tempRoot(prefix: string): string {
   return root;
 }
 
-function newerWorkspace(schemaVersion = 23): string {
+function newerWorkspace(schemaVersion = 24): string {
   const cwd = tempRoot("kibi-codex-newer-");
   fs.mkdirSync(path.join(cwd, ".kb"));
   fs.writeFileSync(
@@ -83,7 +83,7 @@ describe("codex hooks on a knowledge base written by a newer Kibi", () => {
   });
 
   test("a current schema keeps its session brief", async () => {
-    const cwd = newerWorkspace(22);
+    const cwd = newerWorkspace(23);
     const pluginData = tempRoot("kibi-codex-newer-data-");
     const result = await runHook(
       { event: "SessionStart", cwd, sessionId: "s1" },

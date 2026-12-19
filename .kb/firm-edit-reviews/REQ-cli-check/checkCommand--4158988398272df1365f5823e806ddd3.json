@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "checkCommand still runs the staged rules and exits non-zero on violations; the only change passes the staged gate projection cache directory on to the consistency check, which returns the same violations with or without it.",
+  "note": "checkCommand still runs the selected or staged rules against the branch KB and exits non-zero with violation logs; the merged edits only add the staged domain-coverage rule (reading the staged symbols and a rename's old path) and pass the projection cache directory to the consistency check.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:51e90d1e77e9618a0deb67aacaacd2deba093a7c281cd698a31685ecf4d1a922",
-  "startLine": 974,
-  "endLine": 2153,
-  "codeLines": 1101,
-  "recordedAt": "2026-12-19T07:42:41.905Z"
+  "codeHash": "sha256:b94cc6c2dc1521918f59df4bc88ee54494b43df7fc78bdb47aaa62a08d7b3133",
+  "startLine": 979,
+  "endLine": 2195,
+  "codeLines": 1135,
+  "recordedAt": "2026-12-19T16:20:54.446Z"
 }

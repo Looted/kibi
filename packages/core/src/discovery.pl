@@ -13,6 +13,8 @@
     evidence_floor_json/6,
     evidence_floor_json/7,
     unapproved_implemented_json/2,
+    domain_coverage_json/7,
+    domain_sources_json/1,
     requirement_proof_json/5,
     requirement_proof_json/7,
     symbol_proof_json/7,
@@ -35,7 +37,7 @@
 :- use_module(library(pairs)).
 :- use_module('kb.pl').
 :- use_module(library(semweb/rdf_db), [rdf_generation/1]).
-:- use_module('requirement_proof.pl', [requirement_proof_context/1, requirement_proof_context/4, requirement_proof_context/6, requirement_proof/4, unapproved_implemented_row/3, test_receipt_evidence/4]).
+:- use_module('requirement_proof.pl', [requirement_proof_context/1, requirement_proof_context/4, requirement_proof_context/6, requirement_proof/4, requirement_domain_rows/4, domain_sources/1, unapproved_implemented_row/3, test_receipt_evidence/4]).
 :- use_module('checks.pl', [scenario_feasibility_outcome/2, infeasible_scenario/5]).
 :- use_module('logic_ir.pl', [logic_rule_conflict/4]).
 :- use_module('status.pl', [status_meta_dict/1, status_scope_dict/1, entity_source_file_missing/2]).
@@ -442,6 +444,28 @@ unapproved_implemented_json(Scope, JsonString) :-
         Rows0),
     sort(id, @<, Rows0, Rows),
     dict_json_string(_{rows: Rows}, JsonString).
+
+% The code-read domains the set facts of current requirements name, as
+% [{source, field}], so the caller reads each once per run.
+domain_sources_json(JsonString) :-
+    domain_sources(Sources),
+    findall(_{source: Source, field: Field}, member(Source-Field, Sources), Items),
+    dict_json_string(Items, JsonString).
+
+% The members each requirement's domain-bound set facts name and the
+% members its tests witnessed, for the domain-member-uncovered check rule.
+% Scope is all or ids(Ids), as for evidence_floor_json.  Reading each
+% domain from the code and judging the rows is the caller's.
+domain_coverage_json(Scope, BindingMode, TestBindings, VerificationSnapshot, CheckedAt, MaxAgeSeconds, JsonString) :-
+    requirement_proof_context(VerificationSnapshot, CheckedAt, MaxAgeSeconds, BindingMode, TestBindings, Context),
+    findall(_{requirementId: Id, facts: Rows},
+        (   evidence_floor_requirement(Scope, Id, Props),
+            requirement_domain_rows(Id, Props, Context, Rows),
+            Rows \== []
+        ),
+        Items0),
+    sort(requirementId, @<, Items0, Items),
+    dict_json_string(_{requirements: Items}, JsonString).
 
 evidence_floor_requirement(all, Id, Props) :-
     kb_entity(Id, req, Props).

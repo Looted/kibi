@@ -49,10 +49,13 @@
 // Schema 22 adds the inputs a test observed to its proof receipt
 // (case_witnesses); earlier releases reject such a receipt and quarantine the
 // test, so they ask for this release instead.
+// Schema 23 checks that a set fact naming a code-read domain (domain_source)
+// covers every member of it: the fact names each member and a passing test
+// records a case witness for each (domain-member-uncovered).
 // A bump updates SUPPORTED_KB_SCHEMA_VERSION in
 // packages/agent-core/src/kb-schema.ts too: it is the newer-schema refusal's
 // copy of this number, and a unit test pins the two together.
-export const LATEST_KB_SCHEMA_VERSION = 22;
+export const LATEST_KB_SCHEMA_VERSION = 23;
 
 export interface SchemaVersionStatus {
   status: "missing" | "invalid" | "older" | "current" | "newer";

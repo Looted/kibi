@@ -202,6 +202,9 @@ describe("kibi prove --expiring-within with --list", () => {
     const goals: string[] = [];
     const spy = spyOn(prologJson, "runOperationJsonQuery").mockImplementation(
       (async (_prolog: unknown, _file: string, goal: string) => {
+        // The bindings also list the code-read domains; only the receipt
+        // states query is under test.
+        if (goal.includes("domain_sources_json")) return [];
         goals.push(goal);
         return { states };
       }) as never,

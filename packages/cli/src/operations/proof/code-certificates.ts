@@ -111,7 +111,7 @@ export function readWorkspaceFile(workspaceRoot: string, relative: string) {
   return existsSync(absolute) ? readFileSync(absolute, "utf8") : null;
 }
 
-const IMPORT_SPECIFIER =
+export const IMPORT_SPECIFIER =
   /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)["']([^"']+)["']/g;
 
 /**

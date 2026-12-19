@@ -32,3 +32,30 @@ what makes the scenario a rejection. Write at least:
 
 Then send `specified_by` to every scenario in the requirement's write.
 Details: `resources/fact-lanes.md`, Model the Dimension, Not the Verdict.
+
+## A claim that names members of a domain the code defines
+
+When the members a claim lists (hosts, operations, routes, statuses) are
+whatever the code says they are, state that on the set fact: `value_type: set`
+with the current members in `value_set`, and `domain_source: SYM-<symbol>`, the
+symbol whose export holds the domain (the export is the symbol's title; add
+`domain_field: <name>` when the export is a list of records and the field names
+each member). Kibi reads the export from the code. `kb_check` (and the commit
+gate, `kibi check --staged`) then reports `domain-member-uncovered` when the
+code gains a member the fact does not name, when the fact names one the code
+dropped, or when no passing test of the requirement records a case witness for
+a member. A commit that adds the member to the code is refused until the fact
+names it and a test witnesses it, even though no requirement changed. The
+proof holds the requirement to the same witnesses: while a member the fact
+names has none (`domain_member_unwitnessed`), or the code has one the fact does
+not name (`domain_member_unnamed`), `kb_coverage` shows the requirement as not
+tested or proved.
+
+Witness each member from a test the requirement's scenarios reach: for each
+member call `recordCaseWitness({ version: "kibi.case-witness.v1", test_id,
+subject, property, value: member, outcome: "success" })` (`subject` and
+`property` are the fact's `subject_key` and `property_key`; `value` may be an
+array of members), then run `kibi prove --test`. Witnesses on receipts older
+than the code defer the check until the next `kibi prove`; `kibi check
+--fresh-evidence` does not defer. Do not drop a member from the fact to clear
+the finding unless the code no longer has it.

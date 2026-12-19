@@ -1,0 +1,25 @@
+{
+  "test_id": "TEST-kibi-proof-ladder-domain-members",
+  "steps": [
+    [
+      "swipl",
+      "-q",
+      "-s",
+      "packages/core/tests/requirement_proof.plt",
+      "-g",
+      "run_tests([requirement_proof_domain_stage, requirement_proof_gaps, requirement_proof_gap_table])",
+      "-t",
+      "halt"
+    ],
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "600000",
+      "./packages/cli/tests/consumer/domain-coverage.test.ts",
+      "./packages/cli/tests/public-coverage/operations/domain-coverage.coverage.test.ts",
+      "./packages/cli/tests/operations/repair-plan.test.ts",
+      "./packages/cli/tests/public-mutation/operations/specs/reporting.mutation.test.ts"
+    ]
+  ]
+}

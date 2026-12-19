@@ -8,7 +8,7 @@ import * as logger from "../src/logger";
 import { syncFailureResult } from "../src/scheduler";
 
 const MESSAGE =
-  "This knowledge base uses Kibi schema 23, but this Kibi supports schema 22 at most. Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
+  "This knowledge base uses Kibi schema 24, but this Kibi supports schema 23 at most. Upgrade Kibi (the @getkibi/cli package and your agent's Kibi plugin) before using it: an older Kibi would misread or drop records it does not know.";
 
 const roots: string[] = [];
 
@@ -62,7 +62,7 @@ describe("opencode hooks on a knowledge base written by a newer Kibi", () => {
   test("do nothing with the KB and put the upgrade message in the system prompt", async () => {
     const calls: string[] = [];
     const toasts: unknown[] = [];
-    const guarded = guardHooksForNewerKbSchema(hooks(calls), worktree(23), {
+    const guarded = guardHooksForNewerKbSchema(hooks(calls), worktree(24), {
       tui: { toast: (payload) => void toasts.push(payload) },
     });
 
@@ -83,22 +83,22 @@ describe("opencode hooks on a knowledge base written by a newer Kibi", () => {
 
   test("still registers the bundled skills", () => {
     const calls: string[] = [];
-    guardHooksForNewerKbSchema(hooks(calls), worktree(23)).config();
+    guardHooksForNewerKbSchema(hooks(calls), worktree(24)).config();
     expect(calls).toEqual(["config"]);
   });
 
   test("run as before on a current schema, and again once the KB is upgraded", async () => {
     const calls: string[] = [];
-    const root = worktree(22);
+    const root = worktree(23);
     const guarded = guardHooksForNewerKbSchema(hooks(calls), root);
     await guarded.event();
     expect(calls).toEqual(["event"]);
 
-    writeManifest(root, 23);
+    writeManifest(root, 24);
     await guarded.event();
     expect(calls).toEqual(["event"]);
 
-    writeManifest(root, 22);
+    writeManifest(root, 23);
     const output = { system: [] as string[] };
     await guarded["experimental.chat.system.transform"]({}, output);
     expect(calls).toEqual(["event", "system.transform"]);
@@ -110,12 +110,12 @@ describe("opencode hooks on a knowledge base written by a newer Kibi", () => {
     const guarded = guardHooksForNewerKbSchema(hooks(calls), worktree(null));
     await guarded.event();
     expect(calls).toEqual(["event"]);
-    const refused = guardHooksForNewerKbSchema(hooks([]), worktree(23));
+    const refused = guardHooksForNewerKbSchema(hooks([]), worktree(24));
     await refused.event();
   });
 
   test("a toast that cannot be delivered does not break the hook", async () => {
-    const guarded = guardHooksForNewerKbSchema(hooks([]), worktree(23), {
+    const guarded = guardHooksForNewerKbSchema(hooks([]), worktree(24), {
       tui: {
         toast: () => {
           throw new Error("no tui");

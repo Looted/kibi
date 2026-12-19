@@ -4,10 +4,11 @@
   "sourceFile": "packages/core/src/discovery.pl",
   "symbol": "requirement_coverage_depth",
   "verdict": "keeps",
-  "note": "Not edited: only moved by lines removed above it; coverage depth is read the same way.",
+  "note": "Only a new predicate and an export were added to the file; coverage depth reporting is unchanged.",
   "statementHash": "sha256:e62e5fb6211f9c39ae9d639599762c984cfa50bf0025623955569c6650cd2292",
-  "codeHash": "sha256:73fc3a51724e3a8910a1bc8269bc82c85c2096223d13600aadcd3ed1e0ffb831",
+  "codeHash": "sha256:bfda53c3d9ce466898c245cc51bd95e867137a269501b2eba929100baa444935",
   "startLine": 1,
-  "endLine": 1791,
-  "recordedAt": "2026-11-25T08:28:15.701Z"
+  "endLine": 1815,
+  "stripFrom": 1815,
+  "recordedAt": "2026-12-18T18:11:31.127Z"
 }

@@ -29,17 +29,17 @@ proof_contract:
     - CLAIM-128507649E0FD413
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-d7fc8bf6ccb76f1f9441299b
+    receipt_id: PR-e8689bfc22f7c6a4cc114715
     test_id: TEST-proof-entity-accepted-fields
     scope: unit
     outcome: passed
-    code_snapshot: 3549f78f496046bf99292ac1f4f5891fe1a7b898b25b435538719078b02c5125
+    code_snapshot: e68d5d1f47c6d62e6c6c14ba65008445ac79b1c0ffdb3f5eaa7de5803a6ea875
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-18T12:02:57.663Z'
-    finished_at: '2026-12-18T12:02:57.793Z'
-    artifact_digest: 9941d688742520cfb226b1396ad34b351a34d7924014ec9ecca20ec00ff7fd78
+    started_at: '2026-12-18T16:16:25.459Z'
+    finished_at: '2026-12-18T16:16:25.611Z'
+    artifact_digest: 202040e9d89aa956445be936064b04e62a46e62d9b1fcf0644966fb6ed699a60
     contract_hash: b145fe6bf48923f418e7c1a2e01aa3269942d9a2a16d9f68392931585e3a8c51
-    binding_hash: d21358cc3feedcb174bce5d02fbc43c5734d3d04cbdafad1bac5e58afa16d8da
+    binding_hash: 40eaa05fc21c43a3ae3fa83b3378396c920be16250d3d810fafda7f16aa93cc2
     fingerprint: db11a00aa014989701d79f31effb7ae51b18386b66a68e31cbb17228f002d340
     fingerprint_components:
       contract: b145fe6bf48923f418e7c1a2e01aa3269942d9a2a16d9f68392931585e3a8c51
@@ -94,6 +94,8 @@ proof_receipts:
           - dimension_waiver
           - dimension_waiver_approved_by
           - distinct_from
+          - domain_field
+          - domain_source
           - examples
           - exempts_claims
           - expects
@@ -162,7 +164,7 @@ proof_receipts:
           - value_type
           - verification_perspective
           - verification_scope
-    certificate_digest: c9dcc42123d1db75e964affc79254858b843dc1b461cd34c78cad661ab3e6034
+    certificate_digest: 190e782e74223add7a34db6ca15b3c325b9593da4a328109bf765b1fa0803ce7
     claim_bindings:
       - claim_key: CLAIM-128507649E0FD413
         requirement_id: REQ-004
