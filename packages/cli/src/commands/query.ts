@@ -75,8 +75,10 @@ export async function queryCommand(
       },
       { workspaceRoot: process.cwd() },
     );
-    const entities = result.structuredContent?.entities ?? [];
-    const otherRules = result.structuredContent?.otherRules ?? [];
+    const structured: Partial<NonNullable<typeof result.structuredContent>> =
+      result.structuredContent ?? {};
+    const entities = structured.entities ?? [];
+    const otherRules = structured.otherRules ?? [];
     // Beside a firm requirement kb_query lists the other requirements on its
     // code path; the command shows them too, so both routes answer alike.
     if (otherRules.length === 0) {
@@ -90,7 +92,7 @@ export async function queryCommand(
           {
             entities,
             otherRules,
-            nextActions: result.structuredContent?.nextActions ?? [],
+            nextActions: structured.nextActions ?? [],
           },
           null,
           2,

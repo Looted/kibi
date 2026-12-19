@@ -5,6 +5,7 @@ import * as path from "node:path";
 import {
   adoptUpsertOnlySymbolManifest,
   findUntrackedDocumentMatches,
+  untrackedAuthoredSourceReasons,
 } from "../../../src/commands/sync/untracked-targets.js";
 import {
   createGitWorkspace,
@@ -275,5 +276,64 @@ describe("adoptUpsertOnlySymbolManifest", () => {
       await adoptUpsertOnlySymbolManifest(unstored, async () => false),
     ).toBe(false);
     expect(existsSync(receiptPath(unstored, ".kb/symbols.yaml"))).toBe(false);
+  });
+});
+
+describe("untrackedAuthoredSourceReasons", () => {
+  test("asks Git for the untracked files of every authored lane", () => {
+    const calls: unknown[][] = [];
+    expect(
+      untrackedAuthoredSourceReasons("/ws", {
+        execFileSync: (...call: unknown[]) => {
+          calls.push(call);
+          return "";
+        },
+      }),
+    ).toStrictEqual([]);
+    expect(calls).toStrictEqual([
+      [
+        "git",
+        [
+          "-C",
+          "/ws",
+          "ls-files",
+          "--others",
+          "--exclude-standard",
+          "-z",
+          "--",
+          ".kb/requirements",
+          ".kb/scenarios",
+          ".kb/tests",
+          ".kb/facts",
+          ".kb/adr",
+          ".kb/flags",
+          ".kb/events",
+        ],
+        { encoding: "utf8", maxBuffer: 16 * 1024 * 1024, stdio: "pipe" },
+      ],
+    ]);
+  });
+
+  test("reads the paths Git lists with backslashes and sorts them", () => {
+    const root = tempRoot();
+    const covered = ".kb/tests/TEST-covered.md";
+    const checked: string[] = [];
+    const reasons = untrackedAuthoredSourceReasons(root, {
+      execFileSync: () =>
+        ".kb\\tests\\TEST-z.md\0.kb/requirements/REQ-a.md\0.kb\\tests\\TEST-covered.md\0.kb\\tests\\x.txt\0",
+      existsSync: (absolute: string) => {
+        checked.push(absolute);
+        return absolute === receiptPath(root, covered);
+      },
+    });
+    expect(reasons.map((reason) => reason.path)).toStrictEqual([
+      ".kb/requirements/REQ-a.md",
+      ".kb/tests/TEST-z.md",
+    ]);
+    expect(reasons[1]?.remediation).toBe(
+      "Run `git add .kb/tests/TEST-z.md` (staging is enough), then kibi sync.",
+    );
+    // A receipt is looked up under the slash form of the path.
+    expect(checked).toContain(receiptPath(root, ".kb/tests/TEST-z.md"));
   });
 });

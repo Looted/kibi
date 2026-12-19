@@ -236,6 +236,27 @@ describe("meaning ranker", () => {
     expect(statSync(directory).mode & 0o777).toBe(0o700);
   });
 
+  test("a shadow provider's hints are reported as its first ten", async () => {
+    const entities = Array.from({ length: 12 }, (_, index) => ({
+      id: `REQ-${String(index).padStart(2, "0")}`,
+      type: "req",
+      title: "t",
+      text: "t",
+      hash: String(index),
+    }));
+    const shadow = provider((asked) => ({
+      hints: asked.entities.map((entity) => ({ id: entity.id, score: 0.5 })),
+    }));
+    const ranker = providerMeaningRanker(
+      resolution(shadow, [shadow]),
+      workspace,
+    );
+    await ranker.rank("q", entities);
+    expect(ranker.report()?.shadow[0]?.items.map((item) => item.id)).toEqual(
+      entities.slice(0, 10).map((entity) => entity.id),
+    );
+  });
+
   test("no more entities than a provider may score are sent", async () => {
     const replace = provider(() => ({ hints: [] }));
     const many = Array.from({ length: SEARCH_HINTS_MAX_LIMIT + 1 }, (_, i) => ({
@@ -338,6 +359,12 @@ describe("meaning list analysis and text", () => {
     expect(searchHintsNote({ provider: null, items })).toBe(
       " Related by meaning: REQ-export.",
     );
+    expect(
+      searchHintsNote({
+        provider: null,
+        items: [...items, { id: "REQ-import", title: "Import", score: 0.5 }],
+      }),
+    ).toBe(" Related by meaning: REQ-export, REQ-import.");
   });
 });
 

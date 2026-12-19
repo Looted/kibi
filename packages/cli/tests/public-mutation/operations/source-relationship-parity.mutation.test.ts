@@ -241,6 +241,48 @@ describe("collectSourceRelationshipParityViolations", () => {
     ).toEqual([]);
   });
 
+  test("a link with an end in a quarantined source is that quarantine's, not a parity gap", async () => {
+    const root = gitWorkspace({});
+    spies.push(
+      spyOn(extraction, "processExtractions").mockResolvedValue({
+        results: [
+          {
+            entity: { id: "REQ-a", source: ".kb/requirements/REQ-a.md" },
+            relationships: [
+              { type: "depends_on", from: "REQ-a", to: "REQ-bad" },
+              { type: "depends_on", from: "REQ-bad", to: "REQ-a" },
+              { type: "depends_on", from: "REQ-a", to: "REQ-b" },
+            ],
+          },
+        ],
+        failedCacheKeys: new Set(),
+        errors: [
+          { file: join(root, ".kb/requirements/REQ-bad.md"), message: "bad" },
+        ],
+        failures: [],
+      } as never),
+    );
+    const violations = await collectSourceRelationshipParityViolations(
+      root,
+      engine({
+        depends_on:
+          "[['REQ-bad','REQ-c','.kb/requirements/REQ-bad.md'],['REQ-c','REQ-bad','.kb/requirements/REQ-c.md']]",
+      }),
+    );
+    // Only the link with no quarantined end is left to compare.
+    expect(
+      violations.map((violation) => [violation.entityId, violation.evidence]),
+    ).toMatchObject([
+      [
+        "REQ-a",
+        {
+          direction: "authored_to_compiled",
+          relationship: { from: "REQ-a", to: "REQ-b", type: "depends_on" },
+        },
+      ],
+    ]);
+  });
+
   test("names each entity id declared more than once, before comparing links", async () => {
     const root = gitWorkspace({
       ".kb/requirements/REQ-c.md": requirement("REQ-c"),

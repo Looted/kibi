@@ -34,6 +34,7 @@ import {
   loadAffectedForScope,
   parseSignoffQuestionsInput,
   requirementStatement,
+  signoffLevel,
 } from "../../src/signoff/collect.js";
 import { writeDecisionApprovals } from "../../src/signoff/decision-approvals.js";
 import type { SignoffProof } from "../../src/signoff/model.js";
@@ -1015,6 +1016,41 @@ describe("collectSignoffSummary with a scripted git", () => {
     ]);
   });
 
+  test("a superseded requirement that stays closed is changed, not newly retired", async () => {
+    const { root, git } = repo();
+    writeReq(root, "REQ-old", "Keys never expire.", { status: "closed" });
+    writeReq(root, "REQ-next", "Keys expire weekly.");
+    relationships(root, [["supersedes", "REQ-next", "REQ-old"]]);
+    git("add", ".");
+    git("commit", "-q", "-m", "base");
+    writeReq(root, "REQ-old", "Keys never expire, reworded.", {
+      status: "closed",
+    });
+    const summary = await collectSignoffSummary(root, "working", {
+      now,
+      loadAffected: async () => new Map(),
+    });
+    expect(
+      summary.requirements.map((row) => [row.id, row.change]),
+    ).toStrictEqual([["REQ-old", "changed"]]);
+  });
+
+  test("a rewrite of a document the base could not parse is changed and asks nothing", async () => {
+    const { root, git } = repo();
+    write(root, ".kb/requirements/REQ-x.md", "not a requirement\n");
+    git("add", ".");
+    git("commit", "-q", "-m", "base");
+    writeReq(root, "REQ-x", "Now a requirement.");
+    const summary = await collectSignoffSummary(root, "working", {
+      now,
+      loadAffected: async () => new Map(),
+    });
+    expect(
+      summary.requirements.map((row) => [row.id, row.change]),
+    ).toStrictEqual([["REQ-x", "changed"]]);
+    expect(summary.decisions).toStrictEqual([]);
+  });
+
   test("a closed requirement still governs its code unless a current one supersedes it", async () => {
     const { root, git } = repo();
     writeReq(root, "REQ-done", "Keys expire.", { status: "closed" });
@@ -1319,6 +1355,7 @@ describe("parseSignoffQuestionsInput", () => {
     try {
       parseSignoffQuestionsInput(raw);
     } catch (error) {
+      expect((error as { code?: string }).code).toBe("VALIDATION_FAILED");
       return (error as Error).message;
     }
     throw new Error("expected a failure");
@@ -1415,5 +1452,325 @@ describe("parseSignoffQuestionsInput", () => {
     expect(fails('[{"statement":"S","conflictsWith":["a",1]}]')).toBe(
       "questions[0].conflictsWith must be an array of strings",
     );
+  });
+});
+
+describe("a clean working tree on a branch ahead of a default branch", () => {
+  const settings = (level?: string) =>
+    JSON.stringify(
+      level === undefined ? { name: "app" } : { name: "app", kibi: { level } },
+    );
+  const collect = (root: string, scope: "working" | "staged" = "working") =>
+    collectSignoffSummary(root, scope, {
+      now,
+      loadAffected: async () => new Map(),
+    });
+
+  function baseOnMain() {
+    const { root, git } = repo();
+    write(root, "package.json", settings());
+    writeReq(root, "REQ-low", "Low.", { required_evidence: "tested" });
+    git("add", ".");
+    git("commit", "-qm", "base");
+    return { root, git };
+  }
+
+  function changeOnFeature(
+    root: string,
+    git: (...args: string[]) => string,
+    withLevel: boolean,
+  ) {
+    git("checkout", "-q", "-b", "feature");
+    if (withLevel) write(root, "package.json", settings("remember"));
+    writeReq(root, "REQ-low", "Low.", { required_evidence: "asserted" });
+    writeReq(root, "REQ-new", "New.");
+    git("add", ".");
+    git("commit", "-qm", "feature");
+  }
+
+  test("is compared with the merge base: changes, level flip and lowered floor", async () => {
+    const { root, git } = baseOnMain();
+    changeOnFeature(root, git, true);
+    const summary = await collect(root);
+    expect(summary.level).toStrictEqual({
+      level: "remember",
+      setting: "kibi.level in package.json",
+      previous: "test",
+    });
+    expect(summary.decisions).toStrictEqual([
+      {
+        kind: "level",
+        from: "test",
+        to: "remember",
+        setting: "kibi.level in package.json",
+      },
+      {
+        kind: "evidence",
+        requirementId: "REQ-low",
+        title: "REQ-low title",
+        from: "tested",
+        to: "asserted",
+      },
+    ]);
+    expect(
+      summary.requirements.map((row) => [row.id, row.change]),
+    ).toStrictEqual([
+      ["REQ-new", "new"],
+      ["REQ-low", "changed"],
+    ]);
+    expect(summary.notes).toStrictEqual([]);
+  });
+
+  test("lists no level decision when the level did not move", async () => {
+    const { root, git } = baseOnMain();
+    changeOnFeature(root, git, false);
+    const summary = await collect(root);
+    expect(summary.level).toStrictEqual({
+      level: "test",
+      setting: "the default",
+    });
+    expect(summary.decisions.map((decision) => decision.kind)).toStrictEqual([
+      "evidence",
+    ]);
+    expect(
+      summary.requirements.map((row) => [row.id, row.change]),
+    ).toStrictEqual([
+      ["REQ-new", "new"],
+      ["REQ-low", "changed"],
+    ]);
+  });
+
+  test("is not compared when the working tree has uncommitted files", async () => {
+    const { root, git } = baseOnMain();
+    changeOnFeature(root, git, true);
+    write(root, "scratch.txt", "x\n");
+    const summary = await collect(root);
+    expect(summary.level).toStrictEqual({
+      level: "remember",
+      setting: "kibi.level in package.json",
+    });
+    expect(summary.decisions).toStrictEqual([]);
+    expect(summary.requirements).toStrictEqual([]);
+  });
+
+  test("is not compared for the staged scope", async () => {
+    const { root, git } = baseOnMain();
+    changeOnFeature(root, git, true);
+    const summary = await collect(root, "staged");
+    expect(summary.decisions).toStrictEqual([]);
+    expect(summary.requirements).toStrictEqual([]);
+  });
+
+  test("has nothing to compare on the default branch itself", async () => {
+    const { root, git } = repo();
+    write(root, "package.json", settings("remember"));
+    git("add", ".");
+    git("commit", "-qm", "base");
+    const summary = await collect(root);
+    expect(summary).toMatchObject({
+      level: { level: "remember", setting: "kibi.level in package.json" },
+      decisions: [],
+      requirements: [],
+      notes: [],
+    });
+    expect(summary.level).not.toHaveProperty("previous");
+  });
+
+  test("has nothing to compare when no default branch exists", async () => {
+    const { root, git } = repo();
+    git("checkout", "-q", "-b", "trunk");
+    write(root, "package.json", settings("remember"));
+    git("add", ".");
+    git("commit", "-qm", "base");
+    const summary = await collect(root);
+    expect(summary.decisions).toStrictEqual([]);
+    expect(summary.notes).toStrictEqual([]);
+  });
+
+  test("skips a default branch that sits at HEAD and uses the next one", async () => {
+    const { root, git } = baseOnMain();
+    git("checkout", "-q", "-b", "develop");
+    writeReq(root, "REQ-new", "New.");
+    git("add", ".");
+    git("commit", "-qm", "develop");
+    git("checkout", "-q", "-b", "feature");
+    const summary = await collect(root);
+    expect(
+      summary.requirements.map((row) => [row.id, row.change]),
+    ).toStrictEqual([["REQ-new", "new"]]);
+  });
+});
+
+describe("the merge base lookup with a scripted git", () => {
+  const DIFF = "diff --name-status --no-renames";
+  const scripted = (
+    responses: Record<string, string | Error>,
+    calls: string[],
+  ) => {
+    return (args: readonly string[]): string => {
+      const key = args.join(" ");
+      calls.push(key);
+      const response = responses[key];
+      if (response === undefined || response instanceof Error)
+        throw response ?? new Error(`unexpected git ${key}`);
+      return response;
+    };
+  };
+  const collect = (root: string, git: (args: readonly string[]) => string) =>
+    collectSignoffSummary(root, "working", {
+      git,
+      now,
+      loadAffected: async () => new Map(),
+    });
+  const listings = (calls: string[]) =>
+    calls.filter((call) => call.startsWith(DIFF));
+  const clean = {
+    "rev-parse --verify --quiet HEAD": "abc\n",
+    [`${DIFF} HEAD -- .kb/requirements`]: "",
+    "ls-files --others --exclude-standard -- .kb/requirements": "",
+  };
+
+  test("trims git output, skips a merge base at HEAD and names a failed listing", async () => {
+    const root = workspace();
+    const calls: string[] = [];
+    const summary = await collect(
+      root,
+      scripted(
+        {
+          ...clean,
+          "status --porcelain": "\n",
+          "rev-parse HEAD": "headsha\n",
+          "merge-base HEAD origin/develop": new Error("no such ref"),
+          "merge-base HEAD develop": "headsha\n",
+          "merge-base HEAD origin/main": "basesha\n",
+          [`${DIFF} basesha -- .kb/requirements`]: new Error("listing failed"),
+        },
+        calls,
+      ),
+    );
+    expect(calls.filter((call) => call.startsWith("merge-base"))).toStrictEqual(
+      [
+        "merge-base HEAD origin/develop",
+        "merge-base HEAD develop",
+        "merge-base HEAD origin/main",
+      ],
+    );
+    expect(calls).toContain("show basesha:package.json");
+    expect(summary.notes).toContain(
+      "Changed requirement documents could not be listed: listing failed",
+    );
+    expect(
+      summary.notes.filter((note) => note.startsWith("Changed requirement")),
+    ).toHaveLength(1);
+  });
+
+  test("looks for no merge base when git cannot say the tree is clean", async () => {
+    for (const status of [
+      new Error("no status"),
+      " M file.txt\n",
+      "?? file.txt\n",
+    ]) {
+      const calls: string[] = [];
+      await collect(
+        workspace(),
+        scripted({ ...clean, "status --porcelain": status }, calls),
+      );
+      expect(calls.filter((call) => call.includes("merge-base"))).toStrictEqual(
+        [],
+      );
+      expect(listings(calls)).toStrictEqual([
+        `${DIFF} HEAD -- .kb/requirements`,
+      ]);
+    }
+  });
+
+  test("looks for no merge base when HEAD cannot be read", async () => {
+    const calls: string[] = [];
+    await collect(
+      workspace(),
+      scripted(
+        {
+          ...clean,
+          "status --porcelain": "",
+          "rev-parse HEAD": new Error("no head"),
+          "merge-base HEAD origin/develop": "basesha\n",
+        },
+        calls,
+      ),
+    );
+    expect(calls.filter((call) => call.includes("merge-base"))).toStrictEqual(
+      [],
+    );
+    expect(listings(calls)).toStrictEqual([`${DIFF} HEAD -- .kb/requirements`]);
+  });
+
+  test("names a failed listing once when there is no merge base to retry against", async () => {
+    const summary = await collect(
+      workspace(),
+      scripted(
+        {
+          "rev-parse --verify --quiet HEAD": "abc\n",
+          [`${DIFF} HEAD -- .kb/requirements`]: new Error("listing failed"),
+          "status --porcelain": "",
+          "rev-parse HEAD": "headsha\n",
+        },
+        [],
+      ),
+    );
+    expect(
+      summary.notes.filter((note) => note.startsWith("Changed requirement")),
+    ).toStrictEqual([
+      "Changed requirement documents could not be listed: listing failed",
+    ]);
+  });
+
+  test("does not ask for a merge base when the tree already holds a level change", async () => {
+    const root = workspace();
+    write(
+      root,
+      "package.json",
+      JSON.stringify({ kibi: { level: "remember" } }),
+    );
+    const calls: string[] = [];
+    const summary = await collect(
+      root,
+      scripted(
+        {
+          ...clean,
+          "show HEAD:package.json": JSON.stringify({ name: "app" }),
+          "status --porcelain": "",
+          "rev-parse HEAD": "headsha\n",
+          "merge-base HEAD origin/develop": "basesha\n",
+        },
+        calls,
+      ),
+    );
+    expect(summary.decisions.map((decision) => decision.kind)).toStrictEqual([
+      "level",
+    ]);
+    expect(calls).not.toContain("status --porcelain");
+  });
+});
+
+describe("signoffLevel", () => {
+  test("compares with HEAD unless told another base", () => {
+    const calls: string[] = [];
+    const git = (args: readonly string[]): string => {
+      calls.push(args.join(" "));
+      throw new Error("no such file");
+    };
+    expect(signoffLevel(workspace(), git, "working", true)).toStrictEqual({
+      level: { level: "test", setting: "the default" },
+    });
+    expect(calls).toStrictEqual([
+      "show HEAD:package.json",
+      "show HEAD:.kb/setup.json",
+    ]);
+    calls.length = 0;
+    signoffLevel(workspace(), git, "working", true, "basesha");
+    expect(calls).toStrictEqual([
+      "show basesha:package.json",
+      "show basesha:.kb/setup.json",
+    ]);
   });
 });

@@ -416,6 +416,16 @@ describe("invalidateKibiOpencodePackage", () => {
         path.join(d.packages, "kibi-opencode@latest", "x"),
     ],
     [
+      "cache scoped specifier",
+      (d: ReturnType<typeof dirs>) =>
+        path.join(d.cache, "@getkibi", "opencode@1.0.0", "x"),
+    ],
+    [
+      "packages scoped specifier",
+      (d: ReturnType<typeof dirs>) =>
+        path.join(d.packages, "@getkibi", "opencode@latest", "x"),
+    ],
+    [
       "cache bun.lock",
       (d: ReturnType<typeof dirs>) => path.join(d.cache, "bun.lock"),
     ],
@@ -437,7 +447,12 @@ describe("invalidateKibiOpencodePackage", () => {
     put(file, "");
     // A sibling that must stay.
     const keep = put(path.join(d.cache, "keep", "x"), "");
+    // Same scope and a same-named package outside it must stay.
+    const keepScoped = put(path.join(d.cache, "@getkibi", "other@1", "x"), "");
+    const keepOutside = put(path.join(d.cache, "opencode@1", "x"), "");
     expect(invalidateKibiOpencodePackage()).toBe(true);
+    expect(fs.existsSync(keepScoped)).toBe(true);
+    expect(fs.existsSync(keepOutside)).toBe(true);
     expect(fs.existsSync(file)).toBe(false);
     expect(fs.existsSync(keep)).toBe(true);
     expect(invalidateKibiOpencodePackage()).toBe(false);
@@ -643,7 +658,10 @@ describe("createAutoUpdateRunner", () => {
   test("the requested version stands in for an unknown current one", async () => {
     const r = runner({ getCurrentVersion: () => null });
     expect(
-      await r.run({ directory: project("@getkibi/opencode@0.5.0"), enabled: true }),
+      await r.run({
+        directory: project("@getkibi/opencode@0.5.0"),
+        enabled: true,
+      }),
     ).toEqual({
       status: "pinned",
       currentVersion: "0.5.0",

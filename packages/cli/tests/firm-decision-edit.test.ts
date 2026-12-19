@@ -46,6 +46,24 @@ describe("firm decision edits", () => {
       }),
     ).toEqual(["source"]);
     expect(decisionClaimChanges(RULE, sourced)).toEqual([]);
+    // A Source left as it was is no change, whatever else is edited.
+    expect(
+      decisionClaimChanges(sourced, {
+        ...sourced,
+        body: `${sourced.body}\n## Notes\nRebuilt in May.\n`,
+      }),
+    ).toEqual([]);
+    // The lines of a Source section read as one text.
+    const twoLines = {
+      ...RULE,
+      body: `${RULE.body}\n## Source\n\nat most\n50\n`,
+    };
+    expect(
+      decisionClaimChanges(twoLines, {
+        ...twoLines,
+        body: twoLines.body.replace("at most\n50", "at most 50"),
+      }),
+    ).toEqual([]);
     expect(
       decisionClaimChanges(RULE, {
         ...RULE,

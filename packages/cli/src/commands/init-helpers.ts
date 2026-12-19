@@ -240,11 +240,15 @@ kibi_run() {
 function isExecutableFile(file: string): boolean {
   try {
     const stats = statSync(file);
+    // rationale: every caller reads the result as a truthy test, so an
+    // undefined result from an empty catch block behaves exactly like false.
+    // Stryker disable BlockStatement
     return (
       stats.isFile() &&
       (process.platform === "win32" || (stats.mode & 0o111) !== 0)
     );
   } catch {
+    // Stryker restore BlockStatement
     return false;
   }
 }
@@ -260,7 +264,11 @@ export function hookKibiCliRoute(
   repositoryRoot: string,
   env: NodeJS.ProcessEnv = process.env,
 ): string | undefined {
-  for (const dir of (env.PATH ?? "").split(path.delimiter)) {
+  // rationale: an unset PATH has no entries; any placeholder entry is a
+  // relative directory that holds no kibi or yarn.
+  // Stryker disable next-line StringLiteral
+  const pathEntries = (env.PATH ?? "").split(path.delimiter);
+  for (const dir of pathEntries) {
     if (dir && isExecutableFile(path.join(dir, "kibi")))
       return path.join(dir, "kibi");
   }
@@ -280,24 +288,30 @@ export function hookKibiCliRoute(
       encoding: "utf8",
     },
   );
-  const manifests =
-    listed.status === 0 ? listed.stdout.split("\n").filter(Boolean) : [];
-  for (const manifest of manifests) {
-    let declares = false;
+  if (listed.status !== 0) return undefined;
+  // rationale: the trailing empty entry names the repository root, which is
+  // unreadable as a file and skipped by the catch below like any other.
+  // Stryker disable next-line MethodExpression
+  for (const manifest of listed.stdout.split("\n").filter(Boolean)) {
+    let declares: boolean;
     try {
+      // rationale: an unreadable manifest declares nothing, so skipping it
+      // and falling through to the declares check behave the same.
+      // Stryker disable BlockStatement
       declares = /"(@getkibi\/cli|kibi-cli)"/.test(
-        readFileSync(path.join(repositoryRoot, manifest), "utf8"),
+        readFileSync(path.join(repositoryRoot, manifest)).toString(),
       );
     } catch {
+      // Stryker restore BlockStatement
       continue;
     }
     if (!declares) continue;
     const member = path.join(repositoryRoot, path.dirname(manifest));
     const bin = path.join(member, "node_modules", ".bin", "kibi");
     if (isExecutableFile(bin)) return bin;
-    const yarnOnPath = (env.PATH ?? "")
-      .split(path.delimiter)
-      .some((entry) => entry && isExecutableFile(path.join(entry, "yarn")));
+    const yarnOnPath = pathEntries.some(
+      (entry) => entry && isExecutableFile(path.join(entry, "yarn")),
+    );
     if (yarnOnPath && existsSync(path.join(member, ".pnp.cjs")))
       return `yarn kibi (in ${member})`;
   }

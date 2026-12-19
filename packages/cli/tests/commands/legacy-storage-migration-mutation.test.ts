@@ -532,6 +532,16 @@ describe("applying", () => {
     expect(read(".gitignore")).toContain(".kb/branches/");
   });
 
+  test("drops the bare .kb/ fence the first releases wrote once the lanes moved under .kb/", () => {
+    put(".gitignore", "node_modules/\n.kb/\n");
+    put("documentation/requirements/a.md", "a\n");
+    applyLegacyStorageMigration(root, planLegacyStorageMigration(root));
+    const lines = read(".gitignore").split("\n");
+    expect(lines).not.toContain(".kb/");
+    expect(lines).toContain(".kb/branches/");
+    expect(lines).toContain("node_modules/");
+  });
+
   test("prunes the deepest directories first", () => {
     put("documentation/requirements/a.md", "a\n");
     put("documentation/requirements/sub/b.md", "b\n");

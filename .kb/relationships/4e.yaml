@@ -363,3 +363,38 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-3ed1aea9930a
+  - type: verified_by
+    from: REQ-cli-migrate-folds-pending-receipts
+    to: TEST-cli-migrate-folds-pending-receipts
+    created_at: 2026-12-19T06:55:58.641Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-907b726f872a
+  - type: specified_by
+    from: REQ-cli-migrate-folds-pending-receipts
+    to: SCEN-cli-migrate-folds-pending-receipts
+    created_at: 2026-12-19T06:58:33.425Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-ac68d68413e4
+  - type: requires_property
+    from: REQ-cli-migrate-folds-pending-receipts
+    to: FACT-kibi-migrate-folds-stale-pending-receipts
+    created_at: 2026-12-19T07:02:27.131Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b72d845ddd57
+  - type: constrains
+    from: REQ-cli-migrate-folds-pending-receipts
+    to: FACT-SUBJECT-kibi-migration-pending-receipts
+    created_at: 2026-12-19T07:05:41.663Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-3a7e060f8767
+  - type: specified_by
+    from: REQ-cli-migrate-folds-pending-receipts
+    to: SCEN-NEG-cli-migrate-folds-pending-receipts-UNPLACEABLE-LEFT
+    created_at: 2026-12-19T07:08:03.656Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cbbe64471bc9

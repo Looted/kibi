@@ -15008,9 +15008,11 @@ function applyEvent(state, event) {
         state.exploredIds.add(id);
       return;
     case "edited": {
-      for (const id of state.firmAsked.get(event.path) ?? []) {
-        if (event.edit !== undefined && state.firmAskedEdit.get(id) === event.edit)
-          state.firmConfirmed.add(id);
+      const asked = state.firmAsked.get(event.path);
+      if (asked !== undefined && event.edit !== undefined) {
+        for (const id of asked)
+          if (state.firmAskedEdit.get(id) === event.edit)
+            state.firmConfirmed.add(id);
       }
       state.firmAsked.delete(event.path);
       if (event.pathKind !== "source")
@@ -15041,6 +15043,16 @@ function applyEvent(state, event) {
       }
       return;
     case "firm_asked":
+      if (event.edit !== undefined)
+        for (const [askedPath, askedIds] of state.firmAsked) {
+          if (askedPath === event.path)
+            continue;
+          const left = askedIds.filter((id) => state.firmAskedEdit.get(id) !== event.edit);
+          if (left.length > 0)
+            state.firmAsked.set(askedPath, left);
+          else
+            state.firmAsked.delete(askedPath);
+        }
       state.firmAsked.set(event.path, [
         ...new Set([...state.firmAsked.get(event.path) ?? [], ...event.ids])
       ]);
@@ -15338,7 +15350,7 @@ function preToolUseFlow(input, workspace, trace) {
     trace.action = "search_silent";
     const rows = toolName === "Grep" ? grepToolRows(input, state, workspace, trace, events) : undefined;
     if (rows) {
-      spendSearchTip(state, events);
+      spendSearchTip(events);
       return emit(rows, "read_snippet");
     }
     if (state.kbUsed || state.notices.has("search-tip"))
@@ -15465,9 +15477,8 @@ function editPreToolUse(relativePath, kind, symbols, focus, state, workspace, ev
   appendSessionEvents(workspace.stateDir, events);
   return {};
 }
-function spendSearchTip(state, events) {
-  if (!state.notices.has("search-tip"))
-    events.push({ kind: "notice", name: "search-tip" });
+function spendSearchTip(events) {
+  events.push({ kind: "notice", name: "search-tip" });
 }
 function requirementRows(reads, state, workspace, trace, events, admits) {
   const rows = hookReadRows(reads, {
@@ -15564,7 +15575,7 @@ function bashContext(input, workspace, state, trace, command, edited, events, em
   const rows = requirementRows(reads.filter(({ absolute }) => !edited.has(absolute)), state, workspace, trace, events);
   if (rows) {
     if (isSearchCommand(command))
-      spendSearchTip(state, events);
+      spendSearchTip(events);
     return emit(rows, "read_snippet");
   }
   if (namesKb && !state.notices.has("kb-direct")) {

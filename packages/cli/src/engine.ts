@@ -903,24 +903,27 @@ type SocketProbeResult =
   | { readonly kind: "dead" }
   | { readonly kind: "unreachable"; readonly error?: unknown };
 
-function socketProbeErrno(error: unknown): string {
-  if (error && typeof error === "object") {
-    const code = (error as NodeJS.ErrnoException).code;
-    if (typeof code === "string") return code;
-    const errno = (error as NodeJS.ErrnoException).errno;
-    if (errno === -32) return "EPIPE";
-    if (errno === -104) return "ECONNRESET";
-    if (errno === -111) return "ECONNREFUSED";
-    if (errno === -13) return "EACCES";
-    if (errno === -2) return "ENOENT";
-  }
+/**
+ * The error name a failed probe connection reports, for the names the
+ * callers tell apart. A string `code` is returned as it is, `EACCES`
+ * included. Otherwise the errno or the message names `ECONNRESET`,
+ * `ECONNREFUSED` or `ENOENT`; anything else, including an errno of `EACCES`
+ * and a broken pipe, is `null`. Either way a socket that is neither dead nor
+ * missing is left in place and reported as unreachable.
+ */
+function socketProbeErrno(error: unknown): string | null {
+  const { code, errno } = (error ?? {}) as NodeJS.ErrnoException;
+  if (typeof code === "string") return code;
+  // A broken pipe is a live peer's signal, which isLivePeerSignal reads from
+  // the errno: never a dead socket, whatever the message goes on to say.
+  if (errno === -32) return null;
+  if (errno === -104) return "ECONNRESET";
+  if (errno === -111) return "ECONNREFUSED";
+  if (errno === -2) return "ENOENT";
   const message = error instanceof Error ? error.message : String(error);
   if (/\bECONNREFUSED\b/i.test(message)) return "ECONNREFUSED";
   if (/\bENOENT\b/i.test(message)) return "ENOENT";
-  if (/\bEPIPE\b|\bbroken pipe\b/i.test(message)) return "EPIPE";
-  if (/\bECONNRESET\b/i.test(message)) return "ECONNRESET";
-  if (/\bEACCES\b/i.test(message)) return "EACCES";
-  return "";
+  return null;
 }
 
 function isWindowsNamedPipe(socketPath: string): boolean {
@@ -930,9 +933,8 @@ function isWindowsNamedPipe(socketPath: string): boolean {
 function isLivePeerSignal(error: unknown): boolean {
   const code = socketProbeErrno(error);
   if (code === "EPIPE" || code === "ECONNRESET") return true;
-  if (error && typeof error === "object" && "errno" in error) {
-    if (Number((error as NodeJS.ErrnoException).errno) === -32) return true;
-  }
+  if (Number((error as NodeJS.ErrnoException | null)?.errno) === -32)
+    return true;
   const message = error instanceof Error ? error.message : String(error);
   return /\bEPIPE\b|\bECONNRESET\b|broken pipe/i.test(message);
 }
@@ -973,13 +975,12 @@ function readPidFile(pidPath: string): number {
 }
 
 function hasFreshDrainTouch(pidPath: string): boolean {
+  // A pid file that cannot be read was never touched.
+  let touchedAt = Number.NEGATIVE_INFINITY;
   try {
-    return (
-      Date.now() - statSync(pidPath).mtimeMs <= ENGINE_DRAIN_TOUCH_FRESH_MS
-    );
-  } catch {
-    return false;
-  }
+    touchedAt = statSync(pidPath).mtimeMs;
+  } catch {}
+  return Date.now() - touchedAt <= ENGINE_DRAIN_TOUCH_FRESH_MS;
 }
 
 /**
@@ -1204,10 +1205,15 @@ export class EngineClient {
           !isDrainingDaemonError(error)
         )
           throw error;
-        this.socket?.destroy();
-        this.socket = null;
+        this.dropSocket();
       }
     }
+  }
+
+  /** Close the connection, if there is one, and forget it. */
+  private dropSocket(): void {
+    this.socket?.destroy();
+    this.socket = null;
   }
 
   private async connect(allowSpawn: boolean): Promise<void> {
@@ -1273,12 +1279,15 @@ export class EngineClient {
           }
           if (probe.kind === "dead") {
             try {
-              rmSync(socketPath, { force: true });
+              rmSync(socketPath);
             } catch {}
             try {
-              rmSync(pidPath, { force: true });
+              rmSync(pidPath);
             } catch {}
           } else if (
+            // rationale: every other kind returned or took the branch above,
+            // so only "missing" can reach this condition
+            // Stryker disable next-line ConditionalExpression
             probe.kind === "missing" &&
             (await this.waitForDrainOrCleanStalePid({
               holdsPublicationLease: false,
@@ -1428,8 +1437,7 @@ export class EngineClient {
         )
           throw error;
         refusal = error;
-        this.socket?.destroy();
-        this.socket = null;
+        this.dropSocket();
       }
     }
   }
@@ -1750,9 +1758,9 @@ export class EngineClient {
    */
   private async stopRequestWithinWait(): Promise<void> {
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // The race below keeps handling the request, so one abandoned at the limit
+    // may still fail once its socket is destroyed without going unhandled.
     const answer = this.request({ method: "stop" });
-    // The abandoned request may still fail once its socket is destroyed.
-    answer.catch(() => undefined);
     const limit = new Promise<never>((_, reject) => {
       timer = setTimeout(
         () =>
@@ -1789,8 +1797,7 @@ export class EngineClient {
       } catch (error) {
         requestError = error;
       }
-      this.socket?.destroy();
-      this.socket = null;
+      this.dropSocket();
     }
     const pidPath = enginePidPath(this.workspaceRoot, this.branch);
     const startedAt = Date.now();
@@ -1805,7 +1812,7 @@ export class EngineClient {
         // crashed while draining): nothing is left to wait for.
         for (const stale of [socketPath, pidPath]) {
           try {
-            rmSync(stale, { force: true });
+            rmSync(stale);
           } catch {}
         }
         break;
@@ -1850,7 +1857,7 @@ export class EngineClient {
       const pid = readPidFile(pidPath);
       if (pid <= 1 || !isProcessAlive(pid)) {
         try {
-          rmSync(pidPath, { force: true });
+          rmSync(pidPath);
         } catch {}
         return waited;
       }
@@ -1864,7 +1871,7 @@ export class EngineClient {
         !options.holdsPublicationLease
       ) {
         try {
-          rmSync(pidPath, { force: true });
+          rmSync(pidPath);
         } catch {}
         // Nothing was stopped: the pid did not name a daemon that drained.
         return false;
@@ -1876,6 +1883,9 @@ export class EngineClient {
           true,
         );
       }
+      // rationale: without a deadline the comparison is against undefined,
+      // which is never true, so dropping the check changes nothing
+      // Stryker disable next-line ConditionalExpression
       if (options.giveUpAt !== undefined && Date.now() >= options.giveUpAt) {
         throw Object.assign(
           new Error(
@@ -1954,10 +1964,10 @@ export class EngineClient {
       }
       if (probe.kind === "dead") {
         try {
-          rmSync(socketPath, { force: true });
+          rmSync(socketPath);
         } catch {}
         try {
-          rmSync(pidPath, { force: true });
+          rmSync(pidPath);
         } catch {}
         return false;
       }
@@ -1988,7 +1998,7 @@ export class EngineClient {
       ) {
         return false;
       }
-      return this.stopOrReclaim({ holdsPublicationLease: false });
+      return this.stopOrReclaim();
     }
     try {
       await this.connect(true);
@@ -2440,6 +2450,9 @@ export async function runEngineDaemon(requestedOptions: {
     }
     // Bun 1.4 can reject the probe with EPIPE/ECONNRESET against a live unix
     // listener instead of resolving connect.
+    // rationale: only an unreachable probe carries an error; every other kind
+    // reads undefined, which is never a live peer's signal
+    // Stryker disable next-line ConditionalExpression
     if (probe.kind === "unreachable" && isLivePeerSignal(probe.error)) {
       await prolog.terminate().catch(() => undefined);
       throw new Error(
@@ -2982,10 +2995,8 @@ export async function runEngineDaemon(requestedOptions: {
     clearInterval(workspaceWatchdog);
     const pidPath = enginePidPath(options.workspaceRoot, options.branch);
     touchTimestamp(pidPath);
-    let drainTouchActive = true;
     let drainTouchTimer: NodeJS.Timeout | undefined;
     const scheduleDrainTouch = (): void => {
-      if (!drainTouchActive) return;
       drainTouchTimer = setTimeout(() => {
         touchTimestamp(pidPath);
         scheduleDrainTouch();
@@ -3032,7 +3043,6 @@ export async function runEngineDaemon(requestedOptions: {
       // hosting process alive on that bookkeeping handle.
       server.unref();
     } finally {
-      drainTouchActive = false;
       clearTimeout(drainTouchTimer);
     }
     // A pid file naming another process belongs to a successor daemon that

@@ -811,7 +811,10 @@ async function withConflictReview(
     decisions: readonly ConflictReviewDecision[];
   }>,
 ): Promise<{
-  analysis: CompilePlanV1["contradictionAnalysis"];
+  /** Always lists its reasons: an empty list when the check could decide. */
+  analysis: CompilePlanV1["contradictionAnalysis"] & {
+    reasons: readonly UncheckedReason[];
+  };
   diagnostics: string[];
 }> {
   const diagnostics: string[] = [];
@@ -1589,7 +1592,7 @@ export async function executeCompileIntent(
       outcome:
         contradictions.outcome === "conflict" ? "conflict" : "unresolved",
       reasons: [
-        ...(contradictions.reasons ?? []),
+        ...contradictions.reasons,
         { reason: "firm_requirement_change", ids: [restatedFirm] },
       ],
       nextAction: ask,

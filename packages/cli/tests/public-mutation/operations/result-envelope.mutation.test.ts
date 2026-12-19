@@ -913,3 +913,165 @@ describe("kb_upsert and kb_record next actions", () => {
     ]);
   });
 });
+
+describe("stale store diagnostics", () => {
+  const querySpec = { name: "kb_query", effects: ["kb-read"] as const };
+  const messageOf = (meta: unknown) => {
+    const { diagnostics } = toKibiResult(querySpec, { entities: [], meta });
+    expect(diagnostics.length).toBeLessThanOrEqual(1);
+    return diagnostics[0]?.message;
+  };
+  const stale = (extra: Record<string, unknown>) => ({
+    syncState: "stale",
+    ...extra,
+  });
+  const note = (count: string, where = "") =>
+    `Note: KB store is stale (${count}${where}). Run \`kibi sync\` before relying on these results.`;
+
+  test("only a stale store is reported", () => {
+    for (const meta of [
+      undefined,
+      null,
+      "stale",
+      ["stale"],
+      {},
+      { syncState: "fresh", staleReasonCount: 2 },
+      { syncState: "Stale", staleReasonCount: 2 },
+    ])
+      expect(messageOf(meta)).toBeUndefined();
+  });
+
+  test("counts a whole positive reported count, else the listed reasons, else one", () => {
+    expect(messageOf(stale({ staleReasonCount: 4 }))).toBe(
+      note("4 uncompiled changes"),
+    );
+    expect(messageOf(stale({ staleReasonCount: 1 }))).toBe(
+      note("1 uncompiled change"),
+    );
+    const reasons = [{ code: "a" }, { code: "b" }];
+    for (const staleReasonCount of [
+      0,
+      -2,
+      1.5,
+      "4",
+      null,
+      undefined,
+      Number.NaN,
+    ])
+      expect(
+        messageOf(stale({ staleReasonCount, staleReasons: reasons })),
+      ).toBe(note("2 uncompiled changes"));
+    for (const staleReasonCount of [0, -2, 1.5, "4", undefined])
+      expect(messageOf(stale({ staleReasonCount }))).toBe(
+        note("1 uncompiled change"),
+      );
+    expect(messageOf(stale({ staleReasonCount: 0, staleReasons: [] }))).toBe(
+      note("1 uncompiled change"),
+    );
+    expect(messageOf(stale({ staleReasons: "abc" }))).toBe(
+      note("1 uncompiled change"),
+    );
+  });
+
+  test("names the paths of the listed reasons that have one", () => {
+    expect(
+      messageOf(
+        stale({
+          staleReasonCount: 5,
+          staleReasons: [
+            { code: "c", path: "a.md" },
+            null,
+            "x",
+            ["y"],
+            { code: "d", path: 5 },
+            { path: "b.md" },
+            { code: "e" },
+          ],
+        }),
+      ),
+    ).toBe(note("5 uncompiled changes", " (a.md, b.md (+3 more))"));
+  });
+
+  test("reads the codes of the listed reasons", () => {
+    expect(
+      messageOf(
+        stale({
+          staleReasonCount: 1,
+          staleReasons: [{ code: "untracked_authored_source", path: "a.md" }],
+        }),
+      ),
+    ).toBe(
+      "Note: 1 authored source is not tracked by Git (a.md) and ignored by sync, so what it declares is missing from the compiled KB. Stage it with `git add`, then run `kibi sync`.",
+    );
+    expect(
+      messageOf(
+        stale({
+          staleReasonCount: 2,
+          staleReasons: [{ code: "untracked_authored_source" }, null],
+        }),
+      ),
+    ).toBe(note("2 uncompiled changes"));
+  });
+});
+
+describe("next actions of the lifting operations", () => {
+  const next = [
+    { operation: "kb_query", input: {}, reason: "r", required: false },
+  ];
+
+  test("kb_query, kb_review_firm_edit and kb_compile_intent lift them out of the data", () => {
+    for (const name of [
+      "kb_query",
+      "kb_review_firm_edit",
+      "kb_compile_intent",
+    ]) {
+      const result = toKibiResult(
+        { name, effects: [] as const },
+        { count: 1, nextActions: next },
+      );
+      expect(result.nextActions).toStrictEqual(next);
+      expect(result.data as unknown).toStrictEqual({ count: 1 });
+    }
+  });
+});
+
+describe("envelope field order", () => {
+  const spec = { name: "kb_search", effects: [] as const };
+  const keys = (nextActions: unknown[]) =>
+    Object.keys(toKibiResult(spec, { count: 0, nextActions }));
+  const action = (required: boolean) => ({
+    operation: "kb_query",
+    input: {},
+    reason: "r",
+    required,
+  });
+
+  test("a required first step is read before the data", () => {
+    expect(keys([action(true)])).toStrictEqual([
+      "kibiProtocol",
+      "operation",
+      "resultVersion",
+      "status",
+      "nextActions",
+      "data",
+      "effects",
+      "diagnostics",
+    ]);
+  });
+
+  test("an optional first step, or none, follows the data", () => {
+    const after = [
+      "kibiProtocol",
+      "operation",
+      "resultVersion",
+      "status",
+      "data",
+      "effects",
+      "diagnostics",
+      "nextActions",
+    ];
+    expect(keys([action(false)])).toStrictEqual(after);
+    expect(keys([])).toStrictEqual(after);
+    expect(keys([action(false), action(true)])).toStrictEqual(after);
+  });
+});

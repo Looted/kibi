@@ -282,7 +282,10 @@ function levelOf(read: SettingsReader): {
   const manifest = read("package.json");
   const resolved =
     manifest !== undefined
-      ? kibiLevelInSettings(manifest, "package.json")
+      ? // rationale: kibiLevelInSettings reads any source other than
+        // "setup.json" as a package.json, so an emptied label reads the same.
+        // Stryker disable next-line StringLiteral
+        kibiLevelInSettings(manifest, "package.json")
       : kibiLevelInSettings(read(".kb/setup.json"), "setup.json");
   return {
     level: resolved.level,
@@ -489,11 +492,7 @@ const DEFAULT_BASE_CANDIDATES = [
  * compare against the merge base so committed changes (such as a Kibi level
  * flip or lowered floor) still surface at signoff.
  */
-function resolveWorkingBase(
-  git: (args: readonly string[]) => string,
-  scope: SignoffScope,
-): string {
-  if (scope !== "working") return "HEAD";
+function resolveWorkingBase(git: (args: readonly string[]) => string): string {
   const status = tryGit(git, ["status", "--porcelain"]);
   if (status === undefined || status.trim() !== "") return "HEAD";
   const head = tryGit(git, ["rev-parse", "HEAD"])?.trim();
@@ -614,7 +613,7 @@ export async function collectSignoffSummary(
     files.length === 0 &&
     level.decision === undefined
   ) {
-    const mergeBase = resolveWorkingBase(git, scope);
+    const mergeBase = resolveWorkingBase(git);
     if (mergeBase !== "HEAD") {
       effectiveBase = mergeBase;
       const branchLevel = signoffLevel(
@@ -877,6 +876,9 @@ export function collectSignoffQuestions(
     level: signoffLevel(
       workspaceRoot,
       gitRunner(workspaceRoot),
+      // rationale: only the "staged" scope reads the index; any other scope
+      // reads the working tree, so an emptied scope reads the same.
+      // Stryker disable next-line StringLiteral
       "working",
       false,
     ).level,

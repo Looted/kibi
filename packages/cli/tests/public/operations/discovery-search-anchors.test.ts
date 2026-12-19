@@ -3,10 +3,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
+import { relativizeQuestionPaths } from "../../../src/intent-search.js";
 import { executeSearch } from "../../../src/public/operations/discovery-executors.js";
 import { nodeFilesystem } from "../../../src/public/operations/node-ports.js";
 import type { OperationContext } from "../../../src/public/operations/runtime-types.js";
 import { inferSourceAnchors } from "../../../src/search-anchors.js";
+import { PATH_FORMS, pathForms } from "../../helpers/awkward-workspace.js";
 
 let root: string;
 
@@ -84,6 +86,18 @@ describe("inferSourceAnchors", () => {
     expect(
       inferSourceAnchors(root, "change ./src/fixture.ts logging").inferred,
     ).toEqual([{ path: "src/fixture.ts", via: "path" }]);
+  });
+
+  test("a file path anchors that file however it is spelled: relative, absolute or with backslashes", () => {
+    for (const form of PATH_FORMS) {
+      const spelled = pathForms(root, "src/fixture.ts")[form];
+      expect(
+        inferSourceAnchors(
+          root,
+          relativizeQuestionPaths(`change ${spelled} logging`, root),
+        ).inferred,
+      ).toEqual([{ path: "src/fixture.ts", via: "path" }]);
+    }
   });
 
   test("a path and the symbol in it are one anchor, reported by the path", () => {

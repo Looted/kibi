@@ -15135,7 +15135,7 @@ function preEditContext(workspaceRoot, stateDir, input, env, trace = {}) {
   const text = parts.join(`
 
 `);
-  return text === "" ? undefined : { text, held: notice !== undefined };
+  return { text, held: notice !== undefined };
 }
 function shellFirmNotice(workspaceRoot, stateDir, input, env) {
   const base = input.cwd ?? workspaceRoot;
@@ -15276,11 +15276,11 @@ async function runHook(rawInput, environment = {}) {
       }
       case "PreToolUse": {
         const guardedNow = () => {
+          let notice;
           try {
-            return guardedNotice(workspace.root, input, trace);
-          } catch {
-            return;
-          }
+            notice = guardedNotice(workspace.root, input, trace);
+          } catch {}
+          return notice;
         };
         const mcpGuarded = isKibiMcpToolName(input.toolName) ? guardedNow() : undefined;
         if (mcpGuarded) {
@@ -15320,19 +15320,20 @@ async function runHook(rawInput, environment = {}) {
           trace.action = "kb_direct_note";
           return { continue: true, systemMessage: DIRECT_KB_EDIT_WARNING };
         }
-        let context;
-        let held = false;
+        let edit;
         try {
           if (isKnownEditTool(input.toolName)) {
-            const edit = preEditContext(workspace.root, stateDir, input, env, trace);
-            context = edit?.text;
-            held = edit?.held === true;
+            edit = preEditContext(workspace.root, stateDir, input, env, trace);
           } else {
             const notice = shellFirmNotice(workspace.root, stateDir, input, env);
-            held = notice !== undefined;
-            context = notice ?? shellReadRows(workspace.root, stateDir, input, trace);
+            edit = {
+              text: notice ?? shellReadRows(workspace.root, stateDir, input, trace),
+              held: notice !== undefined
+            };
           }
         } catch {}
+        let context = edit?.text;
+        const held = edit?.held === true;
         if (!guarded && isKnownEditTool(input.toolName) && trace.pathKind !== undefined) {
           trace.action = context ? "edit_snippet" : "edit_silent";
         }

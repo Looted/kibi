@@ -5,7 +5,11 @@ import type {
   KibiImpactSymbolsManifest,
   KibiImpactSymbolsManifestFileDetail,
 } from "../../src/traceability/evidence-model.js";
-import { collectStagedKibiDiagnostics } from "../../src/traceability/staged-diagnostics.js";
+import {
+  type AmbiguousManifestEntry,
+  collectStagedKibiDiagnostics,
+  createAmbiguousManifestEntryDiagnostics,
+} from "../../src/traceability/staged-diagnostics.js";
 
 const DOC = "docs/cli-reference.md#staged-impact-evidence";
 const BASE_SUGGESTION = (manifest: string) =>
@@ -243,5 +247,98 @@ describe("stale manifest diagnostic", () => {
         }),
       ),
     ).toStrictEqual([]);
+  });
+});
+
+describe("createAmbiguousManifestEntryDiagnostics", () => {
+  const entry = (
+    overrides: Partial<AmbiguousManifestEntry> = {},
+  ): AmbiguousManifestEntry => ({
+    sourceFile: "src/a.ts",
+    title: "run",
+    ids: ["SYM-1", "SYM-2"],
+    ...overrides,
+  });
+  const symbol = (name: string, file: string) => ({
+    name,
+    location: { file },
+  });
+
+  test("blocks the changed symbol and names every colliding entry", () => {
+    const ids = ["SYM-1", "SYM-2"];
+    const diagnostics = createAmbiguousManifestEntryDiagnostics(
+      [symbol("run", "src/a.ts")],
+      new Map([["src/a.ts:run", entry({ ids })]]),
+      "m.yaml",
+    );
+    expect(diagnostics).toStrictEqual([
+      {
+        id: "duplicate_symbol_manifest_entries",
+        severity: "error",
+        blocking: true,
+        category: "symbol",
+        entityId: "SYM-1",
+        source: "m.yaml",
+        files: ["m.yaml", "src/a.ts"],
+        docs: ["docs/symbol-traceability-taxonomy.md"],
+        message:
+          "Manifest entries SYM-1, SYM-2 share title run and source src/a.ts, so none of their links can be attached to the changed symbol.",
+        suggestion:
+          "Merge the entries into one (keep every link on it) or give each a distinct title in m.yaml, then stage the manifest with the code.",
+        evidence: {
+          candidateIds: ["SYM-1", "SYM-2"],
+          title: "run",
+          sourceFile: "src/a.ts",
+        },
+      },
+    ]);
+    // The evidence lists a copy of the ids, not the entry's own array.
+    expect(diagnostics[0]?.evidence?.candidateIds).not.toBe(ids);
+  });
+
+  test("keys a symbol by its file and name", () => {
+    const ambiguous = new Map([["src/a.ts:run", entry()]]);
+    expect(
+      createAmbiguousManifestEntryDiagnostics(
+        [symbol("run", "src/b.ts"), symbol("walk", "src/a.ts")],
+        ambiguous,
+        "m.yaml",
+      ),
+    ).toStrictEqual([]);
+    expect(
+      createAmbiguousManifestEntryDiagnostics([], ambiguous, "m.yaml"),
+    ).toStrictEqual([]);
+    expect(
+      createAmbiguousManifestEntryDiagnostics(
+        [symbol("run", "src/a.ts")],
+        new Map(),
+        "m.yaml",
+      ),
+    ).toStrictEqual([]);
+  });
+
+  test("reports one diagnostic for a symbol listed twice, in change order", () => {
+    const ambiguous = new Map([
+      ["src/a.ts:run", entry()],
+      [
+        "src/c.ts:go",
+        entry({ sourceFile: "src/c.ts", title: "go", ids: ["SYM-9", "SYM-8"] }),
+      ],
+    ]);
+    const diagnostics = createAmbiguousManifestEntryDiagnostics(
+      [
+        symbol("go", "src/c.ts"),
+        symbol("run", "src/a.ts"),
+        symbol("go", "src/c.ts"),
+        symbol("run", "src/a.ts"),
+      ],
+      ambiguous,
+      "m.yaml",
+    );
+    expect(diagnostics.map((diagnostic) => diagnostic.entityId)).toStrictEqual([
+      "SYM-9",
+      "SYM-1",
+    ]);
+    expect(diagnostics[0]?.files).toStrictEqual(["m.yaml", "src/c.ts"]);
   });
 });
