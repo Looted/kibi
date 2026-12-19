@@ -138,6 +138,8 @@ Kibi checks that a firm decision names a reference; it cannot check that the ref
 
 Code that implements a current firm requirement is guarded as well. `kibi check --staged` blocks a staged change inside such a symbol, whatever kind of declaration it is, including lines only removed from it and a symbol removed with its record (`firm_edit_unreviewed`) until the agent records its verdict with `kb_review_firm_edit` (CLI `kibi review-firm-edit`): a `keeps` receipt under `.kb/firm-edit-reviews/`, bound to the requirement's statement and the symbol's code, clears it; a `changes` receipt (`firm_edit_breaks_rule`) keeps the change blocked until the requirement is superseded with the person's words. A requirement the same commit restates (a new statement, or a superseding requirement) is left to the checks above; a note, link or status added to its document is not a restatement, and a firm requirement that is `closed` or `in_progress` still guards its code. Receipts are the agent's judgment, not approvals, and `kibi signoff` lists them as such (see `docs/cli-reference.md`).
 
+A change of the Kibi level, or a change that lowers a requirement's evidence floor (`required_evidence`, or the firmness that sets it), is the person's decision. The agent hooks only warn the agent about it and ask nobody; `kibi signoff` lists it at the end, and `kibi check --staged` blocks the commit (`decision_unapproved`) until an approval record under `.kb/decision-approvals/` matches it. `kibi signoff --approve` writes the record from the person's name and their own words, quoted (see `docs/cli-reference.md`).
+
 ---
 
 ### Retired requirements

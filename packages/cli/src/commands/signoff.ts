@@ -19,6 +19,10 @@ import {
   collectSignoffSummary,
   parseSignoffQuestionsInput,
 } from "../signoff/collect.js";
+import {
+  parseDecisionApprovalsInput,
+  writeDecisionApprovals,
+} from "../signoff/decision-approvals.js";
 import { renderSignoffHtml } from "../signoff/html.js";
 import {
   renderQuestionsMarkdownBody,
@@ -40,6 +44,7 @@ import { openReport } from "./report.js";
 export type SignoffOptions = Readonly<{
   staged?: boolean;
   questions?: string;
+  approve?: string;
   format?: string;
   output?: string;
   open?: boolean;
@@ -169,7 +174,10 @@ async function loadProof(): Promise<ReadonlyMap<string, SignoffProof>> {
   return proof;
 }
 
-function readQuestionsSource(
+function readInputSource(
+  what: string,
+  example: string,
+  flag: string,
   source: string,
   cwd: string,
   readStdin: () => string,
@@ -188,10 +196,57 @@ function readQuestionsSource(
     throw new InputError(
       "INPUT_READ_FAILED",
       source === "-"
-        ? `Unable to read the questions from standard input: ${reason}. Pipe the JSON in, for example: echo '{"questions":[{"statement":"..."}]}' | kibi signoff --questions -`
-        : `Unable to read the questions file '${source}': ${reason}. Pass the path of a JSON file ({"questions":[{"statement":"..."}]}), or - to read standard input.`,
+        ? `Unable to read the ${what} from standard input: ${reason}. Pipe the JSON in, for example: echo '${example}' | kibi signoff ${flag} -`
+        : `Unable to read the ${what} file '${source}': ${reason}. Pass the path of a JSON file (${example}), or - to read standard input.`,
     );
   }
+}
+
+function readQuestionsSource(
+  source: string,
+  cwd: string,
+  readStdin: () => string,
+): string {
+  return readInputSource(
+    "questions",
+    '{"questions":[{"statement":"..."}]}',
+    "--questions",
+    source,
+    cwd,
+    readStdin,
+  );
+}
+
+/**
+ * `kibi signoff --approve`: record the person's answer to each decision only
+ * they make (a moved Kibi level, a lowered required_evidence), as one file
+ * per decision under `.kb/decision-approvals/`. The input quotes the
+ * person's own words; an approval without the person's name or words is
+ * refused. `kibi check --staged` blocks the commit of such a change until a
+ * staged or committed approval matches it, so stage the files it prints.
+ */
+export function approveDecisionsCommand(
+  source: string,
+  deps: SignoffCommandDeps = {},
+): string[] {
+  const cwd = (deps.cwd ?? (() => process.cwd()))();
+  const write = deps.write ?? ((text: string) => process.stdout.write(text));
+  const approvals = parseDecisionApprovalsInput(
+    readInputSource(
+      "approvals",
+      '{"approvals":[{"kind":"level","from":"test","to":"remember","approvedBy":"...","ref":"..."}]}',
+      "--approve",
+      source,
+      cwd,
+      deps.readStdin ?? (() => readFileSync(0, "utf8")),
+    ),
+    (deps.now ?? (() => new Date()))(),
+  );
+  const written = writeDecisionApprovals(cwd, approvals);
+  write(
+    `Recorded ${written.length === 1 ? "1 approval" : `${written.length} approvals`}:\n${written.map((file) => `  ${file}`).join("\n")}\nStage them (git add) with the change they approve.\n`,
+  );
+  return written;
 }
 
 /**

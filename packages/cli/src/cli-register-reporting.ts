@@ -192,6 +192,10 @@ export function registerReportingCommands(program: Command): void {
       'Render decision questions from a JSON file (use - for stdin): {"questions":[{"statement":"...","quote":"...","firmness":"firm"}]}',
     )
     .option(
+      "--approve <path>",
+      'Record the person\'s answer to a decision only they make (a moved Kibi level, a lowered required_evidence) from a JSON file (use - for stdin): {"approvals":[{"kind":"evidence","requirementId":"REQ-...","from":"tested","to":"asserted","approvedBy":"...","ref":"their words, quoted"}]}',
+    )
+    .option(
       "--format <format>",
       "Output format: chat (plain Markdown for a reply) | md (fenced block for host renderers) | html | json; default chat, or KIBI_SIGNOFF_FORMAT",
     )
@@ -203,9 +207,12 @@ export function registerReportingCommands(program: Command): void {
     .option("--open", "Open the HTML page in the default browser", false)
     .option("--no-proof", "Skip the proof-state lookup (faster; no Prolog)")
     .action(async (options) => {
-      await (await import("./commands/signoff.js")).signoffCommand(
-        resolveJsonFormat(options),
-      );
+      const command = await import("./commands/signoff.js");
+      if (options.approve !== undefined) {
+        command.approveDecisionsCommand(options.approve);
+        return;
+      }
+      await command.signoffCommand(resolveJsonFormat(options));
     });
 
   program

@@ -1,0 +1,22 @@
+{
+  "test_id": "TEST-claude-antigravity-guarded-change-warns",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "60000",
+      "./packages/agent-core/tests/level-guard.test.ts"
+    ],
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "60000",
+      "--test-name-pattern",
+      "Kibi level and required evidence",
+      "./packages/claude/tests/hook-runner.test.ts",
+      "./packages/antigravity/tests/hook-runner.test.ts"
+    ]
+  ]
+}

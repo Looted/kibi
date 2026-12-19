@@ -269,3 +269,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-2765140cec31
+  - type: assumes
+    from: SCEN-decision-approval-record
+    to: FACT-decision-approval-approval-without-person
+    created_at: 2026-12-18T20:41:45.751Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-d6b3fd7cd21f
+  - type: verified_by
+    from: SCEN-decision-approval-record
+    to: TEST-decision-approval-commit-gate
+    created_at: 2026-12-18T20:41:45.772Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f87a486ff9c2

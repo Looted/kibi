@@ -1,9 +1,10 @@
 ---
 title: The Vibe hook tells the agent to ask the person after a change of the Kibi level or a lowered required_evidence
-status: open
+status: closed
 priority: must
 required_evidence: tested
 tags:
+  - historical-status:superseded
   - levels
 semantic_text: After an edit that changes the Kibi level, or an edit, kb_upsert call or kb_record call that lowers a requirement's required_evidence, the Vibe hook must tell the agent to ask the person.
 origin:

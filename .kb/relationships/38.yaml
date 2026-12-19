@@ -353,3 +353,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-7ebe25918014
+  - type: assumes
+    from: SCEN-codex-cursor-zcode-opencode-guarded-change-warns-agent
+    to: FACT-codex-cursor-zcode-opencode-guarded-change-warns
+    created_at: 2026-12-18T21:00:37.671Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b31e4ae378ac
+  - type: verified_by
+    from: SCEN-codex-cursor-zcode-opencode-guarded-change-warns-agent
+    to: TEST-codex-cursor-zcode-opencode-guarded-change-warns
+    created_at: 2026-12-18T21:00:48.481Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-89cc292a459a

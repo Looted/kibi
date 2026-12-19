@@ -223,7 +223,7 @@ test("the firm-edit notice does not depend on the hook finding a path in the too
   }
 });
 
-test("a post_tool edit that changes the Kibi level through the shipped hook tells the agent to ask the person", async () => {
+test("a post_tool edit that changes the Kibi level through the shipped hook tells the agent the commit gate holds it", async () => {
   const ws = workspace();
   try {
     writeFileSync(
@@ -242,7 +242,7 @@ test("a post_tool edit that changes the Kibi level through the shipped hook tell
     assert.equal(result.code, 0);
     assert.match(
       result.context,
-      /changes the Kibi level from test to remember \(package\.json\)\. That is the person's decision, not yours: ask the person now/,
+      /changes the Kibi level from test to remember \(package\.json\)\. That is the person's decision, not yours: nobody is asked now/,
     );
   } finally {
     ws.cleanup();

@@ -96,7 +96,7 @@ export type DecisionHookOptions = {
 
 export type DecisionHooks = {
   chatMessage(sessionId: string | undefined, parts: unknown): void;
-  /** Throws the firm-edit notice to stop an edit once; otherwise returns. */
+  /** Throws the firm-edit notice to stop an edit once; otherwise returns. A guarded change only queues its notice for the call's output. */
   beforeTool(
     tool: string | undefined,
     sessionId: string | undefined,
@@ -126,14 +126,16 @@ export function decisionStateDir(
 }
 
 /**
- * The notice that stops a tool call changing the Kibi level or lowering a
- * requirement's required_evidence, the first time the session tries that
- * change; undefined for any other call and for the same change tried again.
- * `stopped` holds the changes already stopped, per session.
+ * The notice for a tool call that changes the Kibi level or lowers a
+ * requirement's required_evidence, the first time the session makes that
+ * change; undefined for any other call and for the same change made again.
+ * The call is not stopped: the commit gate holds the change until the person
+ * approves it at signoff. `warned` holds the changes already noticed, per
+ * session.
  */
-export function guardedChangeStop(
+export function guardedChangeWarning(
   workspaceRoot: string,
-  stopped: Set<string>,
+  warned: Set<string>,
   tool: string,
   sessionId: string | undefined,
   args: unknown,
@@ -165,8 +167,8 @@ export function guardedChangeStop(
     }
   if (change === undefined) return undefined;
   const key = JSON.stringify([sessionKeyOf(sessionId), change]);
-  if (stopped.has(key)) return undefined;
-  stopped.add(key);
+  if (warned.has(key)) return undefined;
+  warned.add(key);
   return guardedChangeNotice(change);
 }
 
@@ -286,8 +288,10 @@ export function createDecisionHooks(
     return session;
   };
 
-  // The guarded changes this process already stopped once, per session.
-  const stopped = new Set<string>();
+  // The guarded changes this process already warned about, per session, and
+  // the notices waiting for the output of the call that made them.
+  const warned = new Set<string>();
+  const pendingWarnings = new Map<string, string[]>();
   /**
    * Requirement rows for the code a read, grep or bash call puts in view
    * (see kibi-agent-core/read-context), each requirement once per session.
@@ -338,16 +342,21 @@ export function createDecisionHooks(
       // Stryker disable next-line ConditionalExpression
       if (tool === undefined) return;
       // A change of the Kibi level or a lowered required_evidence is the
-      // person's choice: the first try is stopped with the notice so the
-      // agent asks, and the same change tried again goes through.
-      const stop = guardedChangeStop(
+      // person's choice, but nobody is asked now: the agent is told with the
+      // call's output, and the commit gate blocks until the person approves
+      // it at signoff.
+      const warning = guardedChangeWarning(
         workspaceRoot,
-        stopped,
+        warned,
         tool,
         sessionId,
         args,
       );
-      if (stop !== undefined) throw new Error(stop);
+      if (warning !== undefined)
+        pendingWarnings.set(sessionId ?? "", [
+          ...(pendingWarnings.get(sessionId ?? "") ?? []),
+          warning,
+        ]);
       // An edit tool, or a shell call that writes files in place.
       if (!confirmFirmEdits(env)) return;
       const relatives = editedRelativePaths(workspaceRoot, tool, args).filter(
@@ -417,7 +426,10 @@ export function createDecisionHooks(
         isSourceImpactRelevantPath,
       );
       if (editedSource) markDecisionFlag(session, "source-edited");
+      const warnings = pendingWarnings.get(sessionId ?? "") ?? [];
+      pendingWarnings.delete(sessionId ?? "");
       const parts = [
+        ...warnings,
         takeRuleNote(session),
         editedSource ? claimRuleCaptureTemplate(session) : undefined,
         readRows(tool, sessionId, args),

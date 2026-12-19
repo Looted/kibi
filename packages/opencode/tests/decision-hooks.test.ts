@@ -481,29 +481,44 @@ describe("OpenCode Kibi level and required evidence guard", () => {
     return root;
   }
 
-  test("a change of the level is stopped once per session, then goes through", () => {
+  test("a change of the level is never stopped; its notice reaches the agent once per session", () => {
     const root = guardedWorkspace();
-    // The firm-edit opt-out does not turn this guard off.
+    // The firm-edit opt-out does not turn this warning off.
     const { decisions } = hooks(root, { KIBI_CONFIRM_FIRM_EDITS: "0" });
     const args = {
       filePath: "package.json",
       content: JSON.stringify({ name: "app", kibi: { level: "remember" } }),
     };
-    expect(() => decisions.beforeTool("write", "s1", args)).toThrow(
-      "changes the Kibi level from test to remember (package.json). That is the person's decision, not yours",
-    );
     expect(() => decisions.beforeTool("write", "s1", args)).not.toThrow();
-    expect(() => decisions.beforeTool("write", "s2", args)).toThrow();
-    expect(() =>
-      decisions.beforeTool("write", "s3", {
-        filePath: "package.json",
-        content: JSON.stringify({ name: "renamed" }),
-      }),
-    ).not.toThrow();
-    expect(() => decisions.beforeTool("read", "s3", args)).not.toThrow();
+    const notice = decisions.afterTool("write", "s1", args);
+    expect(notice).toContain(
+      "changes the Kibi level from test to remember (package.json). That is the person's decision, not yours: nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff.",
+    );
+    // The same change again in the session is not repeated.
+    expect(() => decisions.beforeTool("write", "s1", args)).not.toThrow();
+    expect(decisions.afterTool("write", "s1", args) ?? "").not.toContain(
+      "the Kibi level",
+    );
+    // Another session is told.
+    decisions.beforeTool("write", "s2", args);
+    expect(decisions.afterTool("write", "s2", args)).toContain(
+      "the Kibi level from test to remember",
+    );
+    // A change that keeps the level, and a read, say nothing.
+    decisions.beforeTool("write", "s3", {
+      filePath: "package.json",
+      content: JSON.stringify({ name: "renamed" }),
+    });
+    expect(decisions.afterTool("write", "s3", args) ?? "").not.toContain(
+      "the Kibi level",
+    );
+    decisions.beforeTool("read", "s3", args);
+    expect(decisions.afterTool("read", "s3", args) ?? "").not.toContain(
+      "the Kibi level",
+    );
   });
 
-  test("a requirement edit or kb_upsert that lowers a floor is stopped once", () => {
+  test("a requirement edit or kb_upsert that lowers a floor warns the agent once", () => {
     const root = guardedWorkspace();
     const { decisions } = hooks(root);
     const edit = {
@@ -511,7 +526,8 @@ describe("OpenCode Kibi level and required evidence guard", () => {
       oldString: "required_evidence: tested",
       newString: "required_evidence: asserted",
     };
-    expect(() => decisions.beforeTool("edit", "s1", edit)).toThrow(
+    expect(() => decisions.beforeTool("edit", "s1", edit)).not.toThrow();
+    expect(decisions.afterTool("edit", "s1", edit)).toContain(
       "lowers the evidence REQ-floor must reach from tested to asserted",
     );
     const call = {
@@ -519,18 +535,26 @@ describe("OpenCode Kibi level and required evidence guard", () => {
       id: "REQ-floor",
       properties: { required_evidence: "unverified" },
     };
-    expect(() => decisions.beforeTool("kibi_kb_upsert", "s1", call)).toThrow(
-      "from tested to unverified",
-    );
     expect(() =>
       decisions.beforeTool("kibi_kb_upsert", "s1", call),
     ).not.toThrow();
-    expect(() =>
-      decisions.beforeTool("kibi_kb_upsert", "s1", {
+    expect(decisions.afterTool("kibi_kb_upsert", "s1", call)).toContain(
+      "from tested to unverified",
+    );
+    decisions.beforeTool("kibi_kb_upsert", "s1", call);
+    expect(
+      decisions.afterTool("kibi_kb_upsert", "s1", call) ?? "",
+    ).not.toContain("from tested to unverified");
+    decisions.beforeTool("kibi_kb_upsert", "s1", {
+      ...call,
+      properties: { required_evidence: "proved" },
+    });
+    expect(
+      decisions.afterTool("kibi_kb_upsert", "s1", {
         ...call,
         properties: { required_evidence: "proved" },
-      }),
-    ).not.toThrow();
+      }) ?? "",
+    ).not.toContain("lowers the evidence");
   });
 });
 
