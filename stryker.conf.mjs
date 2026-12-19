@@ -1309,6 +1309,7 @@ export const CLI_MUTATION_MODULES = {
   "packages/cli/src/operations/mutation/delete.ts": [
     "packages/cli/tests/operations-mutation/mutation/delete.test.ts",
     "packages/cli/tests/operations-coverage/mutation/delete.test.ts",
+    "packages/cli/tests/operations-mutation/mutation/delete-publish-removal.test.ts",
     "packages/cli/tests/operations/delete-remaining.coverage.test.ts",
     "packages/cli/tests/operations/delete-coverage.test.ts",
     "packages/cli/tests/operations/apply-plan.test.ts",
@@ -1365,6 +1366,7 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/operations/modeling/model-requirement.ts": [
     "packages/cli/tests/operations-mutation/modeling/model-requirement.test.ts",
+    "packages/cli/tests/operations-mutation/modeling/model-requirement-preserve.test.ts",
     "packages/cli/tests/operations-coverage/modeling/model-requirement.test.ts",
     "packages/cli/tests/operations/model-requirement.coverage.test.ts",
   ],

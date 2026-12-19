@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -16,11 +16,13 @@ import {
   type RecordDeps,
   type RecordedRequirement,
   authoredRequirementIds,
+  closeReplaced,
   executeRecord,
   recordedDifferences,
   refuseProblems,
 } from "../../../src/operations/mutation/record-execute.js";
 import type { RecordInput } from "../../../src/operations/mutation/record.js";
+import * as supersedeReason from "../../../src/operations/mutation/supersede-reason.js";
 import type { UpsertInput } from "../../../src/operations/mutation/types.js";
 import type { OperationContext } from "../../../src/public/operations/runtime-types.js";
 import { checkSpec } from "../../../src/public/operations/specs/check.js";
@@ -323,7 +325,8 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
       properties: { status: "closed" },
     });
     expect(
-      (result.structuredContent as unknown as { nextActions: unknown[] }).nextActions,
+      (result.structuredContent as unknown as { nextActions: unknown[] })
+        .nextActions,
     ).toEqual([{ operation: "kb_upsert", reason: "scenario" }]);
   });
 
@@ -375,8 +378,9 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
       CONTEXT,
       fake,
     );
-    const steps = (result.structuredContent as unknown as { nextActions: unknown[] })
-      .nextActions;
+    const steps = (
+      result.structuredContent as unknown as { nextActions: unknown[] }
+    ).nextActions;
     expect(steps).toHaveLength(2);
     expect(steps[1]).toMatchObject({
       operation: "kb_upsert",
@@ -525,8 +529,8 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
       expect(error.code).toBe(
         cause instanceof OperationError ? "SOURCE_HELD" : "OPERATION_FAILED",
       );
-      expect(error.detail).toEndWith(
-        "Do not run kb_record again: it would record REQ-keys-rotate-yearly-2 a second time under a new id.",
+      expect(error.detail).toBe(
+        `${cause instanceof OperationError ? "held." : "broken yaml."} Do not run kb_record again: it would record REQ-keys-rotate-yearly-2 a second time under a new id.`,
       );
       expect(error.cause).toBe(cause);
     }
@@ -566,6 +570,10 @@ describe("kb_record runs its one payload through kb_upsert, then kb_check change
     expect(result.structuredContent?.verdict).toBeUndefined();
     expect(result.structuredContent?.commitAllowed).toBeUndefined();
     expect(result.content.at(-1)).toEqual({ type: "text", text: verdictError });
+    expect(result.content[0]).toEqual({
+      type: "text",
+      text: "Recorded REQ-keys-rotate-yearly-2 through kb_upsert.",
+    });
     expect(calls.upserts).toHaveLength(1);
     const plain = await executeRecord(
       INPUT,
@@ -1505,5 +1513,206 @@ describe("one refusal for every problem", () => {
       throw new Error("expected a refusal");
     })();
     expect(error.code).toBe("VALIDATION_FAILED");
+  });
+});
+
+describe("the ids authored requirement documents declare", () => {
+  const withRoot =
+    (
+      body: (
+        root: string,
+        write: (rel: string, text: string) => void,
+      ) => void | Promise<void>,
+    ) =>
+    async () => {
+      const root = mkdtempSync(path.join(os.tmpdir(), "kibi-record-authored-"));
+      const write = (rel: string, text: string) => {
+        mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+        writeFileSync(path.join(root, rel), text);
+      };
+      try {
+        await body(root, write);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    };
+
+  test(
+    "reads the id of the front matter's own id line in Markdown documents under .kb/requirements only",
+    withRoot((root, write) => {
+      write(".kb/requirements/a.md", "---\nid: REQ-a\n---\n");
+      write(".kb/requirements/deep/er/b.md", "---\r\nid:REQ-b\r\n---\r\n");
+      write(".kb/requirements/c.md", '---\ntitle: t\nid: "REQ-c"  \n---\n');
+      // Other places, other extensions and other keys declare nothing.
+      write(".kb/scenarios/s.md", "---\nid: REQ-scenario-dir\n---\n");
+      write(".kb/requirements/n.txt", "---\nid: REQ-text\n---\n");
+      write(".kb/requirements/uuid.md", "---\nuuid: REQ-uuid\n---\n");
+      write(".kb/requirements/late.md", "intro\n---\nid: REQ-late\n---\n");
+      write(".kb/requirements/body.md", "---\ntitle: t\n---\nid: REQ-body\n");
+      write(".kb/requirements/extra.md", "---\nid: REQ-x extra\n---\n");
+      write(".kb/requirements/none.md", "no front matter at all\n");
+      write(".kb/requirements/empty.md", "---\ntitle: no id\n---\n");
+      mkdirSync(path.join(root, ".kb", "requirements", "dir.md"));
+      expect(authoredRequirementIds(root)).toEqual(
+        new Set(["REQ-a", "REQ-b", "REQ-c"]),
+      );
+    }),
+  );
+
+  test(
+    "an id is taken when its requirement file exists even without front matter",
+    withRoot(async (root, write) => {
+      write(".kb/requirements/REQ-bare.md", "no front matter\n");
+      const goals: string[] = [];
+      const exists = RECORD_DEPS.exists({
+        workspaceRoot: root,
+        prolog: {
+          query: async (goal: string) => {
+            goals.push(goal);
+            return { success: false, bindings: {} };
+          },
+        },
+      } as unknown as OperationContext);
+      expect(await exists("REQ-bare")).toBe(true);
+      expect(goals).toEqual([]);
+    }),
+  );
+});
+
+describe("closing the requirements a record replaces", () => {
+  const refusal = () => new KbRejection("FIRM_DECISION_LOCKED", "firm\nmore");
+  const close = async (
+    input: Parameters<typeof closeReplaced>[0],
+    upsert: (input: UpsertInput) => Promise<never>,
+  ) => {
+    const sent: UpsertInput[] = [];
+    const steps = await closeReplaced(input, CONTEXT, {
+      upsert: async (payload) => {
+        sent.push(payload);
+        return upsert(payload);
+      },
+    });
+    return { sent, steps };
+  };
+  const fail = async (_input: UpsertInput): Promise<never> => {
+    throw refusal();
+  };
+
+  test("retries with the person's words only when a person said the rule and quoted them", async () => {
+    for (const input of [
+      { supersedes: ["REQ-old"], saidBy: "agent" as const, quote: "words" },
+      { supersedes: ["REQ-old"], saidBy: "user" as const },
+    ]) {
+      const { sent, steps } = await close(input, fail);
+      expect(sent).toHaveLength(1);
+      expect(steps).toHaveLength(1);
+    }
+    const retried = await close(
+      { supersedes: ["REQ-old"], saidBy: "user", quote: "end it" },
+      fail,
+    );
+    expect(retried.sent).toHaveLength(2);
+    expect(retried.steps).toHaveLength(1);
+  });
+
+  test("a failure that is not a refusal is raised without a retry, with or without the person's words", async () => {
+    for (const quote of ["end it", undefined]) {
+      const sent: UpsertInput[] = [];
+      await expect(
+        closeReplaced(
+          { supersedes: ["REQ-old"], saidBy: "user", quote },
+          CONTEXT,
+          {
+            upsert: async (payload) => {
+              sent.push(payload);
+              throw new Error("engine down");
+            },
+          },
+        ),
+      ).rejects.toThrow("engine down");
+      expect(sent).toHaveLength(1);
+    }
+  });
+});
+
+describe("a refusal of a replaced reason", () => {
+  const restore: { mockRestore: () => void }[] = [];
+  afterEach(() => {
+    for (const spy of restore.splice(0)) spy.mockRestore();
+  });
+  const reasonRefusal = () =>
+    new KbRejection("VALIDATION_FAILED", "reason dropped", [
+      supersedeReason.SUPERSEDE_REASON_ISSUE,
+    ]);
+  const refused = (error: KbRejection) =>
+    executeRecord(
+      { ...INPUT, supersedes: ["REQ-keys-old"] },
+      CONTEXT,
+      deps({
+        upsert: async () => {
+          throw error;
+        },
+      }).deps,
+    ).catch((caught: unknown) => caught) as Promise<KbRejection>;
+
+  test("carries the earlier reasons onto the why of the kb_record retry", async () => {
+    const seen: unknown[][] = [];
+    restore.push(
+      spyOn(supersedeReason, "supersedeReasons").mockImplementation(
+        async (...args: unknown[]) => {
+          seen.push(args);
+          return {
+            reason: "Auditors asked for it.",
+            gaps: [{ id: "REQ-keys-old", reason: "Keys leaked once." }],
+            dropped: [],
+          };
+        },
+      ),
+    );
+    const error = await refused(reasonRefusal());
+    expect(error).toBeInstanceOf(KbRejection);
+    expect(error.message).toBe("reason dropped");
+    expect(error.retry?.operation).toBe("kb_record");
+    const why = (error.retry?.input as { why: string }).why;
+    expect(why).toContain("Auditors asked for it.");
+    expect(why).toContain("Keys leaked once.");
+    expect(error.retry?.input).toMatchObject({
+      statement: INPUT.statement,
+      supersedes: ["REQ-keys-old"],
+    });
+    // The reasons are read for the payload sent, in this workspace.
+    expect(seen).toHaveLength(1);
+    expect((seen[0]?.[0] as UpsertInput).id).toBe("REQ-keys-rotate-yearly-2");
+    expect(seen[0]?.[1]).toEqual({
+      prolog: CONTEXT.prolog,
+      workspaceRoot: CONTEXT.workspaceRoot,
+    });
+  });
+
+  test("is raised as it was sent, without a retry, when the reasons cannot be read", async () => {
+    restore.push(
+      spyOn(supersedeReason, "supersedeReasons").mockImplementation(
+        async () => {
+          throw new Error("engine down");
+        },
+      ),
+    );
+    const sent = reasonRefusal();
+    const error = await refused(sent);
+    expect(error).toBeInstanceOf(KbRejection);
+    expect(error.message).toBe("reason dropped");
+    expect(error.retry).toBeUndefined();
+  });
+
+  test("a refusal for another rule is not read as a reason refusal", async () => {
+    const spy = spyOn(supersedeReason, "supersedeReasons");
+    restore.push(spy);
+    const error = await refused(
+      new KbRejection("VALIDATION_FAILED", "other", [
+        { rule: "something_else", field: "why" },
+      ]),
+    );
+    expect(error.message).toBe("other");
+    expect(spy).not.toHaveBeenCalled();
   });
 });
