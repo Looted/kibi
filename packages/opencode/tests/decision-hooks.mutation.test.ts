@@ -515,6 +515,22 @@ describe("toolReads", () => {
     ).toHaveLength(1);
   });
 
+  test("a call that reads nothing does not load the knowledge index", () => {
+    const root = workspace();
+    const { decisions, stateDir } = hooks(root);
+    const cached = () =>
+      fs.existsSync(path.dirname(stateDir))
+        ? fs
+            .readdirSync(path.dirname(stateDir), { recursive: true })
+            .map(String)
+            .filter((name) => path.basename(name) === "knowledge-index.json")
+        : [];
+    expect(decisions.afterTool("todowrite", "s1", {})).toBeUndefined();
+    expect(cached()).toEqual([]);
+    decisions.afterTool("read", "s1", { filePath: "src/checkout.ts" });
+    expect(cached()).toHaveLength(1);
+  });
+
   test("rows are shown for source files only", () => {
     const root = workspace();
     write(
