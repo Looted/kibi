@@ -193,7 +193,6 @@ describe("unit coverage runner contract", () => {
     const subprocessOnly = [
       "./packages/cli/tests/consumer/",
       "./packages/cli/tests/convergence/",
-      "./packages/cli/tests/env/",
     ];
     const owned = COVERAGE_SHARDS.flatMap((shard) => shard.paths);
     const isOwned = (file: string) =>
@@ -468,6 +467,7 @@ describe("unit coverage runner contract", () => {
       "dependencies",
       "kibi-levels",
       "vcs",
+      "env",
     ].map((name) => `./packages/cli/tests/${name}`);
     const supportShard = COVERAGE_SHARDS.find(
       (shard) => shard.label === "cli.support",

@@ -196,7 +196,11 @@ function headFileReader(
     const tab = row.indexOf("\t");
     const path = row.slice(tab + 1);
     // The empty tail after the last NUL has no tab and names no file.
-    if (tab === -1 || !headPaths.has(path) || !isCommittedKnowledgeInput(path))
+    if (
+      !row.includes("\t") ||
+      !headPaths.has(path) ||
+      !isCommittedKnowledgeInput(path)
+    )
       continue;
     oids.set(path, row.slice(0, tab).split(" ")[2] as string);
   }
