@@ -61141,12 +61141,7 @@ symbols:
     title: openStagedCodeTree
     status: active
     sourceFile: packages/cli/src/traceability/staged-code-tree.ts
-    symbol_role: behavioral
+    symbol_role: structural
     origin:
       kind: agent
       recorded_at: 2026-12-19T14:11:30.575Z
-    relationships:
-      - type: covered_by
-        target: TEST-kibi-domain-member-coverage
-      - type: implements
-        target: REQ-kibi-check-domain-member-coverage

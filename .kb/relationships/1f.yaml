@@ -496,17 +496,3 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-5e4f9a65f4b7
-  - type: implements
-    from: SYM-staged-code-tree-open
-    to: REQ-kibi-check-domain-member-coverage
-    created_at: 2026-12-19T14:11:32.179Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-99a35090b477
-  - type: covered_by
-    from: SYM-staged-code-tree-open
-    to: TEST-kibi-domain-member-coverage
-    created_at: 2026-12-19T14:11:32.231Z
-    created_by: kibi/upsert
-    source: mcp://kibi/upsert
-    id: rel-5ee7d19612cd
