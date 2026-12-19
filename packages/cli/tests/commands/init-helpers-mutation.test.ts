@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import {
   existsSync,
@@ -21,6 +22,7 @@ import {
   installGitHooks,
   installHook,
   isManagedHookName,
+  managedHookTemplatesDigest,
   outdatedManagedHooks,
   updateGitIgnore,
 } from "../../src/commands/init-helpers.js";
@@ -1183,5 +1185,76 @@ describe("managed hook inspection", () => {
     );
     expect(hasManagedHooks(hooksDir())).toBe(true);
     expect(outdatedManagedHooks(hooksDir())).toEqual(["pre-commit"]);
+  });
+});
+
+describe("updateGitIgnore with a node_modules directory", () => {
+  const modulesEntry = (content: string) =>
+    content
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line.startsWith("node_modules"));
+
+  test("adds node_modules/ when it is not ignored yet", () => {
+    mkdirSync(path.join(root, "node_modules"));
+    writeFileSync(path.join(root, ".gitignore"), "dist\n");
+    expect(updateGitIgnore(root)).toBe(true);
+    expect(modulesEntry(read(path.join(root, ".gitignore")))).toEqual([
+      "node_modules/",
+    ]);
+  });
+
+  test("accepts either spelling, with CRLF line ends and padding", () => {
+    mkdirSync(path.join(root, "node_modules"));
+    const file = path.join(root, ".gitignore");
+    for (const spelling of ["node_modules", "node_modules/"]) {
+      writeFileSync(file, `dist\r\n  ${spelling}  \r\n`);
+      updateGitIgnore(root);
+      expect(modulesEntry(read(file).replace(/\r/g, "").trim())).toEqual([
+        spelling,
+      ]);
+      expect(read(file)).not.toContain("node_modules/\nnode_modules");
+    }
+  });
+
+  test("keeps a bare node_modules line from the CRLF file untouched", () => {
+    mkdirSync(path.join(root, "node_modules"));
+    const file = path.join(root, ".gitignore");
+    writeFileSync(file, "node_modules\r\n");
+    updateGitIgnore(root);
+    expect(read(file).match(/node_modules/g)).toHaveLength(1);
+  });
+});
+
+describe("updateGitIgnore after a legacy storage move", () => {
+  test("drops a lone legacy fence only when told the storage moved", () => {
+    const file = path.join(root, ".gitignore");
+    writeFileSync(file, "dist\n.kb/\n");
+    updateGitIgnore(root);
+    expect(read(file).split("\n")).toContain(".kb/");
+    writeFileSync(file, "dist\n.kb/\n");
+    updateGitIgnore(root, { afterLegacyStorageMove: true });
+    expect(read(file).split("\n")).not.toContain(".kb/");
+    writeFileSync(file, "dist\n.kb/\n");
+    updateGitIgnore(root, { afterLegacyStorageMove: false });
+    expect(read(file).split("\n")).toContain(".kb/");
+  });
+});
+
+describe("managedHookTemplatesDigest", () => {
+  test("hashes each hook name and its managed section in install order", () => {
+    const dir = path.join(root, "hooks");
+    mkdirSync(dir);
+    const installed = installGitHooks(dir, { log: () => {} });
+    const hash = createHash("sha256");
+    for (const { hook } of installed) {
+      const text = read(path.join(dir, hook));
+      const start =
+        text.indexOf(`${KIBI_HOOK_BEGIN}\n`) + KIBI_HOOK_BEGIN.length + 1;
+      const end = text.indexOf("\n# END kibi-managed");
+      hash.update(`${hook}\0${text.slice(start, end)}\0`);
+    }
+    expect(installed.length).toBeGreaterThan(0);
+    expect(managedHookTemplatesDigest()).toBe(hash.digest("hex"));
   });
 });
