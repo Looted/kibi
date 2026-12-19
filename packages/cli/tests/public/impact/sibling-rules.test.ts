@@ -248,8 +248,13 @@ describe("newImplementsLinks", () => {
     symbol("SYM-none", "src/none.ts", "none", []),
   ];
 
-  test("lists links the base lacks, on new symbols and on edited files", () => {
-    expect(newImplementsLinks(base, head, new Set())).toEqual([
+  test("lists links the base lacks, on new symbols and on existing code", () => {
+    expect(
+      newImplementsLinks(
+        base,
+        head.filter((result) => result.entity.id !== "SYM-old"),
+      ),
+    ).toEqual([
       {
         symbolId: "SYM-new",
         sourceFile: "src/new.ts",
@@ -257,11 +262,19 @@ describe("newImplementsLinks", () => {
         requirementId: "REQ-a",
       },
     ]);
+    // A relink of existing code is new whether or not its file is edited.
     expect(
-      newImplementsLinks(base, head, new Set(["src/old.ts"])).map(
+      newImplementsLinks(base, head).map(
         (link) => `${link.symbolId}>${link.requirementId}`,
       ),
     ).toEqual(["SYM-old>REQ-b", "SYM-new>REQ-a"]);
+    // A link the base had stays known when the symbol is renamed or moves.
+    const moved = [
+      symbol("SYM-old", "src/moved/old.ts", "renamed", ["REQ-a", "REQ-b"]),
+    ];
+    expect(
+      newImplementsLinks(base, moved).map((link) => link.requirementId),
+    ).toEqual(["REQ-b"]);
   });
 
   test("a retired symbol the change revives, or adds already retired, has new links", () => {
@@ -272,28 +285,22 @@ describe("newImplementsLinks", () => {
     const live = (id: string, file: string, title: string) =>
       symbol(id, file, title, ["REQ-a"]);
     // Revived with the code alone, or with the file edited: the links are new.
-    for (const changed of [new Set<string>(), new Set(["src/sleep.ts"])])
-      expect(
-        newImplementsLinks(
-          retiredBase,
-          [live("SYM-sleep", "src/sleep.ts", "sleep")],
-          changed,
-        ).map((link) => link.symbolId),
-      ).toEqual(["SYM-sleep"]);
+    expect(
+      newImplementsLinks(retiredBase, [
+        live("SYM-sleep", "src/sleep.ts", "sleep"),
+      ]).map((link) => link.symbolId),
+    ).toEqual(["SYM-sleep"]);
     // Still retired, it is the same code as before.
     expect(
-      newImplementsLinks(
-        retiredBase,
-        [symbol("SYM-stay", "src/stay.ts", "stay", ["REQ-a"], [], "archived")],
-        new Set(["src/stay.ts"]),
-      ),
+      newImplementsLinks(retiredBase, [
+        symbol("SYM-stay", "src/stay.ts", "stay", ["REQ-a"], [], "archived"),
+      ]),
     ).toEqual([]);
     // Added already retired, it is judged like any new code.
     expect(
       newImplementsLinks(
         [],
         [symbol("SYM-born", "src/born.ts", "born", ["REQ-a"], [], "removed")],
-        new Set(),
       ).map((link) => link.symbolId),
     ).toEqual(["SYM-born"]);
   });
@@ -304,11 +311,9 @@ describe("newImplementsLinks", () => {
       baseReqs: ExtractionResult[],
       headReqs: ExtractionResult[],
     ) =>
-      newImplementsLinks(
-        [code, ...baseReqs],
-        [code, ...headReqs],
-        new Set(),
-      ).map((link) => `${link.symbolId}>${link.requirementId}`);
+      newImplementsLinks([code, ...baseReqs], [code, ...headReqs]).map(
+        (link) => `${link.symbolId}>${link.requirementId}`,
+      );
     for (const status of ["deprecated", "archived", "rejected"])
       expect(
         links([req("REQ-r", { status })], [req("REQ-r", { status: "open" })]),
@@ -334,9 +339,7 @@ describe("newImplementsLinks", () => {
   test("falls back to the record's source for a symbol with no source file", () => {
     const record = symbol("SYM-x", "src/x.ts", "x", ["REQ-a"]);
     const { sourceFile: _file, ...unplaced } = record;
-    expect(newImplementsLinks([], [unplaced], new Set())[0]?.sourceFile).toBe(
-      "src/x.ts",
-    );
+    expect(newImplementsLinks([], [unplaced])[0]?.sourceFile).toBe("src/x.ts");
   });
 });
 

@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/impact/sibling-rules.ts",
   "symbol": "newImplementsLinks",
   "verdict": "keeps",
-  "note": "A link to a requirement that was retired in the base and is current in the head is now new, so the gate still lists the other current requirements and refuses until each has a verdict.",
+  "note": "A link the base lacks is now new whether or not its file is edited, so relinked code still gets the other current requirements on the subject listed and judged.",
   "statementHash": "sha256:51fb5a8df8280c6423bbf6a1978a2e300ac7913446f50e5198c62226df8f3c0b",
-  "codeHash": "sha256:b139eb6b7f6b74543cde001afe573d0fe8a881448bf0c87cc8e9734aa8a6fbe4",
+  "codeHash": "sha256:d8aa302b62d146265e4e72386736a96c9a4a680cc2b9aad3826204c3c3f42b81",
   "startLine": 190,
-  "endLine": 253,
-  "codeLines": 62,
-  "recordedAt": "2026-12-19T17:45:23.886Z"
+  "endLine": 246,
+  "codeLines": 56,
+  "recordedAt": "2026-12-19T18:34:39.042Z"
 }

@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/impact/sibling-rules.ts",
   "symbol": "createSiblingRuleDiagnostics",
   "verdict": "keeps",
-  "note": "Judges a retired symbol that is added or revived like any new code, so each sibling still needs a held-with-test or not-applicable verdict.",
+  "note": "It only stops passing the changed paths to the link finder; every new link still lists its siblings and blocks until each has a verdict.",
   "statementHash": "sha256:51fb5a8df8280c6423bbf6a1978a2e300ac7913446f50e5198c62226df8f3c0b",
-  "codeHash": "sha256:444248e3e5252f35ebebcd5af54885c29602fdf6ea701357092f0a1986a7deae",
-  "startLine": 461,
-  "endLine": 710,
+  "codeHash": "sha256:d3bfb289b01cd78a5a0da8928c2e4176cf92b747c053954ccc9f1342fa49f153",
+  "startLine": 507,
+  "endLine": 756,
   "codeLines": 240,
-  "recordedAt": "2026-12-19T16:18:23.441Z"
+  "recordedAt": "2026-12-19T18:34:39.042Z"
 }

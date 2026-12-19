@@ -21,12 +21,13 @@ function requirement(
   id: string,
   statement: string,
   status = "open",
+  subject = SUBJECT,
 ): string {
   const { contract, propositions } = adviseProse(workspace, statement);
   const entries = propositions.map((proposition) => ({
     ...proposition,
     status: "ontology_gap",
-    subjects: [SUBJECT],
+    subjects: [subject],
   }));
   return doc(
     `
@@ -64,6 +65,7 @@ function manifest(
   withBulk: boolean,
   bulkFile = "src/bulk.ts",
   bulkStatus?: string,
+  bulkRequirement = "REQ-bulk-write",
 ): string {
   const entries = [
     ["SYM-write-one", "writeOne", "src/routes.ts", "REQ-write-evidence"],
@@ -74,7 +76,7 @@ function manifest(
       "REQ-write-firmness",
     ],
     ...(withBulk
-      ? [["SYM-bulk-write", "bulkWrite", bulkFile, "REQ-bulk-write"]]
+      ? [["SYM-bulk-write", "bulkWrite", bulkFile, bulkRequirement]]
       : []),
   ];
   return [
@@ -336,6 +338,87 @@ describe("sibling rules of new code through the real CLI", () => {
       expect(String(finding?.message)).toContain("REQ-write-evidence");
       expect(String(finding?.message)).toContain("REQ-write-firmness");
     }
+  }, 240_000);
+
+  test("relinking unedited code to a requirement with siblings is judged, at the commit and in a range", () => {
+    const workspace = baseWorkspace();
+    workspace.git("checkout", "-qb", "topic");
+    // The code is first linked to a requirement that has no siblings.
+    workspace.write("src/bulk.ts", BULK_SOURCE);
+    workspace.write(
+      ".kb/requirements/REQ-lonely.md",
+      requirement(
+        workspace,
+        "REQ-lonely",
+        "The bulk route counts the records it writes.",
+        "open",
+        "other.subject",
+      ),
+    );
+    workspace.write(
+      ".kb/requirements/REQ-bulk-write.md",
+      requirement(workspace, "REQ-bulk-write", BULK),
+    );
+    workspace.write(
+      ".kb/symbols.yaml",
+      manifest(true, "src/bulk.ts", undefined, "REQ-lonely"),
+    );
+    workspace.git("add", "-A");
+    expect(siblingFindings(workspace)).toEqual([]);
+    workspace.git(
+      "commit",
+      "-q",
+      "-m",
+      "link bulk route to its own requirement",
+    );
+
+    // Only the manifest changes: the code now implements a requirement with siblings.
+    workspace.write(".kb/symbols.yaml", manifest(true));
+    workspace.git("add", "-A");
+    const [finding, ...more] = siblingFindings(workspace);
+    expect(more).toEqual([]);
+    expect(finding).toMatchObject({
+      id: "sibling_rule_unreviewed",
+      blocking: true,
+      entityId: "SYM-bulk-write",
+    });
+    expect(String(finding?.message)).toContain("REQ-write-evidence");
+    expect(String(finding?.message)).toContain("REQ-write-firmness");
+    workspace.git("commit", "-q", "-m", "relink bulk route");
+    const ranged = workspace.kibi([
+      "check",
+      "--changed",
+      "--base",
+      "HEAD~1",
+      "--json",
+    ]);
+    expect(ranged.status).toBe(1);
+    expect(ranged.stdout).toContain("sibling_rule_unreviewed");
+  }, 240_000);
+
+  test("moving a linked symbol to another file adds no new link", () => {
+    const workspace = baseWorkspace();
+    workspace.git("checkout", "-qb", "topic");
+    addBulkRoute(workspace);
+    const recorded = verdicts(workspace, [
+      holds(),
+      notApplicable(
+        "The bulk route writes only draft records, never a firm record.",
+      ),
+    ]);
+    expect(recorded.status).toBe("success");
+    workspace.git("add", "-A");
+    expect(siblingFindings(workspace)).toEqual([]);
+    workspace.git("commit", "-q", "-m", "bulk route");
+    // Only the manifest's coordinates change: the link is the one already judged.
+    workspace.git("mv", "src/bulk.ts", "src/bulk-moved.ts");
+    workspace.write(".kb/symbols.yaml", manifest(true, "src/bulk-moved.ts"));
+    workspace.git("add", "-A");
+    const found = siblingFindings(workspace);
+    // The symbol is asked about as moved code, not as a new link.
+    expect(found).toHaveLength(1);
+    expect(String(found[0]?.message)).toContain("edits bulkWrite");
+    expect(String(found[0]?.message)).toContain("moved or was renamed");
   }, 240_000);
 
   test("a requirement revived after its code was linked makes the link new", () => {

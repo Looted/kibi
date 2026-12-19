@@ -188,17 +188,15 @@ function notCurrentRequirements(
 }
 
 /**
- * The (symbol, requirement) links `head` has that `base` does not, for
- * symbols that are new or whose file the change edits: a link the base
- * already had is not new, and neither is one on code the change leaves
- * alone. A symbol keeps its id when it is renamed or its file moves, so
- * neither makes it new. A link to a requirement that is not current in the
+ * The (symbol, requirement) links `head` has that `base` does not, whether
+ * or not the change edits the symbol's file (a relink in the manifest alone
+ * is new): a link the base already had is not new. A symbol keeps its id
+ * when it is renamed or its file moves, so neither makes it new. A link to a requirement that is not current in the
  * base and is current in `head` (the change revives it) is new too.
  */
 export function newImplementsLinks(
   base: readonly ExtractionResult[],
   head: readonly ExtractionResult[],
-  changedPaths: ReadonlySet<string>,
 ): NewSymbolLink[] {
   const retired = (result: ExtractionResult) =>
     isRetiredStatus(result.entity.status as string | undefined);
@@ -236,19 +234,14 @@ export function newImplementsLinks(
     if (result.entity.type !== "symbol") return [];
     const known = before.get(result.entity.id);
     const sourceFile = sourceFileOf(result);
-    const untouched = known !== undefined && !changedPaths.has(sourceFile);
-    return (
-      implementedBy(result)
-        .filter((requirementId) => known?.has(requirementId) !== true)
-        // Code the change leaves alone has new links only to a requirement it revives.
-        .filter((requirementId) => !untouched || revived(requirementId))
-        .map((requirementId) => ({
-          symbolId: result.entity.id,
-          sourceFile,
-          symbol: result.entity.title,
-          requirementId,
-        }))
-    );
+    return implementedBy(result)
+      .filter((requirementId) => known?.has(requirementId) !== true)
+      .map((requirementId) => ({
+        symbolId: result.entity.id,
+        sourceFile,
+        symbol: result.entity.title,
+        requirementId,
+      }));
   });
 }
 
@@ -530,7 +523,7 @@ export async function createSiblingRuleDiagnostics(
     links: NewSymbolLink[];
   };
   const entries = new Map<string, Entry>();
-  for (const link of newImplementsLinks(base, head, options.changedPaths)) {
+  for (const link of newImplementsLinks(base, head)) {
     const entry = entries.get(link.symbolId) ?? {
       mode: "new" as Mode,
       sourceFile: link.sourceFile,
