@@ -1,19 +1,25 @@
 --- a/cmake/Config.cmake
 +++ b/cmake/Config.cmake
-@@ -399,2 +399,3 @@
+@@ -407,4 +407,5 @@
+ check_struct_has_member("struct tm" tm_gmtoff time.h HAVE_STRUCT_TIME_TM_GMTOFF)
  check_struct_has_member("struct stat" st_mtim sys/stat.h HAVE_STRUCT_STAT_ST_MTIM)
 +check_struct_has_member("struct stat" st_mtimespec sys/stat.h HAVE_STRUCT_STAT_ST_MTIMESPEC)
  check_struct_has_member("struct rusage" ru_idrss sys/resource.h HAVE_RU_IDRSS)
+ 
 --- a/src/config.h.cmake
 +++ b/src/config.h.cmake
-@@ -189,2 +189,3 @@
+@@ -170,4 +170,5 @@
+ #cmakedefine HAVE_STRLWR @HAVE_STRLWR@
  #cmakedefine HAVE_STRUCT_STAT_ST_MTIM @HAVE_STRUCT_STAT_ST_MTIM@
 +#cmakedefine HAVE_STRUCT_STAT_ST_MTIMESPEC @HAVE_STRUCT_STAT_ST_MTIMESPEC@
  #cmakedefine HAVE_STRUCT_TIME_TM_GMTOFF @HAVE_STRUCT_TIME_TM_GMTOFF@
+ #cmakedefine HAVE_SYMLINKS @HAVE_SYMLINKS@
 --- a/src/os/pl-files.c
 +++ b/src/os/pl-files.c
-@@ -89,2 +89,4 @@
+@@ -88,4 +88,6 @@
+ #ifdef HAVE_STRUCT_STAT_ST_MTIM
    *tp = (double)buf.st_mtim.tv_sec + (double)buf.st_mtim.tv_nsec/1.0e9;
 +#elif defined(HAVE_STRUCT_STAT_ST_MTIMESPEC)
 +  *tp = (double)buf.st_mtimespec.tv_sec + (double)buf.st_mtimespec.tv_nsec/1.0e9;
  #else
+   *tp = (double)buf.st_mtime;

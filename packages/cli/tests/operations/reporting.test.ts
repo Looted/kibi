@@ -235,7 +235,7 @@ describe("coverage binding discovery after receipt accumulation", () => {
 :- use_module('${quote(resolveKbPlPath())}').
 :- use_module(library(http/json)).
 seed :-
-    format(string(Padding), '~*c', [9437184, 120]),
+    with_output_to(string(Padding), forall(between(1, 9216, _), format('~*c', [1024, 120]))),
     format(string(History), '[{"history":"~s"}]', [Padding]),
     atom_json_dict(ContractAtom, _{version:'kibi.proof-contract.v1', integration:'synthetic', required_proofs:[_{symbol_id:'SYM-SYNTHETIC',target:default}], success_policy:all_required_first_attempt}, []),
     atom_string(ContractAtom, Contract),

@@ -24,6 +24,9 @@ maybe_stderr(1) :-
     atom_number(BytesAtom, Bytes),
     Bytes > 0,
     !,
-    format(user_error, '~*c', [Bytes, 120]),
+    Chunks is Bytes // 1024,
+    Rest is Bytes mod 1024,
+    forall(between(1, Chunks, _), format(user_error, '~*c', [1024, 120])),
+    format(user_error, '~*c', [Rest, 120]),
     flush_output(user_error).
 maybe_stderr(_).

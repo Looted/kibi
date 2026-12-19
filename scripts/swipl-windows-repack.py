@@ -50,7 +50,7 @@ SYSTEM_DLLS = frozenset({
     "powrprof.dll", "psapi.dll", "rpcrt4.dll", "sechost.dll", "setupapi.dll",
     "shcore.dll", "shell32.dll", "ucrtbase.dll", "user32.dll", "userenv.dll",
     "usp10.dll", "version.dll", "winmm.dll", "winnlsres.dll", "ws2_32.dll",
-    "wsock32.dll", "wtsapi32.dll",
+    "wsock32.dll", "wtsapi32.dll", "xmllite.dll",
 })
 SYSTEM_DLL_PREFIXES = ("api-ms-", "ext-ms-")
 
@@ -248,7 +248,11 @@ def apply_trim(root: Path, trim: dict) -> None:
     for entry in trim["files"]:
         target = root / entry
         if not target.is_file():
-            raise ValueError(f"trim file does not exist (upstream layout changed?): {entry}")
+            siblings = sorted(p.name for p in target.parent.iterdir()) if target.parent.is_dir() else []
+            raise ValueError(
+                f"trim file does not exist (upstream layout changed?): {entry}; "
+                f"{target.parent.relative_to(root).as_posix() or '.'} holds: {', '.join(siblings)}"
+            )
         target.unlink()
 
 
