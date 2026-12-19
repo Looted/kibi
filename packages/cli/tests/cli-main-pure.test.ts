@@ -102,6 +102,61 @@ describe("buildProgram", () => {
   });
 });
 
+describe("buildProgram's --json guard", () => {
+  test("refuses --json together with another --format before the command runs", async () => {
+    const program = buildProgram();
+    const migrate = program.commands.find(
+      (command) => command.name() === "migrate",
+    ) as Command;
+    migrate.exitOverride();
+    migrate.configureOutput({ writeErr: () => {}, writeOut: () => {} });
+    const refusal = await program
+      .parseAsync(["node", "kibi", "migrate", "--json", "--format", "table"])
+      .catch((error: unknown) => error);
+    expect(refusal).toMatchObject({
+      code: "kibi.jsonFormatConflict",
+      exitCode: 2,
+      message:
+        "error: --json conflicts with --format table; pass only one of them",
+    });
+  });
+});
+
+describe("buildProgram's KB schema guard", () => {
+  test("refuses a command on a KB written by a newer Kibi before it runs", async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "kibi-main-guard-"));
+    fs.mkdirSync(path.join(root, ".kb"));
+    fs.writeFileSync(
+      path.join(root, ".kb", "manifest.json"),
+      JSON.stringify({
+        manifestVersion: 1,
+        schemaVersion: 999,
+        semanticAdvisorBackfill: "not_applicable",
+      }),
+    );
+    const previous = process.cwd();
+    process.chdir(root);
+    try {
+      const program = buildProgram();
+      const sync = program.commands.find(
+        (command) => command.name() === "sync",
+      ) as Command;
+      sync.exitOverride();
+      sync.configureOutput({ writeErr: () => {}, writeOut: () => {} });
+      const refusal = await program
+        .parseAsync(["node", "kibi", "sync"])
+        .catch((error: unknown) => error);
+      expect(refusal).toMatchObject({
+        code: "kibi.kbSchemaNewer",
+        exitCode: 1,
+      });
+    } finally {
+      process.chdir(previous);
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("main", () => {
   let root: string;
   let exits: Array<number | undefined>;
