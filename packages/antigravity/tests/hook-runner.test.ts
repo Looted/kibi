@@ -630,6 +630,14 @@ describe("Kibi level and required evidence warning", () => {
     return { root, pre, warning };
   }
 
+  test("an edit tool call with no usable path passes and warns nobody", async () => {
+    const { pre, warning } = guarded();
+    for (const args of [{}, { TargetFile: "" }]) {
+      expect(await pre("write_to_file", args)).toEqual({ decision: "allow" });
+    }
+    expect(await warning(2)).not.toContain("Kibi level");
+  });
+
   test("a write that changes the level passes and warns the agent", async () => {
     const { root, pre, warning } = guarded();
     const output = await pre("write_to_file", {

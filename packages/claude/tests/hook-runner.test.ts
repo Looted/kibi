@@ -2008,6 +2008,15 @@ describe("Kibi level and required evidence warning", () => {
     return { fixture, raw };
   }
 
+  test("an edit tool call with no usable path is not a guarded change", async () => {
+    const { raw } = guarded();
+    for (const toolInput of [{}, { file_path: "" }]) {
+      const specific = (await raw("Write", toolInput)).hookSpecificOutput;
+      expect(specific?.permissionDecision).toBeUndefined();
+      expect(specific?.additionalContext ?? "").not.toContain("Kibi level");
+    }
+  });
+
   test("an edit that changes the level warns the agent every time and asks nobody", async () => {
     const { raw } = guarded();
     const write = {
