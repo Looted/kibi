@@ -1,0 +1,13 @@
+{
+  "test_id": "TEST-kibi-sibling-rule-verdicts",
+  "steps": [
+    [
+      "bun",
+      "test",
+      "--timeout",
+      "600000",
+      "./packages/cli/tests/public/operations/sibling-review.test.ts",
+      "./packages/cli/tests/consumer/sibling-rules.test.ts"
+    ]
+  ]
+}

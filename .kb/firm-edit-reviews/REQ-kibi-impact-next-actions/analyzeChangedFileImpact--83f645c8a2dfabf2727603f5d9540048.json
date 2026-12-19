@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/impact/analyzer.ts",
   "symbol": "analyzeChangedFileImpact",
   "verdict": "keeps",
-  "note": "Behaviour-preserving edits inside the symbol: how the staged inventory, sources and analyses are handed to the firm-edit gate (casts for values a snapshot always has, the inventory passed as is) and the working-tree readReceipt reading with readFileSync(p).toString(\"utf8\") instead of readFileSync(p, \"utf8\"); the linked entities and blocking suggestions it reports are the same.",
+  "note": "The impact check still lists the linked entities of each changed symbol and gives each blocking diagnostic a suggestion; the merged edits only hand the sibling-rule gate its verdict listing (base tree and merge paths) and change how the staged inventory and receipts are passed to the firm-edit gate.",
   "statementHash": "sha256:1e680d241efda0bec58c3490da18cdbd11aa54f2335203bc483cd6159d75741a",
-  "codeHash": "sha256:b0ec7e542f45b92e8121aca130837f1ba150fa7c2115435cd0995fbb9585ff20",
-  "startLine": 54,
-  "endLine": 384,
-  "codeLines": 304,
-  "recordedAt": "2026-12-19T09:30:27.169Z"
+  "codeHash": "sha256:779ab1482954907e840840162fe8da1ede874e97dde99f36761d32e9c7204ed4",
+  "startLine": 59,
+  "endLine": 432,
+  "codeLines": 346,
+  "recordedAt": "2026-12-19T15:48:23.767Z"
 }

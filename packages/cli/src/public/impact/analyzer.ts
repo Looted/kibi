@@ -37,6 +37,11 @@ import {
   readWorkspaceRequirement,
   workspaceFileChanged,
 } from "./requirement-statements.js";
+import { siblingReviewListing } from "./sibling-rules-range.js";
+import {
+  createSiblingRuleDiagnostics,
+  siblingCodeReader,
+} from "./sibling-rules.js";
 import { normalizeSourceFile } from "./source-changes.js";
 import { collectSourceChanges, uniqueSorted } from "./source-changes.js";
 import {
@@ -222,6 +227,49 @@ export async function analyzeChangedFileImpact(
                 ? currentSuccessor(snapshotKnowledge, id)
                 : supersedingRequirement(workspaceRoot, id),
           }),
+          ...(snapshot && snapshotKnowledge
+            ? await createSiblingRuleDiagnostics({
+                knowledge: snapshotKnowledge,
+                readBaseKnowledge: () => {
+                  try {
+                    return readSnapshotKnowledge(
+                      snapshot.readGit,
+                      snapshot.baseTree,
+                      snapshot.readBlobs,
+                    );
+                  } catch {
+                    // Knowledge the base cannot compile names no earlier link.
+                    return [];
+                  }
+                },
+                changedPaths: new Set(
+                  snapshot.inventory.flatMap((file) =>
+                    file.oldPath === undefined
+                      ? [file.path]
+                      : [file.path, file.oldPath],
+                  ),
+                ),
+                codeHash: siblingCodeReader({
+                  readFile: (file) => readTree(snapshot.headTree, file),
+                  declarationsOf: (file, content) =>
+                    extractSymbolsFromStagedFileAsync(
+                      { path: file, status: "A", content, hunkRanges: [] },
+                      manifestLookup,
+                      {
+                        analyzeText: async () =>
+                          analyses?.has(file)
+                            ? (analyses.get(file) as SourceChangeAnalysis).after
+                            : service.analyzeTextV2(file, content),
+                      },
+                    ),
+                }),
+                readRequirementText: (requirement) =>
+                  readTree(snapshot.headTree, requirement.source),
+                readReview: (reviewPath) =>
+                  readTree(snapshot.headTree, reviewPath),
+                ...siblingReviewListing(snapshot),
+              })
+            : []),
           ...createFirmEditGateDiagnostics(
             snapshot
               ? await stagedFirmEditGateOptions({
