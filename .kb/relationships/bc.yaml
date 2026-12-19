@@ -455,6 +455,20 @@ relationships:
     source: mcp://kibi/upsert
     id: rel-63ab6f55ea58
   - type: implements
+    from: SYM-differential-harness-default-tmp-root
+    to: REQ-differential-runner-run-each-hunt-corpus
+    created_at: 2026-12-18T15:21:23.918Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-120aff70932d
+  - type: covered_by
+    from: SYM-differential-harness-default-tmp-root
+    to: TEST-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:26:35.424Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-f010e8467ade
+  - type: implements
     from: SYM-temp-kb-project-base
     to: REQ-staged-gate-project-non-symbol-knowledge
     created_at: 2026-12-18T16:32:33.628Z

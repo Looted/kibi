@@ -4,10 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "runEngineDaemon",
   "verdict": "keeps",
-  "note": "The handshake still reports the daemon's package versions and rejects mismatched clients; shutdown now only removes its own pid file and socket.",
+  "note": "Inside runEngineDaemon only the redundant drain-touch active flag was removed (clearTimeout in the finally block already cancels the one pending touch) and a Stryker disable with rationale was added on the unreachable-probe check; the handshake still reports package versions, other-version clients are still refused except handshake and stop, and a daemon with other versions is still replaced.",
   "statementHash": "sha256:c5f74a923d19597827d14c1d6fe6ea3ba0234a31133a81e4b4561fecf4ed488f",
-  "codeHash": "sha256:1f760d21cd54530ba1e9fe4f6e7c530ea19b89681bd1377c8af13d3890db2815",
-  "startLine": 2279,
-  "endLine": 3080,
-  "recordedAt": "2026-11-24T04:37:51.575Z"
+  "codeHash": "sha256:9ae0f0a103f57fc140a3d6def8e03086dcfc4ed2e7643f4c07e69b9e9d24c77e",
+  "startLine": 2391,
+  "endLine": 3192,
+  "codeLines": 722,
+  "recordedAt": "2026-12-19T06:28:42.740Z"
 }
