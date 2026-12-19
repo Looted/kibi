@@ -92,6 +92,9 @@ export function usesYarnBerry(
   let packageManager = manifest?.packageManager;
   if (manifest === undefined) {
     try {
+      // rationale: an unreadable manifest leaves packageManager undefined,
+      // which is not Yarn Berry either, so the catch answer is unobservable.
+      // Stryker disable BlockStatement
       packageManager = (
         JSON.parse(
           readFileSync(path.join(worktreeRoot, "package.json"), "utf8"),
@@ -101,6 +104,7 @@ export function usesYarnBerry(
       return false;
     }
   }
+  // Stryker restore BlockStatement
   return (
     typeof packageManager === "string" &&
     /^yarn@(?:[2-9]|\d{2,})\./.test(packageManager)
@@ -220,6 +224,9 @@ export function hasEarlierKibiPrepareStep(worktreeRoot: string): boolean {
         installScriptName(worktreeRoot, manifest as Record<string, unknown>)
       ];
     return (
+      // rationale: a script that is not a string makes splitSteps throw, which
+      // the catch below answers with false, so the test only avoids the throw.
+      // Stryker disable next-line ConditionalExpression
       typeof prepare === "string" &&
       splitSteps(prepare).some((step) =>
         EARLIER_PREPARE_COMMANDS.includes(step),
