@@ -38,6 +38,16 @@ Scope rules:
   against `HEAD`, because Stryker reads the working tree (so unstaged edits to
   a staged file count too). They go to Stryker as `path:start-end` mutate
   ranges; a hunk that only deletes lines adds none.
+- On a merge commit (a merge in progress, so `MERGE_HEAD` exists), it checks
+  only what differs from every parent. A merge stages everything the merged
+  branch changed, and each side's own changes were checked when that side
+  committed them, so a file is in scope only when it differs from `HEAD` and
+  from each merged commit, and its changed lines are the lines that differ
+  from all of them (`git diff -U0 <parent> -- <file>` for each parent,
+  intersected, following a rename so each parent is compared with the file at its own path there): conflict resolutions and edits made while merging. The check
+  prints one line naming how many files that leaves. A test file counts as
+  changed under the same rule. A squash merge has no `MERGE_HEAD` and is
+  checked as an ordinary commit.
 - A staged change to a test file that a lane names for specific modules (the
   tests listed under `CLI_MUTATION_MODULES` and `PLUGIN_MUTATION_MODULES`, and
   the tree-sitter `mutation-<language>.test.js` and `preprocessor-idioms.test.js`

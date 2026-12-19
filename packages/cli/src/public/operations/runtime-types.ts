@@ -34,6 +34,12 @@ export type PrologEntityQueryInput = Readonly<{
 export type PrologEntityQueryResult = Readonly<{
   entities: readonly Record<string, unknown>[];
   count: number;
+  /**
+   * Matched ids the page consumed from its offset: the entities returned plus
+   * ids without an entity, up to where the page ended at its byte budget.
+   * Absent from ports that do not report it, which consumed one id per entity.
+   */
+  consumed?: number;
 }>;
 
 export type PrologSearchQueryInput = Readonly<{

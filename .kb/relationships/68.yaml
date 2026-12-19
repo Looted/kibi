@@ -524,6 +524,13 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-eb3a1d9d2448
+  - type: assumes
+    from: SCEN-kibi-prove-selector
+    to: FACT-kibi-prove-selector-refusal-error-code
+    created_at: 2026-12-18T14:18:39.575Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b8779e43c5d0
   - type: requires_property
     from: REQ-differential-runner-run-each-hunt-corpus
     to: FACT-differential-runner-isolation-property

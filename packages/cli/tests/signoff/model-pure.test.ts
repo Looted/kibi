@@ -13,6 +13,7 @@ import {
   approvalNumbers,
   approvalSentence,
   awaitsApproval,
+  decisionStatus,
   decisionLabel,
   firmEditReviewLabel,
   floorLabel,
@@ -281,6 +282,34 @@ describe("approvals", () => {
   });
 });
 
+describe("the status of a decision", () => {
+  const level = {
+    kind: "level",
+    from: "test",
+    to: "remember",
+    setting: "level in .kb/setup.json",
+  } as const;
+
+  test("a decision with no approval waits for the person", () => {
+    expect(decisionStatus(level)).toBe(
+      "Waiting for your answer: kibi check --staged blocks the commit until you approve it.",
+    );
+  });
+
+  test("an approved decision names who approved it and their words", () => {
+    expect(
+      decisionStatus({
+        ...level,
+        approval: {
+          approvedBy: "Ann",
+          ref: "yes, remember is fine",
+          recordedAt: "2026-12-18T10:00:00.000Z",
+        },
+      }),
+    ).toBe('Approved by Ann: "yes, remember is fine"');
+  });
+});
+
 describe("signoff labels for reviews, levels and decisions", () => {
   test("a firm-edit receipt says who judged it and that you did not approve it", () => {
     const base = {
@@ -325,7 +354,7 @@ describe("signoff labels for reviews, levels and decisions", () => {
         setting: "level in .kb/setup.json",
       }),
     ).toBe(
-      "The change moves the Kibi level from test to remember (level in .kb/setup.json). At remember, Kibi stops asking for the scenarios, tests and proofs that show each requirement holds. Keep it only if you chose this level.",
+      "The change moves the Kibi level from test to remember (level in .kb/setup.json). At remember, Kibi stops asking for the scenarios, tests and proofs that show each requirement holds. Keep it only if you chose this level. Waiting for your answer: kibi check --staged blocks the commit until you approve it.",
     );
     expect(
       decisionLabel({
@@ -335,7 +364,7 @@ describe("signoff labels for reviews, levels and decisions", () => {
         setting: "kibi.level in package.json",
       }),
     ).toBe(
-      "The change moves the Kibi level from remember to test (kibi.level in package.json). At test, Kibi asks for the scenarios and linked tests that show each requirement holds, and blocks commits that leave them out. Keep it only if you chose this level.",
+      "The change moves the Kibi level from remember to test (kibi.level in package.json). At test, Kibi asks for the scenarios and linked tests that show each requirement holds, and blocks commits that leave them out. Keep it only if you chose this level. Waiting for your answer: kibi check --staged blocks the commit until you approve it.",
     );
   });
 
@@ -349,7 +378,7 @@ describe("signoff labels for reviews, levels and decisions", () => {
         to: "tested",
       }),
     ).toBe(
-      "The change lowers the evidence REQ-001 (Keep it small) must reach from proved to tested, so kibi check stops asking for the evidence it asked for before. Keep it only if you agree the requirement needs less evidence.",
+      "The change lowers the evidence REQ-001 (Keep it small) must reach from proved to tested, so kibi check stops asking for the evidence it asked for before. Keep it only if you agree the requirement needs less evidence. Waiting for your answer: kibi check --staged blocks the commit until you approve it.",
     );
   });
 });

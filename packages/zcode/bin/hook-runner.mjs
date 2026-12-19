@@ -6992,7 +6992,7 @@ function commandFilePaths(command, cwd) {
   }
   return [...found];
 }
-var SIMPLE_COMMAND_SEPARATOR = /&&|\|\||[;|\n]/g;
+var SIMPLE_COMMAND_SEPARATOR = /&&|\|\||[;\n]|(?<!>)\|/g;
 var REDIRECT_TARGET = /(?:^|[^&<>])(?:&>>?|>>?\|?)\s*(?!&)([^\s;&|<>()]+)/g;
 var IN_PLACE_FLAG = /^(-[A-Za-z]*i\S*|--in-place(=\S*)?)$/;
 var IN_PLACE_EDITORS = new Set(["sed", "gsed", "perl"]);
@@ -7044,17 +7044,29 @@ function maskQuoted(command) {
   }
   return masked;
 }
-function* simpleCommandWords(command, masked) {
+function* simpleCommands(command, masked) {
   let start = 0;
-  const cut = (end) => [...masked.slice(start, end).matchAll(/\S+/g)].map((word) => {
-    const from = start + word.index;
-    return command.slice(from, from + word[0].length);
+  let after = "";
+  const cut = (end) => ({
+    text: command.slice(start, end),
+    masked: masked.slice(start, end),
+    start,
+    words: [...masked.slice(start, end).matchAll(/\S+/g)].map((word) => {
+      const from = start + word.index;
+      return command.slice(from, from + word[0].length);
+    }),
+    after
   });
   for (const separator of masked.matchAll(SIMPLE_COMMAND_SEPARATOR)) {
     yield cut(separator.index);
     start = separator.index + separator[0].length;
+    after = separator[0];
   }
   yield cut(masked.length);
+}
+function* simpleCommandWords(command, masked) {
+  for (const simple of simpleCommands(command, masked))
+    yield simple.words;
 }
 function isCommandWord(word) {
   return !COMMAND_PREFIXES.has(word) && !/^\w+=/.test(word);
@@ -7200,17 +7212,188 @@ function* writtenNames(command) {
     }
   }
 }
+function isDirectory(absolute) {
+  try {
+    return fs.statSync(absolute).isDirectory();
+  } catch {
+    return false;
+  }
+}
+var HEREDOC = /(?<!<)<<(?!<)(-?)[ \t]*([^\s;&|<>()]+)/g;
+function heredocBodies(command, masked) {
+  const bodies = [];
+  for (const match of masked.matchAll(HEREDOC)) {
+    const wordEnd = match.index + match[0].length;
+    const word = command.slice(wordEnd - match[2].length, wordEnd).replace(/["'\\]/g, "");
+    const lineEnd = command.indexOf(`
+`, wordEnd);
+    if (lineEnd === -1 || bodies.some(([, end]) => lineEnd < end))
+      continue;
+    let at = lineEnd + 1;
+    while (at <= command.length) {
+      const next = command.indexOf(`
+`, at);
+      const end = next === -1 ? command.length : next;
+      const line = command.slice(at, end);
+      if ((match[1] === "-" ? line.replace(/^\t+/, "") : line) === word) {
+        bodies.push([lineEnd + 1, at]);
+        break;
+      }
+      at = end + 1;
+    }
+  }
+  return bodies;
+}
+function writeSteps(command, cwd) {
+  const masked = maskQuoted(command);
+  const everywhere = [cwd, ...cdTargets(command, cwd)];
+  const bodies = heredocBodies(command, masked);
+  let dirs = [cwd];
+  const saved = [];
+  const bodySaved = new Map;
+  const steps = [];
+  for (const simple of simpleCommands(command, masked)) {
+    for (const [index, [from, to]] of bodies.entries()) {
+      if (simple.start >= to && bodySaved.has(index)) {
+        dirs = bodySaved.get(index);
+        bodySaved.delete(index);
+      } else if (simple.start >= from && simple.start < to && !bodySaved.has(index))
+        bodySaved.set(index, dirs);
+    }
+    const opened = (simple.masked.match(/\(/g)?.length ?? 0) - (simple.masked.match(/\)/g)?.length ?? 0);
+    for (let open = 0;open < opened; open++)
+      saved.push(dirs);
+    const plain = unbracketed(simple.words);
+    const commandWords = plain.slice(commandStart(plain));
+    const [name, target, ...rest] = commandWords;
+    const script = shellScript(commandWords);
+    const here = script === undefined ? dirs : [
+      ...new Set(dirs.flatMap((dir) => [dir, ...cdTargets(unquote(script), dir)]))
+    ];
+    steps.push({
+      simple,
+      resolveAll: (written) => {
+        const plainName = unquote(written);
+        if (!plainName || plainName.startsWith("-"))
+          return [];
+        return [...new Set(here.map((dir) => path.resolve(dir, plainName)))];
+      }
+    });
+    if (name === "cd" || name === "pushd" || name === "popd") {
+      const plainTarget = target === undefined ? "" : unquote(target);
+      dirs = name !== "popd" && rest.length === 0 && plainTarget !== "" && !/^[-~]|[$`*?]/.test(plainTarget) ? [
+        ...new Set(dirs.flatMap((dir) => {
+          const next = path.resolve(dir, plainTarget);
+          return isDirectory(next) ? [next] : [dir, next];
+        }))
+      ] : everywhere;
+    }
+    for (let close = 0;close < -opened; close++)
+      dirs = saved.pop() ?? dirs;
+  }
+  return steps;
+}
+var CONDITIONAL_OPENERS = new Set(["then", "else", "elif", "do"]);
+function copyOperands(program, args) {
+  if (program !== "cp" && program !== "mv")
+    return;
+  if (args.some((arg) => /^(?:-t|--target-directory)/.test(arg)))
+    return;
+  if (args.some((arg) => arg === "--no-clobber" || /^-[a-zA-Z]*n/.test(arg)))
+    return;
+  const operands = operandsSkipping(args, CP_MV_VALUE_FLAGS);
+  if (operands.length !== 2)
+    return;
+  return [operands[0], operands[1]];
+}
+function turnsOnErrexit(words) {
+  const plain = unbracketed(words);
+  const start = commandStart(plain);
+  if (start === -1)
+    return false;
+  const [name, ...args] = plain.slice(start).map(unquote);
+  const program = path.basename(String(name));
+  if (program === "set")
+    return args.some((arg) => /^-[a-zA-Z]*e/.test(arg)) || args.some((arg, i) => arg === "-o" && args[i + 1] === "errexit");
+  if (["bash", "sh", "zsh", "dash", "ksh"].includes(program))
+    return args.some((arg) => /^-[a-zA-Z]*e/.test(arg)) || args.some((arg, i) => arg === "-o" && args[i + 1] === "errexit");
+  return false;
+}
+function revertedPaths(steps) {
+  const backups = new Map;
+  const changed = new Map;
+  const kept = new Set;
+  let ended = false;
+  const errexit = steps.some(({ simple }) => turnsOnErrexit(simple.words));
+  for (const { simple, resolveAll } of steps) {
+    const plain = unbracketed(simple.words);
+    const start = commandStart(plain);
+    const commandWords = start === -1 ? [] : plain.slice(start);
+    const [name, ...args] = commandWords;
+    const program = path.basename(String(name));
+    const unconditional = (simple.after === "" || simple.after === ";" || simple.after === `
+`) && !plain.slice(0, Math.max(start, 0)).some((word) => CONDITIONAL_OPENERS.has(word));
+    let restored = [];
+    let fromGit = false;
+    const copy = copyOperands(program, args);
+    if (copy !== undefined) {
+      const sources = resolveAll(copy[0]);
+      const held = new Set(sources.flatMap((source) => [...backups.get(source) ?? []]));
+      restored = resolveAll(copy[1]).filter((target) => held.has(target));
+    } else if (program === "git") {
+      const subIndex = args.findIndex((arg) => !arg.startsWith("-"));
+      const sub = args[subIndex];
+      const subArgs = args.slice(subIndex + 1);
+      if (sub === "restore" && !subArgs.includes("--staged")) {
+        restored = operandsSkipping(subArgs, GIT_RESTORE_VALUE_FLAGS).flatMap(resolveAll);
+        fromGit = true;
+      } else if (sub === "checkout" && subArgs.includes("--")) {
+        restored = subArgs.slice(subArgs.indexOf("--") + 1).flatMap(resolveAll);
+        fromGit = true;
+      }
+    }
+    if (!unconditional || ended || errexit)
+      restored = [];
+    if (name === "exit" || name === "return")
+      ended = true;
+    if (program === "git" && ["add", "commit", "stash"].includes(args.find((a) => !a.startsWith("-")) ?? "")) {
+      for (const [file, isChanged] of changed)
+        if (isChanged)
+          kept.add(file);
+    }
+    const restoredSet = new Set(restored);
+    for (const written of [...writtenNames(simple.text)].flatMap(resolveAll)) {
+      backups.delete(written);
+      if (!restoredSet.has(written))
+        changed.set(written, true);
+    }
+    for (const target of restoredSet) {
+      if (kept.has(target))
+        changed.set(target, true);
+      else if (fromGit)
+        changed.set(target, changed.get(target) !== true);
+      else
+        changed.set(target, false);
+    }
+    if (copy !== undefined && restoredSet.size === 0) {
+      const originals = new Set(resolveAll(copy[0]));
+      for (const backup of resolveAll(copy[1]))
+        if (!originals.has(backup))
+          backups.set(backup, originals);
+    }
+  }
+  return new Set([...changed].filter(([, isChanged]) => !isChanged).map(([file]) => file));
+}
 function commandEditPaths(command, cwd) {
   const scanned = command.slice(0, MAX_COMMAND_CHARS);
-  const bases = [cwd, ...cdTargets(scanned, cwd)];
+  const steps = writeSteps(scanned, cwd);
   const wanted = new Set;
-  for (const target of writtenNames(scanned)) {
-    const name = unquote(target);
-    if (!name || name.startsWith("-"))
-      continue;
-    for (const base of bases)
-      wanted.add(path.resolve(base, name));
-  }
+  for (const { simple, resolveAll } of steps)
+    for (const target of writtenNames(simple.text))
+      for (const absolute of resolveAll(target))
+        wanted.add(absolute);
+  for (const absolute of revertedPaths(steps))
+    wanted.delete(absolute);
   const seen = new Set(commandFilePaths(scanned, cwd).filter((absolute) => wanted.has(absolute)));
   for (const absolute of wanted) {
     if (seen.has(absolute))
@@ -10537,6 +10720,7 @@ var MAX_SCAN_MS = 120;
 var MAX_HEADER_BYTES = 12 * 1024;
 var MAX_DIRECT_FAN_IN = 6;
 var MAX_MODULE_FAN_IN = 4;
+var COMMON_TERM_MIN_RULES = 3;
 var TEST_FILE = /(?:^|\/)(?:__tests__|tests?|e2e)\/|\.(?:test|spec)\.[^.]+$/i;
 var GENERIC_DIR = new Set([
   ".",
@@ -10761,18 +10945,17 @@ function downstreamFirmRequirements(input) {
   const inView = input.inView ?? [];
   const viewTerms = meaningfulTerms([...inView, ...input.contextTerms ?? []].join(" "));
   const viewNames = referencedNames(inView);
-  const floor = viewTerms.size === 0 ? 0 : 1;
-  const scores = new Map;
-  const scoreOf = (id) => {
-    let score = scores.get(id);
-    if (score === undefined) {
+  const termsCache = new Map;
+  const termsOf = (id) => {
+    let terms = termsCache.get(id);
+    if (terms === undefined) {
       const summary = input.summarize(id);
-      score = viewTerms.size === 0 ? 0 : sharedTerms(meaningfulTerms(`${summary.title ?? ""} ${summary.statement ?? ""}`), viewTerms);
-      scores.set(id, score);
+      terms = meaningfulTerms(`${summary.title ?? ""} ${summary.statement ?? ""}`);
+      termsCache.set(id, terms);
     }
-    return score;
+    return terms;
   };
-  const candidates = [];
+  const gathered = [];
   for (const [rawPath, symbols] of Object.entries(input.files)) {
     const candidatePath = toPosix(rawPath);
     if (candidatePath === targetPath || TEST_FILE.test(candidatePath))
@@ -10780,12 +10963,32 @@ function downstreamFirmRequirements(input) {
     const firm = currentFirmRequirements(symbols, input.summarize, ownIds);
     if (firm.length === 0)
       continue;
-    const best = Math.max(...firm.map((item) => scoreOf(item.id)));
-    if (best < floor)
-      continue;
+    gathered.push({ candidatePath, firm });
+  }
+  const floor = viewTerms.size === 0 ? 0 : 1;
+  const rawScores = new Map;
+  const rawScoreOf = (id) => {
+    let score = rawScores.get(id);
+    if (score === undefined) {
+      score = sharedTerms(termsOf(id), viewTerms);
+      rawScores.set(id, score);
+    }
+    return score;
+  };
+  const candidates = [];
+  for (const { candidatePath, firm } of gathered) {
+    const best = Math.max(...firm.map((item) => rawScoreOf(item.id)));
     candidates.push({ candidatePath, firm, best });
   }
   candidates.sort((a, b) => b.best - a.best || a.candidatePath.localeCompare(b.candidatePath));
+  const localIds = new Set;
+  const addLocal = (firm) => {
+    for (const { id } of firm)
+      localIds.add(id);
+  };
+  for (const { candidatePath, firm } of gathered)
+    if (path10.posix.dirname(candidatePath) === targetDir)
+      addLocal(firm);
   const directFiles = new Set;
   const moduleDirs = new Set;
   const directHits = [];
@@ -10806,30 +11009,53 @@ function downstreamFirmRequirements(input) {
     const importsTargetModule = !isDirect && allowModuleTier && path10.posix.dirname(candidatePath) !== targetDir && imports.some((stem) => path10.posix.dirname(stem) === targetDir);
     if (!isDirect && !importsTargetModule)
       continue;
+    if (isDirect)
+      addLocal(firm);
+    const shared = firm.filter((item) => rawScoreOf(item.id) >= floor);
+    if (shared.length === 0)
+      continue;
     const references = viewNames.some((name) => new RegExp(`(?<![\\w$])${escapeRegExp2(name)}(?![\\w$])`).test(header));
     const hits = isDirect ? directHits : moduleHits;
     if (isDirect)
       directFiles.add(candidatePath);
     else
       moduleDirs.add(path10.posix.dirname(candidatePath));
-    for (const item of firm) {
-      if (scoreOf(item.id) < floor)
-        continue;
+    for (const item of shared) {
       hits.push({
         id: item.id,
         symbol: item.symbol,
         relativePath: candidatePath,
         tier: isDirect ? "direct" : "module",
-        score: scoreOf(item.id),
+        score: 0,
         references
       });
     }
   }
-  const ordered = [];
+  const capped = [];
   if (directFiles.size <= MAX_DIRECT_FAN_IN)
-    ordered.push(...directHits);
+    capped.push(...directHits);
   if (moduleDirs.size <= MAX_MODULE_FAN_IN)
-    ordered.push(...moduleHits);
+    capped.push(...moduleHits);
+  const isCommon = (term) => {
+    if (localIds.size < COMMON_TERM_MIN_RULES)
+      return false;
+    let count = 0;
+    for (const id of localIds)
+      if (termsOf(id).has(term))
+        count++;
+    return count > localIds.size / 2;
+  };
+  const rareViewTerms = new Set;
+  for (const term of viewTerms)
+    if (!isCommon(term))
+      rareViewTerms.add(term);
+  const rareScoreOf = (id) => sharedTerms(termsOf(id), rareViewTerms);
+  const rareHits = capped.filter((hit) => rareScoreOf(hit.id) >= floor);
+  const useRare = rareHits.length > 0;
+  const ordered = (useRare ? rareHits : capped).map((hit) => ({
+    ...hit,
+    score: useRare ? rareScoreOf(hit.id) : rawScoreOf(hit.id)
+  }));
   ordered.sort((a, b) => b.score - a.score || (a.tier === b.tier ? 0 : a.tier === "direct" ? -1 : 1) || Number(b.references) - Number(a.references) || a.id.localeCompare(b.id) || a.relativePath.localeCompare(b.relativePath));
   const seenIds = new Set;
   const results = [];
@@ -13507,7 +13733,7 @@ function describe(change) {
   return `lowers the evidence ${change.requirementId} must reach from ${change.from} to ${change.to}`;
 }
 function guardedChangeNotice(change) {
-  return `Kibi: this change ${describe(change)}. That is the person's decision, not yours: ask the person before making it, and leave it out unless they agree.`;
+  return `Kibi: this change ${describe(change)}. That is the person's decision, not yours: nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff. Carry on with the work and put it to them at the end (kibi signoff --questions). When they answer, record it with their own words quoted: pipe the approval to kibi signoff --approve - (the failing check prints its input). If they decline, revert the change. Never undo it and make it again another way to get past the check.`;
 }
 
 // ../agent-core/dist/read-context.js

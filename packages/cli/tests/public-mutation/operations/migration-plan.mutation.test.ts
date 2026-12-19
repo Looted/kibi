@@ -906,6 +906,20 @@ describe("buildActionsFromStatus", () => {
     ).toEqual(["damaged_exact_branch_store"]);
   });
 
+  test("plans one resync for sources whose relationships went missing, not a review each", () => {
+    const root = workspace();
+    const plan = status(root, {
+      staleReasons: [
+        { code: "relationship_source_missing", path: "r.yaml" },
+        { code: "compiler_changed" },
+      ],
+    });
+    expect(plan.actions.map((action) => action.id)).toEqual([
+      "freshness-resync",
+    ]);
+    expect(plan.actions[0]?.affectedFiles).toEqual(["r.yaml"]);
+  });
+
   test("plans schema upgrades", () => {
     const root = workspace();
     const older: MigrationConfigStatus = {

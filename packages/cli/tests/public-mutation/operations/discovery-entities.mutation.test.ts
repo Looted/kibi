@@ -125,10 +125,10 @@ describe("buildEntityGoal", () => {
       "findall([Id,Type,Props], (member(Tag, ['a']), kb_entities_by_tag(Tag, TagIds), member(Id, TagIds), kb_entity(Id, Type, Props)), Results)",
     );
     expect(goal({ tags: [], type: "r'q", limit: 3 })).toBe(
-      "kb_query_entities('r''q', none, [], none, 3, 0, Results, Count)",
+      "kb_query_entities('r''q', none, [], none, 3, 0, Results, Count, Consumed)",
     );
     expect(goal({ type: "req", limit: 3, offset: 6 })).toBe(
-      "kb_query_entities('req', none, [], none, 3, 6, Results, Count)",
+      "kb_query_entities('req', none, [], none, 3, 6, Results, Count, Consumed)",
     );
     expect(goal({ type: "r'q" })).toBe(
       "findall([Id,'r''q',Props], kb_entity(Id, 'r''q', Props), Results)",
@@ -259,17 +259,17 @@ describe("loadEntitiesPaged", () => {
       "D",
     ]);
     expect(prolog.goals).toEqual([
-      "kb_query_entities('req', none, [], none, 2, 0, Results, Count)",
-      "kb_query_entities('req', none, [], none, 2, 2, Results, Count)",
-      "kb_query_entities('req', none, [], none, 2, 4, Results, Count)",
+      "kb_query_entities('req', none, [], none, 2, 0, Results, Count, Consumed)",
+      "kb_query_entities('req', none, [], none, 2, 2, Results, Count, Consumed)",
+      "kb_query_entities('req', none, [], none, 2, 4, Results, Count, Consumed)",
     ]);
     const full = port((_goal, index) =>
-      ok({ Results: index === 0 ? many(25) : "[]" }),
+      ok({ Results: index === 0 ? many(200) : "[]" }),
     );
-    expect(await loadEntitiesPaged(full, "req")).toHaveLength(25);
+    expect(await loadEntitiesPaged(full, "req")).toHaveLength(200);
     expect(full.goals).toEqual([
-      "kb_query_entities('req', none, [], none, 25, 0, Results, Count)",
-      "kb_query_entities('req', none, [], none, 25, 25, Results, Count)",
+      "kb_query_entities('req', none, [], none, 200, 0, Results, Count, Consumed)",
+      "kb_query_entities('req', none, [], none, 200, 200, Results, Count, Consumed)",
     ]);
     const single = port(() => ok({ Results: "[]" }));
     expect(await loadEntitiesPaged(single, "req", 1)).toEqual([]);
@@ -501,7 +501,7 @@ describe("listSearchCandidates", () => {
 
 describe("queryEntityChunks", () => {
   test("reads bounded chunks and keeps the first count", async () => {
-    expect(ENTITY_QUERY_CHUNK_SIZE).toBe(25);
+    expect(ENTITY_QUERY_CHUNK_SIZE).toBe(200);
     const asked: Loose[] = [];
     const reader = async (input: Loose) => {
       asked.push(input);
@@ -514,15 +514,15 @@ describe("queryEntityChunks", () => {
     };
     const result = await queryEntityChunks(reader, {
       type: "req",
-      limit: 60,
+      limit: 410,
       offset: 7,
     } as Loose);
     expect(result.count).toBe(1001);
-    expect(result.entities).toHaveLength(60);
+    expect(result.entities).toHaveLength(410);
     expect(asked).toEqual([
-      { type: "req", limit: 25, offset: 7 },
-      { type: "req", limit: 25, offset: 32 },
-      { type: "req", limit: 10, offset: 57 },
+      { type: "req", limit: 200, offset: 7 },
+      { type: "req", limit: 200, offset: 207 },
+      { type: "req", limit: 10, offset: 407 },
     ]);
     asked.length = 0;
     expect(
@@ -561,8 +561,8 @@ describe("queryEntitiesViaQuery", () => {
     ).toEqual({ entities: [{ id: "A", type: "req" }], count: 1 });
     await queryEntitiesViaQuery(prolog, { limit: 5, offset: 0 } as Loose);
     expect(prolog.goals).toEqual([
-      "kb_query_entities('r''q', 'I''d', ['a''','b'], 's''.md', 5, 2, Rows, Count)",
-      "kb_query_entities(none, none, [], none, 5, 0, Rows, Count)",
+      "kb_query_entities('r''q', 'I''d', ['a''','b'], 's''.md', 5, 2, Rows, Count, Consumed)",
+      "kb_query_entities(none, none, [], none, 5, 0, Rows, Count, Consumed)",
     ]);
     expect(prolog.signals).toEqual([signal, undefined]);
     expect(

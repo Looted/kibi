@@ -218,7 +218,7 @@ describe("MCP kb.query Parsing Functions", () => {
 
       await handleKbQuery(mockProlog, {});
       expect(mockProlog.query).toHaveBeenCalledWith(
-        "kb_query_entities(none, none, [], none, 25, 0, Rows, Count)",
+        "kb_query_entities(none, none, [], none, 100, 0, Rows, Count, Consumed)",
         expect.any(AbortSignal),
       );
     });
@@ -228,7 +228,7 @@ describe("MCP kb.query Parsing Functions", () => {
 
       await handleKbQuery(mockProlog, { type: "req" });
       expect(mockProlog.query).toHaveBeenCalledWith(
-        "kb_query_entities('req', none, [], none, 25, 0, Rows, Count)",
+        "kb_query_entities('req', none, [], none, 100, 0, Rows, Count, Consumed)",
         expect.any(AbortSignal),
       );
     });
@@ -241,7 +241,7 @@ describe("MCP kb.query Parsing Functions", () => {
         type: "req",
       });
       expect(mockProlog.query).toHaveBeenCalledWith(
-        "kb_query_entities('req', 'id1', [], none, 25, 0, Rows, Count)",
+        "kb_query_entities('req', 'id1', [], none, 100, 0, Rows, Count, Consumed)",
         expect.any(AbortSignal),
       );
       expect(result.structuredContent?.entities[0]?.id).toBe("id1");
@@ -252,7 +252,7 @@ describe("MCP kb.query Parsing Functions", () => {
 
       await handleKbQuery(mockProlog, { id: "o'brien", type: "req" });
       expect(mockProlog.query).toHaveBeenCalledWith(
-        "kb_query_entities('req', 'o''brien', [], none, 25, 0, Rows, Count)",
+        "kb_query_entities('req', 'o''brien', [], none, 100, 0, Rows, Count, Consumed)",
         expect.any(AbortSignal),
       );
     });
@@ -262,7 +262,7 @@ describe("MCP kb.query Parsing Functions", () => {
 
       await handleKbQuery(mockProlog, { tags: ["it's", "safe"] });
       expect(mockProlog.query).toHaveBeenCalledWith(
-        "kb_query_entities(none, none, ['it''s','safe'], none, 25, 0, Rows, Count)",
+        "kb_query_entities(none, none, ['it''s','safe'], none, 100, 0, Rows, Count, Consumed)",
         expect.any(AbortSignal),
       );
     });
@@ -295,7 +295,7 @@ describe("MCP kb.query Parsing Functions", () => {
       const result = await handleKbQuery(mockProlog, { limit: 2, offset: 3 });
 
       expect(mockProlog.query).toHaveBeenCalledWith(
-        "kb_query_entities(none, none, [], none, 2, 3, Rows, Count)",
+        "kb_query_entities(none, none, [], none, 2, 3, Rows, Count, Consumed)",
         expect.any(AbortSignal),
       );
       expect(result.structuredContent?.count).toBe(10);
@@ -387,7 +387,7 @@ describe("MCP kb.query Parsing Functions", () => {
 
       expect(ensureProlog).toHaveBeenCalledTimes(1);
       expect(query).toHaveBeenCalledWith(
-        "kb_query_entities('req', none, [], none, 25, 0, Rows, Count)",
+        "kb_query_entities('req', none, [], none, 100, 0, Rows, Count, Consumed)",
         expect.any(AbortSignal),
       );
       expect(calls).toEqual(["ensureProlog", "query"]);

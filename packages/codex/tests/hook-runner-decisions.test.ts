@@ -298,10 +298,10 @@ describe("Codex level and evidence notices by tool", () => {
       permissionDecision: "deny",
     });
     expect(contextOf(result)).toStartWith(
-      "Kibi: the change you just made changes the Kibi level",
+      "Kibi: this change changes the Kibi level from test to remember (package.json).",
     );
     expect(contextOf(result)).toContain(
-      "agree.\n\nKibi: this edit changes computeTotal in src/checkout.ts",
+      "the check.\n\nKibi: this edit changes computeTotal in src/checkout.ts",
     );
   });
 

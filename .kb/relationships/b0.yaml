@@ -426,3 +426,80 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-f9b15829dd92
+  - type: requires_property
+    from: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent
+    to: FACT-codex-cursor-zcode-opencode-guarded-change-warns
+    created_at: 2026-12-18T21:00:50.423Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-70c1b1f96ab5
+  - type: requires_property
+    from: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent
+    to: FACT-codex-cursor-zcode-opencode-guarded-change-names-commit-gate
+    created_at: 2026-12-18T21:00:50.439Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-cd84c8349f1a
+  - type: requires_property
+    from: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent
+    to: FACT-codex-cursor-zcode-opencode-guarded-change-asks-nobody
+    created_at: 2026-12-18T21:00:50.450Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-fe2381f9ea10
+  - type: constrains
+    from: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent
+    to: FACT-SUBJ-kibi-agent-hooks-guarded-change
+    created_at: 2026-12-18T21:00:50.459Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8d071d01ea5c
+  - type: verified_by
+    from: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent
+    to: TEST-codex-cursor-zcode-opencode-guarded-change-warns
+    created_at: 2026-12-18T21:00:50.469Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e530740922e6
+  - type: specified_by
+    from: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent
+    to: SCEN-NEG-codex-cursor-zcode-opencode-guarded-change-warns
+    created_at: 2026-12-18T21:00:50.475Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e50a746ed26d
+  - type: specified_by
+    from: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent
+    to: SCEN-NEG-codex-cursor-zcode-opencode-guarded-change-names-commit-gate
+    created_at: 2026-12-18T21:00:50.482Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-8bbee5e9c8ee
+  - type: specified_by
+    from: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent
+    to: SCEN-NEG-codex-cursor-zcode-opencode-guarded-change-asks-nobody
+    created_at: 2026-12-18T21:00:50.488Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-536cc3440bfc
+  - type: specified_by
+    from: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent
+    to: SCEN-codex-cursor-zcode-opencode-guarded-change-warns-agent
+    created_at: 2026-12-18T21:00:50.494Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9a9cb0ed6f42
+  - type: supersedes
+    from: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent
+    to: REQ-agent-hosts-guarded-change-notice
+    created_at: 2026-12-18T21:04:24.672Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e80f389775f0
+  - type: supersedes
+    from: REQ-codex-cursor-zcode-opencode-guarded-change-warns-agent
+    to: REQ-agent-hosts-guarded-change-warns-agent
+    created_at: 2026-12-18T21:04:55.678Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-0677b35be2ff

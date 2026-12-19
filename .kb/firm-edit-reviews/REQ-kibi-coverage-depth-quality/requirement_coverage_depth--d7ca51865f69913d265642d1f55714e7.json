@@ -4,11 +4,11 @@
   "sourceFile": "packages/core/src/discovery.pl",
   "symbol": "requirement_coverage_depth",
   "verdict": "keeps",
-  "note": "Only a new predicate and an export were added to the file; coverage depth reporting is unchanged.",
+  "note": "Not changed in behaviour: this branch adds a new predicate and an export to the file and develop rewrites paginate_rows, neither of which this predicate calls; coverage depth reporting is unchanged.",
   "statementHash": "sha256:e62e5fb6211f9c39ae9d639599762c984cfa50bf0025623955569c6650cd2292",
-  "codeHash": "sha256:bfda53c3d9ce466898c245cc51bd95e867137a269501b2eba929100baa444935",
+  "codeHash": "sha256:cef0683f9fc5ecadb1a51d74ab59694ce9da179b0cccbf74106889708d088c04",
   "startLine": 1,
-  "endLine": 1815,
-  "stripFrom": 1815,
-  "recordedAt": "2026-12-18T18:11:31.127Z"
+  "endLine": 1818,
+  "stripFrom": 1818,
+  "recordedAt": "2026-12-19T23:51:05.217Z"
 }

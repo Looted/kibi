@@ -903,12 +903,15 @@ Shows the person what they are signing off on, in one readable view. Agents
 run it before asking for signoff at the end of a change, and with
 `--questions` whenever decisions about rules wait for the person. It is a CLI
 command, not an MCP operation; the `kibi-decisions` and `kibi-commit-review`
-skills say when to run it. It reports and never blocks.
+skills say when to run it. Viewing reports and never blocks; the commit gate
+(`kibi check --staged`) is what holds a decision only the person makes until
+`--approve` has recorded their answer.
 
 **Syntax:**
 ```bash
 kibi signoff [--staged] [--format chat|md|html|json] [--output PATH] [--open] [--no-proof]
 kibi signoff --questions <path|-> [--format chat|md|html|json] [--output PATH] [--open]
+kibi signoff --approve <path|->
 ```
 
 **Summary view (default):** lists each requirement the change adds, rewrites
@@ -925,8 +928,9 @@ requirement as the agent's verdict, labelled "judged by the agent, not
 approved by you". The view names the project's Kibi level under its heading
 (`Kibi level: test (the default)`), and a "Decisions only you make" section
 lists a change of the level against `HEAD` and each changed requirement whose
-evidence floor is now lower; the JSON view carries them as `level` and
-`decisions`. `--no-proof` skips the proof
+evidence floor is now lower, each as approved (by whom, with the person's own
+words) or waiting for the person's answer; the JSON view carries them as
+`level` and `decisions`. `--no-proof` skips the proof
 lookup, which runs a full coverage pass and can take tens of seconds on a
 large knowledge base.
 
@@ -936,6 +940,22 @@ or a bare array. Each decision is numbered, and the view quotes the recorded
 requirement it changes (`id`) or conflicts with (`conflictsWith`) next to the
 proposed statement and the person's own words. Decisions with an `answer` are
 shown as answered, so the agent can re-render the view as the person replies.
+
+**Approving a decision (`--approve`):** reads JSON from a file or stdin (`-`):
+`{"approvals":[{"kind":"level"|"evidence", "requirementId"? (evidence only), "from", "to", "approvedBy", "ref"}]}`
+or a bare array. `from` and `to` are the two ends of the decision as the
+view shows them, `approvedBy` is the person's name and `ref` their own words
+that approved the change, quoted; the command refuses an approval without
+either. Each approval is one tracked file under
+`.kb/decision-approvals/` (`level--<hash>.json` or
+`evidence-REQ-<id>--<hash>.json`) holding `version`, `kind`, `requirementId`,
+`from`, `to`, `approvedBy`, `ref` and `recordedAt`. Stage the files with the
+change they approve: `kibi check --staged` blocks a commit that moves the Kibi
+level or lowers a requirement's evidence floor (`decision_unapproved`) until a
+staged or committed approval matches its kind, requirement, `from` and `to`.
+The agent records the person's stated answer; as with `origin.ref`, the record
+is only as honest as the quote. The hooks of every host only warn the agent
+about such a change while it works, and ask nobody.
 
 **Output:**
 - `chat` (default) prints the view as plain Markdown (headings, quoted

@@ -152,8 +152,9 @@ function knowledgeFor(
 
 /**
  * An edit that changes the Kibi level or lowers a requirement's
- * required_evidence, or a Kibi call that lowers one: the agent is told to
- * ask the person first, every time, since the choice is the person's.
+ * required_evidence, or a Kibi call that lowers one: the agent is told it is
+ * the person's decision and that the commit gate blocks until they approve it
+ * at signoff, every time. Nobody is asked now.
  */
 export function guardedNotice(change: GuardedChange, trace: HookTrace): string {
   trace.action =

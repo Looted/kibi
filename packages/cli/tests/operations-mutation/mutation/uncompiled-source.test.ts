@@ -145,6 +145,22 @@ describe("readUncompiledAuthoredSource", () => {
     expect(source?.extractionError).toContain("/status");
   });
 
+  test("records no failure when the branch cannot be resolved", async () => {
+    write(REL, FAILS);
+    recordFailure(REL, { hash: "h", message: "m" });
+    const source = await readUncompiledAuthoredSource(
+      contextWith({
+        branchAttachment: {
+          error: "Invalid branch name detected",
+          code: "INVALID_BRANCH",
+        } as unknown as BranchAttachment,
+      }),
+      input(),
+    );
+    expect(source?.syncFailure).toBeUndefined();
+    expect(source?.extractionError).toContain("/status");
+  });
+
   test("is off for a runtime that writes the store directly", async () => {
     write(REL, COMPILES);
     expect(

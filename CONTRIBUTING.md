@@ -223,7 +223,7 @@ If `kibi check --staged` reports `kibi_impact_evidence_missing` or `symbols_mani
 
 The hook also blocks commits when `.kb/symbols.yaml` has unstaged changes. Stage and commit the refreshed manifest with the code or documentation change that caused it.
 
-This repository's `.pre-commit-config.yaml` adds a change-scoped mutation check, `kibi-staged-mutation` (`bun run test:mutation:staged`): it mutates only the lines you changed in modules a Stryker lane gates and blocks the commit when a mutant survives. It exits at once when nothing staged is in a lane. `KIBI_STAGED_MUTATION_TIMEOUT` sets its time cap in seconds (default 900) and `KIBI_STAGED_MUTATION=0` skips it; see [docs/mutation-testing.md](docs/mutation-testing.md).
+This repository's `.pre-commit-config.yaml` adds a change-scoped mutation check, `kibi-staged-mutation` (`bun run test:mutation:staged`): it mutates only the lines you changed in modules a Stryker lane gates and blocks the commit when a mutant survives. It exits at once when nothing staged is in a lane. On a merge commit it checks only the lines that differ from every parent (conflict resolutions and edits made while merging), not what the merged branch brings in. `KIBI_STAGED_MUTATION_TIMEOUT` sets its time cap in seconds (default 900) and `KIBI_STAGED_MUTATION=0` skips it; see [docs/mutation-testing.md](docs/mutation-testing.md).
 
 You can test your staged changes manually with:
 

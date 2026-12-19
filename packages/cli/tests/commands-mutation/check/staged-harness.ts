@@ -85,6 +85,9 @@ export function stagedHarness() {
     analysis: new Map<string, Record<string, unknown>>(),
     entities: [] as unknown[],
     git: (args: readonly string[]): string => {
+      // No approval records are committed unless a test says so.
+      if (args[0] === "ls-tree" && args[5] === ".kb/decision-approvals")
+        return "";
       throw new Error(`no git answer for ${args.join(" ")}`);
     },
     snapshot: {} as Record<string, unknown>,
