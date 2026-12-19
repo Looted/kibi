@@ -589,8 +589,22 @@ relationships:
     id: rel-94bf12438026
   - type: requires_property
     from: REQ-changeset-claims-run-linked-tests
-    to: FACT-PROP-871D9DAF1A6AB84E
-    created_at: 2026-12-19T03:10:05.798Z
+    to: FACT-PROP-F80508B2DA5D921B-ONE
+    created_at: 2026-12-19T10:12:32.999Z
     created_by: kibi/upsert
     source: mcp://kibi/upsert
-    id: rel-27745b02adb9
+    id: rel-220953315d57
+  - type: specified_by
+    from: REQ-changeset-claims-run-linked-tests
+    to: SCEN-NEG-changeset-claims-link-matches-several
+    created_at: 2026-12-19T10:20:24.081Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-23cb74b3bcdf
+  - type: specified_by
+    from: REQ-changeset-claims-run-linked-tests
+    to: SCEN-NEG-changeset-claims-link-matches-none
+    created_at: 2026-12-19T10:20:24.277Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-e9ba47b978d3
