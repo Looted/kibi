@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import {
   entityFromBindingParts,
   fileUriLeaf,
+  isCoreModuleGoal,
   normalizeEntityId,
   parseAtomList,
   parseEntityFromBinding,
@@ -15,6 +16,7 @@ import {
   splitTopLevel,
   splitTopLevelGeneral,
   typedLiteralFromParts,
+  useCoreModuleGoal,
 } from "../../src/prolog/codec.js";
 
 describe("splitTopLevelGeneral", () => {
@@ -384,5 +386,123 @@ describe("parseViolationRows", () => {
         "[other(a,b,c,d,e,f), violation(a,b,c,d)x, xviolation(a,b,c,d), violation(a,b,c)]",
       ),
     ).toStrictEqual([]);
+  });
+});
+
+describe("useCoreModuleGoal", () => {
+  const goalFor = (fileName: string, loaded: string) =>
+    `\\+ \\+ (module_property(kb, file(KibiKbFile)) -> file_directory_name(KibiKbFile, KibiCoreDir), directory_file_path(KibiCoreDir, '${fileName}', KibiCoreModule), use_module(KibiCoreModule) ; use_module('${loaded}'))`;
+
+  test("loads the module of the same file name next to the running kb", () => {
+    expect(useCoreModuleGoal("/opt/kibi/core/audit.pl")).toBe(
+      goalFor("audit.pl", "/opt/kibi/core/audit.pl"),
+    );
+  });
+
+  test("takes the leaf of a Windows path and loads it with slashes", () => {
+    expect(useCoreModuleGoal("D:\\kibi\\core\\audit.pl")).toBe(
+      goalFor("audit.pl", "D:/kibi/core/audit.pl"),
+    );
+    expect(useCoreModuleGoal("D:audit.pl")).toBe(
+      goalFor("D:audit.pl", "D:audit.pl"),
+    );
+  });
+
+  test("uses a path without a directory as its own leaf", () => {
+    expect(useCoreModuleGoal("audit.pl")).toBe(goalFor("audit.pl", "audit.pl"));
+  });
+
+  test("doubles atom quotes in the file name and the loaded path", () => {
+    expect(useCoreModuleGoal("/x/it's.pl")).toBe(
+      goalFor("it''s.pl", "/x/it''s.pl"),
+    );
+  });
+});
+
+describe("isCoreModuleGoal", () => {
+  test("accepts every goal useCoreModuleGoal returns", () => {
+    for (const modulePath of [
+      "/opt/kibi/core/audit.pl",
+      "D:\\kibi\\core\\audit.pl",
+      "audit.pl",
+      "/x/it's.pl",
+      "/x/a b.pl",
+    ]) {
+      expect(isCoreModuleGoal(useCoreModuleGoal(modulePath))).toBe(true);
+    }
+  });
+
+  test("rejects goals that only resemble it", () => {
+    const goal = useCoreModuleGoal("/opt/kibi/core/audit.pl");
+    expect(isCoreModuleGoal(`x${goal}`)).toBe(false);
+    expect(isCoreModuleGoal(`${goal}x`)).toBe(false);
+    expect(isCoreModuleGoal(`${goal}\n`)).toBe(false);
+    expect(isCoreModuleGoal("")).toBe(false);
+    expect(isCoreModuleGoal("use_module('/opt/kibi/core/audit.pl')")).toBe(
+      false,
+    );
+    expect(isCoreModuleGoal(goal.replace("\\+ \\+", "\\+"))).toBe(false);
+    expect(isCoreModuleGoal(goal.replace("KibiCoreDir", "OtherDir"))).toBe(
+      false,
+    );
+    expect(isCoreModuleGoal(goal.replace(" ; ", " , "))).toBe(false);
+  });
+
+  test("keeps the atom arguments to quoted text", () => {
+    const goal = useCoreModuleGoal("/opt/kibi/core/audit.pl");
+    // A lone quote cannot sit inside either atom; a doubled one can.
+    expect(
+      isCoreModuleGoal(
+        goal.replace("'audit.pl', KibiCoreModule", "'a'b', KibiCoreModule"),
+      ),
+    ).toBe(false);
+    expect(
+      isCoreModuleGoal(goal.replace("use_module('/opt", "use_module('/o'pt")),
+    ).toBe(false);
+    expect(
+      isCoreModuleGoal(
+        goal.replace("'audit.pl', KibiCoreModule", "'a''b', KibiCoreModule"),
+      ),
+    ).toBe(true);
+    expect(
+      isCoreModuleGoal(
+        goal.replace("'audit.pl', KibiCoreModule", "'', KibiCoreModule"),
+      ),
+    ).toBe(true);
+  });
+});
+
+describe("typed literals and property edge cases", () => {
+  test("unwraps a nested typed literal only inside a string datatype", () => {
+    const string = "http://www.w3.org/2001/XMLSchema#string";
+    const nested = '^^("7", "http://www.w3.org/2001/XMLSchema#integer")';
+    expect(typedLiteralFromParts([nested, string], "orig")).toBe(7);
+    expect(
+      typedLiteralFromParts([nested, "http://example.org/other"], "orig"),
+    ).toBe(nested);
+    expect(typedLiteralFromParts(["'q'", string], "orig")).toBe("'q'");
+    expect(typedLiteralFromParts(["plain", string], "orig")).toBe("plain");
+  });
+
+  test("a parenthesis inside a single-quoted value does not close a literal", () => {
+    const string = "'http://www.w3.org/2001/XMLSchema#string'";
+    expect(parsePrologValue(`^^('a (b', ${string})`)).toBe("'a (b'");
+    expect(parsePrologValue(`^^('a ) b', ${string})`)).toBe("'a ) b'");
+    expect(parsePrologValue(`^^("a (b", ${string})`)).toBe("a (b");
+  });
+
+  test("an unclosed typed literal stays as written", () => {
+    expect(parsePrologValue("^^(1, 2")).toBe("^^(1, 2");
+    expect(parsePrologValue("^^('x, y")).toBe("^^('x, y");
+  });
+
+  test("converts boolean fields only from the atoms true and false", () => {
+    expect(
+      parsePropertyList("[proof_exempt=true, value_bool=false]"),
+    ).toStrictEqual({ proof_exempt: true, value_bool: false });
+    expect(
+      parsePropertyList("[proof_exempt=maybe, closed_world=3]"),
+    ).toStrictEqual({ proof_exempt: "maybe", closed_world: "3" });
+    expect(parsePropertyList("[title=true]")).toStrictEqual({ title: "true" });
   });
 });
