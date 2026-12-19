@@ -1,0 +1,12 @@
+---
+"@getkibi/core": patch
+"@getkibi/cli": patch
+"@getkibi/mcp": patch
+"@getkibi/runtime": patch
+---
+
+<!-- release: performance -->
+
+**A full `kibi check` spends less time in the proof evidence floor and in entity reads.** On Kibi's own repository, with an engine that has run a check before, a full check takes about 17.3 s instead of 18.1 s and spends 7.7 s in Prolog instead of 9.4 s (3 runs each); with a cold engine its median is 24.4 s instead of 28.7 s. The evidence floor alone takes 2.0 s instead of 4.4 s, and the engine answers about 720 round trips instead of about 1,000.
+
+Technical summary: a test is covered by many requirements, and the evidence floor, the coverage evidence and the proof ladder each asked for the test's receipt evidence once per requirement, re-reading the receipt history and re-checking its certificate every time (about 32,000 requests for 1,850 distinct answers). The evidence is now kept per KB generation, proof parameters and accepted scopes, like the requirement proofs, answers every solution the computation gave, and is bypassed inside a transaction. The full-KB projection also pages by the engine's chunk size, 25, instead of 32, which cost a second round trip of 7 entities for every page. A differential test compares the kept evidence with the computed one for every receipt state and scope list.
