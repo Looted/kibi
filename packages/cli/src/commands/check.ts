@@ -64,7 +64,6 @@ import {
 } from "../public/impact-diagnostics.js";
 import type { QualityDiagnostic } from "../public/impact-diagnostics.js";
 import {
-  type FirmEditReviewPlan,
   createFirmEditGateDiagnostics,
   firmEditReviewPlan,
   treeCodeContradictions,
@@ -443,7 +442,7 @@ export function printStructuredCheckResult(input: {
 function readSnapshotKibiLevel(
   snapshot: { readGit(args: readonly string[]): Buffer },
   tree: string,
-  fallback?: () => KibiLevel,
+  fallback: () => KibiLevel,
 ): KibiLevel {
   const readTreeJson = (file: string): string | undefined => {
     try {
@@ -451,17 +450,21 @@ function readSnapshotKibiLevel(
         .readGit(["show", `${tree}:${file}`])
         .toString("utf8");
       const parsed: unknown = JSON.parse(raw);
-      return typeof parsed === "object" && parsed !== null ? raw : undefined;
+      if (typeof parsed === "object" && parsed !== null) return raw;
     } catch {
-      return undefined;
+      // A tree without the file, or with text that is no JSON, records no level.
     }
+    return undefined;
   };
   const pkg = readTreeJson("package.json");
+  // rationale: only the level of the result is read, and a source that is
+  // not "setup.json" parses the text as a package.json whatever it is.
+  // Stryker disable next-line StringLiteral
   if (pkg !== undefined) return kibiLevelInSettings(pkg, "package.json").level;
   const setup = readTreeJson(".kb/setup.json");
   if (setup !== undefined)
     return kibiLevelInSettings(setup, "setup.json").level;
-  return fallback ? fallback() : "test";
+  return fallback();
 }
 
 const countFormat = new Intl.NumberFormat("en-US");
@@ -570,14 +573,6 @@ export function tagStagedFindings(
   };
 }
 
-/** The top-level firmEditReviewPlan of a gate result, when a firm edit is unreviewed. */
-function firmEditReviewPlanField(diagnostics: readonly unknown[]): {
-  firmEditReviewPlan?: FirmEditReviewPlan;
-} {
-  const plan = firmEditReviewPlan(diagnostics as readonly object[]);
-  return plan === undefined ? {} : { firmEditReviewPlan: plan };
-}
-
 export function printStagedResult(input: {
   format: "text" | "json" | undefined;
   coverage: StagedFileCoverageResult | null;
@@ -593,19 +588,21 @@ export function printStagedResult(input: {
   const violations = input.violations ?? [];
   const qualityDiagnostics = input.qualityDiagnostics ?? [];
   if (input.format === "json") {
+    const coverageDiagnostics = input.coverage?.diagnostics ?? [];
     console.log(
       JSON.stringify({
         structuredContent: {
           ...tagStagedFindings(
             violations,
-            input.coverage?.diagnostics ?? [],
+            coverageDiagnostics,
             qualityDiagnostics,
           ),
           staged: input.coverage,
-          ...firmEditReviewPlanField([
-            ...(input.coverage?.diagnostics ?? []),
+          // JSON leaves the key out when no firm edit is unreviewed.
+          firmEditReviewPlan: firmEditReviewPlan([
+            ...coverageDiagnostics,
             ...qualityDiagnostics,
-          ]),
+          ] as readonly object[]),
           messages: input.messages ?? [],
           ...(input.ownerFindings !== undefined &&
           input.ownerFindings.length > 0
@@ -1103,9 +1100,7 @@ export async function checkCommand(
             ...input,
             messages: [...baselineNotes, ...input.messages],
             ...(inheritedSymbolGaps.length > 0 ? { inheritedSymbolGaps } : {}),
-            ...(commitWarnings.length > 0
-              ? { advisories: commitWarnings }
-              : {}),
+            advisories: commitWarnings,
           });
         };
         const printSnapshotResult = (input: NotedResult): void => {
@@ -1877,6 +1872,10 @@ export async function checkCommand(
             prolog: tempCtx.prolog,
           });
           // symbol-coverage asks for linked tests: a verification rule.
+          // rationale: layerRunsAtLevel answers true for "knowledge" and,
+          // for every other layer name, only at level test, so a different
+          // non-knowledge string gives the same answer.
+          // Stryker disable next-line StringLiteral
           if (layerRunsAtLevel("verification", level))
             coverageViolations = await validateStagedSymbolCoverage({
               prolog: tempCtx.prolog,

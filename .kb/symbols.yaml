@@ -60763,6 +60763,32 @@ symbols:
         target: TEST-awkward-dimensions-consumer
       - type: executable_for
         target: TEST-workspace-path-spellings
+  - id: SYM-cli-head-lines
+    title: headLines
+    status: active
+    sourceFile: packages/cli/src/public/operations/firm-edit-review.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T19:34:32.258Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-holds-needs-answer
+      - type: implements
+        target: REQ-holds-needs-answer-after-conflict
+  - id: SYM-cli-private-declaration-lines
+    title: privateDeclarationLines
+    status: active
+    sourceFile: packages/cli/src/public/operations/firm-edit-review.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T19:34:36.554Z
+    relationships:
+      - type: covered_by
+        target: TEST-firm-edit-holds-needs-answer
+      - type: implements
+        target: REQ-holds-needs-answer-after-conflict
   - id: SYM-projection-cache-projection-cache-location
     title: projectionCacheLocation
     sourceFile: packages/cli/src/traceability/projection-cache.ts

@@ -650,3 +650,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-258f34e96220
+  - type: implements
+    from: SYM-cli-private-declaration-lines
+    to: REQ-holds-needs-answer-after-conflict
+    created_at: 2026-12-18T19:34:37.787Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-098484a0d16d
+  - type: covered_by
+    from: SYM-cli-private-declaration-lines
+    to: TEST-firm-edit-holds-needs-answer
+    created_at: 2026-12-18T19:34:37.824Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-9a1e53e51eb0

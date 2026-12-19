@@ -375,9 +375,9 @@ export function kibiLevelNote(workspaceRoot: string, dryRun: boolean): string {
   const where = kibiLevelSettingName(workspaceRoot);
   const now =
     resolved.source === "default"
-      ? "this project sets no level, so it stays at test, as before"
-      : `this project is at ${resolved.level} (${where})`;
-  return `${dryRun ? "dry run: " : ""}Schema 20: Kibi levels. At test, Kibi asks for the scenarios and linked tests that show each requirement holds, and blocks commits that leave them out; at remember, it records requirements, links them to code and catches contradictions, but asks for no scenarios, tests or proofs. ${now[0]?.toUpperCase()}${now.slice(1)}. To choose remember, a person sets ${where} to "remember", or runs kibi init --level remember. Nothing is written.`;
+      ? "This project sets no level, so it stays at test, as before"
+      : `This project is at ${resolved.level} (${where})`;
+  return `${dryRun ? "dry run: " : ""}Schema 20: Kibi levels. At test, Kibi asks for the scenarios and linked tests that show each requirement holds, and blocks commits that leave them out; at remember, it records requirements, links them to code and catches contradictions, but asks for no scenarios, tests or proofs. ${now}. To choose remember, a person sets ${where} to "remember", or runs kibi init --level remember. Nothing is written.`;
 }
 
 /**

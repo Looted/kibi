@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "Adds one more blocking rule result to the same check run; the exit code and violation output are unchanged in kind.",
+  "note": "The merge of develop into the branch leaves checkCommand running the same rules, staged focus, exit codes and printed violations; the branch adds one more blocking rule result to the same run and develop only passes staged advisories and adds a mutation-disable comment.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:6427e8237f1e41902ceb295956b1d80695e9267c7c890b6496f85fa40bf9c326",
-  "startLine": 962,
-  "endLine": 2162,
-  "codeLines": 1121,
-  "recordedAt": "2026-12-18T16:32:12.673Z"
+  "codeHash": "sha256:056596836bce36aa07db09d09f3afaa0944948ff390a61b3cc20346dd98d3c68",
+  "startLine": 976,
+  "endLine": 2183,
+  "codeLines": 1126,
+  "recordedAt": "2026-12-19T08:20:47.187Z"
 }

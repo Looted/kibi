@@ -428,9 +428,7 @@ export async function readCoveragePages(
   limit: number,
   offset: number,
   /** Stop reading once the rows read so far are enough to answer. */
-  enough: (
-    rows: readonly Readonly<Record<string, unknown>>[],
-  ) => boolean = () => false,
+  enough?: (rows: readonly Readonly<Record<string, unknown>>[]) => boolean,
 ): Promise<CoveragePayload> {
   const read = (pageLimit: number, pageOffset: number) =>
     runOperationJsonQuery<CoveragePayload>(
@@ -443,7 +441,7 @@ export async function readCoveragePages(
   const rows = [...first.rows];
   // A short page is the last one.
   let full = rows.length === Math.min(COVERAGE_ROW_PAGE_SIZE, limit);
-  while (full && rows.length < limit && !enough(rows)) {
+  while (full && rows.length < limit && !enough?.(rows)) {
     const pageLimit = Math.min(COVERAGE_ROW_PAGE_SIZE, limit - rows.length);
     const page = await read(pageLimit, offset + rows.length);
     rows.push(...page.rows);
@@ -693,33 +691,34 @@ export async function executeCoverage(
     if (!fullListing) {
       // Fewer rows (with their plans) until the result fits, at least one.
       while (count > 1 && sizeOf(enrichedPayload) > budget) {
+        // The result is over the budget, so the share that fits is below
+        // `count`: every pass drops at least one row.
         count = Math.max(
           1,
-          Math.min(
-            count - 1,
-            Math.floor((count * budget) / sizeOf(enrichedPayload)),
-          ),
+          Math.floor((count * budget) / sizeOf(enrichedPayload)),
         );
         enrichedPayload = await assemble(count);
       }
       const matched =
         typeof payload.matched === "number" ? payload.matched : undefined;
-      const omitted =
-        matched !== undefined
-          ? Math.max(0, matched - offset - count)
-          : undefined;
       const requested = Math.min(
         input.limit ?? 100,
         matched !== undefined ? Math.max(0, matched - offset) : allRows.length,
       );
+      const leftOut = (total: number) => {
+        const omitted = Math.max(0, total - offset - count);
+        return {
+          total,
+          omitted,
+          ...(omitted > 0 ? { nextOffset: offset + count } : {}),
+        };
+      };
       if (count < requested || sizeOf(enrichedPayload) > budget) {
         const truncation: ResultTruncation = {
           budgetChars: budget,
           returned: count,
-          ...(matched !== undefined && omitted !== undefined
-            ? { total: matched, omitted }
-            : {}),
-          ...((omitted ?? 0) > 0 ? { nextOffset: offset + count } : {}),
+          // Without a matched count nothing can be said to be left out.
+          ...(matched === undefined ? {} : leftOut(matched)),
           hint:
             count < requested
               ? "Rows past the budget were left out; page with offset, or narrow with tags or statuses."
@@ -731,17 +730,15 @@ export async function executeCoverage(
           truncation,
         };
         // One row, or its plans, still too large: leave out its largest
-        // parts and name them.
-        if (sizeOf(enrichedPayload) > budget) {
-          enrichedPayload = cutRowToBudget(enrichedPayload, budget, [
-            "rows",
-            "summary",
-            "matched",
-            "meta",
-            "truncated",
-            "truncation",
-          ]) as CoveragePayload;
-        }
+        // parts and name them. A result within the budget is returned as is.
+        enrichedPayload = cutRowToBudget(enrichedPayload, budget, [
+          "rows",
+          "summary",
+          "matched",
+          "meta",
+          "truncated",
+          "truncation",
+        ]) as CoveragePayload;
       }
     }
     const summary = enrichedPayload.summary ?? {};
