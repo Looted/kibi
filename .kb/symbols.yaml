@@ -61329,6 +61329,18 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-18T18:47:12.321Z
+  - id: SYM-test-staged-consistency-cache
+    title: staged consistency cache suite
+    status: active
+    sourceFile: packages/cli/tests/traceability/staged-consistency-cache.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T22:12:05.697Z
+    relationships:
+      - type: executable_for
+        target: TEST-staged-projection-cache
   - id: SYM-staged-mutation-staged-mutation
     title: stagedMutation
     sourceFile: scripts/staged-mutation.ts
