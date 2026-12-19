@@ -17,6 +17,7 @@ import {
   handleKbSuggestPredicates,
 } from "../../../src/operations/modeling/suggest-predicates.js";
 import * as compile from "../../../src/operations/planning/compile-intent.js";
+import * as planStore from "../../../src/operations/planning/plan-store.js";
 import * as analyzeProse from "../../../src/operations/semantic-advisor/analyze-prose.js";
 import { semanticClaimKey } from "../../../src/operations/semantic-advisor/clauses.js";
 import * as orchestration from "../../../src/operations/semantic-advisor/plugin-orchestration.js";
@@ -983,6 +984,13 @@ describe("grounding a complete candidate", () => {
       bindingHints: [],
       warnings: [],
     });
+  });
+
+  test("keeps the compiled plan by its hash, so kb_apply_plan can run it from the hash alone", async () => {
+    stored = STORED;
+    const kept = spy(planStore, "storeCompilePlan", () => true);
+    const { data } = await run({ requirementId: "REQ-1" });
+    expect(kept.mock.calls).toStrictEqual([[CONTEXT, data.plan]]);
   });
 
   test("restates a stored requirement without a ledger as it is", async () => {
