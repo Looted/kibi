@@ -9,6 +9,8 @@
  * from the docs hosted in Git. Authored pages live in `docs-site/content/`.
  *
  * Flags:
+ *   --source-root <dir> Tree the docs, assets and release manifest are read
+ *                       from (default: the repository root)
  *   --out <dir>         Output directory (default: docs-site/dist)
  *   --report-url <url>  Requirement-report link. A URL is used verbatim;
  *                       "none" hides the link. Default: kibi-report/
@@ -119,6 +121,8 @@ function parseFlags(argv: string[]): Record<string, string> {
 }
 
 const flags = parseFlags(process.argv.slice(2));
+// Sources are read from SOURCE_ROOT, which tests point at a temporary tree.
+const SOURCE_ROOT = path.resolve(REPO_ROOT, flags["source-root"] ?? ".");
 const outDir = path.resolve(REPO_ROOT, flags.out ?? "docs-site/dist");
 const branch = flags.branch ?? "develop";
 const reportUrlFlag = flags["report-url"] ?? DEFAULT_REPORT_URL;
@@ -165,7 +169,10 @@ const githubUrl = detectGithubUrl();
 function releaseVersion(): string | null {
   try {
     const manifest = JSON.parse(
-      readFileSync(path.join(REPO_ROOT, "packages/core/release.json"), "utf8"),
+      readFileSync(
+        path.join(SOURCE_ROOT, "packages/core/release.json"),
+        "utf8",
+      ),
     ) as { release?: unknown };
     return typeof manifest.release === "string" ? manifest.release : null;
   } catch {
@@ -381,7 +388,7 @@ function rewriteLinks(
         // Resolution order: a real manifest source, a real repository file,
         // then a manifest slug alias for authored pages (e.g. install.md).
         let spec = manifestBySource.get(resolved);
-        if (!spec && !existsSync(path.join(REPO_ROOT, resolved))) {
+        if (!spec && !existsSync(path.join(SOURCE_ROOT, resolved))) {
           const alias = path.posix.basename(target).replace(/\.md$/, "");
           const aliased = DOCS.find((candidate) => candidate.slug === alias);
           if (aliased) spec = aliased;
@@ -399,7 +406,7 @@ function rewriteLinks(
             lead + relativeHref(page.url, sitePagePath(spec)) + fragment + tail
           );
         }
-        if (!existsSync(path.join(REPO_ROOT, resolved))) {
+        if (!existsSync(path.join(SOURCE_ROOT, resolved))) {
           issues.push({
             page: page.spec.source,
             href,
@@ -543,7 +550,7 @@ function sectionLanding(section: DocSection): DocPage {
 }
 
 function readSource(spec: DocSpec): string {
-  const file = path.join(REPO_ROOT, spec.source);
+  const file = path.join(SOURCE_ROOT, spec.source);
   if (!existsSync(file)) {
     throw new Error(`Manifest source is missing: ${spec.source}`);
   }
@@ -556,7 +563,7 @@ function readSource(spec: DocSpec): string {
  * have exactly that size (for example after a 2x re-render).
  */
 function copyLinkPreviewImage(): void {
-  const source = path.join(REPO_ROOT, OG_IMAGE.source);
+  const source = path.join(SOURCE_ROOT, OG_IMAGE.source);
   const png = readFileSync(source);
   const isPng = png.subarray(1, 4).toString("latin1") === "PNG";
   const width = isPng ? png.readUInt32BE(16) : 0;
@@ -574,9 +581,12 @@ function copyLinkPreviewImage(): void {
 function main(): void {
   for (const spec of DOCS) readSource(spec);
 
-  const logoRaw = readFileSync(path.join(REPO_ROOT, "assets/logo.svg"), "utf8");
+  const logoRaw = readFileSync(
+    path.join(SOURCE_ROOT, "assets/logo.svg"),
+    "utf8",
+  );
   const wordmarkRaw = readFileSync(
-    path.join(REPO_ROOT, "assets/wordmark.svg"),
+    path.join(SOURCE_ROOT, "assets/wordmark.svg"),
     "utf8",
   );
   const logoSvg = prepareMark(logoRaw, "logo");
@@ -642,7 +652,7 @@ function main(): void {
   copyLinkPreviewImage();
   for (const icon of SITE_ICONS) {
     copyFileSync(
-      path.join(REPO_ROOT, icon.source),
+      path.join(SOURCE_ROOT, icon.source),
       path.join(outDir, icon.path),
     );
   }
@@ -718,14 +728,14 @@ function main(): void {
     process.exit(1);
   }
 
-  writeFileSync(path.join(outDir, LLMS_INDEX_PATH), renderLlmsTxt(REPO_ROOT));
+  writeFileSync(path.join(outDir, LLMS_INDEX_PATH), renderLlmsTxt(SOURCE_ROOT));
   writeFileSync(
     path.join(outDir, LLMS_FULL_PATH),
-    renderLlmsFullTxt(REPO_ROOT),
+    renderLlmsFullTxt(SOURCE_ROOT),
   );
   writeFileSync(
     path.join(outDir, LLMS_REFERENCE_PATH),
-    renderLlmsReferenceTxt(REPO_ROOT),
+    renderLlmsReferenceTxt(SOURCE_ROOT),
   );
   writeFileSync(path.join(outDir, SITEMAP_PATH), renderSitemapXml());
   writeFileSync(path.join(outDir, ROBOTS_PATH), renderRobotsTxt());
