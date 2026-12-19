@@ -20,6 +20,7 @@ logic_claims:
   - CLAIM-B0492CBE1F28FF14
 origin:
   kind: agent
+  approved_by: maintainer
   recorded_at: '2026-12-19T06:55:38.457Z'
 id: REQ-cli-migrate-folds-pending-receipts
 type: req
