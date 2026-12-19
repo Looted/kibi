@@ -667,10 +667,14 @@ export function buildStructuredContent(input: {
     input.impactResult,
   );
   const plan = input.migrationPlan;
+  const impactResult = input.impactResult;
   const impact =
-    input.impactResult === undefined
+    impactResult === undefined
       ? undefined
-      : compactImpactDiagnostics(input.impactResult.impactDiagnostics);
+      : {
+          ...compactImpactDiagnostics(impactResult.impactDiagnostics),
+          result: impactResult,
+        };
   return {
     violations: [...input.violations],
     count: input.violations.length + (input.omittedViolations?.total ?? 0),
@@ -687,16 +691,16 @@ export function buildStructuredContent(input: {
     ...(qualityDiagnostics.length > 0
       ? { qualityDiagnostics: [...qualityDiagnostics] }
       : {}),
-    ...(input.impactResult && impact
+    ...(impact
       ? {
           impactDiagnostics: impact.diagnostics,
           ...(impact.advice.length > 0 ? { impactAdvice: impact.advice } : {}),
-          sourceFiles: input.impactResult.sourceFiles,
-          extractedSymbols: input.impactResult.extractedSymbols.map(
+          sourceFiles: impact.result.sourceFiles,
+          extractedSymbols: impact.result.extractedSymbols.map(
             ({ linkedEntityIds: _linked, ...symbol }) => symbol,
           ),
-          linkedEntities: input.impactResult.linkedEntities,
-          nextActions: input.impactResult.nextActions,
+          linkedEntities: impact.result.linkedEntities,
+          nextActions: impact.result.nextActions,
         }
       : {}),
     ...(plan === undefined

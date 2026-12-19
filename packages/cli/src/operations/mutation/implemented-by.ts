@@ -183,12 +183,15 @@ function linkableDeclarations(
   };
 }
 
-/** Every name a declaration goes by: its canonical name, and a bare method name. */
+/**
+ * Every name a declaration goes by: its canonical name, and a bare method
+ * name. The canonical name is a key of byName like the others.
+ */
 function namesOf(
   declaration: GranularSymbolCandidate,
   linkable: LinkableDeclarations,
 ): Set<string> {
-  const names = new Set([declaration.name]);
+  const names = new Set<string>();
   for (const [name, target] of linkable.byName)
     if (target === declaration) names.add(name);
   return names;
@@ -257,11 +260,12 @@ async function readDeclarations(
   const linkable = linkableDeclarations(candidates);
   // A plugin names a nested declaration by its qualified name; its bare name
   // counts when no other declaration of the file shares it.
-  for (const [bare, qualified] of plugin?.aliases ?? []) {
-    const target = linkable.byName.get(qualified);
-    if (target !== undefined && !linkable.byName.has(bare))
-      linkable.byName.set(bare, target);
-  }
+  if (plugin !== undefined)
+    for (const [bare, qualified] of plugin.aliases) {
+      const target = linkable.byName.get(qualified);
+      if (target !== undefined && !linkable.byName.has(bare))
+        linkable.byName.set(bare, target);
+    }
   return { relative, candidates, linkable, plugin };
 }
 
@@ -387,8 +391,7 @@ async function symbolSteps(
   for (const entry of resolved) {
     const matches = stored.filter(
       (entity) =>
-        typeof entity.title === "string" &&
-        entry.names.has(entity.title) &&
+        entry.names.has(entity.title as string) &&
         typeof entity.sourceFile === "string" &&
         normalizeRepoRelativePath(context.workspaceRoot, entity.sourceFile) ===
           entry.sourceFile,
@@ -519,15 +522,17 @@ export function writtenRequirementOf(error: unknown): string | undefined {
  */
 function partialFailure(id: string, message: string, error: unknown): Error {
   const coded = codedErrorOf(error);
-  const failure =
-    error instanceof KbRejection
-      ? new KbRejection(error.code, message, error.issues)
-      : coded === null
-        ? new Error(message, { cause: error })
-        : (error as Error).name === "InputError"
-          ? new InputError(coded.code, message)
-          : new OperationError(coded.code, message, coded.retryable);
-  if (coded !== null && !(error instanceof KbRejection)) failure.cause = error;
+  let failure: Error;
+  if (error instanceof KbRejection)
+    failure = new KbRejection(error.code, message, error.issues);
+  else if (coded === null) failure = new Error(message, { cause: error });
+  else {
+    failure =
+      (error as Error).name === "InputError"
+        ? new InputError(coded.code, message)
+        : new OperationError(coded.code, message, coded.retryable);
+    failure.cause = error;
+  }
   Object.defineProperty(failure, WRITTEN_REQUIREMENT, { value: id });
   return failure;
 }
@@ -1035,7 +1040,7 @@ async function executeLinkedUpsert(
     ],
     structuredContent: {
       ...merged,
-      ...(added.length > 0 ? { warnings: [...merged.warnings, ...added] } : {}),
+      warnings: [...merged.warnings, ...added],
       implementedBy: written,
     },
   };

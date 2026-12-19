@@ -242,6 +242,30 @@ describe("helpers", () => {
     expect(firmSymbolEdited(outer, all, [8])).toBe(true);
   });
 
+  test("only a declaration inside the symbol's own span takes the removed lines from it", () => {
+    const at = (name: string, startLine: number, endLine: number) =>
+      symbol(name, {
+        location: { file: "src/keys.ts", startLine, endLine },
+        hunkRanges: [],
+      });
+    const store = at("Store", 1, 10);
+    // Starting on the same line, ending sooner, or ending on the same line,
+    // starting later: still inside Store, so Store does not own line 3 or 5.
+    expect(firmSymbolEdited(store, [store, at("head", 1, 5)], [3])).toBe(false);
+    expect(firmSymbolEdited(store, [store, at("tail", 3, 10)], [5])).toBe(
+      false,
+    );
+    // A declaration that only overlaps the symbol does not take its lines.
+    const middle = at("middle", 3, 6);
+    expect(firmSymbolEdited(middle, [middle, at("before", 1, 5)], [4])).toBe(
+      true,
+    );
+    const front = at("front", 1, 5);
+    expect(firmSymbolEdited(front, [front, at("after", 3, 8)], [4])).toBe(true);
+    // No removed lines recorded at all: nothing is edited.
+    expect(firmSymbolEdited(store, [store], undefined)).toBe(false);
+  });
+
   test("removed symbol records are those the current knowledge lacks, with what they implemented", () => {
     const record = (
       id: string,
@@ -281,7 +305,10 @@ describe("helpers", () => {
     expect(
       removedSymbolRecords(base, [
         record("SYM-kept", [implementsReq("REQ-a")]),
-        { entity: req("SYM-gone"), relationships: [] } as ExtractionResult,
+        {
+          entity: req("SYM-gone", { title: "gone" }),
+          relationships: [implementsReq("REQ-a")],
+        } as ExtractionResult,
         record("SYM-nofile", [implementsReq("REQ-c")], {
           sourceFile: undefined,
         }),
@@ -440,6 +467,44 @@ describe("reviewState", () => {
     expect(state(receipts(receipt(expire)), FIRM_EDIT_REMOVED_CODE_HASH)).toBe(
       "code-changed",
     );
+  });
+});
+
+describe("a symbol whose code cannot be read", () => {
+  const gone = symbol("expireKey", {
+    location: { file: "src/keys.ts", startLine: 40, endLine: 50 },
+  });
+
+  test("is judged by a review that names the code as changed, not skipped", () => {
+    const stale = receipt(gone, { codeHash: "sha256:elsewhere" });
+    const found = gate([gone], { readReceipt: receipts(stale) });
+    expect(found).toHaveLength(1);
+    expect(found[0]?.evidence).toMatchObject({
+      reviews: [
+        {
+          sourceFile: "src/keys.ts",
+          symbol: "expireKey",
+          state: "code-changed",
+        },
+      ],
+    });
+    expect(gate([gone])[0]?.evidence).toMatchObject({
+      reviews: [{ state: "missing" }],
+    });
+  });
+
+  test("matches no receipt, whatever hash the receipt carries", () => {
+    for (const codeHash of ["x", "sha256:x"])
+      expect(
+        reviewState({
+          requirementId: "REQ-key-expiry",
+          statement: STATEMENT,
+          sourceFile: "src/keys.ts",
+          symbol: "expireKey",
+          codeHash: undefined,
+          readReceipt: receipts(receipt(gone, { codeHash })),
+        }).state,
+      ).toBe("code-changed");
   });
 });
 
@@ -877,6 +942,52 @@ describe("code contradictions", () => {
     ).toEqual([]);
   });
 
+  test("without recorded contradictions no requirement is read", () => {
+    expect(
+      createCodeContradictionDiagnostics({
+        readRequirement: () => {
+          throw new Error("no requirement should be read");
+        },
+      }),
+    ).toEqual([]);
+  });
+
+  test("findings come in requirement order, with tidy notes and sorted files", () => {
+    const statement = "  Keys  expire\n after\tninety days.  ";
+    const tidy = "Keys expire after ninety days.";
+    const hashed = (requirementId: string, extra: Partial<CodeContradiction>) =>
+      contradiction({
+        requirementId,
+        statementHash: firmEditStatementHash(statement),
+        ...extra,
+      });
+    const open = createCodeContradictionDiagnostics({
+      readContradictions: () => [
+        hashed("REQ-b-keys", {
+          sourceFile: "src/z.ts",
+          note: "  Expires\n\n  keys   after 90 ms?!  \n",
+        }),
+        hashed("REQ-b-keys", {
+          sourceFile: "src/a.ts",
+          symbol: "other",
+          note: "Reads 1.5 days. Really?",
+        }),
+        hashed("REQ-a-keys", { note: "One flag!" }),
+      ],
+      readRequirement: (id) => req(id, { semantic_text: statement }),
+    });
+    expect(open.map((entry) => entry.entityId)).toEqual([
+      "REQ-a-keys",
+      "REQ-b-keys",
+    ]);
+    expect(open[1]?.files).toEqual(["src/a.ts", "src/z.ts"]);
+    expect(open[1]?.message).toContain(
+      "expireKey in src/z.ts (2026-12-02): Expires keys after 90 ms; other in src/a.ts (2026-12-02): Reads 1.5 days. Really. ",
+    );
+    expect(open[0]?.message).toContain("(2026-12-02): One flag. ");
+    expect(open[1]?.evidence).toMatchObject({ statement: tidy });
+  });
+
   test("treeCodeContradictions reads the records a Git tree holds", () => {
     const record = contradiction();
     const calls: string[][] = [];
@@ -902,9 +1013,9 @@ describe("code contradictions", () => {
         ),
       );
     };
-    expect(
-      treeCodeContradictions(readGit, "HEADTREE").map((entry) => entry.symbol),
-    ).toEqual(["expireKey", "b"]);
+    const found = treeCodeContradictions(readGit, "HEADTREE");
+    expect(found).toHaveLength(2);
+    expect(found.map((entry) => entry.symbol)).toEqual(["expireKey", "b"]);
     expect(calls[0]).toEqual([
       "ls-tree",
       "-r",
@@ -921,6 +1032,83 @@ describe("code contradictions", () => {
       treeCodeContradictions(() => {
         throw new Error("not a repository");
       }, "HEADTREE"),
+    ).toEqual([]);
+  });
+});
+
+describe("edits of plain comments only", () => {
+  test("are noted once, in file, name and requirement order, without asking for a review", () => {
+    const zeta = symbol("zeta");
+    const alpha = symbol("alpha", {
+      location: { file: "src/a.ts", startLine: 1, endLine: 3 },
+      reqLinks: ["REQ-key-expiry", "REQ-other"],
+    });
+    const found = gate([zeta, alpha], {
+      requirements: {
+        "REQ-key-expiry": req("REQ-key-expiry"),
+        "REQ-other": req("REQ-other"),
+        "REQ-changed": req("REQ-changed"),
+      },
+      changed: ["REQ-changed"],
+      extra: {
+        plainCommentOnly: new Set([zeta, alpha]),
+        plainCommentOnlyRecords: [
+          {
+            sourceFile: "src/b.ts",
+            symbol: "cfg",
+            requirementIds: ["REQ-key-expiry", "REQ-changed", "REQ-gone"],
+            codeHash: "sha256:file",
+          },
+        ],
+      },
+    });
+    expect(found).toEqual([
+      {
+        id: "firm_edit_comment_only_skipped",
+        severity: "info",
+        blocking: false,
+        category: "requirement",
+        files: ["src/a.ts", "src/b.ts", "src/keys.ts"],
+        docs: ["docs/entity-schema.md"],
+        message:
+          "The change edits only plain `// ` comments of code that implements a firm requirement, so no review was asked for: alpha in src/a.ts (REQ-key-expiry); alpha in src/a.ts (REQ-other); cfg in src/b.ts (REQ-key-expiry); zeta in src/keys.ts (REQ-key-expiry).",
+        suggestion:
+          "Nothing to do if these really are prose comments. A block or documentation comment, a decorator, a comment with a tool directive (`@`, `#`, `:`, eslint, ignore and the like) or a comment above the file's first declaration is code, and its edit still needs a review.",
+        evidence: {
+          skipped: [
+            {
+              requirement: "REQ-key-expiry",
+              sourceFile: "src/a.ts",
+              symbol: "alpha",
+            },
+            {
+              requirement: "REQ-other",
+              sourceFile: "src/a.ts",
+              symbol: "alpha",
+            },
+            {
+              requirement: "REQ-key-expiry",
+              sourceFile: "src/b.ts",
+              symbol: "cfg",
+            },
+            {
+              requirement: "REQ-key-expiry",
+              sourceFile: "src/keys.ts",
+              symbol: "zeta",
+            },
+          ],
+        },
+      },
+    ]);
+  });
+
+  test("are not noted for a requirement the same change restates", () => {
+    const only = symbol("expireKey");
+    expect(
+      gate([only], {
+        changed: ["REQ-key-expiry"],
+        extra: { plainCommentOnly: new Set([only]) },
+      }),
     ).toEqual([]);
   });
 });
@@ -1079,6 +1267,62 @@ describe("a firm requirement with no recorded reason", () => {
       }),
     );
     expect(six[5]?.message).toBe("1 more firm requirement records no reason.");
+  });
+
+  test("the warning names the sorted files of the symbols that implement the requirement", () => {
+    const found = warnings(
+      gate(
+        [
+          symbol("z", {
+            location: { file: "src/z.ts", startLine: 1, endLine: 3 },
+          }),
+          symbol("a", {
+            location: { file: "src/a.ts", startLine: 1, endLine: 3 },
+          }),
+          symbol("a2", {
+            location: { file: "src/a.ts", startLine: 4, endLine: 6 },
+          }),
+        ],
+        { extra: withDocument(document("")) },
+      ),
+    );
+    expect(found).toHaveLength(1);
+    expect(found[0]?.files).toEqual(["src/a.ts", "src/z.ts"]);
+  });
+
+  test("the note on the rest lists the files of only the requirements it counts", () => {
+    const ids = Array.from({ length: 7 }, (_, index) => `REQ-r${index}`);
+    const fileOf = (index: number) =>
+      index < 5 ? "src/early.ts" : index === 5 ? "src/z.ts" : "src/a.ts";
+    const symbols = ids.flatMap((id, index) => [
+      symbol(`f-${id}`, {
+        reqLinks: [id],
+        location: { file: fileOf(index), startLine: 1, endLine: 3 },
+      }),
+      symbol(`g-${id}`, {
+        reqLinks: [id],
+        location: { file: "src/z.ts", startLine: 4, endLine: 6 },
+      }),
+    ]);
+    const found = warnings(
+      gate(symbols, {
+        requirements: Object.fromEntries(ids.map((id) => [id, req(id)])),
+        extra: withDocument(document("")),
+      }),
+    );
+    expect(found[5]).toEqual({
+      id: "firm_reason_missing",
+      severity: "warning",
+      blocking: false,
+      category: "requirement",
+      files: ["src/a.ts", "src/z.ts"],
+      docs: ["docs/entity-schema.md"],
+      message: "2 more firm requirements record no reason.",
+      suggestion:
+        "Record the reasons listed above, then run kb_check again to see the next ones. This warning does not block the commit.",
+    });
+    expect(found[0]?.docs).toEqual(["docs/entity-schema.md"]);
+    expect(found[0]?.category).toBe("requirement");
   });
 
   test("the warnings follow the blocking findings", () => {
