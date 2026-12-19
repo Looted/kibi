@@ -1467,6 +1467,10 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/commands/migrate.ts": [
     "packages/cli/tests/migrate-mutation.test.ts",
+    "packages/cli/tests/kibi-levels/schema-20.test.ts",
+    "packages/cli/tests/utils/schema-version.test.ts",
+    "packages/cli/tests/commands/migrate-managed-hooks.test.ts",
+    "packages/cli/tests/commands/migrate-managed-sections.test.ts",
   ],
   "packages/cli/src/commands/check.ts": [
     "packages/cli/tests/commands-mutation/check/helpers.test.ts",
@@ -1478,6 +1482,8 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/commands-mutation/check/staged-results.test.ts",
     "packages/cli/tests/commands-mutation/check/symbol-records.test.ts",
     "packages/cli/tests/commands-mutation/check/staged-early-work.test.ts",
+    "packages/cli/tests/commands-mutation/check/staged-weakening-warning.test.ts",
+    "packages/cli/tests/commands-mutation/check/staged-gate-edges.test.ts",
   ],
   "packages/cli/src/commands/sync.ts": [
     "packages/cli/tests/commands-coverage/pending-receipt-branch.test.ts",
