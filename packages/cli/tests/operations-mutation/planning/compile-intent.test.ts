@@ -7,6 +7,7 @@ import {
   COMPILE_PLAN_VERSION,
   compilePlanHash,
   executeCompileIntent,
+  firmStatementChange,
   isBlockingWitness,
   parseWhatIfAnalysis,
   planWhatIfGoal,
@@ -165,6 +166,169 @@ describe("compile entry points", () => {
   });
 });
 
+describe("planWhatIfGoal retractions", () => {
+  const now = new Date("2026-09-05T00:00:00Z");
+  const staged = () =>
+    spyOn(contradictions, "buildWhatIfAnalysisGoal").mockImplementation(
+      (entries) => JSON.stringify(entries),
+    );
+
+  test("removes the retracted relationships before the steps are staged", () => {
+    const spy = staged();
+    try {
+      const goal = planWhatIfGoal([{ type: "req", id: "REQ-a" }], now, [
+        { type: "depends_on", from: "REQ-a", to: "REQ-b" },
+        { type: "specified_by", from: "REQ-a", to: "SCEN-a" },
+      ]);
+      const [removal, step, ...rest] = JSON.parse(goal) as Record<
+        string,
+        unknown
+      >[];
+      expect(removal).toStrictEqual({
+        entity: { id: "retractions", type: "req" },
+        relationships: [
+          { type: "depends_on", from: "REQ-a", to: "REQ-b" },
+          { type: "specified_by", from: "REQ-a", to: "SCEN-a" },
+        ],
+        skipContradictionCheck: true,
+        relationshipsRemoved: true,
+      });
+      expect((step as { entity: { id: string } }).entity.id).toBe("REQ-a");
+      expect(rest).toStrictEqual([]);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  test("stages only the steps when nothing is retracted", () => {
+    const spy = staged();
+    try {
+      for (const goal of [
+        planWhatIfGoal([{ type: "req", id: "REQ-a" }], now),
+        planWhatIfGoal([{ type: "req", id: "REQ-a" }], now, []),
+      ]) {
+        const entries = JSON.parse(goal) as { entity: { id: string } }[];
+        expect(entries.map((entry) => entry.entity.id)).toStrictEqual([
+          "REQ-a",
+        ]);
+      }
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
+
+describe("firmStatementChange", () => {
+  const firm = (extra: Record<string, unknown> = {}) => ({
+    id: "REQ-1",
+    title: "Title",
+    firmness: "firm",
+    ...extra,
+  });
+  const workspace = (files?: Record<string, string | Error>) => {
+    const reads: string[] = [];
+    const context = {
+      workspaceRoot: "/ws",
+      ...(files === undefined
+        ? {}
+        : {
+            fs: {
+              readFile: async (file: string) => {
+                reads.push(file);
+                const content = files[path.relative("/ws", file)];
+                if (content === undefined || content instanceof Error)
+                  throw content ?? new Error("missing");
+                return content;
+              },
+            },
+          }),
+    };
+    return { context: context as never, reads };
+  };
+  const change = (
+    entity: Record<string, unknown>,
+    intent: string,
+    files?: Record<string, string | Error>,
+  ) => {
+    const { context, reads } = workspace(files);
+    return firmStatementChange(context, entity, "REQ-1", intent).then(
+      (result) => ({ result, reads }),
+    );
+  };
+
+  test("compares statements without regard to the whitespace between words", async () => {
+    const held = firm({ semantic_text: "  Alpha  beta\n gamma " });
+    expect((await change(held, "Alpha beta gamma")).result).toBeUndefined();
+    expect(
+      (await change(held, "Alpha\tbeta   gamma\n")).result,
+    ).toBeUndefined();
+    expect((await change(held, "Alphabeta gamma")).result).toBe("REQ-1");
+    expect((await change(held, "Alpha beta")).result).toBe("REQ-1");
+  });
+
+  test("reads the statement from a Markdown document when there is one", async () => {
+    const files = {
+      ".kb/requirements/REQ-1.md":
+        "---\nid: REQ-1\ntitle: Title\n---\n\nDocument statement.\n",
+    };
+    const held = firm({
+      source: ".kb/requirements/REQ-1.md",
+      semantic_text: "Stored statement.",
+    });
+    const same = await change(held, "Document statement.", files);
+    expect(same.result).toBeUndefined();
+    expect(same.reads).toStrictEqual(["/ws/.kb/requirements/REQ-1.md"]);
+    expect((await change(held, "Stored statement.", files)).result).toBe(
+      "REQ-1",
+    );
+  });
+
+  test("falls back to the stored statement when the document cannot be used", async () => {
+    const held = firm({
+      source: ".kb/requirements/REQ-1.md",
+      semantic_text: "Stored statement.",
+    });
+    const unusable: (Record<string, string | Error> | undefined)[] = [
+      undefined,
+      {},
+      { ".kb/requirements/REQ-1.md": new Error("denied") },
+    ];
+    for (const files of unusable) {
+      expect((await change(held, "Stored statement.", files)).result).toBe(
+        undefined,
+      );
+      expect((await change(held, "Another statement.", files)).result).toBe(
+        "REQ-1",
+      );
+    }
+  });
+
+  test("leaves a source that is not a Markdown document unread", async () => {
+    const files = { "a.txt": "x", ".md.bak": "---\nid: R\n---\n\nOther.\n" };
+    for (const source of ["a.txt", ".md.bak", "md", ""]) {
+      const held = firm({ source, semantic_text: "Stored statement." });
+      const read = await change(held, "Stored statement.", files);
+      expect(read.result).toBeUndefined();
+      expect(read.reads).toStrictEqual([]);
+    }
+  });
+
+  test("falls back to the title when no statement is stored", async () => {
+    expect((await change(firm(), "Title")).result).toBeUndefined();
+    expect((await change(firm(), "Other")).result).toBe("REQ-1");
+  });
+
+  test("a requirement that is not current and firm is never restated", async () => {
+    expect((await change(firm({ id: "" }), "Other")).result).toBeUndefined();
+    expect(
+      (await change(firm({ status: "superseded" }), "Other")).result,
+    ).toBeUndefined();
+    expect(
+      (await change(firm({ firmness: "default" }), "Other")).result,
+    ).toBeUndefined();
+  });
+});
+
 describe("compiled plan handles", () => {
   const compileIn = async (name: string, mutate = (_root: string) => {}) => {
     const scenario = SCENARIOS[name] as never;
@@ -217,6 +381,7 @@ describe("compiled plan handles", () => {
           plan: expect.objectContaining({ planHash: plan.planHash }),
           approvedPlanHash: plan.planHash,
         },
+        reason: "Apply this ready plan once its steps are reviewed.",
       }),
     ]);
   });
@@ -263,6 +428,35 @@ describe("firm requirement guard", () => {
     expect(plan.status).toBe("blocked");
     expect(plan.contradictionAnalysis.outcome).toBe("conflict");
     expect(plan.diagnostics.join(" ")).toContain("firm requirement");
+  });
+
+  test("the firm requirement is named after the reasons the check already gave", async () => {
+    const base = SCENARIOS["update restating a firm requirement"] as {
+      args: object;
+    };
+    const result = (await compileScenario({
+      ...base,
+      args: { ...base.args, intent: "The system must retain audit logs." },
+    } as never)) as {
+      outcome: {
+        structuredContent: {
+          status: string;
+          contradictionAnalysis: {
+            outcome: string;
+            reasons: { reason: string; ids: string[] }[];
+          };
+        };
+      };
+    };
+    const plan = result.outcome.structuredContent;
+    expect(plan.status).toBe("needs_resolution");
+    expect(plan.contradictionAnalysis.outcome).toBe("unresolved");
+    expect(
+      plan.contradictionAnalysis.reasons.map((reason) => reason.reason),
+    ).toStrictEqual(["unmodeled_target", "firm_requirement_change"]);
+    expect(plan.contradictionAnalysis.reasons[1]?.ids).toStrictEqual([
+      "REQ-firm",
+    ]);
   });
 
   test("anything else stays ready", async () => {

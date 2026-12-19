@@ -1263,6 +1263,10 @@ export async function checkCommand(
             return null;
           }
         };
+        const projectionStoreDir = projectionCacheDirectory(
+          process.cwd(),
+          store,
+        );
         const stagesKb = stagesKnowledge(
           stagedInventory.map((file) => file.path),
         );
@@ -1277,6 +1281,7 @@ export async function checkCommand(
                     knowledge: snapshotEntities,
                     level,
                   }) ?? undefined,
+                  projectionStoreDir,
                 ),
               async () => undefined,
             )
@@ -1308,10 +1313,6 @@ export async function checkCommand(
         // rules open only those symbols: the store starts with everything
         // else and takes the changed symbols once they are known.
         const symbolRules = symbolProjection(snapshotEntities);
-        const projectionStoreDir = projectionCacheDirectory(
-          process.cwd(),
-          store,
-        );
         const takeSymbolsKb =
           sourceFiles.length > 0
             ? early.start(

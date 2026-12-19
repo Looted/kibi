@@ -86,7 +86,6 @@ import {
   validateSupersedesSourceHistory,
 } from "./relationships.js";
 import {
-  CONTRACT_FIELDS,
   type ServerInventoryEntry,
   assertStoredRequirementBoundary,
   withServerSemanticInventory,
@@ -469,16 +468,14 @@ export type UpsertValidation = Readonly<{
 
 /**
  * Whether a requirement write sends semantic_inventory entries in the
- * partial shape ({claim_key, status, subjects}) and none of the contract
- * fields, so Kibi derives the rest of the inventory from the prose.
+ * partial shape ({claim_key, status, subjects}), so Kibi derives the rest of
+ * the inventory from the prose. The payload is the one without the contract
+ * fields (withoutDerivedContract strips them before), so only the entries
+ * decide.
  */
 function sendsPartialInventory(payload: UpsertInput): boolean {
   if (payload.type !== "req") return false;
-  const properties = payload.properties ?? {};
-  return (
-    !CONTRACT_FIELDS.some((field) => properties[field] !== undefined) &&
-    isPartialSemanticInventory(properties.semantic_inventory)
-  );
+  return isPartialSemanticInventory(payload.properties?.semantic_inventory);
 }
 
 /**
@@ -914,13 +911,14 @@ export async function executeUpsert(
     // assumptions below are completed from the same superseded records.
     const reasonNotes =
       context.prolog === undefined
-        ? []
+        ? undefined
         : await assertSupersededReasons(requested, {
             prolog: context.prolog,
             workspaceRoot: context.workspaceRoot,
           });
     carried = await carrySupersededAssumptions(requested, context.prolog);
-    carried = { ...carried, notes: [...reasonNotes, ...carried.notes] };
+    if (reasonNotes !== undefined)
+      carried = { ...carried, notes: [...reasonNotes, ...carried.notes] };
   } catch (error) {
     if (requested.dryRun === true && error instanceof KbRejection)
       return refusedDryRun(error);
@@ -1017,7 +1015,7 @@ export async function executeUpsert(
     });
     const addedRelationships = [
       ...validated.relationships,
-      ...(facts?.steps.flatMap((step) => step.relationships) ?? []),
+      ...(facts?.steps ?? []).flatMap((step) => step.relationships),
     ];
     const plannedRemoval =
       (await batchModule?.planBatchRemovals(
@@ -1052,7 +1050,7 @@ export async function executeUpsert(
             relationships: validated.relationships,
             workspaceRoot: context.workspaceRoot,
           })
-        : [];
+        : undefined;
     // The planned facts are published ahead of the payload; each step
     // registers its own rollback, so a later refusal restores every file.
     const factEntities: Record<string, unknown>[] = [];
@@ -1182,16 +1180,18 @@ export async function executeUpsert(
         >
       | undefined;
     let retractions: RelationshipInput[] = [];
-    if (batchModule !== undefined && plannedRemoval !== null) {
+    if (plannedRemoval !== null) {
+      // A removal is planned only by a batch: the module is already loaded.
+      const batch = await import("./batch-upsert.js");
       const current =
         context.fs === undefined
           ? plannedRemoval
-          : ((await batchModule.planBatchRemovals(
+          : ((await batch.planBatchRemovals(
               input,
               context,
               addedRelationships,
             )) ?? plannedRemoval);
-      retractions = batchModule.retractedEdges(current);
+      retractions = batch.retractedEdges(current);
       if (context.fs !== undefined) {
         const { publishRelationshipRemovalFiles } = await import("./delete.js");
         const published = await publishRelationshipRemovalFiles(
@@ -1354,13 +1354,17 @@ export async function executeUpsert(
     // after Prolog reports success so a failed/rolled-back commit does not
     // disturb callers' view of the current snapshot.
     prolog.invalidateCache?.();
-    let batchKinds: Array<"created" | "updated"> = [];
+    // How many planned facts the batch created (its last kind is the payload's).
+    let factsCreated = 0;
     if (batchModule !== undefined) {
-      batchKinds = parseUpsertChangeKinds(
+      const batchKinds = parseUpsertChangeKinds(
         written.bindings,
         (facts?.steps.length ?? 0) + 1,
       );
       changeKind = batchKinds[batchKinds.length - 1] ?? null;
+      factsCreated = batchKinds
+        .slice(0, -1)
+        .filter((kind) => kind === "created").length;
     } else changeKind = parseChangeKind(written.bindings.ChangeKind);
     if (changeKind === null) {
       throw new Error(
@@ -1517,9 +1521,6 @@ export async function executeUpsert(
       before: created === 1 ? null : (priorEntity ?? writtenEntity),
       workspaceRoot: context.workspaceRoot,
     });
-    const factsCreated = batchKinds
-      .slice(0, -1)
-      .filter((kind) => kind === "created").length;
     const factsUpdated = (facts?.steps.length ?? 0) - factsCreated;
     const payload: UpsertPayload = {
       created: created + factsCreated,
@@ -1554,16 +1555,15 @@ export async function executeUpsert(
           relationships,
         ),
         ...subjectWarnings,
-        ...(input.type === "req"
-          ? requirementQuantityWarnings
-          : quantityWarnings({
-              type: input.type,
-              id: input.id,
-              entity: writtenEntity,
-              before: priorEntity ?? writtenEntity,
-              relationships: validated.relationships,
-              workspaceRoot: context.workspaceRoot,
-            })),
+        ...(requirementQuantityWarnings ??
+          quantityWarnings({
+            type: input.type,
+            id: input.id,
+            entity: writtenEntity,
+            before: priorEntity ?? writtenEntity,
+            relationships: validated.relationships,
+            workspaceRoot: context.workspaceRoot,
+          })),
         ...requirementReasonNotes,
         ...assumptionNotes,
         ...(exceptionFooting === undefined ? [] : [exceptionFooting.reason]),

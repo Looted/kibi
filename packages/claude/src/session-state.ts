@@ -235,6 +235,18 @@ export function applyEvent(state: SessionState, event: SessionEvent): void {
       }
       return;
     case "firm_asked":
+      // One prompt is put at a time: an earlier prompt for this same edit
+      // that named other files was not the one the person answers, so what
+      // it named stays unconfirmed.
+      if (event.edit !== undefined)
+        for (const [askedPath, askedIds] of state.firmAsked) {
+          if (askedPath === event.path) continue;
+          const left = askedIds.filter(
+            (id) => state.firmAskedEdit.get(id) !== event.edit,
+          );
+          if (left.length > 0) state.firmAsked.set(askedPath, left);
+          else state.firmAsked.delete(askedPath);
+        }
       state.firmAsked.set(event.path, [
         ...new Set([...(state.firmAsked.get(event.path) ?? []), ...event.ids]),
       ]);

@@ -61269,6 +61269,19 @@ symbols:
         target: TEST-awkward-dimensions-consumer
       - type: executable_for
         target: TEST-workspace-path-spellings
+  - id: SYM-decision-hooks-message-text
+    title: messageText
+    sourceFile: packages/opencode/src/decision-hooks.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T18:54:36.985Z
+    relationships:
+      - type: covered_by
+        target: TEST-opencode-decision-hooks
+      - type: implements
+        target: REQ-opencode-decision-hooks
   - id: SYM-cli-head-lines
     title: headLines
     status: active
@@ -61329,6 +61342,18 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-18T18:47:12.321Z
+  - id: SYM-test-staged-consistency-cache
+    title: staged consistency cache suite
+    status: active
+    sourceFile: packages/cli/tests/traceability/staged-consistency-cache.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T22:12:05.697Z
+    relationships:
+      - type: executable_for
+        target: TEST-staged-projection-cache
   - id: SYM-staged-mutation-staged-mutation
     title: stagedMutation
     sourceFile: scripts/staged-mutation.ts
@@ -61685,3 +61710,53 @@ symbols:
         target: TEST-ci-differential-changelog-declarations
       - type: implements
         target: REQ-ci-differential-changelog-declarations
+  - id: SYM-source-authoring-consolidate-pending-source-receipts
+    title: consolidatePendingSourceReceipts
+    sourceFile: packages/cli/src/operations/mutation/source-authoring.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T23:50:08.228Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-migrate-folds-pending-receipts
+      - type: implements
+        target: REQ-cli-migrate-folds-pending-receipts
+  - id: SYM-doctor-file-mentions-kibi
+    title: fileMentionsKibi
+    sourceFile: packages/cli/src/commands/doctor.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-18T23:50:14.837Z
+    relationships:
+      - type: covered_by
+        target: TEST-cli-doctor-workflows
+      - type: implements
+        target: REQ-cli-doctor
+  - id: SYM-test-consolidate-pending-source-receipts
+    title: Consolidate pending source receipts suite
+    status: active
+    sourceFile: packages/cli/tests/operations/consolidate-pending-source-receipts.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T06:55:43.656Z
+    relationships:
+      - type: executable_for
+        target: TEST-cli-migrate-folds-pending-receipts
+  - id: SYM-test-upgrade-from-older-kb
+    title: Upgrade from an older KB suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/upgrade-from-older-kb.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T06:55:48.717Z
+    relationships:
+      - type: executable_for
+        target: TEST-cli-migrate-folds-pending-receipts

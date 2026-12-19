@@ -293,8 +293,9 @@ export function parsePropertyList(propsStr: string): Record<string, unknown> {
 function typedLiteralEnd(value: string, innerStart: number): number {
   let depth = 1;
   let quote: PrologQuote | null = null;
-  for (let i = innerStart; i < value.length; i++) {
+  for (let i = innerStart; ; i++) {
     const char = value[i];
+    if (char === undefined) break;
     if (quote !== null) {
       if (char === "\\") i++;
       else if (char === quote) quote = null;
