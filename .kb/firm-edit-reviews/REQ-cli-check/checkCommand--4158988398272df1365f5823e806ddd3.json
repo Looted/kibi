@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/commands/check.ts",
   "symbol": "checkCommand",
   "verdict": "keeps",
-  "note": "The staged gate now also passes the old path of a renamed file to the domain-coverage check; the command still validates the branch KB or the staged change and exits non-zero on violations.",
+  "note": "checkCommand still runs the selected or staged rules against the branch KB and exits non-zero with violation logs; the merged edits only add the staged domain-coverage rule (reading the staged symbols and a rename's old path) and pass the projection cache directory to the consistency check.",
   "statementHash": "sha256:06953d78300eac2bed021a23f2a7178c7973af4ce47e6afdbe500f844e8b114a",
-  "codeHash": "sha256:177d450795542771fbefea7a29d18376d0ea8476a8374ded407ffecfae7c7cdd",
+  "codeHash": "sha256:b94cc6c2dc1521918f59df4bc88ee54494b43df7fc78bdb47aaa62a08d7b3133",
   "startLine": 979,
-  "endLine": 2194,
-  "codeLines": 1134,
-  "recordedAt": "2026-12-19T14:10:32.316Z"
+  "endLine": 2195,
+  "codeLines": 1135,
+  "recordedAt": "2026-12-19T16:20:54.446Z"
 }
