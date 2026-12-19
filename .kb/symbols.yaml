@@ -61245,3 +61245,29 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-e2e-staged-mutation
+  - id: SYM-sibling-rules-range-list-snapshot-reviews
+    title: listSnapshotReviews
+    sourceFile: packages/cli/src/public/impact/sibling-rules-range.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T02:00:48.257Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-commit-gate-sibling-rules
+      - type: implements
+        target: REQ-kibi-commit-gate-sibling-rules
+  - id: SYM-sibling-rules-range-sibling-review-listing
+    title: siblingReviewListing
+    sourceFile: packages/cli/src/public/impact/sibling-rules-range.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T03:17:18.680Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-commit-gate-sibling-rules
+      - type: implements
+        target: REQ-kibi-commit-gate-sibling-rules

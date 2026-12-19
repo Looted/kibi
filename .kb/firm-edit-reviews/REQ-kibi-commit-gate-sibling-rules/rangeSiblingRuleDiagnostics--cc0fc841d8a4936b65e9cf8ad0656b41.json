@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-commit-gate-sibling-rules",
+  "sourceFile": "packages/cli/src/public/impact/sibling-rules-range.ts",
+  "symbol": "rangeSiblingRuleDiagnostics",
+  "verdict": "keeps",
+  "note": "It only hands the shared gate the verdict files of the tree, so verdicts that no longer match their requirement are found.",
+  "statementHash": "sha256:51fb5a8df8280c6423bbf6a1978a2e300ac7913446f50e5198c62226df8f3c0b",
+  "codeHash": "sha256:b54feda8d6ad4bda5b0438e5143fcfdd9c685a58b704dbe04a50cc9d10002d04",
+  "startLine": 33,
+  "endLine": 74,
+  "codeLines": 41,
+  "recordedAt": "2026-12-19T03:17:21.674Z"
+}

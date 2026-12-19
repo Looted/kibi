@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/impact/analyzer.ts",
   "symbol": "analyzeChangedFileImpact",
   "verdict": "keeps",
-  "note": "The new sibling diagnostic is a blocking impact diagnostic that carries a suggestion and a next action naming the exact call that clears it.",
+  "note": "The change only passes the verdict-file listing to the sibling-rule check; entities and suggestions are listed as before.",
   "statementHash": "sha256:1e680d241efda0bec58c3490da18cdbd11aa54f2335203bc483cd6159d75741a",
-  "codeHash": "sha256:68ed5359507a77ab19d2e6b13160b0bf308fef4ed3cffb5920b47d15c43f76bf",
-  "startLine": 58,
-  "endLine": 411,
-  "codeLines": 331,
-  "recordedAt": "2026-12-18T15:35:51.720Z"
+  "codeHash": "sha256:18b4e9d83a570193c22a58b3787dceba7e53ded8a3167d5fca15d00ff07e96dd",
+  "startLine": 59,
+  "endLine": 413,
+  "codeLines": 332,
+  "recordedAt": "2026-12-19T03:18:17.041Z"
 }

@@ -71,6 +71,7 @@ import {
 } from "../public/impact/firm-edit-gate.js";
 import { stagedFirmEditGateOptions } from "../public/impact/firm-edit-staged.js";
 import { readImpactManifestResults } from "../public/impact/manifest.js";
+import { siblingReviewListing } from "../public/impact/sibling-rules-range.js";
 import {
   createSiblingRuleDiagnostics,
   siblingCodeReader,
@@ -1855,6 +1856,7 @@ export async function checkCommand(
               readTreeFile(snapshot.headTree)(requirement.source) ?? undefined,
             readReview: (reviewPath) =>
               readTreeFile(snapshot.headTree)(reviewPath) ?? undefined,
+            ...siblingReviewListing(snapshot),
             hasUnstagedChanges: (file) => {
               try {
                 return (

@@ -60,7 +60,7 @@ const BULK_SOURCE = `export function bulkWrite(records: string[]): number {
 }
 `;
 
-function manifest(withBulk: boolean): string {
+function manifest(withBulk: boolean, bulkFile = "src/bulk.ts"): string {
   const entries = [
     ["SYM-write-one", "writeOne", "src/routes.ts", "REQ-write-evidence"],
     [
@@ -70,7 +70,7 @@ function manifest(withBulk: boolean): string {
       "REQ-write-firmness",
     ],
     ...(withBulk
-      ? [["SYM-bulk-write", "bulkWrite", "src/bulk.ts", "REQ-bulk-write"]]
+      ? [["SYM-bulk-write", "bulkWrite", bulkFile, "REQ-bulk-write"]]
       : []),
   ];
   return [
@@ -316,9 +316,121 @@ describe("sibling rules of new code through the real CLI", () => {
       BULK_SOURCE.replace("records.length", "records.filter(Boolean).length"),
     );
     workspace.git("add", "src/bulk.ts");
+    console.log(
+      "DBG",
+      workspace
+        .kibi(["check", "--staged", "--format", "json"])
+        .stdout.slice(0, 900),
+    );
+    console.log(
+      "DBG",
+      workspace.git("status", "--short"),
+      workspace
+        .kibi(["check", "--staged", "--format", "json"])
+        .stdout.slice(0, 1500),
+    );
     const [stale, ...more] = siblingFindings(workspace);
     expect(more).toEqual([]);
     expect(String(stale?.message)).toContain("edits bulkWrite");
     expect(String(stale?.message)).toContain("the code changed after");
   }, 180_000);
+
+  function reviewedAndCommitted(
+    workspace: ConsumerWorkspace,
+    file = "src/bulk.ts",
+  ) {
+    addBulkRoute(workspace);
+    const recorded = verdicts(workspace, [
+      { ...holds(), sourceFile: file },
+      {
+        ...notApplicable(
+          "The bulk route writes only draft records, never a firm record.",
+        ),
+        sourceFile: file,
+      },
+    ]);
+    expect(recorded.status).toBe("success");
+    workspace.git("add", "-A");
+    expect(siblingFindings(workspace)).toEqual([]);
+    workspace.git("commit", "-q", "-m", "bulk route");
+  }
+
+  test("moving the file or renaming the symbol asks again, and the new place keeps the verdicts", () => {
+    const workspace = baseWorkspace();
+    reviewedAndCommitted(workspace);
+
+    workspace.git("mv", "src/bulk.ts", "src/write-bulk.ts");
+    workspace.write(".kb/symbols.yaml", manifest(true, "src/write-bulk.ts"));
+    workspace.git("add", "-A");
+    const [moved, ...more] = siblingFindings(workspace);
+    expect(more).toEqual([]);
+    expect(String(moved?.message)).toContain("moved or was renamed");
+    const states = (finding: Json | undefined) =>
+      (finding?.evidence as { siblings: Json[] }).siblings.map(
+        (entry) => entry.state,
+      );
+    expect(states(moved)).toEqual(["moved", "moved"]);
+
+    const again = verdicts(workspace, [
+      { ...holds(), sourceFile: "src/write-bulk.ts" },
+      {
+        ...notApplicable(
+          "The bulk route writes only draft records, never a firm record.",
+        ),
+        sourceFile: "src/write-bulk.ts",
+      },
+    ]);
+    expect(again.status).toBe("success");
+    workspace.git("add", "-A");
+    expect(siblingFindings(workspace)).toEqual([]);
+    workspace.git("commit", "-q", "-m", "move bulk route");
+    expect(
+      workspace
+        .git("ls-files", ".kb/sibling-reviews")
+        .split("\n")
+        .filter(Boolean),
+    ).toHaveLength(2);
+
+    workspace.write(
+      "src/write-bulk.ts",
+      BULK_SOURCE.replace("records.length", "records.filter(Boolean).length"),
+    );
+    workspace.git("add", "src/write-bulk.ts");
+    expect(states(siblingFindings(workspace)[0])).toEqual([
+      "code-changed",
+      "code-changed",
+    ]);
+  }, 240_000);
+
+  test("editing a sibling's statement asks for new verdicts before the commit", () => {
+    const workspace = baseWorkspace();
+    reviewedAndCommitted(workspace);
+
+    // The restated claim describes, so no other check holds the commit.
+    workspace.write(
+      ".kb/requirements/REQ-write-evidence.md",
+      requirement(
+        workspace,
+        "REQ-write-evidence",
+        "Every write route records who asked for the write, as the handbook describes.",
+      ),
+    );
+    workspace.git("add", "-A");
+    const [stale, ...more] = siblingFindings(workspace);
+    expect(more).toEqual([]);
+    expect(stale).toMatchObject({
+      id: "sibling_rule_unreviewed",
+      blocking: true,
+    });
+    expect(
+      (stale?.evidence as { siblings: Json[] }).siblings.map(
+        (entry) => `${entry.requirement}:${entry.state}`,
+      ),
+    ).toEqual(["REQ-write-evidence:statement-changed"]);
+
+    const recorded = verdicts(workspace, [holds()]);
+    expect(recorded.status).toBe("success");
+    workspace.git("add", "-A");
+    expect(siblingFindings(workspace)).toEqual([]);
+  }, 240_000);
 });

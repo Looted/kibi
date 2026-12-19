@@ -162,7 +162,10 @@ input the finding carries to `kb_review_firm_edit` (CLI `kibi review-firm-edit
 `.kb/sibling-reviews`. If the code breaks the rule, fix the code or ask the
 person; never record `sibling_holds` for it, and do not copy one reason across
 siblings without reading each. A verdict goes stale when the sibling's
-statement or the symbol's code changes, so record it after the last edit.
+statement or the symbol's code changes, and the gate asks again on a later
+commit that edits the code or the statement. When the symbol moved or was
+renamed, record the verdicts again at its new file and name; recording removes
+the old files, so stage `.kb/sibling-reviews` as a whole.
 
 ## Merge commits and migrations
 

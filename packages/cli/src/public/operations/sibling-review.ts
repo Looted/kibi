@@ -1,5 +1,12 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { firmEditStatementHash } from "@getkibi/agent-core/firm-edit-review";
 import { isRetiredStatus } from "@getkibi/agent-core/snippets";
@@ -17,9 +24,11 @@ import {
 import { requirementStatement } from "../impact/firm-edit-gate.js";
 import {
   SIBLING_REASON_MIN_WORDS,
+  SIBLING_REVIEWS_DIR,
   SIBLING_REVIEW_VERSION,
   type SiblingReview,
   type SiblingVerdict,
+  parseSiblingReview,
   serializeSiblingReview,
   siblingCodeHash,
   siblingIndex,
@@ -121,7 +130,48 @@ function refuse(message: string): never {
 export type PlannedSiblingReview = {
   path: string;
   review: SiblingReview;
+  /**
+   * Verdict files of the same requirement for a symbol the knowledge no
+   * longer has where the verdict says (it moved or was renamed): this verdict
+   * replaces them.
+   */
+  orphans: string[];
 };
+
+/** The verdict files of one requirement that no symbol record matches any more. */
+function orphanedVerdicts(
+  workspaceRoot: string,
+  requirementId: string,
+  knowledge: readonly ExtractionResult[],
+  keep: string,
+): string[] {
+  let names: string[] = [];
+  try {
+    names = readdirSync(
+      path.join(workspaceRoot, SIBLING_REVIEWS_DIR, requirementId),
+    );
+  } catch {
+    // A requirement without verdicts has no directory.
+  }
+  return names
+    .map((name) => `${SIBLING_REVIEWS_DIR}/${requirementId}/${name}`)
+    .filter((file) => {
+      const review = parseSiblingReview(
+        readText(path.join(workspaceRoot, file)),
+      );
+      return (
+        file !== keep &&
+        review !== undefined &&
+        !knowledge.some(
+          (result) =>
+            result.entity.type === "symbol" &&
+            !isRetiredStatus(result.entity.status as string | undefined) &&
+            result.entity.title === review.symbol &&
+            (result.sourceFile ?? result.entity.source) === review.sourceFile,
+        )
+      );
+    });
+}
 
 function readText(absolute: string): string | undefined {
   try {
@@ -251,9 +301,20 @@ export async function planSiblingReview(
     content === undefined
       ? []
       : await deps.symbolsOf(workspaceRoot, sourceFile, content);
+  // A requirement id always yields a path.
+  const reviewPath = siblingReviewPath(
+    requirementId,
+    sourceFile,
+    name,
+  ) as string;
   return {
-    // A requirement id always yields a path.
-    path: siblingReviewPath(requirementId, sourceFile, name) as string,
+    path: reviewPath,
+    orphans: orphanedVerdicts(
+      workspaceRoot,
+      requirementId,
+      knowledge,
+      reviewPath,
+    ),
     review: {
       version: SIBLING_REVIEW_VERSION,
       requirementId,
@@ -281,4 +342,6 @@ export function writeSiblingReview(
   const temporary = `${absolute}.${process.pid}.tmp`;
   writeFileSync(temporary, serializeSiblingReview(planned.review));
   renameSync(temporary, absolute);
+  for (const orphan of planned.orphans)
+    rmSync(path.join(workspaceRoot, orphan), { force: true });
 }

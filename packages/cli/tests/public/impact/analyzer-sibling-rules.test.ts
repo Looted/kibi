@@ -4,6 +4,10 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { analyzeChangedFileImpact } from "../../../src/public/impact/analyzer.js";
+import {
+  serializeSiblingReview,
+  siblingReviewPath,
+} from "../../../src/public/impact/sibling-rules.js";
 
 const roots: string[] = [];
 afterEach(() => {
@@ -130,5 +134,34 @@ describe("staged impact sibling rules", () => {
         entry.id.startsWith("sibling_rule_"),
       ),
     ).toEqual([]);
+  });
+
+  test("a staged edit of a sibling's statement stales the verdicts recorded against the old one", async () => {
+    const verdict = serializeSiblingReview({
+      version: 1,
+      requirementId: "REQ-evidence",
+      sourceFile: "src/bulk.ts",
+      symbol: "bulk",
+      verdict: "not_applicable",
+      note: "The bulk route never writes through that path.",
+      statementHash: "sha256:older-statement",
+      codeHash: "sha256:x",
+      recordedAt: "2026-12-18T00:00:00.000Z",
+    });
+    const repo = repository({
+      "src/bulk.ts": BULK,
+      ".kb/symbols.yaml": BOTH,
+      [siblingReviewPath("REQ-evidence", "src/bulk.ts", "bulk") as string]:
+        verdict,
+    });
+    expect(await repo.siblings()).toEqual([]);
+    repo.write(
+      ".kb/requirements/REQ-evidence.md",
+      requirement("REQ-evidence").replaceAll(STATEMENT, `${STATEMENT} Always.`),
+    );
+    repo.git("add", ".");
+    const [finding, ...more] = await repo.siblings();
+    expect(more).toEqual([]);
+    expect(finding?.message).toContain("the requirement changed after");
   });
 });

@@ -37,6 +37,7 @@ import {
   readWorkspaceRequirement,
   workspaceFileChanged,
 } from "./requirement-statements.js";
+import { siblingReviewListing } from "./sibling-rules-range.js";
 import {
   createSiblingRuleDiagnostics,
   siblingCodeReader,
@@ -266,6 +267,7 @@ export async function analyzeChangedFileImpact(
                   readTree(snapshot.headTree, requirement.source),
                 readReview: (reviewPath) =>
                   readTree(snapshot.headTree, reviewPath),
+                ...siblingReviewListing(snapshot),
               })
             : []),
           ...createFirmEditGateDiagnostics(

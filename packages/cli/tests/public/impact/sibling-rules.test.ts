@@ -621,4 +621,186 @@ describe("createSiblingRuleDiagnostics", () => {
       ).toEqual([]);
     });
   });
+
+  describe("when the symbol moves or is renamed", () => {
+    const moved = (file: string, title: string) =>
+      head.map((result) =>
+        result.entity.id === "SYM-new"
+          ? {
+              ...symbol(
+                "SYM-new",
+                file,
+                title,
+                ["REQ-new"],
+                [{ type: "covered_by", to: "TEST-a" }],
+              ),
+            }
+          : result,
+      );
+    const movedOptions = (
+      stored: SiblingReview | undefined,
+      file: string,
+      title: string,
+      extra: Record<string, unknown> = {},
+    ) => ({
+      ...options(stored, {
+        knowledge: moved(file, title),
+        readBaseKnowledge: () => head,
+        changedPaths: new Set([file, "src/bulk.ts"]),
+        ...extra,
+      }),
+      readReview: (path: string) =>
+        stored !== undefined &&
+        path === siblingReviewPath("REQ-evidence", "src/bulk.ts", "bulk")
+          ? serializeSiblingReview(stored)
+          : undefined,
+    });
+
+    test("finds the verdict at the old place and asks to record it again where the symbol is", async () => {
+      for (const [file, title] of [
+        ["src/write/bulk.ts", "bulk"],
+        ["src/bulk.ts", "writeMany"],
+      ] as const) {
+        const [finding, ...more] = await createSiblingRuleDiagnostics(
+          movedOptions(reviewFile(), file, title),
+        );
+        expect(more).toEqual([]);
+        expect(finding?.message).toContain("moved or was renamed");
+        expect(finding?.evidence).toMatchObject({
+          reviewInput: { reviews: [{ sourceFile: file, symbol: title }] },
+        });
+      }
+    });
+
+    test("names a change of the code at the old place first", async () => {
+      const [finding] = await createSiblingRuleDiagnostics(
+        movedOptions(
+          reviewFile({ codeHash: "sha256:old" }),
+          "src/write/bulk.ts",
+          "bulk",
+        ),
+      );
+      expect(finding?.message).toContain("the code changed after the verdict");
+    });
+
+    test("is quiet once the verdict is recorded where the symbol is", async () => {
+      const current = reviewFile({ sourceFile: "src/write/bulk.ts" });
+      expect(
+        await createSiblingRuleDiagnostics({
+          ...movedOptions(current, "src/write/bulk.ts", "bulk"),
+          readReview: (path: string) =>
+            path ===
+            siblingReviewPath("REQ-evidence", "src/write/bulk.ts", "bulk")
+              ? serializeSiblingReview(current)
+              : undefined,
+        }),
+      ).toEqual([]);
+    });
+
+    test("a moved symbol with no verdict anywhere is not asked unless new", async () => {
+      expect(
+        await createSiblingRuleDiagnostics(
+          movedOptions(undefined, "src/write/bulk.ts", "bulk"),
+        ),
+      ).toEqual([]);
+    });
+  });
+
+  describe("when a requirement's statement changes", () => {
+    const reviewPaths = [
+      siblingReviewPath("REQ-evidence", "src/bulk.ts", "bulk") as string,
+    ];
+    const statementOptions = (
+      stored: SiblingReview | undefined,
+      extra: Record<string, unknown> = {},
+    ) =>
+      options(stored, {
+        readBaseKnowledge: () => head,
+        changedPaths: new Set([".kb/requirements/REQ-evidence.md"]),
+        listReviews: () => reviewPaths,
+        ...extra,
+      });
+
+    test("asks again for a verdict recorded against the old statement, without comparing code", async () => {
+      const [finding, ...more] = await createSiblingRuleDiagnostics(
+        statementOptions(
+          reviewFile({ statementHash: "sha256:old", codeHash: "sha256:other" }),
+        ),
+      );
+      expect(more).toEqual([]);
+      expect(finding).toMatchObject({ blocking: true, entityId: "SYM-new" });
+      expect(finding?.message).toContain("the requirement changed after");
+      expect(finding?.message).toContain(
+        "edits a requirement with a verdict for bulk",
+      );
+    });
+
+    test("also catches a verdict file the change adds against an old statement", async () => {
+      const [finding] = await createSiblingRuleDiagnostics(
+        statementOptions(reviewFile({ statementHash: "sha256:old" }), {
+          changedPaths: new Set(reviewPaths),
+        }),
+      );
+      expect(finding?.message).toContain("the requirement changed after");
+    });
+
+    test("judges a range of commits the same way", async () => {
+      const { codeHash: _code, ...range } = statementOptions(
+        reviewFile({ statementHash: "sha256:old" }),
+      );
+      const [finding] = await createSiblingRuleDiagnostics(range);
+      expect(finding?.message).toContain("the requirement changed after");
+    });
+
+    test("passes a verdict that matches, and leaves alone what the change does not touch", async () => {
+      expect(
+        await createSiblingRuleDiagnostics(statementOptions(reviewFile())),
+      ).toEqual([]);
+      expect(
+        await createSiblingRuleDiagnostics(
+          statementOptions(reviewFile({ statementHash: "sha256:old" }), {
+            changedPaths: new Set(["src/else.ts"]),
+          }),
+        ),
+      ).toEqual([]);
+    });
+
+    test("ignores a verdict for a symbol or requirement that is gone, or that is not a verdict", async () => {
+      const stale = reviewFile({ statementHash: "sha256:old" });
+      expect(
+        await createSiblingRuleDiagnostics(
+          statementOptions(
+            reviewFile({ statementHash: "sha256:old", symbol: "gone" }),
+            { listReviews: () => reviewPaths },
+          ),
+        ),
+      ).toEqual([]);
+      expect(
+        await createSiblingRuleDiagnostics(
+          statementOptions(stale, {
+            listReviews: () => [
+              ".kb/sibling-reviews/REQ-retired/x.json",
+              ".kb/sibling-reviews/REQ-evidence/junk.json",
+            ],
+            changedPaths: new Set([
+              ".kb/sibling-reviews/REQ-retired/x.json",
+              ".kb/sibling-reviews/REQ-evidence/junk.json",
+            ]),
+          }),
+        ),
+      ).toEqual([]);
+    });
+  });
+});
+
+describe("siblingCodeReader without a file", () => {
+  test("hashes a file the tree does not hold as removed", async () => {
+    const read = siblingCodeReader({
+      readFile: () => undefined,
+      declarationsOf: async () => {
+        throw new Error("not read");
+      },
+    });
+    expect(await read("src/gone.ts", "gone")).toBe(FIRM_EDIT_REMOVED_CODE_HASH);
+  });
 });

@@ -386,6 +386,43 @@ describe("sibling-rule verdicts", () => {
     staged.clear();
   });
 
+  test("replaces the verdicts a symbol left behind when it moved or was renamed", async () => {
+    const root = workspace();
+    known = knowledge();
+    const verdict = (file: string, symbol: string) => ({
+      version: 1,
+      requirementId: "REQ-evidence",
+      sourceFile: file,
+      symbol,
+      verdict: "not_applicable",
+      note: "It never applies to this code at all.",
+      statementHash: "sha256:x",
+      codeHash: "sha256:y",
+      recordedAt: "t",
+    });
+    const put = (file: string, symbol: string) => {
+      const target = siblingReviewPath("REQ-evidence", file, symbol) as string;
+      write(root, target, JSON.stringify(verdict(file, symbol)));
+      return target;
+    };
+    const old = put("src/old/bulk.ts", "bulk");
+    const kept = put("src/one.ts", "one");
+    write(root, `${path.dirname(old)}/notes.json`, "not a verdict");
+    await executeReviewFirmEdit(
+      { reviews: [holds()], dryRun: true },
+      context(root),
+      deps,
+    );
+    expect(existsSync(path.join(root, old))).toBe(true);
+    await executeReviewFirmEdit({ reviews: [holds()] }, context(root), deps);
+    expect(existsSync(path.join(root, old))).toBe(false);
+    expect(existsSync(path.join(root, kept))).toBe(true);
+    expect(existsSync(path.join(root, path.dirname(old), "notes.json"))).toBe(
+      true,
+    );
+    expect(existsSync(path.join(root, reviewPath()))).toBe(true);
+  });
+
   test("names every refused entry at once and writes none", async () => {
     const root = workspace();
     known = knowledge();

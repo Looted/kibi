@@ -1,7 +1,34 @@
 import type { GitChangeSnapshot } from "../../traceability/git-change-snapshot.js";
 import { readSnapshotKnowledge } from "../../traceability/snapshot-knowledge.js";
 import type { KibiImpactDiagnostic } from "../../traceability/staged-diagnostics.js";
-import { createSiblingRuleDiagnostics } from "./sibling-rules.js";
+import {
+  SIBLING_REVIEWS_DIR,
+  createSiblingRuleDiagnostics,
+} from "./sibling-rules.js";
+
+/** The verdict files a tree holds, as workspace-relative paths. */
+export function listSnapshotReviews(
+  snapshot: Pick<GitChangeSnapshot, "readGit" | "headTree">,
+): string[] {
+  try {
+    return snapshot
+      .readGit([
+        "ls-tree",
+        "-r",
+        "-z",
+        "--name-only",
+        snapshot.headTree,
+        "--",
+        SIBLING_REVIEWS_DIR,
+      ])
+      .toString("utf8")
+      .split("\0")
+      .filter((file) => file.endsWith(".json"));
+  } catch {
+    // A tree without the directory has no verdicts.
+  }
+  return [];
+}
 
 /**
  * The sibling-rule findings of a range of commits (a pull request): the
@@ -42,7 +69,15 @@ export function rangeSiblingRuleDiagnostics(
     ),
     readRequirementText: (requirement) => showHead(requirement.source),
     readReview: showHead,
+    ...siblingReviewListing(snapshot),
   });
+}
+
+/** The gate option that lists the verdict files of a snapshot's head tree. */
+export function siblingReviewListing(
+  snapshot: Pick<GitChangeSnapshot, "readGit" | "headTree">,
+): { listReviews: () => string[] } {
+  return { listReviews: () => listSnapshotReviews(snapshot) };
 }
 
 /** Throws one error naming every sibling-rule finding of the range; returns when it has none. */

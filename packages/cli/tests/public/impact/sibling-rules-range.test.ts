@@ -6,7 +6,9 @@ import { dirname, join } from "node:path";
 import { firmEditStatementHash } from "@getkibi/agent-core/firm-edit-review";
 import {
   assertRangeSiblingRules,
+  listSnapshotReviews,
   rangeSiblingRuleDiagnostics,
+  siblingReviewListing,
 } from "../../../src/public/impact/sibling-rules-range.js";
 import {
   serializeSiblingReview,
@@ -93,6 +95,41 @@ describe("sibling rules of a range of commits", () => {
     await expect(assertRangeSiblingRules(snapshot())).resolves.toBeUndefined();
   });
 
+  test("a sibling's statement edited in the range stales a verdict recorded against the old one", async () => {
+    const repo = repository();
+    repo.write(
+      siblingReviewPath("REQ-evidence", "src/bulk.ts", "bulk") as string,
+      serializeSiblingReview({
+        version: 1,
+        requirementId: "REQ-evidence",
+        sourceFile: "src/bulk.ts",
+        symbol: "bulk",
+        verdict: "not_applicable",
+        note: "The bulk route never writes through that path.",
+        statementHash: firmEditStatementHash(STATEMENT),
+        codeHash: "sha256:x",
+        recordedAt: "2026-12-18T00:00:00.000Z",
+      }),
+    );
+    repo.git("add", ".");
+    repo.git("commit", "-qm", "verdict");
+    const snapshot = () =>
+      captureDiffSnapshot(repo.root, repo.base, repo.head());
+    expect(await rangeSiblingRuleDiagnostics(snapshot())).toEqual([]);
+    repo.write(
+      ".kb/requirements/REQ-evidence.md",
+      requirement("REQ-evidence").replaceAll(STATEMENT, `${STATEMENT} Always.`),
+    );
+    repo.git("add", ".");
+    repo.git("commit", "-qm", "restate");
+    const [finding, ...more] = await rangeSiblingRuleDiagnostics(snapshot());
+    expect(more).toEqual([]);
+    expect(finding?.message).toContain("the requirement changed after");
+    await expect(assertRangeSiblingRules(snapshot())).rejects.toThrow(
+      /sibling_rule_unreviewed/,
+    );
+  });
+
   test("a range that adds no link has nothing to judge", async () => {
     const repo = repository();
     expect(
@@ -100,5 +137,35 @@ describe("sibling rules of a range of commits", () => {
         captureDiffSnapshot(repo.root, repo.head(), repo.head()),
       ),
     ).toEqual([]);
+  });
+});
+
+describe("listSnapshotReviews", () => {
+  test("lists the verdict files of the tree, and none when git cannot list them", () => {
+    const names = [
+      ".kb/sibling-reviews/REQ-a/x--1.json",
+      ".kb/sibling-reviews/REQ-a/y.txt",
+    ];
+    expect(
+      listSnapshotReviews({
+        headTree: "tree",
+        readGit: () => Buffer.from(`${names.join("\0")}\0`),
+      }),
+    ).toEqual([names[0] as string]);
+    expect(
+      listSnapshotReviews({
+        headTree: "tree",
+        readGit: () => {
+          throw new Error("no tree");
+        },
+      }),
+    ).toEqual([]);
+  });
+
+  test("the gate option lists the same files", () => {
+    const readGit = () => Buffer.from(".kb/sibling-reviews/REQ-a/x--1.json\0");
+    expect(
+      siblingReviewListing({ headTree: "tree", readGit }).listReviews(),
+    ).toEqual([".kb/sibling-reviews/REQ-a/x--1.json"]);
   });
 });

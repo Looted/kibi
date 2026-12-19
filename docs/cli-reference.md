@@ -1069,17 +1069,21 @@ each has a verdict for that symbol:
 The entry carries the sibling's id as `requirementId`, with the symbol and its
 file. The finding lists every sibling with its statement and the exact input
 to send. A sibling is a current requirement (not retired or
-superseded) that some symbol implements and that shares a claim subject
+superseded), with or without code, that shares a claim subject
 (`semantic_inventory[].subjects`, or the `subject_key` of a fact it
-`constrains`) with a requirement the symbol implements. A subject shared by
-more than three requirements lists only those implemented in the symbol's own
+`constrains`) with a requirement the symbol implements, whatever its
 directory. Each verdict is one file,
 `.kb/sibling-reviews/<REQ-id>/<symbol>--<hash>.json`, bound to the sibling's
 statement and the symbol's code: it goes stale when either changes, so record
-it after the last edit and stage it with the change. Links the base commit
-already had are not judged, and a merge commit is judged on what the merge
-itself changed. `kibi check-diff` repeats the check over a pull request's
-whole range, judging each verdict by its requirement and its test. A verdict
+it after the last edit and stage it with the change. A symbol the base commit
+already had is asked again about the siblings it has a verdict for when the
+commit edits its file; if it moved or was renamed, the gate finds the verdict
+where the symbol used to be and asks for it to be recorded again at the new
+place (recording removes the files left behind). A commit that edits a
+requirement's statement, or adds a verdict recorded against an older one, is
+refused until the verdicts on that requirement are recorded again. A merge
+commit is judged on what the merge itself changed. `kibi check-diff` repeats the check over a pull request's
+whole range, judging each verdict by its requirement's current statement and its test. A verdict
 is the agent's judgment, never the person's approval.
 
 ```bash

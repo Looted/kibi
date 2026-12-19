@@ -319,6 +319,7 @@ export type SiblingReviewState =
   | "statement-changed"
   | "code-changed"
   | "test-not-covering"
+  | "moved"
   | "reviewed";
 
 /** How the stored verdict for one sibling and symbol stands now. */
@@ -329,6 +330,12 @@ export function siblingReviewState(input: {
   codeHash: string | undefined;
   /** Whether the symbol is covered by the test the verdict names. */
   covers: (testId: string) => boolean;
+  /**
+   * The verdict was found where the symbol used to be (it moved or was
+   * renamed): even a verdict that still matches has to be recorded again at
+   * the symbol's new place.
+   */
+  moved?: boolean;
 }): SiblingReviewState {
   const { review } = input;
   if (review === undefined) return "missing";
@@ -338,6 +345,7 @@ export function siblingReviewState(input: {
     return "code-changed";
   if (review.verdict === "holds" && !input.covers(review.testId as string))
     return "test-not-covering";
+  if (input.moved === true) return "moved";
   return "reviewed";
 }
 
@@ -399,6 +407,12 @@ export type SiblingRuleGateOptions = {
   readRequirementText: (requirement: ExtractedEntity) => string | undefined;
   /** A verdict file's text, by workspace-relative path; undefined when absent. */
   readReview: (relativePath: string) => string | undefined;
+  /**
+   * The verdict files of the change's tree (workspace-relative paths): those
+   * whose requirement or file the change edits are checked against the
+   * requirement's current statement.
+   */
+  listReviews?: () => readonly string[];
   /** Whether the working tree holds edits of the file the change does not. */
   hasUnstagedChanges?: (file: string) => boolean;
 };
@@ -408,6 +422,8 @@ const REASON: Record<Exclude<SiblingReviewState, "reviewed">, string> = {
   "statement-changed": "the requirement changed after the verdict",
   "code-changed": "the code changed after the verdict",
   "test-not-covering": "the test the verdict names no longer covers the symbol",
+  moved:
+    "the symbol moved or was renamed after the verdict: record it again where it is now",
 };
 
 const flat = (text: string): string => text.replace(/\s+/g, " ").trim();
@@ -430,84 +446,170 @@ export async function createSiblingRuleDiagnostics(
   options: SiblingRuleGateOptions,
 ): Promise<KibiImpactDiagnostic[]> {
   const head = options.knowledge;
-  const links: NewSymbolLink[] = newImplementsLinks(
-    options.readBaseKnowledge(),
-    head,
-    options.changedPaths,
+  const base = options.readBaseKnowledge();
+  type Mode = "new" | "edited" | "statement";
+  type Entry = {
+    mode: Mode;
+    sourceFile: string;
+    symbol: string;
+    links: NewSymbolLink[];
+  };
+  const entries = new Map<string, Entry>();
+  for (const link of newImplementsLinks(base, head, options.changedPaths)) {
+    const entry = entries.get(link.symbolId) ?? {
+      mode: "new" as Mode,
+      sourceFile: link.sourceFile,
+      symbol: link.symbol,
+      links: [],
+    };
+    entry.links.push(link);
+    entries.set(link.symbolId, entry);
+  }
+  const live = head.filter(
+    (result) =>
+      result.entity.type === "symbol" &&
+      !isRetiredStatus(result.entity.status as string | undefined),
   );
   // A symbol whose file the change edits is asked again about the siblings
   // it already has a verdict for: the verdict was given for the code before
   // the edit. Only where the code is judged (not in a range of commits).
-  const rejudged = new Set<string>();
-  if (options.codeHash !== undefined) {
-    const fresh = new Set(links.map((link) => link.symbolId));
-    for (const result of head) {
-      const sourceFile = sourceFileOf(result);
+  if (options.codeHash !== undefined)
+    for (const result of live)
       if (
-        result.entity.type !== "symbol" ||
-        isRetiredStatus(result.entity.status as string | undefined) ||
-        fresh.has(result.entity.id) ||
-        !options.changedPaths.has(sourceFile)
+        !entries.has(result.entity.id) &&
+        options.changedPaths.has(sourceFileOf(result)) &&
+        implementedBy(result).length > 0
       )
-        continue;
-      for (const requirementId of implementedBy(result)) {
-        rejudged.add(result.entity.id);
-        links.push({
-          symbolId: result.entity.id,
-          sourceFile,
+        entries.set(result.entity.id, {
+          mode: "edited",
+          sourceFile: sourceFileOf(result),
           symbol: result.entity.title,
-          requirementId,
+          links: [],
         });
-      }
-    }
-  }
-  if (links.length === 0) return [];
-  const index = siblingIndex(head);
-  const symbols = new Map(
-    head
+  // Where each symbol was before the change: a verdict is filed under the
+  // symbol's file and name, so a move or a rename leaves it there.
+  const before = new Map(
+    base
       .filter((result) => result.entity.type === "symbol")
-      .map((result) => [result.entity.id, result]),
+      .map((result) => [
+        result.entity.id,
+        { sourceFile: sourceFileOf(result), symbol: result.entity.title },
+      ]),
   );
+  const index = siblingIndex(head);
+  // A verdict on a requirement whose statement the change edits, or a
+  // verdict the change adds against an older statement, is asked again.
+  const requirementSources = new Set(
+    [...index.current.values()].map((entity) => entity.source),
+  );
+  // Only a change to a requirement or to a verdict can stale one, so the
+  // tree's verdict files are listed only then.
+  const touched = [...options.changedPaths].some(
+    (file) =>
+      requirementSources.has(file) ||
+      file.startsWith(`${SIBLING_REVIEWS_DIR}/`),
+  );
+  for (const file of touched ? (options.listReviews?.() ?? []) : []) {
+    const requirementId = file.split("/")[2];
+    const requirement = index.current.get(requirementId as string);
+    if (
+      requirement === undefined ||
+      !(
+        options.changedPaths.has(file) ||
+        options.changedPaths.has(requirement.source)
+      )
+    )
+      continue;
+    const review = parseSiblingReview(options.readReview(file));
+    const owner = live.find(
+      (result) =>
+        result.entity.title === review?.symbol &&
+        sourceFileOf(result) === review.sourceFile,
+    );
+    if (
+      review === undefined ||
+      owner === undefined ||
+      review.statementHash ===
+        firmEditStatementHash(
+          requirementStatement(
+            requirement,
+            options.readRequirementText(requirement),
+          ),
+        )
+    )
+      continue;
+    if (!entries.has(owner.entity.id))
+      entries.set(owner.entity.id, {
+        mode: "statement",
+        sourceFile: review.sourceFile,
+        symbol: review.symbol,
+        links: [],
+      });
+  }
+  if (entries.size === 0) return [];
+  const symbols = new Map(live.map((result) => [result.entity.id, result]));
   const tests = new Set(
     head
       .filter((result) => result.entity.type === "test")
       .map((result) => result.entity.id),
   );
-  const linked = new Map<string, NewSymbolLink[]>();
-  for (const link of links)
-    linked.set(link.symbolId, [...(linked.get(link.symbolId) ?? []), link]);
   const diagnostics: KibiImpactDiagnostic[] = [];
-  for (const [symbolId, symbolLinks] of [...linked].sort(([a], [b]) =>
+  for (const [symbolId, entry] of [...entries].sort(([a], [b]) =>
     a.localeCompare(b),
   )) {
     const record = symbols.get(symbolId) as ExtractionResult;
-    const first = symbolLinks[0] as NewSymbolLink;
-    const reviewOf = (siblingId: string): SiblingReview | undefined => {
-      const path = siblingReviewPath(siblingId, first.sourceFile, first.symbol);
-      return parseSiblingReview(
-        path === undefined ? undefined : options.readReview(path),
-      );
+    const first = {
+      sourceFile: entry.sourceFile,
+      symbol: entry.symbol,
+    };
+    const previous = before.get(symbolId);
+    const moved =
+      previous !== undefined &&
+      (previous.sourceFile !== first.sourceFile ||
+        previous.symbol !== first.symbol);
+    const reviewOf = (
+      siblingId: string,
+    ): { review: SiblingReview; moved: boolean } | undefined => {
+      const read = (file: string, symbol: string) => {
+        const path = siblingReviewPath(siblingId, file, symbol);
+        return parseSiblingReview(
+          path === undefined ? undefined : options.readReview(path),
+        );
+      };
+      const here = read(first.sourceFile, first.symbol);
+      if (here !== undefined) return { review: here, moved: false };
+      const old =
+        moved && previous !== undefined
+          ? read(previous.sourceFile, previous.symbol)
+          : undefined;
+      return old === undefined ? undefined : { review: old, moved: true };
     };
     const siblings = siblingRulesOf(index, {
       implemented: implementedBy(record),
     }).filter(
-      (sibling) =>
-        !rejudged.has(symbolId) || reviewOf(sibling.id) !== undefined,
+      (sibling) => entry.mode === "new" || reviewOf(sibling.id) !== undefined,
     );
     if (siblings.length === 0) continue;
+    // The code is judged for new and edited code; a symbol asked only
+    // because a statement changed keeps the code it was reviewed with.
+    const judgeCode = entry.mode !== "statement" || moved;
     const covered = new Set(
       record.relationships
         .filter((relationship) => relationship.type === "covered_by")
         .map((relationship) => relationship.to),
     );
-    const codeHash = await options.codeHash?.(first.sourceFile, first.symbol);
+    const codeHash = judgeCode
+      ? await options.codeHash?.(first.sourceFile, first.symbol)
+      : undefined;
     const open = siblings.flatMap((sibling) => {
       const statement = requirementStatement(
         sibling.entity,
         options.readRequirementText(sibling.entity),
       );
+      const found = reviewOf(sibling.id);
       const state = siblingReviewState({
-        review: reviewOf(sibling.id),
+        review: found?.review,
+        moved: found?.moved === true,
         statement,
         codeHash,
         covers: (testId) => tests.has(testId) && covered.has(testId),
@@ -524,7 +626,10 @@ export async function createSiblingRuleDiagnostics(
       note: "",
     }));
     const reviewInput = unstaged ? { reviews, staged: true } : { reviews };
-    const implemented = symbolLinks.map((link) => link.requirementId);
+    const implemented =
+      entry.links.length > 0
+        ? entry.links.map((link) => link.requirementId)
+        : implementedBy(record);
     const listed = open
       .map(
         ({ sibling, statement, state }) =>
@@ -539,7 +644,7 @@ export async function createSiblingRuleDiagnostics(
       entityId: symbolId,
       files: [first.sourceFile],
       docs: ["docs/entity-schema.md"],
-      message: `The change ${rejudged.has(symbolId) ? `edits ${first.symbol} in ${first.sourceFile}, which implements` : `links ${first.symbol} in ${first.sourceFile} to`} ${implemented.join(", ")}, and ${open.length === 1 ? "another current requirement is" : `${open.length} other current requirements are`} on the same subject without a verdict for this code: ${listed}.`,
+      message: `The change ${entry.mode === "new" ? `links ${first.symbol} in ${first.sourceFile} to` : entry.mode === "edited" ? `edits ${first.symbol} in ${first.sourceFile}, which implements` : `edits a requirement with a verdict for ${first.symbol} in ${first.sourceFile}, which implements`} ${implemented.join(", ")}, and ${open.length === 1 ? "another current requirement is" : `${open.length} other current requirements are`} on the same subject without a verdict for this code: ${listed}.`,
       suggestion: `For each requirement listed, decide whether ${first.symbol} has to honour it. If it does, set verdict "sibling_holds" and testId to a test that covers ${first.symbol} (a covered_by link from the symbol to the test), and a note on how the code keeps the rule. If it does not, set verdict "sibling_not_applicable" and a note of at least ${SIBLING_REASON_MIN_WORDS} words saying why. Send it to kb_review_firm_edit (without MCP: pipe it to kibi review-firm-edit --input -), then stage the files it writes under ${SIBLING_REVIEWS_DIR}: ${JSON.stringify(reviewInput)}. If the code breaks a rule, fix the code or ask the person; do not record "sibling_holds" for it. A verdict is the agent's judgment, not the person's approval, and it stops matching when the requirement or the code changes.`,
       evidence: {
         symbol: first.symbol,
