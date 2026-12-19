@@ -86,7 +86,7 @@ const __kibiTraceFinish = (() => {
   };
   const unaccounted = () => { opaque = true; };
   for (const target of [fs, fs.promises]) {
-    for (const name of ["readFile", "readFileSync", "open", "openSync", "stat", "statSync", "lstat", "lstatSync", "access", "accessSync", "existsSync", "readlink", "readlinkSync", "realpath", "realpathSync", "createReadStream", "copyFile", "copyFileSync", "cp", "cpSync"])
+    for (const name of ["readFile", "readFileSync", "open", "openSync", "stat", "statSync", "lstat", "lstatSync", "access", "accessSync", "existsSync", "exists", "statfs", "statfsSync", "readlink", "readlinkSync", "realpath", "realpathSync", "createReadStream", "copyFile", "copyFileSync", "cp", "cpSync"])
       wrap(target, name, (args) => record(files, args[0]));
     for (const name of ["readdir", "readdirSync", "opendir", "opendirSync"])
       wrap(target, name, (args) => record(directories, args[0]));
@@ -135,17 +135,20 @@ _KIBI_OPAQUE_EVENTS = {
     "subprocess.Popen", "os.system", "os.exec", "os.posix_spawn", "os.spawn", "os.fork", "os.forkpty",
     "socket.connect", "socket.getaddrinfo", "socket.gethostbyname", "ctypes.dlopen", "urllib.Request",
 }
+_kibi_abspath, _kibi_fsdecode, _kibi_PathLike = _kibi_os.path.abspath, _kibi_os.fsdecode, _kibi_os.PathLike
 def _kibi_record(into, target):
-    into.add(_kibi_os.path.abspath(_kibi_os.fsdecode(target)))
-    into.add(_kibi_os.path.realpath(_kibi_os.fsdecode(target)))
+    into.add(_kibi_abspath(_kibi_fsdecode(target)))
 def _kibi_audit(event, args):
     try:
         if event == "open":
-            if isinstance(args[0], (str, bytes, _kibi_os.PathLike)):
+            if isinstance(args[0], (str, bytes, _kibi_PathLike)):
                 _kibi_record(_kibi_files, args[0])
         elif event in ("os.listdir", "os.scandir"):
+            # The import system lists the directories it searches; what it finds is the module graph.
+            if _kibi_sys._getframe(1).f_globals.get("__name__", "").startswith(("importlib", "zipimport")):
+                return
             target = "." if args[0] is None else args[0]
-            if isinstance(target, (str, bytes, _kibi_os.PathLike)):
+            if isinstance(target, (str, bytes, _kibi_PathLike)):
                 _kibi_record(_kibi_directories, target)
             else:
                 _kibi_opaque[0] = True
@@ -154,17 +157,39 @@ def _kibi_audit(event, args):
     except Exception:
         _kibi_opaque[0] = True
 _kibi_sys.addaudithook(_kibi_audit)
+# Probing a path (exists, isfile, isdir, access) opens nothing, so it is wrapped here;
+# os.path functions call os.stat and os.lstat, and the import system keeps its own references.
+_kibi_originals = {}
+def _kibi_probe(name):
+    original = getattr(_kibi_os, name)
+    _kibi_originals[name] = original
+    def probe(path, *args, **kwargs):
+        try:
+            if isinstance(path, (str, bytes, _kibi_PathLike)):
+                _kibi_record(_kibi_files, path)
+        except Exception:
+            _kibi_opaque[0] = True
+        return original(path, *args, **kwargs)
+    setattr(_kibi_os, name, probe)
+for _kibi_name in ("stat", "lstat", "access"):
+    _kibi_probe(_kibi_name)
 def _kibi_trace_finish():
+    for name, original in _kibi_originals.items():
+        setattr(_kibi_os, name, original)
     files, directories = set(_kibi_files), set(_kibi_directories)
     for module in list(_kibi_sys.modules.values()):
         try:
             origin = getattr(module, "__dict__", {}).get("__file__")
             if isinstance(origin, str):
                 _kibi_record(files, origin)
-            for entry in list(getattr(module, "__dict__", {}).get("__path__", None) or []):
-                _kibi_record(directories, entry)
         except Exception:
             _kibi_opaque[0] = True
+    for into in (files, directories):
+        for name in list(into):
+            try:
+                into.add(_kibi_os.path.realpath(name))
+            except Exception:
+                _kibi_opaque[0] = True
     return {"files": sorted(files), "directories": sorted(directories), "opaque": _kibi_opaque[0]}
 `;
 
@@ -179,29 +204,56 @@ function parseRawTrace(value: unknown): RawCodeTrace | undefined {
   return { files, directories, opaque };
 }
 
-/** What a SWI-Prolog file can read at load time without a load directive. */
+/** Libraries whose predicates compute and read nothing outside the program. */
+const PROLOG_PURE_LIBRARIES = new Set([
+  "lists",
+  "apply",
+  "aggregate",
+  "pairs",
+  "error",
+  "option",
+  "ordsets",
+  "assoc",
+  "dcg/basics",
+  "yall",
+  "apply_macros",
+  "strings",
+  "solution_sequences",
+]);
+
+/** Built-ins that read or probe files, processes and the network. */
 const PROLOG_READS =
-  /\b(?:open|see|read_term|read_file_to_\w+|csv_read_file\w*|json_read\w*|http_open|directory_files|exists_file|exists_directory|expand_file_name|absolute_file_name|process_create|shell|tmp_file\w*)\s*\(/;
+  /(?:^|\n)\s*:-\s*include\(|\b(?:open|see|seeing|read|read_term\w*|read_line_to_\w+|read_file_to_\w+|get_char|get_code|get_byte|peek_\w+|consult|load_files|phrase_from_file|load_\w+|exists_file|exists_directory|directory_files|directory_file_path|absolute_file_name|expand_file_name|file_search_path|tmp_file\w*|process_create|shell|http_\w+|use_foreign_library)\s*\(/;
+const PROLOG_LIBRARY = /\blibrary\(\s*([\w/]+)\s*\)/g;
 
 /**
- * The Prolog evaluator lists the source files it loaded; a file of the workspace that opens
- * other files while loading is something that list cannot account for.
+ * A SWI-Prolog read loads its files through source_file/1, which cannot
+ * show what a loaded file reads at run time. The read is opaque unless every
+ * workspace file loaded uses only libraries from a short pure list and none
+ * of the built-ins that read files, processes or the network.
  */
 function prologTrace(
   raw: RawCodeTrace,
   workspaceRoot: string,
 ): RawCodeTrace {
   if (raw.opaque) return raw;
-  // The libraries SWI-Prolog ships open files for their own use.
   const own = relativeTrace(raw, [workspaceRoot]).files.map((file) =>
     path.resolve(workspaceRoot, file),
   );
   const opaque = own.some((file) => {
+    let source: string;
     try {
-      return PROLOG_READS.test(readFileSync(file, "utf8"));
+      source = readFileSync(file, "utf8");
     } catch {
-      return false;
+      // A file that cannot be read cannot be shown to read nothing.
+      return true;
     }
+    return (
+      PROLOG_READS.test(source) ||
+      [...source.matchAll(PROLOG_LIBRARY)].some(
+        (match) => !PROLOG_PURE_LIBRARIES.has(match[1] as string),
+      )
+    );
   });
   return { ...raw, opaque };
 }
@@ -274,7 +326,9 @@ function isLoadablePath(file: string): boolean {
 /**
  * Whether a commit that stages `staged` can change what the read loaded. A
  * read with no trace, or an opaque one, may depend on any staged code or
- * data file.
+ * data file. Otherwise a staged path counts when it is a path the read
+ * probed or opened, or lies under one it listed or probed (a directory, at
+ * any depth), existing or not.
  */
 export function traceTouches(
   trace: CodeTrace | undefined,
@@ -282,12 +336,10 @@ export function traceTouches(
 ): boolean {
   if (trace === undefined || trace.opaque)
     return [...staged].some(isLoadablePath);
-  const files = new Set(trace.files);
-  const directories = new Set(trace.directories);
-  for (const file of staged) {
-    if (files.has(file)) return true;
-    const at = path.posix.dirname(file);
-    if (directories.has(at === "." ? "" : at)) return true;
-  }
-  return false;
+  const observed = [...trace.files, ...trace.directories];
+  return [...staged].some((file) =>
+    observed.some(
+      (seen) => seen === "" || file === seen || file.startsWith(`${seen}/`),
+    ),
+  );
 }

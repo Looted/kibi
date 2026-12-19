@@ -278,9 +278,22 @@ describe("the observation's helpers", () => {
     expect(traceTouches(trace, new Set(["lib/all.json"]))).toBe(true);
     expect(traceTouches(trace, new Set(["plugins/new.ts"]))).toBe(true);
     expect(traceTouches(trace, new Set(["top.ts"]))).toBe(true);
-    expect(traceTouches({ ...trace, directories: [] }, new Set(["x.ts"]))).toBe(
+    // A directory listed covers what lies under it at any depth.
+    expect(traceTouches(trace, new Set(["plugins/deep/er/new.ts"]))).toBe(true);
+    const narrow = {
+      files: ["lib/all.json", "absent"],
+      directories: ["plugins"],
+      opaque: false,
+    };
+    expect(traceTouches(narrow, new Set(["plugins2/x.ts", "pluginsx"]))).toBe(
       false,
     );
+    // A probed path that does not exist matches when staged there or under it.
+    expect(traceTouches(narrow, new Set(["absent"]))).toBe(true);
+    expect(traceTouches(narrow, new Set(["absent/deeper.ts"]))).toBe(true);
+    expect(
+      traceTouches({ ...trace, directories: [], files: [] }, new Set(["x.ts"])),
+    ).toBe(false);
     expect(traceTouches({ ...trace, opaque: true }, new Set(["x.ts"]))).toBe(
       true,
     );
@@ -291,13 +304,14 @@ describe("the observation's helpers", () => {
     expect(traceTouches(undefined, new Set())).toBe(false);
   });
 
-  test("an unreadable Prolog file is not a read, and an opaque trace stays opaque", () => {
+  test("an unreadable Prolog file is opaque, and an opaque trace stays opaque", () => {
     const raw = {
       files: [path.join(tmpdir(), "kibi-no-such-file.pl")],
       directories: [],
       opaque: false,
     };
-    expect(readTrace(raw, "prolog", tmpdir())?.opaque).toBe(false);
+    // A file that cannot be read cannot be shown to read nothing.
+    expect(readTrace(raw, "prolog", tmpdir())?.opaque).toBe(true);
     expect(
       readTrace({ ...raw, opaque: true }, "prolog", tmpdir())?.opaque,
     ).toBe(true);
@@ -327,5 +341,85 @@ describe("an evaluator that prints no trace", () => {
         Reflect.deleteProperty(process.env, "KIBI_PYTHON");
       else process.env.KIBI_PYTHON = previous;
     }
+  });
+});
+
+describe("probes and listings are observed", () => {
+  test("a JS read records every probed path and listing, recursive ones included", () => {
+    const root = workspace({
+      "src/channels.ts": [
+        'import { existsSync, readdirSync, statSync } from "node:fs";',
+        "const here = (p: string) => new URL(`../${p}`, import.meta.url);",
+        'const dir = existsSync(here("channels")) ? readdirSync(here("channels"), { recursive: true }) : [];',
+        'statSync(here("missing.json"), { throwIfNoEntry: false });',
+        "export const CHANNELS = dir.map(String);",
+      ].join("\n"),
+      "channels/kinds/email.json": "",
+    });
+    for (const runners of RUNNERS) {
+      const trace = traced(root, "src/channels.ts", "CHANNELS", { runners });
+      expect(trace.files).toEqual(
+        expect.arrayContaining(["channels", "missing.json"]),
+      );
+      expect(trace.directories).toContain("channels");
+    }
+  });
+
+  test("a Python read records exists, isfile and isdir probes and listings, not the import system's", () => {
+    const root = workspace({
+      "services/__init__.py": "",
+      "services/channels.py": [
+        "import os",
+        "ABSENT = os.path.exists('absent.json')",
+        "KIND = os.path.isdir('kinds')",
+        "FILE = os.path.isfile('data.json')",
+        "ACCESS = os.access('access.json', os.R_OK)",
+        "LISTED = os.listdir('kinds')",
+        "CHANNELS = ['a']",
+      ].join("\n"),
+      "kinds/email.json": "",
+      "data.json": "",
+    });
+    const trace = traced(root, "services/channels.py", "CHANNELS");
+    expect(trace.files).toEqual(
+      expect.arrayContaining([
+        "absent.json",
+        "kinds",
+        "data.json",
+        "access.json",
+      ]),
+    );
+    expect(trace.directories).toEqual(["kinds"]);
+  });
+});
+
+describe("a SWI-Prolog read is opaque unless it uses only pure libraries", () => {
+  const read = (source: string) => {
+    const root = workspace({
+      "prolog/kinds.pl": `:- module(kinds, [kind/1]).\n${source}\nkind(email).\n`,
+    });
+    return traced(root, "prolog/kinds.pl", "kind/1", { arg: 1 }).opaque;
+  };
+
+  test("pure libraries and no file built-ins are observed", () => {
+    expect(
+      read(
+        ":- use_module(library(lists)).\n:- use_module(library(dcg/basics)).\n:- use_module(library(aggregate)).\nx(L) :- include([X]>>(X > 1), [1,2], L).",
+      ),
+    ).toBe(false);
+  });
+
+  test("any other library, or a built-in that reads, is opaque", () => {
+    for (const source of [
+      ":- use_module(library(pure_input)).",
+      ":- use_module(library(sgml)).",
+      ":- use_module(library(readutil)).",
+      ":- use_module(library(unknown_library)).",
+      "x :- phrase_from_file(foo, 'a.txt').",
+      "x :- load_structure('a.xml', _, []).",
+      "x :- read_term(user_input, _, []).",
+      "x :- consult('prolog/kinds.pl').",
+    ])
+      expect(read(source)).toBe(true);
   });
 });

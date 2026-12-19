@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import { chmodSync, writeFileSync } from "node:fs";
+import type { CodeTrace } from "../../../src/operations/proof/code-trace.js";
 import {
   DOMAIN_COVERAGE_SCHEMA_VERSION,
   DOMAIN_MEMBER_UNCOVERED_RULE,
@@ -400,7 +401,12 @@ describe("judgeDomainCoverage", () => {
     test("a staged file in a directory the read listed", async () => {
       const read = observed(["src/hosts.ts"], ["plugins"]);
       expect(await judged(read, ["plugins/new.ts"])).toStrictEqual(["REQ-A"]);
-      expect(await judged(read, ["plugins/deep/new.ts"])).toStrictEqual([]);
+      expect(await judged(read, ["plugins/deep/new.ts"])).toStrictEqual([
+        "REQ-A",
+      ]);
+      expect(await judged(read, ["plugins.ts", "other/new.ts"])).toStrictEqual(
+        [],
+      );
       expect(await judged(observed([], [""]), ["README.md"])).toStrictEqual([
         "REQ-A",
       ]);
@@ -514,7 +520,7 @@ describe("readDomainMembers", () => {
       roots: { copy: string; whole: string },
       options: {
         complete?: boolean;
-        tracked?: (file: string) => boolean;
+        differs?: (trace: CodeTrace, root: string) => boolean;
       } = {},
     ) => {
       const widened: string[] = [];
@@ -524,9 +530,9 @@ describe("readDomainMembers", () => {
           widened.push(file);
           return options.complete === false ? null : roots.whole;
         },
-        ...(options.tracked === undefined
+        ...(options.differs === undefined
           ? {}
-          : { isTracked: options.tracked }),
+          : { differs: options.differs }),
       }).then((result) => ({ result, widened }));
     };
 
@@ -540,7 +546,7 @@ describe("readDomainMembers", () => {
       expect(widened).toStrictEqual(["src/hosts.ts"]);
     });
 
-    test("a read that opened a tracked file the copy lacks is read again", async () => {
+    test("a read that looked where the copy differs from the tracked code is read again", async () => {
       const roots = copies({
         "src/hosts.ts": [
           'import { readFileSync } from "node:fs";',
@@ -549,13 +555,19 @@ describe("readDomainMembers", () => {
           'export const HOSTS = ["claude", ...extra];',
         ].join("\n"),
       });
+      const seen: [boolean, string][] = [];
       const { result, widened } = await read(roots, {
-        tracked: (file) => file === "src/extra.json",
+        differs: (trace, root) => {
+          seen.push([trace.files.includes("src/extra.json"), root]);
+          return trace.files.includes("src/extra.json");
+        },
       });
       expect(result).toMatchObject({ ok: true, members: ["claude", "cursor"] });
       expect(widened).toStrictEqual(["src/hosts.ts"]);
-      // A file nothing tracks is no reason to read the whole tree.
-      const untracked = await read(roots, { tracked: () => false });
+      // The copy was compared with its own root.
+      expect(seen).toStrictEqual([[true, roots.copy]]);
+      // A copy that does not differ is no reason to read the whole tree.
+      const untracked = await read(roots, { differs: () => false });
       expect(untracked.result).toMatchObject({ ok: true, members: ["claude"] });
       expect(untracked.widened).toStrictEqual([]);
       // Nor is a read that opened only what the copy has.

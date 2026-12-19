@@ -199,9 +199,42 @@ describe("materialize", () => {
       // Widened once: there is nothing more to read.
       expect(code.widen("src/channels.ts")).toBeNull();
       expect(code.materialize("src/channels.ts")).toBe(bounded);
-      expect(code.tracked("docs/readme.md")).toBe(true);
-      expect(code.tracked("docs")).toBe(false);
-      expect(code.tracked("docs/gone.md")).toBe(false);
+    } finally {
+      code.dispose();
+    }
+  });
+
+  test("a copy differs from the staged tree where a read probed or listed", () => {
+    const { code } = open({
+      "src/channels.ts": 'import "./kinds/index.ts";\n',
+      "src/kinds/index.ts": "",
+      "src/kinds/email.json": "{}",
+      "docs/readme.md": "text\n",
+    });
+    try {
+      const copy = code.materialize("src/channels.ts");
+      const trace = (files: string[], directories: string[] = []) => ({
+        files,
+        directories,
+        opaque: false,
+      });
+      // Present in the copy, or in neither: nothing differs.
+      expect(
+        code.differs(trace(["src/channels.ts", "src/kinds/index.ts"]), copy),
+      ).toBe(false);
+      expect(code.differs(trace(["no/such/file", ""]), copy)).toBe(false);
+      // A file, or a directory, the tree has and the copy lacks.
+      expect(code.differs(trace(["src/kinds/email.json"]), copy)).toBe(true);
+      expect(code.differs(trace(["docs"]), copy)).toBe(true);
+      // A listed directory the copy holds only part of.
+      expect(code.differs(trace([], ["src/kinds"]), copy)).toBe(true);
+      expect(code.differs(trace([], ["src"]), copy)).toBe(false);
+      // A listed path that is a file in the tree is no directory listing.
+      expect(code.differs(trace([], ["src/channels.ts"]), copy)).toBe(false);
+      expect(code.widen("src/channels.ts")).toBe(copy);
+      expect(code.differs(trace(["docs"], ["src/kinds", ""]), copy)).toBe(
+        false,
+      );
     } finally {
       code.dispose();
     }

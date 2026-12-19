@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/public/operations/domain-coverage.ts",
   "symbol": "readDomainMembers",
   "verdict": "keeps",
-  "note": "A read that fails from a bounded copy is repeated from the whole tree; the members reported are still the code's.",
+  "note": "A read from a bounded copy is repeated from the whole tree whenever the copy differs from the tracked code where the read looked; the members reported are still the code's.",
   "statementHash": "sha256:786677fe2e24438ffd84e2d347d58e99415148635f3b3fa4747238efe032d3cb",
-  "codeHash": "sha256:e6fbd0820e4be5c95cf8662e0490c4748deba0fa19df890fd465525186bd172c",
-  "startLine": 195,
+  "codeHash": "sha256:0fa3caa8e7de7df8b1119f5fbcd96678ff3f173bd2f8d9b580f424fe4512064a",
+  "startLine": 196,
   "endLine": 272,
-  "codeLines": 76,
-  "recordedAt": "2026-12-19T19:32:59.792Z"
+  "codeLines": 73,
+  "recordedAt": "2026-12-19T20:37:33.082Z"
 }

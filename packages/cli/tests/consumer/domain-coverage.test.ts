@@ -25,9 +25,13 @@ import {
 
 let workspace: ConsumerWorkspace | undefined;
 
+/** Workspaces a test replaced with another; each is cleaned up too. */
+const spare: ConsumerWorkspace[] = [];
+
 afterEach(() => {
   workspace?.cleanup();
   workspace = undefined;
+  for (const left of spare.splice(0)) left.cleanup();
 });
 
 const RULE = "domain-member-uncovered";
@@ -623,6 +627,7 @@ function pythonLayout(
   imports: string,
   source = `${imports}from common.kinds import KINDS\n\nCHANNELS = list(KINDS)\n`,
 ): void {
+  if (workspace !== undefined) spare.push(workspace);
   const ws = createConsumerWorkspace(prefix);
   workspace = ws;
   seed(ws, MEMBERS);
@@ -783,6 +788,201 @@ describe("the commit gate reads what a domain loads, the way the runtime loads i
     () => {
       // pip is installed, not standard and not in the tree: it cannot be placed.
       pythonLayout("kibi-staged-whole-", "import pip\n");
+    },
+    900_000,
+  );
+});
+
+const hasSwipl =
+  spawnSync("swipl", ["--version"], { stdio: "ignore" }).status === 0;
+
+/**
+ * A domain that reads the files around it: the proved requirement now takes
+ * its members from `file`, which loads `files` the way the runtime does.
+ */
+function directoryLayout(
+  prefix: string,
+  layout: Readonly<{
+    file: string;
+    title?: string;
+    files: Readonly<Record<string, string>>;
+  }>,
+): ConsumerWorkspace {
+  const ws = createConsumerWorkspace(prefix);
+  workspace = ws;
+  seed(ws, MEMBERS);
+  prove(ws, MEMBERS);
+  ws.git("rm", "-q", "-f", "src/channels.ts");
+  for (const [name, content] of Object.entries(layout.files))
+    ws.write(name, content);
+  ws.write(
+    ".kb/symbols.yaml",
+    ws
+      .read(".kb/symbols.yaml")
+      .replace("src/channels.ts", layout.file)
+      .replace("title: CHANNELS", `title: ${layout.title ?? "CHANNELS"}`),
+  );
+  settle(ws, `read the channels from ${layout.file}`);
+  return ws;
+}
+
+/**
+ * A comment-only edit of the domain passes, a file that adds a member is
+ * refused (however the working tree looks), and a file the read never
+ * touched is ignored.
+ */
+function expectGateReadsAround(
+  ws: ConsumerWorkspace,
+  layout: Readonly<{
+    file: string;
+    comment: (source: string) => string;
+    added: Readonly<{ file: string; content: string; original?: string }>;
+  }>,
+): void {
+  const reset = () => ws.git("reset", "-q", "--hard", "HEAD");
+  ws.write("unrelated/notes.md", "notes\n");
+  ws.write("unrelated/other.json", "{}\n");
+  ws.git("add", "unrelated");
+  expect(stagedViolations(ws)).toMatchObject({ status: 0, rules: [] });
+  reset();
+  ws.write(layout.file, layout.comment(ws.read(layout.file)));
+  ws.git("add", layout.file);
+  expect(stagedViolations(ws)).toMatchObject({ status: 0, rules: [] });
+  reset();
+  ws.write(layout.added.file, layout.added.content);
+  ws.git("add", layout.added.file);
+  const added = stagedViolations(ws);
+  expect(added.status).toBe(1);
+  expect(added.rules).toContain(RULE);
+  expect(added.text).toContain("push");
+  // What is staged is read, not what the working tree holds.
+  if (layout.added.original !== undefined) {
+    ws.write(layout.added.file, layout.added.original);
+    expect(stagedViolations(ws).rules).toContain(RULE);
+  }
+  reset();
+}
+
+const slash = (comment: string) => (source: string) => `${comment}\n${source}`;
+
+describe("the commit gate reads the directories and paths a domain looks at", () => {
+  test("a directory checked with existsSync before it is listed", () => {
+    const ws = directoryLayout("kibi-staged-exists-dir-", {
+      file: "src/channels.ts",
+      files: {
+        "channels/email.json": "{}",
+        "channels/sms.json": "{}",
+        "src/channels.ts": [
+          'import { existsSync, readdirSync } from "node:fs";',
+          'const dir = new URL("../channels", import.meta.url);',
+          'export const CHANNELS = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => f.replace(".json", "")) : [];',
+          "",
+        ].join("\n"),
+      },
+    });
+    expectGateReadsAround(ws, {
+      file: "src/channels.ts",
+      comment: slash("// comment"),
+      added: { file: "channels/push.json", content: "{}" },
+    });
+  }, 900_000);
+
+  test("a directory listed recursively", () => {
+    const ws = directoryLayout("kibi-staged-recursive-", {
+      file: "src/channels.ts",
+      files: {
+        "channels/kinds/email.json": "{}",
+        "channels/kinds/sms.json": "{}",
+        "src/channels.ts": [
+          'import { readdirSync } from "node:fs";',
+          'export const CHANNELS = readdirSync(new URL("../channels", import.meta.url), { recursive: true }).filter((f) => String(f).endsWith(".json")).map((f) => String(f).split("/").pop()?.replace(".json", ""));',
+          "",
+        ].join("\n"),
+      },
+    });
+    expectGateReadsAround(ws, {
+      file: "src/channels.ts",
+      comment: slash("// comment"),
+      added: { file: "channels/kinds/push.json", content: "{}" },
+    });
+  }, 900_000);
+
+  test("a directory the bounded copy holds only partly", () => {
+    const ws = directoryLayout("kibi-staged-partial-dir-", {
+      file: "src/channels.ts",
+      files: {
+        "kinds/index.ts": 'export const PREFIX = "";\n',
+        "kinds/email.json": "{}",
+        "kinds/sms.json": "{}",
+        "src/channels.ts": [
+          'import { readdirSync } from "node:fs";',
+          'import { PREFIX } from "../kinds/index.ts";',
+          'export const CHANNELS = readdirSync(new URL("../kinds", import.meta.url)).filter((f) => f.endsWith(".json")).map((f) => PREFIX + f.replace(".json", ""));',
+          "",
+        ].join("\n"),
+      },
+    });
+    expectGateReadsAround(ws, {
+      file: "src/channels.ts",
+      comment: slash("// comment"),
+      added: { file: "kinds/push.json", content: "{}" },
+    });
+  }, 900_000);
+
+  test("a Python file checked with os.path.exists before it is opened", () => {
+    const ws = directoryLayout("kibi-staged-py-exists-", {
+      file: "services/notifier/channels.py",
+      files: {
+        "services/__init__.py": "",
+        "services/notifier/__init__.py": "",
+        "data/extra.json": '["email", "sms"]',
+        "services/notifier/channels.py": [
+          "import json, os",
+          "_P = os.path.join(os.path.dirname(__file__), '..', '..', 'data', 'extra.json')",
+          "CHANNELS = json.load(open(_P)) if os.path.exists(_P) else []",
+          "",
+        ].join("\n"),
+      },
+    });
+    expectGateReadsAround(ws, {
+      file: "services/notifier/channels.py",
+      comment: slash("# comment"),
+      added: {
+        file: "data/extra.json",
+        content: '["email", "sms", "push"]',
+        original: '["email", "sms"]',
+      },
+    });
+  }, 900_000);
+
+  test.skipIf(!hasSwipl)(
+    "a SWI-Prolog domain that reads a data file with a library the gate does not know",
+    () => {
+      const ws = directoryLayout("kibi-staged-prolog-read-", {
+        file: "src/channels.pl",
+        title: "channel/1",
+        files: {
+          "data/channels.txt": "email\nsms\n",
+          "src/channels.pl": [
+            ":- module(channels, [channel/1]).",
+            ":- use_module(library(pure_input)).",
+            ":- use_module(library(dcg/basics)).",
+            "lines([L|Ls]) --> string_without(`\\n`, L), `\\n`, !, lines(Ls).",
+            "lines([]) --> [].",
+            "channel(C) :- phrase_from_file(lines(Ls), 'data/channels.txt'), member(L, Ls), atom_codes(C, L).",
+            "",
+          ].join("\n"),
+        },
+      });
+      expectGateReadsAround(ws, {
+        file: "src/channels.pl",
+        comment: slash("% comment"),
+        added: {
+          file: "data/channels.txt",
+          content: "email\nsms\npush\n",
+          original: "email\nsms\n",
+        },
+      });
     },
     900_000,
   );

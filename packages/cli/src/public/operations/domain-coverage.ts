@@ -117,10 +117,11 @@ export type DomainCoverageOptions = Readonly<{
    */
   completeRoot?: (sourceFile: string) => string | null;
   /**
-   * Whether the code being read has a tracked file the read opened but the
-   * root it ran from lacks: a bounded copy that was incomplete.
+   * Whether the root a read ran from differs from the tracked code where the
+   * read looked (a path it probed that the root lacks, a directory it listed
+   * that holds fewer entries): a bounded copy that was incomplete.
    */
-  isTracked?: (file: string) => boolean;
+  differs?: (trace: CodeTrace, root: string) => boolean;
   /**
    * The files a domain's file imports, as the code being read has them: a
    * member added in one of them changes the domain, so a commit that stages
@@ -202,7 +203,7 @@ export async function readDomainMembers(
   field: string,
   options: Pick<
     DomainCoverageOptions,
-    "codeRoot" | "completeRoot" | "symbols" | "isTracked"
+    "codeRoot" | "completeRoot" | "symbols" | "differs"
   > = {},
 ): Promise<DomainRead> {
   const symbol =
@@ -237,14 +238,13 @@ export async function readDomainMembers(
   // when the read fails, or opened a tracked file the copy lacks, the whole
   // tree decides.
   const copy = root;
+  // A read that failed, was not observed, could not be accounted for, or
+  // looked where the copy differs from the tracked code decides nothing.
   const incomplete =
     !read.ok ||
-    (observed !== undefined &&
-      relativeTrace(observed, [copy]).files.some(
-        (file) =>
-          !existsSync(path.resolve(copy, file)) &&
-          options.isTracked?.(file) === true,
-      ));
+    observed === undefined ||
+    observed.opaque ||
+    options.differs?.(relativeTrace(observed, [copy]), copy) === true;
   const complete = incomplete
     ? (options.completeRoot?.(symbol.sourceFile) ?? null)
     : null;

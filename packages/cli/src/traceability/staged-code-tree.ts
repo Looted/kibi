@@ -18,14 +18,17 @@
 
 import { execFileSync } from "node:child_process";
 import {
+  lstatSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   rmSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import type { CodeTrace } from "../operations/proof/code-trace.js";
 import { linkIgnoredEntries } from "../operations/proof/replay-base-worktree.js";
 import {
   SYMLINK_MODE,
@@ -57,8 +60,12 @@ export type StagedCodeTree = Readonly<{
    * already did.
    */
   widen(entry: string): string | null;
-  /** Whether the staged tree has a file at this path. */
-  tracked(file: string): boolean;
+  /**
+   * Whether the scratch directory `root` differs from the staged tree where
+   * a read looked: a probed path the copy lacks that the tree has, or a
+   * listed directory holding fewer entries than the tree's.
+   */
+  differs(trace: CodeTrace, root: string): boolean;
   /** Remove the scratch directory. */
   dispose(): void;
 }>;
@@ -203,7 +210,22 @@ export function openStagedCodeTree(
   return {
     closure,
     unbounded: (entry) => resolved(entry).unbounded,
-    tracked: (file) => index.entry(file)?.type === "blob",
+    differs(trace, root) {
+      for (const probed of [...trace.files, ...trace.directories]) {
+        if (probed === "" || index.entry(probed) === undefined) continue;
+        try {
+          lstatSync(path.join(root, probed));
+        } catch {
+          return true;
+        }
+      }
+      for (const listed of trace.directories) {
+        if (index.entry(listed)?.type !== "tree") continue;
+        const held = new Set(readdirSync(path.join(root, listed)));
+        if (index.names(listed).some((name) => !held.has(name))) return true;
+      }
+      return false;
+    },
     widen(entry) {
       if (whole) return null;
       const copy = materialize(entry);
