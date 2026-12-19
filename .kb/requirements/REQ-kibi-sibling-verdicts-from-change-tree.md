@@ -6,7 +6,9 @@ firmness: default
 required_evidence: tested
 origin:
   kind: agent
-  recorded_at: '2026-12-19T06:22:21.649Z'
+  ref: Maintainer decision, 2026-12-19, approving this statement as worded.
+  approved_by: maintainer
+  recorded_at: '2026-12-19T13:42:07.273Z'
 tags:
   - commit-gate
   - sibling-rules

@@ -28,9 +28,10 @@ logic_claims:
 id: REQ-kibi-commit-gate-sibling-rules
 type: req
 tags: []
+approval_ref: Maintainer decision, 2026-12-19, approving this Context correction (a sibling need not have code; no directory narrowing).
 ---
 When a commit links new code to a requirement, the commit gate lists the other current requirements on the same subject and refuses the commit until each is marked as holding for the new code, with a test, or as not applying, with a reason.
 
 ## Context
 
-New routes and paths have implemented their own requirement and broken sibling rules on the same subject, for example a new write route that skipped the firmness or evidence rules the other write routes honour. A sibling is a current requirement (not retired or superseded; a closed one still governs) with code, that shares a claim subject with a requirement the new symbol implements; a subject shared by more than three requirements lists only those implemented in the symbol's directory. Recording and storing the verdicts is REQ-kibi-sibling-rule-verdicts.
+New routes and paths have implemented their own requirement and broken sibling rules on the same subject, for example a new write route that skipped the firmness or evidence rules the other write routes honour. A sibling is any other current requirement (not retired or superseded; a closed one still governs) that shares a claim subject with a requirement the new symbol implements, whether or not code implements it yet and whatever directory that code is in. The commit gate also asks again when the code of a symbol with a verdict is edited later. Recording and storing the verdicts is REQ-kibi-sibling-rule-verdicts.
