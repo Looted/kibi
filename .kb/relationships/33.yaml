@@ -412,6 +412,20 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-00d217958aee
+  - type: implements
+    from: SYM-tarball-entrypoints-run-verify-tarballs-if-main
+    to: REQ-release-dry-run-build-pack-install
+    created_at: 2026-12-18T16:04:16.975Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-83a5026c5873
+  - type: covered_by
+    from: SYM-tarball-entrypoints-run-verify-tarballs-if-main
+    to: TEST-release-dry-run-build-pack-install
+    created_at: 2026-12-18T16:05:54.158Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-7511eb4ad58c
   - type: covered_by
     from: SYM-staged-mutation-staged-config
     to: TEST-ci-staged-mutation

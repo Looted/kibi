@@ -28,15 +28,15 @@ proof_contract:
   success_policy: all_required_first_attempt
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-cb8bfd20f67ff32bda631f47
+    receipt_id: PR-a1c1b2878564c9bb7b5c9627
     test_id: TEST-cursor-stop-job-vs-plan
     scope: end_to_end
     outcome: passed
-    code_snapshot: e182c74f526eb3ae3a3a2f695d7142684ff1e3ac0eae27d78b9cf9a0be0bc894
+    code_snapshot: 92ff0ed53ba22c38faf4d3b8c9cecbfb566578368f3b89d1f654d15dcba32d20
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-18T19:44:40.120Z'
-    finished_at: '2026-12-18T19:44:41.121Z'
-    artifact_digest: 7b9f2393604d4a22b98e636591eb51e1be3517aec6c0f4050e307644c71ef219
+    started_at: '2026-12-19T02:02:09.121Z'
+    finished_at: '2026-12-19T02:40:22.481Z'
+    artifact_digest: 1535625b5e6e3514a66db4a205a12f748567385a7f2877602bd467c270b03c89
     contract_hash: 0aac345636937bdd9ce5c4e2aa8db27285162f421f307d69df3fbd66ad5fbe68
     binding_hash: 23b486717506c3686a7c5cd1bfc1f6e34859b352d4d666ab6e00cab9b9527682
     fingerprint: 6c65d7222ec22bd95e3fe85dced1940edecb8f0713acff4ec85e019186ac8b29

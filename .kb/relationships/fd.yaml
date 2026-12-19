@@ -636,3 +636,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-42d18eff2eec
+  - type: implements
+    from: SYM-install-layouts-install-problems
+    to: REQ-upgrade-corpus-run-every-case-through
+    created_at: 2026-12-18T16:03:25.112Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-5956fe4c35d2
+  - type: covered_by
+    from: SYM-install-layouts-install-problems
+    to: TEST-upgrade-corpus-run-every-case-through
+    created_at: 2026-12-18T16:04:56.479Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-dcc0d781178c

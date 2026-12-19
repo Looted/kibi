@@ -552,3 +552,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-0dec3eac4527
+  - type: validates
+    from: TEST-install-layouts-write-project-installs-kibi
+    to: SCEN-install-layouts-write-project-installs-kibi
+    created_at: 2026-12-18T16:17:39.544Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-83beb89f90c6
+  - type: validates
+    from: TEST-install-layouts-write-project-installs-kibi
+    to: SCEN-NEG-install-layouts-write-project-installs-kibi
+    created_at: 2026-12-18T16:20:07.922Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-2bc139dbb77b

@@ -566,3 +566,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-a60cef1c58e9
+  - type: assumes
+    from: SCEN-NEG-upgrade-corpus-run-every-case-through
+    to: FACT-NEG-upgrade-corpus-run-every-case-through
+    created_at: 2026-12-18T16:20:57.273Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-da24cdedf5fc
