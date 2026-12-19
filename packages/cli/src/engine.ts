@@ -905,8 +905,11 @@ type SocketProbeResult =
 
 /**
  * The error name a failed probe connection reports, for the names the
- * callers tell apart. Anything else, including `EACCES`, is `null`: the
- * socket is left in place and reported as unreachable.
+ * callers tell apart. A string `code` is returned as it is, `EACCES`
+ * included. Otherwise the errno or the message names `ECONNRESET`,
+ * `ECONNREFUSED` or `ENOENT`; anything else, including an errno of `EACCES`
+ * and a broken pipe, is `null`. Either way a socket that is neither dead nor
+ * missing is left in place and reported as unreachable.
  */
 function socketProbeErrno(error: unknown): string | null {
   const { code, errno } = (error ?? {}) as NodeJS.ErrnoException;

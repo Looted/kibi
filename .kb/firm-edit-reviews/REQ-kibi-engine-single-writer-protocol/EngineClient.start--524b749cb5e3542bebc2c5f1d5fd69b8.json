@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "EngineClient.start",
   "verdict": "keeps",
-  "note": "Only test-driven simplifications changed (socket probe errno parsing, rmSync options inside empty catches, a dropSocket helper, the drain-touch flag); one daemon per workspace and branch, the framed protocol and no one-shot SWI-Prolog processes are unchanged.",
+  "note": "Inside EngineClient.start only the two-line socket destroy and reset became a dropSocket() call; one daemon per workspace and branch, the framed protocol and no one-shot SWI-Prolog processes are unchanged.",
   "statementHash": "sha256:48d405325ca5f561ae5a94b499059dbf6ec52185b7aac5f46476523a3875aab0",
   "codeHash": "sha256:ba4f5f4bb0d2552be02531ebe5d3704fa16e344e4f95af041f99720168e5d57b",
-  "startLine": 1177,
-  "endLine": 1208,
+  "startLine": 1180,
+  "endLine": 1211,
   "codeLines": 28,
-  "recordedAt": "2026-12-18T23:20:37.550Z"
+  "recordedAt": "2026-12-19T06:28:42.740Z"
 }

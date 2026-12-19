@@ -4,11 +4,11 @@
   "sourceFile": "packages/cli/src/engine.ts",
   "symbol": "runEngineDaemon",
   "verdict": "keeps",
-  "note": "Only test-driven simplifications changed (socket probe errno parsing, rmSync options inside empty catches, a dropSocket helper, the drain-touch flag); one daemon per workspace and branch, the framed protocol and no one-shot SWI-Prolog processes are unchanged.",
+  "note": "Inside runEngineDaemon only the redundant drain-touch active flag was removed (clearTimeout in the finally block already cancels the one pending touch) and a Stryker disable with rationale was added on the unreachable-probe check; one daemon per workspace and branch, the framed protocol and no one-shot SWI-Prolog processes are unchanged.",
   "statementHash": "sha256:48d405325ca5f561ae5a94b499059dbf6ec52185b7aac5f46476523a3875aab0",
   "codeHash": "sha256:9ae0f0a103f57fc140a3d6def8e03086dcfc4ed2e7643f4c07e69b9e9d24c77e",
-  "startLine": 2388,
-  "endLine": 3189,
+  "startLine": 2391,
+  "endLine": 3192,
   "codeLines": 722,
-  "recordedAt": "2026-12-18T23:20:37.550Z"
+  "recordedAt": "2026-12-19T06:28:42.740Z"
 }
