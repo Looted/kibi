@@ -4,11 +4,10 @@
   "sourceFile": "packages/cli/src/traceability/staged-evidence-floor.ts",
   "symbol": "collectStagedDomainCoverageViolations",
   "verdict": "keeps",
-  "note": "Copies only the domain file and what it imports from the index instead of archiving the whole tree, and takes symbol paths from the staged manifest; the commit gate still reports every uncovered member.",
+  "note": "Still judges the staged domain-bound requirements and reports a member the code gained that the requirement does not cover; only the files a domain loads that it also scopes on changed.",
   "statementHash": "sha256:786677fe2e24438ffd84e2d347d58e99415148635f3b3fa4747238efe032d3cb",
-  "codeHash": "sha256:439ea0e7498f2f6dff6bb522c04f44249b171684dd40a5aec33b7e4d524716c5",
-  "startLine": 313,
-  "endLine": 426,
-  "codeLines": 112,
-  "recordedAt": "2026-12-19T14:10:32.316Z"
+  "codeHash": "removed",
+  "startLine": 0,
+  "endLine": 0,
+  "recordedAt": "2026-12-19T17:32:36.850Z"
 }

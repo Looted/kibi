@@ -400,7 +400,11 @@ export async function collectStagedDomainCoverageViolations(
           factIds,
         },
         codeRoot: (sourceFile) => code.materialize(sourceFile),
-        dependencies: (sourceFile) => code.closure(sourceFile),
+        // A load that resolves to no tracked file may be any staged file.
+        dependencies: (sourceFile) =>
+          code.unbounded(sourceFile)
+            ? [...stagedPaths]
+            : code.closure(sourceFile),
         // The staged manifest, not the store, says where an export lives.
         symbols: new Map(
           input.stagedEntities.flatMap((result) =>

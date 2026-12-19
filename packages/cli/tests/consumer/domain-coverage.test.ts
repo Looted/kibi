@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { execFileSync, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
@@ -552,4 +553,217 @@ describe("a requirement that names a code-read domain covers every member", () =
     expect(unrecorded.text).toContain("src/channels.ts");
     expect(unrecorded.text).toContain("sourceFile in .kb/symbols.yaml");
   }, 900_000);
+});
+
+/**
+ * The commit gate reads each code-read domain, and every tracked file it
+ * loads, from the staged index, and judges the requirement whenever a commit
+ * stages any of those files. The domain here spreads a list another file
+ * owns, reached the way the runtime reaches it.
+ */
+
+const MEMBERS = ["email", "sms"] as const;
+
+function note(marker: string, comment: string): string {
+  return comment === "" ? "" : `${marker} ${comment}\n`;
+}
+
+function owned(members: readonly string[]): string {
+  return `export const ALL = ${JSON.stringify(members)};\n`;
+}
+
+/** Commit the working tree and refresh the store, leaving nothing staged. */
+function settle(ws: ConsumerWorkspace, message: string): void {
+  ws.git("add", "-A");
+  ws.git("commit", "-q", "-m", message);
+  ws.sync();
+  ws.git("add", "-A");
+  if (ws.git("status", "--porcelain") !== "")
+    ws.git("commit", "-q", "-m", `${message}: knowledge`);
+}
+
+/**
+ * A comment-only edit of the file the domain loads passes; a member added
+ * there is refused; the working tree never decides either.
+ */
+function expectGateFollows(
+  ws: ConsumerWorkspace,
+  loaded: string,
+  write: (comment: string, members: readonly string[]) => string,
+): void {
+  const reset = () => ws.git("reset", "-q", "--hard", "HEAD");
+  ws.write(loaded, write("comment", MEMBERS));
+  ws.git("add", loaded);
+  expect(stagedViolations(ws)).toMatchObject({ status: 0, rules: [] });
+  reset();
+  ws.write(loaded, write("", [...MEMBERS, "push"]));
+  ws.git("add", loaded);
+  const added = stagedViolations(ws);
+  expect(added.status).toBe(1);
+  expect(added.rules).toContain(RULE);
+  expect(added.text).toContain("push");
+  // Staged members are the ones read, not the working tree's.
+  ws.write(loaded, write("", MEMBERS));
+  expect(stagedViolations(ws).rules).toContain(RULE);
+  reset();
+}
+
+const hasPip =
+  spawnSync("python3", ["-c", "import pip"], { stdio: "ignore" }).status === 0;
+
+/** A Python domain that takes its members from a package elsewhere. */
+function pythonLayout(prefix: string, imports: string): void {
+  const ws = createConsumerWorkspace(prefix);
+  workspace = ws;
+  seed(ws, MEMBERS);
+  prove(ws, MEMBERS);
+  ws.git("rm", "-q", "-f", "src/channels.ts");
+  for (const init of [
+    "services/__init__.py",
+    "services/notifier/__init__.py",
+    "common/__init__.py",
+  ])
+    ws.write(init, "");
+  ws.write(
+    "services/notifier/channels.py",
+    `${imports}from common.kinds import KINDS\n\nCHANNELS = list(KINDS)\n`,
+  );
+  ws.write("common/kinds.py", kinds("", MEMBERS));
+  ws.write(
+    ".kb/symbols.yaml",
+    ws
+      .read(".kb/symbols.yaml")
+      .replace("src/channels.ts", "services/notifier/channels.py"),
+  );
+  settle(ws, "load the channels from another package");
+  expectGateFollows(ws, "common/kinds.py", kinds);
+}
+
+function kinds(comment: string, members: readonly string[]): string {
+  return `${note("#", comment)}KINDS = ${JSON.stringify(members).replace(/"/g, "'")}\n`;
+}
+
+describe("the commit gate reads what a domain loads, the way the runtime loads it", () => {
+  test("a tsconfig paths alias", () => {
+    const ws = createConsumerWorkspace("kibi-staged-alias-");
+    workspace = ws;
+    seed(ws, MEMBERS);
+    prove(ws, MEMBERS);
+    ws.write(
+      "tsconfig.json",
+      '{ "compilerOptions": { "baseUrl": ".", "paths": { "@lib/*": ["lib/*"] } } }\n',
+    );
+    ws.write("lib/all.ts", owned(MEMBERS));
+    ws.write(
+      "src/channels.ts",
+      'import { ALL } from "@lib/all";\nexport const CHANNELS = [...ALL];\n',
+    );
+    settle(ws, "load the channels through an alias");
+    expectGateFollows(
+      ws,
+      "lib/all.ts",
+      (comment, members) => `${note("//", comment)}${owned(members)}`,
+    );
+  }, 900_000);
+
+  test("a workspace package linked under node_modules", () => {
+    const ws = createConsumerWorkspace("kibi-staged-package-");
+    workspace = ws;
+    seed(ws, MEMBERS);
+    prove(ws, MEMBERS);
+    ws.write(".gitignore", "node_modules\n");
+    ws.write(
+      "packages/shared/package.json",
+      '{ "name": "@acme/shared", "version": "1.0.0", "main": "src/index.ts" }\n',
+    );
+    ws.write("packages/shared/src/index.ts", owned(MEMBERS));
+    mkdirSync(join(ws.root, "node_modules/@acme"), { recursive: true });
+    symlinkSync(
+      "../../packages/shared",
+      join(ws.root, "node_modules/@acme/shared"),
+    );
+    ws.write(
+      "src/channels.ts",
+      'import { ALL } from "@acme/shared";\nexport const CHANNELS = [...ALL];\n',
+    );
+    settle(ws, "load the channels from a workspace package");
+    expectGateFollows(
+      ws,
+      "packages/shared/src/index.ts",
+      (comment, members) => `${note("//", comment)}${owned(members)}`,
+    );
+  }, 900_000);
+
+  test("a Python package in another directory", () => {
+    pythonLayout("kibi-staged-python-", "");
+  }, 900_000);
+
+  test("a tracked symlink to a directory", () => {
+    const ws = createConsumerWorkspace("kibi-staged-linked-dir-");
+    workspace = ws;
+    seed(ws, MEMBERS);
+    prove(ws, MEMBERS);
+    ws.write("lib/all.ts", owned(MEMBERS));
+    symlinkSync("../lib", join(ws.root, "src/shared"));
+    ws.write(
+      "src/channels.ts",
+      'import { ALL } from "./shared/all.ts";\nexport const CHANNELS = [...ALL];\n',
+    );
+    settle(ws, "load the channels through a linked directory");
+    expectGateFollows(
+      ws,
+      "lib/all.ts",
+      (comment, members) => `${note("//", comment)}${owned(members)}`,
+    );
+  }, 900_000);
+
+  test.skipIf(!hasPip)(
+    "a load it cannot resolve reads the whole staged tree",
+    () => {
+      // pip is installed, not standard and not in the tree: it cannot be placed.
+      pythonLayout("kibi-staged-whole-", "import pip\n");
+    },
+    900_000,
+  );
+});
+
+describe("the commit gate does not list the whole tree", () => {
+  test("a repository with a tree too large to list in one buffer", () => {
+    const ws = createConsumerWorkspace("kibi-staged-large-");
+    workspace = ws;
+    seed(ws, MEMBERS);
+    prove(ws, MEMBERS);
+    const blob = execFileSync("git", ["hash-object", "-w", "--stdin"], {
+      cwd: ws.root,
+      input: "padding\n",
+      encoding: "utf8",
+    }).trim();
+    // Deep paths: a full recursive listing of this tree exceeds a 64 MiB
+    // buffer with a few thousand entries.
+    const folder = Array.from({ length: 15 }, () => `d${"x".repeat(240)}`).join(
+      "/",
+    );
+    const rows: string[] = [];
+    for (let entry = 0; entry < 20_000; entry += 1)
+      rows.push(`100644 ${blob} 0\tpad/${folder}/f${entry}`);
+    execFileSync("git", ["update-index", "--add", "--index-info"], {
+      cwd: ws.root,
+      input: `${rows.join("\n")}\n`,
+      maxBuffer: 1024 * 1024 * 1024,
+    });
+    ws.git("commit", "-q", "-m", "a very large index");
+    ws.write("src/channels.ts", `// comment\n${channels(MEMBERS)}`);
+    ws.git("add", "src/channels.ts");
+    // The tracked paths are not on disk, so no workspace snapshot exists and
+    // the proof's witnesses cannot be judged; the members are still read.
+    const staged = stagedViolations(ws);
+    expect(staged.text).not.toContain("ENOBUFS");
+    expect(staged.text).not.toContain("cannot be read");
+    expect(staged.text).toContain('"members":["email","sms"]');
+    ws.write("src/channels.ts", channels([...MEMBERS, "push"]));
+    ws.git("add", "src/channels.ts");
+    const added = stagedViolations(ws);
+    expect(added.text).not.toContain("ENOBUFS");
+    expect(added.text).toContain("push, which the fact does not name");
+  }, 1_800_000);
 });

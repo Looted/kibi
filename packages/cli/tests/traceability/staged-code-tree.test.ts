@@ -113,6 +113,7 @@ describe("closure", () => {
     });
     expect([...code.closure("pkg/hosts.py")].sort()).toStrictEqual([
       "pkg/hosts.py",
+      "pkg/link.py",
       "pkg/other.py",
     ]);
     expect(code.closure("pkg/hosts.pl")).toStrictEqual(["pkg/hosts.pl"]);
@@ -126,7 +127,7 @@ describe("closure", () => {
   test("ignores a submodule and keeps every blob", () => {
     const repo = repository({ "src/a.ts": "", "src/b.ts": "" });
     const read = (args: readonly string[]) =>
-      args[0] === "ls-tree"
+      args[0] === "ls-tree" && args.at(-1)?.endsWith("src/")
         ? Buffer.from(
             `160000 commit ${"0".repeat(40)}\tsrc/a.ts\u0000100644 blob ${repo
               .readGit(["rev-parse", ":src/b.ts"])
@@ -241,5 +242,471 @@ describe("materialize", () => {
   test("disposing before anything was copied does nothing", () => {
     const { code } = open({ "src/a.ts": "" });
     expect(() => code.dispose()).not.toThrow();
+  });
+});
+
+/** The files `entry` loads, sorted, and whether the load is unbounded. */
+function loads(
+  files: Record<string, string>,
+  entry: string,
+  prepare: (root: string) => void = () => undefined,
+) {
+  const repo = repository(files);
+  prepare(repo.root);
+  const code = openStagedCodeTree(repo.root, repo.tree, repo.readGit);
+  return {
+    ...repo,
+    code,
+    files: [...code.closure(entry)].sort(),
+    unbounded: code.unbounded(entry),
+  };
+}
+
+const link = (root: string, from: string, to: string) => {
+  mkdirSync(path.dirname(path.join(root, from)), { recursive: true });
+  symlinkSync(to, path.join(root, from));
+};
+
+describe("what a domain loads", () => {
+  test("lists directories, never the whole tree", () => {
+    const repo = repository({
+      "src/a.ts": 'import "./b";\n',
+      "src/b.ts": "",
+      "other/deep/x.ts": "",
+    });
+    const calls: (readonly string[])[] = [];
+    const code = openStagedCodeTree(repo.root, repo.tree, (args) => {
+      calls.push(args);
+      return repo.readGit(args);
+    });
+    code.closure("src/a.ts");
+    for (const args of calls.filter((call) => call[0] === "ls-tree")) {
+      expect(args).not.toContain("-r");
+      if (args.includes("--")) expect(args.at(-1)).toBe(":(literal)src/");
+    }
+  });
+
+  test("resolves a tsconfig paths alias, through extends and comments", () => {
+    const found = loads(
+      {
+        "tsconfig.json": '{ "extends": "./tsconfig.base", "include": [] }\n',
+        "tsconfig.base.json":
+          '{ // aliases\n "compilerOptions": { "paths": { "@lib/*": ["lib/src/*",], "@exact": ["lib/exact.ts"] } } }\n',
+        "app/src/channels.ts":
+          'import { A } from "@lib/a";\nimport { E } from "@exact";\nexport const C = [];\n',
+        "lib/src/a.ts": 'import "./b";\n',
+        "lib/src/b.ts": "",
+        "lib/exact.ts": "",
+        "lib/unrelated.ts": "",
+      },
+      "app/src/channels.ts",
+    );
+    expect(found.unbounded).toBe(false);
+    expect(found.files).toStrictEqual(
+      expect.arrayContaining([
+        "lib/src/a.ts",
+        "lib/src/b.ts",
+        "lib/exact.ts",
+        "tsconfig.base.json",
+        "tsconfig.json",
+      ]),
+    );
+    expect(found.files).not.toContain("lib/unrelated.ts");
+  });
+
+  test("takes the paths of the config that sets them, relative to its baseUrl", () => {
+    const found = loads(
+      {
+        "tsconfig.json":
+          '{ "extends": "./base/tsconfig.json", "compilerOptions": { "baseUrl": "src" } }\n',
+        "base/tsconfig.json":
+          '{ "compilerOptions": { "paths": { "~/*": ["*"] } } }\n',
+        "src/channels.ts": 'import "~/a";\nimport "b";\nimport "./c";\n',
+        "src/a.ts": "",
+        "src/b.ts": "",
+        "src/c.ts": "",
+      },
+      "src/channels.ts",
+    );
+    expect(found.unbounded).toBe(false);
+    expect(found.files).toStrictEqual(
+      expect.arrayContaining(["src/a.ts", "src/b.ts", "src/c.ts"]),
+    );
+  });
+
+  test("an alias that resolves to nothing, or a tsconfig it cannot read, is unbounded", () => {
+    expect(
+      loads(
+        {
+          "tsconfig.json":
+            '{ "compilerOptions": { "paths": { "@x/*": ["nope/*"] } } }',
+          "src/a.ts": 'import "@x/y";\n',
+        },
+        "src/a.ts",
+      ).unbounded,
+    ).toBe(true);
+    expect(
+      loads(
+        { "tsconfig.json": "{ nope", "src/a.ts": 'import "@x/y";\n' },
+        "src/a.ts",
+      ).unbounded,
+    ).toBe(true);
+    expect(
+      loads(
+        { "tsconfig.json": '"text"', "src/a.ts": 'import "@x/y";\n' },
+        "src/a.ts",
+      ).unbounded,
+    ).toBe(true);
+  });
+
+  test("reads a tsconfig whose extends is a package, a missing file or a loop", () => {
+    const found = loads(
+      {
+        "tsconfig.json":
+          '{ "extends": ["@tsconfig/node", "./gone", "./tsconfig.json"] }',
+        "src/a.ts": 'import "./b";\n',
+        "src/b.ts": "",
+      },
+      "src/a.ts",
+    );
+    expect(found.unbounded).toBe(false);
+    expect(found.files).toContain("src/b.ts");
+  });
+
+  test("reads block comments, and refuses one that never closes", () => {
+    expect(
+      loads(
+        {
+          "tsconfig.json":
+            '/* c */ { "compilerOptions": { "paths": { "@a": ["a.ts"] } } }',
+          "a.ts": 'import "@a";\n',
+        },
+        "a.ts",
+      ).unbounded,
+    ).toBe(false);
+    expect(
+      loads({ "tsconfig.json": "/* open", "a.ts": 'import "@a";\n' }, "a.ts")
+        .unbounded,
+    ).toBe(true);
+  });
+
+  test("resolves package.json imports", () => {
+    const files = {
+      "package.json":
+        '{ "imports": { "#a": { "node": "./src/a.ts", "default": "./src/a.js" }, "#dir/*": ["./src/*.ts", "bare"], "#n": null } }',
+      "src/channels.ts": 'import "#a";\nimport "#dir/b";\n',
+      "src/a.ts": "",
+      "src/b.ts": "",
+    };
+    const found = loads(files, "src/channels.ts");
+    expect(found.unbounded).toBe(false);
+    expect(found.files).toStrictEqual(
+      expect.arrayContaining(["src/a.ts", "src/b.ts", "package.json"]),
+    );
+    expect(
+      loads(
+        { ...files, "src/channels.ts": 'import "#n";\n' },
+        "src/channels.ts",
+      ).unbounded,
+    ).toBe(true);
+    expect(
+      loads({ "src/channels.ts": 'import "#none";\n' }, "src/channels.ts")
+        .unbounded,
+    ).toBe(true);
+  });
+
+  test("resolves a workspace package linked under node_modules to its tracked directory", () => {
+    const files = {
+      "packages/shared/package.json":
+        '{ "name": "@x/shared", "main": "./dist/index.js", "exports": { ".": { "import": "./src/index.ts", "types": "./dist/index.d.ts" }, "./sub": "./src/sub.ts", "./feat/*": "./src/feat/*.ts" } }',
+      "packages/shared/src/index.ts": 'export * from "./more";\n',
+      "packages/shared/src/more.ts": "",
+      "packages/shared/src/sub.ts": "",
+      "packages/shared/src/feat/x.ts": "",
+      "packages/shared/src/unrelated.ts": "",
+      "packages/app/src/channels.ts":
+        'import "@x/shared";\nimport "@x/shared/sub";\nimport "@x/shared/feat/x";\n',
+    };
+    const found = loads(files, "packages/app/src/channels.ts", (root) =>
+      link(root, "node_modules/@x/shared", "../../packages/shared"),
+    );
+    expect(found.unbounded).toBe(false);
+    expect(found.files).toStrictEqual(
+      expect.arrayContaining([
+        "packages/shared/src/index.ts",
+        "packages/shared/src/more.ts",
+        "packages/shared/src/sub.ts",
+        "packages/shared/src/feat/x.ts",
+        "packages/shared/package.json",
+      ]),
+    );
+    expect(found.files).not.toContain("packages/shared/src/unrelated.ts");
+  });
+
+  test("a workspace package without exports loads its main, module or index", () => {
+    const files = {
+      "pkgs/a/package.json": '{ "main": "lib/main", "module": "lib/esm.js" }',
+      "pkgs/a/lib/main.ts": "",
+      "pkgs/a/lib/esm.js": "",
+      "pkgs/b/index.ts": "",
+      "pkgs/b/deep/file.ts": "",
+      "pkgs/c/package.json": '{ "exports": "./c.ts" }',
+      "pkgs/c/c.ts": "",
+      "app/channels.ts":
+        'import "a";\nimport "b";\nimport "b/deep/file";\nimport "c";\n',
+    };
+    const found = loads(files, "app/channels.ts", (root) => {
+      for (const name of ["a", "b", "c"])
+        link(root, `app/node_modules/${name}`, `../../pkgs/${name}`);
+    });
+    expect(found.unbounded).toBe(false);
+    expect(found.files).toStrictEqual(
+      expect.arrayContaining([
+        "pkgs/a/lib/main.ts",
+        "pkgs/a/lib/esm.js",
+        "pkgs/b/index.ts",
+        "pkgs/b/deep/file.ts",
+        "pkgs/c/c.ts",
+      ]),
+    );
+  });
+
+  test("an installed package outside the tracked tree names no staged code", () => {
+    const found = loads(
+      {
+        "src/a.ts":
+          'import fs from "node:fs";\nimport "fs/promises";\nimport "bun:test";\nimport "dep";\nimport "@s/ignored";\nimport "outside";\n',
+      },
+      "src/a.ts",
+      (root) => {
+        mkdirSync(path.join(root, "node_modules/dep"), { recursive: true });
+        mkdirSync(path.join(root, "node_modules/@s"), { recursive: true });
+        mkdirSync(path.join(root, "ignored"));
+        link(root, "node_modules/@s/ignored", "../../ignored");
+        const elsewhere = mkdtempSync(
+          path.join(os.tmpdir(), "kibi-elsewhere-"),
+        );
+        roots.push(elsewhere);
+        link(root, "node_modules/outside", elsewhere);
+      },
+    );
+    expect(found.unbounded).toBe(false);
+    expect(found.files).toStrictEqual(["src/a.ts"]);
+  });
+
+  test("a package nothing installs, an absolute path or a URL is unbounded", () => {
+    for (const specifier of ["missing-package", "/abs/x", "https://x/y.js"])
+      expect(
+        loads({ "src/a.ts": `import "${specifier}";\n` }, "src/a.ts").unbounded,
+      ).toBe(true);
+  });
+
+  test("follows a symlinked directory and the files behind it", () => {
+    const found = loads(
+      {
+        "app/shared": "->../lib",
+        "app/channels.ts": 'import "./shared/a";\nimport "./shared/dir";\n',
+        "lib/a.ts": "",
+        "lib/dir/index.ts": "",
+        "lib/dir/package.json": '{ "main": "entry.ts" }',
+        "lib/dir/entry.ts": "",
+        "app/away": "->../../outside",
+        "app/self": "->self",
+        "app/abs": "->/etc",
+      },
+      "app/channels.ts",
+    );
+    expect(found.unbounded).toBe(false);
+    expect(found.files).toStrictEqual(
+      expect.arrayContaining([
+        "app/shared",
+        "lib/a.ts",
+        "lib/dir/entry.ts",
+        "lib/dir/package.json",
+      ]),
+    );
+    // A link out of the tree, to itself or to an absolute path names nothing.
+    for (const name of ["away", "self", "abs"])
+      expect(
+        loads(
+          {
+            [`app/${name}`]:
+              name === "away"
+                ? "->../../outside"
+                : name === "self"
+                  ? "->self"
+                  : "->/etc",
+            "app/c.ts": `import "./${name}/x";\n`,
+          },
+          "app/c.ts",
+        ).files,
+      ).toContain(`app/${name}/x.ts`);
+  });
+
+  test("an entry that is a symlink to a directory is only its link", () => {
+    expect(
+      loads({ "src/real": "->../other", "other/x.ts": "" }, "src/real").files,
+    ).toStrictEqual(["src/real"]);
+  });
+
+  test("resolves Python modules from the package root, the repository root and relative imports", () => {
+    const found = loads(
+      {
+        "services/hosts/__init__.py": "",
+        "services/hosts/catalog.py":
+          "import os, json as j\nfrom . import helpers\nfrom .names import NAMES\nfrom .. import sibling\nfrom common.kinds import KINDS, other\nimport vendor.deep.mod, enum\nfrom ns.part import thing\n",
+        "services/hosts/helpers.py": "",
+        "services/hosts/names.py": "",
+        "services/__init__.py": "",
+        "services/sibling.py": "",
+        "common/__init__.py": "",
+        "common/kinds.py": "from typing import List\n",
+        "vendor/deep/mod.py": "",
+        "vendor/__init__.py": "",
+        "vendor/deep/__init__.py": "",
+        "ns/part.py": "",
+        "services/hosts/unrelated.txt": "",
+      },
+      "services/hosts/catalog.py",
+    );
+    expect(found.unbounded).toBe(false);
+    expect(found.files).toStrictEqual(
+      expect.arrayContaining([
+        "services/hosts/helpers.py",
+        "services/hosts/names.py",
+        "services/sibling.py",
+        "common/kinds.py",
+        "common/__init__.py",
+        "vendor/deep/mod.py",
+        "ns/part.py",
+      ]),
+    );
+  });
+
+  test("a Python module that is not tracked and not standard is unbounded", () => {
+    for (const source of ["import yaml\n", "from requests.adapters import X\n"])
+      expect(loads({ "a/m.py": source }, "a/m.py").unbounded).toBe(true);
+    expect(
+      loads(
+        { "a/m.py": "from a.missing import X\n", "a/__init__.py": "" },
+        "a/m.py",
+      ).unbounded,
+    ).toBe(true);
+  });
+
+  test("follows Prolog loads and the libraries a tracked pack holds", () => {
+    const found = loads(
+      {
+        "pl/hosts.pl":
+          ":- use_module(other).\n:- use_module('../lib/util.pl').\n:- use_module(library(mine)).\n:- use_module(library(lists)).\n:- [gone, 'extra'].\n",
+        "pl/other.pl": "",
+        "lib/util.pl": "",
+        "prolog/mine.pl": "",
+        "pl/extra.pro": "",
+        "pl/unrelated.pl": "",
+      },
+      "pl/hosts.pl",
+    );
+    expect(found.unbounded).toBe(false);
+    expect(found.files).toStrictEqual(
+      expect.arrayContaining([
+        "pl/other.pl",
+        "lib/util.pl",
+        "prolog/mine.pl",
+        "pl/extra.pro",
+        // A load that resolves to nothing names what it could have meant.
+        "pl/gone.pl",
+      ]),
+    );
+  });
+});
+
+describe("a domain that loads something unresolvable", () => {
+  const unresolvable = {
+    "tsconfig.json": "{}\n",
+    "src/channels.ts": 'import "missing-package";\nexport const C = ["a"];\n',
+    "src/unrelated.ts": "export const U = 1;\n",
+    "docs/readme.md": "text\n",
+  };
+
+  test("checks the whole staged tree out of a throwaway index", () => {
+    const { code, root } = open(unresolvable);
+    // The working tree differs from the index: the index is what is read.
+    writeFileSync(path.join(root, "src/unrelated.ts"), "// working\n");
+    const hostile = {
+      GIT_DIR: process.env.GIT_DIR,
+      GIT_INDEX_FILE: process.env.GIT_INDEX_FILE,
+    };
+    expect(code.unbounded("src/channels.ts")).toBe(true);
+    process.env.GIT_DIR = path.join(root, "nowhere");
+    process.env.GIT_INDEX_FILE = path.join(root, "nowhere-index");
+    let directory = "";
+    try {
+      directory = code.materialize("src/channels.ts");
+    } finally {
+      for (const [name, value] of Object.entries(hostile))
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+    }
+    try {
+      expect(
+        readFileSync(path.join(directory, "src/unrelated.ts"), "utf8"),
+      ).toBe("export const U = 1;\n");
+      expect(existsSync(path.join(directory, "docs/readme.md"))).toBe(true);
+      // The repository's own index is untouched.
+      expect(
+        execFileSync("git", ["status", "--porcelain"], {
+          cwd: root,
+          stdio: "pipe",
+        }).toString("utf8"),
+      ).toContain("M src/unrelated.ts");
+      // Asked again, the same directory is reused.
+      expect(code.materialize("src/channels.ts")).toBe(directory);
+    } finally {
+      code.dispose();
+    }
+    expect(existsSync(directory)).toBe(false);
+  });
+
+  test("a directory already holding a bounded read is completed", () => {
+    const { code } = open({
+      ...unresolvable,
+      "src/bounded.ts": "export const B = [];\n",
+    });
+    const directory = code.materialize("src/bounded.ts");
+    try {
+      expect(existsSync(path.join(directory, "src/unrelated.ts"))).toBe(false);
+      expect(code.materialize("src/channels.ts")).toBe(directory);
+      expect(existsSync(path.join(directory, "src/unrelated.ts"))).toBe(true);
+      // Nothing more is copied one by one afterwards.
+      expect(code.materialize("src/bounded.ts")).toBe(directory);
+    } finally {
+      code.dispose();
+    }
+  });
+
+  test("leaves no scratch directory when the checkout fails", () => {
+    const scratch = () =>
+      readdirSync(os.tmpdir()).filter(
+        (name) =>
+          name.startsWith("kibi-staged-code-") ||
+          name.startsWith("kibi-staged-index-"),
+      );
+    const before = scratch();
+    const repo = repository(unresolvable);
+    const code = openStagedCodeTree(repo.root, "0".repeat(40), repo.readGit);
+    // An unknown tree cannot be listed, so nothing is resolved either.
+    expect(() => code.materialize("src/channels.ts")).toThrow();
+    const missing = openStagedCodeTree(repo.root, repo.tree, (args) =>
+      args[0] === "ls-tree" || args[0] === "cat-file"
+        ? repo.readGit(args)
+        : Buffer.alloc(0),
+    );
+    const broken = mkdtempSync(path.join(os.tmpdir(), "kibi-not-a-repo-"));
+    roots.push(broken);
+    const unlinked = openStagedCodeTree(broken, repo.tree, repo.readGit);
+    expect(() => unlinked.materialize("src/channels.ts")).toThrow();
+    missing.dispose();
+    expect(scratch()).toStrictEqual(before);
   });
 });

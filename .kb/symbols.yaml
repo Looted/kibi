@@ -59715,9 +59715,9 @@ symbols:
       recorded_at: 2026-12-18T14:49:37.930Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-domain-member-coverage
+        target: TEST-kibi-domain-staged-read
       - type: implements
-        target: REQ-kibi-check-domain-member-coverage
+        target: REQ-kibi-check-domain-staged-read
   - id: SYM-test-kibi-domain-member-coverage
     title: Domain member coverage suite
     status: active
@@ -59779,9 +59779,9 @@ symbols:
       recorded_at: 2026-12-18T14:53:58.265Z
     relationships:
       - type: covered_by
-        target: TEST-kibi-domain-member-coverage
+        target: TEST-kibi-domain-staged-read
       - type: implements
-        target: REQ-kibi-check-domain-member-coverage
+        target: REQ-kibi-check-domain-staged-read
   - id: SYM-migrate-domain-coverage-note
     title: domainCoverageNote
     status: active
@@ -61923,10 +61923,15 @@ symbols:
     title: openStagedCodeTree
     status: active
     sourceFile: packages/cli/src/traceability/staged-code-tree.ts
-    symbol_role: structural
+    symbol_role: behavioral
     origin:
       kind: agent
       recorded_at: 2026-12-19T14:11:30.575Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-staged-read
+      - type: implements
+        target: REQ-kibi-check-domain-staged-read
   - id: SYM-baseline-release-history-path
     title: RELEASE_HISTORY_PATH
     status: active
@@ -62048,3 +62053,73 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-cli-migrate-folds-pending-receipts
+  - id: SYM-test-kibi-domain-staged-read
+    title: Domain staged read suite
+    status: active
+    sourceFile: packages/cli/tests/consumer/domain-coverage.test.ts
+    symbol_role: behavioral
+    granularity_reason: test-suite
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T17:00:17.128Z
+    relationships:
+      - type: executable_for
+        target: TEST-kibi-domain-staged-read
+  - id: SYM-staged-code-resolver-resolve-staged-loads
+    title: resolveStagedLoads
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-code-resolver.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T17:00:40.799Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-staged-read
+      - type: implements
+        target: REQ-kibi-check-domain-staged-read
+  - id: SYM-staged-code-resolver-link-target
+    title: linkTarget
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-code-resolver.ts
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T17:50:26.399Z
+    relationships:
+      - type: covered_by
+        target: TEST-kibi-domain-staged-read
+      - type: implements
+        target: REQ-kibi-check-domain-staged-read
+  - id: SYM-staged-code-resolver-tree-entry
+    title: TreeEntry
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-code-resolver.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T17:50:29.732Z
+  - id: SYM-staged-code-resolver-tree-index
+    title: TreeIndex
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-code-resolver.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T17:50:33.093Z
+  - id: SYM-staged-code-resolver-staged-loads
+    title: StagedLoads
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-code-resolver.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T17:50:36.405Z
+  - id: SYM-staged-code-resolver-symlink-mode
+    title: SYMLINK_MODE
+    status: active
+    sourceFile: packages/cli/src/traceability/staged-code-resolver.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T17:50:39.867Z
