@@ -103,6 +103,36 @@ describe("kb_query_entities page byte budget", () => {
     expect(prolog.needsRestart()).toBe(false);
   }, 60_000);
 
+  test("the pagers return each entity once over an index id without an entity", async () => {
+    const prolog = await seededProcess();
+    const port = prolog as unknown as PrologPort;
+    // The index lists a ghost id between the stored entities.
+    expect(
+      (
+        await prolog.query(
+          "kb_query_entities(test, none, [], none, 1, 0, _, _)",
+        )
+      ).success,
+    ).toBe(true);
+    const swapped = await prolog.query(
+      "kb:kb_query_ids_memo(Key, Filters, Ids), Ids = [First|Rest], retractall(kb:kb_query_ids_memo(_, _, _)), assertz(kb:kb_query_ids_memo(Key, Filters, [First, 'TEST-GHOST'|Rest]))",
+    );
+    expect(swapped.success).toBe(true);
+    const expected = Array.from(
+      { length: ENTITY_COUNT },
+      (_, index) => `TEST-PAGE-${String(index).padStart(2, "0")}`,
+    );
+    const viaQuery = await queryEntitiesViaQuery(port, {
+      type: "test",
+      limit: 100,
+      offset: 0,
+    });
+    expect(viaQuery.count).toBe(ENTITY_COUNT + 1);
+    expect(viaQuery.entities.map((entity) => entity.id)).toEqual(expected);
+    const paged = await loadEntitiesPaged(port, "test", 100);
+    expect(paged.map((entity) => entity.id)).toEqual(expected);
+  }, 60_000);
+
   test("every pager reads all entities through the same session", async () => {
     const prolog = await seededProcess();
     const port = prolog as unknown as PrologPort;

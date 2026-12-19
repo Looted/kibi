@@ -27,6 +27,7 @@
     kb_entities_by_tag/2,
     kb_indexed_sources/1,
     kb_query_entities/8,
+    kb_query_entities/9,
     kb_search_entities/6,
     kb_relationship_edges/3,
     kb_negative_path_facts/2,
@@ -1968,6 +1969,15 @@ kb_indexed_sources(Sources) :-
 % materialized into full property lists; RDF remains authoritative for the
 % final rows and the index only supplies candidate IDs.
 kb_query_entities(TypeFilter, IdFilter, Tags, SourceFilter, Limit, Offset, Rows, Count) :-
+    kb_query_entities(TypeFilter, IdFilter, Tags, SourceFilter, Limit, Offset,
+                      Rows, Count, _).
+
+%% kb_query_entities(+Type, +Id, +Tags, +Source, +Limit, +Offset, -Rows, -Count, -Consumed)
+% As kb_query_entities/8, also reporting how many matched ids, counted from
+% Offset, the page consumed: the rows returned plus the ids that had no
+% entity, up to where the page ended at its byte budget. A client continues
+% at Offset plus Consumed.
+kb_query_entities(TypeFilter, IdFilter, Tags, SourceFilter, Limit, Offset, Rows, Count, Consumed) :-
     integer(Limit),
     integer(Offset),
     Limit >= 0,
@@ -1979,7 +1989,7 @@ kb_query_entities(TypeFilter, IdFilter, Tags, SourceFilter, Limit, Offset, Rows,
     drop_index_ids(Offset, Ids, Remaining),
     take_index_ids(Limit, Remaining, PageIds),
     query_page_byte_budget(Budget),
-    bounded_entity_rows(PageIds, Budget, 0, Rows).
+    bounded_entity_rows(PageIds, Budget, 0, 0, Rows, Consumed).
 
 %% query_page_byte_budget(-Bytes)
 % The serialized size one page may reach. The host sets the flag from its
@@ -1994,19 +2004,21 @@ query_page_byte_budget(Bytes) :-
 
 % Rows of the page in id order, stopping before the row that would carry the
 % page past Budget bytes. The first row is always returned, so a page makes
-% progress; a client continues from Offset plus the rows it received.
-bounded_entity_rows([], _, _, []).
-bounded_entity_rows([Id|Ids], Budget, Used, Rows) :-
+% progress. Consumed counts the ids passed, those without an entity included.
+bounded_entity_rows([], _, _, Consumed, [], Consumed).
+bounded_entity_rows([Id|Ids], Budget, Used, Passed, Rows, Consumed) :-
     findall([Id, Type, Props], kb_entity(Id, Type, Props), Mine),
+    Next is Passed + 1,
     (   Mine == []
-    ->  bounded_entity_rows(Ids, Budget, Used, Rows)
+    ->  bounded_entity_rows(Ids, Budget, Used, Next, Rows, Consumed)
     ;   serialized_bytes(Mine, Bytes),
         Total is Used + Bytes,
         (   Used > 0,
             Total > Budget
-        ->  Rows = []
+        ->  Rows = [],
+            Consumed = Passed
         ;   append(Mine, Rest, Rows),
-            bounded_entity_rows(Ids, Budget, Total, Rest)
+            bounded_entity_rows(Ids, Budget, Total, Next, Rest, Consumed)
         )
     ).
 

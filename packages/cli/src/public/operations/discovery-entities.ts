@@ -92,7 +92,7 @@ export function buildEntityGoal(input: EntityQueryInput): string {
     const safeType = escapeAtomContent(type);
     if (input.limit !== undefined) {
       const offset = input.offset ?? 0;
-      return `kb_query_entities('${safeType}', none, [], none, ${input.limit}, ${offset}, Results, Count)`;
+      return `kb_query_entities('${safeType}', none, [], none, ${input.limit}, ${offset}, Results, Count, Consumed)`;
     }
     return `findall([Id,'${safeType}',Props], kb_entity(Id, '${safeType}', Props), Results)`;
   }
@@ -132,11 +132,13 @@ export async function loadEntitiesPaged(
       offset,
     });
     entities.push(...page.entities);
-    // A page is short at the end of the matches or at the page byte budget;
-    // the match count tells which.
-    offset += page.entities.length;
+    // A page is short at the end of the matches, at the page byte budget or
+    // over an id without an entity; the ids it consumed and the match count
+    // tell which.
+    const consumed = page.consumed ?? page.entities.length;
+    offset += consumed;
     if (
-      page.entities.length === 0 ||
+      consumed === 0 ||
       (page.count === undefined
         ? page.entities.length < pageSize
         : offset >= page.count)
@@ -151,7 +153,11 @@ export async function loadEntitiesPaged(
 async function readEntityPage(
   prolog: Pick<PrologPort, "query">,
   input: EntityQueryInput,
-): Promise<{ entities: Record<string, unknown>[]; count?: number }> {
+): Promise<{
+  entities: Record<string, unknown>[];
+  count?: number;
+  consumed?: number;
+}> {
   const queryResult = await prolog.query(buildEntityGoal(input));
   if (!queryResult.success) {
     throw new Error(queryResult.error || "Query failed with unknown error");
@@ -160,9 +166,11 @@ async function readEntityPage(
   const resultBinding = queryResult.bindings.Result;
   if (resultsBinding) {
     const count = Number.parseInt(queryResult.bindings.Count ?? "", 10);
+    const consumed = Number.parseInt(queryResult.bindings.Consumed ?? "", 10);
     return {
       entities: parseListOfLists(resultsBinding).map(parseEntityFromList),
       ...(Number.isFinite(count) ? { count } : {}),
+      ...(Number.isFinite(consumed) ? { consumed } : {}),
     };
   }
   return {
@@ -371,7 +379,12 @@ async function readRowsAndCount(
     ? parseListOfLists(result.bindings.Rows).map(parseEntityFromList)
     : [];
   const count = Number.parseInt(result.bindings.Count ?? "0", 10);
-  return { entities, count: Number.isFinite(count) ? count : entities.length };
+  const consumed = Number.parseInt(result.bindings.Consumed ?? "", 10);
+  return {
+    entities,
+    count: Number.isFinite(count) ? count : entities.length,
+    ...(Number.isFinite(consumed) ? { consumed } : {}),
+  };
 }
 
 export async function queryEntityChunks(
@@ -383,23 +396,21 @@ export async function queryEntityChunks(
   const entities: Record<string, unknown>[] = [];
   let count = 0;
   let first = true;
+  // Matched ids passed so far: an id without an entity is passed, not
+  // returned, and a page ends early at its byte budget.
+  let passed = 0;
   while (first || entities.length < input.limit) {
     const chunk = await readChunk({
       ...input,
       limit: Math.min(ENTITY_QUERY_CHUNK_SIZE, input.limit - entities.length),
-      offset: input.offset + entities.length,
+      offset: input.offset + passed,
     });
     if (first) count = chunk.count;
     first = false;
     entities.push(...chunk.entities);
-    // A chunk is short at the end of the matches or at the page byte budget;
-    // only the match count tells which.
-    if (
-      chunk.entities.length === 0 ||
-      input.offset + entities.length >= chunk.count
-    ) {
-      break;
-    }
+    const consumed = chunk.consumed ?? chunk.entities.length;
+    passed += consumed;
+    if (consumed === 0 || input.offset + passed >= chunk.count) break;
   }
   return { entities, count };
 }
@@ -417,7 +428,7 @@ export function queryEntitiesViaQuery(
     (chunk) =>
       readRowsAndCount(
         prolog,
-        `kb_query_entities(${atom(chunk.type)}, ${atom(chunk.id)}, ${tags}, ${atom(chunk.sourceFile)}, ${chunk.limit}, ${chunk.offset}, Rows, Count)`,
+        `kb_query_entities(${atom(chunk.type)}, ${atom(chunk.id)}, ${tags}, ${atom(chunk.sourceFile)}, ${chunk.limit}, ${chunk.offset}, Rows, Count, Consumed)`,
         "Indexed entity query failed",
         signal,
       ),

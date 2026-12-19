@@ -405,6 +405,43 @@ test(entity_page_stops_at_the_byte_budget, [setup(setup_kb), cleanup(cleanup_kb)
     assertion(Id1 == 'REQ-BUDGET-A'),
     assertion(Id2 == 'REQ-BUDGET-B').
 
+test(entity_page_reports_the_ids_it_consumed, [setup(setup_kb), cleanup(cleanup_kb)]) :-
+    forall(member(Id, ['REQ-BUDGET-A', 'REQ-BUDGET-C']),
+           assert_fixture_entity(req, Id, "Budget fixture", active, [])),
+    % The index lists an id the store has no entity for, between the two.
+    kb_query_entities(req, none, [], none, 10, 0, _, _),
+    kb:kb_query_ids_memo(Key, Filters, _),
+    retractall(kb:kb_query_ids_memo(_, _, _)),
+    assertz(kb:kb_query_ids_memo(Key, Filters,
+                                 ['REQ-BUDGET-A', 'REQ-BUDGET-B-GHOST', 'REQ-BUDGET-C'])),
+    % A full page passes all three ids and returns two rows.
+    kb_query_entities(req, none, [], none, 10, 0, Rows, Count, Consumed),
+    assertion(Count == 3),
+    assertion(length(Rows, 2)),
+    assertion(Consumed == 3),
+    % The /8 form answers the same rows.
+    kb_query_entities(req, none, [], none, 10, 0, Rows8, Count8),
+    assertion(Rows8 == Rows),
+    assertion(Count8 == 3),
+    % A budget-cut page ends before the second row, never past the ghost.
+    Rows = [FirstRow|_],
+    format(atom(FirstText), '~q', [[FirstRow]]),
+    atom_length(FirstText, FirstBytes),
+    Budget is FirstBytes + FirstBytes // 2,
+    setup_call_cleanup(
+        create_prolog_flag(kibi_query_page_bytes, Budget, [type(integer)]),
+        ( kb_query_entities(req, none, [], none, 10, 0, Cut, _, ConsumedCut),
+          kb_query_entities(req, none, [], none, 10, ConsumedCut, Rest, _, ConsumedRest) ),
+        set_prolog_flag(kibi_query_page_bytes, 0)),
+    assertion(length(Cut, 1)),
+    assertion(ConsumedCut == 2),
+    assertion(length(Rest, 1)),
+    assertion(ConsumedRest == 1),
+    Cut = [[CutId|_]],
+    Rest = [[RestId|_]],
+    assertion(CutId == 'REQ-BUDGET-A'),
+    assertion(RestId == 'REQ-BUDGET-C').
+
 test(entity_page_always_returns_its_first_row, [setup(setup_kb), cleanup(cleanup_kb)]) :-
     forall(member(Id, ['REQ-BUDGET-A', 'REQ-BUDGET-B']),
            assert_fixture_entity(req, Id, "Budget fixture", active, [])),
