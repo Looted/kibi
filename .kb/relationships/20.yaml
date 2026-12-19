@@ -720,3 +720,10 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-931c06b0dcc7
+  - type: specified_by
+    from: REQ-check-collectors-merge-fixed-order
+    to: SCEN-CASE-check-collectors-merge-fixed-order-COMPLETION-ORDER
+    created_at: 2026-12-19T18:30:29.018Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-94b1385b0be7
