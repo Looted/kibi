@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-engine-durable-transactions",
+  "sourceFile": "packages/core/src/kb.pl",
+  "symbol": "kb_commit_upsert",
+  "verdict": "keeps",
+  "note": "The edit adds a memo declaration and its reset only; the commit path and its durability acknowledgement are unchanged.",
+  "statementHash": "sha256:3abf43ef211d26db65f5890f30418e3bc6de674d9fd89f0c902a9d821b4200e1",
+  "codeHash": "sha256:2cd75a60a9db4130cc76bd9ec5d348b8e76a6abecd5a4ff564b258e87c5bc21a",
+  "startLine": 1,
+  "endLine": 4085,
+  "stripFrom": 4085,
+  "recordedAt": "2026-12-19T14:13:25.006Z"
+}

@@ -8284,6 +8284,60 @@ test(requirement_proof_memo_contract, [setup(setup_kb), cleanup(cleanup_kb)]) :-
     findall(R-K, kb:kb_requirement_proof_memo(R, K, _), Rows),
     assertion(Rows == ['REQ-PROOF-B'-Key]).
 
+% A test's receipt evidence is kept per generation, proof parameters and
+% accepted scopes, answers every solution the computation gave, and is
+% bypassed inside a transaction and for a context without the memo key.
+test(test_receipt_evidence_memo_contract, [setup(setup_kb), cleanup(cleanup_kb)]) :-
+    assert_fixture_entity(test, 'TEST-MEMO-A', "Memo contract test", passing,
+        [verification_scope=end_to_end]),
+    assert_fixture_entity(test, 'TEST-MEMO-B', "Second memo contract test", passing,
+        [verification_scope=end_to_end]),
+    requirement_proof:requirement_proof_context(unknown, "1970-01-01T00:00:00Z", 604800, Context),
+    requirement_proof:requirement_proof_context(unknown, "1970-01-01T00:00:01Z", 604800, OtherContext),
+    kb:index_verification_key(test_receipt_evidence, IndexKey),
+    Key = key(IndexKey, Context.proofMemoKey),
+    retractall(kb:kb_test_receipt_memo(_, _, _, _)),
+    assertz(kb:kb_test_receipt_memo('TEST-MEMO-A', [end_to_end], Key, [kept_a, kept_b])),
+    findall(E, requirement_proof:test_receipt_evidence(Context, [end_to_end], 'TEST-MEMO-A', E), Replayed),
+    assertion(Replayed == [kept_a, kept_b]),
+    % Another scope list, another test and another parameter set are not hits.
+    requirement_proof:test_receipt_evidence(Context, [unit], 'TEST-MEMO-A', ScopeOut),
+    assertion(ScopeOut \== kept_a),
+    requirement_proof:test_receipt_evidence(Context, [end_to_end], 'TEST-MEMO-B', B),
+    assertion(B \== kept_a),
+    requirement_proof:test_receipt_evidence(OtherContext, [end_to_end], 'TEST-MEMO-A', OtherParams),
+    assertion(OtherParams \== kept_a),
+    % A new parameter set replaced the entries of the old one.
+    findall(K, kb:kb_test_receipt_memo(_, _, K, _), Keys0),
+    sort(Keys0, Keys),
+    assertion(Keys == [key(IndexKey, OtherContext.proofMemoKey)]),
+    % A staged write reads the staged KB and leaves the memo alone.
+    retractall(kb:kb_test_receipt_memo(_, _, _, _)),
+    assertz(kb:kb_test_receipt_memo('TEST-MEMO-A', [end_to_end], Key, [kept_a])),
+    memo_rollback(( requirement_proof:test_receipt_evidence(Context, [end_to_end], 'TEST-MEMO-A', Staged),
+                    assertion(Staged \== kept_a) )),
+    aggregate_all(count, kb:kb_test_receipt_memo(_, _, _, _), AfterStaging),
+    assertion(AfterStaging == 1),
+    % A context without the key (an older caller) is never memoized.
+    del_dict(proofMemoKey, Context, _, Legacy),
+    requirement_proof:test_receipt_evidence(Legacy, [end_to_end], 'TEST-MEMO-A', LegacyEvidence),
+    assertion(LegacyEvidence \== kept_a),
+    aggregate_all(count, kb:kb_test_receipt_memo(_, _, _, _), AfterLegacy),
+    assertion(AfterLegacy == 1),
+    % An id that is no test has no evidence, and the memo remembers that.
+    retractall(kb:kb_test_receipt_memo(_, _, _, _)),
+    assertion(\+ requirement_proof:test_receipt_evidence(Context, [end_to_end], 'TEST-MEMO-NONE', _)),
+    assertion(kb:kb_test_receipt_memo('TEST-MEMO-NONE', [end_to_end], Key, [])),
+    assertion(\+ requirement_proof:test_receipt_evidence(Context, [end_to_end], 'TEST-MEMO-NONE', _)),
+    % A write starts a new generation, which drops this one's entries.
+    assert_fixture_entity(test, 'TEST-MEMO-C', "Third memo contract test", passing,
+        [verification_scope=end_to_end]),
+    requirement_proof:test_receipt_evidence(Context, [end_to_end], 'TEST-MEMO-C', _),
+    kb:index_verification_key(test_receipt_evidence, NewIndexKey),
+    findall(K, kb:kb_test_receipt_memo(_, _, K, _), NewKeys0),
+    sort(NewKeys0, NewKeys),
+    assertion(NewKeys == [key(NewIndexKey, Context.proofMemoKey)]).
+
 memo_proof(ReqId, Context, Proof) :-
     kb_entity(ReqId, req, Props),
     requirement_proof:requirement_proof(ReqId, Props, Context, Proof).

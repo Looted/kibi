@@ -155,6 +155,7 @@ kb_uri('urn-kibi:').
 :- dynamic kb_predicate_schema_memo/2.
 :- dynamic kb_requirement_proof_memo/3.
 :- dynamic kb_requirement_ladder_memo/3.
+:- dynamic kb_test_receipt_memo/4.
 :- dynamic kb_status_source_index_memo/2.
 :- dynamic kb_scenario_feasibility_memo/3.
 :- dynamic kb_property_fact_index/7.
@@ -510,6 +511,7 @@ kb_detach :-
     retractall(kb_predicate_schema_memo(_, _)),
     retractall(kb_requirement_proof_memo(_, _, _)),
     retractall(kb_requirement_ladder_memo(_, _, _)),
+    retractall(kb_test_receipt_memo(_, _, _, _)),
     retractall(kb_status_source_index_memo(_, _)),
     retractall(kb_scenario_feasibility_memo(_, _, _)),
     retractall(kb_property_fact_index(_, _, _, _, _, _, _)),

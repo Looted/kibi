@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "requirementId": "REQ-kibi-engine-guarded-migration",
+  "sourceFile": "packages/core/src/kb.pl",
+  "symbol": "kb_migrate_legacy",
+  "verdict": "keeps",
+  "note": "The edit adds a memo declaration and its reset only; the guarded migration into a staging generation and its verification are unchanged.",
+  "statementHash": "sha256:ac1fa7af05c52bae4ffbd779f2c38556b2b6e89de0e9d2e0caf52d514feccad7",
+  "codeHash": "sha256:2cd75a60a9db4130cc76bd9ec5d348b8e76a6abecd5a4ff564b258e87c5bc21a",
+  "startLine": 1,
+  "endLine": 4085,
+  "stripFrom": 4085,
+  "recordedAt": "2026-12-19T14:13:25.006Z"
+}
