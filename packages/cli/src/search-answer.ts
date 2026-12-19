@@ -846,7 +846,6 @@ export function withClosingSentence(
   sentences: readonly string[],
   maxChars: number,
 ): string | undefined {
-  if (sentences.length < 2) return undefined;
   const last = sentences[sentences.length - 1] as string;
   let head = "";
   for (const sentence of sentences.slice(0, -1)) {
@@ -1761,9 +1760,8 @@ export async function buildSearchAnswer(
       ...(statement === undefined ? {} : { statement }),
       ...(statementCut === undefined ? {} : { statementCut }),
       why,
-      ...(entityBrief.status === undefined
-        ? {}
-        : { status: entityBrief.status }),
+      // Only a requirement in a current status governs, so one is always set.
+      status: text(req.entity.status),
       ...(entityBrief.firmness === undefined
         ? {}
         : { firmness: entityBrief.firmness }),
@@ -1935,7 +1933,7 @@ export function answerNote(
   ungoverned: readonly SearchAnswerUngoverned[],
   staleWarningNote?: string,
   ambiguous = false,
-  detail: SearchAnswerOptions["detail"] = "full",
+  detail?: SearchAnswerOptions["detail"],
 ): string {
   const staleLead = staleWarningNote ? `${staleWarningNote} ` : "";
   // A close ranking reaches look-alikes and neighbours as easily as the rule
