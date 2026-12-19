@@ -1322,10 +1322,10 @@ function checkSourceQuarantine(): DoctorCheckResult {
   };
 }
 
-function fileMentionsKibi(filePath: string): boolean {
+export function fileMentionsKibi(filePath: string): boolean {
   try {
     return (
-      existsSync(filePath) && /\bkibi\b/i.test(readFileSync(filePath, "utf-8"))
+      existsSync(filePath) && /\bkibi\b/i.test(String(readFileSync(filePath)))
     );
   } catch {
     return false;
@@ -1541,7 +1541,7 @@ function installedManagedHooks(hooksDir: string): ManagedHookName[] {
     const hookPath = path.join(hooksDir, hook);
     return (
       existsSync(hookPath) &&
-      readFileSync(hookPath, "utf-8").includes(KIBI_HOOK_BEGIN)
+      String(readFileSync(hookPath)).includes(KIBI_HOOK_BEGIN)
     );
   });
 }

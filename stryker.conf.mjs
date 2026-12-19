@@ -1328,6 +1328,7 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/operations/source-authoring-remaining.coverage.test.ts",
     "packages/cli/tests/operations/source-authoring-coverage.test.ts",
     "packages/cli/tests/operations/source-authoring.test.ts",
+    "packages/cli/tests/operations/consolidate-pending-source-receipts.test.ts",
     "packages/cli/tests/operations/workspace-path-alias.test.ts",
     "packages/cli/tests/proofs/claims/generated-coordinate-settings.proof.test.ts",
   ],
@@ -1474,6 +1475,11 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/commands/doctor.ts": [
     "packages/cli/tests/doctor-mutation.test.ts",
+    "packages/cli/tests/commands-coverage/doctor.test.ts",
+    "packages/cli/tests/commands/doctor.test.ts",
+    "packages/cli/tests/commands/doctor-behavior.test.ts",
+    "packages/cli/tests/commands/doctor-git-context.test.ts",
+    "packages/cli/tests/plugins/host-plugin-install.test.ts",
   ],
   "packages/cli/src/commands/migrate.ts": [
     "packages/cli/tests/migrate-mutation.test.ts",
