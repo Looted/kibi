@@ -9,7 +9,10 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  DONE_FILE,
+  INVERTED_FILE,
   ROUTE_TRACE_ENV,
+  RUNNERS_FILE,
   readRouteTrace,
   recordRoute,
 } from "../src/route-trace";
@@ -29,6 +32,14 @@ afterEach(() => {
 describe("the route trace", () => {
   test("names the variable a test run sets", () => {
     expect(ROUTE_TRACE_ENV).toBe("KIBI_ROUTE_TRACE");
+  });
+
+  test("names the files a test runner's preload leaves beside the entries", () => {
+    expect([RUNNERS_FILE, DONE_FILE, INVERTED_FILE]).toEqual([
+      "runners",
+      "done",
+      "inverted",
+    ]);
   });
 
   test("writes nothing while the variable is unset or empty", () => {

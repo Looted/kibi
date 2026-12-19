@@ -353,6 +353,8 @@ export type RouteRun = Readonly<{
   passed: boolean;
   /** At least one test matched the title and ran. */
   ran: boolean;
+  /** The test ran under a modifier that inverts it (`failing`, `todo`, ...). */
+  inverted?: boolean;
   /** Set when the test was not run at all; the reason it is refused. */
   refused?: string;
   /** How many tests the run executed; a title that matches several is ambiguous. */
@@ -424,9 +426,12 @@ type FoundTest = {
   declarations: number;
 };
 
-/** `test.skip(`, `it.todo(`, `describe.skip(`, `xit(`, `xdescribe(`. */
+/**
+ * `test.skip(`, `it.todo(`, `describe.skip(`, `xit(`, `xdescribe(`, and the
+ * modifiers that invert a result (`test.failing(`, `{ expectFailure: true }`).
+ */
 const SKIPPED_HEADER =
-  /\b(?:(?:test|it|describe|suite)(?:\.\w+)*\.(?:skip|todo)|x(?:it|test|describe))\(|\.if\(\s*false\s*\)|\.skipIf\(\s*true\s*\)/;
+  /\b(?:(?:test|it|describe|suite)(?:\.\w+)*\.(?:skip|todo|failing|fails|expectFailure)|x(?:it|test|describe))\b|\.if\(\s*false\s*\)|\.skipIf\(\s*true\s*\)|\{[^}]*\b(?:todo|skip|expectFailure)\s*:\s*(?!false\b)/;
 
 function titleMatches(title: string, name: string): boolean {
   const plain = title.replace(/\\(.)/g, "$1");
@@ -565,6 +570,9 @@ function runVerdict(link: TestLink, run: RouteRunner): string | undefined {
   if (result.matched !== undefined && result.matched > 1) {
     return `links '${label}', but running it matched ${result.matched} tests; a linked test needs a title no other test in the file shares`;
   }
+  if (result.inverted) {
+    return `links '${label}', which ran under a modifier that inverts or voids it (failing, fails, todo, skip, expectFailure); a test that passes by failing proves nothing`;
+  }
   if (!result.passed) {
     return `links '${label}', whose test failed when the ledger ran it alone${result.output ? `:\n${result.output}` : ""}`;
   }
@@ -594,7 +602,7 @@ function checkLink(
     return `links '${label}', but ${link.path} declares ${found.declarations} tests with that title; a linked test needs a title no other test in the file shares`;
   }
   if (found.skipped) {
-    return `links '${label}', which is skipped or a todo (test.skip, it.todo, describe.skip, ...); a test that never runs proves nothing`;
+    return `links '${label}', which is skipped or a todo or expected to fail (test.skip, it.todo, test.failing, describe.skip, ...); a test that never runs proves nothing`;
   }
   const code = stripNoise(found.body);
   if (!code.includes("expect(") && !/\bassert(?:\w*|\.\w+)\s*\(/.test(code)) {

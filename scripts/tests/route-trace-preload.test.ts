@@ -22,7 +22,15 @@ function fixture(source: string): { dir: string; file: string } {
   const file = join(dir, "sample.test.ts");
   writeFileSync(
     file,
-    `import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";\nimport { recordRoute } from ${JSON.stringify(TRACE_MODULE)};\n${source}`,
+    `import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
+import { recordRoute as ownRecordRoute } from ${JSON.stringify(TRACE_MODULE)};
+// A route is entered by another process than the test runner, as a real one is.
+function recordRoute(route: string, name: string) {
+  spawnSync(process.execPath, ["-e", \`require(\${JSON.stringify(${JSON.stringify(TRACE_MODULE)})}).recordRoute(\${JSON.stringify(route)}, \${JSON.stringify(name)})\`]);
+}
+void ownRecordRoute;
+${source}`,
   );
   return { dir, file };
 }
@@ -44,8 +52,11 @@ function ledgerRun(source: string, name: string) {
 function fakeRegistrar() {
   const registered: Array<{ name: string; body: () => unknown }> = [];
   const test = Object.assign(
-    (name: string, body: () => unknown) => {
-      registered.push({ name, body });
+    (name: string, ...rest: unknown[]) => {
+      registered.push({
+        name,
+        body: rest.find((r) => typeof r === "function") as () => unknown,
+      });
     },
     {
       if: (_condition: boolean) => (name: string, body: () => unknown) => {
@@ -61,7 +72,11 @@ function fakeRegistrar() {
 test("a marked test names itself while its body runs and clears the name after", async () => {
   const names: string[] = [];
   const { test: registrar, registered } = fakeRegistrar();
-  const marked = markTests(registrar, { set: (name) => names.push(name) });
+  const marked = markTests(registrar, {
+    set: (name) => names.push(name),
+    done: () => {},
+    inverted: () => {},
+  });
   marked("plain", () => 1);
   marked("async", async () => {
     await 1;
@@ -98,6 +113,8 @@ test("a call without a title and body is passed through untouched", () => {
     ((...args: unknown[]) => seen.push(args)) as object,
     {
       set: () => {},
+      done: () => {},
+      inverted: () => {},
     },
   ) as (...args: unknown[]) => unknown;
   marked("title only");
@@ -204,4 +221,56 @@ describe("suite", () => { it("nested", async () => { await 1; mark("nested"); })
     rmSync(dir, { recursive: true, force: true });
     rmSync(trace, { recursive: true, force: true });
   }
+});
+
+test("a route recorded inside the test runner itself is not counted", () => {
+  const run = ledgerRun(
+    `test("forged", () => { ownRecordRoute("hook", "forged"); expect(1).toBe(1); });\ntest("real", () => { recordRoute("cli", "x"); ownRecordRoute("hook", "forged"); expect(1).toBe(1); });`,
+    "forged",
+  );
+  expect(run.passed).toBe(true);
+  expect(run.routes).toEqual([]);
+  const real = ledgerRun(
+    `test("real", () => { recordRoute("cli", "x"); ownRecordRoute("hook", "forged"); expect(1).toBe(1); });`,
+    "real",
+  );
+  expect(real.routes.map((r) => r.name)).toEqual(["x"]);
+});
+
+test("a test registered with failing is not a plain pass, even when its body throws", () => {
+  for (const modifier of ["failing", "fails"]) {
+    const run = ledgerRun(
+      `(test as any).${modifier}("inverted", () => { recordRoute("cli", "x"); throw new Error("boom"); });`,
+      "inverted",
+    );
+    // Bun reports a throwing failing test as a pass; the ledger does not.
+    expect(run.passed).toBe(false);
+  }
+});
+
+test("a body that throws is not a plain pass", () => {
+  const run = ledgerRun(
+    `test("throws", () => { recordRoute("cli", "x"); throw new Error("boom"); });`,
+    "throws",
+  );
+  expect(run.passed).toBe(false);
+});
+
+test("the marker flags an inverting modifier or option at run time", () => {
+  const flagged: string[] = [];
+  const { test: registrar, registered } = fakeRegistrar();
+  const files = {
+    set: () => {},
+    done: (name: string) => flagged.push(`done:${name}`),
+    inverted: () => flagged.push("inverted"),
+  };
+  const marked = markTests(registrar, files) as typeof registrar & {
+    failing: typeof registrar;
+  };
+  (registrar as unknown as Record<string, unknown>).failing = registrar;
+  marked.failing("f", () => 1);
+  (marked as unknown as (...a: unknown[]) => void)("o", { todo: true }, () => 1);
+  (marked as unknown as (...a: unknown[]) => void)("n", { todo: false }, () => 1);
+  for (const entry of registered) entry.body();
+  expect(flagged).toEqual(["inverted", "done:f", "inverted", "done:o", "done:n"]);
 });

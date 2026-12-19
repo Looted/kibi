@@ -11,9 +11,14 @@ import {
   resolveHookWorkspace,
   runKibi,
 } from "./kibi-common.mjs";
-import { kbSchemaGate, sessionStartNote } from "./kibi-guard.mjs";
+import {
+  kbSchemaGate,
+  recordRoute,
+  sessionStartNote,
+} from "./kibi-guard.mjs";
 
 try {
+  recordRoute("hook", "vibe:session-context");
   const payload = await readStdinJson();
   const workspace = resolveHookWorkspace(payload);
   const refusal = kbSchemaNotice(

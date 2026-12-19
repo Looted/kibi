@@ -34,7 +34,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  DONE_FILE,
+  INVERTED_FILE,
   ROUTE_TRACE_ENV,
+  RUNNERS_FILE,
   readRouteTrace,
 } from "../packages/agent-core/src/route-trace";
 import {
@@ -176,14 +179,30 @@ export function testRouteRunner(
         },
       });
       const output = `${run.stdout ?? ""}\n${run.stderr ?? ""}`;
+      // The test runner's own processes: a route entered inside them was not
+      // entered by a Kibi process the test started, so it is no evidence.
+      const runners = new Set<number>([run.pid ?? -1]);
+      for (const pid of readLines(join(trace, RUNNERS_FILE))) {
+        runners.add(Number(pid));
+      }
+      const done = readLines(join(trace, DONE_FILE));
       const counts = packed ? parseNodeCounts(output) : parseBunCounts(output);
       const result: RouteRun = {
         ran: counts.pass + counts.fail > 0,
-        passed: run.status === 0 && counts.fail === 0 && counts.pass > 0,
+        // A plain pass: the runner says so, and the preload saw the body of the
+        // linked test return without throwing (a `failing` test passes when its
+        // body throws, which proves nothing).
+        passed:
+          run.status === 0 &&
+          counts.fail === 0 &&
+          counts.pass > 0 &&
+          done.includes(link.name) &&
+          !existsSync(join(trace, INVERTED_FILE)),
+        inverted: existsSync(join(trace, INVERTED_FILE)),
         // Only entries made while the linked test itself ran count: the
         // preload names the running test, so setup and other tests do not.
         routes: readRouteTrace(trace).filter(
-          (entry) => entry.test === link.name,
+          (entry) => entry.test === link.name && !runners.has(entry.pid),
         ),
         matched: counts.pass + counts.fail,
         output: output.trim().split("\n").slice(-15).join("\n"),
@@ -193,6 +212,14 @@ export function testRouteRunner(
       rmSync(trace, { recursive: true, force: true });
     }
   };
+}
+
+function readLines(file: string): string[] {
+  return existsSync(file)
+    ? readFileSync(file, "utf8")
+        .split("\n")
+        .filter((line) => line !== "")
+    : [];
 }
 
 /** The changesets the index adds or changes, as `<name>.md` file names. */

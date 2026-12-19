@@ -6,20 +6,27 @@
  */
 import * as real from "bun:test";
 import { mock } from "bun:test";
-import { rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   CURRENT_TEST_FILE,
+  DONE_FILE,
+  INVERTED_FILE,
   ROUTE_TRACE_ENV,
+  RUNNERS_FILE,
 } from "../packages/agent-core/src/route-trace";
 import { markTests } from "./route-trace-marker.js";
 
 const directory = process.env[ROUTE_TRACE_ENV];
 if (directory !== undefined && directory !== "") {
   const file = join(directory, CURRENT_TEST_FILE);
+  // The ledger counts only routes entered by other processes than this one.
+  appendFileSync(join(directory, RUNNERS_FILE), `${process.pid}\n`);
   const files = {
     set: (name: string) =>
       name === "" ? rmSync(file, { force: true }) : writeFileSync(file, name),
+    done: (name: string) => appendFileSync(join(directory, DONE_FILE), `${name}\n`),
+    inverted: () => writeFileSync(join(directory, INVERTED_FILE), "1"),
   };
   const patched = {
     ...real,

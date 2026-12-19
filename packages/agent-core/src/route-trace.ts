@@ -16,6 +16,15 @@ export const ROUTE_TRACE_ENV = "KIBI_ROUTE_TRACE";
  */
 export const CURRENT_TEST_FILE = "current-test";
 
+/** Names, one per line, the test-runner processes that made a trace directory's tests run. */
+export const RUNNERS_FILE = "runners";
+
+/** Names, one per line, the tests whose body returned without throwing. */
+export const DONE_FILE = "done";
+
+/** Present when a test ran under a modifier such as `failing` or `todo`. */
+export const INVERTED_FILE = "inverted";
+
 export type RouteKind = "cli" | "mcp" | "hook";
 
 export type RouteEntry = Readonly<{

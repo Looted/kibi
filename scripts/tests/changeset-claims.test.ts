@@ -489,6 +489,73 @@ describe("linkProblems", () => {
     expect(problem).toContain("skipped or a todo");
   });
 
+  test("a link to a test that is expected to fail is no evidence", () => {
+    for (const header of [
+      'test.failing("a missing policy is refused',
+      'test.fails("a missing policy is refused',
+      'it.failing.each([1])("a missing policy is refused',
+    ]) {
+      const inverted = ROUTE_TEST.replace(
+        'test("a missing policy is refused',
+        header,
+      );
+      const [problem] = linkProblems(
+        [
+          claim({
+            codes: [],
+            links: [
+              link("a missing policy is refused with IMPACT_POLICY_MISSING"),
+            ],
+          }),
+        ],
+        repo({ [T]: inverted }),
+      );
+      expect(problem, header).toContain("expected to fail");
+    }
+    for (const options of ["{ expectFailure: true }", "{ todo: true }"]) {
+      const withOptions = ROUTE_TEST.replace(
+        'test("a missing policy is refused with IMPACT_POLICY_MISSING"',
+        `test("a missing policy is refused with IMPACT_POLICY_MISSING", ${options}`,
+      );
+      expect(withOptions).not.toBe(ROUTE_TEST);
+      const [problem] = linkProblems(
+        [
+          claim({
+            codes: [],
+            links: [
+              link("a missing policy is refused with IMPACT_POLICY_MISSING"),
+            ],
+          }),
+        ],
+        repo({ [T]: withOptions }),
+      );
+      expect(problem, options).toContain("skipped or a todo");
+    }
+  });
+
+  test("a run that reports an inverting modifier is refused", () => {
+    const [problem] = linkProblems(
+      [
+        claim({
+          codes: [],
+          links: [
+            link("a missing policy is refused with IMPACT_POLICY_MISSING"),
+          ],
+        }),
+      ],
+      repo({ [T]: ROUTE_TEST }),
+      {
+        run: () => ({
+          passed: true,
+          ran: true,
+          inverted: true,
+          routes: [{ route: "cli", name: "x" }],
+        }),
+      },
+    );
+    expect(problem).toContain("inverts or voids");
+  });
+
   test("a long sentence is shortened in the message", () => {
     const [problem] = run(
       claim({ sentence: `It is refused ${"x".repeat(200)}.` }),

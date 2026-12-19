@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import {
+  appendFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -234,9 +235,17 @@ describe("running the links", () => {
       if (args.some((arg) => arg.includes("enters"))) {
         writeFileSync(join(trace, "current-test"), "enters (a.b)");
         recordRoute("mcp", "kb_query", options.env, 7);
+        // The runner's own process also "enters" a route: it is not counted.
+        recordRoute("cli", "forged", options.env, 4242);
+        recordRoute("cli", "runner-pid", options.env, 5555);
+        appendFileSync(join(trace, "runners"), "4242\n");
         rmSync(join(trace, "current-test"));
       }
+      if (args.some((arg) => arg.includes("enters"))) {
+        appendFileSync(join(trace, "done"), "enters (a.b)\n");
+      }
       return {
+        pid: 5555,
         status: args.some((arg) => arg.includes("fails")) ? 1 : 0,
         stdout: args.some((arg) => arg.includes("silent"))
           ? undefined
@@ -263,6 +272,9 @@ describe("running the links", () => {
 
     const failing = runner({ path: "t/a.test.ts", name: "fails" });
     expect(failing).toMatchObject({ ran: true, passed: false, routes: [] });
+    // A pass the preload did not see the body of finish is not a plain pass.
+    const undone = runner({ path: "t/a.test.ts", name: "undone" });
+    expect(undone).toMatchObject({ ran: true, passed: false });
     const silent = runner({ path: "t/a.test.ts", name: "silent" });
     expect(silent).toMatchObject({ ran: false, passed: false });
   });
@@ -325,6 +337,7 @@ describe("running the links", () => {
       writeFileSync(join(trace, "current-test"), "a (x)");
       recordRoute("hook", "claude", options.env, 9);
       rmSync(join(trace, "current-test"));
+      appendFileSync(join(trace, "done"), "a (x)\n");
       return { status: 0, stdout: "# pass 1\n# fail 0\n", stderr: "" };
     }) as never;
     const runner = testRouteRunner(root, 1000, fake);

@@ -3,28 +3,29 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readRouteTrace } from "@getkibi/agent-core/route-trace";
-import { traceHooks } from "../src/plugin.js";
+import * as pluginModule from "../src/plugin.js";
+import kibiOpencodePlugin from "../src/plugin.js";
 
-test("each hook of the plugin records the hook route when KIBI_ROUTE_TRACE is set", async () => {
+test("each hook of the plugin made by the real entry records the hook route when KIBI_ROUTE_TRACE is set", async () => {
+  const workspace = mkdtempSync(join(tmpdir(), "kibi-opencode-trace-ws-"));
   const directory = mkdtempSync(join(tmpdir(), "kibi-opencode-trace-"));
-  const calls: unknown[][] = [];
-  const hooks = traceHooks({
-    "chat.message": async (...args: unknown[]) => {
-      calls.push(args);
-    },
-    event: async () => undefined,
-    notAHook: "kept",
-  } as never) as Record<string, unknown>;
-  expect(hooks.notAHook).toBe("kept");
+  const hooks = await kibiOpencodePlugin({
+    directory: workspace,
+    worktree: workspace,
+  });
   process.env.KIBI_ROUTE_TRACE = directory;
   try {
-    await (hooks["chat.message"] as (...a: unknown[]) => Promise<void>)(1, 2);
-    await (hooks.event as () => Promise<void>)();
+    await hooks.event?.({ event: { type: "session.start", properties: {} } });
   } finally {
     Reflect.deleteProperty(process.env, "KIBI_ROUTE_TRACE");
   }
   const names = readRouteTrace(directory).map(({ name }) => name);
   rmSync(directory, { recursive: true, force: true });
-  expect(calls).toEqual([[1, 2]]);
-  expect(names).toEqual(["opencode:chat.message", "opencode:event"]);
+  rmSync(workspace, { recursive: true, force: true });
+  expect(names).toContain("opencode:event");
+  expect(names.every((name) => name.startsWith("opencode:"))).toBe(true);
+});
+
+test("the plugin module offers no seam that records a route for hooks it did not make", () => {
+  expect(Object.keys(pluginModule).sort()).not.toContain("traceHooks");
 });

@@ -1139,9 +1139,10 @@ const kibiOpencodePlugin: Plugin = async (
 
 /**
  * Records every entry into the plugin's hooks in the route trace
- * (`KIBI_ROUTE_TRACE`), so a test can show that it drove the real plugin.
+ * (`KIBI_ROUTE_TRACE`). It is private to the plugin entry: only a plugin
+ * made by the real entry point records, never a hook object a caller wraps.
  */
-export function traceHooks(hooks: Hooks): Hooks {
+function traceHooks(hooks: Hooks): Hooks {
   const traced: Record<string, unknown> = {};
   for (const [key, hook] of Object.entries(hooks)) {
     traced[key] =

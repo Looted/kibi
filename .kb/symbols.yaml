@@ -62124,19 +62124,6 @@ symbols:
         target: TEST-route-trace-entrypoints
       - type: implements
         target: REQ-route-trace-entrypoints
-  - id: SYM-plugin-trace-hooks
-    title: traceHooks
-    sourceFile: packages/opencode/src/plugin.ts
-    status: active
-    symbol_role: behavioral
-    origin:
-      kind: agent
-      recorded_at: 2026-12-19T03:10:52.924Z
-    relationships:
-      - type: covered_by
-        target: TEST-route-trace-entrypoints
-      - type: implements
-        target: REQ-route-trace-entrypoints
   - id: SYM-route-trace-route-trace-env
     title: ROUTE_TRACE_ENV
     status: active
@@ -62390,3 +62377,27 @@ symbols:
     relationships:
       - type: executable_for
         target: TEST-cli-migrate-folds-pending-receipts
+  - id: SYM-route-trace-runners-file
+    title: RUNNERS_FILE
+    status: active
+    sourceFile: packages/agent-core/src/route-trace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T16:09:23.851Z
+  - id: SYM-route-trace-done-file
+    title: DONE_FILE
+    status: active
+    sourceFile: packages/agent-core/src/route-trace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T16:09:28.732Z
+  - id: SYM-route-trace-inverted-file
+    title: INVERTED_FILE
+    status: active
+    sourceFile: packages/agent-core/src/route-trace.ts
+    symbol_role: type-shape
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T16:09:33.613Z
