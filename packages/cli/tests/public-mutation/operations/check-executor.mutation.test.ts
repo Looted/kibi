@@ -736,7 +736,7 @@ describe("executeCheck", () => {
       { id: "Q-full", blocks: "none" },
     ]);
     const [fullInput] = calls.full.mock.calls[0];
-    expect(fullInput.hardViolationEntityIds).toEqual(
+    expect(await fullInput.hardViolationEntityIds).toEqual(
       new Set(order.map((rule) => `E-${rule}`)),
     );
     expect(fullInput).toMatchObject({
@@ -1432,5 +1432,178 @@ describe("executeCheck details", () => {
     expect((refused as Error).message).toBe(
       "Check execution failed: nope.ts is untracked",
     );
+  });
+});
+
+type Deferred<T> = {
+  promise: Promise<T>;
+  resolve: (value: T) => void;
+  reject: (reason: unknown) => void;
+};
+
+function deferred<T>(): Deferred<T> {
+  let resolve!: (value: T) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((onResolve, onReject) => {
+    resolve = onResolve;
+    reject = onReject;
+  });
+  return { promise, resolve, reject };
+}
+
+const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 5));
+
+describe("collectors that run together", () => {
+  const unhandled: unknown[] = [];
+  const record = (reason: unknown) => unhandled.push(reason);
+  afterEach(() => {
+    process.off("unhandledRejection", record);
+    unhandled.length = 0;
+  });
+
+  test("start before any of them has answered and merge in the fixed order", async () => {
+    const calls = harness({ rules: ALL_RULES });
+    const gates = {
+      aggregated: deferred<unknown[]>(),
+      parity: deferred<unknown[]>(),
+      origin: deferred<unknown[]>(),
+      floor: deferred<unknown[]>(),
+      full: deferred<unknown[]>(),
+    };
+    calls.aggregated.mockReturnValue(gates.aggregated.promise);
+    calls.parity.mockReturnValue(gates.parity.promise);
+    calls.origin.mockReturnValue(gates.origin.promise);
+    calls.floor.mockReturnValue(gates.floor.promise);
+    calls.full.mockReturnValue(gates.full.promise);
+    const finished = run({});
+    await tick();
+    // Every collector has been asked while none has answered.
+    for (const started of [
+      calls.aggregated,
+      calls.parity,
+      calls.origin,
+      calls.floor,
+      calls.full,
+      calls.coordinates,
+      calls.policy,
+      calls.claims,
+      calls.status,
+    ])
+      expect(started).toHaveBeenCalledTimes(1);
+    // They answer in the opposite order of the merge.
+    gates.full.resolve([{ id: "Q-late" }]);
+    gates.floor.resolve([finding("floor")]);
+    gates.origin.resolve([finding("origin")]);
+    gates.parity.resolve([finding("source-relationship-parity")]);
+    gates.aggregated.resolve([finding("aggregated")]);
+    const result = await finished;
+    expect(
+      result.structuredContent.violations.map(
+        (row: { rule: string }) => row.rule,
+      ),
+    ).toEqual([
+      "aggregated",
+      "query-plan-safety",
+      "source-relationship-parity",
+      "source-path-dangling",
+      "granularity",
+      "coordinates",
+      "predicate-schema-conformance",
+      "origin",
+      "entity-context",
+      "firmness",
+      "policy",
+      "floor",
+      "claims",
+    ]);
+  });
+
+  test("hand the full quality scan the flagged entities once the rules end", async () => {
+    const calls = harness({ rules: ALL_RULES });
+    const gate = deferred<unknown[]>();
+    calls.floor.mockReturnValue(gate.promise);
+    const finished = run({});
+    await tick();
+    const [fullInput] = calls.full.mock.calls[0];
+    // The scan was started while a rule was still running.
+    let flagged: unknown;
+    void Promise.resolve(fullInput.hardViolationEntityIds).then((ids) => {
+      flagged = ids;
+    });
+    await tick();
+    expect(flagged).toBeUndefined();
+    gate.resolve([finding("floor")]);
+    await finished;
+    expect(flagged).toContain("E-floor");
+    expect(flagged).toContain("E-aggregated");
+  });
+
+  test("report the failure a sequential run reports, after all have ended", async () => {
+    process.on("unhandledRejection", record);
+    const calls = harness({ rules: ALL_RULES });
+    const early = deferred<unknown[]>();
+    const slow = deferred<unknown[]>();
+    calls.floor.mockReturnValue(early.promise);
+    calls.origin.mockReturnValue(slow.promise);
+    calls.aggregated.mockImplementation(() =>
+      Promise.reject(new Error("aggregated failed")),
+    );
+    calls.full.mockImplementation(() =>
+      Promise.reject(new Error("full scan failed")),
+    );
+    let settled = false;
+    const outcome = run({}).then(
+      () => "resolved",
+      (error: Error) => {
+        // The collector that was still running has ended by now.
+        return `${error.message} / slow ended: ${settled}`;
+      },
+    );
+    await tick();
+    // The later collector fails first, the earlier one while others still run.
+    early.reject(new Error("floor failed"));
+    await tick();
+    slow.reject(new Error("origin failed"));
+    settled = true;
+    expect(await outcome).toBe(
+      "Check execution failed: aggregated failed / slow ended: true",
+    );
+    await tick();
+    expect(unhandled).toEqual([]);
+  });
+
+  test("a collector that throws before it awaits fails like one that rejects", async () => {
+    process.on("unhandledRejection", record);
+    const calls = harness({ rules: ALL_RULES });
+    calls.entityContext.mockImplementation(() => {
+      throw new Error("entity context threw");
+    });
+    calls.firmness.mockImplementation(() => {
+      throw new Error("firmness threw");
+    });
+    await expect(run({})).rejects.toThrow(
+      "Check execution failed: entity context threw",
+    );
+    await tick();
+    expect(unhandled).toEqual([]);
+  });
+
+  test("a failure of the full quality scan comes after the rules' own", async () => {
+    process.on("unhandledRejection", record);
+    const calls = harness({ rules: ALL_RULES });
+    calls.full.mockImplementation(() =>
+      Promise.reject(new Error("full scan failed")),
+    );
+    await expect(run({})).rejects.toThrow(
+      "Check execution failed: full scan failed",
+    );
+    calls.policy.mockImplementation(() =>
+      Promise.reject(new Error("policy failed")),
+    );
+    await expect(run({})).rejects.toThrow(
+      "Check execution failed: policy failed",
+    );
+    await tick();
+    expect(unhandled).toEqual([]);
   });
 });

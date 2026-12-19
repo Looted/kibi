@@ -66,6 +66,12 @@ import {
 } from "./check-helpers.js";
 import { collectCheckPolicyViolations } from "./check-policy-rules.js";
 import { collectFirmRequirementContradictedViolations } from "./code-contradictions.js";
+import {
+  derived,
+  settleInOrder,
+  startCollector,
+  yieldToEngine,
+} from "./concurrent-collectors.js";
 import { collectDecisionFirmnessViolations } from "./decision-firmness.js";
 import { executeStatus } from "./discovery-executors.js";
 import { collectEntityContextViolations } from "./entity-context.js";
@@ -493,136 +499,240 @@ export async function executeCheck(
 
     invalidatePrologCache(prolog);
 
-    // A store without a manifest predates every schema-gated rule.
-    const aggregatedFindings = await runAggregatedChecks(
-      prolog,
-      rulesAllowlist,
-      readKbManifest(workspaceRoot)?.schemaVersion ?? 0,
-    );
-    const queryPlanViolations = rulesAllowlist.has("query-plan-safety")
-      ? collectQueryPlanSafetyViolations()
-      : [];
-    const sourceRelationshipParityViolations = rulesAllowlist.has(
-      "source-relationship-parity",
-    )
-      ? await collectSourceRelationshipParityViolations(workspaceRoot, prolog)
-      : [];
-    const sourceQuarantineViolations = rulesAllowlist.has("source-quarantined")
-      ? await collectSourceQuarantineViolations(workspaceRoot)
-      : [];
-    const predicateConformanceFindings = rulesAllowlist.has(
-      "predicate-schema-conformance",
-    )
-      ? await collectPredicateSchemaConformanceViolations(prolog)
-      : [];
-    const sourcePathFindings = rulesAllowlist.has(SOURCE_PATH_DANGLING_RULE)
-      ? collectSourcePathDanglingViolations(workspaceRoot)
-      : [];
-    // One analysis cache serves every step that parses sources and is saved
-    // once, after the last of them.
-    const analysisCache = openSourceAnalysisCache(
-      analysisCacheDir(context, workspaceRoot, options),
-      workspaceRoot,
-    );
-    const symbolGranularityFindings = await collectSymbolGranularityViolations(
-      prolog,
-      workspaceRoot,
-      rulesAllowlist,
-      analysisCache,
-    );
-    const symbolCoordinateFindings =
-      await collectSymbolCoordinatesMissingViolations(
-        prolog,
-        workspaceRoot,
-        rulesAllowlist,
-      );
-    const originReviewFindings = await collectOriginReviewViolations(
-      prolog,
-      rulesAllowlist,
-      workspaceRoot,
-    );
-    const entityContextFindings = collectEntityContextViolations(
-      rulesAllowlist,
-      workspaceRoot,
-    );
-    const subjectLayerFindings = collectSubjectLayerViolations(
-      rulesAllowlist,
-      workspaceRoot,
-    );
-    const quantityFindings = collectQuantityDuplicateViolations(
-      rulesAllowlist,
-      workspaceRoot,
-    );
-    const decisionFirmnessFindings = collectDecisionFirmnessViolations(
-      rulesAllowlist,
-      workspaceRoot,
-    );
-    const contradictedFindings = collectFirmRequirementContradictedViolations(
-      rulesAllowlist,
-      workspaceRoot,
-    );
-    const levelEvidenceFindings = collectRequiredEvidenceAboveLevelViolations(
-      rulesAllowlist,
-      workspaceRoot,
-      level,
-    );
-    const checkPolicyFindings = await collectCheckPolicyViolations(
-      prolog,
-      rulesAllowlist,
-      workspaceRoot,
-    );
-    const evidenceFloorFindings = await collectEvidenceFloorViolations(
-      context,
-      rulesAllowlist,
-      {
-        freshEvidence: args.freshEvidence === true,
-        checkedAt,
-        snapshotEvidence,
-      },
-    );
-    const proofContractClaimFindings =
-      await collectProofContractClaimViolations(context, rulesAllowlist);
-    const positiveScenarioFindings = await collectPositiveScenarioViolations(
-      context,
-      rulesAllowlist,
-    );
-    const partitioned = partitionCheckFindings([
-      ...aggregatedFindings,
-      ...queryPlanViolations,
-      ...sourceRelationshipParityViolations,
-      ...sourceQuarantineViolations,
-      ...sourcePathFindings,
-      ...symbolGranularityFindings,
-      ...symbolCoordinateFindings,
-      ...predicateConformanceFindings,
-      ...originReviewFindings,
-      ...entityContextFindings,
-      ...subjectLayerFindings,
-      ...quantityFindings,
-      ...decisionFirmnessFindings,
-      ...contradictedFindings,
-      ...levelEvidenceFindings,
-      ...checkPolicyFindings,
-      ...evidenceFloorFindings,
-      ...proofContractClaimFindings,
-      ...positiveScenarioFindings,
-    ]);
-    const allViolations: Violation[] = partitioned.violations;
-    const evaluated = await describeEvaluation(prolog, rulesAllowlist, level);
-    // A check scoped to sourceFiles answers about those files: blocking
-    // findings elsewhere are counted, not listed (kb_check without
-    // sourceFiles lists them all).
+    // The collectors read independently of one another, so they start
+    // together: the engine answers one query at a time (the client queues
+    // the rest), and the TypeScript work of one collector (parsing sources,
+    // reading the manifest) runs while the engine answers another's queries.
+    // The long engine queries start first and the collectors that mostly
+    // read files after them. Each result keeps its place in the fixed merge
+    // order below, whichever collector finishes first.
     const scoped =
       impactResult !== undefined &&
       args.sourceFiles !== undefined &&
       !hasExplicitRules;
-    const violationScope = scoped
-      ? scopeViolationsToImpact(
-          allViolations,
-          impactResult,
-          changedKbEntityIds(workspaceRoot),
-        )
-      : undefined;
+    const collectFullQualityDiagnostics =
+      !hasExplicitRules ||
+      options.collectFullQualityDiagnosticsForExplicitRules === true;
+    // The requirement review of the full quality scan skips the entities the
+    // rules flagged; the scan reads the KB while the rules still run and
+    // takes this set only when it has them.
+    let flaggedEntityIds!: {
+      resolve: (ids: ReadonlySet<string>) => void;
+      reject: (reason: unknown) => void;
+    };
+    const hardViolationEntityIds = derived(
+      new Promise<ReadonlySet<string>>((resolve, reject) => {
+        flaggedEntityIds = { resolve, reject };
+      }),
+    );
+
+    // A store without a manifest predates every schema-gated rule.
+    const aggregated = startCollector(() =>
+      runAggregatedChecks(
+        prolog,
+        rulesAllowlist,
+        readKbManifest(workspaceRoot)?.schemaVersion ?? 0,
+      ),
+    );
+    const evidenceFloor = startCollector(() =>
+      collectEvidenceFloorViolations(context, rulesAllowlist, {
+        freshEvidence: args.freshEvidence === true,
+        checkedAt,
+        snapshotEvidence,
+      }),
+    );
+    const fullQuality =
+      collectFullQualityDiagnostics && !impactResult
+        ? startCollector(() =>
+            collectFullKbQualityDiagnostics({
+              prolog,
+              hardViolationEntityIds,
+              // The remember level lists no coverage-depth findings (filtered
+              // below), so they are not computed.
+              omitCoverageDepth: resolvedLevel.level === "remember",
+              workspaceRoot,
+              ...(proofSnapshot !== undefined ? { proofSnapshot } : {}),
+              checkedAt,
+              proofTestBindings,
+              now: context.clock(),
+              ...maxDiagnosticsOption,
+            }),
+          )
+        : undefined;
+    const predicateConformance = startCollector(() =>
+      rulesAllowlist.has("predicate-schema-conformance")
+        ? collectPredicateSchemaConformanceViolations(prolog)
+        : [],
+    );
+    const proofContractClaims = startCollector(() =>
+      collectProofContractClaimViolations(context, rulesAllowlist),
+    );
+    const positiveScenario = startCollector(() =>
+      collectPositiveScenarioViolations(context, rulesAllowlist),
+    );
+    const originReview = startCollector(() =>
+      collectOriginReviewViolations(prolog, rulesAllowlist, workspaceRoot),
+    );
+    const symbolCoordinates = startCollector(() =>
+      collectSymbolCoordinatesMissingViolations(
+        prolog,
+        workspaceRoot,
+        rulesAllowlist,
+      ),
+    );
+    const evaluation = startCollector(() =>
+      describeEvaluation(prolog, rulesAllowlist, level),
+    );
+    const statusPlan = startCollector(() => readStatusMigrationPlan(context));
+    // Let the engine client write the queries above before the collectors
+    // that run synchronously for a while start.
+    await yieldToEngine();
+
+    const sourceRelationshipParity = startCollector(() =>
+      rulesAllowlist.has("source-relationship-parity")
+        ? collectSourceRelationshipParityViolations(workspaceRoot, prolog)
+        : [],
+    );
+    const sourceQuarantine = startCollector(() =>
+      rulesAllowlist.has("source-quarantined")
+        ? collectSourceQuarantineViolations(workspaceRoot)
+        : [],
+    );
+    // One analysis cache serves every step that parses sources and is saved
+    // once, after the last of them. The steps that use it run one after the
+    // other, as they always did, so what it keeps is the same.
+    const analysisCache = startCollector(() =>
+      openSourceAnalysisCache(
+        analysisCacheDir(context, workspaceRoot, options),
+        workspaceRoot,
+      ),
+    );
+    const symbolGranularity = startCollector(async () =>
+      collectSymbolGranularityViolations(
+        prolog,
+        workspaceRoot,
+        rulesAllowlist,
+        await analysisCache,
+      ),
+    );
+    const checkPolicy = startCollector(() =>
+      collectCheckPolicyViolations(prolog, rulesAllowlist, workspaceRoot),
+    );
+    const queryPlan = startCollector(() =>
+      rulesAllowlist.has("query-plan-safety")
+        ? collectQueryPlanSafetyViolations()
+        : [],
+    );
+    const sourcePath = startCollector(() =>
+      rulesAllowlist.has(SOURCE_PATH_DANGLING_RULE)
+        ? collectSourcePathDanglingViolations(workspaceRoot)
+        : [],
+    );
+    const entityContext = startCollector(() =>
+      collectEntityContextViolations(rulesAllowlist, workspaceRoot),
+    );
+    const subjectLayer = startCollector(() =>
+      collectSubjectLayerViolations(rulesAllowlist, workspaceRoot),
+    );
+    const quantity = startCollector(() =>
+      collectQuantityDuplicateViolations(rulesAllowlist, workspaceRoot),
+    );
+    const decisionFirmness = startCollector(() =>
+      collectDecisionFirmnessViolations(rulesAllowlist, workspaceRoot),
+    );
+    const contradicted = startCollector(() =>
+      collectFirmRequirementContradictedViolations(
+        rulesAllowlist,
+        workspaceRoot,
+      ),
+    );
+    const levelEvidence = startCollector(() =>
+      collectRequiredEvidenceAboveLevelViolations(
+        rulesAllowlist,
+        workspaceRoot,
+        level,
+      ),
+    );
+    // The unrecorded declarations of an unscoped check; they never block, so
+    // an engine that cannot project them leaves the field out instead of
+    // failing the check. They read sources through the cache after the
+    // granularity rule has.
+    const symbolDebt =
+      !hasExplicitRules && args.sourceFiles === undefined
+        ? startCollector(async () => {
+            await symbolGranularity.catch(() => undefined);
+            return collectSymbolDebt(prolog, workspaceRoot, await analysisCache)
+              .then((debt) =>
+                symbolDebtListing(debt, args.includeSymbolDebt === true),
+              )
+              .catch(() => undefined);
+          })
+        : undefined;
+
+    // The findings in the order the rules are listed, which is the order a
+    // sequential run merged them in.
+    const findingCollectors = [
+      aggregated,
+      queryPlan,
+      sourceRelationshipParity,
+      sourceQuarantine,
+      sourcePath,
+      symbolGranularity,
+      symbolCoordinates,
+      predicateConformance,
+      originReview,
+      entityContext,
+      subjectLayer,
+      quantity,
+      decisionFirmness,
+      contradicted,
+      levelEvidence,
+      checkPolicy,
+      evidenceFloor,
+      proofContractClaims,
+      positiveScenario,
+    ] as const;
+    const merged = derived(
+      Promise.all(findingCollectors).then((findings) =>
+        partitionCheckFindings(findings.flat()),
+      ),
+    );
+    merged.then(
+      (found) =>
+        flaggedEntityIds.resolve(
+          new Set(found.violations.map((v) => v.entityId)),
+        ),
+      flaggedEntityIds.reject,
+    );
+    // A check scoped to sourceFiles answers about those files: blocking
+    // findings elsewhere are counted, not listed (kb_check without
+    // sourceFiles lists them all).
+    const scope = derived(
+      merged.then((found) =>
+        scoped
+          ? scopeViolationsToImpact(
+              found.violations,
+              impactResult,
+              changedKbEntityIds(workspaceRoot),
+            )
+          : undefined,
+      ),
+    );
+    // A failure is the first of these in the order a sequential run ran them.
+    await settleInOrder([
+      ...findingCollectors,
+      analysisCache,
+      evaluation,
+      scope,
+      ...(fullQuality !== undefined ? [fullQuality] : []),
+      statusPlan,
+      ...(symbolDebt !== undefined ? [symbolDebt] : []),
+    ]);
+
+    const partitioned = await merged;
+    const allViolations: Violation[] = partitioned.violations;
+    const evaluated = await evaluation;
+    const violationScope = await scope;
     const violations: Violation[] = violationScope?.kept ?? allViolations;
 
     const diagnostics: CheckDiagnostic[] = violations.map((v) => ({
@@ -635,28 +745,8 @@ export async function executeCheck(
     if (resolvedLevel.invalid !== undefined)
       diagnostics.push(invalidLevelDiagnostic(workspaceRoot, resolvedLevel));
 
-    const collectFullQualityDiagnostics =
-      !hasExplicitRules ||
-      options.collectFullQualityDiagnosticsForExplicitRules === true;
-    const extraQualityDiagnostics = !collectFullQualityDiagnostics
-      ? impactQualityDiagnostics
-      : impactResult
-        ? impactQualityDiagnostics
-        : await collectFullKbQualityDiagnostics({
-            prolog,
-            hardViolationEntityIds: new Set(
-              allViolations.map((v) => v.entityId),
-            ),
-            // The remember level lists no coverage-depth findings (filtered
-            // below), so they are not computed.
-            omitCoverageDepth: resolvedLevel.level === "remember",
-            workspaceRoot,
-            ...(proofSnapshot !== undefined ? { proofSnapshot } : {}),
-            checkedAt,
-            proofTestBindings,
-            now: context.clock(),
-            ...maxDiagnosticsOption,
-          });
+    const extraQualityDiagnostics =
+      fullQuality !== undefined ? await fullQuality : impactQualityDiagnostics;
     // A check scoped to sourceFiles answers about those files; the KB-wide
     // advisory scan only lists what concerns them.
     const advisoryQualityDiagnostics = scoped
@@ -678,7 +768,6 @@ export async function executeCheck(
         !REMEMBER_SKIPPED_QUALITY_DIAGNOSTICS.has(diagnostic.id),
     );
 
-    const statusPlan = await readStatusMigrationPlan(context);
     // The plan repairs every finding, so a scoped check plans from all of
     // them too; it shows the plan's summary unless asked for the plan.
     const migrationPlan = await migrationPlanForCheck(
@@ -688,7 +777,7 @@ export async function executeCheck(
       qualityDiagnostics.filter(
         (diagnostic) => diagnostic.id !== SCOPED_CHECK_OMITTED_ID,
       ) as unknown as readonly Readonly<Record<string, unknown>>[],
-      statusPlan,
+      await statusPlan,
       impactResult,
     );
     const structured = buildStructuredContent({
@@ -707,17 +796,8 @@ export async function executeCheck(
     });
     // Only a check with no rule or file scope reports the repository's
     // unrecorded declarations: it is the one that answers for the whole KB.
-    // The debt never blocks, so an engine that cannot project it leaves the
-    // field out instead of failing the check.
-    const symbolDebt =
-      !hasExplicitRules && args.sourceFiles === undefined
-        ? await collectSymbolDebt(prolog, workspaceRoot, analysisCache)
-            .then((debt) =>
-              symbolDebtListing(debt, args.includeSymbolDebt === true),
-            )
-            .catch(() => undefined)
-        : undefined;
-    analysisCache?.save();
+    const symbolDebtListed = await symbolDebt;
+    (await analysisCache)?.save();
     // The kibi check command lists every finding. A rule selection lists
     // its findings in pages within the size budget; any other check keeps
     // to the budget by cutting advisory findings, the plan and then the
@@ -743,9 +823,9 @@ export async function executeCheck(
     // Tagged again because the cut may group findings into new entries.
     const tagged = withMergeBlocks(fitted);
     const listedDebt =
-      symbolDebt !== undefined && options.fullListing !== true
-        ? fitSymbolDebtToBudget(tagged, symbolDebt)
-        : symbolDebt;
+      symbolDebtListed !== undefined && options.fullListing !== true
+        ? fitSymbolDebtToBudget(tagged, symbolDebtListed)
+        : symbolDebtListed;
     const structuredContent =
       listedDebt !== undefined ? { ...tagged, symbolDebt: listedDebt } : tagged;
     return {
@@ -753,7 +833,7 @@ export async function executeCheck(
         {
           type: "text",
           text: withSymbolDebtSummary(
-            symbolDebt,
+            symbolDebtListed,
             buildSummary({
               violations: structuredContent.violations,
               evaluated,
