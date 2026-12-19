@@ -1407,6 +1407,9 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/public/operations/specs/reporting.ts": [
     "packages/cli/tests/public-mutation/operations/specs/reporting.mutation.test.ts",
+    "packages/cli/tests/public-mutation/operations/specs/reporting-budget.mutation.test.ts",
+    "packages/cli/tests/public/operations/coverage-budget.test.ts",
+    "packages/cli/tests/operations/coverage-paging.test.ts",
   ],
   "packages/cli/src/public/operations/entity-context.ts": [
     "packages/cli/tests/public-mutation/operations/entity-context.mutation.test.ts",
@@ -1494,6 +1497,11 @@ export const CLI_MUTATION_MODULES = {
     "packages/cli/tests/commands-mutation/sync/sync-semantic.test.ts",
     "packages/cli/tests/commands-mutation/sync/sync-engine.test.ts",
     "packages/cli/tests/commands-mutation/sync/sync-staging.test.ts",
+    "packages/cli/tests/commands-mutation/sync/sync-remaining.test.ts",
+    "packages/cli/tests/commands/sync-quarantine.test.ts",
+    "packages/cli/tests/commands/sync-coverage.test.ts",
+    "packages/cli/tests/public-coverage/operations/source-quarantine.test.ts",
+    "packages/cli/tests/commands-coverage/sync-command.test.ts",
   ],
   "packages/cli/src/engine.ts": ["packages/cli/tests/engine-mutation.test.ts"],
 };
