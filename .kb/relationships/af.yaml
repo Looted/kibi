@@ -454,3 +454,17 @@ relationships:
     created_by: kibi/upsert
     source: mcp://kibi/upsert
     id: rel-bfd7cdc35598
+  - type: implements
+    from: SYM-differential-judge-describe-difference
+    to: REQ-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:25:30.026Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-b29cc8dac102
+  - type: covered_by
+    from: SYM-differential-judge-describe-difference
+    to: TEST-ci-differential-job-fail-pull-request
+    created_at: 2026-12-18T15:25:30.111Z
+    created_by: kibi/upsert
+    source: mcp://kibi/upsert
+    id: rel-172886ace169
