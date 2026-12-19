@@ -25,6 +25,7 @@ import { gcCommand } from "../../src/commands/gc.js";
 import * as syncModule from "../../src/commands/sync.js";
 import {
   EngineClient,
+  enginePidPath,
   enginePublicationLockPath,
   engineSocketPath,
 } from "../../src/engine.js";
@@ -34,6 +35,7 @@ import {
   expectedBranchStoreManifest,
   legacyBranchStorePath,
 } from "../../src/utils/branch-store-locator.js";
+import { gitRequiredMessage } from "../../src/vcs/workspace-vcs.js";
 import {
   createGitWorkspace,
   createTempDir,
@@ -54,6 +56,17 @@ async function refusalCode(call: Promise<unknown>): Promise<unknown> {
     return error instanceof KbRejection ? error.code : String(error);
   }
   return "not refused";
+}
+
+/** The KbRejection a refused branch command throws. */
+async function rejection(call: Promise<unknown>): Promise<KbRejection> {
+  try {
+    await call;
+  } catch (error) {
+    if (error instanceof KbRejection) return error;
+    throw error;
+  }
+  throw new Error("not refused");
 }
 
 let roots: string[];
@@ -220,6 +233,17 @@ describe("branch ensure", () => {
     ).rejects.toMatchObject({ code: "GIT_REQUIRED" });
   });
 
+  test("names the command in the refusal outside Git", async () => {
+    const root = createTempDir("kibi-branch-nogit-msg-");
+    roots.push(root);
+    await expect(branchEnsureCommand({ workspaceRoot: root })).rejects.toThrow(
+      gitRequiredMessage("branch_stores", "kibi branch ensure"),
+    );
+    await expect(branchMigrateCommand({ workspaceRoot: root })).rejects.toThrow(
+      gitRequiredMessage("branch_stores", "kibi branch migrate"),
+    );
+  });
+
   test("explains an unresolvable branch", async () => {
     const root = createTempDir("kibi-branch-unreadable-");
     roots.push(root);
@@ -285,6 +309,42 @@ describe("branch migrate", () => {
         branchMigrateCommand({ workspaceRoot: cwd, ...options }),
       ),
     ).toBe(code);
+  });
+
+  test.each([
+    [{}, [{ rule: "invalid_branch_name", field: "from" }]],
+    [{ from: "bad..name" }, [{ rule: "invalid_branch_name", field: "from" }]],
+    [{ from: "main" }, [{ rule: "invalid_branch_name", field: "to" }]],
+    [
+      { from: "main", to: "bad..name" },
+      [{ rule: "invalid_branch_name", field: "to" }],
+    ],
+    [
+      { from: "main", to: "dev" },
+      [{ rule: "active_branch_mismatch", field: "to" }],
+    ],
+  ])("reports why %p was refused", async (options, issues) => {
+    const cwd = workspace();
+    const refused = await rejection(
+      branchMigrateCommand({ workspaceRoot: cwd, ...options }),
+    );
+    expect(refused.issues).toEqual(issues);
+  });
+
+  test("reports why a missing or wrong approval hash was refused", async () => {
+    const cwd = workspace();
+    legacyStore(cwd);
+    const base = { workspaceRoot: cwd, from: "main", to: "main", apply: true };
+    const missing = await rejection(branchMigrateCommand(base));
+    expect(missing.issues).toEqual([
+      { rule: "required", field: "approvalHash" },
+    ]);
+    const wrong = await rejection(
+      branchMigrateCommand({ ...base, approvalHash: "0".repeat(64) }),
+    );
+    expect(wrong.issues).toEqual([
+      { rule: "approval_hash_mismatch", field: "approvalHash" },
+    ]);
   });
 
   test("previews with the approval hash", async () => {
@@ -441,6 +501,36 @@ describe("branch migrate", () => {
     expect(engine.seen.allow).toBe(true);
     expect(engine.stop).toHaveBeenCalledWith(false);
     expect(engine.terminate).toHaveBeenCalledTimes(1);
+  });
+
+  test("leaves an idle engine alone when it left no socket or pid file", async () => {
+    const cwd = workspace();
+    legacyStore(cwd);
+    const engine = engineSpies(false);
+    const reclaim = spy(
+      EngineClient.prototype,
+      "stopOrReclaim",
+    ).mockResolvedValue(true);
+    await applyMigration(cwd);
+    expect(engine.start).not.toHaveBeenCalled();
+    expect(reclaim).not.toHaveBeenCalled();
+  });
+
+  test("reclaims a stale pid file left by an engine that is not running", async () => {
+    const cwd = workspace();
+    legacyStore(cwd);
+    const pid = enginePidPath(cwd, "main");
+    mkdirSync(path.dirname(pid), { recursive: true });
+    writeFileSync(pid, "0\n");
+    const engine = engineSpies(false);
+    const reclaim = spy(
+      EngineClient.prototype,
+      "stopOrReclaim",
+    ).mockResolvedValue(true);
+    await applyMigration(cwd);
+    expect(engine.start).not.toHaveBeenCalled();
+    expect(reclaim).toHaveBeenCalledTimes(1);
+    expect(reclaim).toHaveBeenCalledWith({ holdsPublicationLease: true });
   });
 
   test("terminates the engine client when shutdown fails", async () => {
@@ -822,6 +912,16 @@ describe("branch restore", () => {
     ).toBe("INVALID_BRANCH_NAME");
   });
 
+  test("reports the refused branch identity as an issue", async () => {
+    const cwd = workspace();
+    const refused = await rejection(
+      branchRestoreCommand({ workspaceRoot: cwd, branch: "bad..name" }),
+    );
+    expect(refused.issues).toEqual([
+      { rule: "invalid_branch_name", field: "branch" },
+    ]);
+  });
+
   test("refuses an existing target", async () => {
     const cwd = workspace();
     await branchEnsureCommand({ workspaceRoot: cwd });
@@ -1152,7 +1252,40 @@ describe("branch restore", () => {
         });
         expect(await refusalCode(call)).toBe("BRANCH_STORE_EXISTS");
       }
+      await expect(
+        branchRestoreCommand({ workspaceRoot: cwd, branch: "feature/old" }),
+      ).rejects.toThrow(
+        `Target branch store already exists: ${legacyBranchStorePath(cwd, "feature/old")}`,
+      );
       expect(existsSync(entry)).toBe(true);
+    });
+
+    test("restores even when the journal is already gone after the move", async () => {
+      const cwd = workspace();
+      const entry = legacyQuarantine(
+        cwd,
+        "feature/old",
+        path.join(".kb", "branches", "feature", "old"),
+      );
+      const rename = fs.renameSync;
+      spy(fs, "renameSync").mockImplementation(((
+        from: fs.PathLike,
+        to: fs.PathLike,
+      ) => {
+        rename(from, to);
+        fs.rmSync(path.join(String(to), "quarantine.json"));
+      }) as never);
+      await branchRestoreCommand({
+        workspaceRoot: cwd,
+        branch: "feature/old",
+        apply: true,
+      });
+      expect(existsSync(entry)).toBe(false);
+      expect(
+        existsSync(
+          path.join(legacyBranchStorePath(cwd, "feature/old"), "kb.rdf"),
+        ),
+      ).toBe(true);
     });
   });
 });

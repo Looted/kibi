@@ -1151,6 +1151,7 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/public/impact/requirement-statements.ts": [
     "packages/cli/tests/public-mutation/impact/requirement-statements.mutation.test.ts",
+    "packages/cli/tests/public/impact/shared-advice.test.ts",
   ],
   "packages/cli/src/public/impact/symbol-quality-model.ts": [
     "packages/cli/tests/public-mutation/impact/symbol-quality-model.mutation.test.ts",
@@ -1233,6 +1234,7 @@ export const CLI_MUTATION_MODULES = {
   ],
   "packages/cli/src/operations/migration/inventory-rederive.ts": [
     "packages/cli/tests/operations-mutation/migration/inventory-rederive.test.ts",
+    "packages/cli/tests/operations/migration/inventory-rederive.test.ts",
   ],
   "packages/cli/src/operations/migration/schema6.ts": [
     "packages/cli/tests/operations-mutation/migration/schema6.test.ts",
@@ -2065,6 +2067,10 @@ const config = {
     ".claude/worktrees/**",
   ],
   buildCommand: "sh scripts/mutation-sandbox-setup.sh",
+  // No type checker runs, so Stryker's `// @ts-nocheck` header buys nothing.
+  // It also rewrites every JS file of the sandbox, including the plugin
+  // bundles whose digests the source analysis service verifies.
+  disableTypeChecks: false,
   // All-or-nothing: a single surviving mutant fails `bun run test:mutation`.
   thresholds: { high: 100, low: 100, break: 100 },
   // The dry run takes about five minutes of test time on a loaded 4-core

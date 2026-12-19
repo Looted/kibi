@@ -19,17 +19,17 @@ id: TEST-merge-driver-command-runs
 type: test
 proof_receipts:
   - version: kibi.proof-receipt.v2
-    receipt_id: PR-3b8f191dc5b226632567640b
+    receipt_id: PR-c5a6911491f116dd93af6f25
     test_id: TEST-merge-driver-command-runs
     scope: end_to_end
     outcome: passed
-    code_snapshot: feec063c92f6fa82d8184a66eed9ee57f2ad8eccbcc6b21d7541bf70c7e36df6
+    code_snapshot: 4ca23ac00c9d0289d6f55f77adc1bc25e0e293c5653192ae38e81bf847ad4150
     environment_hash: 706cc4b3a09461713e9b5f9322b745f0ff9efde3e1a78b85f7ca1a67475b6988
-    started_at: '2026-12-19T11:14:10.613Z'
-    finished_at: '2026-12-19T11:14:21.675Z'
-    artifact_digest: 3891346580f4f395993bf3c8ea18050e47c0d8866da0bb286b61741b61d60f8b
+    started_at: '2026-12-19T09:32:28.129Z'
+    finished_at: '2026-12-19T09:32:42.124Z'
+    artifact_digest: 23e8dfff7bab3610674b018529dcaf4e9a0a74d7a7d3fc78aca4b246625abf52
     contract_hash: eac541e5a95b53c98f000188cefc57c0df514b94afd19ded588afd7dca358de3
-    binding_hash: e240a2ea37d686613360a3d81dbd2a8fcd43ebed2118035abd8b2b53c9effae6
+    binding_hash: 26a3a6d3a47f4403bf2006b092d0193d425b07ea6ba5a07a88e9a6aa5b876865
     fingerprint: 40b7443fed1e518bec0ddef2f2691a604913a921fe1c11cef4b965dc98d4b2a1
     fingerprint_components:
       contract: eac541e5a95b53c98f000188cefc57c0df514b94afd19ded588afd7dca358de3
