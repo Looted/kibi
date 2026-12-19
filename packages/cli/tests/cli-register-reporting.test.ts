@@ -5,7 +5,10 @@ import path from "node:path";
 import { GitRequired, InputError, OperationError } from "../src/cli-errors.js";
 import * as jsonCommand from "../src/cli-json-command.js";
 import * as registerJson from "../src/cli-register-json.js";
-import { registerReportingCommands } from "../src/cli-register-reporting.js";
+import {
+  registerReportingCommands,
+  runChangedCheck,
+} from "../src/cli-register-reporting.js";
 import * as checkCertificates from "../src/commands/check-certificates.js";
 import * as checkDiff from "../src/commands/check-diff.js";
 import * as checkGenerated from "../src/commands/check-generated.js";
@@ -364,6 +367,38 @@ describe("kibi check", () => {
       [{ minLinks: "1", format: "json", staged: true }],
     ]);
     expect(process.exitCode).toBe(1);
+  });
+
+  test("--changed --base passes when both the generated-manifest and the staged check do", async () => {
+    stub(checkGenerated, "checkGeneratedManifests", { exitCode: 0 });
+    stub(check, "checkCommand", { exitCode: 0 });
+    const range = spyOn(baseRangeCheck, "withBaseRange").mockImplementation(
+      (async (_root: string, _base: string, fn: () => Promise<unknown>) =>
+        fn()) as never,
+    );
+    restores.push(() => range.mockRestore());
+    await run("check", "--changed", "--base", "main");
+    expect(process.exitCode).toBe(0);
+  });
+
+  test("an empty path list with --base judges the whole range, as no list does", async () => {
+    stub(checkGenerated, "checkGeneratedManifests", { exitCode: 0 });
+    stub(check, "checkCommand", { exitCode: 0 });
+    const range = spyOn(baseRangeCheck, "withBaseRange").mockImplementation(
+      (async (_root: string, _base: string, fn: () => Promise<unknown>) =>
+        fn()) as never,
+    );
+    restores.push(() => range.mockRestore());
+    const errors = spyOn(console, "error").mockImplementation(() => {});
+    restores.push(() => errors.mockRestore());
+    const result = await runChangedCheck(
+      [],
+      { minLinks: "1", format: "json" } as never,
+      "main",
+    );
+    expect(result).toStrictEqual({ exitCode: 0 });
+    expect(range.mock.calls.length).toBe(1);
+    expect(errors.mock.calls).toStrictEqual([]);
   });
 
   test("--changed --base fails when the generated-manifest check does", async () => {
