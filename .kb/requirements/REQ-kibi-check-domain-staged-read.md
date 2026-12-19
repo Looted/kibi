@@ -10,7 +10,9 @@ semantic_text: The commit gate reads each code-read domain, and every tracked fi
 rationale: A domain that imports its members from another module was read without that module, so a comment-only edit was refused and a member added in the module passed the commit gate.
 origin:
   kind: agent
-  recorded_at: '2026-12-19T16:59:48.886Z'
+  ref: Maintainer decision, 2026-12-19, approving this statement as worded.
+  approved_by: maintainer
+  recorded_at: '2026-12-19T18:06:37.972Z'
 semantic_inventory_version: kibi.semantic-inventory.v1
 semantic_source_field: semantic_text
 semantic_source_hash: d2b82bdfeb62e7052963c09fad42cebd3519b9b6c43738a7cf84ae952a2334d0
