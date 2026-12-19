@@ -7,6 +7,7 @@ import {
   contradictionProblems,
   extractClaims,
   findTest,
+  helperSource,
   linkProblems,
   pendingChangesetFiles,
   splitSentences,
@@ -355,6 +356,62 @@ it("packed mcp route", async () => {
 });
 `;
 
+const HELPER_TEST = `import { test, expect } from "bun:test";
+
+const MESSAGE = "needs a hook-runner";
+
+function inner(x: number) {
+  return x + 1;
+}
+
+async function turnWith(host: string) {
+  const session = await openBundleSession(host);
+  return inner(session.length);
+}
+
+const viaArrow = async (host: string) => {
+  return turnWith(host);
+};
+
+export async function unrelated() {
+  return 1;
+}
+
+test("table only", () => {
+  expect(MESSAGE).toContain("hook-runner");
+  expect(inner(1)).toBe(2);
+});
+
+test("reaches the route through two helpers", async () => {
+  expect(await viaArrow("claude")).toBeDefined();
+});
+
+test("calls a helper that is not defined here", () => {
+  expect(imported(1)).toBe(2);
+  expect(viaArrow).toBeDefined();
+  expect(unrelated).toBeDefined();
+});
+
+test.if(process.platform !== "none")("a conditional title", async () => {
+  expect(await turnWith("claude")).toBeDefined();
+});
+
+test.if(false)("a conditional title that never runs", async () => {
+  expect(await turnWith("claude")).toBeDefined();
+});
+
+test("a plain title next to a conditional one", async () => {
+  expect(await turnWith("claude")).toBeDefined();
+});
+`;
+
+const WORKSPACE_TEST = `import { test, expect } from "bun:test";
+test("through a workspace variable", () => {
+  const run = workspace.kibi(["check"]);
+  expect(run.status).toBe(1);
+});
+`;
+
 const INNER_TEST = `import { test, expect } from "bun:test";
 test("inner", () => {
   expect(parse("x")).toBe(1);
@@ -387,6 +444,20 @@ function claim(partial: Partial<Claim>): Claim {
 const T = "pkg/tests/route.test.ts";
 const link = (name: string, path = T) => ({ path, name });
 
+describe("helperSource", () => {
+  test("follows same-file definitions through their calls, once each", () => {
+    const text = helperSource(
+      HELPER_TEST,
+      "const x = await viaArrow(1); viaArrow(2); other.method(3); imported(4);",
+    );
+    expect(text).toContain("function turnWith");
+    expect(text).toContain("const viaArrow");
+    expect(text).toContain("function inner");
+    expect(text).not.toContain("function unrelated");
+    expect(helperSource(HELPER_TEST, "nothing(1)")).toBe("");
+  });
+});
+
 describe("findTest", () => {
   test("finds a test by title, with its enclosing headers", () => {
     const found = findTest(
@@ -409,8 +480,7 @@ describe("findTest", () => {
   });
 
   test("a skipped or todo test, or one in a skipped block, is flagged", () => {
-    const src = (head: string) =>
-      `${head}\n  expect(1).toBe(1);\n});\n`;
+    const src = (head: string) => `${head}\n  expect(1).toBe(1);\n});\n`;
     for (const head of [
       'test.skip("t", () => {',
       'it.skip("t", () => {',
@@ -447,6 +517,8 @@ describe("linkProblems", () => {
     "pkg/tests/parity.test.ts": PARITY_TEST,
     "pkg/tests/packed.test.ts": PACKED_TEST,
     "pkg/tests/packed-mcp.test.ts": PACKED_MCP_TEST,
+    "pkg/tests/helper.test.ts": HELPER_TEST,
+    "pkg/tests/workspace.test.ts": WORKSPACE_TEST,
   };
   const run = (c: Claim) => linkProblems([c], repo(files));
 
@@ -466,7 +538,9 @@ describe("linkProblems", () => {
       [
         claim({
           codes: [],
-          links: [link("a missing policy is refused with IMPACT_POLICY_MISSING")],
+          links: [
+            link("a missing policy is refused with IMPACT_POLICY_MISSING"),
+          ],
         }),
       ],
       repo({ [T]: skipped }),
@@ -506,6 +580,46 @@ describe("linkProblems", () => {
     expect(
       run(claim({ links: [link("inner", "pkg/tests/inner.test.ts")] }))[0],
     ).toContain("never reaches a public route");
+  });
+
+  test("route evidence is read from the test and its helpers, not from the file", () => {
+    const H = "pkg/tests/helper.test.ts";
+    // The file names a hook runner in a string, but this test never runs one.
+    expect(run(claim({ links: [link("table only", H)] }))[0]).toContain(
+      "never reaches a public route",
+    );
+    expect(
+      run(
+        claim({ links: [link("calls a helper that is not defined here", H)] }),
+      )[0],
+    ).toContain("never reaches a public route");
+    expect(
+      run(claim({ links: [link("reaches the route through two helpers", H)] })),
+    ).toEqual([]);
+    expect(
+      run(
+        claim({
+          links: [
+            link("through a workspace variable", "pkg/tests/workspace.test.ts"),
+          ],
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  test("a test.if(cond)(title) test is found, and one that never runs is not evidence", () => {
+    const H = "pkg/tests/helper.test.ts";
+    expect(run(claim({ links: [link("a conditional title", H)] }))).toEqual([]);
+    expect(
+      run(
+        claim({ links: [link("a conditional title that never runs", H)] }),
+      )[0],
+    ).toContain("skipped or a todo");
+    expect(
+      run(
+        claim({ links: [link("a plain title next to a conditional one", H)] }),
+      ),
+    ).toEqual([]);
   });
 
   test("the packed e2e helpers count as public routes", () => {

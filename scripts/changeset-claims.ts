@@ -354,12 +354,14 @@ const TEST_FILE = /\.(?:test|spec)\.(?:[cm]?[jt]sx?)$/;
  * an MCP tool, or feeds a host hook. An inner function test does not count.
  */
 export const ROUTE_EVIDENCE: readonly RegExp[] = [
-  /createConsumerWorkspace|consumerWorkspaceAt|\bws\.(?:kibi|json)\(/,
+  /createConsumerWorkspace|consumerWorkspaceAt|\b(?:ws|workspace)\.(?:kibi|json)\(/,
   /\bKIBI_CLI\b|bin\/kibi\b/,
   /\b(?:spawnSync|execFileSync|execSync|Bun\.spawn(?:Sync)?|spawn)\(/,
   /\b(?:callTool|tools\/call|tools\/list)\b/,
   /\b(?:runCliJsonRoute|runMCPAdapter)\(/,
-  /\bPreToolUse\b|\bhook-runner\b|\brunHook\b/,
+  /\bPreToolUse\b|\brunHook\w*\(/,
+  // The host matrix drives each host's built hook runner through a session.
+  /\b(?:openBundleSession|openOpenCodeSession|turnWith)\(|\b(?:session|open)\.(?:mcp|shell|stop)\(/,
   // The packed e2e suite runs the installed tarballs' binaries.
   /\bkibi(?:Mcp)?\(sandbox\b|\bstartMcpStdioServer\(/,
 ];
@@ -378,7 +380,7 @@ type FoundTest = {
 
 /** `test.skip(`, `it.todo(`, `describe.skip(`, `xit(`, `xdescribe(`. */
 const SKIPPED_HEADER =
-  /\b(?:(?:test|it|describe|suite)(?:\.\w+)*\.(?:skip|todo)|x(?:it|test|describe))\(/;
+  /\b(?:(?:test|it|describe|suite)(?:\.\w+)*\.(?:skip|todo)|x(?:it|test|describe))\(|\.if\(\s*false\s*\)|\.skipIf\(\s*true\s*\)/;
 
 function titleMatches(title: string, name: string): boolean {
   const plain = title.replace(/\\(.)/g, "$1");
@@ -398,8 +400,9 @@ function titleMatches(title: string, name: string): boolean {
  */
 export function findTest(source: string, name: string): FoundTest | undefined {
   const lines = source.split(/\r?\n/);
+  // `test("t"`, `test.skip("t"`, and `test.if(cond)("t"` with a condition.
   const call =
-    /^([ \t]*)(?:test|it)(?:\.\w+)*\(\s*(["'`])((?:\\.|(?!\2)[^\\\n])*)\2/gm;
+    /^([ \t]*)(?:test|it)(?:\.\w+)*(?:\((?!\s*["'`])[^()\n]*(?:\([^()\n]*\)[^()\n]*)*\))?\(\s*(["'`])((?:\\.|(?!\2)[^\\\n])*)\2/gm;
   for (const match of source.matchAll(call)) {
     if (!titleMatches(match[3], name)) continue;
     const indent = match[1].length;
@@ -436,6 +439,40 @@ export function findTest(source: string, name: string): FoundTest | undefined {
     };
   }
   return undefined;
+}
+
+/**
+ * The text of the same-file functions a test body calls (`function f` or
+ * `const f =` at the top level), followed through their own calls, so a
+ * `turnWith(...)` helper counts as part of the test.
+ */
+export function helperSource(source: string, text: string): string {
+  const lines = source.split(/\r?\n/);
+  const seen = new Set<string>();
+  const found: string[] = [];
+  const queue = [text];
+  while (queue.length > 0 && seen.size < 20) {
+    for (const call of (queue.pop() as string).matchAll(
+      /(?<![\w.])([A-Za-z_$][\w$]*)\(/g,
+    )) {
+      const name = call[1];
+      if (seen.has(name)) continue;
+      seen.add(name);
+      const definition = new RegExp(
+        `^(?:export\\s+)?(?:async\\s+)?(?:function\\s+${name}\\b|const\\s+${name}\\s*=)`,
+      );
+      const start = lines.findIndex((line) => definition.test(line));
+      if (start < 0) continue;
+      let end = start;
+      while (end + 1 < lines.length && !/^\S/.test(lines[end + 1] ?? "")) end++;
+      // A closing `}` or `);` at the margin ends the definition.
+      if (end + 1 < lines.length) end++;
+      const body = lines.slice(start, end + 1).join("\n");
+      found.push(body);
+      queue.push(body);
+    }
+  }
+  return found.join("\n");
 }
 
 function mentions(context: string, token: string): boolean {
@@ -507,8 +544,9 @@ function checkLink(
   ) {
     return `links '${label}', which asserts nothing (no expect call in its body)`;
   }
-  if (!ROUTE_EVIDENCE.some((pattern) => pattern.test(source))) {
-    return `links '${label}', but ${link.path} never reaches a public route (CLI binary, MCP tool or host hook); an inner-function test does not count`;
+  const reached = `${found.body}\n${helperSource(source, found.body)}`;
+  if (!ROUTE_EVIDENCE.some((pattern) => pattern.test(reached))) {
+    return `links '${label}', but its body (and the helpers of ${link.path} it calls) never reaches a public route (CLI binary, MCP tool or host hook); an inner-function test does not count`;
   }
   const context = found.context;
   for (const code of claim.codes) {

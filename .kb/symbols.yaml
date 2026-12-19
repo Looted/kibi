@@ -61221,3 +61221,16 @@ symbols:
     origin:
       kind: agent
       recorded_at: 2026-12-18T23:15:48.095Z
+  - id: SYM-changeset-claims-helper-source
+    title: helperSource
+    sourceFile: scripts/changeset-claims.ts
+    status: active
+    symbol_role: behavioral
+    origin:
+      kind: agent
+      recorded_at: 2026-12-19T02:16:07.562Z
+    relationships:
+      - type: covered_by
+        target: TEST-changeset-claims-ledger
+      - type: implements
+        target: REQ-changeset-claims-link-tests
