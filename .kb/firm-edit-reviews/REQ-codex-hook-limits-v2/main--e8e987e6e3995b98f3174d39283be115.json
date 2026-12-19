@@ -4,11 +4,11 @@
   "sourceFile": "packages/codex/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "Only mutation-testing rationale comments changed; the hook still denies only the first edit of firm code and otherwise adds context.",
+  "note": "main still denies only the first edit of firm code, once per requirement, with the reason naming the rule; a level or evidence-floor change now adds the shared warning notice as context and is never denied; the hooks still write nothing to .kb.",
   "statementHash": "sha256:9d64d7349740dbef305f49e37ca6d5fe87f4496ad7cf660de241e87d76017b50",
-  "codeHash": "sha256:48ff29ff736c534f63084142a9004b04325a3eac815011cae21751d6d444333e",
+  "codeHash": "sha256:97cb1cb1e912b4d54fbc259c7200685b8962e82d94af181a670194ad7322e4d3",
   "startLine": 1,
-  "endLine": 1030,
-  "stripFrom": 1030,
-  "recordedAt": "2026-12-19T07:15:58.167Z"
+  "endLine": 1029,
+  "stripFrom": 1029,
+  "recordedAt": "2026-12-19T19:27:39.234Z"
 }

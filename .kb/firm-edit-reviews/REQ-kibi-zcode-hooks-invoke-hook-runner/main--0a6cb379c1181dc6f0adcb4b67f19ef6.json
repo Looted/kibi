@@ -4,11 +4,11 @@
   "sourceFile": "packages/zcode/src/hook-runner.ts",
   "symbol": "main",
   "verdict": "keeps",
-  "note": "Only mutation-testing rationale comments changed; the tracked hook runner is invoked as before.",
+  "note": "Only the comment on guardedNotice changed; the runner is still the tracked packages/zcode/src/hook-runner.ts that hooks.json invokes through bin/hook-runner.mjs.",
   "statementHash": "sha256:31f1666c85438febbff1b19c790d778d29c56bac8b5c71b81ae80714a9b93913",
-  "codeHash": "sha256:c1da067c80e51f29d60ee9b5371d79b9a8350d0bd7618722fd61999d98b29bd5",
+  "codeHash": "sha256:c944d5fa0ba24a15c53dca2403afa9e17aa835ba5d2cd8cbbf6fc014559b851c",
   "startLine": 1,
   "endLine": 952,
   "stripFrom": 952,
-  "recordedAt": "2026-12-19T07:15:58.167Z"
+  "recordedAt": "2026-12-19T19:27:39.234Z"
 }

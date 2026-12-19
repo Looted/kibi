@@ -22,7 +22,9 @@ import {
  * Host-neutral checks for the two edits a person decides: one that changes
  * the project's Kibi level, and one that lowers a requirement's
  * required_evidence. Each host adapter decides how to put them to the person,
- * as it does for an edit of a firm requirement's code.
+ * as it does for an edit of a firm requirement's code. Every host warns the
+ * agent and asks nobody; the commit gate holds the change until the person
+ * approves it.
  */
 
 /** The evidence levels a requirement accepts, weakest first. */
@@ -925,36 +927,11 @@ function describe(change: GuardedChange): string {
 }
 
 /**
- * The permission-prompt text for an edit or a Kibi call the person decides.
- * The person reads it, so it says what the change does to the checks.
- */
-export function guardedChangeConfirmation(change: GuardedChange): string {
-  if (change.kind === "level")
-    return `Kibi: this edit ${describe(change)}. ${
-      change.to === "remember"
-        ? "At remember, Kibi stops asking for the scenarios, tests and proofs that show each requirement holds."
-        : "At test, Kibi asks for the scenarios and linked tests that show each requirement holds, and blocks commits that leave them out."
-    } Allow it only if you chose this level.`;
-  return `Kibi: this change ${describe(change)}, so kibi check stops asking for the evidence it asked for before. Allow it only if you agree the requirement needs less evidence.`;
-}
-
-/** What the agent is told when a change was put to the person. */
-export function guardedChangeContext(change: GuardedChange): string {
-  return `Kibi asked the person to confirm this change because it ${describe(change)}. That is the person's decision: do not make it again a different way if they decline, and say in your reply what you changed.`;
-}
-
-/**
- * What the agent is told before such a change on a host whose hook cannot
- * ask the person.
+ * What the agent is told about such a change, on every host, whether the hook
+ * runs before the call or after it. The change is the person's decision, but
+ * nothing asks the person during the work: the commit gate blocks until the
+ * person has approved it at signoff.
  */
 export function guardedChangeNotice(change: GuardedChange): string {
-  return `Kibi: this change ${describe(change)}. That is the person's decision, not yours: ask the person before making it, and leave it out unless they agree.`;
-}
-
-/**
- * What the agent is told after such a change on a host whose hook runs only
- * once a tool has run.
- */
-export function guardedChangeAfterNotice(change: GuardedChange): string {
-  return `Kibi: the change you just made ${describe(change)}. That is the person's decision, not yours: ask the person now whether to keep it, and undo it unless they agree.`;
+  return `Kibi: this change ${describe(change)}. That is the person's decision, not yours: nobody is asked now, but kibi check --staged blocks the commit until they approve it at signoff. Carry on with the work and put it to them at the end (kibi signoff --questions). When they answer, record it with their own words quoted: pipe the approval to kibi signoff --approve - (the failing check prints its input). If they decline, revert the change. Never undo it and make it again another way to get past the check.`;
 }

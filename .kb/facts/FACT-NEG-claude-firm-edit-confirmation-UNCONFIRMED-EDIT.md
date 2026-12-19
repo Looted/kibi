@@ -1,9 +1,9 @@
 ---
-title: An edit of a firm requirement's code would land without the person being asked
+title: An edit of a firm requirement's code lands without a warning to the agent
 status: active
 fact_kind: property_value
 subject_key: kibi.claude_firm_edit_confirmation
-property_key: asks_person_before_edit
+property_key: warns_agent_before_edit
 operator: eq
 value_type: bool
 value_bool: false
@@ -13,3 +13,4 @@ origin:
 id: FACT-NEG-claude-firm-edit-confirmation-UNCONFIRMED-EDIT
 type: fact
 ---
+The kibi-claude PreToolUse hook lets an edit of a symbol that implements a current firm requirement through with no warning naming the symbol and the requirement.
