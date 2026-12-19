@@ -198,18 +198,20 @@ export function profileToolNames(
 ): ReadonlySet<string> | undefined {
   if (profile === "full") {
     if (level === "test") return undefined;
-    const listed = new Set<string>([
-      ...REMEMBER_KNOWLEDGE_TOOLS,
-      ...(kbEmpty ? [...BOOTSTRAP_TOOLS, "kb_compile_intent"] : []),
-      ...(impactPolicy ? IMPACT_REVIEW_TOOLS : []),
-    ]);
+    const listed = new Set<string>(REMEMBER_KNOWLEDGE_TOOLS);
+    if (kbEmpty) {
+      for (const name of BOOTSTRAP_TOOLS) listed.add(name);
+      listed.add("kb_compile_intent");
+    }
+    if (impactPolicy) for (const name of IMPACT_REVIEW_TOOLS) listed.add(name);
     return new Set<string>(MCP_TOOL_ORDER.filter((name) => listed.has(name)));
   }
-  return new Set<string>(
-    [...DEFAULT_PROFILE_TOOLS, ...(kbEmpty ? BOOTSTRAP_TOOLS : [])].filter(
-      (name) => level === "test" || !REMEMBER_UNLISTED_TOOLS.has(name),
-    ),
-  );
+  // None of REMEMBER_UNLISTED_TOOLS is a core or bootstrap tool, so the core
+  // profile lists the same tools at either level.
+  return new Set<string>([
+    ...DEFAULT_PROFILE_TOOLS,
+    ...(kbEmpty ? BOOTSTRAP_TOOLS : []),
+  ]);
 }
 
 /**
